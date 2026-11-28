@@ -1,81 +1,142 @@
-# DB-IMPL-003 — Canonical Share History Design Assessment
+# DB-IMPL-003 — Canonical Share-Count History: Approved V1 Design
 
 **Date:** 2026-11-29  
-**Status:** Design assessment complete; implementation remains open.  
-**Scope:** Design only. No source, ORM, migration, database, or test changes were made; no tests or database were run.
+**Status:** V1 design approved; implementation remains open.  
+**Scope:** Design and implementation contract only. No source code, ORM, schema, migration, database, data, or tests were changed/run by this update.
 
-## Findings
+## 1. Approved owner decisions
 
-DB-IMPL-002 added an explicit canonical Stage 5 read path, but it intentionally has no share-history input. In `generate_forecast()`, canonical mode sets weighted shares to `None` and rejects the legacy `share_count` override. The default legacy path still calls `load_share_history()` and feeds `ShareCountHistory` and `CorporateAction` to `build_weighted_average_shares()`. That separation must remain: a canonical forecast must never obtain share inputs from those legacy tables or combine canonical financial facts with legacy shares.
+The following decisions supersede any conflicting proposal in the earlier design assessment:
 
-The legacy models provide `ShareCountHistory(company_id, effective_date, shares_outstanding, capital, source)` and `CorporateAction(company_id, announcement_date, effective_date, action_type, old_share_count, new_share_count, ratio, source)`. The history uniqueness key is company/effective date; action uniqueness is company/effective date/type. Neither model carries report publication time, source revision identity, or row-level provenance. `capital` and `source` are not used to calculate weighted shares.
+1. **Share scope:** store only the total number of shares of the company. Common/preferred shares and individual share classes are out of V1.
+2. **Input channel:** share counts are not extracted from CODAL Excel/CSV reports. The user enters them manually through a dedicated UI because the value is obtained from the market board information.
+3. **Change recording:** whenever the total share count changes, the user enters a new observation containing the new total and its effective date. Previous observations are retained; they are not overwritten.
+4. **History boundary:** only changes from the date the company starts using this software onward are recorded. No historical backfill before that boundary is required.
+5. **Calculation:** weighted-average shares are derived at runtime from the manual observations. The weighted average or an adjusted share series is never persisted.
 
-The current query filters both tables by effective date at `normalize_datetime(cutoff).date()`. It additionally excludes actions announced after that date, while a NULL announcement date passes the query. The builder then:
+No corporate-action feed or corporate-action extraction is part of V1. The user supplies the resulting total share count directly; the system does not infer share counts from capital increases, splits, ratios, or CODAL narratives.
 
-- sorts observations and uses the latest eligible observation as the starting count;
-- ignores actions effective after cutoff and actions effective on/before the latest observation, since the latter are presumed reflected in that observation;
-- recognizes `CAPITAL_INCREASE`, `CAPITAL_DECREASE`, `STOCK_SPLIT`, `SPLIT`, `REVERSE_SPLIT`, and `SHARE_CONSOLIDATION`;
-- resolves an action from `new_share_count` first, or from the old/new ratio, or from a positive explicit ratio applied to the current count; unresolved actions are skipped with a note;
-- weights each resulting count by elapsed days in half-open segments `[segment_start, next_start)`, over `[window_start, cutoff)`. The default start is the first observation. It returns no result for missing history or an empty window.
+## 2. Existing behavior and boundary
 
-Same-date action ordering has no tie-breaker, so multiple effective actions can be order-sensitive. The canonical design must reject ambiguous same-date chains or define and approve a stable event order; database row order must not decide the result. The builder accepts numeric values and casts counts to integers, which can truncate fractional input. Canonical ingestion should validate integral source counts before persistence. Its legacy builder also does not reject negative counts, while this proposed canonical contract rejects them as invalid; this is an intentional canonical input-validation rule and must not change the existing legacy path. Preserve the distinction between absent history and an explicit zero observation; do not turn missing into zero.
+DB-IMPL-002 introduced a canonical Stage 5 read path. At present, canonical mode deliberately leaves weighted shares unavailable and does not read legacy `ShareCountHistory` or `CorporateAction`. The legacy path still uses those two legacy models and the existing weighted-average builder.
 
-## Recommended model
+That boundary remains mandatory:
 
-Use dedicated canonical share-domain entities, linked to the existing `CanonicalReportVersion`, rather than encoding corporate-action attributes as financial metrics. The report version supplies the existing company/report identity, publication datetime, source/revision identity, artifact hash, and supersession lineage. Row-level provenance should link each assertion to its exact report version and source coordinate/token, using the project's established provenance and approval references.
+- Canonical mode must read only the new manual canonical share observations.
+- Canonical mode must never fall back to legacy share tables.
+- The legacy path, legacy tables, existing weighted-average behavior, and EPS/forecast formulas remain unchanged.
+- V1 does not create or ingest canonical corporate-action assertions.
+- V1 does not link manual observations to `CanonicalReportVersion`: the input is a user-entered operational value, not a CODAL report fact. System recording metadata is sufficient; no source-file provenance is required for this UI field.
 
-Proposed logical entities and fields (physical names/types are implementation choices subject to the existing architecture and owner approvals):
+## 3. V1 data model and invariants
 
-| Entity | Proposed fields and constraints |
+Implement one dedicated append-only entity, provisionally named `CanonicalShareCountObservation`. Exact physical naming/types must follow the repository's canonical ORM conventions.
+
+| Field | Contract |
 |---|---|
-| Share count observation | `share_observation_id` PK; `company_id` FK; `report_version_id` FK, required; stable `observation_identity`; `effective_jalali_year/month/day`; `shares_outstanding` signed 64-bit integer, required and nonnegative. Require the report version to belong to the same company (composite FK or equivalent write validation). Enforce `UNIQUE(company_id, observation_identity, report_version_id)` and `UNIQUE(company_id, effective Jalali date, report_version_id)`; reject a conflicting value for the same logical identity across visible revisions unless explicitly superseded. One logical company-total observation per effective date is the V1 scope. Keep zero as an explicit source value; missing is no accepted observation. |
-| Corporate action assertion | `corporate_action_id` PK; `company_id` FK; `report_version_id` FK, required; stable `source_action_identity`; `action_type`; nullable announcement Jalali date; required effective Jalali date; nullable nonnegative integer `old_share_count` and `new_share_count`; nullable positive fixed-precision `ratio`; nullable explicit `supersedes_corporate_action_id`. Require the report version to belong to the same company. Enforce `UNIQUE(company_id, source_action_identity, report_version_id)` and `UNIQUE(company_id, effective Jalali date, action_type, report_version_id)`. At least one usable resolution input is required (`new_share_count`, or positive old/new counts, or positive ratio); otherwise retain only as explicitly unusable with provenance and exclude from calculation. |
-| Row provenance | Separate one-to-one provenance records for observation and action assertions, each with a required FK to its assertion. Retain source/revision/artifact identity, source row/cell locator when available, original source token/value, ingestion run, and approval references. Never use a row number alone as a durable business identity. |
+| Primary key | Stable surrogate primary key |
+| `company_id` | Required FK to the company |
+| Effective date | Required validated Jalali year/month/day (or the project's established Jalali date value type); this is the date from which the entered count applies |
+| `shares_outstanding` | Required integer count for the whole company; reject fractional values and negative values; preserve an explicit zero distinctly from no observation |
+| `recorded_at` | Required server-generated UTC timestamp recording when the user entered the observation; never accept this value from the client |
+| `supersedes_observation_id` | Nullable self-reference used only to correct a prior observation; corrections are new records, not in-place edits |
 
-Store effective and announcement dates as validated Jalali components, consistent with canonical periods and DB-DES-004. Require complete, valid Jalali dates; do not infer a Gregorian date from Jalali components. The company-total share scope is the V1 compatibility target. Multiple share classes or other share scopes require an explicit aggregation contract before they can enter Stage 5. Do not carry `capital` into the new calculation model unless a separate approved consumer requires it.
+Required constraints and write rules:
 
-Use immutable assertions. An identical replay from the same source/revision is idempotent. A changed value for the same identity/revision is a conflict and fails closed; a correction arrives under a new revision/report version and explicitly supersedes the prior assertion. Resolve visible corrections by the approved supersession chain, never last-write-wins, row order, or audit flag alone. Conflicting branches, duplicate logical observations, and unresolved event order are rejected or surfaced as a stable read error rather than silently selected.
+- The company must exist and have a valid company identity.
+- One active logical observation per company and effective Jalali date after correction resolution.
+- Re-entering the same company/date/count as an exact duplicate must be idempotent or return a clear duplicate response; it must not create competing active observations.
+- A different count for an already-recorded company/effective date is a correction: create a new immutable observation explicitly superseding the previous one. Do not silently overwrite or use last-write-wins.
+- Reject a supersession that targets another company, creates a cycle, supersedes an unrelated date, or creates competing correction branches.
+- No hard deletion in the normal UI workflow. An erroneous entry is corrected through a superseding record.
+- No `source`, source artifact, CODAL report version, row/cell locator, corporate-action type, capital amount, or ratio is required for this manual field.
 
-## Point-in-time and calculation contract
+The software-start boundary must be enforced. The UI/service must not accept a first observation effective before the company's configured start-of-use date. The exact source of that boundary (company activation date versus a dedicated share-history start date) must be selected consistently with the existing company lifecycle model during implementation; do not invent or silently backfill it.
 
-1. Normalize the caller's cutoff to an aware UTC instant using the shared datetime normalization contract. Only report versions with non-null `publication_datetime <= cutoff` are visible. Ingestion time is not publication time. A report version with missing publication time is ineligible for PIT reads.
-2. Effective and announcement dates are Jalali calendar dates and are compared only with a Jalali cutoff date produced by an explicit, approved market-timezone rule. The present legacy `.date()` operation uses the UTC date and does not establish that rule. Before implementation, choose and document the business timezone/cutoff mapping (recommended: explicit `Asia/Tehran`, never server-local time) and test cutoffs around midnight and Nowruz. Do not compare Jalali components with a Gregorian date.
-3. A candidate observation must be both published by cutoff and effective on/before the Jalali cutoff. A candidate action must also be published by cutoff, effective on/before cutoff, and, when its announcement date is supplied, announced on/before cutoff. A NULL announcement date does not make an otherwise unpublished version visible; once its report version is visible, it may remain eligible, matching the legacy query's treatment of NULL while gaining publication-based PIT visibility.
-4. Select the latest visible assertion along an explicit correction/supersession chain for each stable logical identity. A later correction published after cutoff must not hide the prior visible assertion. Ambiguous corrections fail closed. Whether audited/restated ranking affects share assertions is not established; do not inherit financial-fact ranking without a specific contract.
-5. Reproduce the builder's existing inputs and day-weighting semantics: eligible observations, action types and resolution precedence, already-reflected-action rule, default window start at the first observation, and half-open `[start, cutoff)` day counts. Keep the weighted average runtime-only. No weighted average or action-adjusted share series may be persisted. Existing EPS/forecast formulas remain unchanged.
+## 4. UI and manual-entry contract
 
-Jalali date subtraction needs a defined elapsed-day operation. The existing builder accepts Python `date`, while canonical date handling explicitly preserves Jalali values and forbids implicit Gregorian construction. Implementation should use an approved Jalali elapsed-day/ordinal utility or a narrowly approved adapter contract, then prove its spans match the legacy calculation for equivalent dates. It must not silently convert canonical dates through local time or guessed Gregorian dates.
+Provide a company-scoped share-history panel/form, separate from CODAL report upload and extraction.
 
-## Alternatives
+The minimum user-entered fields are:
 
-| Option | Assessment |
-|---|---|
-| Represent shares as `CanonicalFinancialFact` only | An approved integer INSTANT metric can represent a point-in-time share count, but corporate actions are multi-attribute events whose identity, ordering, and correction lineage do not fit a single metric fact. A hybrid reader would split one calculation across unrelated shapes and is not recommended for V1. |
-| Dedicated canonical observations and actions referencing `CanonicalReportVersion` | Recommended. Preserves typed event semantics, report-level PIT/version lineage, and row provenance while preventing use of legacy reads. |
-| Add publication/version fields to legacy tables or read them in canonical mode | Rejected for this design: it conflates canonical and legacy contracts and violates DB-IMPL-002's no-legacy-read boundary. Legacy behavior is left unchanged. |
+- Company (selected in the existing company context; do not ask for a second company selector if context already supplies it).
+- Effective Jalali date.
+- Total shares outstanding (integer).
 
-## Implementation phases and dependencies
+The application supplies `recorded_at` automatically. Display the existing observations in effective-date order and make it clear that a new count is effective from its entered effective date onward. Corrections must be explicit and preserve the superseded record in history.
 
-1. **Close contract gates:** approve the share scope/source feed, stable observation and action identities, timezone/cutoff mapping, same-day action ordering, correction semantics, and Jalali elapsed-day rule. No production metric IDs or approvals are inferred here.
-2. **Schema and migration design:** add the typed canonical assertion/provenance entities and constraints; design migration and duplicate/conflict preflight separately. Do not migrate or rewrite legacy rows without an approved mapping and reconciliation plan.
-3. **Ingestion:** validate company identity, source profile, Jalali dates, integer counts, action values, idempotency, supersession, and provenance. Use the existing ingestion atomicity contract; reject partial/conflicting units and persist source assertions only.
-4. **Canonical query/adapter:** add a PIT share reader and explicit canonical Stage 5 binding/opt-in. Feed only canonical observations/actions to the existing weighted-share builder or an explicitly compatible date-span layer. Do not call `load_share_history()` in canonical mode; retain current legacy branch and formula behavior.
-5. **Regression and owner validation:** add focused and integration tests, review mappings/approvals and migration preflight, then separately authorize any real-database migration or production activation.
+The UI must validate the date, integer format, company/start boundary, and duplicate/correction case before accepting the entry. It must show a clear validation message and must not partially persist an invalid operation.
 
-## Required regression tests (not run)
+Future effective dates may be recorded, but they must not affect a calculation until that effective date has arrived. A newly entered observation is not visible to a point-in-time read whose cutoff precedes its `recorded_at`.
 
-- Canonical opt-in uses only canonical share rows; missing/invalid canonical mapping never falls back to legacy tables. Legacy mode remains on its present query and produces unchanged outputs.
-- Missing history yields missing weighted shares/EPS; explicit zero remains zero and is not treated as missing. No older observation is substituted for a visible explicit missing/null assertion if the chosen row representation supports null state.
-- Multiple observations and each supported action type preserve counts, action resolution precedence, already-reflected behavior, and exact half-open day weights; verify boundary dates and equivalence to legacy results for Gregorian fixtures.
-- Effective-after-cutoff and announcement-after-cutoff actions are excluded. Publication-after-cutoff observations/actions and corrections are invisible; earlier visible assertions remain selected until a superseding revision is published. Test equality at the publication instant and Jalali date boundary under the approved timezone rule.
-- NULL announcement behavior is explicit; unknown publication is not visible. Unresolved actions, invalid/negative/fractional counts, invalid Jalali dates, unsupported action types, and ambiguous same-date action chains fail or skip exactly as the approved contract specifies.
-- Identical ingestion replay is idempotent. Conflicting duplicate identities, duplicate observations for a company/date, conflicting supersession branches, and stale revisions are rejected without last-write-wins.
-- Derived weighted shares are not persisted; existing forecast/EPS formulas remain unchanged and provenance identifies the source versions used.
+## 5. Point-in-time and weighted-average contract
 
-## Decisions and approval boundary
+1. Normalize the calculation cutoff to an aware UTC instant using the shared datetime normalization contract.
+2. An observation is visible only when `recorded_at <= cutoff`; recording/ingestion time is the availability time for this manual input.
+3. Convert the cutoff instant to a Jalali calendar date using the explicit `Asia/Tehran` business timezone. Never use server-local time or compare Jalali components to a Gregorian date.
+4. An observation is effective only when its Jalali effective date is on/before the Jalali cutoff date.
+5. Resolve a correction only through its explicit supersession chain. A correction recorded after the PIT cutoff must not hide the earlier observation visible at that cutoff. Conflicting branches or cycles fail closed.
+6. Use the resulting whole-company share-count observations to derive weighted-average shares at runtime. There are no action events to apply and no corporate-action ratio resolution in V1.
+7. Use Jalali elapsed-day arithmetic for weighting. Do not implicitly construct Gregorian dates from Jalali components. Use the project's approved Jalali ordinal/day-span utility; if none exists, implement and test one narrow shared utility before wiring Stage 5.
+8. Use half-open intervals `[effective_date, next_effective_date)` and the existing forecast window semantics. Do not persist weighted averages.
 
-**Owner/source approval required:** authoritative share feed and its source profile; company-total versus share-class scope; durable source identities when files lack them; publication/revision evidence; whether announcements can be absent; source correction/supersession meaning; approved effective-date cutoff timezone; any same-day multi-action sequence; migration mapping and duplicate reconciliation; activation of production mappings/approvals.
+**Coverage rule:** the system must not project the first entered count backward. A full-period weighted average is available only when the visible observation history covers the entire requested calculation window from its start. If the first observation becomes effective after the calculation window starts, the full-window weighted average is missing; do not calculate a partial-period average and label it as a full-period value. Missing history remains missing. An explicit zero observation remains distinguishable from missing, although downstream EPS must still apply its existing zero-denominator handling.
 
-**Technical recommendations made here:** dedicated typed observation/action entities linked to `CanonicalReportVersion`; immutable versioned assertions and fail-closed conflicts; preserve missing versus zero; do not persist derived averages; keep canonical and legacy readers isolated; retain the current builder's resolution and interval semantics; do not use financial-fact quality ranking for share events absent an explicit rule. These recommendations do not authorize implementation or production activation.
+## 6. Stage 5 integration contract
 
-DB-IMPL-003 design assessment is complete. Canonical share-history schema, migration, ingestion, reader, adapter, and tests remain unimplemented; DB-IMPL-002 remains PARTIAL and dashboard task counts are unchanged.
+- Add an explicit canonical share-history reader/adapter and wire it into canonical Stage 5 only.
+- Keep canonical metric bindings and canonical share observations as separate, explicit inputs; neither is inferred from the other.
+- Canonical Stage 5 must fail closed on invalid correction chains, invalid Jalali dates, invalid counts, or ambiguous duplicate observations.
+- If there is no observation covering the requested period, weighted shares remain unavailable and the existing EPS behavior handles the missing denominator without inventing a value.
+- Preserve provenance for the manually entered observations using their observation IDs and `recorded_at` values in the runtime input references/audit detail. This is system-entry audit metadata, not external source provenance.
+- Do not change KPI formulas, Stage 5 financial-fact mappings, or the legacy branch.
+
+## 7. Implementation sequence
+
+1. Inspect the current company model/lifecycle fields and canonical ORM conventions. Identify the authoritative company start-of-use boundary; document the selected existing field or add a narrowly scoped field only if none exists.
+2. Inspect existing Jalali utilities and tests. Select the established Jalali ordinal/day-span function or implement a small shared utility with leap-year and Nowruz boundary tests. No implicit Gregorian conversion.
+3. Add the canonical manual observation ORM entity, constraints, correction lineage, and migration. Before migration, run schema/data preflight and preserve existing legacy share tables untouched.
+4. Add a transactional manual-entry service with validation, idempotency, explicit correction/supersession, and server-generated UTC `recorded_at`.
+5. Add the company-scoped UI panel/form and ordered history view. Keep it separate from report upload/extraction.
+6. Add a canonical PIT query and Stage 5 adapter. It must use only the new canonical manual observations and must never call the legacy share-history query in canonical mode.
+7. Integrate the runtime weighted-average calculation, preserve missing-versus-zero, enforce full-window coverage, and keep the result runtime-only.
+8. Add tests and update the Master Packet with actual implementation/test evidence. Do not mark the task DONE until the migration, service, UI, canonical Stage 5 path, and regression suite are all complete.
+
+## 8. Required regression tests
+
+- Manual UI/service accepts valid company-total integer observations and rejects invalid Jalali dates, fractional/negative counts, unknown companies, and dates before the software-start boundary.
+- `recorded_at` is server-generated and PIT filtering excludes observations recorded after cutoff.
+- Future-effective observations are hidden until their effective Jalali date.
+- Exact duplicate submissions are idempotent; corrections append a superseding record; old records remain available for earlier PIT cutoffs.
+- Cross-company/date supersession, cycles, and competing correction branches fail closed.
+- Two active observations for one company/effective date cannot silently compete.
+- Whole-company scope only; no class-level share records or corporate-action inputs are required or consumed.
+- Missing history stays missing; explicit zero stays distinguishable from missing; first observation is never back-projected.
+- A period with incomplete coverage has no full-period weighted average; complete coverage uses exact half-open Jalali day weights, including month/year/Nowruz and leap-year boundaries.
+- Canonical Stage 5 reads only canonical manual observations and never falls back to legacy share tables.
+- Legacy Stage 5 path and its existing share builder outputs remain unchanged.
+- Weighted averages are not persisted and existing EPS/forecast formulas remain unchanged.
+
+## 9. Decisions closed and remaining implementation checks
+
+**Closed by the owner:**
+- Whole-company total only; no share-class breakdown in V1.
+- User enters share counts manually from market-board information.
+- A new observation is entered whenever the total changes, with its effective date; earlier observations are retained.
+- No backfill before the company's start of software use.
+
+**Technical contract selected for implementation:**
+- Dedicated canonical manual observation entity, not canonical financial facts and not report-version-linked assertions.
+- Server-generated UTC recording timestamp for point-in-time visibility.
+- Explicit supersession for corrections; append-only history.
+- `Asia/Tehran` for Jalali cutoff date; Jalali elapsed-day arithmetic.
+- No corporate-action table/feed in V1; the user enters the resulting total directly.
+- No legacy fallback, no back-projection, no persisted weighted average.
+
+**Implementation-time verification (not owner approval gates):**
+- Confirm the existing company activation/start-of-use field and use it as the no-backfill boundary; if absent, propose the smallest model addition and document it before migration.
+- Confirm and reuse the repository's Jalali day-span utility if present; otherwise implement a focused tested utility.
+- Confirm the existing UI navigation/form conventions and canonical migration conventions before changing files.
+- Do not execute migrations against a real/user database or activate production data without a backup and explicit owner authorization.
+
+DB-IMPL-003 is **design complete / implementation open**. This document is the approved V1 implementation contract; it does not claim that code, migration, UI, database, or tests have been implemented.
