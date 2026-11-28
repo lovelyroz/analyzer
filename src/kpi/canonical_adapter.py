@@ -21,26 +21,10 @@ from src.forecast.queries import load_industry_code
 from src.forecast.schema import ForecastInputRef
 from src.kpi.engine import KPIEngine
 
-_BANK_KPI_CODES = {
-    "REVENUE_GROWTH", "OP_PROFIT_GROWTH", "NET_PROFIT_GROWTH", "EPS_GROWTH",
-    "GROSS_MARGIN", "OPERATING_MARGIN", "NET_MARGIN", "ROA", "ROE",
-    "CASH_CONVERSION", "EARNINGS_QUALITY", "FINANCIAL_COST_PRESSURE",
-    "BANK_NII", "BANK_NIM", "BANK_LOAN_GROWTH", "BANK_DEPOSIT_GROWTH", "BANK_NPL",
-}
-_SAME_PERIOD_KPI_CODES = {
-    "GROSS_MARGIN", "OPERATING_MARGIN", "NET_MARGIN", "CASH_CONVERSION",
-    "EARNINGS_QUALITY", "FINANCIAL_COST_PRESSURE",
-}
-_SAME_END_KPI_CODES = _SAME_PERIOD_KPI_CODES | {"ROA", "ROE"}
-_GROWTH_KPI_CODES = {
-    "REVENUE_GROWTH", "OP_PROFIT_GROWTH", "NET_PROFIT_GROWTH", "EPS_GROWTH",
-}
-STAGE6_INPUT_KEYS = frozenset(
-    key for code in _BANK_KPI_CODES for key in KPIEngine._KPI_INPUTS[code]
-)
+STAGE6_INPUT_KEYS = frozenset({'nii', 'nim', 'loan_growth', 'deposit_growth', 'npl'})
 
 
-@dataclass(frozen=True, slots=True)
+@dataclass(frozen=True)
 class CanonicalKPIInput:
     period_id: int
     period_end_jalali: tuple[int, int, int]
@@ -53,6 +37,9 @@ class CanonicalKPIInput:
 def validate_stage6_bindings(bindings: Mapping[str, CanonicalMetricBinding]) -> None:
     if not isinstance(bindings, Mapping):
         raise CanonicalReadError("CANONICAL_MAPPING_INVALID")
+    unsupported = set(bindings) - STAGE6_INPUT_KEYS
+    if unsupported:
+        raise CanonicalReadError("CANONICAL_STAGE6_INPUT_KEY_UNSUPPORTED")
     if set(bindings) != STAGE6_INPUT_KEYS:
         raise CanonicalReadError("CANONICAL_STAGE6_MAPPING_INCOMPLETE")
     identities: set[tuple[int, tuple[int, int, int], tuple[tuple[str, str], ...]]] = set()
@@ -62,30 +49,13 @@ def validate_stage6_bindings(bindings: Mapping[str, CanonicalMetricBinding]) -> 
         if identity in identities:
             raise CanonicalReadError("CANONICAL_STAGE6_MAPPING_AMBIGUOUS")
         identities.add(identity)
-    comparable_pairs = {
-        tuple(KPIEngine._KPI_INPUTS[code])
-        for code in _BANK_KPI_CODES
-        if len(KPIEngine._KPI_INPUTS[code]) == 2
+    percentage_keys = ("nim", "loan_growth", "deposit_growth", "npl")
+    percentage_contracts = {
+        (bindings[key].source_unit, bindings[key].source_currency, bindings[key].source_scale)
+        for key in percentage_keys
     }
-    for left_key, right_key in comparable_pairs:
-        left, right = bindings[left_key], bindings[right_key]
-        if ((left.source_unit, left.source_currency, left.source_scale)
-                != (right.source_unit, right.source_currency, right.source_scale)):
-            raise CanonicalReadError("CANONICAL_STAGE6_UNIT_CONTRACT_INCONSISTENT")
-    for code in _SAME_END_KPI_CODES:
-        left_key, right_key = KPIEngine._KPI_INPUTS[code]
-        left, right = bindings[left_key], bindings[right_key]
-        if left.period_end_jalali != right.period_end_jalali:
-            raise CanonicalReadError("CANONICAL_STAGE6_PERIOD_MAPPING_INCONSISTENT")
-    for code in _GROWTH_KPI_CODES:
-        current_key, previous_key = KPIEngine._KPI_INPUTS[code]
-        if bindings[current_key].period_end_jalali <= bindings[previous_key].period_end_jalali:
-            raise CanonicalReadError("CANONICAL_STAGE6_PERIOD_ORDER_INVALID")
-    for code in _SAME_PERIOD_KPI_CODES:
-        left_key, right_key = KPIEngine._KPI_INPUTS[code]
-        left, right = bindings[left_key], bindings[right_key]
-        if (left.temporal_type, left.duration_basis) != (right.temporal_type, right.duration_basis):
-            raise CanonicalReadError("CANONICAL_STAGE6_TEMPORAL_MAPPING_INCONSISTENT")
+    if len(percentage_contracts) != 1:
+        raise CanonicalReadError("CANONICAL_STAGE6_UNIT_CONTRACT_INCONSISTENT")
 
 
 def build_stage6_input(
@@ -109,8 +79,8 @@ def build_stage6_input(
             or any(type(part) is not int for part in period_end_jalali)
             or not is_valid_jalali_components(*period_end_jalali)):
         raise CanonicalReadError("CANONICAL_PERIOD_SELECTION_INVALID")
-    if any(key.endswith("_curr") and binding.period_end_jalali != period_end_jalali
-           for key, binding in bindings.items()):
+    if any(binding.period_end_jalali != period_end_jalali
+           for binding in bindings.values()):
         raise CanonicalReadError("CANONICAL_STAGE6_OUTPUT_PERIOD_MISMATCH")
     if facts is None:
         raise CanonicalReadError("CANONICAL_FACTS_INVALID")
@@ -132,13 +102,6 @@ def build_stage6_input(
         if fact.temporal_type == "DURATION":
             validate_periodic_ytd_identity(fact, fiscal_year_start_month)
 
-    for code in _SAME_PERIOD_KPI_CODES:
-        left_key, right_key = KPIEngine._KPI_INPUTS[code]
-        left, right = selected.get(left_key), selected.get(right_key)
-        if (left is not None and right is not None
-                and (left.start_jalali, left.end_jalali)
-                != (right.start_jalali, right.end_jalali)):
-            raise CanonicalReadError("CANONICAL_STAGE6_PERIOD_MISMATCH")
 
     # This explicit mapping is the only source of engine keys. No aliases,
     # ratios, unit conversions, or inferred metric identities are introduced.

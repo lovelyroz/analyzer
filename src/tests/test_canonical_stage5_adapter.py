@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import datetime
+from datetime import datetime, timedelta
 
 import pytest
 
@@ -27,16 +27,17 @@ def _bindings():
 def _fact(metric_id, key, end_month, value, version, *, temporal=None, start_month=1,
           report_type="PERIODIC_FINANCIAL", unit=None, dimensions=()):
     temporal = temporal or ("INSTANT" if key == "TOTAL_EQUITY" else "DURATION")
+    month_end = 31 if end_month <= 6 else 30
     return CanonicalFactAtCutoff(
         company_id=1, report_type_id=report_type, metric_id=metric_id,
         period_id=metric_id * 100 + end_month, temporal_type=temporal,
-        start_jalali=(1404, end_month, 31 if end_month <= 6 else 30) if temporal == "INSTANT" else (1404, start_month, 1),
-        end_jalali=(1404, end_month, 31 if end_month <= 6 else 30),
+        start_jalali=(1404, end_month, month_end) if temporal == "INSTANT" else (1404, start_month, 1),
+        end_jalali=(1404, end_month, month_end),
         duration_basis=None if temporal == "INSTANT" else "YTD",
         value_integer=value, value_state="REPORTED_VALUE", scenario="ACTUAL",
         source_unit=unit or "unit-rial", source_currency="currency-irr",
         source_scale="scale-unit", report_version_id=version,
-        publication_datetime=datetime(2025, 1, version), is_audited=True,
+        publication_datetime=datetime(2025, 1, 1) + timedelta(days=version - 1), is_audited=True,
         is_restated=False, dimensions=dimensions, source_identity="source",
         revision_identity=str(version), source_coordinate="B2",
     )
@@ -58,7 +59,7 @@ def test_stage5_ytd_is_adapted_to_exact_runtime_quarters_with_lineage():
     assert adapted.facts["REVENUE"] == 150
     assert type(adapted.facts["REVENUE"]) is int
     assert adapted.facts["TOTAL_EQUITY"] == 900
-    assert [period[1] for period in adapted.periods] == [(1404, 3, 31), (1404, 6, 30)]
+    assert [period[1] for period in adapted.periods] == [(1404, 3, 31), (1404, 6, 31)]
     assert {ref.report_version_id for ref in adapted.input_refs if ref.fact_key == "REVENUE"} == {11, 12}
     assert all(ref.source == "canonical_financial_facts" for ref in adapted.input_refs)
 
@@ -129,7 +130,7 @@ def test_stage5_keeps_latest_reported_null_period_missing_instead_of_using_older
         [_fact(1, "REVENUE", 3, 100, 1), missing_q2],
         bindings, company_id=1, fiscal_year_start_month=1,
     )
-    assert adapted.periods[-1][1] == (1404, 6, 30)
+    assert adapted.periods[-1][1] == (1404, 6, 31)
     assert adapted.facts == {}
     assert any(ref.report_version_id == 2 for ref in adapted.input_refs)
 
@@ -142,7 +143,7 @@ def test_stage5_rejects_cross_company_fact_rows():
         )
 
 
-def test_stage5_rejects_inconsistent_units_and_ytd_period_starts():
+def test_stage5_rejects_invalid_ytd_start_and_inconsistent_units():
     bindings = _bindings()
     bindings["NET_PROFIT"] = CanonicalMetricBinding(
         "NET_PROFIT", 3, "DURATION", "unit-thousand-rial", "currency-irr",
@@ -156,7 +157,7 @@ def test_stage5_rejects_inconsistent_units_and_ytd_period_starts():
         _fact(1, "REVENUE", 3, 100, 1),
         _fact(2, "OPERATING_PROFIT", 3, 20, 2, start_month=2),
     ]
-    with pytest.raises(CanonicalReadError, match="CANONICAL_STAGE5_PERIOD_MISMATCH"):
+    with pytest.raises(CanonicalReadError, match="CANONICAL_STAGE5_YTD_PERIOD_INVALID"):
         build_stage5_input(facts, bindings, company_id=1, fiscal_year_start_month=1)
 
 
