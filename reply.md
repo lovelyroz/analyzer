@@ -1,3 +1,0 @@
-پرامپت DB-IMPL-003 انجام شد. گزارش طراحی در [DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md](/D:/winprojects/analyzer/database/reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md) ثبت شد و [Master Packet](/D:/winprojects/analyzer/database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md) در بخش §9.50 به‌روزرسانی شد.
-
-طرح، مدل پیشنهادی، قواعد Jalali و PIT، provenance و اصلاحیه‌ها، گزینه‌های جایگزین، مراحل اجرا و تست‌های لازم را پوشش می‌دهد. مواردی که به تأیید مالک نیاز دارند جدا شده‌اند. وضعیت **طراحی کامل و پیاده‌سازی باز** است؛ کد، schema، migration و دیتابیس تغییر نکرده‌اند و تستی اجرا نشده است. تغییرات قبلی `prompt.md` را دست نزدم.
