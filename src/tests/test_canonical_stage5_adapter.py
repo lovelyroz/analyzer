@@ -7,6 +7,7 @@ from src.forecast.canonical_adapter import (
     CanonicalMetricBinding, CanonicalReadError, build_stage5_input,
 )
 from src.forecast.canonical_queries import CanonicalFactAtCutoff
+from src.forecast.canonical_queries import derive_standalone_quarters
 from src.forecast.schema import ForecastInputRef
 
 
@@ -159,6 +160,24 @@ def test_stage5_rejects_invalid_ytd_start_and_inconsistent_units():
     ]
     with pytest.raises(CanonicalReadError, match="CANONICAL_STAGE5_YTD_PERIOD_INVALID"):
         build_stage5_input(facts, bindings, company_id=1, fiscal_year_start_month=1)
+
+
+def test_stage5_rejects_cross_fact_period_mismatch_for_valid_ytd_spans():
+    """Two valid YTD spans ending together cannot have different starts."""
+    bindings = _bindings()
+    revenue_q1 = _fact(1, "REVENUE", 3, 100, 10, start_month=1)
+    revenue_ytd = _fact(1, "REVENUE", 6, 250, 11, start_month=1)
+    operating_ytd = _fact(
+        2, "OPERATING_PROFIT", 6, 40, 21, start_month=4,
+    )
+    # Both spans have a valid Jalali start, month-end, and supported 3/6-month
+    # YTD length. Their same-end fact identities disagree on period start.
+    assert len(derive_standalone_quarters([revenue_q1, revenue_ytd, operating_ytd])) == 3
+    with pytest.raises(CanonicalReadError, match="CANONICAL_STAGE5_PERIOD_MISMATCH"):
+        build_stage5_input(
+            [revenue_q1, revenue_ytd, operating_ytd], bindings,
+            company_id=1, fiscal_year_start_month=1,
+        )
 
 
 def test_stage5_uses_configured_company_fiscal_start_month():

@@ -230,10 +230,15 @@ def validate_periodic_ytd_identity(
     fact: CanonicalFactAtCutoff,
     fiscal_year_start_month: int,
 ) -> None:
+    _validate_periodic_ytd_shape(fact)
+    if fact.start_jalali[1] != fiscal_year_start_month:
+        raise CanonicalReadError("CANONICAL_STAGE5_YTD_PERIOD_INVALID")
+
+
+def _validate_periodic_ytd_shape(fact: CanonicalFactAtCutoff) -> None:
     start, end = fact.start_jalali, fact.end_jalali
     months = (end[0] - start[0]) * 12 + end[1] - start[1] + 1
-    if (start[2] != 1 or start[1] != fiscal_year_start_month
-            or not is_valid_jalali_components(*start)
+    if (start[2] != 1 or not is_valid_jalali_components(*start)
             or not _is_jalali_month_end(end)
             or months not in {3, 6, 9, 12}):
         raise CanonicalReadError("CANONICAL_STAGE5_YTD_PERIOD_INVALID")
@@ -265,7 +270,7 @@ def build_stage5_input(
         selected = matching_canonical_facts(source, binding)
         if binding.temporal_type == "DURATION":
             for fact in selected:
-                validate_periodic_ytd_identity(fact, fiscal_year_start_month)
+                _validate_periodic_ytd_shape(fact)
             ytd_facts.extend(selected)
         else:
             for fact in selected:
@@ -280,6 +285,11 @@ def build_stage5_input(
         if existing_start is not None and existing_start != fact.start_jalali:
             raise CanonicalReadError("CANONICAL_STAGE5_PERIOD_MISMATCH")
         ytd_period_starts[fact.end_jalali] = fact.start_jalali
+    # Report alignment failures before the company fiscal-month check so the
+    # two validation conditions remain distinguishable to callers.
+    for fact in ytd_facts:
+        if fact.start_jalali[1] != fiscal_year_start_month:
+            raise CanonicalReadError("CANONICAL_STAGE5_YTD_PERIOD_INVALID")
 
     # Runtime-only quarterly values retain both cumulative-version references.
     quarters = derive_standalone_quarters(ytd_facts)
