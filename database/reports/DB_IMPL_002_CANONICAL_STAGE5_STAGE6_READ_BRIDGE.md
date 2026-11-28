@@ -1,6 +1,6 @@
 # DB-IMPL-002 - Opt-in Canonical BANK Read Bridge for Stage 5/6
 
-Date: 2026-11-29. Status: PARTIAL. Owner-run focused validation passed (45 tests). No database or migration was used.
+Review update: 2026-11-29. Status: PARTIAL. The latest owner run in `zErrors.md` reports **370 passed** across six suites. No database or migration was used.
 
 ## Delivered contract
 
@@ -10,20 +10,26 @@ Date: 2026-11-29. Status: PARTIAL. Owner-run focused validation passed (45 tests
 
 `src/kpi/canonical_adapter.py` defines the opt-in Stage 6 loader and adapter. Its exact Stage 6 input boundary is `frozenset({'nii', 'nim', 'loan_growth', 'deposit_growth', 'npl'})`. Unsupported keys are rejected with `CANONICAL_STAGE6_INPUT_KEY_UNSUPPORTED` before incomplete-map validation; mappings must then contain exactly those five keys. Bindings declare caller-selected metric IDs, temporal metadata, exact unit/currency/scale, dimensions, and Jalali report-end. Duplicate metric-period assignments, invalid binding metadata, output-period mismatches, and cross-company rows are rejected. The adapter reads `PERIODIC_FINANCIAL` only, requires a BANK company, validates each selected duration fact against the approved company fiscal-start month (including Jalali month-end and YTD duration), preserves integer values, canonical period IDs, and report-version references, and marks absent/null inputs missing rather than zero. It introduces no aliases, unit conversions, inferred identities, or calculated metrics. Existing `KPIEngine` formulas are invoked unchanged, and the caller supplies the runtime KPI output period ID and Jalali end explicitly.
 
-Owner-provided `zErrors.md` results were used to correct fixtures, validation expectations, and the Stage 6 key boundary. `load_canonical_financial_facts()` retains its exact report-type filter and existing PIT cutoff/version-quality selection. Neither default Stage 5 nor default Stage 6 behavior was switched.
+Owner-provided `zErrors.md` results were used to correct fixtures, validation expectations, and the Stage 6 key boundary. Review of `test_stage5_forecast.py` confirms existing production-path coverage for legacy Stage 5 facts, Stage 4 provenance, share history, and no database writes. Review of `test_stage2_kpis.py` confirms existing KPI formula and quality-propagation coverage; neither suite required changes. `load_canonical_financial_facts()` retains its exact report-type filter and existing PIT cutoff/version-quality selection. Neither default Stage 5 nor default Stage 6 behavior was switched.
 
 ## Tests and owner validation
 
-Owner ran the following focused command on Windows / Python 3.12.9 / pytest 9.1.1:
+Owner previously ran the following focused command on Windows / Python 3.12.9 / pytest 9.1.1:
 
 ```powershell
 pytest src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_canonical_writer.py
 ```
 
-**Result: 45 passed in 8.86s.** All four selected suites passed, including the Stage 5 adapter, Stage 6 adapter, canonical query, and canonical writer tests. This is fresh owner-provided evidence and supersedes the earlier stale `zErrors.md` result (3 failed, 42 passed), which was from before the `CanonicalKPIInput` dataclass correction.
+The earlier four-suite owner run reported **45 passed in 8.86s**. The latest owner run in `zErrors.md` ran all six suites and reports **370 passed**. Its output ends with a truncated duration (`in 7.`), so no runtime is recorded here. This latest run includes the corrected cross-fact YTD test and the broader Stage 5 forecast / Stage 2 KPI compatibility suites.
 
-This focused pass does not by itself close DB-IMPL-002. Broader Stage 5 forecast integration and Stage 2 KPI suites have not been demonstrated by this run. Caller-provided production BANK metric bindings and their approvals remain unreviewed; canonical share-count history is also not implemented.
+The six-suite owner run verifies the current adapter/query/writer tests and the broader Stage 5 forecast / Stage 2 KPI compatibility suites. DB-IMPL-002 remains PARTIAL pending review of caller-provided production BANK metric bindings/approvals. Canonical share-count history is also not implemented.
+
+Owner rerun command:
+
+```powershell
+pytest src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_canonical_writer.py src/tests/test_stage5_forecast.py src/tests/test_stage2_kpis.py
+```
 
 ## Remaining gates and non-changes
 
-DB-IMPL-002 remains PARTIAL despite the focused 45/45 pass, pending broader integration validation and review of real caller-provided BANK metric bindings. No production metric mapping is included. Canonical share-count history is not yet available to Stage 5. No schema, migration, data, workflow, or formula changes were made; no change was made to `WORKFLOW_RULES.md` or stored data.
+DB-IMPL-002 remains PARTIAL despite the 370/370 owner result, pending review of caller-provided production BANK metric bindings/approvals. The explicit Stage 5/6 read contracts, exact five-key Stage 6 boundary, fail-closed opt-in, PIT/provenance behavior, missing/zero semantics, runtime-only quarter derivation, and unchanged KPI formulas are implemented. No production metric mapping is included. Canonical share-count history is not yet available to Stage 5. No schema, migration, data, workflow, or formula changes were made; `WORKFLOW_RULES.md` and stored data remain untouched.
