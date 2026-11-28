@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-11-22 - DB-IMPL-002 read bridge is recorded in Section 9.49; details, owner commands, and remaining gates are documented below.
+Latest review: 2026-11-29 - DB-IMPL-002 read bridge owner-run focused validation passed (45/45); task remains PARTIAL pending remaining gates in Section 9.49.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -2675,6 +2675,6 @@ The second owner-run DB-CONSOLIDATION-002 focused suite returned **1 failed, 153
 
 Added `src/kpi/canonical_adapter.py`, an opt-in adapter into unchanged Stage 6 KPI formulas. It requires explicit complete BANK KPI input mapping and exact per-input Jalali period, reads PERIODIC_FINANCIAL at the PIT cutoff, validates metadata, dimensions, and YTD identities against the approved company fiscal-start month, retains each selected canonical period ID and provenance, and keeps missing/null separate from zero. `load_canonical_financial_facts()` now accepts an optional report-type filter. Canonical share-count history is not implemented; Stage 5 leaves weighted shares missing in this mode, so EPS may be unavailable. No real metric mapping or production approval was invented.
 
-New tests cover both adapters, mapping completeness/ambiguity, PIT/query filtering, metadata and dimensional mismatch, company isolation, YTD derivation and approved fiscal-period alignment, missing/zero distinction, provenance, BANK/report-type restriction, KPI invocation, and no fallback to legacy. They were added but **not run**. Focused and broader owner commands plus exact test names are in `reports/DB_IMPL_002_CANONICAL_STAGE5_STAGE6_READ_BRIDGE.md`.
+New tests cover both adapters, mapping completeness/ambiguity, PIT/query filtering, metadata and dimensional mismatch, company isolation, YTD derivation and approved fiscal-period alignment, missing/zero distinction, provenance, BANK/report-type restriction, KPI invocation, and no fallback to legacy. **Owner validation on 2026-11-29:** `pytest src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_canonical_writer.py` completed with **45 passed in 8.86s** (Windows, Python 3.12.9, pytest 9.1.1). This supersedes the stale earlier `zErrors.md` result of 3 failed / 42 passed, which predated the `CanonicalKPIInput` dataclass fix. This run covers the four named suites only; it does not establish the broader Stage 5 forecast integration or Stage 2 KPI suites.
 
 No ORM/schema/migration/database changes were made; `WORKFLOW_RULES.md` is untouched. DB-IMPL-002 remains PARTIAL pending owner test execution and reviewed caller mappings. Dashboard now counts 37 tasks: 8 DONE / 26 PARTIAL / 3 OPEN = 57%; DB-MIG/DB-IMPL is 0 DONE / 2 PARTIAL / 3 OPEN = 20%.
