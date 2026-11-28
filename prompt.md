@@ -1,66 +1,67 @@
-# DB-IMPL-002 — Final Integration Review and Test Coverage
+# DB-IMPL-003 — Canonical Share History Design Assessment
 
 Repository: `analyzer`
 
-Continue the existing DB-IMPL-002 implementation. This is an execution task, not a general audit. Avoid repeating completed work.
+## Objective
 
-## Verified owner test result
+Prepare a technical design for supporting share-count history and corporate actions in the canonical Stage 5 path.
 
-The owner has run:
+This is a DESIGN-ONLY task. Do not implement the design.
 
-```powershell
-pytest src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_canonical_writer.py
-```
+## requiered files 
 
-Result: **45 passed in 8.86s**.
+src/models/canonical.py
+src/models/share_action.py
+src/forecast/queries.py
+src/forecast/service.py
+src/forecast/canonical_adapter.py
+src/tests/test_stage5_forecast.py
 
-The previous result of 3 failed / 42 passed is stale and predates the `CanonicalKPIInput` dataclass correction. Do not treat it as the current result.
+database/reports/DB_IMPL_002_CANONICAL_STAGE5_STAGE6_READ_BRIDGE.md
+database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md
 
-## Required work
+## Existing verified constraints
 
-1. Review the complete Stage 5 canonical integration:
-   - `canonical_adapter.py`
-   - `canonical_queries.py`
-   - optional canonical path in `forecast/service.py`
-   - compatibility with existing forecast behavior.
-   
-2. Review Stage 6 canonical integration:
-   - Confirm that exactly these five input keys are accepted:
-     `nii`, `nim`, `loan_growth`, `deposit_growth`, `npl`.
-   - Confirm unsupported keys are rejected.
-   - Confirm existing KPI formulas and the legacy path remain unchanged.
+- DB-IMPL-002 has an owner-verified result of 370 passed tests across six suites.
+- Canonical Stage 5 currently does not load canonical share-count history.
+- Canonical mode rejects the legacy `share_count` override.
+- Legacy Stage 5 currently uses `ShareCountHistory` and `CorporateAction`.
+- Canonical and legacy financial inputs must not be mixed.
+- Existing KPI and forecast formulas must remain unchanged.
+- Jalali dates and point-in-time publication visibility are authoritative.
+- No derived or calculated values may be persisted.
+- No real database may be opened or modified.
 
-3. Inspect the existing tests and close genuine coverage gaps:
-   - Add a Stage 5 test for cross-fact period mismatch where each individual YTD period is valid, but the selected facts do not share the same Jalali start date.
-   - Do not replace this test with an invalid fiscal-start test; they cover different conditions.
-   - Review the integration coverage in `test_stage5_forecast.py` and `test_stage2_kpis.py`.
-   - Add or correct tests only where a real gap or defect exists.
+## Required assessment
 
-4. Fix any implementation defects discovered during this review. Do not weaken validation merely to make tests pass.
+1. Inspect the existing `ShareCountHistory` and `CorporateAction` models and their Stage 5 consumers.
+2. Identify the exact fields and temporal rules needed to reproduce the existing weighted-average-share behavior.
+3. Determine whether canonical financial facts can represent these inputs safely or whether dedicated canonical entities are required.
+4. Define point-in-time rules for publication, effective dates, and corporate-action visibility.
+5. Explain how provenance, corrections, duplicate detection, and missing values should work.
+6. Identify how the canonical implementation can preserve existing Stage 5 behavior without reading legacy share-history records.
+7. Identify required schema, migration, ingestion, adapter, and test changes, but do not make them.
 
-5. Update:
-   - `database/reports/DB_IMPL_002_CANONICAL_STAGE5_STAGE6_READ_BRIDGE.md`
-   - The DB-IMPL-002 section and progress dashboard in `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`, if justified by actual completed work.
+## Strict restrictions
 
-## Strict constraints
-
-- Do NOT run tests. The owner runs all tests locally.
+- Do NOT modify any source files.
+- Do NOT create or modify migrations.
+- Do NOT modify database contents.
+- Do NOT invent production metric mappings or approvals.
+- Do NOT run tests.
 - Do NOT modify `WORKFLOW_RULES.md`.
-- Do NOT create migrations or modify database schemas or real database contents.
-- Do NOT invent production BANK metric mappings or approvals.
-- Do NOT introduce other industries into this task.
-- Do NOT change KPI formulas.
-- Do NOT mix canonical and legacy financial inputs.
-- Do NOT introduce inferred metric equivalences, unit conversions, or persisted calculated values.
-- Preserve missing versus zero semantics, PIT/version selection, provenance, and Jalali period identity.
-- Keep standalone-quarter derivation runtime-only.
+- Do NOT change forecast formulas or existing legacy behavior.
+- Do NOT introduce persisted weighted-average or other derived share values.
 
 ## Deliverables
 
-1. Implement the necessary fixes and test additions.
-2. Provide a precise list of changed files and explain each substantive change.
-3. Identify which DB-IMPL-002 requirements are now fully satisfied and which remain open, with concrete reasons.
-4. Provide the exact PowerShell command for the owner to run the relevant test suites.
-5. Report test names added or modified, but do not claim tests passed because you must not run them.
+1. A concise technical design with recommended canonical data model.
+2. A comparison of alternatives and reasons for the recommended approach.
+3. Exact proposed schema fields and constraints, if new entities are required.
+4. Point-in-time and Jalali temporal rules.
+5. A phased implementation plan with dependencies.
+6. Required regression tests.
+7. A list of unresolved decisions, distinguishing genuine owner approvals from technical decisions the agent can make.
+8. Update the DB-IMPL-003 design report and Master Packet only with the design findings. Do not mark implementation complete.
 
-Prioritize completing the task in one pass. Do not ask the owner questions about technical decisions; make safe technical decisions within the approved constraints.
+Do not ask the owner questions about technical design choices. Make recommendations and clearly identify any change that would require explicit approval before implementation.

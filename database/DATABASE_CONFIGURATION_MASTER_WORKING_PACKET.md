@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-11-29 - DB-IMPL-002 six-suite owner run in `zErrors.md` reports 370 passed. Task remains PARTIAL pending production BANK mapping/approval review and share-history support; details are in Section 9.49.
+Latest review: 2026-11-29 - DB-IMPL-003 share-history design assessment completed; implementation remains open. DB-IMPL-002's six-suite owner run in `zErrors.md` reports 370 passed and remains PARTIAL pending production BANK mapping/approval review; see Sections 9.49-9.50.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -2678,3 +2678,11 @@ Added `src/kpi/canonical_adapter.py`, an opt-in adapter into unchanged Stage 6 K
 New tests cover both adapters, mapping completeness/ambiguity, PIT/query filtering, metadata and dimensional mismatch, company isolation, YTD derivation and approved fiscal-period alignment, cross-fact YTD period-start mismatch, missing/zero distinction, provenance, BANK/report-type restriction, KPI invocation, and no fallback to legacy. Legacy compatibility was reviewed against Stage 5 production-path cases and Stage 2 KPI formula/quality cases; no formula or legacy changes were needed. The earlier four-suite owner run reported 45 passed; the latest six-suite run in `zErrors.md` reports **370 passed**, including Stage 5 forecast integration and Stage 2 KPI compatibility. The captured duration is truncated, so it is omitted. This agent did not run tests. The owner command is in `reports/DB_IMPL_002_CANONICAL_STAGE5_STAGE6_READ_BRIDGE.md`.
 
 No ORM/schema/migration/database changes were made; `WORKFLOW_RULES.md` is untouched. DB-IMPL-002 remains PARTIAL despite the 370-test owner result, pending review of production caller mappings/approvals; canonical share-count history is also unavailable. Dashboard totals remain 37 tasks: 8 DONE / 26 PARTIAL / 3 OPEN = 57%; DB-MIG/DB-IMPL is 0 DONE / 2 PARTIAL / 3 OPEN = 20% because this review does not close the remaining gates.
+
+## 9.50 DB-IMPL-003 - Canonical Share History Design Assessment - 2026-11-29
+
+**Status: DESIGN COMPLETE; IMPLEMENTATION OPEN.** The design assessment is recorded in `reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md`. It recommends dedicated canonical share-count observation and corporate-action assertion entities linked to `CanonicalReportVersion`, with Jalali effective/announcement dates, publication-time visibility, immutable correction lineage, and row-level provenance. Canonical Stage 5 must read only those canonical entities when explicitly enabled; it must never fall back to legacy `ShareCountHistory` or `CorporateAction`. The current legacy branch and weighted-average/EPS formulas remain unchanged, and derived weighted averages remain runtime-only.
+
+The report documents the existing builder's action types, count-resolution precedence, already-reflected-action rule, half-open day weighting, and missing-versus-zero behavior. It identifies owner gates for source/feed and durable identity, share scope, publication/revision evidence, Jalali cutoff timezone, same-day action order, correction semantics, and migration reconciliation. It recommends an approved Jalali elapsed-day operation rather than implicit Gregorian conversion. Required implementation phases and regression tests are specified but were not executed.
+
+No source, ORM, schema, migration, database, data, or test was changed or used. DB-IMPL-003 is design-only and does not close DB-IMPL-002 or change dashboard totals: the 37-task dashboard remains 8 DONE / 26 PARTIAL / 3 OPEN = 57%, and DB-MIG/DB-IMPL remains 0 DONE / 2 PARTIAL / 3 OPEN = 20%.
