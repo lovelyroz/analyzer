@@ -1,6 +1,6 @@
 # DB-IMPL-002 - Opt-in Canonical BANK Read Bridge for Stage 5/6
 
-Date: 2026-11-22. Status: PARTIAL. No tests were run here; owner validation remains external. No database or migration was used.
+Date: 2026-11-29. Status: PARTIAL. Owner-run focused validation passed (45 tests). No database or migration was used.
 
 ## Delivered contract
 
@@ -14,8 +14,16 @@ Owner-provided `zErrors.md` results were used to correct fixtures, validation ex
 
 ## Tests and owner validation
 
-Updated Stage 5 and Stage 6 adapter tests cover the bridge contracts. No tests were run in this process; test execution and remaining validation are external owner gates. Existing PIT/version-ranking, Stage 5 behavior, canonical-query, and Stage 2 KPI formula suites should be included in owner validation.
+Owner ran the following focused command on Windows / Python 3.12.9 / pytest 9.1.1:
+
+```powershell
+pytest src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_canonical_writer.py
+```
+
+**Result: 45 passed in 8.86s.** All four selected suites passed, including the Stage 5 adapter, Stage 6 adapter, canonical query, and canonical writer tests. This is fresh owner-provided evidence and supersedes the earlier stale `zErrors.md` result (3 failed, 42 passed), which was from before the `CanonicalKPIInput` dataclass correction.
+
+This focused pass does not by itself close DB-IMPL-002. Broader Stage 5 forecast integration and Stage 2 KPI suites have not been demonstrated by this run. Caller-provided production BANK metric bindings and their approvals remain unreviewed; canonical share-count history is also not implemented.
 
 ## Remaining gates and non-changes
 
-DB-IMPL-002 remains PARTIAL pending owner validation and review of real caller-provided BANK metric bindings. No production metric mapping is included. Canonical share-count history is not yet available to Stage 5. No schema, migration, data, workflow, or formula changes were made; no change was made to `WORKFLOW_RULES.md` or stored data.
+DB-IMPL-002 remains PARTIAL despite the focused 45/45 pass, pending broader integration validation and review of real caller-provided BANK metric bindings. No production metric mapping is included. Canonical share-count history is not yet available to Stage 5. No schema, migration, data, workflow, or formula changes were made; no change was made to `WORKFLOW_RULES.md` or stored data.
