@@ -1,42 +1,75 @@
-Continue DB-MIG-001 / DB-MIG-002A. The owner has verified the pre-cleanup backup and compared it with the current target. The technical decision is documented: do NOT restore `source_sheet` or `source_column_header`; preserve the backup unchanged. The current target is at migration ledger v8.
+ادامهٔ کار مقایسهٔ ساختار دیتابیس نسخه‌های ۱ تا ۸.
 
-**Files to modify/add:**
-1. `src/scripts/inspect_database_migration_state.py`
-2. `src/scripts/compare_database_schema_v1_v8.py` (new)
-3. `reply.md`
-4. `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md` (only if needed to document the new tool and its exact owner command)
+مشکل دسترسی به منبع تاریخی را با درخواست فایل از کاربر حل نکن. منبع تاریخی در تاریخچهٔ Git مخزن موجود است.
 
-**Tasks:**
+**Commit مرجع:**
+`5c0608e5e06dd6934c4fdb2196160ccfc39faa87`
 
-A. Ensure `src/scripts/inspect_database_migration_state.py`, which was already executed successfully by the owner, is actually present and tracked in the repository. Preserve its read-only behavior; do not unnecessarily rewrite it.
+### روش دسترسی
 
-B. Implement `compare_database_schema_v1_v8.py` with strict safety:
-- Resolve the actual target SQLite file using the same working-directory-relative URL as `src/core/database.py`.
-- Open the target strictly read-only (`mode=ro`) and enable/verify `PRAGMA query_only=ON`.
-- Never import or invoke `MigrationRunner.upgrade()` against the target.
-- Create an in-memory SQLite database only.
-- Import the current migration definitions and apply exactly migrations 1 through 8 to the in-memory database. Do not execute migrations 9, 10, or 11.
-- Compare the in-memory expected schema with the actual target schema.
-- Compare tables, columns and their types/nullability/PKs, foreign keys, indexes (including unique/partial properties), triggers, and views.
-- Ignore SQLite-generated internal object-name differences only when semantically equivalent; do not suppress real schema differences.
-- Report missing, extra, and changed objects with actionable detail.
-- Include SQLite versions and target absolute path.
-- No actual financial values or company records in output.
-- No temporary files, backups, target writes, migrations, or data modifications.
-- Fail safely if the target is missing, locked, malformed, or cannot be opened read-only.
+استفاده از Git فقط برای خواندن مجاز است. هیچ دستور تغییردهندهٔ وضعیت Git اجرا نکن.
 
-C. Add the exact owner command to `reply.md`:
-`.\.venv\Scripts\python.exe src/scripts/compare_database_schema_v1_v8.py`
+ابتدا بررسی کن commit در مخزن محلی موجود است:
 
-D. Record in `reply.md` that the owner must run the script and return its output. Do not claim the schema comparison passed before owner execution.
+```powershell
+git cat-file -e 5c0608e5e06dd6934c4fdb2196160ccfc39faa87^{commit}
+```
 
-**Strict restrictions:**
-- Do NOT run tests.
-- Do NOT run any migration against the real database or a staging copy.
-- Do NOT execute cleanup scripts or use `--apply`.
-- Do NOT alter any migration definitions, ORM models, or application code.
-- Do NOT classify or delete the two `CODAL_XLSX_TEMP_TEST` reports.
-- Do NOT modify `WORKFLOW_RULES.md`.
-- Preserve unrelated files and existing user changes.
+سپس فایل‌های تاریخی را با `git show` از همان commit بخوان؛ به‌خصوص:
 
-Return a concise report listing exact changed files, the safety properties of the new script, and the owner command. Do not mark DB-MIG-001 or DB-MIG-002 DONE.
+- `src/migrations/runner.py`
+- `src/core/database.py`
+- تمام فایل‌های `src/models/` که runner تاریخی import می‌کند.
+
+فایل‌های اصلی موردنیاز در این commit عبارت‌اند از:
+
+- `src/models/audit.py`
+- `src/models/entity.py`
+- `src/models/forecast.py`
+- `src/models/fx.py`
+- `src/models/market.py`
+- `src/models/normalized.py`
+- `src/models/normalized_provenance.py`
+- `src/models/period.py`
+- `src/models/report.py`
+- `src/models/share_action.py`
+
+اگر commit در مخزن محلی موجود نبود، متوقف شو و گزارش بده؛ از مدل‌های فعلی baseline نساز و چیزی را حدس نزن.
+
+### وظیفه
+
+1. comparator فعلی را اصلاح کن تا baseline کاملاً مستقل و منجمد از commit تاریخی بالا ساخته شود.
+2. هیچ import یا وابستگی‌ای به ORM مدل‌های فعلی یا migration runner فعلی در مسیر ساخت baseline باقی نماند.
+3. migrationهای ۱ تا ۸ را دقیقاً مطابق کد تاریخی بازسازی کن.
+4. migrationهای ۹ تا ۱۱ مطلقاً نباید وارد baseline شوند.
+5. مقایسهٔ ساختار دیتابیس واقعی با baseline باید فقط خواندنی باشد؛ دیتابیس واقعی با `mode=ro` و `PRAGMA query_only=ON` باز شود و baseline فقط در حافظه ساخته شود.
+6. مقایسه شامل جدول‌ها، ستون‌ها، نوع داده، nullability، کلیدهای اصلی و خارجی، indexها، unique و partial indexها، triggerها و viewها باشد.
+7. هیچ مقدار مالی یا محتوای رکوردهای مالی را چاپ یا گزارش نکن.
+
+### محدودیت‌ها
+
+- هیچ migration روی دیتابیس واقعی اجرا نکن.
+- هیچ فایل دیتابیس یا backup را تغییر نده.
+- فایل‌های فعلی ORM و `src/migrations/runner.py` را تغییر نده.
+- `WORKFLOW_RULES.md`، `reply.md`، `temp.md` و `zErrors.md` را تغییر نده.
+- تست اجرا نکن.
+- dependency نصب نکن.
+- هیچ commit، push، checkout، reset، fetch یا تغییر وضعیت Git انجام نده.
+- هیچ فایلی به GitHub ارسال نکن.
+
+### خروجی
+
+فقط این فایل‌ها را تغییر بده یا ایجاد کن:
+
+- `src/scripts/compare_database_schema_v1_v8.py`
+- یک reference مستقل و منجمد در مسیر مناسب زیر `src/migrations/`
+- یک گزارش کوتاه در `database/reports/`
+
+در گزارش دقیقاً مشخص کن:
+- baseline از کدام commit ساخته شده است.
+- چه فایل‌های تاریخی مبنای آن بوده‌اند.
+- چطور مستقل بودن baseline از مدل‌ها و migrationهای فعلی تضمین شده است.
+- تأیید کن دیتابیس واقعی فقط read-only باز شده است.
+- دستور اجرای مالک پروژه را اعلام کن.
+
+**نکته:** موفقیت مقایسه را ادعا نکن. فقط ابزار را آماده کن تا مالک پروژه آن را اجرا کند.

@@ -551,10 +551,17 @@ result: ['ok']
 
 مقایسه هنوز اجرا نشده و نتیجه‌ای تأیید نشده است. فایل inventory قبلی در workspace موجود است. طبق ترجیح مالک، هیچ عملیات Git انجام نشد؛ ثبت فایل‌ها در Git بر عهدهٔ مالک است. DB-MIG-001 و DB-MIG-002 همچنان DONE نیستند.
 
+
 (analyzer) PS D:\Winprojects\analyzer> .\.venv\Scripts\python.exe src/scripts/compare_database_schema_v1_v8.py
 working_directory: D:\winprojects\analyzer
+historical_schema_commit: 5c0608e5e06dd6934c4fdb2196160ccfc39faa87
 configured_sqlite_url: sqlite:///./tehran_stock.db
 target_absolute_path: D:\winprojects\analyzer\tehran_stock.db
 target_query_only: 1
 target_sqlite_version: 3.45.3
-STOP: comparison failed safely: No module named 'src'
+expected_sqlite_version: 3.45.3
+
+=== SCHEMA COMPARISON (schema only; no row values read) ===
+status: MATCH
+Compared tables, columns, nullability, PKs, FKs, indexes, triggers, and views.
+
