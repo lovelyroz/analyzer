@@ -6,12 +6,18 @@ definitions and the runner's bootstrap checks operate only on :memory:.
 from __future__ import annotations
 import ast
 from pathlib import Path
+import sys
 import sqlite3
 from typing import Any
+
+# Direct script execution sets sys.path[0] to src/scripts, not the repo root.
+# Add the repository root so imports such as src.migrations.runner resolve.
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Connection, Engine, make_url
 
-ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "src" / "core" / "database.py"
 VERSIONS = tuple(range(1, 9))
 
