@@ -32,3 +32,16 @@ pytest src/tests/test_jalali_contract.py src/tests/test_canonical_share_history.
 سرویس `record_share_observation()` اکنون زمان UTC را در سمت برنامه با دقت میکروثانیه تولید می‌کند و به‌صورت UTC-naive در SQLite/SQLAlchemy ذخیره می‌کند. `recorded_at` از caller دریافت نمی‌شود و default دیتابیس فقط برای درج مستقیم به‌عنوان fallback باقی مانده است. receipt همچنان زمان را با offset صریح `+00:00` برمی‌گرداند.
 
 تست تازه دو ثبت سرویس در یک ثانیه را بررسی می‌کند، cutoff میان دو زمان ثبت می‌سازد و تأیید می‌کند که PIT فقط مشاهدهٔ اصلی را پیش از correction و correction را در cutoff بعدی می‌بیند. هیچ تستی اجرا نشد؛ طبق `PROMPT.md` اجرای تست بر عهدهٔ مالک است. فرمان مالک در بالا ثبت شده است. DB-IMPL-003 همچنان PARTIAL چون UI host/navigation در مخزن موجود نیست.
+
+## DB-IMPL-003 follow-up — owner failures and provenance ordering
+
+`zErrors.md` reports 397 passed / 8 failed. Seven timezone failures came from running bare `pytest` under the global Python 3.12 interpreter, which lacks `tzdata`; `tzdata` is already in `requirements.txt`. Keep `Asia/Tehran` and the actionable error. The owner should install dependencies and run tests with this same interpreter:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_db_impl_003_20261129 src/tests/test_jalali_contract.py src/tests/test_canonical_share_history.py src/tests/test_canonical_stage5_adapter.py src/tests/test_share_history_ui.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_stage5_forecast.py
+```
+
+The independent failure was provenance order. Stage 5 now appends canonical share-history refs after canonical/source financial refs and derived Stage 1 refs. This deterministic ordering preserves all valid financial provenance while leaving canonical share provenance last. The focused test asserts all sources and ordering, and existing fail-fast monkeypatches ensure canonical mode never reads legacy financial facts or share history. Tests were not run by the agent; DB-IMPL-003 remains PARTIAL pending the owner's test run and UI host/navigation integration.
+
+Files changed in this pass: `src/forecast/service.py`, `src/tests/test_canonical_stage5_adapter.py`, `database/reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md`, `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`, and `reply.md`. `PROMPT.md` and `zErrors.md` were read only.

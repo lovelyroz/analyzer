@@ -347,6 +347,7 @@ def generate_forecast(
         )
         canonical_mode = False
         canonical_share_result = None
+        canonical_share_refs = []
     else:
         # Supplying the mapping is the explicit opt-in. Invalid/empty canonical
         # input raises a stable error; this branch never falls back to legacy
@@ -370,11 +371,14 @@ def generate_forecast(
             cutoff=normalize_datetime(data_cutoff_datetime),
         )
         weighted_shares = canonical_share_result.shares
-        input_refs.extend(canonical_share_result.input_refs)
+        canonical_share_refs = list(canonical_share_result.input_refs)
 
     derived, derived_refs = _stage1_derived_context(periods)
     dispersion = _stage1_dispersion_series(periods)
-    input_refs = [*input_refs, *derived_refs]
+    # Stable provenance order: source-period refs, derived Stage 1 refs, then
+    # canonical share-history refs. Keep all financial provenance and give the
+    # canonical share contribution an explicit final position.
+    input_refs = [*input_refs, *derived_refs, *canonical_share_refs]
     if not canonical_mode:
         history, actions = load_share_history(
             session, company_id, cutoff=data_cutoff_datetime,
