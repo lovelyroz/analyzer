@@ -537,3 +537,16 @@ violations: []
 
 === INTEGRITY CHECK ===
 result: ['ok']
+## DB-MIG-002A follow-up — schema comparison utility
+
+طبق تأیید مالک، نسخهٔ پشتیبان پیش از پاک‌سازی بررسی و با هدف فعلی مقایسه شده است. تصمیم ثبت‌شده این است که `source_sheet` و `source_column_header` به پایگاه فعلی بازنگردند و پشتیبان بدون تغییر حفظ شود.
+
+ابزار `src/scripts/compare_database_schema_v1_v8.py` به workspace افزوده شد. مسیر دیتابیس را از مقدار literal در `src/core/database.py` می‌خواند و نسبت به CWD resolve می‌کند؛ هدف را با SQLite `mode=ro` باز می‌کند و `PRAGMA query_only=ON` را تأیید می‌کند. در حافظه، runner bootstrap خالی را بازسازی می‌کند، سپس فقط migrationهای 1 تا 8 را به ترتیب اعمال و ledger حافظه‌ای را جلو می‌برد. برای هدف هیچ MigrationRunner، upgrade، write، backup یا فایل موقتی اجرا نمی‌شود. مقایسه شامل جدول‌ها، ستون‌ها و ویژگی‌هایشان، FKها، indexها با یکتایی/partial، triggerها و viewها است. نام‌های داخلی `sqlite_autoindex_*` فقط پس از مقایسهٔ معنای index نادیده گرفته می‌شوند. هر اختلاف DDL خام به‌صورت مورد بازبینی گزارش می‌شود تا تطابق قطعی اعلام نشود. خروجی شامل اطلاعات مالی یا رکورد شرکت‌ها نیست.
+
+مالک باید فرمان زیر را از همان CWD اجرای برنامه اجرا و خروجی کامل را برگرداند:
+
+```powershell
+.\.venv\Scripts\python.exe src/scripts/compare_database_schema_v1_v8.py
+```
+
+مقایسه هنوز اجرا نشده و نتیجه‌ای تأیید نشده است. فایل inventory قبلی در workspace موجود است. طبق ترجیح مالک، هیچ عملیات Git انجام نشد؛ ثبت فایل‌ها در Git بر عهدهٔ مالک است. DB-MIG-001 و DB-MIG-002 همچنان DONE نیستند.

@@ -17,7 +17,7 @@ pdf/
 pdf_test/
 excell/
 !src/scripts/
-src/scripts/*
+
 !src/scripts/market_fx_preflight.py
 
 
