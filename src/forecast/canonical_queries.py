@@ -8,12 +8,16 @@ from typing import Iterable
 from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
-from src.core.jalali import is_valid_jalali_components
+from src.core.jalali import (
+    is_valid_jalali_components, jalali_date_at_utc_cutoff,
+    validate_jalali_date,
+)
 from src.models.canonical import (
     CanonicalDimensionMember, CanonicalFactProvenance,
     CanonicalFinancialFact, CanonicalFinancialPeriod, CanonicalReport,
     CanonicalReportVersion,
 )
+from src.models.canonical_share import CanonicalShareObservation, CompanySoftwareLifecycle
 
 
 @dataclass(frozen=True, slots=True)
@@ -53,6 +57,150 @@ class CanonicalStandaloneQuarter:
     period_end_jalali: tuple[int, int, int]
     value_integer: int
     source_report_version_ids: tuple[int, ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CanonicalShareObservationAtCutoff:
+    share_observation_id: int
+    company_id: int
+    shares_outstanding: int
+    effective_jalali: tuple[int, int, int]
+    recorded_at_utc: datetime
+    supersedes_observation_id: int | None
+
+
+@dataclass(frozen=True, slots=True)
+class CanonicalShareHistoryAtCutoff:
+    company_id: int
+    software_use_start_jalali: tuple[int, int, int]
+    cutoff_jalali: tuple[int, int, int]
+    observations: tuple[CanonicalShareObservationAtCutoff, ...]
+
+
+class CanonicalShareReadError(ValueError):
+    """Fail-closed error for invalid canonical manual share history."""
+
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+def load_canonical_share_history(
+    session: Session,
+    company_id: int,
+    *,
+    cutoff: datetime,
+) -> CanonicalShareHistoryAtCutoff:
+    """Resolve manual share observations visible and effective at ``cutoff``.
+
+    The cutoff must be aware. SQLite's naive ``CURRENT_TIMESTAMP`` values are
+    interpreted as UTC, matching the existing canonical publication-time
+    comparison convention.
+    """
+    if type(company_id) is not int or company_id <= 0:
+        raise CanonicalShareReadError("CANONICAL_SHARE_COMPANY_INVALID")
+    if (not isinstance(cutoff, datetime) or cutoff.tzinfo is None
+            or cutoff.utcoffset() is None):
+        raise CanonicalShareReadError("CANONICAL_SHARE_CUTOFF_INVALID")
+    try:
+        cutoff_jalali = jalali_date_at_utc_cutoff(cutoff)
+        start_row = session.get(CompanySoftwareLifecycle, company_id)
+        if start_row is None:
+            raise CanonicalShareReadError("CANONICAL_SHARE_USE_START_MISSING")
+        start = validate_jalali_date((
+            start_row.software_use_start_jalali_year,
+            start_row.software_use_start_jalali_month,
+            start_row.software_use_start_jalali_day,
+        ), label="software_use_start_jalali")
+    except CanonicalShareReadError:
+        raise
+    except RuntimeError as exc:
+        raise CanonicalShareReadError("CANONICAL_SHARE_TIMEZONE_DATA_MISSING") from exc
+    except (TypeError, ValueError, OverflowError) as exc:
+        raise CanonicalShareReadError("CANONICAL_SHARE_DATE_INVALID") from exc
+
+    if not is_valid_jalali_components(*cutoff_jalali):
+        raise CanonicalShareReadError("CANONICAL_SHARE_CUTOFF_INVALID")
+    cutoff_utc = cutoff.astimezone(timezone.utc)
+    rows = session.scalars(select(CanonicalShareObservation).where(
+        CanonicalShareObservation.company_id == company_id,
+        CanonicalShareObservation.recorded_at <= cutoff_utc.replace(tzinfo=None),
+    ).order_by(CanonicalShareObservation.share_observation_id)).all()
+
+    visible: dict[int, CanonicalShareObservationAtCutoff] = {}
+    for row in rows:
+        try:
+            effective = validate_jalali_date((
+                row.effective_jalali_year, row.effective_jalali_month,
+                row.effective_jalali_day,
+            ), label="share_effective_jalali")
+        except (TypeError, ValueError, OverflowError) as exc:
+            raise CanonicalShareReadError("CANONICAL_SHARE_DATE_INVALID") from exc
+        if (type(row.shares_outstanding) is not int or row.shares_outstanding < 0
+                or row.recorded_at is None):
+            raise CanonicalShareReadError("CANONICAL_SHARE_OBSERVATION_INVALID")
+        if effective < start:
+            raise CanonicalShareReadError("CANONICAL_SHARE_OUTSIDE_USE_START")
+        # A future-effective value is neither part of today's series nor a
+        # superseding correction for today's resolved history.
+        if effective > cutoff_jalali:
+            continue
+        recorded = row.recorded_at
+        if recorded.tzinfo is None:
+            recorded = recorded.replace(tzinfo=timezone.utc)
+        else:
+            recorded = recorded.astimezone(timezone.utc)
+        visible[row.share_observation_id] = CanonicalShareObservationAtCutoff(
+            share_observation_id=row.share_observation_id,
+            company_id=row.company_id,
+            shares_outstanding=row.shares_outstanding,
+            effective_jalali=effective,
+            recorded_at_utc=recorded,
+            supersedes_observation_id=row.supersedes_observation_id,
+        )
+
+    children: dict[int, list[int]] = {}
+    for observation in visible.values():
+        parent_id = observation.supersedes_observation_id
+        if parent_id is None:
+            continue
+        parent = visible.get(parent_id)
+        if (parent is None or parent.company_id != observation.company_id
+                or parent.effective_jalali != observation.effective_jalali):
+            raise CanonicalShareReadError("CANONICAL_SHARE_SUPERSESSION_INVALID")
+        children.setdefault(parent_id, []).append(observation.share_observation_id)
+
+    by_date: dict[tuple[int, int, int], list[CanonicalShareObservationAtCutoff]] = {}
+    for observation in visible.values():
+        by_date.setdefault(observation.effective_jalali, []).append(observation)
+    resolved: list[CanonicalShareObservationAtCutoff] = []
+    for effective, dated in by_date.items():
+        roots = [row for row in dated if row.supersedes_observation_id is None]
+        leaves = [row for row in dated if not children.get(row.share_observation_id)]
+        if len(roots) != 1 or len(leaves) != 1:
+            raise CanonicalShareReadError("CANONICAL_SHARE_CORRECTION_CHAIN_INVALID")
+        visited: set[int] = set()
+        current = leaves[0]
+        while True:
+            if current.share_observation_id in visited:
+                raise CanonicalShareReadError("CANONICAL_SHARE_CORRECTION_CYCLE")
+            visited.add(current.share_observation_id)
+            if current.supersedes_observation_id is None:
+                break
+            parent = visible.get(current.supersedes_observation_id)
+            if parent is None:
+                raise CanonicalShareReadError("CANONICAL_SHARE_SUPERSESSION_INVALID")
+            current = parent
+        if len(visited) != len(dated):
+            raise CanonicalShareReadError("CANONICAL_SHARE_CORRECTION_CHAIN_INVALID")
+        resolved.append(leaves[0])
+
+    return CanonicalShareHistoryAtCutoff(
+        company_id=company_id,
+        software_use_start_jalali=start,
+        cutoff_jalali=cutoff_jalali,
+        observations=tuple(sorted(resolved, key=lambda item: item.effective_jalali)),
+    )
 
 
 def derive_standalone_quarters(

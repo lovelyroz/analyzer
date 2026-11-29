@@ -346,6 +346,7 @@ def generate_forecast(
             metric_codes=DEFAULT_FACT_METRICS,
         )
         canonical_mode = False
+        canonical_share_result = None
     else:
         # Supplying the mapping is the explicit opt-in. Invalid/empty canonical
         # input raises a stable error; this branch never falls back to legacy
@@ -353,7 +354,9 @@ def generate_forecast(
         if extra_facts or share_count is not None:
             from src.forecast.canonical_adapter import CanonicalReadError
             raise CanonicalReadError("CANONICAL_LEGACY_FACT_OVERRIDE_FORBIDDEN")
-        from src.forecast.canonical_adapter import load_stage5_input
+        from src.forecast.canonical_adapter import (
+            load_canonical_weighted_shares, load_stage5_input,
+        )
         canonical_input = load_stage5_input(
             session, company_id, cutoff=data_cutoff_datetime,
             bindings=canonical_metric_bindings,
@@ -362,15 +365,17 @@ def generate_forecast(
         input_refs = list(canonical_input.input_refs)
         periods = list(canonical_input.periods)
         canonical_mode = True
-        # Canonical BANK statements do not currently define share-history
-        # inputs, so the canonical path leaves weighted shares missing.
+        canonical_share_result = load_canonical_weighted_shares(
+            session, company_id, forecast_period_id=forecast_period_id,
+            cutoff=normalize_datetime(data_cutoff_datetime),
+        )
+        weighted_shares = canonical_share_result.shares
+        input_refs.extend(canonical_share_result.input_refs)
 
     derived, derived_refs = _stage1_derived_context(periods)
     dispersion = _stage1_dispersion_series(periods)
     input_refs = [*input_refs, *derived_refs]
-    if canonical_mode:
-        weighted_shares = None
-    else:
+    if not canonical_mode:
         history, actions = load_share_history(
             session, company_id, cutoff=data_cutoff_datetime,
         )
@@ -419,5 +424,15 @@ def generate_forecast(
         horizon=horizon,
         model_version=model_version,
     )
+
+    if canonical_mode and canonical_share_result is not None:
+        share_audit = canonical_share_result.audit_detail()
+        forecast.assumptions["canonical_share_history"] = share_audit
+        for chain in (
+            forecast.scenario_forecasts.bear,
+            forecast.scenario_forecasts.base,
+            forecast.scenario_forecasts.bull,
+        ):
+            chain.assumptions["canonical_share_history"] = share_audit
 
     return forecast

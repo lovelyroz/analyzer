@@ -7,7 +7,9 @@ on ``jdatetime`` so that the market engine, the ingestion layer and the query
 layer can all share one definition without importing each other.
 """
 
+from datetime import datetime, timezone
 from typing import Tuple
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 import jdatetime
 
@@ -45,3 +47,41 @@ def validate_jalali_date(value: object, *, label: str) -> JalaliDate:
     if not is_valid_jalali_components(year, month, day):
         raise ValueError(f"{label} is not a valid Jalali date: {value!r}")
     return year, month, day
+
+
+def jalali_day_number(value: object, *, label: str = "jalali_date") -> int:
+    """Return jdatetime's proleptic Jalali ordinal for a validated date.
+
+    ``jdatetime.date.toordinal`` performs the calendar conversion internally;
+    callers never construct a Gregorian date from Jalali components. Its
+    ordinal is suitable for integer elapsed-day arithmetic and half-open
+    intervals.
+    """
+    year, month, day = validate_jalali_date(value, label=label)
+    return jdatetime.date(year, month, day).toordinal()
+
+
+def jalali_days_between(start: object, end: object) -> int:
+    """Return elapsed days from Jalali ``start`` to ``end`` (end exclusive)."""
+    distance = jalali_day_number(end, label="jalali_end") - jalali_day_number(
+        start, label="jalali_start",
+    )
+    if distance < 0:
+        raise ValueError("jalali_end precedes jalali_start")
+    return distance
+
+
+def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
+    """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
+    if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
+        raise ValueError("cutoff must be an aware datetime")
+    try:
+        local_date = cutoff.astimezone(ZoneInfo("Asia/Tehran")).date()
+    except ZoneInfoNotFoundError as exc:
+        raise RuntimeError(
+            "IANA timezone data is required; install project requirements including tzdata"
+        ) from exc
+    converted = jdatetime.date.fromgregorian(date=local_date)
+    return validate_jalali_date(
+        (converted.year, converted.month, converted.day), label="cutoff_jalali_date",
+    )

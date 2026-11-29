@@ -18,6 +18,19 @@ from src.models.canonical_share import CompanySoftwareLifecycle
 from src.models.entity import Company
 
 
+def register_share_history_menu_action(menu: tk.Menu, parent: tk.Misc) -> None:
+    """Attach this screen to an existing application's Tk menu.
+
+    The repository has no application shell or navigation builder yet. Hosts
+    that own a menu can register the feature through this small integration
+    point without creating another Tk root or event loop.
+    """
+    menu.add_command(
+        label="تاریخچه تعداد سهام",
+        command=lambda: ShareHistoryWindow(parent),
+    )
+
+
 def _parse_jalali(value: str) -> tuple[int, int, int]:
     try:
         parts = tuple(int(part) for part in value.strip().split("-"))
@@ -188,14 +201,3 @@ class ShareHistoryWindow:
             )
         except (ValueError, ShareObservationError) as exc:
             messagebox.showerror("خطا", str(exc), parent=self.window)
-
-
-def main() -> None:
-    root = tk.Tk()
-    root.withdraw()
-    ShareHistoryWindow(root)
-    root.mainloop()
-
-
-if __name__ == "__main__":
-    main()

@@ -2,22 +2,28 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date, datetime
 from typing import Iterable, Mapping
 
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
-from src.core.jalali import is_valid_jalali_components
+from src.core.jalali import (
+    is_valid_jalali_components, jalali_day_number, jalali_days_between,
+    validate_jalali_date,
+)
 from src.forecast.canonical_queries import (
-    CanonicalFactAtCutoff, _is_jalali_month_end, derive_standalone_quarters,
-    load_canonical_financial_facts,
+    CanonicalFactAtCutoff, CanonicalShareObservationAtCutoff,
+    CanonicalShareReadError, _is_jalali_month_end,
+    derive_standalone_quarters, load_canonical_financial_facts,
+    load_canonical_share_history,
 )
 from src.forecast.queries import load_industry_code
 from src.forecast.schema import ForecastInputRef
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
 from src.models.canonical import CanonicalCompanyFiscalCalendar, CanonicalIdentityBinding
 from src.models.normalized import FinancialMetric
+from src.models.period import FinancialPeriod
 
 STAGE5_METRIC_KEYS = frozenset({
     "REVENUE", "OPERATING_PROFIT", "NET_PROFIT", "TOTAL_EQUITY",
@@ -59,6 +65,155 @@ class CanonicalStage5Input:
     facts: Mapping[str, int]
     input_refs: tuple[ForecastInputRef, ...]
     periods: tuple[tuple[int, tuple[int, int, int], Mapping[str, int], tuple[ForecastInputRef, ...]], ...]
+
+
+@dataclass(frozen=True, slots=True)
+class CanonicalWeightedShares:
+    shares: float | None
+    status: str
+    reason: str | None
+    window_start_jalali: tuple[int, int, int]
+    window_end_jalali: tuple[int, int, int]
+    total_days: int
+    observations_used: tuple[tuple[int, tuple[int, int, int], int, datetime], ...]
+    input_refs: tuple[ForecastInputRef, ...]
+
+    def audit_detail(self) -> dict[str, object]:
+        return {
+            "status": self.status,
+            "reason": self.reason,
+            "window_start_jalali": self.window_start_jalali,
+            "window_end_jalali": self.window_end_jalali,
+            "total_days": self.total_days,
+            "observations_used": [
+                {
+                    "share_observation_id": observation_id,
+                    "effective_jalali": effective,
+                    "shares_outstanding": shares,
+                    "recorded_at_utc": recorded_at.isoformat(),
+                }
+                for observation_id, effective, shares, recorded_at in self.observations_used
+            ],
+        }
+
+
+def _jalali_from_gregorian(value: date) -> tuple[int, int, int]:
+    """Convert stored FinancialPeriod Gregorian bounds with jdatetime's API."""
+    import jdatetime
+    converted = jdatetime.date.fromgregorian(date=value)
+    return converted.year, converted.month, converted.day
+
+
+def load_canonical_weighted_shares(
+    session: Session,
+    company_id: int,
+    *,
+    forecast_period_id: int,
+    cutoff: datetime,
+) -> CanonicalWeightedShares:
+    """Read canonical share observations and weight them over the target period.
+
+    The final visible observation carries forward until a later effective
+    observation, as a manually recorded total remains in force until changed.
+    The first observation is never extended backward to cover a period start.
+    """
+    period = session.get(FinancialPeriod, forecast_period_id)
+    if period is None or period.company_id != company_id:
+        return CanonicalWeightedShares(
+            None, "UNAVAILABLE", "CANONICAL_SHARE_FORECAST_PERIOD_MISSING",
+            (0, 0, 0), (0, 0, 0), 0, (), (),
+        )
+    try:
+        start = validate_jalali_date(
+            _jalali_from_gregorian(period.start_date), label="forecast_period_start",
+        )
+        end = validate_jalali_date(
+            _jalali_from_gregorian(period.end_date), label="forecast_period_end",
+        )
+        if end < start:
+            raise ValueError("period bounds reversed")
+    except (TypeError, ValueError, OverflowError):
+        return CanonicalWeightedShares(
+            None, "UNAVAILABLE", "CANONICAL_SHARE_FORECAST_PERIOD_INVALID",
+            (0, 0, 0), (0, 0, 0), 0, (), (),
+        )
+
+    try:
+        history = load_canonical_share_history(session, company_id, cutoff=cutoff)
+    except CanonicalShareReadError as exc:
+        return CanonicalWeightedShares(
+            None, "UNAVAILABLE", exc.code, start, end, 0, (), (),
+        )
+
+    start_day = jalali_day_number(start)
+    end_exclusive = jalali_day_number(end) + 1
+    total_days = jalali_days_between(start, (end[0], end[1], end[2])) + 1
+    if start < history.software_use_start_jalali:
+        return CanonicalWeightedShares(
+            None, "UNAVAILABLE", "CANONICAL_SHARE_WINDOW_BEFORE_SOFTWARE_USE",
+            start, end, total_days, (), (),
+        )
+
+    observations = history.observations
+    prior = [item for item in observations
+             if jalali_day_number(item.effective_jalali) <= start_day]
+    if not prior:
+        candidate_refs = tuple(ForecastInputRef(
+            fact_key=("canonical_share_observation:%s:%04d-%02d-%02d" % (
+                item.share_observation_id, *item.effective_jalali)),
+            available_at=item.recorded_at_utc,
+            source="canonical_share_history",
+        ) for item in observations
+            if jalali_day_number(item.effective_jalali) < end_exclusive)
+        return CanonicalWeightedShares(
+            None, "UNAVAILABLE", "CANONICAL_SHARE_COVERAGE_START_MISSING",
+            start, end, total_days, (), candidate_refs,
+        )
+
+    series = [item for item in observations
+              if start_day <= jalali_day_number(item.effective_jalali) < end_exclusive]
+    active_at_start = max(prior, key=lambda item: jalali_day_number(item.effective_jalali))
+    if not series or series[0].effective_jalali != active_at_start.effective_jalali:
+        series.insert(0, active_at_start)
+    segments: list[tuple[CanonicalShareObservationAtCutoff, int, int]] = []
+    for index, item in enumerate(series):
+        segment_start = max(start_day, jalali_day_number(item.effective_jalali))
+        next_day = (jalali_day_number(series[index + 1].effective_jalali)
+                    if index + 1 < len(series) else end_exclusive)
+        segment_end = min(next_day, end_exclusive)
+        if segment_end > segment_start:
+            segments.append((item, segment_start, segment_end))
+    covered_days = sum(segment_end - segment_start
+                       for _item, segment_start, segment_end in segments)
+    if covered_days != total_days or not segments:
+        return CanonicalWeightedShares(
+            None, "UNAVAILABLE", "CANONICAL_SHARE_COVERAGE_INCOMPLETE",
+            start, end, total_days, (), (),
+        )
+
+    weighted_sum = sum(
+        item.shares_outstanding * (segment_end - segment_start)
+        for item, segment_start, segment_end in segments
+    )
+    used: list[tuple[int, tuple[int, int, int], int, datetime]] = []
+    refs: list[ForecastInputRef] = []
+    seen: set[int] = set()
+    for item, _segment_start, _segment_end in segments:
+        if item.share_observation_id in seen:
+            continue
+        seen.add(item.share_observation_id)
+        used.append((item.share_observation_id, item.effective_jalali,
+                     item.shares_outstanding, item.recorded_at_utc))
+        refs.append(ForecastInputRef(
+            fact_key=("canonical_share_observation:%s:%04d-%02d-%02d" % (
+                item.share_observation_id, *item.effective_jalali)),
+            available_at=item.recorded_at_utc,
+            source="canonical_share_history",
+        ))
+    return CanonicalWeightedShares(
+        weighted_sum / total_days, "AVAILABLE", None, start, end,
+        total_days, tuple(used), tuple(refs),
+    )
 
 
 def validate_stage5_bindings(

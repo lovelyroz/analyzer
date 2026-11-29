@@ -1,5 +1,5 @@
 from dataclasses import replace
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 import pytest
 
@@ -196,8 +196,10 @@ def test_stage5_uses_configured_company_fiscal_start_month():
 
 
 def test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts(monkeypatch):
+    from types import SimpleNamespace
+
     from src.forecast import service
-    from src.forecast.canonical_adapter import CanonicalStage5Input
+    from src.forecast.canonical_adapter import CanonicalStage5Input, CanonicalWeightedShares
 
     bindings = _bindings()
     adapted = CanonicalStage5Input(
@@ -212,9 +214,36 @@ def test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts(m
     monkeypatch.setattr(service, "load_financial_facts", lambda *_args, **_kwargs: pytest.fail("legacy read"))
     monkeypatch.setattr(service, "load_financial_fact_periods", lambda *_args, **_kwargs: pytest.fail("legacy read"))
     monkeypatch.setattr("src.forecast.canonical_adapter.load_stage5_input", lambda *_args, **_kwargs: adapted)
+    share_result = CanonicalWeightedShares(
+        shares=0.0, status="AVAILABLE", reason=None,
+        window_start_jalali=(1404, 1, 1), window_end_jalali=(1404, 1, 31),
+        total_days=31,
+        observations_used=((91, (1404, 1, 1), 0, datetime(2025, 1, 1, tzinfo=timezone.utc)),),
+        input_refs=(ForecastInputRef(
+            "canonical_share_observation:91:1404-01-01",
+            available_at=datetime(2025, 1, 1, tzinfo=timezone.utc),
+            source="canonical_share_history",
+        ),),
+    )
+    monkeypatch.setattr(
+        "src.forecast.canonical_adapter.load_canonical_weighted_shares",
+        lambda *_args, **_kwargs: share_result,
+    )
+    captured = {}
+
+    def fake_forecast(_self, *args, **_kwargs):
+        captured.update(args[3])
+        chain = SimpleNamespace(assumptions={})
+        return SimpleNamespace(
+            assumptions={}, scenario_forecasts=SimpleNamespace(
+                bear=chain, base=SimpleNamespace(assumptions={}),
+                bull=SimpleNamespace(assumptions={}),
+            ),
+        )
+
     monkeypatch.setattr(
         service.ForecastEngine, "generate_forecast",
-        lambda _self, *args, **_kwargs: args[3],
+        fake_forecast,
     )
 
     result = service.generate_forecast(
@@ -223,9 +252,10 @@ def test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts(m
         canonical_metric_bindings=bindings,
     )
 
-    assert result["recent_run_rate_revenue"] == 100
-    assert result["forecast_weighted_average_shares"] is None
-    assert result["input_refs"][0].source == "canonical_financial_facts"
+    assert captured["recent_run_rate_revenue"] == 100
+    assert captured["forecast_weighted_average_shares"] == 0.0
+    assert [ref.source for ref in captured["input_refs"]][-1] == "canonical_share_history"
+    assert result.scenario_forecasts.bear.assumptions["canonical_share_history"]["status"] == "AVAILABLE"
 
 
 def test_generate_forecast_canonical_failure_does_not_fall_back_to_legacy(monkeypatch):
