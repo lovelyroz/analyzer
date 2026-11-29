@@ -915,3 +915,13 @@ FAILED src/tests/test_canonical_share_history.py::test_canonical_weighted_averag
 FAILED src/tests/test_canonical_share_history.py::test_canonical_weighted_average_preserves_zero_and_missing - AssertionError: assert None == 0
 FAILED src/tests/test_canonical_stage5_adapter.py::test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts - AssertionError: assert 'derived_from...nancial_facts' == 'canonical_share_history'
 =========================================== 8 failed, 397 passed in 14.60s
+
+## DB-IMPL-003 owner regression run — 2026-11-29
+
+Command (executed by owner with the project virtual-environment interpreter):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_db_impl_003_20261129 src/tests/test_jalali_contract.py src/tests/test_canonical_share_history.py src/tests/test_canonical_stage5_adapter.py src/tests/test_share_history_ui.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_stage5_forecast.py
+```
+
+Result: **405 passed in 712.59s (0:11:52); 0 failed.** This supersedes the earlier global-interpreter run (397 passed, 8 failed), whose failures were caused by missing `tzdata` in the global Python and the then-unfixed provenance ordering. The successful run used `.venv` and verifies the timezone and provenance fixes across the listed regression suites. No real/user database migration was executed by this test run.
