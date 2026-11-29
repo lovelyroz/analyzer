@@ -158,3 +158,29 @@ This target therefore does not currently contain the alternate v9 ledger entry d
 The current target appears to be at the current runner's v8 boundary, so the alternate-v9 ledger-name guard is not presently triggered. This does not authorize migration. Verify the cleanup backup and compare the full target schema against exact v1–v8 definitions and current v9 preconditions; review custom objects/external consumers; classify the two temporary reports; then obtain explicit approval for a staging-copy rehearsal. Migrations 9–11 remain unapplied and unauthorized.
 
 The owner-run inventory output is recorded in `reply.md`. The diagnostic script itself was not found on GitHub `master` during independent review; commit/upload `src/scripts/inspect_database_migration_state.py` before considering it a maintained repository utility. No write, backup, migration, or test was performed for this addendum.
+
+
+## 10. Owner backup comparison and legacy locator disposition — 2026-11-29
+
+The owner verified the pre-cleanup backup `tehran_stock_before_migration9_cleanup_20261118_152253.db` in read-only mode. It passes `PRAGMA integrity_check` (`ok`) and contains ledger versions 1–9, with version 9 named `codal_excel_source_metadata`. Its 505 `raw_financial_facts` rows all have non-NULL `source_sheet` and `source_column_header`; there are 23 distinct source-column headers.
+
+The owner compared the backup with the current target `tehran_stock.db`:
+- Both contain exactly 505 `raw_financial_facts` rows and the same complete set of `raw_fact_id` values.
+- All 12 columns shared by the two schemas are byte/value-identical across all 505 rows (zero differing rows).
+- The complete non-SQLite schema-object inventories each contain 21 objects; there are no objects only on either side. The only changed object definition is `raw_financial_facts`.
+- The table DDL differs only by the two columns `source_sheet` and `source_column_header`. Its primary key, three foreign keys, and index inventory are otherwise identical.
+- The backup and target hashes differ, as expected for distinct schema states. No data was written during these checks.
+
+### Disposition of the two historical columns
+
+**Do not restore `source_sheet` or `source_column_header` to the current database or the active `RawFinancialFact` ORM model.** This is the compatibility decision for the current V1 design, not a claim that the historical values never existed or had no audit value.
+
+Rationale:
+1. The approved Master Packet §3.4/§3.11 decisions require minimum provenance (company, report/version and period) but do not require a permanent per-fact workbook/sheet/cell locator; the exact locator is optional when a concrete need exists. The 2026-11-13 reconciliation explicitly removed the blanket exact-locator persistence requirement.
+2. The active legacy ORM `RawFinancialFact` and current ingestion DTO/writer expose `source_section`, `source_row`, and `source_column`, but not these two fields. Reintroducing database-only columns would create schema/ORM drift and would not restore a supported write/read contract.
+3. The 505 records are attached to the two currently inventoried `CODAL_XLSX_TEMP_TEST` reports, not proven production financial inputs. Their classification remains a separate open decision; no automatic reclassification or deletion is authorized.
+4. The approved BANK periodic header dictionary retains its explicitly approved raw-header variants. Future canonical records identify their source artifact, extraction standard and template version through the canonical report-version contract; the old per-row locator fields are not the active canonical provenance design.
+
+**Preservation rule:** retain the verified pre-cleanup backup unchanged as historical evidence until the legacy/test report disposition and any external-consumer review are closed. Do not copy its two columns back, discard the backup, delete the 505 legacy facts, or treat the old v9 implementation as equivalent to current Migration 9. If a later, evidenced consumer requires the old values, recover them from this backup through a separately reviewed, explicit export/mapping—not by silently changing the active ORM/schema.
+
+This comparison confirms the current target is at ledger v8 and that the former alternate v9 state is represented by the verified backup, not the live target. The exact historical v9 source remains unrecovered; record that as a historical lineage gap. It does not justify relabeling the ledger or restoring the old migration. Before a staging-copy rehearsal, still verify the target schema against the exact current v1–v8 definitions, review external consumers/custom objects, and classify the two temporary reports. No migration or staging rehearsal was run or authorized by this addendum.
