@@ -7,6 +7,7 @@ from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
 
 from src.ingestion.share_history import ShareObservationError, record_share_observation
+from src.ingestion import share_history as share_history_service
 from src.forecast.canonical_adapter import load_canonical_weighted_shares
 from src.forecast.canonical_queries import load_canonical_share_history
 from src.models.canonical_share import CanonicalShareObservation, CompanySoftwareLifecycle
@@ -38,7 +39,7 @@ def share_session():
     engine.dispose()
 
 
-def test_manual_observation_accepts_zero_and_uses_database_utc_timestamp(share_session):
+def test_manual_observation_accepts_zero_and_uses_server_utc_timestamp(share_session):
     session, company_id = share_session
     receipt = record_share_observation(
         session, company_id=company_id, shares_outstanding=0,
@@ -47,7 +48,51 @@ def test_manual_observation_accepts_zero_and_uses_database_utc_timestamp(share_s
     assert receipt.shares_outstanding == 0
     assert receipt.effective_jalali_date == (1404, 1, 1)
     assert receipt.recorded_at_utc.endswith("+00:00")
-    assert session.get(CanonicalShareObservation, receipt.share_observation_id).recorded_at is not None
+    stored = session.get(CanonicalShareObservation, receipt.share_observation_id).recorded_at
+    assert stored is not None
+    assert stored.microsecond == datetime.fromisoformat(receipt.recorded_at_utc).microsecond
+
+
+def test_service_recording_precision_preserves_pit_correction_visibility(
+        share_session, monkeypatch):
+    class FixedDateTime(datetime):
+        ticks = 0
+
+        @classmethod
+        def now(cls, tz=None):
+            cls.ticks += 1
+            value = datetime(2025, 4, 1, 12, 0, 0, 100 + cls.ticks)
+            return value.replace(tzinfo=tz) if tz is not None else value
+
+    monkeypatch.setattr(share_history_service, "datetime", FixedDateTime)
+    session, company_id = share_session
+    original = record_share_observation(
+        session, company_id=company_id, shares_outstanding=100,
+        effective_jalali_date=(1404, 1, 1),
+    )
+    correction = record_share_observation(
+        session, company_id=company_id, shares_outstanding=120,
+        effective_jalali_date=(1404, 1, 1),
+        supersedes_observation_id=original.share_observation_id,
+    )
+    original_time = datetime.fromisoformat(original.recorded_at_utc)
+    correction_time = datetime.fromisoformat(correction.recorded_at_utc)
+    assert original_time.microsecond != correction_time.microsecond
+    assert original_time.replace(microsecond=0) == correction_time.replace(microsecond=0)
+
+    cutoff_between = original_time + (correction_time - original_time) / 2
+    before_correction = load_canonical_share_history(
+        session, company_id, cutoff=cutoff_between,
+    )
+    after_correction = load_canonical_share_history(
+        session, company_id, cutoff=correction_time,
+    )
+    assert [row.share_observation_id for row in before_correction.observations] == [
+        original.share_observation_id,
+    ]
+    assert [row.share_observation_id for row in after_correction.observations] == [
+        correction.share_observation_id,
+    ]
 
 
 def test_correction_appends_and_requires_the_latest_same_company_date(share_session):

@@ -26,3 +26,9 @@ pytest src/tests/test_jalali_contract.py src/tests/test_canonical_share_history.
 ```
 
 اعمال Migration 11 روی دیتابیس واقعی/هدف یا ثبت دادهٔ عملیاتی نیازمند مجوز جداگانهٔ مالک است.
+
+## تکمیل DB-IMPL-003 — دقت recorded_at
+
+سرویس `record_share_observation()` اکنون زمان UTC را در سمت برنامه با دقت میکروثانیه تولید می‌کند و به‌صورت UTC-naive در SQLite/SQLAlchemy ذخیره می‌کند. `recorded_at` از caller دریافت نمی‌شود و default دیتابیس فقط برای درج مستقیم به‌عنوان fallback باقی مانده است. receipt همچنان زمان را با offset صریح `+00:00` برمی‌گرداند.
+
+تست تازه دو ثبت سرویس در یک ثانیه را بررسی می‌کند، cutoff میان دو زمان ثبت می‌سازد و تأیید می‌کند که PIT فقط مشاهدهٔ اصلی را پیش از correction و correction را در cutoff بعدی می‌بیند. هیچ تستی اجرا نشد؛ طبق `PROMPT.md` اجرای تست بر عهدهٔ مالک است. فرمان مالک در بالا ثبت شده است. DB-IMPL-003 همچنان PARTIAL چون UI host/navigation در مخزن موجود نیست.

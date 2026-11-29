@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import timezone
+from datetime import datetime, timezone
 
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -43,9 +43,10 @@ def record_share_observation(
 ) -> ShareObservationReceipt:
     """Append a company-total observation; corrections must name their parent.
 
-    ``recorded_at`` is deliberately not accepted from callers and is generated
-    by the database UTC default. The caller owns the Session transaction and
-    must commit after the containing UI action succeeds.
+    ``recorded_at`` is deliberately not accepted from callers. The service
+    generates it in UTC with microsecond precision, storing it UTC-naive to
+    match this SQLite/SQLAlchemy model's convention. The caller owns the
+    Session transaction and must commit after the containing UI action succeeds.
     """
     if type(company_id) is not int or company_id <= 0:
         raise ShareObservationError("SHARE_COMPANY_ID_INVALID")
@@ -108,6 +109,7 @@ def record_share_observation(
         effective_jalali_year=effective[0],
         effective_jalali_month=effective[1],
         effective_jalali_day=effective[2],
+        recorded_at=datetime.now(timezone.utc).replace(tzinfo=None),
         supersedes_observation_id=supersedes_observation_id,
     )
     session.add(row)
