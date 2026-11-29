@@ -183,4 +183,22 @@ Rationale:
 
 **Preservation rule:** retain the verified pre-cleanup backup unchanged as historical evidence until the legacy/test report disposition and any external-consumer review are closed. Do not copy its two columns back, discard the backup, delete the 505 legacy facts, or treat the old v9 implementation as equivalent to current Migration 9. If a later, evidenced consumer requires the old values, recover them from this backup through a separately reviewed, explicit export/mapping—not by silently changing the active ORM/schema.
 
-This comparison confirms the current target is at ledger v8 and that the former alternate v9 state is represented by the verified backup, not the live target. The backup-verification gate is closed. The exact historical v9 source remains unrecovered; retain that as a historical lineage gap, but it does not justify relabeling the ledger or restoring the old migration. U1 (target identity) and U3 (two-column preservation/disposition) are resolved by owner evidence and the decision above; U4 (v7 forecast tables before v8) is resolved because both tables are absent from the current target. U2 is narrowed: target ledger v8 matches the current v1–v8 names, while the old v9 source is historical and not in the live ledger. Remaining gates are exact schema comparison against current v1–v8 definitions, review of external consumers/custom objects (U8/U12), classification/retention decision for the two `CODAL_XLSX_TEMP_TEST` reports (U6), and the remaining physical-design/deployment decisions (U5/U7/U9/U10/U11 as applicable). No migration or staging rehearsal was run or authorized by this addendum.
+This comparison confirms the current target is at ledger v8 and that the former alternate v9 state is represented by the verified backup, not the live target. The backup-verification gate is closed. The exact historical v9 source remains unrecovered; retain that as a historical lineage gap, but it does not justify relabeling the ledger or restoring the old migration. U1 (target identity) and U3 (two-column preservation/disposition) are resolved by owner evidence and the decision above; U4 (v7 forecast tables before v8) is resolved because both tables are absent from the current target. U2 is narrowed: target ledger v8 matches the current v1–v8 names, while the old v9 source is historical and not in the live ledger. The independent schema-comparison gate is now closed by the owner-run result in §11 below. Remaining gates are review of external consumers/custom objects (U8/U12), classification/retention decision for the two `CODAL_XLSX_TEMP_TEST` reports (U6), and the remaining physical-design/deployment decisions (U5/U7/U9/U10/U11 as applicable). No migration or staging rehearsal was run or authorized by this addendum.
+
+
+## 11. Owner-run historical v1–v8 schema comparison — 2026-11-29
+
+The owner executed `src/scripts/compare_database_schema_v1_v8.py` from the application working directory. The expected schema is based on the frozen historical commit `5c0608e5e06dd6934c4fdb2196160ccfc39faa87` (post-v8/pre-v9), not the current ORM metadata or current migration runner.
+
+Recorded execution evidence:
+
+- Working directory: `D:\\winprojects\\analyzer`
+- Historical baseline commit: `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`
+- Target: `D:\\winprojects\\analyzer\\tehran_stock.db`
+- `PRAGMA query_only=1`
+- Target and expected SQLite version: `3.45.3`
+- Result: **`status: MATCH`**
+- Compared: tables, columns, nullability, PKs, FKs, indexes, triggers and views
+- Scope: schema only; no row values read
+
+This closes the target-schema comparison gate against the exact historical v1–v8 baseline. No migration, database write, backup operation or staging rehearsal was performed. This result does not recover the source/DDL for the old `codal_excel_source_metadata` v9, nor resolve external-consumer/custom-object review, disposition of the two temporary reports, the remaining physical-design/deployment decisions, or owner authorization. DB-MIG-001 remains **PARTIAL** and DB-MIG-002 remains **OPEN**.
