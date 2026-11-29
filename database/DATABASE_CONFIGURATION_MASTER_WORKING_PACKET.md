@@ -2717,7 +2717,7 @@ The current target therefore does **not** have the previously reported alternate
 
 The diagnostic script was executed successfully by the owner, but `src/scripts/inspect_database_migration_state.py` was not found on GitHub `master` during independent review. Its local execution output is present in `reply.md`; the script itself must be committed/uploaded before treating it as a maintained repository utility. No database write, migration, backup, test, or data change was performed during this inventory.
 
-DB-MIG-001 and DB-MIG-002 remain **PARTIAL/OPEN**, not DONE. Remaining gates: verify the cleanup backup and its integrity; compare actual schema to current v1–v8 definitions; recover or formally document the unavailable historical v9 source (needed for lineage, but not a reason to invent equivalence); classify the two temporary reports; review any external consumers/custom objects; and obtain explicit approval for a staging-copy rehearsal and subsequent target migration.
+DB-MIG-001 and DB-MIG-002 remain **PARTIAL/OPEN**, not DONE. Section 9.53 supersedes the backup-verification and locator-preservation blockers in this section: the backup is verified, the two historical columns are not to be restored, and the target is at v8. Remaining gates: compare the target schema to the exact current v1–v8 definitions; review external consumers/custom objects; decide the disposition of the two `CODAL_XLSX_TEMP_TEST` reports; formally record the unrecovered historical v9 source as a lineage gap; and obtain explicit approval before any staging-copy rehearsal or target migration.
 
 ## 9.53 DB-MIG-002A — Verified pre-cleanup backup comparison and legacy locator disposition — 2026-11-29
 
