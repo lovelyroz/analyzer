@@ -31,6 +31,9 @@ from src.models.forecast import (
 from src.models.period import FinancialPeriod  # noqa: F401
 from src.models.report import Report, ReportVersion  # noqa: F401
 from src.models.share_action import CorporateAction, ShareCountHistory  # noqa: F401
+from src.models.canonical_share import (  # noqa: F401
+    CanonicalShareObservation, CompanySoftwareLifecycle,
+)
 from src.models import canonical as _canonical  # noqa: F401
 
 
@@ -79,6 +82,8 @@ def _apply_baseline(engine: Engine) -> None:
         "canonical_report_versions", "canonical_financial_periods",
         "canonical_dimension_sets", "canonical_dimension_members",
         "canonical_financial_facts", "canonical_fact_provenance",
+        "canonical_share_observations",
+        "company_software_lifecycle",
     }
     Base.metadata.create_all(
         bind=engine,
@@ -334,6 +339,61 @@ def _apply_market_fx_approval_scope_schema(engine: Engine) -> None:
                 )
 
 
+def _apply_canonical_share_history(engine: Engine) -> None:
+    """CHANGE-011: manual append-only total-share history and use-start date."""
+    Base.metadata.create_all(bind=engine, tables=[
+        Base.metadata.tables["canonical_share_observations"],
+        Base.metadata.tables["company_software_lifecycle"],
+    ])
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_company_use_start_immutable "
+            "BEFORE UPDATE ON company_software_lifecycle "
+            "WHEN EXISTS (SELECT 1 FROM canonical_share_observations "
+            "WHERE company_id = OLD.company_id) "
+            "BEGIN SELECT RAISE(ABORT, 'COMPANY_SOFTWARE_USE_START_LOCKED'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_company_use_start_no_delete "
+            "BEFORE DELETE ON company_software_lifecycle "
+            "WHEN EXISTS (SELECT 1 FROM canonical_share_observations "
+            "WHERE company_id = OLD.company_id) "
+            "BEGIN SELECT RAISE(ABORT, 'COMPANY_SOFTWARE_USE_START_LOCKED'); END"
+        )
+        for operation in ("UPDATE", "DELETE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_share_observations_no_{operation.lower()} "
+                f"BEFORE {operation} ON canonical_share_observations "
+                "BEGIN SELECT RAISE(ABORT, 'SHARE_OBSERVATIONS_APPEND_ONLY'); END"
+            )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_share_observation_insert_guard "
+            "BEFORE INSERT ON canonical_share_observations "
+            "WHEN NOT EXISTS (SELECT 1 FROM company_software_lifecycle AS lifecycle "
+            "WHERE lifecycle.company_id = NEW.company_id "
+            "AND (NEW.effective_jalali_year > lifecycle.software_use_start_jalali_year OR "
+            "(NEW.effective_jalali_year = lifecycle.software_use_start_jalali_year AND "
+            "NEW.effective_jalali_month > lifecycle.software_use_start_jalali_month) OR "
+            "(NEW.effective_jalali_year = lifecycle.software_use_start_jalali_year AND "
+            "NEW.effective_jalali_month = lifecycle.software_use_start_jalali_month AND "
+            "NEW.effective_jalali_day >= lifecycle.software_use_start_jalali_day))) "
+            "BEGIN SELECT RAISE(ABORT, 'SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_share_observation_supersedes_guard "
+            "BEFORE INSERT ON canonical_share_observations "
+            "WHEN NEW.supersedes_observation_id IS NOT NULL AND ("
+            "NOT EXISTS (SELECT 1 FROM canonical_share_observations AS previous "
+            "WHERE previous.share_observation_id = NEW.supersedes_observation_id "
+            "AND previous.company_id = NEW.company_id "
+            "AND previous.effective_jalali_year = NEW.effective_jalali_year "
+            "AND previous.effective_jalali_month = NEW.effective_jalali_month "
+            "AND previous.effective_jalali_day = NEW.effective_jalali_day) OR "
+            "EXISTS (SELECT 1 FROM canonical_share_observations AS successor "
+            "WHERE successor.supersedes_observation_id = NEW.supersedes_observation_id)) "
+            "BEGIN SELECT RAISE(ABORT, 'SHARE_SUPERSESSION_IDENTITY_MISMATCH'); END"
+        )
+
 def _migration_list() -> Iterable[Migration]:
     return (
         Migration(1, "baseline_schema", _apply_baseline),
@@ -346,6 +406,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(8, "remove_forecast_output_persistence", _apply_remove_forecast_output_persistence),
         Migration(9, "canonical_jalali_excel_writer", _apply_canonical_jalali_excel_schema),
         Migration(10, "market_fx_approval_scope_schema", _apply_market_fx_approval_scope_schema),
+        Migration(11, "canonical_share_history", _apply_canonical_share_history),
     )
 
 
@@ -383,6 +444,14 @@ class MigrationRunner:
                 )).scalar_one_or_none()
             if name != "market_fx_approval_scope_schema":
                 raise RuntimeError("Migration 10 history belongs to another migration; reconcile its source before upgrade.")
+
+        if current >= 11:
+            with self.engine.connect() as connection:
+                name = connection.execute(text(
+                    "SELECT name FROM schema_migrations WHERE version = 11"
+                )).scalar_one_or_none()
+            if name != "canonical_share_history":
+                raise RuntimeError("Migration 11 history belongs to another migration; reconcile its source before upgrade.")
 
         if current == 0 and _baseline_exists(self.engine):
             with self.engine.begin() as connection:

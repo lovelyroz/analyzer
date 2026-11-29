@@ -1,67 +1,35 @@
-# DB-IMPL-003 — Canonical Share History Design Assessment
+Implement DB-IMPL-003 according to the approved V1 implementation contract in:
 
-Repository: `analyzer`
+`database/reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md`
 
-## Objective
+Master tracking document:
+`database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` §9.50
 
-Prepare a technical design for supporting share-count history and corporate actions in the canonical Stage 5 path.
+**Primary objective:** Implement manual, company-total share-count history from the software-use start date onward, and connect it to canonical Stage 5 weighted-average shares.
 
-This is a DESIGN-ONLY task. Do not implement the design.
+### Required behavior
+1. User manually enters total company shares and the effective Jalali date through a dedicated company-scoped UI. Do not extract share counts from CODAL files.
+2. Store append-only observations. Preserve previous records; corrections must explicitly supersede earlier observations.
+3. Use server-generated UTC `recorded_at` for point-in-time visibility.
+4. Enforce whole-company scope only. Do not implement share classes or corporate-action ingestion/tables for V1.
+5. Never back-project the first observation. A full-period weighted average is unavailable unless the observation history covers the complete calculation window.
+6. Use Jalali date arithmetic and the approved `Asia/Tehran` cutoff rule. Reuse an existing correct Jalali utility if available; otherwise implement a focused tested utility.
+7. Integrate a canonical share-history reader into canonical Stage 5. Canonical mode must never read or fall back to legacy `ShareCountHistory` or `CorporateAction`.
+8. Keep the existing legacy path, weighted-average behavior, EPS formulas, and financial-fact mappings unchanged.
+9. Weighted averages must remain runtime-only; do not persist derived values.
+10. Preserve missing-versus-zero semantics and expose observation IDs/recorded timestamps in runtime audit details.
 
-## requiered files 
+### Execution instructions
+- Inspect existing company lifecycle fields, ORM conventions, migration patterns, UI navigation/forms, and Jalali utilities before implementation.
+- Use the existing company start-of-use mechanism if available. Do not invent historical records or backfill.
+- Implement the ORM model, migration, transactional service, validation, UI, canonical PIT query/adapter, and Stage 5 integration.
+- Add the regression tests specified in the approved design report.
+- Keep legacy tables and data untouched.
+- Do not run tests. The owner will run them locally.
+- Do not execute migrations against a real database.
+- Do not modify `WORKFLOW_RULES.md`.
+- Do not change unrelated modules or refactor unrelated code.
+- Update the implementation report and Master Packet with exact files changed, implementation status, migration details, and tests added. Do not mark the task DONE before implementation and owner test results are available.
+- Update `reply.md` with a concise handoff and exact owner test commands/results requested.
 
-src/models/canonical.py
-src/models/share_action.py
-src/forecast/queries.py
-src/forecast/service.py
-src/forecast/canonical_adapter.py
-src/tests/test_stage5_forecast.py
-
-database/reports/DB_IMPL_002_CANONICAL_STAGE5_STAGE6_READ_BRIDGE.md
-database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md
-
-## Existing verified constraints
-
-- DB-IMPL-002 has an owner-verified result of 370 passed tests across six suites.
-- Canonical Stage 5 currently does not load canonical share-count history.
-- Canonical mode rejects the legacy `share_count` override.
-- Legacy Stage 5 currently uses `ShareCountHistory` and `CorporateAction`.
-- Canonical and legacy financial inputs must not be mixed.
-- Existing KPI and forecast formulas must remain unchanged.
-- Jalali dates and point-in-time publication visibility are authoritative.
-- No derived or calculated values may be persisted.
-- No real database may be opened or modified.
-
-## Required assessment
-
-1. Inspect the existing `ShareCountHistory` and `CorporateAction` models and their Stage 5 consumers.
-2. Identify the exact fields and temporal rules needed to reproduce the existing weighted-average-share behavior.
-3. Determine whether canonical financial facts can represent these inputs safely or whether dedicated canonical entities are required.
-4. Define point-in-time rules for publication, effective dates, and corporate-action visibility.
-5. Explain how provenance, corrections, duplicate detection, and missing values should work.
-6. Identify how the canonical implementation can preserve existing Stage 5 behavior without reading legacy share-history records.
-7. Identify required schema, migration, ingestion, adapter, and test changes, but do not make them.
-
-## Strict restrictions
-
-- Do NOT modify any source files.
-- Do NOT create or modify migrations.
-- Do NOT modify database contents.
-- Do NOT invent production metric mappings or approvals.
-- Do NOT run tests.
-- Do NOT modify `WORKFLOW_RULES.md`.
-- Do NOT change forecast formulas or existing legacy behavior.
-- Do NOT introduce persisted weighted-average or other derived share values.
-
-## Deliverables
-
-1. A concise technical design with recommended canonical data model.
-2. A comparison of alternatives and reasons for the recommended approach.
-3. Exact proposed schema fields and constraints, if new entities are required.
-4. Point-in-time and Jalali temporal rules.
-5. A phased implementation plan with dependencies.
-6. Required regression tests.
-7. A list of unresolved decisions, distinguishing genuine owner approvals from technical decisions the agent can make.
-8. Update the DB-IMPL-003 design report and Master Packet only with the design findings. Do not mark implementation complete.
-
-Do not ask the owner questions about technical design choices. Make recommendations and clearly identify any change that would require explicit approval before implementation.
+Deliver the implementation, not another design-only assessment.

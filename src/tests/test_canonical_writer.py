@@ -52,7 +52,7 @@ def db(tmp_path):
     def enable_foreign_keys(connection, _record):
         connection.execute("PRAGMA foreign_keys=ON")
 
-    assert MigrationRunner(engine).upgrade() == 10
+    assert MigrationRunner(engine).upgrade() == 11
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
@@ -269,7 +269,7 @@ def test_migration_ten_is_repeatable_and_preserves_supported_legacy_rows(db):
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE preserved_legacy (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO preserved_legacy VALUES (1, 'keep')"))
-    assert MigrationRunner(engine).upgrade() == 10
+    assert MigrationRunner(engine).upgrade() == 11
     with engine.connect() as connection:
         assert connection.execute(text("SELECT value FROM preserved_legacy WHERE id=1")).scalar_one() == "keep"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -284,7 +284,7 @@ def test_supported_v8_database_receives_additive_migration_nine(monkeypatch, tmp
         connection.execute(text("CREATE TABLE legacy_sentinel (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO legacy_sentinel VALUES (1, 'preserve')"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 10
+    assert MigrationRunner(engine).upgrade() == 11
     with engine.connect() as connection:
         assert connection.execute(text("SELECT payload FROM legacy_sentinel WHERE id=1")).scalar_one() == "preserve"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -335,8 +335,8 @@ def test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent
     assert "uq_market_daily_jalali_identity" in indexes
     assert "uq_fx_jalali_identity" in fx_indexes
     assert "scope_json" in approval_columns and "source_token" in provenance_columns
-    assert versions == list(range(1, 11))
-    assert MigrationRunner(engine).upgrade() == 10
+    assert versions == list(range(1, 12))
+    assert MigrationRunner(engine).upgrade() == 11
 
 
 @pytest.mark.parametrize("table_name,drop_index,insert_sql", [
