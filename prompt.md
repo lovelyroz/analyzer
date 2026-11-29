@@ -1,40 +1,94 @@
-**Task: DB-MIG-001 — Safe Migration and Data Compatibility Plan**
+**Task: DB-MIG-002A — Read-only Database Inventory and Migration 9 Lineage Recovery**
 
 Repository: `analyzer`
 
-Read and reconcile the following before producing the plan:
-- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` — Task 011 and Sections 9.45–9.50
-- `database/reports/DB_AUD_009_ORM_MIGRATION_TEMPLATE_COMPATIBILITY_AUDIT.md`
-- `database/reports/DB_AUD_010_RUNTIME_SQLITE_MIGRATION_RECONCILIATION.md`
-- `database/reports/DB_DES_009_CANONICAL_FINANCIAL_FACT_PHYSICAL_MODEL.md`
-- `database/reports/DB_DES_010_STAGE5_FINANCIAL_FACT_QUERY_MIGRATION_CONTRACT.md`
-- `database/reports/DB_IMPL_001_CANONICAL_DATABASE_AND_EXCEL_WRITER.md`
-- `database/reports/DB_IMPL_002_CANONICAL_STAGE5_STAGE6_READ_BRIDGE.md`
-- `database/reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md`
-- Current ORM models and the complete migration history in `src/models/` and `src/migrations/runner.py`.
+This is a diagnostic task. Do not implement or execute any database migration.
 
-**Required work**
+### Part A — Recover Migration 9 source history
 
-1. Produce a concrete forward-only migration plan covering migration ordering, dependencies, foreign keys, indexes, constraints, and schema-version compatibility.
-2. Identify which legacy tables/columns must be retained, transformed, deprecated, or eventually retired. Do not assume any legacy data can be discarded.
-3. Specify preservation and compatibility rules for Report/ReportVersion, FinancialPeriod, canonical financial facts, provenance, Market/FX data, and the new canonical share-history entities.
-4. Define preflight checks, backup requirements, failure recovery, rollback limitations, idempotency, and post-migration verification.
-5. Explicitly list every ambiguity that cannot be resolved from repository evidence and requires a read-only owner database inventory or an owner decision.
-6. Reconcile the plan with existing audit/design reports; do not repeat completed audits or silently override approved decisions.
+Inspect the local repository and Git history for the exact migration named:
 
-**Restrictions**
-- This is a design/planning task only.
-- Do NOT execute migrations or access/modify a real database.
-- Do NOT modify ORM models, migration code, application code, or production data.
-- Do NOT delete or rewrite historical migrations.
-- Do NOT edit `WORKFLOW_RULES.md`.
-- Do NOT run tests. The owner runs tests.
-- Do not mark DB-MIG-001 DONE if actual database-state evidence or owner approval is still required.
+`codal_excel_source_metadata`
 
-**Deliverables**
-- Create `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`.
-- Update Task 011 and its evidence in `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`.
-- Update `reply.md` with a concise handoff: findings, exact files changed, unresolved blockers, and recommended next task.
-- Preserve all unrelated Master Packet content and existing task statuses.
+Search:
+- Current and historical versions of `src/migrations/runner.py`
+- Git commits and branches, including deleted historical versions of migration files
+- Local source files and scripts referring to `codal_excel_source_metadata`
+- Model imports and DDL associated with that migration
 
-The output must be an actionable migration sequence, not a generic checklist. Clearly distinguish repository-proven facts from assumptions and owner-only verification requirements.
+Use read-only Git operations only.
+
+Report:
+1. Whether the exact migration implementation was recovered.
+2. Its source commit/hash and date, if available.
+3. Exact tables, columns, indexes, triggers, constraints, and model imports it created or changed.
+4. Whether the current `canonical_jalali_excel_writer` migration is related to, replaces, or is independent of that historical migration.
+5. If it cannot be recovered, explicitly state that. Do not reconstruct it by guessing.
+
+### Part B — Create a safe read-only inventory utility
+
+Create:
+
+`src/scripts/inspect_database_migration_state.py`
+
+Requirements:
+- Read the configured SQLite URL from `src/core/database.py`.
+- Resolve a relative database path against the process working directory and print both the working directory and resolved absolute database path.
+- Refuse to proceed if the expected database file does not already exist.
+- Open SQLite strictly in read-only URI mode (`mode=ro`); never create a database.
+- Enable `PRAGMA query_only=ON`.
+- Do not import or invoke `MigrationRunner.upgrade()`.
+- Do not create tables, backups, temporary files, or output files.
+- Print results to stdout only.
+
+Collect:
+1. SQLite version, database path from `PRAGMA database_list`, journal mode, and file metadata.
+2. Complete `schema_migrations` ledger ordered by version, including gaps and duplicate/version-name anomalies.
+3. Full DDL for tables, indexes, triggers, and views from `sqlite_master`.
+4. `PRAGMA table_info`, `foreign_key_list`, and `index_list` for every user table.
+5. `PRAGMA foreign_key_check` and `PRAGMA integrity_check`.
+6. Row counts for every user table.
+7. Focused diagnostics:
+   - Migration 9 ledger entry and `raw_financial_facts.source_sheet` / `source_column_header` presence and non-null counts.
+   - Distinct `reports.report_type` values with counts.
+   - Row counts for `forecast_versions` and `forecast_input_refs`, if present.
+   - Existing canonical financial and share-history table presence and row counts.
+   - Any migration 10/11-related indexes and triggers.
+
+Do not print actual financial fact values, company-sensitive records, or complete business data rows.
+
+The utility must fail safely if the database is missing, locked, malformed, or cannot be opened read-only.
+
+### Part C — Documentation
+
+Update:
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+- `reply.md`
+
+Add a new §9.52 entry documenting:
+- Migration 9 recovery findings.
+- The inventory utility and its safety properties.
+- Exact command for the owner to run it.
+- Remaining blockers and evidence still required.
+
+### Restrictions
+
+- No database writes, migrations, backups, or data changes.
+- No ORM/model/application changes.
+- No edits to historical migration functions.
+- Do not run tests.
+- Do not edit `WORKFLOW_RULES.md`.
+- Do not mark DB-MIG-001 or DB-MIG-002 DONE.
+- Preserve all unrelated files and documentation.
+
+### Owner command
+
+Provide the exact PowerShell command using the project interpreter:
+
+`.\.venv\Scripts\python.exe src/scripts/inspect_database_migration_state.py`
+
+The owner must run it from the same working directory used to launch the application, then provide the complete output.
+
+### Final handoff
+
+Summarize Part A and Part B separately. List exact files changed, state whether Migration 9 was recovered, and identify any remaining ambiguity. Do not claim the target database has been inspected until the owner executes the utility and supplies its output.
