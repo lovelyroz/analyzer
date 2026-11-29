@@ -17,17 +17,17 @@ Latest review: 2026-11-29 - DB-IMPL-003 share-history implementation is PARTIAL:
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-11-22** - current dashboard totals are shown in the table below.
+**Latest calculation: 2026-11-29** - current dashboard totals are shown in the table below.
 
 | بخش | پیشرفت تقریبی | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
 | استاندارد ورودی‌ها (DB-STD) | **60%** | 1 | 4 | 0 | 0 |
 | ممیزی وضع موجود (DB-AUD) | **63%** | 2 | 6 | 0 | 0 |
 | طراحی قراردادها (DB-DES) | **64%** | 2 | 5 | 0 | 0 |
-| Migration / physical implementation (DB-MIG / DB-IMPL) | **20%** | 0 | 2 | 3 | 0 |
+| Migration / physical implementation (DB-MIG / DB-IMPL) | **30%** | 0 | 3 | 2 | 0 |
 | Ingestion و Adapterها (DB-ING) | **69%** | 3 | 5 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **50%** | 0 | 4 | 0 | 0 |
-| **Total (37 Tasks)** | **57%** | **8** | **26** | **3** | **0** |
+| **Total (37 Tasks)** | **58%** | **8** | **27** | **2** | **0** |
 
 **روش محاسبه:** DONE = 100 امتیاز، PARTIAL = 50 امتیاز، و OPEN / BLOCKED / STALLED = صفر؛ درصد هر بخش برابر میانگین امتیاز Taskهای همان بخش است. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع اصلی است؛ این داشبورد جایگزین شرح و معیار پذیرش Taskها نیست.
 
