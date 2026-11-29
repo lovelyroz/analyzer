@@ -33,3 +33,35 @@ pytest src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage
 ## Remaining gates and non-changes
 
 DB-IMPL-002 remains PARTIAL despite the 370/370 owner result, pending review of caller-provided production BANK metric bindings/approvals. The explicit Stage 5/6 read contracts, exact five-key Stage 6 boundary, fail-closed opt-in, PIT/provenance behavior, missing/zero semantics, runtime-only quarter derivation, and unchanged KPI formulas are implemented. No production metric mapping is included. Canonical share-count history is not yet available to Stage 5. No schema, migration, data, workflow, or formula changes were made; `WORKFLOW_RULES.md` and stored data remain untouched.
+
+## Repository caller and production-mapping readiness audit ? 2026-11-29
+
+**Status remains PARTIAL.** Static scan found no in-repository production caller of exported `generate_forecast()` or `calculate_stage6_kpis_from_canonical()`. `src/forecast/__init__.py` exports the Stage 5 function; its service defaults to legacy mode and selects canonical only when a caller supplies `canonical_metric_bindings`. The canonical Stage 6 adapter invokes unchanged `KPIEngine` internally; no UI, CLI, scheduled job, API route or application shell calls the adapter. The public Python API could still have external consumers; this checkout cannot prove otherwise.
+
+| Caller/function | Mode and selection | Mapping supply / workflow status |
+|---|---|---|
+| External caller -> `src/forecast/service.py::generate_forecast` | Legacy if mapping omitted; canonical if explicit mapping passed. | No production caller or binding supplied in repo. No reachable app workflow found. |
+| `generate_forecast` -> `ForecastEngine.generate_forecast` | In-memory calculation after service selects facts and context. | Internal library call; no mode selection inside engine. |
+| `src/kpi/canonical_adapter.py::calculate_stage6_kpis_from_canonical` -> `KPIEngine.calculate_all_kpis_for_company` | Canonical adapter performs approvals/PIT read, then invokes existing KPI formulas. | No production caller; no approved bindings. |
+| `src/kpi/engine.py::calculate_all_kpis_for_company` / industry KPI methods | Existing caller-fed legacy KPI interface. | Tests and canonical adapter use it; no application shell found. |
+| `load_stage5_input`, `load_canonical_financial_facts` | Explicitly called helpers; never self-select canonical mode. | Only internal call from Stage 5 service / Stage 6 adapter. |
+
+### Required mapping readiness
+
+No approved production BANK binding catalog or company-scoped canonical approvals were found in source. BANK catalogue/mapping reports are drafts/proposals; fixtures are synthetic. The prior owner result (370 passed) is regression evidence, not production mapping approval.
+
+| Required key | Evidence and approval state | Exact missing mapping information |
+|---|---|---|
+| Stage 5 `REVENUE` | Adapter contract/tests only; no production caller. | Approved metric ID and BANK/company/report binding; exact source label, dimensions, unit/currency/scale; YTD identity and explicit additive declaration; fiscal calendar evidence. |
+| Stage 5 `OPERATING_PROFIT` | Contract/tests only. | Same explicit metric/source metadata and approvals; no equivalence inferred. |
+| Stage 5 `NET_PROFIT` | Contract/tests; service documents attributable-profit ambiguity. | Approved identity plus attributable-profit basis where EPS context requires it, exact dimensions/metadata and approvals. |
+| Stage 5 `TOTAL_EQUITY` | Contract/tests only; must be INSTANT. | Approved metric/source identity and exact metadata/dimensions/company/report approvals. |
+| Stage 6 `nii` | Exact five-key adapter contract/tests only. | Approved metric ID, explicit Jalali period end, dimensions, temporal semantics and exact unit/currency/scale. |
+| Stage 6 `nim` | Contract/tests only; percentage-like input receives no conversion inference. | Approved identity, percentage unit/scale and dimensions, exact period. |
+| Stage 6 `loan_growth` | Contract/tests only. | Approved growth definition/identity, unit/scale, dimensions, exact period. |
+| Stage 6 `deposit_growth` | Contract/tests only. | Approved growth definition/identity, unit/scale, dimensions, exact period. |
+| Stage 6 `npl` | Contract/tests only. | Approved NPL definition/identity and numerator/denominator semantics if relevant, unit/scale, dimensions, exact period. |
+
+All keys also require approved company, report type, metric, unit/currency/scale, period and dimension references. Stage 5 duration inputs require explicit YTD additive evidence; equity is instant. Stage 6 accepts exactly `nii`, `nim`, `loan_growth`, `deposit_growth`, `npl`. No alias, unit conversion, dimension mapping, production approval or workflow was invented; missing remains distinct from zero, and formulas/legacy behavior remain unchanged.
+
+**Owner input to close:** provide the evidence-backed approved mapping package for all nine keys (company/source report and header, canonical metric ID, units/currency/scale, dimensions, temporal/period basis, approval references, and fiscal/additivity evidence), and identify the real caller and point of canonical-mode selection. If these do not exist yet, DB-IMPL-002 remains blocked on their creation and approval. No safe integration gap could be closed without them. Agent did not run tests; 370-pass result remains owner-reported. DB-IMPL-002 remains **PARTIAL**.

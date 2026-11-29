@@ -6,6 +6,7 @@ from tkinter import messagebox, ttk
 from typing import Callable
 
 from sqlalchemy import select
+from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from src.core.database import SessionLocal
@@ -105,10 +106,17 @@ class ShareHistoryWindow:
         return self.companies.get(self.company_var.get())
 
     def _load_companies(self) -> None:
-        with self.session_factory() as session:
-            companies = session.scalars(select(Company).where(
-                Company.is_active.is_(True)
-            ).order_by(Company.company_name, Company.company_id)).all()
+        try:
+            with self.session_factory() as session:
+                companies = session.scalars(select(Company).where(
+                    Company.is_active.is_(True)
+                ).order_by(Company.company_name, Company.company_id)).all()
+        except SQLAlchemyError:
+            messagebox.showerror(
+                "خطا", "بارگذاری فهرست شرکت‌ها از پایگاه داده انجام نشد.",
+                parent=self.window,
+            )
+            return
         self.companies = {
             f"{company.company_name} ({company.ticker}) — {company.company_id}": company.company_id
             for company in companies
@@ -126,15 +134,22 @@ class ShareHistoryWindow:
         self.supersedes_var.set("")
         if company_id is None:
             return
-        with self.session_factory() as session:
-            lifecycle = session.get(CompanySoftwareLifecycle, company_id)
-            rows = session.scalars(select(CanonicalShareObservation).where(
-                CanonicalShareObservation.company_id == company_id
-            ).order_by(CanonicalShareObservation.effective_jalali_year,
-                       CanonicalShareObservation.effective_jalali_month,
-                       CanonicalShareObservation.effective_jalali_day,
-                       CanonicalShareObservation.recorded_at,
-                       CanonicalShareObservation.share_observation_id)).all()
+        try:
+            with self.session_factory() as session:
+                lifecycle = session.get(CompanySoftwareLifecycle, company_id)
+                rows = session.scalars(select(CanonicalShareObservation).where(
+                    CanonicalShareObservation.company_id == company_id
+                ).order_by(CanonicalShareObservation.effective_jalali_year,
+                           CanonicalShareObservation.effective_jalali_month,
+                           CanonicalShareObservation.effective_jalali_day,
+                           CanonicalShareObservation.recorded_at,
+                           CanonicalShareObservation.share_observation_id)).all()
+        except SQLAlchemyError:
+            messagebox.showerror(
+                "خطا", "خواندن تاریخچهٔ سهام از پایگاه داده انجام نشد.",
+                parent=self.window,
+            )
+            return
         if lifecycle:
             self.start_var.set("%04d-%02d-%02d" % (
                 lifecycle.software_use_start_jalali_year,
@@ -174,6 +189,11 @@ class ShareHistoryWindow:
             messagebox.showinfo("ثبت شد", "تاریخ شروع استفاده ذخیره شد", parent=self.window)
         except (ValueError, ShareObservationError) as exc:
             messagebox.showerror("خطا", str(exc), parent=self.window)
+        except SQLAlchemyError:
+            messagebox.showerror(
+                "خطا", "ذخیرهٔ تاریخ شروع استفاده در پایگاه داده انجام نشد.",
+                parent=self.window,
+            )
 
     def _save_observation(self) -> None:
         company_id = self._selected_company_id()
@@ -201,3 +221,8 @@ class ShareHistoryWindow:
             )
         except (ValueError, ShareObservationError) as exc:
             messagebox.showerror("خطا", str(exc), parent=self.window)
+        except SQLAlchemyError:
+            messagebox.showerror(
+                "خطا", "ثبت مشاهدهٔ سهام در پایگاه داده انجام نشد.",
+                parent=self.window,
+            )

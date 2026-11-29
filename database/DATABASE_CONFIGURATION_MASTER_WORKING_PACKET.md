@@ -12,12 +12,12 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-11-29 - DB-IMPL-003 share-history implementation is PARTIAL: canonical Stage 5 integration is implemented, pending owner regression run and application-host navigation integration. DB-IMPL-002's six-suite owner run in `zErrors.md` reports 370 passed and remains PARTIAL pending production BANK mapping/approval review; see Sections 9.49-9.50.
+Latest review: 2026-11-29 - consolidated repository audits for DB-MIG-001/A1-A4, DB-MIG-003, DB-IMPL-002/C1-C3 and DB-IMPL-003/D1-D3 are recorded in Section 9.55. Statuses remain DB-MIG-001 PARTIAL, DB-MIG-002 OPEN, DB-MIG-003 PARTIAL, DB-IMPL-002 PARTIAL and DB-IMPL-003 PARTIAL.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-11-29** - current dashboard totals are shown in the table below.
+**Latest calculation: 2026-11-29** - recalculated after ?9.55; the unchanged totals are shown below.
 
 | بخش | پیشرفت تقریبی | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -2739,3 +2739,41 @@ The current target remains at ledger v8; the old alternate v9 state is in the ba
 The target resolved to `D:\winprojects\analyzer\tehran_stock.db`; `PRAGMA query_only=1` was confirmed. Both expected and target SQLite versions were 3.45.3. Result: **`status: MATCH`**. The comparison covered tables, columns, nullability, primary keys, foreign keys, indexes, triggers and views. It was schema-only; no row values were read. No migration, database write or staging rehearsal was performed.
 
 This closes the exact target-schema-v1–v8 comparison gate. It does **not** recover the exact source/DDL of the historical `codal_excel_source_metadata` migration, establish whether external consumers or untracked custom objects exist outside the inspected target schema, classify the two `CODAL_XLSX_TEMP_TEST` reports, reconcile all future physical-design decisions, or authorize a migration. The historical v9 source remains a documented lineage gap. DB-MIG-001 remains **PARTIAL** and DB-MIG-002 remains **OPEN**; no task status is promoted by this result.
+
+## 9.55 DB-MIG-001 / DB-MIG-002A / DB-MIG-003 / DB-IMPL-002 / DB-IMPL-003 - consolidated repository audit - 2026-11-29
+
+**Statuses:** DB-MIG-001 **PARTIAL**; DB-MIG-002 **OPEN**; DB-MIG-003 (**Task 013**) **PARTIAL**; DB-IMPL-002 **PARTIAL**; DB-IMPL-003 **PARTIAL**. No acceptance gate closed in this batch. Applying the existing scoring rule (DONE=100, PARTIAL=50, OPEN/BLOCKED/STALLED=0) yields **8 DONE / 27 PARTIAL / 2 OPEN = 58% across 37 tasks**. DB-MIG/DB-IMPL remains **0 DONE / 3 PARTIAL / 2 OPEN = 30%**.
+
+**A ? migration safety:** `reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md` now includes a repository dependency matrix, temporary report disposition review and v9 lineage/rehearsal boundary. The matrix identifies callable ingestion, legacy Stage 5, Market/FX and canonical interfaces; no app shell caller was found. It cannot clear external deployments or SQL clients. `CODAL_XLSX_TEMP_TEST` is free text accepted by generic ingestion, with no dedicated current production path; the two records cannot be classified from evidence. Current v9 remains distinct from unrecovered historical `codal_excel_source_metadata`. Current-source v9?v11 may be rehearsed only on a verified staging duplicate after explicit authorization, with the old lineage still marked unrecovered. No rehearsal occurred.
+
+**B ? schema alignment:** New `reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md` provides the discrepancy matrix. Confirmed SQLite defect: nullable composite UNIQUE on `DerivedFinancialFactInput` does not prevent repeated rows for the same populated source branch. No schema change was allowed. Full Jalali date validity for direct SQL, and legacy Numeric/float versus canonical integer behavior, remain gates. ORM metadata alone does not contain migration-created triggers.
+
+**C ? Stage 5/6 readiness:** `reports/DB_IMPL_002_CANONICAL_STAGE5_STAGE6_READ_BRIDGE.md` now records caller and mapping inventory. No production caller supplies canonical mappings. Required Stage 5 keys are REVENUE, OPERATING_PROFIT, NET_PROFIT, TOTAL_EQUITY; exact Stage 6 keys are nii, nim, loan_growth, deposit_growth, npl. Catalogues are drafts/proposals; tests are synthetic evidence, not approvals. No production mapping or integration was invented.
+
+**D ? share-history UI:** `reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md` now records the host/workflow audit. No application root/navigation host is present; the future shell must provide its existing menu and parent to `register_share_history_menu_action`. The manual workflow validates company, Jalali date, explicit start date, duplicates and correction lineage. Fixed unhandled SQLAlchemy errors in UI read/write callbacks in `src/ui/share_history.py`. The owner-reported 405-pass run remains prior evidence; agent did not run tests.
+
+### Owner decisions / evidence still required
+
+1. For each of the two `CODAL_XLSX_TEMP_TEST` reports, choose retain as unclassified legacy/test, provide an evidence-backed approved report type, or authorize a separate archival/removal plan with retention requirements.
+2. Do you authorize a staging-copy rehearsal of current-source migrations 9?11 on a verified duplicate while explicitly accepting that historical v9 source remains unrecovered? (No production migration is requested or authorized.)
+3. Provide deployment-side external-consumer/custom-object inventory for the exact application environment; repository search cannot answer this.
+4. Provide approved mappings for all nine Stage 5/6 inputs: company/source/report/header, canonical metric IDs, unit/currency/scale, dimensions, period/temporal basis, approval references, fiscal calendar and YTD additivity evidence; identify the real caller and where canonical mode is selected.
+5. When an application shell exists, provide its menu/navigation initialization point and parent-window lifecycle contract so the share-history hook can be registered.
+6. Decide whether the database must reject impossible Jalali calendar dates from direct SQL writers, beyond current service validation.
+7. Approve a forward-only design for the nullable uniqueness defect and a duplicate inventory before any new migration is authored.
+
+### Exact owner test commands
+
+The agent ran **no tests**. After reviewing the UI error-message change, owner regression commands are:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src/tests/test_share_history_ui.py src/tests/test_canonical_share_history.py src/tests/test_jalali_contract.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_db_impl_003_20261129 src/tests/test_jalali_contract.py src/tests/test_canonical_share_history.py src/tests/test_canonical_stage5_adapter.py src/tests/test_share_history_ui.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_stage5_forecast.py
+.\.venv\Scripts\python.exe -m pytest -q src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_canonical_writer.py src/tests/test_stage5_forecast.py src/tests/test_stage2_kpis.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task017_20261120 src/tests/test_task017_model_constraints.py src/tests/test_stage1_database_integrity.py
+```
+
+These commands do not authorize migration or database changes. Do not report a pass until the owner runs them.
+
+**Safety/publication:** No test was executed by agent; no live database or backup was opened or changed; no migration, staging rehearsal or production observation was performed. No Git command was run and no GitHub publication occurred. `.gitignore` patterns do not exclude the paths changed in this batch.
+
