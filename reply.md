@@ -565,3 +565,22 @@ expected_sqlite_version: 3.45.3
 status: MATCH
 Compared tables, columns, nullability, PKs, FKs, indexes, triggers, and views.
 
+گزارش اجرای PROMPT:
+
+- baseline مستقل schema نسخه‌های ۱ تا ۸ از commit `5c0608e5e06dd6934c4fdb2196160ccfc39faa87` ساخته شد. منبع آن migration runner، تنظیمات پایگاه داده و ۱۰ فایل مدل تاریخی همان commit بود. migrationهای ۹ تا ۱۱ در baseline نیستند.
+- comparator از baseline منجمد استفاده می‌کند و برای ساخت schema مورد انتظار، مدل‌ها یا migration runner فعلی را وارد نمی‌کند. دیتابیس هدف فقط با `mode=ro` و `PRAGMA query_only=ON` خوانده می‌شود و فقط ساختار آن بررسی می‌شود.
+- خطای اجرای مستقیم که فرستادی (`No module named 'src'`) رفع شد: ریشهٔ پروژه پیش از import مرجع به مسیر Python اضافه می‌شود.
+- ساختار منجمدشده در حافظه بازسازی شد: ۲۱ دستور DDL و ۲۱ شیء schema. نحو فایل‌های Python هم بررسی شد.
+- مقایسه با دیتابیس واقعی اجرا نشده؛ بنابراین نتیجهٔ تطبیق schema هنوز مشخص نیست. دستور اجرا:
+
+```powershell
+.\.venv\Scripts\python.exe src/scripts/compare_database_schema_v1_v8.py
+```
+
+فایل‌های تغییر‌یافته:
+
+- [مقایسه‌گر](D:/winprojects/analyzer/src/scripts/compare_database_schema_v1_v8.py)
+- [مرجع schema تاریخی](D:/winprojects/analyzer/src/migrations/historical_v1_v8_schema.py)
+- [گزارش ثبت‌شده](D:/winprojects/analyzer/database/reports/DB_AUD_019_HISTORICAL_V1_V8_SCHEMA_BASELINE.md)
+
+در `.gitignore` مانعی برای این فایل‌ها دیده نشد. هیچ عملیات تغییردهنده‌ای روی Git انجام نشد.
