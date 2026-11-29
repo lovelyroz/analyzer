@@ -45,3 +45,13 @@ pytest src/tests/test_jalali_contract.py src/tests/test_canonical_share_history.
 The independent failure was provenance order. Stage 5 now appends canonical share-history refs after canonical/source financial refs and derived Stage 1 refs. This deterministic ordering preserves all valid financial provenance while leaving canonical share provenance last. The focused test asserts all sources and ordering, and existing fail-fast monkeypatches ensure canonical mode never reads legacy financial facts or share history. Tests were not run by the agent; DB-IMPL-003 remains PARTIAL pending the owner's test run and UI host/navigation integration.
 
 Files changed in this pass: `src/forecast/service.py`, `src/tests/test_canonical_stage5_adapter.py`, `database/reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md`, `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`, and `reply.md`. `PROMPT.md` and `zErrors.md` were read only.
+
+## DB-MIG-001 handoff — 2026-11-29
+
+طرح forward-only و سازگاری داده تهیه شد: [DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md](database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md). وضعیت Task 011 برابر PARTIAL است؛ طرح مخزنی تکمیل شده اما شواهد دیتابیس هدف و تصمیم‌های مالک برای اجرای امن باقی است.
+
+یافتهٔ اصلی: runner فعلی migrationهای 1 تا 11 را ثبت می‌کند و نسخهٔ 9 را با نام `canonical_jalali_excel_writer` می‌شناسد؛ گزارش تاریخی DB-AUD-010 از ledger مالک با نام متفاوت `codal_excel_source_metadata` خبر می‌دهد. همچنین مسیر نسبی SQLite، فایل هدف را به working directory زمان اجرای برنامه وابسته می‌کند. پس Migration 10/11 یا هر migration بعدی روی دیتابیس مالک تا inventory فقط‌خواندنی مسیر واقعی، بازیابی source دقیق v9، و backup/restore تأییدشده مسدود است. ریسک حذف نسخهٔ 8 (`forecast_versions` و `forecast_input_refs`) و حفظ کامل provenance و جداول legacy در طرح مشخص شده است.
+
+فایل‌های تغییرکرده: `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md` (جدید)، `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`، `reply.md`. هیچ کدی، ORM، migration، دیتابیس یا workflow تغییر نکرد؛ تستی اجرا نشد.
+
+**گام بعدی پیشنهادی:** DB-MIG-002A — گردآوری read-only از connection واقعی برنامه، ledger/DDL/FK/index/triggerها و recovery دقیق Migration 9؛ سپس مالک طرح و دامنهٔ اجرا را تأیید کند. DB-MIG-001 تا آن زمان PARTIAL می‌ماند.

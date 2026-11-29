@@ -718,7 +718,8 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 
 ### فاز C — طراحی و اجرای migration ایمن
 
-- [ ] **011 · DB-MIG-001 — طرح migration و سازگاری داده:** migrationهای forward-only لازم، ترتیب تغییرات، FK dependency، حفظ نسخه‌های گزارش، داده‌های قدیمی، rollback/backup strategy و گزارش رکوردهای مبهم طراحی شود. پیش از تصویب طرح هیچ داده‌ای حذف نشود.
+- [~] **011 · DB-MIG-001 — طرح migration و سازگاری داده:** migrationهای forward-only لازم، ترتیب تغییرات، FK dependency، حفظ نسخه‌های گزارش، داده‌های قدیمی، rollback/backup strategy و گزارش رکوردهای مبهم طراحی شود. پیش از تصویب طرح هیچ داده‌ای حذف نشود.
+  - Evidence: actionable forward-only plan is in `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`; target DB inventory, exact migration-9 lineage, and owner decisions remain pending. No DB was accessed or changed and no tests were run.
 - [ ] **012 · DB-MIG-002 — پیاده‌سازی migrationهای مصوب:** فقط پس از تأیید طرح و scope؛ migrationها idempotent و سازگار با runner باشند. migration تاریخی بازنویسی/حذف نشود.
 - [ ] **013 · DB-MIG-003 — تطبیق ORM و schema نهایی:** مدل‌ها، constraints، indexes، relationships و migration result با قرارداد هدف همسان شوند؛ هیچ persistence ممنوعی در مسیر تولیدی باقی نماند.
 
@@ -2696,3 +2697,9 @@ Added `jalali_day_number`, `jalali_days_between`, and aware-UTC cutoff conversio
 There is no application entry point or navigation builder in this checkout: `src/ui/share_history.py` is the only Tk UI and the only Python `Tk()`/`mainloop()` use. Removed the disconnected standalone root/event loop and added `register_share_history_menu_action(menu, parent)` as the closest compatible host integration. No existing app can call it here, so actual in-app navigation remains incomplete; status stays PARTIAL.
 
 The owner executed the full DB-IMPL-003 regression command with the project virtual-environment interpreter and reported **405 passed in 712.59s (0:11:52), 0 failed** on 2026-11-29. This supersedes the earlier global-interpreter run (397 passed, 8 failed); the successful run used the installed `tzdata` dependency and verifies the timezone and provenance-order fixes across all eight listed regression suites. The exact command and output are recorded in `zErrors.md`. The owner regression gate is now **PASS**. No real/user database migration was executed, and no production observations were seeded. Dashboard remains 37 tasks: 8 DONE / 27 PARTIAL / 2 OPEN = 58%; DB-MIG/DB-IMPL remains 0 DONE / 3 PARTIAL / 2 OPEN = 30%. DB-IMPL-002 remains PARTIAL pending its separate production BANK mapping/approval gate.
+
+## 9.51 DB-MIG-001 — Forward Migration and Data Compatibility Plan — 2026-11-29
+
+**Status: PARTIAL — repository-level plan complete; target-specific approval blocked on owner evidence.** The actionable plan is `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`. It reconciles current runner versions 1–11 with historical DB-AUD-009/010 snapshots, DB-DES-009/010 proposals, and DB-IMPL-001/002/003 implementation. It specifies target identification and verified backup gates, the per-version sequence and dependencies, data-retention rules, v8 forecast persistence drop risk, v9 lineage stop condition, v10 FX rebuild checks, v11 share-history retention, future physical-model reconciliation before v12+, recovery/idempotency limits, and post-migration verification.
+
+No migration, real database, or test was executed. The principal blocker remains the discrepancy between the current source's v9 `canonical_jalali_excel_writer` and the historical owner-reported ledger name `codal_excel_source_metadata`; the relative SQLite URL also means the earlier owner inventory is not proven to be the current application file. DB-MIG-001 remains PARTIAL and DB-MIG-002 remains OPEN. The next task is a read-only inventory from the exact running application connection and recovery/reconciliation of Migration 9 source before owner approval of any migration.
