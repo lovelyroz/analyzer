@@ -2734,7 +2734,7 @@ The current target remains at ledger v8; the old alternate v9 state is in the ba
 
 ## 9.54 DB-MIG-002A — Independent historical v1–v8 schema comparison — 2026-11-29
 
-**<badge>PASS</badge> Owner-run, read-only schema gate.** The owner ran `src/scripts/compare_database_schema_v1_v8.py` from `D:\winprojects\analyzer`. The comparator used the frozen historical schema baseline from commit `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`, which represents the post-v8/pre-v9 state and does not import the current ORM or current migration runner to construct the expected schema.
+**PASS — owner-run, read-only schema gate.** The owner ran `src/scripts/compare_database_schema_v1_v8.py` from `D:\winprojects\analyzer`. The comparator used the frozen historical schema baseline from commit `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`, which represents the post-v8/pre-v9 state and does not import the current ORM or current migration runner to construct the expected schema.
 
 The target resolved to `D:\winprojects\analyzer\tehran_stock.db`; `PRAGMA query_only=1` was confirmed. Both expected and target SQLite versions were 3.45.3. Result: **`status: MATCH`**. The comparison covered tables, columns, nullability, primary keys, foreign keys, indexes, triggers and views. It was schema-only; no row values were read. No migration, database write or staging rehearsal was performed.
 
