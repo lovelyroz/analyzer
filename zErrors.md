@@ -273,3 +273,17 @@ ERROR Lib/site-packages/onnxruntime/transformers/bert_perf_test.py
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Interrupted: 22 errors during collection !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
 =========================================== 34 skipped, 22 errors in 30.41s =
 
+
+.\.venv\Scripts\python.exe -m pytest src/tests/test_canonical_stage6_adapter.py -q
+
+ 
+ 
+
+src/tests/test_jalali_contract.py 
+src/tests/test_task017_model_constraints.py 
+src/tests/test_canonical_share_history.py 
+src/tests/test_share_history_ui.py 
+src/tests/test_canonical_queries.py 
+src/tests/test_canonical_writer.py 
+src/tests/test_canonical_stage5_adapter.py 
+src/tests/test_canonical_stage6_adapter.py -q
