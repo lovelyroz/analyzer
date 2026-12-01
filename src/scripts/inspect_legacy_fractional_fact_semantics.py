@@ -90,6 +90,26 @@ def main() -> int:
         else:
             print("MAPPING_DECISIONS_TABLE=ABSENT")
 
+        context_sql = """
+            SELECT r.raw_fact_id, c.company_id, c.ticker, c.company_name,
+                   i.industry_code, i.industry_name,
+                   rp.report_id, rp.report_type, rp.title,
+                   rv.version_number, rv.publication_datetime,
+                   fp.period_type, fp.start_date, fp.end_date, fp.fiscal_year
+            FROM raw_financial_facts r
+            LEFT JOIN companies c ON c.company_id = r.company_id
+            LEFT JOIN industries i ON i.industry_id = c.industry_id
+            LEFT JOIN report_versions rv ON rv.report_version_id = r.report_version_id
+            LEFT JOIN reports rp ON rp.report_id = rv.report_id
+            LEFT JOIN financial_periods fp ON fp.period_id = r.period_id
+            WHERE r.raw_fact_id IN (?,?,?,?,?,?,?,?)
+            ORDER BY r.raw_fact_id
+        """
+        context_rows = connection.execute(context_sql, TARGET_IDS).fetchall()
+        print(f"REPORT_CONTEXT_RECORDS={len(context_rows)}")
+        for row in context_rows:
+            print("REPORT_CONTEXT " + " | ".join(f"{key}={row[key]}" for key in row.keys()))
+
         print("INSPECTION_RESULT=PASS")
         return 0
     finally:
