@@ -2847,3 +2847,14 @@ The owner ran `src/scripts/audit_legacy_numeric_storage.py` against the restored
 **Interpretation and safety boundary:** This evidence does not establish whether the eight fractional values are legitimate reported values or ingestion artifacts. Do not round, truncate, cast, or rewrite them. Their exact values, decimal precision, source headers/rows, and corresponding source workbook semantics must be inspected read-only before selecting an integer/Decimal policy or proposing any conversion.
 
 **Next bounded action:** run the refined read-only inventory after pulling the latest script, then prepare a source-linked report of the eight fractional records without modifying the database. DB-MIG-003 remains PARTIAL; no migration or data conversion is authorized by this finding.
+
+
+## 9.61 DB-MIG-003 — Owner decision: integer-only financial persistence — 2026-12-01
+
+The owner explicitly confirmed: **fractional financial values are not needed in the database**. The target persistence contract is therefore integer-only for financial values. This is consistent with the existing project direction that the database stores reported inputs rather than calculated outputs; it does not authorize silently changing existing records.
+
+The latest owner-run read-only numeric audit found 505 values in `raw_financial_facts.value`: 497 SQLite INTEGER values and 8 SQLite REAL values with fractional parts. No other populated declared-NUMERIC column contained data. The normalized and derived financial-fact tables are empty.
+
+**Open conversion detail:** the exact conversion rule for the eight existing fractional records has not yet been selected. Nearest-integer rounding and truncation are not interchangeable. Before migration, inspect the eight exact values with their Excel source sheet, header, and row coordinates; then explicitly select the conversion rule. No database values have been changed by this decision or by the audit.
+
+The read-only script `src/scripts/audit_legacy_numeric_storage.py` now supports `--show-fractional-records` to display those eight source-linked records without writing to the database. DB-MIG-003 remains PARTIAL pending this inspection, an explicit conversion rule, and a forward-only migration with verification and rollback evidence.
