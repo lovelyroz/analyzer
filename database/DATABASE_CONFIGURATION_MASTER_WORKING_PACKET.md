@@ -12,22 +12,22 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-01 - Migration 12 implementation and verification boundary are recorded in Section 9.57. Statuses remain DB-MIG-001 PARTIAL, DB-MIG-002 OPEN, DB-MIG-003 PARTIAL, DB-IMPL-002 PARTIAL and DB-IMPL-003 PARTIAL.
+Latest review: 2026-12-01 - Historical v9 recovery, candidate audit, and controlled restoration to the application database are recorded in Section 9.59. DB-MIG-002 advances from OPEN to PARTIAL; no database task is marked DONE.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-11-29** - recalculated after ?9.55; the unchanged totals are shown below.
+**Latest calculation: 2026-12-01** - recalculated after the owner-verified historical v9 recovery and controlled restoration in §9.59.
 
 | بخش | پیشرفت تقریبی | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
 | استاندارد ورودی‌ها (DB-STD) | **60%** | 1 | 4 | 0 | 0 |
 | ممیزی وضع موجود (DB-AUD) | **63%** | 2 | 6 | 0 | 0 |
 | طراحی قراردادها (DB-DES) | **64%** | 2 | 5 | 0 | 0 |
-| Migration / physical implementation (DB-MIG / DB-IMPL) | **30%** | 0 | 3 | 2 | 0 |
+| Migration / physical implementation (DB-MIG / DB-IMPL) | **40%** | 0 | 4 | 1 | 0 |
 | Ingestion و Adapterها (DB-ING) | **69%** | 3 | 5 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **50%** | 0 | 4 | 0 | 0 |
-| **Total (37 Tasks)** | **58%** | **8** | **27** | **2** | **0** |
+| **Total (37 Tasks)** | **59%** | **8** | **28** | **1** | **0** |
 
 **روش محاسبه:** DONE = 100 امتیاز، PARTIAL = 50 امتیاز، و OPEN / BLOCKED / STALLED = صفر؛ درصد هر بخش برابر میانگین امتیاز Taskهای همان بخش است. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع اصلی است؛ این داشبورد جایگزین شرح و معیار پذیرش Taskها نیست.
 
@@ -720,7 +720,7 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 
 - [~] **011 · DB-MIG-001 — طرح migration و سازگاری داده:** migrationهای forward-only لازم، ترتیب تغییرات، FK dependency، حفظ نسخه‌های گزارش، داده‌های قدیمی، rollback/backup strategy و گزارش رکوردهای مبهم طراحی شود. پیش از تصویب طرح هیچ داده‌ای حذف نشود.
   - Evidence: actionable forward-only plan is in `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`; target DB inventory, exact migration-9 lineage, and owner decisions remain pending. No DB was accessed or changed and no tests were run.
-- [ ] **012 · DB-MIG-002 — پیاده‌سازی migrationهای مصوب:** فقط پس از تأیید طرح و scope؛ migrationها idempotent و سازگار با runner باشند. migration تاریخی بازنویسی/حذف نشود.
+- [~] **012 · DB-MIG-002 — پیاده‌سازی migrationهای مصوب:** مسیر بازیابی تاریخی v9 و Migrationهای forward-only نسخه‌های 10 تا 13 روی کاندیدای مستقل اجرا، ممیزی و سپس به‌صورت کنترل‌شده به دیتابیس اصلی منتقل شد (§9.59). PARTIAL می‌ماند تا معیارهای کامل پیاده‌سازی/تطبیق و پذیرش کل دامنهٔ مصوب، نه فقط مسیر بازیابی تاریخی، بسته شوند؛ migration تاریخی بازنویسی/حذف نشده است.
 - [ ] **013 · DB-MIG-003 — تطبیق ORM و schema نهایی:** مدل‌ها، constraints، indexes، relationships و migration result با قرارداد هدف همسان شوند؛ هیچ persistence ممنوعی در مسیر تولیدی باقی نماند.
 
 ### فاز D — هم‌ترازی ingestion و adapterها
@@ -2814,3 +2814,20 @@ The owner-agent correction batch changed test files only:
 The agent reports no production-code changes, no tests run by the agent, and no migration or database/backup changes. The test results were run and supplied by the owner. They validate the test suite and the current code paths; they do **not** constitute a Migration 12 staging rehearsal or authorize production migration.
 
 **Task status remains unchanged:** Task 011 / DB-MIG-001 **PARTIAL**; Task 012 / DB-MIG-002 **OPEN**; Task 013 / DB-MIG-003 **PARTIAL**. Overall totals remain 8 DONE / 27 PARTIAL / 2 OPEN = 58%; DB-MIG/DB-IMPL remains 0 DONE / 3 PARTIAL / 2 OPEN = 30%. No task is promoted solely because the test suite passes.
+
+
+## 9.59 DB-MIG-001 / DB-MIG-002 / DB-MIG-003 — Historical v9 recovery, independent audit, and controlled database restoration — 2026-12-01
+
+The owner authorized a separate recovery working copy and a separate recovery candidate; neither the historical backup nor the working copy was used as a migration target. The verified source was the pre-cleanup backup with historical ledger v1–v9, where v9 is `codal_excel_source_metadata`. The recovery runner supports this explicitly identified legacy lineage and applies the current forward-only schema changes as versions 10–13 without rewriting the historical v9 ledger entry.
+
+**Owner-run recovery result:** `recover_historical_v9_database.py --apply` created `D:\\migration-staging\\recovery_candidate_20261201_190744.db`. It reported `RECOVERY_RESULT=PASS`, final migration version 13, 505 raw financial facts retained, source metadata retained, original table data unchanged, and the main DB, original backup, and working copy unchanged. Candidate SHA256: `5419c5aaa7525fe4ac2040b56b277798a9f90c3bd09763e7bac5b4ca0bad6463`.
+
+**Independent owner-run audit:** `audit_historical_v9_recovery_candidate.py` reported `AUDIT_RESULT=PASS`. It checked SQLite integrity and foreign keys across all four databases; exact v1–v13 legacy lineage; 19 pre-existing tables' columns and data; 505/505 source metadata rows; 13 expected canonical/lifecycle tables; required indexes and triggers; and FX `EXCHANGE_CENTER` constraints. No audit failure was reported.
+
+**Controlled promotion:** After explicit owner authorization, `restore_audited_recovery_candidate.py` created a safety copy of the damaged main database at `tehran_stock_damaged_before_restore_20261201_191331.db`, verified its SHA256 as `b404232e77d9c73ea5fcadcadf6919fbfaec5247d862b7ac7deb7a1605e1b5a8`, and promoted the audited candidate. It reported `RESTORE_RESULT=PASS`; restored main SHA256 equals the audited candidate SHA256 above. The historical backup and recovery working copy remained unchanged.
+
+**Owner-run read-only verification of the restored application DB:** `PRAGMA integrity_check` returned `ok`; `PRAGMA foreign_key_check` returned an empty list; migration ledger was exactly v1–v13 with historical v9 lineage; company count was 1; raw facts count was 505; source metadata counts were 505/505. The owner counted 12 tables with the `canonical_%` prefix; the audit's 13-table total additionally includes `company_software_lifecycle`, which does not use that prefix. Restored DB SHA256: `5419c5aaa7525fe4ac2040b56b277798a9f90c3bd09763e7bac5b4ca0bad6463`.
+
+The earlier owner-run synthetic lineage test `src/tests/test_historical_v9_recovery_lineage.py` passed **3 tests**. The earlier full project suite result of **2,014 passed** remains historical test evidence; it was not rerun as part of the database restoration. The application UI is not yet implemented, so no GUI launch or UI acceptance is claimed.
+
+**Task disposition:** Task 012 / DB-MIG-002 advances from OPEN to **PARTIAL** because the historical recovery lineage, forward migrations 10–13, independent candidate audit, and controlled restoration are now owner-verified. Task 011 / DB-MIG-001 remains **PARTIAL** pending the remaining plan/production acceptance gates. Task 013 / DB-MIG-003 remains **PARTIAL** pending complete ORM/schema/contract reconciliation. DB-IMPL-002 and DB-IMPL-003 remain PARTIAL; this restoration does not resolve their production mappings/caller or application-shell integration blockers. No task is marked DONE. Updated dashboard: **8 DONE / 28 PARTIAL / 1 OPEN = 59%**; Migration/physical implementation: **0 DONE / 4 PARTIAL / 1 OPEN = 40%**.
