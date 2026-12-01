@@ -2795,3 +2795,22 @@ Only Python AST syntax parsing was performed. The owner explicitly required no t
 
 **Statuses remain unchanged:** Task 011 / DB-MIG-001 **PARTIAL**; Task 012 / DB-MIG-002 **OPEN**; Task 013 / DB-MIG-003 **PARTIAL**. No task is marked DONE and dashboard totals remain 8 DONE / 27 PARTIAL / 2 OPEN = 58%; DB-MIG/DB-IMPL remains 0 DONE / 3 PARTIAL / 2 OPEN = 30%.
 
+
+
+## 9.58 DB-MIG-001 / DB-MIG-002 — Owner-run regression validation after Migration 12 test corrections — 2026-12-01
+
+The owner reported the following test evidence:
+- Focused `src/tests/test_migration_12_constraints.py`: **32 passed**.
+- Consolidated nine-file regression batch (Migration 12, Jalali contract, Task 017, canonical share history/UI/queries/writer, and canonical Stage 5/6 adapters): **137 passed, 0 failed**.
+- Complete project test suite, run with `.\.venv\Scripts\python.exe -m pytest -q`: **2,014 passed in 176.38 seconds (2:56), 0 failed**.
+
+The complete run used the root `pytest.ini` discovery scope (`testpaths = src/tests`), preventing pytest from collecting unrelated tests from installed packages in the local environment.
+
+The owner-agent correction batch changed test files only:
+- Ten Stage 6 test modules were aligned with the current runtime `ForecastRecord` contract; obsolete synthetic `forecast_id` and `forecast_version` constructor arguments were removed, while version isolation remains tested using `model_version`.
+- Three Market test modules use disposable test-schema adjustments to exercise defensive handling of legacy duplicate/incomplete rows without weakening the current database/model constraints.
+- `test_stage1_rules.py` now asserts upgrade to version 12 and verifies fail-closed behavior for a legacy schema that lacks Migration 10 prerequisites.
+
+The agent reports no production-code changes, no tests run by the agent, and no migration or database/backup changes. The test results were run and supplied by the owner. They validate the test suite and the current code paths; they do **not** constitute a Migration 12 staging rehearsal or authorize production migration.
+
+**Task status remains unchanged:** Task 011 / DB-MIG-001 **PARTIAL**; Task 012 / DB-MIG-002 **OPEN**; Task 013 / DB-MIG-003 **PARTIAL**. Overall totals remain 8 DONE / 27 PARTIAL / 2 OPEN = 58%; DB-MIG/DB-IMPL remains 0 DONE / 3 PARTIAL / 2 OPEN = 30%. No task is promoted solely because the test suite passes.
