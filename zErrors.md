@@ -1,208 +1,275 @@
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest src/tests/test_migration_12_constraints.py -q
-............................F...                                                                                 [100%]
-====================================================== FAILURES =======================================================
-_ test_direct_sql_insert_and_update_guards_cover_each_jalali_table[canonical_share_observations-INSERT INTO canonical_share_observations(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,effective_jalali_day) VALUES (503,10,1404,1,1)-UPDATE canonical_share_observations SET effective_jalali_month=7,effective_jalali_day=31 WHERE share_observation_id=1] _
+(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest
+================================================= test session starts =================================================
+platform win32 -- Python 3.12.9, pytest-9.1.1, pluggy-1.6.0
+rootdir: D:\winprojects\analyzer
+collected 11394 items / 22 errors / 34 skipped
 
-self = <sqlalchemy.engine.base.Connection object at 0x0000014F83B5DA00>
-dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000014F83B50560>
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000014F83B5F140>
-statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x0000014F83B5F110>, parameters = [()]
-
-    def _exec_single_context(
-        self,
-        dialect: Dialect,
-        context: ExecutionContext,
-        statement: Union[str, Compiled],
-        parameters: Optional[_AnyMultiExecuteParams],
-    ) -> CursorResult[Any]:
-        """continue the _execute_context() method for a single DBAPI
-        cursor.execute() or cursor.executemany() call.
-
-        """
-        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
-            generic_setinputsizes = context._prepare_set_input_sizes()
-
-            if generic_setinputsizes:
-                try:
-                    dialect.do_set_input_sizes(
-                        context.cursor, generic_setinputsizes, context
-                    )
-                except BaseException as e:
-                    self._handle_dbapi_exception(
-                        e, str(statement), parameters, None, context
-                    )
-
-        cursor, str_statement, parameters = (
-            context.cursor,
-            context.statement,
-            context.parameters,
-        )
-
-        effective_parameters: Optional[_AnyExecuteParams]
-
-        if not context.executemany:
-            effective_parameters = parameters[0]
-        else:
-            effective_parameters = parameters
-
-        if self._has_events or self.engine._has_events:
-            for fn in self.dispatch.before_cursor_execute:
-                str_statement, effective_parameters = fn(
-                    self,
-                    cursor,
-                    str_statement,
-                    effective_parameters,
-                    context,
-                    context.executemany,
-                )
-
-        if self._echo:
-            self._log_info(str_statement)
-
-            stats = context._get_cache_stats()
-
-            if not self.engine.hide_parameters:
-                self._log_info(
-                    "[%s] %r",
-                    stats,
-                    sql_util._repr_params(
-                        effective_parameters,
-                        batches=10,
-                        ismulti=context.executemany,
-                    ),
-                )
-            else:
-                self._log_info(
-                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
-                    stats,
-                )
-
-        evt_handled: bool = False
-        try:
-            if context.execute_style is ExecuteStyle.EXECUTEMANY:
-                effective_parameters = cast(
-                    "_CoreMultiExecuteParams", effective_parameters
-                )
-                if self.dialect._has_events:
-                    for fn in self.dialect.dispatch.do_executemany:
-                        if fn(
-                            cursor,
-                            str_statement,
-                            effective_parameters,
-                            context,
-                        ):
-                            evt_handled = True
-                            break
-                if not evt_handled:
-                    self.dialect.do_executemany(
-                        cursor,
-                        str_statement,
-                        effective_parameters,
-                        context,
-                    )
-            elif not effective_parameters and context.no_parameters:
-                if self.dialect._has_events:
-                    for fn in self.dialect.dispatch.do_execute_no_params:
-                        if fn(cursor, str_statement, context):
-                            evt_handled = True
-                            break
-                if not evt_handled:
-                    self.dialect.do_execute_no_params(
-                        cursor, str_statement, context
-                    )
-            else:
-                effective_parameters = cast(
-                    "_CoreSingleExecuteParams", effective_parameters
-                )
-                if self.dialect._has_events:
-                    for fn in self.dialect.dispatch.do_execute:
-                        if fn(
-                            cursor,
-                            str_statement,
-                            effective_parameters,
-                            context,
-                        ):
-                            evt_handled = True
-                            break
-                if not evt_handled:
->                   self.dialect.do_execute(
-                        cursor, str_statement, effective_parameters, context
-                    )
-
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000014F83B50560>
-cursor = <sqlite3.Cursor object at 0x0000014F83AB2EC0>
-statement = 'INSERT INTO canonical_share_observations(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,effective_jalali_day) VALUES (503,10,1404,1,1)'
-parameters = (), context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000014F83B5F140>
-
-    def do_execute(self, cursor, statement, parameters, context=None):
->       cursor.execute(statement, parameters)
-E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
-
-.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
-
-The above exception was the direct cause of the following exception:
-
-migrated_db = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-159\test_direct_sql_insert_and_upd3\migration12.sqlite)
-table = 'canonical_share_observations'
-insert_sql = 'INSERT INTO canonical_share_observations(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,effective_jalali_day) VALUES (503,10,1404,1,1)'
-update_sql = 'UPDATE canonical_share_observations SET effective_jalali_month=7,effective_jalali_day=31 WHERE share_observation_id=1'
-
-    @pytest.mark.parametrize("table,insert_sql,update_sql", [
-        ("market_daily",
-         "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) VALUES (501,1404,1,1)",
-         "UPDATE market_daily SET jalali_month=7,jalali_day=31 WHERE company_id=501"),
-        ("fx_rates",
-         "INSERT INTO fx_rates(jalali_year,jalali_month,jalali_day,currency_from,currency_to,rate,rate_type) VALUES (1404,1,1,'USD','IRR',1,'FREE_MARKET')",
-         "UPDATE fx_rates SET jalali_month=7,jalali_day=31 WHERE fx_rate_id=1"),
-        ("canonical_financial_periods",
-         "INSERT INTO canonical_financial_periods(company_id,temporal_type,start_year,start_month,start_day,end_year,end_month,end_day,months_length) VALUES (502,'INSTANT',1404,1,1,1404,1,1,0)",
-         "UPDATE canonical_financial_periods SET start_month=7,start_day=31,end_month=7,end_day=31 WHERE period_id=1"),
-        ("canonical_share_observations",
-         "INSERT INTO canonical_share_observations(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,effective_jalali_day) VALUES (503,10,1404,1,1)",
-         "UPDATE canonical_share_observations SET effective_jalali_month=7,effective_jalali_day=31 WHERE share_observation_id=1"),
-        ("company_software_lifecycle",
-         "INSERT INTO company_software_lifecycle(company_id,software_use_start_jalali_year,software_use_start_jalali_month,software_use_start_jalali_day) VALUES (504,1404,1,1)",
-         "UPDATE company_software_lifecycle SET software_use_start_jalali_month=7,software_use_start_jalali_day=31 WHERE company_id=504"),
-    ])
-    def test_direct_sql_insert_and_update_guards_cover_each_jalali_table(
-        migrated_db, table, insert_sql, update_sql,
-    ):
-        with migrated_db.begin() as connection:
->           connection.execute(text(insert_sql))
-
-src\tests\test_migration_12_constraints.py:189:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
-    return meth(
-.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
-    return connection._execute_clauseelement(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
-    ret = self._execute_context(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
-    return self._exec_single_context(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
-    self._handle_dbapi_exception(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
-    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
-    self.dialect.do_execute(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000014F83B50560>
-cursor = <sqlite3.Cursor object at 0x0000014F83AB2EC0>
-statement = 'INSERT INTO canonical_share_observations(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,effective_jalali_day) VALUES (503,10,1404,1,1)'
-parameters = (), context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000014F83B5F140>
-
-    def do_execute(self, cursor, statement, parameters, context=None):
->       cursor.execute(statement, parameters)
-E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
-E       [SQL: INSERT INTO canonical_share_observations(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,effective_jalali_day) VALUES (503,10,1404,1,1)]
-E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
-
-.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+======================================================= ERRORS ========================================================
+___________________________ ERROR collecting Lib/site-packages/colorama/tests/ansi_test.py ____________________________
+import file mismatch:
+imported module 'colorama.tests.ansi_test' has this __file__ attribute:
+  D:\winprojects\analyzer\.venv\Lib\site-packages\colorama\tests\ansi_test.py
+which is not the same as the test file we want to collect:
+  D:\winprojects\analyzer\Lib\site-packages\colorama\tests\ansi_test.py
+HINT: remove __pycache__ / .pyc files and/or use a unique basename for your test file modules
+________________________ ERROR collecting Lib/site-packages/colorama/tests/ansitowin32_test.py ________________________
+import file mismatch:
+imported module 'colorama.tests.ansitowin32_test' has this __file__ attribute:
+  D:\winprojects\analyzer\.venv\Lib\site-packages\colorama\tests\ansitowin32_test.py
+which is not the same as the test file we want to collect:
+  D:\winprojects\analyzer\Lib\site-packages\colorama\tests\ansitowin32_test.py
+HINT: remove __pycache__ / .pyc files and/or use a unique basename for your test file modules
+________________________ ERROR collecting Lib/site-packages/colorama/tests/initialise_test.py _________________________
+import file mismatch:
+imported module 'colorama.tests.initialise_test' has this __file__ attribute:
+  D:\winprojects\analyzer\.venv\Lib\site-packages\colorama\tests\initialise_test.py
+which is not the same as the test file we want to collect:
+  D:\winprojects\analyzer\Lib\site-packages\colorama\tests\initialise_test.py
+HINT: remove __pycache__ / .pyc files and/or use a unique basename for your test file modules
+__________________________ ERROR collecting Lib/site-packages/colorama/tests/isatty_test.py ___________________________
+import file mismatch:
+imported module 'colorama.tests.isatty_test' has this __file__ attribute:
+  D:\winprojects\analyzer\.venv\Lib\site-packages\colorama\tests\isatty_test.py
+which is not the same as the test file we want to collect:
+  D:\winprojects\analyzer\Lib\site-packages\colorama\tests\isatty_test.py
+HINT: remove __pycache__ / .pyc files and/or use a unique basename for your test file modules
+__________________________ ERROR collecting Lib/site-packages/colorama/tests/winterm_test.py __________________________
+import file mismatch:
+imported module 'colorama.tests.winterm_test' has this __file__ attribute:
+  D:\winprojects\analyzer\.venv\Lib\site-packages\colorama\tests\winterm_test.py
+which is not the same as the test file we want to collect:
+  D:\winprojects\analyzer\Lib\site-packages\colorama\tests\winterm_test.py
+HINT: remove __pycache__ / .pyc files and/or use a unique basename for your test file modules
+________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_contextvars.py ________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_contextvars.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+____________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_cpp.py ____________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_cpp.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+____________________ ERROR collecting Lib/site-packages/greenlet/tests/test_extension_interface.py ____________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_extension_interface.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+____________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_gc.py _____________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_gc.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+_________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_generator.py _________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_generator.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+_____________________ ERROR collecting Lib/site-packages/greenlet/tests/test_generator_nested.py ______________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_generator_nested.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+_________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_greenlet.py __________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_greenlet.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+______________________ ERROR collecting Lib/site-packages/greenlet/tests/test_greenlet_trash.py _______________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_greenlet_trash.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+___________________ ERROR collecting Lib/site-packages/greenlet/tests/test_interpreter_shutdown.py ____________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_interpreter_shutdown.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+___________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_leaks.py ___________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_leaks.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_stack_saved.py ________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_stack_saved.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+___________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_throw.py ___________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_throw.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+__________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_tracing.py __________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_tracing.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+__________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_version.py __________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_version.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+__________________________ ERROR collecting Lib/site-packages/greenlet/tests/test_weakref.py __________________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\greenlet\tests\test_weakref.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\greenlet\tests\__init__.py:25: in <module>
+    from . import leakcheck
+Lib\site-packages\greenlet\tests\leakcheck.py:32: in <module>
+    import objgraph
+E   ModuleNotFoundError: No module named 'objgraph'
+______________________________________ ERROR collecting Lib/site-packages/numpy _______________________________________
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+<frozen importlib._bootstrap>:1387: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1360: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1331: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:935: in _load_unlocked
+    ???
+.venv\Lib\site-packages\_pytest\assertion\rewrite.py:188: in exec_module
+    exec(co, module.__dict__)
+Lib\site-packages\numpy\conftest.py:11: in <module>
+    import hypothesis
+E   ModuleNotFoundError: No module named 'hypothesis'
+____________________ ERROR collecting Lib/site-packages/onnxruntime/transformers/bert_perf_test.py ____________________
+ImportError while importing test module 'D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\bert_perf_test.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+Lib\site-packages\onnxruntime\transformers\bert_perf_test.py:29: in <module>
+    import torch
+E   ModuleNotFoundError: No module named 'torch'
 =============================================== short test summary info ===============================================
-FAILED src/tests/test_migration_12_constraints.py::test_direct_sql_insert_and_update_guards_cover_each_jalali_table[canonical_share_observations-INSERT INTO canonical_share_observations(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,effective_jalali_day) VALUES (503,10,1404,1,1)-UPDATE canonical_share_observations SET effective_jalali_month=7,effective_jalali_day=31 WHERE share_observation_id=1] - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
-1 failed, 31 passed in 10.38s
+ERROR Lib/site-packages/colorama/tests/ansi_test.py
+ERROR Lib/site-packages/colorama/tests/ansitowin32_test.py
+ERROR Lib/site-packages/colorama/tests/initialise_test.py
+ERROR Lib/site-packages/colorama/tests/isatty_test.py
+ERROR Lib/site-packages/colorama/tests/winterm_test.py
+ERROR Lib/site-packages/greenlet/tests/test_contextvars.py
+ERROR Lib/site-packages/greenlet/tests/test_cpp.py
+ERROR Lib/site-packages/greenlet/tests/test_extension_interface.py
+ERROR Lib/site-packages/greenlet/tests/test_gc.py
+ERROR Lib/site-packages/greenlet/tests/test_generator.py
+ERROR Lib/site-packages/greenlet/tests/test_generator_nested.py
+ERROR Lib/site-packages/greenlet/tests/test_greenlet.py
+ERROR Lib/site-packages/greenlet/tests/test_greenlet_trash.py
+ERROR Lib/site-packages/greenlet/tests/test_interpreter_shutdown.py
+ERROR Lib/site-packages/greenlet/tests/test_leaks.py
+ERROR Lib/site-packages/greenlet/tests/test_stack_saved.py
+ERROR Lib/site-packages/greenlet/tests/test_throw.py
+ERROR Lib/site-packages/greenlet/tests/test_tracing.py
+ERROR Lib/site-packages/greenlet/tests/test_version.py
+ERROR Lib/site-packages/greenlet/tests/test_weakref.py
+ERROR Lib/site-packages/numpy - ModuleNotFoundError: No module named 'hypothesis'
+ERROR Lib/site-packages/onnxruntime/transformers/bert_perf_test.py
+!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! Interrupted: 22 errors during collection !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
+=========================================== 34 skipped, 22 errors in 30.41s =
+
