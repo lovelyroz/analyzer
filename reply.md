@@ -1,847 +1,379 @@
-﻿(analyzer) PS D:\winprojects\analyzer> pytest -q
-...........................F.........FFFFF...................................................................... [  5%]
-................................................................................................................ [ 11%]
-......F......................................................................................................... [ 16%]
-................................................................................................................ [ 22%]
-................................................................................................................ [ 27%]
-................................................................................................................ [ 33%]
-................................................................................................................ [ 38%]
-................................................................................................................ [ 44%]
-................................................................................................................ [ 50%]
-................................................................................................................ [ 55%]
-................................................................................................................ [ 61%]
-................................................................................................................ [ 66%]
-................................................................................................................ [ 72%]
-................................................................................................................ [ 77%]
-................................................................................................................ [ 83%]
-................................................................................................................ [ 88%]
-................................................................................................................ [ 94%]
-..............................................................................................................   [100%]
-====================================================== FAILURES =======================================================
-________________________ test_service_recording_precision_preserves_pit_correction_visibility _________________________
-
-key = 'Asia/Tehran'
-
-    def load_tzdata(key):
-        from importlib import resources
-
-        components = key.split("/")
-        package_name = ".".join(["tzdata.zoneinfo"] + components[:-1])
-        resource_name = components[-1]
-
-        try:
->           return resources.files(package_name).joinpath(resource_name).open("rb")
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\zoneinfo\_common.py:12:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:46: in wrapper
-    return func(anchor)
-           ^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:56: in files
-    return from_package(resolve(anchor))
-                        ^^^^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\functools.py:912: in wrapper
-    return dispatch(args[0].__class__)(*args, **kw)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:82: in _
-    return importlib.import_module(cand)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-name = 'tzdata.zoneinfo.Asia', package = None
-
-    def import_module(name, package=None):
-        """Import a module.
-
-        The 'package' argument is required when performing a relative import. It
-        specifies the package to use as the anchor point from which to resolve the
-        relative import to an absolute import.
-
-        """
-        level = 0
-        if name.startswith('.'):
-            if not package:
-                raise TypeError("the 'package' argument is required to perform a "
-                                f"relative import for {name!r}")
-            for character in name:
-                if character != '.':
-                    break
-                level += 1
->       return _bootstrap._gcd_import(name[level:], package, level)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       ModuleNotFoundError: No module named 'tzdata'
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: ModuleNotFoundError
-
-During handling of the above exception, another exception occurred:
-
-cutoff = datetime.datetime(2025, 4, 1, 12, 0, 0, 101, tzinfo=datetime.timezone.utc)
-
-    def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
-        """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
-        if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
-            raise ValueError("cutoff must be an aware datetime")
-        try:
->           local_date = cutoff.astimezone(ZoneInfo("Asia/Tehran")).date()
-                                           ^^^^^^^^^^^^^^^^^^^^^^^
-
-src\core\jalali.py:79:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-key = 'Asia/Tehran'
-
-    def load_tzdata(key):
-        from importlib import resources
-
-        components = key.split("/")
-        package_name = ".".join(["tzdata.zoneinfo"] + components[:-1])
-        resource_name = components[-1]
-
-        try:
-            return resources.files(package_name).joinpath(resource_name).open("rb")
-        except (ImportError, FileNotFoundError, UnicodeEncodeError):
-            # There are three types of exception that can be raised that all amount
-            # to "we cannot find this key":
-            #
-            # ImportError: If package_name doesn't exist (e.g. if tzdata is not
-            #   installed, or if there's an error in the folder name like
-            #   Amrica/New_York)
-            # FileNotFoundError: If resource_name doesn't exist in the package
-            #   (e.g. Europe/Krasnoy)
-            # UnicodeEncodeError: If package_name or resource_name are not UTF-8,
-            #   such as keys containing a surrogate character.
->           raise ZoneInfoNotFoundError(f"No time zone found with key {key}")
-E           zoneinfo._common.ZoneInfoNotFoundError: 'No time zone found with key Asia/Tehran'
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\zoneinfo\_common.py:24: ZoneInfoNotFoundError
-
-The above exception was the direct cause of the following exception:
-
-session = <sqlalchemy.orm.session.Session object at 0x0000013FE162A480>, company_id = 1
-cutoff = datetime.datetime(2025, 4, 1, 12, 0, 0, 101, tzinfo=datetime.timezone.utc)
-
-    def load_canonical_share_history(
-        session: Session,
-        company_id: int,
-        *,
-        cutoff: datetime,
-    ) -> CanonicalShareHistoryAtCutoff:
-        """Resolve manual share observations visible and effective at ``cutoff``.
-
-        The cutoff must be aware. SQLite's naive ``CURRENT_TIMESTAMP`` values are
-        interpreted as UTC, matching the existing canonical publication-time
-        comparison convention.
-        """
-        if type(company_id) is not int or company_id <= 0:
-            raise CanonicalShareReadError("CANONICAL_SHARE_COMPANY_INVALID")
-        if (not isinstance(cutoff, datetime) or cutoff.tzinfo is None
-                or cutoff.utcoffset() is None):
-            raise CanonicalShareReadError("CANONICAL_SHARE_CUTOFF_INVALID")
-        try:
->           cutoff_jalali = jalali_date_at_utc_cutoff(cutoff)
-                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\forecast\canonical_queries.py:106:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-cutoff = datetime.datetime(2025, 4, 1, 12, 0, 0, 101, tzinfo=datetime.timezone.utc)
-
-    def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
-        """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
-        if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
-            raise ValueError("cutoff must be an aware datetime")
-        try:
-            local_date = cutoff.astimezone(ZoneInfo("Asia/Tehran")).date()
-        except ZoneInfoNotFoundError as exc:
->           raise RuntimeError(
-                "IANA timezone data is required; install project requirements including tzdata"
-            ) from exc
-E           RuntimeError: IANA timezone data is required; install project requirements including tzdata
-
-src\core\jalali.py:81: RuntimeError
-
-The above exception was the direct cause of the following exception:
-
-share_session = (<sqlalchemy.orm.session.Session object at 0x0000013FE162A480>, 1)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000013FE311F290>
-
-    def test_service_recording_precision_preserves_pit_correction_visibility(
-            share_session, monkeypatch):
-        class FixedDateTime(datetime):
-            ticks = 0
-
-            @classmethod
-            def now(cls, tz=None):
-                cls.ticks += 1
-                value = datetime(2025, 4, 1, 12, 0, 0, 100 + cls.ticks)
-                return value.replace(tzinfo=tz) if tz is not None else value
-
-        monkeypatch.setattr(share_history_service, "datetime", FixedDateTime)
-        session, company_id = share_session
-        original = record_share_observation(
-            session, company_id=company_id, shares_outstanding=100,
-            effective_jalali_date=(1404, 1, 1),
-        )
-        correction = record_share_observation(
-            session, company_id=company_id, shares_outstanding=120,
-            effective_jalali_date=(1404, 1, 1),
-            supersedes_observation_id=original.share_observation_id,
-        )
-        original_time = datetime.fromisoformat(original.recorded_at_utc)
-        correction_time = datetime.fromisoformat(correction.recorded_at_utc)
-        assert original_time.microsecond != correction_time.microsecond
-        assert original_time.replace(microsecond=0) == correction_time.replace(microsecond=0)
-
-        cutoff_between = original_time + (correction_time - original_time) / 2
->       before_correction = load_canonical_share_history(
-            session, company_id, cutoff=cutoff_between,
-        )
-
-src\tests\test_canonical_share_history.py:84:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-session = <sqlalchemy.orm.session.Session object at 0x0000013FE162A480>, company_id = 1
-cutoff = datetime.datetime(2025, 4, 1, 12, 0, 0, 101, tzinfo=datetime.timezone.utc)
-
-    def load_canonical_share_history(
-        session: Session,
-        company_id: int,
-        *,
-        cutoff: datetime,
-    ) -> CanonicalShareHistoryAtCutoff:
-        """Resolve manual share observations visible and effective at ``cutoff``.
-
-        The cutoff must be aware. SQLite's naive ``CURRENT_TIMESTAMP`` values are
-        interpreted as UTC, matching the existing canonical publication-time
-        comparison convention.
-        """
-        if type(company_id) is not int or company_id <= 0:
-            raise CanonicalShareReadError("CANONICAL_SHARE_COMPANY_INVALID")
-        if (not isinstance(cutoff, datetime) or cutoff.tzinfo is None
-                or cutoff.utcoffset() is None):
-            raise CanonicalShareReadError("CANONICAL_SHARE_CUTOFF_INVALID")
-        try:
-            cutoff_jalali = jalali_date_at_utc_cutoff(cutoff)
-            start_row = session.get(CompanySoftwareLifecycle, company_id)
-            if start_row is None:
-                raise CanonicalShareReadError("CANONICAL_SHARE_USE_START_MISSING")
-            start = validate_jalali_date((
-                start_row.software_use_start_jalali_year,
-                start_row.software_use_start_jalali_month,
-                start_row.software_use_start_jalali_day,
-            ), label="software_use_start_jalali")
-        except CanonicalShareReadError:
-            raise
-        except RuntimeError as exc:
->           raise CanonicalShareReadError("CANONICAL_SHARE_TIMEZONE_DATA_MISSING") from exc
-E           src.forecast.canonical_queries.CanonicalShareReadError: CANONICAL_SHARE_TIMEZONE_DATA_MISSING
-
-src\forecast\canonical_queries.py:118: CanonicalShareReadError
-______________________________ test_pit_reader_hides_correction_until_its_recording_time ______________________________
-
-key = 'Asia/Tehran'
-
-    def load_tzdata(key):
-        from importlib import resources
-
-        components = key.split("/")
-        package_name = ".".join(["tzdata.zoneinfo"] + components[:-1])
-        resource_name = components[-1]
-
-        try:
->           return resources.files(package_name).joinpath(resource_name).open("rb")
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\zoneinfo\_common.py:12:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:46: in wrapper
-    return func(anchor)
-           ^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:56: in files
-    return from_package(resolve(anchor))
-                        ^^^^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\functools.py:912: in wrapper
-    return dispatch(args[0].__class__)(*args, **kw)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:82: in _
-    return importlib.import_module(cand)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-name = 'tzdata.zoneinfo.Asia', package = None
-
-    def import_module(name, package=None):
-        """Import a module.
-
-        The 'package' argument is required when performing a relative import. It
-        specifies the package to use as the anchor point from which to resolve the
-        relative import to an absolute import.
-
-        """
-        level = 0
-        if name.startswith('.'):
-            if not package:
-                raise TypeError("the 'package' argument is required to perform a "
-                                f"relative import for {name!r}")
-            for character in name:
-                if character != '.':
-                    break
-                level += 1
->       return _bootstrap._gcd_import(name[level:], package, level)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       ModuleNotFoundError: No module named 'tzdata'
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: ModuleNotFoundError
-
-During handling of the above exception, another exception occurred:
-
-cutoff = datetime.datetime(2025, 4, 10, 0, 0, tzinfo=datetime.timezone.utc)
-
-    def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
-        """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
-        if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
-            raise ValueError("cutoff must be an aware datetime")
-        try:
->           local_date = cutoff.astimezone(ZoneInfo("Asia/Tehran")).date()
-                                           ^^^^^^^^^^^^^^^^^^^^^^^
-
-src\core\jalali.py:79:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-key = 'Asia/Tehran'
-
-    def load_tzdata(key):
-        from importlib import resources
-
-        components = key.split("/")
-        package_name = ".".join(["tzdata.zoneinfo"] + components[:-1])
-        resource_name = components[-1]
-
-        try:
-            return resources.files(package_name).joinpath(resource_name).open("rb")
-        except (ImportError, FileNotFoundError, UnicodeEncodeError):
-            # There are three types of exception that can be raised that all amount
-            # to "we cannot find this key":
-            #
-            # ImportError: If package_name doesn't exist (e.g. if tzdata is not
-            #   installed, or if there's an error in the folder name like
-            #   Amrica/New_York)
-            # FileNotFoundError: If resource_name doesn't exist in the package
-            #   (e.g. Europe/Krasnoy)
-            # UnicodeEncodeError: If package_name or resource_name are not UTF-8,
-            #   such as keys containing a surrogate character.
->           raise ZoneInfoNotFoundError(f"No time zone found with key {key}")
-E           zoneinfo._common.ZoneInfoNotFoundError: 'No time zone found with key Asia/Tehran'
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\zoneinfo\_common.py:24: ZoneInfoNotFoundError
-
-The above exception was the direct cause of the following exception:
-
-session = <sqlalchemy.orm.session.Session object at 0x0000013FE17BEE10>, company_id = 1
-cutoff = datetime.datetime(2025, 4, 10, 0, 0, tzinfo=datetime.timezone.utc)
-
-    def load_canonical_share_history(
-        session: Session,
-        company_id: int,
-        *,
-        cutoff: datetime,
-    ) -> CanonicalShareHistoryAtCutoff:
-        """Resolve manual share observations visible and effective at ``cutoff``.
-
-        The cutoff must be aware. SQLite's naive ``CURRENT_TIMESTAMP`` values are
-        interpreted as UTC, matching the existing canonical publication-time
-        comparison convention.
-        """
-        if type(company_id) is not int or company_id <= 0:
-            raise CanonicalShareReadError("CANONICAL_SHARE_COMPANY_INVALID")
-        if (not isinstance(cutoff, datetime) or cutoff.tzinfo is None
-                or cutoff.utcoffset() is None):
-            raise CanonicalShareReadError("CANONICAL_SHARE_CUTOFF_INVALID")
-        try:
->           cutoff_jalali = jalali_date_at_utc_cutoff(cutoff)
-                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\forecast\canonical_queries.py:106:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-cutoff = datetime.datetime(2025, 4, 10, 0, 0, tzinfo=datetime.timezone.utc)
-
-    def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
-        """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
-        if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
-            raise ValueError("cutoff must be an aware datetime")
-        try:
-            local_date = cutoff.astimezone(ZoneInfo("Asia/Tehran")).date()
-        except ZoneInfoNotFoundError as exc:
->           raise RuntimeError(
-                "IANA timezone data is required; install project requirements including tzdata"
-            ) from exc
-E           RuntimeError: IANA timezone data is required; install project requirements including tzdata
-
-src\core\jalali.py:81: RuntimeError
-
-The above exception was the direct cause of the following exception:
-
-share_session = (<sqlalchemy.orm.session.Session object at 0x0000013FE17BEE10>, 1)
-
-    def test_pit_reader_hides_correction_until_its_recording_time(share_session):
-        session, company_id = share_session
-        original = _insert_observation(
-            session, company_id, 100, (1404, 1, 1), datetime(2025, 3, 22),
-        )
-        correction = _insert_observation(
-            session, company_id, 120, (1404, 1, 1), datetime(2025, 4, 20),
-            supersedes=original.share_observation_id,
-        )
-
->       earlier = load_canonical_share_history(
-            session, company_id, cutoff=datetime(2025, 4, 10, tzinfo=timezone.utc),
-        )
-
-src\tests\test_canonical_share_history.py:223:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-session = <sqlalchemy.orm.session.Session object at 0x0000013FE17BEE10>, company_id = 1
-cutoff = datetime.datetime(2025, 4, 10, 0, 0, tzinfo=datetime.timezone.utc)
-
-    def load_canonical_share_history(
-        session: Session,
-        company_id: int,
-        *,
-        cutoff: datetime,
-    ) -> CanonicalShareHistoryAtCutoff:
-        """Resolve manual share observations visible and effective at ``cutoff``.
-
-        The cutoff must be aware. SQLite's naive ``CURRENT_TIMESTAMP`` values are
-        interpreted as UTC, matching the existing canonical publication-time
-        comparison convention.
-        """
-        if type(company_id) is not int or company_id <= 0:
-            raise CanonicalShareReadError("CANONICAL_SHARE_COMPANY_INVALID")
-        if (not isinstance(cutoff, datetime) or cutoff.tzinfo is None
-                or cutoff.utcoffset() is None):
-            raise CanonicalShareReadError("CANONICAL_SHARE_CUTOFF_INVALID")
-        try:
-            cutoff_jalali = jalali_date_at_utc_cutoff(cutoff)
-            start_row = session.get(CompanySoftwareLifecycle, company_id)
-            if start_row is None:
-                raise CanonicalShareReadError("CANONICAL_SHARE_USE_START_MISSING")
-            start = validate_jalali_date((
-                start_row.software_use_start_jalali_year,
-                start_row.software_use_start_jalali_month,
-                start_row.software_use_start_jalali_day,
-            ), label="software_use_start_jalali")
-        except CanonicalShareReadError:
-            raise
-        except RuntimeError as exc:
->           raise CanonicalShareReadError("CANONICAL_SHARE_TIMEZONE_DATA_MISSING") from exc
-E           src.forecast.canonical_queries.CanonicalShareReadError: CANONICAL_SHARE_TIMEZONE_DATA_MISSING
-
-src\forecast\canonical_queries.py:118: CanonicalShareReadError
-_______________________________ test_pit_reader_excludes_future_effective_observations ________________________________
-
-key = 'Asia/Tehran'
-
-    def load_tzdata(key):
-        from importlib import resources
-
-        components = key.split("/")
-        package_name = ".".join(["tzdata.zoneinfo"] + components[:-1])
-        resource_name = components[-1]
-
-        try:
->           return resources.files(package_name).joinpath(resource_name).open("rb")
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\zoneinfo\_common.py:12:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:46: in wrapper
-    return func(anchor)
-           ^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:56: in files
-    return from_package(resolve(anchor))
-                        ^^^^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\functools.py:912: in wrapper
-    return dispatch(args[0].__class__)(*args, **kw)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:82: in _
-    return importlib.import_module(cand)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-name = 'tzdata.zoneinfo.Asia', package = None
-
-    def import_module(name, package=None):
-        """Import a module.
-
-        The 'package' argument is required when performing a relative import. It
-        specifies the package to use as the anchor point from which to resolve the
-        relative import to an absolute import.
-
-        """
-        level = 0
-        if name.startswith('.'):
-            if not package:
-                raise TypeError("the 'package' argument is required to perform a "
-                                f"relative import for {name!r}")
-            for character in name:
-                if character != '.':
-                    break
-                level += 1
->       return _bootstrap._gcd_import(name[level:], package, level)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       ModuleNotFoundError: No module named 'tzdata'
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: ModuleNotFoundError
-
-During handling of the above exception, another exception occurred:
-
-cutoff = datetime.datetime(2025, 4, 1, 0, 0, tzinfo=datetime.timezone.utc)
-
-    def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
-        """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
-        if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
-            raise ValueError("cutoff must be an aware datetime")
-        try:
->           local_date = cutoff.astimezone(ZoneInfo("Asia/Tehran")).date()
-                                           ^^^^^^^^^^^^^^^^^^^^^^^
-
-src\core\jalali.py:79:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-key = 'Asia/Tehran'
-
-    def load_tzdata(key):
-        from importlib import resources
-
-        components = key.split("/")
-        package_name = ".".join(["tzdata.zoneinfo"] + components[:-1])
-        resource_name = components[-1]
-
-        try:
-            return resources.files(package_name).joinpath(resource_name).open("rb")
-        except (ImportError, FileNotFoundError, UnicodeEncodeError):
-            # There are three types of exception that can be raised that all amount
-            # to "we cannot find this key":
-            #
-            # ImportError: If package_name doesn't exist (e.g. if tzdata is not
-            #   installed, or if there's an error in the folder name like
-            #   Amrica/New_York)
-            # FileNotFoundError: If resource_name doesn't exist in the package
-            #   (e.g. Europe/Krasnoy)
-            # UnicodeEncodeError: If package_name or resource_name are not UTF-8,
-            #   such as keys containing a surrogate character.
->           raise ZoneInfoNotFoundError(f"No time zone found with key {key}")
-E           zoneinfo._common.ZoneInfoNotFoundError: 'No time zone found with key Asia/Tehran'
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\zoneinfo\_common.py:24: ZoneInfoNotFoundError
-
-The above exception was the direct cause of the following exception:
-
-session = <sqlalchemy.orm.session.Session object at 0x0000013FE320DA90>, company_id = 1
-cutoff = datetime.datetime(2025, 4, 1, 0, 0, tzinfo=datetime.timezone.utc)
-
-    def load_canonical_share_history(
-        session: Session,
-        company_id: int,
-        *,
-        cutoff: datetime,
-    ) -> CanonicalShareHistoryAtCutoff:
-        """Resolve manual share observations visible and effective at ``cutoff``.
-
-        The cutoff must be aware. SQLite's naive ``CURRENT_TIMESTAMP`` values are
-        interpreted as UTC, matching the existing canonical publication-time
-        comparison convention.
-        """
-        if type(company_id) is not int or company_id <= 0:
-            raise CanonicalShareReadError("CANONICAL_SHARE_COMPANY_INVALID")
-        if (not isinstance(cutoff, datetime) or cutoff.tzinfo is None
-                or cutoff.utcoffset() is None):
-            raise CanonicalShareReadError("CANONICAL_SHARE_CUTOFF_INVALID")
-        try:
->           cutoff_jalali = jalali_date_at_utc_cutoff(cutoff)
-                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\forecast\canonical_queries.py:106:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-cutoff = datetime.datetime(2025, 4, 1, 0, 0, tzinfo=datetime.timezone.utc)
-
-    def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
-        """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
-        if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
-            raise ValueError("cutoff must be an aware datetime")
-        try:
-            local_date = cutoff.astimezone(ZoneInfo("Asia/Tehran")).date()
-        except ZoneInfoNotFoundError as exc:
->           raise RuntimeError(
-                "IANA timezone data is required; install project requirements including tzdata"
-            ) from exc
-E           RuntimeError: IANA timezone data is required; install project requirements including tzdata
-
-src\core\jalali.py:81: RuntimeError
-
-The above exception was the direct cause of the following exception:
-
-share_session = (<sqlalchemy.orm.session.Session object at 0x0000013FE320DA90>, 1)
-
-    def test_pit_reader_excludes_future_effective_observations(share_session):
-        session, company_id = share_session
-        _insert_observation(
-            session, company_id, 100, (1404, 1, 1), datetime(2025, 3, 22),
-        )
-        future = _insert_observation(
-            session, company_id, 200, (1404, 1, 20), datetime(2025, 3, 23),
-        )
-
->       result = load_canonical_share_history(
-            session, company_id, cutoff=datetime(2025, 4, 1, tzinfo=timezone.utc),
-        )
-
-src\tests\test_canonical_share_history.py:243:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-session = <sqlalchemy.orm.session.Session object at 0x0000013FE320DA90>, company_id = 1
-cutoff = datetime.datetime(2025, 4, 1, 0, 0, tzinfo=datetime.timezone.utc)
-
-    def load_canonical_share_history(
-        session: Session,
-        company_id: int,
-        *,
-        cutoff: datetime,
-    ) -> CanonicalShareHistoryAtCutoff:
-        """Resolve manual share observations visible and effective at ``cutoff``.
-
-        The cutoff must be aware. SQLite's naive ``CURRENT_TIMESTAMP`` values are
-        interpreted as UTC, matching the existing canonical publication-time
-        comparison convention.
-        """
-        if type(company_id) is not int or company_id <= 0:
-            raise CanonicalShareReadError("CANONICAL_SHARE_COMPANY_INVALID")
-        if (not isinstance(cutoff, datetime) or cutoff.tzinfo is None
-                or cutoff.utcoffset() is None):
-            raise CanonicalShareReadError("CANONICAL_SHARE_CUTOFF_INVALID")
-        try:
-            cutoff_jalali = jalali_date_at_utc_cutoff(cutoff)
-            start_row = session.get(CompanySoftwareLifecycle, company_id)
-            if start_row is None:
-                raise CanonicalShareReadError("CANONICAL_SHARE_USE_START_MISSING")
-            start = validate_jalali_date((
-                start_row.software_use_start_jalali_year,
-                start_row.software_use_start_jalali_month,
-                start_row.software_use_start_jalali_day,
-            ), label="software_use_start_jalali")
-        except CanonicalShareReadError:
-            raise
-        except RuntimeError as exc:
->           raise CanonicalShareReadError("CANONICAL_SHARE_TIMEZONE_DATA_MISSING") from exc
-E           src.forecast.canonical_queries.CanonicalShareReadError: CANONICAL_SHARE_TIMEZONE_DATA_MISSING
-
-src\forecast\canonical_queries.py:118: CanonicalShareReadError
-__________________ test_canonical_weighted_average_uses_half_open_jalali_day_weights_and_provenance ___________________
-
-share_session = (<sqlalchemy.orm.session.Session object at 0x0000013FD07EE330>, 1)
-
-    def test_canonical_weighted_average_uses_half_open_jalali_day_weights_and_provenance(share_session):
-        session, company_id = share_session
-        period_id = _add_april_1404_period(session, company_id)
-        first = _insert_observation(
-            session, company_id, 100, (1404, 1, 1), datetime(2025, 3, 22),
-        )
-        second = _insert_observation(
-            session, company_id, 200, (1404, 1, 11), datetime(2025, 3, 31),
-        )
-
-        result = load_canonical_weighted_shares(
-            session, company_id, forecast_period_id=period_id,
-            cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        )
-
->       assert result.status == "AVAILABLE"
-E       AssertionError: assert 'UNAVAILABLE' == 'AVAILABLE'
-E
-E         - AVAILABLE
-E         + UNAVAILABLE
-E         ? ++
-
-src\tests\test_canonical_share_history.py:266: AssertionError
-_______________________ test_canonical_weighted_average_does_not_back_project_first_observation _______________________
-
-share_session = (<sqlalchemy.orm.session.Session object at 0x0000013FE2791D00>, 1)
-
-    def test_canonical_weighted_average_does_not_back_project_first_observation(share_session):
-        session, company_id = share_session
-        period_id = _add_april_1404_period(session, company_id)
-        _insert_observation(
-            session, company_id, 100, (1404, 1, 2), datetime(2025, 3, 23),
-        )
-
-        result = load_canonical_weighted_shares(
-            session, company_id, forecast_period_id=period_id,
-            cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        )
-
-        assert result.shares is None
-        assert result.status == "UNAVAILABLE"
->       assert result.reason == "CANONICAL_SHARE_COVERAGE_START_MISSING"
-E       AssertionError: assert 'CANONICAL_SH..._DATA_MISSING' == 'CANONICAL_SH...START_MISSING'
-E
-E         - CANONICAL_SHARE_COVERAGE_START_MISSING
-E         ?                 ^ ^^^^^  ^  --
-E         + CANONICAL_SHARE_TIMEZONE_DATA_MISSING
-E         ?                 ^^^^^ ^  ^^
-
-src\tests\test_canonical_share_history.py:290: AssertionError
-_____________________________ test_canonical_weighted_average_preserves_zero_and_missing ______________________________
-
-share_session = (<sqlalchemy.orm.session.Session object at 0x0000013FE2791E80>, 1)
-
-    def test_canonical_weighted_average_preserves_zero_and_missing(share_session):
-        session, company_id = share_session
-        period_id = _add_april_1404_period(session, company_id)
-        zero = _insert_observation(
-            session, company_id, 0, (1404, 1, 1), datetime(2025, 3, 22),
-        )
-        available_zero = load_canonical_weighted_shares(
-            session, company_id, forecast_period_id=period_id,
-            cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        )
->       assert available_zero.shares == 0
-E       AssertionError: assert None == 0
-E        +  where None = CanonicalWeightedShares(shares=None, status='UNAVAILABLE', reason='CANONICAL_SHARE_TIMEZONE_DATA_MISSING', window_start_jalali=(1404, 1, 1), window_end_jalali=(1404, 1, 31), total_days=0, observations_used=(), input_refs=()).shares
-
-src\tests\test_canonical_share_history.py:303: AssertionError
-_____________________________ test_utc_cutoff_uses_tehran_local_date_at_midnight_boundary _____________________________
-
-key = 'Asia/Tehran'
-
-    def load_tzdata(key):
-        from importlib import resources
-
-        components = key.split("/")
-        package_name = ".".join(["tzdata.zoneinfo"] + components[:-1])
-        resource_name = components[-1]
-
-        try:
->           return resources.files(package_name).joinpath(resource_name).open("rb")
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\zoneinfo\_common.py:12:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:46: in wrapper
-    return func(anchor)
-           ^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:56: in files
-    return from_package(resolve(anchor))
-                        ^^^^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\functools.py:912: in wrapper
-    return dispatch(args[0].__class__)(*args, **kw)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\resources\_common.py:82: in _
-    return importlib.import_module(cand)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-name = 'tzdata.zoneinfo.Asia', package = None
-
-    def import_module(name, package=None):
-        """Import a module.
-
-        The 'package' argument is required when performing a relative import. It
-        specifies the package to use as the anchor point from which to resolve the
-        relative import to an absolute import.
-
-        """
-        level = 0
-        if name.startswith('.'):
-            if not package:
-                raise TypeError("the 'package' argument is required to perform a "
-                                f"relative import for {name!r}")
-            for character in name:
-                if character != '.':
-                    break
-                level += 1
->       return _bootstrap._gcd_import(name[level:], package, level)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       ModuleNotFoundError: No module named 'tzdata'
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\importlib\__init__.py:90: ModuleNotFoundError
-
-During handling of the above exception, another exception occurred:
-
-cutoff = datetime.datetime(2025, 3, 20, 20, 29, tzinfo=datetime.timezone.utc)
-
-    def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
-        """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
-        if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
-            raise ValueError("cutoff must be an aware datetime")
-        try:
->           local_date = cutoff.astimezone(ZoneInfo("Asia/Tehran")).date()
-                                           ^^^^^^^^^^^^^^^^^^^^^^^
-
-src\core\jalali.py:79:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-key = 'Asia/Tehran'
-
-    def load_tzdata(key):
-        from importlib import resources
-
-        components = key.split("/")
-        package_name = ".".join(["tzdata.zoneinfo"] + components[:-1])
-        resource_name = components[-1]
-
-        try:
-            return resources.files(package_name).joinpath(resource_name).open("rb")
-        except (ImportError, FileNotFoundError, UnicodeEncodeError):
-            # There are three types of exception that can be raised that all amount
-            # to "we cannot find this key":
-            #
-            # ImportError: If package_name doesn't exist (e.g. if tzdata is not
-            #   installed, or if there's an error in the folder name like
-            #   Amrica/New_York)
-            # FileNotFoundError: If resource_name doesn't exist in the package
-            #   (e.g. Europe/Krasnoy)
-            # UnicodeEncodeError: If package_name or resource_name are not UTF-8,
-            #   such as keys containing a surrogate character.
->           raise ZoneInfoNotFoundError(f"No time zone found with key {key}")
-E           zoneinfo._common.ZoneInfoNotFoundError: 'No time zone found with key Asia/Tehran'
-
-C:\Users\Papa\AppData\Local\Programs\Python\Python312\Lib\zoneinfo\_common.py:24: ZoneInfoNotFoundError
-
-The above exception was the direct cause of the following exception:
-
-    def test_utc_cutoff_uses_tehran_local_date_at_midnight_boundary():
-        before_midnight = datetime(2025, 3, 20, 20, 29, tzinfo=timezone.utc)
-        at_midnight = datetime(2025, 3, 20, 20, 30, tzinfo=timezone.utc)
->       assert jalali_date_at_utc_cutoff(before_midnight) == (1403, 12, 30)
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\tests\test_jalali_contract.py:56:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-cutoff = datetime.datetime(2025, 3, 20, 20, 29, tzinfo=datetime.timezone.utc)
-
-    def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
-        """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
-        if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
-            raise ValueError("cutoff must be an aware datetime")
-        try:
-            local_date = cutoff.astimezone(ZoneInfo("Asia/Tehran")).date()
-        except ZoneInfoNotFoundError as exc:
->           raise RuntimeError(
-                "IANA timezone data is required; install project requirements including tzdata"
-            ) from exc
-E           RuntimeError: IANA timezone data is required; install project requirements including tzdata
-
-src\core\jalali.py:81: RuntimeError
-=============================================== short test summary info ===============================================
-FAILED src/tests/test_canonical_share_history.py::test_service_recording_precision_preserves_pit_correction_visibility - src.forecast.canonical_queries.CanonicalShareReadError: CANONICAL_SHARE_TIMEZONE_DATA_MISSING
-FAILED src/tests/test_canonical_share_history.py::test_pit_reader_hides_correction_until_its_recording_time - src.forecast.canonical_queries.CanonicalShareReadError: CANONICAL_SHARE_TIMEZONE_DATA_MISSING
-FAILED src/tests/test_canonical_share_history.py::test_pit_reader_excludes_future_effective_observations - src.forecast.canonical_queries.CanonicalShareReadError: CANONICAL_SHARE_TIMEZONE_DATA_MISSING
-FAILED src/tests/test_canonical_share_history.py::test_canonical_weighted_average_uses_half_open_jalali_day_weights_and_provenance - AssertionError: assert 'UNAVAILABLE' == 'AVAILABLE'
-FAILED src/tests/test_canonical_share_history.py::test_canonical_weighted_average_does_not_back_project_first_observation - AssertionError: assert 'CANONICAL_SH..._DATA_MISSING' == 'CANONICAL_SH...START_MISSING'
-FAILED src/tests/test_canonical_share_history.py::test_canonical_weighted_average_preserves_zero_and_missing - AssertionError: assert None == 0
-FAILED src/tests/test_jalali_contract.py::test_utc_cutoff_uses_tehran_local_date_at_midnight_boundary - RuntimeError: IANA timezone data is required; install project requirements including tzdata
-7 failed, 2007 passed in 39.64s
+﻿(analyzer) PS D:\winprojects\analyzer> $files = Get-ChildItem . -Recurse -File | Where-Object { $_.FullName -notmatch '\\(\.venv|\.git|__pycache__|migration-staging)\\' -and $_.Extension -in '.py','.ps1','.bat','.cmd','.sql' }; $files | Select-String -Pattern 'drop_all|drop_table|DROP\s+TABLE|DROP\s+DATABASE|SessionLocal|sqlite:///.*tehran_stock\.db|os\.remove|\.unlink\(' | Select-Object Path, LineNumber, Line
+
+Path                                                                                 LineNumber Line
+----                                                                                 ---------- ----
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\openpyxl\worksheet\_writer.py           32             os.remov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\openpyxl\worksheet\_writer.py          389         os.remove(se...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\commands\cache.py        184             os.unlin...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\commands\insta...        576                     ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\network\cache.py          91             os.remov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\network\cache.py          93             os.remov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\operations\pre...        210             os.unlin...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\operations\bui...        118         os.unlink(se...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\operations\ins...        370             os.unlin...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\req\req_instal...        763                 os.r...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\req\req_uninst...        280                     ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\utils\filesyst...        111             os.unlin...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\utils\misc.py            354             os.remov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_internal\utils\temp_dir.py        199             if func ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\cachecontrol\cac...         43         os.remove(fi...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\cachecontrol\cac...         49     # race condition...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\cachecontrol\cac...        139                 os.r...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\distlib\scripts.py         294                     ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\distlib\scripts.py         300                     ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\distlib\util.py            557                 os.r...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\distlib\util.py            626                     ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\distlib\util.py            657                     ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\distlib\util.py            999                     ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pip\_vendor\requests\utils.py          314         os.remove(tm...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pygments\lexers\_lua_builtin...        141         'os.remove',
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pygments\lexers\_php_builtin...       3306         os.remove(do...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pygments\lexers\_qlik_builti...        131     "Drop table",
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\pygments\lexers\_qlik_builti...        132     "Drop tables",
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\mssql\ba...       2854     def visit_drop_t...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\mssql\pr...         20 from ...testing.prov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\mssql\pr...         92         conn.exec_dr...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\mssql\pr...        138 @drop_all_schema_obj...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\mssql\pr...        139 def drop_all_schema_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\mysql\ba...       2369     def visit_drop_t...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\mysql\pr...         91         conn.exec_dr...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\mysql\pr...         92         conn.exec_dr...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\mysql\pr...         93         conn.exec_dr...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\oracle\b...       1950     def visit_drop_t...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\oracle\p...         17 from ...testing.prov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\oracle\p...         18 from ...testing.prov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\oracle\p...        101 @drop_all_schema_obj...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\oracle\p...        102 def _ora_drop_all_sc...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\oracle\p...        107 @drop_all_schema_obj...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\oracle\p...        108 def _ora_drop_all_sc...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\oracle\p...        121             conn.exe...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...        247         metadata.dro...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...        261       :meth:`.Enum.d...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...         16 from ...testing.prov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...         17 from ...testing.prov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...         21 from ...testing.prov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...         75             conn.exe...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...         95 @drop_all_schema_obj...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...         96 def drop_all_schema_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...        105 @drop_all_schema_obj...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...        106 def drop_all_schema_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...        119 @prepare_for_drop_ta...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...        120 def prepare_for_drop...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\postgres...        134             "Postgre...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\sqlite\p...        137             os.remov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\sqlite\p...        142             os.remov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\dialects\sqlite\p...        185             os.remov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\ext\compiler.py             260   automatically duri...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\compiler.py            7349     def visit_drop_t...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\compiler.py            7350         text = "\nDR...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\compiler.py            7448     def visit_drop_t...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                  292               be cre...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                  309              ``drop(...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                  687         # drop is pe...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                  689         some_metdata...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                  797         # drop is pe...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                  799         some_metdata...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                 1055     """Represent a D...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                 1057     __visit_name__ =...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                 1230     __visit_name__ =...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                 1303     :meth:`.MetaData...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                 1580             unsorted...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                 1651     def _can_drop_ta...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\ddl.py                 1704         if not drop_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\events.py                41     :meth:`.MetaData...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\events.py                87     ``DROP TABLE`` s...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\events.py                92     ``DROP TABLE`` s...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\schema.py              1058         This allows ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\schema.py              1059         entirely whe...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\schema.py              1570             :meth:`_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\schema.py              3395             be gener...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\schema.py              4586            :meth:`_s...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\schema.py              5419           :meth:`_sc...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\schema.py              6121             :meth:`_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\schema.py              6704     def drop_all(
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\schema.py              6712         Conditional ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\sqltypes.py            1524            :meth:`_s...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\sql\sqltypes.py            1530            The type ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\engines.py          108     def prepare_for_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\engines.py          115         provision.pr...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\engines.py          162             provisio...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\provision.py        114         log.info("DR...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\provision.py        268 def drop_all_schema_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\provision.py        273 def drop_all_schema_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\provision.py        277 def drop_all_schema_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\provision.py        278     drop_all_schema_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\provision.py        290     util.drop_all_ta...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\provision.py        292     drop_all_schema_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\provision.py        485 def prepare_for_drop...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\requireme...         45     def drop_table(s...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py              97         os.unlink(fi...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py             268             drop_all...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py             275             drop_all...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py             375                 meta...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py             393             drop_all...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py             413 def drop_all_tables_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py             417         engines.test...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py             425                 meta...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py             427             metadata...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\util.py             436 def drop_all_tables(
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\fixtures\...         21 from ..util import d...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\fixtures\...        222                 drop...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\fixtures\...        226             drop_all...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\fixtures\...         23 from ..util import d...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\fixtures\...        132                 drop...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\fixtures\...        135             drop_all...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\fixtures\...        151             drop_all...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\plugin\pl...        505             provisio...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\plugin\py...        107             os.remov...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\plugin\py...        656     #    MappedTest ...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...         77     @requirements.dr...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...         79     def test_drop_ta...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        105     def test_drop_ta...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        168     def test_drop_ta...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        183     def test_drop_ta...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        202     @testing.variati...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        209         use_drop_all,
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        267         # Drop the t...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        268         if use_drop_...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        269             metadata...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        444             metadata...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        558         creates base...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\testing\suite\tes...        679         metadata.dro...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\util\tool_support.py        144             os.unlin...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\sqlalchemy\util\tool_support.py        148             os.unlin...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\_pytest\pathlib.py                     100     if func not in (...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\_pytest\pathlib.py                     215         current_syml...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\_pytest\pathlib.py                     272             lock_pat...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\_pytest\pathlib.py                     302                 lock...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\_pytest\pathlib.py                     330                 lock...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\_pytest\pathlib.py                     357                 left...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\_pytest\_py\path.py                    616             error.ch...
+D:\winprojects\analyzer\.venv_test\Lib\site-packages\_pytest\_py\path.py                   1426             os.unlin...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\commands\cache.py         188             os.unlin...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\commands\cache.py         203                     ...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\commands\cache.py         213             os.remov...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\commands\instal...        654                     ...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\network\cache.py          108             os.remov...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\network\cache.py          110             os.remov...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\network\downloa...        298             os.remov...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\operations\prep...        225             os.unlin...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\operations\buil...        120         os.unlink(se...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\operations\inst...        359             os.unlin...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\req\req_install.py        720                 os.r...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\req\req_uninsta...        288                     ...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\utils\filesyste...        115             os.unlin...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\utils\misc.py             383             os.remov...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_internal\utils\temp_dir.py         196             if func ...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_vendor\cachecontrol\cach...        102                 os.r...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_vendor\distlib\scripts.py          298                     ...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_vendor\distlib\scripts.py          304                     ...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_vendor\distlib\util.py             557                 os.r...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_vendor\distlib\util.py             630                     ...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_vendor\distlib\util.py             661                     ...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_vendor\distlib\util.py            1003                     ...
+D:\winprojects\analyzer\.venvــــ\Lib\site-packages\pip\_vendor\requests\utils.py           337         os.remove(tm...
+D:\winprojects\analyzer\Lib\site-packages\cffi\recompiler.py                               1441             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\cffi\verifier.py                                  277                 os.u...
+D:\winprojects\analyzer\Lib\site-packages\cffi\verifier.py                                  288                     ...
+D:\winprojects\analyzer\Lib\site-packages\networkx\utils\tests\test_decorators.py           112         os.unlink(se...
+D:\winprojects\analyzer\Lib\site-packages\numpy\f2py\tests\test_assumed_shape.py             52         os.unlink(se...
+D:\winprojects\analyzer\Lib\site-packages\numpy\f2py\tests\util.py                          257             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\numpy\f2py\_backends\_meson.py                    159                 dest...
+D:\winprojects\analyzer\Lib\site-packages\numpy\f2py\_backends\_meson.py                    161             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\numpy\f2py\_backends\_meson.py                    218             generate...
+D:\winprojects\analyzer\Lib\site-packages\numpy\lib\tests\test_io.py                        130                     ...
+D:\winprojects\analyzer\Lib\site-packages\numpy\lib\tests\test_io.py                        213                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\numpy\lib\tests\test_loadtxt.py                   976     os.remove(fname)
+D:\winprojects\analyzer\Lib\site-packages\numpy\lib\tests\test_loadtxt.py                  1000     os.remove(fname)
+D:\winprojects\analyzer\Lib\site-packages\numpy\lib\tests\test_loadtxt.py                  1051     os.remove(fname)
+D:\winprojects\analyzer\Lib\site-packages\numpy\lib\tests\test__datasource.py                63     os.remove(path)
+D:\winprojects\analyzer\Lib\site-packages\numpy\testing\_private\utils.py                  2222         os.remove(path)
+D:\winprojects\analyzer\Lib\site-packages\numpy\_core\tests\test_multiarray.py             6574         os.remove(tm...
+D:\winprojects\analyzer\Lib\site-packages\numpy\_core\tests\test_multiarray.py             6578         os.remove(tm...
+D:\winprojects\analyzer\Lib\site-packages\numpy\_core\tests\test_multiprocessing.py          53     shm.unlink()
+D:\winprojects\analyzer\Lib\site-packages\numpy\_core\tests\test_stringdtype.py             665     os.remove(f.name)
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\quantization\calibrate.py             257             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\quantization\quant_utils.py          1244     inferred_model_p...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\quantization\neural_compres...       1112             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\quantization\neural_compres...       1189             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\tools\onnx_model_utils.py             416             self._tm...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\convert_tf_mod...        148         os.remove(zi...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\convert_tf_mod...        157         os.remove(ta...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\large_model_ex...        296         onnx_path.un...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\large_model_ex...        297         (onnx_path.p...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\onnx_exporter.py         713                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\onnx_model.py           1240                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\onnx_model.py           1246                     ...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\quantize_helpe...         46     os.remove("temp.p")
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\gpt2\gp...        498             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\llama\c...        567     os.remove(model_...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\llama\c...        568     os.remove(data_p...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\llama\c...        576             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\phi2\co...         68         os.remove(on...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\phi2\co...         72             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\sam2\im...        171                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\sam2\im...        173                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\sam2\sa...         84                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\whisper...        554                     ...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\whisper...        556                     ...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\whisper...        595                     ...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\whisper...        597                     ...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\whisper...        708                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\whisper...        319             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\onnxruntime\transformers\models\whisper...        321             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\openpyxl\worksheet\_writer.py                      32             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\openpyxl\worksheet\_writer.py                     389         os.remove(se...
+D:\winprojects\analyzer\Lib\site-packages\PIL\EpsImagePlugin.py                             175             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\PIL\EpsImagePlugin.py                             177                 os.u...
+D:\winprojects\analyzer\Lib\site-packages\PIL\Image.py                                     2718                     ...
+D:\winprojects\analyzer\Lib\site-packages\PIL\ImageGrab.py                                   62             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\PIL\ImageGrab.py                                   76                     ...
+D:\winprojects\analyzer\Lib\site-packages\PIL\ImageGrab.py                                  144             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\PIL\ImageShow.py                                  137                     ...
+D:\winprojects\analyzer\Lib\site-packages\PIL\JpegImagePlugin.py                            495                 os.u...
+D:\winprojects\analyzer\Lib\site-packages\PIL\JpegImagePlugin.py                            508                 os.u...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\commands\cache.py                   188             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\commands\cache.py                   203                     ...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\commands\cache.py                   213             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\commands\install.py                 654                     ...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\network\cache.py                    108             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\network\cache.py                    110             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\network\download.py                 298             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\operations\prepare.py               225             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\operations\build\build_tr...        120         os.unlink(se...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\operations\install\wheel.py         359             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\req\req_install.py                  720                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\req\req_uninstall.py                288                     ...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\utils\filesystem.py                 115             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\utils\misc.py                       383             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\pip\_internal\utils\temp_dir.py                   196             if func ...
+D:\winprojects\analyzer\Lib\site-packages\pip\_vendor\cachecontrol\caches\file_ca...        102                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\pip\_vendor\distlib\scripts.py                    298                     ...
+D:\winprojects\analyzer\Lib\site-packages\pip\_vendor\distlib\scripts.py                    304                     ...
+D:\winprojects\analyzer\Lib\site-packages\pip\_vendor\distlib\util.py                       557                 os.r...
+D:\winprojects\analyzer\Lib\site-packages\pip\_vendor\distlib\util.py                       630                     ...
+D:\winprojects\analyzer\Lib\site-packages\pip\_vendor\distlib\util.py                       661                     ...
+D:\winprojects\analyzer\Lib\site-packages\pip\_vendor\distlib\util.py                      1003                     ...
+D:\winprojects\analyzer\Lib\site-packages\pip\_vendor\requests\utils.py                     337         os.remove(tm...
+D:\winprojects\analyzer\Lib\site-packages\pygments\lexers\_lua_builtins.py                  141         'os.remove',
+D:\winprojects\analyzer\Lib\site-packages\pygments\lexers\_php_builtins.py                 3306         os.remove(do...
+D:\winprojects\analyzer\Lib\site-packages\pygments\lexers\_qlik_builtins.py                 131     "Drop table",
+D:\winprojects\analyzer\Lib\site-packages\pygments\lexers\_qlik_builtins.py                 132     "Drop tables",
+D:\winprojects\analyzer\Lib\site-packages\pymupdf\mupdf_info.py                              81                     ...
+D:\winprojects\analyzer\Lib\site-packages\pymupdf\__init__.py                              7739                     ...
+D:\winprojects\analyzer\Lib\site-packages\pymupdf\__init__.py                             26437                     ...
+D:\winprojects\analyzer\Lib\site-packages\pymupdf4llm\helpers\document_layout.py           1386                     ...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\mssql\base.py                2783     def visit_drop_t...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\mssql\provision.py             19 from ...testing.prov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\mssql\provision.py             89         conn.exec_dr...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\mssql\provision.py            135 @drop_all_schema_obj...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\mssql\provision.py            136 def drop_all_schema_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\mysql\base.py                2325     def visit_drop_t...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\mysql\provision.py             91         conn.exec_dr...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\mysql\provision.py             92         conn.exec_dr...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\mysql\provision.py             93         conn.exec_dr...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\oracle\base.py               1793     def visit_drop_t...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\oracle\provision.py            17 from ...testing.prov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\oracle\provision.py            18 from ...testing.prov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\oracle\provision.py           102 @drop_all_schema_obj...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\oracle\provision.py           103 def _ora_drop_all_sc...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\oracle\provision.py           108 @drop_all_schema_obj...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\oracle\provision.py           109 def _ora_drop_all_sc...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\oracle\provision.py           122             conn.exe...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\named_ty...        228         table.drop(e...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\named_ty...        257         metadata.dro...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...         16 from ...testing.prov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...         17 from ...testing.prov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...         21 from ...testing.prov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...         74             conn.exe...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...         94 @drop_all_schema_obj...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...         95 def drop_all_schema_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...        104 @drop_all_schema_obj...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...        105 def drop_all_schema_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...        118 @prepare_for_drop_ta...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...        119 def prepare_for_drop...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\postgresql\provisio...        133             "Postgre...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\sqlite\provision.py           136             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\sqlite\provision.py           141             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\dialects\sqlite\provision.py           184             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\ext\compiler.py                        260   automatically duri...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\compiler.py                       6945     def visit_drop_t...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\compiler.py                       6946         text = "\nDR...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\compiler.py                       7037     def visit_drop_t...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\ddl.py                             277               be cre...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\ddl.py                             294              ``drop(...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\ddl.py                             686     """Represent a D...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\ddl.py                             688     __visit_name__ =...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\ddl.py                             843     __visit_name__ =...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\ddl.py                            1085             unsorted...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\ddl.py                            1156     def _can_drop_ta...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\ddl.py                            1202         if not drop_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\events.py                           41     :meth:`.MetaData...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\events.py                           87     ``DROP TABLE`` s...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\events.py                           92     ``DROP TABLE`` s...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\schema.py                         1298             :meth:`_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\schema.py                         2868             be gener...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\schema.py                         3874            :meth:`_s...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\schema.py                         4668           :meth:`_sc...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\schema.py                         5341             :meth:`_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\schema.py                         5933     def drop_all(
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\schema.py                         5941         Conditional ...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\sqltypes.py                       1342            created a...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\sql\sqltypes.py                       1347            only drop...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\engines.py                      94     def prepare_for_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\engines.py                     101         provision.pr...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\engines.py                     148             provisio...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\provision.py                   114         log.info("DR...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\provision.py                   269 def drop_all_schema_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\provision.py                   274 def drop_all_schema_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\provision.py                   278 def drop_all_schema_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\provision.py                   279     drop_all_schema_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\provision.py                   291     util.drop_all_ta...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\provision.py                   293     drop_all_schema_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\provision.py                   486 def prepare_for_drop...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\requirements.py                 45     def drop_table(s...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                         97         os.unlink(fi...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                        268             drop_all...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                        275             drop_all...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                        375                 meta...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                        393             drop_all...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                        413 def drop_all_tables_...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                        417         engines.test...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                        425                 meta...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                        427             metadata...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\util.py                        436 def drop_all_tables(
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\fixtures\base.py                19 from ..util import d...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\fixtures\base.py               220                 drop...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\fixtures\base.py               224             drop_all...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\fixtures\sql.py                 22 from ..util import d...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\fixtures\sql.py                131                 drop...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\fixtures\sql.py                134             drop_all...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\fixtures\sql.py                150             drop_all...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\plugin\plugin_base.py          505             provisio...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\plugin\pytestplugin.py         107             os.remov...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\plugin\pytestplugin.py         631     #    MappedTest ...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\suite\test_ddl.py               77     @requirements.dr...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\suite\test_ddl.py               79     def test_drop_ta...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\suite\test_ddl.py              105     def test_drop_ta...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\suite\test_ddl.py              154     def test_drop_ta...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\testing\suite\test_reflectio...       3644         connection.e...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\util\tool_support.py                   144             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\sqlalchemy\util\tool_support.py                   148             os.unlin...
+D:\winprojects\analyzer\Lib\site-packages\_pytest\pathlib.py                                100     if func not in (...
+D:\winprojects\analyzer\Lib\site-packages\_pytest\pathlib.py                                215         current_syml...
+D:\winprojects\analyzer\Lib\site-packages\_pytest\pathlib.py                                272             lock_pat...
+D:\winprojects\analyzer\Lib\site-packages\_pytest\pathlib.py                                302                 lock...
+D:\winprojects\analyzer\Lib\site-packages\_pytest\pathlib.py                                330                 lock...
+D:\winprojects\analyzer\Lib\site-packages\_pytest\pathlib.py                                357                 left...
+D:\winprojects\analyzer\Lib\site-packages\_pytest\_py\path.py                               616             error.ch...
+D:\winprojects\analyzer\Lib\site-packages\_pytest\_py\path.py                              1426             os.unlin...
+D:\winprojects\analyzer\src\core\database.py                                                  5 DATABASE_URL = "sqli...
+D:\winprojects\analyzer\src\core\database.py                                                 19 SessionLocal = sessi...
+D:\winprojects\analyzer\src\migrations\runner.py                                            180         connection.e...
+D:\winprojects\analyzer\src\migrations\runner.py                                            181         connection.e...
+D:\winprojects\analyzer\src\migrations\runner.py                                            274     connection.exec_...
+D:\winprojects\analyzer\src\scripts\seed_data.py                                              2 from src.core.databa...
+D:\winprojects\analyzer\src\scripts\seed_data.py                                             31     db = SessionLocal()
+D:\winprojects\analyzer\src\tests\test_stage1_rules.py                                       36     # drop_all() wou...
+D:\winprojects\analyzer\src\ui\share_history.py                                              12 from src.core.databa...
+D:\winprojects\analyzer\src\ui\share_history.py                                              52     def __init__(sel...
