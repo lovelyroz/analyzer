@@ -1,67 +1,58 @@
-﻿**********************
-Windows PowerShell transcript start
-Start time: 20261201170011
-Username: DESKTOP-QGC44BJ\Papa
-RunAs User: DESKTOP-QGC44BJ\Papa
-Configuration Name: 
-Machine: DESKTOP-QGC44BJ (Microsoft Windows NT 10.0.19045.0)
-Host Application: C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe
-Process ID: 5020
-PSVersion: 5.1.19041.6456
-PSEdition: Desktop
-PSCompatibleVersions: 1.0, 2.0, 3.0, 4.0, 5.0, 5.1.19041.6456
-BuildVersion: 10.0.19041.6456
-CLRVersion: 4.0.30319.42000
-WSManStackVersion: 3.0
-PSRemotingProtocolVersion: 2.3
-SerializationVersion: 1.1.0.1
-**********************
-Transcript started, output file is D:\Winprojects\analyzer\reply.md
-PS D:\winprojects\analyzer>
-(analyzer) .\.venv\Scripts\python.exe -m pytest -q
-................................................................................................................ [  5%]
-................................................................................................................ [ 11%]
-................................................................................................................ [ 16%]
-................................................................................................................ [ 22%]
-................................................................................................................ [ 27%]
-................................................................................................................ [ 33%]
-................................................................................................................ [ 38%]
-................................................................................................................ [ 44%]
-................................................................................................................ [ 50%]
-................................................................................................................ [ 55%]
-................................................................................................................ [ 61%]
-................................................................................................................ [ 66%]
-................................................................................................................ [ 72%]
-................................................................................................................ [ 77%]
-................................................................................................................ [ 83%]
-................................................................................................................ [ 88%]
-................................................................................................................ [ 94%]
-..............................................................................................................   [100%]
-2014 passed in 176.38s (0:02:56)
-PS D:\winprojects\analyzer>
-(analyzer) Stop-Transcript
-**********************
-Windows PowerShell transcript end
-End time: 20261201170338
-**********************
+﻿(analyzer) PS D:\winprojects\analyzer> & .\.venv\Scripts\python.exe .\inspect_databases_readonly.py
 
+======================================================================
+DATABASE: tehran_stock.db
+======================================================================
+INTEGRITY: ok
+PAGE_COUNT: 168
+FREELIST_COUNT: 166
 
-۱. فایل‌های تغییرکرده و دلیل:
+MIGRATION LEDGER:
+(1, 'baseline_schema')
+(2, 'mapping_and_derived_schema')
+(3, 'normalized_fact_multi_source_provenance')
+(4, 'one_current_report_version')
+(5, 'market_daily_jalali_components')
+(6, 'fx_rates_jalali_components')
+(7, 'forecast_version_repository')
+(8, 'remove_forecast_output_persistence')
 
-- **Stage 6، ۱۰ فایل تست:** `test_stage6_artifact_boundary.py`، `test_stage6_artifact_identity.py`، `test_stage6_evaluation.py`، `test_stage6_evaluation_metrics.py`، `test_stage6_p38_closure.py`، `test_stage6_p39_cutoff.py`، `test_stage6_p40_duplicates.py`، `test_stage6_p41_cutoff_identity.py`، `test_stage6_reliability_governance.py` و `test_stage6_scenario_isolation.py`. شناسه‌های ساختگی `forecast_id` و `forecast_version` از ساخت `ForecastRecord` حذف شدند. تفاوت نسخهٔ مدل همچنان با `model_version` سنجیده می‌شود و تست‌های duplicate بر هویت واقعی رکورد تکیه دارند. سایر تست‌های Stage 6 نیز بررسی شدند و آن‌هایی که از ابتدا با قرارداد runtime سازگار بودند تغییر نکردند.
-- **Market، ۳ فایل تست:** `test_ingestion_ohlc.py`، `test_market_history_query.py` و `test_stage8_market_service.py`. در تست‌های duplicate، ایندکس فقط در پایگاه موقت همان تست حذف می‌شود تا رفتار دفاعی Query برای دادهٔ قدیمی آزموده شود. تست تاریخ ناقص نیز CHECK را فقط در fixture موقت نادیده می‌گیرد. محدودیت‌های مدل و دیتابیس تولیدی تغییر نکردند.
-- **Migration، ۱ فایل تست:** `test_stage1_rules.py`. تست ارتقای دیتابیس خالی با زنجیرهٔ ۱ تا ۱۲ هماهنگ شد؛ تست schema قدیمی ناقص اکنون توقف fail-closed در Migration 10 و ثبت‌نشدن آن را بررسی می‌کند.
+ROW COUNTS:
+schema_migrations: 8
+companies: NOT FOUND
+financial_periods: NOT FOUND
+reports: NOT FOUND
+report_versions: NOT FOUND
+raw_financial_facts: NOT FOUND
 
-۲. تعداد موارد اصلاح‌شده: گروه A، **۱۴۹ مورد شکست گزارش‌شده** که با اصلاح helperهای ۱۰ ماژول پوشش داده شدند؛ گروه B، **۵ تست**؛ گروه C، **۲ تست**.
+ALL TABLES:
+schema_migrations
 
-۳. موردی که هنوز نیاز به تصمیم فنی مالک دارد پیدا نکردم. نتیجهٔ اصلاحات تا اجرای pytest تأیید نشده است.
+======================================================================
+DATABASE: tehran_stock_before_migration9_cleanup_20261118_152253.db
+======================================================================
+INTEGRITY: ok
+PAGE_COUNT: 168
+FREELIST_COUNT: 102
 
-۴. در این کار کد تولیدی تغییر نکرد. هیچ Migration یا دیتابیسی اجرا یا تغییر داده نشد.
+MIGRATION LEDGER:
+(1, 'baseline_schema')
+(2, 'mapping_and_derived_schema')
+(3, 'normalized_fact_multi_source_provenance')
+(4, 'one_current_report_version')
+(5, 'market_daily_jalali_components')
+(6, 'fx_rates_jalali_components')
+(7, 'forecast_version_repository')
+(8, 'remove_forecast_output_persistence')
+(9, 'codal_excel_source_metadata')
 
-۵. فرمان اجرای کل مجموعه:
+ROW COUNTS:
+schema_migrations: 9
+companies: 1
+financial_periods: 2
+reports: 2
+report_versions: 2
+raw_financial_facts: 505
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q
-```
-
-هیچ تستی اجرا نشد؛ فقط نحو فایل‌های Python با AST بررسی شد.
+ALL TABLES:
+companies, corporate_actions, derived_financial_fact_inputs, derived_financial_facts, financial_metrics, financial_periods, fx_conversion_rules, fx_rates, industries, ingestion_runs, mapping_decisions, mapping_rules, market_daily, normalized_financial_fact_inputs, normalized_financial_facts, raw_financial_facts, report_versions, reports, schema_migrations, share_count_history

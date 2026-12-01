@@ -72,3 +72,66 @@
 5. فرمان واحد pytest برای اجرای مجدد کل مجموعه.
 
 هیچ تستی را صرفاً برای سبز شدن حذف یا skip نکن. هدف، سازگار کردن تست‌ها با قرارداد واقعی فعلی است، نه پنهان کردن ایرادها.
+
+
+@
+import sqlite3
+from pathlib import Path
+
+files = [
+    Path("tehran_stock.db"),
+    Path("tehran_stock_before_migration9_cleanup_20261118_152253.db"),
+]
+
+tables_to_count = [
+    "schema_migrations",
+    "companies",
+    "financial_periods",
+    "reports",
+    "report_versions",
+    "raw_financial_facts",
+]
+
+for path in files:
+    print("\n" + "=" * 75)
+    print("DATABASE:", path.name)
+    print("=" * 75)
+
+    uri = path.resolve().as_uri() + "?mode=ro"
+    conn = sqlite3.connect(uri, uri=True)
+    conn.execute("PRAGMA query_only=ON")
+
+    print("INTEGRITY:", conn.execute("PRAGMA integrity_check").fetchone()[0])
+    print("PAGE_COUNT:", conn.execute("PRAGMA page_count").fetchone()[0])
+    print("FREELIST_COUNT:", conn.execute("PRAGMA freelist_count").fetchone()[0])
+
+    tables = {
+        row[0] for row in conn.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'"
+        )
+    }
+
+    print("\nMIGRATION LEDGER:")
+    if "schema_migrations" in tables:
+        for row in conn.execute(
+            "SELECT version, name FROM schema_migrations ORDER BY version"
+        ):
+            print(row)
+    else:
+        print("NOT FOUND")
+
+    print("\nROW COUNTS:")
+    for table in tables_to_count:
+        if table in tables:
+            count = conn.execute(
+                f'SELECT COUNT(*) FROM "{table}"'
+            ).fetchone()[0]
+            print(f"{table}: {count}")
+        else:
+            print(f"{table}: NOT FOUND")
+
+    print("\nDATABASE TABLES:")
+    print(", ".join(sorted(tables)))
+
+    conn.close()
+@ | & .\.venv\Scripts\python.exe -
