@@ -100,7 +100,7 @@ def test_migration12_checks_existing_dates_before_installing_guards(tmp_path, mo
 
 @pytest.mark.parametrize("year,month,day", [
     (1404, 1, 31), (1404, 6, 31), (1404, 7, 30), (1404, 11, 30),
-    (1405, 12, 29), (1406, 12, 30), (9377, 12, 30),
+    (1405, 12, 29), (1406, 12, 29), (1407, 12, 29), (9377, 12, 30),
 ])
 def test_migration12_accepts_real_jalali_dates(migrated_db, year, month, day):
     with migrated_db.begin() as connection:
@@ -124,28 +124,44 @@ def test_direct_sql_rejects_invalid_market_date(migrated_db, year, month, day):
             ), {"year": year, "month": month, "day": day})
 
 
-def test_jdatetime_leap_year_rule_matches_sqlite_boundary_samples(migrated_db):
+def test_jdatetime_leap_year_rule_matches_sqlite_for_entire_supported_range(migrated_db):
     import jdatetime
 
-    # The tested library's date.isleap() defines the same residue cycle encoded in Migration 12.
-    for year in (1, 1400, 1403, 1405, 1406, 1409, 9377):
-        accepted_by_library = True
-        try:
-            jdatetime.date(year, 12, 30)
-        except ValueError:
-            accepted_by_library = False
-        with migrated_db.begin() as connection:
-            if accepted_by_library:
+    # Compare the actual Migration 12 SQLite predicate with jdatetime for every
+    # supported year, rather than duplicating the calendar rule in this test.
+    year_expression = migration_runner._sqlite_jalali_date_valid(
+        ":year", "12", "30"
+    )
+    with migrated_db.connect() as connection:
+        for year in range(1, 9378):
+            accepted_by_library = True
+            try:
+                jdatetime.date(year, 12, 30)
+            except ValueError:
+                accepted_by_library = False
+
+            accepted_by_sqlite = bool(connection.execute(
+                text(f"SELECT {year_expression}"),
+                {"year": year},
+            ).scalar_one())
+
+            assert accepted_by_sqlite == accepted_by_library, (
+                f"Jalali leap-year mismatch for {year}: "
+                f"jdatetime={accepted_by_library}, SQLite={accepted_by_sqlite}"
+            )
+
+    # Explicitly prove the supported upper boundary and reject values outside it.
+    with migrated_db.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) "
+            "VALUES (30001,9377,12,30)"
+        ))
+        for year in (0, 9378):
+            with pytest.raises(DBAPIError):
                 connection.execute(text(
                     "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) "
-                    "VALUES (:id,:year,12,30)"
-                ), {"id": 20000 + year, "year": year})
-            else:
-                with pytest.raises(DBAPIError):
-                    connection.execute(text(
-                        "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) "
-                        "VALUES (:id,:year,12,30)"
-                    ), {"id": 20000 + year, "year": year})
+                    "VALUES (:id,:year,1,1)"
+                ), {"id": 30000 + year, "year": year})
 
 
 @pytest.mark.parametrize("table,insert_sql,update_sql", [
