@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-01 - Historical v9 recovery, candidate audit, and controlled restoration to the application database are recorded in Section 9.59. DB-MIG-002 advances from OPEN to PARTIAL; no database task is marked DONE.
+Latest review: 2026-12-01 - Historical v9 recovery and controlled restoration are recorded in §9.59; owner-run legacy numeric storage inventory is recorded in §9.60. DB-MIG-002 remains PARTIAL; no database task is marked DONE.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -2831,3 +2831,19 @@ The owner authorized a separate recovery working copy and a separate recovery ca
 The earlier owner-run synthetic lineage test `src/tests/test_historical_v9_recovery_lineage.py` passed **3 tests**. The earlier full project suite result of **2,014 passed** remains historical test evidence; it was not rerun as part of the database restoration. The application UI is not yet implemented, so no GUI launch or UI acceptance is claimed.
 
 **Task disposition:** Task 012 / DB-MIG-002 advances from OPEN to **PARTIAL** because the historical recovery lineage, forward migrations 10–13, independent candidate audit, and controlled restoration are now owner-verified. Task 011 / DB-MIG-001 remains **PARTIAL** pending the remaining plan/production acceptance gates. Task 013 / DB-MIG-003 remains **PARTIAL** pending complete ORM/schema/contract reconciliation. DB-IMPL-002 and DB-IMPL-003 remain PARTIAL; this restoration does not resolve their production mappings/caller or application-shell integration blockers. No task is marked DONE. Updated dashboard: **8 DONE / 28 PARTIAL / 1 OPEN = 59%**; Migration/physical implementation: **0 DONE / 4 PARTIAL / 1 OPEN = 40%**.
+
+
+## 9.60 DB-MIG-003 — Owner-run legacy numeric storage inventory — 2026-12-01
+
+The owner ran `src/scripts/audit_legacy_numeric_storage.py` against the restored application database. The read-only audit reported SQLite integrity `ok`, zero foreign-key violations, and `AUDIT_RESULT=PASS`.
+
+**Observed financial-value storage:**
+- `raw_financial_facts.value`: 505 non-null rows; SQLite storage classes were `integer:497` and `real:8`.
+- All eight REAL rows have fractional parts (`fractional_numeric_rows=8`).
+- `normalized_financial_facts` and `derived_financial_facts` currently have zero rows; their legacy Numeric value columns therefore have no stored observations to profile.
+- Other Numeric-declared columns inspected in this database currently have no rows.
+- The initial audit script's broad type filter also reported INTEGER columns; it has since been narrowed to declared NUMERIC/DECIMAL/REAL/FLOAT/DOUBLE columns only. This refinement is a reporting correction and does not change database contents.
+
+**Interpretation and safety boundary:** This evidence does not establish whether the eight fractional values are legitimate reported values or ingestion artifacts. Do not round, truncate, cast, or rewrite them. Their exact values, decimal precision, source headers/rows, and corresponding source workbook semantics must be inspected read-only before selecting an integer/Decimal policy or proposing any conversion.
+
+**Next bounded action:** run the refined read-only inventory after pulling the latest script, then prepare a source-linked report of the eight fractional records without modifying the database. DB-MIG-003 remains PARTIAL; no migration or data conversion is authorized by this finding.
