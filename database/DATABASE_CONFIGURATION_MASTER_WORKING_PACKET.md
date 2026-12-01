@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-01 - Historical v9 recovery and controlled restoration are recorded in §9.59; owner-run legacy numeric storage inventory is recorded in §9.60. DB-MIG-002 remains PARTIAL; no database task is marked DONE.
+Latest review: 2026-12-01 - Owner-confirmed current execution scope is BANK-only; non-bank industry standards and FZAR temporary test records are deferred in §9.62. Historical v9 recovery and integer-only policy remain recorded in §§9.59–9.61.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -2858,3 +2858,16 @@ The latest owner-run read-only numeric audit found 505 values in `raw_financial_
 **Open conversion detail:** the exact conversion rule for the eight existing fractional records has not yet been selected. Nearest-integer rounding and truncation are not interchangeable. Before migration, inspect the eight exact values with their Excel source sheet, header, and row coordinates; then explicitly select the conversion rule. No database values have been changed by this decision or by the audit.
 
 The read-only script `src/scripts/audit_legacy_numeric_storage.py` now supports `--show-fractional-records` to display those eight source-linked records without writing to the database. DB-MIG-003 remains PARTIAL pending this inspection, an explicit conversion rule, and a forward-only migration with verification and rollback evidence.
+
+
+## 9.62 — Owner-confirmed BANK-only execution scope and deferral of non-bank legacy test data — 2026-12-01
+
+The owner reconfirmed that the current active implementation and standards work is restricted to the **BANK industry**. Other industries remain in the shared Industry catalog only; their company-specific templates, Header/Metric dictionaries, semantic mappings, report acceptance standards, ingestion validation, and industry-specific tests are deferred until the later application-development phase and review of real samples for each industry.
+
+**Execution rule:** continue shared database/core work only where it is a direct prerequisite for the BANK workflow (including common company/report/period identity, canonical persistence, Excel reader/template infrastructure, Market/FX inputs, PIT and migration safety). Do not spend the current phase completing METALS, INVESTMENT, PETROCHEMICAL, CEMENT, FOOD, or PHARMACEUTICAL standards or interpreting their sample reports. Do not infer that their catalog entries imply ingestion readiness.
+
+**Effect on the eight legacy fractional rows:** the read-only semantic inspection in reply.md establishes that raw_fact_ids 246, 264, 270, 288, 450, 454, 459 and 466 belong to two temporary test reports titled fzar2.xlsx temporary import test and fzar.xlsx monthly temporary import test, for company ticker FZAR_XLSX_TEMP, industry METALS, report type CODAL_XLSX_TEMP_TEST. They are not BANK data and are outside the active industry scope. Their source workbooks/meaning and any eventual cleanup or integer conversion are deferred to the METALS onboarding phase. Preserve all eight rows unchanged for now; do not classify them as bank data, sales units, or approved financial metrics. This does not waive the global integer-only persistence contract for new accepted data; it defers only the semantic resolution and treatment of these existing non-bank temporary records.
+
+**Task routing:** DB-STD-002 and DB-STD-003 continue as BANK-only standards; DB-ING-006 continues only for approved BANK company/report templates (currently Parsian periodic and any explicitly approved bank sample). DB-MIG/DB-DES/DB-TEST work continues only insofar as required by the shared core and BANK acceptance. Non-bank sample investigations, including FZAR, are deferred. Task statuses and dashboard counts are not changed by this scope clarification alone.
+
+**Safety:** this is a scope/prioritization decision only. No workbook was inspected, no record was updated/deleted/rounded/truncated, and no migration or test was run.
