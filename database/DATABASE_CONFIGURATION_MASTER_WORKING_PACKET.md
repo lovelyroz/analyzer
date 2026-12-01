@@ -2871,3 +2871,12 @@ The owner reconfirmed that the current active implementation and standards work 
 **Task routing:** DB-STD-002 and DB-STD-003 continue as BANK-only standards; DB-ING-006 continues only for approved BANK company/report templates (currently Parsian periodic and any explicitly approved bank sample). DB-MIG/DB-DES/DB-TEST work continues only insofar as required by the shared core and BANK acceptance. Non-bank sample investigations, including FZAR, are deferred. Task statuses and dashboard counts are not changed by this scope clarification alone.
 
 **Safety:** this is a scope/prioritization decision only. No workbook was inspected, no record was updated/deleted/rounded/truncated, and no migration or test was run.
+
+
+## 9.63 — BANK-path integer persistence review: fractional-value rounding is an unresolved acceptance gate — 2026-12-01
+
+A static source review of the active canonical BANK-capable path found that the physical canonical fact column is INTEGER (`CanonicalFinancialFact.value_integer` is SQLAlchemy `BigInteger`), but admission currently converts a Decimal candidate with `ROUND_HALF_UP`, and the canonical writer independently recomputes the same rounded integer before persistence. The existing admission test explicitly expects Decimal `12.5` to persist as integer `13`. Exact source decimal text is retained in provenance, but the numeric value used by downstream canonical readers is the rounded integer.
+
+This behavior is not automatically authorized by the owner's statement that decimal values are unnecessary in the database. Integer-only storage and a specific lossy conversion rule are separate decisions. No current BANK workbook value has been proven to require fractional persistence by this review, and the eight known fractional legacy rows are non-BANK METALS temporary-test data (§9.62). Therefore do not infer that those rows justify rounding BANK facts.
+
+**Disposition:** record as an open BANK acceptance gate for DB-MIG-003 / DB-ING-001 / DB-ING-002. Before changing implementation, the owner must choose whether (a) any fractional source value is rejected pending an explicit metric-specific scale rule, or (b) a defined rounding policy is approved for a specified class of metrics. Do not silently round, truncate, or rescale. No code, test, ORM, schema, migration, or database was changed/run for this finding.
