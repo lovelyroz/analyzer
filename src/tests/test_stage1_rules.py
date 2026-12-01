@@ -5,8 +5,9 @@ from decimal import Decimal
 import pytest
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy.orm import sessionmaker
 
-from src.core.database import Base, SessionLocal, engine
+from src.core.database import Base
 from src.core.point_in_time import select_report_version
 from src.ingestion.service import RawLineInput, ingest_codal_report
 from src.models.audit import IngestionRun
@@ -30,13 +31,18 @@ from src.migrations.runner import MigrationRunner
 
 @pytest.fixture(scope="function")
 def db_session():
-    Base.metadata.create_all(bind=engine)
-    session = SessionLocal()
+    # Each test must use a disposable in-memory database. Importing the
+    # application's global engine here would target ./tehran_stock.db, and
+    # drop_all() would erase the user's real application tables after a test.
+    test_engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(bind=test_engine)
+    session_factory = sessionmaker(bind=test_engine)
+    session = session_factory()
     try:
         yield session
     finally:
         session.close()
-        Base.metadata.drop_all(bind=engine)
+        test_engine.dispose()
 
 
 def seed_company(session):
