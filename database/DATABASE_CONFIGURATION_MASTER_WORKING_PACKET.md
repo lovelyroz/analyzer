@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-11-29 - consolidated repository audits for DB-MIG-001/A1-A4, DB-MIG-003, DB-IMPL-002/C1-C3 and DB-IMPL-003/D1-D3 are recorded in Section 9.55. Statuses remain DB-MIG-001 PARTIAL, DB-MIG-002 OPEN, DB-MIG-003 PARTIAL, DB-IMPL-002 PARTIAL and DB-IMPL-003 PARTIAL.
+Latest review: 2026-12-01 - owner-run staging rehearsal evidence is recorded in Section 9.56. Statuses remain DB-MIG-001 PARTIAL, DB-MIG-002 OPEN, DB-MIG-003 PARTIAL, DB-IMPL-002 PARTIAL and DB-IMPL-003 PARTIAL.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -2776,4 +2776,12 @@ The agent ran **no tests**. After reviewing the UI error-message change, owner r
 These commands do not authorize migration or database changes. Do not report a pass until the owner runs them.
 
 **Safety/publication:** No test was executed by agent; no live database or backup was opened or changed; no migration, staging rehearsal or production observation was performed. No Git command was run and no GitHub publication occurred. `.gitignore` patterns do not exclude the paths changed in this batch.
+
+## 9.56 DB-MIG-001 / DB-MIG-002A ? Owner-run staging rehearsal evidence ? 2026-12-01
+
+This subsection records the owner-run evidence in `migration-staging/migration_rehearsal.log` for Task 011 / DB-MIG-001. On the separate staging database `D:\migration-staging\analyzer_migration_rehearsal_20261201_124354.db` (SQLite 3.45.3), current-source migrations 9 `canonical_jalali_excel_writer`, 10 `market_fx_approval_scope_schema`, and 11 `canonical_share_history` each report PASS; the final ledger contains expected versions 1?11, and `REHEARSAL_RESULT=PASS`. Final schema SHA256 is `2ce26a84d51a1bfc22feb72cd2411f66289ebd524291afa3a8aa11456555a237`. Retained-data SHA256 values are v9 `5acd62b9377da29cdd74a863ab9eed979708a94b0aaaf357f7c584bdb6878f48`, v10 `32c112170026619a1381aa7fb1d8aac5dd7248fb7a3dcab15bbc6bfe26450685`, and v11 `69b312c18283c6f4b99494edbfb278ac9498881b0dea425d43ac18fcc03efdb6`.
+
+The original source hash was unchanged before/after (`0587f13ebfc5634cf0a4fcdbec9eb49117783e3081cf1ed8f331d6e0e8689818`), as was the backup hash (`3c0c1480685f6874ae4a5c2d2ee625f51a370c0e89bffa5978607eb50ff86cfd`); the log explicitly records `ORIGINAL_AND_BACKUP_UNCHANGED=1`. This supersedes earlier ?no staging rehearsal? statements only as to the fact and result of this dated rehearsal; their historical context remains intact. The result applies only to current-source v9?v11 on the verified staging copy from the v1?v8 target. It does not recover historical `codal_excel_source_metadata` v9, classify or modify either `CODAL_XLSX_TEMP_TEST` report, or establish absence of external consumers/deployment-side custom objects. No production migration occurred.
+
+**Task status remains:** Task 011 / DB-MIG-001 **PARTIAL**; Task 012 / DB-MIG-002 **OPEN**; Task 013 / DB-MIG-003 **PARTIAL**. The staging result alone closes no task and does not change dashboard counts or percentages. The existing overall totals remain 8 DONE / 27 PARTIAL / 2 OPEN = 58%; DB-MIG/DB-IMPL remains 0 DONE / 3 PARTIAL / 2 OPEN = 30%.
 

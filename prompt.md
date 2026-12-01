@@ -1,89 +1,98 @@
-# Task: Prepare a Safe, Owner-Executed Staging Migration Rehearsal (Migrations 9–11)
+# Task: Record Successful Staging Rehearsal for Migrations 9–11
 
-Repository: `D:\winprojects\analyzer`
+Repository: `analyzer`
 
 ## Objective
 
-Prepare a standalone, safety-enforced Python script that allows the repository owner to execute the current migrations 9, 10, and 11 against an independently verified staging copy of the SQLite database.
+Update the two authoritative database documents using the actual owner-run evidence in:
 
-The agent MUST NOT execute the script or run any migrations.
+`migration-staging/migration_rehearsal.log`
 
-## 1. Mandatory initial inspection
+The log has already been reviewed and reports:
 
-Inspect:
+- `MIGRATION_9_PASS=1`
+- `MIGRATION_10_PASS=1`
+- `MIGRATION_11_PASS=1`
+- `REHEARSAL_RESULT=PASS`
+- `ORIGINAL_AND_BACKUP_UNCHANGED=1`
 
-- `src/migrations/runner.py`
-- Migration implementations 9, 10, and 11
-- `src/core/database.py`
-- `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`
-- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+## Files allowed to change
 
-Understand the exact migration APIs, transaction behavior, migration ledger, and database connection configuration before writing the script.
+1. `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`
+2. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
 
-Do not assume that changing the working directory or setting an environment variable redirects the existing migration runner.
+Do not modify any other file.
 
-## 2. Script requirements
+## Required documentation changes
 
-Create:
+### A. Migration report
 
-`src/scripts/run_staging_migrations_9_11.py`
+Add a dated addendum after the existing latest section.
 
-The script must:
+Record:
 
-1. Require an explicit staging database path argument.
-2. Reject the repository's production database path and the verified backup path.
-3. Never create, modify, or migrate the production database.
-4. Never modify the verified backup.
-5. Refuse to run if the staging database is inside the repository.
-6. Verify that the staging file is an independent copy of the expected source database.
-7. Verify SQLite integrity, foreign keys, migration ledger, schema fingerprint, and important table row counts before execution.
-8. Verify the source database and backup hashes before and after execution if their paths are available.
-9. Use an explicit database connection to the staging file. Do not rely on a relative SQLite URL or implicit process working directory.
-10. Execute migrations 9, 10, and 11 individually, in order, with verification after each migration.
-11. Verify ledger state, schema changes, indexes, triggers, foreign keys, integrity, and retained data after each migration.
-12. Compare stable table counts and key/value checksums before and after each migration.
-13. Stop immediately on any unexpected schema change, data change, checksum mismatch, integrity failure, foreign-key violation, or ambiguous migration state.
-14. Preserve the staging database and logs on failure. Never automatically repair, roll back manually, or retry.
-15. Print a clear PASS/FAIL result for each migration and the final staging database path.
+- Staging database path:
+  `D:\migration-staging\analyzer_migration_rehearsal_20261201_124354.db`
+- Source SHA256 before and after:
+  `0587f13ebfc5634cf0a4fcdbec9eb49117783e3081cf1ed8f331d6e0e8689818`
+- Backup SHA256 before and after:
+  `3c0c1480685f6874ae4a5c2d2ee625f51a370c0e89bffa5978607eb50ff86cfd`
+- SQLite version: `3.45.3`
+- Migration 9: `canonical_jalali_excel_writer` — PASS
+- Migration 10: `market_fx_approval_scope_schema` — PASS
+- Migration 11: `canonical_share_history` — PASS
+- Final ledger contains versions 1–11 with the expected names.
+- Final schema SHA256:
+  `2ce26a84d51a1bfc22feb72cd2411f66289ebd524291afa3a8aa11456555a237`
+- All three retained-data checksums were emitted successfully in the log. Preserve their exact values:
+  - v9: `5acd62b9377da29cdd74a863ab9eed979708a94b0aaaf357f7c584bdb6878f48`
+  - v10: `32c112170026619a1381aa7fb7a3dcab15bbc6bfe26450685`
+  - v11: `69b312c18283c6f4b99494edbfb278ac9498881b0dea425d43ac18fcc03efdb6`
+  **Important:** copy the v10 checksum exactly from the log; do not use the abbreviated value above if it differs.
+- `ORIGINAL_AND_BACKUP_UNCHANGED=1`
+- `REHEARSAL_RESULT=PASS`
 
-If the existing migration implementation cannot safely accept an explicit staging connection, do not modify the production migration runner merely to make the script work. Explain the limitation and propose the smallest safe architectural change instead.
+Explain explicitly that:
+- This proves only that the current source migrations 9–11 ran successfully on an independently verified staging copy made from the v1–v8 target.
+- It does not recover the historical `codal_excel_source_metadata` v9 implementation.
+- It does not classify or modify the two `CODAL_XLSX_TEMP_TEST` reports.
+- It does not establish absence of external consumers or deployment-side custom objects.
+- No production/live database migration was performed.
+- No source or backup data was changed.
 
-## 3. Strict prohibitions
+Update any outdated statements in the report that say no staging rehearsal has occurred, but preserve the historical context of earlier sections. Add a clear superseding note rather than rewriting historical evidence.
 
-- Do NOT execute the script.
-- Do NOT execute migrations.
-- Do NOT run tests.
-- Do NOT run `cleanup_incomplete_migration_9.py`.
-- Do NOT edit or migrate the production database.
-- Do NOT edit the verified backup.
-- Do NOT seed canonical financial facts or share observations.
-- Do NOT classify or delete the two `CODAL_XLSX_TEMP_TEST` reports.
-- Do NOT invent historical migration 9 lineage.
-- Do NOT modify `WORKFLOW_RULES.md`, `reply.md`, `zErrors.md`, or `temp.md`.
-- Do NOT commit, push, upload, or make any GitHub changes.
+### B. Master Packet
 
-## 4. Documentation
+Add a new dated evidence subsection after the latest existing audit subsection.
 
-Update the migration report and Master Packet with:
+Update Task 011 (DB-MIG-001) evidence to record that the current-source v9–v11 staging rehearsal passed.
 
-- The script's intended operation and safety boundaries.
-- Exact owner execution command.
-- Required preconditions and expected source database state.
-- What the script verifies before, during, and after migration.
-- Known limitations and unresolved historical v9 lineage.
-- Explicit statement that no migration has yet been executed.
+Do not mark Task 011 DONE. Keep it PARTIAL because remaining acceptance/deployment decisions are unresolved.
 
-Do not change task statuses or claim migration completion.
+Keep Task 012 (DB-MIG-002) OPEN. A staging rehearsal is not a production migration.
 
-## 5. Deliverables
+Keep Task 013 (DB-MIG-003) PARTIAL.
 
-Return:
+Do not change the overall dashboard percentages or task counts unless the existing scoring rules and acceptance criteria explicitly require it. This rehearsal alone does not close a task.
 
-1. The standalone script.
-2. Updated migration report.
-3. Updated Master Packet.
-4. A concise explanation of the execution flow.
-5. Exact PowerShell command for the owner to run.
-6. A list of files changed.
+## Strict restrictions
 
-Do not execute anything. Wait for the owner to review and explicitly run the script.
+- Do not execute migrations or tests.
+- Do not access, modify, copy over, or replace the live database or backup.
+- Do not rerun the staging rehearsal.
+- Do not delete or modify the staging database or its log.
+- Do not modify `reply.md`, `zErrors.md`, `temp.md`, or `WORKFLOW_RULES.md`.
+- Do not run Git commands.
+- Do not commit, push, or publish anything to GitHub.
+- Do not change source code, migration code, scripts, models, or tests.
+
+## Final response
+
+Report:
+1. Which two documents were updated.
+2. The new section numbers.
+3. Exact task statuses retained.
+4. Confirmation that no other files were changed and no tests/migrations/Git operations were run.
+
+If any evidence or checksum is inconsistent, stop and report the discrepancy instead of guessing.

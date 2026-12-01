@@ -236,3 +236,24 @@ Known: current source names v9 `canonical_jalali_excel_writer`; backup ledger wa
 The owner-verified v8 target/schema match is a viable starting point for a **separate verified staging copy**. A rehearsal of current-source v9?v11 could be meaningful if labeled only as current implementation behavior and the old lineage remains explicitly unrecovered; it cannot establish what historical v9 did or authorize production. It was not run. Before it: owner authorization, verified duplicate plus integrity/FK checks, custom-object/external-consumer review, report disposition and explicit acceptance of the lineage risk.
 
 **Open gates:** recover/record historical v9 gap; owner disposition of both reports; deployment-side consumer/custom-object inventory; explicit staging-copy approval; reconcile proposed DB-DES physical design with implemented `canonical_*`. DB-MIG-001 stays **PARTIAL**, DB-MIG-002 stays **OPEN**. No tests, Git commands, migration, database access or rehearsal were performed by agent.
+
+## 12. Owner-run successful current-source v9?v11 staging rehearsal ? 2026-12-01
+
+**Superseding evidence note:** This owner-run log postdates earlier sections that state no staging rehearsal had occurred. Those statements remain accurate as historical notes for their dates; for the current rehearsal result, this section supersedes them. The rehearsal used a separate staging database:
+
+`D:\migration-staging\analyzer_migration_rehearsal_20261201_124354.db`
+
+The UTF-16LE `migration-staging/migration_rehearsal.log` records SQLite **3.45.3**, `REHEARSAL_RESULT=PASS`, and these successful current-source migrations and retained-data checksums:
+
+| Version | Current migration name | Result | Retained-data SHA256 |
+|---:|---|---|---|
+| 9 | `canonical_jalali_excel_writer` | PASS | `5acd62b9377da29cdd74a863ab9eed979708a94b0aaaf357f7c584bdb6878f48` |
+| 10 | `market_fx_approval_scope_schema` | PASS | `32c112170026619a1381aa7fb1d8aac5dd7248fb7a3dcab15bbc6bfe26450685` |
+| 11 | `canonical_share_history` | PASS | `69b312c18283c6f4b99494edbfb278ac9498881b0dea425d43ac18fcc03efdb6` |
+
+The final ledger contains versions 1?11 with the expected current-source names: `baseline_schema`, `mapping_and_derived_schema`, `normalized_fact_multi_source_provenance`, `one_current_report_version`, `market_daily_jalali_components`, `fx_rates_jalali_components`, `forecast_version_repository`, `remove_forecast_output_persistence`, `canonical_jalali_excel_writer`, `market_fx_approval_scope_schema`, and `canonical_share_history`. Final schema SHA256: `2ce26a84d51a1bfc22feb72cd2411f66289ebd524291afa3a8aa11456555a237`.
+
+The log records source SHA256 before and after as `0587f13ebfc5634cf0a4fcdbec9eb49117783e3081cf1ed8f331d6e0e8689818`, and backup SHA256 before and after as `3c0c1480685f6874ae4a5c2d2ee625f51a370c0e89bffa5978607eb50ff86cfd`. `ORIGINAL_AND_BACKUP_UNCHANGED=1`; no source or backup data changed.
+
+**Scope and limits:** This proves only that the current-source migrations 9?11 ran successfully on an independently verified staging copy made from the v1?v8 target. It does not recover the historical `codal_excel_source_metadata` v9 implementation, classify or modify the two `CODAL_XLSX_TEMP_TEST` reports, or establish the absence of external consumers or deployment-side custom objects. No production/live database migration was performed. This rehearsal does not close the remaining acceptance or deployment gates; DB-MIG-001 remains **PARTIAL** and DB-MIG-002 remains **OPEN**.
+
