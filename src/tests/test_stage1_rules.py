@@ -3,7 +3,7 @@ from datetime import date, datetime, timezone
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
@@ -35,6 +35,13 @@ def db_session():
     # application's global engine here would target ./tehran_stock.db, and
     # drop_all() would erase the user's real application tables after a test.
     test_engine = create_engine("sqlite:///:memory:")
+
+    @event.listens_for(test_engine, "connect")
+    def _enable_test_foreign_keys(dbapi_connection, connection_record):
+        cursor = dbapi_connection.cursor()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.close()
+
     Base.metadata.create_all(bind=test_engine)
     session_factory = sessionmaker(bind=test_engine)
     session = session_factory()
