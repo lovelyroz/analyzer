@@ -127,8 +127,6 @@ STAMP = datetime(2024, 7, 1, tzinfo=timezone.utc)
 
 def _record(period_id: int) -> ForecastRecord:
     return ForecastRecord(
-        forecast_id=1,
-        forecast_version=1,
         company_id=7,
         forecast_period_id=period_id,
         industry_code="PETROCHEMICAL",

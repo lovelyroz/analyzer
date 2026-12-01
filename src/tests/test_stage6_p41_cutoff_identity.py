@@ -33,8 +33,6 @@ STAMP = datetime(2024, 7, 1, tzinfo=timezone.utc)
 
 def _record(**overrides):
     fields = dict(
-        forecast_id=1,
-        forecast_version=1,
         company_id=7,
         forecast_period_id=101,
         industry_code="PETROCHEMICAL",
@@ -73,10 +71,10 @@ def _actual(period=101, value=1100.0, **overrides):
 
 def test_p41_01_naive_and_aware_same_instant_share_identity():
     naive_key = evaluation_key_for(
-        _record(forecast_id=1, data_cutoff_datetime=NAIVE_CUTOFF), "REVENUE"
+        _record(data_cutoff_datetime=NAIVE_CUTOFF), "REVENUE"
     )
     aware_key = evaluation_key_for(
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF), "REVENUE"
+        _record(data_cutoff_datetime=CUTOFF), "REVENUE"
     )
     assert naive_key.as_tuple() == aware_key.as_tuple()
     assert naive_key.forecast_cutoff_datetime == CUTOFF
@@ -85,20 +83,20 @@ def test_p41_01_naive_and_aware_same_instant_share_identity():
 
 def test_p41_02_tz_offset_equivalent_shares_identity():
     offset_key = evaluation_key_for(
-        _record(forecast_id=1, data_cutoff_datetime=OFFSET_CUTOFF), "REVENUE"
+        _record(data_cutoff_datetime=OFFSET_CUTOFF), "REVENUE"
     )
     aware_key = evaluation_key_for(
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF), "REVENUE"
+        _record(data_cutoff_datetime=CUTOFF), "REVENUE"
     )
     assert offset_key.as_tuple() == aware_key.as_tuple()
 
 
 def test_p41_03_iso_string_equivalent_shares_identity():
     iso_key = evaluation_key_for(
-        _record(forecast_id=1, data_cutoff_datetime=ISO_CUTOFF), "REVENUE"
+        _record(data_cutoff_datetime=ISO_CUTOFF), "REVENUE"
     )
     aware_key = evaluation_key_for(
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF), "REVENUE"
+        _record(data_cutoff_datetime=CUTOFF), "REVENUE"
     )
     assert iso_key.as_tuple() == aware_key.as_tuple()
 
@@ -106,7 +104,7 @@ def test_p41_03_iso_string_equivalent_shares_identity():
 def test_p41_04_distinct_instants_stay_distinct():
     key = evaluation_key_for(_record(data_cutoff_datetime=CUTOFF), "REVENUE")
     other = evaluation_key_for(
-        _record(forecast_id=2, data_cutoff_datetime=OTHER), "REVENUE"
+        _record(data_cutoff_datetime=OTHER), "REVENUE"
     )
     assert key.as_tuple() != other.as_tuple()
 
@@ -114,12 +112,12 @@ def test_p41_04_distinct_instants_stay_distinct():
 def test_p41_05_equivalent_cutoffs_collide_quarantine_wholesale():
     observations = [
         build_observation(
-            _record(forecast_id=1, data_cutoff_datetime=NAIVE_CUTOFF),
+            _record(data_cutoff_datetime=NAIVE_CUTOFF),
             "REVENUE",
             _actual(),
         ),
         build_observation(
-            _record(forecast_id=2, data_cutoff_datetime=CUTOFF),
+            _record(data_cutoff_datetime=CUTOFF),
             "REVENUE",
             _actual(),
         ),
@@ -129,8 +127,8 @@ def test_p41_05_equivalent_cutoffs_collide_quarantine_wholesale():
     assert flagged[0].duplicate_key == flagged[1].duplicate_key
     result = run_evaluation_pipeline(
         [
-            _record(forecast_id=1, data_cutoff_datetime=NAIVE_CUTOFF),
-            _record(forecast_id=2, data_cutoff_datetime=CUTOFF),
+            _record(data_cutoff_datetime=NAIVE_CUTOFF),
+            _record(data_cutoff_datetime=CUTOFF),
         ],
         ["REVENUE"],
         {(7, 101, "REVENUE"): _actual()},
@@ -143,9 +141,9 @@ def test_p41_05_equivalent_cutoffs_collide_quarantine_wholesale():
 def test_p41_06_pipeline_guard_accepts_equivalent_pair_single_cutoff():
     result = run_evaluation_pipeline(
         [
-            _record(forecast_id=1, forecast_period_id=101,
+            _record(forecast_period_id=101,
                     data_cutoff_datetime=NAIVE_CUTOFF),
-            _record(forecast_id=2, forecast_period_id=102,
+            _record(forecast_period_id=102,
                     data_cutoff_datetime=OFFSET_CUTOFF),
         ],
         ["REVENUE"],
@@ -169,7 +167,6 @@ def _actual_map(periods, value=1100.0, **overrides):
 def _ttm(index, period, cutoff=CUTOFF, **overrides):
     return build_observation(
         _record(
-            forecast_id=100 + index,
             forecast_period_id=period,
             data_cutoff_datetime=cutoff,
             **overrides
@@ -185,7 +182,6 @@ def _ttm_null_cutoff(index, period):
     # EvaluationObservation construction is the guard's public boundary.
     return EvaluationObservation(
         forecast=_record(
-            forecast_id=100 + index,
             forecast_period_id=period,
             data_cutoff_datetime=None,
         ),
@@ -212,17 +208,17 @@ def _baseline_map(periods, value=1050.0, horizon="12M", version="V1.0",
 def test_p41_07_three_equivalent_forms_collide_wholesale_no_winner_pick():
     observations = [
         build_observation(
-            _record(forecast_id=1, data_cutoff_datetime=NAIVE_CUTOFF),
+            _record(data_cutoff_datetime=NAIVE_CUTOFF),
             "REVENUE",
             _actual(),
         ),
         build_observation(
-            _record(forecast_id=2, data_cutoff_datetime=OFFSET_CUTOFF),
+            _record(data_cutoff_datetime=OFFSET_CUTOFF),
             "REVENUE",
             _actual(),
         ),
         build_observation(
-            _record(forecast_id=3, data_cutoff_datetime=ISO_CUTOFF),
+            _record(data_cutoff_datetime=ISO_CUTOFF),
             "REVENUE",
             _actual(),
         ),
@@ -234,9 +230,9 @@ def test_p41_07_three_equivalent_forms_collide_wholesale_no_winner_pick():
     assert flagged[0].duplicate_key == flagged[1].duplicate_key == flagged[2].duplicate_key
     result = run_evaluation_pipeline(
         [
-            _record(forecast_id=1, data_cutoff_datetime=NAIVE_CUTOFF),
-            _record(forecast_id=2, data_cutoff_datetime=OFFSET_CUTOFF),
-            _record(forecast_id=3, data_cutoff_datetime=ISO_CUTOFF),
+            _record(data_cutoff_datetime=NAIVE_CUTOFF),
+            _record(data_cutoff_datetime=OFFSET_CUTOFF),
+            _record(data_cutoff_datetime=ISO_CUTOFF),
         ],
         ["REVENUE"],
         _actual_map([101]),
@@ -255,11 +251,11 @@ def test_p41_07_three_equivalent_forms_collide_wholesale_no_winner_pick():
 
 
 def test_p41_08_reordered_equivalent_cutoffs_decide_identically():
-    first = _record(forecast_id=1, forecast_period_id=101,
+    first = _record(forecast_period_id=101,
                     data_cutoff_datetime=NAIVE_CUTOFF)
-    second = _record(forecast_id=2, forecast_period_id=102,
+    second = _record(forecast_period_id=102,
                      data_cutoff_datetime=ISO_CUTOFF)
-    third = _record(forecast_id=3, forecast_period_id=103,
+    third = _record(forecast_period_id=103,
                     data_cutoff_datetime=OFFSET_CUTOFF)
     actuals = _actual_map([101, 102, 103])
     forward = run_evaluation_pipeline([first, second, third], ["REVENUE"], actuals)
@@ -277,7 +273,7 @@ def test_p41_08_reordered_equivalent_cutoffs_decide_identically():
             == backward.verdicts[key].series.quarantined
         )
     # Failure order-invariance: the mixed set fails either way round.
-    other = _record(forecast_id=9, forecast_period_id=104, data_cutoff_datetime=OTHER)
+    other = _record(forecast_period_id=104, data_cutoff_datetime=OTHER)
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         run_evaluation_pipeline([first, other], ["REVENUE"], _actual_map([101, 104]))
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
@@ -290,7 +286,7 @@ def test_p41_08_reordered_equivalent_cutoffs_decide_identically():
 def test_p41_09_repeated_ttm_equivalent_forms_inflate_nothing():
     periods = [101, 102, 103]
     records = [
-        _record(forecast_id=index + 1, forecast_period_id=period)
+        _record(forecast_period_id=period)
         for index, period in enumerate(periods)
     ]
     baselines = _baseline_map(periods + [201])
@@ -336,9 +332,9 @@ def test_p41_09_repeated_ttm_equivalent_forms_inflate_nothing():
 
 def test_p41_10_forecast_ttm_overlap_on_cutoff_form_only():
     records = [
-        _record(forecast_id=1, forecast_period_id=101),
-        _record(forecast_id=2, forecast_period_id=102),
-        _record(forecast_id=3, forecast_period_id=201,
+        _record(forecast_period_id=101),
+        _record(forecast_period_id=102),
+        _record(forecast_period_id=201,
                 data_cutoff_datetime=NAIVE_CUTOFF),
     ]
     result = run_evaluation_pipeline(
@@ -358,11 +354,11 @@ def test_p41_10_forecast_ttm_overlap_on_cutoff_form_only():
 
 def test_p41_11_distinct_periods_same_canonical_instant_stay_distinct():
     records = [
-        _record(forecast_id=1, forecast_period_id=101,
+        _record(forecast_period_id=101,
                 data_cutoff_datetime=NAIVE_CUTOFF),
-        _record(forecast_id=2, forecast_period_id=102,
+        _record(forecast_period_id=102,
                 data_cutoff_datetime=OFFSET_CUTOFF),
-        _record(forecast_id=3, forecast_period_id=103,
+        _record(forecast_period_id=103,
                 data_cutoff_datetime=ISO_CUTOFF),
     ]
     result = run_evaluation_pipeline(records, ["REVENUE"], _actual_map([101, 102, 103]))
@@ -380,9 +376,9 @@ def test_p41_11_distinct_periods_same_canonical_instant_stay_distinct():
 
 def test_p41_12_scenario_isolation_with_mixed_equivalent_forms():
     records = [
-        _record(forecast_id=1, scenario="BEAR", data_cutoff_datetime=NAIVE_CUTOFF),
-        _record(forecast_id=2, scenario="BASE", data_cutoff_datetime=ISO_CUTOFF),
-        _record(forecast_id=3, scenario="BULL", data_cutoff_datetime=OFFSET_CUTOFF),
+        _record(scenario="BEAR", data_cutoff_datetime=NAIVE_CUTOFF),
+        _record(scenario="BASE", data_cutoff_datetime=ISO_CUTOFF),
+        _record(scenario="BULL", data_cutoff_datetime=OFFSET_CUTOFF),
     ]
     result = run_evaluation_pipeline(records, ["REVENUE"], _actual_map([101]))
     assert result.artifact.evaluation_cutoff == CUTOFF
@@ -397,9 +393,9 @@ def test_p41_12_scenario_isolation_with_mixed_equivalent_forms():
 
 def test_p41_13_horizon_version_isolation_with_mixed_equivalent_forms():
     records = [
-        _record(forecast_id=1, forecast_horizon="12M",
+        _record(forecast_horizon="12M",
                 data_cutoff_datetime=NAIVE_CUTOFF),
-        _record(forecast_id=2, forecast_horizon="6M",
+        _record(forecast_horizon="6M",
                 data_cutoff_datetime=ISO_CUTOFF),
     ]
     result = run_evaluation_pipeline(records, ["REVENUE"], _actual_map([101]))
@@ -410,9 +406,9 @@ def test_p41_13_horizon_version_isolation_with_mixed_equivalent_forms():
         assert "DUPLICATE_QUARANTINED" not in verdict.series.quarantined
     versions = run_evaluation_pipeline(
         [
-            _record(forecast_id=1, model_version="V1.0",
+            _record(model_version="V1.0",
                     data_cutoff_datetime=OFFSET_CUTOFF),
-            _record(forecast_id=2, model_version="V2.0",
+            _record(model_version="V2.0",
                     data_cutoff_datetime=NAIVE_CUTOFF),
         ],
         ["REVENUE"],
@@ -431,21 +427,21 @@ def test_p41_13_horizon_version_isolation_with_mixed_equivalent_forms():
 def test_p41_14_missing_invalid_mixed_instants_fail_closed():
     with pytest.raises(ValueError, match="missing evaluation cutoff"):
         run_evaluation_pipeline(
-            [_record(forecast_id=1, data_cutoff_datetime=None)],
+            [_record(data_cutoff_datetime=None)],
             ["REVENUE"],
             _actual_map([101]),
         )
     with pytest.raises(ValueError):
         run_evaluation_pipeline(
-            [_record(forecast_id=1, data_cutoff_datetime="not-a-datetime")],
+            [_record(data_cutoff_datetime="not-a-datetime")],
             ["REVENUE"],
             _actual_map([101]),
         )
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         run_evaluation_pipeline(
             [
-                _record(forecast_id=1, data_cutoff_datetime=NAIVE_CUTOFF),
-                _record(forecast_id=2, data_cutoff_datetime=OTHER),
+                _record(data_cutoff_datetime=NAIVE_CUTOFF),
+                _record(data_cutoff_datetime=OTHER),
             ],
             ["REVENUE"],
             _actual_map([101]),
@@ -457,7 +453,7 @@ def test_p41_14_missing_invalid_mixed_instants_fail_closed():
         )
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         run_evaluation_pipeline(
-            [_record(forecast_id=1, data_cutoff_datetime=ISO_CUTOFF)],
+            [_record(data_cutoff_datetime=ISO_CUTOFF)],
             ["REVENUE"],
             _actual_map([101, 201]),
             ttm_observations=[_ttm(0, 201, cutoff=OTHER)],
@@ -502,8 +498,8 @@ def test_p41_16_later_published_actual_stays_eligible():
 
 def test_p41_17_rejected_equivalent_mixed_invocation_returns_no_partial():
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=ISO_CUTOFF),
-        _record(forecast_id=2, data_cutoff_datetime=OTHER),
+        _record(data_cutoff_datetime=ISO_CUTOFF),
+        _record(data_cutoff_datetime=OTHER),
     ]
     result = None
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):

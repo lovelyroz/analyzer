@@ -34,8 +34,6 @@ STAMP = datetime(2024, 7, 1, tzinfo=timezone.utc)
 
 def _record(**overrides):
     fields = dict(
-        forecast_id=1,
-        forecast_version=1,
         company_id=7,
         forecast_period_id=101,
         industry_code="PETROCHEMICAL",
@@ -83,7 +81,6 @@ def _actual_map(periods, value=1100.0, **overrides):
 def _ttm(index, period, cutoff=CUTOFF, **overrides):
     return build_observation(
         _record(
-            forecast_id=100 + index,
             forecast_period_id=period,
             data_cutoff_datetime=cutoff,
             **overrides
@@ -151,7 +148,7 @@ def test_p40_02_two_distinct_ttm_counted_twice():
 def test_p40_03_exact_repeat_ttm_inflates_nothing():
     periods = [101, 102, 103]
     records = [
-        _record(forecast_id=index + 1, forecast_period_id=period)
+        _record(forecast_period_id=period)
         for index, period in enumerate(periods)
     ]
     clean = _run(
@@ -212,8 +209,8 @@ def test_p40_04_triple_repeat_still_counts_once():
 
 
 def test_p40_05_reordered_duplicates_same_decision():
-    first = _record(forecast_id=1, forecast_period_id=101)
-    second = _record(forecast_id=2, forecast_period_id=102)
+    first = _record(forecast_period_id=101)
+    second = _record(forecast_period_id=102)
     actuals = _actual_map([101, 102, 201, 202])
     ttm_a = [_ttm(0, 201), _ttm(1, 202)]
     ttm_b = [_ttm(1, 202), _ttm(0, 201)]
@@ -253,9 +250,9 @@ def test_p40_06_forecast_ttm_same_identity_overlap_not_double_counted():
     # with the TTM observation for period 201 (same company/metric/period/
     # horizon/version/cutoff/scenario) — both quarantine wholesale.
     records = [
-        _record(forecast_id=1, forecast_period_id=101),
-        _record(forecast_id=2, forecast_period_id=102),
-        _record(forecast_id=3, forecast_period_id=201),
+        _record(forecast_period_id=101),
+        _record(forecast_period_id=102),
+        _record(forecast_period_id=201),
     ]
     result = _run(
         records, _actual_map([101, 102, 201]), ttm=[_ttm(0, 201)]
@@ -274,7 +271,7 @@ def test_p40_06_forecast_ttm_same_identity_overlap_not_double_counted():
 def test_p40_07_distinct_periods_stay_distinct():
     periods = [101, 102, 103, 104]
     records = [
-        _record(forecast_id=index + 1, forecast_period_id=period)
+        _record(forecast_period_id=period)
         for index, period in enumerate(periods)
     ]
     result = _run(records, _actual_map(periods))
@@ -290,7 +287,7 @@ def test_p40_08_same_numbers_different_keys_not_deduped():
     # observations — value equality is never an identity rule.
     periods = [101, 102, 103]
     records = [
-        _record(forecast_id=index + 1, forecast_period_id=period,
+        _record(forecast_period_id=period,
                 revenue=1000.0)
         for index, period in enumerate(periods)
     ]
@@ -307,7 +304,7 @@ def test_p40_08_same_numbers_different_keys_not_deduped():
 
 def test_p40_09_cross_scenario_separation():
     records = [
-        _record(forecast_id=index + 1, scenario=scenario)
+        _record(scenario=scenario)
         for index, scenario in enumerate(("BEAR", "BASE", "BULL"))
     ]
     result = _run(records, _actual_map([101]))
@@ -320,8 +317,8 @@ def test_p40_09_cross_scenario_separation():
 
 def test_p40_10_cross_horizon_separation():
     records = [
-        _record(forecast_id=1, forecast_horizon="12M"),
-        _record(forecast_id=2, forecast_horizon="6M"),
+        _record(forecast_horizon="12M"),
+        _record(forecast_horizon="6M"),
     ]
     result = _run(records, _actual_map([101]))
     assert len(result.verdicts) == 2
@@ -333,8 +330,8 @@ def test_p40_10_cross_horizon_separation():
 
 def test_p40_11_cross_version_separation():
     records = [
-        _record(forecast_id=1, model_version="V1.0"),
-        _record(forecast_id=2, model_version="V2.0"),
+        _record(model_version="V1.0"),
+        _record(model_version="V2.0"),
     ]
     result = _run(records, _actual_map([101]))
     assert len(result.verdicts) == 2
@@ -351,8 +348,8 @@ def test_p40_12_conflicting_same_identity_quarantines_wholesale():
     # Same canonical identity, DIFFERENT forecast values: no defensible
     # ordering exists, so both quarantine — never an arbitrary pick.
     records = [
-        _record(forecast_id=1, forecast_period_id=101, revenue=1000.0),
-        _record(forecast_id=2, forecast_period_id=101, revenue=1300.0),
+        _record(forecast_period_id=101, revenue=1000.0),
+        _record(forecast_period_id=101, revenue=1300.0),
     ]
     result = _run(records, _actual_map([101]))
     verdict = result.verdicts[_key()]
@@ -367,10 +364,10 @@ def test_p40_12_conflicting_same_identity_quarantines_wholesale():
 
 def test_p40_13_conflict_does_not_touch_neighbors():
     records = [
-        _record(forecast_id=1, forecast_period_id=101, revenue=1000.0),
-        _record(forecast_id=2, forecast_period_id=101, revenue=1300.0),
-        _record(forecast_id=3, forecast_period_id=102, revenue=1000.0),
-        _record(forecast_id=4, forecast_period_id=103, revenue=1000.0),
+        _record(forecast_period_id=101, revenue=1000.0),
+        _record(forecast_period_id=101, revenue=1300.0),
+        _record(forecast_period_id=102, revenue=1000.0),
+        _record(forecast_period_id=103, revenue=1000.0),
     ]
     result = _run(records, _actual_map([101, 102, 103]))
     verdict = result.verdicts[_key()]
@@ -387,12 +384,12 @@ def test_p40_14_duplicates_cannot_inflate_sufficiency():
     # 4 distinct scored observations + an exact-duplicate pair on a 5th
     # period: sufficiency must see 4 (INSUFFICIENT_DATA), never 6.
     records = [
-        _record(forecast_id=index + 1, forecast_period_id=period)
+        _record(forecast_period_id=period)
         for index, period in enumerate([101, 102, 103, 104])
     ]
     records += [
-        _record(forecast_id=5, forecast_period_id=105),
-        _record(forecast_id=6, forecast_period_id=105),
+        _record(forecast_period_id=105),
+        _record(forecast_period_id=105),
     ]
     result = _run(records, _actual_map([101, 102, 103, 104, 105]))
     verdict = result.verdicts[_key()]
@@ -407,18 +404,18 @@ def test_p40_15_duplicate_leaves_remaining_pairing_intact():
     # observations pair with baselines exactly as a clean run of survivors.
     survivor_periods = [102, 103]
     records = (
-        [_record(forecast_id=1, forecast_period_id=101)]
+        [_record(forecast_period_id=101)]
         + [
-            _record(forecast_id=index + 2, forecast_period_id=period)
+            _record(forecast_period_id=period)
             for index, period in enumerate(survivor_periods)
         ]
-        + [_record(forecast_id=9, forecast_period_id=101)]
+        + [_record(forecast_period_id=101)]
     )
     baselines = _baseline_map([101, 102, 103])
     duped = _run(records, _actual_map([101, 102, 103]), baselines)
     clean = _run(
-        [_record(forecast_id=2, forecast_period_id=102),
-         _record(forecast_id=3, forecast_period_id=103)],
+        [_record(forecast_period_id=102),
+         _record(forecast_period_id=103)],
         _actual_map([102, 103]),
         _baseline_map([102, 103]),
     )
@@ -441,9 +438,9 @@ def test_p40_15_duplicate_leaves_remaining_pairing_intact():
 
 def test_p40_16_primary_vs_sensitivity_independently_correct():
     records = [
-        _record(forecast_id=1, forecast_period_id=101),
-        _record(forecast_id=2, forecast_period_id=102),
-        _record(forecast_id=3, forecast_period_id=103),
+        _record(forecast_period_id=101),
+        _record(forecast_period_id=102),
+        _record(forecast_period_id=103),
     ]
     actuals = {
         (7, 101, "REVENUE"): _actual(period=101, state="VALID"),
@@ -482,21 +479,21 @@ def test_p40_17_cutoff_rejections_still_fail_closed():
     # Missing Forecast cutoff.
     with pytest.raises(ValueError, match="missing evaluation cutoff"):
         _run(
-            [_record(forecast_id=1, data_cutoff_datetime=None)],
+            [_record(data_cutoff_datetime=None)],
             _actual_map([101]),
         )
     # Invalid (unparseable) cutoff string.
     with pytest.raises(ValueError):
         _run(
-            [_record(forecast_id=1, data_cutoff_datetime="not-a-datetime")],
+            [_record(data_cutoff_datetime="not-a-datetime")],
             _actual_map([101]),
         )
     # Mixed distinct cutoffs.
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         _run(
             [
-                _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
-                _record(forecast_id=2, data_cutoff_datetime=CUTOFF_OTHER),
+                _record(data_cutoff_datetime=CUTOFF),
+                _record(data_cutoff_datetime=CUTOFF_OTHER),
             ],
             _actual_map([101]),
         )
@@ -504,7 +501,7 @@ def test_p40_17_cutoff_rejections_still_fail_closed():
     from src.evaluation.observation import EvaluationObservation
 
     null_ttm = EvaluationObservation(
-        forecast=_record(forecast_id=100, forecast_period_id=201,
+        forecast=_record(forecast_period_id=201,
                          data_cutoff_datetime=None),
         metric_code="REVENUE",
         actual=_actual(period=201),
@@ -533,8 +530,8 @@ def test_p40_18_ttm_only_empty_later_actual_intact():
 
 def test_p40_19_rejections_return_no_partial_result():
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF_OTHER),
+        _record(data_cutoff_datetime=CUTOFF),
+        _record(data_cutoff_datetime=CUTOFF_OTHER),
     ]
     result = None
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):

@@ -10,7 +10,7 @@ company isolation, and no fabrication of missing values. They do not exercise
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from src.core.database import Base
@@ -123,12 +123,16 @@ def test_history_without_rows_returns_empty_tuple(history_session):
 
 def test_history_excludes_legacy_rows_without_complete_jalali_date(history_session):
     session, company_id, _ = history_session
+    # Model metadata correctly rejects partial tuples. Simulate a pre-constraint
+    # database row so the defensive history query remains covered.
+    session.execute(text("PRAGMA ignore_check_constraints = ON"))
     session.add_all([
         _row(company_id, (1405, 2, 1)),
         MarketDaily(company_id=company_id, close_price=Decimal("50.00")),
         MarketDaily(company_id=company_id, jalali_year=1405, jalali_month=2, close_price=Decimal("51.00")),
     ])
     session.flush()
+    session.execute(text("PRAGMA ignore_check_constraints = OFF"))
 
     history = select_market_history_as_of(session, company_id, (1405, 2, 11))
 
@@ -168,6 +172,9 @@ def test_history_preserves_missing_values_as_none_and_provenance(history_session
 
 def test_history_duplicate_company_date_fails_explicitly(history_session):
     session, company_id, _ = history_session
+    # A legacy schema can lack Migration 10's natural-key index; remove it only
+    # in this disposable fixture to exercise query-side defense.
+    session.execute(text("DROP INDEX uq_market_daily_jalali_identity"))
     session.add_all([
         _row(company_id, (1405, 2, 1)),
         _row(company_id, (1405, 2, 2), close="101.00"),
@@ -181,6 +188,7 @@ def test_history_duplicate_company_date_fails_explicitly(history_session):
 
 def test_history_duplicate_after_as_of_does_not_block_earlier_history(history_session):
     session, company_id, _ = history_session
+    session.execute(text("DROP INDEX uq_market_daily_jalali_identity"))
     session.add_all([
         _row(company_id, (1405, 2, 1)),
         _row(company_id, (1405, 2, 20), close="101.00"),

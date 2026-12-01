@@ -6,7 +6,7 @@ from decimal import Decimal
 from pathlib import Path
 
 import pytest
-from sqlalchemy import create_engine, inspect
+from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 
 from src.core.database import Base
@@ -221,6 +221,8 @@ def test_market_price_as_of_isolates_company_and_ignores_undated_rows(session):
 
 def test_market_price_as_of_rejects_duplicate_latest_jalali_observations(session):
     company = session.query(Company).one()
+    # Reproduce duplicate rows from a legacy schema without Migration 10's index.
+    session.execute(text("DROP INDEX uq_market_daily_jalali_identity"))
     _add_market_observation(session, company.company_id, (1403, 1, 8), close_price=105)
     _add_market_observation(session, company.company_id, (1403, 1, 8), close_price=106)
 

@@ -246,29 +246,35 @@ def test_migration_runner_upgrades_empty_database_and_is_idempotent():
     migration_engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(migration_engine)
     assert runner.current_version() == 0
-    assert runner.upgrade() == 7
-    assert runner.current_version() == 7
+    assert runner.upgrade() == 12
+    assert runner.current_version() == 12
     tables = set(inspect(migration_engine).get_table_names())
     assert {"schema_migrations", "mapping_rules", "derived_financial_facts", "normalized_financial_fact_inputs"}.issubset(tables)
-    assert runner.upgrade() == 7
+    assert runner.upgrade() == 12
     with migration_engine.connect() as connection:
         migration_rows = connection.execute(text("SELECT COUNT(*) FROM schema_migrations")).scalar_one()
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert migration_rows == 7
-    assert versions == [1, 2, 3, 4, 5, 6, 7]
+    assert migration_rows == 12
+    assert versions == list(range(1, 13))
 
 
-def test_migration_runner_upgrades_legacy_stage1_schema():
+def test_migration_runner_fails_closed_when_legacy_schema_lacks_migration10_prerequisites():
     migration_engine = create_engine("sqlite:///:memory:")
     with migration_engine.begin() as connection:
         connection.execute(text("CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY, metric_code VARCHAR(100) NOT NULL, metric_name VARCHAR(200) NOT NULL, category VARCHAR(50) NOT NULL, value_type VARCHAR(30) NOT NULL, flow_or_stock VARCHAR(10) NOT NULL)"))
         connection.execute(text("CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY, company_id INTEGER NOT NULL, period_id INTEGER NOT NULL, metric_id INTEGER NOT NULL, value_irr NUMERIC, source_report_version_id INTEGER NOT NULL, normalization_rule_id INTEGER, quality_status VARCHAR(20) NOT NULL)"))
         connection.execute(text("CREATE TABLE report_versions (report_version_id INTEGER PRIMARY KEY, report_id INTEGER NOT NULL, version_number INTEGER NOT NULL, publication_datetime DATETIME NOT NULL, is_current_version BOOLEAN NOT NULL DEFAULT 1, is_restated BOOLEAN NOT NULL DEFAULT 0, supersedes_version_id INTEGER, created_at DATETIME)"))
     runner = MigrationRunner(migration_engine)
-    assert runner.upgrade() == 7
+    with pytest.raises(RuntimeError, match="requires the completed v9 canonical/Market/FX schema"):
+        runner.upgrade()
     columns = {column["name"] for column in inspect(migration_engine).get_columns("financial_metrics")}
     normalized_columns = {column["name"] for column in inspect(migration_engine).get_columns("normalized_financial_facts")}
     assert {"statement_type", "parent_metric_id", "sign_convention", "is_derived"}.issubset(columns)
     assert {"raw_fact_id", "mapping_decision_id"}.issubset(normalized_columns)
     assert "normalized_financial_fact_inputs" in inspect(migration_engine).get_table_names()
     assert any(index["name"] == "uq_report_current_version" and index["unique"] for index in inspect(migration_engine).get_indexes("report_versions"))
+    assert "canonical_approvals" in inspect(migration_engine).get_table_names()
+    assert "market_daily" not in inspect(migration_engine).get_table_names()
+    with migration_engine.connect() as connection:
+        versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
+    assert versions == list(range(1, 10))

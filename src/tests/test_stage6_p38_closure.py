@@ -41,8 +41,6 @@ STAMP = datetime(2024, 7, 1, tzinfo=timezone.utc)
 
 def _record(**overrides):
     fields = dict(
-        forecast_id=1,
-        forecast_version=1,
         company_id=7,
         forecast_period_id=101,
         industry_code="PETROCHEMICAL",
@@ -88,8 +86,8 @@ def _series_key(scenario="BASE", horizon="12M", version="V1.0"):
 
 def test_p38_mixed_cutoff_raises_before_scoring_no_partial_result():
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF_OTHER),
+        _record(data_cutoff_datetime=CUTOFF),
+        _record(data_cutoff_datetime=CUTOFF_OTHER),
     ]
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         run_evaluation_pipeline(
@@ -115,8 +113,8 @@ def test_p38_single_cutoff_still_evaluates():
 
 def test_p38_mixed_cutoff_multi_scenario_raises():
     records = [
-        _record(forecast_id=1, scenario="BASE", data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, scenario="BULL", data_cutoff_datetime=CUTOFF_OTHER),
+        _record(scenario="BASE", data_cutoff_datetime=CUTOFF),
+        _record(scenario="BULL", data_cutoff_datetime=CUTOFF_OTHER),
     ]
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         run_evaluation_pipeline(
@@ -153,7 +151,7 @@ def test_p38_actual_zero_negative_forecast_bias_plus_one():
 def test_p38_actual_zero_series_mape_null_bias_kept():
     observations = [
         build_observation(
-            _record(forecast_id=i + 1, forecast_period_id=101 + i),
+            _record(forecast_period_id=101 + i),
             "REVENUE",
             _actual(period=101 + i, value=0.0),
         )
@@ -174,12 +172,12 @@ def test_p38_actual_zero_series_mape_null_bias_kept():
 def test_p38_zero_zero_is_bias_undefined_with_status():
     observations = [
         build_observation(
-            _record(forecast_id=1, revenue=0.0),
+            _record(revenue=0.0),
             "REVENUE",
             _actual(value=0.0),
         ),
         build_observation(
-            _record(forecast_id=2, forecast_period_id=102),
+            _record(forecast_period_id=102),
             "REVENUE",
             _actual(period=102),
         ),
@@ -240,7 +238,7 @@ def test_p38_mape_bias_independent_counts_mixed_series():
         # Two fully effective observations.
         *[
             build_observation(
-                _record(forecast_id=i + 1, forecast_period_id=101 + i),
+                _record(forecast_period_id=101 + i),
                 "REVENUE",
                 _actual(period=101 + i),
             )
@@ -249,7 +247,7 @@ def test_p38_mape_bias_independent_counts_mixed_series():
         # Two Actual-zero: scored-eligible, MAPE-excluded, Bias-eligible.
         *[
             build_observation(
-                _record(forecast_id=10 + i, forecast_period_id=110 + i),
+                _record(forecast_period_id=110 + i),
                 "REVENUE",
                 _actual(period=110 + i, value=0.0),
             )
@@ -257,7 +255,7 @@ def test_p38_mape_bias_independent_counts_mixed_series():
         ],
         # One ZERO_BASE quarantine (F=0/A!=0): in neither count.
         build_observation(
-            _record(forecast_id=20, forecast_period_id=120, revenue=0.0),
+            _record(forecast_period_id=120, revenue=0.0),
             "REVENUE",
             _actual(period=120, value=500.0),
         ),
@@ -279,7 +277,7 @@ def test_p38_mape_bias_independent_counts_mixed_series():
 def test_p38_baseline_bias_paired_same_event_set():
     observations = [
         build_observation(
-            _record(forecast_id=i + 1, forecast_period_id=101 + i),
+            _record(forecast_period_id=101 + i),
             "REVENUE",
             _actual(period=101 + i),
         )
@@ -312,7 +310,7 @@ def test_p38_baseline_bias_paired_same_event_set():
 def test_p38_three_scenarios_share_one_actual_no_pooling():
     shared = _actual()
     records = [
-        _record(forecast_id=i + 1, scenario=scenario)
+        _record(scenario=scenario)
         for i, scenario in enumerate(("BEAR", "BASE", "BULL"))
     ]
     result = run_evaluation_pipeline(
@@ -332,7 +330,7 @@ def test_p38_mixed_scenarios_plus_duplicates():
     base = build_observation(_record(), "REVENUE", _actual())
     base_dup = build_observation(_record(), "REVENUE", _actual())
     bull = build_observation(
-        _record(forecast_id=2, scenario="BULL"), "REVENUE", _actual()
+        _record(scenario="BULL"), "REVENUE", _actual()
     )
     flagged = flag_duplicates([base, base_dup, bull])
     assert flagged[0].duplicate_key is not None
@@ -349,17 +347,17 @@ def test_p38_mixed_scenarios_plus_duplicates():
 def test_p38_actual_zero_with_independent_eligibility_mixed():
     observations = [
         build_observation(
-            _record(forecast_id=1, forecast_period_id=101),
+            _record(forecast_period_id=101),
             "REVENUE",
             _actual(period=101, value=0.0),
         ),
         build_observation(
-            _record(forecast_id=2, forecast_period_id=102, revenue=-500.0),
+            _record(forecast_period_id=102, revenue=-500.0),
             "REVENUE",
             _actual(period=102, value=0.0),
         ),
         build_observation(
-            _record(forecast_id=3, forecast_period_id=103),
+            _record(forecast_period_id=103),
             "REVENUE",
             _actual(period=103),
         ),
@@ -377,7 +375,7 @@ def test_p38_reordered_observations_stable():
     def _make(order):
         observations = [
             build_observation(
-                _record(forecast_id=i + 1, forecast_period_id=101 + i),
+                _record(forecast_period_id=101 + i),
                 "REVENUE",
                 _actual(
                     period=101 + i,

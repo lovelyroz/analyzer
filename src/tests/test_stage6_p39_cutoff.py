@@ -33,8 +33,6 @@ STAMP = datetime(2024, 7, 1, tzinfo=timezone.utc)
 
 def _record(**overrides):
     fields = dict(
-        forecast_id=1,
-        forecast_version=1,
         company_id=7,
         forecast_period_id=101,
         industry_code="PETROCHEMICAL",
@@ -81,7 +79,6 @@ def _actual_map(periods, value=1100.0, **overrides):
 def _ttm(index, period, cutoff=CUTOFF, **overrides):
     return build_observation(
         _record(
-            forecast_id=100 + index,
             forecast_period_id=period,
             data_cutoff_datetime=cutoff,
             **overrides
@@ -99,7 +96,6 @@ def _ttm_null_cutoff(index, period):
     # cutoff validation, so the pipeline guard must still fail closed here.
     return EvaluationObservation(
         forecast=_record(
-            forecast_id=100 + index,
             forecast_period_id=period,
             data_cutoff_datetime=None,
         ),
@@ -129,9 +125,9 @@ def test_p39_01_single_valid_cutoff_succeeds():
 
 def test_p39_02_multiple_same_cutoff_succeeds():
     records = [
-        _record(forecast_id=1, forecast_period_id=101),
-        _record(forecast_id=2, forecast_period_id=102),
-        _record(forecast_id=3, forecast_period_id=103),
+        _record(forecast_period_id=101),
+        _record(forecast_period_id=102),
+        _record(forecast_period_id=103),
     ]
     result = run_evaluation_pipeline(
         records, ["REVENUE"], _actual_map([101, 102, 103])
@@ -146,12 +142,11 @@ def test_p39_02_multiple_same_cutoff_succeeds():
 def test_p39_03_equivalent_tz_aware_cutoffs_succeed():
     plus_two = timezone(timedelta(hours=2))
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
+        _record(data_cutoff_datetime=CUTOFF),
         # Naive folds onto UTC: midnight naive == midnight UTC.
-        _record(forecast_id=2, data_cutoff_datetime=datetime(2024, 6, 30)),
+        _record(data_cutoff_datetime=datetime(2024, 6, 30)),
         # 02:00 at +02:00 is the same instant as midnight UTC.
         _record(
-            forecast_id=3,
             data_cutoff_datetime=datetime(2024, 6, 30, 2, 0, tzinfo=plus_two),
         ),
     ]
@@ -166,8 +161,8 @@ def test_p39_03_equivalent_tz_aware_cutoffs_succeed():
 
 def test_p39_04_distinct_non_null_cutoffs_fail():
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF_OTHER),
+        _record(data_cutoff_datetime=CUTOFF),
+        _record(data_cutoff_datetime=CUTOFF_OTHER),
     ]
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         run_evaluation_pipeline(records, ["REVENUE"], _actual_map([101]))
@@ -178,8 +173,8 @@ def test_p39_04_distinct_non_null_cutoffs_fail():
 
 def test_p39_05_valid_plus_missing_forecast_cutoff_fails():
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, data_cutoff_datetime=None),
+        _record(data_cutoff_datetime=CUTOFF),
+        _record(data_cutoff_datetime=None),
     ]
     with pytest.raises(ValueError, match="missing evaluation cutoff"):
         run_evaluation_pipeline(records, ["REVENUE"], _actual_map([101]))
@@ -190,15 +185,15 @@ def test_p39_05_valid_plus_missing_forecast_cutoff_fails():
 
 def test_p39_06_all_missing_cutoffs_fail():
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=None),
-        _record(forecast_id=2, data_cutoff_datetime=None),
+        _record(data_cutoff_datetime=None),
+        _record(data_cutoff_datetime=None),
     ]
     with pytest.raises(ValueError, match="missing evaluation cutoff"):
         run_evaluation_pipeline(records, ["REVENUE"], _actual_map([101]))
     # Nearest public boundary for "invalid": an unparseable cutoff string
     # reaches the same fail-closed ValueError via the ISO parser (a non-empty
     # invalid value is never silently treated as missing or skipped).
-    bad = [_record(forecast_id=1, data_cutoff_datetime="not-a-datetime")]
+    bad = [_record(data_cutoff_datetime="not-a-datetime")]
     with pytest.raises(ValueError):
         run_evaluation_pipeline(bad, ["REVENUE"], _actual_map([101]))
 
@@ -289,8 +284,8 @@ def test_p39_12_explicitly_empty_keeps_none_cutoff():
 
 def test_p39_13_rejected_invocation_returns_no_partial_result():
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF_OTHER),
+        _record(data_cutoff_datetime=CUTOFF),
+        _record(data_cutoff_datetime=CUTOFF_OTHER),
     ]
     result = None
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
@@ -307,8 +302,8 @@ def test_p39_13_rejected_invocation_returns_no_partial_result():
 
 
 def test_p39_14_reordered_interleaved_inputs_same_decision():
-    first = _record(forecast_id=1, forecast_period_id=101)
-    second = _record(forecast_id=2, forecast_period_id=102)
+    first = _record(forecast_period_id=101)
+    second = _record(forecast_period_id=102)
     actuals = _actual_map([101, 102])
     forward = run_evaluation_pipeline([first, second], ["REVENUE"], actuals)
     backward = run_evaluation_pipeline([second, first], ["REVENUE"], actuals)
@@ -317,7 +312,7 @@ def test_p39_14_reordered_interleaved_inputs_same_decision():
     assert set(forward.verdicts) == set(backward.verdicts)
     # Failure is order-invariant too: the mixed set fails either way round.
     other = _record(
-        forecast_id=3, forecast_period_id=103, data_cutoff_datetime=CUTOFF_OTHER
+        forecast_period_id=103, data_cutoff_datetime=CUTOFF_OTHER
     )
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         run_evaluation_pipeline([first, other], ["REVENUE"], _actual_map([101, 103]))
@@ -330,7 +325,7 @@ def test_p39_14_reordered_interleaved_inputs_same_decision():
 
 def test_p39_15_three_scenarios_one_cutoff_stay_separate():
     records = [
-        _record(forecast_id=index + 1, scenario=scenario)
+        _record(scenario=scenario)
         for index, scenario in enumerate(("BEAR", "BASE", "BULL"))
     ]
     result = run_evaluation_pipeline(records, ["REVENUE"], _actual_map([101]))
@@ -347,8 +342,8 @@ def test_p39_15_three_scenarios_one_cutoff_stay_separate():
 
 def test_p39_16_multi_scenario_mixed_fails_closed_no_partial():
     records = [
-        _record(forecast_id=1, scenario="BASE", data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, scenario="BULL", data_cutoff_datetime=CUTOFF_OTHER),
+        _record(scenario="BASE", data_cutoff_datetime=CUTOFF),
+        _record(scenario="BULL", data_cutoff_datetime=CUTOFF_OTHER),
     ]
     result = None
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
@@ -400,7 +395,7 @@ def test_p39_18_provenance_purpose_supersession_unchanged():
 def test_p39_19_ttm_conservation_and_duplicates_intact():
     periods = [101, 102, 103]
     records = [
-        _record(forecast_id=index + 1, forecast_period_id=period)
+        _record(forecast_period_id=period)
         for index, period in enumerate(periods)
     ]
     supplied = [_ttm(index, 201 + index) for index in range(2)]

@@ -9,7 +9,7 @@ from dataclasses import replace
 from decimal import Decimal
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import Session
 
 from src.core.database import Base
@@ -198,6 +198,9 @@ def test_adapter_does_not_zero_fill_or_invent_missing_prices(db):
 
 def test_adapter_duplicate_company_date_fails_explicitly(db):
     session, company_id, _ = db
+    # Reproduce an old database state so the adapter's defensive duplicate
+    # handling remains testable without weakening the current model/index.
+    session.execute(text("DROP INDEX uq_market_daily_jalali_identity"))
     _add_series(session, company_id, range(1, 30))
     session.add(_row(company_id, jd(5), 77))
     session.flush()

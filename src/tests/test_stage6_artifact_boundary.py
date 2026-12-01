@@ -31,8 +31,6 @@ STAMP = datetime(2024, 7, 1, tzinfo=timezone.utc)
 
 def _record(**overrides):
     fields = dict(
-        forecast_id=1,
-        forecast_version=1,
         company_id=7,
         forecast_period_id=101,
         industry_code="PETROCHEMICAL",
@@ -112,8 +110,8 @@ def test_production_mixed_cutoff_fails_closed_with_no_result():
     # distinct non-null cutoffs raises BEFORE any scoring or artifact —
     # no partial successful result is returned.
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF_OTHER),
+        _record(data_cutoff_datetime=CUTOFF),
+        _record(data_cutoff_datetime=CUTOFF_OTHER),
     ]
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         run_evaluation_pipeline(
@@ -125,8 +123,8 @@ def test_production_mixed_cutoff_returns_no_partial_result():
     # Rejected mixed-cutoff invocations must not leak a partial successful
     # result: the call raises and no artifact object escapes.
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF_OTHER),
+        _record(data_cutoff_datetime=CUTOFF),
+        _record(data_cutoff_datetime=CUTOFF_OTHER),
     ]
     result = None
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
@@ -154,7 +152,7 @@ def test_production_rerun_result_carries_artifact_with_supersedes():
 def test_production_multi_scenario_result_carries_per_scenario_provenance():
     shared = _actual()
     records = [
-        _record(forecast_id=i + 1, scenario=scenario)
+        _record(scenario=scenario)
         for i, scenario in enumerate(("BEAR", "BASE", "BULL"))
     ]
     result = run_evaluation_pipeline(

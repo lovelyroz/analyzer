@@ -43,8 +43,6 @@ SCENARIOS = ("BEAR", "BASE", "BULL")
 
 def _record(**overrides):
     fields = dict(
-        forecast_id=1,
-        forecast_version=1,
         company_id=7,
         forecast_period_id=101,
         industry_code="PETROCHEMICAL",
@@ -265,8 +263,8 @@ def test_cutoff_mixed_raises_fail_closed():
     # cutoffs fail closed before any scoring or artifact — no partial
     # successful result.
     records = [
-        _record(forecast_id=1, data_cutoff_datetime=CUTOFF),
-        _record(forecast_id=2, data_cutoff_datetime=CUTOFF_OTHER),
+        _record(data_cutoff_datetime=CUTOFF),
+        _record(data_cutoff_datetime=CUTOFF_OTHER),
     ]
     with pytest.raises(ValueError, match="mixed evaluation cutoffs"):
         _run(records, {(7, 101, "REVENUE"): _actual()})
@@ -332,8 +330,8 @@ def test_primary_estimated_scores_with_limited_quality():
 
 
 def test_sensitivity_estimated_quarantined_valid_scores():
-    estimated_record = _record(forecast_id=1, forecast_period_id=101)
-    valid_record = _record(forecast_id=2, forecast_period_id=102)
+    estimated_record = _record(forecast_period_id=101)
+    valid_record = _record(forecast_period_id=102)
     actuals = {
         (7, 101, "REVENUE"): _actual(
             financial_period_id=101, data_quality_state="ESTIMATED"
@@ -359,7 +357,7 @@ def test_sensitivity_estimated_quarantined_valid_scores():
 
 def test_multi_scenario_separate_provenance_entries():
     shared = _actual()
-    records = [_record(forecast_id=i + 1, scenario=scenario) for i, scenario in enumerate(SCENARIOS)]
+    records = [_record(scenario=scenario) for i, scenario in enumerate(SCENARIOS)]
     result = _run(records, {(7, 101, "REVENUE"): shared})
     assert result.artifact is not None
     # Counterfactual pin: scenario must stay in provenance grouping — one
@@ -382,8 +380,8 @@ def test_report_version_id_and_publication_surfaced():
 
 def test_multi_period_series_keeps_distinct_report_versions():
     records = [
-        _record(forecast_id=1, forecast_period_id=101),
-        _record(forecast_id=2, forecast_period_id=102),
+        _record(forecast_period_id=101),
+        _record(forecast_period_id=102),
     ]
     actuals = {
         (7, 101, "REVENUE"): _actual(financial_period_id=101),
@@ -427,7 +425,7 @@ def test_invalid_report_version_yields_empty_provenance():
 
 def test_shared_actual_across_scenarios_no_pooling():
     shared = _actual()
-    records = [_record(forecast_id=i + 1, scenario=scenario) for i, scenario in enumerate(SCENARIOS)]
+    records = [_record(scenario=scenario) for i, scenario in enumerate(SCENARIOS)]
     result = _run(records, {(7, 101, "REVENUE"): shared})
     assert result.series_count == 3
     assert result.observation_count == 3
@@ -437,8 +435,8 @@ def test_shared_actual_across_scenarios_no_pooling():
 
 def test_partial_provenance_valid_plus_pending():
     records = [
-        _record(forecast_id=1, forecast_period_id=101),
-        _record(forecast_id=2, forecast_period_id=102),
+        _record(forecast_period_id=101),
+        _record(forecast_period_id=102),
     ]
     result = _run(records, {(7, 101, "REVENUE"): _actual()})
     assert result.artifact is not None
