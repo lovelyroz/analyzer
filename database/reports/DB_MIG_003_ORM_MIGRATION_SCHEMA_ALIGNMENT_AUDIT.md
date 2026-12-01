@@ -33,6 +33,10 @@
 4. Obtain owner acceptance for the relevant regression suite after the latest runner and recovery-lineage changes. Previously reported full-suite result (2,014 passed) predates the final historical-v9 recovery work; the synthetic lineage test (3 passed) is separately recorded.
 5. Keep DB-IMPL-002 production mappings/caller and DB-IMPL-003 application-shell integration as separate blockers; they are not silently cleared by database restoration.
 
+## BANK-only numeric persistence gate (2026-12-01)
+
+Static review found that canonical admission and canonical writing both apply Decimal ROUND_HALF_UP to derive value_integer; the existing admission test expects 12.5 to become 13. The physical canonical field is BigInteger, but the conversion is lossy. The owner-approved integer-only storage decision does not, by itself, approve this rounding rule. Under the current BANK-only scope, this is an open acceptance gate for new BANK facts. The implementation must not be treated as semantically approved until a fail-closed fractional-value rule or a specifically scoped rounding/scale rule is approved. The eight fractional legacy rows are METALS temporary-test data and are deferred; they do not establish BANK policy. No code/test/schema/database change was made for this finding.
+
 ## Acceptance boundary
 
 DB-MIG-003 remains **PARTIAL**. The recovered database's physical integrity, historical data preservation, migration ledger, and selected migration-created objects have strong owner-run evidence. This is not equivalent to complete ORM/schema/logical-contract reconciliation, nor does it authorize a broad numeric migration. No tests or database operations were run by the agent for this report update.
