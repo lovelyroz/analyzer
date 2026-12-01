@@ -271,3 +271,25 @@ SQLite INSERT/UPDATE guards cover both optional Market/FX tuples, both canonical
 
 Added `src/tests/test_migration_12_constraints.py` for both uniqueness branches, accepted source variants, duplicate preflight preservation, leap/date boundaries, and exhaustive parity checks comparing the actual Migration 12 SQLite predicate with `jdatetime` for every supported year 1–9377 (including explicit lower/upper bounds), direct SQL INSERT/UPDATE guards on all date tables, period ordering, idempotency and data/schema preservation. An initially incorrect test expectation for 1406/12/30 was corrected; the accepted-date cases now include a verified leap-day case (1403/12/30) and the maximum supported year (9377/12/30). Existing migration-version assertions were advanced to 12 in the related migration/canonical-share/integrity/constraint tests. Syntax was checked with Python AST parsing only. Tests and migrations remain unrun; owner execution is required before acceptance. Task 011 / DB-MIG-001 remains PARTIAL; Task 012 / DB-MIG-002 remains OPEN; Task 013 / DB-MIG-003 remains PARTIAL.
 
+
+
+## 14. Owner-run Migration 12 and full-suite regression evidence — 2026-12-01
+
+The owner ran the focused Migration 12 test file and reported **32 passed**. The owner then ran the consolidated regression batch covering Migration 12, Jalali contracts, Task 017 constraints, canonical share history/UI/queries/writer, and canonical Stage 5/6 adapters; the reported result was **137 passed, 0 failed**.
+
+After correcting the remaining test compatibility issues, the owner ran the complete project suite using:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+The captured output reports **2,014 passed in 176.38 seconds (2:56), with no failures**. The repository's `pytest.ini` restricts discovery to `src/tests`, avoiding accidental collection from installed packages under the local environment.
+
+The test-only corrections covered:
+- Stage 6 test fixtures now construct the current in-memory `ForecastRecord` contract without obsolete `forecast_id` / `forecast_version` constructor arguments; model-version isolation continues to use `model_version`.
+- Market query/service tests simulate legacy schemas in disposable test databases when they need to exercise defensive duplicate or incomplete-date handling. The current model/database constraints were not weakened.
+- Migration runner tests now expect the current version 12 for an empty database and explicitly assert fail-closed behavior when an incomplete legacy schema lacks Migration 10 prerequisites.
+
+The agent reports that no production code was changed in this correction batch, no tests were executed by the agent, and no migration or database (live, staging, or backup) was run or modified. The owner-run test results are evidence of code/test-suite behavior only; they do not constitute a Migration 12 staging rehearsal or authorize any production migration.
+
+**Status remains unchanged:** Task 011 / DB-MIG-001 **PARTIAL**; Task 012 / DB-MIG-002 **OPEN**; Task 013 / DB-MIG-003 **PARTIAL**. The full test pass does not resolve the historical v9 lineage gap, external-consumer inventory, report disposition, production mapping approvals, or application-shell integration. No task or dashboard percentage is promoted by this test evidence alone.
