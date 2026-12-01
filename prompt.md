@@ -74,4 +74,7 @@
 هیچ تستی را صرفاً برای سبز شدن حذف یا skip نکن. هدف، سازگار کردن تست‌ها با قرارداد واقعی فعلی است، نه پنهان کردن ایرادها.
 
 
-Select-String -Path $h -Pattern "tehran_stock|migrate_db|init_db|cleanup_incomplete|drop_all|pytest|qlite" | Select-Object -Last 60
+Get-FileHash .\tehran_stock.db -Algorithm SHA256
+Get-FileHash .\tehran_stock_incident_20261201.db -Algorithm SHA256
+
+python -c "import sqlite3; c=sqlite3.connect('file:tehran_stock.db?mode=ro',uri=True); print('TABLES:'); print(*c.execute(\"SELECT name FROM sqlite_master WHERE type='table' ORDER BY name\").fetchall(),sep='\n'); print('MIGRATIONS:'); print(c.execute('SELECT * FROM schema_migrations ORDER BY version').fetchall()); print('INTEGRITY:',c.execute('PRAGMA integrity_check').fetchone()[0]); c.close()"
