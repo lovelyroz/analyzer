@@ -394,6 +394,160 @@ def _apply_canonical_share_history(engine: Engine) -> None:
             "BEGIN SELECT RAISE(ABORT, 'SHARE_SUPERSESSION_IDENTITY_MISMATCH'); END"
         )
 
+
+_JALALI_LEAP_REMAINDERS = "1,5,9,13,17,22,26,30"
+
+
+def _sqlite_jalali_date_valid(year: str, month: str, day: str) -> str:
+    """SQLite expression matching jdatetime 6.1.1 date validation."""
+    leap = f"(({year} % 33) IN ({_JALALI_LEAP_REMAINDERS}))"
+    return (
+        "(CASE "
+        f"WHEN typeof({year}) = 'integer' AND {year} BETWEEN 1 AND 9377 "
+        f"AND typeof({month}) = 'integer' AND {month} BETWEEN 1 AND 12 "
+        f"AND typeof({day}) = 'integer' AND {day} BETWEEN 1 AND 31 THEN "
+        f"CASE WHEN {month} BETWEEN 1 AND 6 THEN 1 "
+        f"WHEN {month} BETWEEN 7 AND 11 THEN CASE WHEN {day} <= 30 THEN 1 ELSE 0 END "
+        f"WHEN {month} = 12 THEN CASE WHEN {day} <= 29 OR ({day} = 30 AND {leap}) THEN 1 ELSE 0 END "
+        "ELSE 0 END ELSE 0 END) = 1"
+    )
+
+
+def _apply_valid_jalali_and_derived_input_guards(engine: Engine) -> None:
+    """CHANGE-012: enforce source-input uniqueness and real Jalali dates in SQLite."""
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError("Migration 12 currently supports SQLite only.")
+
+    required = {
+        "derived_financial_fact_inputs": {
+            "derived_fact_id", "normalized_fact_id", "derived_input_fact_id", "input_role",
+        },
+        "market_daily": {"jalali_year", "jalali_month", "jalali_day"},
+        "fx_rates": {"jalali_year", "jalali_month", "jalali_day"},
+        "canonical_financial_periods": {
+            "start_year", "start_month", "start_day", "end_year", "end_month", "end_day",
+        },
+        "canonical_share_observations": {
+            "effective_jalali_year", "effective_jalali_month", "effective_jalali_day",
+        },
+        "company_software_lifecycle": {
+            "software_use_start_jalali_year", "software_use_start_jalali_month",
+            "software_use_start_jalali_day",
+        },
+    }
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    missing_tables = set(required) - tables
+    if missing_tables:
+        raise RuntimeError(
+            "Migration 12 requires v11 tables; missing: " + ", ".join(sorted(missing_tables))
+        )
+    for table, expected in required.items():
+        actual = {column["name"] for column in inspector.get_columns(table)}
+        if not expected.issubset(actual):
+            raise RuntimeError(
+                f"Migration 12 found an incompatible {table} schema; missing columns: "
+                + ", ".join(sorted(expected - actual))
+            )
+
+    date_specs = (
+        ("market_daily", ("jalali_year", "jalali_month", "jalali_day"), True),
+        ("fx_rates", ("jalali_year", "jalali_month", "jalali_day"), True),
+        ("canonical_financial_periods", ("start_year", "start_month", "start_day"), False),
+        ("canonical_financial_periods", ("end_year", "end_month", "end_day"), False),
+        ("canonical_share_observations", ("effective_jalali_year", "effective_jalali_month", "effective_jalali_day"), False),
+        ("company_software_lifecycle", ("software_use_start_jalali_year", "software_use_start_jalali_month", "software_use_start_jalali_day"), False),
+    )
+
+    with engine.begin() as connection:
+        for source_column in ("normalized_fact_id", "derived_input_fact_id"):
+            role = source_column
+            duplicates = connection.execute(text(
+                "SELECT 1 FROM derived_financial_fact_inputs "
+                f"WHERE {source_column} IS NOT NULL GROUP BY derived_fact_id, {source_column}, input_role "
+                "HAVING COUNT(*) > 1 LIMIT 1"
+            )).first()
+            if duplicates:
+                raise RuntimeError(
+                    f"Migration 12 cannot enforce {role} uniqueness: duplicate existing inputs "
+                    "require explicit resolution; no rows were changed."
+                )
+
+        for table, columns, optional in date_specs:
+            year, month, day = columns
+            valid = _sqlite_jalali_date_valid(f'"{year}"', f'"{month}"', f'"{day}"')
+            if optional:
+                incomplete = (
+                    f'("{year}" IS NULL OR "{month}" IS NULL OR "{day}" IS NULL) AND '
+                    f'NOT ("{year}" IS NULL AND "{month}" IS NULL AND "{day}" IS NULL)'
+                )
+                invalid = f"({incomplete} OR NOT ({valid}))"
+                where = f'("{year}" IS NOT NULL OR "{month}" IS NOT NULL OR "{day}" IS NOT NULL) AND {invalid}'
+            else:
+                where = f"NOT {valid}"
+            if connection.execute(text(f'SELECT 1 FROM "{table}" WHERE {where} LIMIT 1')).first():
+                raise RuntimeError(
+                    f"Migration 12 found invalid or incomplete Jalali date data in {table}; "
+                    "resolve it explicitly before migration; no rows were changed."
+                )
+
+        periods = connection.execute(text(
+            "SELECT 1 FROM canonical_financial_periods WHERE "
+            "(start_year, start_month, start_day) > (end_year, end_month, end_day) LIMIT 1"
+        )).first()
+        if periods:
+            raise RuntimeError(
+                "Migration 12 found a canonical period whose Jalali start follows its end; "
+                "no rows were changed."
+            )
+
+        connection.exec_driver_sql(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_derived_input_normalized_source_role "
+            "ON derived_financial_fact_inputs(derived_fact_id, normalized_fact_id, input_role) "
+            "WHERE normalized_fact_id IS NOT NULL"
+        )
+        connection.exec_driver_sql(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_derived_input_derived_source_role "
+            "ON derived_financial_fact_inputs(derived_fact_id, derived_input_fact_id, input_role) "
+            "WHERE derived_input_fact_id IS NOT NULL"
+        )
+
+        # Optional Market/FX tuples may be wholly absent; partial tuples are invalid.
+        for table, prefix, cols in (
+            ("market_daily", "market", ("jalali_year", "jalali_month", "jalali_day")),
+            ("fx_rates", "fx", ("jalali_year", "jalali_month", "jalali_day")),
+            ("canonical_financial_periods", "canonical_period_start", ("start_year", "start_month", "start_day")),
+            ("canonical_financial_periods", "canonical_period_end", ("end_year", "end_month", "end_day")),
+            ("canonical_share_observations", "share_effective", ("effective_jalali_year", "effective_jalali_month", "effective_jalali_day")),
+            ("company_software_lifecycle", "software_use_start", ("software_use_start_jalali_year", "software_use_start_jalali_month", "software_use_start_jalali_day")),
+        ):
+            y, m, d = (f'NEW."{column}"' for column in cols)
+            valid = _sqlite_jalali_date_valid(y, m, d)
+            trigger_when = f"NOT ({valid})"
+            if table in {"market_daily", "fx_rates"}:
+                trigger_when = (
+                    f"NOT ({y} IS NULL AND {m} IS NULL AND {d} IS NULL) AND NOT ({valid})"
+                )
+            for operation in ("INSERT", "UPDATE"):
+                trigger = f"trg_{prefix}_jalali_valid_{operation.lower()}"
+                connection.exec_driver_sql(
+                    f'CREATE TRIGGER IF NOT EXISTS "{trigger}" BEFORE {operation} ON "{table}" '
+                    f"WHEN {trigger_when} BEGIN SELECT RAISE(ABORT, 'INVALID_JALALI_DATE'); END"
+                )
+
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_canonical_period_date_order_insert "
+            "BEFORE INSERT ON canonical_financial_periods WHEN "
+            "(NEW.start_year, NEW.start_month, NEW.start_day) > (NEW.end_year, NEW.end_month, NEW.end_day) "
+            "BEGIN SELECT RAISE(ABORT, 'INVALID_JALALI_PERIOD_ORDER'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_canonical_period_date_order_update "
+            "BEFORE UPDATE ON canonical_financial_periods WHEN "
+            "(NEW.start_year, NEW.start_month, NEW.start_day) > (NEW.end_year, NEW.end_month, NEW.end_day) "
+            "BEGIN SELECT RAISE(ABORT, 'INVALID_JALALI_PERIOD_ORDER'); END"
+        )
+
 def _migration_list() -> Iterable[Migration]:
     return (
         Migration(1, "baseline_schema", _apply_baseline),
@@ -407,6 +561,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(9, "canonical_jalali_excel_writer", _apply_canonical_jalali_excel_schema),
         Migration(10, "market_fx_approval_scope_schema", _apply_market_fx_approval_scope_schema),
         Migration(11, "canonical_share_history", _apply_canonical_share_history),
+        Migration(12, "valid_jalali_and_derived_input_guards", _apply_valid_jalali_and_derived_input_guards),
     )
 
 
@@ -452,6 +607,14 @@ class MigrationRunner:
                 )).scalar_one_or_none()
             if name != "canonical_share_history":
                 raise RuntimeError("Migration 11 history belongs to another migration; reconcile its source before upgrade.")
+
+        if current >= 12:
+            with self.engine.connect() as connection:
+                name = connection.execute(text(
+                    "SELECT name FROM schema_migrations WHERE version = 12"
+                )).scalar_one_or_none()
+            if name != "valid_jalali_and_derived_input_guards":
+                raise RuntimeError("Migration 12 history belongs to another migration; reconcile its source before upgrade.")
 
         if current == 0 and _baseline_exists(self.engine):
             with self.engine.begin() as connection:

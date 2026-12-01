@@ -1,98 +1,103 @@
-# Task: Record Successful Staging Rehearsal for Migrations 9–11
+در مخزن `analyzer`، یک Migration جدید و forward-only با شماره 12 طراحی و پیاده‌سازی کن تا دو نقص زیر را اصلاح کند.
 
-Repository: `analyzer`
+## محدوده مجاز تغییرات
 
-## Objective
+- `src/migrations/runner.py`
+- فایل‌های تست مرتبط با Migrationها و مدل‌های مربوطه؛ ابتدا تست‌های موجود را پیدا کن و تا حد ممکن همان‌ها را توسعه بده.
+- در صورت نیاز، فقط مستندات زیر را به‌روزرسانی کن:
+  - `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`
+  - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
 
-Update the two authoritative database documents using the actual owner-run evidence in:
+فایل‌های `reply.md`، `zErrors.md`، `temp.md` و `WORKFLOW_RULES.md` را تغییر نده.
 
-`migration-staging/migration_rehearsal.log`
+## Task A — رفع نقص UNIQUE در DerivedFinancialFactInput
 
-The log has already been reviewed and reports:
+مدل فعلی در `src/models/normalized.py` دارای قید زیر است:
 
-- `MIGRATION_9_PASS=1`
-- `MIGRATION_10_PASS=1`
-- `MIGRATION_11_PASS=1`
-- `REHEARSAL_RESULT=PASS`
-- `ORIGINAL_AND_BACKUP_UNCHANGED=1`
+`UNIQUE(derived_fact_id, normalized_fact_id, derived_input_fact_id, input_role)`
 
-## Files allowed to change
+به‌علت رفتار SQLite در برابر NULL، این قید به‌تنهایی مانع ثبت بعضی ورودی‌های تکراری نمی‌شود.
 
-1. `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`
-2. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+در Migration 12 دو partial unique index ایجاد کن:
 
-Do not modify any other file.
+1. روی `(derived_fact_id, normalized_fact_id, input_role)` با شرط `normalized_fact_id IS NOT NULL`
+2. روی `(derived_fact_id, derived_input_fact_id, input_role)` با شرط `derived_input_fact_id IS NOT NULL`
 
-## Required documentation changes
+قبل از ایجاد ایندکس‌ها، وجود داده‌های تکراری را در هر دو شاخه بررسی کن. اگر duplicate وجود داشت، Migration باید fail-closed متوقف شود و هیچ رکوردی را حذف یا اصلاح نکند.
 
-### A. Migration report
+قید و ساختار Migration 2 را تغییر نده.
 
-Add a dated addendum after the existing latest section.
+## Task B — اعتبارسنجی واقعی تاریخ جلالی در SQLite
 
-Record:
+ابتدا تمام ستون‌های تاریخ جلالی موجود در مدل‌ها و Migrationهای فعلی را شناسایی کن. حداقل این موارد را بررسی کن:
 
-- Staging database path:
-  `D:\migration-staging\analyzer_migration_rehearsal_20261201_124354.db`
-- Source SHA256 before and after:
-  `0587f13ebfc5634cf0a4fcdbec9eb49117783e3081cf1ed8f331d6e0e8689818`
-- Backup SHA256 before and after:
-  `3c0c1480685f6874ae4a5c2d2ee625f51a370c0e89bffa5978607eb50ff86cfd`
-- SQLite version: `3.45.3`
-- Migration 9: `canonical_jalali_excel_writer` — PASS
-- Migration 10: `market_fx_approval_scope_schema` — PASS
-- Migration 11: `canonical_share_history` — PASS
-- Final ledger contains versions 1–11 with the expected names.
-- Final schema SHA256:
-  `2ce26a84d51a1bfc22feb72cd2411f66289ebd524291afa3a8aa11456555a237`
-- All three retained-data checksums were emitted successfully in the log. Preserve their exact values:
-  - v9: `5acd62b9377da29cdd74a863ab9eed979708a94b0aaaf357f7c584bdb6878f48`
-  - v10: `32c112170026619a1381aa7fb7a3dcab15bbc6bfe26450685`
-  - v11: `69b312c18283c6f4b99494edbfb278ac9498881b0dea425d43ac18fcc03efdb6`
-  **Important:** copy the v10 checksum exactly from the log; do not use the abbreviated value above if it differs.
-- `ORIGINAL_AND_BACKUP_UNCHANGED=1`
-- `REHEARSAL_RESULT=PASS`
+- `market_daily`
+- `fx_rates`
+- `canonical_financial_periods`، شامل تاریخ شروع و پایان
+- `canonical_share_observations`
+- `company_software_lifecycle`
 
-Explain explicitly that:
-- This proves only that the current source migrations 9–11 ran successfully on an independently verified staging copy made from the v1–v8 target.
-- It does not recover the historical `codal_excel_source_metadata` v9 implementation.
-- It does not classify or modify the two `CODAL_XLSX_TEMP_TEST` reports.
-- It does not establish absence of external consumers or deployment-side custom objects.
-- No production/live database migration was performed.
-- No source or backup data was changed.
+برای هر ستون یا مجموعه ستون‌های تاریخ، مشخص کن چه اعتبارسنجی‌هایی اکنون وجود دارد و چه مواردی کم است.
 
-Update any outdated statements in the report that say no staging rehearsal has occurred, but preserve the historical context of earlier sections. Add a clear superseding note rather than rewriting historical evidence.
+سپس Triggerهای SQLite برای INSERT و UPDATE طراحی کن تا تاریخ‌های نامعتبر مستقیماً در سطح دیتابیس رد شوند.
 
-### B. Master Packet
+قواعد پایه:
+- سال باید مثبت باشد.
+- ماه‌های ۱ تا ۶: حداکثر ۳۱ روز.
+- ماه‌های ۷ تا ۱۱: حداکثر ۳۰ روز.
+- ماه ۱۲: حداکثر ۲۹ روز، یا ۳۰ روز فقط در سال کبیسه.
+- تاریخ‌های ناقص در ستون‌هایی که سه جزء تاریخ باید با هم حضور داشته باشند، همچنان رد شوند.
+- ترتیب تاریخ شروع و پایان دوره نیز باید معتبر بماند.
 
-Add a new dated evidence subsection after the latest existing audit subsection.
+**الگوریتم کبیسه باید دقیقاً با رفتار نسخه `jdatetime` مورد استفاده همین پروژه سازگار باشد.** ابتدا منطق واقعی کتابخانه را بررسی کن. فرمول را حدس نزن و از الگوریتم تقویمی متفاوت استفاده نکن. تست‌های parity برای سال‌های عادی، کبیسه و مرزهای سال بنویس.
 
-Update Task 011 (DB-MIG-001) evidence to record that the current-source v9–v11 staging rehearsal passed.
+از UDF ثبت‌شده در اتصال Python به‌عنوان تنها راه اعتبارسنجی استفاده نکن؛ اجرای مستقیم SQL از اتصال دیگری نیز باید توسط خود SQLite رد شود.
 
-Do not mark Task 011 DONE. Keep it PARTIAL because remaining acceptance/deployment decisions are unresolved.
+قبل از نصب Triggerها، تاریخ‌های موجود را بررسی کن. اگر تاریخ نامعتبر وجود داشت، Migration باید بدون تغییر داده‌ها متوقف شود.
 
-Keep Task 012 (DB-MIG-002) OPEN. A staging rehearsal is not a production migration.
+## الزامات Migration 12
 
-Keep Task 013 (DB-MIG-003) PARTIAL.
+- شماره و نام یکتا داشته باشد و در `_migration_list()` ثبت شود.
+- Migrationهای 1 تا 11 را تغییر نده.
+- هیچ داده‌ای را حذف، اصلاح یا تبدیل نکند.
+- هیچ تاریخ جلالی را از تاریخ میلادی استنتاج نکند.
+- idempotent باشد.
+- اگر ساختار یا داده‌های موجود با پیش‌شرط‌ها سازگار نیستند، با پیام روشن متوقف شود.
+- Triggerها و Indexها نام‌گذاری مشخص و قابل ممیزی داشته باشند.
 
-Do not change the overall dashboard percentages or task counts unless the existing scoring rules and acceptance criteria explicitly require it. This rehearsal alone does not close a task.
+## تست‌هایی که باید اضافه شوند
 
-## Strict restrictions
+تست‌ها باید موارد زیر را پوشش دهند:
 
-- Do not execute migrations or tests.
-- Do not access, modify, copy over, or replace the live database or backup.
-- Do not rerun the staging rehearsal.
-- Do not delete or modify the staging database or its log.
-- Do not modify `reply.md`, `zErrors.md`, `temp.md`, or `WORKFLOW_RULES.md`.
-- Do not run Git commands.
-- Do not commit, push, or publish anything to GitHub.
-- Do not change source code, migration code, scripts, models, or tests.
+1. جلوگیری از duplicate در هر دو شاخه `DerivedFinancialFactInput`.
+2. پذیرش ورودی‌های معتبر با هر دو نوع شناسه.
+3. رد duplicateهای از قبل موجود هنگام اجرای Migration.
+4. پذیرش روزهای معتبر ماه‌های جلالی.
+5. رد روز ۳۱ در ماه‌های ۷ تا ۱۱.
+6. رد روز ۳۰ اسفند در سال غیرکبیسه.
+7. پذیرش روز ۳۰ اسفند در سال کبیسه.
+8. رد ماه، روز و سال خارج از محدوده.
+9. اجرای INSERT و UPDATE مستقیم SQL برای اثبات اینکه اعتبارسنجی فقط در ORM نیست.
+10. اعتبارسنجی تاریخ شروع و پایان دوره و تاریخ شروع استفاده از نرم‌افزار.
+11. حفظ داده‌ها و ساختارهای قبلی پس از اجرای موفق Migration.
 
-## Final response
+## محدودیت‌های اجرایی
 
-Report:
-1. Which two documents were updated.
-2. The new section numbers.
-3. Exact task statuses retained.
-4. Confirmation that no other files were changed and no tests/migrations/Git operations were run.
+- هیچ دیتابیس واقعی یا Backup را باز، تغییر یا Migration نکن.
+- Migration را اجرا نکن.
+- هیچ تستی را اجرا نکن؛ فقط تست‌های لازم را بنویس.
+- هیچ فایل یا تغییری را به GitHub ارسال، commit یا push نکن.
+- فایل‌های گزارش موقت را تغییر نده.
 
-If any evidence or checksum is inconsistent, stop and report the discrepancy instead of guessing.
+## گزارش نهایی
+
+در پایان گزارش بده:
+- فایل‌های تغییرکرده
+- نام و شماره Migration
+- جزئیات Triggerها و Indexهای جدید
+- الگوریتم کبیسه‌ای که انتخاب شده و دلیل سازگاری آن با `jdatetime`
+- پیش‌بررسی‌های داده‌ای و رفتار fail-closed
+- نام دقیق تست‌هایی که اضافه یا تغییر داده شده‌اند
+- هر موردی که هنوز حل‌نشده یا نیازمند تصمیم مالک پروژه است
+
+وضعیت تسک‌های Master Packet را صرفاً به‌دلیل نوشتن کد یا تست، DONE اعلام نکن. منتظر اجرای تست‌ها توسط مالک پروژه بمان.

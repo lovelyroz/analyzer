@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-01 - owner-run staging rehearsal evidence is recorded in Section 9.56. Statuses remain DB-MIG-001 PARTIAL, DB-MIG-002 OPEN, DB-MIG-003 PARTIAL, DB-IMPL-002 PARTIAL and DB-IMPL-003 PARTIAL.
+Latest review: 2026-12-01 - Migration 12 implementation and verification boundary are recorded in Section 9.57. Statuses remain DB-MIG-001 PARTIAL, DB-MIG-002 OPEN, DB-MIG-003 PARTIAL, DB-IMPL-002 PARTIAL and DB-IMPL-003 PARTIAL.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -2784,4 +2784,14 @@ This subsection records the owner-run evidence in `migration-staging/migration_r
 The original source hash was unchanged before/after (`0587f13ebfc5634cf0a4fcdbec9eb49117783e3081cf1ed8f331d6e0e8689818`), as was the backup hash (`3c0c1480685f6874ae4a5c2d2ee625f51a370c0e89bffa5978607eb50ff86cfd`); the log explicitly records `ORIGINAL_AND_BACKUP_UNCHANGED=1`. This supersedes earlier ?no staging rehearsal? statements only as to the fact and result of this dated rehearsal; their historical context remains intact. The result applies only to current-source v9?v11 on the verified staging copy from the v1?v8 target. It does not recover historical `codal_excel_source_metadata` v9, classify or modify either `CODAL_XLSX_TEMP_TEST` report, or establish absence of external consumers/deployment-side custom objects. No production migration occurred.
 
 **Task status remains:** Task 011 / DB-MIG-001 **PARTIAL**; Task 012 / DB-MIG-002 **OPEN**; Task 013 / DB-MIG-003 **PARTIAL**. The staging result alone closes no task and does not change dashboard counts or percentages. The existing overall totals remain 8 DONE / 27 PARTIAL / 2 OPEN = 58%; DB-MIG/DB-IMPL remains 0 DONE / 3 PARTIAL / 2 OPEN = 30%.
+
+## 9.57 DB-MIG-001 / DB-MIG-002 ? Migration 12 implementation recorded ? 2026-12-01
+
+Added forward-only Migration 12 `valid_jalali_and_derived_input_guards` in `src/migrations/runner.py` and focused coverage in `src/tests/test_migration_12_constraints.py`; adjusted final-version assertions in the existing migration/canonical-share/database-integrity/model-constraint tests. The migration adds two partial unique indexes for the normalized and derived source branches of `derived_financial_fact_inputs`. Before DDL, it requires the expected v11 tables/columns and checks both source branches for duplicates.
+
+The same preflight checks existing date tuples in `market_daily`, `fx_rates`, both endpoints in `canonical_financial_periods`, `canonical_share_observations`, and `company_software_lifecycle`; invalid dates or reversed periods stop without row changes. Twelve INSERT/UPDATE date triggers enforce valid complete tuples (or all-NULL tuples for optional Market/FX dates); two more triggers enforce period order. The leap rule follows the installed `jdatetime 6.1.1` implementation: residues 1, 5, 9, 13, 17, 22, 26 and 30 modulo 33, with its supported years 1?9377. No UDF or Gregorian inference is used.
+
+Only Python AST syntax parsing was performed. The owner explicitly required no tests or migrations to be run, so Migration 12 remains unverified at runtime pending the owner's test run. No live database or backup was opened or migrated.
+
+**Statuses remain unchanged:** Task 011 / DB-MIG-001 **PARTIAL**; Task 012 / DB-MIG-002 **OPEN**; Task 013 / DB-MIG-003 **PARTIAL**. No task is marked DONE and dashboard totals remain 8 DONE / 27 PARTIAL / 2 OPEN = 58%; DB-MIG/DB-IMPL remains 0 DONE / 3 PARTIAL / 2 OPEN = 30%.
 
