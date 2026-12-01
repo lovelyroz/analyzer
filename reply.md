@@ -1,12 +1,145 @@
-﻿(analyzer) PS D:\winprojects\analyzer> & .\.venv\Scripts\python.exe -c "import sqlite3; p=r'D:\migration-staging\recovery_working.db'; c=sqlite3.connect('file:'+p+'?mode=ro',uri=True); c.execute('PRAGMA query_only=ON'); print('SCHEMA OBJECTS:'); [print(x) for x in c.execute('SELECT type,name,tbl_name,sql FROM sqlite_master WHERE type IN (?,?,?) AND name NOT LIKE ? ORDER BY type,name',('table','index','trigger','sqlite_%')) if x[3] and (x[1] in ('companies','raw_financial_facts','market_daily','fx_rates','fx_conversion_rules','canonical_approvals','canonical_fact_provenance','canonical_financial_periods','canonical_share_observations','company_software_lifecycle') or x[2] in ('companies','raw_financial_facts','market_daily','fx_rates','fx_conversion_rules'))]; print('RAW_COLUMNS:',[tuple(x) for x in c.execute('PRAGMA table_info(raw_financial_facts)')]); print('CANONICAL_TABLES:',c.execute('SELECT name FROM sqlite_master WHERE type=? AND name LIKE ?',('table','canonical_%')).fetchall()); print('COMPANY_DUPLICATES:',c.execute('SELECT COUNT(*) FROM (SELECT ticker FROM companies GROUP BY ticker HAVING COUNT(*)>1)').fetchone()[0],c.execute('SELECT COUNT(*) FROM (SELECT codal_symbol FROM companies WHERE codal_symbol IS NOT NULL GROUP BY codal_symbol HAVING COUNT(*)>1)').fetchone()[0]); print('MARKET_PARTIAL_DATES:',c.execute('SELECT COUNT(*) FROM market_daily WHERE (jalali_year IS NOT NULL OR jalali_month IS NOT NULL OR jalali_day IS NOT NULL) AND (jalali_year IS NULL OR jalali_month IS NULL OR jalali_day IS NULL)').fetchone()[0] if 'jalali_year' in [x[1] for x in c.execute('PRAGMA table_info(market_daily)')] else 'NO_JALALI_COLUMNS'); print('FX_PARTIAL_DATES:',c.execute('SELECT COUNT(*) FROM fx_rates WHERE (jalali_year IS NOT NULL OR jalali_month IS NOT NULL OR jalali_day IS NOT NULL) AND (jalali_year IS NULL OR jalali_month IS NULL OR jalali_day IS NULL)').fetchone()[0] if 'jalali_year' in [x[1] for x in c.execute('PRAGMA table_info(fx_rates)')] else 'NO_JALALI_COLUMNS'); c.close()"
-SCHEMA OBJECTS:
-('table', 'companies', 'companies', 'CREATE TABLE companies (\n\tcompany_id INTEGER NOT NULL, \n\tnational_id VARCHAR(20), \n\tticker VARCHAR(50) NOT NULL, \n\tcompany_name VARCHAR(200) NOT NULL, \n\tindustry_id INTEGER NOT NULL, \n\tcodal_symbol VARCHAR(50), \n\tfiscal_year_end VARCHAR(10), \n\tstatus VARCHAR(30) NOT NULL, \n\tis_active BOOLEAN NOT NULL, \n\tcreated_at DATETIME, \n\tPRIMARY KEY (company_id), \n\tUNIQUE (national_id), \n\tFOREIGN KEY(industry_id) REFERENCES industries (industry_id)\n)')
-('table', 'fx_conversion_rules', 'fx_conversion_rules', "CREATE TABLE fx_conversion_rules (\n\trule_id INTEGER NOT NULL, \n\tmetric_type VARCHAR(30) NOT NULL, \n\tconversion_method VARCHAR(50) NOT NULL, \n\trate_type VARCHAR(30) NOT NULL, \n\tdescription VARCHAR(300), \n\tPRIMARY KEY (rule_id), \n\tCONSTRAINT chk_fx_metric_type CHECK (metric_type IN ('FLOW','STOCK','MARKET_VALUE')), \n\tCONSTRAINT chk_fx_rule_rate_type CHECK (rate_type IN ('FREE_MARKET','OPERATIONAL','OFFICIAL','ESTIMATED','MANUAL_OPERATOR'))\n)")
-('table', 'fx_rates', 'fx_rates', "CREATE TABLE fx_rates (\n\tfx_rate_id INTEGER NOT NULL, \n\trate_date DATE, \n\tjalali_year INTEGER, \n\tjalali_month INTEGER, \n\tjalali_day INTEGER, \n\tcurrency_from VARCHAR(10) NOT NULL, \n\tcurrency_to VARCHAR(10) NOT NULL, \n\trate NUMERIC(18, 4) NOT NULL, \n\trate_type VARCHAR(30) NOT NULL, \n\tsource VARCHAR(100), \n\tPRIMARY KEY (fx_rate_id), \n\tCONSTRAINT uq_fx_rate UNIQUE (rate_date, currency_from, currency_to, rate_type), \n\tCONSTRAINT chk_fx_rate_type CHECK (rate_type IN ('FREE_MARKET','OPERATIONAL','OFFICIAL','ESTIMATED','MANUAL_OPERATOR')), \n\tCONSTRAINT chk_fx_jalali_month CHECK (jalali_month IS NULL OR (jalali_month >= 1 AND jalali_month <= 12)), \n\tCONSTRAINT chk_fx_jalali_day CHECK (jalali_day IS NULL OR (jalali_day >= 1 AND jalali_day <= 31))\n)")
-('table', 'market_daily', 'market_daily', 'CREATE TABLE market_daily (\n\tmarket_data_id INTEGER NOT NULL, \n\tcompany_id INTEGER NOT NULL, \n\ttrade_date DATE, \n\tjalali_year INTEGER, \n\tjalali_month INTEGER, \n\tjalali_day INTEGER, \n\topen_price NUMERIC(18, 2), \n\thigh_price NUMERIC(18, 2), \n\tlow_price NUMERIC(18, 2), \n\tclose_price NUMERIC(18, 2), \n\tadjusted_close NUMERIC(18, 2), \n\tvolume INTEGER, \n\tvalue NUMERIC(24, 2), \n\ttrade_count INTEGER, \n\tsource VARCHAR(100), \n\tPRIMARY KEY (market_data_id), \n\tCONSTRAINT uq_company_trade_date UNIQUE (company_id, trade_date), \n\tCONSTRAINT chk_jalali_month CHECK (jalali_month IS NULL OR (jalali_month >= 1 AND jalali_month <= 12)), \n\tCONSTRAINT chk_jalali_day CHECK (jalali_day IS NULL OR (jalali_day >= 1 AND jalali_day <= 31)), \n\tFOREIGN KEY(company_id) REFERENCES companies (company_id)\n)')
-('table', 'raw_financial_facts', 'raw_financial_facts', 'CREATE TABLE raw_financial_facts (\n\traw_fact_id INTEGER NOT NULL, \n\tcompany_id INTEGER NOT NULL, \n\treport_version_id INTEGER NOT NULL, \n\tperiod_id INTEGER NOT NULL, \n\traw_item_name VARCHAR(300) NOT NULL, \n\traw_item_code VARCHAR(100), \n\tvalue NUMERIC(30, 4), \n\tunit VARCHAR(50), \n\tcurrency VARCHAR(20), \n\tsource_section VARCHAR(150), \n\tsource_row INTEGER, \n\tsource_column VARCHAR(100), \n\tsource_sheet VARCHAR(150), \n\tsource_column_header VARCHAR(300), \n\tPRIMARY KEY (raw_fact_id), \n\tFOREIGN KEY(company_id) REFERENCES companies (company_id), \n\tFOREIGN KEY(report_version_id) REFERENCES report_versions (report_version_id), \n\tFOREIGN KEY(period_id) REFERENCES financial_periods (period_id)\n)')
-RAW_COLUMNS: [(0, 'raw_fact_id', 'INTEGER', 1, None, 1), (1, 'company_id', 'INTEGER', 1, None, 0), (2, 'report_version_id', 'INTEGER', 1, None, 0), (3, 'period_id', 'INTEGER', 1, None, 0), (4, 'raw_item_name', 'VARCHAR(300)', 1, None, 0), (5, 'raw_item_code', 'VARCHAR(100)', 0, None, 0), (6, 'value', 'NUMERIC(30, 4)', 0, None, 0), (7, 'unit', 'VARCHAR(50)', 0, None, 0), (8, 'currency', 'VARCHAR(20)', 0, None, 0), (9, 'source_section', 'VARCHAR(150)', 0, None, 0), (10, 'source_row', 'INTEGER', 0, None, 0), (11, 'source_column', 'VARCHAR(100)', 0, None, 0), (12, 'source_sheet', 'VARCHAR(150)', 0, None, 0), (13, 'source_column_header', 'VARCHAR(300)', 0, None, 0)]
-CANONICAL_TABLES: []
-COMPANY_DUPLICATES: 0 0
-MARKET_PARTIAL_DATES: 0
-FX_PARTIAL_DATES: 0
+﻿(analyzer) PS D:\winprojects\analyzer> & .\.venv\Scripts\python.exe .\src\scripts\audit_legacy_numeric_storage.py
+DATABASE=D:\winprojects\analyzer\tehran_stock.db
+SQLITE_INTEGRITY=ok
+FOREIGN_KEY_VIOLATIONS=0
+NUMERIC_COLUMN table=canonical_approvals column=approval_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_company_fiscal_calendars column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_company_fiscal_calendars column=fiscal_year_start_month declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_dimension_members column=member_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_dimension_members column=dimension_set_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_dimension_sets column=dimension_set_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_fact_provenance column=provenance_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_fact_provenance column=fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_fact_provenance column=worksheet_ordinal declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_facts column=fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_facts column=report_version_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_facts column=period_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_facts column=metric_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_facts column=dimension_set_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_facts column=value_integer declared=BIGINT rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_periods column=period_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_periods column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_periods column=start_year declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_periods column=start_month declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_periods column=start_day declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_periods column=end_year declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_periods column=end_month declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_periods column=end_day declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_financial_periods column=months_length declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_identity_bindings column=binding_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_identity_bindings column=internal_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_ingestion_audits column=ingestion_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_ingestion_audits column=records_accepted declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_ingestion_audits column=records_duplicate declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_ingestion_audits column=records_rejected declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_report_versions column=canonical_report_version_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_report_versions column=canonical_report_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_report_versions column=version_number declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_report_versions column=supersedes_version_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_reports column=canonical_report_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_reports column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_share_observations column=share_observation_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_share_observations column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_share_observations column=shares_outstanding declared=BIGINT rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_share_observations column=effective_jalali_year declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_share_observations column=effective_jalali_month declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_share_observations column=effective_jalali_day declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=canonical_share_observations column=supersedes_observation_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=companies column=company_id declared=INTEGER rows=1 storage=[integer:1] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=companies column=industry_id declared=INTEGER rows=1 storage=[integer:1] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=company_software_lifecycle column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=company_software_lifecycle column=software_use_start_jalali_year declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=company_software_lifecycle column=software_use_start_jalali_month declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=company_software_lifecycle column=software_use_start_jalali_day declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=corporate_actions column=action_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=corporate_actions column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=corporate_actions column=old_share_count declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=corporate_actions column=new_share_count declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=corporate_actions column=ratio declared=NUMERIC(18, 8) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_fact_inputs column=input_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_fact_inputs column=derived_fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_fact_inputs column=normalized_fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_fact_inputs column=derived_input_fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_facts column=derived_fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_facts column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_facts column=period_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_facts column=metric_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_facts column=value_irr declared=NUMERIC(30, 4) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=derived_financial_facts column=source_report_version_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=financial_metrics column=metric_id declared=INTEGER rows=8 storage=[integer:8] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=financial_metrics column=industry_id declared=INTEGER rows=8 storage=[null:8] nulls=8 fractional_numeric_rows=0
+NUMERIC_COLUMN table=financial_metrics column=parent_metric_id declared=INTEGER rows=8 storage=[null:8] nulls=8 fractional_numeric_rows=0
+NUMERIC_COLUMN table=financial_periods column=period_id declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=financial_periods column=company_id declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=financial_periods column=fiscal_year declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=financial_periods column=fiscal_quarter declared=INTEGER rows=2 storage=[null:2] nulls=2 fractional_numeric_rows=0
+NUMERIC_COLUMN table=financial_periods column=months_length declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=fx_conversion_rules column=rule_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=fx_rates column=fx_rate_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=fx_rates column=jalali_year declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=fx_rates column=jalali_month declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=fx_rates column=jalali_day declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=fx_rates column=rate declared=NUMERIC(18, 4) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=industries column=industry_id declared=INTEGER rows=7 storage=[integer:7] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=industries column=parent_industry_id declared=INTEGER rows=7 storage=[null:7] nulls=7 fractional_numeric_rows=0
+NUMERIC_COLUMN table=ingestion_runs column=ingestion_id declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=ingestion_runs column=records_found declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=ingestion_runs column=records_inserted declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=ingestion_runs column=records_updated declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=ingestion_runs column=records_failed declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=mapping_decisions column=mapping_decision_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=mapping_decisions column=raw_fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=mapping_decisions column=metric_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=mapping_decisions column=mapping_rule_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=mapping_decisions column=confidence declared=NUMERIC(5, 2) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=mapping_rules column=mapping_rule_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=market_data_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=jalali_year declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=jalali_month declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=jalali_day declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=open_price declared=NUMERIC(18, 2) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=high_price declared=NUMERIC(18, 2) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=low_price declared=NUMERIC(18, 2) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=close_price declared=NUMERIC(18, 2) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=adjusted_close declared=NUMERIC(18, 2) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=volume declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=value declared=NUMERIC(24, 2) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=market_daily column=trade_count declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_fact_inputs column=input_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_fact_inputs column=normalized_fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_fact_inputs column=raw_fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_fact_inputs column=mapping_decision_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_facts column=fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_facts column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_facts column=period_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_facts column=metric_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_facts column=raw_fact_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_facts column=mapping_decision_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_facts column=value_irr declared=NUMERIC(30, 4) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_facts column=source_report_version_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=normalized_financial_facts column=normalization_rule_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=raw_financial_facts column=raw_fact_id declared=INTEGER rows=505 storage=[integer:505] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=raw_financial_facts column=company_id declared=INTEGER rows=505 storage=[integer:505] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=raw_financial_facts column=report_version_id declared=INTEGER rows=505 storage=[integer:505] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=raw_financial_facts column=period_id declared=INTEGER rows=505 storage=[integer:505] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=raw_financial_facts column=value declared=NUMERIC(30, 4) rows=505 storage=[integer:497,real:8] nulls=0 fractional_numeric_rows=8
+NUMERIC_COLUMN table=raw_financial_facts column=source_row declared=INTEGER rows=505 storage=[integer:505] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=report_versions column=report_version_id declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=report_versions column=report_id declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=report_versions column=version_number declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=report_versions column=supersedes_version_id declared=INTEGER rows=2 storage=[null:2] nulls=2 fractional_numeric_rows=0
+NUMERIC_COLUMN table=reports column=report_id declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=reports column=company_id declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=reports column=financial_period_id declared=INTEGER rows=2 storage=[integer:2] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=reports column=original_report_id declared=INTEGER rows=2 storage=[null:2] nulls=2 fractional_numeric_rows=0
+NUMERIC_COLUMN table=schema_migrations column=version declared=INTEGER rows=13 storage=[integer:13] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=share_count_history column=share_history_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=share_count_history column=company_id declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=share_count_history column=shares_outstanding declared=INTEGER rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+NUMERIC_COLUMN table=share_count_history column=capital declared=NUMERIC(24, 2) rows=0 storage=[empty] nulls=0 fractional_numeric_rows=0
+TABLES_INSPECTED=33
+NUMERIC_COLUMNS_INSPECTED=136
+TOTAL_TABLE_ROWS_SUM=542
+NOTE=No financial values were printed; fractional counts are diagnostic only.
+AUDIT_RESULT=PASS
