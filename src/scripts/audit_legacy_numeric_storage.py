@@ -90,6 +90,31 @@ def inspect_database(database: Path) -> int:
         connection.close()
 
 
+def inspect_fractional_raw_facts(connection: sqlite3.Connection) -> int:
+    columns = {
+        row["name"] for row in connection.execute("PRAGMA table_info(raw_financial_facts)")
+    }
+    wanted = [
+        "raw_fact_id", "value", "source_sheet", "source_column_header",
+        "source_row", "report_version_id", "period_id",
+    ]
+    selected = [name for name in wanted if name in columns]
+    if "raw_fact_id" not in selected or "value" not in selected:
+        print("FRACTIONAL_RECORD_DETAIL=UNAVAILABLE_REQUIRED_COLUMNS_MISSING")
+        return 0
+    projection = ", ".join(quote_identifier(name) for name in selected)
+    rows = connection.execute(
+        f"SELECT {projection} FROM raw_financial_facts "
+        "WHERE typeof(value)='real' AND value != CAST(value AS INTEGER) "
+        "ORDER BY raw_fact_id"
+    ).fetchall()
+    print(f"FRACTIONAL_RAW_FACT_RECORDS={len(rows)}")
+    for row in rows:
+        parts = [f"{name}={row[name]}" for name in selected]
+        print("FRACTIONAL_RAW_FACT " + " | ".join(parts))
+    return len(rows)
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument(
@@ -98,7 +123,26 @@ def main() -> int:
         default=Path(__file__).resolve().parents[2] / "tehran_stock.db",
         help="SQLite database path (default: repository tehran_stock.db)",
     )
-    return inspect_database(parser.parse_args().database)
+    parser.add_argument(
+        "--show-fractional-records",
+        action="store_true",
+        help="Print exact fractional raw facts and their Excel source coordinates (read-only).",
+    )
+    args = parser.parse_args()
+
+    # Keep the normal storage-class audit behavior; the optional detail report
+    # uses a second read-only connection and never changes the database.
+    result = inspect_database(args.database)
+    if result or not args.show_fractional_records:
+        return result
+    connection = sqlite3.connect(args.database.resolve().as_uri() + "?mode=ro", uri=True)
+    connection.row_factory = sqlite3.Row
+    try:
+        connection.execute("PRAGMA query_only=ON")
+        inspect_fractional_raw_facts(connection)
+    finally:
+        connection.close()
+    return 0
 
 
 if __name__ == "__main__":
