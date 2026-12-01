@@ -1,9 +1,6 @@
-"""Read-only inventory of numeric SQLite storage on the restored Analyzer database.
+"""Read-only inventory of declared numeric SQLite columns on the Analyzer DB.
 
-This script does not open a writable connection, modify schema/data, or print
-financial values. It reports declared numeric columns and SQLite storage-class
-counts so the legacy NUMERIC/float boundary can be reviewed before any design
-or migration decision.
+No financial values are printed and no database writes are performed.
 """
 from __future__ import annotations
 
@@ -12,11 +9,13 @@ import sqlite3
 from pathlib import Path
 
 
-NUMERIC_TYPE_MARKERS = ("INT", "REAL", "FLOA", "DOUB", "NUM", "DEC")
-
-
 def quote_identifier(value: str) -> str:
     return '"' + value.replace('"', '""') + '"'
+
+
+def is_declared_numeric(declared_type: str) -> bool:
+    kind = (declared_type or "").upper()
+    return any(token in kind for token in ("NUMERIC", "DECIMAL", "REAL", "FLOAT", "DOUBLE"))
 
 
 def inspect_database(database: Path) -> int:
@@ -24,8 +23,7 @@ def inspect_database(database: Path) -> int:
     if not resolved.is_file():
         raise SystemExit(f"DATABASE_NOT_FOUND={resolved}")
 
-    uri = resolved.as_uri() + "?mode=ro"
-    connection = sqlite3.connect(uri, uri=True)
+    connection = sqlite3.connect(resolved.as_uri() + "?mode=ro", uri=True)
     connection.row_factory = sqlite3.Row
     try:
         connection.execute("PRAGMA query_only=ON")
@@ -42,21 +40,15 @@ def inspect_database(database: Path) -> int:
             "SELECT name FROM sqlite_master WHERE type='table' "
             "AND name NOT LIKE 'sqlite_%' ORDER BY name"
         ).fetchall()
-        total_columns = 0
-        total_rows = 0
+        numeric_columns = 0
+        numeric_rows = 0
         for table_row in tables:
             table = table_row["name"]
             table_sql = quote_identifier(table)
-            columns = connection.execute(
-                f"PRAGMA table_info({table_sql})"
-            ).fetchall()
-            row_count = connection.execute(
-                f"SELECT COUNT(*) FROM {table_sql}"
-            ).fetchone()[0]
-            total_rows += row_count
+            columns = connection.execute(f"PRAGMA table_info({table_sql})").fetchall()
             for column in columns:
-                declared = (column["type"] or "").upper()
-                if not any(marker in declared for marker in NUMERIC_TYPE_MARKERS):
+                declared = column["type"] or ""
+                if not is_declared_numeric(declared):
                     continue
                 name = column["name"]
                 col_sql = quote_identifier(name)
@@ -65,30 +57,33 @@ def inspect_database(database: Path) -> int:
                     f"FROM {table_sql} GROUP BY typeof({col_sql}) "
                     "ORDER BY storage_class"
                 ).fetchall()
-                storage = ",".join(
-                    f"{item['storage_class']}:{item['n']}" for item in counts
-                ) or "empty"
-                non_integer_numeric = connection.execute(
-                    f"SELECT COUNT(*) FROM {table_sql} "
-                    f"WHERE {col_sql} IS NOT NULL "
-                    f"AND typeof({col_sql}) IN ('integer','real') "
-                    f"AND CAST({col_sql} AS REAL) != CAST({col_sql} AS INTEGER)"
-                ).fetchone()[0]
+                storage_map = {item["storage_class"]: item["n"] for item in counts}
+                rows = sum(storage_map.values())
+                numeric_rows += rows
                 null_count = connection.execute(
                     f"SELECT COUNT(*) FROM {table_sql} WHERE {col_sql} IS NULL"
                 ).fetchone()[0]
-                total_columns += 1
+                fractional = connection.execute(
+                    f"SELECT COUNT(*) FROM {table_sql} WHERE {col_sql} IS NOT NULL "
+                    f"AND typeof({col_sql}) IN ('integer','real') "
+                    f"AND CAST({col_sql} AS REAL) != CAST({col_sql} AS INTEGER)"
+                ).fetchone()[0]
+                real_fractional = connection.execute(
+                    f"SELECT COUNT(*) FROM {table_sql} WHERE typeof({col_sql})='real' "
+                    f"AND CAST({col_sql} AS REAL) != CAST({col_sql} AS INTEGER)"
+                ).fetchone()[0]
+                numeric_columns += 1
+                storage = ",".join(f"{key}:{value}" for key, value in storage_map.items()) or "empty"
                 print(
-                    f"NUMERIC_COLUMN table={table} column={name} "
-                    f"declared={declared or '(empty)'} rows={row_count} "
-                    f"storage=[{storage}] nulls={null_count} "
-                    f"fractional_numeric_rows={non_integer_numeric}"
+                    f"NUMERIC_COLUMN table={table} column={name} declared={declared} "
+                    f"rows={rows} storage=[{storage}] nulls={null_count} "
+                    f"fractional_rows={fractional} real_fractional_rows={real_fractional}"
                 )
 
         print(f"TABLES_INSPECTED={len(tables)}")
-        print(f"NUMERIC_COLUMNS_INSPECTED={total_columns}")
-        print(f"TOTAL_TABLE_ROWS_SUM={total_rows}")
-        print("NOTE=No financial values were printed; fractional counts are diagnostic only.")
+        print(f"DECLARED_NUMERIC_COLUMNS_INSPECTED={numeric_columns}")
+        print(f"ROWS_IN_DECLARED_NUMERIC_COLUMNS={numeric_rows}")
+        print("NOTE=Financial values are not printed; fractional counts are diagnostic only.")
         print("AUDIT_RESULT=PASS")
         return 0
     finally:
@@ -103,8 +98,7 @@ def main() -> int:
         default=Path(__file__).resolve().parents[2] / "tehran_stock.db",
         help="SQLite database path (default: repository tehran_stock.db)",
     )
-    args = parser.parse_args()
-    return inspect_database(args.database)
+    return inspect_database(parser.parse_args().database)
 
 
 if __name__ == "__main__":
