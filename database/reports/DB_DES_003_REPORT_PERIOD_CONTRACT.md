@@ -6,7 +6,7 @@
 
 این سند قرارداد منطقی دورهٔ مالی و اتصال آن به Report، ReportVersion و FinancialFact را یکپارچه می‌کند. مبنای آن:
 - قرارداد FinancialPeriod و Report/ReportVersion در `12_Database_Architecture_V1.1.md`
-- گزارش ممیزی ساختار زمانی چهار workbook در `dbReports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md`
+- گزارش ممیزی ساختار زمانی چهار workbook در `database/reports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md`
 - تصمیم‌های ثبت‌شدهٔ مالک دربارهٔ تقویم جلالی، YTD، standalone، comparative، نسخه‌های اصلاحی و PIT.
 
 این سند گزارش ممیزی را به‌عنوان منبع شواهد می‌خواند؛ ادعای دسترسی یا بازرسی مستقیم فعلی دستیار به فایل‌های XLSX ندارد. این قرارداد منطقی است و هیچ Physical Schema، ORM، migration، ingestion code یا داده‌ای را تغییر نمی‌دهد.
@@ -121,7 +121,7 @@ FinancialPeriod باید دو ماهیت زمانی را از هم متمایز 
 
 ## 9. شواهد ممیزی زمانی و محدودیت‌هایشان
 
-گزارش `dbReports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md` چهار workbook را توصیف می‌کند و این الگوهای مهم را ثبت کرده است:
+گزارش `database/reports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md` چهار workbook را توصیف می‌کند و این الگوهای مهم را ثبت کرده است:
 
 - `fzar.xlsx`: یک جدول واحد شامل YTD قبلی، اصلاحات، YTD اصلاح‌شده، یک ماه، YTD جاری، YTD سال قبل و Forecast؛ گروه ستون‌ها و Measureها چندسطری‌اند.
 - `fzar2.xlsx`: صورت سود و زیان با چند تاریخ مقایسه‌ای و صورت وضعیت مالی با تاریخ‌های نقطه‌ای؛ یک worksheet هم جریان و هم snapshot دارد.
@@ -161,6 +161,25 @@ FinancialPeriod باید دو ماهیت زمانی را از هم متمایز 
 ## منابع
 
 - `12_Database_Architecture_V1.1.md` — قرارداد جاری FinancialPeriod، Report/ReportVersion، comparative و PIT.
-- `dbReports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md` — گزارش ممیزی ساختار زمانی چهار workbook.
+- `database/reports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md` — گزارش ممیزی ساختار زمانی چهار workbook.
 - `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` — بخش‌های 3.2، 4.1، 4.2 و تصمیم مصوب نسخه‌گزینی.
 - تصمیم مالک مورخ 2026-11-11 دربارهٔ ترتیب چهارسطحی حسابرسی/تجدید ارائه و رفع تساوی با جدیدترین زمان انتشار.
+
+## 13. تطبیق نقش‌های زمانی در مسیرهای گزارش BANK — 2026-12-01
+
+این تکمیل، قرارداد منطقی بالا را با شواهد گزارش فعالیت ماهانه و گزارش دوره‌ای بانک تطبیق می‌دهد؛ دامنهٔ BANK است و به صنایع دیگر تعمیم داده نمی‌شود.
+
+| مفهوم منبع | Temporal kind و basis | Report/period context |
+|---|---|---|
+| درآمد/هزینه گزارش‌شده برای یک ماه مستقل | `DURATION` + `STANDALONE`، اگر بازهٔ همان ماه صریح باشد | هر مقدار به دورهٔ همان جدول/ستون متصل می‌شود. |
+| جریان صریحاً تجمعی از شروع سال مالی تا تاریخ پایان | `DURATION` + `YTD` در همان Fact | شروع واقعی سال مالی از منبع/تقویم معتبر همان شرکت؛ نه شروع فرضی فروردین. |
+| مبلغ/تعداد/مانده در تاریخ مشخص | `INSTANT` و بدون basis | تاریخ مشاهده همان‌قدر مهم است که عنوان Metric؛ برای هر تاریخ FinancialPeriod مناسب لازم است. |
+| مقایسهٔ دورهٔ قبل در یک نسخهٔ جاری | temporal kind و basis واقعی دورهٔ مقایسه‌شده + context `COMPARATIVE` | Fact به ReportVersion منتشرکننده و دورهٔ مقایسه‌ای متصل است؛ انتشار نسخه، زمان آغاز دسترس‌پذیری PIT است. |
+| Forecast/Plan عددی در بخش مجاز گزارش دوره‌ای | دوره/افق مستقل مندرج در header + نقش مقدار `FORECAST` یا `PLAN` | با Actual مخلوط نمی‌شود؛ متن پیش‌بینی بدون مقدار عددی، Fact نیست. |
+| «ابتدای دوره»، «پایان دوره»، یا تاریخ ناقص | دوره فقط در صورت حل تاریخ دقیق از منبع معتبر | اگر لازم باشد و حل نشود، ingestion کل گزارش متوقف/رد می‌شود؛ UNKNOWN جای period واقعی را نمی‌گیرد. |
+
+بنابراین یک ReportVersion مجاز است Facts با چند FinancialPeriod و چند temporal role داشته باشد: برای مثال INSTANT مانده‌های پایان دوره، DURATION/YTD جریان‌های تجمعی، Facts مقایسه‌ای منتشرشده در همان نسخه و Forecastهای دارای افق مشخص. Report primary period همچنان filing metadata است و به این Facts تحمیل نمی‌شود. Standalone quarter حاصل تفاضل YTD و TTM فقط runtime-derived می‌مانند.
+
+تطبیق با شواهد BANK، قراردادهای مصوب YTD/INSTANT، comparative و PIT را از نظر منطقی پشتیبانی می‌کند؛ اما auditهای موجود بعضی ستون‌های Parsian را فقط بر مبنای ساختار Markdown یا annotation تفسیر می‌کنند و workbook در checkout فعلی موجود نیست. نگاشت خاصِ ستون‌های مبهم به دوره یا basis تصویب نمی‌شود.
+
+**وضعیت DB-DES-003:** PARTIAL. منطق temporal نقش‌محور و چنددوره‌ای روشن است؛ remaining gateهای §12 (به‌خصوص کاربردکنندگان و قیود اجرایی، تقویم مالی، metadata ناقص، selector و آزمون پذیرش) همچنان لازم‌اند. این تکمیل هیچ ORM، schema، migration، کد، داده یا تستی را تغییر نمی‌دهد.

@@ -1,80 +1,74 @@
-در مخزن `analyzer`، نتایج اجرای کامل pytest در تاریخ 2026-12-01 بررسی شده است:
+# PROMPT 1 — Complete BANK Standards and Financial Mapping
 
-`1858 passed, 156 failed in 2100.70s`
+Repository: `lovelyroz/analyzer`
 
-هدف: اصلاح تمام 156 شکست شناسایی‌شده، بدون تغییر قراردادهای فنی تأییدشده و بدون تضعیف محدودیت‌های دیتابیس.
+## Scope
+Execute and advance these existing tasks as one coordinated work package:
 
-### گروه A — Stage 6: تعداد 149 شکست
+- Task 022 — DB-STD-002: BANK monthly activity report standard
+- Task 023 — DB-STD-003: BANK periodic financial report standard
+- Task 007 — DB-DES-002: Financial Metric identity and mapping
+- Task 008 — DB-DES-003: Report/Period and multi-period contract
 
-خطای غالب:
-`ForecastRecord.__init__() got an unexpected keyword argument 'forecast_id'`
+Read the current `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` first. It is the authoritative task and decision register. Then inspect every source document referenced by these tasks, especially:
 
-فایل مرجع قرارداد فعلی:
-`src/forecast/schema.py`
+- `database/dictionaries/header_dictionary.json`
+- `database/reports/DB_STD_002_003_CROSS_TASK_RECONCILIATION_2026-11-19.md`
+- BANK monthly and periodic sample-review reports
+- `database/reports/DB_DES_003_REPORT_PERIOD_CONTRACT.md`
+- `database/12_Database_Architecture_V1.1.md` or its actual current repository path
 
-در این قرارداد، `ForecastRecord` یک رکورد runtime است و `forecast_id` و `forecast_version` ندارد.
+Resolve actual paths from the repository. Do not assume a referenced file exists at an outdated path.
 
-اقدامات:
-1. تمام تست‌ها و helperهای ساخت `ForecastRecord` را بررسی کن.
-2. fixtureها را با فیلدهای واقعی کلاس فعلی هماهنگ کن.
-3. شناسهٔ دیتابیسی را وارد مدل runtime نکن.
-4. هرجا تست قصد بررسی تفاوت نسخهٔ مدل را دارد، از `model_version` استفاده کن.
-5. تست‌های duplicate و identity را بر اساس هویت واقعی رکورد بازبینی کن؛ صرف تفاوت شناسهٔ ساختگی نباید دو رکورد را متمایز کند.
-6. منطق مورد آزمون، معیارهای ارزیابی، PIT، cutoff، سناریوها، quarantine و baseline pairing را تغییر نده.
-7. تمام تست‌های Stage 6 مرتبط را بررسی کن، نه فقط تست‌هایی که در خروجی شکست خورده‌اند.
+## Binding owner decisions — do not reopen
 
-### گروه B — Market: تعداد 5 شکست
+1. Active industry scope is BANK only. Do not develop standards for INVESTMENT, PETROCHEMICAL, METALS, CEMENT, FOOD, PHARMACEUTICAL or any other industry.
+2. BANK monthly activity reports and BANK periodic financial reports are two independent report types.
+3. Monthly BANK taxonomy has exactly six top-level categories:
+   - درآمدهای عملیاتی
+   - درآمدهای غیرعملیاتی
+   - هزینه‌های عملیاتی
+   - هزینه‌های غیرعملیاتی
+   - مانده‌ها و وضعیت‌ها
+   - مقادیر و حجم عملیات
+4. Do not apply monthly taxonomy to 3/6/9/12-month periodic reports.
+5. BANK periodic dictionary has 17 approved Standard Headers. The dictionary is the authoritative source; do not invent additional headers or silently rename approved ones.
+6. Periodic extraction uses the approved inverse-scope rule: extract only sections semantically matching approved dictionary headers. Unmatched narrative sections are excluded. Ambiguous sections stop the entire report for clarification; if unresolved, reject the whole report. No quarantine or partial report acceptance.
+7. Periodic 3/6/9/12-month figures are cumulative YTD. Standalone quarters are runtime-derived from compatible cumulative periods and are not persisted.
+8. Preserve all report versions and apply the approved audit/restatement/publication ranking and PIT restrictions. Never leak later publications into earlier cutoffs.
+9. Missing values are not zero. Do not infer income/expense meaning from signs alone. Do not double-count totals and details.
+10. Use existing approved sample evidence. The three Parsian reports are not three independent reporting periods. The disputed Postbank sample must not be treated as an authenticated independent issuer sample unless its identity is independently established.
 
-فایل‌های درگیر:
-- `src/tests/test_ingestion_ohlc.py`
-- `src/tests/test_market_history_query.py`
-- `src/tests/test_stage8_market_service.py`
+## Work to perform
 
-مشکل: محدودیت‌های فعلی `MarketDaily` درج تاریخ ناقص و رکورد تکراری شرکت/تاریخ جلالی را پیش از رسیدن به Query رد می‌کنند؛ اما بعضی تست‌های قدیمی انتظار دارند چنین داده‌هایی وارد شوند تا Query آن‌ها را تشخیص دهد.
+A. Reconcile DB-STD-002 and DB-STD-003 against all existing evidence. Identify which acceptance gates are already satisfied, which can be completed from existing evidence, and which genuinely require a new owner-provided source or confirmation.
 
-اقدامات:
-1. محدودیت‌های مدل و دیتابیس را حذف یا تضعیف نکن.
-2. تست‌های مربوط به رکورد تکراری و دادهٔ قدیمی را با fixture مناسب و مستقل از schema جدید بازطراحی کن.
-3. رفتار دفاعی Query در مواجهه با دادهٔ قدیمی/تکراری حفظ و قابل آزمون باقی بماند.
-4. تست‌های عادی درج داده همچنان باید محدودیت‌های جدید را رعایت کنند.
-5. هیچ تغییر غیرضروری در منطق تولیدی بازار انجام نده.
+B. Complete the BANK monthly Metric/Dimension register where the evidence supports it. Resolve temporal basis, value type, reconciliation and ambiguity handling only from documented owner decisions and source evidence. Do not convert candidate metrics into approved metrics merely to make the task appear complete.
 
-### گروه C — Migration: تعداد 2 شکست
+C. Complete the BANK periodic mapping between the 17 Standard Headers and actual row/column/table structures. Keep structural Header mapping separate from semantic Metric/Dimension mapping. Do not infer a Metric from a section title alone.
 
-فایل:
-`src/tests/test_stage1_rules.py`
+D. Reconcile temporal mapping with the existing INSTANT/DURATION, YTD, comparative-period and PIT contracts. Ensure that the same report can contain facts belonging to different periods and temporal roles.
 
-اقدامات:
-1. تست ارتقای دیتابیس خالی را با زنجیرهٔ فعلی Migrationهای 1 تا 12 هماهنگ کن؛ انتظار نسخهٔ 7 دیگر معتبر نیست.
-2. تست دیتابیس قدیمی ناقص را با پیش‌نیازهای واقعی Migration 9 و 10 تطبیق بده.
-3. رفتار fail-closed در Migration 10 را حفظ کن؛ ساختار ناقص نباید به‌عنوان schema کامل پذیرفته شود.
-4. ترتیب و نام Migrationها را تغییر نده.
-5. هیچ Migration جدیدی اضافه نکن و Migrationهای موجود را بازنویسی نکن.
+E. Update the relevant standard/design reports and the Master Packet. Preserve historical decisions and audit trail; do not erase superseded history.
 
-### محدودیت‌های اجرایی
+## Restrictions
 
-- فقط تست‌ها و fixtureهای لازم را اصلاح کن؛ تغییر کد تولیدی فقط در صورت اثبات یک ایراد واقعی و ضروری مجاز است.
-- `src/migrations/runner.py` را برای سبز کردن تست‌های قدیمی تضعیف نکن.
-- هیچ تستی اجرا نکن؛ اجرای تست با من است.
-- هیچ Migration یا تغییری روی دیتابیس واقعی، staging یا backup اجرا نکن.
-- به دیتابیس‌ها و فایل‌های backup دست نزن.
-- هیچ commit، push یا upload به GitHub انجام نده.
-- `reply.md`، `zErrors.md` و `temp.md` را تغییر نده.
-- `WORKFLOW_RULES.md` را تغییر نده.
+- Documentation and BANK-specific design/code only.
+- No non-BANK standards or test fixtures.
+- Do not modify `WORKFLOW_RULES.md`, `reply.md`, `zErrors.md` or `temp.md`.
+- Do not change ORM, schema, migrations or database files in this work package.
+- Do not invent missing evidence or ask the owner to repeat decisions already recorded.
+- Do not run tests.
 
-### گزارش نهایی
+## Acceptance and delivery
 
-در گزارش فقط این موارد را ارائه کن:
-1. فایل‌های تغییرکرده و دلیل هر تغییر.
-2. تعداد تست‌هایی که اصلاح شدند، تفکیک‌شده بر اساس سه گروه.
-3. تست‌هایی که هنوز نیاز به تصمیم فنی دارند و علت آن.
-4. هر تغییر احتمالی در کد تولیدی، همراه با دلیل و دامنهٔ اثر.
-5. فرمان واحد pytest برای اجرای مجدد کل مجموعه.
+For each task ID, report DONE / PARTIAL / BLOCKED with evidence and exact remaining work. Update the Master Packet task status and progress dashboard only when justified by completed acceptance criteria.
 
-هیچ تستی را صرفاً برای سبز شدن حذف یا skip نکن. هدف، سازگار کردن تست‌ها با قرارداد واقعی فعلی است، نه پنهان کردن ایرادها.
+Deliver:
+1. Updated BANK standard/design documents.
+2. Updated Master Packet.
+3. A concise list of genuinely unresolved external evidence requirements.
+4. Exact changed-file list and change summary.
+5. No Git commit, push, upload or database operation.
 
-
-Get-FileHash .\tehran_stock.db -Algorithm SHA256
-Get-FileHash .\tehran_stock_incident_20261201.db -Algorithm SHA256
-
-python -c "import sqlite3; c=sqlite3.connect('file:tehran_stock.db?mode=ro',uri=True); print('TABLES:'); print(*c.execute(\"SELECT name FROM sqlite_master WHERE type='table' ORDER BY name\").fetchall(),sep='\n'); print('MIGRATIONS:'); print(c.execute('SELECT * FROM schema_migrations ORDER BY version').fetchall()); print('INTEGRITY:',c.execute('PRAGMA integrity_check').fetchone()[0]); c.close()"
+Do not stop after writing another review report. Complete all work that can be completed from the existing repository evidence.

@@ -100,3 +100,52 @@ The 17-Header dictionary and two-sample comparison are completed sub-deliverable
 3. For DB-STD-003, first establish an authenticated three-month and nine-month sample with verified issuer identity; then handle restatement and supplementary tables against the same standard.
 4. Reproduce and isolate the comprehensive-income output defect separately; do not let a display/output issue silently change extraction scope.
 5. Only after these gates are complete should either task be marked DONE. No code, ORM, schema, migration, database or tests were changed/run for this reconciliation.
+
+## 5. Coordinated BANK-only progress — 2026-12-01
+
+This dated update advances the existing work from the repository evidence. It does not erase the 2026-11-19 assessment or promote provisional mappings into approved catalogs.
+
+### 5.1 Task 022 / DB-STD-002 — monthly standard
+
+| Acceptance area | Disposition from current evidence | Remaining gate |
+|---|---|---|
+| Scope and parent taxonomy | **Satisfied:** BANK monthly activity only; the six owner-approved peer categories are fixed. | None for the taxonomy itself. |
+| Sample evidence | **Satisfied as collection:** Saman, Mellat and Saderat review artifacts are present; their three-bank recurrence supports candidate families but does not prove complete coverage. | No additional review of the same samples is needed. A claim of exhaustive industry coverage still needs representative coverage evidence. |
+| Candidate inventory | **Satisfied as a draft:** the integrated register has 18 candidate Metrics and 7 candidate Dimensions. The Saman register records source coordinates and explicit unresolved semantic issues. | Final approval must wait for unresolved definitions and reconciliation rules; do not relabel candidates as approved. |
+| Temporal roles | **Resolved where source labels support it:** reported monthly columns are `DURATION/STANDALONE`; explicitly cumulative columns are `DURATION/YTD`; dated balances/opening/closing positions are `INSTANT` with no duration basis. Each cell/column keeps its own period and role. Net changes remain source-reported changes, not gross transactions. | Rows with date-only headers and ambiguous duration, embedded adjustments/reclassifications, and ambiguous movement semantics stay unresolved. |
+| Value and reconciliation | **Resolved as safeguards:** missing is NULL/unknown rather than zero; explicit zero remains zero; source sign is preserved and does not assign income/expense; adjusted/restated final value is primary when explicitly identified; original and adjustment remain provenance; totals and detail are not both counted. | No general sign convention, cross-bank metric identity, or complete summary/detail reconciliation is evidenced for every candidate. |
+| Ambiguity/admission | **Satisfied as policy:** clarification is required for material ambiguity; if unresolved, reject the whole report. | None for the policy; actual ambiguous mappings remain blocked until evidence/decision resolves them. |
+| Final standard/approval | **Not satisfied.** | Resolve the remaining specific cases below and obtain approval of the final bank register/standard. |
+
+The actionable unresolved cases are: (a) economic meaning and classification of paid letter-of-credit/guarantee receivables; (b) operating versus non-operating classification of financial expense where source evidence does not settle it; (c) sign and dual-nature treatment of profit/loss rows, including the negative investment-income observation; (d) FX income/expense versus the separately reported net open position and its rate-date semantics; (e) how net balance movement is represented without implying gross activity; (f) source-specific adjustments embedded in flows; and (g) coverage limits explicitly noted in the Saman sample. These are not requests to repeat recorded owner decisions.
+
+### 5.2 Task 023 / DB-STD-003 — periodic standard
+
+| Acceptance area | Disposition from current evidence | Remaining gate |
+|---|---|---|
+| Family boundary and dictionary | **Satisfied:** independent BANK periodic family; the current JSON dictionary has 17 approved Standard Headers and is authoritative. No monthly six-category taxonomy is applied. | None for the family boundary or the approved header names. |
+| Extraction scope | **Satisfied as a rule:** inverse scope; only semantically matching approved headers are in scope. Unmatched narrative is excluded. Ambiguity stops the report; unresolved means whole-report rejection. | Per-report matching still requires authenticated structure and unambiguous semantics. |
+| Sample comparisons | **Satisfied as existing evidence:** the Saderat and Parsian six-month sample reviews and follow-up structural evidence exist. The three Parsian report artifacts describe the same workbook. The Postbank-named artifact is identity-conflicted. | They do not provide independent three- and nine-month-period validation. |
+| Structural header mapping | **Advanced to an evidence-backed candidate crosswalk:** Parsian title anchors identify candidate T01–T17 sections; see `BANK_PERIODIC_METRIC_DIMENSION_MAPPING_PROPOSAL.md` §5. | The title-to-Standard-Header mapping is structurally supported, but exact table/body/column geometry conflicts across historical audit artifacts and remains provisional pending source-workbook confirmation. |
+| Semantic Metric mapping | **Not satisfied as final mapping:** the 17 headers remain structural identities; proposal candidates do not become Metrics by title. | Resolve row/column semantics and cross-presentation overlap from an authenticated workbook; no metric inference from section title. |
+| Temporal contract | **Satisfied logically:** YTD applies to supported duration flows; INSTANT balances have no duration basis; comparative values belong to the publishing version and their own actual period; PIT begins at publication; source standalone quarters may be stored only when explicitly reported, while derived quarters and TTM are runtime-only. | Validate 3-, 9- and 12-month layouts and resolve date-only/forecast columns with representative source evidence. |
+| Versioning/restatement | **Rules satisfied; sample bridge open:** preserve all versions and apply approved PIT and ranking rules. | The restatement reason/adjustment bridge is not evidenced. |
+| Supplementary/output acceptance | **Not satisfied:** multi-level supplementary structures and the comprehensive-income output defect remain open. | Resolve parent/child inclusion/reconciliation; reproduce and isolate the output defect. |
+
+### 5.3 Task 007 / DB-DES-002 — Metric identity and mapping
+
+The logical separation is established in Architecture §DB-DES-002: Raw Header → approved Standard Header is structural; Standard Header → Metric/Dimension is semantic and context-aware. The 17 periodic headers are not metrics, and the monthly taxonomy is not applied to periodic reports. Candidate periodic Metric/Dimension groupings and monthly candidate registers are documented. Exact row/column semantic rules, approved metric identities and reusable reconciliation identities are not complete. **Status: PARTIAL.**
+
+### 5.4 Task 008 / DB-DES-003 — Report/Period and multi-period contract
+
+The logical contract and Architecture are aligned: a report has primary filing metadata, while each fact links to its own actual Jalali FinancialPeriod; INSTANT/DURATION and fact-level duration basis are independent; comparative period/context, audit/restatement status, publication availability and PIT are preserved. The same workbook may contain different temporal roles and periods across tables and columns. Physical constraints, financial-calendar operations, consumer/caller reconciliation and executable acceptance remain outside this documentation-only completion. **Status: PARTIAL.**
+
+### 5.5 External evidence genuinely required
+
+1. An authenticated BANK periodic workbook from a three-month period and one from a nine-month period; a twelve-month source is also needed to validate year-end boundary behavior if not already supplied by the current verified sample evidence.
+2. The corrected Parsian workbook (or a hash-linked worksheet extract) to reconcile conflicting recorded table bounds and confirm the candidate title anchors/column structure. The workbook is not present in this repository checkout.
+3. Source disclosure or an owner decision establishing the restatement/reclassification reason and bridge for the comparative values.
+4. Source-complete evidence or a scoped owner decision for the open monthly semantic cases listed in §5.1; specifically the ambiguous items cannot be closed by reusing taxonomy approval.
+5. Reproduction evidence for the comprehensive-income output defect, identifying whether it occurs in extraction, transformation or presentation.
+
+No test, migration, database operation, workbook modification, code change or schema change was performed in this update.
