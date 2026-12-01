@@ -100,7 +100,8 @@ def test_migration12_checks_existing_dates_before_installing_guards(tmp_path, mo
 
 @pytest.mark.parametrize("year,month,day", [
     (1404, 1, 31), (1404, 6, 31), (1404, 7, 30), (1404, 11, 30),
-    (1405, 12, 29), (1406, 12, 29), (1407, 12, 29), (9377, 12, 30),
+    (1403, 12, 30), (1404, 12, 29), (1405, 12, 29),
+    (1406, 12, 29), (1407, 12, 29), (9377, 12, 30),
 ])
 def test_migration12_accepts_real_jalali_dates(migrated_db, year, month, day):
     with migrated_db.begin() as connection:
