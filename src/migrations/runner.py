@@ -549,6 +549,7 @@ def _apply_valid_jalali_and_derived_input_guards(engine: Engine) -> None:
         )
 
 def _migration_list() -> Iterable[Migration]:
+    """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
         Migration(1, "baseline_schema", _apply_baseline),
         Migration(2, "mapping_and_derived_schema", _apply_mapping_and_derived_schema),
@@ -562,6 +563,16 @@ def _migration_list() -> Iterable[Migration]:
         Migration(10, "market_fx_approval_scope_schema", _apply_market_fx_approval_scope_schema),
         Migration(11, "canonical_share_history", _apply_canonical_share_history),
         Migration(12, "valid_jalali_and_derived_input_guards", _apply_valid_jalali_and_derived_input_guards),
+    )
+
+
+def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
+    """Forward-only continuation for databases whose historical v9 was source metadata."""
+    return (
+        Migration(10, "canonical_jalali_excel_writer_after_legacy_v9", _apply_canonical_jalali_excel_schema),
+        Migration(11, "market_fx_approval_scope_schema_after_legacy_v9", _apply_market_fx_approval_scope_schema),
+        Migration(12, "canonical_share_history_after_legacy_v9", _apply_canonical_share_history),
+        Migration(13, "valid_jalali_and_derived_input_guards_after_legacy_v9", _apply_valid_jalali_and_derived_input_guards),
     )
 
 
@@ -581,40 +592,39 @@ class MigrationRunner:
         _ensure_migration_table(self.engine)
         current = self.current_version()
 
-        # Never reinterpret a historical v9 ledger entry as this migration.
-        if current >= 9:
-            with self.engine.connect() as connection:
-                name = connection.execute(text(
-                    "SELECT name FROM schema_migrations WHERE version = 9"
-                )).scalar_one_or_none()
-            if name != "canonical_jalali_excel_writer":
-                raise RuntimeError(
-                    "Migration 9 history belongs to another migration; reconcile its source before upgrade."
-                )
+        with self.engine.connect() as connection:
+            v9_name = connection.execute(text(
+                "SELECT name FROM schema_migrations WHERE version = 9"
+            )).scalar_one_or_none() if current >= 9 else None
 
+        if current >= 9 and v9_name not in {
+            "canonical_jalali_excel_writer",
+            "codal_excel_source_metadata",
+        }:
+            raise RuntimeError(
+                "Migration 9 history is unknown; refusing to reinterpret or upgrade this database."
+            )
+
+        legacy_v9 = v9_name == "codal_excel_source_metadata"
+        migrations = (
+            _legacy_v9_recovery_migration_list()
+            if legacy_v9 else tuple(_migration_list())
+        )
+
+        # Validate every already-applied post-v9 migration against the selected
+        # lineage before applying anything. A mixed or unknown lineage fails closed.
+        expected_applied = {m.version: m.name for m in migrations}
         if current >= 10:
             with self.engine.connect() as connection:
-                name = connection.execute(text(
-                    "SELECT name FROM schema_migrations WHERE version = 10"
-                )).scalar_one_or_none()
-            if name != "market_fx_approval_scope_schema":
-                raise RuntimeError("Migration 10 history belongs to another migration; reconcile its source before upgrade.")
-
-        if current >= 11:
-            with self.engine.connect() as connection:
-                name = connection.execute(text(
-                    "SELECT name FROM schema_migrations WHERE version = 11"
-                )).scalar_one_or_none()
-            if name != "canonical_share_history":
-                raise RuntimeError("Migration 11 history belongs to another migration; reconcile its source before upgrade.")
-
-        if current >= 12:
-            with self.engine.connect() as connection:
-                name = connection.execute(text(
-                    "SELECT name FROM schema_migrations WHERE version = 12"
-                )).scalar_one_or_none()
-            if name != "valid_jalali_and_derived_input_guards":
-                raise RuntimeError("Migration 12 history belongs to another migration; reconcile its source before upgrade.")
+                applied = dict(connection.execute(text(
+                    "SELECT version, name FROM schema_migrations WHERE version >= 10 ORDER BY version"
+                )).all())
+            for version, name in applied.items():
+                if expected_applied.get(version) != name:
+                    raise RuntimeError(
+                        f"Migration history conflict at version {version}: "
+                        "the recorded migration does not match the selected lineage."
+                    )
 
         if current == 0 and _baseline_exists(self.engine):
             with self.engine.begin() as connection:
@@ -624,7 +634,7 @@ class MigrationRunner:
                 )
             current = 1
 
-        for migration in _migration_list():
+        for migration in migrations:
             if migration.version <= current:
                 continue
             migration.apply(self.engine)
