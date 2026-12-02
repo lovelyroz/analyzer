@@ -1,13 +1,13 @@
 # DB-MIG-001 — Forward Migration and Data Compatibility Plan
 
-**Date:** 2026-11-29  
-**Status:** PLAN COMPLETE; DB-MIG-001 remains PARTIAL pending a verified read-only owner inventory, resolution of migration-history drift, and owner decisions listed below.  
+**Date:** 2026-12-02  
+**Status:** PLAN COMPLETE; DB-MIG-001 remains PARTIAL pending target-specific read-only evidence, external-consumer inventory, and owner acceptance. Historical-v9 continuation is implemented in source and owner evidence records a restored v13 target.
 **Scope:** Safe rollout sequencing and data compatibility for the current SQLite migration chain and the canonical financial/share-history transition.  
 **Mode:** Repository/document review only. No database was opened, changed, backed up, or migrated; no tests were run.
 
 ## 1. Decision and immediate stop condition
 
-This plan does not authorize running `MigrationRunner.upgrade()` against any owner or production database. The repository currently registers migrations 1–11, while DB-AUD-010 records owner-supplied evidence from a local database with a version-9 ledger entry named `codal_excel_source_metadata`. The current runner requires version 9 to be named `canonical_jalali_excel_writer` and deliberately stops on a mismatch. In addition, the application database URL is relative (`sqlite:///./tehran_stock.db`), so the actual file depends on the process working directory. The old owner observation, current checkout, and any target database are not yet proven to share a migration lineage or even the same file.
+This plan does not authorize running MigrationRunner.upgrade() against any owner or production database. Current source supports a clean-install path through v12 and a separate historical-v9 continuation through v13. Owner evidence records the restored historical-v9 database at v13; this review did not reopen it. The application database URL is relative (sqlite:///./tehran_stock.db), so the target file still depends on process working directory and must be proven before any future database operation.
 
 The safe next action is a read-only owner inventory through the exact application connection and launch context. Until it identifies the target file and reconciles its full migration ledger and schema with an exact source revision, do not run `init_db.py`, `migrate_db.py`, cleanup scripts, or the migration runner; do not change a ledger row to make it match this checkout.
 
@@ -15,16 +15,16 @@ The safe next action is a read-only owner inventory through the exact applicatio
 
 | Label | Repository evidence or report | Use in this plan |
 |---|---|---|
-| **Current source fact** | `src/migrations/runner.py` imports current models and registers versions 1–11. It checks the recorded names for versions 9, 10, and 11 and refuses a conflicting name. | Describes this checkout only; it does not establish what is installed in any database. |
+| **Current source fact** | src/migrations/runner.py registers clean-install versions 1-12 and a separate historical-v9 continuation at versions 10-13. It validates recorded names against the selected lineage and refuses conflicts. | Describes source only; it does not establish current target state. |
 | **Historical source snapshot** | DB-AUD-009 inspected an earlier runner containing versions 1–8 and found no Alembic setup. | Its compatibility findings remain useful; its migration count is superseded by current source. Do not introduce Alembic as a parallel system. |
 | **Owner-reported runtime evidence** | DB-AUD-010 records SQLite 3.45.3, ledger versions 1–9 with v9 `codal_excel_source_metadata`, two reports with `CODAL_XLSX_TEMP_TEST`, and 505 populated raw-fact rows with `source_sheet` and `source_column_header`. | Historical, owner-supplied and not independently tied to the current application file. Recheck read-only; do not infer present state or promote the test report type. |
 | **Current design/implementation evidence** | DB-DES-009/010 remain proposals/contracts with unresolved decisions. DB-IMPL-001/002/003 and current ORM/runner describe implemented `canonical_*` tables, the fail-closed read bridge, and share history. | These are not automatically interchangeable: DB-DES-009's proposed names/shape (including `financial_facts`) differ from the implemented `canonical_financial_facts` family. Owner/design reconciliation is a gate before any further physical migration. |
 
-DB-AUD-010 also documents that the application resolves the relative SQLite URL from its process CWD, whereas audit/cleanup scripts used the repository root path. `PRAGMA database_list` from the real application connection and `Path.resolve()` in that same launch context are required to prove target identity. A reported SQLite version alone does not prove that the audit examined the application database.
+DB-AUD-010 also documents that the application resolves the relative SQLite URL from its process CWD, whereas audit/cleanup scripts used the repository root path. `PRAGMA database_list` from the real application connection and `Path.resolve()` in that same launch context are required to prove target identity. A reported SQLite version alone does not prove that the audit examined the application database. This older observation does not override the now-supported historical-v9 recovery path; see the 2026-12-02 source reconciliation at the end of this plan.
 
 ## 3. Forward-only sequence
 
-No new schema migration is proposed for immediate execution. The following sequence is the release plan; steps 0–3 are gates, versions 1–11 are the existing ordered history, and a future additive migration must receive a number only after the physical design and lineage gates close.
+No new schema migration is proposed for immediate execution. Steps 0-3 remain safety gates. The clean-install path is versions 1-12; historical-v9 continuation is versions 10-13 under distinct names. Future changes must be numbered after the verified target maximum.
 
 ### Step 0 — Freeze and identify the target (owner, read-only)
 
@@ -43,13 +43,13 @@ No new schema migration is proposed for immediate execution. The following seque
 
 **Gate:** no verified restore means no migration. A backup is a recovery point, not approval to discard source rows or provenance.
 
-### Step 2 — Reconcile historical version 9 before touching versions 10/11
+### Step 2 - Reconcile historical version 9 before touching later versions
 
-The current runner's version 9 is `canonical_jalali_excel_writer`; DB-AUD-010's owner-reported ledger uses `codal_excel_source_metadata`. Recover the exact migration-9 source, model imports, DDL, Git commit and execution evidence that produced the target. Compare each object/column/index/trigger/FK and all affected row data with both the target inventory and this checkout.
+The clean-install runner uses canonical_jalali_excel_writer at v9; the supported historical lineage preserves codal_excel_source_metadata at v9 and uses a separate v10-v13 continuation.
 
-- If the database has the owner-reported alternate v9, stop: current `upgrade()` will reject it. Do not relabel, delete, or recreate the ledger entry; do not run the destructive `cleanup_incomplete_migration_9.py --apply` operation. Decide with the owner whether to restore/align from a known backup or maintain a reviewed compatibility branch/migration path.
+- If the database has the supported historical v9 name, use the explicit legacy-v9 continuation only after all v10 prerequisites have been verified; incomplete schemas fail closed. Do not relabel, delete, or recreate the v9 ledger entry; do not run cleanup_incomplete_migration_9.py --apply. Unknown v9 names or incompatible v10+ history remain hard stops.
 - If the exact v9 source cannot be recovered, preserve all observed objects and values, including `source_sheet`/`source_column_header`; mapping 505 non-null rows in the earlier report does not prove those columns are redundant.
-- Only when the target's ledger and schema are proven to match the current v1–v9 definitions may the chain proceed.
+- Only when the target ledger and schema are proven to match one supported lineage may that corresponding path proceed.
 
 **Gate:** the owner approves a written reconciliation and target-specific plan. No inferred equivalence between migration names is acceptable.
 
@@ -70,14 +70,15 @@ Run only on a restored staging copy first. Confirm each completed version and it
 | 9 | `canonical_jalali_excel_writer` | After v1–8: checks duplicate company ticker/CODAL symbols; creates canonical approvals, identity/report/version, fiscal calendar, ingestion audit, Jalali periods, dimensions, facts and provenance tables. | Stop on duplicate symbols. Additive with respect to legacy facts. Do not backfill legacy rows or remove `source_sheet`/`source_column_header`; preserve all existing schema objects. Require exact v9 name/source reconciliation above. |
 | 10 | `market_fx_approval_scope_schema` | Requires SQLite and completed v9 tables; checks duplicate/partial Jalali Market/FX identities; rebuilds FX tables to extend `rate_type`; adds approval `scope_json`, fact-provenance `source_token`, partial unique indexes and completeness triggers. | Stop on duplicates/partial identities or unexpected FK references. Compare all original FX table DDL, indexes and triggers before/after the rebuild; preserve rows exactly and verify all schema objects, not only values. Do not auto-populate Jalali keys from Gregorian dates. |
 | 11 | `canonical_share_history` | Creates company software-use lifecycle and append-only share observations; adds immutability, effective-start, correction-lineage, update/delete guards. FKs depend on `companies` and self-reference. | Additive and separate from legacy `share_count_history`/`corporate_actions`; do not import or merge those histories. Review `ON DELETE CASCADE` implications and prohibit company hard-delete while retained share history exists unless the owner approves an archival policy. |
+| 12 | valid_jalali_and_derived_input_guards | Requires v11 tables; checks duplicate derived-input sources, complete/valid Jalali tuples and ordered canonical periods; adds two branch-specific partial unique indexes and direct-SQL validity/order triggers. | Preflight rejects conflicts and invalid dates before DDL; no rows are rewritten. |
 
-Migration 10 and 11 are only eligible after a confirmed canonical v9 lineage. Seeing “version 9” is insufficient. The current runner has no checksum or full schema fingerprint in its ledger, so matching version/name alone does not prove matching DDL.
+Clean installs proceed from v9 through v12. Historical-v9 databases preserve v9 codal_excel_source_metadata and continue with lineage-specific v10-v13 names; each sequence applies the corresponding canonical writer, Market/FX scope, share-history and Jalali/derived-input guards. Each path requires matching ledger names and schema prerequisites. Matching version/name alone does not prove matching DDL.
 
-### Step 4 — Reconcile the canonical physical design before any version 12+
+### Step 4 - Reconcile any future canonical physical-design changes after the current migration chains
 
 DB-DES-009 proposes a distinct physical layout (for example `report_types`, redesigned Jalali `financial_periods`, dimension catalogs/set-members and `financial_facts`); current DB-IMPL-001 instead implements the `canonical_*` family and Migration 9/10. DB-DES-010 remains a proposed Stage 5 query contract, while DB-IMPL-002/003 implement opt-in reads against current canonical tables and preserve the legacy branch. Before authoring another migration, the owner and design authority must issue one reconciled physical contract mapping each proposed entity/field/constraint to the implemented schema and explicitly decide which proposal is superseded, extended, or still required.
 
-After approval, future migrations must be additive and versioned after the verified current maximum (currently 11 in source, **not proven for target**). In dependency order: catalogs/identity and immutable ReportVersion metadata; period semantics and dimension identities; fact tables and value checks; provenance; then approved consumers/feature flags. Make new columns nullable or tables additive during coexistence; populate/backfill only by deterministic, auditable, owner-approved mapping; validate before tightening constraints. If a table rebuild is unavoidable in SQLite, use a dedicated reviewed migration that copies every row and preserves/recreates all indexes, triggers, views, and inbound FKs; preflight reserved names and dependent objects. Do not dual-write or silently union old/new facts. Do not convert Stage 5/6 consumers until parity and owner acceptance under DB-DES-010/DB-IMPL-002 are complete.
+After approval, future migrations must be additive and versioned after the verified current maximum (12 on the clean-install path or 13 on the historical-v9 path; owner evidence records historical v13, but this review did not verify a target DB). In dependency order: catalogs/identity and immutable ReportVersion metadata; period semantics and dimension identities; fact tables and value checks; provenance; then approved consumers/feature flags. Make new columns nullable or tables additive during coexistence; populate/backfill only by deterministic, auditable, owner-approved mapping; validate before tightening constraints. If a table rebuild is unavoidable in SQLite, use a dedicated reviewed migration that copies every row and preserves/recreates all indexes, triggers, views, and inbound FKs; preflight reserved names and dependent objects. Do not dual-write or silently union old/new facts. Do not convert Stage 5/6 consumers until parity and owner acceptance under DB-DES-010/DB-IMPL-002 are complete.
 
 ## 4. Retention and compatibility matrix
 
@@ -143,7 +144,7 @@ These items cannot be resolved from the checked-out repository. The owner must p
 
 ## 8. Reconciliation with existing decisions and status
 
-This plan follows DB-AUD-009's custom-runner/additive-migration findings while replacing its historical 1–8 count with current source 1–11. It carries forward DB-AUD-010's version-9 and path mismatch as unresolved owner evidence, including the populated metadata columns; it does not repeat or reverse their prior audits. It honors DB-DES-009's non-destructive transition, integer/Decimal/value-state/provenance decisions and open physical-model gates, while explicitly reconciling its proposed names with DB-IMPL-001's implemented `canonical_*` schema. It follows DB-DES-010's no implicit legacy/canonical union, PIT/version/provenance, no persisted derived outputs, and staged consumer switch constraints. DB-IMPL-002 and DB-IMPL-003 keep canonical reads opt-in, legacy behavior intact, and share histories separate.
+This plan follows DB-AUD-009's custom-runner/additive-migration findings while replacing its historical 1–8 count with current source 1–11. It carries forward DB-AUD-010's version-9 and path mismatch as unresolved owner evidence, including the populated metadata columns; it does not repeat or reverse their prior audits. It honors DB-DES-009's non-destructive transition, integer/Decimal/value-state/provenance decisions and open physical-model gates, while explicitly reconciling its proposed names with DB-IMPL-001's implemented `canonical_*` schema. It follows DB-DES-010's no implicit legacy/canonical union, PIT/version/provenance, no persisted derived outputs, and staged consumer switch constraints. DB-IMPL-002 and DB-IMPL-003 keep canonical reads opt-in, legacy behavior intact, and share histories separate. Its older migration count and historical-v9 stop condition are superseded by the dated source reconciliation at the end of this plan.
 
 DB-MIG-001 is **PARTIAL**: the actionable repository-level plan is delivered, but target-specific migration approval is blocked on U1–U12, especially the exact target path and migration-9 lineage. DB-MIG-001 must not be marked DONE based on this document alone. Recommended next task: **DB-MIG-002A — Read-only target database and Migration-9 lineage inventory**, with owner-supplied read-only output and no schema writes; only after that, obtain explicit approval of this plan and scope the implementation task.
 
@@ -250,8 +251,9 @@ The UTF-16LE `migration-staging/migration_rehearsal.log` records SQLite **3.45.3
 | 9 | `canonical_jalali_excel_writer` | PASS | `5acd62b9377da29cdd74a863ab9eed979708a94b0aaaf357f7c584bdb6878f48` |
 | 10 | `market_fx_approval_scope_schema` | PASS | `32c112170026619a1381aa7fb1d8aac5dd7248fb7a3dcab15bbc6bfe26450685` |
 | 11 | `canonical_share_history` | PASS | `69b312c18283c6f4b99494edbfb278ac9498881b0dea425d43ac18fcc03efdb6` |
+| 12 | valid_jalali_and_derived_input_guards | Requires v11 tables; checks duplicate derived-input sources, complete/valid Jalali tuples and ordered canonical periods; adds two branch-specific partial unique indexes and direct-SQL validity/order triggers. | Preflight rejects conflicts and invalid dates before DDL; no rows are rewritten. |
 
-The final ledger contains versions 1?11 with the expected current-source names: `baseline_schema`, `mapping_and_derived_schema`, `normalized_fact_multi_source_provenance`, `one_current_report_version`, `market_daily_jalali_components`, `fx_rates_jalali_components`, `forecast_version_repository`, `remove_forecast_output_persistence`, `canonical_jalali_excel_writer`, `market_fx_approval_scope_schema`, and `canonical_share_history`. Final schema SHA256: `2ce26a84d51a1bfc22feb72cd2411f66289ebd524291afa3a8aa11456555a237`.
+The final ledger contains versions 1?12 with the expected current-source names: `baseline_schema`, `mapping_and_derived_schema`, `normalized_fact_multi_source_provenance`, `one_current_report_version`, `market_daily_jalali_components`, `fx_rates_jalali_components`, `forecast_version_repository`, `remove_forecast_output_persistence`, `canonical_jalali_excel_writer`, `market_fx_approval_scope_schema`, and `canonical_share_history`. Final schema SHA256: `2ce26a84d51a1bfc22feb72cd2411f66289ebd524291afa3a8aa11456555a237`.
 
 The log records source SHA256 before and after as `0587f13ebfc5634cf0a4fcdbec9eb49117783e3081cf1ed8f331d6e0e8689818`, and backup SHA256 before and after as `3c0c1480685f6874ae4a5c2d2ee625f51a370c0e89bffa5978607eb50ff86cfd`. `ORIGINAL_AND_BACKUP_UNCHANGED=1`; no source or backup data changed.
 
@@ -293,3 +295,19 @@ The test-only corrections covered:
 The agent reports that no production code was changed in this correction batch, no tests were executed by the agent, and no migration or database (live, staging, or backup) was run or modified. The owner-run test results are evidence of code/test-suite behavior only; they do not constitute a Migration 12 staging rehearsal or authorize any production migration.
 
 **Status remains unchanged:** Task 011 / DB-MIG-001 **PARTIAL**; Task 012 / DB-MIG-002 **OPEN**; Task 013 / DB-MIG-003 **PARTIAL**. The full test pass does not resolve the historical v9 lineage gap, external-consumer inventory, report disposition, production mapping approvals, or application-shell integration. No task or dashboard percentage is promoted by this test evidence alone.
+
+
+## Current source reconciliation -> 2026-12-02
+
+This section supersedes earlier migration-count and historical-v9 stop-condition statements above. Source review of src/migrations/runner.py establishes these supported paths:
+
+| Path | Ledger sequence | Required interpretation |
+|---|---|---|
+| Fresh/clean install | v1 baseline_schema -> v2 mapping_and_derived_schema -> v3 normalized_fact_multi_source_provenance -> v4 one_current_report_version -> v5 market_daily_jalali_components -> v6 fx_rates_jalali_components -> v7 forecast_version_repository -> v8 remove_forecast_output_persistence -> v9 canonical_jalali_excel_writer -> v10 market_fx_approval_scope_schema -> v11 canonical_share_history -> v12 valid_jalali_and_derived_input_guards | v1-v8 prerequisites precede canonical v9. v8 drops forecast output tables; v9 adds canonical inputs. v10 needs canonical v9 and eligible Market/FX schema; v11 adds lifecycle/share history; v12 validates exact Jalali dates and derived-input uniqueness. |
+| Supported historical v9 | Existing v1-v8 plus preserved v9 codal_excel_source_metadata -> v10 canonical_jalali_excel_writer_after_legacy_v9 -> v11 market_fx_approval_scope_schema_after_legacy_v9 -> v12 canonical_share_history_after_legacy_v9 -> v13 valid_jalali_and_derived_input_guards_after_legacy_v9 | Do not rewrite v9. Migration 10 requires the completed v9 canonical/Market/FX schema and fails closed when it is incomplete. Every already-applied v10+ name must match this continuation. |
+
+Migration 8 is the only explicitly destructive table drop in this chain (forecast_versions and forecast_input_refs); use the existing preservation gate. Migration 10 rebuilds fx_rates and fx_conversion_rules to adjust rate_type checks, then installs partial unique indexes uq_market_daily_jalali_identity and uq_fx_jalali_identity plus four completeness triggers (INSERT/UPDATE for each table). Migration 11 installs triggers trg_company_use_start_immutable, trg_company_use_start_no_delete, trg_share_observations_no_update, trg_share_observations_no_delete, trg_share_observation_insert_guard, and trg_share_observation_supersedes_guard. Migration 12 on clean installs (v13 on historical lineage) adds uq_derived_input_normalized_source_role and uq_derived_input_derived_source_role; date triggers trg_{market,fx,canonical_period_start,canonical_period_end,share_effective,software_use_start}_jalali_valid_{insert,update}; and trg_canonical_period_date_order_{insert,update}. Names in braces are expanded by runner.py to exact table-specific names.
+
+The owner-recorded historical target state is v13, as captured in Master Packet ?9.59, but no database was opened in this review. This is repository/source reconciliation, not target readiness or migration authorization. The runner does not maintain checksums or a schema fingerprint; matching ledger names alone is insufficient. Preserve existing records, legacy tables, user objects, and all eight non-BANK FZAR/METALS fractional rows. Do not infer BANK facts or rewrite legacy data.
+
+The current runner tests include clean-path max version 12 and failure on an incomplete historical-v9 schema; the repository also has tests for mixed-lineage refusal, migration 12 schema/data guards, date validity, period identity, and source-input uniqueness. Test execution was not performed for this documentation update.
