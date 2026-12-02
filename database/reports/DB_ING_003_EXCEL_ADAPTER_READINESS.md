@@ -58,3 +58,11 @@ Task 014 remains **PARTIAL** (locale parser and authoritative production approva
 - `reply.md`
 
 No Reader, Matcher, Candidate, Admission, ORM, schema, migration, database, workbook, or `WORKFLOW_RULES.md` changes were made for Task 016.
+
+## PROMPT 3 follow-up review — 2026-12-02
+
+The existing Excel Reader, deterministic matcher, candidate builder, admission boundary, adapter, and canonical writer were reviewed as one pipeline. The adapter currently receives `TemplateVersion` directly from its caller. That runtime type has no company or report-type association, and source search found no active-template resolver/catalog. `src/ui` contains only the share-history UI; no application shell/navigation or template-management workflow was found.
+
+DB-DES-008 proposes the relational template catalog and lifecycle but marks itself PROPOSED and does not authorize ORM/migration/runtime implementation. The implementation gap is therefore recorded without inventing a storage or approval policy. The Parsian candidate register is explicitly `CANDIDATE_ONLY_NOT_APPROVED`; existing design and review documents leave full bounds/partition approval and independent-period drift validation open. The agent reviewed these reports/registers but did not directly inspect an XLSX workbook or create a production template/mapping.
+
+Task 016 remains **PARTIAL**. Existing owner-reported test results remain as previously recorded; no tests were run for this review. No code, schema, ORM, migration, workbook, or database was changed.

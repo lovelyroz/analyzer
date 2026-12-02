@@ -312,12 +312,12 @@ def test_failed_migration_nine_keeps_duplicate_legacy_rows_and_is_not_recorded(m
     engine.dispose()
 
 
-def test_migration_nine_refuses_a_historical_conflicting_version_name(tmp_path):
+def test_migration_nine_legacy_lineage_refuses_incomplete_schema(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'historic-v9.sqlite'}")
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name VARCHAR(200) NOT NULL, applied_at DATETIME NOT NULL)"))
         connection.execute(text("INSERT INTO schema_migrations VALUES (9, 'codal_excel_source_metadata', '2026-01-01')"))
-    with pytest.raises(RuntimeError, match="reconcile its source"):
+    with pytest.raises(RuntimeError, match="completed v9 canonical/Market/FX schema"):
         MigrationRunner(engine).upgrade()
     with engine.connect() as connection:
         assert connection.execute(text("SELECT name FROM schema_migrations WHERE version=9")).scalar_one() == "codal_excel_source_metadata"

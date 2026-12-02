@@ -927,3 +927,12 @@ Task 033 / DB-ING-006 همچنان **PARTIAL** است. این اجرا gateها�
 یادداشت اجرا: فراخوانی مستقیم `python src/scripts/...` به علت `ModuleNotFoundError: src` شکست خورد؛ فراخوانی module بدون `PYTHONIOENCODING=utf-8` نیز هنگام چاپ متن فارسی با `UnicodeEncodeError` متوقف شد. اجرای نهایی بالا هر دو مشکل invocation/encoding را رفع کرد و audit کامل را با exit code صفر تولید کرد.
 
 Regression run after the initial focused matcher run: `.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task033_final_verify_20261120 src/tests/test_excel_template_matching.py src/tests/test_excel_source_reader.py src/tests/test_excel_observation_dto.py` — **37 passed in 1.36s**, exit code 0.
+
+
+## PROMPT 3 follow-up review — 2026-12-02
+
+بر اساس register و اسناد موجود، 17 parent bounds و 15 partition هنوز candidate هستند؛ DB-DES-008 تصریح می‌کند که spot-check مالک blanket approval نیست و تأیید کامل geometry و workbook مستقل دورهٔ بعد برای drift همچنان gate هستند. workbook در این review مستقیماً باز یا بررسی نشد.
+
+در runtime، `TemplateVersion` به company و report type متصل نیست و catalog/resolver فعال و UI مدیریت template پیدا نشد. `src/ui` فقط UI تاریخچهٔ سهم را دارد. مدل relational template و lifecycle در DB-DES-008 صرفاً proposal است؛ در این review ORM، migration یا policy تازه‌ای از آن استنتاج نشد. Matcher و adapter موجودند، اما production template و semantic mapping برای Parsian ساخته یا فعال نشد.
+
+Task 033 / DB-ING-006 **PARTIAL** می‌ماند. هیچ تست، workbook، کد، ORM، schema، migration یا دیتابیسی در این review اجرا/تغییر نشد.

@@ -2894,3 +2894,14 @@ This update reconciles existing monthly/periodic evidence and advances the four 
 **External evidence genuinely required:** authenticated BANK 3-month and 9-month periodic workbooks (and year-end 12-month evidence if not available from an independent verified source); the corrected Parsian workbook or a worksheet artifact hash-linked to it to reconcile conflicting recorded geometry; a restatement basis/bridge; source/owner resolution of the enumerated monthly ambiguous semantics; and reproduction/root-cause evidence for the comprehensive-income output defect. The Postbank-named artifact does not satisfy issuer validation until independently authenticated. No decisions already recorded by the owner are being requested again.
 
 Task statuses and progress dashboard counts are unchanged because all four tasks remain PARTIAL; documentation progress alone does not satisfy their full acceptance criteria. Only documentation changed. No tests were run; no code, ORM, schema, migration, workbook or database was changed; no Git operation was performed.
+
+
+## 9.65 PROMPT 3 follow-up review — BANK Excel template and canonical ingestion — 2026-12-02
+
+The current prompt was reviewed against DB-DES-006/007/009, DB-AUD-007/008, existing Parsian reports/register, and current Reader/matcher/adapter/admission/writer code. The agent reviewed the reports and register but did not open or inspect an XLSX workbook.
+
+The Reader, immutable observation DTOs, deterministic matcher, candidate builder, all-or-nothing admission planner, adapter, and canonical writer exist. The adapter receives a `TemplateVersion` directly; the runtime type is not associated with a company or report type. Repository source search found no active-template catalog/resolver, and `src/ui` contains only share-history UI, with no application shell/navigation or template-management workflow. DB-DES-008's persistent catalog/lifecycle remains a PROPOSED design, so no ORM, migration, storage format, or approval policy was inferred. Task 016 remains PARTIAL.
+
+The Parsian register is explicitly `CANDIDATE_ONLY_NOT_APPROVED`. DB-DES-008 and the structural review state that full approval of the 17 parent bounds and 15 partitions is still required; independent-period drift validation is also listed as open. No production Parsian template or semantic mapping was created. Task 033 remains PARTIAL.
+
+Tasks 014 / DB-ING-001, 015 / DB-ING-002, 016 / DB-ING-003, and 033 / DB-ING-006 remain **PARTIAL**, consistent with existing Task-list entries. Their statuses and the current DB-ING dashboard (**69%**) are unchanged. Existing owner-reported test results remain cited in prior reports; no tests were executed for this review. No code, ORM, schema, migration, workbook inspection, database operation, or Git operation was performed.
