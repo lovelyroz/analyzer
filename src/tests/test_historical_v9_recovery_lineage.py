@@ -31,8 +31,8 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         ))
 
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: current)
-    assert MigrationRunner(engine).upgrade() == 14
-    assert MigrationRunner(engine).upgrade() == 14
+    assert MigrationRunner(engine).upgrade() == 15
+    assert MigrationRunner(engine).upgrade() == 15
 
     with engine.connect() as connection:
         ledger = connection.execute(text(
@@ -52,6 +52,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (12, "canonical_share_history_after_legacy_v9"),
         (13, "valid_jalali_and_derived_input_guards_after_legacy_v9"),
         (14, "company_report_template_catalog_after_legacy_v9"),
+        (15, "template_catalog_guard_hardening_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
@@ -74,6 +75,10 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         "trg_template_header_binding_insert",
         "trg_template_header_binding_update",
         "trg_template_version_immutable",
+        "trg_template_parent_bounds_update",
+        "trg_template_span_no_overlap_insert",
+        "trg_template_span_body_insert",
+        "trg_template_span_slot_insert",
     }.issubset(catalog_triggers)
     engine.dispose()
 
@@ -102,14 +107,21 @@ def test_unknown_historical_v9_lineage_fails_closed(tmp_path, monkeypatch):
 
 def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 13
+    assert MigrationRunner(engine).upgrade() == 14
+    first_ledger = None
+    with engine.connect() as connection:
+        first_ledger = connection.execute(text(
+            "SELECT version,name FROM schema_migrations ORDER BY version"
+        )).all()
+    assert MigrationRunner(engine).upgrade() == 14
     with engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
-    assert ledger[-1] == (13, "company_report_template_catalog")
-    assert len(ledger) == 13
-    assert [version for version, _name in ledger] == list(range(1, 14))
+    assert ledger[-1] == (14, "template_catalog_guard_hardening")
+    assert len(ledger) == 14
+    assert [version for version, _name in ledger] == list(range(1, 15))
+    assert ledger[:13] == first_ledger[:13]
     assert {"canonical_report_types", "company_table_template_version", "template_layout_node"}.issubset(
         set(inspect(engine).get_table_names()))
     with engine.connect() as connection:
@@ -122,6 +134,10 @@ def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
         "trg_template_header_binding_insert",
         "trg_template_header_binding_update",
         "trg_template_version_immutable",
+        "trg_template_parent_bounds_update",
+        "trg_template_span_no_overlap_insert",
+        "trg_template_span_body_insert",
+        "trg_template_span_slot_insert",
     }.issubset(catalog_triggers)
     engine.dispose()
 

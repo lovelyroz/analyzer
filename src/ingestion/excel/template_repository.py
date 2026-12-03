@@ -19,6 +19,7 @@ from src.models.template_catalog import (
     TemplateWorksheet, TemplateLayoutNode, TemplateNodeRange, TemplateHeaderBinding,
     TemplateHeaderCell,
     TemplateColumnSlot,
+    TemplateExtractionSpan,
 )
 
 REPORT_TYPES = {"MONTHLY_ACTIVITY", "PERIODIC_FINANCIAL"}
@@ -36,6 +37,68 @@ class TemplateCatalogRepository:
 
     def __init__(self, session: Session):
         self.session = session
+
+    def validate_extraction_span(self, *, node_id: int, source_column_index: int,
+                                 start_row: int, end_row: int,
+                                 exclude_span_id: int | None = None) -> None:
+        """Validate inclusive row spans against BODY, effective slots and peers."""
+        if min(node_id, source_column_index, start_row) < 1 or end_row < start_row:
+            raise TemplateResolutionError("TEMPLATE_SPAN_BOUNDS_INVALID")
+        node = self.session.get(TemplateLayoutNode, node_id)
+        if node is None:
+            raise TemplateResolutionError("TEMPLATE_SPAN_NODE_INVALID")
+        body_ranges = list(self.session.scalars(select(TemplateNodeRange).where(
+            TemplateNodeRange.node_id == node_id, TemplateNodeRange.range_role == "BODY")))
+        if not any(r.min_row <= start_row and end_row <= r.max_row
+                   and r.min_column <= source_column_index <= r.max_column for r in body_ranges):
+            raise TemplateResolutionError("TEMPLATE_SPAN_BODY_INVALID")
+        binding = self.session.get(TemplateHeaderBinding, node_id)
+        if binding is None:
+            raise TemplateResolutionError("TEMPLATE_SPAN_SLOT_INVALID")
+        if binding.binding_mode == "INHERIT":
+            parent = self.session.get(TemplateLayoutNode, binding.source_node_id)
+            valid_parent = (node.node_kind == "SUBTABLE" and parent is not None
+                            and node.parent_node_id == parent.node_id and parent.node_kind == "TABLE")
+            slot_node_id = parent.node_id if valid_parent else None
+        else:
+            slot_node_id = node_id if binding.binding_mode == "OWN" and binding.source_node_id is None else None
+        if slot_node_id is None or self.session.scalar(select(TemplateColumnSlot.column_slot_id).where(
+                TemplateColumnSlot.node_id == slot_node_id,
+                TemplateColumnSlot.source_column_index == source_column_index)) is None:
+            raise TemplateResolutionError("TEMPLATE_SPAN_SLOT_INVALID")
+        peers = select(TemplateExtractionSpan.span_id).where(
+            TemplateExtractionSpan.node_id == node_id,
+            TemplateExtractionSpan.source_column_index == source_column_index,
+            TemplateExtractionSpan.start_row <= end_row,
+            TemplateExtractionSpan.end_row >= start_row)
+        if exclude_span_id is not None:
+            peers = peers.where(TemplateExtractionSpan.span_id != exclude_span_id)
+        if self.session.scalar(peers) is not None:
+            raise TemplateResolutionError("TEMPLATE_SPAN_OVERLAP")
+
+    def add_extraction_span(self, *, node_id: int, source_column_index: int,
+                            start_row: int, end_row: int, span_order: int,
+                            value_state_policy: str = "BLANK_GRAY_AS_ZERO") -> TemplateExtractionSpan:
+        self.validate_extraction_span(node_id=node_id, source_column_index=source_column_index,
+                                      start_row=start_row, end_row=end_row)
+        span = TemplateExtractionSpan(node_id=node_id, source_column_index=source_column_index,
+            start_row=start_row, end_row=end_row, span_order=span_order,
+            value_state_policy=value_state_policy)
+        self.session.add(span)
+        self.session.flush()
+        return span
+
+    def update_extraction_span(self, span_id: int, *, node_id: int, source_column_index: int,
+                               start_row: int, end_row: int) -> TemplateExtractionSpan:
+        span = self.session.get(TemplateExtractionSpan, span_id)
+        if span is None:
+            raise TemplateResolutionError("TEMPLATE_SPAN_NOT_FOUND")
+        self.validate_extraction_span(node_id=node_id, source_column_index=source_column_index,
+            start_row=start_row, end_row=end_row, exclude_span_id=span_id)
+        span.node_id, span.source_column_index = node_id, source_column_index
+        span.start_row, span.end_row = start_row, end_row
+        self.session.flush()
+        return span
 
     def resolve(self, *, company_external_id: str, report_type_id: str) -> tuple[CompanyTableTemplateVersion, TemplateVersion]:
         if report_type_id not in REPORT_TYPES:
@@ -170,6 +233,7 @@ class TemplateCatalogRepository:
                 title_text=rule.title_text, title_search_range=rule.title_search_range)
             self.session.add(node)
             self.session.flush()
+            self.session.add(TemplateHeaderBinding(node_id=node.node_id, binding_mode="OWN"))
             for ordinal, (coordinate, expected) in enumerate(rule.header_cells, 1):
                 self.session.add(TemplateHeaderCell(node_id=node.node_id, ordinal=ordinal,
                     cell_coordinate=coordinate, expected_text=expected))

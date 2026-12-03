@@ -4,6 +4,7 @@ import json
 import pytest
 from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.exc import IntegrityError
+from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from src.ingestion.excel.deterministic_matcher import PartitionRule, TableRule, TemplateVersion
@@ -16,6 +17,7 @@ from src.models.entity import Company, Industry
 from src.models.template_catalog import (
     CompanyTableTemplate, CompanyTableTemplateVersion, TemplateColumnSlot,
     TemplateHeaderBinding, TemplateLayoutNode, TemplateWorksheet,
+    TemplateExtractionSpan, TemplateNodeRange,
 )
 
 
@@ -187,6 +189,18 @@ def test_layout_parent_bounds_and_inherited_header_are_database_guarded(catalog_
         )
         session.add(child)
         session.flush()
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                child.max_row = 3
+                session.flush()
+        child.max_row = 2
+        session.flush()
+        parent.min_row = 2  # Still contains the existing SUBTABLE.
+        session.flush()
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                parent.min_row = 3
+                session.flush()
         session.add(TemplateHeaderBinding(
             node_id=child.node_id, binding_mode="INHERIT", source_node_id=parent.node_id,
         ))
@@ -228,6 +242,91 @@ def test_inherited_child_references_parent_slots_without_copying(catalog_session
             TemplateColumnSlot.node_id == nodes[0].node_id)))) == 1
         assert list(session.scalars(select(TemplateColumnSlot).where(
             TemplateColumnSlot.node_id == nodes[1].node_id))) == []
+
+
+def test_extraction_spans_validate_overlap_body_and_local_slot(catalog_session):
+    session, company_id = catalog_session
+    definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
+        (TableRule("income", "A1", "Income", "A1:B4",
+                   header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",)),))
+    with session.begin_nested():
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition)
+        node = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id))
+        session.add(TemplateNodeRange(node_id=node.node_id, range_role="BODY", range_order=2,
+            min_row=2, max_row=4, min_column=3, max_column=3, source_a1_range="C2:C4"))
+        session.flush()
+        repository = TemplateCatalogRepository(session)
+        first = repository.add_extraction_span(node_id=node.node_id, source_column_index=2,
+            start_row=2, end_row=3, span_order=1)
+        repository.add_extraction_span(node_id=node.node_id, source_column_index=2,
+            start_row=4, end_row=4, span_order=2)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_OVERLAP"):
+            repository.add_extraction_span(node_id=node.node_id, source_column_index=2,
+                start_row=3, end_row=4, span_order=3)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_BODY_INVALID"):
+            repository.update_extraction_span(first.span_id, node_id=node.node_id,
+                source_column_index=2, start_row=1, end_row=2)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_SLOT_INVALID"):
+            repository.add_extraction_span(node_id=node.node_id, source_column_index=3,
+                start_row=2, end_row=2, span_order=3)
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "INSERT INTO template_extraction_span "
+                    "(node_id,source_column_index,start_row,end_row,value_state_policy,span_order) "
+                    "VALUES (:node,2,3,4,'BLANK_GRAY_AS_ZERO',3)"), {"node": node.node_id})
+        second = session.scalar(select(TemplateExtractionSpan).where(
+            TemplateExtractionSpan.node_id == node.node_id,
+            TemplateExtractionSpan.span_order == 2))
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "UPDATE template_extraction_span SET start_row=3 WHERE span_id=:span"),
+                    {"span": second.span_id})
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "INSERT INTO template_extraction_span "
+                    "(node_id,source_column_index,start_row,end_row,value_state_policy,span_order) "
+                    "VALUES (:node,2,5,5,'BLANK_GRAY_AS_ZERO',3)"), {"node": node.node_id})
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "INSERT INTO template_extraction_span "
+                    "(node_id,source_column_index,start_row,end_row,value_state_policy,span_order) "
+                    "VALUES (:node,3,2,2,'BLANK_GRAY_AS_ZERO',3)"), {"node": node.node_id})
+
+
+def test_extraction_spans_resolve_inherited_parent_slot(catalog_session):
+    session, company_id = catalog_session
+    definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
+        (TableRule("income", "A1", "Income", "A1:B4",
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",),
+            partitions=(PartitionRule("detail", "A2", "Detail", "A2:B4",
+                header_inheritance="PARENT", owned_ranges=("B2:B4",)),)),))
+    with session.begin_nested():
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition)
+        child = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id,
+            TemplateLayoutNode.node_kind == "SUBTABLE"))
+        session.add(TemplateNodeRange(node_id=child.node_id, range_role="BODY", range_order=2,
+            min_row=2, max_row=4, min_column=3, max_column=3, source_a1_range="C2:C4"))
+        session.flush()
+        repository = TemplateCatalogRepository(session)
+        repository.add_extraction_span(node_id=child.node_id, source_column_index=2,
+            start_row=2, end_row=4, span_order=1)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_SLOT_INVALID"):
+            repository.add_extraction_span(node_id=child.node_id, source_column_index=3,
+                start_row=2, end_row=2, span_order=2)
 
 
 def test_template_company_report_scope_is_unique(catalog_session):

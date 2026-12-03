@@ -570,6 +570,104 @@ def _apply_company_report_template_catalog(engine: Engine) -> None:
                 )
 
 
+def _apply_template_catalog_guard_hardening(engine: Engine) -> None:
+    """Forward-only guard additions for databases that already applied catalog DDL."""
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError("Template catalog migration currently supports SQLite only.")
+    with engine.begin() as connection:
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        tables = {row[0] for row in connection.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='table'").all()}
+        required = {"company_table_template_version", "template_layout_node", "template_node_range",
+                    "template_header_binding", "template_column_slot", "template_extraction_span"}
+        if not required.issubset(tables):
+            raise RuntimeError("TEMPLATE_CATALOG_SCHEMA_INCOMPLETE")
+        # Rebuild this trigger in the forward migration so previously applied
+        # catalog migrations also receive the retired-version audit guard.
+        connection.exec_driver_sql("DROP TRIGGER IF EXISTS trg_template_version_immutable")
+        connection.exec_driver_sql(
+            "CREATE TRIGGER trg_template_version_immutable BEFORE UPDATE ON company_table_template_version WHEN "
+            "OLD.template_id!=NEW.template_id OR OLD.version_number!=NEW.version_number OR "
+            "OLD.version_label!=NEW.version_label OR OLD.source_workbook_sha256!=NEW.source_workbook_sha256 OR "
+            "OLD.template_sha256!=NEW.template_sha256 OR OLD.template_schema_version!=NEW.template_schema_version OR "
+            "OLD.created_at!=NEW.created_at OR OLD.created_by!=NEW.created_by OR "
+            "OLD.supersedes_version_id IS NOT NEW.supersedes_version_id OR "
+            "(OLD.status IN ('APPROVED','RETIRED') AND (OLD.approved_at IS NOT NEW.approved_at OR OLD.approved_by IS NOT NEW.approved_by OR OLD.approval_ref IS NOT NEW.approval_ref)) OR "
+            "(OLD.status='RETIRED' AND (OLD.retired_at IS NOT NEW.retired_at OR OLD.retired_by IS NOT NEW.retired_by)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_VERSION_IMMUTABLE'); END"
+        )
+        for operation in ("INSERT", "UPDATE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_node_parent_{operation.lower()} "
+                f"BEFORE {operation} ON template_layout_node WHEN NEW.parent_node_id IS NOT NULL AND NOT EXISTS ("
+                "SELECT 1 FROM template_layout_node p WHERE p.node_id=NEW.parent_node_id "
+                "AND p.worksheet_id=NEW.worksheet_id AND p.template_version_id=NEW.template_version_id "
+                "AND p.node_kind='TABLE' AND NEW.node_kind='SUBTABLE' "
+                "AND NEW.min_row>=p.min_row AND NEW.max_row<=p.max_row "
+                "AND NEW.min_column>=p.min_column AND NEW.max_column<=p.max_column) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_NODE_PARENT_INVALID'); END"
+            )
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_header_binding_{operation.lower()} "
+                f"BEFORE {operation} ON template_header_binding WHEN NEW.binding_mode='INHERIT' AND (NOT EXISTS ("
+                "SELECT 1 FROM template_layout_node n JOIN template_layout_node p "
+                "ON p.node_id=n.parent_node_id WHERE n.node_id=NEW.node_id "
+                "AND n.node_kind='SUBTABLE' AND p.node_kind='TABLE' AND NEW.source_node_id=p.node_id) OR "
+                "EXISTS (SELECT 1 FROM template_node_range r WHERE r.node_id=NEW.node_id AND r.range_role='HEADER') OR "
+                "EXISTS (SELECT 1 FROM template_column_slot c WHERE c.node_id=NEW.node_id)) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_HEADER_INHERITANCE_INVALID'); END"
+            )
+        for table, condition in (("template_node_range", "NEW.range_role='HEADER'"),
+                                 ("template_column_slot", "1=1")):
+            for operation in ("INSERT", "UPDATE"):
+                connection.exec_driver_sql(
+                    f"CREATE TRIGGER IF NOT EXISTS trg_{table}_no_local_inherited_{operation.lower()} "
+                    f"BEFORE {operation} ON {table} WHEN {condition} AND EXISTS ("
+                    "SELECT 1 FROM template_header_binding b WHERE b.node_id=NEW.node_id AND b.binding_mode='INHERIT') "
+                    "BEGIN SELECT RAISE(ABORT,'TEMPLATE_HEADER_INHERITANCE_INVALID'); END"
+                )
+        ddl = (
+            "CREATE TRIGGER IF NOT EXISTS trg_template_parent_bounds_update "
+            "BEFORE UPDATE ON template_layout_node WHEN NEW.node_kind='TABLE' AND EXISTS ("
+            "SELECT 1 FROM template_layout_node c WHERE c.parent_node_id=OLD.node_id "
+            "AND c.node_kind='SUBTABLE' AND (c.min_row<NEW.min_row OR c.max_row>NEW.max_row "
+            "OR c.min_column<NEW.min_column OR c.max_column>NEW.max_column)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_NODE_PARENT_INVALID'); END",
+            "CREATE TRIGGER IF NOT EXISTS trg_template_span_no_overlap_insert "
+            "BEFORE INSERT ON template_extraction_span WHEN EXISTS (SELECT 1 FROM template_extraction_span s "
+            "WHERE s.node_id=NEW.node_id AND s.source_column_index=NEW.source_column_index "
+            "AND NOT (s.end_row<NEW.start_row OR s.start_row>NEW.end_row)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_OVERLAP'); END",
+            "CREATE TRIGGER IF NOT EXISTS trg_template_span_no_overlap_update "
+            "BEFORE UPDATE ON template_extraction_span WHEN EXISTS (SELECT 1 FROM template_extraction_span s "
+            "WHERE s.span_id!=OLD.span_id AND s.node_id=NEW.node_id AND s.source_column_index=NEW.source_column_index "
+            "AND NOT (s.end_row<NEW.start_row OR s.start_row>NEW.end_row)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_OVERLAP'); END",
+        )
+        for statement in ddl:
+            connection.exec_driver_sql(statement)
+        for operation in ("INSERT", "UPDATE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_span_body_{operation.lower()} "
+                f"BEFORE {operation} ON template_extraction_span WHEN NOT EXISTS ("
+                "SELECT 1 FROM template_node_range r WHERE r.node_id=NEW.node_id AND r.range_role='BODY' "
+                "AND r.min_row<=NEW.start_row AND r.max_row>=NEW.end_row "
+                "AND r.min_column<=NEW.source_column_index AND r.max_column>=NEW.source_column_index) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_BODY_INVALID'); END"
+            )
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_span_slot_{operation.lower()} "
+                f"BEFORE {operation} ON template_extraction_span WHEN NOT EXISTS ("
+                "SELECT 1 FROM template_header_binding b JOIN template_layout_node n ON n.node_id=b.node_id "
+                "JOIN template_column_slot c ON c.node_id=CASE WHEN b.binding_mode='INHERIT' "
+                "THEN b.source_node_id ELSE b.node_id END "
+                "WHERE b.node_id=NEW.node_id AND c.source_column_index=NEW.source_column_index "
+                "AND ((b.binding_mode='OWN' AND b.source_node_id IS NULL) OR "
+                "(b.binding_mode='INHERIT' AND n.node_kind='SUBTABLE' AND n.parent_node_id=b.source_node_id))) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_SLOT_INVALID'); END"
+            )
+
+
 _JALALI_LEAP_REMAINDERS = "1,5,9,13,17,22,26,30"
 
 
@@ -739,6 +837,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(11, "canonical_share_history", _apply_canonical_share_history),
         Migration(12, "valid_jalali_and_derived_input_guards", _apply_valid_jalali_and_derived_input_guards),
         Migration(13, "company_report_template_catalog", _apply_company_report_template_catalog),
+        Migration(14, "template_catalog_guard_hardening", _apply_template_catalog_guard_hardening),
     )
 
 
@@ -750,6 +849,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(12, "canonical_share_history_after_legacy_v9", _apply_canonical_share_history),
         Migration(13, "valid_jalali_and_derived_input_guards_after_legacy_v9", _apply_valid_jalali_and_derived_input_guards),
         Migration(14, "company_report_template_catalog_after_legacy_v9", _apply_company_report_template_catalog),
+        Migration(15, "template_catalog_guard_hardening_after_legacy_v9", _apply_template_catalog_guard_hardening),
     )
 
 

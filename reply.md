@@ -23,23 +23,58 @@
 
 گزارش ممیزی و Master Packet به‌روزرسانی نشدند. بازبینی خودکار، نوشتن در `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md` را رد کرد و دلیل داد که sandbox فعال نوشتن در فایل گزارش را مجاز نمی‌داند؛ طبق همان رد، تلاش جایگزین برای نوشتن انجام ندادم. برای تکمیل مستندسازی، دسترسی نوشتن به فایل‌های گزارش باید فراهم شود.
 
-
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest src/tests/test_template_catalog_repository.py src/tests/test_excel_template_catalog.py src/tests/test_excel_adapter.py src/tests/test_canonical_writer.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_migration_12_constraints.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_share_history.py src/tests/test_stage1_database_integrity.py src/tests/test_stage1_rules.py --basetemp=Temp\pytest-prompt5-focused-20261203
+(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest src/tests/test_template_catalog_repository.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_migration_12_constraints.py --basetemp=Temp\pytest-prompt6-catalog-20261203
 ================================================= test session starts =================================================
 platform win32 -- Python 3.12.9, pytest-9.1.1, pluggy-1.6.0
 rootdir: D:\winprojects\analyzer
 configfile: pytest.ini
-collected 137 items
+collected 44 items
 
-src\tests\test_template_catalog_repository.py .....                                                              [  3%]
-src\tests\test_excel_template_catalog.py ..........                                                              [ 10%]
-src\tests\test_excel_adapter.py ...........                                                                      [ 18%]
-src\tests\test_canonical_writer.py .......................                                                       [ 35%]
-src\tests\test_historical_v9_recovery_lineage.py ....                                                            [ 38%]
-src\tests\test_migration_12_constraints.py ................................                                      [ 62%]
-src\tests\test_task017_model_constraints.py ..................                                                   [ 75%]
-src\tests\test_canonical_share_history.py ................                                                       [ 86%]
-src\tests\test_stage1_database_integrity.py .....                                                                [ 90%]
-src\tests\test_stage1_rules.py .............                                                                     [100%]
+src\tests\test_template_catalog_repository.py ........                                                           [ 18%]
+src\tests\test_historical_v9_recovery_lineage.py ....                                                            [ 27%]
+src\tests\test_migration_12_constraints.py ................................                                      [100%]
 
-========================================== 137 passed in 3180.49s (0:53:00) =
+=========================================== 44 passed in 1140.79s (0:19:00) ==
+
+=================================================================
+# PROMPT 7 — Template Catalog Migration Hardening and Extraction-Span Integrity
+
+**وضعیت: PARTIAL.** تغییرات کد و تعریف آزمون‌ها انجام شد، اما دو به‌روزرسانی مستندات انجام نشد؛ بنابراین کار کامل نیست.
+
+فایل‌های تغییر‌یافته:
+
+- [runner.py](D:/winprojects/analyzer/src/migrations/runner.py) — مهاجرت‌های forward برای هر دو lineage و guardهای parent و extraction span
+- [template_repository.py](D:/winprojects/analyzer/src/ingestion/excel/template_repository.py) — اعتبارسنجی و عملیات افزودن/به‌روزرسانی span؛ binding صریح `OWN` برای گره‌های TABLE
+- [test_template_catalog_repository.py](D:/winprojects/analyzer/src/tests/test_template_catalog_repository.py) — آزمون‌های parent range و span
+- [test_historical_v9_recovery_lineage.py](D:/winprojects/analyzer/src/tests/test_historical_v9_recovery_lineage.py) — نسخه‌ها، ledger، اجرای تکراری و guardهای lineage تاریخی
+- [test_migration_12_constraints.py](D:/winprojects/analyzer/src/tests/test_migration_12_constraints.py) — انتظار نسخه نهایی clean lineage
+
+| مسیر مهاجرت | نسخه قبلی | نسخه جدید | نام مهاجرت جدید |
+|---|---:|---:|---|
+| نصب clean | 13 | 14 | `template_catalog_guard_hardening` |
+| ادامه تاریخی v9 | 14 | 15 | `template_catalog_guard_hardening_after_legacy_v9` |
+
+Guard جدید اجازه نمی‌دهد محدوده TABLE طوری کوچک شود که SUBTABLE فرزند از آن خارج بماند. Spanها با مختصات ردیفِ شامل دو سر بررسی می‌شوند: هم‌پوشانی در همان گره و ستون رد می‌شود، span باید کامل در یک BODY range قرار بگیرد و ستون آن باید slot محلی یا slot معتبرِ والد مستقیم باشد. این قواعد هم در اعتبارسنجی repository و هم برای نوشتن مستقیم SQL تعریف شده‌اند.
+
+آزمون‌ها اضافه شده‌اند، اما اجرا نشده‌اند. بررسی نحوی ایستای فایل‌های Python موفق بود. دستور پیشنهادی PowerShell برای اجرای آزمون‌ها توسط مالک:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest src\tests\test_historical_v9_recovery_lineage.py src\tests\test_template_catalog_repository.py src\tests\test_migration_12_constraints.py
+```
+
+هیچ آزمونی، migration، عملیات پایگاه‌داده یا فرمان Git اجرا نشد.
+
+دو فایل زیر به‌روزرسانی نشدند: `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md` و `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`. در نوبت قبلی، بررسی خودکار مجوز نوشتن برای گزارش ممیزی را رد کرد و صریحاً گفت از دور زدن آن از راه جایگزین یا اجرای غیرمستقیم خودداری شود؛ به همین دلیل این بخش مستندات را انجام‌نشده گزارش می‌کنم.
+
+(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest src\tests\test_historical_v9_recovery_lineage.py src\tests\test_template_catalog_repository.py src\tests\test_migration_12_constraints.py
+================================================= test session starts =================================================
+platform win32 -- Python 3.12.9, pytest-9.1.1, pluggy-1.6.0
+rootdir: D:\winprojects\analyzer
+configfile: pytest.ini
+collected 46 items
+
+src\tests\test_historical_v9_recovery_lineage.py ....                                                            [  8%]
+src\tests\test_template_catalog_repository.py ..........                                                         [ 30%]
+src\tests\test_migration_12_constraints.py ................................                                      [100%]
+
+================================================= 46 passed in 14.29s ===

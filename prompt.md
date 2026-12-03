@@ -1,127 +1,201 @@
-# PROMPT 6 — Migration 14 and Persistent BANK Template Catalog Verification
+# PROMPT 7 — Template Catalog Migration Hardening and Extraction-Span Integrity
 
-## Agent Block
+## Objective
 
-### Objective
+Continue the BANK-only implementation following Prompt 6.
 
-Continue **Task 013 / DB-MIG-003** after Prompt 5.
+Fix the three source-level gaps identified in the Prompt 6 review:
 
-Perform a focused implementation audit of the persistent BANK company/report template catalog, its ORM representation, and the migration lineage. Fix verified code or test defects within the defined scope.
+1. Forward-compatible migrations for catalog guard triggers.
+2. Protection against shrinking a parent TABLE range so that existing SUBTABLE nodes become invalid.
+3. Complete enforcement of extraction-span integrity according to DB-DES-008 §2.8.
 
-This is a **code-and-test-definition task**. Do not execute tests.
+Implement the fixes and add focused regression tests. Do not execute tests; the repository owner will run them locally.
 
-### Initial files to review
+## Mandatory project rules
 
-1. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
-2. `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
-3. `database/reports/DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md`
-4. `src/models/template_catalog.py`
-5. `src/models/canonical.py`
-6. `src/models/report.py`
-7. `src/migrations/runner.py`
+- Read `index.md` first as a navigation map. Do not interpret its file list as a requirement to inspect every listed file.
+- Read `WORKFLOW_RULES.md` and follow its applicable rules. Do not modify it.
+- Read only the files listed below initially. If another file is genuinely necessary, record its exact path and the reason before inspecting it. No approval is needed unless another project rule explicitly requires it.
+- BANK industry only. Do not introduce extraction templates, mappings, validation rules, or tests for other industries.
+- Do not run tests, migrations, migration rehearsals, database scripts, or any database operation.
+- Do not inspect, open, modify, replace, restore, or migrate any real, backup, staging, working, or recovery database.
+- Do not run Git commands or commit, push, upload, or synchronize anything.
+- Do not modify `reply.md`, `zErrors.md`, or `temp.md`.
+- Do not modify `WORKFLOW_RULES.md`.
+- Preserve all existing migration history and migration identifiers. Never edit an already-applied migration to introduce new schema behavior.
+- Preserve existing numeric policy and all previously approved design decisions.
+- Do not change unrelated implementation or broaden the scope.
+
+## Initial files to inspect
+
+1. `index.md`
+2. `WORKFLOW_RULES.md` (read only)
+3. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+4. `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
+5. `database/reports/DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md`
+6. `src/migrations/runner.py`
+7. `src/models/template_catalog.py`
 8. `src/ingestion/excel/template_repository.py`
 9. `src/ingestion/excel/template_lifecycle.py`
-10. `src/ingestion/approval_catalog.py`
-11. `src/tests/test_template_catalog_repository.py`
-12. `src/tests/test_historical_v9_recovery_lineage.py`
-13. `src/tests/test_migration_12_constraints.py`
+10. `src/tests/test_template_catalog_repository.py`
+11. `src/tests/test_historical_v9_recovery_lineage.py`
+12. `src/tests/test_migration_12_constraints.py`
 
-Use `index.md` only as a navigation map. Do not review every file listed there.
+Inspect additional migration registry/model files only if required, and document why.
 
-If another file is genuinely necessary, first record its exact repository path and a concise technical reason in `reply.md`. Then inspect only that additional file. Do not perform repository-wide searches or expand the task scope.
+## Task 1 — Add forward-compatible catalog guard migrations
 
-### Tasks
+Prompt 6 added catalog guard trigger definitions to a migration helper used by both clean-install and historical-v9 migration paths.
 
-**1. Migration lineage and idempotency**
+That is insufficient for databases which have already recorded the migration version: changing the helper does not cause an already-applied migration to execute again.
 
-Audit the new template-catalog migration implementation, especially the distinction between:
+Implement new forward migrations instead.
 
-- Clean-install lineage ending at migration 13.
-- Historical-v9 continuation lineage ending at migration 14.
+Required behavior:
 
-Verify that both paths create the intended physical schema without rewriting historical migration records or confusing migration identities.
+- Preserve the existing migration 13 and migration 14 definitions and their historical behavior.
+- Add a new migration for the clean-install lineage, following migration 13. Use the next available version and a distinct migration name, such as `template_catalog_guard_hardening`.
+- Add a separate new migration for the historical-v9 continuation lineage, following its existing migration 14. Use the next available version and a distinct name, such as `template_catalog_guard_hardening_after_legacy_v9`.
+- Verify the actual migration registry and lineage before selecting version numbers. Do not assume the suggested numbers if the repository has a different registry structure.
+- Both new migrations must install the complete required catalog guard triggers on databases that already completed their respective previous migration.
+- The migrations must be safe and idempotent under the project's established migration conventions.
+- Do not modify existing migration records or silently rewrite migration history.
+- Keep the clean-install and historical-v9 paths independently valid.
 
-Check transaction boundaries, SQLite DDL behavior, preflight validation, repeated invocation behavior, and failure atomicity.
+Add regression tests proving that:
+1. A clean-install database receives the new guards through the new migration.
+2. A historical-v9 continuation database receives the same required guards through its separate forward migration.
+3. Previously applied migrations are not replayed or rewritten.
+4. Repeated migration invocation follows the repository's intended idempotency behavior.
+5. The resulting schema and migration ledger are consistent.
 
-Do not execute a migration or connect to any existing database.
+Tests must use isolated in-memory or temporary test databases only. Do not execute them.
 
-**2. ORM-to-schema alignment**
+## Task 2 — Prevent invalid parent TABLE range updates
 
-Compare the template catalog ORM definitions with the actual migration DDL and the approved logical design.
+Current child-node guards validate that a SUBTABLE is contained within its parent TABLE when the child is inserted or updated.
 
-Review:
+They do not prevent a parent TABLE from being narrowed later, leaving an existing SUBTABLE outside the new parent bounds.
 
-- Primary and foreign keys.
-- Nullable versus non-nullable fields.
-- Unique and partial unique constraints.
-- Check constraints.
-- Supersession identity and ordering.
-- Template/version immutability.
-- Lifecycle transitions.
-- Approval references and scope validation.
-- Canonical report-version template FK.
-- Indexes and triggers that exist only in migration DDL.
+Implement the missing parent-side UPDATE guard.
 
-Identify any ORM/schema mismatch or missing integrity rule supported by concrete evidence.
+Requirements:
 
-Do not invent new business rules or reopen owner-approved decisions.
+- When a TABLE node's bounds are updated, validate all existing direct SUBTABLE children against the new bounds.
+- Reject an update that would leave any child SUBTABLE outside the parent TABLE's new range.
+- Permit valid parent-bound updates that continue to contain all child SUBTABLE ranges.
+- Preserve the existing child INSERT/UPDATE validation.
+- Use the project's existing range semantics and inclusive/exclusive conventions consistently.
+- Ensure the guard is installed by the new forward migrations from Task 1, not only by changing an already-applied migration.
 
-**3. Persistent repository and lifecycle integration**
+Add regression tests for:
+- Narrowing a parent TABLE so an existing child becomes out of bounds: rejected.
+- Updating a parent TABLE while all children remain inside: accepted.
+- Existing child INSERT/UPDATE boundary behavior remains correct.
+- The same behavior is present on both migration lineages.
 
-Verify that repository resolution is restricted to the exact company and report type, and that only a valid APPROVED template can be resolved.
+## Task 3 — Enforce extraction-span integrity from DB-DES-008 §2.8
 
-Check that approval, retirement, supersession, and repository operations respect caller-owned transaction boundaries and do not commit independently.
+Review §2.8 of `DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md` and implement its extraction-span integrity requirements.
 
-Confirm that the BANK-only restriction is enforced. Do not implement templates or standards for other industries.
+At minimum, enforce and test all of the following:
 
-**4. Focused regression coverage**
+### A. Non-overlap
 
-Review the existing tests for migration 14, clean-install migration 13, catalog constraints, repository resolution, approval and lifecycle behavior.
+- Extraction spans must not overlap within the same node and column.
+- Adjacent spans that do not overlap must remain valid.
+- Apply the rule consistently to INSERT and UPDATE.
+- Use the repository's established coordinate and boundary semantics.
 
-Add or correct only the missing targeted tests needed to prove the identified contracts. Tests must use isolated temporary/in-memory databases and must not reference the user's real database files.
+### B. BODY containment
 
-Do not run any tests. Provide exact PowerShell commands for the owner to run.
+- Every extraction span must be fully contained within a valid BODY range belonging to its node.
+- Reject spans that start before or end after the BODY range.
+- Reject spans that cross BODY boundaries or cannot be contained by a valid BODY range.
+- Test both INSERT and UPDATE.
 
-**5. Documentation and reporting**
+### C. Column-slot mapping
 
-Update the relevant DB-MIG-003 report and Master Packet evidence only where the source changes or new test definitions justify it.
+- Every extraction span must map to a defined column slot.
+- Support both locally owned column slots and inherited column slots.
+- For inherited headers, resolve the effective slots through the approved direct-parent inheritance mechanism.
+- Do not create duplicate local slots for inherited headers.
+- Reject spans whose column index has no valid effective slot.
+- Ensure that an inherited child cannot bypass the parent's slot definition.
 
-Do not mark Task 013 DONE merely because tests are added or pass. Actual owner-run migration/schema verification and complete contract reconciliation remain separate acceptance requirements.
+### D. Consistency and enforcement
 
-### Fixed constraints
+- Check whether these rules belong in database constraints/triggers, repository validation, or both. Follow the existing project architecture and explain the decision.
+- Prevent invalid states from being introduced through direct SQL writes wherever database-level enforcement is technically feasible.
+- Ensure repository-level validation produces clear, deterministic errors.
+- Avoid adding redundant or contradictory validation paths.
+- Do not weaken existing template lifecycle, parent-child, or inheritance protections.
 
-- Active industry scope: BANK only.
-- Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`; do not approve or promote it.
-- Do not modify `WORKFLOW_RULES.md` or `STAGE7_MASTER_WORKING_PACKET.md`.
-- Do not modify `reply.md`, `zErrors.md`, or `temp.md`.
-- Do not run tests, migration commands, database scripts, or workbook inspections.
-- Do not open, modify, replace, migrate, restore, or delete any existing database, backup, staging, or recovery database.
-- Do not perform Git operations.
-- Do not change unrelated production behavior or other industry implementations.
+Add focused tests covering:
+- Overlapping spans rejected.
+- Non-overlapping adjacent spans accepted.
+- BODY-contained span accepted.
+- Span outside BODY rejected.
+- Span crossing BODY boundary rejected.
+- Valid locally owned slot accepted.
+- Valid inherited slot accepted.
+- Missing slot rejected.
+- INSERT and UPDATE enforcement.
+- Relevant direct-SQL enforcement where applicable.
 
-### Required report format
+## Task 4 — ORM, migration, and repository alignment
 
-For every task, use the same task number and title.
+Review the resulting implementation across:
 
-Report:
+- SQLAlchemy model definitions.
+- Migration DDL and triggers.
+- Repository validation and loading.
+- Lifecycle restrictions.
 
-1. Result: DONE / PARTIAL / NOT DONE / BLOCKED.
-2. Exact files changed.
-3. Verified findings, with file and line references.
-4. Defects fixed and why the correction is safe.
-5. Tests added or changed, without executing them.
-6. Exact PowerShell test commands for owner execution.
-7. Remaining acceptance gates for Task 013.
+Ensure that all three layers agree on:
+- Parent/child range semantics.
+- Direct-parent header inheritance.
+- Effective column-slot resolution.
+- Extraction-span coordinate semantics.
+- Uniqueness and non-overlap rules.
 
-Clearly distinguish source inspection, test definitions, and owner-run evidence. Do not claim database or migration verification that was not performed.
+Do not introduce a second competing source of truth.
 
----
+## Task 5 — Documentation and reporting
 
-## User Block
+Update:
 
-فایل‌های موردنیاز برای این مرحله همان ۱۳ فایل فهرست‌شده در Agent Block هستند. اگر ایجنت به فایل دیگری نیاز داشت، باید مسیر و دلیل آن را در `reply.md` ثبت کند.
+1. `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
+2. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
 
-1. **Task 013:** ممیزی و اصلاح هم‌ترازی Migration 13/14، ORM و schema کاتالوگ پایدار قالب‌های BANK.
-2. **Regression coverage:** تکمیل تست‌های هدفمند برای lineage، قیود دیتابیس، repository و lifecycle، بدون اجرای تست.
+Add a new dated section documenting:
 
-**نتیجهٔ مورد انتظار:** کد و تست‌های مرتبط با Migration 14 و کاتالوگ پایدار به‌صورت مستند و قابل‌راستی‌آزمایی اصلاح شوند؛ هیچ دیتابیس یا migration واقعی اجرا نشود.
+- The three gaps addressed.
+- The new migration versions and names for both lineages.
+- The exact guards and extraction-span rules implemented.
+- Tests added, with their test names or identifiers.
+- Files changed.
+- Any remaining limitations or unresolved issues.
+- Explicit statement that no tests, migrations, or database operations were executed by the agent.
+
+Do not mark Task 013 DONE merely because code and tests were added. Keep it PARTIAL until the owner-run test results and required acceptance checks are reviewed.
+
+Do not alter the overall progress percentage or dashboard unless the packet's completion rules objectively require it.
+
+## Required final response
+
+Return a concise but complete report containing:
+
+1. Exact files changed.
+2. Migration lineage table showing previous version, new version, and migration name for each path.
+3. Summary of the parent-range guard.
+4. Summary of extraction-span enforcement.
+5. Tests added and exact PowerShell commands the owner should run.
+6. Confirmation that no tests were executed.
+7. Confirmation that no database, migration, or Git operations were performed.
+8. Any remaining PARTIAL items or blockers.
+
+Do not claim that tests pass. Do not modify temporary reporting files.
+
+Stop after implementation, documentation, and reporting. Wait for the repository owner to run the tests.

@@ -11,7 +11,7 @@ from src.migrations.runner import MigrationRunner
 @pytest.fixture
 def migrated_db(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'migration12.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 13
+    assert MigrationRunner(engine).upgrade() == 14
     yield engine
     engine.dispose()
 
@@ -227,11 +227,11 @@ def test_migration12_is_idempotent_and_preserves_prior_rows_and_schema(tmp_path,
             "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
         )).all())
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 13
-    assert MigrationRunner(engine).upgrade() == 13
+    assert MigrationRunner(engine).upgrade() == 14
+    assert MigrationRunner(engine).upgrade() == 14
     with engine.connect() as connection:
         assert connection.execute(text("SELECT COUNT(*) FROM market_daily WHERE company_id=601")).scalar_one() == 1
-        assert connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all() == list(range(1, 14))
+        assert connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all() == list(range(1, 15))
         after_objects = dict(connection.execute(text(
             "SELECT type || ':' || name, sql FROM sqlite_master "
             "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
