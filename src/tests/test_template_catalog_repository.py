@@ -711,7 +711,7 @@ def test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral(historic
             source_column_index=2, start_row=2, end_row=3, span_order=1)
 
 
-def test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span(
+def test_historical_v9_combined_slot_identity_mutation_is_rejected_with_inherited_span(
     historical_catalog_session,
 ):
     session, company_id = historical_catalog_session
@@ -739,27 +739,21 @@ def test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span(
         original = session.scalar(select(TemplateColumnSlot).where(
             TemplateColumnSlot.node_id == parent.node_id,
             TemplateColumnSlot.source_column_index == 2))
-        replacement = TemplateColumnSlot(node_id=parent.node_id,
-            slot_code="B_REPLACEMENT", ordinal=2, source_column_index=2,
-            column_role="DATA")
-        session.add(replacement)
-        session.flush()
-
         worksheet = session.get(TemplateWorksheet, parent.worksheet_id)
         target = _add_table_node(session, version.template_version_id,
             worksheet.worksheet_id, "slot-mutation-target", 3000)
-        session.execute(text(
-            "UPDATE template_column_slot SET node_id=:target,source_column_index=3,"
-            "slot_code='MOVED_SLOT',ordinal=2 WHERE column_slot_id=:slot"),
-            {"target": target.node_id, "slot": original.column_slot_id})
+
+        # A combined identity change must not bypass the guard protecting
+        # spans that depend on this slot directly or through inheritance.
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "UPDATE template_column_slot SET node_id=:target,source_column_index=3,"
+                    "slot_code='MOVED_SLOT',ordinal=2 WHERE column_slot_id=:slot"),
+                    {"target": target.node_id, "slot": original.column_slot_id})
 
         session.refresh(original)
-        moved = original
-        assert (moved.node_id, moved.source_column_index) == (target.node_id, 3)
-        assert session.scalar(select(TemplateColumnSlot.column_slot_id).where(
-            TemplateColumnSlot.node_id == parent.node_id,
-            TemplateColumnSlot.source_column_index == 2)) == replacement.column_slot_id
+        assert (original.node_id, original.source_column_index) == (parent.node_id, 2)
         binding = session.get(TemplateHeaderBinding, child.node_id)
         assert (binding.binding_mode, binding.source_node_id) == ("INHERIT", parent.node_id)
         assert session.get(TemplateExtractionSpan, inherited_span.span_id) is not None
-
