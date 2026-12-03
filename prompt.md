@@ -1,33 +1,37 @@
-# PROMPT 7 — Template Catalog Migration Hardening and Extraction-Span Integrity
+# PROMPT 8 — Cross-Node Span Ownership and Mutation-Safe Integrity
 
 ## Objective
 
-Continue the BANK-only implementation following Prompt 6.
+Continue BANK-only implementation after Prompt 7.
 
-Fix the three source-level gaps identified in the Prompt 6 review:
+Prompt 7 introduced forward migrations 14 and 15, parent-bound UPDATE protection, and initial extraction-span validation.
 
-1. Forward-compatible migrations for catalog guard triggers.
-2. Protection against shrinking a parent TABLE range so that existing SUBTABLE nodes become invalid.
-3. Complete enforcement of extraction-span integrity according to DB-DES-008 §2.8.
+The owner-run Prompt 7 focused suite passed: 46 tests.
 
-Implement the fixes and add focused regression tests. Do not execute tests; the repository owner will run them locally.
+Three remaining integrity gaps were identified in the source review and documented in:
 
-## Mandatory project rules
+- `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` §9.71
 
-- Read `index.md` first as a navigation map. Do not interpret its file list as a requirement to inspect every listed file.
-- Read `WORKFLOW_RULES.md` and follow its applicable rules. Do not modify it.
-- Read only the files listed below initially. If another file is genuinely necessary, record its exact path and the reason before inspecting it. No approval is needed unless another project rule explicitly requires it.
-- BANK industry only. Do not introduce extraction templates, mappings, validation rules, or tests for other industries.
-- Do not run tests, migrations, migration rehearsals, database scripts, or any database operation.
-- Do not inspect, open, modify, replace, restore, or migrate any real, backup, staging, working, or recovery database.
-- Do not run Git commands or commit, push, upload, or synchronize anything.
-- Do not modify `reply.md`, `zErrors.md`, or `temp.md`.
-- Do not modify `WORKFLOW_RULES.md`.
-- Preserve all existing migration history and migration identifiers. Never edit an already-applied migration to introduce new schema behavior.
-- Preserve existing numeric policy and all previously approved design decisions.
-- Do not change unrelated implementation or broaden the scope.
+Implement and test the following without changing existing migration history.
 
-## Initial files to inspect
+## Mandatory rules
+
+- Read `index.md` first as a navigation map.
+- Read `WORKFLOW_RULES.md`; do not modify it.
+- Read the two documents above and the relevant source files listed below.
+- BANK-only scope.
+- Preserve all approved design decisions.
+- Never edit an existing migration definition or rewrite an applied migration record.
+- Add forward migrations for both lineages where schema changes are required.
+- Do not run tests, migrations, database scripts, or database operations.
+- Do not inspect or modify any real, backup, staging, working, or recovery database.
+- Tests must use isolated in-memory or temporary databases only.
+- Do not run Git commands or commit, push, upload, or synchronize.
+- Do not modify `reply.md`, `zErrors.md`, `temp.md`, or `WORKFLOW_RULES.md`.
+- Do not change the Task 013 status to DONE.
+
+## Initial files
 
 1. `index.md`
 2. `WORKFLOW_RULES.md` (read only)
@@ -42,160 +46,177 @@ Implement the fixes and add focused regression tests. Do not execute tests; the 
 11. `src/tests/test_historical_v9_recovery_lineage.py`
 12. `src/tests/test_migration_12_constraints.py`
 
-Inspect additional migration registry/model files only if required, and document why.
+If another file is required, record its path and reason before inspecting it.
 
-## Task 1 — Add forward-compatible catalog guard migrations
+## Task 1 — Cross-node extraction ownership
 
-Prompt 6 added catalog guard trigger definitions to a migration helper used by both clean-install and historical-v9 migration paths.
+DB-DES-008 §9.2 requires every positive extraction coordinate to belong to exactly one layout node.
 
-That is insufficient for databases which have already recorded the migration version: changing the helper does not cause an already-applied migration to execute again.
+Current Prompt 7 overlap enforcement is limited to the same node and source column.
 
-Implement new forward migrations instead.
-
-Required behavior:
-
-- Preserve the existing migration 13 and migration 14 definitions and their historical behavior.
-- Add a new migration for the clean-install lineage, following migration 13. Use the next available version and a distinct migration name, such as `template_catalog_guard_hardening`.
-- Add a separate new migration for the historical-v9 continuation lineage, following its existing migration 14. Use the next available version and a distinct name, such as `template_catalog_guard_hardening_after_legacy_v9`.
-- Verify the actual migration registry and lineage before selecting version numbers. Do not assume the suggested numbers if the repository has a different registry structure.
-- Both new migrations must install the complete required catalog guard triggers on databases that already completed their respective previous migration.
-- The migrations must be safe and idempotent under the project's established migration conventions.
-- Do not modify existing migration records or silently rewrite migration history.
-- Keep the clean-install and historical-v9 paths independently valid.
-
-Add regression tests proving that:
-1. A clean-install database receives the new guards through the new migration.
-2. A historical-v9 continuation database receives the same required guards through its separate forward migration.
-3. Previously applied migrations are not replayed or rewritten.
-4. Repeated migration invocation follows the repository's intended idempotency behavior.
-5. The resulting schema and migration ledger are consistent.
-
-Tests must use isolated in-memory or temporary test databases only. Do not execute them.
-
-## Task 2 — Prevent invalid parent TABLE range updates
-
-Current child-node guards validate that a SUBTABLE is contained within its parent TABLE when the child is inserted or updated.
-
-They do not prevent a parent TABLE from being narrowed later, leaving an existing SUBTABLE outside the new parent bounds.
-
-Implement the missing parent-side UPDATE guard.
+Implement cross-node overlap prevention.
 
 Requirements:
 
-- When a TABLE node's bounds are updated, validate all existing direct SUBTABLE children against the new bounds.
-- Reject an update that would leave any child SUBTABLE outside the parent TABLE's new range.
-- Permit valid parent-bound updates that continue to contain all child SUBTABLE ranges.
-- Preserve the existing child INSERT/UPDATE validation.
-- Use the project's existing range semantics and inclusive/exclusive conventions consistently.
-- Ensure the guard is installed by the new forward migrations from Task 1, not only by changing an already-applied migration.
+- Within the same worksheet and template version, two different nodes must not own overlapping extraction coordinates.
+- Compare spans by source column and inclusive row interval.
+- Reject any overlap across different nodes, including parent TABLE and child SUBTABLE nodes.
+- Preserve the existing same-node/same-column overlap protection.
+- Permit adjacent non-overlapping spans.
+- Apply enforcement to both INSERT and UPDATE.
+- Enforce at repository level and through SQLite triggers wherever feasible.
+- Ensure the query is scoped to the same worksheet and template version; unrelated templates or worksheets must not conflict.
+- Do not silently move spans between nodes or infer ownership.
+- Preserve the rule that each target coordinate is represented exactly once.
 
-Add regression tests for:
-- Narrowing a parent TABLE so an existing child becomes out of bounds: rejected.
-- Updating a parent TABLE while all children remain inside: accepted.
-- Existing child INSERT/UPDATE boundary behavior remains correct.
-- The same behavior is present on both migration lineages.
+Add tests for:
+1. Same-node overlap remains rejected.
+2. Cross-node overlap between two TABLE nodes is rejected.
+3. Parent/child overlap is rejected.
+4. Cross-node adjacent spans are accepted.
+5. Different worksheets do not conflict.
+6. Different template versions do not conflict.
+7. Cross-node overlap introduced by UPDATE is rejected.
+8. Direct SQL INSERT and UPDATE cannot bypass the rule.
 
-## Task 3 — Enforce extraction-span integrity from DB-DES-008 §2.8
+## Task 2 — Protect existing spans from BODY range mutations
 
-Review §2.8 of `DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md` and implement its extraction-span integrity requirements.
+Prompt 7 validates BODY containment when a span is inserted or updated.
 
-At minimum, enforce and test all of the following:
+That alone does not guarantee integrity if a BODY range is later narrowed, changed, or deleted.
 
-### A. Non-overlap
+Implement mutation-side protection.
 
-- Extraction spans must not overlap within the same node and column.
-- Adjacent spans that do not overlap must remain valid.
-- Apply the rule consistently to INSERT and UPDATE.
-- Use the repository's established coordinate and boundary semantics.
+Requirements:
 
-### B. BODY containment
+- Updating a BODY range must not leave any existing span outside all valid BODY ranges for its node.
+- Deleting a BODY range must not leave an existing span without a containing BODY range.
+- If another BODY range still fully contains a span, the mutation may be allowed.
+- Preserve inclusive row and column semantics.
+- Apply equivalent protection to direct SQL writes.
+- Do not unnecessarily block harmless BODY range changes that preserve containment.
+- Keep error codes deterministic and consistent with the existing template integrity errors.
 
-- Every extraction span must be fully contained within a valid BODY range belonging to its node.
-- Reject spans that start before or end after the BODY range.
-- Reject spans that cross BODY boundaries or cannot be contained by a valid BODY range.
-- Test both INSERT and UPDATE.
+Add tests for:
+1. Narrowing BODY so an existing span becomes invalid: rejected.
+2. Changing BODY coordinates while all spans remain contained: accepted.
+3. Deleting the only BODY range supporting a span: rejected.
+4. Deleting one of multiple BODY ranges when another still contains all affected spans: accepted.
+5. Direct SQL UPDATE and DELETE enforcement.
 
-### C. Column-slot mapping
+## Task 3 — Protect effective column slots from invalidating spans
 
-- Every extraction span must map to a defined column slot.
-- Support both locally owned column slots and inherited column slots.
-- For inherited headers, resolve the effective slots through the approved direct-parent inheritance mechanism.
-- Do not create duplicate local slots for inherited headers.
-- Reject spans whose column index has no valid effective slot.
-- Ensure that an inherited child cannot bypass the parent's slot definition.
+Prompt 7 checks that each span maps to a locally owned or inherited slot when the span is inserted or updated.
 
-### D. Consistency and enforcement
+Now ensure later slot or binding mutations cannot invalidate existing spans.
 
-- Check whether these rules belong in database constraints/triggers, repository validation, or both. Follow the existing project architecture and explain the decision.
-- Prevent invalid states from being introduced through direct SQL writes wherever database-level enforcement is technically feasible.
-- Ensure repository-level validation produces clear, deterministic errors.
-- Avoid adding redundant or contradictory validation paths.
-- Do not weaken existing template lifecycle, parent-child, or inheritance protections.
+Requirements:
 
-Add focused tests covering:
-- Overlapping spans rejected.
-- Non-overlapping adjacent spans accepted.
-- BODY-contained span accepted.
-- Span outside BODY rejected.
-- Span crossing BODY boundary rejected.
-- Valid locally owned slot accepted.
-- Valid inherited slot accepted.
-- Missing slot rejected.
-- INSERT and UPDATE enforcement.
-- Relevant direct-SQL enforcement where applicable.
+- Prevent deleting or changing a local column slot if an existing span depends on that slot and no equivalent valid effective slot remains.
+- For inherited children, consider every child span that resolves its effective slot through the parent.
+- Prevent parent-slot changes from silently invalidating inherited child spans.
+- Protect header-binding changes or deletion when existing spans depend on the current OWN/INHERIT resolution.
+- Permit a mutation only when all affected spans still resolve to a valid effective slot after the mutation.
+- Preserve direct-parent-only inheritance.
+- Do not copy inherited slots into child rows.
+- Enforce direct SQL writes wherever technically feasible.
+- Keep repository validation and database triggers consistent.
 
-## Task 4 — ORM, migration, and repository alignment
+Add tests for:
+1. Deleting an unused slot is permitted.
+2. Deleting a slot used by a local span is rejected.
+3. Changing the source column index of a used slot is rejected unless all affected spans remain valid.
+4. Deleting a parent slot used by an inherited child span is rejected.
+5. Changing an inherited child's binding so its spans no longer resolve is rejected.
+6. Harmless slot changes remain permitted.
+7. Direct SQL mutation cannot bypass the guards.
 
-Review the resulting implementation across:
+## Task 4 — Historical-v9 behavioral regression coverage
 
-- SQLAlchemy model definitions.
-- Migration DDL and triggers.
-- Repository validation and loading.
-- Lifecycle restrictions.
+The Prompt 7 historical-v9 test verifies that required trigger names exist, but the behavioral tests primarily use the clean-install fixture.
 
-Ensure that all three layers agree on:
-- Parent/child range semantics.
-- Direct-parent header inheritance.
-- Effective column-slot resolution.
-- Extraction-span coordinate semantics.
-- Uniqueness and non-overlap rules.
+Add equivalent behavioral tests against a database created through the historical-v9 continuation lineage.
 
-Do not introduce a second competing source of truth.
+At minimum, prove through the historical-v9 path:
 
-## Task 5 — Documentation and reporting
+- Parent TABLE range narrowing is rejected when it invalidates an existing child.
+- Cross-node span overlap is rejected.
+- BODY range mutation cannot invalidate existing spans.
+- Parent slot mutation cannot invalidate inherited child spans.
+- Valid adjacent spans and harmless range/slot changes remain accepted.
+
+Use only an isolated temporary test database and the existing historical-v9 fixture approach.
+
+Do not run these tests.
+
+## Task 5 — Forward migration lineage
+
+Inspect the current migration registry before selecting new versions.
+
+Prompt 7 currently reports:
+
+- Clean lineage: migration 14 `template_catalog_guard_hardening`.
+- Historical-v9 lineage: migration 15 `template_catalog_guard_hardening_after_legacy_v9`.
+
+If new database triggers are required:
+
+- Add a new clean-install forward migration after the current clean version.
+- Add a separate historical-v9 forward migration after the current historical version.
+- Use distinct migration names.
+- Preserve all existing migration definitions and ledger history.
+- Make the new migrations transactional, preflight-safe and idempotent under the project's established conventions.
+- Ensure both lineages install identical effective integrity rules.
+- Add tests for both migration ledgers, repeated invocation, trigger presence and behavioral enforcement.
+- Do not execute migrations.
+
+## Task 6 — ORM, repository and trigger alignment
+
+Review all changes together.
+
+Ensure:
+- Repository validation and SQLite enforcement express the same ownership rules.
+- Same-node and cross-node overlap semantics agree.
+- BODY mutation rules agree with span containment semantics.
+- OWN and INHERIT slot resolution agrees across ORM, repository and triggers.
+- Parent/child ownership remains consistent.
+- No duplicate or competing source of truth is introduced.
+
+Document any SQLite limitation that prevents complete enforcement at the database layer.
+
+## Task 7 — Documentation
 
 Update:
 
 1. `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
 2. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
 
-Add a new dated section documenting:
+Add a new dated section recording:
 
-- The three gaps addressed.
-- The new migration versions and names for both lineages.
-- The exact guards and extraction-span rules implemented.
-- Tests added, with their test names or identifiers.
-- Files changed.
-- Any remaining limitations or unresolved issues.
-- Explicit statement that no tests, migrations, or database operations were executed by the agent.
+- New migration versions and names for both lineages.
+- Cross-node ownership rule.
+- BODY mutation protection.
+- Slot and inheritance mutation protection.
+- Historical-v9 behavioral tests added.
+- Exact files changed.
+- Test names or identifiers.
+- Any unresolved limitations.
 
-Do not mark Task 013 DONE merely because code and tests were added. Keep it PARTIAL until the owner-run test results and required acceptance checks are reviewed.
+Task 013 remains PARTIAL pending owner-run tests and physical schema acceptance.
 
-Do not alter the overall progress percentage or dashboard unless the packet's completion rules objectively require it.
+Do not change the dashboard percentage or counts unless the packet's explicit completion rules require it.
 
-## Required final response
+## Required final report
 
-Return a concise but complete report containing:
+Return:
 
-1. Exact files changed.
-2. Migration lineage table showing previous version, new version, and migration name for each path.
-3. Summary of the parent-range guard.
-4. Summary of extraction-span enforcement.
-5. Tests added and exact PowerShell commands the owner should run.
-6. Confirmation that no tests were executed.
-7. Confirmation that no database, migration, or Git operations were performed.
-8. Any remaining PARTIAL items or blockers.
+1. Exact changed files.
+2. Migration lineage table.
+3. Summary of cross-node ownership enforcement.
+4. Summary of BODY and slot mutation protection.
+5. Historical-v9 behavioral test coverage.
+6. Exact PowerShell command(s) for owner-run tests.
+7. Confirmation that no tests were executed.
+8. Confirmation that no migration or database operation was performed.
+9. Any remaining PARTIAL items.
 
-Do not claim that tests pass. Do not modify temporary reporting files.
-
-Stop after implementation, documentation, and reporting. Wait for the repository owner to run the tests.
+Stop after implementation and documentation. Wait for owner-run test results.

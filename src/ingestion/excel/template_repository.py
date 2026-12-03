@@ -8,7 +8,7 @@ from datetime import datetime, timezone
 
 from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter, range_boundaries
 from sqlalchemy import select
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from src.ingestion.excel.deterministic_matcher import PartitionRule, TableRule, TemplateVersion
 from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle, TemplateResolutionError, resolve_active_template
@@ -75,6 +75,142 @@ class TemplateCatalogRepository:
             peers = peers.where(TemplateExtractionSpan.span_id != exclude_span_id)
         if self.session.scalar(peers) is not None:
             raise TemplateResolutionError("TEMPLATE_SPAN_OVERLAP")
+        existing_node = aliased(TemplateLayoutNode)
+        new_node = aliased(TemplateLayoutNode)
+        cross_node = select(TemplateExtractionSpan.span_id).join(
+            existing_node, existing_node.node_id == TemplateExtractionSpan.node_id
+        ).join(new_node, new_node.node_id == node_id).where(
+            TemplateExtractionSpan.node_id != node_id,
+            existing_node.worksheet_id == new_node.worksheet_id,
+            existing_node.template_version_id == new_node.template_version_id,
+            TemplateExtractionSpan.source_column_index == source_column_index,
+            TemplateExtractionSpan.start_row <= end_row,
+            TemplateExtractionSpan.end_row >= start_row,
+        )
+        if exclude_span_id is not None:
+            cross_node = cross_node.where(TemplateExtractionSpan.span_id != exclude_span_id)
+        if self.session.scalar(cross_node) is not None:
+            raise TemplateResolutionError("TEMPLATE_SPAN_OWNERSHIP_OVERLAP")
+
+    def validate_body_range_mutation(self, *, node_id: int, range_id: int,
+                                     range_role: str, min_row: int, max_row: int,
+                                     min_column: int, max_column: int,
+                                     deleting: bool = False) -> None:
+        spans = list(self.session.scalars(select(TemplateExtractionSpan).where(
+            TemplateExtractionSpan.node_id == node_id)))
+        if not spans:
+            return
+        other_ranges = list(self.session.scalars(select(TemplateNodeRange).where(
+            TemplateNodeRange.node_id == node_id,
+            TemplateNodeRange.range_role == "BODY",
+            TemplateNodeRange.range_id != range_id)))
+        for span in spans:
+            retained = any(r.min_row <= span.start_row and r.max_row >= span.end_row
+                           and r.min_column <= span.source_column_index <= r.max_column
+                           for r in other_ranges)
+            proposed = (not deleting and range_role == "BODY"
+                and min_row <= span.start_row and max_row >= span.end_row
+                and min_column <= span.source_column_index <= max_column)
+            if not retained and not proposed:
+                raise TemplateResolutionError("TEMPLATE_SPAN_BODY_INVALID")
+
+    def update_body_range(self, range_id: int, *, range_role: str, min_row: int,
+                          max_row: int, min_column: int, max_column: int) -> TemplateNodeRange:
+        row = self.session.get(TemplateNodeRange, range_id)
+        if row is None:
+            raise TemplateResolutionError("TEMPLATE_RANGE_NOT_FOUND")
+        if row.range_role != "BODY" or range_role != "BODY":
+            raise TemplateResolutionError("TEMPLATE_RANGE_MUTATION_INVALID")
+        self.validate_body_range_mutation(node_id=row.node_id, range_id=range_id,
+            range_role=range_role, min_row=min_row, max_row=max_row,
+            min_column=min_column, max_column=max_column)
+        row.range_role, row.min_row, row.max_row = range_role, min_row, max_row
+        row.min_column, row.max_column = min_column, max_column
+        row.source_a1_range = (f"{get_column_letter(min_column)}{min_row}:"
+                               f"{get_column_letter(max_column)}{max_row}")
+        self.session.flush()
+        return row
+
+    def delete_body_range(self, range_id: int) -> None:
+        row = self.session.get(TemplateNodeRange, range_id)
+        if row is None:
+            raise TemplateResolutionError("TEMPLATE_RANGE_NOT_FOUND")
+        self.validate_body_range_mutation(node_id=row.node_id, range_id=range_id,
+            range_role=row.range_role, min_row=row.min_row, max_row=row.max_row,
+            min_column=row.min_column, max_column=row.max_column, deleting=True)
+        self.session.delete(row)
+        self.session.flush()
+
+    def _validate_slot_removal(self, slot: TemplateColumnSlot) -> None:
+        dependent_node_ids = {slot.node_id}
+        dependent_node_ids.update(self.session.scalars(select(TemplateHeaderBinding.node_id).where(
+            TemplateHeaderBinding.binding_mode == "INHERIT",
+            TemplateHeaderBinding.source_node_id == slot.node_id)))
+        affected = list(self.session.scalars(select(TemplateExtractionSpan).where(
+            TemplateExtractionSpan.node_id.in_(dependent_node_ids),
+            TemplateExtractionSpan.source_column_index == slot.source_column_index)))
+        if not affected:
+            return
+        replacement = self.session.scalar(select(TemplateColumnSlot.column_slot_id).where(
+            TemplateColumnSlot.node_id == slot.node_id,
+            TemplateColumnSlot.source_column_index == slot.source_column_index,
+            TemplateColumnSlot.column_slot_id != slot.column_slot_id))
+        if replacement is None:
+            raise TemplateResolutionError("TEMPLATE_SPAN_SLOT_INVALID")
+
+    def update_column_slot_source(self, slot_id: int, source_column_index: int) -> TemplateColumnSlot:
+        slot = self.session.get(TemplateColumnSlot, slot_id)
+        if slot is None:
+            raise TemplateResolutionError("TEMPLATE_SLOT_NOT_FOUND")
+        if source_column_index != slot.source_column_index:
+            self._validate_slot_removal(slot)
+        slot.source_column_index = source_column_index
+        self.session.flush()
+        return slot
+
+    def delete_column_slot(self, slot_id: int) -> None:
+        slot = self.session.get(TemplateColumnSlot, slot_id)
+        if slot is None:
+            raise TemplateResolutionError("TEMPLATE_SLOT_NOT_FOUND")
+        self._validate_slot_removal(slot)
+        self.session.delete(slot)
+        self.session.flush()
+
+    def update_header_binding(self, node_id: int, *, binding_mode: str,
+                              source_node_id: int | None) -> TemplateHeaderBinding:
+        binding = self.session.get(TemplateHeaderBinding, node_id)
+        if binding is None:
+            raise TemplateResolutionError("TEMPLATE_HEADER_BINDING_INVALID")
+        node = self.session.get(TemplateLayoutNode, node_id)
+        parent = self.session.get(TemplateLayoutNode, source_node_id) if source_node_id else None
+        spans = list(self.session.scalars(select(TemplateExtractionSpan).where(
+            TemplateExtractionSpan.node_id == node_id)))
+        for span in spans:
+            if binding_mode == "OWN" and source_node_id is None:
+                slot_node = node_id
+            elif (binding_mode == "INHERIT" and node is not None and node.node_kind == "SUBTABLE"
+                  and parent is not None and parent.node_kind == "TABLE"
+                  and node.parent_node_id == parent.node_id):
+                slot_node = parent.node_id
+            else:
+                slot_node = None
+            if slot_node is None or self.session.scalar(select(TemplateColumnSlot.column_slot_id).where(
+                    TemplateColumnSlot.node_id == slot_node,
+                    TemplateColumnSlot.source_column_index == span.source_column_index)) is None:
+                raise TemplateResolutionError("TEMPLATE_SPAN_SLOT_INVALID")
+        binding.binding_mode, binding.source_node_id = binding_mode, source_node_id
+        self.session.flush()
+        return binding
+
+    def delete_header_binding(self, node_id: int) -> None:
+        binding = self.session.get(TemplateHeaderBinding, node_id)
+        if binding is None:
+            return
+        if self.session.scalar(select(TemplateExtractionSpan.span_id).where(
+                TemplateExtractionSpan.node_id == node_id)) is not None:
+            raise TemplateResolutionError("TEMPLATE_SPAN_SLOT_INVALID")
+        self.session.delete(binding)
+        self.session.flush()
 
     def add_extraction_span(self, *, node_id: int, source_column_index: int,
                             start_row: int, end_row: int, span_order: int,

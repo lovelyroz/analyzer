@@ -6,6 +6,7 @@ from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy import text
 from sqlalchemy.orm import Session
+from src.migrations import runner as migration_runner
 
 from src.ingestion.excel.deterministic_matcher import PartitionRule, TableRule, TemplateVersion
 from src.ingestion.excel.template_lifecycle import TemplateLifecycleService
@@ -25,6 +26,12 @@ def _definition(version: str) -> TemplateVersion:
     return TemplateVersion("template-test", version, False, "a" * 64, "Annual", 1,
         (TableRule("income", "A1", "Income", "A1:B2", header_cells=(("B1", "Amount"),),
                    owned_ranges=("B2:B2",)),))
+
+
+def _wide_definition(version: str) -> TemplateVersion:
+    return TemplateVersion("template-test", version, False, "a" * 64, "Annual", 1,
+        (TableRule("income", "A1", "Income", "A1:B4",
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",)),))
 
 
 @pytest.fixture
@@ -67,6 +74,53 @@ def _create_approved(session, company_id: int, version: str, supersedes: int | N
     TemplateLifecycleService(session).approve(record.template_version_id,
         actor="test-operator", approval_ref=reference, company_external_id="company-test")
     return record.template_version_id
+
+
+def _add_table_node(session, version_id: int, worksheet_id: int, code: str, order: int):
+    node = TemplateLayoutNode(worksheet_id=worksheet_id, template_version_id=version_id,
+        node_kind="TABLE", node_code=code, display_name=code, order_index=order,
+        min_row=1, max_row=4, min_column=1, max_column=3,
+        title_cell_coordinate="A1", title_text=code)
+    session.add(node)
+    session.flush()
+    session.add(TemplateHeaderBinding(node_id=node.node_id, binding_mode="OWN"))
+    session.add(TemplateNodeRange(node_id=node.node_id, range_role="BODY", range_order=1,
+        min_row=2, max_row=4, min_column=2, max_column=2, source_a1_range="B2:B4"))
+    session.add(TemplateColumnSlot(node_id=node.node_id, slot_code="B", ordinal=1,
+        source_column_index=2, column_role="DATA"))
+    session.flush()
+    return node
+
+
+@pytest.fixture
+def historical_catalog_session(tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path / 'historical_template_catalog.sqlite'}")
+    migrations = tuple(migration_runner._migration_list())
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:8])
+    assert MigrationRunner(engine).upgrade() == 8
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"))
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
+    assert MigrationRunner(engine).upgrade() == 16
+    with Session(engine) as session:
+        with session.begin():
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TESTH", company_name="Test Historical",
+                codal_symbol="company-test-historical", industry_id=industry.industry_id)
+            session.add(company)
+            session.flush()
+            session.add(CanonicalIdentityBinding(identity_kind="company",
+                external_identity="company-test-historical", internal_id=company.company_id,
+                approval_ref="company-test-historical-binding", is_active=True))
+            session.add(CanonicalApproval(approval_ref="company-test-historical-binding",
+                approval_kind="company", external_identity="company-test-historical",
+                scope_json='{"industry_code":"BANK"}', is_active=True))
+            yield session, company.company_id
+    engine.dispose()
 
 
 def test_repository_resolves_exact_approved_version_and_retires_predecessor(catalog_session):
@@ -327,6 +381,229 @@ def test_extraction_spans_resolve_inherited_parent_slot(catalog_session):
         with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_SLOT_INVALID"):
             repository.add_extraction_span(node_id=child.node_id, source_column_index=3,
                 start_row=2, end_row=2, span_order=2)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_SLOT_INVALID"):
+            repository.update_header_binding(child.node_id, binding_mode="OWN", source_node_id=None)
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "UPDATE template_header_binding SET binding_mode='OWN',source_node_id=NULL WHERE node_id=:id"),
+                    {"id": child.node_id})
+
+
+def test_cross_node_span_ownership_is_scoped_and_mutation_safe(catalog_session):
+    session, company_id = catalog_session
+    definition = _wide_definition("1")
+    with session.begin_nested():
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition)
+        worksheet = session.scalar(select(TemplateWorksheet).where(
+            TemplateWorksheet.template_version_id == version.template_version_id))
+        first = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id))
+        second = _add_table_node(session, version.template_version_id, worksheet.worksheet_id,
+            "second-table", 2000)
+        third = _add_table_node(session, version.template_version_id, worksheet.worksheet_id,
+            "third-table", 3000)
+        repository = TemplateCatalogRepository(session)
+        repository.add_extraction_span(node_id=first.node_id, source_column_index=2,
+            start_row=2, end_row=3, span_order=1)
+        repository.add_extraction_span(node_id=second.node_id, source_column_index=2,
+            start_row=4, end_row=4, span_order=1)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_OWNERSHIP_OVERLAP"):
+            repository.update_extraction_span(
+                session.scalar(select(TemplateExtractionSpan.span_id).where(
+                    TemplateExtractionSpan.node_id == second.node_id)),
+                node_id=second.node_id, source_column_index=2, start_row=3, end_row=4)
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "UPDATE template_extraction_span SET start_row=3 WHERE node_id=:node"),
+                    {"node": second.node_id})
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "INSERT INTO template_extraction_span "
+                    "(node_id,source_column_index,start_row,end_row,value_state_policy,span_order) "
+                    "VALUES (:node,2,3,4,'BLANK_GRAY_AS_ZERO',1)"), {"node": third.node_id})
+        other_sheet = TemplateWorksheet(template_version_id=version.template_version_id,
+            sample_ordinal=2, sample_name="Other sheet")
+        session.add(other_sheet)
+        session.flush()
+        other_sheet_node = _add_table_node(session, version.template_version_id,
+            other_sheet.worksheet_id, "other-sheet-table", 1000)
+        repository.add_extraction_span(node_id=other_sheet_node.node_id,
+            source_column_index=2, start_row=2, end_row=3, span_order=1)
+
+
+def test_cross_node_spans_from_different_template_versions_do_not_conflict(catalog_session):
+    session, company_id = catalog_session
+    definition = _wide_definition("1")
+    with session.begin_nested():
+        first = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition)
+        first_node = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == first.template_version_id))
+        TemplateCatalogRepository(session).add_extraction_span(node_id=first_node.node_id,
+            source_column_index=2, start_row=2, end_row=3, span_order=1)
+        first_id = first.template_version_id
+        reference = "approval-v1-cross-node"
+        identity = f"template-test:1:{definition.template_sha256}"
+        scope = {"company_id": "company-test", "report_type_id": "PERIODIC_FINANCIAL",
+            "template_id": "template-test", "template_version": "1",
+            "template_sha256": definition.template_sha256.lower()}
+        session.add(CanonicalApproval(approval_ref=reference, approval_kind="template",
+            external_identity=identity, scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
+            is_active=True))
+        session.flush()
+        TemplateLifecycleService(session).approve(first_id, actor="test-operator",
+            approval_ref=reference, company_external_id="company-test")
+        second = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="2",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=_wide_definition("2"), supersedes_version_id=first_id)
+        second_node = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == second.template_version_id))
+        TemplateCatalogRepository(session).add_extraction_span(node_id=second_node.node_id,
+            source_column_index=2, start_row=2, end_row=3, span_order=1)
+
+
+def test_body_slot_and_binding_mutations_preserve_existing_spans(catalog_session):
+    session, company_id = catalog_session
+    definition = _wide_definition("1")
+    with session.begin_nested():
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition)
+        node = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id))
+        repository = TemplateCatalogRepository(session)
+        span = repository.add_extraction_span(node_id=node.node_id, source_column_index=2,
+            start_row=2, end_row=3, span_order=1)
+        body = session.scalar(select(TemplateNodeRange).where(
+            TemplateNodeRange.node_id == node.node_id, TemplateNodeRange.range_role == "BODY"))
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_BODY_INVALID"):
+            repository.update_body_range(body.range_id, range_role="BODY", min_row=3,
+                max_row=4, min_column=2, max_column=2)
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "UPDATE template_node_range SET min_row=3 WHERE range_id=:id"), {"id": body.range_id})
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text("DELETE FROM template_node_range WHERE range_id=:id"), {"id": body.range_id})
+        repository.update_body_range(body.range_id, range_role="BODY", min_row=1,
+            max_row=4, min_column=1, max_column=3)
+        extra_body = TemplateNodeRange(node_id=node.node_id, range_role="BODY", range_order=2,
+            min_row=2, max_row=3, min_column=2, max_column=2, source_a1_range="B2:B3")
+        session.add(extra_body)
+        session.flush()
+        repository.delete_body_range(body.range_id)
+        slot = session.scalar(select(TemplateColumnSlot).where(
+            TemplateColumnSlot.node_id == node.node_id, TemplateColumnSlot.source_column_index == 2))
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_SLOT_INVALID"):
+            repository.delete_column_slot(slot.column_slot_id)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_SLOT_INVALID"):
+            repository.update_column_slot_source(slot.column_slot_id, 3)
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text("DELETE FROM template_column_slot WHERE column_slot_id=:id"),
+                    {"id": slot.column_slot_id})
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "UPDATE template_column_slot SET source_column_index=3 WHERE column_slot_id=:id"),
+                    {"id": slot.column_slot_id})
+        session.execute(text(
+            "UPDATE template_column_slot SET column_role='CONTEXT' WHERE column_slot_id=:id"),
+            {"id": slot.column_slot_id})
+        unused = TemplateColumnSlot(node_id=node.node_id, slot_code="UNUSED", ordinal=2,
+            source_column_index=3, column_role="CONTEXT")
+        session.add(unused)
+        session.flush()
+        repository.update_column_slot_source(unused.column_slot_id, 1)
+        repository.delete_column_slot(unused.column_slot_id)
+        binding = session.get(TemplateHeaderBinding, node.node_id)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_SLOT_INVALID"):
+            repository.update_header_binding(node.node_id, binding_mode="INHERIT", source_node_id=node.node_id)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_SLOT_INVALID"):
+            repository.delete_header_binding(node.node_id)
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "UPDATE template_header_binding SET binding_mode='INHERIT',source_node_id=node_id WHERE node_id=:id"),
+                    {"id": node.node_id})
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text("DELETE FROM template_header_binding WHERE node_id=:id"),
+                    {"id": node.node_id})
+        assert session.get(TemplateExtractionSpan, span.span_id) is not None
+
+
+def test_historical_v9_lineage_enforces_span_mutation_guards(historical_catalog_session):
+    session, company_id = historical_catalog_session
+    definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
+        (TableRule("income", "A1", "Income", "A1:B4",
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",),
+            partitions=(PartitionRule("detail", "A2", "Detail", "A2:B4",
+                header_inheritance="PARENT", owned_ranges=("B2:B4",)),)),))
+    with session.begin_nested():
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition)
+        nodes = list(session.scalars(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id
+        ).order_by(TemplateLayoutNode.order_index)))
+        parent, child = nodes
+        repository = TemplateCatalogRepository(session)
+        repository.add_extraction_span(node_id=parent.node_id, source_column_index=2,
+            start_row=2, end_row=3, span_order=1)
+        child_span = repository.add_extraction_span(node_id=child.node_id,
+            source_column_index=2, start_row=4, end_row=4, span_order=1)
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_OWNERSHIP_OVERLAP"):
+            repository.add_extraction_span(node_id=child.node_id, source_column_index=2,
+                start_row=3, end_row=3, span_order=2)
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text("UPDATE template_layout_node SET min_row=3 WHERE node_id=:id"),
+                    {"id": parent.node_id})
+        parent_body = session.scalar(select(TemplateNodeRange).where(
+            TemplateNodeRange.node_id == parent.node_id, TemplateNodeRange.range_role == "BODY"))
+        session.execute(text("UPDATE template_node_range SET min_row=1 WHERE range_id=:id"),
+            {"id": parent_body.range_id})
+        child_body = session.scalar(select(TemplateNodeRange).where(
+            TemplateNodeRange.node_id == child.node_id, TemplateNodeRange.range_role == "BODY"))
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text("UPDATE template_node_range SET max_row=3 WHERE range_id=:id"),
+                    {"id": child_body.range_id})
+        parent_slot = session.scalar(select(TemplateColumnSlot).where(
+            TemplateColumnSlot.node_id == parent.node_id,
+            TemplateColumnSlot.source_column_index == 2))
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_SLOT_INVALID"):
+            repository.delete_column_slot(parent_slot.column_slot_id)
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text("DELETE FROM template_column_slot WHERE column_slot_id=:id"),
+                    {"id": parent_slot.column_slot_id})
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "UPDATE template_column_slot SET source_column_index=3 WHERE column_slot_id=:id"),
+                    {"id": parent_slot.column_slot_id})
+        session.execute(text("UPDATE template_column_slot SET column_role='CONTEXT' WHERE column_slot_id=:id"),
+            {"id": parent_slot.column_slot_id})
+        assert session.get(TemplateExtractionSpan, child_span.span_id) is not None
 
 
 def test_template_company_report_scope_is_unique(catalog_session):

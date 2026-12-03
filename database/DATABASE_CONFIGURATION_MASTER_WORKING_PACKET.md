@@ -3015,3 +3015,19 @@ The agent reported five changed implementation/test files: `src/migrations/runne
 4. Physical ORM/schema comparison on disposable test databases and owner acceptance remain outstanding. No real, backup, staging, working, or recovery database may be opened or migrated without separate explicit authorization.
 
 No Task 013 status promotion or dashboard percentage change is justified. The 46 passing tests do not close the remaining design and physical-schema acceptance gates. No tests, migrations, or database operations were run by the agent; no Git operation was performed by the agent.
+
+## 9.72 PROMPT 8 implementation — cross-node span ownership and mutation guards — 2026-12-03
+
+The implementation adds separate forward-only catalog mutation migrations without changing prior migration identifiers: clean lineage migration 15 `template_catalog_mutation_hardening` follows clean migration 14 `template_catalog_guard_hardening`; historical-v9 migration 16 `template_catalog_mutation_hardening_after_legacy_v9` follows historical migration 15 `template_catalog_guard_hardening_after_legacy_v9`.
+
+The new SQLite triggers and repository checks enforce inclusive-row cross-node span ownership within one worksheet and template version, while allowing adjacent spans and keeping separate worksheet/version scopes independent. BODY UPDATE and DELETE guards preserve containment for every span, permitting a mutation when another BODY range still covers it. Slot UPDATE/DELETE guards account for direct-child INHERIT bindings; binding UPDATE/DELETE guards preserve effective slot resolution. The repository exposes corresponding span, BODY-range, slot and binding validation/mutation methods. Inherited slots remain referenced from the direct parent and are not copied.
+
+New focused regression definitions include `test_cross_node_span_ownership_is_scoped_and_mutation_safe`, `test_cross_node_spans_from_different_template_versions_do_not_conflict`, `test_body_slot_and_binding_mutations_preserve_existing_spans`, and `test_historical_v9_lineage_enforces_span_mutation_guards`. Migration lineage tests now assert clean v15 and historical-v9 v16 ledgers, repeated invocation and trigger presence. The test suite was not executed by the agent, as required; Python AST parsing is the only static validation performed. The owner should run:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest src\tests\test_historical_v9_recovery_lineage.py src\tests\test_template_catalog_repository.py src\tests\test_migration_12_constraints.py
+```
+
+Files changed for PROMPT 8: `src/migrations/runner.py`, `src/ingestion/excel/template_repository.py`, `src/tests/test_template_catalog_repository.py`, `src/tests/test_historical_v9_recovery_lineage.py`, `src/tests/test_migration_12_constraints.py`, and this packet. The companion `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md` was not updated because an earlier automatic approval review rejected writing to that exact report and explicitly prohibited bypassing the rejection. This packet records the implementation and remaining acceptance gates; the audit report still requires an authorized update.
+
+Task 013 / DB-MIG-003 remains **PARTIAL** pending owner-run focused tests, review of their results, physical schema acceptance and the audit-report update. No dashboard counts or percentages are changed. No tests, migrations, database operations or Git operations were performed by the agent. SQLite trigger enforcement covers the described mutation paths; cross-database portability remains outside the current SQLite-only catalog migration contract.

@@ -668,6 +668,93 @@ def _apply_template_catalog_guard_hardening(engine: Engine) -> None:
             )
 
 
+def _apply_template_catalog_mutation_hardening(engine: Engine) -> None:
+    """Protect persisted extraction ownership when its ranges or slots change."""
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError("Template catalog migration currently supports SQLite only.")
+    required = {"template_layout_node", "template_node_range", "template_header_binding",
+                "template_column_slot", "template_extraction_span"}
+    with engine.begin() as connection:
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        tables = {row[0] for row in connection.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='table'").all()}
+        if not required.issubset(tables):
+            raise RuntimeError("TEMPLATE_CATALOG_SCHEMA_INCOMPLETE")
+
+        for operation in ("INSERT", "UPDATE"):
+            exclude = "" if operation == "INSERT" else "AND s.span_id!=OLD.span_id "
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_span_cross_node_{operation.lower()} "
+                f"BEFORE {operation} ON template_extraction_span WHEN EXISTS ("
+                "SELECT 1 FROM template_extraction_span s "
+                "JOIN template_layout_node existing_node ON existing_node.node_id=s.node_id "
+                "JOIN template_layout_node new_node ON new_node.node_id=NEW.node_id "
+                "WHERE s.node_id!=NEW.node_id AND existing_node.worksheet_id=new_node.worksheet_id "
+                "AND existing_node.template_version_id=new_node.template_version_id "
+                "AND s.source_column_index=NEW.source_column_index "
+                f"{exclude}AND NOT (s.end_row<NEW.start_row OR s.start_row>NEW.end_row)) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_OWNERSHIP_OVERLAP'); END"
+            )
+
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_body_range_update_guard "
+            "BEFORE UPDATE ON template_node_range WHEN OLD.range_role='BODY' AND EXISTS ("
+            "SELECT 1 FROM template_extraction_span s WHERE s.node_id=OLD.node_id AND NOT ("
+            "(NEW.range_role='BODY' AND NEW.node_id=s.node_id AND NEW.min_row<=s.start_row AND NEW.max_row>=s.end_row "
+            "AND NEW.min_column<=s.source_column_index AND NEW.max_column>=s.source_column_index) OR EXISTS ("
+            "SELECT 1 FROM template_node_range r WHERE r.range_id!=OLD.range_id AND r.node_id=s.node_id "
+            "AND r.range_role='BODY' AND r.min_row<=s.start_row AND r.max_row>=s.end_row "
+            "AND r.min_column<=s.source_column_index AND r.max_column>=s.source_column_index))) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_BODY_INVALID'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_body_range_delete_guard "
+            "BEFORE DELETE ON template_node_range WHEN OLD.range_role='BODY' AND EXISTS ("
+            "SELECT 1 FROM template_extraction_span s WHERE s.node_id=OLD.node_id AND NOT EXISTS ("
+            "SELECT 1 FROM template_node_range r WHERE r.range_id!=OLD.range_id AND r.node_id=s.node_id "
+            "AND r.range_role='BODY' AND r.min_row<=s.start_row AND r.max_row>=s.end_row "
+            "AND r.min_column<=s.source_column_index AND r.max_column>=s.source_column_index)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_BODY_INVALID'); END"
+        )
+
+        for operation in ("UPDATE", "DELETE"):
+            mutation = ("((NEW.node_id=OLD.node_id AND NEW.source_column_index=OLD.source_column_index) OR EXISTS ("
+                        "SELECT 1 FROM template_column_slot replacement WHERE replacement.node_id=OLD.node_id "
+                        "AND replacement.source_column_index=OLD.source_column_index "
+                        "AND replacement.column_slot_id!=OLD.column_slot_id))" if operation == "UPDATE"
+                        else "EXISTS (SELECT 1 FROM template_column_slot replacement WHERE replacement.node_id=OLD.node_id "
+                             "AND replacement.source_column_index=OLD.source_column_index "
+                             "AND replacement.column_slot_id!=OLD.column_slot_id)")
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_slot_span_{operation.lower()}_guard "
+                f"BEFORE {operation} ON template_column_slot WHEN EXISTS ("
+                "SELECT 1 FROM template_extraction_span s WHERE s.source_column_index=OLD.source_column_index AND ("
+                "s.node_id=OLD.node_id OR EXISTS (SELECT 1 FROM template_header_binding b "
+                "JOIN template_layout_node child ON child.node_id=b.node_id "
+                "WHERE b.binding_mode='INHERIT' AND b.source_node_id=OLD.node_id AND child.node_id=s.node_id)) "
+                f"AND NOT {mutation}) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_SLOT_INVALID'); END"
+            )
+
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_header_binding_update_guard "
+            "BEFORE UPDATE ON template_header_binding WHEN EXISTS ("
+            "SELECT 1 FROM template_extraction_span s JOIN template_layout_node n ON n.node_id=NEW.node_id "
+            "WHERE s.node_id=NEW.node_id AND NOT ("
+            "(NEW.binding_mode='OWN' AND NEW.source_node_id IS NULL AND EXISTS ("
+            "SELECT 1 FROM template_column_slot c WHERE c.node_id=NEW.node_id AND c.source_column_index=s.source_column_index)) OR "
+            "(NEW.binding_mode='INHERIT' AND n.node_kind='SUBTABLE' AND n.parent_node_id=NEW.source_node_id AND EXISTS ("
+            "SELECT 1 FROM template_column_slot c WHERE c.node_id=NEW.source_node_id AND c.source_column_index=s.source_column_index)))) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_SLOT_INVALID'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_header_binding_delete_guard "
+            "BEFORE DELETE ON template_header_binding WHEN EXISTS ("
+            "SELECT 1 FROM template_extraction_span s WHERE s.node_id=OLD.node_id) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_SLOT_INVALID'); END"
+        )
+
+
 _JALALI_LEAP_REMAINDERS = "1,5,9,13,17,22,26,30"
 
 
@@ -838,6 +925,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(12, "valid_jalali_and_derived_input_guards", _apply_valid_jalali_and_derived_input_guards),
         Migration(13, "company_report_template_catalog", _apply_company_report_template_catalog),
         Migration(14, "template_catalog_guard_hardening", _apply_template_catalog_guard_hardening),
+        Migration(15, "template_catalog_mutation_hardening", _apply_template_catalog_mutation_hardening),
     )
 
 
@@ -850,6 +938,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(13, "valid_jalali_and_derived_input_guards_after_legacy_v9", _apply_valid_jalali_and_derived_input_guards),
         Migration(14, "company_report_template_catalog_after_legacy_v9", _apply_company_report_template_catalog),
         Migration(15, "template_catalog_guard_hardening_after_legacy_v9", _apply_template_catalog_guard_hardening),
+        Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", _apply_template_catalog_mutation_hardening),
     )
 
 
