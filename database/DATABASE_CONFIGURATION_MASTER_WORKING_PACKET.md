@@ -3055,7 +3055,7 @@ Task 013 / DB-MIG-003 remains **PARTIAL** pending the Historical-v9 behavioral t
 
 The source-only follow-up adds two focused regression definitions to `src/tests/test_template_catalog_repository.py`, using the `historical_catalog_session` fixture that upgrades the synthetic historical-v9 lineage through migration 16:
 
-- `test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral`: exercises direct-SQL overlapping cross-node INSERT and UPDATE rejection on the final historical schema, confirms failed operations leave no inserted/modified span, accepts adjacent intervals and a valid self-update, and verifies worksheet isolation.
+- `test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral`: exercises direct-SQL overlapping cross-node INSERT and UPDATE rejection on the final historical schema, confirms failed operations leave no inserted/modified span, accepts adjacent intervals and a valid self-update, and verifies worksheet and template-version isolation.
 - `test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span`: changes `node_id` and `source_column_index` together through direct SQL while a replacement slot preserves the original effective parent slot identity; confirms the inherited child span and INHERIT binding remain valid.
 
 These tests complement, rather than replace, the existing clean-lineage version-isolation regression and the existing BODY-range mutation tests. No production code or migration identifier was changed because source review found the existing cross-node and slot-mutation triggers already express the intended rules; the identified gap was behavioral regression coverage on the historical-v9 final fixture.
