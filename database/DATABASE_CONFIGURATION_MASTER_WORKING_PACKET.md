@@ -2992,3 +2992,26 @@ DB-DES-008 §2.8 also requires extraction spans to be non-overlapping within a n
 The 137-pass output in `reply.md` is the PROMPT 5 focused suite, not the PROMPT 6 test command. PROMPT 6 owner-run tests remain outstanding. AST syntax validation is not a substitute for test execution or physical schema comparison.
 
 **Task 013 / DB-MIG-003 remains PARTIAL.** Next implementation scope: forward migrations for both lineages, parent-bound reduction guard, extraction-span semantic constraints, and focused regression tests. No test, migration, or database operation was performed by this review. No task status or dashboard percentage is changed.
+
+
+## 9.71 PROMPT 7 implementation review and owner-run regression evidence — 2026-12-03
+
+PROMPT 7 implementation source was reviewed against DB-DES-008 §2.8 and §9.2, and the owner supplied two separate focused test results in `reply.md`:
+
+- PROMPT 6: **44 passed in 1,140.79s** across the template catalog repository, historical-v9 lineage, and Migration 12 constraint modules.
+- PROMPT 7: **46 passed in 14.29s** across the historical-v9 lineage, template catalog repository, and Migration 12 constraint modules.
+
+These are separate executions and must not be summed as a single suite. They are owner-run results; the agent did not execute tests.
+
+Source review confirms the new forward migrations: clean lineage migration 14 `template_catalog_guard_hardening` after catalog migration 13; historical-v9 continuation migration 15 `template_catalog_guard_hardening_after_legacy_v9` after catalog migration 14. The migration helper installs the parent TABLE UPDATE guard and span INSERT/UPDATE guards for same-node/same-column non-overlap, BODY containment, and locally owned or direct-parent inherited column-slot mapping. The repository performs corresponding validation and resolves inherited slots without copying them to child nodes. The owner-run 46-pass output provides positive focused regression evidence for the changed code.
+
+The agent reported five changed implementation/test files: `src/migrations/runner.py`, `src/ingestion/excel/template_repository.py`, `src/tests/test_template_catalog_repository.py`, `src/tests/test_historical_v9_recovery_lineage.py`, and `src/tests/test_migration_12_constraints.py`. It did not update the audit report or this packet; this section records the review findings.
+
+**Remaining gates — Task 013 / DB-MIG-003 remains PARTIAL:**
+
+1. DB-DES-008 §9.2 requires unique extraction-coordinate ownership across different nodes in the same worksheet/template version. Current overlap validation is limited to the same node and column; cross-node overlap remains unimplemented.
+2. Historical-v9 tests confirm trigger presence, but behavioral assertions for parent-bound reduction and extraction-span enforcement are exercised through the clean-install test fixture. Add equivalent behavior tests using a historical-v9 migrated fixture.
+3. Review protection against changing/deleting BODY ranges or effective column slots after spans have been stored, which could invalidate previously valid spans. Current triggers validate span INSERT/UPDATE; corresponding mutation-side guards were not established by source review.
+4. Physical ORM/schema comparison on disposable test databases and owner acceptance remain outstanding. No real, backup, staging, working, or recovery database may be opened or migrated without separate explicit authorization.
+
+No Task 013 status promotion or dashboard percentage change is justified. The 46 passing tests do not close the remaining design and physical-schema acceptance gates. No tests, migrations, or database operations were run by the agent; no Git operation was performed by the agent.
