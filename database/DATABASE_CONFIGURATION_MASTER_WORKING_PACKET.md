@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-01 - BANK standards/mapping package advanced for Tasks 022, 023, 007 and 008 in §9.64. Owner-confirmed current execution scope remains BANK-only; non-bank industry standards and FZAR temporary test records are deferred in §9.62. Historical v9 recovery and integer-only policy remain recorded in §§9.59–9.61.
+Latest review: 2026-12-03 - PROMPT 5 owner-run regression evidence recorded in §9.69. BANK-only scope and earlier standards/mapping progress remain recorded in §§9.62 and 9.64; historical v9 recovery and integer-only policy remain recorded in §§9.59–9.61.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -2954,6 +2954,25 @@ The four focused groups are overlapping subsets and are not additive. The full-s
 
 **Acceptance remains unchanged:** Tasks 011, 013, 014, 015, 016 and 033 remain PARTIAL. Passing synthetic and regression tests does not close the target-specific migration/schema acceptance gates, production semantic/identity catalogs, persistent template catalog and UI, canonical financial CSV contract, Persian locale parsing, or owner approval of representative BANK templates. Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`. No database operation or migration is authorized by these test results.
 
-## PROMPT 5 source implementation status � 2026-12-03
+## PROMPT 5 source implementation status � 2026-12-03
 
 A normalized BANK template catalog, exact report-type catalog, explicit lifecycle service, persistent repository/resolver path, and nullable canonical report-version template FK are now present in source. Migration lineage is clean v13 and historical-v9 continuation v14. No test, database, migration, workbook, or Git operation was performed in this work. Task 013 / DB-MIG-003 remains PARTIAL pending owner-run migration/schema verification; Task 016 / DB-ING-003 remains PARTIAL pending persistent flow acceptance plus authenticated UI and production semantic mapping; Task 033 / DB-ING-006 remains PARTIAL pending owner approval of all candidate bounds/partitions and independent-period evidence. Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`.
+
+
+## 9.69 PROMPT 5 owner-run regression evidence — 2026-12-03
+
+The owner supplied the PROMPT 5 implementation report and local PowerShell test output in `reply.md`. These are owner-reported results; neither tests nor migrations were run by the agent in this review.
+
+**Implemented source scope reported by the agent:** normalized BANK template catalog, exact report-type catalog, explicit lifecycle service, persistent repository/resolver path, and nullable canonical report-version template foreign key. The reported migration lineage is clean-install v13 and historical-v9 continuation v14. Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`; no template approval is implied.
+
+**Owner-run verification:**
+
+| Test scope | Owner-reported result |
+|---|---:|
+| Full project suite (`src/tests`) | **2,034 passed in 3,388.87s** |
+| Focused PROMPT 5 suite (10 listed test modules) | **137 passed in 3,180.49s** |
+
+The focused suite is a subset of the full suite and must not be added to the full-suite count. The full-suite output shows 2,034 collected and passed, with no reported failures. These results supersede the earlier 2,027-pass full-suite evidence in §9.68 for the current checkout; §9.68 remains a historical record of the earlier run.
+
+**Acceptance and safety disposition:** Tasks 013 / DB-MIG-003, 016 / DB-ING-003 and 033 / DB-ING-006 remain **PARTIAL**. The reported test results do not by themselves establish owner acceptance of migration/schema compatibility, authenticated application UI integration, production semantic mappings, or approval of the complete BANK template bounds/partitions with independent-period evidence. No dashboard count or percentage is changed. The agent reported that it did not run tests, execute migrations, inspect/modify databases or workbooks, or perform Git operations. The owner-run tests do not authorize any database migration or data modification.
+
