@@ -643,10 +643,11 @@ def test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral(historic
         adjacent = repository.add_extraction_span(node_id=second.node_id,
             source_column_index=2, start_row=4, end_row=4, span_order=1)
 
-        before_count = session.scalar(select(TemplateExtractionSpan.span_id).where(
-            TemplateExtractionSpan.node_id.in_([first.node_id, second.node_id, third.node_id])
-        ).order_by(TemplateExtractionSpan.span_id))
-        assert before_count is not None
+        before_count = session.execute(text(
+            "SELECT COUNT(*) FROM template_extraction_span WHERE node_id IN (:first,:second,:third)"),
+            {"first": first.node_id, "second": second.node_id, "third": third.node_id},
+        ).scalar_one()
+        assert before_count == 2
 
         with pytest.raises(IntegrityError):
             with session.begin_nested():
@@ -726,7 +727,8 @@ def test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span(
             "slot_code='MOVED_SLOT',ordinal=2 WHERE column_slot_id=:slot"),
             {"target": target.node_id, "slot": original.column_slot_id})
 
-        moved = session.get(TemplateColumnSlot, original.column_slot_id)
+        session.refresh(original)
+        moved = original
         assert (moved.node_id, moved.source_column_index) == (target.node_id, 3)
         assert session.scalar(select(TemplateColumnSlot.column_slot_id).where(
             TemplateColumnSlot.node_id == parent.node_id,
