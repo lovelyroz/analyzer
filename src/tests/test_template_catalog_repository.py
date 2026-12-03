@@ -684,6 +684,32 @@ def test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral(historic
         repository.add_extraction_span(node_id=independent_node.node_id,
             source_column_index=2, start_row=2, end_row=3, span_order=1)
 
+        # The same coordinates in a different template version are independent.
+        approval_ref = "approval-historical-cross-node-v1"
+        identity = f"template-test:1:{definition.template_sha256}"
+        scope = {"company_id": "company-test-historical",
+            "report_type_id": "PERIODIC_FINANCIAL", "template_id": "template-test",
+            "template_version": "1", "template_sha256": definition.template_sha256.lower()}
+        session.add(CanonicalApproval(approval_ref=approval_ref, approval_kind="template",
+            external_identity=identity,
+            scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
+            is_active=True))
+        session.flush()
+        TemplateLifecycleService(session).approve(version.template_version_id,
+            actor="test-operator", approval_ref=approval_ref,
+            company_external_id="company-test-historical")
+        next_definition = _wide_definition("2")
+        next_version = repository.create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="2",
+            source_workbook_sha256=next_definition.source_workbook_sha256,
+            actor="test-operator", definition=next_definition,
+            supersedes_version_id=version.template_version_id)
+        next_node = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == next_version.template_version_id))
+        repository.add_extraction_span(node_id=next_node.node_id,
+            source_column_index=2, start_row=2, end_row=3, span_order=1)
+
 
 def test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span(
     historical_catalog_session,
