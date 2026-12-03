@@ -3061,3 +3061,14 @@ The source-only follow-up adds two focused regression definitions to `src/tests/
 These tests complement, rather than replace, the existing clean-lineage version-isolation regression and the existing BODY-range mutation tests. No production code or migration identifier was changed because source review found the existing cross-node and slot-mutation triggers already express the intended rules; the identified gap was behavioral regression coverage on the historical-v9 final fixture.
 
 No tests were executed in this review. Owner-run results are pending. Physical schema acceptance remains separate and is not claimed. Task 013 / DB-MIG-003 remains **PARTIAL**.
+
+
+## 9.75 Owner-run Historical-v9 regression verification — 2026-12-03
+
+The owner ran the focused command against the updated working tree:
+
+`python -m pytest src/tests/test_template_catalog_repository.py src/tests/test_historical_v9_recovery_lineage.py -q`
+
+**Result: 20 passed in 6.99s.** This verifies both Historical-v9 regression tests added in §9.74 together with the existing tests in the two selected modules. In particular, direct-SQL cross-node overlap INSERT/UPDATE rejection and combined Slot identity mutation rejection with inherited-span preservation now have owner-run passing evidence.
+
+This is focused test evidence only. It does not establish full-suite status, physical schema acceptance on a persistent database, or completion of the remaining acceptance matrix. No migration or database operation was performed as part of this test run. Task 013 / DB-MIG-003 remains **PARTIAL** pending the separately required physical schema acceptance and any remaining catalog acceptance criteria.
