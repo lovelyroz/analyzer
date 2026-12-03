@@ -2936,3 +2936,20 @@ Task disposition, with no dashboard promotion:
 DB-DES-008 remains **PROPOSED** for persistent ORM/schema/UI. Unresolved physical choices are the report-type catalog/FK target, the persistent template/version FK from canonical report versions, and the host application shell and authorized lifecycle operator for management UI. The proposal's safe logical baseline is retained: one logical template per company/report type, immutable versions, at most one APPROVED version, and resolution by approved status without requiring a circular active pointer. These unresolved storage/UI choices do not block the pure resolver. Financial CSV parsing has no defined canonical row/period/provenance contract in this repository and was not invented here.
 
 No dashboard percentage changed because all six task acceptance gates remain open in part. No test, database operation, migration, or Git operation was performed.
+
+
+## 9.68 PROMPT 4 owner-run regression evidence — 2026-12-03
+
+The owner supplied the following local PowerShell test results in `reply.md` after the PROMPT 4 implementation. These are owner-reported execution results, not tests run by the agent. The focused groups overlap; their counts must not be summed as unique tests.
+
+| Focused group | Command scope | Owner-reported result |
+|---|---|---:|
+| Numeric admission / writer | `test_canonical_ingestion_admission.py`, `test_canonical_writer.py` | **41 passed** |
+| Temporal / period allocation | `test_excel_canonical_input.py`, `test_excel_adapter.py` | **31 passed** |
+| ORM / migration | Stage 1 rules/integrity, Migration 12 constraints, historical-v9 lineage, canonical share history, Task 017 constraints | **87 passed** |
+| Template resolution / adapter | template catalog, template matching, adapter, canonical writer | **51 passed** |
+| Full project regression | `src/tests` | **2,027 passed in 1,860.16s; no failures reported** |
+
+The four focused groups are overlapping subsets and are not additive. The full-suite result is the overall regression evidence. No separate test rerun was performed for this documentation entry.
+
+**Acceptance remains unchanged:** Tasks 011, 013, 014, 015, 016 and 033 remain PARTIAL. Passing synthetic and regression tests does not close the target-specific migration/schema acceptance gates, production semantic/identity catalogs, persistent template catalog and UI, canonical financial CSV contract, Persian locale parsing, or owner approval of representative BANK templates. Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`. No database operation or migration is authorized by these test results.
