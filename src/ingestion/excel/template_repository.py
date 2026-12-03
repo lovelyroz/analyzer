@@ -201,12 +201,13 @@ class TemplateCatalogRepository:
                         self.session.add(TemplateNodeRange(node_id=child.node_id, range_role=role,
                             range_order=range_order, min_row=t, max_row=b, min_column=l, max_column=r,
                             source_a1_range=value))
-                child_columns = sorted({column for value in partition.owned_ranges
-                                        for column in range(_bounds(value)[2], _bounds(value)[3] + 1)})
-                for slot_order, column in enumerate(child_columns, 1):
-                    self.session.add(TemplateColumnSlot(node_id=child.node_id,
-                        slot_code=f"UNCLASSIFIED_{column}", ordinal=slot_order,
-                        source_column_index=column, column_role="UNCLASSIFIED"))
+                if partition.header_inheritance != "PARENT":
+                    child_columns = sorted({column for value in partition.owned_ranges
+                                            for column in range(_bounds(value)[2], _bounds(value)[3] + 1)})
+                    for slot_order, column in enumerate(child_columns, 1):
+                        self.session.add(TemplateColumnSlot(node_id=child.node_id,
+                            slot_code=f"UNCLASSIFIED_{column}", ordinal=slot_order,
+                            source_column_index=column, column_role="UNCLASSIFIED"))
             columns = sorted({column for value in rule.owned_ranges
                               for column in range(_bounds(value)[2], _bounds(value)[3] + 1)})
             for slot_order, column in enumerate(columns, 1):

@@ -1,104 +1,127 @@
-## PROMPT 5 — Persistent BANK Excel Template Catalog and Lifecycle
+# PROMPT 6 — Migration 14 and Persistent BANK Template Catalog Verification
 
-Repository: `lovelyroz/analyzer`
+## Agent Block
 
-### هدف
-تکمیل DB-DES-008 و تبدیل Template Catalog فعلی از in-memory resolver به قرارداد پایدار ORM/schema/repository، با حفظ سازگاری پیاده‌سازی فعلی.
+### Objective
 
-### Task scope
-- Task 013 / DB-MIG-003 (فقط در بخش مرتبط با schema جدید)
-- Task 016 / DB-ING-003
-- Task 033 / DB-ING-006
-- DB-DES-008
+Continue **Task 013 / DB-MIG-003** after Prompt 5.
 
-### تصمیم‌های اجرایی
+Perform a focused implementation audit of the persistent BANK company/report template catalog, its ORM representation, and the migration lineage. Fix verified code or test defects within the defined scope.
 
-1. دامنه فقط BANK است. برای صنایع دیگر Template یا Mapping نساز.
-2. دو نوع گزارش رسمی فعلی عبارت‌اند از:
-   - `MONTHLY_ACTIVITY`
-   - `PERIODIC_FINANCIAL`
-3. نوع گزارش باید شناسهٔ کنترل‌شده داشته باشد؛ رشتهٔ آزاد نباید مبنای هویت Template باشد.
-4. هر Template دقیقاً به یک شرکت و یک نوع گزارش تعلق دارد.
-5. نسخه‌های Template immutable هستند. تغییر Layout باید نسخهٔ جدید ایجاد کند.
-6. Lifecycle شامل `DRAFT`، `APPROVED` و `RETIRED` است.
-7. در هر محدودهٔ شرکت و نوع گزارش حداکثر یک نسخهٔ APPROVED فعال مجاز است.
-8. نسخهٔ گزارش مالی canonical باید بتواند نسخهٔ دقیق Template مورد استفاده در استخراج را شناسایی کند تا provenance تاریخی از بین نرود.
-9. زنجیرهٔ `supersedes` باید صریح، معتبر و بدون cycle باشد.
-10. Resolver فعلی حفظ شود و به‌جای دریافت فهرست دلخواه در حافظه، از repository پایدار و قابل‌آزمون داده دریافت کند.
-11. هیچ Template یا Mapping تأییدنشده‌ای نباید به وضعیت APPROVED منتقل شود.
-12. Parsian همچنان `CANDIDATE_ONLY_NOT_APPROVED` باقی بماند.
+This is a **code-and-test-definition task**. Do not execute tests.
 
-### کارهای الزامی
+### Initial files to review
 
-**A. طراحی فیزیکی**
+1. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+2. `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
+3. `database/reports/DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md`
+4. `src/models/template_catalog.py`
+5. `src/models/canonical.py`
+6. `src/models/report.py`
+7. `src/migrations/runner.py`
+8. `src/ingestion/excel/template_repository.py`
+9. `src/ingestion/excel/template_lifecycle.py`
+10. `src/ingestion/approval_catalog.py`
+11. `src/tests/test_template_catalog_repository.py`
+12. `src/tests/test_historical_v9_recovery_lineage.py`
+13. `src/tests/test_migration_12_constraints.py`
 
-- DB-DES-008 را از PROPOSED به طرح فیزیکی دقیق و قابل پیاده‌سازی ارتقا بده.
-- ساختار ReportType، Template، TemplateVersion و ارتباط با CanonicalReportVersion را تعیین کن.
-- FKها، UNIQUEها، CHECKها، indexها، رفتار حذف و محدودیت نسخه‌های فعال را مشخص کن.
-- سازگاری با SQLite و MigrationRunner موجود را رعایت کن.
-- داده‌های legacy و جدول‌های legacy را بازنویسی یا حذف نکن.
-- برای نگهداری نسخهٔ دقیق Template در provenance راه‌حل مشخص ارائه کن.
+Use `index.md` only as a navigation map. Do not review every file listed there.
 
-**B. ORM و Migration source**
+If another file is genuinely necessary, first record its exact repository path and a concise technical reason in `reply.md`. Then inspect only that additional file. Do not perform repository-wide searches or expand the task scope.
 
-- ORM مدل‌های جدید را اضافه کن.
-- Migration افزایشی و forward-only طراحی و در source پیاده‌سازی کن.
-- migration باید preflight، fail-closed و قابل rollback در صورت شکست تراکنش باشد.
-- مسیر clean-install و historical-v9 continuation را هر دو پوشش بده.
-- هیچ migration را اجرا نکن.
+### Tasks
 
-**C. Repository و Resolver**
+**1. Migration lineage and idempotency**
 
-- `template_catalog.py` را به repository پایدار متصل کن.
-- resolver فقط نسخهٔ APPROVED و سازگار با company/report type را برگرداند.
-- انتخاب مبهم، نبود نسخه، نسخهٔ RETIRED، approval نامعتبر و supersession نامعتبر باید fail-closed باشند.
-- Adapter و writer باید از یک قرارداد واحد استفاده کنند.
-- هویت Template استفاده‌شده باید در CanonicalReportVersion یا provenance قابل بازیابی باشد.
-- هیچ fallback خودکار به Template شرکت دیگر یا نوع گزارش دیگر مجاز نیست.
+Audit the new template-catalog migration implementation, especially the distinction between:
 
-**D. مدیریت چرخهٔ تأیید**
+- Clean-install lineage ending at migration 13.
+- Historical-v9 continuation lineage ending at migration 14.
 
-- ایجاد DRAFT، ایجاد نسخهٔ جدید، APPROVE و RETIRE را با قواعد روشن پیاده‌سازی کن.
-- تغییر نسخهٔ APPROVED ممنوع باشد.
-- تأیید نسخهٔ جدید باید وضعیت نسخهٔ قبلی را به‌صورت کنترل‌شده تعیین تکلیف کند.
-- actor، زمان تأیید و مرجع تأیید قابل ردیابی باشند.
-- اگر زیرساخت احراز هویت یا UI موجود نیست، آن را اختراع نکن؛ قرارداد service/API را آماده کن و محدودیت را مستند کن.
+Verify that both paths create the intended physical schema without rewriting historical migration records or confusing migration identities.
 
-**E. آزمون‌ها**
+Check transaction boundaries, SQLite DDL behavior, preflight validation, repeated invocation behavior, and failure atomicity.
 
-تست‌های زیر را اضافه یا اصلاح کن:
-- uniqueness شرکت + نوع گزارش
-- uniqueness شماره نسخه
-- حداکثر یک APPROVED در هر scope
-- immutable بودن نسخه تأییدشده
-- FK و referential integrity
-- approval و retirement lifecycle
-- supersession chain و cycle rejection
-- exact template version provenance
-- جلوگیری از cross-company و cross-report-type resolution
-- clean-install migration lineage
-- historical-v9 continuation lineage
-- rollback و حفظ داده در migration failure
+Do not execute a migration or connect to any existing database.
 
-### محدودیت‌های غیرقابل‌تخطی
+**2. ORM-to-schema alignment**
 
-- هیچ تستی اجرا نکن؛ فقط تست‌ها را بنویس.
-- هیچ دیتابیسی را باز، migrate، اصلاح، restore یا جایگزین نکن؛ حتی recovery یا staging.
-- هیچ workbook واقعی را تغییر نده.
-- هیچ Parsian bound یا mapping را تأیید نکن.
-- قرارداد CSV مالی را حدس نزن یا پیاده‌سازی نکن.
-- هیچ فایل `reply.md`، `zErrors.md`، `temp.md` یا `WORKFLOW_RULES.md` را تغییر نده.
-- هیچ Git commit، push یا upload انجام نده.
-- فقط BANK را توسعه بده.
+Compare the template catalog ORM definitions with the actual migration DDL and the approved logical design.
 
-### خروجی نهایی
+Review:
 
-1. فهرست دقیق فایل‌های تغییرکرده.
-2. شرح تصمیم‌های فیزیکی و دلیل انتخاب‌ها.
-3. وضعیت جداگانهٔ Taskهای 013، 016 و 033.
-4. Migration lineage و پیش‌شرط‌های اجرای آینده.
-5. فرمان‌های دقیق PowerShell برای تست‌های متمرکز و regression کامل، با `--basetemp`های یکتا.
-6. فهرست موانع باقی‌مانده برای اتصال UI.
-7. تأیید صریح اینکه هیچ تست یا عملیات دیتابیس اجرا نشده است.
+- Primary and foreign keys.
+- Nullable versus non-nullable fields.
+- Unique and partial unique constraints.
+- Check constraints.
+- Supersession identity and ordering.
+- Template/version immutability.
+- Lifecycle transitions.
+- Approval references and scope validation.
+- Canonical report-version template FK.
+- Indexes and triggers that exist only in migration DDL.
 
-هیچ Taskی را صرفاً به دلیل تکمیل ORM یا تولید تست DONE اعلام نکن. معیار پذیرش هر Task باید کامل باشد.
+Identify any ORM/schema mismatch or missing integrity rule supported by concrete evidence.
+
+Do not invent new business rules or reopen owner-approved decisions.
+
+**3. Persistent repository and lifecycle integration**
+
+Verify that repository resolution is restricted to the exact company and report type, and that only a valid APPROVED template can be resolved.
+
+Check that approval, retirement, supersession, and repository operations respect caller-owned transaction boundaries and do not commit independently.
+
+Confirm that the BANK-only restriction is enforced. Do not implement templates or standards for other industries.
+
+**4. Focused regression coverage**
+
+Review the existing tests for migration 14, clean-install migration 13, catalog constraints, repository resolution, approval and lifecycle behavior.
+
+Add or correct only the missing targeted tests needed to prove the identified contracts. Tests must use isolated temporary/in-memory databases and must not reference the user's real database files.
+
+Do not run any tests. Provide exact PowerShell commands for the owner to run.
+
+**5. Documentation and reporting**
+
+Update the relevant DB-MIG-003 report and Master Packet evidence only where the source changes or new test definitions justify it.
+
+Do not mark Task 013 DONE merely because tests are added or pass. Actual owner-run migration/schema verification and complete contract reconciliation remain separate acceptance requirements.
+
+### Fixed constraints
+
+- Active industry scope: BANK only.
+- Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`; do not approve or promote it.
+- Do not modify `WORKFLOW_RULES.md` or `STAGE7_MASTER_WORKING_PACKET.md`.
+- Do not modify `reply.md`, `zErrors.md`, or `temp.md`.
+- Do not run tests, migration commands, database scripts, or workbook inspections.
+- Do not open, modify, replace, migrate, restore, or delete any existing database, backup, staging, or recovery database.
+- Do not perform Git operations.
+- Do not change unrelated production behavior or other industry implementations.
+
+### Required report format
+
+For every task, use the same task number and title.
+
+Report:
+
+1. Result: DONE / PARTIAL / NOT DONE / BLOCKED.
+2. Exact files changed.
+3. Verified findings, with file and line references.
+4. Defects fixed and why the correction is safe.
+5. Tests added or changed, without executing them.
+6. Exact PowerShell test commands for owner execution.
+7. Remaining acceptance gates for Task 013.
+
+Clearly distinguish source inspection, test definitions, and owner-run evidence. Do not claim database or migration verification that was not performed.
+
+---
+
+## User Block
+
+فایل‌های موردنیاز برای این مرحله همان ۱۳ فایل فهرست‌شده در Agent Block هستند. اگر ایجنت به فایل دیگری نیاز داشت، باید مسیر و دلیل آن را در `reply.md` ثبت کند.
+
+1. **Task 013:** ممیزی و اصلاح هم‌ترازی Migration 13/14، ORM و schema کاتالوگ پایدار قالب‌های BANK.
+2. **Regression coverage:** تکمیل تست‌های هدفمند برای lineage، قیود دیتابیس، repository و lifecycle، بدون اجرای تست.
+
+**نتیجهٔ مورد انتظار:** کد و تست‌های مرتبط با Migration 14 و کاتالوگ پایدار به‌صورت مستند و قابل‌راستی‌آزمایی اصلاح شوند؛ هیچ دیتابیس یا migration واقعی اجرا نشود.

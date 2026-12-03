@@ -64,6 +64,17 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         set(inspect(engine).get_table_names()))
     canonical_version_columns = {c["name"] for c in inspect(engine).get_columns("canonical_report_versions")}
     assert "template_version_id" in canonical_version_columns
+    with engine.connect() as connection:
+        catalog_triggers = set(connection.execute(text(
+            "SELECT name FROM sqlite_master WHERE type='trigger'"
+        )).scalars())
+    assert {
+        "trg_template_node_parent_insert",
+        "trg_template_node_parent_update",
+        "trg_template_header_binding_insert",
+        "trg_template_header_binding_update",
+        "trg_template_version_immutable",
+    }.issubset(catalog_triggers)
     engine.dispose()
 
 
@@ -98,8 +109,20 @@ def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
         )).all()
     assert ledger[-1] == (13, "company_report_template_catalog")
     assert len(ledger) == 13
+    assert [version for version, _name in ledger] == list(range(1, 14))
     assert {"canonical_report_types", "company_table_template_version", "template_layout_node"}.issubset(
         set(inspect(engine).get_table_names()))
+    with engine.connect() as connection:
+        catalog_triggers = set(connection.execute(text(
+            "SELECT name FROM sqlite_master WHERE type='trigger'"
+        )).scalars())
+    assert {
+        "trg_template_node_parent_insert",
+        "trg_template_node_parent_update",
+        "trg_template_header_binding_insert",
+        "trg_template_header_binding_update",
+        "trg_template_version_immutable",
+    }.issubset(catalog_triggers)
     engine.dispose()
 
 

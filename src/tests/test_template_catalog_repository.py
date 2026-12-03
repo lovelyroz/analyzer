@@ -6,14 +6,17 @@ from sqlalchemy import create_engine, inspect, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
-from src.ingestion.excel.deterministic_matcher import TableRule, TemplateVersion
+from src.ingestion.excel.deterministic_matcher import PartitionRule, TableRule, TemplateVersion
 from src.ingestion.excel.template_lifecycle import TemplateLifecycleService
 from src.ingestion.excel.template_repository import TemplateCatalogRepository
 from src.ingestion.excel.template_catalog import TemplateResolutionError
 from src.migrations.runner import MigrationRunner
 from src.models.canonical import CanonicalApproval, CanonicalIdentityBinding
 from src.models.entity import Company, Industry
-from src.models.template_catalog import CompanyTableTemplate, CompanyTableTemplateVersion
+from src.models.template_catalog import (
+    CompanyTableTemplate, CompanyTableTemplateVersion, TemplateColumnSlot,
+    TemplateHeaderBinding, TemplateLayoutNode, TemplateWorksheet,
+)
 
 
 def _definition(version: str) -> TemplateVersion:
@@ -127,6 +130,104 @@ def test_approved_template_structure_is_immutable(catalog_session):
                 row = session.get(CompanyTableTemplateVersion, version_id)
                 row.template_sha256 = "c" * 64
                 session.flush()
+
+
+def test_retired_template_approval_audit_is_immutable(catalog_session):
+    session, company_id = catalog_session
+    with session.begin_nested():
+        first_id = _create_approved(session, company_id, "1")
+        _create_approved(session, company_id, "2", first_id)
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                retired = session.get(CompanyTableTemplateVersion, first_id)
+                retired.approved_by = "forged-operator"
+                session.flush()
+
+
+def test_layout_parent_bounds_and_inherited_header_are_database_guarded(catalog_session):
+    session, company_id = catalog_session
+    with session.begin_nested():
+        definition = _definition("1")
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition,
+        )
+        worksheet = session.scalar(select(TemplateWorksheet).where(
+            TemplateWorksheet.template_version_id == version.template_version_id))
+        parent = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id))
+        child = TemplateLayoutNode(
+            worksheet_id=worksheet.worksheet_id,
+            template_version_id=version.template_version_id,
+            parent_node_id=parent.node_id, node_kind="SUBTABLE", node_code="outside",
+            display_name="Outside", order_index=2,
+            min_row=3, max_row=3, min_column=1, max_column=2,
+            marker_cell_coordinate="A3", marker_text="Section",
+        )
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.add(child)
+                session.flush()
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.add(TemplateHeaderBinding(
+                    node_id=parent.node_id, binding_mode="INHERIT",
+                    source_node_id=parent.node_id,
+                ))
+                session.flush()
+        child = TemplateLayoutNode(
+            worksheet_id=worksheet.worksheet_id,
+            template_version_id=version.template_version_id,
+            parent_node_id=parent.node_id, node_kind="SUBTABLE", node_code="inheriting",
+            display_name="Inheriting", order_index=2,
+            min_row=2, max_row=2, min_column=1, max_column=2,
+            marker_cell_coordinate="A2", marker_text="Section",
+        )
+        session.add(child)
+        session.flush()
+        session.add(TemplateHeaderBinding(
+            node_id=child.node_id, binding_mode="INHERIT", source_node_id=parent.node_id,
+        ))
+        session.flush()
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.add(TemplateColumnSlot(
+                    node_id=child.node_id, slot_code="DUPLICATE_PARENT_SLOT",
+                    ordinal=1, source_column_index=2, column_role="DATA",
+                ))
+                session.flush()
+
+
+def test_inherited_child_references_parent_slots_without_copying(catalog_session):
+    session, company_id = catalog_session
+    definition = TemplateVersion(
+        "template-test", "1", False, "a" * 64, "Annual", 1,
+        (TableRule(
+            "income", "A1", "Income", "A1:B4",
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",),
+            partitions=(PartitionRule(
+                code="income-detail", marker_cell="A2", marker_text="Detail",
+                bounds="A2:B4", header_inheritance="PARENT",
+                owned_ranges=("B2:B4",),
+            ),),
+        ),),
+    )
+    with session.begin_nested():
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition,
+        )
+        nodes = list(session.scalars(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id
+        ).order_by(TemplateLayoutNode.order_index)))
+        assert len(list(session.scalars(select(TemplateColumnSlot).where(
+            TemplateColumnSlot.node_id == nodes[0].node_id)))) == 1
+        assert list(session.scalars(select(TemplateColumnSlot).where(
+            TemplateColumnSlot.node_id == nodes[1].node_id))) == []
 
 
 def test_template_company_report_scope_is_unique(catalog_session):
