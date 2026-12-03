@@ -2976,3 +2976,19 @@ The focused suite is a subset of the full suite and must not be added to the ful
 
 **Acceptance and safety disposition:** Tasks 013 / DB-MIG-003, 016 / DB-ING-003 and 033 / DB-ING-006 remain **PARTIAL**. The reported test results do not by themselves establish owner acceptance of migration/schema compatibility, authenticated application UI integration, production semantic mappings, or approval of the complete BANK template bounds/partitions with independent-period evidence. No dashboard count or percentage is changed. The agent reported that it did not run tests, execute migrations, inspect/modify databases or workbooks, or perform Git operations. The owner-run tests do not authorize any database migration or data modification.
 
+
+
+## 9.70 PROMPT 6 source review — 2026-12-03
+
+The owner supplied the PROMPT 6 implementation report in `reply.md`. Source review confirms that catalog migration code is shared by clean-install migration 13 and historical-v9 continuation migration 14; the new parent/child, direct-parent header inheritance, and inherited-slot guards are defined in that function. The repository resolves inherited child headers by reference and does not duplicate child column slots for inherited layouts. Added tests cover representative invalid child bounds, invalid inheritance binding, inherited slot non-duplication, and trigger presence in both synthetic lineages.
+
+Two concrete gaps prevent acceptance:
+
+1. The new trigger DDL was added to the existing catalog migration rather than a new forward migration. Databases that already recorded migration 13 or 14 will not replay the changed migration and therefore will not acquire the new triggers. A new forward migration is required, with distinct version/name entries for clean and historical-v9 lineages.
+2. The parent-bounds guard validates child INSERT/UPDATE only. It does not prevent a TABLE parent's bounds from being narrowed so that an existing SUBTABLE falls outside the new parent bounds. Add a parent-update guard and regression test.
+
+DB-DES-008 §2.8 also requires extraction spans to be non-overlapping within a node/column, contained in BODY ranges, and mapped to a defined owned or inherited column slot. These semantics remain open.
+
+The 137-pass output in `reply.md` is the PROMPT 5 focused suite, not the PROMPT 6 test command. PROMPT 6 owner-run tests remain outstanding. AST syntax validation is not a substitute for test execution or physical schema comparison.
+
+**Task 013 / DB-MIG-003 remains PARTIAL.** Next implementation scope: forward migrations for both lineages, parent-bound reduction guard, extraction-span semantic constraints, and focused regression tests. No test, migration, or database operation was performed by this review. No task status or dashboard percentage is changed.
