@@ -204,3 +204,14 @@ The Historical-v9 final-schema test fixture is exercised through migration 16 in
 This closes the specific source-level regression-definition gaps identified in the Prompt 10 review for Historical-v9 overlap INSERT/UPDATE and combined slot-field mutation. Existing clean-lineage coverage remains the evidence for template-version isolation; existing BODY tests continue to cover range invalidation and replacement behavior. No production code or migration definition was changed in this follow-up.
 
 **Verification boundary:** tests were not run by the implementer/reviewer. Owner-run focused results are pending. No migration or database operation was executed, and no physical schema acceptance is claimed. Task 013 / DB-MIG-003 remains **PARTIAL** pending owner-run test results and separate physical schema acceptance.
+
+
+## Owner-run Historical-v9 regression verification — 2026-12-03
+
+The owner executed the focused command against the updated working tree:
+
+`python -m pytest src/tests/test_template_catalog_repository.py src/tests/test_historical_v9_recovery_lineage.py -q`
+
+**Result: 20 passed in 6.99s.** The run includes the two new Historical-v9 behavioral regressions described above and the existing tests in both selected modules. The cross-node overlap direct-SQL INSERT/UPDATE guards and combined Slot identity mutation rejection with inherited-span preservation therefore have passing focused-test evidence.
+
+This result is not a full-suite result and does not constitute physical schema acceptance on a persistent database. No migration or database operation is reported for this test run. Task 013 / DB-MIG-003 remains **PARTIAL** pending the separately required physical schema acceptance and remaining acceptance criteria.
