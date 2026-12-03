@@ -618,3 +618,120 @@ def test_template_company_report_scope_is_unique(catalog_session):
         with session.begin_nested():
             session.add(duplicate)
             session.flush()
+
+def test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral(historical_catalog_session):
+    session, company_id = historical_catalog_session
+    definition = _wide_definition("1")
+    with session.begin_nested():
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition)
+        worksheet = session.scalar(select(TemplateWorksheet).where(
+            TemplateWorksheet.template_version_id == version.template_version_id))
+        first = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id))
+        second = _add_table_node(session, version.template_version_id, worksheet.worksheet_id,
+            "historical-second-table", 2000)
+        third = _add_table_node(session, version.template_version_id, worksheet.worksheet_id,
+            "historical-third-table", 3000)
+        repository = TemplateCatalogRepository(session)
+
+        repository.add_extraction_span(node_id=first.node_id, source_column_index=2,
+            start_row=2, end_row=3, span_order=1)
+        adjacent = repository.add_extraction_span(node_id=second.node_id,
+            source_column_index=2, start_row=4, end_row=4, span_order=1)
+
+        before_count = session.scalar(select(TemplateExtractionSpan.span_id).where(
+            TemplateExtractionSpan.node_id.in_([first.node_id, second.node_id, third.node_id])
+        ).order_by(TemplateExtractionSpan.span_id))
+        assert before_count is not None
+
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "INSERT INTO template_extraction_span "
+                    "(node_id,source_column_index,start_row,end_row,value_state_policy,span_order) "
+                    "VALUES (:node,2,3,4,'BLANK_GRAY_AS_ZERO',1)"),
+                    {"node": third.node_id})
+
+        assert session.scalar(select(TemplateExtractionSpan.span_id).where(
+            TemplateExtractionSpan.node_id == third.node_id)) is None
+        assert session.scalar(select(TemplateExtractionSpan.span_id).where(
+            TemplateExtractionSpan.node_id == second.node_id)) == adjacent.span_id
+
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.execute(text(
+                    "UPDATE template_extraction_span SET start_row=3,end_row=4 "
+                    "WHERE span_id=:span"), {"span": adjacent.span_id})
+
+        unchanged = session.get(TemplateExtractionSpan, adjacent.span_id)
+        assert (unchanged.start_row, unchanged.end_row) == (4, 4)
+
+        # A self-update and an adjacent interval remain valid.
+        session.execute(text(
+            "UPDATE template_extraction_span SET start_row=4,end_row=4 "
+            "WHERE span_id=:span"), {"span": adjacent.span_id})
+        other_sheet = TemplateWorksheet(template_version_id=version.template_version_id,
+            sample_ordinal=2, sample_name="Historical independent sheet")
+        session.add(other_sheet)
+        session.flush()
+        independent_node = _add_table_node(session, version.template_version_id,
+            other_sheet.worksheet_id, "historical-independent-sheet-table", 1000)
+        repository.add_extraction_span(node_id=independent_node.node_id,
+            source_column_index=2, start_row=2, end_row=3, span_order=1)
+
+
+def test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span(
+    historical_catalog_session,
+):
+    session, company_id = historical_catalog_session
+    definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
+        (TableRule("income", "A1", "Income", "A1:B4",
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",),
+            partitions=(PartitionRule("detail", "A2", "Detail", "A2:B4",
+                header_inheritance="PARENT", owned_ranges=("B2:B4",)),)),))
+    with session.begin_nested():
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition)
+        nodes = list(session.scalars(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id
+        ).order_by(TemplateLayoutNode.order_index)))
+        parent, child = nodes
+        repository = TemplateCatalogRepository(session)
+        repository.add_extraction_span(node_id=parent.node_id, source_column_index=2,
+            start_row=2, end_row=3, span_order=1)
+        inherited_span = repository.add_extraction_span(node_id=child.node_id,
+            source_column_index=2, start_row=4, end_row=4, span_order=1)
+
+        original = session.scalar(select(TemplateColumnSlot).where(
+            TemplateColumnSlot.node_id == parent.node_id,
+            TemplateColumnSlot.source_column_index == 2))
+        replacement = TemplateColumnSlot(node_id=parent.node_id,
+            slot_code="B_REPLACEMENT", ordinal=2, source_column_index=2,
+            column_role="DATA")
+        session.add(replacement)
+        session.flush()
+
+        worksheet = session.get(TemplateWorksheet, parent.worksheet_id)
+        target = _add_table_node(session, version.template_version_id,
+            worksheet.worksheet_id, "slot-mutation-target", 3000)
+        session.execute(text(
+            "UPDATE template_column_slot SET node_id=:target,source_column_index=3,"
+            "slot_code='MOVED_SLOT',ordinal=2 WHERE column_slot_id=:slot"),
+            {"target": target.node_id, "slot": original.column_slot_id})
+
+        moved = session.get(TemplateColumnSlot, original.column_slot_id)
+        assert (moved.node_id, moved.source_column_index) == (target.node_id, 3)
+        assert session.scalar(select(TemplateColumnSlot.column_slot_id).where(
+            TemplateColumnSlot.node_id == parent.node_id,
+            TemplateColumnSlot.source_column_index == 2)) == replacement.column_slot_id
+        binding = session.get(TemplateHeaderBinding, child.node_id)
+        assert (binding.binding_mode, binding.source_node_id) == ("INHERIT", parent.node_id)
+        assert session.get(TemplateExtractionSpan, inherited_span.span_id) is not None
+
