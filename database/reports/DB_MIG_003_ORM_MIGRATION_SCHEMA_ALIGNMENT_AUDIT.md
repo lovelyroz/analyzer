@@ -1,4 +1,4 @@
-# DB-MIG-003 — ORM / migration / schema-contract alignment audit
+# DB-MIG-003 â€” ORM / migration / schema-contract alignment audit
 
 **Review date: 2026-12-02. Status: PARTIAL.** This report reconciles owner-verified historical-v9 recovery, migrations 10-13, the independent candidate audit and controlled restoration recorded in Master Packet section 9.59. Owner evidence records the restored application database at historical migration version 13. Current source also supports a clean-install path through version 12. The matrix and implementation conformance review below are source-based; no database was opened in this review.
 
@@ -6,7 +6,7 @@
 
 | Area | Current finding | Evidence / safe disposition |
 |---|---|---|
-| Historical schema and migration lineage | Historical v9 is `codal_excel_source_metadata`; current clean-install v9 is a different migration. The runner now has an explicit legacy-v9 continuation path using versions 10–13, without rewriting the old v9 row. | Owner-run synthetic lineage tests: 3 passed. Recovery candidate and restored main DB report exact v1–v13 legacy ledger. Keep lineage names immutable. |
+| Historical schema and migration lineage | Historical v9 is `codal_excel_source_metadata`; current clean-install v9 is a different migration. The runner now has an explicit legacy-v9 continuation path using versions 10â€“13, without rewriting the old v9 row. | Owner-run synthetic lineage tests: 3 passed. Recovery candidate and restored main DB report exact v1â€“v13 legacy ledger. Keep lineage names immutable. |
 | Existing table/data preservation | All 19 pre-existing tables were compared between the historical working copy and recovery candidate; columns and row content matched. All 505 raw facts and both source metadata fields were retained. | Independent audit PASS; restored DB SHA256 `5419c5aaa7525fe4ac2040b56b277798a9f90c3bd09763e7bac5b4ca0bad6463`. |
 | Derived input XOR + uniqueness | The former nullable composite UNIQUE defect has a forward-only correction: two branch-specific partial unique indexes for normalized-source and derived-source rows. | Migration 12 in the legacy lineage (recorded as version 13) and independent audit confirm required indexes. Preflight checks duplicates before DDL. |
 | Jalali date validity | Direct-SQL calendar validity is now enforced for Market/FX date tuples, canonical period endpoints, share observations, and software lifecycle dates. Period start/end ordering is also enforced. | Migration 12 (legacy lineage version 13) installs SQLite triggers. Audit confirms required trigger presence; Migration 12 tests include leap-year parity and invalid-date cases. |
@@ -14,7 +14,7 @@
 | Canonical/share-history schema | Canonical tables and share-history/lifecycle tables exist; required indexes and append-only/date guards were independently inspected. | Candidate audit confirms 13 expected canonical/lifecycle tables, required indexes and triggers. The owner's prefix-only query counted 12 `canonical_%` tables; `company_software_lifecycle` is the 13th table and does not share that prefix. |
 | Legacy numeric storage and reads | Legacy-only behavior: RawFinancialFact.value, NormalizedFinancialFact.value_irr, and DerivedFinancialFact.value_irr use Numeric(30,4), and the legacy Stage 5 query uses float. Owner evidence found 505 non-null raw values (497 SQLite INTEGER and 8 REAL with fractions); normalized/derived tables were empty in that inventory. The eight known fractional records are non-BANK FZAR/METALS temporary data and remain unchanged. This is not a blocker to the canonical BANK contract. | Preserve legacy behavior and all eight historical METALS rows. Any later treatment requires source-semantic review and a separately approved, auditable forward-only migration. |
 | FK actions and ORM relationships | FK actions vary; no SQLAlchemy `relationship()` declarations were found in the inspected model modules. | Not a defect unless the contract requires ORM cascade semantics. Database FK behavior remains authoritative with SQLite foreign-key enforcement enabled. |
-| Migration-created objects | Some indexes/triggers are raw SQLite migration DDL and are not represented by `Base.metadata.create_all()`. | The independent audit checked the required indexes/triggers for the recovered v1–13 database. Any future migration must extend the explicit DDL inventory and verification. |
+| Migration-created objects | Some indexes/triggers are raw SQLite migration DDL and are not represented by `Base.metadata.create_all()`. | The independent audit checked the required indexes/triggers for the recovered v1â€“13 database. Any future migration must extend the explicit DDL inventory and verification. |
 | Canonical/legacy boundary and derived output | Canonical adapters remain opt-in/fail-closed; legacy branch remains separate. Derived forecast/KPI/weighted-share outputs remain runtime-only under the existing design. | No change to formulas, legacy branch, or output persistence was part of recovery. Production caller/mappings remain open under DB-IMPL-002. |
 | Application-shell integration | The Analyzer application shell/navigation is not yet implemented; share-history menu registration cannot yet be connected to a real host. | DB-IMPL-003 remains PARTIAL. Do not create a disconnected placeholder application shell solely to close this item. |
 
@@ -118,12 +118,28 @@ SQLite uses declared-type affinity and dynamic storage classes; SQLAlchemy DATE/
 
 No additional concrete, safe BANK ORM/schema change was justified by this source review. Numeric conformance is covered in the dated section above. Existing admission/writer and temporal tests already exercise Decimal rounding, signed 64-bit limits, provenance, multi-period allocation and all-or-nothing admission; this review made no duplicate test suite. No tests, database inspection, or migration were run.
 
-## PROMPT 4 completion note — 2026-12-03
+## PROMPT 4 completion note â€” 2026-12-03
 
 The source-level matrix was checked for unresolved table constraint entries; `raw_financial_facts` and `ingestion_runs` now explicitly state that the ORM declares no secondary UNIQUE, CHECK or index constraints. The matrix's type legend distinguishes SQLAlchemy declarations from SQLite affinity/storage behavior. Migration-only objects and intentional legacy/canonical period and numeric differences remain documented separately.
 
 Task 013 / DB-MIG-003 remains **PARTIAL**. This matrix is source evidence, not a fresh physical comparison; remaining gates are target-specific schema verification, reconciliation of proposed DB-DES-009 entities with implemented `canonical_*` tables, and owner acceptance. No source-level concrete BANK ORM defect met the prompt's safe-fix threshold. No ORM or schema change was justified; no database was accessed and no test was executed.
 
-## PROMPT 5 ORM/schema source alignment � 2026-12-03
+## PROMPT 5 ORM/schema source alignment — 2026-12-03
 
 ORM declarations now include the controlled BANK report-type catalog, company/report template identity, immutable version rows, normalized worksheet/layout/range/header/column/span structures, and the nullable exact template-version FK on canonical report versions. Clean-install schema is migration 13; historical-v9 continuation is migration 14. The catalog migration adds transaction-scoped preflight and guards; no legacy report-type value is rewritten. Source declarations have not been compared with a database by the implementer. Owner-run migration/schema tests remain required, so Task 013 / DB-MIG-003 remains PARTIAL.
+
+
+## PROMPT 6 source review — 2026-12-03
+
+The owner supplied the PROMPT 6 implementation report in `reply.md`. Source review confirms that the catalog migration function is shared by clean-install migration 13 and historical-v9 continuation migration 14, and that the implementation now defines parent/child bounds guards, direct-parent-only `INHERIT` guards, and guards against adding local HEADER ranges or column slots to an inherited child. The repository materializes inherited child headers by reference and does not create child column slots for `PARENT` inheritance. The added tests cover representative invalid child bounds, invalid inheritance binding, inherited slot non-duplication, and trigger presence in both synthetic lineages.
+
+**Two migration/schema acceptance issues remain:**
+
+1. The new trigger DDL was added inside the already-numbered catalog migration function used by migrations 13 and 14. A database that has already recorded migration 13 or 14 will not replay that migration, so it will not receive newly added triggers merely because the migration function changed in source. A separate forward migration is required for already-migrated databases, with distinct clean and historical-v9 lineage numbering/names. Until then, the new guards are present only on databases where the catalog migration is executed after these source changes.
+2. The parent-bounds trigger validates a SUBTABLE when that child is inserted or updated. It does not validate existing children when a TABLE parent's bounds are narrowed or otherwise changed. A parent update can therefore leave a child outside the parent's new bounds. Add a parent-update guard (or equivalent constraint strategy) and a regression test before claiming the parent/child bounds invariant is complete.
+
+The design also requires extraction spans to be non-overlapping within a node/column, lie inside BODY ranges, and map to a defined owned or inherited slot (DB-DES-008 §2.8). Those semantics remain an explicit acceptance gate; the Prompt 6 changes described in `reply.md` do not establish them.
+
+**Test evidence:** the 137-pass output appended to `reply.md` is the PROMPT 5 focused suite, not the PROMPT 6 command. PROMPT 6 tests remain unverified by owner execution. The agent reports AST syntax validation only; no test, migration, or database was run in this review.
+
+**Disposition:** Task 013 / DB-MIG-003 remains **PARTIAL**. Required next work: add a forward migration for the new catalog guards on both lineages; guard parent-bound reductions; complete extraction-span semantic constraints; then obtain owner-run focused tests and target-specific schema comparison. No database was accessed or modified.
