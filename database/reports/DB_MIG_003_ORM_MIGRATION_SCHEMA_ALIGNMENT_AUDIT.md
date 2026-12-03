@@ -143,3 +143,28 @@ The design also requires extraction spans to be non-overlapping within a node/co
 **Test evidence:** the 137-pass output appended to `reply.md` is the PROMPT 5 focused suite, not the PROMPT 6 command. PROMPT 6 tests remain unverified by owner execution. The agent reports AST syntax validation only; no test, migration, or database was run in this review.
 
 **Disposition:** Task 013 / DB-MIG-003 remains **PARTIAL**. Required next work: add a forward migration for the new catalog guards on both lineages; guard parent-bound reductions; complete extraction-span semantic constraints; then obtain owner-run focused tests and target-specific schema comparison. No database was accessed or modified.
+
+
+## PROMPT 7 source review and owner-run regression evidence — 2026-12-03
+
+The owner supplied the PROMPT 7 implementation report and test output in `reply.md`. Source review confirms that the clean-install lineage now adds migration 14, `template_catalog_guard_hardening`, after catalog migration 13, while the historical-v9 continuation adds migration 15, `template_catalog_guard_hardening_after_legacy_v9`, after its catalog migration 14. The existing migration definitions remain in place. The new forward migration installs the catalog guards, including the TABLE-parent UPDATE guard, same-node/same-column span overlap guards, BODY containment guards, and effective local/direct-parent inherited slot checks.
+
+The repository adds span validation for inclusive row intervals, BODY containment, effective OWN/INHERIT slot resolution, and same-node/same-column overlap. Tests cover parent-bound reduction, valid parent updates, child-bound validation, inherited-slot resolution without copied slots, span overlap and adjacency, BODY rejection, missing slots, and direct-SQL trigger behavior. Five implementation/test files were reported changed: `src/migrations/runner.py`, `src/ingestion/excel/template_repository.py`, `src/tests/test_template_catalog_repository.py`, `src/tests/test_historical_v9_recovery_lineage.py`, and `src/tests/test_migration_12_constraints.py`.
+
+**Owner-run test evidence (separate executions):**
+
+| Prompt | Focused test modules | Result |
+|---|---|---:|
+| PROMPT 6 | template catalog repository, historical-v9 lineage, Migration 12 constraints | **44 passed in 1,140.79s** |
+| PROMPT 7 | historical-v9 lineage, template catalog repository, Migration 12 constraints | **46 passed in 14.29s** |
+
+These are distinct test runs and are not additive evidence for a single suite. The PROMPT 7 result is the latest focused owner-run result. No test was executed by the agent in this review, and no physical database/schema comparison or migration execution was performed.
+
+**Remaining acceptance gaps identified in source review:**
+
+1. DB-DES-008 §9.2 further requires extraction targets to be uniquely owned across nodes within the same worksheet/template version. The new overlap checks are scoped to the same node and source column; cross-node overlap is not enforced by the repository or the new triggers.
+2. The historical-v9 regression verifies that the new trigger names exist, but the behavioral parent-range and extraction-span assertions are exercised through the clean-install test fixture. Add behavioral coverage against a historical-v9 migrated fixture as well, as required by PROMPT 7.
+3. Review and guard against later mutations to BODY ranges or effective column slots that could invalidate spans already stored. The current span triggers validate INSERT/UPDATE of spans; the source review did not establish equivalent protection when the referenced BODY range or slot definition is subsequently changed or removed.
+4. The two required documentation files were not updated by the agent. This review records the implementation and remaining gates here and in Master Packet §9.71.
+
+**Disposition:** Task 013 / DB-MIG-003 remains **PARTIAL**. The owner-run 46-pass result is positive focused regression evidence, but does not close cross-node ownership, historical-lineage behavioral coverage, mutation-after-span integrity, or physical schema acceptance. No task status or dashboard percentage is promoted. No database was accessed or modified.
