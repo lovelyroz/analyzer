@@ -90,6 +90,7 @@ class CanonicalReportVersion(Base):
     template_version = Column(String(100), nullable=False)
     template_sha256 = Column(String(64), nullable=False)
     template_approval_ref = Column(String(200), ForeignKey("canonical_approvals.approval_ref"), nullable=False)
+    template_version_id = Column(Integer, ForeignKey("company_table_template_version.template_version_id", ondelete="RESTRICT"), nullable=True)
     extraction_owner = Column(String(200), nullable=False)
     supersedes_version_id = Column(Integer, ForeignKey("canonical_report_versions.canonical_report_version_id"), nullable=True)
     created_at = Column(DateTime, nullable=False, default=_utc_now_naive)
@@ -182,4 +183,8 @@ class CanonicalFactProvenance(Base):
     source_decimal_text = Column(Text, nullable=False)
     source_token = Column(Text, nullable=True)
     approval_references_json = Column(Text, nullable=False)
+
+
+# Register the FK target for callers that bootstrap Base.metadata directly.
+from src.models import template_catalog as _template_catalog  # noqa: F401,E402
 

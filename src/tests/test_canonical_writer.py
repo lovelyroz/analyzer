@@ -31,7 +31,8 @@ from src.ingestion.excel.canonical_input import (
     ApprovedSelection, CanonicalInputSpec, DurationBasis, JalaliPeriod, TemporalType,
 )
 from src.ingestion.excel.deterministic_matcher import TableRule, TemplateVersion
-from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle
+from src.ingestion.excel.template_repository import TemplateCatalogRepository
+from src.ingestion.excel.template_lifecycle import TemplateLifecycleService
 from src.migrations.runner import MigrationRunner
 from src.migrations import runner as migration_runner
 from src.models.audit import IngestionRun
@@ -43,6 +44,7 @@ from src.models.canonical import (
 )
 from src.models.entity import Company, Industry
 from src.models.normalized import FinancialMetric
+from src.models.template_catalog import CompanyTableTemplate, CompanyTableTemplateVersion
 
 
 @pytest.fixture
@@ -53,14 +55,14 @@ def db(tmp_path):
     def enable_foreign_keys(connection, _record):
         connection.execute("PRAGMA foreign_keys=ON")
 
-    assert MigrationRunner(engine).upgrade() == 12
+    assert MigrationRunner(engine).upgrade() == 13
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
         session.add(industry)
         session.flush()
         company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
-                          codal_symbol="TST-CODAL")
+                          codal_symbol="company-1")
         session.add(company)
         session.flush()
         fiscal_approval = CanonicalApproval(
@@ -97,6 +99,27 @@ def db(tmp_path):
             CanonicalIdentityBinding(identity_kind="metric", external_identity="metric-sales",
                                      internal_id=metric.metric_id, approval_ref="approval-metric", is_active=True),
         ])
+        template_ref = "approval-template"
+        session.add(CompanyTableTemplate(template_id="template-fixture", company_id=company.company_id,
+            report_type_id="PERIODIC_FINANCIAL", created_by="test-fixture"))
+        session.flush()
+        session.add(CompanyTableTemplateVersion(template_id="template-fixture", version_number=1,
+            version_label="1", status="APPROVED", source_workbook_sha256="a" * 64,
+            template_sha256="b" * 64, template_schema_version=1,
+            created_by="test-fixture", approved_at=datetime(2025, 1, 1), approved_by="test-fixture",
+            approval_ref=template_ref))
+        monthly_ref = "approval-template-monthly_activity"
+        session.add(CanonicalApproval(approval_kind="template",
+            external_identity="template-monthly:1:" + "b" * 64, approval_ref=monthly_ref,
+            is_active=True, scope_json=json.dumps(_approval_scope("template", "MONTHLY_ACTIVITY"),
+                sort_keys=True, separators=(",", ":"))))
+        session.add(CompanyTableTemplate(template_id="template-monthly", company_id=company.company_id,
+            report_type_id="MONTHLY_ACTIVITY", created_by="test-fixture"))
+        session.flush()
+        session.add(CompanyTableTemplateVersion(template_id="template-monthly", version_number=1,
+            version_label="1", status="APPROVED", source_workbook_sha256="a" * 64,
+            template_sha256="b" * 64, template_schema_version=1, created_by="test-fixture",
+            approved_at=datetime(2025, 1, 1), approved_by="test-fixture", approval_ref=monthly_ref))
     yield engine, factory
     engine.dispose()
 
@@ -116,12 +139,13 @@ def _approval_rows(version="version-1", report_type_id="PERIODIC_FINANCIAL"):
         ("source_label", "label-sales", f"approval-label-sales{suffix}"),
         ("source_header", "header-current", f"approval-header-current{suffix}"),
         ("extraction_standard", "standard-v1", f"approval-standard-v1{suffix}"),
-        ("template", "template-fixture:1:" + "b" * 64, f"approval-template{suffix}"),
+        ("template", f"{_template_id(report_type_id)}:1:" + "b" * 64, f"approval-template{suffix}"),
     ]
     return rows
 
 
 def _approval_scope(kind, report_type_id, identity=None):
+    template_id = _template_id(report_type_id)
     return {
         "company": {"industry_code": "BANK"},
         "industry": {},
@@ -132,10 +156,10 @@ def _approval_scope(kind, report_type_id, identity=None):
         "source_currency": {"metric_id": "metric-sales"},
         "source_scale": {"metric_id": "metric-sales"},
         "period_mapping": {"report_type_id": report_type_id, "temporal_type": "DURATION", "duration_basis": "YTD"},
-        "source_label": {"report_type_id": report_type_id, "template_id": "template-fixture", "template_version": "1", "template_sha256": "b" * 64},
-        "source_header": {"report_type_id": report_type_id, "template_id": "template-fixture", "template_version": "1", "template_sha256": "b" * 64},
+        "source_label": {"report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
+        "source_header": {"report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
         "extraction_standard": {"industry_code": "BANK", "report_type_id": report_type_id},
-        "template": {"company_id": "company-1", "report_type_id": report_type_id, "template_id": "template-fixture", "template_version": "1", "template_sha256": "b" * 64},
+        "template": {"company_id": "company-1", "report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
     }.get(kind, {})
 
 
@@ -151,7 +175,7 @@ def _plan(*, version="version-1", source_revision="revision-1", amount=12, super
         duration_basis="YTD", extraction_standard_id="standard-v1",
         extraction_standard_approval_ref=standard_ref, source_identity="source-1",
         revision_identity=source_revision, source_artifact_sha256="a" * 64,
-        template_id="template-fixture", template_version="1", template_sha256="b" * 64,
+        template_id=_template_id(report_type_id), template_version="1", template_sha256="b" * 64,
         extraction_owner="test-table", approval_references=tuple([
             (kind, identity, ref) for kind, identity, ref in _approval_rows(version, report_type_id)
             if kind not in {"extraction_standard", "template"}
@@ -168,6 +192,10 @@ def _plan(*, version="version-1", source_revision="revision-1", amount=12, super
         preserved_report_version_ids=(), execution_allowed=True,
         physical_persistence_compatible=True, persistence_block_code=None,
     )
+
+
+def _template_id(report_type_id):
+    return "template-monthly" if report_type_id == "MONTHLY_ACTIVITY" else "template-fixture"
 
 
 def _metadata(version=1, publication=datetime(2025, 4, 1, tzinfo=timezone.utc),
@@ -192,13 +220,22 @@ def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
     source = stream.getvalue()
     source_hash = sha256(source).hexdigest()
     template = TemplateVersion(
-        template_id="template-fixture", version="1", approved=True,
+        template_id="template-fixture", version="2", approved=True,
         source_workbook_sha256="a" * 64, worksheet_name="Annual", worksheet_ordinal=1,
         tables=(TableRule(code="income", title_cell="A1", title_text="Revenue",
                           bounds="A1:B2", header_cells=(("B1", "Amount"),),
                           owned_ranges=("B2:B2",)),),
     )
     with factory.begin() as session:
+        catalog = TemplateCatalogRepository(session)
+        prior_template_version_id = session.scalar(select(CompanyTableTemplateVersion.template_version_id).where(
+            CompanyTableTemplateVersion.template_id == "template-fixture",
+            CompanyTableTemplateVersion.version_label == "1"))
+        template_version = catalog.create_draft(template_id=template.template_id,
+            company_id=session.scalar(select(Company.company_id).where(Company.codal_symbol == "company-1")),
+            report_type_id="PERIODIC_FINANCIAL", version_label=template.version,
+            source_workbook_sha256=template.source_workbook_sha256, actor="test-fixture",
+            definition=template, supersedes_version_id=prior_template_version_id)
         session.add(CanonicalApproval(
             approval_kind="template",
             external_identity=f"{template.template_id}:{template.version}:{template.template_sha256}",
@@ -218,6 +255,10 @@ def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
         for approval_ref in ("approval-label-sales", "approval-header-current"):
             approval = session.query(CanonicalApproval).filter_by(approval_ref=approval_ref).one()
             approval.scope_json = json.dumps(template_scope, sort_keys=True, separators=(",", ":"))
+        session.flush()
+        TemplateLifecycleService(session).approve(template_version.template_version_id,
+            actor="test-fixture", approval_ref="approval-template-e2e",
+            company_external_id="company-1")
 
     def approved(identity, reference):
         return ApprovedSelection(identity=identity, approved=True, candidate_count=1,
@@ -244,13 +285,6 @@ def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
     )
     adapted, result = ingest_excel_source(
         source,
-        template_catalog=(TemplateCatalogVersion(
-            company_id="company-1",
-            report_type_id="PERIODIC_FINANCIAL",
-            template=template,
-            state=TemplateLifecycle.APPROVED,
-            approval_ref="test-template-approval",
-        ),),
         company_id="company-1",
         report_type_id="PERIODIC_FINANCIAL",
         selections_by_coordinate={"B2": spec},
@@ -258,7 +292,10 @@ def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
         expected_source_sha256=source_hash,
     )
     assert adapted.accepted and result.inserted_count == 1
+    assert adapted.template_version_id is not None
     with factory() as session:
+        stored_version = session.get(CanonicalReportVersion, result.report_version_id)
+        assert stored_version.template_version_id == adapted.template_version_id
         facts = load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 5, 1))
         assert len(facts) == 1
         assert facts[0].value_integer == 126
@@ -280,7 +317,7 @@ def test_migration_ten_is_repeatable_and_preserves_supported_legacy_rows(db):
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE preserved_legacy (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO preserved_legacy VALUES (1, 'keep')"))
-    assert MigrationRunner(engine).upgrade() == 12
+    assert MigrationRunner(engine).upgrade() == 13
     with engine.connect() as connection:
         assert connection.execute(text("SELECT value FROM preserved_legacy WHERE id=1")).scalar_one() == "keep"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -295,7 +332,7 @@ def test_supported_v8_database_receives_additive_migration_nine(monkeypatch, tmp
         connection.execute(text("CREATE TABLE legacy_sentinel (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO legacy_sentinel VALUES (1, 'preserve')"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 12
+    assert MigrationRunner(engine).upgrade() == 13
     with engine.connect() as connection:
         assert connection.execute(text("SELECT payload FROM legacy_sentinel WHERE id=1")).scalar_one() == "preserve"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -346,8 +383,8 @@ def test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent
     assert "uq_market_daily_jalali_identity" in indexes
     assert "uq_fx_jalali_identity" in fx_indexes
     assert "scope_json" in approval_columns and "source_token" in provenance_columns
-    assert versions == list(range(1, 13))
-    assert MigrationRunner(engine).upgrade() == 12
+    assert versions == list(range(1, 14))
+    assert MigrationRunner(engine).upgrade() == 13
 
 
 @pytest.mark.parametrize("table_name,drop_index,insert_sql", [
@@ -407,7 +444,7 @@ def test_migration_nine_enforces_unique_company_symbols_but_allows_missing_codal
             session.flush()
         session.rollback()
         session.add(Company(ticker="OTHER", company_name="Duplicate CODAL symbol",
-                            industry_id=1, codal_symbol="TST-CODAL"))
+                            industry_id=1, codal_symbol="company-1"))
         with pytest.raises(IntegrityError):
             session.flush()
         session.rollback()
@@ -446,7 +483,7 @@ def test_monthly_activity_ytd_is_not_subject_to_periodic_quarter_alignment(db):
     with factory.begin() as session:
         shared_kinds = {"company", "industry", "metric", "source_unit", "source_currency", "source_scale"}
         for kind, identity, reference in _approval_rows("version-1", "MONTHLY_ACTIVITY"):
-            if kind in shared_kinds:
+            if kind in shared_kinds or kind == "template":
                 continue
             session.add(CanonicalApproval(
                 approval_kind=kind, external_identity=identity, approval_ref=reference,

@@ -1,0 +1,216 @@
+"""SQLAlchemy repository for the BANK Excel template catalog.
+
+All writes participate in the caller's transaction; this module never commits.
+"""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter, range_boundaries
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from src.ingestion.excel.deterministic_matcher import PartitionRule, TableRule, TemplateVersion
+from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle, TemplateResolutionError, resolve_active_template
+from src.models.entity import Company, Industry
+from src.models.canonical import CanonicalIdentityBinding
+from src.models.template_catalog import (
+    CanonicalReportType, CompanyTableTemplate, CompanyTableTemplateVersion,
+    TemplateWorksheet, TemplateLayoutNode, TemplateNodeRange, TemplateHeaderBinding,
+    TemplateHeaderCell,
+    TemplateColumnSlot,
+)
+
+REPORT_TYPES = {"MONTHLY_ACTIVITY", "PERIODIC_FINANCIAL"}
+
+
+def _bounds(value: str) -> tuple[int, int, int, int]:
+    left, top, right, bottom = range_boundaries(value)
+    if None in (left, top, right, bottom):
+        raise ValueError("TEMPLATE_RANGE_INVALID")
+    return top, bottom, left, right
+
+
+class TemplateCatalogRepository:
+    """Persistent, scope-exact repository for approved template resolution."""
+
+    def __init__(self, session: Session):
+        self.session = session
+
+    def resolve(self, *, company_external_id: str, report_type_id: str) -> tuple[CompanyTableTemplateVersion, TemplateVersion]:
+        if report_type_id not in REPORT_TYPES:
+            raise TemplateResolutionError("TEMPLATE_SCOPE_INVALID")
+        company_binding = self.session.scalar(select(CanonicalIdentityBinding).where(
+            CanonicalIdentityBinding.identity_kind == "company",
+            CanonicalIdentityBinding.external_identity == company_external_id,
+            CanonicalIdentityBinding.is_active.is_(True)))
+        company = self.session.get(Company, company_binding.internal_id) if company_binding else None
+        if company is None:
+            raise TemplateResolutionError("TEMPLATE_NOT_FOUND")
+        industry = self.session.get(Industry, company.industry_id)
+        if industry is None or industry.industry_code != "BANK":
+            raise TemplateResolutionError("TEMPLATE_SCOPE_INVALID")
+        template = self.session.scalar(select(CompanyTableTemplate).where(
+            CompanyTableTemplate.company_id == company.company_id,
+            CompanyTableTemplate.report_type_id == report_type_id,
+        ))
+        if template is None:
+            raise TemplateResolutionError("TEMPLATE_NOT_FOUND")
+        versions = list(self.session.scalars(select(CompanyTableTemplateVersion).where(
+            CompanyTableTemplateVersion.template_id == template.template_id,
+        ).order_by(CompanyTableTemplateVersion.version_number)))
+        entries = []
+        for row in versions:
+            state = TemplateLifecycle(row.status)
+            # Historical retired/draft rows are needed for validating the
+            # supersession chain, but only the active approved layout needs
+            # to be materialized. This also lets the repository read catalogs
+            # whose retired version predates normalized layout persistence.
+            definition = (self._load_definition(row) if state is TemplateLifecycle.APPROVED
+                          else TemplateVersion(row.template_id, row.version_label, False,
+                              row.source_workbook_sha256, "", 1, ()))
+            entries.append(TemplateCatalogVersion(
+                company_id=company_external_id, report_type_id=report_type_id,
+                template=definition, state=state, approval_ref=row.approval_ref,
+                supersedes_version=(self.session.get(CompanyTableTemplateVersion, row.supersedes_version_id).version_label
+                                    if row.supersedes_version_id else None),
+            ))
+        selected = resolve_active_template(entries, company_id=company_external_id, report_type_id=report_type_id)
+        record = next(row for row in versions if row.version_label == selected.template.version)
+        return record, selected.template
+
+    def _load_definition(self, version: CompanyTableTemplateVersion) -> TemplateVersion:
+        worksheet = self.session.scalar(select(TemplateWorksheet).where(
+            TemplateWorksheet.template_version_id == version.template_version_id))
+        if worksheet is None:
+            raise TemplateResolutionError("TEMPLATE_CATALOG_INCOMPATIBLE")
+        nodes = list(self.session.scalars(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.worksheet_id == worksheet.worksheet_id).order_by(TemplateLayoutNode.order_index)))
+        rules = []
+        for node in nodes:
+            ranges = list(self.session.scalars(select(TemplateNodeRange).where(
+                TemplateNodeRange.node_id == node.node_id).order_by(TemplateNodeRange.range_order)))
+            role_ranges = {role: tuple(item.source_a1_range for item in ranges if item.range_role == role)
+                           for role in ("BODY", "EXCLUSION")}
+            if node.node_kind == "TABLE":
+                headers = tuple(tuple(item) for item in self.session.execute(select(TemplateHeaderCell.cell_coordinate,
+                    TemplateHeaderCell.expected_text).where(TemplateHeaderCell.node_id == node.node_id)
+                    .order_by(TemplateHeaderCell.ordinal)).all())
+                children = [child for child in nodes if child.parent_node_id == node.node_id]
+                partitions = tuple(PartitionRule(
+                    code=child.node_code, marker_cell=child.marker_cell_coordinate,
+                    marker_text=child.marker_text, bounds=f"{get_column_letter(child.min_column)}{child.min_row}:{get_column_letter(child.max_column)}{child.max_row}",
+                    header_inheritance=("PARENT" if self.session.get(TemplateHeaderBinding, child.node_id)
+                                        and self.session.get(TemplateHeaderBinding, child.node_id).binding_mode == "INHERIT"
+                                        else "INDEPENDENT"),
+                    owned_ranges=tuple(r.source_a1_range for r in self.session.scalars(select(TemplateNodeRange).where(TemplateNodeRange.node_id == child.node_id, TemplateNodeRange.range_role == "BODY").order_by(TemplateNodeRange.range_order))),
+                    excluded_ranges=tuple(r.source_a1_range for r in self.session.scalars(select(TemplateNodeRange).where(TemplateNodeRange.node_id == child.node_id, TemplateNodeRange.range_role == "EXCLUSION").order_by(TemplateNodeRange.range_order))),
+                ) for child in children)
+                rules.append(TableRule(node.node_code, node.title_cell_coordinate, node.title_text,
+                    f"{get_column_letter(node.min_column)}{node.min_row}:{get_column_letter(node.max_column)}{node.max_row}",
+                    node.title_search_range, headers, partitions, role_ranges["BODY"], role_ranges["EXCLUSION"]))
+        definition = TemplateVersion(version.template_id, version.version_label,
+            version.status == "APPROVED" or version.approved_at is not None,
+            version.source_workbook_sha256, worksheet.sample_name, worksheet.sample_ordinal, tuple(rules))
+        if not rules or definition.template_sha256.lower() != version.template_sha256.lower():
+            raise TemplateResolutionError("TEMPLATE_CATALOG_INCOMPATIBLE")
+        return definition
+
+    def create_draft(self, *, template_id: str, company_id: int, report_type_id: str,
+                     version_label: str, source_workbook_sha256: str, actor: str,
+                     definition: TemplateVersion, supersedes_version_id: int | None = None) -> CompanyTableTemplateVersion:
+        if report_type_id not in REPORT_TYPES or not actor.strip():
+            raise ValueError("TEMPLATE_DRAFT_INPUT_INVALID")
+        if (definition.template_id != template_id or definition.version != version_label
+                or definition.source_workbook_sha256.lower() != source_workbook_sha256.lower()):
+            raise ValueError("TEMPLATE_DRAFT_DEFINITION_MISMATCH")
+        company = self.session.get(Company, company_id)
+        industry = self.session.get(Industry, company.industry_id) if company else None
+        if industry is None or industry.industry_code != "BANK":
+            raise ValueError("TEMPLATE_SCOPE_INVALID")
+        if not self.session.get(CanonicalReportType, report_type_id):
+            raise ValueError("TEMPLATE_REPORT_TYPE_UNKNOWN")
+        template = self.session.get(CompanyTableTemplate, template_id)
+        if template is None:
+            template = CompanyTableTemplate(template_id=template_id, company_id=company_id,
+                report_type_id=report_type_id, created_by=actor)
+            self.session.add(template)
+            self.session.flush()
+        if (template.company_id, template.report_type_id) != (company_id, report_type_id):
+            raise ValueError("TEMPLATE_SCOPE_MISMATCH")
+        existing = list(self.session.scalars(select(CompanyTableTemplateVersion).where(
+            CompanyTableTemplateVersion.template_id == template_id)))
+        if existing:
+            if supersedes_version_id is None:
+                raise ValueError("TEMPLATE_SUPERSESSION_REQUIRED")
+            predecessor = self.session.get(CompanyTableTemplateVersion, supersedes_version_id)
+            if (predecessor is None or predecessor.template_id != template_id
+                    or predecessor.status == "DRAFT"
+                    or predecessor.version_number != max(v.version_number for v in existing)):
+                raise ValueError("TEMPLATE_SUPERSESSION_INVALID")
+        elif supersedes_version_id is not None:
+            raise ValueError("TEMPLATE_SUPERSESSION_INVALID")
+        number = max((v.version_number for v in existing), default=0) + 1
+        version = CompanyTableTemplateVersion(template_id=template_id, version_number=number,
+            version_label=version_label, status="DRAFT", source_workbook_sha256=source_workbook_sha256.lower(),
+            template_sha256=definition.template_sha256.lower(), created_by=actor,
+            supersedes_version_id=supersedes_version_id)
+        self.session.add(version)
+        self.session.flush()
+        worksheet = TemplateWorksheet(template_version_id=version.template_version_id,
+            sample_ordinal=definition.worksheet_ordinal, sample_name=definition.worksheet_name)
+        self.session.add(worksheet)
+        self.session.flush()
+        for order, rule in enumerate(definition.tables, 1):
+            top, bottom, left, right = _bounds(rule.bounds)
+            node = TemplateLayoutNode(worksheet_id=worksheet.worksheet_id,
+                template_version_id=version.template_version_id, node_kind="TABLE", node_code=rule.code,
+                display_name=rule.code, order_index=order * 1000, min_row=top, max_row=bottom,
+                min_column=left, max_column=right, title_cell_coordinate=rule.title_cell,
+                title_text=rule.title_text, title_search_range=rule.title_search_range)
+            self.session.add(node)
+            self.session.flush()
+            for ordinal, (coordinate, expected) in enumerate(rule.header_cells, 1):
+                self.session.add(TemplateHeaderCell(node_id=node.node_id, ordinal=ordinal,
+                    cell_coordinate=coordinate, expected_text=expected))
+                row, column = coordinate_to_tuple(coordinate)
+                self.session.add(TemplateNodeRange(node_id=node.node_id, range_role="HEADER",
+                    range_order=ordinal, header_level=1, min_row=row, max_row=row,
+                    min_column=column, max_column=column, source_a1_range=coordinate))
+            for role, values in (("BODY", rule.owned_ranges), ("EXCLUSION", rule.excluded_ranges)):
+                for ordinal, value in enumerate(values, 1):
+                    t, b, l, r = _bounds(value)
+                    self.session.add(TemplateNodeRange(node_id=node.node_id, range_role=role,
+                        range_order=ordinal, min_row=t, max_row=b, min_column=l, max_column=r,
+                        source_a1_range=value))
+            for child_order, partition in enumerate(rule.partitions, 1):
+                ct, cb, cl, cr = _bounds(partition.bounds)
+                child = TemplateLayoutNode(worksheet_id=worksheet.worksheet_id,
+                    template_version_id=version.template_version_id, parent_node_id=node.node_id,
+                    node_kind="SUBTABLE", node_code=partition.code, display_name=partition.code,
+                    order_index=order * 1000 + child_order, min_row=ct, max_row=cb, min_column=cl, max_column=cr,
+                    marker_cell_coordinate=partition.marker_cell, marker_text=partition.marker_text)
+                self.session.add(child)
+                self.session.flush()
+                self.session.add(TemplateHeaderBinding(node_id=child.node_id,
+                    binding_mode="INHERIT" if partition.header_inheritance == "PARENT" else "OWN",
+                    source_node_id=node.node_id if partition.header_inheritance == "PARENT" else None))
+                for role, values in (("BODY", partition.owned_ranges), ("EXCLUSION", partition.excluded_ranges)):
+                    for range_order, value in enumerate(values, 1):
+                        t, b, l, r = _bounds(value)
+                        self.session.add(TemplateNodeRange(node_id=child.node_id, range_role=role,
+                            range_order=range_order, min_row=t, max_row=b, min_column=l, max_column=r,
+                            source_a1_range=value))
+                child_columns = sorted({column for value in partition.owned_ranges
+                                        for column in range(_bounds(value)[2], _bounds(value)[3] + 1)})
+                for slot_order, column in enumerate(child_columns, 1):
+                    self.session.add(TemplateColumnSlot(node_id=child.node_id,
+                        slot_code=f"UNCLASSIFIED_{column}", ordinal=slot_order,
+                        source_column_index=column, column_role="UNCLASSIFIED"))
+            columns = sorted({column for value in rule.owned_ranges
+                              for column in range(_bounds(value)[2], _bounds(value)[3] + 1)})
+            for slot_order, column in enumerate(columns, 1):
+                self.session.add(TemplateColumnSlot(node_id=node.node_id,
+                    slot_code=f"UNCLASSIFIED_{column}", ordinal=slot_order,
+                    source_column_index=column, column_role="UNCLASSIFIED"))
+        return version

@@ -70,6 +70,7 @@ def write_canonical_plan(
     session_factory: sessionmaker[Session],
     *,
     ingestion_id: int | None = None,
+    template_version_id: int | None = None,
 ) -> CanonicalWriteResult:
     """Persist one whole report version or leave no canonical facts behind."""
     effective_ingestion_id = ingestion_id
@@ -79,7 +80,7 @@ def write_canonical_plan(
     try:
         with session_factory() as session:
             with session.begin():
-                result = _write_in_transaction(session, plan, metadata, effective_ingestion_id)
+                result = _write_in_transaction(session, plan, metadata, effective_ingestion_id, template_version_id)
             return result
     except CanonicalWriteError as exc:
         _mark_failed(session_factory, effective_ingestion_id, exc.code, _plan_record_count(plan))
@@ -94,16 +95,39 @@ def _write_in_transaction(
     plan: CanonicalPersistencePlan,
     metadata: ReportWriteMetadata,
     ingestion_id: int | None,
+    template_version_id: int | None,
 ) -> CanonicalWriteResult:
     company_id, industry_code, template_approval_ref = resolve_plan_approvals(session, plan, metadata)
     first = plan.facts[0]
+    from src.models.template_catalog import CompanyTableTemplateVersion, CompanyTableTemplate
+    if template_version_id is None:
+        template_version_id = session.scalar(select(CompanyTableTemplateVersion.template_version_id)
+            .join(CompanyTableTemplate, CompanyTableTemplate.template_id == CompanyTableTemplateVersion.template_id)
+            .where(CompanyTableTemplate.company_id == company_id,
+                   CompanyTableTemplate.report_type_id == first.report_type_id,
+                   CompanyTableTemplate.template_id == first.template_id,
+                   CompanyTableTemplateVersion.version_label == first.template_version,
+                   CompanyTableTemplateVersion.template_sha256 == first.template_sha256.lower(),
+                   CompanyTableTemplateVersion.status == "APPROVED"))
+    if type(template_version_id) is not int:
+        raise CanonicalWriteError("TEMPLATE_VERSION_ID_REQUIRED")
+    template_version = session.get(CompanyTableTemplateVersion, template_version_id)
+    template = session.get(CompanyTableTemplate, template_version.template_id) if template_version else None
+    if (template_version is None or template is None or template_version.status != "APPROVED"
+            or template.company_id != company_id or template.report_type_id != first.report_type_id
+            or template.template_id != first.template_id
+            or template_version.version_label != first.template_version
+            or template_version.template_sha256.lower() != first.template_sha256.lower()):
+        raise CanonicalWriteError("TEMPLATE_VERSION_SCOPE_OR_APPROVAL_INVALID")
+    if template_version.approval_ref != template_approval_ref:
+        raise CanonicalWriteError("TEMPLATE_APPROVAL_REFERENCE_MISMATCH")
 
     existing = session.scalar(select(CanonicalReportVersion).where(
         CanonicalReportVersion.external_version_id == plan.report_version_id
     ))
     if existing is not None:
         report = session.get(CanonicalReport, existing.canonical_report_id)
-        if report is None or not _same_version(session, existing, report, plan, metadata, company_id):
+        if report is None or not _same_version(session, existing, report, plan, metadata, company_id, template_version_id):
             raise CanonicalWriteError("REPORT_VERSION_CONFLICT")
         old_facts = session.scalars(select(CanonicalFinancialFact).where(
             CanonicalFinancialFact.report_version_id == existing.canonical_report_version_id
@@ -170,6 +194,7 @@ def _write_in_transaction(
         extraction_standard_approval_ref=plan.extraction_standard_approval_ref,
         template_id=first.template_id, template_version=first.template_version,
         template_sha256=first.template_sha256.lower(), template_approval_ref=template_approval_ref,
+        template_version_id=template_version_id,
         extraction_owner=first.extraction_owner,
         supersedes_version_id=prior.canonical_report_version_id if prior else None,
     )
@@ -281,7 +306,6 @@ def resolve_plan_approvals(
 def ingest_excel_source(
     source: object,
     *,
-    template_catalog: tuple[object, ...],
     company_id: str,
     report_type_id: str,
     selections_by_coordinate: Mapping[str, object],
@@ -306,13 +330,16 @@ def ingest_excel_source(
                 resolve_plan_approvals(validation_session, plan, metadata)
 
     try:
-        adapted = adapt_excel_source(
-            source, template_catalog=template_catalog, company_id=company_id,
-            report_type_id=report_type_id,
-            selections_by_coordinate=selections_by_coordinate,
-            admit=True, revision=revision, approval_validator=validate_approvals,
-            **adapter_options,
-        )
+        from src.ingestion.excel.template_repository import TemplateCatalogRepository
+        with session_factory() as template_session:
+            repository = TemplateCatalogRepository(template_session)
+            adapted = adapt_excel_source(
+                source, template_repository=repository, template_session=template_session,
+                company_id=company_id, report_type_id=report_type_id,
+                selections_by_coordinate=selections_by_coordinate,
+                admit=True, revision=revision, approval_validator=validate_approvals,
+                **adapter_options,
+            )
         if adapted.diagnostics or adapted.admission_plan is None:
             failure_code = adapted.diagnostics[0].code if adapted.diagnostics else "EXCEL_ADMISSION_REJECTED"
             _mark_failed(session_factory, ingestion_id, failure_code, max(1, len(adapted.submissions)))
@@ -324,7 +351,8 @@ def ingest_excel_source(
                     raise CanonicalWriteError("INGESTION_AUDIT_INVALID")
                 audit.records_found = len(adapted.submissions)
         result = write_canonical_plan(adapted.admission_plan, metadata, session_factory,
-                                      ingestion_id=ingestion_id)
+                                      ingestion_id=ingestion_id,
+                                      template_version_id=adapted.template_version_id)
         return adapted, result
     except CanonicalWriteError:
         raise
@@ -638,7 +666,8 @@ def _get_or_create_dimensions(session: Session, fact: PlannedFact) -> CanonicalD
 
 
 def _same_version(session: Session, version: CanonicalReportVersion, report: CanonicalReport,
-                  plan: CanonicalPersistencePlan, metadata: ReportWriteMetadata, company_id: int) -> bool:
+                  plan: CanonicalPersistencePlan, metadata: ReportWriteMetadata, company_id: int,
+                  template_version_id: int) -> bool:
     first = plan.facts[0]
     supersedes_id = None
     if plan.supersedes_version_id is not None:
@@ -664,6 +693,7 @@ def _same_version(session: Session, version: CanonicalReportVersion, report: Can
         version.template_version == first.template_version,
         version.template_sha256 == first.template_sha256.lower(),
         version.template_approval_ref == _template_approval_ref(session, first),
+        version.template_version_id == template_version_id,
         version.supersedes_version_id == supersedes_id,
     ))
 

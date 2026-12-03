@@ -31,8 +31,8 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         ))
 
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: current)
-    assert MigrationRunner(engine).upgrade() == 13
-    assert MigrationRunner(engine).upgrade() == 13
+    assert MigrationRunner(engine).upgrade() == 14
+    assert MigrationRunner(engine).upgrade() == 14
 
     with engine.connect() as connection:
         ledger = connection.execute(text(
@@ -51,6 +51,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (11, "market_fx_approval_scope_schema_after_legacy_v9"),
         (12, "canonical_share_history_after_legacy_v9"),
         (13, "valid_jalali_and_derived_input_guards_after_legacy_v9"),
+        (14, "company_report_template_catalog_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
@@ -59,6 +60,10 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         "canonical_share_observations",
         "company_software_lifecycle",
     }.issubset(set(inspect(engine).get_table_names()))
+    assert {"canonical_report_types", "company_table_template_version", "template_layout_node"}.issubset(
+        set(inspect(engine).get_table_names()))
+    canonical_version_columns = {c["name"] for c in inspect(engine).get_columns("canonical_report_versions")}
+    assert "template_version_id" in canonical_version_columns
     engine.dispose()
 
 
@@ -84,13 +89,33 @@ def test_unknown_historical_v9_lineage_fails_closed(tmp_path, monkeypatch):
     engine.dispose()
 
 
-def test_clean_install_lineage_remains_at_version_12(tmp_path):
+def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 12
+    assert MigrationRunner(engine).upgrade() == 13
     with engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
-    assert ledger[-1] == (12, "valid_jalali_and_derived_input_guards")
-    assert len(ledger) == 12
+    assert ledger[-1] == (13, "company_report_template_catalog")
+    assert len(ledger) == 13
+    assert {"canonical_report_types", "company_table_template_version", "template_layout_node"}.issubset(
+        set(inspect(engine).get_table_names()))
+    engine.dispose()
+
+
+def test_template_catalog_preflight_rolls_back_unsupported_report_type(tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path / 'unsupported_report_type.sqlite'}")
+    migrations = tuple(migration_runner._migration_list())
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:12])
+    assert MigrationRunner(engine).upgrade() == 12
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO canonical_reports(external_report_id,company_id,report_type_id,title,created_at) "
+            "VALUES ('legacy-report',1,'LEGACY_UNKNOWN','Legacy','2026-01-01 00:00:00')"
+        ))
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
+    with pytest.raises(RuntimeError, match="TEMPLATE_CATALOG_PREFLIGHT_UNSUPPORTED_REPORT_TYPE"):
+        MigrationRunner(engine).upgrade()
+    assert MigrationRunner(engine).current_version() == 12
+    assert "canonical_report_types" not in inspect(engine).get_table_names()
     engine.dispose()

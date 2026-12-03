@@ -329,3 +329,31 @@ This makes parent-level retrieval a hierarchical query over node ownership, rath
 ### 9.4 Design consequence
 
 Keep `template_extraction_span.node_id` as the exclusive owner of each target. Add a cross-node overlap validation at TemplateVersion/worksheet scope. Parent retrieval must traverse the node hierarchy and union descendant spans; do not materialize duplicate parent copies of child spans. This is a refinement of DB-DES-008's proposed extraction-span model and does not authorize ORM, migration, runtime code, or production Template records.
+
+## 10. PROMPT 5 implementation contract — 2026-12-03
+
+The source implementation now provides the first persistent BANK catalog slice. `canonical_report_types` contains only `MONTHLY_ACTIVITY` and `PERIODIC_FINANCIAL`; `company_table_template` has one unique `(company_id, report_type_id)` scope; `company_table_template_version` has immutable structural identity, positive version number, lifecycle/audit fields, an explicit same-template `supersedes_version_id`, and a partial unique index allowing at most one `APPROVED` row per template. The normalized layout is `template_worksheet` ? `template_layout_node` ? `template_node_range`, with header bindings/cells and extraction span/column-slot tables. ORM checks enforce lifecycle shape, positive bounds, role codes and hash syntax.
+
+`canonical_report_versions.template_version_id` is a nullable `ON DELETE RESTRICT` FK for historical rows. New Excel writer calls require the exact persisted approved version ID and verify company, report type, template identity, label and structural hash before insert; the exact ID is stored with the report version. Existing rows are not guessed or backfilled. Existing `canonical_reports.report_type_id` cannot be safely rebuilt without rewriting an inbound-FK table, so migration 13 installs INSERT/UPDATE guards against the controlled type catalog instead of adding an unsafe SQLite table rebuild. Existing unsupported values fail preflight and are not reclassified.
+
+Migration 13 is the clean-install catalog increment; migration 14 is the continuation after historical v9. Catalog creation, type seeding, the canonical FK addition and report-type guards run in one SQLite transaction. The repository resolves only the exact company/report scope and BANK companies; lifecycle methods require an existing matching template approval record and caller-owned transaction. Promotion retires the prior approved version before approving the new one. No migration was run.
+
+The current layout writer persists table nodes, subtable nodes, exact header cells and ranges. Semantic column meanings remain outside the geometry catalog. Runtime round-trip currently supports the structural matcher’s declared worksheet/table/header/body/exclusion representation; deeper header inheritance and column-slot semantics need owner-run acceptance. No UI or authentication framework exists in this repository: the lifecycle service accepts actor attribution but does not authenticate actors. A future UI must provide authenticated actor identity and call these service methods inside a managed transaction. Parsian records remain uninserted and `CANDIDATE_ONLY_NOT_APPROVED`.
+
+DB-DES-008 is IMPLEMENTED AT SOURCE LEVEL, awaiting owner execution of the authored migration/lifecycle tests, schema comparison on disposable databases, and authenticated UI integration. Tasks 013, 016 and 033 remain PARTIAL.
+
+## Owner-run verification handoff
+
+Run the focused BANK catalog and migration regression from PowerShell:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest src/tests/test_template_catalog_repository.py src/tests/test_excel_template_catalog.py src/tests/test_excel_adapter.py src/tests/test_canonical_writer.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_migration_12_constraints.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_share_history.py src/tests/test_stage1_database_integrity.py src/tests/test_stage1_rules.py --basetemp=Temp\pytest-prompt5-focused-20261203
+```
+
+Then run the full suite:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest src/tests --basetemp=Temp\pytest-prompt5-full-20261203
+```
+
+These commands are for owner execution only. They were not run by the implementer. No database was opened and no migration was executed during PROMPT 5.

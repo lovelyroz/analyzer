@@ -55,7 +55,6 @@ class TemplateVersion:
         payload = {
             "template_id": self.template_id,
             "version": self.version,
-            "approved": self.approved,
             "source_workbook_sha256": self.source_workbook_sha256.lower(),
             "worksheet_name": self.worksheet_name,
             "worksheet_ordinal": self.worksheet_ordinal,

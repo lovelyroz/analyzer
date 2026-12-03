@@ -31,7 +31,7 @@ def _entry(
     supersedes: str | None = None,
     approved: bool | None = None,
     scope_company: str = "company-1",
-    scope_report: str = "report-periodic",
+    scope_report: str = "PERIODIC_FINANCIAL",
 ) -> TemplateCatalogVersion:
     matcher_approved = state is TemplateLifecycle.APPROVED if approved is None else approved
     return TemplateCatalogVersion(
@@ -46,7 +46,7 @@ def _entry(
 
 def _resolve(entries):
     return resolve_active_template(
-        entries, company_id="company-1", report_type_id="report-periodic"
+        entries, company_id="company-1", report_type_id="PERIODIC_FINANCIAL"
     )
 
 
@@ -78,7 +78,7 @@ def test_rejects_missing_inactive_ambiguous_or_incompatible_catalog(entries, cod
 
 def test_rejects_missing_scope_and_invalid_catalog_input():
     with pytest.raises(TemplateResolutionError) as scope_exc:
-        resolve_active_template((_entry("1"),), company_id=" ", report_type_id="report-periodic")
+        resolve_active_template((_entry("1"),), company_id=" ", report_type_id="PERIODIC_FINANCIAL")
     assert scope_exc.value.code == "TEMPLATE_SCOPE_MISSING"
 
     with pytest.raises(TemplateResolutionError) as input_exc:
@@ -94,3 +94,9 @@ def test_template_catalog_entries_are_immutable():
     # Frozen structural definitions make a new version, rather than mutation,
     # the only way to change an approved template.
     assert replace(entry.template, version="2") != entry.template
+
+
+def test_structural_hash_does_not_change_when_lifecycle_approval_changes():
+    approved = _template("1", approved=True)
+    draft = _template("1", approved=False)
+    assert approved.template_sha256 == draft.template_sha256

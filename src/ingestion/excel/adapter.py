@@ -28,9 +28,7 @@ from src.ingestion.excel.canonical_input import (
 )
 from src.ingestion.excel.deterministic_matcher import TemplateMatchResult, match_template
 from src.ingestion.excel.template_catalog import (
-    TemplateCatalogVersion,
     TemplateResolutionError,
-    resolve_active_template,
 )
 from src.ingestion.excel.dto import WorkbookObservation
 from src.ingestion.excel.reader import (
@@ -58,6 +56,7 @@ class ExcelAdapterResult:
     submissions: tuple[CandidateSubmission, ...]
     admission_plan: CanonicalPersistencePlan | None
     diagnostics: tuple[ExcelAdapterDiagnostic, ...]
+    template_version_id: int | None = None
 
     @property
     def accepted(self) -> bool:
@@ -70,7 +69,8 @@ _SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 def adapt_excel_source(
     source: BytesSource | PathSource,
     *,
-    template_catalog: tuple[TemplateCatalogVersion, ...],
+    template_repository: object,
+    template_session: object,
     company_id: str,
     report_type_id: str,
     selections_by_coordinate: Mapping[str, CanonicalInputSpec],
@@ -91,6 +91,7 @@ def adapt_excel_source(
     values or complete financial payloads.
     """
     diagnostics: list[ExcelAdapterDiagnostic] = []
+    template_version_id: int | None = None
     if not isinstance(source, (str, Path, bytes, bytearray, memoryview)):
         diagnostics.append(ExcelAdapterDiagnostic("SOURCE_INPUT_INVALID"))
         return _result(None, None, (), None, diagnostics)
@@ -112,9 +113,12 @@ def adapt_excel_source(
         return _result(None, None, (), None, diagnostics)
 
     try:
-        active_template = resolve_active_template(
-            template_catalog, company_id=company_id, report_type_id=report_type_id
-        ).template
+        if getattr(template_repository, "session", None) is not template_session:
+            raise TemplateResolutionError("TEMPLATE_REPOSITORY_SESSION_MISMATCH")
+        persistent_version, active_template = template_repository.resolve(
+            company_external_id=company_id, report_type_id=report_type_id
+        )
+        template_version_id = persistent_version.template_version_id
     except TemplateResolutionError as exc:
         diagnostics.append(ExcelAdapterDiagnostic(exc.code))
         return _result(observation, None, (), None, diagnostics)
@@ -273,9 +277,9 @@ def adapt_excel_source(
                 code = getattr(exc, "code", "APPROVAL_CATALOG_VALIDATION_FAILED")
                 diagnostics.append(ExcelAdapterDiagnostic(str(code)))
                 return _result(observation, match, (), None, diagnostics)
-        return _result(observation, match, tuple(submissions), plan, ())
+        return _result(observation, match, tuple(submissions), plan, (), template_version_id)
 
-    return _result(observation, match, tuple(submissions), None, ())
+    return _result(observation, match, tuple(submissions), None, (), template_version_id)
 
 
 def _normalize_coordinate(value: object) -> str | None:
@@ -306,6 +310,7 @@ def _result(
     submissions: tuple[CandidateSubmission, ...],
     plan: CanonicalPersistencePlan | None,
     diagnostics: list[ExcelAdapterDiagnostic] | tuple[ExcelAdapterDiagnostic, ...],
+    template_version_id: int | None = None,
 ) -> ExcelAdapterResult:
     unique = set(diagnostics)
     ordered = tuple(sorted(
@@ -317,4 +322,4 @@ def _result(
             item.identity,
         ),
     ))
-    return ExcelAdapterResult(observation, match, submissions, plan, ordered)
+    return ExcelAdapterResult(observation, match, submissions, plan, ordered, template_version_id)

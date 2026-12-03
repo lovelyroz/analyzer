@@ -35,6 +35,7 @@ from src.models.canonical_share import (  # noqa: F401
     CanonicalShareObservation, CompanySoftwareLifecycle,
 )
 from src.models import canonical as _canonical  # noqa: F401
+from src.models import template_catalog as _template_catalog  # noqa: F401
 
 
 @dataclass(frozen=True)
@@ -84,6 +85,10 @@ def _apply_baseline(engine: Engine) -> None:
         "canonical_financial_facts", "canonical_fact_provenance",
         "canonical_share_observations",
         "company_software_lifecycle",
+        "canonical_report_types", "company_table_template", "company_table_template_version",
+        "template_worksheet", "template_layout_node", "template_node_range",
+        "template_header_binding", "template_header_cell", "template_column_slot",
+        "template_extraction_span",
     }
     Base.metadata.create_all(
         bind=engine,
@@ -395,6 +400,140 @@ def _apply_canonical_share_history(engine: Engine) -> None:
         )
 
 
+def _apply_company_report_template_catalog(engine: Engine) -> None:
+    """Add the normalized, BANK-only Excel template catalog atomically."""
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError("Template catalog migration currently supports SQLite only.")
+    from src.models.template_catalog import (
+        CanonicalReportType, CompanyTableTemplate, CompanyTableTemplateVersion,
+        TemplateWorksheet, TemplateLayoutNode, TemplateNodeRange,
+        TemplateHeaderBinding, TemplateHeaderCell, TemplateColumnSlot, TemplateExtractionSpan,
+    )
+    tables = [CanonicalReportType.__table__, CompanyTableTemplate.__table__,
+              CompanyTableTemplateVersion.__table__, TemplateWorksheet.__table__,
+              TemplateLayoutNode.__table__, TemplateNodeRange.__table__,
+              TemplateHeaderBinding.__table__, TemplateHeaderCell.__table__,
+              TemplateColumnSlot.__table__, TemplateExtractionSpan.__table__]
+    with engine.begin() as connection:
+        # sqlite3's legacy transaction mode does not implicitly BEGIN for DDL.
+        # Start the physical transaction before the first schema statement.
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        existing = {row[0] for row in connection.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='table'").all()}
+        if "canonical_reports" in existing:
+            invalid = connection.exec_driver_sql(
+                "SELECT DISTINCT report_type_id FROM canonical_reports "
+                "WHERE report_type_id NOT IN ('MONTHLY_ACTIVITY','PERIODIC_FINANCIAL') LIMIT 1"
+            ).first()
+            if invalid:
+                raise RuntimeError("TEMPLATE_CATALOG_PREFLIGHT_UNSUPPORTED_REPORT_TYPE")
+        Base.metadata.create_all(bind=connection, tables=tables)
+        connection.exec_driver_sql(
+            "INSERT OR IGNORE INTO canonical_report_types(report_type_id,display_name) VALUES "
+            "('MONTHLY_ACTIVITY','Monthly activity'),('PERIODIC_FINANCIAL','Periodic financial')"
+        )
+        columns = {row[1] for row in connection.exec_driver_sql(
+            "PRAGMA table_info(canonical_report_versions)").all()}
+        if "template_version_id" not in columns:
+            connection.exec_driver_sql(
+                "ALTER TABLE canonical_report_versions ADD COLUMN template_version_id INTEGER "
+                "REFERENCES company_table_template_version(template_version_id) ON DELETE RESTRICT"
+            )
+        for operation in ("INSERT", "UPDATE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_canonical_report_type_{operation.lower()} "
+                f"BEFORE {operation} ON canonical_reports WHEN NOT EXISTS "
+                "(SELECT 1 FROM canonical_report_types WHERE report_type_id=NEW.report_type_id) "
+                "BEGIN SELECT RAISE(ABORT, 'CANONICAL_REPORT_TYPE_UNSUPPORTED'); END"
+            )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_identity_immutable "
+            "BEFORE UPDATE ON company_table_template BEGIN SELECT RAISE(ABORT,'TEMPLATE_IDENTITY_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_identity_delete_guard "
+            "BEFORE DELETE ON company_table_template BEGIN SELECT RAISE(ABORT,'TEMPLATE_IDENTITY_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_canonical_report_type_delete_guard "
+            "BEFORE DELETE ON canonical_report_types BEGIN SELECT RAISE(ABORT,'CANONICAL_REPORT_TYPE_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_canonical_report_type_update_guard "
+            "BEFORE UPDATE ON canonical_report_types BEGIN SELECT RAISE(ABORT,'CANONICAL_REPORT_TYPE_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_version_delete_guard "
+            "BEFORE DELETE ON company_table_template_version BEGIN SELECT RAISE(ABORT,'TEMPLATE_VERSION_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_version_immutable "
+            "BEFORE UPDATE ON company_table_template_version WHEN "
+            "OLD.template_id!=NEW.template_id OR OLD.version_number!=NEW.version_number OR "
+            "OLD.version_label!=NEW.version_label OR OLD.source_workbook_sha256!=NEW.source_workbook_sha256 OR "
+            "OLD.template_sha256!=NEW.template_sha256 OR OLD.template_schema_version!=NEW.template_schema_version OR "
+            "OLD.created_at!=NEW.created_at OR OLD.created_by!=NEW.created_by OR "
+            "OLD.supersedes_version_id IS NOT NEW.supersedes_version_id OR "
+            "(OLD.status='APPROVED' AND (OLD.approved_at IS NOT NEW.approved_at OR OLD.approved_by IS NOT NEW.approved_by OR OLD.approval_ref IS NOT NEW.approval_ref)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_VERSION_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_version_lifecycle_transition "
+            "BEFORE UPDATE ON company_table_template_version WHEN NOT "
+            "((OLD.status='DRAFT' AND NEW.status IN ('APPROVED','RETIRED')) OR "
+            "(OLD.status='APPROVED' AND NEW.status='RETIRED')) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_LIFECYCLE_TRANSITION_INVALID'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_version_approval_guard "
+            "BEFORE UPDATE ON company_table_template_version WHEN OLD.status='DRAFT' AND NEW.status='APPROVED' AND NOT EXISTS ("
+            "SELECT 1 FROM canonical_approvals a JOIN company_table_template t ON t.template_id=NEW.template_id "
+            "JOIN companies c ON c.company_id=t.company_id "
+            "JOIN canonical_identity_bindings b ON b.internal_id=c.company_id AND b.identity_kind='company' AND b.is_active=1 "
+            "WHERE a.approval_ref=NEW.approval_ref "
+            "AND a.approval_kind='template' AND a.is_active=1 "
+            "AND a.external_identity=(NEW.template_id || ':' || NEW.version_label || ':' || NEW.template_sha256) "
+            "AND json_extract(a.scope_json,'$.company_id')=b.external_identity "
+            "AND json_extract(a.scope_json,'$.report_type_id')=t.report_type_id "
+            "AND json_extract(a.scope_json,'$.template_id')=NEW.template_id "
+            "AND json_extract(a.scope_json,'$.template_version')=NEW.version_label "
+            "AND lower(json_extract(a.scope_json,'$.template_sha256'))=lower(NEW.template_sha256)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_APPROVAL_INVALID'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_supersedes_insert_guard "
+            "BEFORE INSERT ON company_table_template_version WHEN "
+            "(NOT EXISTS (SELECT 1 FROM company_table_template_version p WHERE p.template_id=NEW.template_id) AND "
+            "(NEW.version_number!=1 OR NEW.supersedes_version_id IS NOT NULL)) OR "
+            "(EXISTS (SELECT 1 FROM company_table_template_version p WHERE p.template_id=NEW.template_id) AND "
+            "(NEW.supersedes_version_id IS NULL OR NEW.version_number != (SELECT max(p.version_number)+1 FROM company_table_template_version p WHERE p.template_id=NEW.template_id))) OR "
+            "(NEW.supersedes_version_id IS NOT NULL AND NOT EXISTS "
+            "(SELECT 1 FROM company_table_template_version p WHERE p.template_version_id=NEW.supersedes_version_id "
+            "AND p.template_id=NEW.template_id AND p.status!='DRAFT' AND p.version_number<NEW.version_number)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SUPERSESSION_INVALID'); END"
+        )
+        for table, lookup in (
+            ("template_worksheet", "SELECT 1 FROM company_table_template_version v WHERE v.template_version_id=NEW.template_version_id AND v.status!='DRAFT'"),
+            ("template_layout_node", "SELECT 1 FROM company_table_template_version v WHERE v.template_version_id=NEW.template_version_id AND v.status!='DRAFT'"),
+            ("template_node_range", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+            ("template_header_binding", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+            ("template_header_cell", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+            ("template_column_slot", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+            ("template_extraction_span", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+        ):
+            for operation in ("INSERT", "UPDATE", "DELETE"):
+                ref = "OLD" if operation == "DELETE" else "NEW"
+                predicate = lookup.replace("NEW.", f"{ref}.")
+                when = f"EXISTS ({predicate})"
+                if operation == "UPDATE":
+                    when += f" OR EXISTS ({lookup.replace('NEW.', 'OLD.')})"
+                connection.exec_driver_sql(
+                    f"CREATE TRIGGER IF NOT EXISTS trg_{table}_draft_only_{operation.lower()} "
+                    f"BEFORE {operation} ON {table} WHEN {when} "
+                    f"BEGIN SELECT RAISE(ABORT,'TEMPLATE_LAYOUT_IMMUTABLE'); END"
+                )
+
+
 _JALALI_LEAP_REMAINDERS = "1,5,9,13,17,22,26,30"
 
 
@@ -563,6 +702,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(10, "market_fx_approval_scope_schema", _apply_market_fx_approval_scope_schema),
         Migration(11, "canonical_share_history", _apply_canonical_share_history),
         Migration(12, "valid_jalali_and_derived_input_guards", _apply_valid_jalali_and_derived_input_guards),
+        Migration(13, "company_report_template_catalog", _apply_company_report_template_catalog),
     )
 
 
@@ -573,6 +713,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(11, "market_fx_approval_scope_schema_after_legacy_v9", _apply_market_fx_approval_scope_schema),
         Migration(12, "canonical_share_history_after_legacy_v9", _apply_canonical_share_history),
         Migration(13, "valid_jalali_and_derived_input_guards_after_legacy_v9", _apply_valid_jalali_and_derived_input_guards),
+        Migration(14, "company_report_template_catalog_after_legacy_v9", _apply_company_report_template_catalog),
     )
 
 

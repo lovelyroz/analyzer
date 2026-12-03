@@ -41,3 +41,7 @@ Owner reported **51 passed in 1.59s**. Task 016 remains PARTIAL because approved
 - `database/reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md` (added)
 - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
 - `reply.md`
+
+## PROMPT 5 persistent template lifecycle tests — 2026-12-03
+
+Added owner-run repository/lifecycle tests for persistent resolution, draft rejection, prior-version retirement, company/report uniqueness, clean and historical migration lineage, and preflight failure preservation. Per PROMPT 5 these tests were authored but not executed. Suggested owner commands are listed in the handoff report and use unique `--basetemp` directories.

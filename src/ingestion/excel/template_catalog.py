@@ -53,6 +53,9 @@ class TemplateResolutionError(ValueError):
         super().__init__(code)
 
 
+CONTROLLED_REPORT_TYPES = frozenset({"MONTHLY_ACTIVITY", "PERIODIC_FINANCIAL"})
+
+
 def resolve_active_template(
     catalog: Iterable[TemplateCatalogVersion],
     *,
@@ -66,6 +69,8 @@ def resolve_active_template(
     """
     if not _nonempty(company_id) or not _nonempty(report_type_id):
         raise TemplateResolutionError("TEMPLATE_SCOPE_MISSING")
+    if report_type_id not in CONTROLLED_REPORT_TYPES:
+        raise TemplateResolutionError("TEMPLATE_SCOPE_INVALID")
     if isinstance(catalog, (str, bytes)):
         raise TemplateResolutionError("TEMPLATE_CATALOG_INVALID")
     try:

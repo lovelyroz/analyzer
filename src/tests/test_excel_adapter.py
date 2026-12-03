@@ -17,7 +17,6 @@ from src.ingestion.excel.canonical_input import (
     TemporalType,
 )
 from src.ingestion.excel.deterministic_matcher import TableRule, TemplateVersion
-from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle
 from src.ingestion.excel.dto import CellValueKind
 
 
@@ -28,7 +27,7 @@ def _approved(identity, *, count=1):
 def _spec(*, metric_count=1, period=None):
     return CanonicalInputSpec(
         company=_approved("company-1"),
-        report_type=_approved("report-periodic"),
+        report_type=_approved("PERIODIC_FINANCIAL"),
         report_version=_approved("version-1"),
         metric=_approved("metric-sales", count=metric_count),
         source_unit=_approved("unit-rial"),
@@ -47,23 +46,59 @@ def _spec(*, metric_count=1, period=None):
 
 
 def adapt_excel_source(source, *, template, selections_by_coordinate, **kwargs):
-    """Bind legacy fixture calls to the scoped catalog contract under test."""
-    state = TemplateLifecycle.APPROVED if template.approved else TemplateLifecycle.DRAFT
-    entry = TemplateCatalogVersion(
-        company_id="company-1",
-        report_type_id="report-periodic",
-        template=template,
-        state=state,
-        approval_ref="test-template-approval" if template.approved else None,
-    )
-    return _adapt_excel_source(
-        source,
-        template_catalog=(entry,),
-        company_id="company-1",
-        report_type_id="report-periodic",
-        selections_by_coordinate=selections_by_coordinate,
-        **kwargs,
-    )
+    """Use a disposable persistent BANK catalog fixture for adapter coverage."""
+    import json
+    from sqlalchemy import create_engine
+    from sqlalchemy.orm import Session
+    from src.core.database import Base
+    from src.models.entity import Company, Industry
+    from src.models.canonical import CanonicalApproval, CanonicalIdentityBinding
+    from src.models.template_catalog import CanonicalReportType
+    from src.ingestion.excel.template_repository import TemplateCatalogRepository
+    from src.ingestion.excel.template_lifecycle import TemplateLifecycleService
+
+    engine = create_engine("sqlite://")
+    needed = {"industries", "companies", "canonical_approvals", "canonical_identity_bindings", "canonical_report_types",
+              "company_table_template", "company_table_template_version", "template_worksheet",
+              "template_layout_node", "template_node_range", "template_header_binding",
+              "template_header_cell", "template_column_slot", "template_extraction_span"}
+    Base.metadata.create_all(engine, tables=[t for t in Base.metadata.sorted_tables if t.name in needed])
+    with Session(engine) as session, session.begin():
+        industry = Industry(industry_code="BANK", industry_name="Bank")
+        session.add(industry)
+        session.flush()
+        company = Company(ticker="TEST", company_name="Test", codal_symbol="company-1",
+                          industry_id=industry.industry_id)
+        session.add_all([company, CanonicalReportType(report_type_id="PERIODIC_FINANCIAL",
+                                                      display_name="Periodic financial")])
+        session.flush()
+        session.add(CanonicalApproval(approval_ref="company-fixture", approval_kind="company",
+            external_identity="company-1", scope_json='{"industry_code":"BANK"}', is_active=True))
+        session.add(CanonicalIdentityBinding(identity_kind="company", external_identity="company-1",
+            internal_id=company.company_id, approval_ref="company-fixture", is_active=True))
+        session.flush()
+        repo = TemplateCatalogRepository(session)
+        version = repo.create_draft(template_id=template.template_id, company_id=company.company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label=template.version,
+            source_workbook_sha256=template.source_workbook_sha256, actor="test-fixture",
+            definition=template)
+        if template.approved:
+            ref = "test-template-approval"
+            identity = f"{template.template_id}:{template.version}:{template.template_sha256}"
+            scope = {"company_id": "company-1", "report_type_id": "PERIODIC_FINANCIAL",
+                     "template_id": template.template_id, "template_version": template.version,
+                     "template_sha256": template.template_sha256.lower()}
+            session.add(CanonicalApproval(approval_ref=ref, approval_kind="template",
+                external_identity=identity, scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
+                is_active=True))
+            session.flush()
+            TemplateLifecycleService(session).approve(version.template_version_id,
+                actor="test-fixture", approval_ref=ref, company_external_id="company-1")
+        company_id = kwargs.pop("company_id", "company-1")
+        report_type_id = kwargs.pop("report_type_id", "PERIODIC_FINANCIAL")
+        return _adapt_excel_source(source, template_repository=repo, template_session=session,
+            company_id=company_id, report_type_id=report_type_id,
+            selections_by_coordinate=selections_by_coordinate, **kwargs)
 
 
 def _source_and_template(values=("125.50",)):
@@ -155,7 +190,7 @@ def test_valid_source_matches_builds_explicit_candidate_and_admits_only_on_reque
     assert admitted.admission_plan.atomicity_unit == "REPORT_VERSION"
     fact, = admitted.admission_plan.facts
     assert fact.company_id == "company-1"
-    assert fact.report_type_id == "report-periodic"
+    assert fact.report_type_id == "PERIODIC_FINANCIAL"
     assert fact.report_version_id == "version-1"
     assert fact.metric_id == "metric-sales"
     assert fact.source_unit == "unit-rial"
@@ -172,7 +207,7 @@ def test_valid_source_matches_builds_explicit_candidate_and_admits_only_on_reque
     assert fact.extraction_owner == "income-statement"
     assert set(fact.approval_references) >= {
         ("company", "company-1", "approval-company-1"),
-        ("report_type", "report-periodic", "approval-report-periodic"),
+        ("report_type", "PERIODIC_FINANCIAL", "approval-PERIODIC_FINANCIAL"),
         ("report_version", "version-1", "approval-version-1"),
         ("metric", "metric-sales", "approval-metric-sales"),
         ("unit", "unit-rial", "approval-unit-rial"),
@@ -187,30 +222,13 @@ def test_valid_source_matches_builds_explicit_candidate_and_admits_only_on_reque
 
 def test_adapter_resolves_template_by_scope_and_rejects_cross_scope_selections():
     source, template = _source_and_template()
-    entry = TemplateCatalogVersion(
-        company_id="company-1",
-        report_type_id="report-periodic",
-        template=template,
-        state=TemplateLifecycle.APPROVED,
-        approval_ref="approved-template-v3",
-    )
-    wrong_scope = _adapt_excel_source(
-        source,
-        template_catalog=(entry,),
-        company_id="company-2",
-        report_type_id="report-periodic",
-        selections_by_coordinate={"B2": _spec()},
-    )
+    wrong_scope = adapt_excel_source(source, template=template, company_id="company-2",
+        selections_by_coordinate={"B2": _spec()})
     assert "TEMPLATE_NOT_FOUND" in {item.code for item in wrong_scope.diagnostics}
     assert wrong_scope.submissions == ()
 
-    mismatched_selection = _adapt_excel_source(
-        source,
-        template_catalog=(entry,),
-        company_id="company-1",
-        report_type_id="report-periodic",
-        selections_by_coordinate={"B2": replace(_spec(), company=_approved("company-2"))},
-    )
+    mismatched_selection = adapt_excel_source(source, template=template,
+        selections_by_coordinate={"B2": replace(_spec(), company=_approved("company-2"))})
     assert "TEMPLATE_SCOPE_SELECTION_MISMATCH" in {
         item.code for item in mismatched_selection.diagnostics
     }

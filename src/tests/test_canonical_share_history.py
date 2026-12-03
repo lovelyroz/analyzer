@@ -153,7 +153,7 @@ def test_manual_share_date_cannot_precede_explicit_software_start(share_session)
 
 def test_migration_eleven_adds_empty_append_only_canonical_store():
     engine = create_engine("sqlite:///:memory:")
-    assert MigrationRunner(engine).upgrade() == 12
+    assert MigrationRunner(engine).upgrade() == 13
     tables = set(inspect(engine).get_table_names())
     assert "canonical_share_observations" in tables
     assert "company_software_lifecycle" in tables
