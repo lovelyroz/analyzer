@@ -1,6 +1,6 @@
 # DB-DES-008 — Company Table Layout Template Relational Schema Proposal
 
-**Status:** PROPOSED — architecture decision draft; no ORM, migration, or runtime implementation authorized  
+**Status:** PROPOSED — persistent ORM/schema/migration/UI remain undecided; pure runtime resolution is implemented per §9  
 **Date:** 2026-11-18  
 **Scope:** Physical relational design for versioned company/report-type Excel layout templates  
 **Authority:** `12_Database_Architecture_V1.1.md` (current content: Database Contract V1.3), owner decisions in `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`, and `COMPANY_TABLE_LAYOUT_TEMPLATE_SPEC.md`
@@ -251,7 +251,28 @@ These are separate tasks/gates. Do not begin implementation solely from this pro
 
 ## 8. Status
 
-DB-DES-008 is a design proposal only. No code, ORM, migration, test, or database data has changed. It does not close DB-ING-006 / Task 033. Task 033 remains PARTIAL.
+DB-DES-008 remains a design proposal for persistent storage and management workflow. The pure runtime resolver documented in §9 does not change this status or close DB-ING-006 / Task 033. Task 033 remains PARTIAL.
+
+## 9. PROMPT 4 runtime-contract advancement — 2026-12-03
+
+PROMPT 4 authorizes implementation where the existing decisions suffice. The following pure in-memory contract is now implemented in `src/ingestion/excel/template_catalog.py` and used by the Excel adapter and canonical writer entry point:
+
+- One logical template identity is scoped to exactly one company and report type.
+- Each structural version is immutable and identified by its template ID and version.
+- Lifecycle states are DRAFT, APPROVED and RETIRED. DRAFT is not matcher-approved; APPROVED requires matcher approval and a nonempty approval reference.
+- A catalog snapshot must contain one connected, explicit `supersedes_version` chain with unique version identities. No version is inferred from ordering or “latest” naming.
+- Runtime resolution returns exactly one APPROVED version for the exact company/report scope. Missing, inactive, ambiguous and incompatible catalogs fail closed. Caller semantic selections must match that same scope.
+
+This resolver validates a supplied snapshot; it is not a persistence layer, does not authenticate approval references and does not create owner approval. The writer continues to resolve durable canonical approval records separately. The Parsian candidate register remains `CANDIDATE_ONLY_NOT_APPROVED`.
+
+### 9.1 Decisions still required before persistent ORM/schema/UI work
+
+1. **Report-type target:** existing legacy `reports.report_type` is free text and canonical `report_type_id` is a string; no report-type catalog/FK target exists. Choosing or introducing one changes referential integrity and migration/backfill requirements.
+2. **Canonical version linkage:** decide whether `canonical_report_versions` should reference a persistent template-version PK directly or retain the current exact `(template_id, template_version, template_sha256, template_approval_ref)` snapshot. A direct FK improves referential integrity but requires a new physical contract and migration; the existing snapshot preserves submitted identity without a template catalog row.
+3. **Approval authority and UI host:** define the authorized lifecycle operator and approval evidence workflow. The repository has no application shell/navigation to host connected management UI; a standalone UI would not establish durable ownership or approval.
+4. **Layout compatibility policy:** decide whether a structural change always creates a new logical template version (the current immutable contract assumes yes) and what source-workbook fingerprint/approval workflow qualifies a production version. The pure resolver does not define Parsian geometry or semantic mapping approvals.
+
+Until these are resolved and authorized, persistent catalog tables, migrations and UI remain out of scope. The pure resolver is reusable without those decisions. Task 033 remains PARTIAL; no production template or mapping is approved by this implementation.
 
 
 ## 9. Gray extraction-span ownership audit — 2026-11-18

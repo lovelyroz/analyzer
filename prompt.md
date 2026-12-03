@@ -132,4 +132,95 @@ Verify that:
 - no legacy/raw fallback bypasses canonical validation;
 - no derived financial output is persisted.
 
-Implement concrete safe corrections and add regression tests where necessary. Do not duplicate
+Implement concrete safe corrections and add regression tests where necessary. Do not duplicate existing modules or create a parallel pipeline.
+
+## 6. Advance DB-ING-003 and DB-ING-006
+
+Review the existing:
+- Excel Reader;
+- immutable observation DTO;
+- deterministic matcher;
+- candidate builder;
+- adapter;
+- template version types;
+- Parsian candidate register;
+- DB-DES-008 template catalog/lifecycle proposal.
+
+The current gap is that `TemplateVersion` is passed directly to the adapter, without a company/report-type active-template resolution path. No complete catalog/resolver or template-management UI was found.
+
+Advance this architecture without inventing unapproved Parsian geometry or semantic mappings.
+
+Required work:
+
+A. Determine the minimum implementation-ready template catalog contract from existing owner decisions and project documents.
+
+B. Define company + report type + template version identity and deterministic active-template resolution.
+
+C. Define explicit approval/activation states so that candidate or incomplete templates cannot be used for production ingestion.
+
+D. Define how template versions are immutable and how a revised template supersedes an earlier version.
+
+E. Define rejection behavior for missing, inactive, ambiguous or incompatible templates.
+
+F. Implement reusable pure resolution/validation logic where the contract is already sufficiently specified.
+
+G. If persistent ORM/schema/UI work depends on a genuinely unresolved DB-DES-008 design choice, document the exact choice and its consequences. Do not silently invent a policy or create a disconnected UI.
+
+H. Keep the Parsian register `CANDIDATE_ONLY_NOT_APPROVED` unless existing explicit owner approval evidence proves otherwise. Do not promote the 17 parent bounds or 15 partitions based on a spot-check or machine audit alone.
+
+I. Do not claim production ingestion readiness without an approved template, semantic mappings and representative end-to-end evidence.
+
+## 7. Testing requirements
+
+Add or update focused regression tests for all code changes.
+
+Do not run tests. The owner runs them.
+
+Provide exact PowerShell commands grouped by:
+- numeric admission/writer;
+- ORM/schema and migration runner;
+- temporal/period allocation;
+- template resolution and Excel adapter;
+- consolidated regression.
+
+Use `--basetemp` with a unique directory for each test group.
+
+Do not claim tests passed.
+
+## 8. Absolute safety restrictions
+
+- Do not access or modify any real, backup, staging or recovery database.
+- Do not run migrations or database initialization.
+- Do not execute tests.
+- Do not create a database file.
+- Do not commit, push, upload or publish.
+- Do not modify `WORKFLOW_RULES.md`, `reply.md`, `zErrors.md` or `temp.md`.
+- Do not implement non-BANK industry templates or mappings.
+- Do not modify historical METALS test records.
+
+## 9. Required deliverables
+
+Update actual implementation files where justified, not just reports.
+
+Update:
+- DB-MIG-001 plan;
+- DB-MIG-003 audit;
+- relevant DB-ING reports;
+- DB-DES-008 design report if its contract is advanced;
+- Master Packet task entries and dashboard, only where acceptance criteria genuinely justify it.
+
+For every Task ID, report separately:
+- DONE / PARTIAL / BLOCKED;
+- completed implementation;
+- exact evidence;
+- remaining blocker;
+- files changed.
+
+Finish with:
+1. exact changed-file list;
+2. implementation summary;
+3. unresolved design decisions, if any;
+4. owner-run PowerShell test commands;
+5. explicit confirmation that no test, migration, database operation or Git operation was performed.
+
+Do not stop at another static audit. Implement every safe, sufficiently specified BANK requirement in this package.

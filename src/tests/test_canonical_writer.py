@@ -31,6 +31,7 @@ from src.ingestion.excel.canonical_input import (
     ApprovedSelection, CanonicalInputSpec, DurationBasis, JalaliPeriod, TemporalType,
 )
 from src.ingestion.excel.deterministic_matcher import TableRule, TemplateVersion
+from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle
 from src.migrations.runner import MigrationRunner
 from src.migrations import runner as migration_runner
 from src.models.audit import IngestionRun
@@ -242,7 +243,17 @@ def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
         extraction_standard_approval_ref="approval-standard-v1",
     )
     adapted, result = ingest_excel_source(
-        source, template=template, selections_by_coordinate={"B2": spec},
+        source,
+        template_catalog=(TemplateCatalogVersion(
+            company_id="company-1",
+            report_type_id="PERIODIC_FINANCIAL",
+            template=template,
+            state=TemplateLifecycle.APPROVED,
+            approval_ref="test-template-approval",
+        ),),
+        company_id="company-1",
+        report_type_id="PERIODIC_FINANCIAL",
+        selections_by_coordinate={"B2": spec},
         revision=revision, metadata=_metadata(), session_factory=factory,
         expected_source_sha256=source_hash,
     )

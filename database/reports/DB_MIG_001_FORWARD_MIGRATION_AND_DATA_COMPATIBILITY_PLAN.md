@@ -11,6 +11,12 @@ This plan does not authorize running MigrationRunner.upgrade() against any owner
 
 The safe next action is a read-only owner inventory through the exact application connection and launch context. Until it identifies the target file and reconciles its full migration ledger and schema with an exact source revision, do not run `init_db.py`, `migrate_db.py`, cleanup scripts, or the migration runner; do not change a ledger row to make it match this checkout.
 
+### PROMPT 4 source reconciliation — 2026-12-03
+
+Source and migration tests were reviewed without executing them or opening a database. The two paths remain distinct: clean initialization registers versions 1–12, while the historical v9 lineage keeps its legacy v9 name and continues through lineage-specific versions 10–13. Current tests assert the clean path ends at 12 and exercise historical-v9 prerequisites and continuation. The migration plan's source evidence, prerequisite gates, migration-created partial indexes, rebuild/preflight behavior, trigger inventory and version-aware model expectations are the implementation record for Task 011. No migration was run as part of this review.
+
+Task 011 / DB-MIG-001 remains **PARTIAL**. Completing a source plan does not establish the exact target lineage, deployment-side consumers, or owner acceptance. No task/dashboard status is promoted.
+
 ## 2. Evidence labels and reconciliation
 
 | Label | Repository evidence or report | Use in this plan |

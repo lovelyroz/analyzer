@@ -8,7 +8,7 @@ from openpyxl import Workbook
 from openpyxl.styles import PatternFill
 
 from src.ingestion.canonical_admission import RevisionContext, ValueOrigin
-from src.ingestion.excel.adapter import adapt_excel_source
+from src.ingestion.excel.adapter import adapt_excel_source as _adapt_excel_source
 from src.ingestion.excel.canonical_input import (
     ApprovedSelection,
     CanonicalInputSpec,
@@ -17,6 +17,7 @@ from src.ingestion.excel.canonical_input import (
     TemporalType,
 )
 from src.ingestion.excel.deterministic_matcher import TableRule, TemplateVersion
+from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle
 from src.ingestion.excel.dto import CellValueKind
 
 
@@ -42,6 +43,26 @@ def _spec(*, metric_count=1, period=None):
         period_mapping=_approved("period-1404-ytd"),
         source_label=_approved("label-sales"),
         source_header=_approved("header-current"),
+    )
+
+
+def adapt_excel_source(source, *, template, selections_by_coordinate, **kwargs):
+    """Bind legacy fixture calls to the scoped catalog contract under test."""
+    state = TemplateLifecycle.APPROVED if template.approved else TemplateLifecycle.DRAFT
+    entry = TemplateCatalogVersion(
+        company_id="company-1",
+        report_type_id="report-periodic",
+        template=template,
+        state=state,
+        approval_ref="test-template-approval" if template.approved else None,
+    )
+    return _adapt_excel_source(
+        source,
+        template_catalog=(entry,),
+        company_id="company-1",
+        report_type_id="report-periodic",
+        selections_by_coordinate=selections_by_coordinate,
+        **kwargs,
     )
 
 
@@ -159,10 +180,41 @@ def test_valid_source_matches_builds_explicit_candidate_and_admits_only_on_reque
         ("scale", "scale-unit", "approval-scale-unit"),
         ("period_mapping", "period-1404-ytd", "approval-period-1404-ytd"),
     }
-    # The writer-facing plan keeps the locator needed for minimum provenance.
     assert admitted.submissions[0].candidate.source_coordinate == "B2"
     assert fact.source_coordinate == "B2"
     assert fact.worksheet_ordinal == 1 and fact.worksheet_name == "Annual"
+
+
+def test_adapter_resolves_template_by_scope_and_rejects_cross_scope_selections():
+    source, template = _source_and_template()
+    entry = TemplateCatalogVersion(
+        company_id="company-1",
+        report_type_id="report-periodic",
+        template=template,
+        state=TemplateLifecycle.APPROVED,
+        approval_ref="approved-template-v3",
+    )
+    wrong_scope = _adapt_excel_source(
+        source,
+        template_catalog=(entry,),
+        company_id="company-2",
+        report_type_id="report-periodic",
+        selections_by_coordinate={"B2": _spec()},
+    )
+    assert "TEMPLATE_NOT_FOUND" in {item.code for item in wrong_scope.diagnostics}
+    assert wrong_scope.submissions == ()
+
+    mismatched_selection = _adapt_excel_source(
+        source,
+        template_catalog=(entry,),
+        company_id="company-1",
+        report_type_id="report-periodic",
+        selections_by_coordinate={"B2": replace(_spec(), company=_approved("company-2"))},
+    )
+    assert "TEMPLATE_SCOPE_SELECTION_MISMATCH" in {
+        item.code for item in mismatched_selection.diagnostics
+    }
+    assert mismatched_selection.submissions == ()
 
 
 def test_multi_period_report_preserves_explicit_ytd_and_standalone_semantics():
@@ -281,7 +333,7 @@ def test_unapproved_template_and_wrong_worksheet_fail_closed():
         selections_by_coordinate={"B2": _spec()},
     )
     assert not unapproved.accepted
-    assert "TEMPLATE_NOT_APPROVED" in {item.code for item in unapproved.diagnostics}
+    assert "TEMPLATE_INACTIVE" in {item.code for item in unapproved.diagnostics}
     assert unapproved.submissions == ()
 
     wrong_sheet = adapt_excel_source(

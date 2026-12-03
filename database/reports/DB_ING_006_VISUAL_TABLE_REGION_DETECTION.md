@@ -936,3 +936,11 @@ Regression run after the initial focused matcher run: `.\.venv\Scripts\python.ex
 در runtime، `TemplateVersion` به company و report type متصل نیست و catalog/resolver فعال و UI مدیریت template پیدا نشد. `src/ui` فقط UI تاریخچهٔ سهم را دارد. مدل relational template و lifecycle در DB-DES-008 صرفاً proposal است؛ در این review ORM، migration یا policy تازه‌ای از آن استنتاج نشد. Matcher و adapter موجودند، اما production template و semantic mapping برای Parsian ساخته یا فعال نشد.
 
 Task 033 / DB-ING-006 **PARTIAL** می‌ماند. هیچ تست، workbook، کد، ORM، schema، migration یا دیتابیسی در این review اجرا/تغییر نشد.
+
+## PROMPT 4 implementation — company/report template lifecycle resolver — 2026-12-03
+
+The runtime gap identified above is partly closed by a pure resolver in `src/ingestion/excel/template_catalog.py`. Template versions are immutable records bound to one company and report type, with explicit DRAFT / APPROVED / RETIRED state, an approval reference for APPROVED entries, unique version identity and explicit supersession links. Resolution uses only exact scope and requires exactly one compatible APPROVED version. Missing, inactive, ambiguous, malformed or incompatible catalogs fail closed. The Excel adapter and canonical writer entry point now require this catalog snapshot and the requested scope; semantic selections outside that scope reject the complete batch.
+
+This does not implement a persistent catalog, owner approval authority, ORM, migration or management UI. DB-DES-008 remains PROPOSED. Its unresolved physical/UI choices are documented in that report and the Master Packet. No application shell exists to host a connected management UI. No Parsian geometry or semantic mapping was approved or promoted; the Parsian register remains `CANDIDATE_ONLY_NOT_APPROVED`. Independent-period drift evidence, authenticated semantic/temporal mappings and representative end-to-end acceptance remain open. Task 033 stays **PARTIAL**, and no production readiness is claimed.
+
+Synthetic regression definitions are in `src/tests/test_excel_template_catalog.py`, `src/tests/test_excel_adapter.py` and `src/tests/test_canonical_writer.py`. They were not run. No workbook or database was opened, and no migration or Git operation was performed.

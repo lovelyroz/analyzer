@@ -26,7 +26,12 @@ from src.ingestion.excel.canonical_input import (
     CanonicalInputSpec,
     CandidateValidationError,
 )
-from src.ingestion.excel.deterministic_matcher import TemplateMatchResult, TemplateVersion, match_template
+from src.ingestion.excel.deterministic_matcher import TemplateMatchResult, match_template
+from src.ingestion.excel.template_catalog import (
+    TemplateCatalogVersion,
+    TemplateResolutionError,
+    resolve_active_template,
+)
 from src.ingestion.excel.dto import WorkbookObservation
 from src.ingestion.excel.reader import (
     BytesSource,
@@ -65,7 +70,9 @@ _SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 def adapt_excel_source(
     source: BytesSource | PathSource,
     *,
-    template: TemplateVersion | None,
+    template_catalog: tuple[TemplateCatalogVersion, ...],
+    company_id: str,
+    report_type_id: str,
     selections_by_coordinate: Mapping[str, CanonicalInputSpec],
     zero_fallback_rules_by_coordinate: Mapping[str, ApprovedSelection] | None = None,
     other_metric_approvals_by_coordinate: Mapping[str, ApprovedSelection] | None = None,
@@ -104,11 +111,12 @@ def adapt_excel_source(
         diagnostics.append(ExcelAdapterDiagnostic(exc.code))
         return _result(None, None, (), None, diagnostics)
 
-    if template is None:
-        diagnostics.append(ExcelAdapterDiagnostic("TEMPLATE_MISSING"))
-        return _result(observation, None, (), None, diagnostics)
-    if not isinstance(template, TemplateVersion):
-        diagnostics.append(ExcelAdapterDiagnostic("TEMPLATE_INVALID"))
+    try:
+        active_template = resolve_active_template(
+            template_catalog, company_id=company_id, report_type_id=report_type_id
+        ).template
+    except TemplateResolutionError as exc:
+        diagnostics.append(ExcelAdapterDiagnostic(exc.code))
         return _result(observation, None, (), None, diagnostics)
     if not isinstance(selections_by_coordinate, Mapping):
         diagnostics.append(ExcelAdapterDiagnostic("SELECTIONS_INVALID"))
@@ -125,7 +133,7 @@ def adapt_excel_source(
             return _result(observation, None, (), None, diagnostics)
 
     try:
-        match = match_template(template, observation)
+        match = match_template(active_template, observation)
     except (AttributeError, TypeError, ValueError):
         diagnostics.append(ExcelAdapterDiagnostic("TEMPLATE_MATCH_INPUT_INVALID"))
         return _result(observation, None, (), None, diagnostics)
@@ -150,6 +158,18 @@ def adapt_excel_source(
             continue
         if not isinstance(spec, CanonicalInputSpec):
             diagnostics.append(ExcelAdapterDiagnostic("SEMANTIC_SELECTION_INVALID", coordinate))
+            continue
+        if (
+            not isinstance(spec.company, ApprovedSelection)
+            or not isinstance(spec.report_type, ApprovedSelection)
+        ):
+            diagnostics.append(ExcelAdapterDiagnostic("SEMANTIC_SELECTION_INVALID", coordinate))
+            continue
+        if (
+            spec.company.identity != company_id
+            or spec.report_type.identity != report_type_id
+        ):
+            diagnostics.append(ExcelAdapterDiagnostic("TEMPLATE_SCOPE_SELECTION_MISMATCH", coordinate))
             continue
         specs[coordinate] = spec
 

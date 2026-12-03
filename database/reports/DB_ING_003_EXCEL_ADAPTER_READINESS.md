@@ -59,10 +59,22 @@ Task 014 remains **PARTIAL** (locale parser and authoritative production approva
 
 No Reader, Matcher, Candidate, Admission, ORM, schema, migration, database, workbook, or `WORKFLOW_RULES.md` changes were made for Task 016.
 
-## PROMPT 3 follow-up review — 2026-12-02
+## PROMPT 3 follow-up review — 2026-12-02 (superseded by PROMPT 4 below)
 
 The existing Excel Reader, deterministic matcher, candidate builder, admission boundary, adapter, and canonical writer were reviewed as one pipeline. The adapter currently receives `TemplateVersion` directly from its caller. That runtime type has no company or report-type association, and source search found no active-template resolver/catalog. `src/ui` contains only the share-history UI; no application shell/navigation or template-management workflow was found.
 
 DB-DES-008 proposes the relational template catalog and lifecycle but marks itself PROPOSED and does not authorize ORM/migration/runtime implementation. The implementation gap is therefore recorded without inventing a storage or approval policy. The Parsian candidate register is explicitly `CANDIDATE_ONLY_NOT_APPROVED`; existing design and review documents leave full bounds/partition approval and independent-period drift validation open. The agent reviewed these reports/registers but did not directly inspect an XLSX workbook or create a production template/mapping.
 
 Task 016 remains **PARTIAL**. Existing owner-reported test results remain as previously recorded; no tests were run for this review. No code, schema, ORM, migration, workbook, or database was changed.
+
+## PROMPT 4 implementation — scoped active-template resolution — 2026-12-03
+
+The adapter no longer accepts a bare `TemplateVersion`. Its public entry point now requires a `TemplateCatalogVersion` snapshot and explicit company and report-type identities. It resolves exactly one APPROVED version in that scope before matching, rejects missing/inactive/ambiguous/incompatible catalog states with stable diagnostic codes, and checks every `CanonicalInputSpec` company/report identity against the requested scope. Any mismatch rejects the entire adapter result. `canonical_writer.ingest_excel_source` forwards the same catalog/scope contract and continues to perform its separate database-backed approval validation inside its existing transaction workflow.
+
+The pure resolver in `src/ingestion/excel/template_catalog.py` represents immutable version records with DRAFT, APPROVED and RETIRED states, explicit approval references, unique version identity and an explicit connected supersession chain. A DRAFT cannot be matcher-approved; an APPROVED entry requires matcher approval and an approval reference. This in-memory snapshot does not authenticate that reference or persist lifecycle state; the canonical writer's database approval check remains a separate control.
+
+Focused synthetic regression definitions were added/updated in `src/tests/test_excel_template_catalog.py`, `src/tests/test_excel_adapter.py`, and `src/tests/test_canonical_writer.py`. They cover exact scope resolution, inactive/ambiguous/incompatible states, malformed history, cross-scope semantic selections and writer integration. Tests were not run, as required by PROMPT 4.
+
+Task 016 remains **PARTIAL**. Persistent ORM/schema and management UI depend on unresolved DB-DES-008 choices: report-type catalog/FK target, canonical report-version linkage to a template version, and application shell/lifecycle operator for the UI. The current canonical financial adapter remains XLSX-only; the repository's CSV path covers market OHLC and does not define a financial CSV row, period and provenance contract. No format contract was invented. No approved production template, semantic catalog or representative end-to-end workbook evidence is available, and no production readiness is claimed. Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`.
+
+Files changed for the PROMPT 4 implementation: `src/ingestion/excel/template_catalog.py`, `src/ingestion/excel/adapter.py`, `src/ingestion/canonical_writer.py`, `src/tests/test_excel_template_catalog.py`, `src/tests/test_excel_adapter.py`, and `src/tests/test_canonical_writer.py`, plus this report, DB-ING-006, DB-DES-008 and the Master Packet. No database, migration, workbook, UI, or Git operation was performed.

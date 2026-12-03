@@ -281,7 +281,9 @@ def resolve_plan_approvals(
 def ingest_excel_source(
     source: object,
     *,
-    template: object,
+    template_catalog: tuple[object, ...],
+    company_id: str,
+    report_type_id: str,
     selections_by_coordinate: Mapping[str, object],
     revision: object,
     metadata: ReportWriteMetadata,
@@ -305,7 +307,9 @@ def ingest_excel_source(
 
     try:
         adapted = adapt_excel_source(
-            source, template=template, selections_by_coordinate=selections_by_coordinate,
+            source, template_catalog=template_catalog, company_id=company_id,
+            report_type_id=report_type_id,
+            selections_by_coordinate=selections_by_coordinate,
             admit=True, revision=revision, approval_validator=validate_approvals,
             **adapter_options,
         )
