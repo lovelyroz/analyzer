@@ -191,3 +191,16 @@ The archive did not include DB-MIG-003 implementation history beyond the two spe
 **Remaining acceptance gaps:** add behavioral direct-SQL INSERT and UPDATE ownership tests on the final Historical-v9 fixture; complete the combined slot-field and safe-replacement mutation matrix; obtain owner-run Prompt 10 tests; and perform the separately approved physical schema acceptance. Exact source locations include `src/tests/test_historical_v9_recovery_lineage.py` (lineage tests), `src/migrations/runner.py` (`_apply_template_catalog_mutation_hardening`, trigger DDL and migration list), and `src/ingestion/excel/template_repository.py` (slot mutation validation).
 
 Task 013 / DB-MIG-003 remains **PARTIAL**. No tests, migrations, database operations or Git operations were performed for this review.
+
+## Historical-v9 direct-SQL regression follow-up — 2026-12-03
+
+The Historical-v9 final-schema test fixture is exercised through migration 16 in `historical_catalog_session`. Two additional regression definitions were added to `src/tests/test_template_catalog_repository.py`:
+
+| Test | Direct behavior covered |
+|---|---|
+| `test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral` | Rejects cross-node overlapping INSERT and UPDATE through direct SQL; verifies no partial row/state change after failure; accepts adjacent/self-update cases and confirms worksheet isolation. |
+| `test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span` | Performs a combined `node_id` + `source_column_index` slot UPDATE through direct SQL while an alternate slot preserves the old effective identity; verifies the inherited child binding/span remains valid. |
+
+This closes the specific source-level regression-definition gaps identified in the Prompt 10 review for Historical-v9 overlap INSERT/UPDATE and combined slot-field mutation. Existing clean-lineage coverage remains the evidence for template-version isolation; existing BODY tests continue to cover range invalidation and replacement behavior. No production code or migration definition was changed in this follow-up.
+
+**Verification boundary:** tests were not run by the implementer/reviewer. Owner-run focused results are pending. No migration or database operation was executed, and no physical schema acceptance is claimed. Task 013 / DB-MIG-003 remains **PARTIAL** pending owner-run test results and separate physical schema acceptance.
