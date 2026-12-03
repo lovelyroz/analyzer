@@ -8,26 +8,9 @@
 
 ---
 
-## 1. Agent entry protocol
+## 1. How to use this index
 
-For every task:
-
-1. Read this file first.
-2. Read only the specific authoritative documents listed for the task.
-3. Inspect only the implementation files named in the task's File Review Scope and their direct dependencies.
-4. Inspect relevant tests by filename; do not scan or read the entire test suite.
-5. Do not perform a repository-wide search or directory traversal unless the task explicitly requires it.
-6. If an unlisted file is genuinely required, state its exact path and why before expanding the review scope. Read only that additional file.
-7. Do not treat historical, draft, archived, or temporary files as current authority when a current authoritative source is listed below.
-
-**Every implementation prompt must contain a task-specific File Review Scope** with:
-- Required documents to read
-- Exact source files to inspect
-- Exact tests relevant to the task (do not run them)
-- Files expected to change
-- Explicitly excluded paths
-
-Do not interpret this index as permission to inspect every path listed here. Select only the smallest relevant subset.
+Use this file as a project navigation map and technical orientation. For collaboration rules, prompt structure, file-review boundaries, additional-file review, testing, database safety and Git restrictions, follow `WORKFLOW_RULES.md`. That file governs agent workflow; this index does not create a separate set of workflow rules.
 
 ---
 
@@ -57,15 +40,16 @@ The repository contains implementation modules and specifications for these stag
 
 ---
 
-## 3. Source-of-truth hierarchy
+## 3. Authoritative technical references
 
-When documents conflict, use this order:
+Authority is scoped to the work area; do not apply one document's authority outside its domain:
 
-1. Explicit owner decisions recorded in the current Database Configuration Master Working Packet.
-2. Current task-specific approved contracts and decisions under `database/reports/`.
-3. Locked stage specifications and the Master Architecture for system-level boundaries.
-4. Current implementation and tests as evidence of what is actually coded.
-5. Historical reports, drafts, archived documents and temporary notes only as historical evidence.
+- Stage 7 status, task order, dependencies, decisions and exit criteria: `STAGE7_MASTER_WORKING_PACKET.md`, under the workflow policy in `WORKFLOW_RULES.md`.
+- Current database work: `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`.
+- Task-specific approved database contracts: the relevant approved documents under `database/reports/`, as recognized by the database Master Working Packet.
+- System-level architecture boundaries: the frozen stage specifications and Master Architecture.
+- Current implementation and tests: evidence of what is actually coded, not authority to silently change approved requirements.
+- Historical reports, drafts, archives and temporary notes: historical/supporting evidence only, unless an authoritative document explicitly incorporates them.
 
 ### Primary navigation documents
 
@@ -196,29 +180,10 @@ If implementation appears to conflict with a settled decision, cite the exact ev
 - The database Master Working Packet is the authoritative live task tracker. Check the relevant task entries there for current status; do not duplicate its full task register here.
 - Prompt 4 implementation added a pure in-memory Excel template catalog/resolver and connected it to the Excel adapter and writer. It is **not** by itself a persistent database-backed catalog.
 - Prompt 4 owner-reported full regression result: **2027 passed**. This is user-reported evidence; agents must not claim they ran it.
-- Persistent template catalog / relational lifecycle work was queued as Prompt 5. Do not assume Prompt 5 has been completed until its implementation and evidence are reviewed.
+- For the latest task status and queued work, consult the current database Master Working Packet; do not rely on prompt numbers or status snapshots in this index.
 - Parsian periodic template remains candidate-only unless the Master Packet records explicit approval. Do not promote it based on synthetic tests or a draft annotation map.
 
-### Mandatory safeguards
-
-- Never run tests. The owner runs tests locally and supplies results.
-- Never run migrations, initialize, restore, replace, clean, or otherwise modify any database (main, backup, staging or recovery) without explicit, task-specific owner authorization.
-- Do not execute scripts that may read/write/alter databases unless explicitly authorized.
-- Do not commit, push, upload, or perform Git operations. The owner uses GitHub Desktop.
-- Do not edit `WORKFLOW_RULES.md`.
-- Do not edit temporary coordination files such as `reply.md`, `zErrors.md`, `temp.md`, or similar handoff scratch files unless the owner explicitly instructs it.
-- Do not change historical fractional METALS rows or broaden BANK-only work to other industries.
-- Do not modify source workbooks or promote unapproved extraction templates.
-
----
-
-## 8. Temporary coordination files — not project authority
-
-Files such as `reply.md`, `zErrors.md`, `temp.md`, `temp_report2.md` and similar scratch/communication files may contain temporary handoff information. They are not durable specifications and must not be treated as authoritative project documentation. Read them only when the owner explicitly asks (for example, “reply.md is updated” or “check zErrors.md”). Do not modify or clear them without instruction.
-
----
-
-## 9. Maintenance rule for this index
+## 8. Maintenance rule for this index
 
 Update this file only when a durable project-level change affects navigation, architecture summary, active scope, authoritative document locations, or agent safeguards.
 
