@@ -3031,3 +3031,22 @@ New focused regression definitions include `test_cross_node_span_ownership_is_sc
 Files changed for PROMPT 8: `src/migrations/runner.py`, `src/ingestion/excel/template_repository.py`, `src/tests/test_template_catalog_repository.py`, `src/tests/test_historical_v9_recovery_lineage.py`, `src/tests/test_migration_12_constraints.py`, and this packet. The companion `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md` was not updated because an earlier automatic approval review rejected writing to that exact report and explicitly prohibited bypassing the rejection. This packet records the implementation and remaining acceptance gates; the audit report still requires an authorized update.
 
 Task 013 / DB-MIG-003 remains **PARTIAL** pending owner-run focused tests, review of their results, physical schema acceptance and the audit-report update. No dashboard counts or percentages are changed. No tests, migrations, database operations or Git operations were performed by the agent. SQLite trigger enforcement covers the described mutation paths; cross-database portability remains outside the current SQLite-only catalog migration contract.
+
+
+## 9.73 PROMPT 10 integrity closure review — 2026-12-03
+
+The supplied ZIP was reviewed statically. No implementation or test files were changed. Clean lineage migration 15 is `template_catalog_mutation_hardening`; Historical-v9 migration 16 is `template_catalog_mutation_hardening_after_legacy_v9`. They follow clean migration 14 and historical migration 15 respectively, and reuse the same mutation-hardening function. No additional migration was necessary based on the source reviewed. This is not physical schema verification.
+
+The owner-run Prompt 8 result recorded in the prompt is **50 passed in 17.20 seconds**. Prompt 7 remains **46 passed in 14.29 seconds**. These are historical owner results; no Prompt 10 tests were run or supplied in this review.
+
+| Integrity area | Enforcement found in source | Remaining regression/acceptance evidence |
+|---|---|---|
+| Span BODY/slot validity and local overlap | Repository validation and SQLite INSERT/UPDATE triggers | Full direct-SQL mutation matrix and physical schema acceptance remain outstanding. |
+| Cross-node span ownership | Repository validation plus SQLite INSERT/UPDATE triggers scoped to worksheet/version and inclusive row intervals | Historical-v9 tests check trigger presence, but still need behavioral direct SQL overlapping INSERT and UPDATE on the final migrated fixture; include adjacency and worksheet/version isolation. |
+| BODY mutation | SQLite UPDATE/DELETE guards and repository methods | Validate multiple spans, safe replacement, node/bounds changes, and harmless mutations with focused owner-run cases. |
+| Slot/header binding mutation | SQLite slot and binding guards plus repository mutation methods | Specifically exercise UPDATE changing node and source-column fields together, safe replacements and harmless metadata changes. |
+| Migration lineage | v15 clean, v16 Historical-v9; repeat-upgrade test definitions present | No migration was run; failure atomicity and behavior must be established by owner tests. |
+
+No new migration is proposed. Remaining source locations for follow-up are `src/tests/test_historical_v9_recovery_lineage.py`, `src/migrations/runner.py` (`_apply_template_catalog_mutation_hardening` and migration definitions), and `src/ingestion/excel/template_repository.py` (slot mutation validation). No physical schema acceptance is claimed.
+
+Task 013 / DB-MIG-003 remains **PARTIAL** pending the Historical-v9 behavioral tests, combined-field mutation coverage, owner-run Prompt 10 results, and physical schema acceptance. No tests, migrations, database operations or Git operations were performed.

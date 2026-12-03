@@ -168,3 +168,26 @@ These are distinct test runs and are not additive evidence for a single suite. T
 4. The two required documentation files were not updated by the agent. This review records the implementation and remaining gates here and in Master Packet §9.71.
 
 **Disposition:** Task 013 / DB-MIG-003 remains **PARTIAL**. The owner-run 46-pass result is positive focused regression evidence, but does not close cross-node ownership, historical-lineage behavioral coverage, mutation-after-span integrity, or physical schema acceptance. No task status or dashboard percentage is promoted. No database was accessed or modified.
+
+
+## PROMPT 10 static integrity review — 2026-12-03
+
+This review used the files present in the supplied ZIP. No implementation or test file was changed. The codebase already contains clean migration 15 `template_catalog_mutation_hardening` after clean migration 14, and Historical-v9 migration 16 `template_catalog_mutation_hardening_after_legacy_v9` after historical migration 15. The existing identifiers are preserved. The migration helper installs the same mutation-hardening function on both paths; this is source-level evidence only and does not establish physical schema state.
+
+**Prompt 8 owner-run evidence (reported by the owner):** 50 passed in 17.20 seconds. This result is historical owner evidence and was not reproduced in this review. Prompt 7 evidence remains 46 passed in 14.29 seconds. No owner-run Prompt 10 result was present.
+
+**Integrity review findings**
+
+| Rule | Source-level enforcement observed | Regression evidence / remaining gap |
+|---|---|---|
+| Extraction span BODY and effective OWN/direct-parent INHERIT slot | Repository validation and SQLite span INSERT/UPDATE triggers; BODY and slot mutation guards | Existing tests include repository and direct-SQL coverage; test outcomes beyond the reported Prompt 7/8 owner runs are not asserted here. Full mutation matrix is not established by source inspection alone. |
+| Same-node overlap and cross-node ownership | Repository validation plus SQLite INSERT/UPDATE cross-node triggers, scoped by worksheet/version and inclusive row overlap | Historical-v9 suite asserts cross-node trigger names; it does not behaviorally prove direct SQL overlap INSERT/UPDATE on the final Historical-v9 fixture. Add those behavioral cases, including adjacency and worksheet/version isolation. |
+| BODY range and slot mutation | SQLite UPDATE/DELETE guards and corresponding repository methods are present | Multi-field slot UPDATE needs explicit proof that resulting slot identity/dependencies are preserved; current slot guard is keyed from OLD slot identity. Test node/source column changes together, safe replacements and harmless metadata changes. |
+| Header binding mutation | SQLite UPDATE/DELETE guards and repository mutation methods are present | Coverage of combined binding changes and replacement semantics remains incomplete from the available source evidence. |
+| Migration lineage/idempotency | Clean v15 and Historical-v9 v16 definitions; lineage test definitions check upgrade repeat and expected ledger/version | No migrations were executed. Trigger-name presence is not behavior proof. Atomic rollback and all mutation guards require owner-run tests. |
+
+The archive did not include DB-MIG-003 implementation history beyond the two specified documentation files and relevant source/test files. No new migration is proposed from this static review: the required v15/v16 forward migrations are already present. No physical schema verification is claimed.
+
+**Remaining acceptance gaps:** add behavioral direct-SQL INSERT and UPDATE ownership tests on the final Historical-v9 fixture; complete the combined slot-field and safe-replacement mutation matrix; obtain owner-run Prompt 10 tests; and perform the separately approved physical schema acceptance. Exact source locations include `src/tests/test_historical_v9_recovery_lineage.py` (lineage tests), `src/migrations/runner.py` (`_apply_template_catalog_mutation_hardening`, trigger DDL and migration list), and `src/ingestion/excel/template_repository.py` (slot mutation validation).
+
+Task 013 / DB-MIG-003 remains **PARTIAL**. No tests, migrations, database operations or Git operations were performed for this review.
