@@ -3050,3 +3050,14 @@ The owner-run Prompt 8 result recorded in the prompt is **50 passed in 17.20 sec
 No new migration is proposed. Remaining source locations for follow-up are `src/tests/test_historical_v9_recovery_lineage.py`, `src/migrations/runner.py` (`_apply_template_catalog_mutation_hardening` and migration definitions), and `src/ingestion/excel/template_repository.py` (slot mutation validation). No physical schema acceptance is claimed.
 
 Task 013 / DB-MIG-003 remains **PARTIAL** pending the Historical-v9 behavioral tests, combined-field mutation coverage, owner-run Prompt 10 results, and physical schema acceptance. No tests, migrations, database operations or Git operations were performed.
+
+## 9.74 Historical-v9 direct-SQL regression closure — 2026-12-03
+
+The source-only follow-up adds two focused regression definitions to `src/tests/test_template_catalog_repository.py`, using the `historical_catalog_session` fixture that upgrades the synthetic historical-v9 lineage through migration 16:
+
+- `test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral`: exercises direct-SQL overlapping cross-node INSERT and UPDATE rejection on the final historical schema, confirms failed operations leave no inserted/modified span, accepts adjacent intervals and a valid self-update, and verifies worksheet isolation.
+- `test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span`: changes `node_id` and `source_column_index` together through direct SQL while a replacement slot preserves the original effective parent slot identity; confirms the inherited child span and INHERIT binding remain valid.
+
+These tests complement, rather than replace, the existing clean-lineage version-isolation regression and the existing BODY-range mutation tests. No production code or migration identifier was changed because source review found the existing cross-node and slot-mutation triggers already express the intended rules; the identified gap was behavioral regression coverage on the historical-v9 final fixture.
+
+No tests were executed in this review. Owner-run results are pending. Physical schema acceptance remains separate and is not claimed. Task 013 / DB-MIG-003 remains **PARTIAL**.
