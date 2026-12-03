@@ -198,7 +198,7 @@ The Historical-v9 final-schema test fixture is exercised through migration 16 in
 
 | Test | Direct behavior covered |
 |---|---|
-| `test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral` | Rejects cross-node overlapping INSERT and UPDATE through direct SQL; verifies no partial row/state change after failure; accepts adjacent/self-update cases and confirms worksheet isolation. |
+| `test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral` | Rejects cross-node overlapping INSERT and UPDATE through direct SQL; verifies no partial row/state change after failure; accepts adjacent/self-update cases and confirms worksheet and template-version isolation. |
 | `test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span` | Performs a combined `node_id` + `source_column_index` slot UPDATE through direct SQL while an alternate slot preserves the old effective identity; verifies the inherited child binding/span remains valid. |
 
 This closes the specific source-level regression-definition gaps identified in the Prompt 10 review for Historical-v9 overlap INSERT/UPDATE and combined slot-field mutation. Existing clean-lineage coverage remains the evidence for template-version isolation; existing BODY tests continue to cover range invalidation and replacement behavior. No production code or migration definition was changed in this follow-up.
