@@ -17,17 +17,17 @@ Latest review: 2026-12-03 - PROMPT 5 owner-run regression evidence recorded in �
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-01** - recalculated after the owner-verified historical v9 recovery and controlled restoration in §9.59.
+**Latest calculation: 2026-12-03** - recalculated after PROMPT 5 owner-run regression evidence (§9.69) and reconciliation of Task 013's status with §§9.67 and 9.69.
 
 | بخش | پیشرفت تقریبی | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
 | استاندارد ورودی‌ها (DB-STD) | **60%** | 1 | 4 | 0 | 0 |
 | ممیزی وضع موجود (DB-AUD) | **63%** | 2 | 6 | 0 | 0 |
 | طراحی قراردادها (DB-DES) | **64%** | 2 | 5 | 0 | 0 |
-| Migration / physical implementation (DB-MIG / DB-IMPL) | **40%** | 0 | 4 | 1 | 0 |
+| Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
 | Ingestion و Adapterها (DB-ING) | **69%** | 3 | 5 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **50%** | 0 | 4 | 0 | 0 |
-| **Total (37 Tasks)** | **59%** | **8** | **28** | **1** | **0** |
+| **Total (37 Tasks)** | **61%** | **8** | **29** | **0** | **0** |
 
 **روش محاسبه:** DONE = 100 امتیاز، PARTIAL = 50 امتیاز، و OPEN / BLOCKED / STALLED = صفر؛ درصد هر بخش برابر میانگین امتیاز Taskهای همان بخش است. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع اصلی است؛ این داشبورد جایگزین شرح و معیار پذیرش Taskها نیست.
 
@@ -721,7 +721,7 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 - [~] **011 · DB-MIG-001 — طرح migration و سازگاری داده:** migrationهای forward-only لازم، ترتیب تغییرات، FK dependency، حفظ نسخه‌های گزارش، داده‌های قدیمی، rollback/backup strategy و گزارش رکوردهای مبهم طراحی شود. پیش از تصویب طرح هیچ داده‌ای حذف نشود.
   - Evidence: actionable forward-only plan is in `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`; target DB inventory, exact migration-9 lineage, and owner decisions remain pending. No DB was accessed or changed and no tests were run.
 - [~] **012 · DB-MIG-002 — پیاده‌سازی migrationهای مصوب:** مسیر بازیابی تاریخی v9 و Migrationهای forward-only نسخه‌های 10 تا 13 روی کاندیدای مستقل اجرا، ممیزی و سپس به‌صورت کنترل‌شده به دیتابیس اصلی منتقل شد (§9.59). PARTIAL می‌ماند تا معیارهای کامل پیاده‌سازی/تطبیق و پذیرش کل دامنهٔ مصوب، نه فقط مسیر بازیابی تاریخی، بسته شوند؛ migration تاریخی بازنویسی/حذف نشده است.
-- [ ] **013 · DB-MIG-003 — تطبیق ORM و schema نهایی:** مدل‌ها، constraints، indexes، relationships و migration result با قرارداد هدف همسان شوند؛ هیچ persistence ممنوعی در مسیر تولیدی باقی نماند.
+- [~] **013 · DB-MIG-003 — تطبیق ORM و schema نهایی:** مدل‌ها، constraints، indexes، relationships و migration result با قرارداد هدف همسان شوند؛ هیچ persistence ممنوعی در مسیر تولیدی باقی نماند. پیاده‌سازی کاتالوگ پایدار و FK نسخهٔ قالب در PROMPT 5 اضافه شده؛ owner-run migration/schema verification و تطبیق کامل قرارداد هنوز باقی است.
 
 ### فاز D — هم‌ترازی ingestion و adapterها
 
