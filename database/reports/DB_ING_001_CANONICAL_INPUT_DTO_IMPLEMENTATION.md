@@ -50,3 +50,10 @@ The input Reader contract preserves all populated cells as literal text, includi
 `src/ingestion/excel/dto.py` was inspected and left unchanged; it already exposes native `int | float` numeric observations and a distinct blank kind.
 
 No real workbook was processed and no database was opened.
+
+
+## Follow-up — controlled report-type contract (PROMPT 12, 2026-12-04)
+
+The runtime report-type whitelist is now defined in `src/ingestion/excel/report_types.py` and accepts exactly `MONTHLY_ACTIVITY` and `PERIODIC_FINANCIAL`. Canonical admission uses the shared predicate and rejects unsupported report types with `REPORT_TYPE_UNSUPPORTED`. The template catalog/repository also consume the same runtime whitelist. The focused contract test module additionally verifies the writer's independent rejection boundary.
+
+Owner-run command: `python -m pytest src/tests/test_report_type_contract.py -q` — **25 passed in 1.57s**. This verifies the focused runtime contract only; it does not close this task's separate locale-aware numeric parsing or authenticated production semantic/template resolution gaps. Task 014 remains **PARTIAL**. SQL migration constraints remain separately declared and require parity review; no migration or database was run.
