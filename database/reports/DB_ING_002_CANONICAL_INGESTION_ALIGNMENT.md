@@ -63,3 +63,10 @@ No ORM, schema, migration, database, workbook, unrelated Task 014 behavior or pr
 **Final Task 015 status: PARTIAL.** Evidence: pure non-executable admission plan and synthetic tests added. Remaining: physical schema approval/compatibility, production writer and atomicity integration, and owner-run tests.
 
 Correction update changed six files: `src/ingestion/canonical_admission.py`, `src/ingestion/excel/canonical_input.py`, `src/tests/test_canonical_ingestion_admission.py`, this report, `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` (evidence wording only; status/dashboard unchanged), and `reply.md`. Tests were not run.
+
+
+## Follow-up — canonical writer report-type guard (PROMPT 12, 2026-12-04)
+
+A shared runtime whitelist now defines the two permitted CODAL report types in `src/ingestion/excel/report_types.py`. Canonical admission and canonical writer both consume the same predicate. The writer independently validates the plan envelope and rejects unsupported report types with `REPORT_TYPE_UNSUPPORTED`, rather than relying solely on upstream admission. The new focused contract suite covers this rejection path and confirms the exact two accepted values.
+
+Owner-run command: `python -m pytest src/tests/test_report_type_contract.py -q` — **25 passed in 1.57s**. This is not evidence of production ORM/schema compatibility or REPORT_VERSION transaction atomicity. SQL migration whitelist/trigger declarations are still separately maintained and require explicit parity review and migration-level regression coverage. Task 015 remains **PARTIAL**; no schema, migration, database or production persistence integration was accepted by this follow-up.
