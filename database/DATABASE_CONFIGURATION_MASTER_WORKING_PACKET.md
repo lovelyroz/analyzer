@@ -3072,3 +3072,18 @@ The owner ran the focused command against the updated working tree:
 **Result: 20 passed in 6.99s.** This verifies both Historical-v9 regression tests added in §9.74 together with the existing tests in the two selected modules. In particular, direct-SQL cross-node overlap INSERT/UPDATE rejection and combined Slot identity mutation rejection with inherited-span preservation now have owner-run passing evidence.
 
 This is focused test evidence only. It does not establish full-suite status, physical schema acceptance on a persistent database, or completion of the remaining acceptance matrix. No migration or database operation was performed as part of this test run. Task 013 / DB-MIG-003 remains **PARTIAL** pending the separately required physical schema acceptance and any remaining catalog acceptance criteria.
+
+
+## 9.76 PROMPT 12 — shared report-type contract and owner-run verification — 2026-12-04
+
+PROMPT 12 introduces `src/ingestion/excel/report_types.py` as the runtime whitelist for the two owner-approved CODAL report types: `MONTHLY_ACTIVITY` and `PERIODIC_FINANCIAL`. The same `is_controlled_report_type()` contract is now used by the Excel template catalog/repository, canonical admission and canonical writer. Admission rejects unsupported report types with its stable `REPORT_TYPE_UNSUPPORTED` code; the writer independently rejects an unsupported report type at the write-plan envelope boundary. The new `src/tests/test_report_type_contract.py` verifies the shared whitelist, exact/case-sensitive accepted values, and rejection at both Admission and Writer boundaries.
+
+Owner-run command:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest src\\tests\\test_report_type_contract.py -q
+```
+
+**Owner result: 25 passed in 1.57s.** This is focused contract-test evidence only. It does not establish physical database/schema acceptance, migration execution, SQL trigger/table whitelist equivalence, or full-suite status. Runtime whitelist centralization does not automatically centralize the independently declared SQL migration constraints; those must be checked for exact semantic parity and covered by migration-level tests without executing migrations against any owner database.
+
+Task 014 / DB-ING-001 and Task 015 / DB-ING-002 remain **PARTIAL**. The report-type guard closes a runtime boundary gap but does not resolve the locale-specific numeric parser and authenticated semantic/template resolver gaps in Task 014, nor the physical schema/ORM alignment, approval resolution, writer integration and REPORT_VERSION atomicity gaps in Task 015. Task 013 / DB-MIG-003 status is unchanged. No database, migration, or full test suite was run as part of this work.
