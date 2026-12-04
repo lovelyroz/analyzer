@@ -21,6 +21,10 @@ from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
 from src.core.jalali import validate_jalali_date
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
 from src.ingestion.canonical_admission import CanonicalPersistencePlan, PlannedFact, ValueOrigin
+from src.ingestion.excel.report_types import (
+    PERIODIC_FINANCIAL,
+    is_controlled_report_type,
+)
 from src.models.audit import IngestionRun
 from src.models.canonical import (
     CanonicalApproval, CanonicalCompanyFiscalCalendar, CanonicalDimensionMember, CanonicalDimensionSet,
@@ -399,6 +403,8 @@ def _validate_plan_envelope(plan: CanonicalPersistencePlan, metadata: ReportWrit
                        or not all(isinstance(part, str) and part.strip() for part in item)
                        for item in fact.approval_references)):
             raise CanonicalWriteError("APPROVAL_REFERENCES_INVALID")
+        if not is_controlled_report_type(fact.report_type_id):
+            raise CanonicalWriteError("REPORT_TYPE_UNSUPPORTED")
         if any(not isinstance(value, str) or not value.strip() for value in (
             fact.company_id, fact.report_type_id, fact.report_id, fact.report_version_id,
             fact.metric_id, fact.extraction_standard_id, fact.extraction_standard_approval_ref,
@@ -580,7 +586,7 @@ def _validate_report_calendar(
     # The 3/6/9/12-month cumulative rule is specific to the reviewed BANK
     # PERIODIC_FINANCIAL standard. MONTHLY_ACTIVITY has a separate standard;
     # never apply periodic-report assumptions to it.
-    if report_type_id != "PERIODIC_FINANCIAL":
+    if report_type_id != PERIODIC_FINANCIAL:
         return
     calendar = session.get(CanonicalCompanyFiscalCalendar, company_id)
     for fact in facts:

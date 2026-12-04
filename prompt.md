@@ -1,243 +1,395 @@
-# PROMPT 10 — Comprehensive Template Catalog Integrity Closure, Historical-Lineage Regression, and Documentation Reconciliation
+# PROMPT 12 — BANK Canonical Pipeline & Database Acceptance Consolidation
 
-## Objective
+Repository: `lovelyroz/analyzer`  
+Branch: `master`  
+Project root: `analyzer`
 
-Continue the BANK-only implementation of the Company Table Template Catalog.
+## Mission
 
-This is a consolidated implementation and acceptance-preparation task. Do not restrict the work to the single missing Historical-v9 SQL test. Review and close all safely addressable source-code, repository, migration, regression-test, and documentation gaps identified through Prompts 6–9.
+Perform one coordinated implementation and source-level acceptance pass across database migration/schema alignment and the BANK Excel-to-canonical ingestion pipeline.
 
-The goal is to reduce the remaining work in Task 013 / DB-MIG-003 in one coherent implementation package.
+The goal is to make the maximum verifiable progress across Tasks 011, 012, 013, 014, 015, 016, 017, 018 and 019 in one execution.
 
-## 1. Input ZIP and source handling
+This is an implementation and test-definition task, not a report-only exercise.
 
-The supplied ZIP contains the relevant project files and must be read directly from the archive.
+Do not split the work into a sequence of new prompts. Inspect the complete authorized scope, identify direct dependencies, implement all safe and sufficiently specified improvements, add regression tests, and update the relevant technical reports in this execution.
 
-- Do not ask the owner to extract the ZIP.
-- Do not ask the owner to paste file contents.
-- Preserve every original relative project path.
-- Use `index.md` as a navigation map, not as an instruction to read every listed file.
-- Read `WORKFLOW_RULES.md` for applicable collaboration restrictions.
-- You may inspect additional project files only when technically necessary. Before doing so, record their exact paths and the reason they are needed in your final report.
-- Do not assume that a file mentioned in an earlier prompt is unchanged. The supplied ZIP is the baseline for this task.
+Do not claim that owner-only or physical-database acceptance has been achieved without the required evidence.
 
-## 2. Mandatory scope
+---
 
-The implementation scope remains BANK only.
+# BLOCK A — AGENT INSTRUCTIONS
 
-Do not introduce templates, dictionaries, mappings, extraction standards, or industry-specific behavior for other industries.
+## 0. Mandatory operating rules
 
-Do not expand the shared architecture beyond what is directly necessary for the BANK Template Catalog.
+1. Read `index.md` first and `WORKFLOW_RULES.md` second.
+2. Read the supplied Master Working Packet and the supplied task-specific contracts before changing code.
+3. Treat the current Master Working Packet and approved owner decisions as authoritative.
+4. Current implementation scope is BANK only.
+5. Excel `.xlsx` and CSV are the supported input formats. PDF extraction must not be introduced or restored.
+6. Do not persist derived analytical outputs as reported input facts.
+7. Do not introduce raw uploaded-file archiving.
+8. Do not reopen settled owner decisions or invent missing business rules.
+9. Do not use fuzzy matching or silent fallback where an exact approved identity/mapping is required.
+10. Do not perform repository-wide searches. Inspect only the supplied files and their direct dependencies.
+11. Before opening any additional file, record its exact repository path and a concise technical reason in the designated task report or `reply.md`. This is read-only dependency discovery, not permission to expand the change scope.
+12. Do not modify `WORKFLOW_RULES.md`, `STAGE7_MASTER_WORKING_PACKET.md`, `index.md`, `reply.md`, `zErrors.md`, or `temp.md`.
+13. Do not run tests, benchmarks, scripts, migrations, database inspection, or database operations.
+14. Do not perform Git operations, commits, pushes, branch changes, or repository configuration changes.
+15. Do not modify any live, backup, staging, working, recovery, or user database.
+16. Do not add dependencies.
+17. Do not change an existing migration's behavior or identifier after it has been released. If a genuine schema defect requires correction, use a new forward-only migration with both supported lineage paths, after proving the need from source.
+18. Do not mark any Master Packet Task DONE/PARTIAL/OPEN or change dashboard percentages. ChatGPT will reconcile status after reviewing your evidence and the owner's test results.
 
-## 3. Full audit of the existing implementation
+### Important database safeguards
 
-Review the relevant requirements in DB-DES-008, especially §2.8 and §9.2, together with DB-MIG-001 and the existing migration, ORM, repository, lifecycle, and test implementations.
+The historical v9 lineage is distinct from the current clean-install lineage.
 
-Audit the complete integrity contract, not only the changes from Prompt 8.
+- Clean lineage currently ends at migration 15.
+- Historical-v9 continuation currently ends at migration 16.
+- Preserve both lineages and their migration names.
+- Do not rewrite historical migration definitions.
+- Do not infer or recreate the unrecovered historical `codal_excel_source_metadata` migration.
+- Preserve legacy tables and data.
+- Preserve all eight non-BANK fractional METALS raw rows: IDs 246, 264, 270, 288, 450, 454, 459 and 466. Do not convert, round, delete or rewrite them.
+- Do not infer missing historical template IDs or backfill old canonical report versions with guessed template identities.
 
-### 3.1 Extraction-span ownership
+No migration execution or physical database acceptance is authorized in this prompt.
 
-Verify and enforce all of the following:
+---
 
-1. A span must belong to a valid layout node.
-2. A span must be inside an applicable BODY range.
-3. A span must map to a valid effective column slot.
-4. OWN and direct-parent INHERIT semantics must remain correct.
-5. Inherited slots must not be duplicated in child nodes.
-6. Inclusive row intervals must not overlap within the same node and source column.
-7. Cross-node ownership must prevent overlapping extraction of the same source column and rows within the same worksheet and template version.
-8. Adjacent intervals must remain valid.
-9. Different worksheets and different template versions must remain independent.
-10. INSERT and UPDATE must enforce equivalent ownership rules.
+## 1. Task 013 — DB-MIG-003: complete source-level ORM/schema alignment
 
-Check both repository-level validation and direct SQLite trigger enforcement.
+Review the current ORM models, migration runner, persistent template repository, lifecycle service and audit report against:
 
-### 3.2 Historical-v9 direct SQL regression gap
+- `DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
+- `DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md`
+- the relevant approved canonical contracts.
 
-Close the gap identified in Prompt 9.
+The latest owner-run result is 20 passed in 6.99s for:
 
-Add behavioral tests against the actual Historical-v9 migration fixture, after it has reached its final migration state.
+`src/tests/test_template_catalog_repository.py`  
+`src/tests/test_historical_v9_recovery_lineage.py`
 
-At minimum, test:
+Do not repeat that result as new evidence and do not assume it establishes physical schema acceptance.
 
-- Direct SQL INSERT of an overlapping cross-node span is rejected.
-- Direct SQL UPDATE that creates a cross-node overlap is rejected.
-- A valid adjacent span is accepted.
-- An overlap on a different worksheet is accepted where the design permits it.
-- An overlap on a different template version is accepted.
-- Updating a span does not incorrectly conflict with itself.
-- Failed statements do not leave partial or inconsistent data.
+### Required work
 
-Do not treat trigger-name presence as behavioral proof.
+1. Build a complete, explicit acceptance matrix for the persistent template catalog:
+   - ORM table/column definitions
+   - primary and foreign keys
+   - uniqueness and partial indexes
+   - CHECK constraints
+   - migration-created indexes and triggers
+   - direct-SQL INSERT/UPDATE/DELETE guards
+   - lifecycle transitions
+   - header inheritance
+   - extraction-span ownership
+   - BODY containment
+   - effective column-slot resolution
+   - clean-install and historical-v9 migration paths.
 
-The tests must exercise the actual Historical-v9 migration lineage, including migration 16, rather than merely checking a clean-install fixture.
+2. Compare ORM declarations against the actual migration DDL in source. Distinguish:
+   - ORM-declared objects
+   - migration-only objects
+   - intentional differences
+   - missing or contradictory enforcement.
 
-### 3.3 BODY mutation integrity
+3. Review whether the current tests exercise both migration lineages behaviorally, not merely by checking trigger existence.
 
-Audit and test:
+4. Identify any remaining direct-SQL mutation route that could invalidate an already-approved template or an existing extraction span.
 
-- BODY range UPDATE that would invalidate an existing span.
-- BODY range DELETE when no valid replacement covers the span.
-- BODY range UPDATE or DELETE when another valid BODY range still covers the span.
-- Changes to node identity, row bounds, and column bounds.
-- Multiple spans covered by the same BODY range.
-- Direct SQL and repository-level behavior.
+5. Check that repository-level validation and database-level trigger enforcement agree. Do not rely on repository validation alone.
 
-A mutation must not leave any persisted span outside all applicable BODY ranges.
+6. Check that template version identity, company/report-type ownership, approval state and report-version reference cannot silently cross scopes.
 
-### 3.4 Slot and header-binding mutation integrity
+7. Reconcile the implemented `canonical_*` entities with the approved logical and physical contracts. Do not create duplicate tables or redesign canonical facts merely to make names match.
 
-Audit and test all meaningful mutations, including:
+8. Add regression tests for every concrete, source-proven defect found.
 
-- Changing `source_column_index`.
-- Changing `node_id`, where permitted by the schema.
-- Updating multiple slot fields in one SQL statement.
-- Deleting a referenced slot.
-- Deleting or changing an OWN binding.
-- Changing an INHERIT binding or its source parent.
-- Mutating a parent slot used by a child span through direct-parent inheritance.
-- Replacing a slot or BODY range where the design permits a safe replacement.
-- Mutations that do not affect extraction ownership and therefore should remain allowed.
+9. If a correction needs a new migration, add both clean and historical-v9 forward migration definitions, with correct sequencing and independent migration names. Do not change any previously numbered migration.
 
-Pay particular attention to whether the guards validate the final effective slot identity rather than only one individual field.
+### Physical acceptance boundary
 
-Do not over-restrict harmless metadata changes unless the approved design requires it.
+Physical ORM/schema comparison against persistent disposable databases remains owner-only.
 
-### 3.5 ORM, Repository, and SQLite alignment
+If a useful read-only comparison utility or disposable-database acceptance test is missing, implement it or add its test definition, but do not execute it.
 
-For every integrity rule, identify:
+The final report must clearly distinguish source-level alignment from physical schema acceptance.
 
-- ORM declaration or model-level validation, where applicable.
-- Repository validation and mutation method.
-- SQLite migration trigger or constraint.
-- Corresponding regression test.
+---
 
-Identify missing or contradictory enforcement.
+## 2. Task 011 — DB-MIG-001: consolidate migration and data-compatibility plan
 
-Do not claim that ORM validation alone protects direct SQL writes.
+Review the existing forward migration plan against the current source and owner-recorded evidence.
 
-Do not claim physical-schema acceptance based only on source inspection.
+Update the plan only where current source or documented owner evidence proves an outdated statement.
 
-## 4. Migration lineage and forward-only safety
+Consolidate the remaining gates into a concise, actionable matrix:
 
-Verify both independent migration paths:
+- recovered historical v9 lineage: known versus unknown
+- target schema and migration ledger evidence
+- current clean and historical-v9 migration paths
+- retained legacy data and tables
+- external consumers and deployment-side custom objects
+- `CODAL_XLSX_TEMP_TEST` report disposition
+- canonical versus legacy data paths
+- migration backup, rehearsal and recovery requirements
+- owner-only approvals still required.
 
-- Clean-install migration 15: `template_catalog_mutation_hardening`
-- Historical-v9 migration 16: `template_catalog_mutation_hardening_after_legacy_v9`
+Do not invent answers to owner decisions.
 
-Requirements:
+In particular:
 
-1. Do not rewrite or renumber any existing migration.
-2. Do not modify the behavior of already-applied migrations in a way that assumes they will be replayed.
-3. Any additional schema change must use a new forward-only migration with correct numbering on both lineages.
-4. Preserve the historical-v9 recovery lineage.
-5. Verify that the same required integrity protections are installed on both paths.
-6. Check repeated migration invocation and idempotency.
-7. Check that migration failures cannot leave a partially installed set of guards.
-8. Preserve SQLite-only scope where that is the existing approved contract.
+- The exact historical v9 implementation remains unrecovered.
+- Repository-level consumer inspection does not prove absence of external consumers.
+- The two `CODAL_XLSX_TEMP_TEST` reports must not be reclassified, deleted or archived without owner disposition.
+- No production migration is authorized.
 
-Do not execute any migration.
+Produce a compact table identifying each gate as:
+`SOURCE_VERIFIED`, `OWNER_EVIDENCE_REQUIRED`, `OWNER_DECISION_REQUIRED`, or `NOT_ESTABLISHED`.
 
-Do not open, inspect, modify, copy, restore, or otherwise access any real project database.
+Do not close Task 011 merely because the written plan is comprehensive.
 
-Do not create a database copy or staging database.
+---
 
-## 5. Regression test completeness
+## 3. Task 012 — DB-MIG-002: implementation and migration-lineage audit
 
-Create or improve a compact but comprehensive test matrix covering:
+Audit the current migration implementation and its tests as source code only.
 
-- Clean-install lineage.
-- Historical-v9 lineage.
-- Repository-level validation.
-- Direct SQL INSERT.
-- Direct SQL UPDATE.
-- Direct SQL DELETE where relevant.
-- Valid mutations.
-- Invalid mutations.
-- Cross-node ownership.
-- BODY containment.
-- OWN and INHERIT slot resolution.
-- Parent and child relationships.
-- Worksheet and template-version isolation.
-- Migration idempotency and rollback behavior.
+Required:
 
-Avoid redundant tests that merely repeat the same assertion through slightly different names.
+1. Reconcile every migration number and name in the runner with both supported lineages.
+2. Verify that migration preconditions are checked before destructive or structural DDL.
+3. Verify transaction boundaries and failure behavior.
+4. Verify that unsupported historical states fail closed.
+5. Verify that no existing records are silently rewritten, inferred, reclassified or discarded.
+6. Verify that the catalog migrations follow the correct predecessors in both lineages.
+7. Verify idempotency and repeat-invocation behavior where required.
+8. Identify missing regression coverage and add it when the behavior is already fully specified.
+9. Provide a precise owner-run acceptance plan for the remaining physical migration work.
 
-Prefer parameterization and reusable fixtures where this improves clarity without hiding which migration lineage is being tested.
+Do not execute migrations or databases.
 
-Do not weaken or delete existing regression tests merely to make the new tests pass.
+Do not claim Task 012 is complete. The owner must separately authorize and perform any remaining database rehearsal or migration action.
 
-## 6. Documentation reconciliation
+---
 
-Update both of these documents:
+## 4. Task 014 — DB-ING-001: canonical input construction
 
-1. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
-2. `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
+Review the Excel DTO, canonical input builder, temporal allocation, numeric parsing and provenance path against the approved contracts.
 
-Add a clearly dated and numbered Prompt 10 section.
+Required:
 
-The update must:
+1. Confirm the DTO preserves literal text, native numeric values and blank state without conflating zero and blank.
+2. Confirm formulas are rejected and unsupported cell kinds remain fail-closed.
+3. Confirm numeric interpretation uses Decimal and the approved integer persistence policy:
+   - ROUND_HALF_UP
+   - no binary-float arithmetic for financial parsing
+   - signed 64-bit overflow rejection
+   - source decimal representation retained in provenance.
+4. Confirm fiscal calendar and period allocation are explicit and never inferred from ambiguous data.
+5. Confirm multi-period report facts preserve their own temporal identity and basis.
+6. Confirm extraction ownership is explicit and no cell is admitted twice.
+7. Confirm parser failures and ambiguous values reject the complete report unit where required.
+8. Implement only concrete defects supported by approved contracts.
+9. Add focused regression tests for implemented corrections.
 
-- Record exactly what was changed.
-- Record the migration versions and names, if any new migrations were necessary.
-- Identify the tests added or changed.
-- Separate implementation evidence from owner-run test evidence.
-- Preserve the earlier Prompt 6–9 history.
-- Explicitly record any remaining acceptance gaps.
-- Keep Task 013 / DB-MIG-003 as PARTIAL unless every approved acceptance criterion is genuinely met.
-- Never invent owner-run test results.
-- Never claim physical database/schema acceptance.
-- Keep the master packet and audit report consistent.
+Do not invent locale parsing rules or company-specific semantic mappings that are not approved.
 
-If no new migration is required, state why.
+---
 
-Do not modify the dashboard percentage merely to make progress appear faster.
+## 5. Task 015 — DB-ING-002: canonical admission and persistence alignment
 
-## 7. Safety restrictions
+Review the complete path from canonical admission to the canonical writer.
 
-Absolutely prohibited:
+Verify:
 
-- Running tests.
-- Running migrations.
-- Opening or inspecting any project database.
-- Creating, copying, restoring, replacing, or deleting database files.
-- Changing existing database data.
-- Git operations of any kind.
-- GitHub commits, pushes, uploads, synchronization, or repository modifications.
-- Modifying `WORKFLOW_RULES.md`.
-- Modifying `reply.md`, `zErrors.md`, or `temp.md`.
+- all-or-nothing admission
+- validation before persistence
+- explicit approval references
+- report/company/industry/report-type scope
+- provenance completeness
+- ZERO_FALLBACK versus actual zero
+- OTHER_* handling
+- correction and replay identity
+- idempotency and duplicate/conflict behavior
+- transaction ownership
+- failure audit behavior
+- no derived analytical output persistence
+- no raw uploaded-file archive.
 
-The owner will run tests locally and provide the results.
+Pay particular attention to whether the persistent writer actually enforces the same rules as the pure admission layer.
 
-Static source inspection is allowed. Do not represent static inspection as test execution.
+Where a source-proven gap exists and the approved contract is sufficient, implement the correction and add tests.
 
-## 8. Output requirements
+Do not weaken fail-closed behavior to make existing fixtures pass.
 
-If files are changed, return exactly one ZIP containing only the genuinely modified or newly created files.
+Do not create a parallel persistence path.
 
-The ZIP must:
+---
 
-- Preserve the original project-relative paths.
-- Not flatten directories.
-- Not rename files.
-- Not include unchanged source files.
-- Include the complete updated versions of changed files, not patches or excerpts.
+## 6. Task 016 — DB-ING-003: complete the Excel adapter-to-writer source path
 
-Do not modify the user's GitHub repository.
+Review the connected pipeline:
 
-If no changes are necessary, do not create an artificial ZIP. Return the audit report instead.
+Reader → DTO → exact approved template resolution → deterministic matching → explicit extraction coordinates/specification → canonical input → admission → canonical writer.
 
-## 9. Final report
+Required:
 
-Your final report must contain:
+1. Verify every transition passes explicit identity and provenance.
+2. Verify exact approved template resolution is mandatory for production persistence.
+3. Verify company and report type cannot change between template resolution and writer validation.
+4. Verify ambiguous candidate cells or unmapped in-scope values reject the complete report.
+5. Verify the adapter does not infer financial meaning from display titles or coordinates alone.
+6. Verify the adapter does not silently use a draft, retired, missing or ambiguous template.
+7. Verify the exact template version used is persisted on the canonical report version.
+8. Verify no old report version receives an inferred template identity.
+9. Verify temporal meaning and semantic mappings are explicit rather than reconstructed from geometry.
+10. Identify the remaining gap between the implemented pipeline and a real production BANK workbook.
 
-1. A concise summary of the implementation.
-2. A list of every changed/new file and the reason for its change.
-3. A migration-lineage table showing clean and Historical-v9 versions.
-4. A rule-to-enforcement-to-test matrix.
-5. A list of tests added or modified, explicitly stating that none were executed.
-6. Any remaining technical gaps, with exact file paths and relevant sections/functions.
-7. A clear statement about whether Task 013 remains PARTIAL.
-8. Confirmation that no database, migration execution, test execution, or Git operation occurred.
-9. The output ZIP name, if one was created.
+Implement all source-level fixes that are already specified.
 
-Stop after delivering the ZIP and report. Wait for owner review and local test results before proposing any further migration or database operation.
+Do not approve Parsian or any other candidate template. The Parsian template remains `CANDIDATE_ONLY_NOT_APPROVED` until the owner's separate approval and evidence requirements are satisfied.
+
+Do not claim end-to-end production acceptance without an approved production template, semantic mapping, temporal mapping and owner-run real-workbook validation.
+
+---
+
+## 7. Tasks 017, 018 and 019 — consolidated test and acceptance coverage
+
+Review the existing tests across the database, migration and canonical Excel pipeline.
+
+Avoid duplicating existing tests just to increase test count.
+
+### Task 017 — model and migration tests
+
+Check coverage for:
+
+- current ORM constraints
+- clean migration lineage
+- historical-v9 lineage
+- direct-SQL trigger behavior
+- schema preservation and migration rollback
+- foreign-key enforcement
+- template lifecycle and immutable identity
+- span ownership and mutation guards.
+
+### Task 018 — ingestion and PIT tests
+
+Check coverage for:
+
+- admission atomicity
+- duplicate and replay behavior
+- report-version selection
+- point-in-time publication constraints
+- multi-period allocation
+- source provenance
+- failure and retry behavior.
+
+### Task 019 — Excel integration and downstream contracts
+
+Check coverage for:
+
+- Reader-to-adapter behavior
+- approved-template matching
+- explicit extraction coordinates
+- canonical admission
+- writer persistence
+- downstream temporal and value semantics.
+
+Add only tests that cover concrete missing behavior. Keep test fixtures isolated and ensure they cannot open or modify `tehran_stock.db` or any user database.
+
+Do not execute any test.
+
+---
+
+## 8. Documentation and evidence updates
+
+Update the relevant technical reports and the database Master Working Packet with dated, append-only evidence sections.
+
+At minimum, update:
+
+- `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`
+- `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+
+Also update the relevant DB-ING task report only if the supplied source and the actual work require it.
+
+Documentation requirements:
+
+1. Record exact files changed.
+2. Record exact code behavior added or corrected.
+3. Record regression tests added, including their names and purpose.
+4. Record exact owner-run commands, but state clearly that they were not executed by you.
+5. Separate source-level findings from owner-run test evidence.
+6. Separate test evidence from physical schema acceptance.
+7. List unresolved owner-only decisions and database operations.
+8. Preserve previous historical evidence; do not rewrite old sections to make them appear current.
+9. Do not change Task checkboxes or dashboard percentages. ChatGPT will update those after reviewing the evidence.
+
+---
+
+## 9. Required final report
+
+Create a complete report in `reply.md` only if the repository workflow requires it; otherwise provide the report as the Agent's final output. Do not modify `reply.md` itself.
+
+Use the exact task numbers and titles below:
+
+| Task | Required status in your report |
+|---|---|
+| 011 — DB-MIG-001 | DONE / PARTIAL / NOT DONE / BLOCKED |
+| 012 — DB-MIG-002 | DONE / PARTIAL / NOT DONE / BLOCKED |
+| 013 — DB-MIG-003 | DONE / PARTIAL / NOT DONE / BLOCKED |
+| 014 — DB-ING-001 | DONE / PARTIAL / NOT DONE / BLOCKED |
+| 015 — DB-ING-002 | DONE / PARTIAL / NOT DONE / BLOCKED |
+| 016 — DB-ING-003 | DONE / PARTIAL / NOT DONE / BLOCKED |
+| 017 — DB-TEST-001 | DONE / PARTIAL / NOT DONE / BLOCKED |
+| 018 — DB-TEST-002 | DONE / PARTIAL / NOT DONE / BLOCKED |
+| 019 — DB-TEST-003 | DONE / PARTIAL / NOT DONE / BLOCKED |
+
+For each task include:
+
+- what was inspected
+- what was implemented
+- exact changed paths
+- regression tests added
+- remaining gaps
+- owner-only requirements
+- exact recommended PowerShell test commands.
+
+Also include:
+
+### A. Migration lineage table
+Show the final clean and historical-v9 migration versions and names as found in source.
+
+### B. Implementation matrix
+For every pipeline stage, report:
+`IMPLEMENTED`, `PARTIAL`, `MISSING`, or `NOT VERIFIED`.
+
+### C. Physical acceptance matrix
+Identify which requirements can be established from source and which require owner-run disposable-database verification.
+
+### D. Change manifest
+List every modified/new file and why it changed.
+
+### E. Owner execution plan
+Provide one consolidated, ordered list of the exact commands the owner should run. Group focused tests to avoid repeated slow test runs. Include the full suite only if justified.
+
+### F. Unresolved blockers
+List only genuine blockers requiring owner decisions, local files, workbook evidence or database access.
+
+Do not use vague claims such as "fully integrated", "production-ready" or "all tasks completed" without evidence.
+
+---
+
+# BLOCK B — USER HANDOFF
+
+The owner will:
+
+1. Supply the listed ZIP files.
+2. Execute the Agent prompt once.
+3. Return the complete Agent report and the output ZIP containing only changed/new files with their original relative paths.
+4. Run the consolidated PowerShell test commands only after ChatGPT reviews the implementation and approves the exact commands.
+
+The Agent must not request another prompt for work already covered by this prompt. If a requirement is blocked, it must complete all independent work and report the precise blocker rather than stopping the entire batch.

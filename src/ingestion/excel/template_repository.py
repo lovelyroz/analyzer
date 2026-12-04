@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session, aliased
 
 from src.ingestion.excel.deterministic_matcher import PartitionRule, TableRule, TemplateVersion
 from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle, TemplateResolutionError, resolve_active_template
+from src.ingestion.excel.report_types import CONTROLLED_REPORT_TYPES
 from src.models.entity import Company, Industry
 from src.models.canonical import CanonicalIdentityBinding
 from src.models.template_catalog import (
@@ -22,7 +23,9 @@ from src.models.template_catalog import (
     TemplateExtractionSpan,
 )
 
-REPORT_TYPES = {"MONTHLY_ACTIVITY", "PERIODIC_FINANCIAL"}
+# Controlled report types live in one module; this alias keeps the guard
+# fail-closed without a second literal set.
+REPORT_TYPES = CONTROLLED_REPORT_TYPES
 
 
 def _bounds(value: str) -> tuple[int, int, int, int]:

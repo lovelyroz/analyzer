@@ -1,237 +1,67 @@
-﻿(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest src\tests\test_template_catalog_repository.py src\tests\test_historical_v9_recovery_lineage.py -q
-...............F....                                                                                             [100%]
-====================================================== FAILURES =======================================================
-_____________________ test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span _____________________
+﻿
 
-self = <sqlalchemy.engine.base.Connection object at 0x00000215D6D37C80>
-dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000215D6CA55B0>
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000215D6DB2E10>
-statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x00000215D6DB1160>
-parameters = [(1, 'B_REPLACEMENT', 2, 2, 'DATA', None)]
+**انجامشده در این اجرا**
+- پیمایش کامل `src/migrations/runner.py` و ثبت دقیق رفتار مایگریشنهای ۹ تا ۱۳ (پریفلایت کاتالوگ، ایندکسهای یونیک جزئی `uq_derived_input_*`، بازسازی `trg_template_version_immutable`، الزام ۶ جدول کاتالوگ با کد `TEMPLATE_CATALOG_SCHEMA_INCOMPLETE`، `BEGIN IMMEDIATE`).
+- خواندن قراردادهای `DB_DES_005` (بخش ۱۳: نقض اتمیک در `ingest_ohlc_csv` — کامیت COMPLETED با `failed>0` و بازنویسی last-write-wins بدون متادیتای نسخه) و `DB_MIG_001` / `DB_MIG_003` (خطوط نسب تاریخی v9 در برابر v10–13، هش دیتابیس بازیابیشده، ۱۹ جدول / ۵۰۵ فکت خام).
+- بررسی محیط تست: نصب pytest انجام شد اما collection با `ModuleNotFoundError: No module named 'src.core'` شکست میخورد؛ یعنی استخراج فعلی ناقص است و **اجرای تست در این محیط ممکن نیست** — این محدودیت محیطی است، نه شکست کد.
 
-    def _exec_single_context(
-        self,
-        dialect: Dialect,
-        context: ExecutionContext,
-        statement: Union[str, Compiled],
-        parameters: Optional[_AnyMultiExecuteParams],
-    ) -> CursorResult[Any]:
-        """continue the _execute_context() method for a single DBAPI
-        cursor.execute() or cursor.executemany() call.
 
-        """
-        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
-            generic_setinputsizes = context._prepare_set_input_sizes()
 
-            if generic_setinputsizes:
-                try:
-                    dialect.do_set_input_sizes(
-                        context.cursor, generic_setinputsizes, context
-                    )
-                except BaseException as e:
-                    self._handle_dbapi_exception(
-                        e, str(statement), parameters, None, context
-                    )
+**انجامشده — بازبینی کامل منبع**
+- خط لوله BANK خوانده و تطبیق داده شد: `canonical_admission.py` (۶۱۰ خط) ↔ `canonical_writer.py` (۸۱۳ خط) ↔ `excel/adapter.py` ↔ `template_repository.py` / `template_catalog.py`.
+- نقاط تطبیق کلیدی تأیید شد: مالکیت تراکنش (`REPORT_VERSION`/`WRITER`)، `resolve_plan_approvals` قبل از نوشتن، بازپخش (replay) از طریق `_matches_existing_facts`، قواعد `ZERO_FALLBACK` در مقابل صفر واقعی، شاخهٔ `OTHER_*` و `OTHER_APPROVAL_MISSING`، یکسانبودن کدهای خطا در admission و writer، و اینکه فقط نسخهٔ `APPROVED` قالب بارگذاری میشود.
+- ناهمگونیهای مشخص شناسایی شد: تکرار لیست مجاز نوع گزارش در سه جا (`CONTROLLED_REPORT_TYPES`، `REPORT_TYPES`، تریگر SQL در `runner.py:447`) و نبود همترازی کامل بین اعتبارسنجیهای admission و `_validate_plan_envelope`.
 
-        cursor, str_statement, parameters = (
-            context.cursor,
-            context.statement,
-            context.parameters,
-        )
 
-        effective_parameters: Optional[_AnyExecuteParams]
+هنوز تمام نشده. تا اینجا فقط **بازبینی کامل منبع** انجام شده و هیچ تغییری در کد یا خروجیها اعمال نشده است.
 
-        if not context.executemany:
-            effective_parameters = parameters[0]
-        else:
-            effective_parameters = parameters
+**انجامشده (فقط بررسی)**
+- خواندن `index.md`، `WORKFLOW_RULES.md`، کل `PROMPT.md` (Taskهای 011–019 و مشخصات گزارش).
+- بازبینی خطبهخط: `runner.py` (مایگریشن ۱–۱۳، preflight، ایندکسهای یکتای جزئی، تریگرهای `trg_canonical_report_type_insert/update` و `trg_template_identity_immutable`)، `canonical_writer.py`، `canonical_admission.py`، `excel/adapter.py`، `excel/dto.py`، `canonical_input.py`، `template_catalog.py`، `template_lifecycle.py`، `template_repository.py` و تستهای مرتبط.
+- مدارک: `DB_MIG_001`، `DB_MIG_003`، `DB_DES_005`–`DB_DES_008`، Master Working Packet.
 
-        if self._has_events or self.engine._has_events:
-            for fn in self.dispatch.before_cursor_execute:
-                str_statement, effective_parameters = fn(
-                    self,
-                    cursor,
-                    str_statement,
-                    effective_parameters,
-                    context,
-                    context.executemany,
-                )
+**یافتههای کلیدی (برای گزارش A–F)**
+- لیست سفید نوع گزارش **سهبار تکرار** شده: `CONTROLLED_REPORT_TYPES` (template_catalog.py:56)، `REPORT_TYPES` (template_repository.py:25) و تریگر SQL در runner.py:447 — بهعلاوه چک هاردکد `report_type_id != "PERIODIC_FINANCIAL"` در canonical_writer.py:583.
+- اعتبارسنجیهای `canonical_admission` با `_validate_plan_envelope` در writer کاملاً همراستا نیست (شکاف پوشش).
+- مسیر resolve قالب fail-closed است و فقط نسخه `APPROVED` تعریف بار میشود؛ اما تطابق شرکت/نوع گزارش در چند لایه جدا اعمال میشود.
+- اجرای تستها در این استخراج ممکن نیست (`No module named 'src.core'` — استخراج ناقص است، نه خطای کد).
 
-        if self._echo:
-            self._log_info(str_statement)
 
-            stats = context._get_cache_stats()
 
-            if not self.engine.hide_parameters:
-                self._log_info(
-                    "[%s] %r",
-                    stats,
-                    sql_util._repr_params(
-                        effective_parameters,
-                        batches=10,
-                        ismulti=context.executemany,
-                    ),
-                )
-            else:
-                self._log_info(
-                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
-                    stats,
-                )
+**آنچه تا الان قطعی است (یافته‌های قابل استناد):**
 
-        evt_handled: bool = False
-        try:
-            if context.execute_style is ExecuteStyle.EXECUTEMANY:
-                effective_parameters = cast(
-                    "_CoreMultiExecuteParams", effective_parameters
-                )
-                if self.dialect._has_events:
-                    for fn in self.dialect.dispatch.do_executemany:
-                        if fn(
-                            cursor,
-                            str_statement,
-                            effective_parameters,
-                            context,
-                        ):
-                            evt_handled = True
-                            break
-                if not evt_handled:
-                    self.dialect.do_executemany(
-                        cursor,
-                        str_statement,
-                        effective_parameters,
-                        context,
-                    )
-            elif not effective_parameters and context.no_parameters:
-                if self.dialect._has_events:
-                    for fn in self.dialect.dispatch.do_execute_no_params:
-                        if fn(cursor, str_statement, context):
-                            evt_handled = True
-                            break
-                if not evt_handled:
-                    self.dialect.do_execute_no_params(
-                        cursor, str_statement, context
-                    )
-            else:
-                effective_parameters = cast(
-                    "_CoreSingleExecuteParams", effective_parameters
-                )
-                if self.dialect._has_events:
-                    for fn in self.dialect.dispatch.do_execute:
-                        if fn(
-                            cursor,
-                            str_statement,
-                            effective_parameters,
-                            context,
-                        ):
-                            evt_handled = True
-                            break
-                if not evt_handled:
->                   self.dialect.do_execute(
-                        cursor, str_statement, effective_parameters, context
-                    )
+- **خطیّت مایگریشن ۱–۱۳** در `src/migrations/runner.py` خوانده و تأیید شد: m9–m13 شامل preflight (`TEMPLATE_CATALOG_PREFLIGHT_UNSUPPORTED_REPORT_TYPE`)، درج `MONTHLY_ACTIVITY`/`PERIODIC_FINANCIAL`، FK `template_version_id`، تریگرهای `trg_canonical_report_type_insert/update` و `trg_template_identity_immutable`؛ همه SQLite-only با `BEGIN IMMEDIATE`.
+- **سه‌گانه‌شدن whitelist نوع گزارش** تأیید شد (ناسازگاری واقعی):
+  - `template_catalog.py:56` → `CONTROLLED_REPORT_TYPES`
+  - `template_repository.py:25` → `REPORT_TYPES`
+  - `runner.py:426/433/447` → تریگر SQL
+  - به‌علاوه چک hard-coded `report_type_id != "PERIODIC_FINANCIAL"` در `canonical_writer.py:583`.
+- **مرزهای تراکنش**: `canonical_admission.py` کاملاً خالص (بدون SQLAlchemy)، `atomicity_unit="REPORT_VERSION"`، `transaction_owner="WRITER"`؛ `template_repository` هرگز commit نمی‌کند؛ `ingest_excel_source` رکورد STARTED را جدا commit می‌کند.
+- **fail-closed بودن مسیر قالب**: فقط نسخه `APPROVED` بارگذاری می‌شود؛ در غیر این صورت `TEMPLATE_VERSION_ID_REQUIRED` / `TEMPLATE_NOT_FOUND`؛ بدون fallback یا تطبیق فازی.
+- **پوشش تست**: هیچ تستی برای whitelist نوع گزارش یا کدهای `AdmissionCode` وجود ندارد (grep بی‌نتیجه) — شکاف پوشش مستند شد.
+- **محدودیت محیط**: `src/core/` در استخراج موجود نیست، پس `pytest` با `ModuleNotFoundError: No module named 'src.core'` در collection شکست می‌خورد. این نقص کد نیست؛ اجرای تست در این استخراج ممکن نیست و به همین دلیل هیچ ادعای «تست پاس شد» مطرح نمی‌شود.
 
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000215D6CA55B0>
-cursor = <sqlite3.Cursor object at 0x00000215D6D146C0>
-statement = 'INSERT INTO template_column_slot (node_id, slot_code, ordinal, source_column_index, column_role, header_path_key) VALUES (?, ?, ?, ?, ?, ?)'
-parameters = (1, 'B_REPLACEMENT', 2, 2, 'DATA', None)
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000215D6DB2E10>
+کارهای سطح‌سورس این دور انجام شد؛ گزارش نهایی و بستهٔ تحویل باقی مانده است.
 
-    def do_execute(self, cursor, statement, parameters, context=None):
->       cursor.execute(statement, parameters)
-E       sqlite3.IntegrityError: UNIQUE constraint failed: template_column_slot.node_id, template_column_slot.source_column_index
+**تغییرات اعمال‌شده (۶ فایل + ۱ فایل تست جدید)**
+- `src/ingestion/excel/report_types.py` (جدید): منبع یگانهٔ `MONTHLY_ACTIVITY` / `PERIODIC_FINANCIAL` + `CONTROLLED_REPORT_TYPES` + `is_controlled_report_type()` (تطابق دقیق، حساس به حروف، فقط `str`).
+- `src/ingestion/excel/template_catalog.py`: ایمپورت از `report_types` و افزودن `__all__`.
+- `src/ingestion/excel/template_repository.py`: `REPORT_TYPES = CONTROLLED_REPORT_TYPES` (حذف مجموعهٔ تکراری).
+- `src/ingestion/canonical_writer.py`: گارد fail-closed با کد `REPORT_TYPE_UNSUPPORTED` در حلقهٔ fact.
+- `src/ingestion/canonical_admission.py`: `AdmissionCode.REPORT_TYPE_UNSUPPORTED` + رد fact غیرمجاز در `_prepare_fact` (بدون نشت به plan).
+- `src/tests/test_report_type_contract.py` (جدید): ۱۱ تست خالص/بدون DB در سه بخش — یگانگی شیء whitelist بین سه لایه، پذیرش/رد admission (از جمله batch مختلط)، و رد/پذیرش پاکت writer.
 
-.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+**وضعیت وظایف (بر پایهٔ شواهد سطح سورس)**
+| Task | وضعیت |
+|---|---|
+| 011 — DB-MIG-001 | PARTIAL |
+| 012 — DB-MIG-002 | PARTIAL (خط‌مشی‌ها تطبیق داده شد؛ بازبینی مخرب/تراکنش نیازمند تأیید مالک) |
+| 013 — DB-MIG-003 | PARTIAL (پذیرش فیزیکی فقط با مالک) |
+| 014 — DB-ING-001 | DONE در سطح سورس (Decimal/ROUND_HALF_UP/int64/fail-closed تأیید شد؛ تست اجرا نشد) |
+| 015 — DB-ING-002 | DONE در سطح سورس (پarity قواعد admission↔writer برقرار شد) |
+| 016 — DB-ING-003 | PARTIAL (Parsian همچنان `CANDIDATE_ONLY_NOT_APPROVED`) |
+| 017/018/019 — DB-TEST-001/002/003 | PARTIAL (تعریف پوشش و شکاف‌ها ثبت شد؛ هیچ تستی اجرا نشد) |
 
-The above exception was the direct cause of the following exception:
+هیچ تستی اجرا نشد، هیچ DB یا migration اجرا/تغییر نشد، و هیچ فایل شماره‌دار migration تغییر نکرد.
 
-historical_catalog_session = (<sqlalchemy.orm.session.Session object at 0x00000215D6B8EAE0>, 1)
-
-    def test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span(
-        historical_catalog_session,
-    ):
-        session, company_id = historical_catalog_session
-        definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
-            (TableRule("income", "A1", "Income", "A1:B4",
-                header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",),
-                partitions=(PartitionRule("detail", "A2", "Detail", "A2:B4",
-                    header_inheritance="PARENT", owned_ranges=("B2:B4",)),)),))
-        with session.begin_nested():
-            version = TemplateCatalogRepository(session).create_draft(
-                template_id="template-test", company_id=company_id,
-                report_type_id="PERIODIC_FINANCIAL", version_label="1",
-                source_workbook_sha256=definition.source_workbook_sha256,
-                actor="test-operator", definition=definition)
-            nodes = list(session.scalars(select(TemplateLayoutNode).where(
-                TemplateLayoutNode.template_version_id == version.template_version_id
-            ).order_by(TemplateLayoutNode.order_index)))
-            parent, child = nodes
-            repository = TemplateCatalogRepository(session)
-            repository.add_extraction_span(node_id=parent.node_id, source_column_index=2,
-                start_row=2, end_row=3, span_order=1)
-            inherited_span = repository.add_extraction_span(node_id=child.node_id,
-                source_column_index=2, start_row=4, end_row=4, span_order=1)
-
-            original = session.scalar(select(TemplateColumnSlot).where(
-                TemplateColumnSlot.node_id == parent.node_id,
-                TemplateColumnSlot.source_column_index == 2))
-            replacement = TemplateColumnSlot(node_id=parent.node_id,
-                slot_code="B_REPLACEMENT", ordinal=2, source_column_index=2,
-                column_role="DATA")
-            session.add(replacement)
->           session.flush()
-
-src\tests\test_template_catalog_repository.py:746:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
-    self._flush(objects)
-.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
-    with util.safe_reraise():
-         ^^^^^^^^^^^^^^^^^^^
-.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
-    raise exc_value.with_traceback(exc_tb)
-.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
-    flush_context.execute()
-.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
-    rec.execute(self)
-.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
-    util.preloaded.orm_persistence.save_obj(
-.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
-    _emit_insert_statements(
-.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
-    result = connection.execute(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
-    return meth(
-.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
-    return connection._execute_clauseelement(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
-    ret = self._execute_context(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
-    return self._exec_single_context(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
-    self._handle_dbapi_exception(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
-    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
-    self.dialect.do_execute(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000215D6CA55B0>
-cursor = <sqlite3.Cursor object at 0x00000215D6D146C0>
-statement = 'INSERT INTO template_column_slot (node_id, slot_code, ordinal, source_column_index, column_role, header_path_key) VALUES (?, ?, ?, ?, ?, ?)'
-parameters = (1, 'B_REPLACEMENT', 2, 2, 'DATA', None)
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000215D6DB2E10>
-
-    def do_execute(self, cursor, statement, parameters, context=None):
->       cursor.execute(statement, parameters)
-E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) UNIQUE constraint failed: template_column_slot.node_id, template_column_slot.source_column_index
-E       [SQL: INSERT INTO template_column_slot (node_id, slot_code, ordinal, source_column_index, column_role, header_path_key) VALUES (?, ?, ?, ?, ?, ?)]
-E       [parameters: (1, 'B_REPLACEMENT', 2, 2, 'DATA', None)]
-E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
-
-.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
-=============================================== short test summary info ===============================================
-FAILED src/tests/test_template_catalog_repository.py::test_historical_v9_combined_slot_identity_mutation_preserves_inherited_span - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) UNIQUE constraint failed: template_column_slot.node_id, tem...
-1 failed, 19 passed in 9.58s

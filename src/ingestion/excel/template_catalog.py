@@ -10,6 +10,15 @@ from enum import StrEnum
 from typing import Iterable
 
 from src.ingestion.excel.deterministic_matcher import TemplateVersion
+from src.ingestion.excel.report_types import CONTROLLED_REPORT_TYPES
+
+__all__ = [
+    "CONTROLLED_REPORT_TYPES",
+    "TemplateCatalogVersion",
+    "TemplateLifecycle",
+    "TemplateResolutionError",
+    "resolve_active_template",
+]
 
 
 class TemplateLifecycle(StrEnum):
@@ -51,9 +60,6 @@ class TemplateResolutionError(ValueError):
     def __init__(self, code: str) -> None:
         self.code = code
         super().__init__(code)
-
-
-CONTROLLED_REPORT_TYPES = frozenset({"MONTHLY_ACTIVITY", "PERIODIC_FINANCIAL"})
 
 
 def resolve_active_template(

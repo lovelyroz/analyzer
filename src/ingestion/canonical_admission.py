@@ -23,6 +23,7 @@ from src.ingestion.excel.canonical_input import (
 )
 from src.ingestion.excel.deterministic_matcher import TemplateMatchResult
 from src.ingestion.excel.dto import CellValueKind, WorkbookObservation
+from src.ingestion.excel.report_types import is_controlled_report_type
 
 
 class AdmissionCode(StrEnum):
@@ -54,6 +55,7 @@ class AdmissionCode(StrEnum):
     SUPERSESSION_TARGET_MISSING = "SUPERSESSION_TARGET_MISSING"
     SUPERSESSION_IDENTITY_INVALID = "SUPERSESSION_IDENTITY_INVALID"
     ZERO_FALLBACK_SOURCE_UNSUPPORTED = "ZERO_FALLBACK_SOURCE_UNSUPPORTED"
+    REPORT_TYPE_UNSUPPORTED = "REPORT_TYPE_UNSUPPORTED"
 
 
 class ValueOrigin(StrEnum):
@@ -431,6 +433,9 @@ def _prepare_fact(
     if approvals_missing:
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.APPROVAL_REFERENCE_MISSING, key))
     if identity_missing or approvals_missing:
+        return None
+    if not is_controlled_report_type(candidate.report_type_id):
+        diagnostics.append(AdmissionDiagnostic(AdmissionCode.REPORT_TYPE_UNSUPPORTED, key))
         return None
     if candidate.report_version_id != revision.report_version_id:
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.REPORT_VERSION_MISMATCH, key))
