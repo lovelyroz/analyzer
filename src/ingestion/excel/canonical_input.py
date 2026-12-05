@@ -9,12 +9,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from decimal import Decimal
 from enum import StrEnum
-import re
 
 from openpyxl.utils.cell import coordinate_to_tuple, range_boundaries
 
 from src.core.jalali import validate_jalali_date
 from src.ingestion.common.financial_numbers import parse_financial_number
+from src.ingestion.common.sha256 import is_sha256, normalize_sha256
 from src.ingestion.excel.deterministic_matcher import TemplateMatchResult
 from src.ingestion.excel.dto import CellObservation, CellValueKind, WorkbookObservation
 
@@ -119,9 +119,6 @@ class CanonicalInputCandidate:
     source_token: str | None = None
 
 
-_SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
-
-
 def _selection(selection: ApprovedSelection | None, label: str) -> str:
     code_label = label.upper().replace(" ", "_")
     if selection is None or not selection.identity:
@@ -169,9 +166,9 @@ def build_candidate(
     """Build one candidate; a BLANK requires an explicit metric-bound fallback rule."""
     if match.status != "MATCHED" or not match.template_id or not match.template_version:
         raise CandidateValidationError("STRUCTURE_NOT_APPROVED", "A successful approved-template match is required.")
-    if (not _SHA256.fullmatch(match.template_sha256 or "") or
-            not _SHA256.fullmatch(observation.source.sha256 or "") or
-            match.source_workbook_sha256.lower() != observation.source.sha256.lower() or
+    if (not is_sha256(match.template_sha256) or
+            not is_sha256(observation.source.sha256) or
+            normalize_sha256(match.source_workbook_sha256) != normalize_sha256(observation.source.sha256) or
             not match.worksheet_name or not match.worksheet_ordinal):
         raise CandidateValidationError("SOURCE_PROVENANCE_INVALID", "Template/source fingerprint provenance is invalid or mismatched.")
     if not isinstance(coordinate, str) or not coordinate:
@@ -282,7 +279,7 @@ def build_candidate(
     return CanonicalInputCandidate(
         company_id=company, report_type_id=report_type, report_version_id=report_version,
         template_id=match.template_id, template_version=match.template_version,
-        template_sha256=match.template_sha256.lower(), source_workbook_sha256=observation.source.sha256.lower(),
+        template_sha256=normalize_sha256(match.template_sha256), source_workbook_sha256=normalize_sha256(observation.source.sha256),
         worksheet_ordinal=sheet.ordinal, worksheet_name=sheet.literal_name, source_coordinate=coordinate,
         extraction_owner=owners[0],
         source_value_kind=cell.value_kind, source_text=source_text, source_native_integer=native_integer,

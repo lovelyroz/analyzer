@@ -13,6 +13,7 @@ from enum import StrEnum
 import re
 
 from src.core.jalali import validate_jalali_date
+from src.ingestion.common.sha256 import is_sha256, normalize_sha256
 from src.ingestion.excel.canonical_input import (
     ApprovedSelection,
     CanonicalInputCandidate,
@@ -210,7 +211,6 @@ class CanonicalPersistencePlan:
     persistence_block_code: str | None = None
 
 
-_SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
 _DECIMAL_TEXT = re.compile(r"^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?$")
 _INT64_MIN = -(2**63)
 _INT64_MAX = (2**63) - 1
@@ -267,7 +267,7 @@ def prepare_canonical_batch(
         or existing_version.source_identity != revision.source_identity
         or existing_version.revision_identity != revision.revision_identity
         or not isinstance(existing_version.source_artifact_sha256, str)
-        or existing_version.source_artifact_sha256.lower() != revision.source_artifact_sha256.lower()
+        or normalize_sha256(existing_version.source_artifact_sha256) != normalize_sha256(revision.source_artifact_sha256)
         or existing_version.extraction_standard_id != revision.extraction_standard_id
     ):
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
@@ -358,7 +358,7 @@ def prepare_canonical_batch(
         report_version_id=revision.report_version_id,
         source_identity=revision.source_identity,
         revision_identity=revision.revision_identity,
-        source_artifact_sha256=revision.source_artifact_sha256.lower(),
+        source_artifact_sha256=normalize_sha256(revision.source_artifact_sha256),
         extraction_standard_id=revision.extraction_standard_id,
         extraction_standard_approval_ref=revision.extraction_standard_approval_ref,
         supersedes_version_id=revision.supersedes_version_id,
@@ -401,7 +401,7 @@ def _validate_revision(revision: RevisionContext, diagnostics: list[AdmissionDia
     )
     if any(not isinstance(value, str) or not value.strip() for value in required):
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
-    if not isinstance(revision.source_artifact_sha256, str) or not _SHA256.fullmatch(revision.source_artifact_sha256):
+    if not is_sha256(revision.source_artifact_sha256):
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
 
 
@@ -443,12 +443,10 @@ def _prepare_fact(
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.COMPANY_MISMATCH, key))
     if not isinstance(candidate.source_workbook_sha256, str):
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_INVALID, key))
-    elif candidate.source_workbook_sha256.lower() != revision.source_artifact_sha256.lower():
+    elif normalize_sha256(candidate.source_workbook_sha256) != normalize_sha256(revision.source_artifact_sha256):
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_ARTIFACT_MISMATCH, key))
-    if (not isinstance(candidate.template_sha256, str)
-            or not _SHA256.fullmatch(candidate.template_sha256)
-            or not isinstance(candidate.source_workbook_sha256, str)
-            or not _SHA256.fullmatch(candidate.source_workbook_sha256)):
+    if (not is_sha256(candidate.template_sha256)
+            or not is_sha256(candidate.source_workbook_sha256)):
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_INVALID, key))
 
     if candidate.source_label_id is not None and not candidate.source_label_approval_ref:
@@ -592,10 +590,10 @@ def _prepare_fact(
         extraction_standard_approval_ref=revision.extraction_standard_approval_ref,
         source_identity=revision.source_identity,
         revision_identity=revision.revision_identity,
-        source_artifact_sha256=revision.source_artifact_sha256.lower(),
+        source_artifact_sha256=normalize_sha256(revision.source_artifact_sha256),
         template_id=candidate.template_id,
         template_version=candidate.template_version,
-        template_sha256=candidate.template_sha256.lower(),
+        template_sha256=normalize_sha256(candidate.template_sha256),
         extraction_owner=candidate.extraction_owner,
         approval_references=tuple(sorted(set(approvals))),
         worksheet_ordinal=candidate.worksheet_ordinal,

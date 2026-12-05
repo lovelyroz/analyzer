@@ -10,6 +10,7 @@ from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter, range_bo
 from sqlalchemy import select
 from sqlalchemy.orm import Session, aliased
 
+from src.ingestion.common.sha256 import normalize_sha256
 from src.ingestion.excel.deterministic_matcher import PartitionRule, TableRule, TemplateVersion
 from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle, TemplateResolutionError, resolve_active_template
 from src.ingestion.excel.report_types import CONTROLLED_REPORT_TYPES
@@ -314,7 +315,9 @@ class TemplateCatalogRepository:
         definition = TemplateVersion(version.template_id, version.version_label,
             version.status == "APPROVED" or version.approved_at is not None,
             version.source_workbook_sha256, worksheet.sample_name, worksheet.sample_ordinal, tuple(rules))
-        if not rules or definition.template_sha256.lower() != version.template_sha256.lower():
+        if (not rules
+                or normalize_sha256(definition.template_sha256) is None
+                or normalize_sha256(definition.template_sha256) != normalize_sha256(version.template_sha256)):
             raise TemplateResolutionError("TEMPLATE_CATALOG_INCOMPATIBLE")
         return definition
 
@@ -324,7 +327,8 @@ class TemplateCatalogRepository:
         if report_type_id not in REPORT_TYPES or not actor.strip():
             raise ValueError("TEMPLATE_DRAFT_INPUT_INVALID")
         if (definition.template_id != template_id or definition.version != version_label
-                or definition.source_workbook_sha256.lower() != source_workbook_sha256.lower()):
+                or normalize_sha256(definition.source_workbook_sha256) is None
+                or normalize_sha256(definition.source_workbook_sha256) != normalize_sha256(source_workbook_sha256)):
             raise ValueError("TEMPLATE_DRAFT_DEFINITION_MISMATCH")
         company = self.session.get(Company, company_id)
         industry = self.session.get(Industry, company.industry_id) if company else None
@@ -354,8 +358,8 @@ class TemplateCatalogRepository:
             raise ValueError("TEMPLATE_SUPERSESSION_INVALID")
         number = max((v.version_number for v in existing), default=0) + 1
         version = CompanyTableTemplateVersion(template_id=template_id, version_number=number,
-            version_label=version_label, status="DRAFT", source_workbook_sha256=source_workbook_sha256.lower(),
-            template_sha256=definition.template_sha256.lower(), created_by=actor,
+            version_label=version_label, status="DRAFT", source_workbook_sha256=normalize_sha256(source_workbook_sha256),
+            template_sha256=normalize_sha256(definition.template_sha256), created_by=actor,
             supersedes_version_id=supersedes_version_id)
         self.session.add(version)
         self.session.flush()

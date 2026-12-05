@@ -8,11 +8,11 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
-import re
 from typing import Callable
 
 from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter, range_boundaries
 
+from src.ingestion.common.sha256 import is_sha256, normalize_sha256
 from src.ingestion.canonical_admission import (
     AdmissionRejected,
     CandidateSubmission,
@@ -49,6 +49,40 @@ class ExcelAdapterDiagnostic:
     identity: tuple[str, ...] = ()
 
 
+WORKBOOK_ACCEPTED = "WORKBOOK_ACCEPTED"
+WORKBOOK_REJECTED = "WORKBOOK_REJECTED"
+TEMPLATE_NOT_FOUND = "TEMPLATE_NOT_FOUND"
+TEMPLATE_AMBIGUOUS = "TEMPLATE_AMBIGUOUS"
+APPROVAL_REJECTED = "APPROVAL_REJECTED"
+CANDIDATE_REJECTED = "CANDIDATE_REJECTED"
+ADMISSION_REJECTED = "ADMISSION_REJECTED"
+CANONICAL_PLAN_READY = "CANONICAL_PLAN_READY"
+
+#: The complete, closed set of adapter outcomes. None of them implies that any
+#: row was persisted; persistence is owned by the writer, never by the adapter.
+ADAPTER_STATUSES = frozenset({
+    WORKBOOK_ACCEPTED,
+    WORKBOOK_REJECTED,
+    TEMPLATE_NOT_FOUND,
+    TEMPLATE_AMBIGUOUS,
+    APPROVAL_REJECTED,
+    CANDIDATE_REJECTED,
+    ADMISSION_REJECTED,
+    CANONICAL_PLAN_READY,
+})
+
+#: Statuses that mean the adapter produced no diagnostics of its own.
+ACCEPTED_STATUSES = frozenset({WORKBOOK_ACCEPTED, CANONICAL_PLAN_READY})
+
+#: Matcher diagnostics that mean the template could not be identified
+#: uniquely rather than simply being absent or invalid.
+_AMBIGUOUS_MATCH_CODES = frozenset({
+    "TEMPLATE_AMBIGUOUS",
+    "AMBIGUOUS_TABLE_ANCHOR",
+    "WORKSHEET_IDENTITY_MISMATCH",
+})
+
+
 @dataclass(frozen=True, slots=True)
 class ExcelAdapterResult:
     observation: WorkbookObservation | None
@@ -57,13 +91,11 @@ class ExcelAdapterResult:
     admission_plan: CanonicalPersistencePlan | None
     diagnostics: tuple[ExcelAdapterDiagnostic, ...]
     template_version_id: int | None = None
+    status: str = WORKBOOK_REJECTED
 
     @property
     def accepted(self) -> bool:
-        return not self.diagnostics
-
-
-_SHA256 = re.compile(r"^[0-9a-fA-F]{64}$")
+        return self.status in ACCEPTED_STATUSES and not self.diagnostics
 
 
 def adapt_excel_source(
@@ -129,10 +161,10 @@ def adapt_excel_source(
         diagnostics.append(ExcelAdapterDiagnostic("ADMISSION_FLAG_INVALID"))
         return _result(observation, None, (), None, diagnostics)
     if expected_source_sha256 is not None:
-        if not isinstance(expected_source_sha256, str) or not _SHA256.fullmatch(expected_source_sha256):
+        if not is_sha256(expected_source_sha256):
             diagnostics.append(ExcelAdapterDiagnostic("EXPECTED_SOURCE_HASH_INVALID"))
             return _result(observation, None, (), None, diagnostics)
-        if expected_source_sha256.lower() != observation.source.sha256.lower():
+        if normalize_sha256(expected_source_sha256) != normalize_sha256(observation.source.sha256):
             diagnostics.append(ExcelAdapterDiagnostic("SOURCE_HASH_MISMATCH"))
             return _result(observation, None, (), None, diagnostics)
 
@@ -147,7 +179,7 @@ def adapt_excel_source(
             for item in match.diagnostics
         )
         return _result(observation, match, (), None, diagnostics)
-    if match.source_workbook_sha256.lower() != observation.source.sha256.lower():
+    if normalize_sha256(match.source_workbook_sha256) != normalize_sha256(observation.source.sha256):
         diagnostics.append(ExcelAdapterDiagnostic("MATCH_SOURCE_HASH_MISMATCH"))
         return _result(observation, match, (), None, diagnostics)
 
@@ -261,7 +293,9 @@ def adapt_excel_source(
     if admit:
         if revision is None:
             diagnostics.append(ExcelAdapterDiagnostic("REVISION_CONTEXT_REQUIRED"))
-            return _result(observation, match, (), None, diagnostics)
+            return _result(
+                observation, match, (), None, diagnostics, status=ADMISSION_REJECTED
+            )
         try:
             plan = prepare_canonical_batch(tuple(submissions), revision=revision)
         except AdmissionRejected as exc:
@@ -269,17 +303,42 @@ def adapt_excel_source(
                 ExcelAdapterDiagnostic(item.code.value, identity=item.identity)
                 for item in exc.diagnostics
             )
-            return _result(observation, match, (), None, diagnostics)
+            return _result(
+                observation, match, (), None, diagnostics, status=ADMISSION_REJECTED
+            )
         if approval_validator is not None:
             try:
                 approval_validator(plan)
             except Exception as exc:
                 code = getattr(exc, "code", "APPROVAL_CATALOG_VALIDATION_FAILED")
                 diagnostics.append(ExcelAdapterDiagnostic(str(code)))
-                return _result(observation, match, (), None, diagnostics)
-        return _result(observation, match, tuple(submissions), plan, (), template_version_id)
+                return _result(
+                    observation,
+                    match,
+                    (),
+                    None,
+                    diagnostics,
+                    status=APPROVAL_REJECTED,
+                )
+        return _result(
+            observation,
+            match,
+            tuple(submissions),
+            plan,
+            (),
+            template_version_id,
+            status=CANONICAL_PLAN_READY,
+        )
 
-    return _result(observation, match, tuple(submissions), None, (), template_version_id)
+    return _result(
+        observation,
+        match,
+        tuple(submissions),
+        None,
+        (),
+        template_version_id,
+        status=WORKBOOK_ACCEPTED,
+    )
 
 
 def _normalize_coordinate(value: object) -> str | None:
@@ -311,6 +370,8 @@ def _result(
     plan: CanonicalPersistencePlan | None,
     diagnostics: list[ExcelAdapterDiagnostic] | tuple[ExcelAdapterDiagnostic, ...],
     template_version_id: int | None = None,
+    *,
+    status: str | None = None,
 ) -> ExcelAdapterResult:
     unique = set(diagnostics)
     ordered = tuple(sorted(
@@ -322,4 +383,36 @@ def _result(
             item.identity,
         ),
     ))
-    return ExcelAdapterResult(observation, match, submissions, plan, ordered, template_version_id)
+    resolved = status if status is not None else _derive_status(
+        observation, match, plan, ordered
+    )
+    if resolved not in ADAPTER_STATUSES:
+        raise ValueError(f"Unknown adapter status: {resolved!r}")
+    return ExcelAdapterResult(
+        observation, match, submissions, plan, ordered, template_version_id, resolved
+    )
+
+
+def _derive_status(
+    observation: WorkbookObservation | None,
+    match: TemplateMatchResult | None,
+    plan: CanonicalPersistencePlan | None,
+    diagnostics: tuple[ExcelAdapterDiagnostic, ...],
+) -> str:
+    """Derive the single explicit outcome for results without a stage override.
+
+    Only the approval and admission stages need an override, because their
+    diagnostics are indistinguishable from candidate diagnostics by code alone.
+    """
+    if observation is None or observation.diagnostics:
+        return WORKBOOK_REJECTED
+    if match is None or match.status != "MATCHED":
+        codes = {item.code for item in diagnostics}
+        if codes & _AMBIGUOUS_MATCH_CODES:
+            return TEMPLATE_AMBIGUOUS
+        return TEMPLATE_NOT_FOUND
+    if plan is not None:
+        return CANONICAL_PLAN_READY
+    if diagnostics:
+        return CANDIDATE_REJECTED
+    return WORKBOOK_ACCEPTED

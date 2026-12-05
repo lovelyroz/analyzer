@@ -11,7 +11,6 @@ from datetime import datetime, timezone
 from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
 import hashlib
 import json
-import re
 from typing import Mapping
 
 from sqlalchemy import func, select
@@ -19,6 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
 
 from src.core.jalali import validate_jalali_date
+from src.ingestion.common.sha256 import is_sha256, normalize_sha256
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
 from src.ingestion.canonical_admission import CanonicalPersistencePlan, PlannedFact, ValueOrigin
 from src.ingestion.excel.report_types import (
@@ -64,7 +64,6 @@ class CanonicalWriteResult:
     rejected_count: int = 0
 
 
-_SHA256 = re.compile(r"^[0-9a-f]{64}$")
 _APPROVAL_KIND_ALIASES = {"unit": "source_unit", "currency": "source_currency", "scale": "source_scale"}
 
 
@@ -111,7 +110,7 @@ def _write_in_transaction(
                    CompanyTableTemplate.report_type_id == first.report_type_id,
                    CompanyTableTemplate.template_id == first.template_id,
                    CompanyTableTemplateVersion.version_label == first.template_version,
-                   CompanyTableTemplateVersion.template_sha256 == first.template_sha256.lower(),
+                   CompanyTableTemplateVersion.template_sha256 == normalize_sha256(first.template_sha256),
                    CompanyTableTemplateVersion.status == "APPROVED"))
     if type(template_version_id) is not int:
         raise CanonicalWriteError("TEMPLATE_VERSION_ID_REQUIRED")
@@ -121,7 +120,7 @@ def _write_in_transaction(
             or template.company_id != company_id or template.report_type_id != first.report_type_id
             or template.template_id != first.template_id
             or template_version.version_label != first.template_version
-            or template_version.template_sha256.lower() != first.template_sha256.lower()):
+            or normalize_sha256(template_version.template_sha256) != normalize_sha256(first.template_sha256)):
         raise CanonicalWriteError("TEMPLATE_VERSION_SCOPE_OR_APPROVAL_INVALID")
     if template_version.approval_ref != template_approval_ref:
         raise CanonicalWriteError("TEMPLATE_APPROVAL_REFERENCE_MISMATCH")
@@ -193,11 +192,11 @@ def _write_in_transaction(
         scenario_approval_ref=metadata.scenario_approval_ref,
         source_identity=plan.source_identity,
         revision_identity=plan.revision_identity,
-        source_artifact_sha256=plan.source_artifact_sha256.lower(),
+        source_artifact_sha256=normalize_sha256(plan.source_artifact_sha256),
         extraction_standard_id=plan.extraction_standard_id,
         extraction_standard_approval_ref=plan.extraction_standard_approval_ref,
         template_id=first.template_id, template_version=first.template_version,
-        template_sha256=first.template_sha256.lower(), template_approval_ref=template_approval_ref,
+        template_sha256=normalize_sha256(first.template_sha256), template_approval_ref=template_approval_ref,
         template_version_id=template_version_id,
         extraction_owner=first.extraction_owner,
         supersedes_version_id=prior.canonical_report_version_id if prior else None,
@@ -241,7 +240,7 @@ def _write_in_transaction(
         session.add(CanonicalFactProvenance(
             fact_id=stored.fact_id, source_identity=fact.source_identity,
             revision_identity=fact.revision_identity,
-            source_artifact_sha256=fact.source_artifact_sha256.lower(),
+            source_artifact_sha256=normalize_sha256(fact.source_artifact_sha256),
             worksheet_ordinal=fact.worksheet_ordinal, worksheet_name=fact.worksheet_name,
             source_coordinate=fact.source_coordinate, source_value_kind=fact.source_value_kind,
             extraction_owner=fact.extraction_owner,
@@ -276,7 +275,7 @@ def resolve_plan_approvals(
            or item.report_type_id != first.report_type_id
            or item.source_identity != plan.source_identity
            or item.revision_identity != plan.revision_identity
-           or item.source_artifact_sha256 != plan.source_artifact_sha256
+           or normalize_sha256(item.source_artifact_sha256) != normalize_sha256(plan.source_artifact_sha256)
            or item.extraction_standard_id != plan.extraction_standard_id
            or item.extraction_standard_approval_ref != plan.extraction_standard_approval_ref
            for item in plan.facts):
@@ -328,12 +327,10 @@ def ingest_excel_source(
         session.commit()
         ingestion_id = run.ingestion_id
 
-    def validate_approvals(plan: CanonicalPersistencePlan) -> None:
-        with session_factory() as validation_session:
-            with validation_session.begin():
-                resolve_plan_approvals(validation_session, plan, metadata)
-
     try:
+        from src.ingestion.excel.approval_gate import build_approval_gate
+
+        validate_approvals = build_approval_gate(session_factory, metadata)
         from src.ingestion.excel.template_repository import TemplateCatalogRepository
         with session_factory() as template_session:
             repository = TemplateCatalogRepository(template_session)
@@ -345,7 +342,7 @@ def ingest_excel_source(
                 **adapter_options,
             )
         if adapted.diagnostics or adapted.admission_plan is None:
-            failure_code = adapted.diagnostics[0].code if adapted.diagnostics else "EXCEL_ADMISSION_REJECTED"
+            failure_code = adapted.diagnostics[0].code if adapted.diagnostics else adapted.status
             _mark_failed(session_factory, ingestion_id, failure_code, max(1, len(adapted.submissions)))
             raise CanonicalWriteError(failure_code)
         with session_factory() as session:
@@ -382,7 +379,7 @@ def _validate_plan_envelope(plan: CanonicalPersistencePlan, metadata: ReportWrit
             or not isinstance(plan.report_version_id, str) or not plan.report_version_id.strip()
             or not isinstance(plan.facts, tuple) or not plan.facts):
         raise CanonicalWriteError("PLAN_IDENTITY_INVALID")
-    if not isinstance(plan.source_artifact_sha256, str) or not _SHA256.fullmatch(plan.source_artifact_sha256.lower()):
+    if not is_sha256(plan.source_artifact_sha256):
         raise CanonicalWriteError("SOURCE_HASH_INVALID")
     if plan.atomicity_unit != "REPORT_VERSION" or plan.transaction_owner != "WRITER":
         raise CanonicalWriteError("PLAN_ATOMICITY_INVALID")
@@ -472,7 +469,7 @@ def _validate_fact(session: Session, fact: PlannedFact, company_id: int, plan: C
         raise CanonicalWriteError("SOURCE_COORDINATE_INVALID") from exc
     if fact.source_coordinate != f"{get_column_letter(column)}{row}":
         raise CanonicalWriteError("SOURCE_COORDINATE_INVALID")
-    if not _SHA256.fullmatch(fact.template_sha256.lower()):
+    if not is_sha256(fact.template_sha256):
         raise CanonicalWriteError("TEMPLATE_HASH_INVALID")
     if fact.value_origin is ValueOrigin.ZERO_FALLBACK:
         if fact.value_integer != 0:
@@ -517,10 +514,10 @@ def _approval_scope(fact: PlannedFact, kind: str, industry_code: str,
                            "duration_basis": fact.duration_basis or "INSTANT"},
         "source_label": {"report_type_id": fact.report_type_id,
                          "template_id": fact.template_id, "template_version": fact.template_version,
-                         "template_sha256": fact.template_sha256.lower()},
+                         "template_sha256": normalize_sha256(fact.template_sha256)},
         "source_header": {"report_type_id": fact.report_type_id,
                           "template_id": fact.template_id, "template_version": fact.template_version,
-                          "template_sha256": fact.template_sha256.lower()},
+                          "template_sha256": normalize_sha256(fact.template_sha256)},
         "dimension": {"company_id": fact.company_id, "report_type_id": fact.report_type_id},
         "other_metric_rule": {"report_type_id": fact.report_type_id, "metric_id": fact.metric_id},
         "zero_fallback_rule": {"report_type_id": fact.report_type_id, "metric_id": fact.metric_id},
@@ -551,7 +548,7 @@ def _template_approval_ref(session: Session, fact: PlannedFact) -> str:
         session, "template", f"{fact.template_id}:{fact.template_version}:{fact.template_sha256}", None,
         scope={"company_id": fact.company_id, "report_type_id": fact.report_type_id,
                "template_id": fact.template_id, "template_version": fact.template_version,
-               "template_sha256": fact.template_sha256.lower()},
+               "template_sha256": normalize_sha256(fact.template_sha256)},
     )
     return row.approval_ref
 
@@ -692,12 +689,12 @@ def _same_version(session: Session, version: CanonicalReportVersion, report: Can
         version.scenario_approval_ref == metadata.scenario_approval_ref,
         version.source_identity == plan.source_identity,
         version.revision_identity == plan.revision_identity,
-        version.source_artifact_sha256 == plan.source_artifact_sha256.lower(),
+        version.source_artifact_sha256 == normalize_sha256(plan.source_artifact_sha256),
         version.extraction_standard_id == plan.extraction_standard_id,
         version.extraction_standard_approval_ref == plan.extraction_standard_approval_ref,
         version.template_id == first.template_id,
         version.template_version == first.template_version,
-        version.template_sha256 == first.template_sha256.lower(),
+        version.template_sha256 == normalize_sha256(first.template_sha256),
         version.template_approval_ref == _template_approval_ref(session, first),
         version.template_version_id == template_version_id,
         version.supersedes_version_id == supersedes_id,
@@ -729,7 +726,7 @@ def _matches_existing_facts(session: Session, rows: list[CanonicalFinancialFact]
             return False
         provenance = session.scalar(select(CanonicalFactProvenance).where(CanonicalFactProvenance.fact_id == row.fact_id))
         refs_json = json.dumps(fact.approval_references, ensure_ascii=False, separators=(",", ":"))
-        if provenance is None or provenance.source_identity != fact.source_identity or provenance.revision_identity != fact.revision_identity or provenance.source_artifact_sha256 != fact.source_artifact_sha256.lower() or provenance.worksheet_ordinal != fact.worksheet_ordinal or provenance.worksheet_name != fact.worksheet_name or provenance.source_coordinate != fact.source_coordinate or provenance.source_value_kind != fact.source_value_kind or provenance.source_decimal_text != format(fact.source_value_decimal, "f") or provenance.source_token != fact.source_token or provenance.approval_references_json != refs_json:
+        if provenance is None or provenance.source_identity != fact.source_identity or provenance.revision_identity != fact.revision_identity or provenance.source_artifact_sha256 != normalize_sha256(fact.source_artifact_sha256) or provenance.worksheet_ordinal != fact.worksheet_ordinal or provenance.worksheet_name != fact.worksheet_name or provenance.source_coordinate != fact.source_coordinate or provenance.source_value_kind != fact.source_value_kind or provenance.source_decimal_text != format(fact.source_value_decimal, "f") or provenance.source_token != fact.source_token or provenance.approval_references_json != refs_json:
             return False
     return True
 

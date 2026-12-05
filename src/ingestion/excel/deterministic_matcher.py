@@ -9,10 +9,10 @@ from __future__ import annotations
 from dataclasses import dataclass
 from hashlib import sha256
 import json
-import re
 
 from openpyxl.utils.cell import coordinate_to_tuple, range_boundaries
 
+from src.ingestion.common.sha256 import is_sha256, normalize_sha256
 from src.ingestion.excel.dto import WorkbookObservation
 
 
@@ -55,7 +55,7 @@ class TemplateVersion:
         payload = {
             "template_id": self.template_id,
             "version": self.version,
-            "source_workbook_sha256": self.source_workbook_sha256.lower(),
+            "source_workbook_sha256": normalize_sha256(self.source_workbook_sha256) or self.source_workbook_sha256,
             "worksheet_name": self.worksheet_name,
             "worksheet_ordinal": self.worksheet_ordinal,
             "tables": [
@@ -117,7 +117,7 @@ def _overlaps(first: str, second: str) -> bool:
 
 
 def _valid_sha256(value: str) -> bool:
-    return bool(re.fullmatch(r"[0-9a-fA-F]{64}", value or ""))
+    return is_sha256(value)
 
 
 def _template_diagnostics(template: TemplateVersion) -> list[MatchDiagnostic]:
