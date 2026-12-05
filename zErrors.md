@@ -1,8 +1,8 @@
 (analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_20261206 src\tests\test_excel_adapter.py src\tests\test_excel_canonical_input.py src\tests\test_canonical_ingestion_admission.py src\tests\test_codal_extraction.py src\tests\test_codal_digit_normalization.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py
-...............................F.FFFFFFFFFFFF..FF............................................................... [ 82%]
-.......................                                                                                          [100%]
-====================================================== FAILURES =======================================================
-___________________________ test_valid_batch_returns_immutable_writer_owned_executable_plan ___________________________
+...............................F.FFFFFFFFFFFF..FF............................................................ [ 80%]
+..........................                                                                                    [100%]
+===================================================== FAILURES =====================================================
+_________________________ test_valid_batch_returns_immutable_writer_owned_executable_plan __________________________
 
     def test_valid_batch_returns_immutable_writer_owned_executable_plan():
         candidate = _candidate()
@@ -10,7 +10,7 @@ ___________________________ test_valid_batch_returns_immutable_writer_owned_exec
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 src\tests\test_canonical_ingestion_admission.py:147:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
 revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
@@ -56,7 +56,8 @@ existing_versions = (), existing_facts = ()
 
         same_revision_versions = [
             item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity        ]
+            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
+        ]
         if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
             diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
 
@@ -99,7 +100,7 @@ existing_versions = (), existing_facts = ()
 E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 
 src\ingestion\canonical_admission.py:299: AdmissionRejected
-____________________ test_identical_in_batch_duplicate_collapses_and_payload_conflict_rejects_all _____________________
+___________________ test_identical_in_batch_duplicate_collapses_and_payload_conflict_rejects_all ___________________
 
     def test_identical_in_batch_duplicate_collapses_and_payload_conflict_rejects_all():
         candidate = _candidate()
@@ -107,7 +108,7 @@ ____________________ test_identical_in_batch_duplicate_collapses_and_payload_con
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 src\tests\test_canonical_ingestion_admission.py:172:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...val_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None))
 revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
@@ -153,7 +154,8 @@ existing_versions = (), existing_facts = ()
 
         same_revision_versions = [
             item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity        ]
+            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
+        ]
         if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
             diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
 
@@ -196,38 +198,9 @@ existing_versions = (), existing_facts = ()
 E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 
 src\ingestion\canonical_admission.py:299: AdmissionRejected
-_______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>0] ________
+______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>0] ______
 
-provenance_change = <function <lambda> at 0x0000026B44F70FE0>
-
-    @pytest.mark.parametrize("provenance_change", [
-        lambda candidate: replace(candidate, template_sha256="c" * 64),
-        lambda candidate: replace(
-            candidate, source_header_id="header-prior", source_header_approval_ref="approval-header-prior",
-        ),
-        lambda candidate: replace(
-            candidate, source_label_id="label-prior", source_label_approval_ref="approval-label-prior",
-        ),
-        lambda candidate: replace(candidate, extraction_owner="table-body-alternate"),
-    ])
-    def test_economically_identical_duplicates_with_different_provenance_reject_order_independently(provenance_change):
-        candidate = _candidate()
-        alternate = provenance_change(candidate)
-        diagnostics = []
-        for batch in ((candidate, alternate), (alternate, candidate)):
-            with pytest.raises(AdmissionRejected) as exc:
-                prepare_canonical_batch(batch, revision=_revision())
-            diagnostics.append(exc.value.diagnostics)
-        assert diagnostics[0] == diagnostics[1]
->       assert diagnostics[0][0].code is AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-E       AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'>
-E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> = AdmissionDiagnostic(code=<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>, identity=('version-1', 'metric-sales')).code
-E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-
-src\tests\test_canonical_ingestion_admission.py:200: AssertionError
-_______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>1] ________
-
-provenance_change = <function <lambda> at 0x0000026B44F70AE0>
+provenance_change = <function <lambda> at 0x0000024830A91440>
 
     @pytest.mark.parametrize("provenance_change", [
         lambda candidate: replace(candidate, template_sha256="c" * 64),
@@ -254,38 +227,9 @@ E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORT
 E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
 
 src\tests\test_canonical_ingestion_admission.py:200: AssertionError
-_______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>2] ________
+______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>1] ______
 
-provenance_change = <function <lambda> at 0x0000026B44F70D60>
-
-    @pytest.mark.parametrize("provenance_change", [
-        lambda candidate: replace(candidate, template_sha256="c" * 64),
-        lambda candidate: replace(
-            candidate, source_header_id="header-prior", source_header_approval_ref="approval-header-prior",
-        ),
-        lambda candidate: replace(
-            candidate, source_label_id="label-prior", source_label_approval_ref="approval-label-prior",
-        ),
-        lambda candidate: replace(candidate, extraction_owner="table-body-alternate"),
-    ])
-    def test_economically_identical_duplicates_with_different_provenance_reject_order_independently(provenance_change):
-        candidate = _candidate()
-        alternate = provenance_change(candidate)
-        diagnostics = []
-        for batch in ((candidate, alternate), (alternate, candidate)):
-            with pytest.raises(AdmissionRejected) as exc:
-                prepare_canonical_batch(batch, revision=_revision())
-            diagnostics.append(exc.value.diagnostics)
-        assert diagnostics[0] == diagnostics[1]
->       assert diagnostics[0][0].code is AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-E       AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'>
-E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> = AdmissionDiagnostic(code=<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>, identity=('version-1', 'metric-sales')).code
-E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-
-src\tests\test_canonical_ingestion_admission.py:200: AssertionError
-_______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>3] ________
-
-provenance_change = <function <lambda> at 0x0000026B44F70B80>
+provenance_change = <function <lambda> at 0x0000024830A93560>
 
     @pytest.mark.parametrize("provenance_change", [
         lambda candidate: replace(candidate, template_sha256="c" * 64),
@@ -312,7 +256,65 @@ E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORT
 E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
 
 src\tests\test_canonical_ingestion_admission.py:200: AssertionError
-__________________________ test_source_zero_and_approved_zero_fallback_have_distinct_states ___________________________
+______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>2] ______
+
+provenance_change = <function <lambda> at 0x0000024830A91620>
+
+    @pytest.mark.parametrize("provenance_change", [
+        lambda candidate: replace(candidate, template_sha256="c" * 64),
+        lambda candidate: replace(
+            candidate, source_header_id="header-prior", source_header_approval_ref="approval-header-prior",
+        ),
+        lambda candidate: replace(
+            candidate, source_label_id="label-prior", source_label_approval_ref="approval-label-prior",
+        ),
+        lambda candidate: replace(candidate, extraction_owner="table-body-alternate"),
+    ])
+    def test_economically_identical_duplicates_with_different_provenance_reject_order_independently(provenance_change):
+        candidate = _candidate()
+        alternate = provenance_change(candidate)
+        diagnostics = []
+        for batch in ((candidate, alternate), (alternate, candidate)):
+            with pytest.raises(AdmissionRejected) as exc:
+                prepare_canonical_batch(batch, revision=_revision())
+            diagnostics.append(exc.value.diagnostics)
+        assert diagnostics[0] == diagnostics[1]
+>       assert diagnostics[0][0].code is AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
+E       AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'>
+E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> = AdmissionDiagnostic(code=<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>, identity=('version-1', 'metric-sales')).code
+E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
+
+src\tests\test_canonical_ingestion_admission.py:200: AssertionError
+______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>3] ______
+
+provenance_change = <function <lambda> at 0x0000024830A91800>
+
+    @pytest.mark.parametrize("provenance_change", [
+        lambda candidate: replace(candidate, template_sha256="c" * 64),
+        lambda candidate: replace(
+            candidate, source_header_id="header-prior", source_header_approval_ref="approval-header-prior",
+        ),
+        lambda candidate: replace(
+            candidate, source_label_id="label-prior", source_label_approval_ref="approval-label-prior",
+        ),
+        lambda candidate: replace(candidate, extraction_owner="table-body-alternate"),
+    ])
+    def test_economically_identical_duplicates_with_different_provenance_reject_order_independently(provenance_change):
+        candidate = _candidate()
+        alternate = provenance_change(candidate)
+        diagnostics = []
+        for batch in ((candidate, alternate), (alternate, candidate)):
+            with pytest.raises(AdmissionRejected) as exc:
+                prepare_canonical_batch(batch, revision=_revision())
+            diagnostics.append(exc.value.diagnostics)
+        assert diagnostics[0] == diagnostics[1]
+>       assert diagnostics[0][0].code is AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
+E       AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'>
+E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> = AdmissionDiagnostic(code=<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>, identity=('version-1', 'metric-sales')).code
+E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
+
+src\tests\test_canonical_ingestion_admission.py:200: AssertionError
+_________________________ test_source_zero_and_approved_zero_fallback_have_distinct_states _________________________
 
     def test_source_zero_and_approved_zero_fallback_have_distinct_states():
         reported_zero = _candidate(value=Decimal(0), source_text="0")
@@ -320,7 +322,7 @@ __________________________ test_source_zero_and_approved_zero_fallback_have_dist
                         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 src\tests\test_canonical_ingestion_admission.py:205:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
 revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
@@ -366,7 +368,8 @@ existing_versions = (), existing_facts = ()
 
         same_revision_versions = [
             item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity        ]
+            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
+        ]
         if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
             diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
 
@@ -409,7 +412,7 @@ existing_versions = (), existing_facts = ()
 E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 
 src\ingestion\canonical_admission.py:299: AdmissionRejected
-________________ test_blank_observation_builds_candidate_only_through_explicit_approved_fallback_path _________________
+_______________ test_blank_observation_builds_candidate_only_through_explicit_approved_fallback_path _______________
 
     def test_blank_observation_builds_candidate_only_through_explicit_approved_fallback_path():
         observation, match, spec = _blank_observation_and_match()
@@ -438,7 +441,7 @@ ________________ test_blank_observation_builds_candidate_only_through_explicit_a
         )
 
 src\tests\test_canonical_ingestion_admission.py:245:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 submissions = (CandidateSubmission(candidate=CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', repor...ic-sales', approved=True, candidate_count=1, approval_ref='approved-zero-fallback-rule'), other_metric_approval=None),)
 revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
@@ -484,7 +487,8 @@ existing_versions = (), existing_facts = ()
 
         same_revision_versions = [
             item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity        ]
+            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
+        ]
         if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
             diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
 
@@ -527,7 +531,7 @@ existing_versions = (), existing_facts = ()
 E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 
 src\ingestion\canonical_admission.py:299: AdmissionRejected
-______________________________ test_unapproved_or_inconsistent_zero_fallback_is_rejected ______________________________
+____________________________ test_unapproved_or_inconsistent_zero_fallback_is_rejected _____________________________
 
     def test_unapproved_or_inconsistent_zero_fallback_is_rejected():
         blank_candidate = _candidate(value=Decimal(0), value_kind=CellValueKind.BLANK, source_text=None)
@@ -539,7 +543,7 @@ E        +  where <AdmissionCode.ZERO_FALLBACK_APPROVAL_MISSING: 'ZERO_FALLBACK_
 E        +  and   {<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>} = _codes(<ExceptionInfo AdmissionRejected('REPORT_TYPE_UNSUPPORTED') tblen=2>)
 
 src\tests\test_canonical_ingestion_admission.py:267: AssertionError
-_________________________ test_existing_identical_fact_is_unchanged_and_conflict_is_rejected __________________________
+________________________ test_existing_identical_fact_is_unchanged_and_conflict_is_rejected ________________________
 
     def test_existing_identical_fact_is_unchanged_and_conflict_is_rejected():
         candidate = _candidate()
@@ -547,7 +551,7 @@ _________________________ test_existing_identical_fact_is_unchanged_and_conflict
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 src\tests\test_canonical_ingestion_admission.py:278:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
 revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
@@ -593,7 +597,8 @@ existing_versions = (), existing_facts = ()
 
         same_revision_versions = [
             item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity        ]
+            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
+        ]
         if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
             diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
 
@@ -636,7 +641,7 @@ existing_versions = (), existing_facts = ()
 E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 
 src\ingestion\canonical_admission.py:299: AdmissionRejected
-__________________________ test_correction_uses_new_version_and_preserves_the_prior_version ___________________________
+_________________________ test_correction_uses_new_version_and_preserves_the_prior_version _________________________
 
     def test_correction_uses_new_version_and_preserves_the_prior_version():
         original_candidate = _candidate()
@@ -644,7 +649,7 @@ __________________________ test_correction_uses_new_version_and_preserves_the_pr
                    ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 src\tests\test_canonical_ingestion_admission.py:302:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
 revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
@@ -690,7 +695,8 @@ existing_versions = (), existing_facts = ()
 
         same_revision_versions = [
             item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity        ]
+            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
+        ]
         if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
             diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
 
@@ -733,7 +739,7 @@ existing_versions = (), existing_facts = ()
 E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 
 src\ingestion\canonical_admission.py:299: AdmissionRejected
-_______________________________ test_missing_and_ambiguous_identities_reject_the_batch ________________________________
+______________________________ test_missing_and_ambiguous_identities_reject_the_batch ______________________________
 
     def test_missing_and_ambiguous_identities_reject_the_batch():
         with pytest.raises(AdmissionRejected) as exc:
@@ -753,7 +759,7 @@ E        +  where <AdmissionCode.MAPPING_AMBIGUOUS: 'MAPPING_AMBIGUOUS'> = Admis
 E        +  and   {<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>} = _codes(<ExceptionInfo AdmissionRejected('REPORT_TYPE_UNSUPPORTED') tblen=2>)
 
 src\tests\test_canonical_ingestion_admission.py:332: AssertionError
-_______________________________ test_other_metric_requires_its_exact_approved_identity ________________________________
+______________________________ test_other_metric_requires_its_exact_approved_identity ______________________________
 
     def test_other_metric_requires_its_exact_approved_identity():
         candidate = _candidate(metric="OTHER_MISC_APPROVED")
@@ -765,7 +771,7 @@ E        +  where <AdmissionCode.OTHER_APPROVAL_MISSING: 'OTHER_APPROVAL_MISSING
 E        +  and   {<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>} = _codes(<ExceptionInfo AdmissionRejected('REPORT_TYPE_UNSUPPORTED') tblen=2>)
 
 src\tests\test_canonical_ingestion_admission.py:339: AssertionError
-__________________ test_unwrapped_raw_observation_is_rejected_and_no_transaction_side_effects_exist ___________________
+_________________ test_unwrapped_raw_observation_is_rejected_and_no_transaction_side_effects_exist _________________
 
     def test_unwrapped_raw_observation_is_rejected_and_no_transaction_side_effects_exist():
         class SessionSpy:
@@ -785,7 +791,7 @@ __________________ test_unwrapped_raw_observation_is_rejected_and_no_transaction
                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 src\tests\test_canonical_ingestion_admission.py:374:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
 revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
@@ -831,7 +837,8 @@ existing_versions = (), existing_facts = ()
 
         same_revision_versions = [
             item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity        ]
+            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
+        ]
         if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
             diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
 
@@ -874,7 +881,7 @@ existing_versions = (), existing_facts = ()
 E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 
 src\ingestion\canonical_admission.py:299: AdmissionRejected
-_______________________ test_plan_and_diagnostics_are_deterministic_independent_of_input_order ________________________
+______________________ test_plan_and_diagnostics_are_deterministic_independent_of_input_order ______________________
 
     def test_plan_and_diagnostics_are_deterministic_independent_of_input_order():
         first = _candidate(value=Decimal("3"), source_text="3")
@@ -883,7 +890,7 @@ _______________________ test_plan_and_diagnostics_are_deterministic_independent_
                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
 src\tests\test_canonical_ingestion_admission.py:383:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
 submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...val_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None))
 revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
@@ -929,7 +936,8 @@ existing_versions = (), existing_facts = ()
 
         same_revision_versions = [
             item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity        ]
+            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
+        ]
         if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
             diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
 
@@ -972,20 +980,20 @@ existing_versions = (), existing_facts = ()
 E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED,REPORT_TYPE_UNSUPPORTED
 
 src\ingestion\canonical_admission.py:299: AdmissionRejected
-=============================================== short test summary info ===============================================
+============================================= short test summary info ==============================================
 FAILED src/tests/test_canonical_ingestion_admission.py::test_valid_batch_returns_immutable_writer_owned_executable_plan - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 FAILED src/tests/test_canonical_ingestion_admission.py::test_identical_in_batch_duplicate_collapses_and_payload_conflict_rejects_all - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>0] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICA...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>1] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICA...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>2] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICA...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>3] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICA...
+FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>0] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPL...
+FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>1] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPL...
+FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>2] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPL...
+FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>3] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPL...
 FAILED src/tests/test_canonical_ingestion_admission.py::test_source_zero_and_approved_zero_fallback_have_distinct_states - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 FAILED src/tests/test_canonical_ingestion_admission.py::test_blank_observation_builds_candidate_only_through_explicit_approved_fallback_path - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_unapproved_or_inconsistent_zero_fallback_is_rejected - AssertionError: assert <AdmissionCode.ZERO_FALLBACK_APPROVAL_MISSING: 'ZERO_FALLBACK_APPROVAL_MISSING'> in {<Admiss...
+FAILED src/tests/test_canonical_ingestion_admission.py::test_unapproved_or_inconsistent_zero_fallback_is_rejected - AssertionError: assert <AdmissionCode.ZERO_FALLBACK_APPROVAL_MISSING: 'ZERO_FALLBACK_APPROVAL_MISSING'> in {<Adm...
 FAILED src/tests/test_canonical_ingestion_admission.py::test_existing_identical_fact_is_unchanged_and_conflict_is_rejected - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 FAILED src/tests/test_canonical_ingestion_admission.py::test_correction_uses_new_version_and_preserves_the_prior_version - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_missing_and_ambiguous_identities_reject_the_batch - AssertionError: assert <AdmissionCode.MAPPING_AMBIGUOUS: 'MAPPING_AMBIGUOUS'> in {<AdmissionCode.REPORT_TYPE_UNSUPP...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_other_metric_requires_its_exact_approved_identity - AssertionError: assert <AdmissionCode.OTHER_APPROVAL_MISSING: 'OTHER_APPROVAL_MISSING'> in {<AdmissionCode.REPORT_T...
+FAILED src/tests/test_canonical_ingestion_admission.py::test_missing_and_ambiguous_identities_reject_the_batch - AssertionError: assert <AdmissionCode.MAPPING_AMBIGUOUS: 'MAPPING_AMBIGUOUS'> in {<AdmissionCode.REPORT_TYPE_UNS...
+FAILED src/tests/test_canonical_ingestion_admission.py::test_other_metric_requires_its_exact_approved_identity - AssertionError: assert <AdmissionCode.OTHER_APPROVAL_MISSING: 'OTHER_APPROVAL_MISSING'> in {<AdmissionCode.REPOR...
 FAILED src/tests/test_canonical_ingestion_admission.py::test_unwrapped_raw_observation_is_rejected_and_no_transaction_side_effects_exist - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
 FAILED src/tests/test_canonical_ingestion_admission.py::test_plan_and_diagnostics_are_deterministic_independent_of_input_order - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED,REPORT_TYPE_UNSUPPORTED
-15 failed, 120 passed in 245.99s (0:04:05)
+15 failed, 120 passed in 246.21s (0:04:06)
