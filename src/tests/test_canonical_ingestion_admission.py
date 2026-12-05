@@ -44,7 +44,7 @@ def _candidate(
         source_text = str(value)
     return CanonicalInputCandidate(
         company_id="company-1",
-        report_type_id="report-periodic",
+        report_type_id="PERIODIC_FINANCIAL",
         report_version_id=version,
         template_id="template-fixture",
         template_version="1",
@@ -131,7 +131,7 @@ def _blank_observation_and_match(source_value=""):
     )
     match = match_template(template, observation)
     spec = CanonicalInputSpec(
-        company=_approved("company-1"), report_type=_approved("report-periodic"),
+        company=_approved("company-1"), report_type=_approved("PERIODIC_FINANCIAL"),
         report_version=_approved("version-1"), metric=_approved("metric-sales"),
         source_unit=_approved("unit-rial"), source_currency=_approved("currency-irr"),
         source_scale=_approved("scale-unit"),
