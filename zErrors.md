@@ -1,999 +1,368 @@
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_20261206 src\tests\test_excel_adapter.py src\tests\test_excel_canonical_input.py src\tests\test_canonical_ingestion_admission.py src\tests\test_codal_extraction.py src\tests\test_codal_digit_normalization.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py
-...............................F.FFFFFFFFFFFF..FF............................................................ [ 80%]
-..........................                                                                                    [100%]
+(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_writer_20261206 src\tests\test_canonical_writer.py
+EEF..E...EEEEEEEEEEEEEE                                                                                       [100%]
+====================================================== ERRORS ======================================================
+______________ ERROR at setup of test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback _______________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_synthetic_xlsx_runs_reade0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B776239E0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B776239E0> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_synthetic_xlsx_runs_reade0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+______________ ERROR at setup of test_migration_ten_is_repeatable_and_preserves_supported_legacy_rows ______________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_migration_ten_is_repeatab0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B776D22D0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B776D22D0> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_migration_ten_is_repeatab0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+__________ ERROR at setup of test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent __________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_migration_ten_adds_jalali0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B778F6300>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B778F6300> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_migration_ten_adds_jalali0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+______ ERROR at setup of test_migration_nine_enforces_unique_company_symbols_but_allows_missing_codal_symbol _______
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_migration_nine_enforces_u0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B778B97F0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B778B97F0> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_migration_nine_enforces_u0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+_______________ ERROR at setup of test_writer_persists_jalali_ytd_integer_fact_and_exact_provenance ________________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_writer_persists_jalali_yt0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B77927140>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B77927140> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_writer_persists_jalali_yt0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+________________ ERROR at setup of test_writer_rejects_impossible_jalali_date_without_partial_rows _________________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_writer_rejects_impossible0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B778F4A40>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B778F4A40> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_writer_rejects_impossible0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+_____________ ERROR at setup of test_monthly_activity_ytd_is_not_subject_to_periodic_quarter_alignment _____________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_monthly_activity_ytd_is_n0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B778424E0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B778424E0> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_monthly_activity_ytd_is_n0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+___________ ERROR at setup of test_periodic_financial_ytd_still_requires_three_six_nine_or_twelve_months ___________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_periodic_financial_ytd_st0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B778B4710>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B778B4710> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_periodic_financial_ytd_st0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+_____________ ERROR at setup of test_writer_accepts_explicit_non_calendar_fiscal_start_and_ytd_period ______________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_writer_accepts_explicit_n0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B77850CB0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B77850CB0> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_writer_accepts_explicit_n0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+_______________ ERROR at setup of test_writer_persists_only_approved_blank_zero_fallback_as_fallback _______________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_writer_persists_only_appr0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B77851F70>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B77851F70> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_writer_persists_only_appr0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+____________ ERROR at setup of test_identical_version_replay_is_duplicate_and_changed_payload_conflicts ____________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_identical_version_replay_0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B778B58B0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B778B58B0> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_identical_version_replay_0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+_____________ ERROR at setup of test_correction_appends_a_report_version_and_pit_uses_publication_time _____________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_correction_appends_a_repo0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B77841070>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B77841070> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_correction_appends_a_repo0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+________ ERROR at setup of test_pit_quality_order_prefers_audited_initial_over_later_unaudited_restatement _________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_pit_quality_order_prefers0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B778F4FE0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B778F4FE0> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_pit_quality_order_prefers0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+_________________ ERROR at setup of test_canonical_read_query_supports_explicit_report_type_filter _________________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_canonical_read_query_supp0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B77925C40>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B77925C40> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_canonical_read_query_supp0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+___________ ERROR at setup of test_stage5_loader_requires_approved_company_calendar_and_metric_bindings ____________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_stage5_loader_requires_ap0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B7788F6E0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B7788F6E0> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_stage5_loader_requires_ap0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+____________________ ERROR at setup of test_invalid_fact_rolls_back_entire_report_version_batch ____________________
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_invalid_fact_rolls_back_e0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B7788DD00>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B7788DD00> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_invalid_fact_rolls_back_e0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
+______ ERROR at setup of test_database_fact_identity_and_value_state_constraints_reject_null_dimension_bypass ______
+
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_database_fact_identity_an0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B7788DAF0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B7788DAF0> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_database_fact_identity_an0\canonical.sqlite))
+
+src\tests\test_canonical_writer.py:58: AssertionError
 ===================================================== FAILURES =====================================================
-_________________________ test_valid_batch_returns_immutable_writer_owned_executable_plan __________________________
-
-    def test_valid_batch_returns_immutable_writer_owned_executable_plan():
-        candidate = _candidate()
->       plan = prepare_canonical_batch((candidate,), revision=_revision())
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\tests\test_canonical_ingestion_admission.py:147:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
-revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
-existing_versions = (), existing_facts = ()
-
-    def prepare_canonical_batch(
-        submissions: tuple[CandidateSubmission, ...] | list[CandidateSubmission],
-        *,
-        revision: RevisionContext,
-        existing_versions: tuple[ExistingReportVersion, ...] = (),
-        existing_facts: tuple[PlannedFact, ...] = (),
-    ) -> CanonicalPersistencePlan:
-        """Validate a whole report-version batch and return a writer-compatible plan.
-
-        This function never opens a database, starts a transaction, commits, or
-        mutates its inputs. Existing state is supplied as immutable snapshots.
-        """
-        diagnostics: list[AdmissionDiagnostic] = []
-        if not submissions:
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_EMPTY))
-        if not isinstance(revision, RevisionContext):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
-            raise _rejected(diagnostics)
-        _validate_revision(revision, diagnostics)
-        if any(item.code is AdmissionCode.BATCH_CONTEXT_INVALID for item in diagnostics):
-            raise _rejected(diagnostics)
-
-        known_versions: dict[str, ExistingReportVersion] = {}
-        for version in existing_versions:
-            prior = known_versions.get(version.report_version_id)
-            if prior is not None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-            else:
-                known_versions[version.report_version_id] = version
-        if revision.supersedes_version_id is not None:
-            prior = known_versions.get(revision.supersedes_version_id)
-            if prior is None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_TARGET_MISSING))
-            elif prior.report_id != revision.report_id or prior.report_version_id == revision.report_version_id:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_IDENTITY_INVALID))
-            elif prior.revision_identity == revision.revision_identity:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        same_revision_versions = [
-            item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
-        ]
-        if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        existing_version = known_versions.get(revision.report_version_id)
-        if existing_version is not None and (
-            existing_version.report_id != revision.report_id
-            or existing_version.source_identity != revision.source_identity
-            or existing_version.revision_identity != revision.revision_identity
-            or not isinstance(existing_version.source_artifact_sha256, str)
-            or normalize_sha256(existing_version.source_artifact_sha256) != normalize_sha256(revision.source_artifact_sha256)
-            or existing_version.extraction_standard_id != revision.extraction_standard_id
-        ):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-
-        planned: list[PlannedFact] = []
-        for submission in submissions:
-            if isinstance(submission, CanonicalInputCandidate):
-                submission = CandidateSubmission(candidate=submission)
-            if not isinstance(submission, CandidateSubmission):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if not isinstance(submission.record_kind, SubmittedRecordKind):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if submission.record_kind is SubmittedRecordKind.RAW_ROW:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.RAW_ROW_PROHIBITED))
-                continue
-            if submission.record_kind is SubmittedRecordKind.CALCULATED:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CALCULATED_FACT_PROHIBITED))
-                continue
-            if not isinstance(submission.candidate, CanonicalInputCandidate):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            fact = _prepare_fact(submission, revision, diagnostics)
-            if fact is not None:
-                planned.append(fact)
-
-        if diagnostics:
->           raise _rejected(diagnostics)
-E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-
-src\ingestion\canonical_admission.py:299: AdmissionRejected
-___________________ test_identical_in_batch_duplicate_collapses_and_payload_conflict_rejects_all ___________________
-
-    def test_identical_in_batch_duplicate_collapses_and_payload_conflict_rejects_all():
-        candidate = _candidate()
->       plan = prepare_canonical_batch((candidate, candidate), revision=_revision())
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\tests\test_canonical_ingestion_admission.py:172:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...val_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None))
-revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
-existing_versions = (), existing_facts = ()
-
-    def prepare_canonical_batch(
-        submissions: tuple[CandidateSubmission, ...] | list[CandidateSubmission],
-        *,
-        revision: RevisionContext,
-        existing_versions: tuple[ExistingReportVersion, ...] = (),
-        existing_facts: tuple[PlannedFact, ...] = (),
-    ) -> CanonicalPersistencePlan:
-        """Validate a whole report-version batch and return a writer-compatible plan.
-
-        This function never opens a database, starts a transaction, commits, or
-        mutates its inputs. Existing state is supplied as immutable snapshots.
-        """
-        diagnostics: list[AdmissionDiagnostic] = []
-        if not submissions:
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_EMPTY))
-        if not isinstance(revision, RevisionContext):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
-            raise _rejected(diagnostics)
-        _validate_revision(revision, diagnostics)
-        if any(item.code is AdmissionCode.BATCH_CONTEXT_INVALID for item in diagnostics):
-            raise _rejected(diagnostics)
-
-        known_versions: dict[str, ExistingReportVersion] = {}
-        for version in existing_versions:
-            prior = known_versions.get(version.report_version_id)
-            if prior is not None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-            else:
-                known_versions[version.report_version_id] = version
-        if revision.supersedes_version_id is not None:
-            prior = known_versions.get(revision.supersedes_version_id)
-            if prior is None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_TARGET_MISSING))
-            elif prior.report_id != revision.report_id or prior.report_version_id == revision.report_version_id:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_IDENTITY_INVALID))
-            elif prior.revision_identity == revision.revision_identity:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        same_revision_versions = [
-            item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
-        ]
-        if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        existing_version = known_versions.get(revision.report_version_id)
-        if existing_version is not None and (
-            existing_version.report_id != revision.report_id
-            or existing_version.source_identity != revision.source_identity
-            or existing_version.revision_identity != revision.revision_identity
-            or not isinstance(existing_version.source_artifact_sha256, str)
-            or normalize_sha256(existing_version.source_artifact_sha256) != normalize_sha256(revision.source_artifact_sha256)
-            or existing_version.extraction_standard_id != revision.extraction_standard_id
-        ):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-
-        planned: list[PlannedFact] = []
-        for submission in submissions:
-            if isinstance(submission, CanonicalInputCandidate):
-                submission = CandidateSubmission(candidate=submission)
-            if not isinstance(submission, CandidateSubmission):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if not isinstance(submission.record_kind, SubmittedRecordKind):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if submission.record_kind is SubmittedRecordKind.RAW_ROW:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.RAW_ROW_PROHIBITED))
-                continue
-            if submission.record_kind is SubmittedRecordKind.CALCULATED:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CALCULATED_FACT_PROHIBITED))
-                continue
-            if not isinstance(submission.candidate, CanonicalInputCandidate):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            fact = _prepare_fact(submission, revision, diagnostics)
-            if fact is not None:
-                planned.append(fact)
-
-        if diagnostics:
->           raise _rejected(diagnostics)
-E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-
-src\ingestion\canonical_admission.py:299: AdmissionRejected
-______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>0] ______
-
-provenance_change = <function <lambda> at 0x0000024830A91440>
-
-    @pytest.mark.parametrize("provenance_change", [
-        lambda candidate: replace(candidate, template_sha256="c" * 64),
-        lambda candidate: replace(
-            candidate, source_header_id="header-prior", source_header_approval_ref="approval-header-prior",
-        ),
-        lambda candidate: replace(
-            candidate, source_label_id="label-prior", source_label_approval_ref="approval-label-prior",
-        ),
-        lambda candidate: replace(candidate, extraction_owner="table-body-alternate"),
-    ])
-    def test_economically_identical_duplicates_with_different_provenance_reject_order_independently(provenance_change):
-        candidate = _candidate()
-        alternate = provenance_change(candidate)
-        diagnostics = []
-        for batch in ((candidate, alternate), (alternate, candidate)):
-            with pytest.raises(AdmissionRejected) as exc:
-                prepare_canonical_batch(batch, revision=_revision())
-            diagnostics.append(exc.value.diagnostics)
-        assert diagnostics[0] == diagnostics[1]
->       assert diagnostics[0][0].code is AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-E       AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'>
-E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> = AdmissionDiagnostic(code=<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>, identity=('version-1', 'metric-sales')).code
-E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-
-src\tests\test_canonical_ingestion_admission.py:200: AssertionError
-______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>1] ______
-
-provenance_change = <function <lambda> at 0x0000024830A93560>
-
-    @pytest.mark.parametrize("provenance_change", [
-        lambda candidate: replace(candidate, template_sha256="c" * 64),
-        lambda candidate: replace(
-            candidate, source_header_id="header-prior", source_header_approval_ref="approval-header-prior",
-        ),
-        lambda candidate: replace(
-            candidate, source_label_id="label-prior", source_label_approval_ref="approval-label-prior",
-        ),
-        lambda candidate: replace(candidate, extraction_owner="table-body-alternate"),
-    ])
-    def test_economically_identical_duplicates_with_different_provenance_reject_order_independently(provenance_change):
-        candidate = _candidate()
-        alternate = provenance_change(candidate)
-        diagnostics = []
-        for batch in ((candidate, alternate), (alternate, candidate)):
-            with pytest.raises(AdmissionRejected) as exc:
-                prepare_canonical_batch(batch, revision=_revision())
-            diagnostics.append(exc.value.diagnostics)
-        assert diagnostics[0] == diagnostics[1]
->       assert diagnostics[0][0].code is AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-E       AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'>
-E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> = AdmissionDiagnostic(code=<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>, identity=('version-1', 'metric-sales')).code
-E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-
-src\tests\test_canonical_ingestion_admission.py:200: AssertionError
-______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>2] ______
-
-provenance_change = <function <lambda> at 0x0000024830A91620>
-
-    @pytest.mark.parametrize("provenance_change", [
-        lambda candidate: replace(candidate, template_sha256="c" * 64),
-        lambda candidate: replace(
-            candidate, source_header_id="header-prior", source_header_approval_ref="approval-header-prior",
-        ),
-        lambda candidate: replace(
-            candidate, source_label_id="label-prior", source_label_approval_ref="approval-label-prior",
-        ),
-        lambda candidate: replace(candidate, extraction_owner="table-body-alternate"),
-    ])
-    def test_economically_identical_duplicates_with_different_provenance_reject_order_independently(provenance_change):
-        candidate = _candidate()
-        alternate = provenance_change(candidate)
-        diagnostics = []
-        for batch in ((candidate, alternate), (alternate, candidate)):
-            with pytest.raises(AdmissionRejected) as exc:
-                prepare_canonical_batch(batch, revision=_revision())
-            diagnostics.append(exc.value.diagnostics)
-        assert diagnostics[0] == diagnostics[1]
->       assert diagnostics[0][0].code is AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-E       AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'>
-E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> = AdmissionDiagnostic(code=<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>, identity=('version-1', 'metric-sales')).code
-E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-
-src\tests\test_canonical_ingestion_admission.py:200: AssertionError
-______ test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>3] ______
-
-provenance_change = <function <lambda> at 0x0000024830A91800>
-
-    @pytest.mark.parametrize("provenance_change", [
-        lambda candidate: replace(candidate, template_sha256="c" * 64),
-        lambda candidate: replace(
-            candidate, source_header_id="header-prior", source_header_approval_ref="approval-header-prior",
-        ),
-        lambda candidate: replace(
-            candidate, source_label_id="label-prior", source_label_approval_ref="approval-label-prior",
-        ),
-        lambda candidate: replace(candidate, extraction_owner="table-body-alternate"),
-    ])
-    def test_economically_identical_duplicates_with_different_provenance_reject_order_independently(provenance_change):
-        candidate = _candidate()
-        alternate = provenance_change(candidate)
-        diagnostics = []
-        for batch in ((candidate, alternate), (alternate, candidate)):
-            with pytest.raises(AdmissionRejected) as exc:
-                prepare_canonical_batch(batch, revision=_revision())
-            diagnostics.append(exc.value.diagnostics)
-        assert diagnostics[0] == diagnostics[1]
->       assert diagnostics[0][0].code is AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-E       AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'>
-E        +  where <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> = AdmissionDiagnostic(code=<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>, identity=('version-1', 'metric-sales')).code
-E        +  and   <AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT: 'DUPLICATE_PROVENANCE_CONFLICT'> = AdmissionCode.DUPLICATE_PROVENANCE_CONFLICT
-
-src\tests\test_canonical_ingestion_admission.py:200: AssertionError
-_________________________ test_source_zero_and_approved_zero_fallback_have_distinct_states _________________________
-
-    def test_source_zero_and_approved_zero_fallback_have_distinct_states():
-        reported_zero = _candidate(value=Decimal(0), source_text="0")
->       reported_plan = prepare_canonical_batch((reported_zero,), revision=_revision())
-                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\tests\test_canonical_ingestion_admission.py:205:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
-revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
-existing_versions = (), existing_facts = ()
-
-    def prepare_canonical_batch(
-        submissions: tuple[CandidateSubmission, ...] | list[CandidateSubmission],
-        *,
-        revision: RevisionContext,
-        existing_versions: tuple[ExistingReportVersion, ...] = (),
-        existing_facts: tuple[PlannedFact, ...] = (),
-    ) -> CanonicalPersistencePlan:
-        """Validate a whole report-version batch and return a writer-compatible plan.
-
-        This function never opens a database, starts a transaction, commits, or
-        mutates its inputs. Existing state is supplied as immutable snapshots.
-        """
-        diagnostics: list[AdmissionDiagnostic] = []
-        if not submissions:
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_EMPTY))
-        if not isinstance(revision, RevisionContext):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
-            raise _rejected(diagnostics)
-        _validate_revision(revision, diagnostics)
-        if any(item.code is AdmissionCode.BATCH_CONTEXT_INVALID for item in diagnostics):
-            raise _rejected(diagnostics)
-
-        known_versions: dict[str, ExistingReportVersion] = {}
-        for version in existing_versions:
-            prior = known_versions.get(version.report_version_id)
-            if prior is not None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-            else:
-                known_versions[version.report_version_id] = version
-        if revision.supersedes_version_id is not None:
-            prior = known_versions.get(revision.supersedes_version_id)
-            if prior is None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_TARGET_MISSING))
-            elif prior.report_id != revision.report_id or prior.report_version_id == revision.report_version_id:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_IDENTITY_INVALID))
-            elif prior.revision_identity == revision.revision_identity:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        same_revision_versions = [
-            item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
-        ]
-        if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        existing_version = known_versions.get(revision.report_version_id)
-        if existing_version is not None and (
-            existing_version.report_id != revision.report_id
-            or existing_version.source_identity != revision.source_identity
-            or existing_version.revision_identity != revision.revision_identity
-            or not isinstance(existing_version.source_artifact_sha256, str)
-            or normalize_sha256(existing_version.source_artifact_sha256) != normalize_sha256(revision.source_artifact_sha256)
-            or existing_version.extraction_standard_id != revision.extraction_standard_id
-        ):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-
-        planned: list[PlannedFact] = []
-        for submission in submissions:
-            if isinstance(submission, CanonicalInputCandidate):
-                submission = CandidateSubmission(candidate=submission)
-            if not isinstance(submission, CandidateSubmission):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if not isinstance(submission.record_kind, SubmittedRecordKind):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if submission.record_kind is SubmittedRecordKind.RAW_ROW:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.RAW_ROW_PROHIBITED))
-                continue
-            if submission.record_kind is SubmittedRecordKind.CALCULATED:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CALCULATED_FACT_PROHIBITED))
-                continue
-            if not isinstance(submission.candidate, CanonicalInputCandidate):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            fact = _prepare_fact(submission, revision, diagnostics)
-            if fact is not None:
-                planned.append(fact)
-
-        if diagnostics:
->           raise _rejected(diagnostics)
-E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-
-src\ingestion\canonical_admission.py:299: AdmissionRejected
-_______________ test_blank_observation_builds_candidate_only_through_explicit_approved_fallback_path _______________
-
-    def test_blank_observation_builds_candidate_only_through_explicit_approved_fallback_path():
-        observation, match, spec = _blank_observation_and_match()
-        with pytest.raises(CandidateValidationError) as exc:
-            build_candidate_submission(observation, match, coordinate="B2", spec=spec)
-        assert exc.value.code == "SOURCE_VALUE_MISSING"
-        with pytest.raises(CandidateValidationError) as exc:
-            build_candidate_submission(
-                observation, match, coordinate="B2", spec=spec,
-                zero_fallback_rule=ApprovedSelection("different-metric", True, 1, "wrong-rule"),
-            )
-        assert exc.value.code == "ZERO_FALLBACK_APPROVAL_INVALID"
-
-        rule = ApprovedSelection("metric-sales", True, 1, "approved-zero-fallback-rule")
-        submission = build_candidate_submission(
-            observation, match, coordinate="B2", spec=spec, zero_fallback_rule=rule,
-        )
-        assert submission.candidate.source_value_kind is CellValueKind.BLANK
-        assert submission.candidate.source_text is None
-        assert submission.candidate.source_native_integer is None
-        assert submission.candidate.value == Decimal(0)
-        assert submission.value_origin is ValueOrigin.ZERO_FALLBACK
-        assert next(cell for cell in observation.cells if cell.cell_ref.coordinate == "B2").value_kind is CellValueKind.BLANK
->       plan = prepare_canonical_batch(
-            (submission,), revision=_revision(source_sha=observation.source.sha256),
-        )
-
-src\tests\test_canonical_ingestion_admission.py:245:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-submissions = (CandidateSubmission(candidate=CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', repor...ic-sales', approved=True, candidate_count=1, approval_ref='approved-zero-fallback-rule'), other_metric_approval=None),)
-revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
-existing_versions = (), existing_facts = ()
-
-    def prepare_canonical_batch(
-        submissions: tuple[CandidateSubmission, ...] | list[CandidateSubmission],
-        *,
-        revision: RevisionContext,
-        existing_versions: tuple[ExistingReportVersion, ...] = (),
-        existing_facts: tuple[PlannedFact, ...] = (),
-    ) -> CanonicalPersistencePlan:
-        """Validate a whole report-version batch and return a writer-compatible plan.
-
-        This function never opens a database, starts a transaction, commits, or
-        mutates its inputs. Existing state is supplied as immutable snapshots.
-        """
-        diagnostics: list[AdmissionDiagnostic] = []
-        if not submissions:
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_EMPTY))
-        if not isinstance(revision, RevisionContext):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
-            raise _rejected(diagnostics)
-        _validate_revision(revision, diagnostics)
-        if any(item.code is AdmissionCode.BATCH_CONTEXT_INVALID for item in diagnostics):
-            raise _rejected(diagnostics)
-
-        known_versions: dict[str, ExistingReportVersion] = {}
-        for version in existing_versions:
-            prior = known_versions.get(version.report_version_id)
-            if prior is not None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-            else:
-                known_versions[version.report_version_id] = version
-        if revision.supersedes_version_id is not None:
-            prior = known_versions.get(revision.supersedes_version_id)
-            if prior is None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_TARGET_MISSING))
-            elif prior.report_id != revision.report_id or prior.report_version_id == revision.report_version_id:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_IDENTITY_INVALID))
-            elif prior.revision_identity == revision.revision_identity:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        same_revision_versions = [
-            item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
-        ]
-        if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        existing_version = known_versions.get(revision.report_version_id)
-        if existing_version is not None and (
-            existing_version.report_id != revision.report_id
-            or existing_version.source_identity != revision.source_identity
-            or existing_version.revision_identity != revision.revision_identity
-            or not isinstance(existing_version.source_artifact_sha256, str)
-            or normalize_sha256(existing_version.source_artifact_sha256) != normalize_sha256(revision.source_artifact_sha256)
-            or existing_version.extraction_standard_id != revision.extraction_standard_id
-        ):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-
-        planned: list[PlannedFact] = []
-        for submission in submissions:
-            if isinstance(submission, CanonicalInputCandidate):
-                submission = CandidateSubmission(candidate=submission)
-            if not isinstance(submission, CandidateSubmission):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if not isinstance(submission.record_kind, SubmittedRecordKind):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if submission.record_kind is SubmittedRecordKind.RAW_ROW:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.RAW_ROW_PROHIBITED))
-                continue
-            if submission.record_kind is SubmittedRecordKind.CALCULATED:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CALCULATED_FACT_PROHIBITED))
-                continue
-            if not isinstance(submission.candidate, CanonicalInputCandidate):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            fact = _prepare_fact(submission, revision, diagnostics)
-            if fact is not None:
-                planned.append(fact)
-
-        if diagnostics:
->           raise _rejected(diagnostics)
-E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-
-src\ingestion\canonical_admission.py:299: AdmissionRejected
-____________________________ test_unapproved_or_inconsistent_zero_fallback_is_rejected _____________________________
-
-    def test_unapproved_or_inconsistent_zero_fallback_is_rejected():
-        blank_candidate = _candidate(value=Decimal(0), value_kind=CellValueKind.BLANK, source_text=None)
-        with pytest.raises(AdmissionRejected) as exc:
-            prepare_canonical_batch((CandidateSubmission(blank_candidate, value_origin=ValueOrigin.ZERO_FALLBACK),), revision=_revision())
->       assert AdmissionCode.ZERO_FALLBACK_APPROVAL_MISSING in _codes(exc)
-E       AssertionError: assert <AdmissionCode.ZERO_FALLBACK_APPROVAL_MISSING: 'ZERO_FALLBACK_APPROVAL_MISSING'> in {<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>}
-E        +  where <AdmissionCode.ZERO_FALLBACK_APPROVAL_MISSING: 'ZERO_FALLBACK_APPROVAL_MISSING'> = AdmissionCode.ZERO_FALLBACK_APPROVAL_MISSING
-E        +  and   {<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>} = _codes(<ExceptionInfo AdmissionRejected('REPORT_TYPE_UNSUPPORTED') tblen=2>)
-
-src\tests\test_canonical_ingestion_admission.py:267: AssertionError
-________________________ test_existing_identical_fact_is_unchanged_and_conflict_is_rejected ________________________
-
-    def test_existing_identical_fact_is_unchanged_and_conflict_is_rejected():
-        candidate = _candidate()
->       initial = prepare_canonical_batch((candidate,), revision=_revision())
-                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\tests\test_canonical_ingestion_admission.py:278:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
-revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
-existing_versions = (), existing_facts = ()
-
-    def prepare_canonical_batch(
-        submissions: tuple[CandidateSubmission, ...] | list[CandidateSubmission],
-        *,
-        revision: RevisionContext,
-        existing_versions: tuple[ExistingReportVersion, ...] = (),
-        existing_facts: tuple[PlannedFact, ...] = (),
-    ) -> CanonicalPersistencePlan:
-        """Validate a whole report-version batch and return a writer-compatible plan.
-
-        This function never opens a database, starts a transaction, commits, or
-        mutates its inputs. Existing state is supplied as immutable snapshots.
-        """
-        diagnostics: list[AdmissionDiagnostic] = []
-        if not submissions:
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_EMPTY))
-        if not isinstance(revision, RevisionContext):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
-            raise _rejected(diagnostics)
-        _validate_revision(revision, diagnostics)
-        if any(item.code is AdmissionCode.BATCH_CONTEXT_INVALID for item in diagnostics):
-            raise _rejected(diagnostics)
-
-        known_versions: dict[str, ExistingReportVersion] = {}
-        for version in existing_versions:
-            prior = known_versions.get(version.report_version_id)
-            if prior is not None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-            else:
-                known_versions[version.report_version_id] = version
-        if revision.supersedes_version_id is not None:
-            prior = known_versions.get(revision.supersedes_version_id)
-            if prior is None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_TARGET_MISSING))
-            elif prior.report_id != revision.report_id or prior.report_version_id == revision.report_version_id:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_IDENTITY_INVALID))
-            elif prior.revision_identity == revision.revision_identity:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        same_revision_versions = [
-            item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
-        ]
-        if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        existing_version = known_versions.get(revision.report_version_id)
-        if existing_version is not None and (
-            existing_version.report_id != revision.report_id
-            or existing_version.source_identity != revision.source_identity
-            or existing_version.revision_identity != revision.revision_identity
-            or not isinstance(existing_version.source_artifact_sha256, str)
-            or normalize_sha256(existing_version.source_artifact_sha256) != normalize_sha256(revision.source_artifact_sha256)
-            or existing_version.extraction_standard_id != revision.extraction_standard_id
-        ):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-
-        planned: list[PlannedFact] = []
-        for submission in submissions:
-            if isinstance(submission, CanonicalInputCandidate):
-                submission = CandidateSubmission(candidate=submission)
-            if not isinstance(submission, CandidateSubmission):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if not isinstance(submission.record_kind, SubmittedRecordKind):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if submission.record_kind is SubmittedRecordKind.RAW_ROW:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.RAW_ROW_PROHIBITED))
-                continue
-            if submission.record_kind is SubmittedRecordKind.CALCULATED:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CALCULATED_FACT_PROHIBITED))
-                continue
-            if not isinstance(submission.candidate, CanonicalInputCandidate):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            fact = _prepare_fact(submission, revision, diagnostics)
-            if fact is not None:
-                planned.append(fact)
-
-        if diagnostics:
->           raise _rejected(diagnostics)
-E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-
-src\ingestion\canonical_admission.py:299: AdmissionRejected
-_________________________ test_correction_uses_new_version_and_preserves_the_prior_version _________________________
-
-    def test_correction_uses_new_version_and_preserves_the_prior_version():
-        original_candidate = _candidate()
->       original = prepare_canonical_batch((original_candidate,), revision=_revision())
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\tests\test_canonical_ingestion_admission.py:302:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
-revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
-existing_versions = (), existing_facts = ()
-
-    def prepare_canonical_batch(
-        submissions: tuple[CandidateSubmission, ...] | list[CandidateSubmission],
-        *,
-        revision: RevisionContext,
-        existing_versions: tuple[ExistingReportVersion, ...] = (),
-        existing_facts: tuple[PlannedFact, ...] = (),
-    ) -> CanonicalPersistencePlan:
-        """Validate a whole report-version batch and return a writer-compatible plan.
-
-        This function never opens a database, starts a transaction, commits, or
-        mutates its inputs. Existing state is supplied as immutable snapshots.
-        """
-        diagnostics: list[AdmissionDiagnostic] = []
-        if not submissions:
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_EMPTY))
-        if not isinstance(revision, RevisionContext):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
-            raise _rejected(diagnostics)
-        _validate_revision(revision, diagnostics)
-        if any(item.code is AdmissionCode.BATCH_CONTEXT_INVALID for item in diagnostics):
-            raise _rejected(diagnostics)
-
-        known_versions: dict[str, ExistingReportVersion] = {}
-        for version in existing_versions:
-            prior = known_versions.get(version.report_version_id)
-            if prior is not None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-            else:
-                known_versions[version.report_version_id] = version
-        if revision.supersedes_version_id is not None:
-            prior = known_versions.get(revision.supersedes_version_id)
-            if prior is None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_TARGET_MISSING))
-            elif prior.report_id != revision.report_id or prior.report_version_id == revision.report_version_id:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_IDENTITY_INVALID))
-            elif prior.revision_identity == revision.revision_identity:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        same_revision_versions = [
-            item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
-        ]
-        if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        existing_version = known_versions.get(revision.report_version_id)
-        if existing_version is not None and (
-            existing_version.report_id != revision.report_id
-            or existing_version.source_identity != revision.source_identity
-            or existing_version.revision_identity != revision.revision_identity
-            or not isinstance(existing_version.source_artifact_sha256, str)
-            or normalize_sha256(existing_version.source_artifact_sha256) != normalize_sha256(revision.source_artifact_sha256)
-            or existing_version.extraction_standard_id != revision.extraction_standard_id
-        ):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-
-        planned: list[PlannedFact] = []
-        for submission in submissions:
-            if isinstance(submission, CanonicalInputCandidate):
-                submission = CandidateSubmission(candidate=submission)
-            if not isinstance(submission, CandidateSubmission):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if not isinstance(submission.record_kind, SubmittedRecordKind):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if submission.record_kind is SubmittedRecordKind.RAW_ROW:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.RAW_ROW_PROHIBITED))
-                continue
-            if submission.record_kind is SubmittedRecordKind.CALCULATED:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CALCULATED_FACT_PROHIBITED))
-                continue
-            if not isinstance(submission.candidate, CanonicalInputCandidate):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            fact = _prepare_fact(submission, revision, diagnostics)
-            if fact is not None:
-                planned.append(fact)
-
-        if diagnostics:
->           raise _rejected(diagnostics)
-E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-
-src\ingestion\canonical_admission.py:299: AdmissionRejected
-______________________________ test_missing_and_ambiguous_identities_reject_the_batch ______________________________
-
-    def test_missing_and_ambiguous_identities_reject_the_batch():
-        with pytest.raises(AdmissionRejected) as exc:
-            prepare_canonical_batch((replace(_candidate(), source_currency=""),), revision=_revision())
-        assert AdmissionCode.IDENTITY_MISSING in _codes(exc)
-
-        ambiguous_dims = _candidate(
-            dimensions=(("dimension-region", "north"), ("dimension-region", "south")),
-            dimension_refs=(("dimension-region", "approval-region", "north", "approval-north"),
-                            ("dimension-region", "approval-region", "south", "approval-south")),
-        )
-        with pytest.raises(AdmissionRejected) as exc:
-            prepare_canonical_batch((ambiguous_dims,), revision=_revision())
->       assert AdmissionCode.MAPPING_AMBIGUOUS in _codes(exc)
-E       AssertionError: assert <AdmissionCode.MAPPING_AMBIGUOUS: 'MAPPING_AMBIGUOUS'> in {<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>}
-E        +  where <AdmissionCode.MAPPING_AMBIGUOUS: 'MAPPING_AMBIGUOUS'> = AdmissionCode.MAPPING_AMBIGUOUS
-E        +  and   {<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>} = _codes(<ExceptionInfo AdmissionRejected('REPORT_TYPE_UNSUPPORTED') tblen=2>)
-
-src\tests\test_canonical_ingestion_admission.py:332: AssertionError
-______________________________ test_other_metric_requires_its_exact_approved_identity ______________________________
-
-    def test_other_metric_requires_its_exact_approved_identity():
-        candidate = _candidate(metric="OTHER_MISC_APPROVED")
-        with pytest.raises(AdmissionRejected) as exc:
-            prepare_canonical_batch((candidate,), revision=_revision())
->       assert AdmissionCode.OTHER_APPROVAL_MISSING in _codes(exc)
-E       AssertionError: assert <AdmissionCode.OTHER_APPROVAL_MISSING: 'OTHER_APPROVAL_MISSING'> in {<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>}
-E        +  where <AdmissionCode.OTHER_APPROVAL_MISSING: 'OTHER_APPROVAL_MISSING'> = AdmissionCode.OTHER_APPROVAL_MISSING
-E        +  and   {<AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'>} = _codes(<ExceptionInfo AdmissionRejected('REPORT_TYPE_UNSUPPORTED') tblen=2>)
-
-src\tests\test_canonical_ingestion_admission.py:339: AssertionError
-_________________ test_unwrapped_raw_observation_is_rejected_and_no_transaction_side_effects_exist _________________
-
-    def test_unwrapped_raw_observation_is_rejected_and_no_transaction_side_effects_exist():
-        class SessionSpy:
-            calls = 0
-
-            def begin(self):
-                self.calls += 1
-
-            def commit(self):
-                self.calls += 1
-
-        session = SessionSpy()
-        with pytest.raises(AdmissionRejected) as exc:
-            prepare_canonical_batch((object(),), revision=_revision())
-        assert AdmissionCode.CANDIDATE_TYPE_INVALID in _codes(exc)
->       plan = prepare_canonical_batch((_candidate(),), revision=_revision())
-               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\tests\test_canonical_ingestion_admission.py:374:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...al_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None),)
-revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
-existing_versions = (), existing_facts = ()
-
-    def prepare_canonical_batch(
-        submissions: tuple[CandidateSubmission, ...] | list[CandidateSubmission],
-        *,
-        revision: RevisionContext,
-        existing_versions: tuple[ExistingReportVersion, ...] = (),
-        existing_facts: tuple[PlannedFact, ...] = (),
-    ) -> CanonicalPersistencePlan:
-        """Validate a whole report-version batch and return a writer-compatible plan.
-
-        This function never opens a database, starts a transaction, commits, or
-        mutates its inputs. Existing state is supplied as immutable snapshots.
-        """
-        diagnostics: list[AdmissionDiagnostic] = []
-        if not submissions:
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_EMPTY))
-        if not isinstance(revision, RevisionContext):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
-            raise _rejected(diagnostics)
-        _validate_revision(revision, diagnostics)
-        if any(item.code is AdmissionCode.BATCH_CONTEXT_INVALID for item in diagnostics):
-            raise _rejected(diagnostics)
-
-        known_versions: dict[str, ExistingReportVersion] = {}
-        for version in existing_versions:
-            prior = known_versions.get(version.report_version_id)
-            if prior is not None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-            else:
-                known_versions[version.report_version_id] = version
-        if revision.supersedes_version_id is not None:
-            prior = known_versions.get(revision.supersedes_version_id)
-            if prior is None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_TARGET_MISSING))
-            elif prior.report_id != revision.report_id or prior.report_version_id == revision.report_version_id:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_IDENTITY_INVALID))
-            elif prior.revision_identity == revision.revision_identity:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        same_revision_versions = [
-            item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
-        ]
-        if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        existing_version = known_versions.get(revision.report_version_id)
-        if existing_version is not None and (
-            existing_version.report_id != revision.report_id
-            or existing_version.source_identity != revision.source_identity
-            or existing_version.revision_identity != revision.revision_identity
-            or not isinstance(existing_version.source_artifact_sha256, str)
-            or normalize_sha256(existing_version.source_artifact_sha256) != normalize_sha256(revision.source_artifact_sha256)
-            or existing_version.extraction_standard_id != revision.extraction_standard_id
-        ):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-
-        planned: list[PlannedFact] = []
-        for submission in submissions:
-            if isinstance(submission, CanonicalInputCandidate):
-                submission = CandidateSubmission(candidate=submission)
-            if not isinstance(submission, CandidateSubmission):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if not isinstance(submission.record_kind, SubmittedRecordKind):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if submission.record_kind is SubmittedRecordKind.RAW_ROW:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.RAW_ROW_PROHIBITED))
-                continue
-            if submission.record_kind is SubmittedRecordKind.CALCULATED:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CALCULATED_FACT_PROHIBITED))
-                continue
-            if not isinstance(submission.candidate, CanonicalInputCandidate):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            fact = _prepare_fact(submission, revision, diagnostics)
-            if fact is not None:
-                planned.append(fact)
-
-        if diagnostics:
->           raise _rejected(diagnostics)
-E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-
-src\ingestion\canonical_admission.py:299: AdmissionRejected
-______________________ test_plan_and_diagnostics_are_deterministic_independent_of_input_order ______________________
-
-    def test_plan_and_diagnostics_are_deterministic_independent_of_input_order():
-        first = _candidate(value=Decimal("3"), source_text="3")
-        second = _candidate(value=Decimal("4"), source_text="4", metric="metric-cost")
->       forward = prepare_canonical_batch((first, second), revision=_revision())
-                  ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-
-src\tests\test_canonical_ingestion_admission.py:383:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-submissions = (CanonicalInputCandidate(company_id='company-1', report_type_id='report-periodic', report_version_id='version-1', temp...val_ref='approval-label', source_header_approval_ref='approval-header', dimension_approval_refs=(), source_token=None))
-revision = RevisionContext(report_id='report-1', report_version_id='version-1', company_id='company-1', source_identity='codal-re...raction_standard_id='standard-v1', extraction_standard_approval_ref='approval-standard-v1', supersedes_version_id=None)
-existing_versions = (), existing_facts = ()
-
-    def prepare_canonical_batch(
-        submissions: tuple[CandidateSubmission, ...] | list[CandidateSubmission],
-        *,
-        revision: RevisionContext,
-        existing_versions: tuple[ExistingReportVersion, ...] = (),
-        existing_facts: tuple[PlannedFact, ...] = (),
-    ) -> CanonicalPersistencePlan:
-        """Validate a whole report-version batch and return a writer-compatible plan.
-
-        This function never opens a database, starts a transaction, commits, or
-        mutates its inputs. Existing state is supplied as immutable snapshots.
-        """
-        diagnostics: list[AdmissionDiagnostic] = []
-        if not submissions:
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_EMPTY))
-        if not isinstance(revision, RevisionContext):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.BATCH_CONTEXT_INVALID))
-            raise _rejected(diagnostics)
-        _validate_revision(revision, diagnostics)
-        if any(item.code is AdmissionCode.BATCH_CONTEXT_INVALID for item in diagnostics):
-            raise _rejected(diagnostics)
-
-        known_versions: dict[str, ExistingReportVersion] = {}
-        for version in existing_versions:
-            prior = known_versions.get(version.report_version_id)
-            if prior is not None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-            else:
-                known_versions[version.report_version_id] = version
-        if revision.supersedes_version_id is not None:
-            prior = known_versions.get(revision.supersedes_version_id)
-            if prior is None:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_TARGET_MISSING))
-            elif prior.report_id != revision.report_id or prior.report_version_id == revision.report_version_id:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SUPERSESSION_IDENTITY_INVALID))
-            elif prior.revision_identity == revision.revision_identity:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        same_revision_versions = [
-            item for item in existing_versions
-            if item.source_identity == revision.source_identity and item.revision_identity == revision.revision_identity
-        ]
-        if any(item.report_version_id != revision.report_version_id for item in same_revision_versions):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.SOURCE_REVISION_REUSED))
-
-        existing_version = known_versions.get(revision.report_version_id)
-        if existing_version is not None and (
-            existing_version.report_id != revision.report_id
-            or existing_version.source_identity != revision.source_identity
-            or existing_version.revision_identity != revision.revision_identity
-            or not isinstance(existing_version.source_artifact_sha256, str)
-            or normalize_sha256(existing_version.source_artifact_sha256) != normalize_sha256(revision.source_artifact_sha256)
-            or existing_version.extraction_standard_id != revision.extraction_standard_id
-        ):
-            diagnostics.append(AdmissionDiagnostic(AdmissionCode.EXISTING_VERSION_CONFLICT))
-
-        planned: list[PlannedFact] = []
-        for submission in submissions:
-            if isinstance(submission, CanonicalInputCandidate):
-                submission = CandidateSubmission(candidate=submission)
-            if not isinstance(submission, CandidateSubmission):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if not isinstance(submission.record_kind, SubmittedRecordKind):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            if submission.record_kind is SubmittedRecordKind.RAW_ROW:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.RAW_ROW_PROHIBITED))
-                continue
-            if submission.record_kind is SubmittedRecordKind.CALCULATED:
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CALCULATED_FACT_PROHIBITED))
-                continue
-            if not isinstance(submission.candidate, CanonicalInputCandidate):
-                diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_TYPE_INVALID))
-                continue
-            fact = _prepare_fact(submission, revision, diagnostics)
-            if fact is not None:
-                planned.append(fact)
-
-        if diagnostics:
->           raise _rejected(diagnostics)
-E           src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED,REPORT_TYPE_UNSUPPORTED
-
-src\ingestion\canonical_admission.py:299: AdmissionRejected
+___________________________ test_supported_v8_database_receives_additive_migration_nine ____________________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000029B778424B0>
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_task018_writer_20261206/test_supported_v8_database_rec0')
+
+    def test_supported_v8_database_receives_additive_migration_nine(monkeypatch, tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'supported-v8.sqlite'}")
+        migrations = tuple(migration_runner._migration_list())
+        monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:8])
+        assert MigrationRunner(engine).upgrade() == 8
+        with engine.begin() as connection:
+            connection.execute(text("CREATE TABLE legacy_sentinel (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)"))
+            connection.execute(text("INSERT INTO legacy_sentinel VALUES (1, 'preserve')"))
+        monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
+>       assert MigrationRunner(engine).upgrade() == 13
+E       assert 15 == 13
+E        +  where 15 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x0000029B75F3BD10>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x0000029B75F3BD10> = MigrationRunner(Engine(sqlite:///D:\winprojects\analyzer\.pytest_task018_writer_20261206\test_supported_v8_database_rec0\supported-v8.sqlite))
+
+src\tests\test_canonical_writer.py:335: AssertionError
 ============================================= short test summary info ==============================================
-FAILED src/tests/test_canonical_ingestion_admission.py::test_valid_batch_returns_immutable_writer_owned_executable_plan - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_identical_in_batch_duplicate_collapses_and_payload_conflict_rejects_all - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>0] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPL...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>1] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPL...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>2] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPL...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_economically_identical_duplicates_with_different_provenance_reject_order_independently[<lambda>3] - AssertionError: assert <AdmissionCode.REPORT_TYPE_UNSUPPORTED: 'REPORT_TYPE_UNSUPPORTED'> is <AdmissionCode.DUPL...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_source_zero_and_approved_zero_fallback_have_distinct_states - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_blank_observation_builds_candidate_only_through_explicit_approved_fallback_path - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_unapproved_or_inconsistent_zero_fallback_is_rejected - AssertionError: assert <AdmissionCode.ZERO_FALLBACK_APPROVAL_MISSING: 'ZERO_FALLBACK_APPROVAL_MISSING'> in {<Adm...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_existing_identical_fact_is_unchanged_and_conflict_is_rejected - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_correction_uses_new_version_and_preserves_the_prior_version - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_missing_and_ambiguous_identities_reject_the_batch - AssertionError: assert <AdmissionCode.MAPPING_AMBIGUOUS: 'MAPPING_AMBIGUOUS'> in {<AdmissionCode.REPORT_TYPE_UNS...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_other_metric_requires_its_exact_approved_identity - AssertionError: assert <AdmissionCode.OTHER_APPROVAL_MISSING: 'OTHER_APPROVAL_MISSING'> in {<AdmissionCode.REPOR...
-FAILED src/tests/test_canonical_ingestion_admission.py::test_unwrapped_raw_observation_is_rejected_and_no_transaction_side_effects_exist - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED
-FAILED src/tests/test_canonical_ingestion_admission.py::test_plan_and_diagnostics_are_deterministic_independent_of_input_order - src.ingestion.canonical_admission.AdmissionRejected: REPORT_TYPE_UNSUPPORTED,REPORT_TYPE_UNSUPPORTED
-15 failed, 120 passed in 246.21s (0:04:06)
+FAILED src/tests/test_canonical_writer.py::test_supported_v8_database_receives_additive_migration_nine - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_migration_ten_is_repeatable_and_preserves_supported_legacy_rows - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_migration_nine_enforces_unique_company_symbols_but_allows_missing_codal_symbol - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_writer_persists_jalali_ytd_integer_fact_and_exact_provenance - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_writer_rejects_impossible_jalali_date_without_partial_rows - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_monthly_activity_ytd_is_not_subject_to_periodic_quarter_alignment - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_periodic_financial_ytd_still_requires_three_six_nine_or_twelve_months - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_writer_accepts_explicit_non_calendar_fiscal_start_and_ytd_period - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_writer_persists_only_approved_blank_zero_fallback_as_fallback - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_identical_version_replay_is_duplicate_and_changed_payload_conflicts - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_correction_appends_a_report_version_and_pit_uses_publication_time - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_pit_quality_order_prefers_audited_initial_over_later_unaudited_restatement - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_canonical_read_query_supports_explicit_report_type_filter - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_stage5_loader_requires_approved_company_calendar_and_metric_bindings - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_invalid_fact_rolls_back_entire_report_version_batch - assert 15 == 13
+ERROR src/tests/test_canonical_writer.py::test_database_fact_identity_and_value_state_constraints_reject_null_dimension_bypass - assert 15 == 13
+1 failed, 5 passed, 17 errors in 600.24s (0:10:00)
