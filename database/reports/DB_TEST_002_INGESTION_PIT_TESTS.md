@@ -61,8 +61,8 @@ Task 017 remains PARTIAL because the FinancialPeriod model has no Jalali constra
 
 The owner executed:
 
-\`\`\`powershell
+```powershell
 .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task019_20261206 src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_adapter.py
-\`\`\`
+```
 
 **Result: 19 passed in 4.06s.** This is evidence for the selected Excel integration and adapter modules only. It does not constitute execution of the broader Task 018 owner command listed above, nor does it close the full ingestion/PIT coverage matrix. Task 018 remains **PARTIAL**.
