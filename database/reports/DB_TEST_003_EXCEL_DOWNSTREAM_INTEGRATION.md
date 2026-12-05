@@ -1,5 +1,19 @@
 # DB-TEST-003 - Excel integration and downstream contracts
 
+## Prompt 13 integration increment (2026-12-06)
+
+Task 019 remains **PARTIAL**. Added `src/tests/test_excel_canonical_ingestion_integration.py`. It runs the real in-process Reader, deterministic Matcher, adapter candidate builder, canonical admission, and the real `ApprovalGate` wrapper. The database-backed template repository is replaced at its existing injection point by a controlled resolver. The gate's shared `resolve_plan_approvals` database lookup is replaced by a narrow session/resolver double; therefore live approval catalog behavior remains unverified.
+
+The new integration cases cover a `CANONICAL_PLAN_READY` result with source/template/fact provenance continuity and a literal zero, while preventing any call to `write_canonical_plan`. Failure cases cover unreadable workbooks, missing and ambiguous templates, candidate rejection, incomplete selections, malformed and mismatched artifact hashes, unsupported report type, and approval rejection. Each asserts status/diagnostics and absence of partial submissions or a plan on failure. This proves only the pure plan boundary; it does not prove persistence.
+
+No production module, ORM model, schema, migration, database file, or master task register was changed. Tests were not run.
+
+## Task 015 source-level audit
+
+`CanonicalPersistencePlan` and `PlannedFact` use external string identities and preserve both a `Decimal` source value and an integer projection. The canonical ORM models use database integer foreign keys and persist canonical Jalali date components; the Writer resolves external bindings before writing the canonical tables. Separately, the legacy `FinancialPeriod` uses Gregorian `Date` columns and an `is_ytd` flag, and `NormalizedFinancialFact` stores `Numeric(30,4)` values behind that legacy period model. No source bridge from a canonical plan into the legacy normalized-fact contract was found, so equivalence between those read models is not established.
+
+`CanonicalPersistencePlan.physical_persistence_compatible` defaults to `True`, but this source review did not inspect or operate a database and cannot substantiate physical compatibility. Task 015 remains **PARTIAL**; no physical-persistence compatibility is claimed.
+
 Status: `PARTIAL` (owner tests accepted)
 
 ## Integration path exercised

@@ -1,6 +1,20 @@
 > **2026-11-21 reconciliation:** PDF corpus coverage described in historical notes below is retired. The retained CODAL persistence and PIT contracts now use synthetic parsed-row DTOs in src/tests/test_codal_extraction.py. The active owner command below excludes PDF suites. See DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
 # DB-TEST-002 — Ingestion and Point-in-Time Test Increment
 
+## Prompt 13 coverage review (2026-12-06)
+
+Task 018 remains **PARTIAL**. No tests were executed for this review. The existing suite contains the coverage below; the new Prompt 13 integration file is listed in DB_TEST_003.
+
+| Requested area | Existing test coverage | Remaining gap |
+|---|---|---|
+| Period and temporal semantics | `test_excel_canonical_input.py`, `test_excel_adapter.py`, and `test_canonical_writer.py` cover INSTANT/DURATION, YTD/STANDALONE, multiple explicit periods, Jalali validation, monthly/periodic rules, and a non-Farvardin fiscal start. | Fiscal-calendar and persistence-boundary cases use database fixtures and were not executed in this task. The Excel input contract does not select report periods automatically; selections remain explicit inputs. |
+| Report-version choice and point-in-time | `test_canonical_writer.py`, `test_codal_extraction.py`, `test_stage6_p25_selection.py`, and `test_stage6_evaluation_foundation.py` cover corrections/supersession, retained versions, publication cutoffs, ordering, and ambiguous ties. | Canonical Excel admission accepts a supplied revision; it does not implement a general current-version selector. Database-backed writer cases were not executed. |
+| Source and template identity | `test_sha256_contract.py`, `test_excel_template_matching.py`, `test_excel_canonical_input.py`, and `test_excel_adapter.py` cover digest syntax, source/template fingerprints, version identity, replay, and changed-source rejection. | Live catalog approval inheritance/invalidation remains dependent on database approval resolution. |
+| Approval and admission | `test_approval_gate.py`, `test_canonical_ingestion_admission.py`, and `test_canonical_writer.py` cover fail-closed scopes, atomic rejection, controlled report types, and zero-fallback approval. | Full live approval-catalog scope resolution requires database-backed rows and was not exercised here. |
+| Numeric behavior | `test_financial_numbers.py`, `test_excel_canonical_input.py`, `test_canonical_ingestion_admission.py`, and `test_canonical_writer.py` cover Decimal precision, digit scripts, parentheses, zero classes, float rejection, integer bounds, and integer-persistence rounding. | Writer boundary cases depend on the existing database fixtures and were not executed. |
+
+The test files cited above already exist in the working tree; this review adds no duplicate unit assertions. Owner execution remains pending. No database compatibility or physical persistence claim is made.
+
 ## Status
 
 Task 018 is **PARTIAL**. One new synthetic end-to-end regression now verifies a multi-period workbook through the Excel adapter and canonical admission boundary. This increment reuses focused existing tests for the other required behaviors instead of duplicating their assertions. No tests were run by the agent.

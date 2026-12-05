@@ -1,4 +1,4 @@
-# گزارش اجرای PROMPT 12 — تکمیل Canonical Excel Ingestion
+﻿# گزارش اجرای PROMPT 12 — تکمیل Canonical Excel Ingestion
 
 **مخزن:** `lovelyroz/analyzer` — شاخه `master`
 **دامنه:** Tasks 014، 016، 018، 019 و بررسی محدود Task 015
@@ -203,3 +203,20 @@
 ## 9) ZIP Output
 
 فایل `analyzer_canonical_ingestion_completion.zip` شامل فقط فایل‌های جدید و تغییرکرده با حفظ مسیر نسبی اصلی است. فایل‌های بدون تغییر در آن نیستند. هیچ Commit یا Push انجام نشده است.
+
+
+
+
+ZIP آماده است و شامل ۳ فایل جدید/تغییریافته با مسیرهای اصلی‌شان است:
+
+[دانلود ZIP](D:/winprojects/analyzer/Temp/analyzer_canonical_ingestion_tests_completion.zip)
+
+فایل‌های کاری:
+
+- جدید: [تست یکپارچهٔ Excel تا ساخت canonical plan](D:/winprojects/analyzer/src/tests/test_excel_canonical_ingestion_integration.py)
+- به‌روزرسانی: [گزارش پوشش Task 018](D:/winprojects/analyzer/database/reports/DB_TEST_002_INGESTION_PIT_TESTS.md)
+- به‌روزرسانی: [گزارش یکپارچه‌سازی Task 019 و ممیزی Task 015](D:/winprojects/analyzer/database/reports/DB_TEST_003_EXCEL_DOWNSTREAM_INTEGRATION.md)
+
+تست جدید مسیر واقعی Reader، Matcher، ساخت Candidate، Admission و wrapper واقعی `ApprovalGate` را تا وضعیت `CANONICAL_PLAN_READY` پوشش می‌دهد. برای مرزهای نیازمند دیتابیس، از resolver و session کنترل‌شده استفاده شده؛ بررسی زندهٔ کاتالوگ تأییدها انجام نشده و Writer فراخوانی نمی‌شود. Taskهای 018 و 019 همچنان `PARTIAL` هستند؛ جزئیات پوشش و شکاف‌ها در گزارش‌ها آمده است. ممیزی Task 015 هم فقط از روی کد انجام شد و سازگاری فیزیکی با دیتابیس را اثبات نمی‌کند.
+
+نحو فایل تست با AST بررسی شد. هیچ تست، migration، عملیات دیتابیسی یا Git اجرا نشد. `reply.md` را تغییر ندادم چون همان `PROMPT.md` هم‌زمان تغییر آن را ممنوع کرده و گزارش را در آن خواسته است؛ گزارش این مرحله در فایل‌های گزارش بالا آمده است.
