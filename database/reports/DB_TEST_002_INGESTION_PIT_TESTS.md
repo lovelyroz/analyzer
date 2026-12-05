@@ -66,3 +66,16 @@ The owner executed:
 ```
 
 **Result: 19 passed in 4.06s.** This is evidence for the selected Excel integration and adapter modules only. It does not constitute execution of the broader Task 018 owner command listed above, nor does it close the full ingestion/PIT coverage matrix. Task 018 remains **PARTIAL**.
+
+
+## Owner-run broad Task 018 regression evidence — 2026-12-06
+
+The owner executed the full prescribed Task 018 focused-suite command after correcting the two stale `report-periodic` fixtures in `src/tests/test_canonical_ingestion_admission.py` to the controlled `PERIODIC_FINANCIAL` report type:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_20261206 src\tests\test_excel_adapter.py src\tests\test_excel_canonical_input.py src\tests\test_canonical_ingestion_admission.py src\tests\test_codal_extraction.py src\tests\test_codal_digit_normalization.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py
+```
+
+**Owner result: 135 passed in 249.00s (4:09); zero failures.** This is owner-run regression evidence for the nine listed test modules. The two obsolete report-type fixture values were corrected without changing production behavior.
+
+Task 018 remains **PARTIAL**. This run does not close the remaining canonical-writer/database-backed boundary cases or establish live approval-catalog resolution, canonical Excel ORM persistence, or production database behavior. Task 019 remains independently **PARTIAL** for its live catalog, physical writer, transaction, and downstream compatibility blockers. No database or migration operation was performed; tests were run by the owner, not ChatGPT or the Agent.
