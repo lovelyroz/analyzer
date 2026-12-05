@@ -3093,7 +3093,7 @@ Task 014 / DB-ING-001 and Task 015 / DB-ING-002 remain **PARTIAL**. The report-t
 The owner executed the focused regression command against both the new synthetic canonical-ingestion integration module and the Excel adapter suite:
 
 \`\`\`powershell
-.\\.venv\\Scripts\\python.exe -m pytest -q --basetemp .pytest_task019_20261206 src\\tests\\test_excel_canonical_ingestion_integration.py src\\tests\\test_excel_adapter.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task019_20261206 src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_adapter.py
 \`\`\`
 
 **Owner result: 19 passed in 4.06s.** This verifies the tests in those two selected modules, including the in-process Reader/Matcher/adapter/canonical-admission integration path and adapter-level temporal, provenance, and all-or-nothing admission regressions. It is focused evidence only; it is not a full-suite result.
