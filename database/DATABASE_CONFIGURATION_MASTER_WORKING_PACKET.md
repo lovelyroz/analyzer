@@ -3087,3 +3087,15 @@ Owner-run command:
 **Owner result: 25 passed in 1.57s.** This is focused contract-test evidence only. It does not establish physical database/schema acceptance, migration execution, SQL trigger/table whitelist equivalence, or full-suite status. Runtime whitelist centralization does not automatically centralize the independently declared SQL migration constraints; those must be checked for exact semantic parity and covered by migration-level tests without executing migrations against any owner database.
 
 Task 014 / DB-ING-001 and Task 015 / DB-ING-002 remain **PARTIAL**. The report-type guard closes a runtime boundary gap but does not resolve the locale-specific numeric parser and authenticated semantic/template resolver gaps in Task 014, nor the physical schema/ORM alignment, approval resolution, writer integration and REPORT_VERSION atomicity gaps in Task 015. Task 013 / DB-MIG-003 status is unchanged. No database, migration, or full test suite was run as part of this work.
+
+## 9.77 PROMPT 13 — owner-run Excel adapter/integration regression — 2026-12-06
+
+The owner executed the focused regression command against both the new synthetic canonical-ingestion integration module and the Excel adapter suite:
+
+\`\`\`powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q --basetemp .pytest_task019_20261206 src\\tests\\test_excel_canonical_ingestion_integration.py src\\tests\\test_excel_adapter.py
+\`\`\`
+
+**Owner result: 19 passed in 4.06s.** This verifies the tests in those two selected modules, including the in-process Reader/Matcher/adapter/canonical-admission integration path and adapter-level temporal, provenance, and all-or-nothing admission regressions. It is focused evidence only; it is not a full-suite result.
+
+Task 018 / DB-TEST-002 and Task 019 / DB-TEST-003 remain **PARTIAL**. The passing command does not close the broader ingestion/PIT coverage matrix, does not exercise a live database-backed template or approval catalog, and does not establish a canonical ORM writer, physical persistence, transaction/rollback behavior, or downstream compatibility. Task 015 / DB-ING-002 remains **PARTIAL**; no physical schema acceptance is inferred. No database or migration operation was performed. The owner ran the tests; neither ChatGPT nor the Agent ran them.
