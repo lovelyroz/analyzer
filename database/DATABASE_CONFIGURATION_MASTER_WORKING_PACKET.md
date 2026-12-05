@@ -3099,3 +3099,16 @@ The owner executed the focused regression command against both the new synthetic
 **Owner result: 19 passed in 4.06s.** This verifies the tests in those two selected modules, including the in-process Reader/Matcher/adapter/canonical-admission integration path and adapter-level temporal, provenance, and all-or-nothing admission regressions. It is focused evidence only; it is not a full-suite result.
 
 Task 018 / DB-TEST-002 and Task 019 / DB-TEST-003 remain **PARTIAL**. The passing command does not close the broader ingestion/PIT coverage matrix, does not exercise a live database-backed template or approval catalog, and does not establish a canonical ORM writer, physical persistence, transaction/rollback behavior, or downstream compatibility. Task 015 / DB-ING-002 remains **PARTIAL**; no physical schema acceptance is inferred. No database or migration operation was performed. The owner ran the tests; neither ChatGPT nor the Agent ran them.
+
+
+## 9.78 PROMPT 14 — broad Task 018 owner-run regression — 2026-12-06
+
+After the two stale `report-periodic` test fixture values in `src/tests/test_canonical_ingestion_admission.py` were corrected to the exact controlled report type `PERIODIC_FINANCIAL`, the owner reran the prescribed broad Task 018 focused-suite command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_20261206 src\tests\test_excel_adapter.py src\tests\test_excel_canonical_input.py src\tests\test_canonical_ingestion_admission.py src\tests\test_codal_extraction.py src\tests\test_codal_digit_normalization.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py
+```
+
+**Owner result: 135 passed in 249.00s (4:09), with zero failures.** This accepts the nine selected test modules for this owner-run regression and confirms the fixture correction resolved the prior 15 failures. No production behavior was changed by the fixture correction.
+
+Task 018 / DB-TEST-002 remains **PARTIAL**: the passing run does not close the remaining canonical-writer/database-backed boundary cases, live approval-catalog resolution, or physical canonical Excel persistence. Task 019 / DB-TEST-003 remains independently **PARTIAL** for its live catalog, physical writer, transaction/rollback, and downstream compatibility blockers. Task 015 / DB-ING-002 remains **PARTIAL**; no physical schema acceptance is inferred. No database or migration operation was performed. The owner ran the tests; neither ChatGPT nor the Agent ran them. Dashboard task counts and percentages are unchanged because Task 018 remains PARTIAL.
