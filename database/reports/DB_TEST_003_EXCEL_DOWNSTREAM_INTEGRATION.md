@@ -81,7 +81,7 @@ Task 019 remains `PARTIAL`: production template and semantic mapping approvals a
 The owner executed:
 
 \`\`\`powershell
-.\\.venv\\Scripts\\python.exe -m pytest -q --basetemp .pytest_task019_20261206 src/tests/test_excel_canonical_ingestion_integration.py src/tests/test_excel_adapter.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task019_20261206 src/tests/test_excel_canonical_ingestion_integration.py src/tests/test_excel_adapter.py
 \`\`\`
 
 **Result: 19 passed in 4.06s.** This command includes the new test_excel_canonical_ingestion_integration.py module and the complete test_excel_adapter.py module. It supersedes neither the separately reported historical 115-test command nor the broader acceptance commands; the 19-pass result is a distinct, focused owner-run verification.
