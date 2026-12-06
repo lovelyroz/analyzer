@@ -89,6 +89,8 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         "trg_template_slot_span_delete_guard",
         "trg_template_header_binding_update_guard",
         "trg_template_header_binding_delete_guard",
+        "trg_canonical_fact_conversion_policy_insert",
+        "trg_canonical_fact_conversion_policy_update",
     }.issubset(catalog_triggers)
     engine.dispose()
 
@@ -156,6 +158,8 @@ def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
         "trg_template_slot_span_delete_guard",
         "trg_template_header_binding_update_guard",
         "trg_template_header_binding_delete_guard",
+        "trg_canonical_fact_conversion_policy_insert",
+        "trg_canonical_fact_conversion_policy_update",
     }.issubset(catalog_triggers)
     engine.dispose()
 
