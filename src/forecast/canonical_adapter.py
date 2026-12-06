@@ -8,6 +8,9 @@ from typing import Iterable, Mapping
 from sqlalchemy.orm import Session
 from sqlalchemy import select
 
+from src.core.financial_value_policy import (
+    MONETARY_MILLION_RIAL_POLICY, NON_MONETARY_POLICY,
+)
 from src.core.jalali import (
     is_valid_jalali_components, jalali_day_number, jalali_days_between,
     validate_jalali_date,
@@ -307,8 +310,6 @@ def matching_canonical_facts(
             raise CanonicalReadError("CANONICAL_SCENARIO_UNSUPPORTED")
         if fact.value_state == "ZERO_FALLBACK":
             raise CanonicalReadError("CANONICAL_ZERO_FALLBACK_UNSUPPORTED")
-        if fact.value_conversion_policy != "BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1":
-            raise CanonicalReadError("CANONICAL_VALUE_CONVERSION_POLICY_MISSING_OR_MISMATCH")
         matched.append(fact)
     return matched
 
@@ -333,6 +334,11 @@ def validate_active_bank_metric_bindings(
     # Stage 5's four canonical financial inputs are monetary report metrics.
     # Per-share, percentage, share-count and count metrics must never be bound
     # to these amount-valued Stage 5 keys.
+    try:
+        for metric in metrics:
+            conversion_policy_for_value_type(metric.value_type)
+    except ValueError as exc:
+        raise CanonicalReadError("CANONICAL_STAGE5_METRIC_VALUE_TYPE_MISMATCH") from exc
     if require_currency_irr and any(metric.value_type != "CURRENCY_IRR" for metric in metrics):
         raise CanonicalReadError("CANONICAL_STAGE5_METRIC_VALUE_TYPE_MISMATCH")
 
@@ -436,10 +442,14 @@ def build_stage5_input(
         selected = matching_canonical_facts(source, binding)
         if binding.temporal_type == "DURATION":
             for fact in selected:
+                if fact.value_conversion_policy != MONETARY_MILLION_RIAL_POLICY:
+                    raise CanonicalReadError("CANONICAL_VALUE_CONVERSION_POLICY_MISSING_OR_MISMATCH")
                 _validate_periodic_ytd_shape(fact)
             ytd_facts.extend(selected)
         else:
             for fact in selected:
+                if fact.value_conversion_policy != MONETARY_MILLION_RIAL_POLICY:
+                    raise CanonicalReadError("CANONICAL_VALUE_CONVERSION_POLICY_MISSING_OR_MISMATCH")
                 identity = (key, fact.end_jalali)
                 if identity in instant_by_key:
                     raise CanonicalReadError("CANONICAL_FACT_AMBIGUOUS")
