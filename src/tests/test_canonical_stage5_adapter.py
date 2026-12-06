@@ -331,3 +331,26 @@ def test_stage5_rejects_facts_without_the_versioned_monetary_conversion_policy()
         build_stage5_input(
             [legacy_fact], _bindings(), company_id=1, fiscal_year_start_month=1,
         )
+
+
+
+def test_canonical_context_does_not_promote_reported_total_equity_to_forecast_assumption():
+    from src.forecast.service import _to_context
+
+    facts = {
+        "REVENUE": 100,
+        "OPERATING_PROFIT": 20,
+        "NET_PROFIT": 10,
+        "TOTAL_EQUITY": 900,
+    }
+
+    canonical_context = _to_context(facts, canonical_mode=True)
+    assert canonical_context == {
+        "recent_run_rate_revenue": 100,
+        "recent_operating_profit": 20,
+        "recent_net_profit": 10,
+    }
+
+    # The pre-existing Legacy contract remains unchanged.
+    legacy_context = _to_context(facts)
+    assert legacy_context["forecast_ending_equity"] == 900
