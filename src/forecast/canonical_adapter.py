@@ -10,6 +10,7 @@ from sqlalchemy import select
 
 from src.core.financial_value_policy import (
     MONETARY_MILLION_RIAL_POLICY, NON_MONETARY_POLICY,
+    conversion_policy_for_value_type,
 )
 from src.core.jalali import (
     is_valid_jalali_components, jalali_day_number, jalali_days_between,
