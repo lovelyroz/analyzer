@@ -70,3 +70,24 @@ Correction update changed six files: `src/ingestion/canonical_admission.py`, `sr
 A shared runtime whitelist now defines the two permitted CODAL report types in `src/ingestion/excel/report_types.py`. Canonical admission and canonical writer both consume the same predicate. The writer independently validates the plan envelope and rejects unsupported report types with `REPORT_TYPE_UNSUPPORTED`, rather than relying solely on upstream admission. The new focused contract suite covers this rejection path and confirms the exact two accepted values.
 
 Owner-run command: `python -m pytest src/tests/test_report_type_contract.py -q` — **25 passed in 1.57s**. This is not evidence of production ORM/schema compatibility or REPORT_VERSION transaction atomicity. SQL migration whitelist/trigger declarations are still separately maintained and require explicit parity review and migration-level regression coverage. Task 015 remains **PARTIAL**; no schema, migration, database or production persistence integration was accepted by this follow-up.
+
+## Source and owner-evidence reconciliation — 2026-12-06
+
+This reconciliation supersedes the earlier statements in this report that no canonical ORM writer exists, that the admission plan is execution-disabled, or that the canonical physical schema is absent. Those statements describe an earlier implementation state and are no longer accurate for the current source tree.
+
+Current source evidence:
+
+- `src/ingestion/canonical_writer.py` implements `write_canonical_plan()`. It owns a SQLAlchemy session and `session.begin()` transaction, resolves plan approvals, resolves the approved company/report template version, writes `CanonicalReport`, `CanonicalReportVersion`, `CanonicalFinancialPeriod`, `CanonicalFinancialFact`, `CanonicalFactProvenance`, and completion audit state. Failure handling records a failed ingestion after the write transaction rolls back.
+- `src/ingestion/canonical_admission.py` returns a `CanonicalPersistencePlan`; the current dataclass defaults `execution_allowed=True`, `physical_persistence_compatible=True`, and `transaction_owner="WRITER"`. The previous report's execution-disabled/non-compatible description is stale. These flags are declarations in the plan contract, not independent proof of production database compatibility.
+- `src/models/canonical.py` declares the canonical Jalali-period, integer-fact, value-state, dimension, report-version, approval, and provenance tables. `src/migrations/runner.py` includes the additive canonical schema path and later template-catalog migrations. This does not imply that a migration was executed against the owner's operational database during this reconciliation.
+- `src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` exercises a synthetic XLSX through the reader, template catalog/lifecycle, candidate/admission, `ingest_excel_source()`, actual canonical writer, and canonical readback using an isolated temporary SQLite database. Other tests in the module cover approval resolution, replay/conflict, PIT selection, and whole-report-version rollback.
+- Owner-run evidence for this module is recorded in Master Packet §9.79: **23 passed in 628.73s**. The broader Task 018 batch in §9.78 returned **135 passed**.
+
+Revised boundary:
+
+- Canonical ORM persistence and report-version transaction behavior are implemented and have focused owner-run evidence against temporary SQLite fixtures; they must not be described as nonexistent.
+- This evidence is not acceptance against the owner's operational database, is not a production migration authorization, and does not establish production concurrency or cross-database behavior.
+- Synthetic catalog/approval rows prove the resolver and writer path against a test database. They do not prove that approved production BANK templates, semantic mappings, and approval records exist or are correct.
+- The canonical Jalali/integer store remains distinct from the legacy `FinancialPeriod` / `NormalizedFinancialFact` read model. No general bridge or downstream semantic equivalence is established by the writer tests.
+
+**Task 015 / DB-ING-002 remains PARTIAL**, but its remaining blockers must now be stated accurately: owner acceptance against the intended operational schema/environment; approved production template and semantic/temporal mapping records; and separately evidenced compatibility or integration for downstream consumers of the legacy read model. No operational database, migration, workbook, or production approval catalog was accessed or changed in this reconciliation. No tests were run by ChatGPT.
