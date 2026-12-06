@@ -3195,3 +3195,23 @@ The existing runtime-only additive-YTD-to-quarter derivation is intentional and 
 Task 022 plan is recorded in `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md`. The canonical read contract and downstream integration report were reconciled with current source evidence.
 
 **Disposition:** Task 019 / DB-TEST-003 remains **PARTIAL**. The canonical path remains opt-in; no production BANK metric/unit mappings, ZERO_FALLBACK policy, EPS attribution rule, production workbook approval, or operational database acceptance is inferred. Task 015 and Task 018 statuses are unchanged. No code, ORM, schema, migration, or database was changed or accessed; no tests/scripts or Git operations were run by ChatGPT. Dashboard counts and task statuses are unchanged.
+## 9.84 Task 023/024 — Canonical Forecast corrections and owner-run regression — 2026-12-06
+
+Task 023 implemented four bounded fixes from the Task 022 gap plan:
+- Canonical version selection fails closed when business-priority fields leave an unresolved tie; a surrogate canonical version ID is no longer used to decide the winner.
+- Canonical Forecast refs preserve `value_state` and `value_origin`; `ZERO_FALLBACK` is rejected until a business policy is approved.
+- Canonical-derived Stage 1 refs use `derived_from_canonical_financial_facts`; the legacy Forecast path keeps its legacy provenance label.
+- Legacy financial period groups are sorted by `FinancialPeriod.end_date`, with `period_id` only a deterministic secondary key.
+
+Task 024 fixed two stale expectations in `src/tests/test_canonical_stage5_adapter.py`. The test now expects the canonical-derived provenance label in canonical mode; production code was not changed by Task 024.
+
+The owner ran the three focused regression modules together:
+- `src/tests/test_canonical_writer.py`
+- `src/tests/test_canonical_stage5_adapter.py`
+- `src/tests/test_stage5_forecast.py`
+
+**Owner-reported result: 345 passed in 9.50s.** This accepts the focused regression coverage for the Task 023 corrections. Neither ChatGPT nor the Agent ran tests.
+
+**Remaining Task 019 / DB-TEST-003 gates:** production BANK metric-key mapping approval; source unit/currency/scale conversion to Forecast IRR; review/resolution of the canonical weighted-share target-period dependency on legacy `FinancialPeriod`; and a database-backed end-to-end canonical query → adapter → Forecast service test. `ZERO_FALLBACK` remains fail-closed pending policy. The canonical path remains opt-in and the legacy default remains unchanged.
+
+**Disposition:** Task 019 remains **PARTIAL**. Task 015 / DB-ING-002 and Task 018 / DB-TEST-002 remain unchanged. No dashboard count or percentage is changed. No operational database was accessed, no migration was executed, and no production mapping or workbook approval is inferred.
