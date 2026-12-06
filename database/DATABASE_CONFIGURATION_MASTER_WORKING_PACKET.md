@@ -3170,3 +3170,28 @@ The selected architecture is a separate canonical read adapter while preserving 
 The contract explicitly leaves unresolved acceptance gates visible rather than inventing mappings: the approved BANK Forecast metric allowlist; exact unit/currency/scale conversion factors; per-metric dimension selection; Forecast period compatibility; treatment of `ZERO_FALLBACK`; and a caller-level review of every use of the existing Forecast query functions. No production code, ORM, schema, migration, database, or workbook was changed or inspected operationally. No tests were run.
 
 **Disposition:** Task 019 / DB-TEST-003 remains **PARTIAL**. The proposed contract is a design artifact, not implementation or owner acceptance. Task 015 / DB-ING-002 and Task 018 / DB-TEST-002 statuses remain unchanged. Dashboard counts and percentages are unchanged.
+
+## 9.83 Task 021/022 — Canonical Forecast as-built reconciliation and gap-closure plan — 2026-12-06
+
+Independent read-only Task 021 audit found that the current repository already contains an opt-in canonical Forecast path. This supersedes the conflicting earlier source-audit statements in §9.81–9.82 that treated legacy reads as the only evidenced Forecast path and described the adapter as not yet implemented.
+
+Verified current architecture:
+- `src/forecast/service.py::generate_forecast` keeps the legacy financial read path as the default when canonical bindings are absent.
+- Explicit canonical bindings dispatch to `src/forecast/canonical_adapter.py::load_stage5_input`; canonical mode rejects legacy financial fact overrides.
+- The adapter validates BANK scope, active approved metric identity bindings, and an approved fiscal calendar, then reads canonical facts through `src/forecast/canonical_queries.py`.
+- Canonical weighted shares still use a legacy `FinancialPeriod` row to determine the target-period window.
+- The canonical query applies publication-time PIT filtering and audit/restatement quality ranking.
+
+Task 021 verified gaps:
+1. Source unit/currency/scale tuples are checked, but no approved conversion to Forecast IRR is applied; canonical integer values pass through unchanged.
+2. Canonical DTOs carry `value_state` but omit `value_origin`; `ZERO_FALLBACK` can enter numeric runtime quarter derivation.
+3. Canonical version ranking uses `canonical_report_version_id` as final tie-break instead of failing closed on unresolved business-priority ties.
+4. Canonical provenance is partially source-qualified but incomplete; derived refs in canonical mode still use the legacy `FACT_SOURCE` label.
+5. Legacy period ordering uses surrogate `period_id`, not chronological `end_date`.
+6. Existing tests do not yet prove the complete real database query → canonical adapter → Forecast service path in one isolated integration test.
+
+The existing runtime-only additive-YTD-to-quarter derivation is intentional and covered by current tests; the earlier proposed contract's blanket prohibition is narrowed to permit only this explicitly declared additive-YTD behavior for supported period spans. No derived values are persisted.
+
+Task 022 plan is recorded in `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md`. The canonical read contract and downstream integration report were reconciled with current source evidence.
+
+**Disposition:** Task 019 / DB-TEST-003 remains **PARTIAL**. The canonical path remains opt-in; no production BANK metric/unit mappings, ZERO_FALLBACK policy, EPS attribution rule, production workbook approval, or operational database acceptance is inferred. Task 015 and Task 018 statuses are unchanged. No code, ORM, schema, migration, or database was changed or accessed; no tests/scripts or Git operations were run by ChatGPT. Dashboard counts and task statuses are unchanged.
