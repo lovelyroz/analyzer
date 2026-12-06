@@ -79,3 +79,18 @@ The owner executed the full prescribed Task 018 focused-suite command after corr
 **Owner result: 135 passed in 249.00s (4:09); zero failures.** This is owner-run regression evidence for the nine listed test modules. The two obsolete report-type fixture values were corrected without changing production behavior.
 
 Task 018 remains **PARTIAL**. This run does not close the remaining canonical-writer/database-backed boundary cases or establish live approval-catalog resolution, canonical Excel ORM persistence, or production database behavior. Task 019 remains independently **PARTIAL** for its live catalog, physical writer, transaction, and downstream compatibility blockers. No database or migration operation was performed; tests were run by the owner, not ChatGPT or the Agent.
+
+
+## Owner-run canonical Writer regression evidence — 2026-12-06
+
+The owner executed the canonical Writer test module after updating its clean-lineage migration-head expectations from version 13 to version 15, matching the current clean migration list. The test-only correction changed four migration-head assertions and the expected applied-version range; no production migration or runtime code was changed.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_writer_20261206 src\tests\test_canonical_writer.py
+```
+
+**Owner result: 23 passed in 628.73s (10:28), zero failures.** This module includes the synthetic XLSX Reader/Matcher/Admission/Writer/readback path; canonical fact and provenance persistence in its isolated test database; Jalali period and fiscal-calendar validation; monthly versus periodic YTD rules; approved blank-zero fallback; replay/conflict behavior; report-version correction and publication-time PIT selection; audited/unaudited quality ordering; explicit report-type reads; approved calendar/metric bindings; whole-batch rollback; and database fact-identity/value-state constraints. The migration assertions now expect the current clean-lineage head of 15, including the versions 1–15 sequence where applicable.
+
+This is owner-run evidence against the test module's isolated temporary SQLite databases. It is not a migration or schema acceptance run against the owner's operational database, and it does not prove production database concurrency or cross-database behavior. It also does not close the live approval-catalog/template-catalog resolution and production canonical Excel workflow gaps.
+
+Task 018 / DB-TEST-002 remains **PARTIAL**. The 23 passing Writer tests supplement the 135 passing tests recorded above, but the remaining live catalog and production-environment acceptance criteria remain open. Task 019 / DB-TEST-003 and Task 015 / DB-ING-002 remain independently **PARTIAL**; no status upgrade is inferred. The owner ran the tests; neither ChatGPT nor the Agent ran them.
