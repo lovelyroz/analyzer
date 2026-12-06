@@ -1325,6 +1325,10 @@ class ForecastEngine:
                 quality = "HIGH" if base.quality == "HIGH" else ("MEDIUM" if base.quality != "INSUFFICIENT_DATA" else "INSUFFICIENT_DATA")
 
         elif industry_code == "BANK":
+            if context.get("__canonical_mode") is True:
+                raise ValueError(
+                    "CANONICAL_BANK_STAGE5_INPUT_CONTRACT_INCOMPLETE"
+                )
             baseline_method = "BANK_SPECIALIZED"
             # The bank never enters the non-financial revenue model. NII is its
             # own baseline; loans/deposits and credit quality ride along as
