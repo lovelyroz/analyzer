@@ -19,8 +19,7 @@ from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
 
 from src.core.jalali import validate_jalali_date
 from src.core.financial_value_policy import (
-    MONETARY_MILLION_RIAL_POLICY, NON_MONETARY_POLICY,
-    conversion_policy_for_value_type,
+    MONETARY_MILLION_RIAL_POLICY, conversion_policy_for_value_type,
 )
 from src.ingestion.common.sha256 import is_sha256, normalize_sha256
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
@@ -82,8 +81,10 @@ def _canonical_value_for_metric(source_value: Decimal, metric: FinancialMetric) 
         policy = conversion_policy_for_value_type(metric.value_type)
     except ValueError as exc:
         raise CanonicalWriteError("METRIC_VALUE_TYPE_UNSUPPORTED") from exc
+    if source_value.is_zero():
+        return 0, policy
     max_adjusted = 12 if policy == MONETARY_MILLION_RIAL_POLICY else 18
-    if not source_value.is_zero() and source_value.adjusted() > max_adjusted:
+    if source_value.adjusted() > max_adjusted:
         raise CanonicalWriteError("INTEGER_RANGE_EXCEEDED")
     # Decimal's default precision (28) can silently round large source
     # values during the ×1,000,000 operation. Expand it from the exact
