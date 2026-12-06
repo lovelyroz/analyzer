@@ -80,6 +80,9 @@ def _canonical_value_for_metric(source_value: Decimal, metric: FinancialMetric) 
         raise CanonicalWriteError("DECIMAL_VALUE_INVALID")
     try:
         policy = conversion_policy_for_value_type(metric.value_type)
+        max_adjusted = 12 if policy == MONETARY_MILLION_RIAL_POLICY else 18
+        if not source_value.is_zero() and source_value.adjusted() > max_adjusted:
+            raise CanonicalWriteError("INTEGER_RANGE_EXCEEDED")
         # Decimal's default precision (28) can silently round large source
         # values during the ×1,000,000 operation. Expand it from the exact
         # source coefficient before doing any arithmetic.
