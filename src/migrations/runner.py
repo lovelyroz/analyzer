@@ -908,6 +908,26 @@ def _apply_valid_jalali_and_derived_input_guards(engine: Engine) -> None:
             "BEGIN SELECT RAISE(ABORT, 'INVALID_JALALI_PERIOD_ORDER'); END"
         )
 
+
+def _apply_canonical_value_conversion_policy(engine: Engine) -> None:
+    """CHANGE-016: persist the exact normalization policy used for each fact.
+
+    Existing canonical rows are intentionally left NULL: their stored values
+    cannot safely be inferred or rewritten. The Canonical Forecast reader
+    rejects those rows until they are explicitly re-ingested under this policy.
+    """
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError("Migration 16 currently supports SQLite only.")
+    required = {"canonical_financial_facts", "financial_metrics"}
+    tables = set(inspect(engine).get_table_names())
+    if not required.issubset(tables):
+        raise RuntimeError("CANONICAL_VALUE_CONVERSION_SCHEMA_INCOMPLETE")
+    _add_column_if_missing(
+        engine, "canonical_financial_facts", "value_conversion_policy",
+        "VARCHAR(60)",
+    )
+
+
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
@@ -926,6 +946,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(13, "company_report_template_catalog", _apply_company_report_template_catalog),
         Migration(14, "template_catalog_guard_hardening", _apply_template_catalog_guard_hardening),
         Migration(15, "template_catalog_mutation_hardening", _apply_template_catalog_mutation_hardening),
+        Migration(16, "canonical_value_conversion_policy", _apply_canonical_value_conversion_policy),
     )
 
 
@@ -939,6 +960,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(14, "company_report_template_catalog_after_legacy_v9", _apply_company_report_template_catalog),
         Migration(15, "template_catalog_guard_hardening_after_legacy_v9", _apply_template_catalog_guard_hardening),
         Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", _apply_template_catalog_mutation_hardening),
+        Migration(17, "canonical_value_conversion_policy_after_legacy_v9", _apply_canonical_value_conversion_policy),
     )
 
 
