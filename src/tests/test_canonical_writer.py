@@ -1157,3 +1157,41 @@ def test_database_fact_identity_and_value_state_constraints_reject_null_dimensio
         with pytest.raises(IntegrityError):
             session.flush()
 
+
+
+def test_writer_scales_only_monetary_metrics_and_records_policy(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        metric = session.scalar(select(FinancialMetric).where(
+            FinancialMetric.metric_code == "BANK_REV"
+        ))
+        metric.value_type = "PER_SHARE_IRR"
+    result = write_canonical_plan(_plan(amount=12), _metadata(), factory)
+    with factory() as session:
+        fact = session.scalar(select(CanonicalFinancialFact))
+        assert result.inserted_count == 1
+        assert fact.value_integer == 12
+        assert fact.value_conversion_policy == "BANK_NON_MONETARY_NO_SCALE_V1"
+
+
+def test_writer_rejects_unknown_metric_value_type_and_scaled_int64_overflow(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        metric = session.scalar(select(FinancialMetric).where(
+            FinancialMetric.metric_code == "BANK_REV"
+        ))
+        metric.value_type = "UNRECOGNIZED_VALUE_TYPE"
+    with pytest.raises(CanonicalWriteError, match="METRIC_VALUE_TYPE_UNSUPPORTED"):
+        write_canonical_plan(_plan(), _metadata(), factory)
+    with factory() as session:
+        assert session.query(CanonicalFinancialFact).count() == 0
+
+    with factory.begin() as session:
+        metric = session.scalar(select(FinancialMetric).where(
+            FinancialMetric.metric_code == "BANK_REV"
+        ))
+        metric.value_type = "CURRENCY_IRR"
+    with pytest.raises(CanonicalWriteError, match="INTEGER_RANGE_EXCEEDED"):
+        write_canonical_plan(_plan(amount=10**13), _metadata(), factory)
+    with factory() as session:
+        assert session.query(CanonicalFinancialFact).count() == 0
