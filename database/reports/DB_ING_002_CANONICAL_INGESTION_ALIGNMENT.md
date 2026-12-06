@@ -91,3 +91,13 @@ Revised boundary:
 - The canonical Jalali/integer store remains distinct from the legacy `FinancialPeriod` / `NormalizedFinancialFact` read model. No general bridge or downstream semantic equivalence is established by the writer tests.
 
 **Task 015 / DB-ING-002 remains PARTIAL**, but its remaining blockers must now be stated accurately: owner acceptance against the intended operational schema/environment; approved production template and semantic/temporal mapping records; and separately evidenced compatibility or integration for downstream consumers of the legacy read model. No operational database, migration, workbook, or production approval catalog was accessed or changed in this reconciliation. No tests were run by ChatGPT.
+
+## Canonical-to-Forecast consumer boundary — 2026-12-06
+
+Current code evidence distinguishes persistence from consumption:
+
+- The Writer persists canonical integer facts with source unit/currency/scale, value state/origin, Jalali period components, canonical report-version identity, and publication time.
+- The Forecast query module still selects legacy normalized `value_irr` values joined to Gregorian `FinancialPeriod` and legacy `ReportVersion`; it does not read canonical tables.
+- No direct canonical-to-legacy bridge or approved canonical Forecast read adapter is established by the reviewed source.
+
+This is not evidence that canonical persistence is broken. It is a distinct downstream integration requirement. A bridge must not infer conversion of source-unit integers to IRR, Jalali-to-Gregorian dates, YTD/standalone semantics, dimensions/scenarios, or Forecast provenance keys. Those require an explicit domain contract and approved mappings. Task 015 remains **PARTIAL** for operational schema/environment and production mapping acceptance; downstream consumer integration is tracked separately under Task 019. No code, database, migration, or workbook was changed or inspected operationally.
