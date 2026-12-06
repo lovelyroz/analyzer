@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-03 - PROMPT 5 owner-run regression evidence recorded in §9.69. BANK-only scope and earlier standards/mapping progress remain recorded in §§9.62 and 9.64; historical v9 recovery and integer-only policy remain recorded in §§9.59–9.61.
+Latest review: 2026-12-06 - Canonical Forecast Task 027 closes G6 at the code/gap level, supported by the owner's 366-pass focused regression (§9.86). BANK-only scope, historical v9 recovery, and integer-only policy remain recorded in their respective sections.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -3256,3 +3256,27 @@ The current source tree, not stale report wording, is the implementation authori
 - اجرای 362 تست در چهار ماژول مرتبط، شواهد regression این پیشرفت است؛ این عدد به‌تنهایی پذیرش عملیاتی، تأیید mappingهای تولیدی یا پایان کل Task را اثبات نمی‌کند.
 
 از این پس داشبورد باید دو مفهوم را از هم جدا نگه دارد: (۱) امتیاز وضعیت رسمی Taskها، و (۲) پیشرفت معیارمحور درون Taskهای PARTIAL. عدد 61% فعلی فقط مفهوم اول را نشان می‌دهد.
+
+## 9.86 Task 027 — Canonical weighted-share target period decoupled from Legacy FinancialPeriod; owner-run regression — 2026-12-06
+
+Task 027 implements the G6 correction identified in §9.85. Current source review confirms:
+
+- `generate_forecast()` accepts `canonical_target_period_start_jalali` and `canonical_target_period_end_jalali` for the opt-in Canonical path.
+- The Canonical weighted-share loader receives the explicit Jalali date range and no longer uses `forecast_period_id` / a Legacy `FinancialPeriod` row to determine that window. The forecast period identifier remains available for Forecast identity, not as the share-window source.
+- Missing, invalid, or reversed target dates fail closed with a specific unavailable reason; there is no Legacy fallback.
+- The Legacy branch retains its existing financial readers and weighted-share calculation behavior.
+- Regression coverage includes a deliberately mismatched Legacy period with a SQL guard proving the Canonical share loader does not query `financial_period`, plus missing-date, invalid-date, reversed-range, service forwarding, and Legacy-path compatibility cases.
+
+The owner ran the combined focused regression command:
+
+```powershell
+pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_share_history.py src/tests/test_stage5_forecast.py
+```
+
+**Owner-reported result: 366 passed in 13.40s.** This is evidence for the four named modules only. It is not a claim that the full repository test suite passed or that operational/production acceptance is complete. Neither ChatGPT nor the Agent ran tests.
+
+**Task 019 / DB-TEST-003 gap disposition:** G6 is now closed at the implementation-and-focused-test-evidence level. Together with G3, G4, G5, G7, and G9, **6 of the 8 tracked Canonical Forecast gaps (75%)** have code/test evidence. G1 (approved BANK source unit/currency/scale conversion to IRR) and G2 (approved BANK metric identity to Stage 5 key mapping and approval scope) remain open; no domain factors, Metric IDs, financial meanings, or approvals are inferred. G8 remains the intentionally permitted runtime-only additive-YTD derivation and is not counted as an independent blocker.
+
+Task 019 / DB-TEST-003 remains **PARTIAL** because G1/G2 and other downstream/operational acceptance criteria remain. The task-status dashboard is unchanged: 8 DONE / 29 PARTIAL / 0 OPEN, with the coarse status score still 61%. The 75% figure applies only to the eight explicitly tracked Canonical Forecast gaps; it is neither Task 019 overall completion nor total project progress.
+
+Task 025 remains DB-STD-005 (Market/FX evidence and input standard); the previously noted `reply.md` Canonical G1/G2 report is not evidence of Task 025 completion. No task status or dashboard count was changed. No operational database was accessed, no migration was run, and no production mapping or approval was created.
