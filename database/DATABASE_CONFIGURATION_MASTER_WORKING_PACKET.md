@@ -3360,3 +3360,12 @@ Task019 همچنان PARTIAL است؛ وضعیت رسمی Taskها، داشبو�
 بنابراین هیچ Metric، mapping، فرمول یا approval حدسی ایجاد نشده است. G2 باز می‌ماند. گام بعدی مهندسی، تعیین guard fail-closed برای جلوگیری از تلقی چهار کلید عمومی Canonical به‌عنوان ورودی کامل BANK Stage5 است؛ این guard هنوز در کد پیاده‌سازی نشده و باید همراه با تست مالک و بدون تغییر مسیر Legacy انجام شود.
 
 Task019 و داشبورد تغییر نکرده‌اند. هیچ DB عملیاتی یا Migration اجرا نشده است.
+
+
+## §9.90 — Canonical BANK Stage 5 contract guard — 2026-12-06
+
+ردیابی مستقیم `src/forecast/engine.py` با `src/forecast/service.py` نشان داد مسیر Canonical چهار Fact عمومی را به context عمومی تبدیل می‌کند، درحالی‌که شاخه BANK موتور به ورودی‌های تخصصی NII، رشد NII، نسبت تبدیل NII به سود خالص یا سود پیش‌بینی‌شده، حقوق صاحبان سهام ابتدا/انتها، NPL، NIM، رشد تسهیلات/سپرده و سهام موزون نیاز دارد. بنابراین موفقیت Query/Adapter به‌تنهایی به معنای تکمیل Forecast بانکی نیست.
+
+برای جلوگیری از تولید خروجی ناقص، مسیر صریح Canonical در BANK اکنون با خطای `CANONICAL_BANK_STAGE5_INPUT_CONTRACT_INCOMPLETE` در مرز Forecast Engine متوقف می‌شود. مسیر Legacy بدون تغییر باقی مانده است. تست متمرکز این guard اضافه شده، اما هنوز نتیجهٔ اجرای مالک دریافت نشده است؛ ChatGPT تست اجرا نکرده است.
+
+این اصلاح G2 را نمی‌بندد و هیچ mapping یا approval تولیدی نمی‌سازد. Task 019 و داشبورد تغییر وضعیت نداده‌اند. هیچ Migration یا عملیات DB اجرا نشده است. سند جزئیات: `database/reports/DB_DES_011_CANONICAL_BANK_STAGE5_INPUT_CONTRACT_DRAFT.md`.
