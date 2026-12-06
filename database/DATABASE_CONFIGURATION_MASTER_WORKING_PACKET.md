@@ -3160,3 +3160,13 @@ The source-level check requested after §9.80 was completed against the current 
 **Disposition:** retain the current legacy Forecast read path. Do not silently convert or mirror canonical facts. The next implementation requires a domain-approved canonical-to-Forecast read contract and then a separately tested adapter. This does not invalidate the already evidenced canonical Writer implementation or its 23 owner-run tests.
 
 **Task statuses:** Task 015 / DB-ING-002 remains **PARTIAL** for operational environment/schema and approved production mappings. Task 019 / DB-TEST-003 remains **PARTIAL** for the canonical-to-Forecast contract/adapter, approved production inputs, and operational acceptance. Task 018 remains **PARTIAL** as previously recorded. No status/dashboard count is changed by this source audit. No tests, operational database, migrations, or workbooks were accessed or changed; no test was run by ChatGPT.
+
+## 9.82 Proposed canonical-to-Forecast read contract — 2026-12-06
+
+Added `database/reports/DB_TEST_003_CANONICAL_FORECAST_READ_CONTRACT.md` as the source-grounded logical contract for the downstream boundary identified in §9.81.
+
+The selected architecture is a separate canonical read adapter while preserving the existing legacy Forecast query path. No canonical-to-legacy dual-write is introduced. The adapter must fail closed unless it can prove the BANK metric identity, exact source-unit/currency/scale conversion to IRR, temporal/period interpretation, dimension selection, report-version priority and point-in-time availability. Canonical report-version provenance must remain source-qualified; canonical IDs must not be represented as legacy IDs. Jalali-to-Gregorian projection must use the shared calendar implementation, and YTD must never be treated as standalone or used to manufacture quarter values.
+
+The contract explicitly leaves unresolved acceptance gates visible rather than inventing mappings: the approved BANK Forecast metric allowlist; exact unit/currency/scale conversion factors; per-metric dimension selection; Forecast period compatibility; treatment of `ZERO_FALLBACK`; and a caller-level review of every use of the existing Forecast query functions. No production code, ORM, schema, migration, database, or workbook was changed or inspected operationally. No tests were run.
+
+**Disposition:** Task 019 / DB-TEST-003 remains **PARTIAL**. The proposed contract is a design artifact, not implementation or owner acceptance. Task 015 / DB-ING-002 and Task 018 / DB-TEST-002 statuses remain unchanged. Dashboard counts and percentages are unchanged.
