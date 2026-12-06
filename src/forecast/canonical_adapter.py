@@ -316,6 +316,7 @@ def matching_canonical_facts(
 def validate_active_bank_metric_bindings(
     session: Session,
     metric_ids: Iterable[int],
+    *, require_currency_irr: bool = False,
 ) -> None:
     """Require each caller-selected metric ID to be active, approved, and BANK-scoped."""
     requested = set(metric_ids)
@@ -332,7 +333,7 @@ def validate_active_bank_metric_bindings(
     # Stage 5's four canonical financial inputs are monetary report metrics.
     # Per-share, percentage, share-count and count metrics must never be bound
     # to these amount-valued Stage 5 keys.
-    if any(metric.value_type != "CURRENCY_IRR" for metric in metrics):
+    if require_currency_irr and any(metric.value_type != "CURRENCY_IRR" for metric in metrics):
         raise CanonicalReadError("CANONICAL_STAGE5_METRIC_VALUE_TYPE_MISMATCH")
 
     for metric_id in sorted(requested):
@@ -539,6 +540,7 @@ def load_stage5_input(
         raise CanonicalReadError("CANONICAL_BANK_COMPANY_REQUIRED")
     validate_active_bank_metric_bindings(
         session, {binding.metric_id for binding in bindings.values()},
+        require_currency_irr=True,
     )
     fiscal_year_start_month = load_approved_bank_fiscal_start_month(session, company_id)
     facts = load_canonical_financial_facts(
