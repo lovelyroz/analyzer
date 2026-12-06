@@ -1,126 +1,201 @@
-# Canonical Forecast Gap-Closure Plan
-**Task:** 022 — Canonical Forecast as-built reconciliation and gap closure
-**Date:** 2026-12-06
-**Status:** PLAN ONLY — no implementation approval
-**Scope:** BANK-only canonical inputs to Stage 5 Forecast; legacy compatibility retained.
+# DB-TEST-003 — برنامهٔ بستن شکاف Canonical → Forecast (G1 و G2)
 
-## 1. Executive disposition
+- **وضعیت سند:** PROPOSED — پیش‌نویس تصمیم برای تصویب مالک
+- **تاریخ:** 2026-12-06
+- **دامنه:** Task 025 / DB-IMPL-002
+- **مبنا:** کد و تست‌های موجود در درخت‌های تحویلی (`src/ingestion/canonical_writer.py`، `src/ingestion/canonical_admission.py`، `src/ingestion/approval_catalog.py`، `src/models/canonical.py`، `src/models/normalized.py`، `src/forecast/queries.py`، `src/forecast/schema.py`، `src/tests/test_canonical_writer.py`، `src/migrations/runner.py`) و اسناد `DB_TEST_003_CANONICAL_FORECAST_READ_CONTRACT.md`، `DB_STD_005_AND_DB_AUD_001`، `DB_DES_004`، `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`.
+- **قاعدهٔ حاکم:** در هر تعارض، کد و تست جاری مقدم است؛ تعارض‌ها در §۶ فهرست شده‌اند و با حدس پر نشده‌اند.
 
-The current repository already contains an opt-in canonical Forecast path. `generate_forecast(..., canonical_metric_bindings=...)` dispatches to `load_stage5_input()`, which reads canonical financial facts and canonical share history. The legacy financial-fact path remains the default when bindings are omitted.
+> این سند هیچ ضریب، Metric ID، معنای مالی یا approval جدیدی نمی‌سازد. هر ردیف که شواهد کافی ندارد `UNKNOWN` / `MISSING_OWNER_DECISION` است.
 
-Therefore, the remaining work is not to create a first adapter. It is to validate and close gaps in the existing adapter, its SQL query, provenance, and its caller contract. The earlier statement in the proposed read contract that legacy is the only evidenced read path is superseded by this as-built audit.
+---
 
-The canonical path must remain opt-in. This plan does not approve production BANK metric mappings, unit conversions, dimensions, EPS semantics, or operational database use.
+## ۱. خلاصهٔ مدیریتی
 
-## 2. Verified current architecture
+| مانع | وضعیت | دلیل یک‌خطی |
+|---|---|---|
+| **G1** — تبدیل `(source_unit, source_currency, source_scale)` به IRR | **BLOCKED** | سه فیلد فقط به‌صورت رشتهٔ متنی NOT NULL ذخیره می‌شوند (خط ۴۶۲–۴۶۶ و ۵۰۹–۵۱۱ در `canonical_writer.py`)؛ هیچ کاتالوگ، جدول نگاشت یا ضریب تبدیلی در هیچ درخت تحویلی وجود ندارد. تأییدیه‌ها فقط «وجود و تطابق دامنه» را بررسی می‌کنند، نه معنا یا ضریب. |
+| **G2** — نگاشت هویت Metric به کلیدهای Stage 5 | **BLOCKED** | پل ساختاری وجود دارد (`canonical_financial_facts.metric_id` → `financial_metrics.metric_id`) اما هیچ `canonical_adapter.py` / `canonical_queries.py` / کاتالوگ متریک BANK در درخت‌ها نیست؛ `load_stage5_input` فقط در تست p3 تعریف شده و در `src/` وجود ندارد. هیچ migration‌ای برای `canonical_metric_bindings` نیست (هدف ارتقا = ۱۵). |
 
-- `src/forecast/service.py::generate_forecast` selects the legacy path when `canonical_metric_bindings is None`; otherwise it rejects legacy financial overrides, calls `load_stage5_input`, and reads canonical weighted shares.
-- `src/forecast/canonical_adapter.py::load_stage5_input` requires BANK industry, validates active BANK-scoped metric identity bindings and an approved fiscal calendar, then calls the canonical query.
-- `src/forecast/canonical_queries.py::load_canonical_financial_facts` performs publication-time PIT filtering and selects a preferred version per report/fact identity.
-- `build_stage5_input` adapts selected canonical facts into the existing Stage 5 in-memory period shape.
-- `load_canonical_weighted_shares` still uses a legacy `FinancialPeriod` row as the target-period boundary, then reads canonical share observations.
-- The legacy query path remains available and is not mechanically replaced.
+**نتیجه:** DB-IMPL-002 همچنان **PARTIAL** است. هیچ‌یک از دو مانع با کد فعلی قابل بستن نیست؛ هر دو به تصمیم صریح مالک نیاز دارند.
 
-## 3. Gap register
+---
 
-### G1 — Canonical unit/currency/scale is not converted to the Forecast target unit
-**Evidence:** `CanonicalMetricBinding` supplies an exact source tuple. `validate_stage5_bindings` requires one common tuple across Stage 5 bindings, and `matching_canonical_facts` rejects facts whose tuple differs. `build_stage5_input` passes `value_integer` through unchanged. No approved factor or conversion to IRR is applied.
+## ۲. شواهد کد (مسیر + تابع/مدل)
 
-**Disposition:** BLOCKS production use until the approved BANK source tuple and exact conversion rule are known. Do not add an assumed factor or infer IRR from a label. Keep the current fail-closed exact-tuple check until an approved mapping design exists.
+### G1
+| # | مسیر | شاهد |
+|---|---|---|
+| 1 | `src/models/canonical.py:156-158` | `source_unit String(100)`، `source_currency String(30)`، `source_scale String(50)` — هر سه `nullable=False`، بدون FK، بدون enum، بدون جدول مرجع. |
+| 2 | `src/ingestion/canonical_writer.py:227-228` | همان سه رشته بدون هیچ تبدیلی روی `CanonicalFinancialFact` نوشته می‌شوند. |
+| 3 | `src/ingestion/canonical_writer.py:461` | در `_validate_fact` فقط `isinstance(str) and value.strip()` بررسی می‌شود. |
+| 4 | `src/ingestion/canonical_writer.py:484-486` + `67` | `_APPROVAL_KIND_ALIASES = {"unit": "source_unit", ...}` — تأییدیهٔ واحد/ارز/مقیاس صرفاً به‌عنوان یک `CanonicalApproval` با دامنهٔ `{"metric_id": ...}` (خط ۵۰۹–۵۱۱) بررسی می‌شود. |
+| 5 | `src/ingestion/canonical_writer.py:453-456` | تنها تبدیل مجاز: `Decimal.quantize(Decimal("1"), ROUND_HALF_UP)` و سپس بررسی `rounded != fact.value_integer` → `ROUNDED_VALUE_MISMATCH`. این **گرد کردن ذخیره‌سازی** است، نه تبدیل واحد. |
+| 6 | `src/ingestion/canonical_writer.py:725` | بازپخش idempotency فقط برابری سه رشته را چک می‌کند؛ هیچ محاسبه‌ای انجام نمی‌شود. |
+| 7 | `src/ingestion/approval_catalog.py` (`resolve_approval`, `canonical_scope_json`) | هیچ منطق تبدیل واحد/ارز/مقیاس ندارد؛ فقط missing/revoked/scope-mismatch. |
+| 8 | `src/tests/test_canonical_writer.py:135-137, 174, 272-274, 664-665, 731, 743` | تمام مقادیر نمونه `unit-rial` / `currency-irr` / `scale-unit` هستند — رشته‌های ساختگی تست، نه کاتالوگ واقعی. |
 
-### G2 — Canonical metric identity is approved, but consumer-key semantic equivalence is not self-proving
-**Evidence:** the adapter validates that each metric ID exists, is BANK-scoped, has one active canonical identity binding, and resolves its approval. The caller still supplies the association between Stage 5 keys (`REVENUE`, `OPERATING_PROFIT`, `NET_PROFIT`, `TOTAL_EQUITY`) and metric IDs.
+### G2
+| # | مسیر | شاهد |
+|---|---|---|
+| 1 | `src/models/canonical.py:147-165` | `CanonicalFinancialFact.metric_id` کلید خارجی به `financial_metrics.metric_id` است؛ یعنی هویت متریک از جدول قدیمی می‌آید، نه جدول Canonical جدید. |
+| 2 | `src/models/normalized.py:40-65` | `FinancialMetric`: `metric_code` (unique)، `category`، `flow_or_stock`، `statement_type`، `parent_metric_id`، `sign_convention`، `is_derived` — هیچ ستون Stage-5-key ندارد. |
+| 3 | `src/ingestion/canonical_writer.py:441-450` | `_resolve_binding(session, "metric", ...)` با دامنهٔ `{"industry_code": industry_code}`؛ سپس `metric.is_derived` → `DERIVED_METRIC_PROHIBITED` و `(flow_or_stock == "STOCK") != (kind == "INSTANT")` → `METRIC_TEMPORAL_MISMATCH`. |
+| 4 | `src/ingestion/canonical_writer.py:564-575` | `_resolve_binding` نیازمند `CanonicalIdentityBinding(identity_kind="metric", is_active=True)` با `approval_ref` برابر است؛ در غیر این صورت `IDENTITY_BINDING_NOT_RESOLVED`. |
+| 5 | `src/migrations/runner.py` | `_add_column_if_missing` فقط `statement_type`, `parent_metric_id`, `sign_convention`, `is_derived` را به `financial_metrics` اضافه می‌کند؛ هیچ جدول `canonical_metric_bindings` ساخته نمی‌شود. |
+| 6 | `src/tests/test_canonical_writer.py:627` (`test_stage5_loader_requires_approved_company_calendar_and_metric_bindings`) | API آیندهٔ loader را توصیف می‌کند: `load_stage5_input(session, company_id, cutoff=..., bindings=...)` با `CanonicalMetricBinding(input_key, metric_id, temporal_type, duration_basis, duration_aggregation, source_unit, source_currency, source_scale)` و متریک‌های `BANK_REV/BANK_OP/BANK_NET/BANK_EQ`. **این API در `src/` وجود ندارد.** |
+| 7 | `src/forecast/queries.py` | مسیر خواندن فعلی Forecast روی `NormalizedFinancialFact.value_irr` و joinهای legacy است؛ پارامتر `metric_codes` روی `FinancialMetric.metric_code.in_(...)` فیلتر می‌کند و `fact_key=metric_code` می‌گذارد. هیچ نگاشت به `REVENUE`/`OPERATING_PROFIT`/`NET_PROFIT`/`TOTAL_EQUITY` انجام نمی‌شود. |
+| 8 | جست‌وجوی `metric_code` در کل درخت‌ها | تنها در `src/tests/test_canonical_writer.py:81, 633, 641`. هیچ کاتالوگ متریک BANK در production وجود ندارد. |
 
-**Disposition:** require an explicit owner-approved BANK mapping artifact or equivalent controlled binding. Approval of a metric identity alone must not be described as proof that the metric has the Stage 5 key's exact business meaning.
+### جست‌وجوهای ناموفق (مسیرهای غایب)
+`src/forecast/canonical_adapter.py`، `src/forecast/canonical_queries.py`، `src/models/metric.py`، `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md` (پیش از این سند)، `database/reports/DB_TEST_003_EXCEL_DOWNSTREAM_INTEGRATION.md`، هر فایل کاتالوگ unit/currency/scale، هر فایل BANK mapping، هر migration مربوط به `canonical_metric_bindings` — در `/mnt/data/p3`, `p4`, `p5`, `p6` و بستهٔ `canonical_forecast_read_contract_files` یافت نشدند.
 
-### G3 — Value origin is dropped; ZERO_FALLBACK can enter numerical inputs
-**Evidence:** the canonical ORM stores `value_origin`; `CanonicalFactAtCutoff` carries `value_state` but not `value_origin`. `derive_standalone_quarters` accepts `ZERO_FALLBACK`, and `build_stage5_input` writes derived integer values into Forecast facts. The final numeric input therefore cannot distinguish an approved fallback from an ordinary reported value.
+---
 
-**Disposition:** BLOCKS production use until the BANK Forecast policy for `ZERO_FALLBACK` is approved. Then carry state and origin through the DTO and provenance, and enforce the approved participation rule before a value enters Stage 5. A reported NULL must remain missing.
+## ۳. جدول G1
 
-### G4 — Final version tie is resolved by canonical database ID
-**Evidence:** canonical query ranking includes quality, publication datetime, version number, and `canonical_report_version_id`. The proposed contract says unresolved final ties must fail closed.
+ستون `Exact Factor` فقط وقتی پر شده که شاهد مستقیم وجود دارد؛ در غیر این صورت `UNKNOWN`.
 
-**Disposition:** align query behavior with the approved deterministic tie policy. Under the current proposed contract, equal business-priority fields must raise a stable ambiguity error rather than selecting by surrogate ID. Add a database-backed query test for the exact tie.
+| Source Unit | Source Currency | Source Scale | Target | Exact Factor | Evidence | Status |
+|---|---|---|---|---|---|---|
+| `unit-rial` | `currency-irr` | `scale-unit` | IRR | UNKNOWN | فقط fixture تست (`test_canonical_writer.py:174`)؛ رشتهٔ ساختگی، بدون معنای تجاری اثبات‌شده | `MISSING_OWNER_DECISION` |
+| ریال (صریح در هدر/یادداشت) | IRR | واحد (بدون مقیاس) | IRR | 1 (پیشنهادی) | T01 §8.94 ردیف‌های ۳۶–۴۱ «ریال» صریح؛ T03 §8.95 واحد ریال | `SUPPORTED_BUT_NOT_APPROVED` |
+| ریال | IRR | میلیون | IRR | 1,000,000 (پیشنهادی) | T01 یادداشت A9 فقط مقیاس «میلیون» را نشان می‌دهد؛ Parsian نمونه‌ها «میلیون ریال» (Master §591, §604) | `MISSING_OWNER_DECISION` — مقیاس اثبات شده، ارز نه |
+| ریال | IRR | میلیارد | IRR | UNKNOWN | هیچ نمونهٔ واقعی با «میلیارد» در شواهد موجود نیست | `MISSING_OWNER_DECISION` |
+| تومان | IRR | واحد | IRR | 10 (پیشنهادی) | تنها شاهد ×۱۰ مربوط به `FREE_MARKET` FX است (`DB_DES_004:28`، `DB_STD_005:46`) و به صورت‌های مالی بانکی تعمیم داده نشده | `SUPPORTED_BUT_NOT_APPROVED` |
+| نامشخص / خالی | هر | هر | IRR | — | T01 ردیف ۴۲ واحد نامعلوم؛ `canonical_writer.py:461` فقط non-blank را چک می‌کند | `INVALID_COMBINATION` — باید fail-closed |
+| ریال | USD | واحد | IRR | — | `EXCHANGE_CENTER` (`DB_STD_005:45`) — دامنهٔ FX، خارج از دامنهٔ صورت‌های مالی | `APPROVED_BY_EXISTING_CONTRACT` (خارج از G1) |
+| تومان | USD | واحد | IRR | 10 | `FREE_MARKET` (`DB_DES_004:28`, `DB_STD_005:46`) — دامنهٔ FX | `APPROVED_BY_EXISTING_CONTRACT` (خارج از G1) |
 
-### G5 — Canonical provenance is source-labelled but incomplete
-**Evidence:** canonical refs use `source="canonical_financial_facts"` and carry canonical version IDs and publication time. The query DTO carries source/revision identity and source coordinate, but omits `value_origin` and other source-artifact/approval lineage. Derived Stage 1 refs in `service.py` are constructed using the legacy `FACT_SOURCE` constant, even in canonical mode.
+**نتیجهٔ G1:** هیچ ردیف در دامنهٔ صورت‌های مالی بانکی وضعیت `APPROVED_BY_EXISTING_CONTRACT` ندارد. تنها دو ردیف مصوب موجود، FX هستند و قابل تعمیم نیستند.
 
-**Disposition:** preserve backward compatibility of `ForecastInputRef`; add optional source-qualified canonical lineage only where needed. Correct derived-ref source attribution so canonical-derived values do not claim legacy normalized provenance. Do not overload an unqualified legacy identifier. Define the minimum lineage needed for runtime audit before expanding the schema.
+### الزامات تصمیم مالک برای G1
+1. جدول قطعی `(source_unit, source_currency, source_scale) → factor` با `Decimal` دقیق (نه float) و دامنهٔ اعتبار (metric/industry/report_type).
+2. فهرست ترکیب‌های مجاز و نامجاز؛ ترکیب نامجاز = رد قطعی، بدون fallback.
+3. ترتیب عملیات: `value × factor` → سپس `ROUND_HALF_UP` به عدد صحیح → سپس بررسی بازهٔ int64. (امروز فقط مرحلهٔ گرد کردن وجود دارد.)
+4. رفتار مقدار غیرصحیح پس از تبدیل (پذیرش با گرد کردن یا رد).
+5. وضعیت `ZERO_FALLBACK` در مسیر Forecast (آیا مقدار ۰ با مقیاس صفر تبدیل می‌شود یا مستثناست).
+6. تأیید صریح این‌که `value_integer` ذخیره‌شده **به‌طور پیش‌فرض IRR فرض نمی‌شود**.
 
-### G6 — Canonical weighted shares depend on a legacy target period
-**Evidence:** `load_canonical_weighted_shares` calls `session.get(FinancialPeriod, forecast_period_id)`, checks its company, and converts its Gregorian dates to Jalali. The financial facts themselves are read from canonical Jalali periods.
+---
 
-**Disposition:** this is a real cross-model dependency, but not automatically a defect. First establish the caller's intended target-period contract and whether `forecast_period_id` is guaranteed to identify the correct legacy company period. A canonical target-period DTO/API may be introduced later without changing the current public API until callers are known.
+## ۴. جدول G2
 
-### G7 — Legacy financial period ordering uses surrogate ID, not chronology
-**Evidence:** `load_financial_fact_periods` orders period groups using `sorted(periods)`, where keys are `FinancialPeriod.period_id`. It does not sort by `end_date`. `load_financial_facts` then selects the final item.
+| Stage5 Key | Canonical Metric ID | Canonical Meaning | Report Scope | Dimensions | Evidence | Approval Status |
+|---|---|---|---|---|---|---|
+| `REVENUE` | UNKNOWN | UNKNOWN — هیچ تعریف تأییدشده‌ای در کد نیست | UNKNOWN | UNKNOWN | فقط نام متریک ساختگی `BANK_REV` در `test_canonical_writer.py:633` (FLOW) | `MISSING_OWNER_DECISION` |
+| `OPERATING_PROFIT` | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | `BANK_OP` ساختگی در همان تست (FLOW) | `MISSING_OWNER_DECISION` |
+| `NET_PROFIT` | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | `BANK_NET` ساختگی (FLOW) | `MISSING_OWNER_DECISION` |
+| `TOTAL_EQUITY` | UNKNOWN | UNKNOWN | UNKNOWN | UNKNOWN | `BANK_EQ` ساختگی (STOCK) | `MISSING_OWNER_DECISION` |
 
-**Disposition:** independently test and correct chronological ordering by actual period end with a deterministic secondary key. Preserve the existing tuple/API shape. This is a legacy-path correctness issue and must be handled separately from canonical business mappings.
+**نتیجهٔ G2:** هیچ نگاشت تأییدشده‌ای وجود ندارد. `BANK_REV/BANK_OP/BANK_NET/BANK_EQ` صرفاً fixture تست‌اند و **مجوز تولید نیستند**.
 
-### G8 — Quarter derivation differs from the earlier proposed contract
-**Evidence:** `derive_standalone_quarters` computes runtime-only standalone quarters by differencing contiguous additive YTD facts. `build_stage5_input` intentionally invokes it, and existing tests assert the exact quarter differences and both source-version references.
+### الزامات تصمیم مالک برای G2
+1. برای هر کلید Stage 5: `metric_code` پایدار + معنای مالی + `temporal_type` (DURATION برای سه کلید اول، INSTANT برای `TOTAL_EQUITY` طبق DB-DES-010).
+2. `duration_basis` و `duration_aggregation` مجاز (YTD/STANDALONE؛ نحوهٔ تجمیع YTD).
+3. دامنهٔ approval: industry-scoped (`{"industry_code": "BANK"}`) کافی است یا company-scoped/report-type-scoped هم لازم است.
+4. سیاست ابعاد: پیش‌فرض `EMPTY_DIMENSION_SET_ONLY`؛ آیا هیچ کلیدی dimension دارد.
+5. سیاست تک‌هویتی: یک متریک → یک کلید، یا چند متریک → یک کلید با قاعدهٔ اولویت.
+6. تصمیم دربارهٔ مفاهیم تلفیقی/غیرتلفیقی و «جمع در برابر خالص» به‌عنوان معیار رد نگاشت اشتباه.
+7. تأیید این‌که هر چهار کلید برای همهٔ شرکت‌های BANK و همهٔ انواع گزارش معتبرند یا خیر.
 
-**Disposition:** do not delete this behavior merely to match the earlier contract text. The existing Stage 5 implementation and tests establish an intentional runtime-only transformation. Revise the contract to permit it only for explicitly approved `PERIODIC_FINANCIAL` additive YTD chains, with complete PIT lineage and supported 3/6/9/12-month periods. Do not persist derived quarter values. Direct standalone input remains unsupported by the current binding contract.
+---
 
-### G9 — Test coverage does not yet prove the full database-query-to-service path
-**Evidence:** adapter unit tests exercise DTO/builder behavior; service opt-in tests mock `load_stage5_input` and canonical share loading; canonical query tests focus on pure quarter derivation. These do not jointly prove actual SQL selection, adapter assembly, service dispatch, and final provenance in one isolated database-backed path.
+## ۵. اثر بر سایر مکانیزم‌ها (بخش C)
 
-**Disposition:** add isolated integration tests using temporary test databases and synthetic canonical fixtures. No operational database is needed. Tests must not be run by an agent unless separately authorized; owner runs them.
+| موضوع | اثر | نیاز به تغییر schema؟ |
+|---|---|---|
+| `value_state` / `value_origin` | تبدیل G1 نباید `REPORTED_VALUE` را به `ZERO_FALLBACK` تبدیل کند؛ صفر واقعی صفر می‌ماند | خیر |
+| `ZERO_FALLBACK` | نیازمند تصمیم صریح (بند ۵ الزامات G1)؛ رفتار فعلی: `value_integer = 0` با قید `chk_canonical_fact_value_state` | خیر |
+| `INSTANT` / `DURATION` | G2 باید `temporal_type` هر کلید را تثبیت کند؛ قید `chk_canonical_fact_temporal` و `chk_canonical_fact_basis` از قبل وجود دارد | خیر |
+| `YTD` / `STANDALONE` | `duration_basis` در مدل هست (nullable برای INSTANT)؛ `duration_aggregation` در `CanonicalMetricBinding` **وجود خارجی ندارد** | فقط اگر binding جدول شود |
+| dimensions / scenario | پیش‌فرض `EMPTY_DIMENSION_SET_ONLY`؛ `scenario` پیش‌فرض `ACTUAL` و approval جدا دارد | خیر |
+| PIT cutoff | مسیر فعلی `_latest_per_metric` بر `publication_datetime` تکیه دارد؛ مسیر Canonical به `available_at` نیاز دارد که در `ForecastInputRef` هست | خیر |
+| provenance | `CanonicalFactProvenance` سه رشتهٔ منبع را نگه می‌دارد؛ کافی است، به شرط آن‌که factor و approval_ref تبدیل هم ثبت شود | احتمالاً خیر (ستون JSON موجود) |
+| canonical report-version identity | `supersedes_version_id` و `uq_canonical_fact_identity` موجودند | خیر |
 
-## 4. Implementation order
+**نتیجه:** هیچ‌یک از دو مانع، به‌خودی‌خود نیازمند migration نیست؛ **مگر** مالک تصمیم بگیرد `CanonicalMetricBinding` به جدول تبدیل شود (که امروز فقط در تست وجود دارد).
 
-1. **Contract correction (documentation only):** record the existing opt-in adapter, its actual boundaries, and the gap register. Keep Task 019 PARTIAL.
-2. **Tests for deterministic query behavior:** add database-backed tests for PIT, audit/restatement ranking, exact unresolved ties, duplicate identities, and chronological ordering where applicable.
-3. **Value-state and provenance correction:** carry `value_origin` and `value_state` end-to-end; implement only the explicitly approved ZERO_FALLBACK policy; correct canonical-derived source attribution.
-4. **Approved semantic mapping:** add controlled BANK metric-key and unit-conversion mapping. No production value is eligible before approval.
-5. **Target-period boundary:** document current caller guarantees; then decide whether to keep the legacy `FinancialPeriod` target or add a canonical period input while preserving compatibility.
-6. **End-to-end isolated integration tests:** prove canonical SQL query → adapter → service, including PIT and provenance, plus regression coverage for the legacy path.
-7. **Owner acceptance:** owner runs the exact focused test commands and reports results. No operational DB/migration is implied.
+---
 
-## 5. Files likely to change (subject to evidence during implementation)
+## ۶. تعارض‌های مستند در برابر کد (گزارش رسمی)
 
-- `src/forecast/canonical_queries.py` — version-tie fail-closed behavior; complete value state/origin and lineage DTO; query integration tests.
-- `src/forecast/canonical_adapter.py` — state/origin eligibility, approved unit mapping, lineage propagation, and adapter integration.
-- `src/forecast/service.py` — correct canonical derived-provenance source and, if approved, target-period boundary.
-- `src/forecast/schema.py` — only if optional source-qualified provenance fields are required; preserve positional compatibility by appending defaulted fields.
-- `src/forecast/queries.py` — chronological legacy period ordering, isolated from canonical changes.
-- `src/tests/test_canonical_queries.py`, `src/tests/test_canonical_stage5_adapter.py`, `src/tests/test_stage5_forecast.py` — targeted regressions.
-- A new database-backed canonical Forecast integration test module may be added if existing fixtures cannot cover the complete path cleanly.
-- `database/reports/DB_TEST_003_CANONICAL_FORECAST_READ_CONTRACT.md` and `database/reports/DB_TEST_003_EXCEL_DOWNSTREAM_INTEGRATION.md` — as-built correction and acceptance gates.
+| # | سند می‌گوید | کد/تست نشان می‌دهد |
+|---|---|---|
+| 1 | `DB_TEST_003_..._READ_CONTRACT.md` §4.3 خروجی را Decimal می‌خواهد | `src/forecast/queries.py:145` از `float(value)` استفاده می‌کند |
+| 2 | همان سند §4.2 اولویت «حسابرسی‌شده» را الزام می‌کند | `src/models/report.py` هیچ ستون `is_audited` ندارد |
+| 3 | همان سند `period_id` مستقل از legacy می‌خواهد | `FinancialPeriod.period_id` کلید عددی legacy است و `load_financial_fact_periods` بر همان مرتب می‌کند |
+| 4 | همان سند حفظ `INSTANT/DURATION` و `YTD/STANDALONE` را الزام می‌کند | `ForecastInputRef` (`src/forecast/schema.py`) این دو را حمل نمی‌کند |
+| 5 | `DB_TEST_003` §3 مسیر legacy را حفظ می‌کند | `canonical_writer.py` فقط جداول Canonical را می‌نویسد؛ دو مدل قابل تبدیل با rename نیستند |
+| 6 | `DB-DES-009` برای DURATION نامنظم `months_length` مثبت می‌خواهد | `DB-DES-011` و قید `chk_canonical_period_month_length_semantics` مقدار NULL را هم مجاز می‌دانند |
 
-No ORM/schema/migration change is currently justified by this gap plan.
+تعارض ۶ حل‌نشده است و باید پیش از هر کار روی دوره‌های نامنظم تعیین تکلیف شود.
 
-## 6. Explicit non-goals and restrictions
+---
 
-- No canonical-to-legacy dual write.
-- No change to the legacy default Forecast dispatch.
-- No generalization beyond BANK.
-- No invented metric identity, dimension, unit, currency, scale, conversion factor, or EPS attribution.
-- No production workbook/template approval inferred from synthetic tests.
-- No operational database access, database modification, or migration.
-- No tests, scripts, app commands, or Git operations are run as part of this plan.
-- No task status is closed by this document.
+## ۷. برنامهٔ اجرایی (بخش D)
 
-## 7. Task disposition
+### گام ۰ — بدون تصمیم مالک قابل انجام نیست
+تصویب جدول G1 (§۳) و جدول G2 (§۴). **هیچ کدی پیش از این تصویب نوشته نشود.**
 
-Task 022 records the as-built architecture and ordered gap-closure plan. Task 019 / DB-TEST-003 remains **PARTIAL**. The presence of the adapter is not equivalent to production approval or full query-to-service test coverage. Task 015 and Task 018 dispositions remain unchanged.
-## 8. Task 023/024 implementation and owner-run regression — 2026-12-06
+### گام ۱ — قابل انجام با کد فعلی (پس از تصویب جداول)
+| فایل | تغییر |
+|---|---|
+| `src/ingestion/common/` (فایل جدید `unit_conversion.py`) | تابع خالص `convert_to_irr(value: Decimal, unit: str, currency: str, scale: str, table) -> Decimal` با جدول تزریقی؛ بدون I/O، بدون fallback |
+| `src/ingestion/canonical_writer.py` | در `_validate_fact` پس از `DECIMAL_VALUE_INVALID` و پیش از `ROUND_HALF_UP`: فراخوانی تبدیل + رد ترکیب نامجاز با کد خطای جدید `SOURCE_UNIT_UNSUPPORTED` |
+| `src/ingestion/canonical_admission.py` | افزودن فیلد `conversion_approval_ref` به DTO و بررسی آن در `_approval_references` (خط ۵۵۸–۵۶۰) |
+| `src/ingestion/approval_catalog.py` | افزودن نوع approval `unit_conversion` با دامنهٔ `{"metric_id", "source_unit", "source_currency", "source_scale"}` |
 
-Task 023 implemented the safe, source-grounded corrections in the existing Forecast paths:
+### گام ۲ — ساخت لایهٔ خواندن Canonical (وابسته به گام ۱)
+| فایل | تغییر |
+|---|---|
+| `src/forecast/canonical_queries.py` (جدید) | کوئری Canonical با PIT روی `available_at`، بدون `float`، حفظ `temporal_type`/`duration_basis` |
+| `src/forecast/canonical_adapter.py` (جدید) | `load_stage5_input(session, company_id, cutoff, bindings)` مطابق امضای تست p3؛ `CanonicalMetricBinding` به‌عنوان dataclass تا زمانی که جدول نشده |
+| `src/forecast/schema.py` | گسترش `ForecastInputRef` با `temporal_type`, `duration_basis`, `value: Decimal` |
+| `src/core/jalali.py` | افزودن `jalali_to_gregorian` (امروز فقط جهت معکوس وجود دارد) |
 
-- Canonical report-version selection no longer resolves an unresolved business-priority tie using a surrogate canonical version ID; ambiguous ties fail closed.
-- Canonical Forecast input references retain both `value_state` and `value_origin`. `ZERO_FALLBACK` is rejected with an explicit unsupported-policy error rather than entering numeric Forecast inputs.
-- Canonical-derived Stage 1 provenance is now labelled `derived_from_canonical_financial_facts`; the legacy path retains its legacy provenance label.
-- Legacy financial period groups are ordered chronologically by `FinancialPeriod.end_date`, with `period_id` used only as a deterministic secondary key.
+### گام ۳ — fail-closed باقی بماند
+- ترکیب `(unit, currency, scale)` بدون ردیف مصوب → `SOURCE_UNIT_UNSUPPORTED`.
+- متریک بدون `CanonicalIdentityBinding` فعال → `IDENTITY_BINDING_NOT_RESOLVED` (موجود).
+- متریک بدون approval با دامنهٔ `BANK` → `APPROVAL_MISSING` (موجود).
+- `metric_id` بدون نگاشت Stage 5 → کلید از خروجی حذف نمی‌شود؛ **خطای صریح** `STAGE5_KEY_UNMAPPED`.
+- `value_state = REPORTED_NULL` هرگز صفر نشود.
 
-Task 024 corrected two stale assertions in `src/tests/test_canonical_stage5_adapter.py` to expect the canonical-derived provenance label. No production code was changed for Task 024.
+### گام ۴ — ترتیب وابستگی
+`تصویب جداول` → `unit_conversion.py` → `canonical_writer` → `canonical_admission` → `canonical_queries` → `canonical_adapter` → `schema` → `jalali` → تست‌های یکپارچه.
 
-The owner ran the three focused modules together and reported **345 passed in 9.50s**:
-- `src/tests/test_canonical_writer.py`
-- `src/tests/test_canonical_stage5_adapter.py`
-- `src/tests/test_stage5_forecast.py`
+---
 
-This owner-run result accepts the above targeted regression coverage. It does not close the remaining production mapping and full integration gates. In particular, source unit/currency/scale → IRR conversion is not implemented; production BANK metric-key mappings are not approved; the canonical weighted-share target-period dependency on legacy `FinancialPeriod` remains; and a real isolated database query → adapter → service integration test is still outstanding.
+## ۸. تست‌های لازم
 
-**Disposition:** Task 019 / DB-TEST-003 remains **PARTIAL**. G4 (ambiguous version tie), G5 (canonical state/origin and derived-source labelling), and G7 (legacy chronological period ordering) have code fixes and owner-run focused regression evidence. G3 now fails closed for `ZERO_FALLBACK` and preserves origin/state, but no business policy approving its numeric use exists. G1, G2, G6, and G9 remain open as described above. Task 015 and Task 018 statuses are unchanged. No production BANK mapping, operational database acceptance, migration, or production workbook approval is inferred. No tests were run by ChatGPT or the Agent; the reported run was performed by the owner.
+| گروه | سناریو |
+|---|---|
+| G1 مثبت | ریال/واحد → factor 1؛ ریال/میلیون → 1,000,000؛ تومان/واحد → 10 (پس از تصویب) |
+| G1 منفی | واحد خالی؛ ترکیب نامجاز؛ واحد نامعلوم (T01 ردیف ۴۲) → `SOURCE_UNIT_UNSUPPORTED` |
+| G1 مرزی | مقدار منفی؛ صفر واقعی؛ `2**63-1` و `-2**63`؛ سرریز پس از تبدیل |
+| G1 دقت | مقدار اعشاری که پس از تبدیل `.5` می‌شود → `ROUND_HALF_UP`؛ عدم استفاده از float |
+| G1 idempotency | بازپخش همان plan با factor یکسان → همان مقدار؛ factor متفاوت → رد |
+| G2 مثبت | چهار کلید با binding مصوب BANK → خروجی کامل با `temporal_type` درست |
+| G2 منفی | بدون binding؛ approval با دامنهٔ صنعت دیگر؛ متریک `is_derived`؛ `STOCK` روی کلید DURATION |
+| G2 ابعاد | `EMPTY_DIMENSION_SET_ONLY` پیش‌فرض؛ dimension غیرخالی بدون approval → رد |
+| PIT | نسخهٔ منتشرشده پس از cutoff حذف شود؛ نسخهٔ جایگزین (`supersedes_version_id`) درست انتخاب شود |
+| PIT مرزی | `available_at` برابر cutoff دقیقاً → شامل؛ NULL → fail-closed (نه fail-open فعلی) |
+
+---
+
+## ۹. ریسک‌های باقی‌مانده
+
+1. **ریسک اصلی:** اگر `value_integer` امروز به‌عنوان IRR تفسیر شود، اعداد میلیون‌ریالی هزار بار کوچک‌تر خوانده می‌شوند. تا تصویب G1، هر مصرف‌کننده باید fail-closed کند.
+2. **ریسک G2:** نگاشت بر اساس شباهت عنوان (مثلاً «سود عملیاتی» در برابر «سود عملیاتی خالص») خطای خاموش تولید می‌کند؛ نگاشت باید فقط با `metric_id` پایدار باشد.
+3. **ریسک تلفیقی/غیرتلفیقی:** بدون تصمیم مالک، دو متریک متفاوت می‌توانند به یک کلید بنشینند.
+4. **ریسک PIT:** `filter_pit_inputs` امروز در `available_at is None` fail-open است؛ برای دادهٔ Canonical باید fail-closed شود.
+5. **ریسک تعارض ۶:** دوره‌های DURATION نامنظم تا حل تعارض DB-DES-009/011 نباید در مسیر Forecast مصرف شوند.
+
+---
+
+## ۱۰. جمع‌بندی
+
+- G1: **BLOCKED** — نیازمند جدول تبدیل مصوب؛ امروز فقط سه رشتهٔ متنی ذخیره می‌شود.
+- G2: **BLOCKED** — نیازمند کاتالوگ نگاشت مصوب + لایهٔ adapter که وجود ندارد.
+- DB-IMPL-002: **PARTIAL** — تغییری در وضعیت داده نشد.
+- هیچ فایل کد، migration، ORM یا تستی در جریان این تحلیل تغییر نکرد و هیچ تستی اجرا نشد.
