@@ -3409,3 +3409,16 @@ ROE در مسیر BANK برابر سود خالص پیش‌بینی‌شده ت�
 **Disposition فنی:** تا زمان تصویب قرارداد forecast-equity، مقدار forecast_ending_equity باید unavailable بماند و ROE محاسبه نشود. هیچ تبدیل خودکاری از TOTAL_EQUITY + forecast_net_profit، فرض صفر برای تقسیم سود، یا تعمیم عدد نمونه انجام نمی‌شود. مسیر آینده باید یا ورودی صریح و دارای provenance/approval برای حقوق مالکانه پایان افق داشته باشد، یا roll-forward کامل با فرض‌های مصوب برای سود جامع، سود سهام، سرمایه، سهام خزانه و سایر تغییرات. مبنای تلفیقی/انفرادی، ابعاد، افق، علامت و جلوگیری از دوباره‌شماری نیز باید در قرارداد مشخص شود.
 
 این نتیجه یک توصیهٔ فنی است، نه approval مالک. هیچ Metric، mapping، فرمول، default، schema یا Migration جدیدی ایجاد نشد. Guard مسیر Canonical BANK حفظ می‌شود؛ G2 باز و Task019 همچنان PARTIAL است. هیچ DB عملیاتی یا Migration اجرا نشده است. جزئیات در سند DB_DES_011_CANONICAL_BANK_STAGE5_INPUT_CONTRACT_DRAFT.md، بخش 13 ثبت شد.
+
+
+## §9.95 — جداسازی Fact گزارش‌شده از فرض پیش‌بینی حقوق مالکانه — 2026-12-06
+
+در ممیزی مرز Service و Schema مشخص شد تابع `_to_context()` مقدار گزارش‌شدهٔ `TOTAL_EQUITY` را به کلید `forecast_ending_equity` تبدیل می‌کند. این نام‌گذاری برای قرارداد آیندهٔ Canonical BANK ایمن نیست: ماندهٔ منتشرشدهٔ ترازنامه یک Fact واقعی در تاریخ گزارش است، نه فرض ماندهٔ حقوق مالکانه در انتهای افق Forecast.
+
+فعلاً Guard مسیر Canonical BANK پیش از مصرف این context در شاخهٔ BANK خطای `CANONICAL_BANK_STAGE5_INPUT_CONTRACT_INCOMPLETE` می‌دهد؛ بنابراین Guard باید تا زمان جداسازی این دو نوع ورودی حفظ شود. حذف Guard با نگه‌داشتن alias فعلی مجاز نیست.
+
+`ForecastInputRef` فقط provenance مربوط به Fact گزارش‌شده (شناسه نسخه گزارش، زمان انتشار، منبع، state/origin و source refs) را حمل می‌کند و شناسه/approval/version مستقل برای فرض مدل ندارد. کنترل PIT به‌تنهایی approval فرض، تطبیق سناریو یا دورهٔ هدف را اثبات نمی‌کند.
+
+**مرز لازم برای پیاده‌سازی بعدی:** `beginning_equity` باید Fact تاریخی PIT-valid با selector مصوب باشد؛ `forecast_ending_equity` باید از کانال جداگانهٔ فرض Forecast با هویت، شرکت/مبنای تلفیق، دوره و افق هدف، سناریو، منبع فرض، approval، نسخهٔ مدل/فرض، زمان دسترس‌پذیری و lineage مشتق‌سازی عبور کند. اگر این شروط برقرار نباشد، مقدار unavailable و ROE نیز unavailable می‌ماند. استفاده از آخرین `TOTAL_EQUITY` به‌عنوان فرض آینده ممنوع است.
+
+این ممیزی فقط قرارداد لازم را مشخص می‌کند؛ هیچ کد، schema، Migration، mapping یا رفتار اجرایی تغییر نکرد. Guard حفظ می‌شود، G2 باز و Task019 همچنان PARTIAL است. جزئیات در سند DB_DES_011، بخش 14 ثبت شد.
