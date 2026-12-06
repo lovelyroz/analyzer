@@ -5,7 +5,6 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Mapping
 
-from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.core.jalali import is_valid_jalali_components
@@ -16,7 +15,6 @@ from src.forecast.canonical_adapter import (
     validate_active_bank_metric_bindings,
     validate_metric_binding,
 )
-from src.models.normalized import FinancialMetric
 from src.forecast.canonical_queries import (
     CanonicalFactAtCutoff, load_canonical_financial_facts,
 )
@@ -150,7 +148,7 @@ def calculate_stage6_kpis_from_canonical(
     validate_stage6_bindings(bindings)
     if load_industry_code(session, company_id) != "BANK":
         raise CanonicalReadError("CANONICAL_BANK_COMPANY_REQUIRED")
-    validate_active_bank_metric_bindings(
+    metric_types = validate_active_bank_metric_bindings(
         session, {binding.metric_id for binding in bindings.values()},
     )
     fiscal_year_start_month = load_approved_bank_fiscal_start_month(session, company_id)
@@ -159,12 +157,6 @@ def calculate_stage6_kpis_from_canonical(
         metric_ids=tuple(sorted({binding.metric_id for binding in bindings.values()})),
         report_type_id="PERIODIC_FINANCIAL",
     )
-    metric_types = {
-        metric.metric_id: metric.value_type
-        for metric in session.query(FinancialMetric).filter(
-            FinancialMetric.metric_id.in_(tuple(sorted({binding.metric_id for binding in bindings.values()})))
-        ).all()
-    }
     for fact in facts:
         try:
             expected_policy = conversion_policy_for_value_type(metric_types[fact.metric_id])
