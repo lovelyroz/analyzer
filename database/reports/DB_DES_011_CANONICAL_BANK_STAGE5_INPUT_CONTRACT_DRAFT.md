@@ -96,7 +96,7 @@ The provisional periodic BANK taxonomy includes loan/deposit balances, income fr
 - G2: **OPEN**. Current generic four-key mapping does not supply the BANK engine's specialized NII-based input contract; semantic approvals are also absent.
 - DB-IMPL-002 and Task 019 remain PARTIAL.
 - This document is a technical draft only. It creates no production Metric, binding, approval, workflow, or database record.
-- No code, schema, migration, or operational database was changed while preparing this draft.
+- No production mapping, schema, migration, or operational database was changed while preparing this draft.
 
 
 ## 8. Source-to-engine traceability from the inspected BANK samples
@@ -226,3 +226,10 @@ The BANK engine currently treats missing `baseline_nii_growth` as zero in its le
 Stage 6 is a useful source of candidate metric vocabulary and an independent consumer of BANK facts, but it is not a substitute for the missing Stage 5 contract. No Stage 6-to-Stage 5 bridge, alias, derived value, or production approval was added. The existing Stage 5 Canonical fail-closed guard remains necessary.
 
 **Evidence inspected:** `src/kpi/canonical_adapter.py` (Stage 6 key set, binding validation, single-period selection and pass-through), `src/kpi/engine.py` (BANK KPI input dispatch), and `src/forecast/engine.py` (Stage 5 BANK-specific runtime keys and growth fallback). This is a code-level contract audit, not a claim that Stage 6 metric semantics have owner approval.
+
+
+## 11. Owner verification of the fail-closed guard — 2026-12-06
+
+Owner reported the focused suite after the Canonical BANK fail-closed guard changes: **420 passed in 23.74s**. This supersedes the prior 419-pass result for the current combined suite and confirms the newly added service/engine test coverage is green in the owner's environment. ChatGPT did not run tests.
+
+This verifies the guard and preserves the current G2 disposition: OPEN. The test result does not approve any metric semantics, Stage 6 bridge, or production BANK mapping. No operational Migration was executed.
