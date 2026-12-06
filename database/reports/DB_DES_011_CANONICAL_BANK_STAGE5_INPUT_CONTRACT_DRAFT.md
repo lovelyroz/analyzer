@@ -303,3 +303,23 @@ A formula such as **forecast ending equity = beginning equity + forecast net pro
 - This is a technical recommendation, not an owner approval. No new Metric, mapping, model formula, assumption default, schema, migration or runtime behavior was added.
 
 **Result:** the source provides a historical roll-forward taxonomy, but no approved forecast roll-forward. The next safe Stage 5 work is to formalize the explicit forecast-equity input/assumption contract (including provenance and approval), not to write a speculative calculator.
+
+
+## 14. Reported-fact versus forecast-assumption boundary — 2026-12-06
+
+A final interface audit inspected `src/forecast/service.py`, `src/forecast/schema.py` and the Stage 5 PIT guards:
+
+- `_to_context()` currently maps the generic reported `TOTAL_EQUITY` fact to the engine key `forecast_ending_equity`. That name is semantically unsafe for a future Canonical BANK contract: a latest published balance-sheet stock is an **actual as-of-date fact**, not a forecast-period ending-equity assumption.
+- The explicit Canonical BANK path currently stops at `CANONICAL_BANK_STAGE5_INPUT_CONTRACT_INCOMPLETE` before the BANK chain consumes this generic context. Thus the guard prevents the incomplete path from being represented as a valid BANK forecast. Do not remove the guard while retaining the generic `TOTAL_EQUITY` → `forecast_ending_equity` mapping.
+- `ForecastInputRef` carries report-fact provenance (`fact_key`, `report_version_id`, `available_at`, `source`, value state/origin and source references). It has no dedicated assumption identity, approval record, model-assumption version or scenario/forecast-period contract. It must not be stretched to imply those approvals.
+- The Stage 5 PIT machinery can exclude a declared input whose `available_at` is after the cutoff, and records guarded inputs with undeclared provenance. That alone does not establish that a forecast assumption was approved or that its horizon/scenario matches the forecast. The Canonical BANK adapter must enforce those semantics at its boundary.
+
+### Required separation for a future implementation
+
+1. Keep `beginning_equity` as a historical Canonical fact, selected by the approved opening-date/entity/dimension rule and carrying report-version publication provenance.
+2. Treat `forecast_ending_equity` as a separately governed forecast assumption or as the output of a separately governed equity roll-forward. Never populate it by renaming the latest `TOTAL_EQUITY` actual fact.
+3. Give the assumption its own auditable identity and metadata: company/entity basis, consolidation scope, target fiscal period and horizon, scenario, amount/unit, assumption source, approval status/reference, model/assumption version, creation/availability time, and the inputs/derivation lineage if calculated.
+4. Enforce publication cutoff and approval before passing the assumption to Stage 5. An unapproved, post-cutoff, wrong-scenario, wrong-period or wrong-entity assumption must remain unavailable; missing must not become zero.
+5. Preserve the current Canonical BANK guard until this separation and the BANK-specific engine integration are implemented and owner-tested. Legacy behavior is outside this change and remains untouched.
+
+**Result:** there is currently no governed assumption channel proven by the inspected types. The next code task, once the assumption contract is approved, is a separate forecast-assumption input boundary—not an alias or reuse of the reported `TOTAL_EQUITY` fact. No code, schema, migration, mapping or runtime behavior was changed in this audit.
