@@ -3422,3 +3422,16 @@ ROE در مسیر BANK برابر سود خالص پیش‌بینی‌شده ت�
 **مرز لازم برای پیاده‌سازی بعدی:** `beginning_equity` باید Fact تاریخی PIT-valid با selector مصوب باشد؛ `forecast_ending_equity` باید از کانال جداگانهٔ فرض Forecast با هویت، شرکت/مبنای تلفیق، دوره و افق هدف، سناریو، منبع فرض، approval، نسخهٔ مدل/فرض، زمان دسترس‌پذیری و lineage مشتق‌سازی عبور کند. اگر این شروط برقرار نباشد، مقدار unavailable و ROE نیز unavailable می‌ماند. استفاده از آخرین `TOTAL_EQUITY` به‌عنوان فرض آینده ممنوع است.
 
 این ممیزی فقط قرارداد لازم را مشخص می‌کند؛ هیچ کد، schema، Migration، mapping یا رفتار اجرایی تغییر نکرد. Guard حفظ می‌شود، G2 باز و Task019 همچنان PARTIAL است. جزئیات در سند DB_DES_011، بخش 14 ثبت شد.
+
+
+## §9.96 — جلوگیری از تبدیل Fact حقوق مالکانه به فرض Forecast در Canonical context — 2026-12-06
+
+بر اساس ممیزی §9.95، تابع _to_context() به‌صورت مشترک در هر دو حالت Legacy و Canonical، TOTAL_EQUITY گزارش‌شده را به forecast_ending_equity تبدیل می‌کرد. این alias در مسیر Canonical از نظر معنایی نادرست بود، هرچند Guard فعلی BANK مانع تولید Forecast ناقص می‌شد.
+
+اصلاح mode-aware ثبت شد:
+- در Legacy همان رفتار قبلی حفظ شده است.
+- در Canonical، TOTAL_EQUITY به forecast_ending_equity تبدیل نمی‌شود.
+- این تغییر کانال فرض Forecast ایجاد نمی‌کند؛ حقوق مالکانه پایان افق همچنان تا زمان قرارداد assumption/roll-forward مصوب unavailable است.
+- Guard مسیر Canonical BANK بدون تغییر حفظ شد.
+
+یک تست regression برای اثبات حذف alias در Canonical و حفظ سازگاری Legacy اضافه شد. تست توسط ChatGPT اجرا نشده و تأیید مالک هنوز دریافت نشده است. هیچ Metric mapping، schema، Migration یا DB عملیاتی تغییر نکرد. G2 باز و Task019 همچنان PARTIAL است.
