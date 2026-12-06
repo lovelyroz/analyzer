@@ -102,3 +102,14 @@ Task 019 remains **PARTIAL** for narrower, still-open reasons:
 - no owner acceptance against the operational database or production concurrency/cross-database environment is established.
 
 The 23 passing tests use isolated temporary SQLite fixtures. No operational database or migration was accessed or changed in this reconciliation, and no tests were run by ChatGPT.
+
+## Forecast consumer source audit — 2026-12-06
+
+A direct source review confirms a real remaining downstream integration gap; this conclusion is based on executable code, not the older report wording.
+
+- `src/forecast/queries.py` imports and queries only `NormalizedFinancialFact`, `FinancialPeriod`, `FinancialMetric`, and legacy `ReportVersion`. Its PIT filter is `ReportVersion.publication_datetime <= cutoff`, and its emitted provenance source is `normalized_financial_facts`. No query of `CanonicalFinancialFact` or `CanonicalReportVersion` occurs in this module.
+- `src/ingestion/canonical_writer.py` writes `CanonicalFinancialFact` and `CanonicalReportVersion`; it does not write `NormalizedFinancialFact` or legacy `FinancialPeriod`. No supported conversion/dual-write path from the canonical Writer to the legacy Forecast read model was found in the reviewed files.
+- The schemas are not drop-in interchangeable. Canonical facts store `value_integer`, `value_state`, `value_origin`, `source_unit`, `source_currency`, and `source_scale`; the legacy Forecast query reads `value_irr` (Numeric(30,4)). Canonical periods store Jalali components and `INSTANT/DURATION`; legacy periods expose Gregorian `start_date/end_date`, `period_type`, `fiscal_year`, and `is_ytd`. Canonical report versions have their own integer key and external string identity; legacy report versions have a separate keyspace and publication/version contract.
+- Therefore, switching Forecast reads directly to canonical rows or mirroring them into legacy rows would require explicit, approved semantics for unit/currency/scale → IRR, Jalali → Gregorian period projection, temporal/YTD interpretation, scenario and dimension filtering, report-version provenance identity, and quality/value-state eligibility. The current reviewed code does not establish a complete approved mapping for those transformations.
+
+**Engineering disposition:** do not change the Forecast query or add dual writes as a mechanical refactor. The remaining work is a separately specified canonical-to-Forecast read contract, followed by implementation and tests. Until that contract is approved, the existing legacy Forecast path remains the only evidenced production consumer path. Task 019 remains **PARTIAL**. This audit changed documentation only; no tests, database, migrations, or workbooks were accessed or changed.
