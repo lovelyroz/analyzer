@@ -1111,6 +1111,7 @@ def test_database_fact_identity_and_value_state_constraints_reject_null_dimensio
     with engine.connect() as connection:
         columns = {item["name"] for item in inspect(connection).get_columns("canonical_financial_facts")}
         assert "dimension_set_id" in columns and "value_state" in columns
+        assert "value_conversion_policy" in columns
     _result = write_canonical_plan(_plan(), _metadata(), _factory)
     with _factory() as session:
         stored = session.scalar(select(CanonicalFinancialFact))
