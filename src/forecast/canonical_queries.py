@@ -31,6 +31,7 @@ class CanonicalFactAtCutoff:
     end_jalali: tuple[int, int, int]
     duration_basis: str | None
     value_integer: int | None
+    value_conversion_policy: str | None
     value_state: str
     scenario: str
     source_unit: str
@@ -307,6 +308,7 @@ def load_canonical_financial_facts(
             start_jalali=(period.start_year, period.start_month, period.start_day),
             end_jalali=(period.end_year, period.end_month, period.end_day),
             duration_basis=fact.duration_basis, value_integer=fact.value_integer,
+            value_conversion_policy=fact.value_conversion_policy,
             value_state=fact.value_state, value_origin=fact.value_origin,
             source_unit=fact.source_unit,
             scenario=fact.scenario,
