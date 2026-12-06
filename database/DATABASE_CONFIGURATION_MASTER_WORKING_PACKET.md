@@ -3280,3 +3280,16 @@ pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_stage5_ada
 Task 019 / DB-TEST-003 remains **PARTIAL** because G1/G2 and other downstream/operational acceptance criteria remain. The task-status dashboard is unchanged: 8 DONE / 29 PARTIAL / 0 OPEN, with the coarse status score still 61%. The 75% figure applies only to the eight explicitly tracked Canonical Forecast gaps; it is neither Task 019 overall completion nor total project progress.
 
 Task 025 remains DB-STD-005 (Market/FX evidence and input standard); the previously noted `reply.md` Canonical G1/G2 report is not evidence of Task 025 completion. No task status or dashboard count was changed. No operational database was accessed, no migration was run, and no production mapping or approval was created.
+
+
+## 9.87 — تصحیح وضعیت G1 پس از تصمیم قطعی واحد پولی و بازبینی Canonical Query — 2026-12-06
+
+**تصمیم مالک دربارهٔ واحد و ضریب G1 دیگر باز نیست.** تمام مبالغ پولی صورت‌های مالی بر حسب میلیون ریال‌اند و برای ذخیره‌سازی ریال باید مقدار Decimal دقیقاً در 1,000,000 ضرب شود، سپس یک‌بار ROUND_HALF_UP و کنترل signed int64 انجام شود. این قاعده شامل مبالغی است که گزارش از قبل معادل ریالی ارز خارجی اعلام کرده؛ تبدیل FX جداگانه روی آن‌ها اعمال نمی‌شود. EPS/per-share، درصد، تعداد سهام، تعداد معاملات و سایر مقادیر غیرپولی مشمول نیستند. ضریب ×10 مربوط به نرخ FREE_MARKET همچنان قاعده‌ای مستقل است.
+
+**G1 همچنان از نظر پیاده‌سازی باز است، نه از نظر تصمیم واحد پولی.** بازبینی read-only کد جاری نشان داد Admission مقدار خام را گرد می‌کند؛ Writer همان گردکردن را اعتبارسنجی می‌کند و تبدیل انجام نمی‌دهد؛ Canonical Query provenance را می‌خواند اما نشانگر سیاست تبدیل را به DTO منتقل نمی‌کند. مدل provenance ستون مستقل conversion-policy ندارد. فیلد موجود `approval_references_json` آرایهٔ approvalهای واقعی است و Writer آن را در اعتبارسنجی و idempotency مقایسه می‌کند؛ نباید pseudo-approval غیرواقعی به آن تزریق شود.
+
+برای اجرای امن G1 لازم است تبدیل فقط در مرزی انجام شود که Metric معتبر و `value_type` آن resolve شده است؛ نوع ناشناخته باید fail-closed شود. نشانگر نسخه‌دار تبدیل باید در provenance موجود به‌شکل سازگار و قابل اعتبارسنجی ثبت و از Query تا Forecast منتقل شود. Factهای قدیمی فاقد نشانگر نباید با factهای جدید تبدیل‌شده مخلوط شوند؛ تا زمان وجود این کنترل، مسیر Canonical باید از چنین اختلاطی جلوگیری کند. اگر قرارداد امن بدون تغییر Schema قابل پیاده‌سازی نباشد، هر تغییر Schema نیازمند مجوز تازه است. هیچ دادهٔ قبلی تبدیل نشده و هیچ DB عملیاتی، migration یا schema تغییر نکرده است.
+
+**G2 همچنان باز است:** نگاشت معنایی و approval تولیدی برای Stage5 keyها هنوز اثبات نشده است؛ seed، fixture تست و قواعد زمانی Adapter جایگزین approval معنایی نیستند.
+
+Task 019 / DB-TEST-003 همچنان **PARTIAL** است. وضعیت رسمی Taskها، داشبورد و درصدهای پیشرفت تغییر نکرده‌اند. این الحاقیه فقط علت واقعی بازبودن G1 را اصلاح می‌کند: تصمیم واحد پولی قطعی است و پیاده‌سازی امن/سازگاری factهای قدیمی باقی مانده است.
