@@ -2108,6 +2108,16 @@ _HOLDING_CONTEXT_KEYS = {
 
 # --- BANK: specialized path ---------------------------------------------------
 
+def test_canonical_bank_stage5_refuses_incomplete_specialized_input_contract():
+    import pytest
+
+    context = _bank_context(__canonical_mode=True)
+    with pytest.raises(
+        ValueError, match="CANONICAL_BANK_STAGE5_INPUT_CONTRACT_INCOMPLETE"
+    ):
+        ForecastEngine().generate_forecast(1, 10, "BANK", context)
+
+
 def test_bank_chain_runs_on_nii_not_the_revenue_model():
     result = _bank_forecast()
     base = result.scenario_forecasts.base
