@@ -5,15 +5,18 @@ from dataclasses import dataclass
 from datetime import datetime
 from typing import Any, Mapping
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.core.jalali import is_valid_jalali_components
+from src.core.financial_value_policy import conversion_policy_for_value_type
 from src.forecast.canonical_adapter import (
     CanonicalMetricBinding, CanonicalReadError, matching_canonical_facts,
     load_approved_bank_fiscal_start_month, validate_periodic_ytd_identity,
     validate_active_bank_metric_bindings,
     validate_metric_binding,
 )
+from src.models.normalized import FinancialMetric
 from src.forecast.canonical_queries import (
     CanonicalFactAtCutoff, load_canonical_financial_facts,
 )
@@ -156,6 +159,19 @@ def calculate_stage6_kpis_from_canonical(
         metric_ids=tuple(sorted({binding.metric_id for binding in bindings.values()})),
         report_type_id="PERIODIC_FINANCIAL",
     )
+    metric_types = {
+        metric.metric_id: metric.value_type
+        for metric in session.query(FinancialMetric).filter(
+            FinancialMetric.metric_id.in_(tuple(sorted({binding.metric_id for binding in bindings.values()})))
+        ).all()
+    }
+    for fact in facts:
+        try:
+            expected_policy = conversion_policy_for_value_type(metric_types[fact.metric_id])
+        except (KeyError, ValueError) as exc:
+            raise CanonicalReadError("CANONICAL_STAGE6_METRIC_VALUE_TYPE_UNSUPPORTED") from exc
+        if fact.value_conversion_policy != expected_policy:
+            raise CanonicalReadError("CANONICAL_VALUE_CONVERSION_POLICY_MISSING_OR_MISMATCH")
     adapted = build_stage6_input(
         facts, bindings, company_id=company_id, period_id=period_id,
         period_end_jalali=period_end_jalali,
