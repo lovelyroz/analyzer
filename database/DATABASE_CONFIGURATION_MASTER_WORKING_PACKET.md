@@ -3309,3 +3309,17 @@ Task 019 / DB-TEST-003 همچنان **PARTIAL** است. وضعیت رسمی Task
 این جدول صرفاً شواهد seed و قرارداد اجرایی فعلی است، نه تصویب نگاشت تولیدی. اعتبارسنجی Adapter هویت Metric فعال و approval آن را بررسی می‌کند، اما رابطهٔ معنایی Stage5 key به Metric، تعریف دقیق اقلام حسابداری، دامنه انفرادی/تلفیقی، ابعاد، و approval مستقل جمع‌پذیری YTD را اثبات نمی‌کند. Fixture تست نیز approval تولیدی نیست.
 
 بنابراین G2 همچنان PARTIAL/باز است. برای بستن آن باید approval صریح و قابل resolve برای هر چهار رابطه و قرارداد معنایی/زمانی مربوط وجود داشته باشد. هیچ Metric ID یا approval جدیدی حدس زده نشده است.
+
+
+## 9.89 — G1: اجرای سیاست نسخه‌دار تبدیل میلیون‌ریال در کد — 2026-12-06
+
+**وضعیت: پیاده‌سازی کد انجام شده؛ تست مالک و اجرای Migration معوق است. G1 هنوز DONE نیست.**
+
+تغییرات ثبت‌شده در کد:
+1. ماژول `src/core/financial_value_policy.py` سیاست‌های نسخه‌دار پولی و غیرپولی را تعریف می‌کند. `CURRENCY_IRR` با ضریب دقیق 1,000,000 به Rial تبدیل می‌شود؛ `PER_SHARE_IRR`، درصد، تعداد سهم، تعداد و تعداد معامله بدون ضریب می‌مانند. نوع ناشناخته رد می‌شود.
+2. Writer پس از resolve کردن Metric از DB، Decimal خام را فقط یک بار تبدیل می‌کند، سپس `ROUND_HALF_UP` و کنترل int64 را انجام می‌دهد. مقدار اعشاری اصلی در provenance باقی می‌ماند. Writer مقدار canonical ذخیره‌شده را از مقدار خام محاسبه می‌کند؛ Forecast هیچ conversion دیگری ندارد.
+3. ستون افزایشی `canonical_financial_facts.value_conversion_policy` marker را ذخیره می‌کند. Migration 16 در مسیر clean و Migration 17 در مسیر تاریخی v9 آن را اضافه می‌کنند و triggerهای DB درج/به‌روزرسانی را با `FinancialMetric.value_type` کنترل می‌کنند.
+4. ردیف‌های موجود marker نمی‌گیرند و تغییر نمی‌کنند؛ مقدار NULL در مسیرهای Canonical Stage5/Stage6 fail-closed است. approval JSON برای metadata تبدیل استفاده نشده است.
+5. Query marker را تا DTO انتقال می‌دهد. Stage5 فقط `CURRENCY_IRR` و marker پولی را قبول می‌کند؛ Stage6 marker را با value_type واقعی Metric تطبیق می‌دهد.
+
+تغییرات شامل فایل‌های model، Writer، Query، Forecast Adapter، KPI Adapter، migration runner و تست‌های مرتبط است. تست‌ها اجرا نشده‌اند و Migration اجرا نشده است. بنابراین هیچ ادعایی دربارهٔ موفقیت تست یا آماده‌بودن DB مطرح نمی‌شود. G1 تا ثبت نتیجهٔ تست مالک و اجرای Migration در محیط مجاز باز می‌ماند. Task019 و داشبورد وضعیت تغییر نکرده‌اند.
