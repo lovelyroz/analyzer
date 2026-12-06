@@ -3215,3 +3215,31 @@ The owner ran the three focused regression modules together:
 **Remaining Task 019 / DB-TEST-003 gates:** production BANK metric-key mapping approval; source unit/currency/scale conversion to Forecast IRR; review/resolution of the canonical weighted-share target-period dependency on legacy `FinancialPeriod`; and a database-backed end-to-end canonical query → adapter → Forecast service test. `ZERO_FALLBACK` remains fail-closed pending policy. The canonical path remains opt-in and the legacy default remains unchanged.
 
 **Disposition:** Task 019 remains **PARTIAL**. Task 015 / DB-ING-002 and Task 018 / DB-TEST-002 remain unchanged. No dashboard count or percentage is changed. No operational database was accessed, no migration was executed, and no production mapping or workbook approval is inferred.
+
+
+## 9.85 Current Canonical Forecast reconciliation and next implementation — 2026-12-06
+
+The current source tree, not stale report wording, is the implementation authority. This update supersedes contradictory historical statements that describe the Canonical Forecast adapter/query path as absent.
+
+**Current production path verified on `master`:**
+- `src/forecast/service.py::generate_forecast` retains Legacy as the default and dispatches to Canonical only when explicit canonical bindings are supplied.
+- `src/forecast/canonical_adapter.py` contains `load_stage5_input` and `CanonicalMetricBinding`.
+- `src/forecast/canonical_queries.py` contains the Canonical database read path, PIT filtering, and version selection.
+- Canonical mode does not silently fall back to Legacy financial facts.
+- Task 023 corrections remain in place: canonical `value_state/value_origin` preservation, `ZERO_FALLBACK` fail-closed, canonical-specific derived provenance, unresolved version-tie rejection, and chronological Legacy period ordering.
+- Task 026 added a database-backed integration test using an isolated temporary test database through query → adapter → Forecast service; only the final ForecastEngine boundary is stubbed.
+
+**Owner-run regression evidence:** the owner reports the following combined command completed with **362 passed in 11.02s**:
+`src/tests/test_canonical_writer.py`, `src/tests/test_canonical_stage5_adapter.py`, `src/tests/test_canonical_share_history.py`, and `src/tests/test_stage5_forecast.py`. This is evidence for those four modules only, not the entire test suite or operational acceptance. Neither ChatGPT nor the Agent ran tests.
+
+**Current gap disposition:**
+- G3, G4, G5, G7: implementation corrections are present and included in the owner-run regression.
+- G9: the real DB-query → adapter → Forecast-service integration test is present and included in the 362-pass owner run.
+- G6: remains open. Canonical weighted-share loading still derives its target window from a Legacy `FinancialPeriod`; no caller-level guarantee proves that this row matches the Canonical target period. Resolve independently by accepting an explicit Jalali target-period range in Canonical mode, preserving the Legacy API/default behavior, and testing mismatched-period rejection plus Legacy compatibility.
+- G1: remains open only for the owner-approved BANK source unit/currency/scale → IRR conversion policy and factors. Existing code validation is not a conversion policy; do not assume stored integers are IRR.
+- G2: remains open only for owner-approved production BANK metric identity → Stage 5 key mappings and their financial meaning/approval scope. The adapter and binding machinery already exist; do not recreate them or treat synthetic test fixtures as production approval.
+- `ZERO_FALLBACK` remains fail-closed pending an explicit policy. Canonical mode remains opt-in; Legacy default remains unchanged.
+
+**Task identity correction:** the task register identifies Task 025 as DB-STD-005 (Market/FX evidence and input standard; see §9.?? / task register). The latest `reply.md` delivered a Canonical Forecast G1/G2 gap-plan report, which is not a Task 025 DB-STD-005 deliverable. It must not be used to close or alter Task 025. This mismatch does not block the independent Canonical Forecast G6 work.
+
+**Disposition:** DB-TEST-003 / Task 019 remains PARTIAL pending G6 resolution, owner decisions for G1/G2, and the remaining downstream/operational acceptance gates. No operational database was accessed, no migration was run, and no task dashboard status or aggregate percentage was changed. The gap-plan report now begins with a current-source correction and explicitly supersedes its stale “adapter absent” claims.
