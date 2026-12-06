@@ -323,3 +323,16 @@ A final interface audit inspected `src/forecast/service.py`, `src/forecast/schem
 5. Preserve the current Canonical BANK guard until this separation and the BANK-specific engine integration are implemented and owner-tested. Legacy behavior is outside this change and remains untouched.
 
 **Result:** there is currently no governed assumption channel proven by the inspected types. The next code task, once the assumption contract is approved, is a separate forecast-assumption input boundary—not an alias or reuse of the reported `TOTAL_EQUITY` fact. No code, schema, migration, mapping or runtime behavior was changed in this audit.
+
+
+## 15. Canonical context no longer aliases reported equity as forecast equity — 2026-12-06
+
+The interface audit in §14 identified a concrete semantic leak in src/forecast/service.py: _to_context() mapped TOTAL_EQUITY into forecast_ending_equity for every read mode. Although the Canonical BANK fail-closed guard currently prevents this incomplete path from producing a BANK forecast, retaining the alias in Canonical context would be unsafe as the integration expands.
+
+The mapping is now mode-aware:
+- Legacy mode retains the existing TOTAL_EQUITY to forecast_ending_equity behavior unchanged.
+- Canonical mode does not promote reported TOTAL_EQUITY into a forecast assumption.
+- No new Canonical assumption channel is created. beginning_equity still requires a PIT-valid historical selection rule; forecast closing equity still requires its own approved assumption/roll-forward contract.
+- The BANK fail-closed guard remains in place.
+
+A focused regression test was added to assert both Canonical exclusion and Legacy compatibility. ChatGPT did not run tests; owner verification is pending. No Metric mapping, schema, migration, operational DB action or Task status change was made. G2 remains OPEN and Task019 remains PARTIAL.
