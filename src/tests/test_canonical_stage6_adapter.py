@@ -34,6 +34,10 @@ def _fact(binding, value, version, *, end=None, start_month=1, state="REPORTED_V
         start_jalali=(1404, start_month, 1), end_jalali=end,
         duration_basis=binding.duration_basis, value_integer=value,
         value_state=state, scenario="ACTUAL",
+        value_conversion_policy=(
+            "BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1"
+            if binding.input_key == "nii" else "BANK_NON_MONETARY_NO_SCALE_V1"
+        ),
         source_unit=unit or binding.source_unit, source_currency=binding.source_currency,
         source_scale=binding.source_scale, report_version_id=version,
         publication_datetime=datetime(2025, 1, 1) + timedelta(days=version - 1),
