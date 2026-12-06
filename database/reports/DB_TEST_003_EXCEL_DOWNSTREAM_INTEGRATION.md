@@ -87,3 +87,18 @@ The owner executed:
 **Result: 19 passed in 4.06s.** This command includes the new test_excel_canonical_ingestion_integration.py module and the complete test_excel_adapter.py module. It supersedes neither the separately reported historical 115-test command nor the broader acceptance commands; the 19-pass result is a distinct, focused owner-run verification.
 
 The passing tests verify the in-process plan/admission boundary only. They do not exercise live database-backed template or approval catalog resolution, canonical ORM persistence, commit/rollback, or downstream read-model compatibility. Task 019 remains **PARTIAL**.
+
+## Reconciliation with current canonical Writer evidence — 2026-12-06
+
+The earlier statements in this report that no canonical-plan ORM writer exists and that canonical writer/approval resolution remain wholly unimplemented are superseded by current source and owner-run evidence.
+
+`src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` calls `ingest_excel_source()` with a synthetic XLSX and an isolated SQLite session factory. The test creates and approves a template through `TemplateCatalogRepository` and `TemplateLifecycleService`, supplies controlled selection approvals, invokes the actual writer, and verifies persisted canonical report-version/template linkage, canonical fact readback, Jalali period, rounded integer value, exact Decimal provenance, and completed ingestion/audit state. The same test module includes a whole-report-version rollback regression. The owner ran the full module with **23 passed in 628.73s**, recorded in Master Packet §9.79.
+
+This evidence means canonical persistence is no longer an unimplemented path. It does not mean the dedicated `test_excel_canonical_ingestion_integration.py` itself reaches the writer: that module intentionally stops at `CANONICAL_PLAN_READY` and substitutes the database-backed template/approval resolver at its injection boundary. The Writer module supplies the separate synthetic XLSX-to-persistence/readback evidence.
+
+Task 019 remains **PARTIAL** for narrower, still-open reasons:
+- no approved representative production workbook/template and authenticated production semantic/temporal mapping set has been accepted;
+- the canonical Jalali/integer store has not been shown equivalent to or bridged into downstream consumers still reading legacy `FinancialPeriod` and `NormalizedFinancialFact` contracts;
+- no owner acceptance against the operational database or production concurrency/cross-database environment is established.
+
+The 23 passing tests use isolated temporary SQLite fixtures. No operational database or migration was accessed or changed in this reconciliation, and no tests were run by ChatGPT.
