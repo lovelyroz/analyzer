@@ -17,7 +17,7 @@ Latest review: 2026-12-03 - PROMPT 5 owner-run regression evidence recorded in �
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-03** - recalculated after PROMPT 5 owner-run regression evidence (§9.69) and reconciliation of Task 013's status with §§9.67 and 9.69.
+**Latest calculation: 2026-12-06** - task-status counts remain 8 DONE / 29 PARTIAL / 0 OPEN, so the status-weighted score remains 61%. This is a coarse status score, not a measure of the amount of implementation completed inside PARTIAL tasks. Recent Canonical Forecast progress is now separately quantified in §9.85.
 
 | بخش | پیشرفت تقریبی | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -29,7 +29,7 @@ Latest review: 2026-12-03 - PROMPT 5 owner-run regression evidence recorded in �
 | Testing & Exit (DB-TEST / DB-EXIT) | **50%** | 0 | 4 | 0 | 0 |
 | **Total (37 Tasks)** | **61%** | **8** | **29** | **0** | **0** |
 
-**روش محاسبه:** DONE = 100 امتیاز، PARTIAL = 50 امتیاز، و OPEN / BLOCKED / STALLED = صفر؛ درصد هر بخش برابر میانگین امتیاز Taskهای همان بخش است. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع اصلی است؛ این داشبورد جایگزین شرح و معیار پذیرش Taskها نیست.
+**روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع اصلی است. برای جلوگیری از پنهان‌شدن کارهای انجام‌شده در تسک‌های PARTIAL، از این پس پیشرفت معیارمحور هر Task/گروه مهم نیز جداگانه در یادداشت‌های اجرایی ثبت می‌شود؛ این درصدها نباید بدون شواهد به وضعیت DONE تبدیل شوند.
 
 **قاعدهٔ STALLED:** اگر دو اجرای متوالی یک Task خروجی قابل‌قبول و پیشرفت قابل‌اثبات نداشته باشند، وضعیت آن STALLED ثبت می‌شود و تا رفع توقف، امتیاز پیشرفت نمی‌گیرد.
 
