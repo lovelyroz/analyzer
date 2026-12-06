@@ -148,7 +148,9 @@ def test_stage5_rejects_zero_fallback_and_preserves_reported_value_origin():
     ref = next(ref for ref in adapted.input_refs if ref.fact_key == "REVENUE")
     assert ref.value_state == "REPORTED_VALUE"
     assert ref.value_origin == "SOURCE_REPORTED"
-    assert ref.source_refs == ("canonical_report_version:1",)
+    assert ref.source_refs == (
+        "canonical_report_version:1:source:source:revision:1:coordinate:B2",
+    )
 
     fallback = replace(
         _fact(1, "REVENUE", 3, 0, 2), value_state="ZERO_FALLBACK",

@@ -172,7 +172,7 @@ def _stage1_derived_context(
                             report_version_id=ref.report_version_id,
                             available_at=ref.available_at,
                             source=ref.source,
-                            source_refs=( _source_ref_identity(ref), ),
+                            source_refs=(ref.source_refs or (_source_ref_identity(ref),)),
                         ))
                         break
                 break
@@ -193,7 +193,7 @@ def _stage1_derived_context(
                             report_version_id=ref.report_version_id,
                             available_at=ref.available_at,
                             source=ref.source,
-                            source_refs=( _source_ref_identity(ref), ),
+                            source_refs=(ref.source_refs or (_source_ref_identity(ref),)),
                         ))
                         break
                 break
@@ -208,7 +208,11 @@ def _source_ref_identity(ref: ForecastInputRef) -> str:
 
 
 def _derived_source_refs(refs: Sequence[ForecastInputRef], *fact_keys: str) -> Tuple[str, ...]:
-    return tuple(_source_ref_identity(ref) for ref in refs if ref.fact_key in fact_keys)
+    return tuple(
+        source_ref
+        for ref in refs if ref.fact_key in fact_keys
+        for source_ref in (ref.source_refs or (_source_ref_identity(ref),))
+    )
 
 
 def _stage1_dispersion_series(

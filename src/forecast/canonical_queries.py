@@ -268,8 +268,9 @@ def load_canonical_financial_facts(
     """Return the highest-quality visible version per report type/fact identity.
 
     Period ordering and identity remain Jalali components. Publication time is
-    the PIT cutoff; within that set, audited/restated rank precedes publication
-    time and version tie-breaks. A period end never substitutes for publication.
+    the PIT cutoff; within that set, audited/restated priority precedes
+    publication time. Remaining business-priority ties fail closed. A period
+    end never substitutes for publication.
     """
     statement = (
         select(CanonicalFinancialFact, CanonicalFinancialPeriod,

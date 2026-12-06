@@ -25,6 +25,9 @@ excell/
 *.db
 *.sqlite
 *.sqlite3
+*.csv
+*.zip
+
 
 # Test / tooling caches
 .pytest_cache/

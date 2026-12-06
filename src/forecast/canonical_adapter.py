@@ -97,6 +97,14 @@ class CanonicalWeightedShares:
         }
 
 
+def _canonical_fact_source_ref(fact: CanonicalFactAtCutoff) -> str:
+    return (
+        f"canonical_report_version:{fact.report_version_id}:"
+        f"source:{fact.source_identity}:revision:{fact.revision_identity}:"
+        f"coordinate:{fact.source_coordinate}"
+    )
+
+
 def _jalali_from_gregorian(value: date) -> tuple[int, int, int]:
     """Convert stored FinancialPeriod Gregorian bounds with jdatetime's API."""
     import jdatetime
@@ -461,7 +469,7 @@ def build_stage5_input(
                 by_metric_id[fact.metric_id], fact.report_version_id,
                 fact.publication_datetime, "canonical_financial_facts",
                 fact.value_state, fact.value_origin,
-                (f"canonical_report_version:{fact.report_version_id}",),
+                (_canonical_fact_source_ref(fact),),
             ))
 
     for quarter in quarters:
@@ -491,7 +499,7 @@ def build_stage5_input(
                 ForecastInputRef(key, version_id, source_fact.publication_datetime,
                                  "canonical_financial_facts", "REPORTED_VALUE",
                                  "SOURCE_REPORTED",
-                                 (f"canonical_report_version:{version_id}",))
+                                 (_canonical_fact_source_ref(source_fact),))
             )
 
     for (key, end), fact in instant_by_key.items():
@@ -499,7 +507,7 @@ def build_stage5_input(
         refs_by_end.setdefault(end, []).append(ForecastInputRef(
             key, fact.report_version_id, fact.publication_datetime,
             "canonical_financial_facts", fact.value_state, fact.value_origin,
-            (f"canonical_report_version:{fact.report_version_id}",),
+            (_canonical_fact_source_ref(fact),),
         ))
         if fact.value_integer is None:
             continue

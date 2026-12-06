@@ -1,157 +1,308 @@
-# TASK 023 — Implement Safe Canonical Forecast Correctness Fixes
+# Task 026 — بستن شکاف یکپارچگی Canonical Forecast و بررسی مرز دوره سهام (G9 + G6)
 
-## Objective
+## هدف مأموریت
 
-Implement the source-level correctness fixes identified in Task 021/022 that do not require unresolved BANK business mappings.
+در پروژه `D:\winprojects\analyzer` دو کار را پیش ببر:
 
-The canonical Forecast adapter already exists. Do not recreate it or redesign the architecture.
+**اولویت اول — G9:** ایجاد تست یکپارچه واقعی که مسیر زیر را با Queryهای واقعی دیتابیس آزمایش کند:
 
-Preserve:
-- BANK-only canonical scope.
-- Canonical path as explicit opt-in.
-- Existing legacy Forecast path and public API compatibility.
-- No canonical-to-legacy dual writes.
-- No schema migrations or operational database operations.
+`Canonical SQL Query → Canonical Adapter → Forecast Service`
 
-## Initial files
+**اولویت دوم — G6:** بررسی کامل وابستگی محاسبه سهام وزنی Canonical به `FinancialPeriod` قدیمی و تعیین اینکه آیا این وابستگی با قرارداد فعلی قابل قبول است یا به اصلاح نیاز دارد.
+
+این مأموریت ادامه مستقیم Task 022 و Task 023/024 است. اصلاحات قبلی را دوباره انجام نده.
+
+## وضعیت قطعی و تصمیم‌های قبلی
+
+این تصمیم‌ها تثبیت‌شده هستند و نباید دوباره طراحی یا زیر سؤال برده شوند:
+
+1. دامنه فعلی فقط صنعت `BANK` است.
+2. مسیر Canonical در Forecast اختیاری است و مسیر Legacy باید به‌عنوان پیش‌فرض باقی بماند.
+3. Canonical-to-Legacy dual-write ممنوع است.
+4. Canonical integer value، Jalali period، `INSTANT/DURATION` و شناسه مستقل report version دارد.
+5. تبدیل واحد، ارز و مقیاس به IRR فقط با mapping تأییدشده مجاز است؛ هیچ ضریب یا نگاشت مالی را حدس نزن.
+6. `ZERO_FALLBACK` تا زمان تصویب سیاست مشخص باید fail-closed بماند.
+7. مشتق‌سازی runtime-only از YTD به quarter فقط در زنجیره صریحاً مجاز `ADDITIVE_YTD` و دوره‌های پشتیبانی‌شده مجاز است؛ مقدار مشتق‌شده در دیتابیس ذخیره نمی‌شود.
+8. گزارش‌های قدیمی ممکن است از کد عقب باشند. کد و تست‌های فعلی معیار اصلی هستند.
+9. تست‌ها را مالک پروژه اجرا می‌کند؛ تو حق اجرای تست یا اسکریپت نداری.
+
+## اسناد و فایل‌های اولیه
+
+ابتدا این فایل‌ها را از نسخه فعلی workspace بررسی کن:
 
 1. `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md`
 2. `database/reports/DB_TEST_003_CANONICAL_FORECAST_READ_CONTRACT.md`
-3. `src/forecast/canonical_queries.py`
-4. `src/forecast/canonical_adapter.py`
-5. `src/forecast/service.py`
-6. `src/forecast/schema.py`
-7. `src/forecast/queries.py`
-8. `src/models/canonical.py`
-9. `src/tests/test_canonical_queries.py`
-10. `src/tests/test_canonical_stage5_adapter.py`
-11. `src/tests/test_stage5_forecast.py`
+3. `database/reports/DB_TEST_003_EXCEL_DOWNSTREAM_INTEGRATION.md`
+4. `src/forecast/canonical_queries.py`
+5. `src/forecast/canonical_adapter.py`
+6. `src/forecast/service.py`
+7. `src/forecast/schema.py`
+8. `src/forecast/queries.py`
+9. `src/models/canonical.py`
+10. `src/models/period.py`
+11. `src/models/report.py`
+12. `src/tests/test_canonical_queries.py`
+13. `src/tests/test_canonical_stage5_adapter.py`
+14. `src/tests/test_stage5_forecast.py`
+15. تست‌های موجود مربوط به Canonical Share History و Weighted Shares.
 
-Inspect other files only if a concrete dependency requires them. State the exact path and reason before inspecting additional files.
+اگر فایل دیگری لازم است، فقط پس از اعلام مسیر دقیق و دلیل فنی آن را بررسی کن. از جست‌وجوی گسترده و بی‌هدف در کل مخزن خودداری کن.
 
-## Work A — Fail-closed canonical version tie
+---
 
-Review the current version-ranking implementation in `canonical_queries.py`.
+# بخش A — G9: تست یکپارچه واقعی Canonical Query تا Forecast Service
 
-Implement the approved priority order:
-1. Audited over unaudited.
-2. Restated over initial within the same audit status.
-3. Latest publication datetime.
-4. Latest version number, only if this is an approved deterministic priority.
+## هدف
 
-If two or more candidates remain tied on all approved business-priority fields, raise a stable ambiguity error.
+تست‌های فعلی بخشی از Adapter و Service را پوشش می‌دهند، اما هنوز یک تست واحد و مستقل نداریم که Query واقعی دیتابیس، Adapter واقعی و dispatch واقعی Forecast Service را به هم متصل کند.
 
-Do not use `canonical_report_version_id` or another database surrogate ID to silently resolve a business-level tie.
+این تست باید در دیتابیس موقت و با داده‌های مصنوعی اجراشدنی باشد و هیچ وابستگی به دیتابیس واقعی پروژه نداشته باشد.
 
-Add focused tests for:
-- A uniquely preferred version.
-- An exact unresolved tie.
-- A tie that is resolved by a legitimate higher-priority field.
-- Preservation of PIT cutoff behavior.
+## الزامات فنی
 
-Do not change the existing PIT rule.
+### A1. بررسی مسیر واقعی
 
-## Work B — Preserve canonical value state and origin
+قبل از کدنویسی، این مسیرها را از روی کد فعلی مشخص کن:
 
-The canonical ORM stores both `value_state` and `value_origin`. The current Forecast DTO does not preserve the complete pair.
+1. نقطه ورود `generate_forecast()`.
+2. شرط dispatch به مسیر Canonical.
+3. تابع واقعی خواندن Canonical facts.
+4. منطق فیلتر Point-in-Time.
+5. منطق اولویت نسخه‌ها و fail-closed tie.
+6. ساخت DTO و انتقال آن به Adapter.
+7. ساخت `ForecastInputRef` و provenance.
+8. مسیر خواندن Canonical weighted shares.
+9. هر وابستگی واقعی به `FinancialPeriod` قدیمی.
+10. نقطه‌ای که داده نهایی به Forecast Engine تحویل می‌شود.
 
-Update the canonical query DTO and downstream adapter so both fields remain available through the read boundary.
+هیچ‌کدام از Queryهای اصلی Canonical یا Adapter را در تست mock نکن.
 
-Until an explicit BANK Forecast policy is approved, reject `ZERO_FALLBACK` from numerical Forecast inputs. Do not silently convert it into an ordinary reported zero.
+### A2. دیتابیس تست
 
-Preserve:
-- `REPORTED_VALUE`
-- `REPORTED_NULL`
-- `ZERO_FALLBACK`
+یک fixture مستقل با دیتابیس موقت بساز:
 
-A reported NULL must remain missing and must not be replaced with an older observation.
+- استفاده از SQLite موقت یا in-memory مطابق الگوی موجود پروژه.
+- ساخت جدول‌های لازم با روش fixture موجود پروژه.
+- استفاده از داده‌های مصنوعی و محدود به همان تست.
+- هیچ اتصال یا دسترسی به `tehran_stock.db` یا دیتابیس عملیاتی انجام نشود.
+- هیچ Migration روی دیتابیس واقعی یا staging اجرا نشود.
+- اگر fixture موجود پروژه از روش دیگری استفاده می‌کند، همان روش را حفظ کن.
 
-Do not modify ingestion or Writer behavior.
+### A3. تست اصلی End-to-End
 
-Add tests proving:
-- `REPORTED_VALUE` remains eligible.
-- `REPORTED_NULL` remains missing.
-- `ZERO_FALLBACK` is rejected from numerical Forecast input.
-- `value_origin` is preserved in the DTO and relevant provenance.
+یک سناریوی موفق ایجاد کن که:
 
-Do not invent a business policy that accepts fallback values.
+1. داده Canonical مالی را واقعاً در جدول‌های مربوطه درج کند.
+2. داده report version و publication datetime معتبر داشته باشد.
+3. حداقل چند دوره مالی معتبر داشته باشد تا ترتیب زمانی و PIT قابل بررسی باشد.
+4. Metric binding را به‌صورت صریح و با مقادیر fixture کنترل‌شده فراهم کند.
+5. `generate_forecast()` واقعی را با canonical bindings فراخوانی کند.
+6. Queryهای واقعی Canonical اجرا شوند.
+7. Adapter واقعی DTO را بسازد.
+8. Service واقعی مسیر Canonical را طی کند.
+9. خروجی و `input_refs` نهایی در مرز تحویل به Forecast Engine قابل مشاهده و بررسی باشند.
 
-## Work C — Correct canonical-derived provenance labels
+برای جلوگیری از وابستگی غیرضروری به الگوریتم‌های محاسباتی Forecast Engine، می‌توانی فقط خود `ForecastEngine.generate_forecast` را در مرز نهایی stub کنی و آرگومان‌های ورودی آن را ثبت کنی.
 
-In canonical mode, derived Stage 1 references must not be labelled as derived from `normalized_financial_facts`.
+اما این موارد نباید mock شوند:
 
-Review `_stage1_derived_context` and its callers in `service.py`.
+- `load_stage5_input`
+- Canonical SQL Query
+- Canonical fact selection
+- Adapter
+- Service dispatch
 
-Make the source attribution explicit and mode-aware:
-- Legacy mode must retain its existing source label.
-- Canonical mode must use a canonical-derived source label.
-- Preserve the publication timestamps and source references used to derive the value.
+### A4. تست Point-in-Time
 
-Do not change the calculations themselves.
+حداقل این موارد را اثبات کن:
 
-Add regression tests for both legacy and canonical source attribution.
+- نسخه منتشرشده بعد از cutoff وارد خروجی نشود.
+- نسخه منتشرشده تا cutoff قابل انتخاب باشد.
+- اولویت audit/restatement مطابق قرارداد فعلی رعایت شود.
+- tie حل‌نشده به‌صورت fail-closed رد شود.
+- هیچ نسخه آینده‌ای از طریق Adapter یا Service به Forecast نرسد.
 
-## Work D — Correct legacy chronological period ordering
+### A5. تست provenance
 
-In `queries.py`, `load_financial_fact_periods` currently sorts period groups by numeric `period_id`.
+اثبات کن:
 
-Change the ordering so periods are chronologically ordered by `FinancialPeriod.end_date`, with a deterministic secondary key where needed.
+- منابع مالی Canonical با `canonical_financial_facts` مشخص شوند.
+- منابع مشتق‌شده Canonical با `derived_from_canonical_financial_facts` مشخص شوند.
+- شناسه نسخه Canonical به‌اشتباه به‌عنوان شناسه Legacy گزارش نشود.
+- publication datetime و lineage قابل ردیابی باقی بمانند.
+- `canonical_share_history` از منابع مالی تفکیک شود.
+- هیچ provenance مربوط به Legacy به‌اشتباه به داده Canonical نسبت داده نشود.
 
-Preserve the existing return tuple shape and public function signatures.
+### A6. تست عدم fallback به Legacy
 
-Ensure `load_financial_facts` still returns the latest eligible chronological period.
+در مسیر Canonical، خواندن مالی از این مسیرها باید در تست غیرممکن و قابل اثبات باشد:
 
-Add adversarial tests where:
-- Period IDs do not follow chronological order.
-- The latest period has a lower ID than an earlier period.
-- Equal period-end dates are handled deterministically.
-- PIT filtering remains unchanged.
+- `load_financial_facts`
+- `load_financial_fact_periods`
+- سایر مسیرهای Legacy که واقعاً داده مالی را برای Stage 5 می‌خوانند.
 
-Do not alter unrelated legacy query semantics.
+در تست، این توابع را به failure تبدیل کن تا هرگونه fallback ناخواسته آشکار شود.
 
-## Work E — Regression coverage
+مسیر Legacy پیش‌فرض را هم با یک regression assertion حفظ کن؛ این کار نباید رفتار قدیمی را خراب کند.
 
-Add or update focused tests for all four work items.
+### A7. تست خطا و fail-closed
 
-Tests must verify actual behavior and assertions, not merely function names.
+حداقل موارد زیر را پوشش بده:
 
-Do not weaken existing assertions or delete existing tests to make the changes pass.
+- نبود Canonical fact.
+- نبود binding لازم.
+- company mismatch.
+- version tie حل‌نشده.
+- انتشار پس از cutoff.
+- `ZERO_FALLBACK`.
+- provenance ناقص یا ناسازگار، در صورت وجود چنین guardی در قرارداد.
+- خطا در خواندن Canonical نباید به Legacy fallback منجر شود.
 
-If a requested behavior conflicts with an existing test, report the conflict and explain it. Do not silently rewrite the expected business behavior.
+تست‌ها باید رفتار واقعی قرارداد را اثبات کنند؛ assertionها را برای سبزشدن مصنوعی ضعیف یا حذف نکن.
 
-## Explicitly out of scope
+---
 
-Do NOT implement or invent:
-- BANK metric identity mappings.
-- Unit/currency/scale conversion factors to IRR.
-- Dimension aggregation or selection rules.
-- EPS attributable-profit equivalence.
-- A new canonical target-period contract for weighted shares.
-- Production template or approval records.
-- Any ORM schema or migration changes.
+# بخش B — G6: بررسی وابستگی Weighted Shares به FinancialPeriod قدیمی
 
-These remain separate acceptance gates.
+## هدف
 
-## Strict execution restrictions
+در مسیر Canonical، داده‌های مالی و share history از مدل‌های Canonical خوانده می‌شوند، اما تعیین target-period window برای محاسبه weighted shares هنوز به یک `FinancialPeriod` قدیمی وابسته است.
 
-- Do not run tests, scripts, application commands, linters, or benchmarks.
-- Do not access or inspect any operational database.
-- Do not run migrations or schema operations.
-- Do not perform Git operations.
-- Do not modify any task status or dashboard percentage.
-- Do not modify `WORKFLOW_RULES.md`, `index.md`, `reply.md`, `zErrors.md`, `temp.md`, `STAGE7_MASTER_WORKING_PACKET.md`, or `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`.
-- Do not modify the two Task 022 planning/contract documents.
-- Do not claim tests pass.
+قبل از هر تغییر، مشخص کن آیا این وابستگی یک قرارداد معتبر بین caller و service است یا یک ناسازگاری پنهان میان دو مدل دوره‌ای.
 
-## Deliverables
+## بررسی‌های الزامی
 
-1. Implement the changes in the smallest justified set of files.
-2. Add focused regression tests without executing them.
-3. Return only modified/new files, preserving their exact repository-relative paths, in a ZIP archive.
-4. Provide a concise report listing:
-   - Each changed file and reason.
-   - Each new test and the behavior it verifies.
-   - Any unresolved issue or conflict.
-   - Explicit confirmation that no tests/scripts were run and no database, migration, or Git operation was performed.
+1. تمام callerهای `generate_forecast()` را شناسایی کن.
+2. مشخص کن `financial_period_id` یا ورودی مشابه از کجا تأمین می‌شود.
+3. بررسی کن caller در حالت Canonical چه تضمینی درباره تطابق دوره Legacy با دوره Canonical دارد.
+4. بررسی کن آیا Legacy `FinancialPeriod` ممکن است وجود نداشته باشد، قدیمی باشد یا با Jalali period Canonical اختلاف داشته باشد.
+5. بررسی کن window محاسبه weighted shares دقیقاً بر اساس چه تاریخ‌هایی ساخته می‌شود.
+6. بررسی کن مرز ابتدا و انتهای دوره، fiscal year start، leap/Jalali calendar و روزهای دوره چگونه مدیریت می‌شوند.
+7. مشخص کن اگر target period در Legacy وجود نداشته باشد یا اشتباه باشد، نتیجه چه خواهد شد.
+8. بررسی کن آیا استفاده از `FinancialPeriod` در این بخش فقط یک ورودی compatibility است یا به‌طور پنهان semantics دوره Canonical را تعیین می‌کند.
 
-Do not modify unrelated files.
+## تصمیم اجرایی
+
+اگر کد و callerها ثابت می‌کنند که Legacy `FinancialPeriod` در همه مسیرهای معتبر یک ورودی تضمین‌شده و سازگار است، فعلاً API را تغییر نده؛ این تضمین را با تست روشن و دقیق ثبت کن.
+
+اگر چنین تضمینی وجود ندارد:
+
+- یک طراحی حداقلی پیشنهاد کن که target period از ورودی صریح Canonical/Jalali قابل تعیین باشد.
+- سازگاری callerهای Legacy حفظ شود.
+- هیچ تبدیل تقویمی دست‌ساز یا مقایسه مستقیم Gregorian و Jalali انجام نشود.
+- از utility مشترک `src/core/jalali.py` استفاده شود.
+- هیچ تغییر schema یا migration انجام نشود مگر اینکه ضرورت آن با شواهد کد ثابت شود.
+
+**مهم:** اگر برای تصمیم نهایی به mapping یا سیاست تأییدنشده مالی نیاز است، پیاده‌سازی را متوقف کن و دقیقاً همان تصمیم را گزارش بده. چیزی را حدس نزن.
+
+---
+
+# بخش C — محدوده تغییرات مجاز
+
+تغییرات مجاز در این مأموریت:
+
+- افزودن تست یکپارچه جدید در `src/tests/`.
+- اصلاح fixtureهای تست در صورت ضرورت.
+- اصلاح کوچک و دقیق production code فقط اگر تست یکپارچه یک نقص قطعی و مستقل از تصمیم‌های مالی G1/G2 را ثابت کند.
+- اصلاحات کوچک G6 فقط در صورت اثبات ناسازگاری و داشتن راه‌حل سازگار با تمام callerهای موجود.
+
+تغییر production code باید:
+- کوچک و محدود باشد.
+- رفتار Legacy را حفظ کند.
+- رفتار Canonical را بدون approval جدید توسعه ندهد.
+- به هیچ mapping یا ضریب تبدیل جدید متکی نباشد.
+- با تست regression مناسب همراه باشد.
+
+اگر نقصی به G1 یا G2 یا تصمیم تجاری/مالی وابسته است، آن را پیاده‌سازی نکن؛ دقیق گزارش کن.
+
+## فایل‌های احتمالی
+
+فقط در صورت ضرورت واقعی:
+
+- `src/forecast/canonical_queries.py`
+- `src/forecast/canonical_adapter.py`
+- `src/forecast/service.py`
+- `src/forecast/schema.py`
+- `src/forecast/queries.py`
+- `src/tests/test_canonical_queries.py`
+- `src/tests/test_canonical_stage5_adapter.py`
+- `src/tests/test_stage5_forecast.py`
+- یک فایل تست یکپارچه جدید مانند `src/tests/test_canonical_forecast_service_integration.py`
+- fixtureهای موجود Canonical و Share History
+
+برای هر فایل خارج از این فهرست، قبل از تغییر، مسیر و دلیل دقیق نیاز را در گزارش نهایی اعلام کن.
+
+---
+
+# محدودیت‌های قطعی
+
+1. هیچ تستی اجرا نکن؛ حتی تست جدید.
+2. هیچ اسکریپت، برنامه، lint، benchmark یا فرمان تست اجرا نکن.
+3. هیچ دیتابیس واقعی یا staging را باز، بازرسی یا تغییر نده.
+4. هیچ Migration نساز یا اجرا نکن.
+5. هیچ schema یا ORM تغییر نده مگر ضرورت آن ثابت شود و قبل از آن در گزارش اعلام کنی؛ به‌صورت پیش‌فرض این کار خارج از مأموریت است.
+6. هیچ Git command یا عملیات GitHub انجام نده.
+7. هیچ commit، push، pull یا branch operation انجام نده.
+8. هیچ task status یا dashboard را تغییر نده.
+9. این فایل‌ها را تغییر نده:
+   - `WORKFLOW_RULES.md`
+   - `index.md`
+   - `reply.md`
+   - `zErrors.md`
+   - `temp.md`
+   - `STAGE7_MASTER_WORKING_PACKET.md`
+   - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+   - هر گزارش قراردادی Task 022/023/024
+10. هیچ mapping مالی، تبدیل واحد، Metric ID، EPS attribution یا approval را اختراع نکن.
+11. هیچ رفتار تستی را با حذف assertion یا mock کردن Query اصلی پنهان نکن.
+12. مسیر Legacy را حذف یا به‌صورت پیش‌فرض تغییر نده.
+13. کد یا فایل غیرمرتبط را برای پاک‌سازی یا refactor تغییر نده.
+
+---
+
+# نحوه انجام کار
+
+- ابتدا وضعیت واقعی workspace را بررسی کن.
+- تغییرات Task 023/024 را حفظ کن؛ آن‌ها را revert یا بازنویسی نکن.
+- ابتدا A1 و B را بررسی کن، سپس تست یکپارچه G9 را بساز.
+- G6 را با بررسی callerها و تست‌های مرتبط تحلیل کن.
+- اگر برای تکمیل G9 مانع فنی غیرمنتظره‌ای وجود دارد، کارهای مستقل را ادامه بده و مانع را دقیق ثبت کن.
+- هیچ تستی اجرا نکن؛ مالک پروژه آن را اجرا خواهد کرد.
+- از تغییرات کوچک و متمرکز استفاده کن.
+
+## خروجی نهایی الزامی
+
+در پایان گزارش بده:
+
+### 1. G9
+- مسیر واقعی Query → Adapter → Service.
+- تست‌های جدید و سناریوهای پوشش داده‌شده.
+- کدام اجزا واقعی‌اند و کدام مرزها stub شده‌اند.
+- اثبات اجرای Query واقعی و عدم fallback به Legacy.
+- هر نقصی که در کد کشف شده و اصلاح شده است.
+
+### 2. G6
+- تمام callerهای بررسی‌شده.
+- منبع target-period.
+- تضمین یا عدم تضمین سازگاری Legacy و Canonical.
+- تصمیم فنی و دلیل آن.
+- تغییر انجام‌شده یا دلیل توقف تغییر.
+
+### 3. فایل‌های تغییرکرده
+مسیر دقیق تمام فایل‌های تغییرکرده و علت هر تغییر را فهرست کن.
+
+### 4. تست‌های اجرا نشده
+نام دقیق تمام تست‌هایی را که مالک باید اجرا کند، مشخص کن. ادعا نکن تستی pass شده است.
+
+### 5. موانع باقی‌مانده
+G1 و G2 را جداگانه مشخص کن و هیچ‌کدام را با فرض یا مقدار ساختگی حل‌شده اعلام نکن.
+
+### 6. کنترل محدودیت‌ها
+صریحاً تأیید کن:
+- هیچ تستی اجرا نکردی.
+- هیچ دیتابیس عملیاتی را باز یا تغییر ندادی.
+- هیچ Migration اجرا نکردی.
+- هیچ Git operation انجام ندادی.
+- هیچ فایل محافظت‌شده یا master packet را تغییر ندادی.
+
+فایل‌های اصلاح‌شده را مستقیماً در همان مسیرهای workspace ذخیره کن. فایل‌های جدید را نیز در مسیر مناسب پروژه بساز. نیازی به تغییر GitHub یا ایجاد commit نیست؛ مالک پروژه تغییرات را بررسی و از طریق GitHub Desktop مدیریت می‌کند.
