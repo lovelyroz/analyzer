@@ -1,0 +1,106 @@
+# Canonical-to-Forecast Read Contract
+**Status:** PROPOSED — source-grounded boundary contract; not an implementation approval  
+**Date:** 2026-12-06  
+**Scope:** BANK financial facts written by the canonical Excel ingestion path and consumed by Forecast.
+
+## 1. Purpose
+
+Define the safe boundary between canonical Excel persistence and the existing Forecast input query path. This contract does not replace the legacy read path, authorize a database migration, or create production metric/unit mappings.
+
+The canonical Writer is already implemented and has owner-run isolated persistence/readback evidence. The remaining issue is downstream consumption: the current Forecast query reads legacy normalized tables, not canonical tables.
+
+## 2. Source facts established by current code
+
+- `src/ingestion/canonical_writer.py` writes `CanonicalReportVersion`, `CanonicalFinancialPeriod`, and `CanonicalFinancialFact`; it does not write legacy `NormalizedFinancialFact` or legacy `FinancialPeriod`.
+- `src/forecast/queries.py` reads `NormalizedFinancialFact.value_irr`, joins legacy `FinancialPeriod` and `ReportVersion`, filters publication time at the caller's cutoff, and emits `ForecastInputRef` values tagged `normalized_financial_facts`.
+- Canonical facts hold an integer value plus `value_state`, `value_origin`, source unit/currency/scale, scenario, temporal type and duration basis. Canonical periods hold Jalali date components and `INSTANT/DURATION`. Canonical report versions have their own primary-key namespace and publication/audit/restatement metadata.
+- The legacy Forecast model expects a Gregorian period end date and a numeric `value_irr`. The two models are not interchangeable by field renaming or ID reuse.
+- The shared Jalali module validates Jalali dates and provides calendar conversion utilities. This makes date projection technically possible, but does not by itself define financial-period semantics.
+
+## 3. Architecture decision
+
+1. Keep the current legacy Forecast query path unchanged and operational while canonical integration is developed.
+2. Implement a separate canonical read adapter/query module. Do not add dual writes from the canonical Writer into legacy normalized tables.
+3. The adapter must produce the existing Forecast input contract only after every required conversion and selection rule is satisfied.
+4. Keep canonical source identity explicit in provenance. Never present a canonical report-version ID as a legacy `report_version_id` without a source-qualified identity contract.
+5. Fail closed per unsupported fact/period. No silent unit assumptions, dimension aggregation, period inference, zero substitution, or fallback to legacy data inside the canonical adapter.
+6. Do not change ORM schema or migrations for this read adapter unless a later, separately justified requirement proves that the existing schema cannot support the contract.
+
+## 4. Required read semantics
+
+### 4.1 Company and scope
+
+- Require the requested company ID to match the canonical report's company.
+- BANK is the only active industry scope. Do not generalize the adapter to other industries.
+- Only canonical facts with scenario `ACTUAL` are eligible for the actual financial input path. Forecast/plan scenarios are not actuals.
+- Never read `derived_financial_facts` or compute financial outputs in this adapter.
+
+### 4.2 Point-in-time availability and version choice
+
+- A canonical report version is eligible only when its publication datetime is at or before the Forecast cutoff, normalized using the existing UTC-aware cutoff convention.
+- Apply the established report-version priority among eligible versions: audited before unaudited; within the same audit status, restated before initial; then latest publication datetime. If the final priority fields still tie and no approved deterministic order exists, fail closed rather than choosing by database ID.
+- The version's publication datetime and canonical version identity must be carried into provenance.
+- A later-published version must never replace an earlier version for a historical cutoff.
+
+### 4.3 Metric identity and units
+
+- Resolve metric identity through the existing approved identity binding; do not match by display name or fuzzy text at read time.
+- A fact can be exposed to Forecast only when its metric is explicitly supported by the BANK Forecast metric contract.
+- Convert the stored integer to IRR only through an explicit, approved mapping for the exact source unit, currency, and scale combination. Approval of an identity binding alone is not evidence of a conversion factor.
+- Reject missing, conflicting, inactive, or unsupported unit/currency/scale mappings. Never assume that an integer is already IRR.
+- The target value must preserve the existing Forecast numeric contract without a second rounding step. No binary-float conversion may occur before the approved numeric boundary.
+- Preserve exact source decimal provenance independently of the Forecast-facing numeric value.
+
+### 4.4 Period identity and temporal semantics
+
+- Convert valid Jalali start/end components to Gregorian dates using the shared calendar implementation; do not construct Gregorian dates by arithmetic on Jalali components.
+- Preserve `INSTANT` versus `DURATION`. For duration facts, preserve `YTD` versus `STANDALONE`; do not infer one from the other.
+- A period is eligible only when its complete temporal identity can be represented by the Forecast consumer. A null/unknown duration length, invalid date, unsupported period span, or ambiguous temporal role must fail closed.
+- The adapter must not manufacture quarter values from YTD values. Standalone-quarter and TTM derivation remain runtime-only and belong to their separately defined Forecast logic.
+- The company's approved fiscal calendar is required wherever fiscal-year alignment is needed. Missing or unapproved calendar information must not be guessed from the report end date.
+
+### 4.5 Dimensions and value states
+
+- Do not aggregate across canonical dimensions. Only dimensionless facts or facts requested with an exact approved dimension selection may be returned.
+- Preserve `REPORTED_VALUE`, `REPORTED_NULL`, and `ZERO_FALLBACK` as distinct states.
+- Until a Forecast participation rule explicitly accepts `ZERO_FALLBACK`, it must not be exposed as an ordinary reported zero.
+- A reported NULL remains missing; it must not become zero.
+- Preserve source provenance for every selected fact.
+
+## 5. Forecast-facing interface requirements
+
+The adapter must preserve the behavioral contract currently relied on by Forecast callers:
+
+- One result per requested metric and eligible reporting period after the version-selection rules are applied.
+- Period ordering is chronological and deterministic.
+- The latest-period convenience query must select the latest eligible reporting period, not merely the most recently inserted row.
+- Every returned metric value has a source-qualified provenance reference containing the canonical version identity and publication datetime.
+- The interface must not overload a legacy integer primary key with a canonical ID. If the current `ForecastInputRef` shape cannot represent the canonical source identity safely, extend it compatibly with an explicit source namespace rather than reusing an ID from another table.
+- Existing legacy callers and tests remain behaviorally unchanged until the canonical path is explicitly enabled.
+
+## 6. Acceptance gates before implementation
+
+The following evidence is required before the adapter can return production BANK values:
+
+1. A complete approved BANK Forecast metric allowlist, including the exact metric identity for every Forecast input.
+2. An approved conversion table from each allowed `(source_unit, source_currency, source_scale)` tuple to the Forecast target unit (IRR), including exact factor and rejection rules.
+3. An approved dimension-selection policy for each exposed metric; no implicit aggregation.
+4. A complete mapping from canonical temporal identities to the period semantics required by each Forecast consumer, including YTD and standalone handling.
+5. A decision on whether `ZERO_FALLBACK` participates in Forecast inputs.
+6. A caller-level compatibility review of every use of `load_financial_facts` and `load_financial_fact_periods`, including assumptions about period IDs and provenance IDs.
+7. Isolated integration tests for PIT cutoffs, audit/restatement priority, exact ties, unit conversion, Jalali conversion, INSTANT/DURATION, YTD/STANDALONE, dimensions, NULL/zero states, and coexistence with legacy reads.
+
+No operational database, migration, or production workbook is required to draft this logical contract. Those remain separate acceptance gates.
+
+## 7. Explicit non-goals
+
+- No copying canonical facts into legacy tables.
+- No automatic conversion based solely on a unit label or display name.
+- No universal/non-BANK metric mapping.
+- No inference of missing fiscal calendars, dimensions, temporal roles, or unit scale.
+- No database migration or schema alteration.
+- No Forecast algorithm, valuation, or derived-metric changes.
+
+## 8. Current disposition
+
+This document records the safest implementation boundary from the current source. It is a proposed contract, not proof that all mappings have been approved. The legacy Forecast path remains the only currently evidenced read path. Task 019 / DB-TEST-003 remains **PARTIAL** until the acceptance gates above are closed and the canonical adapter is implemented and owner-tested.
