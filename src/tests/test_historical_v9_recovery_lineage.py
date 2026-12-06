@@ -31,8 +31,8 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         ))
 
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: current)
-    assert MigrationRunner(engine).upgrade() == 16
-    assert MigrationRunner(engine).upgrade() == 16
+    assert MigrationRunner(engine).upgrade() == 17
+    assert MigrationRunner(engine).upgrade() == 17
 
     with engine.connect() as connection:
         ledger = connection.execute(text(
@@ -54,6 +54,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (14, "company_report_template_catalog_after_legacy_v9"),
         (15, "template_catalog_guard_hardening_after_legacy_v9"),
         (16, "template_catalog_mutation_hardening_after_legacy_v9"),
+        (17, "canonical_value_conversion_policy_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
@@ -116,20 +117,20 @@ def test_unknown_historical_v9_lineage_fails_closed(tmp_path, monkeypatch):
 
 def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 15
+    assert MigrationRunner(engine).upgrade() == 16
     first_ledger = None
     with engine.connect() as connection:
         first_ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
-    assert MigrationRunner(engine).upgrade() == 15
+    assert MigrationRunner(engine).upgrade() == 16
     with engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
-    assert ledger[-1] == (15, "template_catalog_mutation_hardening")
-    assert len(ledger) == 15
-    assert [version for version, _name in ledger] == list(range(1, 16))
+    assert ledger[-1] == (16, "canonical_value_conversion_policy")
+    assert len(ledger) == 16
+    assert [version for version, _name in ledger] == list(range(1, 17))
     assert ledger[:13] == first_ledger[:13]
     assert {"canonical_report_types", "company_table_template_version", "template_layout_node"}.issubset(
         set(inspect(engine).get_table_names()))
