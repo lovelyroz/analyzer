@@ -3112,3 +3112,20 @@ After the two stale `report-periodic` test fixture values in `src/tests/test_can
 **Owner result: 135 passed in 249.00s (4:09), with zero failures.** This accepts the nine selected test modules for this owner-run regression and confirms the fixture correction resolved the prior 15 failures. No production behavior was changed by the fixture correction.
 
 Task 018 / DB-TEST-002 remains **PARTIAL**: the passing run does not close the remaining canonical-writer/database-backed boundary cases, live approval-catalog resolution, or physical canonical Excel persistence. Task 019 / DB-TEST-003 remains independently **PARTIAL** for its live catalog, physical writer, transaction/rollback, and downstream compatibility blockers. Task 015 / DB-ING-002 remains **PARTIAL**; no physical schema acceptance is inferred. No database or migration operation was performed. The owner ran the tests; neither ChatGPT nor the Agent ran them. Dashboard task counts and percentages are unchanged because Task 018 remains PARTIAL.
+
+
+## 9.79 PROMPT 15 — owner-run canonical Writer regression — 2026-12-06
+
+The owner ran the canonical Writer test module after its test-only clean-lineage migration-head expectations were aligned with the current migration list (clean lineage versions 1–15). Four stale `upgrade() == 13` assertions were changed to expect 15, and the expected applied-version range was extended from 1–13 to 1–15. No production migration or runtime code was changed.
+
+Owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_writer_20261206 src\tests\test_canonical_writer.py
+```
+
+**Owner result: 23 passed in 628.73s (10:28), zero failures.** The passing module covers the synthetic XLSX-to-Writer/readback path, canonical fact/provenance persistence in isolated test databases, Jalali and fiscal-period rules, monthly/periodic YTD behavior, approved zero fallback, replay/conflict, report-version/PIT selection, audited-versus-unaudited quality ordering, explicit report-type reads, approved calendar/metric bindings, batch rollback, and fact identity/value-state database constraints.
+
+This is evidence from the module's isolated temporary SQLite fixtures. It is not acceptance against the owner's operational database, does not authorize or establish a production migration, and does not prove production concurrency or cross-database behavior. Live approval/template catalog resolution and production canonical Excel workflow acceptance remain open.
+
+Task 018 / DB-TEST-002 remains **PARTIAL**. The 23 passing Writer tests supplement the 135 passing tests recorded in §9.78; remaining live catalog and production-environment acceptance criteria are not closed. Task 019 / DB-TEST-003 and Task 015 / DB-ING-002 remain independently **PARTIAL**. No migration or operational-database action was performed. The owner ran the tests; neither ChatGPT nor the Agent ran them. Dashboard task counts and percentages remain unchanged because Task 018 remains PARTIAL.
