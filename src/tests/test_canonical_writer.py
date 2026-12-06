@@ -688,7 +688,8 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
             session.add(CanonicalApproval(
                 approval_kind="metric", external_identity=external_identity,
                 approval_ref=approval_ref, is_active=True,
-                scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True),
+                scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True,
+                                      separators=(",", ":")),
             ))
             session.add(CanonicalIdentityBinding(
                 identity_kind="metric", external_identity=external_identity,
@@ -784,6 +785,10 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
             company_id=company_id, software_use_start_jalali_year=1404,
             software_use_start_jalali_month=1, software_use_start_jalali_day=1,
         ))
+        # The share-observation insert trigger validates the lifecycle start.
+        # Flush it first because SQLAlchemy has no relationship ordering these
+        # two independent ORM rows.
+        session.flush()
         session.add(CanonicalShareObservation(
             company_id=company_id, shares_outstanding=1_234,
             effective_jalali_year=1404, effective_jalali_month=1,
