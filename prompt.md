@@ -1,80 +1,116 @@
-# Task 027 — Resolve G6: Canonical Weighted-Share Target Period
+# Task 028 — G1/G2 Evidence Audit and Implementation Readiness
 
-## Objective
+Repository: `lovelyroz/analyzer`  
+Branch: `master`  
+Scope: BANK only  
+Objective: Determine whether G1 (source unit/currency/scale → IRR) and G2 (BANK metric identity → Stage 5 key) can be resolved from existing authoritative evidence, and identify the exact remaining owner decisions.
 
-Remove the unsafe dependency of Canonical Forecast weighted-share calculations on a Legacy `FinancialPeriod` row.
+## 1. Mandatory rules
 
-Current issue:
-`src/forecast/canonical_adapter.py` still obtains the weighted-share target window through a Legacy `FinancialPeriod` identified by `forecast_period_id`.
+- Inspect the current repository files. Do not rely on stale reports or old snapshots.
+- Current production code and its tests take precedence over outdated documentation.
+- Do not invent conversion factors, metric codes, metric IDs, financial meanings, or approval scopes.
+- Do not generalize FX conversion rules to financial statements.
+- Distinguish explicit owner-approved decisions from proposed contracts, production evidence, and synthetic test fixtures.
+- Do not modify any file, including protected files.
+- Do not run tests, scripts, application code, linters, benchmarks, Git commands, database operations, or migrations.
+- Do not access the operational database.
+- Do not change task statuses or dashboard percentages.
+- Return findings directly in your response. Do not write to `reply.md`.
 
-A valid but mismatched Legacy period can silently produce an incorrect weighted-share window for a Canonical target period.
+## 2. G1 — Source unit/currency/scale conversion
 
-Implement an explicit Jalali target-period range for Canonical mode.
-
-## Required behavior
-
-1. Canonical mode must receive an explicit target-period start and end in Jalali calendar terms.
-2. Validate that both dates are valid and that start is not after end.
-3. Use this explicit range for Canonical weighted-share calculations.
-4. Do not read `FinancialPeriod` to determine the Canonical target-period window.
-5. Do not silently fall back to a Legacy period if Canonical dates are missing or invalid.
-6. Preserve existing Canonical PIT rules, share-history selection, provenance, and weighted-share calculation semantics.
-7. Preserve the existing Legacy API and default behavior exactly. Do not introduce a breaking change to Legacy callers.
-8. Do not modify financial formulas or invent a new share-count policy.
-9. Reuse existing Jalali/date utilities where appropriate; avoid duplicate date-conversion implementations.
-10. Keep the Canonical path opt-in.
-
-## Required inspection
-
-Inspect the current implementations and callers before editing:
-
+Inspect at minimum:
 - `src/forecast/canonical_adapter.py`
 - `src/forecast/canonical_queries.py`
+- `src/ingestion/canonical_writer.py`
+- `src/models/canonical.py`
+- `database/reports/DB_TEST_003_CANONICAL_FORECAST_READ_CONTRACT.md`
+- `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md`
+- Existing BANK template contracts, extraction standards, and owner decisions.
+
+Search the entire repository for actual evidence of:
+- Rial, Toman, IRR, million, billion, unit, share, and other source scales.
+- Source unit/currency/scale combinations used in real BANK financial templates.
+- Existing approved unit, currency, or scale identities and their approval scopes.
+- Any existing exact conversion policy applicable specifically to BANK financial facts.
+
+Produce a table with:
+`Metric/Source context | source_unit | source_currency | source_scale | target | exact factor | evidence location | evidence class | approval status`
+
+For every proposed conversion, explicitly establish:
+1. Whether the source value is already in Rial or another unit.
+2. Whether the scale is explicit and unambiguous.
+3. Whether the factor is exact and supported by authoritative evidence.
+4. Whether the rule applies to all BANK metrics or only a defined subset.
+5. The required order of multiplication, ROUND_HALF_UP, and int64 validation.
+6. Whether source decimal provenance remains exact.
+
+Do not reuse the FX Toman-to-Rial factor unless an independent BANK financial-source decision explicitly authorizes it.
+
+## 3. G2 — BANK metric identity to Stage 5 key
+
+Inspect:
+- `src/forecast/canonical_adapter.py`
 - `src/forecast/service.py`
 - `src/forecast/schema.py`
 - `src/forecast/queries.py`
-- `src/core/jalali.py`
-- `src/tests/test_canonical_stage5_adapter.py`
-- `src/tests/test_canonical_share_history.py`
-- `src/tests/test_stage5_forecast.py`
-- Any additional direct callers found by repository search.
+- `src/models/normalized.py`
+- `src/models/canonical.py`
+- Existing Stage 5 metric definitions and tests.
+- `DB_DES_010` and all relevant BANK metric/financial statement contracts.
 
-Do not assume old reports describe the current code. Current source and tests are authoritative.
+The four current Stage 5 keys are:
+- `REVENUE`
+- `OPERATING_PROFIT`
+- `NET_PROFIT`
+- `TOTAL_EQUITY`
 
-## Required tests to add or update
+For each key, identify authoritative evidence for:
+- Exact stable `FinancialMetric.metric_code`.
+- Financial definition and inclusion/exclusion rules.
+- FLOW versus STOCK and INSTANT versus DURATION.
+- YTD/STANDALONE treatment and approved aggregation.
+- Statement/report type applicability.
+- Dimensions and consolidation scope.
+- Whether the mapping is universal across BANK companies or requires narrower scope.
+- Required approval identity and scope.
 
-- Canonical weighted shares use the explicit Jalali target range.
-- A mismatched Legacy `FinancialPeriod` cannot affect Canonical weighted shares.
-- Missing Canonical target dates fail closed.
-- Invalid Jalali dates fail closed.
-- Start date after end date fails closed.
-- PIT cutoff and share-history provenance remain correct.
-- Existing Legacy behavior remains unchanged.
-- Existing Canonical callers are updated consistently.
+Explicitly determine whether the existing `CanonicalIdentityBinding` approves only external metric identity → internal metric ID, or also authorizes the separate Stage 5 key association. Do not conflate these two approvals.
 
-Tests must be added to the appropriate existing test modules.
+Produce a table:
+`Stage5 key | candidate metric_code | financial meaning | temporal contract | dimensions | report scope | evidence | evidence class | approval status`
 
-## Restrictions
+Synthetic test fixtures such as `BANK_REV`, `BANK_OP`, `BANK_NET`, and `BANK_EQ` must not be treated as production approvals.
 
-- Do not run tests, scripts, application, linters, or benchmarks. The owner runs tests.
-- Do not access or modify the operational database.
-- Do not create or execute migrations.
-- Do not change ORM/schema/database structures unless strictly unavoidable; if unavoidable, stop and explain why before making such a change.
-- Do not modify `WORKFLOW_RULES.md`, `index.md`, `reply.md`, `zErrors.md`, `temp.md`, or either master working packet.
-- Do not change task statuses.
-- Do not perform Git operations.
-- Do not change G1/G2 mappings, conversion factors, approvals, or financial metric definitions.
-- Do not change the Legacy Forecast path.
+## 4. Code-level gap verification
 
-## Deliverables
+Verify against the current source:
+- Whether G1 currently validates only tuple consistency or actually converts values.
+- Whether G2 currently validates only the active approved BANK metric identity or also validates the semantic Stage 5 association.
+- Whether any safe, bounded implementation can be completed without owner decisions.
+- Whether the current Canonical Forecast path can expose numerically or semantically incorrect values if caller-supplied bindings are wrong.
+- What exact fail-closed protection is currently present and what is still missing.
 
-Implement the smallest safe code change and corresponding tests.
+Do not change code.
 
-Return:
-1. Exact list of changed/new files.
-2. Concise explanation of the API change for Canonical mode.
-3. Explanation of why Legacy behavior is unchanged.
-4. Test names added/updated (do not run them).
-5. Any remaining limitation or blocker.
+## 5. Required final report
 
-Save modified files in the workspace using their original relative paths. Do not write a long report or modify project documentation.
+Return these sections:
+
+A. Executive conclusion: G1 and G2 separately — RESOLVED, PARTIALLY RESOLVED, or OWNER DECISION REQUIRED.
+
+B. Evidence tables with exact repository paths and relevant symbols/sections.
+
+C. Explicit list of decisions already approved by the owner and decisions that are merely proposed or inferred.
+
+D. Exact remaining owner decisions, consolidated into the smallest possible decision sheet. Avoid asking questions whose answers already exist in authoritative evidence.
+
+E. Safe implementation plan divided into:
+- Work that can be implemented now without domain assumptions.
+- Work that must wait for explicit owner approval.
+- Tests required after implementation (describe only; do not run them).
+
+F. Exact files that a future implementation task would need to modify.
+
+Do not claim G1 or G2 closed unless both the domain rule and its implementation/approval evidence are established.
