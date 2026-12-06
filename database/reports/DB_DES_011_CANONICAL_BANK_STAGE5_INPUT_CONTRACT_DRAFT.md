@@ -178,3 +178,15 @@ The next safe code slice is **not** to activate NII/NIM/NPL bindings. It is to m
 5. Only after the owner approves the source semantics should the adapter load the corresponding canonical facts and their complete PIT provenance.
 
 This is a proposed code-hardening slice, not yet implemented. It requires no database migration or operational DB access.
+
+
+## 11. Fail-closed guard implemented — 2026-12-06
+
+The proposed hardening slice in §10 has now been implemented in the runtime boundary:
+
+- `generate_forecast()` places an internal `__canonical_mode` marker in the financial context only when the caller explicitly opts into Canonical reads.
+- `ForecastEngine` refuses the BANK branch when that marker is present, raising the stable error `CANONICAL_BANK_STAGE5_INPUT_CONTRACT_INCOMPLETE`.
+- The legacy BANK path is unchanged. The Canonical reader, query, PIT filtering, and share-history code remain available for validation and integration coverage; the guard prevents the incomplete generic four-key output from being represented as a valid BANK forecast.
+- A focused engine test was added to prove the rejection. Existing service integration coverage still exercises the real Canonical query/adapter/service path with the engine boundary captured; it does not claim the BANK forecast itself is complete.
+
+**Verification state:** code and test changes are committed; owner-run tests are pending. No tests were run by ChatGPT. No database, migration, schema, or operational data was touched. G2 remains OPEN because the specialized metric definitions, source selectors, and approvals are not yet established.
