@@ -66,6 +66,37 @@ class CanonicalWriteResult:
 
 _APPROVAL_KIND_ALIASES = {"unit": "source_unit", "currency": "source_currency", "scale": "source_scale"}
 
+MONETARY_MILLION_RIAL_POLICY = "BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1"
+NON_MONETARY_POLICY = "BANK_NON_MONETARY_NO_SCALE_V1"
+_MONETARY_VALUE_TYPE = "CURRENCY_IRR"
+_NON_MONETARY_VALUE_TYPES = {
+    "PER_SHARE_IRR", "PERCENTAGE", "SHARES", "SHARE_COUNT", "COUNT", "TRADE_COUNT",
+}
+_INT64_MIN = -(2 ** 63)
+_INT64_MAX = (2 ** 63) - 1
+
+
+def _canonical_value_for_metric(source_value: Decimal, metric: FinancialMetric) -> tuple[int, str]:
+    """Convert a source report value once, using the persisted Metric value type."""
+    if not isinstance(source_value, Decimal) or not source_value.is_finite():
+        raise CanonicalWriteError("DECIMAL_VALUE_INVALID")
+    if metric.value_type == _MONETARY_VALUE_TYPE:
+        scaled = source_value * Decimal(1_000_000)
+        policy = MONETARY_MILLION_RIAL_POLICY
+    elif metric.value_type in _NON_MONETARY_VALUE_TYPES:
+        scaled = source_value
+        policy = NON_MONETARY_POLICY
+    else:
+        raise CanonicalWriteError("METRIC_VALUE_TYPE_UNSUPPORTED")
+    try:
+        normalized = int(scaled.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+    except (InvalidOperation, ValueError, OverflowError) as exc:
+        raise CanonicalWriteError("DECIMAL_VALUE_INVALID") from exc
+    if normalized < _INT64_MIN or normalized > _INT64_MAX:
+        raise CanonicalWriteError("INTEGER_RANGE_EXCEEDED")
+    return normalized, policy
+
+
 
 def write_canonical_plan(
     plan: CanonicalPersistencePlan,
@@ -215,6 +246,11 @@ def _write_in_transaction(
         metric = session.get(FinancialMetric, metric_id)
         if metric is None:
             raise CanonicalWriteError("METRIC_NOT_FOUND")
+        persisted_value, conversion_policy = _canonical_value_for_metric(
+            fact.source_value_decimal, metric,
+        )
+        if fact.value_origin is ValueOrigin.ZERO_FALLBACK and persisted_value != 0:
+            raise CanonicalWriteError("ZERO_FALLBACK_INVALID")
         value_state = "ZERO_FALLBACK" if fact.value_origin is ValueOrigin.ZERO_FALLBACK else "REPORTED_VALUE"
         session.add(CanonicalFinancialFact(
             report_version_id=version.canonical_report_version_id,
@@ -222,8 +258,8 @@ def _write_in_transaction(
             dimension_set_id=dimension_set.dimension_set_id,
             temporal_type=fact.period_identity[0],
             duration_basis=fact.duration_basis,
-            value_integer=fact.value_integer, value_state=value_state,
-            value_origin=fact.value_origin.value,
+            value_integer=persisted_value, value_conversion_policy=conversion_policy,
+            value_state=value_state, value_origin=fact.value_origin.value,
             source_unit=fact.source_unit, source_currency=fact.source_currency,
             source_scale=fact.source_scale, scenario=metadata.scenario,
         ))
@@ -457,6 +493,7 @@ def _validate_fact(session: Session, fact: PlannedFact, company_id: int, plan: C
         raise CanonicalWriteError("DECIMAL_VALUE_INVALID") from exc
     if rounded != fact.value_integer:
         raise CanonicalWriteError("ROUNDED_VALUE_MISMATCH")
+    _canonical_value_for_metric(fact.source_value_decimal, metric)
     if not all(isinstance(value, str) and value.strip() for value in (
         fact.source_unit, fact.source_currency, fact.source_scale,
         fact.template_id, fact.template_version, fact.extraction_owner,
@@ -722,7 +759,16 @@ def _matches_existing_facts(session: Session, rows: list[CanonicalFinancialFact]
         row = next((item for item in rows if period and metric_binding and dims
                     and item.period_id == period.period_id and item.metric_id == metric_binding.internal_id
                     and item.dimension_set_id == dims.dimension_set_id), None)
-        if row is None or row.value_integer != fact.value_integer or row.value_origin != fact.value_origin.value or row.duration_basis != fact.duration_basis or row.temporal_type != kind or row.source_unit != fact.source_unit or row.source_currency != fact.source_currency or row.source_scale != fact.source_scale or row.scenario != metadata.scenario:
+        metric = session.get(FinancialMetric, metric_binding.internal_id) if metric_binding else None
+        if metric is None:
+            return False
+        try:
+            expected_value, expected_policy = _canonical_value_for_metric(
+                fact.source_value_decimal, metric,
+            )
+        except CanonicalWriteError:
+            return False
+        if row is None or row.value_integer != expected_value or row.value_conversion_policy != expected_policy or row.value_origin != fact.value_origin.value or row.duration_basis != fact.duration_basis or row.temporal_type != kind or row.source_unit != fact.source_unit or row.source_currency != fact.source_currency or row.source_scale != fact.source_scale or row.scenario != metadata.scenario:
             return False
         provenance = session.scalar(select(CanonicalFactProvenance).where(CanonicalFactProvenance.fact_id == row.fact_id))
         refs_json = json.dumps(fact.approval_references, ensure_ascii=False, separators=(",", ":"))
