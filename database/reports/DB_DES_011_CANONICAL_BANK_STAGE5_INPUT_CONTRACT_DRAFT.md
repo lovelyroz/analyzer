@@ -270,3 +270,36 @@ The balance-sheet total equity is a point-in-time reported stock. The equity sta
 | `TOTAL_EQUITY` | Balance-sheet stock and equity roll-forward evidence exist | Keep as stock; do not treat equity movements or total rows as independent additive flows |
 
 No alias from `NET_PROFIT` to attributable profit, no implicit `net_profit_is_attributable` declaration, and no forecast-ending-equity derivation were introduced. The existing Canonical BANK Stage 5 fail-closed guard remains necessary. This audit does not approve a new Metric, Dimension, mapping or model formula.
+
+
+## 13. Equity roll-forward feasibility audit — 2026-12-06
+
+### 13.1 What the inspected source actually provides
+
+The Parsian sample's statement of changes in equity (T04, rows A153:A165) is a **historical reported roll-forward**, with separate equity-component columns (capital, capital increase in progress, share premium, treasury-share premium, legal/other reserves, revaluation surplus, FX translation, retained earnings, treasury shares, total). Its movement rows include:
+
+- net profit (A153), other comprehensive income after tax (A154), and comprehensive income (A155);
+- approved dividends (A156);
+- capital increase and capital increase in progress (A157:A158);
+- treasury-share purchases/sales and related gain/loss (A159:A161);
+- transfers between equity components (A162), and reserve allocations (A163:A164);
+- reported ending balance (A165).
+
+This is useful evidence for the *categories* a complete equity bridge must consider. It is not a forecast schedule: the values are historical movements for the reported period. The statement's total column also does not authorize treating every component/transfer row as an independent additive movement to total equity. In particular, comprehensive income already contains net profit plus other comprehensive income; a total-equity bridge must not add both comprehensive income and its constituent profit/OCI again. Transfers and reserve allocations between equity components must not be counted as new total equity.
+
+The cash-flow statement includes historical capital receipts and dividends paid, but these are actual cash movements, not future assumptions. The separate management dividend table A404:E405 includes a proposed payout percentage for the current financial year; that is a dividend-policy clue only. It does not forecast the dividend amount, capital actions, OCI, treasury-share transactions, or the other movements needed to determine ending equity. Its sample value cannot be generalized into a zero-dividend assumption.
+
+### 13.2 Why a simple net-profit bridge is invalid
+
+A formula such as **forecast ending equity = beginning equity + forecast net profit** is incomplete. It omits, at minimum, other comprehensive income, distributions, new capital/capital-in-progress, treasury-share transactions and other recognized equity movements. It can also double count if the input profit is combined with a comprehensive-income total. A historical equity statement cannot supply future values for these movements, and the reviewed Stage 5 specification states only that ROE is unavailable when a reliable equity forecast is absent; it does not define a bank-specific roll-forward model or default assumptions.
+
+### 13.3 Safe disposition and next engineering boundary
+
+- Do not derive forecast_ending_equity from TOTAL_EQUITY + forecast_net_profit.
+- Do not treat the sample's proposed payout percentage or historical capital/dividend movements as forecast values.
+- beginning_equity may be selected only from a PIT-valid historical total-equity fact with the same approved entity/consolidation basis, dimensions and opening-date convention as the forecast.
+- Until an approved future equity schedule exists, forecast_ending_equity remains unavailable and ROE remains unavailable. The Canonical BANK Stage 5 fail-closed guard therefore remains in place.
+- A future implementation can proceed through either (a) an explicit, governed forecast-ending-equity input, or (b) a fully specified roll-forward with approved forecast assumptions for comprehensive income, dividends, capital movements, treasury shares and other material changes. The contract must define period, entity basis, dimensions, signs, PIT/approval, and prevent double counting of profit within comprehensive income.
+- This is a technical recommendation, not an owner approval. No new Metric, mapping, model formula, assumption default, schema, migration or runtime behavior was added.
+
+**Result:** the source provides a historical roll-forward taxonomy, but no approved forecast roll-forward. The next safe Stage 5 work is to formalize the explicit forecast-equity input/assumption contract (including provenance and approval), not to write a speculative calculator.
