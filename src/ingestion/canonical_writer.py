@@ -80,20 +80,21 @@ def _canonical_value_for_metric(source_value: Decimal, metric: FinancialMetric) 
         raise CanonicalWriteError("DECIMAL_VALUE_INVALID")
     try:
         policy = conversion_policy_for_value_type(metric.value_type)
-        max_adjusted = 12 if policy == MONETARY_MILLION_RIAL_POLICY else 18
-        if not source_value.is_zero() and source_value.adjusted() > max_adjusted:
-            raise CanonicalWriteError("INTEGER_RANGE_EXCEEDED")
-        # Decimal's default precision (28) can silently round large source
-        # values during the ×1,000,000 operation. Expand it from the exact
-        # source coefficient before doing any arithmetic.
+    except ValueError as exc:
+        raise CanonicalWriteError("METRIC_VALUE_TYPE_UNSUPPORTED") from exc
+    max_adjusted = 12 if policy == MONETARY_MILLION_RIAL_POLICY else 18
+    if not source_value.is_zero() and source_value.adjusted() > max_adjusted:
+        raise CanonicalWriteError("INTEGER_RANGE_EXCEEDED")
+    # Decimal's default precision (28) can silently round large source
+    # values during the ×1,000,000 operation. Expand it from the exact
+    # source coefficient before doing any arithmetic.
+    try:
         parts = source_value.as_tuple()
         with localcontext() as context:
             context.prec = max(50, len(parts.digits) + max(parts.exponent, 0) + 16)
             scaled = (source_value * Decimal(1_000_000)
                       if policy == MONETARY_MILLION_RIAL_POLICY else source_value)
             normalized = int(scaled.to_integral_value(rounding=ROUND_HALF_UP))
-    except ValueError as exc:
-        raise CanonicalWriteError("METRIC_VALUE_TYPE_UNSUPPORTED") from exc
     except (InvalidOperation, OverflowError) as exc:
         raise CanonicalWriteError("DECIMAL_VALUE_INVALID") from exc
     if normalized < _INT64_MIN or normalized > _INT64_MAX:
