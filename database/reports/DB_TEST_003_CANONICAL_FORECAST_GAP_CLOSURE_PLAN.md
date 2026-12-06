@@ -322,3 +322,45 @@ G1 و G2 اکنون دو شکاف فنی/دامنه‌ای باز این مجم�
 - Migration فقط در کد تعریف شده است؛ روی DB عملیاتی یا محلی اجرا نشده است.
 
 برای تأیید مالک، پس از دریافت تغییرات، مجموعهٔ چهارماژولی قبلی Stage5/Canonical را به‌علاوهٔ تست‌های Stage6 و Migration اجرا کنید. نتیجهٔ تست مالک باید پیش از بستن G1 ثبت شود.
+
+
+## بازبینی G1 پس از تست مالک و کشف تکمیلی G2 در مرز واقعی Stage5 بانک — 2026-12-06
+
+### G1 — وضعیت پس از تست مالک
+
+مالک پس از اصلاح import در `src/forecast/canonical_adapter.py` مجموعهٔ هشت‌ماژولی زیر را اجرا کرد:
+
+```powershell
+pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_share_history.py src/tests/test_stage5_forecast.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py
+```
+
+**نتیجهٔ گزارش‌شده توسط مالک: 419 passed in 22.89s.** هیچ تستی توسط ChatGPT یا Agent اجرا نشده است.
+
+بنابراین G1 از حیث تصمیم واحد، پیاده‌سازی کد و مجموعهٔ تست مالک بسته است. این نتیجه شامل اجرای Migration روی دیتابیس نیست؛ Migrationهای 16 (مسیر clean) و 17 (مسیر historical-v9) فقط در کد تعریف شده‌اند و اجرای آن‌ها همچنان gate عملیاتی جداگانه و نیازمند مجوز صریح است. بسته‌شدن G1 به معنی تأیید دیتابیس عملیاتی یا backfill factهای تاریخی نیست.
+
+### G2 — بازبینی اتصال به مصرف‌کنندهٔ واقعی Stage5 بانک
+
+بازبینی هم‌زمان `src/forecast/canonical_adapter.py`، `src/forecast/service.py`، `src/forecast/engine.py`، `src/scripts/seed_data.py` و سند قفل‌شدهٔ `05_Stage5_Forecast_Engine.md` یک شکاف مهم‌تر از صرف نبود approval نشان می‌دهد:
+
+1. Canonical Stage5 adapter فعلی دقیقاً چهار کلید عمومی `REVENUE`, `OPERATING_PROFIT`, `NET_PROFIT`, `TOTAL_EQUITY` را اجباری می‌کند.
+2. `service.py::_to_context` این کلیدها را به context عمومی `recent_run_rate_revenue`, `recent_operating_profit`, `recent_net_profit`, `forecast_ending_equity` تبدیل می‌کند.
+3. اما شاخهٔ واقعی `industry_code == "BANK"` در `ForecastEngine.generate_forecast` از این زنجیرهٔ عمومی Revenue استفاده نمی‌کند. ورودی‌های مستقیم آن شامل `base_nii`, `baseline_nii_growth`, `bank_net_profit_nii_conversion`, `forecast_net_profit`, `beginning_equity`, `forecast_ending_equity`, `npl_ratio`, `nim`, `loan_growth`, `deposit_growth` و weighted shares است.
+4. در حالت Canonical، `generate_forecast` وجود `extra_facts` و override مستقل `share_count` را رد می‌کند. در نتیجه caller نمی‌تواند ورودی‌های تخصصی بانک را از مسیر override قدیمی به‌صورت امن وارد کند.
+5. سند قفل‌شدهٔ Stage5 نیز برای بانک مسیر تخصصی Loans/Deposits → NII/NIM → Net Profit → EPS → ROE را تعریف کرده است؛ بنابراین نگاشت چهار Metric عمومی به‌تنهایی قرارداد کامل ورودی Canonical بانک نیست.
+6. Adapter مستقل Stage6 پنج کلید `nii`, `nim`, `loan_growth`, `deposit_growth`, `npl` دارد؛ این قرارداد Stage6 به‌خودی‌خود Stage5 را تغذیه نمی‌کند و نباید به‌عنوان جایگزین mapping Stage5 تلقی شود.
+
+**نتیجه:** G2 فقط «چهار نامزد Metric بدون approval» نیست. پیش از ساخت approvalهای تولیدی، باید قرارداد Stage5 بانک و ورودی‌های لازم آن به‌صورت کامل با مسیر Canonical تطبیق داده شود. در وضعیت فعلی، حتی اگر چهار اتصال عمومی approval شوند، این کار به‌تنهایی ثابت نمی‌کند که ورودی‌های لازم برای شاخهٔ BANK فراهم شده‌اند.
+
+### تفکیک شواهد و موارد باز
+
+- Seed پایه، نام و value_type چهار Metric عمومی را نشان می‌دهد؛ تعریف کامل حسابداری، دامنهٔ صورت مالی، تلفیقی/انفرادی، ابعاد و اتصال به ورودی‌های بانک را تصویب نمی‌کند.
+- اسناد Draft مربوط به فهرست Metricهای تسهیلات/سپرده، نامزدها و تفسیرهای منبعی مفیدی ارائه می‌کنند، اما خودشان صراحتاً پیش‌نویس‌اند و approval تولیدی محسوب نمی‌شوند.
+- `NII`، `NIM`، رشد تسهیلات/سپرده، NPL، تبدیل NII به سود خالص، سود خالص قابل انتساب و weighted shares هرکدام semantics و دوره/بُعد/منبع جداگانه می‌خواهند. نباید فرمول، alias یا Metric ID از روی شباهت عنوان ساخته شود.
+- `TOTAL_EQUITY` و داده‌های سود خالص می‌توانند بخشی از context بانک باشند، اما بدون قرارداد مصرف‌کننده و مبنای دقیق (از جمله attributable profit برای EPS) کافی نیستند.
+- در حال حاضر هیچ کد mapping یا approval تولیدی برای این ورودی‌های Stage5 بانک اضافه نشده است؛ هیچ داده یا DB تغییر نکرده است.
+
+### اقدام فنی بعدی
+
+گام بعدی باید طراحی یک **BANK Stage5 input contract** باشد که برای هر ورودی واقعی Engine این موارد را مشخص کند: نقش ورودی در مدل، Metric/تعریف حسابداری، منبع گزارش و سرستون، temporal basis (INSTANT/DURATION و YTD/STANDALONE)، واحد/ارز/مقیاس، dimensions و selector، صورت انفرادی/تلفیقی، قواعد PIT و approval مستقل. سپس قرارداد باید به Adapter متصل و با تست query→adapter→service→BANK engine اثبات شود.
+
+تا پیش از تکمیل این قرارداد، G2 باز می‌ماند و نباید چهار mapping عمومی فعلی به‌عنوان approval کامل BANK Stage5 معرفی شوند. وضعیت Task019 و داشبورد تغییر نمی‌کند. هیچ Migration یا DB عملیاتی اجرا نشده است.
