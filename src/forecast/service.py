@@ -418,7 +418,10 @@ def generate_forecast(
                                                         cutoff=data_cutoff_datetime)
 
     financial_context: Dict[str, Any] = {}
-    financial_context.update(_to_context(facts))
+    # Preserve the explicit read-mode boundary for the engine. Canonical BANK
+    # inputs are not yet a complete specialized Stage 5 contract.
+    financial_context["__canonical_mode"] = canonical_mode
+    financial_context.update(_to_context(facts)
     if canonical_mode and facts.get("REVENUE") is None:
         # Stage 4 may offer a recent run-rate derived outside this canonical
         # read. Preserve the canonical missing value instead of filling it.
