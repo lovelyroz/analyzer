@@ -322,3 +322,12 @@ def test_generate_forecast_canonical_failure_does_not_fall_back_to_legacy(monkey
             canonical_target_period_start_jalali=(1404, 1, 1),
             canonical_target_period_end_jalali=(1404, 1, 31),
         )
+
+
+def test_stage5_rejects_facts_without_the_versioned_monetary_conversion_policy():
+    fact = _fact(1, "REVENUE", 3, 100, 1)
+    legacy_fact = replace(fact, value_conversion_policy=None)
+    with pytest.raises(CanonicalReadError, match="CANONICAL_VALUE_CONVERSION_POLICY_MISSING_OR_MISMATCH"):
+        build_stage5_input(
+            [legacy_fact], _bindings(), company_id=1, fiscal_year_start_month=1,
+        )
