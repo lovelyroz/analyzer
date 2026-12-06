@@ -3293,3 +3293,19 @@ Task 025 remains DB-STD-005 (Market/FX evidence and input standard); the previou
 **G2 همچنان باز است:** نگاشت معنایی و approval تولیدی برای Stage5 keyها هنوز اثبات نشده است؛ seed، fixture تست و قواعد زمانی Adapter جایگزین approval معنایی نیستند.
 
 Task 019 / DB-TEST-003 همچنان **PARTIAL** است. وضعیت رسمی Taskها، داشبورد و درصدهای پیشرفت تغییر نکرده‌اند. این الحاقیه فقط علت واقعی بازبودن G1 را اصلاح می‌کند: تصمیم واحد پولی قطعی است و پیاده‌سازی امن/سازگاری factهای قدیمی باقی مانده است.
+
+
+## 9.88 — ماتریس شواهد G2 برای Stage5 Metric Binding — 2026-12-06
+
+بازبینی مستقیم `src/scripts/seed_data.py` و `src/forecast/canonical_adapter.py` نشان می‌دهد چهار نامزد seed با ساختار فعلی Stage5 چنین‌اند:
+
+| Stage5 key | Seed Metric code | Seed value_type | Seed flow_or_stock | Adapter contract |
+|---|---|---|---|---|
+| `REVENUE` | `REVENUE` | `CURRENCY_IRR` | `FLOW` | `DURATION/YTD/ADDITIVE_YTD` |
+| `OPERATING_PROFIT` | `OPERATING_PROFIT` | `CURRENCY_IRR` | `FLOW` | `DURATION/YTD/ADDITIVE_YTD` |
+| `NET_PROFIT` | `NET_PROFIT` | `CURRENCY_IRR` | `FLOW` | `DURATION/YTD/ADDITIVE_YTD` |
+| `TOTAL_EQUITY` | `TOTAL_EQUITY` | `CURRENCY_IRR` | `STOCK` | `INSTANT` |
+
+این جدول صرفاً شواهد seed و قرارداد اجرایی فعلی است، نه تصویب نگاشت تولیدی. اعتبارسنجی Adapter هویت Metric فعال و approval آن را بررسی می‌کند، اما رابطهٔ معنایی Stage5 key به Metric، تعریف دقیق اقلام حسابداری، دامنه انفرادی/تلفیقی، ابعاد، و approval مستقل جمع‌پذیری YTD را اثبات نمی‌کند. Fixture تست نیز approval تولیدی نیست.
+
+بنابراین G2 همچنان PARTIAL/باز است. برای بستن آن باید approval صریح و قابل resolve برای هر چهار رابطه و قرارداد معنایی/زمانی مربوط وجود داشته باشد. هیچ Metric ID یا approval جدیدی حدس زده نشده است.
