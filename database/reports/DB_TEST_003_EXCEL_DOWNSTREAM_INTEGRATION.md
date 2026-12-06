@@ -113,3 +113,7 @@ A direct source review confirms a real remaining downstream integration gap; thi
 - Therefore, switching Forecast reads directly to canonical rows or mirroring them into legacy rows would require explicit, approved semantics for unit/currency/scale → IRR, Jalali → Gregorian period projection, temporal/YTD interpretation, scenario and dimension filtering, report-version provenance identity, and quality/value-state eligibility. The current reviewed code does not establish a complete approved mapping for those transformations.
 
 **Engineering disposition:** do not change the Forecast query or add dual writes as a mechanical refactor. The remaining work is a separately specified canonical-to-Forecast read contract, followed by implementation and tests. Until that contract is approved, the existing legacy Forecast path remains the only evidenced production consumer path. Task 019 remains **PARTIAL**. This audit changed documentation only; no tests, database, migrations, or workbooks were accessed or changed.
+
+## Canonical-to-Forecast read contract — 2026-12-06
+
+The proposed logical boundary is now recorded in `database/reports/DB_TEST_003_CANONICAL_FORECAST_READ_CONTRACT.md`. It selects a separate canonical read adapter and preserves the legacy Forecast path until approved BANK metric/unit mappings, temporal and dimension semantics, source-qualified provenance, and all relevant caller assumptions are covered. The contract is proposed only; no production adapter or owner acceptance is claimed. Task 019 remains **PARTIAL**.
