@@ -44,6 +44,7 @@ class CanonicalFactAtCutoff:
     source_identity: str
     revision_identity: str
     source_coordinate: str
+    value_origin: str = "SOURCE_REPORTED"
 
 
 @dataclass(frozen=True, slots=True)
@@ -216,7 +217,7 @@ def derive_standalone_quarters(
     for fact in facts:
         if (fact.report_type_id != "PERIODIC_FINANCIAL" or fact.temporal_type != "DURATION"
                 or fact.duration_basis != "YTD" or fact.value_integer is None
-                or fact.value_state not in {"REPORTED_VALUE", "ZERO_FALLBACK"}):
+                or fact.value_state != "REPORTED_VALUE"):
             continue
         start, end = fact.start_jalali, fact.end_jalali
         if start[2] != 1 or not _is_jalali_month_end(end):
@@ -291,7 +292,7 @@ def load_canonical_financial_facts(
     if report_type_id is not None:
         statement = statement.where(CanonicalReport.report_type_id == report_type_id)
     rows = session.execute(statement).all()
-    chosen: dict[tuple[object, ...], tuple[CanonicalFactAtCutoff, tuple[int, datetime, int, int]]] = {}
+    chosen: dict[tuple[object, ...], tuple[CanonicalFactAtCutoff, tuple[bool, bool, datetime]]] = {}
     for fact, period, version, report, provenance in rows:
         dimensions = tuple(sorted(session.execute(
             select(CanonicalDimensionMember.dimension_id,
@@ -305,7 +306,8 @@ def load_canonical_financial_facts(
             start_jalali=(period.start_year, period.start_month, period.start_day),
             end_jalali=(period.end_year, period.end_month, period.end_day),
             duration_basis=fact.duration_basis, value_integer=fact.value_integer,
-            value_state=fact.value_state, source_unit=fact.source_unit,
+            value_state=fact.value_state, value_origin=fact.value_origin,
+            source_unit=fact.source_unit,
             scenario=fact.scenario,
             source_currency=fact.source_currency, source_scale=fact.source_scale,
             report_version_id=version.canonical_report_version_id,
@@ -317,17 +319,22 @@ def load_canonical_financial_facts(
         )
         key = (dto.report_type_id, dto.scenario, fact.metric_id,
                dto.start_jalali, dto.end_jalali, dimensions)
-        quality = (4 if version.is_audited and version.is_restated else
-                   3 if version.is_audited else
-                   2 if version.is_restated else 1)
-        rank = (quality, version.publication_datetime, version.version_number,
-                version.canonical_report_version_id)
+        # No owner-approved version-number priority exists. Database IDs and
+        # unapproved version numbering must not resolve business-level ties.
+        rank = (bool(version.is_audited), bool(version.is_restated),
+                version.publication_datetime)
         current = chosen.get(key)
+        if current is not None and rank == current[1]:
+            raise CanonicalQueryError("CANONICAL_VERSION_AMBIGUOUS")
         if current is None or rank > current[1]:
             chosen[key] = (dto, rank)
     return sorted((item[0] for item in chosen.values()),
                   key=lambda item: (item.end_jalali, item.start_jalali, item.report_type_id,
                                     item.scenario, item.metric_id, item.dimensions))
+
+
+class CanonicalQueryError(ValueError):
+    """Stable fail-closed error for ambiguous canonical query results."""
 
 
 def _utc_naive(value: datetime) -> datetime:

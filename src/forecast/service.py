@@ -96,6 +96,8 @@ def _ratio(numerator: Optional[float], denominator: Optional[float]
 
 def _stage1_derived_context(
     periods: Sequence[Tuple[int, Any, Dict[str, float], List[ForecastInputRef]]],
+    *,
+    source: str = FACT_SOURCE,
 ) -> Tuple[Dict[str, Any], List[ForecastInputRef]]:
     """Derive the inputs the engine needs from the Stage 1 facts themselves.
 
@@ -137,7 +139,8 @@ def _stage1_derived_context(
             available_at=_latest_publication(
                 periods[-1][3], "REVENUE", "OPERATING_PROFIT"
             ),
-            source="derived_from_" + FACT_SOURCE,
+            source="derived_from_" + source,
+            source_refs=_derived_source_refs(periods[-1][3], "REVENUE", "OPERATING_PROFIT"),
         ))
 
     net_margin = _ratio(net_profit, revenue)
@@ -149,7 +152,8 @@ def _stage1_derived_context(
             available_at=_latest_publication(
                 periods[-1][3], "REVENUE", "NET_PROFIT"
             ),
-            source="derived_from_" + FACT_SOURCE,
+            source="derived_from_" + source,
+            source_refs=_derived_source_refs(periods[-1][3], "REVENUE", "NET_PROFIT"),
         ))
 
     # Beginning equity must be the nearest earlier valid observation, not
@@ -168,6 +172,7 @@ def _stage1_derived_context(
                             report_version_id=ref.report_version_id,
                             available_at=ref.available_at,
                             source=ref.source,
+                            source_refs=( _source_ref_identity(ref), ),
                         ))
                         break
                 break
@@ -188,11 +193,22 @@ def _stage1_derived_context(
                             report_version_id=ref.report_version_id,
                             available_at=ref.available_at,
                             source=ref.source,
+                            source_refs=( _source_ref_identity(ref), ),
                         ))
                         break
                 break
 
     return derived, refs
+
+
+def _source_ref_identity(ref: ForecastInputRef) -> str:
+    namespace = ref.source or "unknown"
+    version = "unknown" if ref.report_version_id is None else str(ref.report_version_id)
+    return f"{namespace}:report_version:{version}:fact:{ref.fact_key}"
+
+
+def _derived_source_refs(refs: Sequence[ForecastInputRef], *fact_keys: str) -> Tuple[str, ...]:
+    return tuple(_source_ref_identity(ref) for ref in refs if ref.fact_key in fact_keys)
 
 
 def _stage1_dispersion_series(
@@ -373,7 +389,10 @@ def generate_forecast(
         weighted_shares = canonical_share_result.shares
         canonical_share_refs = list(canonical_share_result.input_refs)
 
-    derived, derived_refs = _stage1_derived_context(periods)
+    derived, derived_refs = _stage1_derived_context(
+        periods,
+        source="canonical_financial_facts" if canonical_mode else FACT_SOURCE,
+    )
     dispersion = _stage1_dispersion_series(periods)
     # Stable provenance order: source-period refs, derived Stage 1 refs, then
     # canonical share-history refs. Keep all financial provenance and give the

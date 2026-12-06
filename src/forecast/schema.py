@@ -168,6 +168,9 @@ class ForecastInputRef:
     report_version_id: Optional[int] = None
     available_at: Optional[datetime] = None
     source: Optional[str] = None
+    value_state: Optional[str] = None
+    value_origin: Optional[str] = None
+    source_refs: Tuple[str, ...] = ()
 
     @classmethod
     def from_mapping(cls, mapping: Dict[str, Any]) -> "ForecastInputRef":
@@ -176,6 +179,9 @@ class ForecastInputRef:
             report_version_id=mapping.get("report_version_id"),
             available_at=normalize_datetime(mapping.get("available_at")),
             source=mapping.get("source"),
+            value_state=mapping.get("value_state"),
+            value_origin=mapping.get("value_origin"),
+            source_refs=tuple(mapping.get("source_refs", ())),
         )
 
     def available_at_or(self, fallback: datetime) -> datetime:

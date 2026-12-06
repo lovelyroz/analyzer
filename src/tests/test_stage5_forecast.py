@@ -3,6 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 import pytest
+import src.forecast.queries as forecast_queries
 
 from src.forecast.drivers import ForecastDriver
 from src.forecast.engine import ForecastEngine
@@ -1052,6 +1053,32 @@ def test_stage1_derived_context_uses_authoritative_latest_and_nearest_prior_fact
         "BEGINNING_EQUITY",
         "PRIOR_REVENUE",
     }
+    assert all(ref.source == "derived_from_normalized_financial_facts"
+               for ref in derived_refs if ref.fact_key.startswith("DERIVED_"))
+    assert all(ref.source_refs for ref in derived_refs)
+
+
+def test_stage1_derived_context_keeps_canonical_source_attribution_and_lineage():
+    refs = [
+        ForecastInputRef(key, version, datetime(2025, 12, 1, tzinfo=timezone.utc),
+                         "canonical_financial_facts")
+        for key, version in (("REVENUE", 11), ("OPERATING_PROFIT", 12),
+                             ("NET_PROFIT", 13))
+    ]
+    periods = [(1, date(2025, 12, 31),
+                {"REVENUE": 100.0, "OPERATING_PROFIT": 20.0, "NET_PROFIT": 10.0},
+                refs)]
+    derived, derived_refs = _stage1_derived_context(
+        periods, source="canonical_financial_facts",
+    )
+    assert derived["historical_operating_margin"] == pytest.approx(0.20)
+    operating = next(ref for ref in derived_refs
+                     if ref.fact_key == "DERIVED_OPERATING_MARGIN")
+    assert operating.source == "derived_from_canonical_financial_facts"
+    assert set(operating.source_refs) == {
+        "canonical_financial_facts:report_version:11:fact:REVENUE",
+        "canonical_financial_facts:report_version:12:fact:OPERATING_PROFIT",
+    }
 
 
 def test_stage1_derived_context_does_not_fabricate_prior_observations():
@@ -1084,6 +1111,37 @@ def test_stage1_derived_context_does_not_fabricate_prior_observations():
     assert "current_revenue" not in derived
     assert "BEGINNING_EQUITY" not in {ref.fact_key for ref in derived_refs}
     assert "PRIOR_REVENUE" not in {ref.fact_key for ref in derived_refs}
+
+
+def test_legacy_period_reads_order_by_end_date_then_period_id(monkeypatch):
+    cutoff = datetime(2026, 1, 1, tzinfo=timezone.utc)
+    rows = [
+        (90, date(2025, 6, 30), "REVENUE", 60, 1, datetime(2025, 7, 1)),
+        (5, date(2025, 12, 31), "REVENUE", 120, 2, datetime(2026, 1, 1)),
+        (7, date(2025, 12, 31), "REVENUE", 121, 3, datetime(2026, 1, 1)),
+    ]
+    calls = {}
+
+    def period_rows(_session, _company_id, *, cutoff, metric_codes):
+        calls["cutoff"] = cutoff
+        calls["metric_codes"] = tuple(metric_codes)
+        return rows
+
+    monkeypatch.setattr(forecast_queries, "_period_rows", period_rows)
+    periods = forecast_queries.load_financial_fact_periods(
+        object(), 1, cutoff=cutoff, metric_codes=("REVENUE",),
+    )
+    assert [(period_id, end) for period_id, end, *_ in periods] == [
+        (90, date(2025, 6, 30)), (5, date(2025, 12, 31)),
+        (7, date(2025, 12, 31)),
+    ]
+    latest, refs = forecast_queries.load_financial_facts(
+        object(), 1, cutoff=cutoff, metric_codes=("REVENUE",),
+    )
+    assert latest == {"REVENUE": 121.0}
+    assert refs[0].report_version_id == 3
+    assert calls["cutoff"] == cutoff
+    assert calls["metric_codes"] == ("REVENUE",)
 
 
 def test_unverified_net_profit_does_not_produce_eps():

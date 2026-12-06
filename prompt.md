@@ -1,355 +1,157 @@
-# PROMPT 13 — Complete Canonical Ingestion Test Coverage and Integration Tests
+# TASK 023 — Implement Safe Canonical Forecast Correctness Fixes
 
-## 1. Objective
+## Objective
 
-Continue the existing `lovelyroz/analyzer` project from its current local working tree.
+Implement the source-level correctness fixes identified in Task 021/022 that do not require unresolved BANK business mappings.
 
-The previous task completed the contract-level implementation of:
+The canonical Forecast adapter already exists. Do not recreate it or redesign the architecture.
 
-- Task 014 / DB-ING-001: canonical input DTO, financial number parsing, SHA-256 validation, and ApprovalGate.
-- Task 016 / DB-ING-003: closed Adapter status vocabulary and explicit acceptance semantics.
+Preserve:
+- BANK-only canonical scope.
+- Canonical path as explicit opt-in.
+- Existing legacy Forecast path and public API compatibility.
+- No canonical-to-legacy dual writes.
+- No schema migrations or operational database operations.
 
-However, the previous execution did NOT complete:
+## Initial files
 
-- Task 018 / DB-TEST-002: domain-level test coverage.
-- Task 019 / DB-TEST-003: integration tests connecting the actual ingestion components.
+1. `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md`
+2. `database/reports/DB_TEST_003_CANONICAL_FORECAST_READ_CONTRACT.md`
+3. `src/forecast/canonical_queries.py`
+4. `src/forecast/canonical_adapter.py`
+5. `src/forecast/service.py`
+6. `src/forecast/schema.py`
+7. `src/forecast/queries.py`
+8. `src/models/canonical.py`
+9. `src/tests/test_canonical_queries.py`
+10. `src/tests/test_canonical_stage5_adapter.py`
+11. `src/tests/test_stage5_forecast.py`
 
-Your primary objective is to complete as much of Tasks 018 and 019 as can be implemented safely in the existing repository.
+Inspect other files only if a concrete dependency requires them. State the exact path and reason before inspecting additional files.
 
-Do not repeat completed implementation work. Do not redesign settled contracts.
+## Work A — Fail-closed canonical version tie
 
-## 2. Mandatory project constraints
+Review the current version-ranking implementation in `canonical_queries.py`.
 
-These rules are absolute:
+Implement the approved priority order:
+1. Audited over unaudited.
+2. Restated over initial within the same audit status.
+3. Latest publication datetime.
+4. Latest version number, only if this is an approved deterministic priority.
 
-1. Do NOT run tests.
-2. Do NOT run migrations.
-3. Do NOT execute application scripts or database inspection scripts.
-4. Do NOT open, connect to, read, modify, copy, replace, or delete any database file.
-5. Do NOT change ORM models, database schemas, migration definitions, or migration history.
-6. Do NOT perform Git operations, commits, pushes, resets, merges, or branch changes.
-7. Do NOT modify:
-   - `WORKFLOW_RULES.md`
-   - `index.md`
-   - `reply.md`
-   - `zErrors.md`
-   - `temp.md`
-   - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
-   - `STAGE7_MASTER_WORKING_PACKET.md`
-8. Do not modify approved business rules or previously settled decisions.
-9. Do not claim that a test passed. Tests must be written, not executed.
-10. Do not claim physical database persistence compatibility.
+If two or more candidates remain tied on all approved business-priority fields, raise a stable ambiguity error.
 
-You may inspect the full local repository. Do not assume that the previous ZIP contained every required project file.
+Do not use `canonical_report_version_id` or another database surrogate ID to silently resolve a business-level tie.
 
-If an additional file is necessary, inspect it directly from the local repository. Do not ask the owner to prepare another ZIP merely because a dependency was missing from the previous package.
+Add focused tests for:
+- A uniquely preferred version.
+- An exact unresolved tie.
+- A tie that is resolved by a legitimate higher-priority field.
+- Preservation of PIT cutoff behavior.
 
-## 3. Preserve completed work
+Do not change the existing PIT rule.
 
-Before changing anything, inspect the current versions of:
+## Work B — Preserve canonical value state and origin
 
-- `src/ingestion/common/financial_numbers.py`
-- `src/ingestion/common/sha256.py`
-- `src/ingestion/excel/approval_gate.py`
-- `src/ingestion/excel/adapter.py`
-- `src/ingestion/canonical_admission.py`
-- `src/ingestion/canonical_writer.py`
-- `src/ingestion/excel/canonical_input.py`
-- `src/ingestion/excel/deterministic_matcher.py`
-- `src/ingestion/excel/template_repository.py`
-- `src/ingestion/excel/report_types.py`
+The canonical ORM stores both `value_state` and `value_origin`. The current Forecast DTO does not preserve the complete pair.
 
-Preserve the approved Task 014A contracts:
+Update the canonical query DTO and downstream adapter so both fields remain available through the read boundary.
 
-- Accounting parentheses: one balanced pair around the complete token means negative.
-- `(0)` is actual numeric zero.
-- Internal whitespace and unapproved invisible characters are rejected.
-- Only the explicitly approved edge whitespace characters are trimmed.
-- `source_kind` is validated before blank-token handling.
-- Actual zero is distinct from `ZERO_FALLBACK`.
-- SHA-256 accepts exactly 64 hexadecimal characters, case-insensitively, and uses lowercase canonical representation internally.
-- No floating-point conversion or rounding in the numeric parser.
+Until an explicit BANK Forecast policy is approved, reject `ZERO_FALLBACK` from numerical Forecast inputs. Do not silently convert it into an ordinary reported zero.
 
-Preserve Task 014B:
+Preserve:
+- `REPORTED_VALUE`
+- `REPORTED_NULL`
+- `ZERO_FALLBACK`
 
-- `ApprovalGate` delegates to the existing Writer approval boundary.
-- No duplicated approval-scope logic.
-- No writes or database mutations by the resolver.
+A reported NULL must remain missing and must not be replaced with an older observation.
 
-Preserve Task 016:
+Do not modify ingestion or Writer behavior.
 
-- The closed eight-status vocabulary.
-- Explicit acceptance semantics.
-- No inference of acceptance from empty diagnostics.
-- No status implying persistence.
+Add tests proving:
+- `REPORTED_VALUE` remains eligible.
+- `REPORTED_NULL` remains missing.
+- `ZERO_FALLBACK` is rejected from numerical Forecast input.
+- `value_origin` is preserved in the DTO and relevant provenance.
 
-Do not replace these implementations with alternative designs.
+Do not invent a business policy that accepts fallback values.
 
-## 4. Task 018 — Complete domain-level test coverage
+## Work C — Correct canonical-derived provenance labels
 
-Inspect the existing test suite and actual implementation before adding tests.
+In canonical mode, derived Stage 1 references must not be labelled as derived from `normalized_financial_facts`.
 
-Create or extend tests to cover the following areas. Reuse existing fixtures and helpers where appropriate. Avoid duplicating equivalent tests.
+Review `_stage1_derived_context` and its callers in `service.py`.
 
-### A. Period and temporal semantics
+Make the source attribution explicit and mode-aware:
+- Legacy mode must retain its existing source label.
+- Canonical mode must use a canonical-derived source label.
+- Preserve the publication timestamps and source references used to derive the value.
 
-Cover:
+Do not change the calculations themselves.
 
-- Multiple financial periods in one report.
-- Monthly versus periodic report behavior.
-- Jalali period boundaries.
-- INSTANT versus DURATION metrics.
-- YTD versus STANDALONE values.
-- Fiscal-year boundaries for a company with a non-Farvardin fiscal-year start.
-- Correct handling of fiscal-year start and end dates.
-- No accidental mixing of monthly, quarterly, and annual periods.
-- Correction and supersession relationships.
-- Point-in-time behavior: a report must not be available before its publication timestamp.
+Add regression tests for both legacy and canonical source attribution.
 
-### B. Report version selection
+## Work D — Correct legacy chronological period ordering
 
-Cover:
+In `queries.py`, `load_financial_fact_periods` currently sorts period groups by numeric `period_id`.
 
-- Audited versus unaudited.
-- Restated versus initial.
-- Latest publication as the tie-breaker.
-- Retention of all report versions.
-- Selection of exactly one current version where required.
-- No look-ahead in point-in-time selection.
-- Deterministic behavior when publication dates or version metadata are incomplete.
-- Explicit rejection of ambiguous or unsupported cases rather than silent selection.
+Change the ordering so periods are chronologically ordered by `FinancialPeriod.end_date`, with a deterministic secondary key where needed.
 
-Use the already approved priority rules. Do not invent new priority rules.
+Preserve the existing return tuple shape and public function signatures.
 
-### C. Source and template identity
+Ensure `load_financial_facts` still returns the latest eligible chronological period.
 
-Cover:
+Add adversarial tests where:
+- Period IDs do not follow chronological order.
+- The latest period has a lower ID than an earlier period.
+- Equal period-end dates are handled deterministically.
+- PIT filtering remains unchanged.
 
-- Source artifact identity.
-- Source hash validation.
-- Same artifact replay.
-- Repeated identical ingestion.
-- Conflicting replay of an artifact.
-- Template identity and version identity.
-- A changed template version must not silently inherit approvals from a different version.
-- Approval invalidation after relevant scope or identity changes.
+Do not alter unrelated legacy query semantics.
 
-### D. Approval and admission
+## Work E — Regression coverage
 
-Cover:
+Add or update focused tests for all four work items.
 
-- Approval scope mismatch.
-- Company, industry, report type, report version, metric, unit, currency, scale, period mapping, source label, source header, dimension, template, scenario, and extraction-standard mismatches where applicable.
-- Rejection of incomplete batches.
-- Rejection of mixed or inconsistent batches.
-- Rejection of unsupported report types.
-- Rejection of unapproved ZERO_FALLBACK.
-- Actual zero must not require a ZERO_FALLBACK approval.
-- A ZERO_FALLBACK value must retain its explicit rule reference.
+Tests must verify actual behavior and assertions, not merely function names.
 
-### E. Numeric behavior
+Do not weaken existing assertions or delete existing tests to make the changes pass.
 
-Cover:
+If a requested behavior conflicts with an existing test, report the conflict and explain it. Do not silently rewrite the expected business behavior.
 
-- Decimal precision preservation.
-- ROUND_HALF_UP behavior at the approved integer-persistence boundary, if that boundary is testable without database access.
-- Overflow and invalid numeric rejection where implemented.
-- Native integer and Decimal inputs.
-- Persian, Arabic-Indic, and ASCII digits.
-- Accounting parentheses.
-- Negative zero and zero classification.
-- Distinction between actual zero and ZERO_FALLBACK.
-- Rejection of binary floating-point input.
+## Explicitly out of scope
 
-Do not introduce new numeric policies.
+Do NOT implement or invent:
+- BANK metric identity mappings.
+- Unit/currency/scale conversion factors to IRR.
+- Dimension aggregation or selection rules.
+- EPS attributable-profit equivalence.
+- A new canonical target-period contract for weighted shares.
+- Production template or approval records.
+- Any ORM schema or migration changes.
 
-### F. Test quality requirements
+These remain separate acceptance gates.
 
-- Tests must exercise production functions, not merely reimplement their logic.
-- Prefer parameterized tests for equivalent input classes.
-- Use deterministic fixtures.
-- Avoid broad mocks that make the tested behavior meaningless.
-- Do not add tests that only assert private implementation details when a public contract can be tested.
-- Keep database-dependent tests clearly separated from pure tests.
-- Do not introduce test dependencies that are absent from the project.
+## Strict execution restrictions
 
-At the end, report which requested coverage areas are implemented and which remain blocked, with exact reasons.
+- Do not run tests, scripts, application commands, linters, or benchmarks.
+- Do not access or inspect any operational database.
+- Do not run migrations or schema operations.
+- Do not perform Git operations.
+- Do not modify any task status or dashboard percentage.
+- Do not modify `WORKFLOW_RULES.md`, `index.md`, `reply.md`, `zErrors.md`, `temp.md`, `STAGE7_MASTER_WORKING_PACKET.md`, or `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`.
+- Do not modify the two Task 022 planning/contract documents.
+- Do not claim tests pass.
 
-## 5. Task 019 — Implement real component integration tests
+## Deliverables
 
-The objective is to test the actual ingestion components working together, not just isolated mocks.
+1. Implement the changes in the smallest justified set of files.
+2. Add focused regression tests without executing them.
+3. Return only modified/new files, preserving their exact repository-relative paths, in a ZIP archive.
+4. Provide a concise report listing:
+   - Each changed file and reason.
+   - Each new test and the behavior it verifies.
+   - Any unresolved issue or conflict.
+   - Explicit confirmation that no tests/scripts were run and no database, migration, or Git operation was performed.
 
-First inspect the real component interfaces and determine the safest executable integration boundary.
-
-The intended flow is:
-
-`Workbook → Reader → Observation DTO → Deterministic Matcher → Template Resolution → Candidate Builder → Approval Gate → Canonical Admission → Canonical Plan`
-
-### A. Pure integration path
-
-Implement integration tests that exercise the maximum real production path possible without opening or creating a database.
-
-Use actual production implementations for all components that can run without database access.
-
-Use a temporary synthetic `.xlsx` workbook where needed. Do not use any real user workbook or production database.
-
-The tests should cover:
-
-1. Successful workbook observation.
-2. Conversion of observations into DTOs.
-3. Deterministic candidate matching.
-4. Template selection using a controlled, explicitly injected test boundary where the production resolver requires a database.
-5. Candidate construction.
-6. Approval resolution through the actual ApprovalGate contract, using a controlled in-memory/session test double only where unavoidable.
-7. Canonical admission.
-8. Canonical plan construction.
-9. Provenance consistency across the resulting plan.
-10. Rejection of unsupported report types.
-11. Rejection of incomplete or inconsistent batches.
-12. Rejection of invalid source artifacts and hashes.
-13. Rejection of approval-scope mismatches.
-14. Preservation of actual zero versus ZERO_FALLBACK.
-15. Prevention of raw workbook observations or calculated values from being treated as reported canonical facts.
-
-Do not call a test that only mocks every component an integration test.
-
-### B. Database-dependent boundaries
-
-Some production operations may genuinely require database-backed template or approval catalog resolution.
-
-For those operations:
-
-- Inspect the real interfaces and dependencies.
-- Do not create or modify a database.
-- Do not use the real project database.
-- Do not silently replace the production implementation with a fake and claim full integration.
-- If an injectable boundary already exists, use it.
-- If a small dependency-injection seam is genuinely necessary, implement the smallest safe change without altering business rules or persistence behavior.
-- If a real integration cannot be achieved without database access, test the boundary honestly and document the remaining limitation.
-
-Do not modify ORM models, database schema, or migrations to make tests easier.
-
-### C. Failure-path integration tests
-
-At minimum, cover:
-
-- Workbook rejected by Reader.
-- Template not found.
-- Ambiguous template.
-- Candidate rejected.
-- Approval rejected.
-- Admission rejected.
-- Unsupported report type.
-- Invalid source hash.
-- Incomplete batch.
-- Provenance mismatch.
-- A valid plan that is ready but has not been persisted.
-
-Ensure that failure status and diagnostics remain consistent across component boundaries.
-
-### D. Persistence boundary
-
-The integration tests must stop before actual database persistence.
-
-They may inspect the generated canonical plan and its provenance, but must not execute the Writer's database persistence operation.
-
-Explicitly distinguish:
-
-- `CANONICAL_PLAN_READY`
-- successful database persistence
-
-These are not equivalent.
-
-## 6. Task 015 — Limited source-level audit only
-
-Perform only a focused source-level review of the relationship between:
-
-- `canonical_admission.py`
-- `canonical_writer.py`
-- relevant DTO and plan definitions
-- the current ORM/model definitions, for read-only inspection only
-
-Identify concrete mismatches that can be established from source code.
-
-Do not modify ORM models, schema, migrations, or databases.
-
-Do not attempt to make physical persistence compatible as part of this task.
-
-Keep Task 015 PARTIAL unless actual physical compatibility is already demonstrably established without database execution.
-
-## 7. Missing modules and repository completeness
-
-The previous report mentioned missing modules in the uploaded working package, including:
-
-- `src/core/database.py`
-- `src/models/audit.py`
-- `src/models/entity.py`
-- `src/models/normalized.py`
-- `src/models/template_catalog.py`
-- `src/migrations/`
-
-Check whether these files exist in the full local repository.
-
-If they exist, inspect only the modules genuinely needed for Tasks 018 and 019.
-
-If a module is genuinely absent, do not recreate it from assumptions or copy arbitrary files from another project version. Document the exact dependency and why it blocks a test.
-
-## 8. Documentation and task status
-
-Do not edit the protected Master Working Packet or `WORKFLOW_RULES.md`.
-
-You may update only the relevant implementation/test reports if the changes are supported by actual code.
-
-Do not mark Task 018 or Task 019 DONE merely because tests were added.
-
-Use these distinctions:
-
-- Implementation complete: code and tests have been written.
-- Owner verification pending: tests have not been run by the owner.
-- Database integration blocked: a real database-backed boundary has not been verified.
-- Physical persistence compatibility: not established.
-
-Task 018 may be marked implementation-complete only if the requested domain coverage has actually been added or each remaining gap is explicitly justified.
-
-Task 019 may be marked implementation-complete only for the real integration path that has actually been implemented. Any database-dependent steps must remain explicitly identified as unverified.
-
-Do not change the master task register.
-
-## 9. Final deliverable
-
-Return a ZIP named:
-
-`analyzer_canonical_ingestion_tests_completion.zip`
-
-The ZIP must contain ONLY:
-
-- New files.
-- Modified files.
-
-Preserve their original relative paths.
-
-Do not include unchanged dependencies, databases, virtual environments, caches, generated artifacts, or the entire repository.
-
-Also provide a concise report in `reply.md` (the owner will review it) containing:
-
-1. Exact changed and added file paths.
-2. Task 018 coverage matrix: requested area, tests added/extended, remaining gap.
-3. Task 019 integration flow: which real components are connected and which boundaries remain controlled or blocked.
-4. Any production-code changes and the technical reason each was necessary.
-5. Task 015 source-level findings.
-6. Syntax/static checks performed, if any.
-7. Explicit confirmation that no tests, migrations, database operations, or Git operations were run.
-
-Do not claim that tests passed.
-
-Do not commit or push.
-
-## 10. Final instruction
-
-Prioritize completing the real test work over writing long reports.
-
-Do not ask the owner to make decisions that are already settled.
-
-If a technical obstacle prevents a complete implementation, implement the safe portion, document the exact obstacle, and continue with the remaining work.
-
-Return the ZIP and the concise report. Do not stop after producing a coverage plan; write the actual tests.
+Do not modify unrelated files.

@@ -16,7 +16,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 from openpyxl import Workbook
 
-from src.forecast.canonical_queries import load_canonical_financial_facts
+from src.forecast.canonical_queries import (
+    CanonicalQueryError, load_canonical_financial_facts,
+)
 from src.forecast.canonical_adapter import (
     CanonicalMetricBinding, CanonicalReadError, load_stage5_input,
 )
@@ -585,6 +587,8 @@ def test_correction_appends_a_report_version_and_pit_uses_publication_time(db):
         before = load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 5, 1))
         after = load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 7, 1))
         assert before[0].value_integer == 12
+        assert before[0].value_state == "REPORTED_VALUE"
+        assert before[0].value_origin == "SOURCE_REPORTED"
         assert after[0].value_integer == 15
         assert session.query(CanonicalReportVersion).count() == 2
 
@@ -606,6 +610,22 @@ def test_pit_quality_order_prefers_audited_initial_over_later_unaudited_restatem
         rows = load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 8, 1))
         assert rows[0].value_integer == 18
         assert rows[0].is_audited is True and rows[0].is_restated is False
+
+
+def test_canonical_query_fails_closed_on_unresolved_version_tie(db):
+    _engine, factory = db
+    publication = datetime(2025, 4, 1, tzinfo=timezone.utc)
+    write_canonical_plan(_plan(), _metadata(publication=publication), factory)
+    write_canonical_plan(
+        _plan(version="version-2", source_revision="revision-2", amount=15,
+              supersedes="version-1"),
+        _metadata(2, publication=publication), factory,
+    )
+    with factory() as session:
+        with pytest.raises(CanonicalQueryError, match="CANONICAL_VERSION_AMBIGUOUS"):
+            load_canonical_financial_facts(
+                session, 1, cutoff=datetime(2025, 5, 1),
+            )
 
 
 def test_canonical_read_query_supports_explicit_report_type_filter(db):

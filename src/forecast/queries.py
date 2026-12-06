@@ -134,7 +134,12 @@ def load_financial_fact_periods(
 
     ordered: List[Tuple[int, Optional[date], Dict[str, float],
                         List[ForecastInputRef]]] = []
-    for period_id in sorted(periods):
+    # Period IDs are storage identifiers, not chronology. Put unknown dates
+    # first, then use the ID only to make equal end dates deterministic.
+    for period_id in sorted(
+        periods,
+        key=lambda item: (periods[item] or date.min, item),
+    ):
         chosen = grouped[period_id]
         facts: Dict[str, float] = {}
         refs: List[ForecastInputRef] = []

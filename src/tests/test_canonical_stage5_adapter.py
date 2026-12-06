@@ -134,6 +134,30 @@ def test_stage5_keeps_latest_reported_null_period_missing_instead_of_using_older
     assert adapted.periods[-1][1] == (1404, 6, 31)
     assert adapted.facts == {}
     assert any(ref.report_version_id == 2 for ref in adapted.input_refs)
+    null_ref = next(ref for ref in adapted.input_refs if ref.report_version_id == 2)
+    assert null_ref.value_state == "REPORTED_NULL"
+    assert null_ref.value_origin == "SOURCE_REPORTED"
+
+
+def test_stage5_rejects_zero_fallback_and_preserves_reported_value_origin():
+    bindings = _bindings()
+    reported = _fact(1, "REVENUE", 3, 100, 1)
+    adapted = build_stage5_input(
+        [reported], bindings, company_id=1, fiscal_year_start_month=1,
+    )
+    ref = next(ref for ref in adapted.input_refs if ref.fact_key == "REVENUE")
+    assert ref.value_state == "REPORTED_VALUE"
+    assert ref.value_origin == "SOURCE_REPORTED"
+    assert ref.source_refs == ("canonical_report_version:1",)
+
+    fallback = replace(
+        _fact(1, "REVENUE", 3, 0, 2), value_state="ZERO_FALLBACK",
+        value_origin="ZERO_FALLBACK",
+    )
+    with pytest.raises(CanonicalReadError, match="CANONICAL_ZERO_FALLBACK_UNSUPPORTED"):
+        build_stage5_input(
+            [fallback], bindings, company_id=1, fiscal_year_start_month=1,
+        )
 
 
 def test_stage5_rejects_cross_company_fact_rows():

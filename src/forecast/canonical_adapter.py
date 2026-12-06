@@ -304,6 +304,8 @@ def matching_canonical_facts(
             raise CanonicalReadError("CANONICAL_FACT_METADATA_MISMATCH")
         if fact.scenario != "ACTUAL":
             raise CanonicalReadError("CANONICAL_SCENARIO_UNSUPPORTED")
+        if fact.value_state == "ZERO_FALLBACK":
+            raise CanonicalReadError("CANONICAL_ZERO_FALLBACK_UNSUPPORTED")
         matched.append(fact)
     return matched
 
@@ -458,6 +460,8 @@ def build_stage5_input(
             refs_by_end.setdefault(fact.end_jalali, []).append(ForecastInputRef(
                 by_metric_id[fact.metric_id], fact.report_version_id,
                 fact.publication_datetime, "canonical_financial_facts",
+                fact.value_state, fact.value_origin,
+                (f"canonical_report_version:{fact.report_version_id}",),
             ))
 
     for quarter in quarters:
@@ -485,14 +489,17 @@ def build_stage5_input(
                 raise CanonicalReadError("CANONICAL_PROVENANCE_MISSING")
             refs_by_end.setdefault(quarter.period_end_jalali, []).append(
                 ForecastInputRef(key, version_id, source_fact.publication_datetime,
-                                 "canonical_financial_facts")
+                                 "canonical_financial_facts", "REPORTED_VALUE",
+                                 "SOURCE_REPORTED",
+                                 (f"canonical_report_version:{version_id}",))
             )
 
     for (key, end), fact in instant_by_key.items():
         values_by_end.setdefault(end, {})
         refs_by_end.setdefault(end, []).append(ForecastInputRef(
             key, fact.report_version_id, fact.publication_datetime,
-            "canonical_financial_facts",
+            "canonical_financial_facts", fact.value_state, fact.value_origin,
+            (f"canonical_report_version:{fact.report_version_id}",),
         ))
         if fact.value_integer is None:
             continue
