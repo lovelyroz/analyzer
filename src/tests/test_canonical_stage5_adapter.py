@@ -280,9 +280,9 @@ def test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts(m
     assert captured["forecast_weighted_average_shares"] == 0.0
     sources = [ref.source for ref in captured["input_refs"]]
     assert "canonical_financial_facts" in sources
-    assert "derived_from_normalized_financial_facts" in sources
+    assert "derived_from_canonical_financial_facts" in sources
     assert "canonical_share_history" in sources
-    assert sources.index("derived_from_normalized_financial_facts") < sources.index(
+    assert sources.index("derived_from_canonical_financial_facts") < sources.index(
         "canonical_share_history"
     )
     # Contract: source refs, derived refs, and canonical share refs, in that order.
