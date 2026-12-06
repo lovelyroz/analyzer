@@ -539,6 +539,9 @@ def _prepare_fact(
         else:
             other_approval_ref = other.approval_ref
 
+    # This immutable admission plan retains the source-scale rounded integer.
+    # The DB-backed Writer resolves FinancialMetric.value_type and performs the
+    # one canonical unit conversion immediately before persistence.
     try:
         rounded = int(candidate.value.to_integral_value(rounding=ROUND_HALF_UP))
     except (InvalidOperation, ValueError, OverflowError):
