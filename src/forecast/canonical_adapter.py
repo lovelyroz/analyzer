@@ -307,6 +307,8 @@ def matching_canonical_facts(
             raise CanonicalReadError("CANONICAL_SCENARIO_UNSUPPORTED")
         if fact.value_state == "ZERO_FALLBACK":
             raise CanonicalReadError("CANONICAL_ZERO_FALLBACK_UNSUPPORTED")
+        if fact.value_conversion_policy != "BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1":
+            raise CanonicalReadError("CANONICAL_VALUE_CONVERSION_POLICY_MISSING_OR_MISMATCH")
         matched.append(fact)
     return matched
 
@@ -327,6 +329,11 @@ def validate_active_bank_metric_bindings(
         raise CanonicalReadError("CANONICAL_METRIC_BINDING_MISSING")
     if any(metric.category != "BANK" for metric in metrics):
         raise CanonicalReadError("CANONICAL_METRIC_INDUSTRY_MISMATCH")
+    # Stage 5's four canonical financial inputs are monetary report metrics.
+    # Per-share, percentage, share-count and count metrics must never be bound
+    # to these amount-valued Stage 5 keys.
+    if any(metric.value_type != "CURRENCY_IRR" for metric in metrics):
+        raise CanonicalReadError("CANONICAL_STAGE5_METRIC_VALUE_TYPE_MISMATCH")
 
     for metric_id in sorted(requested):
         bindings = session.scalars(select(CanonicalIdentityBinding).where(
