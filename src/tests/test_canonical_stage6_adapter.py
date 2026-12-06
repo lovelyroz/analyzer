@@ -58,11 +58,11 @@ def test_stage6_uses_exact_explicit_inputs_and_preserves_missing_zero_and_lineag
     assert STAGE6_INPUT_KEYS == frozenset({"nii", "nim", "loan_growth", "deposit_growth", "npl"})
     bindings = _bindings()
     adapted = _adapt([
-        _fact(bindings["nii"], 0, 1, state="ZERO_FALLBACK"),
+        _fact(bindings["nii"], 0, 1, state="REPORTED_VALUE"),
         _fact(bindings["nim"], None, 2, state="REPORTED_NULL"),
     ], bindings)
     assert adapted.financial_data["nii"] == 0
-    assert adapted.quality_statuses["nii"] == "ESTIMATED"
+    assert adapted.quality_statuses["nii"] == "VALID"
     assert "nim" not in adapted.financial_data
     assert adapted.quality_statuses["nim"] == "MISSING"
     assert adapted.quality_statuses["npl"] == "MISSING"
@@ -183,3 +183,9 @@ def test_stage6_opt_in_loader_rejects_non_bank_company(monkeypatch):
             object(), 7, period_id=22, period_end_jalali=_PERIOD,
             cutoff=datetime(2025, 8, 1), bindings=_bindings(),
         )
+
+
+def test_stage6_rejects_zero_fallback_until_policy_is_approved():
+    bindings = _bindings()
+    with pytest.raises(CanonicalReadError, match="CANONICAL_ZERO_FALLBACK_UNSUPPORTED"):
+        _adapt([_fact(bindings["nii"], 0, 1, state="ZERO_FALLBACK")], bindings)
