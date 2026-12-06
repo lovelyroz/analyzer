@@ -499,7 +499,10 @@ def _validate_fact(session: Session, fact: PlannedFact, company_id: int, plan: C
         raise CanonicalWriteError("DECIMAL_VALUE_INVALID") from exc
     if rounded != fact.value_integer:
         raise CanonicalWriteError("ROUNDED_VALUE_MISMATCH")
-    _canonical_value_for_metric(fact.source_value_decimal, metric)
+    try:
+        conversion_policy_for_value_type(metric.value_type)
+    except ValueError as exc:
+        raise CanonicalWriteError("METRIC_VALUE_TYPE_UNSUPPORTED") from exc
     if not all(isinstance(value, str) and value.strip() for value in (
         fact.source_unit, fact.source_currency, fact.source_scale,
         fact.template_id, fact.template_version, fact.extraction_owner,
