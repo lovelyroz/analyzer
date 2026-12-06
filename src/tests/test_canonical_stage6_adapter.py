@@ -147,7 +147,13 @@ def test_stage6_opt_in_loader_is_bank_only_and_queries_periodic_pit_facts(monkey
     facts = [_fact(bindings["nii"], 250, 1)]
     seen = {}
     monkeypatch.setattr(canonical_adapter, "load_industry_code", lambda *_: "BANK")
-    monkeypatch.setattr(canonical_adapter, "validate_active_bank_metric_bindings", lambda *_: None)
+    monkeypatch.setattr(
+        canonical_adapter, "validate_active_bank_metric_bindings",
+        lambda *_: {
+            1: "CURRENCY_IRR", 2: "PERCENTAGE", 3: "PERCENTAGE",
+            4: "PERCENTAGE", 5: "PERCENTAGE",
+        },
+    )
     monkeypatch.setattr(canonical_adapter, "load_approved_bank_fiscal_start_month", lambda *_: 1)
 
     def read(_session, company_id, **kwargs):
