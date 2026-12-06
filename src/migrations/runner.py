@@ -926,6 +926,22 @@ def _apply_canonical_value_conversion_policy(engine: Engine) -> None:
         engine, "canonical_financial_facts", "value_conversion_policy",
         "VARCHAR(60)",
     )
+    # Preserve historical NULL markers, but prevent any new or updated fact
+    # from entering storage without a policy consistent with its Metric type.
+    monetary = "BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1"
+    non_monetary = "BANK_NON_MONETARY_NO_SCALE_V1"
+    non_monetary_types = "'PER_SHARE_IRR','PERCENTAGE','SHARES','SHARE_COUNT','COUNT','TRADE_COUNT'"
+    with engine.begin() as connection:
+        for operation in ("INSERT", "UPDATE"):
+            trigger = f"trg_canonical_fact_conversion_policy_{operation.lower()}"
+            connection.exec_driver_sql(
+                f'CREATE TRIGGER IF NOT EXISTS "{trigger}" BEFORE {operation} '
+                "ON canonical_financial_facts WHEN NOT EXISTS ("
+                "SELECT 1 FROM financial_metrics m WHERE m.metric_id=NEW.metric_id AND ("
+                f"(m.value_type='CURRENCY_IRR' AND NEW.value_conversion_policy='{monetary}') OR "
+                f"(m.value_type IN ({non_monetary_types}) AND NEW.value_conversion_policy='{non_monetary}'))"
+                ") BEGIN SELECT RAISE(ABORT, 'CANONICAL_VALUE_CONVERSION_POLICY_INVALID'); END"
+            )
 
 
 def _migration_list() -> Iterable[Migration]:
