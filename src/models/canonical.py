@@ -151,6 +151,8 @@ class CanonicalFinancialFact(Base):
     temporal_type = Column(String(10), nullable=False)
     duration_basis = Column(String(12), nullable=True)
     value_integer = Column(BigInteger, nullable=True)
+    # NULL is retained only for pre-policy historical rows; new writes must set it.
+    value_conversion_policy = Column(String(60), nullable=True)
     value_state = Column(String(24), nullable=False)
     value_origin = Column(String(24), nullable=False)
     source_unit = Column(String(100), nullable=False)
