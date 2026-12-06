@@ -12,6 +12,7 @@ def _ytd(month, end_day, value, version):
         period_id=month, temporal_type="DURATION",
         start_jalali=(1404, 1, 1), end_jalali=(1404, month, end_day),
         duration_basis="YTD", value_integer=value, value_state="REPORTED_VALUE",
+        value_conversion_policy="BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1",
         scenario="ACTUAL", source_unit="unit-rial", source_currency="currency-irr",
         source_scale="scale-unit", report_version_id=version,
         publication_datetime=datetime(2025, 1, month), is_audited=True,
