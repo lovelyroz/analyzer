@@ -3369,3 +3369,12 @@ Task019 و داشبورد تغییر نکرده‌اند. هیچ DB عملیات
 برای جلوگیری از تولید خروجی ناقص، مسیر صریح Canonical در BANK اکنون با خطای `CANONICAL_BANK_STAGE5_INPUT_CONTRACT_INCOMPLETE` در مرز Forecast Engine متوقف می‌شود. مسیر Legacy بدون تغییر باقی مانده است. تست متمرکز این guard اضافه شده، اما هنوز نتیجهٔ اجرای مالک دریافت نشده است؛ ChatGPT تست اجرا نکرده است.
 
 این اصلاح G2 را نمی‌بندد و هیچ mapping یا approval تولیدی نمی‌سازد. Task 019 و داشبورد تغییر وضعیت نداده‌اند. هیچ Migration یا عملیات DB اجرا نشده است. سند جزئیات: `database/reports/DB_DES_011_CANONICAL_BANK_STAGE5_INPUT_CONTRACT_DRAFT.md`.
+
+
+## §9.91 — ممیزی قابلیت استفادهٔ مجدد از Stage 6 برای Stage 5 بانک — 2026-12-06
+
+برای بستن شکاف G2، مسیر Canonical مربوط به Stage 6 مستقیماً با قرارداد موتور Stage 5 تطبیق داده شد. Stage 6 پنج ورودی `nii`، `nim`، `loan_growth`، `deposit_growth` و `npl` را از Bindingهای صریح و برای یک تاریخ/دوره انتخاب می‌کند و مقادیر را بدون محاسبهٔ سری زمانی یا ساخت مشتق‌های موردنیاز Forecast به KPIEngine می‌دهد. بنابراین وجود این کلیدها به معنی تأمین `base_nii`، `baseline_nii_growth`، قرارداد سود خالص یا مبنای ROE در Stage 5 نیست.
+
+نکتهٔ مهم: موتور BANK در مسیر فعلی Legacy، در نبود `baseline_nii_growth` مقدار صفر را به‌عنوان fallback می‌گیرد. این رفتار Legacy نباید به Canonical منتقل شود؛ در مسیر Canonical باید «صفر واقعی» از «دادهٔ ناموجود/تاریخچهٔ ناکافی» جدا بماند و ورودی الزامی ناموجود fail-closed شود.
+
+**نتیجه:** هیچ Bridge یا alias بین Stage 6 و Stage 5 اضافه نشد. Guard مرحلهٔ قبل همچنان لازم است. G2 باز می‌ماند؛ Mapping تولیدی و approval جدیدی ساخته نشده است. جزئیات تطبیق در `database/reports/DB_DES_011_CANONICAL_BANK_STAGE5_INPUT_CONTRACT_DRAFT.md`، بخش 10 ثبت شد. وضعیت Task 019 و داشبورد تغییر نکرده است.
