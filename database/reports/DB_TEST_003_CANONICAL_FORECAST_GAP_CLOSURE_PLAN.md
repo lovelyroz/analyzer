@@ -1,3 +1,54 @@
+# وضعیت اصلاح‌شده بر مبنای کد جاری — 2026-12-06
+
+> **این بخش بر یافته‌های متناقض و مبتنی بر snapshot قدیمی در متن تاریخی پایین‌تر اولویت دارد.** معیار وضعیت، فایل‌های جاری شاخهٔ `master` و تست‌های اجراشده توسط مالک است؛ قدیمی‌بودن گزارش نباید مانع پیشرفت کار شود.
+
+## وضعیت As-built فعلی
+
+برخلاف ادعاهای بخش‌های تاریخی §۱، §۲ و §۱۰، لایهٔ Canonical → Forecast در کد production وجود دارد:
+
+- `src/forecast/service.py::generate_forecast` مسیر Canonical را به‌صورت opt-in dispatch می‌کند؛ نبود bindingها مسیر Legacy را حفظ می‌کند.
+- `src/forecast/canonical_adapter.py::load_stage5_input` و `CanonicalMetricBinding` وجود دارند و ورودی Stage 5 را از facts کانونیکال می‌سازند.
+- `src/forecast/canonical_queries.py` کوئری‌های واقعی خواندن Canonical، فیلتر PIT و رتبه‌بندی نسخه‌ها را پیاده می‌کند.
+- مسیر Canonical به‌طور پیش‌فرض به Legacy financial facts fallback نمی‌کند.
+- Task 023 اصلاحات tie-break نسخه، حفظ `value_state/value_origin`، رد `ZERO_FALLBACK` و provenance مشتق‌شدهٔ Canonical را پیاده کرده است.
+- Task 026 تست یکپارچهٔ DB موقت → کوئری Canonical → adapter → `generate_forecast` را افزوده است؛ فقط مرز نهایی `ForecastEngine.generate_forecast` stub شده است.
+
+## شواهد و نتیجهٔ تست مالک
+
+مالک اجرای مجموعهٔ زیر را گزارش کرده است:
+
+```
+pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_share_history.py src/tests/test_stage5_forecast.py
+362 passed in 11.02s
+```
+
+این نتیجه شواهد قبولی همین چهار ماژول است؛ نه ادعای قبولی کل test suite یا پذیرش عملیاتی برنامه. Agent و ChatGPT تستی اجرا نکرده‌اند.
+
+## وضعیت واقعی موانع
+
+| مورد | وضعیت جاری | تصمیم |
+|---|---|---|
+| G1 — تبدیل source unit/currency/scale به IRR | باز | کد فعلی tupleها را اعتبارسنجی می‌کند، اما factor مصوب برای داده‌های صورت مالی BANK تعریف نشده؛ مقدار را نباید بی‌مجوز IRR فرض کرد. |
+| G2 — اتصال هویت Metric به Stage 5 key | باز | مسیر adapter و binding وجود دارد؛ اما نگاشت تولیدی BANK و معنای مالی/دامنهٔ approval هر کلید باید مصوب باشد. fixtureهای تست مجوز تولید نیستند. |
+| G3 — حفظ value state/origin و ZERO_FALLBACK | اصلاح کد و تست‌شده | `value_state/value_origin` حفظ می‌شوند و `ZERO_FALLBACK` تا تصویب سیاست fail-closed است. |
+| G4 — tie-break نسخه‌ها | اصلاح کد و تست‌شده | tie حل‌نشده با شناسهٔ جانشین انتخاب نمی‌شود و fail-closed است. |
+| G5 — provenance مشتق‌شده | اصلاح کد و تست‌شده | برچسب مشتق‌شدهٔ Canonical از Legacy جداست و source refs حفظ می‌شوند. |
+| G7 — ترتیب زمانی دوره‌های Legacy | اصلاح کد و تست‌شده | مرتب‌سازی بر اساس `end_date` و سپس `period_id` است. |
+| G9 — تست یکپارچهٔ واقعی | پیاده‌سازی شده؛ نتیجهٔ مالک تأییدکننده است | تست در مسیر واقعی DB موقت تا Forecast اجرا شده و در اجرای 362تایی مالک سبز بوده است. |
+| G6 — دورهٔ هدف weighted shares | باز | Canonical adapter هنوز برای بازهٔ weighted shares به `FinancialPeriod` legacy وابسته است؛ تضمین caller برای تطابق آن با دورهٔ Canonical اثبات نشده است. |
+
+## اصلاح صریح یافته‌های قبلی
+
+ادعاهای قدیمی این سند مبنی بر نبود `canonical_adapter.py`، نبود `canonical_queries.py`، نبود `load_stage5_input` و نبود مسیر Canonical در `generate_forecast` **نادرست و superseded** هستند. این فایل‌ها در شاخهٔ جاری وجود دارند. پیشنهاد ساخت دوبارهٔ همین فایل‌ها در §۷ نیز منسوخ است و نباید اجرا شود.
+
+جدول‌های G1 و G2 در §۳ و §۴ فقط به‌عنوان فهرست تصمیم‌های دامنه‌ای حل‌نشده معتبرند؛ نه به‌عنوان توصیف نبود adapter. بخش‌های اجرایی §۷ باید با معماری موجود تطبیق داده شوند و ساخت دوبارهٔ adapter/query/schema ممنوع است.
+
+## گام بعدی
+
+ابتدا G6 را با یک ورودی صریح بازهٔ دورهٔ Jalali برای مسیر Canonical حل کنید؛ ورودی Legacy و رفتار پیش‌فرض آن بدون تغییر بماند. سپس تست منفی برای عدم تطابق دورهٔ Canonical و ورودی Legacy و تست حفظ سازگاری Legacy اضافه شود. G1 و G2 تا دریافت تصمیم‌های واقعی مالک fail-closed باقی می‌مانند؛ این دو مانع نباید مانع تکمیل مستقل G6 شوند.
+
+---
+
 # DB-TEST-003 — برنامهٔ بستن شکاف Canonical → Forecast (G1 و G2)
 
 - **وضعیت سند:** PROPOSED — پیش‌نویس تصمیم برای تصویب مالک
