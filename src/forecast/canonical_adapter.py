@@ -318,7 +318,7 @@ def validate_active_bank_metric_bindings(
     session: Session,
     metric_ids: Iterable[int],
     *, require_currency_irr: bool = False,
-) -> None:
+) -> dict[int, str]:
     """Require each caller-selected metric ID to be active, approved, and BANK-scoped."""
     requested = set(metric_ids)
     if not requested or any(type(metric_id) is not int or metric_id <= 0 for metric_id in requested):
@@ -362,6 +362,7 @@ def validate_active_bank_metric_bindings(
             )
         except ApprovalResolutionError as exc:
             raise CanonicalReadError(exc.code) from exc
+    return {metric_id: by_id[metric_id].value_type for metric_id in requested}
 
 
 def load_approved_bank_fiscal_start_month(session: Session, company_id: int) -> int:
