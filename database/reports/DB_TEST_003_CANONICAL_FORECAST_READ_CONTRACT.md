@@ -133,3 +133,18 @@ Open gaps, not yet production approvals:
 The complete gap register, evidence, implementation sequence, and file list are recorded in `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md`.
 
 **Disposition:** keep the canonical path opt-in and the legacy default unchanged. Task 019 / DB-TEST-003 remains **PARTIAL**. No production BANK metric/unit mapping, ZERO_FALLBACK policy, EPS attribution rule, operational database acceptance, or production workbook approval is inferred. No code, ORM, schema, migration, or database was changed; no tests or scripts were run.
+## 10. Task 023/024 — implemented Forecast corrections and owner-run verification (2026-12-06)
+
+The current code now addresses four bounded defects identified by the Task 021/022 audit:
+1. Canonical report-version ties that remain unresolved after business-priority ranking fail closed instead of using the surrogate canonical version ID.
+2. Canonical Forecast input references preserve `value_state` and `value_origin`; `ZERO_FALLBACK` is rejected until its business policy is explicitly approved.
+3. Canonical-derived Stage 1 provenance is source-qualified as `derived_from_canonical_financial_facts`; the legacy path retains its legacy label.
+4. Legacy financial period groups are ordered by `FinancialPeriod.end_date`, with `period_id` as a deterministic secondary key.
+
+Task 024 updated two stale assertions in `src/tests/test_canonical_stage5_adapter.py` to match the correct canonical-mode provenance label. This was a test-only correction; no production code changed in Task 024.
+
+The owner ran `src/tests/test_canonical_writer.py`, `src/tests/test_canonical_stage5_adapter.py`, and `src/tests/test_stage5_forecast.py` together and reported **345 passed in 9.50s**.
+
+This verifies the targeted regression set only. The adapter remains opt-in and the legacy default remains unchanged. No production BANK metric-key approval or source unit/currency/scale → IRR conversion is established. The canonical weighted-share target window still depends on legacy `FinancialPeriod`; the complete database-query → adapter → service integration test is still outstanding. `ZERO_FALLBACK` remains unsupported and fails closed.
+
+**Disposition:** Task 019 / DB-TEST-003 remains **PARTIAL**. The result does not authorize or imply operational database access, migrations, production workbook approval, or production semantic mapping approval. Task 015 and Task 018 statuses remain unchanged. Dashboard counts and percentages are not changed. The owner ran the tests; neither ChatGPT nor the Agent ran them.
