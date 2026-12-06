@@ -105,3 +105,22 @@ No ORM/schema/migration change is currently justified by this gap plan.
 ## 7. Task disposition
 
 Task 022 records the as-built architecture and ordered gap-closure plan. Task 019 / DB-TEST-003 remains **PARTIAL**. The presence of the adapter is not equivalent to production approval or full query-to-service test coverage. Task 015 and Task 018 dispositions remain unchanged.
+## 8. Task 023/024 implementation and owner-run regression — 2026-12-06
+
+Task 023 implemented the safe, source-grounded corrections in the existing Forecast paths:
+
+- Canonical report-version selection no longer resolves an unresolved business-priority tie using a surrogate canonical version ID; ambiguous ties fail closed.
+- Canonical Forecast input references retain both `value_state` and `value_origin`. `ZERO_FALLBACK` is rejected with an explicit unsupported-policy error rather than entering numeric Forecast inputs.
+- Canonical-derived Stage 1 provenance is now labelled `derived_from_canonical_financial_facts`; the legacy path retains its legacy provenance label.
+- Legacy financial period groups are ordered chronologically by `FinancialPeriod.end_date`, with `period_id` used only as a deterministic secondary key.
+
+Task 024 corrected two stale assertions in `src/tests/test_canonical_stage5_adapter.py` to expect the canonical-derived provenance label. No production code was changed for Task 024.
+
+The owner ran the three focused modules together and reported **345 passed in 9.50s**:
+- `src/tests/test_canonical_writer.py`
+- `src/tests/test_canonical_stage5_adapter.py`
+- `src/tests/test_stage5_forecast.py`
+
+This owner-run result accepts the above targeted regression coverage. It does not close the remaining production mapping and full integration gates. In particular, source unit/currency/scale → IRR conversion is not implemented; production BANK metric-key mappings are not approved; the canonical weighted-share target-period dependency on legacy `FinancialPeriod` remains; and a real isolated database query → adapter → service integration test is still outstanding.
+
+**Disposition:** Task 019 / DB-TEST-003 remains **PARTIAL**. G4 (ambiguous version tie), G5 (canonical state/origin and derived-source labelling), and G7 (legacy chronological period ordering) have code fixes and owner-run focused regression evidence. G3 now fails closed for `ZERO_FALLBACK` and preserves origin/state, but no business policy approving its numeric use exists. G1, G2, G6, and G9 remain open as described above. Task 015 and Task 018 statuses are unchanged. No production BANK mapping, operational database acceptance, migration, or production workbook approval is inferred. No tests were run by ChatGPT or the Agent; the reported run was performed by the owner.
