@@ -3129,3 +3129,21 @@ Owner command:
 This is evidence from the module's isolated temporary SQLite fixtures. It is not acceptance against the owner's operational database, does not authorize or establish a production migration, and does not prove production concurrency or cross-database behavior. Live approval/template catalog resolution and production canonical Excel workflow acceptance remain open.
 
 Task 018 / DB-TEST-002 remains **PARTIAL**. The 23 passing Writer tests supplement the 135 passing tests recorded in §9.78; remaining live catalog and production-environment acceptance criteria are not closed. Task 019 / DB-TEST-003 and Task 015 / DB-ING-002 remain independently **PARTIAL**. No migration or operational-database action was performed. The owner ran the tests; neither ChatGPT nor the Agent ran them. Dashboard task counts and percentages remain unchanged because Task 018 remains PARTIAL.
+
+## 9.80 Canonical Writer source and owner-evidence reconciliation — 2026-12-06
+
+A cross-report review found that portions of the older Task 015 / 018 / 019 reports still described the canonical ORM writer as nonexistent, the admission plan as execution-disabled, and canonical persistence/approval resolution as untested. Those statements are superseded by the current source and owner-run test evidence.
+
+Current implementation evidence:
+- `src/ingestion/canonical_writer.py` implements the canonical SQLAlchemy writer with a caller-visible report-version transaction boundary, template/approval resolution, canonical report/version/period/fact/provenance persistence, and failure audit handling.
+- `src/ingestion/canonical_admission.py` currently defaults `CanonicalPersistencePlan.execution_allowed` and `physical_persistence_compatible` to True and sets `transaction_owner="WRITER"`. These are current contract declarations; they do not by themselves establish operational-database compatibility.
+- `src/models/canonical.py` defines the canonical Jalali-period, integer fact/value-state, dimensions, report-version, approval, and provenance models. `src/migrations/runner.py` contains the additive canonical schema path and the subsequent catalog migrations.
+- `src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` covers a synthetic XLSX through template catalog/lifecycle approval, actual writer persistence, canonical readback, and ingestion/audit completion in a temporary SQLite database. The module also covers approval resolution, PIT/version behavior, replay/conflict, and whole-report-version rollback.
+- Owner-run results: **135 passed** for the nine-module Task 018 batch (§9.78), and **23 passed** for the canonical Writer module (§9.79).
+
+Revised task interpretation:
+- **Task 015 / DB-ING-002 remains PARTIAL.** The canonical writer and canonical physical model path exist and have isolated-database test evidence. Remaining acceptance is for the intended operational database/environment, approved production BANK templates and semantic/temporal mapping/approval records, and any required downstream read-model bridge. Do not describe the writer or canonical schema as absent.
+- **Task 018 / DB-TEST-002 remains PARTIAL.** Its broad focused suites and Writer suite pass in owner-run isolated test environments. Production/operational acceptance and representative approved production inputs remain outside those results.
+- **Task 019 / DB-TEST-003 remains PARTIAL.** The dedicated adapter integration module stops at the plan boundary, while the separate Writer module supplies synthetic XLSX-to-persistence/readback coverage. Compatibility with downstream consumers of legacy Gregorian `FinancialPeriod` and `NormalizedFinancialFact` remains unproven, as do approved production inputs and operational-environment acceptance.
+
+This reconciliation does not authorize or claim any operational database access, migration execution, production workbook approval, or production mapping approval. No tests were run by ChatGPT. Existing task statuses and dashboard counts are unchanged.
