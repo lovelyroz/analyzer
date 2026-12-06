@@ -3323,3 +3323,24 @@ Task 019 / DB-TEST-003 همچنان **PARTIAL** است. وضعیت رسمی Task
 5. Query marker را تا DTO انتقال می‌دهد. Stage5 فقط `CURRENCY_IRR` و marker پولی را قبول می‌کند؛ Stage6 marker را با value_type واقعی Metric تطبیق می‌دهد.
 
 تغییرات شامل فایل‌های model، Writer، Query، Forecast Adapter، KPI Adapter، migration runner و تست‌های مرتبط است. تست‌ها اجرا نشده‌اند و Migration اجرا نشده است. بنابراین هیچ ادعایی دربارهٔ موفقیت تست یا آماده‌بودن DB مطرح نمی‌شود. G1 تا ثبت نتیجهٔ تست مالک و اجرای Migration در محیط مجاز باز می‌ماند. Task019 و داشبورد وضعیت تغییر نکرده‌اند.
+
+
+## 9.90 — تأیید G1 با تست مالک و بازتعریف شکاف G2 در مصرف‌کنندهٔ Stage5 بانک — 2026-12-06
+
+مالک مجموعهٔ هشت‌ماژولی Canonical/Forecast/Stage6/Migration را اجرا کرد و نتیجهٔ زیر را گزارش داد:
+
+**419 passed in 22.89s.** این نتیجه پس از رفع import جاافتاده در `src/forecast/canonical_adapter.py` به دست آمده است. G1 از حیث تصمیم واحد پولی، پیاده‌سازی کد و مجموعهٔ تست مالک بسته است. این نتیجه اجرای Migration را شامل نمی‌شود؛ clean migration 16 و historical-v9 migration 17 هنوز فقط در کد تعریف شده‌اند و اجرای آن‌ها به مجوز عملیاتی جداگانه نیاز دارد. هیچ DB یا Migration اجرا نشده است.
+
+### G2 — یافتهٔ جدید در تطبیق Canonical Adapter با BANK Engine
+
+بازبینی کد واقعی نشان داد Canonical Stage5 Adapter چهار کلید عمومی `REVENUE`, `OPERATING_PROFIT`, `NET_PROFIT`, `TOTAL_EQUITY` را می‌خواند و Service آن‌ها را به context عمومی Revenue/Profit/Equity می‌فرستد. اما شاخهٔ `BANK` در `src/forecast/engine.py` از ورودی‌های تخصصی `base_nii`, `baseline_nii_growth`, `bank_net_profit_nii_conversion`, `forecast_net_profit`, `beginning_equity`, `forecast_ending_equity`, `npl_ratio`, `nim`, `loan_growth`, `deposit_growth` و weighted shares استفاده می‌کند. Canonical mode نیز `extra_facts` و override مستقل `share_count` را رد می‌کند؛ بنابراین این ورودی‌های تخصصی از مسیر override قدیمی قابل تزریق نیستند.
+
+این یافته با سند قفل‌شدهٔ Stage5 هم‌راستاست که برای بانک مسیر Loans/Deposits → NII/NIM → Net Profit → EPS → ROE را تعریف می‌کند. قرارداد پنج‌کلیدی Stage6 (`nii`, `nim`, `loan_growth`, `deposit_growth`, `npl`) نیز قرارداد ورودی Stage5 نیست و نباید با آن یکی فرض شود.
+
+**نتیجهٔ G2:** مشکل صرفاً فقدان approval برای چهار Metric عمومی نیست؛ قرارداد Canonical ورودی‌های تخصصی BANK هنوز با مصرف واقعی Engine تطبیق داده نشده است. اسناد Draft Metricهای تسهیلات و سپرده نامزدهای مفیدی دارند، اما approval تولیدی نیستند. هیچ Metric ID، alias، فرمول یا approval حدس زده یا ایجاد نشده است.
+
+### مسیر بستن G2
+
+ابتدا باید BANK Stage5 input contract برای هر ورودی واقعی Engine تعریف شود: Metric و تعریف حسابداری، منبع/سرستون، مبنای زمانی، واحد/ارز/مقیاس، ابعاد و selector، انفرادی/تلفیقی، PIT و approval مستقل. پس از آن Adapter و تست یکپارچهٔ query→adapter→service→BANK engine باید با همین قرارداد تکمیل شوند.
+
+Task019 همچنان PARTIAL است؛ وضعیت رسمی Taskها، داشبورد و درصد پیشرفت تغییر نکرده‌اند. G2 باز است. هیچ DB عملیاتی یا Migration اجرا نشده است.
