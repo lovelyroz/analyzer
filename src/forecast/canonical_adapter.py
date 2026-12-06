@@ -310,6 +310,8 @@ def matching_canonical_facts(
             raise CanonicalReadError("CANONICAL_SCENARIO_UNSUPPORTED")
         if fact.value_state == "ZERO_FALLBACK":
             raise CanonicalReadError("CANONICAL_ZERO_FALLBACK_UNSUPPORTED")
+        if fact.value_conversion_policy not in {MONETARY_MILLION_RIAL_POLICY, NON_MONETARY_POLICY}:
+            raise CanonicalReadError("CANONICAL_VALUE_CONVERSION_POLICY_MISSING_OR_MISMATCH")
         matched.append(fact)
     return matched
 
