@@ -139,3 +139,17 @@ Task 021 identified these concrete gaps:
 The existing runtime-only additive-YTD-to-standalone-quarter derivation is intentional and covered by tests. The earlier contract's blanket prohibition is narrowed: only the existing explicitly declared additive YTD chain and supported period spans are permitted; no derived values are persisted.
 
 The ordered gap-closure plan and exact file boundaries are in `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md`. No production mappings or business policies are inferred. Task 019 remains **PARTIAL**. No production code, ORM, schema, migration, or database was changed; no tests or scripts were run by ChatGPT.
+## Task 023/024 — targeted Forecast gap corrections and owner acceptance (2026-12-06)
+
+Task 023 made the following code corrections:
+- Canonical report-version ties that remain equal after business-priority fields now fail closed rather than selecting by surrogate ID.
+- Canonical input refs preserve `value_state` and `value_origin`; `ZERO_FALLBACK` is rejected pending an explicit approved policy.
+- Canonical-derived Stage 1 refs use `derived_from_canonical_financial_facts`, while legacy provenance remains unchanged.
+- Legacy financial period groups sort by chronological `end_date`, using ID only as a deterministic secondary key.
+
+Task 024 corrected the two obsolete canonical-mode test expectations in `src/tests/test_canonical_stage5_adapter.py`. It changed no production code.
+
+The owner ran the following modules together and reported **345 passed in 9.50s**:
+`src/tests/test_canonical_writer.py`, `src/tests/test_canonical_stage5_adapter.py`, and `src/tests/test_stage5_forecast.py`.
+
+This is focused regression acceptance for the changes above, not full Task 019 acceptance. Remaining gaps include approved BANK metric-key mappings, source unit/currency/scale conversion to IRR, the canonical weighted-share target-period dependency on legacy `FinancialPeriod`, and a database-backed end-to-end canonical query → adapter → Forecast service test. Task 019 remains **PARTIAL**. No operational database, migration, or production mapping approval is claimed. Tests were run by the owner, not by ChatGPT or the Agent.
