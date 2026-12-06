@@ -3243,3 +3243,16 @@ The current source tree, not stale report wording, is the implementation authori
 **Task identity correction:** the task register identifies Task 025 as DB-STD-005 (Market/FX evidence and input standard; see the task register). The latest `reply.md` delivered a Canonical Forecast G1/G2 gap-plan report, which is not a Task 025 DB-STD-005 deliverable. It must not be used to close or alter Task 025. This mismatch does not block the independent Canonical Forecast G6 work.
 
 **Disposition:** DB-TEST-003 / Task 019 remains PARTIAL pending G6 resolution, owner decisions for G1/G2, and the remaining downstream/operational acceptance gates. No operational database was accessed, no migration was run, and no task dashboard status or aggregate percentage was changed. The gap-plan report now begins with a current-source correction and explicitly supersedes its stale “adapter absent” claims.
+
+
+### تفکیک پیشرفت واقعی Task 019 از امتیاز وضعیت کل پروژه
+
+در محدودهٔ شکاف‌های Canonical Forecast که در Task 021/022 شناسایی شدند، ۸ مورد مستقل برای پیگیری وجود داشت: G1، G2، G3، G4، G5، G6، G7 و G9. بر اساس کد جاری و نتیجهٔ owner-run مورخ 2026-12-06:
+
+- **۵ از ۸ مورد (حدود ۶۳٪) دارای اصلاح/پیاده‌سازی و شواهد تست هستند:** G3، G4، G5، G7 و G9.
+- **۳ از ۸ مورد هنوز باز هستند:** G1، G2 و G6.
+- G8 یک قابلیت مجاز runtime-only است، نه مانع مستقل؛ بنابراین در مخرج این محاسبه شمرده نشده است.
+- این **۶۳٪، پیشرفت معیارمحور همین مجموعهٔ شکاف‌هاست**؛ درصد تکمیل کل Task 019 یا کل پروژه نیست و جایگزین وضعیت رسمی PARTIAL نمی‌شود.
+- اجرای 362 تست در چهار ماژول مرتبط، شواهد regression این پیشرفت است؛ این عدد به‌تنهایی پذیرش عملیاتی، تأیید mappingهای تولیدی یا پایان کل Task را اثبات نمی‌کند.
+
+از این پس داشبورد باید دو مفهوم را از هم جدا نگه دارد: (۱) امتیاز وضعیت رسمی Taskها، و (۲) پیشرفت معیارمحور درون Taskهای PARTIAL. عدد 61% فعلی فقط مفهوم اول را نشان می‌دهد.
