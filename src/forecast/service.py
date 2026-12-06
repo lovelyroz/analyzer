@@ -66,8 +66,15 @@ def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
-def _to_context(facts: Dict[str, float]) -> Dict[str, Any]:
-    """Rename the Stage 1 metric vocabulary into the engine's input names."""
+def _to_context(
+    facts: Dict[str, float], *, canonical_mode: bool = False,
+) -> Dict[str, Any]:
+    """Rename Stage 1 metrics without confusing canonical actuals with forecasts.
+
+    Legacy mode retains its established TOTAL_EQUITY mapping. In Canonical
+    mode, TOTAL_EQUITY is a reported point-in-time stock, not a forecast
+    closing-equity assumption, so it must not populate forecast_ending_equity.
+    """
     names = {
         "REVENUE": "recent_run_rate_revenue",
         "OPERATING_PROFIT": "recent_operating_profit",
@@ -78,6 +85,7 @@ def _to_context(facts: Dict[str, float]) -> Dict[str, Any]:
         names[code]: value
         for code, value in facts.items()
         if code in names and value is not None
+        and not (canonical_mode and code == "TOTAL_EQUITY")
     }
 
 
@@ -421,7 +429,7 @@ def generate_forecast(
     # Preserve the explicit read-mode boundary for the engine. Canonical BANK
     # inputs are not yet a complete specialized Stage 5 contract.
     financial_context["__canonical_mode"] = canonical_mode
-    financial_context.update(_to_context(facts))
+    financial_context.update(_to_context(facts, canonical_mode=canonical_mode))
     if canonical_mode and facts.get("REVENUE") is None:
         # Stage 4 may offer a recent run-rate derived outside this canonical
         # read. Preserve the canonical missing value instead of filling it.
