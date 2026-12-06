@@ -31,7 +31,6 @@ class CanonicalFactAtCutoff:
     end_jalali: tuple[int, int, int]
     duration_basis: str | None
     value_integer: int | None
-    value_conversion_policy: str | None
     value_state: str
     scenario: str
     source_unit: str
@@ -46,6 +45,7 @@ class CanonicalFactAtCutoff:
     revision_identity: str
     source_coordinate: str
     value_origin: str = "SOURCE_REPORTED"
+    value_conversion_policy: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
