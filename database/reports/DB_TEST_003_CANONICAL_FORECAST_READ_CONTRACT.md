@@ -104,3 +104,32 @@ No operational database, migration, or production workbook is required to draft 
 ## 8. Current disposition
 
 This document records the safest implementation boundary from the current source. It is a proposed contract, not proof that all mappings have been approved. The legacy Forecast path remains the only currently evidenced read path. Task 019 / DB-TEST-003 remains **PARTIAL** until the acceptance gates above are closed and the canonical adapter is implemented and owner-tested.
+
+## 9. As-built reconciliation — Task 021 (2026-12-06)
+
+This section supersedes the conflicting as-built statements in §8. The current repository already contains an opt-in canonical Forecast path; the adapter is not a future-only component.
+
+Verified current path:
+- `src/forecast/service.py::generate_forecast` selects the legacy financial read path when `canonical_metric_bindings` is omitted.
+- When canonical bindings are supplied, the service rejects legacy financial overrides and calls `src/forecast/canonical_adapter.py::load_stage5_input`; canonical financial facts are not silently mixed with legacy financial facts.
+- `load_stage5_input` validates BANK scope, active approved metric identity bindings, and an approved company fiscal calendar, then reads canonical facts through `src/forecast/canonical_queries.py::load_canonical_financial_facts`.
+- Canonical weighted-share calculation remains dependent on a legacy `FinancialPeriod` target-period row, even though the share observations and financial facts are canonical.
+- The canonical query applies publication-time PIT filtering and ranks audited/restated quality, publication datetime, version number, and finally canonical surrogate ID.
+
+The following statements in §8 are therefore superseded:
+1. “The legacy Forecast path remains the only currently evidenced read path” — inaccurate; an opt-in canonical path exists and is exercised by adapter/service tests.
+2. “The adapter must not manufacture quarter values” — too broad for the existing Stage 5 contract. The current implementation intentionally derives runtime-only standalone quarters from contiguous additive YTD facts, and tests assert the differences and both source-version references. This behavior is not persisted. The contract now permits this narrowly for approved `PERIODIC_FINANCIAL` additive YTD chains with supported 3/6/9/12-month spans; it does not approve arbitrary period inference or direct standalone input.
+3. “The canonical adapter is not implemented” — superseded by the current source and tests.
+
+Open gaps, not yet production approvals:
+- Source unit/currency/scale are checked for exact tuple consistency, but no approved conversion to Forecast IRR is applied; integer values pass through unchanged.
+- The DTO carries `value_state` but drops ORM `value_origin`; `ZERO_FALLBACK` is accepted by quarter derivation and can enter numeric Stage 5 inputs. Its participation policy remains unapproved.
+- Final version ties are currently broken by `canonical_report_version_id`, while the proposed policy requires fail-closed ambiguity when approved priority fields tie.
+- Canonical fact provenance is source-labelled and includes canonical version ID/publication time, but lineage is incomplete; canonical-derived service refs currently inherit the legacy `FACT_SOURCE` label.
+- Weighted canonical shares still use legacy `FinancialPeriod` to resolve the forecast target window.
+- The legacy financial query orders periods by surrogate `period_id`, not chronological `end_date`; this is a separate legacy-path correctness risk.
+- Existing tests do not yet prove the complete real database-query → canonical adapter → Forecast service path in one isolated integration scenario.
+
+The complete gap register, evidence, implementation sequence, and file list are recorded in `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md`.
+
+**Disposition:** keep the canonical path opt-in and the legacy default unchanged. Task 019 / DB-TEST-003 remains **PARTIAL**. No production BANK metric/unit mapping, ZERO_FALLBACK policy, EPS attribution rule, operational database acceptance, or production workbook approval is inferred. No code, ORM, schema, migration, or database was changed; no tests or scripts were run.
