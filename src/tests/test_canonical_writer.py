@@ -1195,3 +1195,27 @@ def test_writer_rejects_unknown_metric_value_type_and_scaled_int64_overflow(db):
         write_canonical_plan(_plan(amount=10**13), _metadata(), factory)
     with factory() as session:
         assert session.query(CanonicalFinancialFact).count() == 0
+
+
+def test_database_rejects_conversion_policy_inconsistent_with_metric_type(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    with factory() as session:
+        stored = session.scalar(select(CanonicalFinancialFact))
+        other_dimensions = CanonicalDimensionSet(canonical_key="d" * 64)
+        session.add(other_dimensions)
+        session.flush()
+        invalid = CanonicalFinancialFact(
+            report_version_id=stored.report_version_id,
+            period_id=stored.period_id, metric_id=stored.metric_id,
+            dimension_set_id=other_dimensions.dimension_set_id,
+            temporal_type=stored.temporal_type, duration_basis=stored.duration_basis,
+            value_integer=stored.value_integer,
+            value_conversion_policy="BANK_NON_MONETARY_NO_SCALE_V1",
+            value_state=stored.value_state, value_origin=stored.value_origin,
+            source_unit=stored.source_unit, source_currency=stored.source_currency,
+            source_scale=stored.source_scale, scenario=stored.scenario,
+        )
+        session.add(invalid)
+        with pytest.raises(IntegrityError, match="CANONICAL_VALUE_CONVERSION_POLICY_INVALID"):
+            session.flush()
