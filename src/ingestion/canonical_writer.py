@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime, timezone
-from decimal import Decimal, ROUND_HALF_UP, InvalidOperation
+from decimal import Decimal, ROUND_HALF_UP, InvalidOperation, localcontext
 import hashlib
 import json
 from typing import Mapping
@@ -18,6 +18,10 @@ from sqlalchemy.orm import Session, sessionmaker
 from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
 
 from src.core.jalali import validate_jalali_date
+from src.core.financial_value_policy import (
+    MONETARY_MILLION_RIAL_POLICY, NON_MONETARY_POLICY,
+    conversion_policy_for_value_type,
+)
 from src.ingestion.common.sha256 import is_sha256, normalize_sha256
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
 from src.ingestion.canonical_admission import CanonicalPersistencePlan, PlannedFact, ValueOrigin
@@ -66,12 +70,6 @@ class CanonicalWriteResult:
 
 _APPROVAL_KIND_ALIASES = {"unit": "source_unit", "currency": "source_currency", "scale": "source_scale"}
 
-MONETARY_MILLION_RIAL_POLICY = "BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1"
-NON_MONETARY_POLICY = "BANK_NON_MONETARY_NO_SCALE_V1"
-_MONETARY_VALUE_TYPE = "CURRENCY_IRR"
-_NON_MONETARY_VALUE_TYPES = {
-    "PER_SHARE_IRR", "PERCENTAGE", "SHARES", "SHARE_COUNT", "COUNT", "TRADE_COUNT",
-}
 _INT64_MIN = -(2 ** 63)
 _INT64_MAX = (2 ** 63) - 1
 
@@ -80,17 +78,20 @@ def _canonical_value_for_metric(source_value: Decimal, metric: FinancialMetric) 
     """Convert a source report value once, using the persisted Metric value type."""
     if not isinstance(source_value, Decimal) or not source_value.is_finite():
         raise CanonicalWriteError("DECIMAL_VALUE_INVALID")
-    if metric.value_type == _MONETARY_VALUE_TYPE:
-        scaled = source_value * Decimal(1_000_000)
-        policy = MONETARY_MILLION_RIAL_POLICY
-    elif metric.value_type in _NON_MONETARY_VALUE_TYPES:
-        scaled = source_value
-        policy = NON_MONETARY_POLICY
-    else:
-        raise CanonicalWriteError("METRIC_VALUE_TYPE_UNSUPPORTED")
     try:
-        normalized = int(scaled.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
-    except (InvalidOperation, ValueError, OverflowError) as exc:
+        policy = conversion_policy_for_value_type(metric.value_type)
+        # Decimal's default precision (28) can silently round large source
+        # values during the ×1,000,000 operation. Expand it from the exact
+        # source coefficient before doing any arithmetic.
+        parts = source_value.as_tuple()
+        with localcontext() as context:
+            context.prec = max(50, len(parts.digits) + max(parts.exponent, 0) + 16)
+            scaled = (source_value * Decimal(1_000_000)
+                      if policy == MONETARY_MILLION_RIAL_POLICY else source_value)
+            normalized = int(scaled.to_integral_value(rounding=ROUND_HALF_UP))
+    except ValueError as exc:
+        raise CanonicalWriteError("METRIC_VALUE_TYPE_UNSUPPORTED") from exc
+    except (InvalidOperation, OverflowError) as exc:
         raise CanonicalWriteError("DECIMAL_VALUE_INVALID") from exc
     if normalized < _INT64_MIN or normalized > _INT64_MAX:
         raise CanonicalWriteError("INTEGER_RANGE_EXCEEDED")
@@ -488,7 +489,7 @@ def _validate_fact(session: Session, fact: PlannedFact, company_id: int, plan: C
     if not isinstance(fact.source_value_decimal, Decimal) or not fact.source_value_decimal.is_finite():
         raise CanonicalWriteError("DECIMAL_VALUE_INVALID")
     try:
-        rounded = int(fact.source_value_decimal.quantize(Decimal("1"), rounding=ROUND_HALF_UP))
+        rounded = int(fact.source_value_decimal.to_integral_value(rounding=ROUND_HALF_UP))
     except (InvalidOperation, ValueError, OverflowError) as exc:
         raise CanonicalWriteError("DECIMAL_VALUE_INVALID") from exc
     if rounded != fact.value_integer:
