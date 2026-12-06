@@ -1,50 +1,364 @@
-﻿گزارش فعلی: **G1 از نظر سیاست مشخص است، اما کد با آن منطبق نیست؛ برای G2 نگاشت تولیدی تأییدشده‌ای در شواهد موجود پیدا نشد.** تغییری اعمال نکردم، چون پیش از تبدیل باید مطمئن شوم داده‌های قدیمی Canonical با داده‌های جدیدِ مقیاس‌شده مخلوط نمی‌شوند.
+﻿(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python -m pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_share_history.py src/tests/test_stage5_forecast.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py
+....................F.F...................................................................................... [ 26%]
+............................................................................................................. [ 52%]
+............................................................................................................. [ 78%]
+............................................................................................                  [100%]
+===================================================== FAILURES =====================================================
+_______________________ test_generate_forecast_runs_real_canonical_query_adapter_and_service _______________________
 
-### G1 — استاندارد میلیون ریال
+db = (Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-182\test_generate_forecast_runs_re0\canonical...p\pytest-of-Papa\pytest-182\test_generate_forecast_runs_re0\canonical.sqlite), autoflush=True, expire_on_commit=False))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001E83826CB60>
 
-بر اساس تصمیم قطعی در `PROMPT.md`، برای هر مقدار پولی گزارش مالی باید مقدار اصلی `Decimal` در `1,000,000` ضرب شود، سپس یک‌بار `ROUND_HALF_UP` و کنترل محدودهٔ signed int64 انجام شود. این قاعده شامل مبالغی است که گزارش از قبل به معادل ریالی ارز خارجی تبدیل کرده است. ×۱۰ در adapter نرخ `FREE_MARKET` قاعده‌ای جداست و نباید به مبلغ صورت مالی اعمال شود.
+    def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, monkeypatch):
+        """Exercise the real SQLite read path through the Forecast service boundary."""
+        _engine, factory = db
+        import jdatetime
 
-کد فعلی این تبدیل را انجام نمی‌دهد:
+        keys = ("REVENUE", "OPERATING_PROFIT", "NET_PROFIT", "TOTAL_EQUITY")
+        versions = {}
+        with factory.begin() as session:
+            company_id = session.scalar(select(Company.company_id).where(
+                Company.codal_symbol == "company-1"))
+            bank_industry_id = session.scalar(select(Industry.industry_id).where(
+                Industry.industry_code == "BANK"))
+            other_company = Company(
+                ticker="TST2", company_name="Second Test Bank", industry_id=bank_industry_id,
+                codal_symbol="company-2",
+            )
+            session.add(other_company)
+            session.flush()
+            other_company_id = other_company.company_id
+            session.add_all([
+                CanonicalApproval(
+                    approval_kind="company", external_identity="company-2",
+                    approval_ref="integration-company-2", is_active=True,
+                    scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True,
+                                          separators=(",", ":")),
+                ),
+                CanonicalApproval(
+                    approval_kind="fiscal_year_start_month", external_identity="company-2:1",
+                    approval_ref="integration-fiscal-2", is_active=True,
+                    scope_json=json.dumps({"company_id": "company-2", "industry_code": "BANK"},
+                                          sort_keys=True, separators=(",", ":")),
+                ),
+                CanonicalIdentityBinding(
+                    identity_kind="company", external_identity="company-2",
+                    internal_id=other_company_id, approval_ref="integration-company-2", is_active=True,
+                ),
+                CanonicalCompanyFiscalCalendar(
+                    company_id=other_company_id, fiscal_year_start_month=1,
+                    source_identity="integration-company-2-calendar",
+                    approval_ref="integration-fiscal-2",
+                ),
+            ])
+            metrics = {}
+            for key in keys:
+                metric = FinancialMetric(
+                    metric_code="IT_" + key, metric_name="Integration " + key,
+                    category="BANK", flow_or_stock="STOCK" if key == "TOTAL_EQUITY" else "FLOW",
+                )
+                session.add(metric)
+                session.flush()
+                metrics[key] = metric.metric_id
+                external_identity = "integration-metric:" + key
+                approval_ref = "integration-approval:" + key
+                session.add(CanonicalApproval(
+                    approval_kind="metric", external_identity=external_identity,
+                    approval_ref=approval_ref, is_active=True,
+                    scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True,
+                                          separators=(",", ":")),
+                ))
+                session.add(CanonicalIdentityBinding(
+                    identity_kind="metric", external_identity=external_identity,
+                    internal_id=metric.metric_id, approval_ref=approval_ref, is_active=True,
+                ))
+            session.flush()
 
-- `src/ingestion/canonical_admission.py` مقدار منبع را مستقیم گرد می‌کند و همان مقدار خام را در `source_value_decimal` نگه می‌دارد.
-- `src/ingestion/canonical_writer.py::_validate_fact` گردکردن خام را برای تطبیق با `value_integer` دوباره محاسبه می‌کند؛ ضریب یک‌میلیون ندارد.
-- `src/forecast/canonical_adapter.py` مقدار ذخیره‌شده را بدون تبدیل وارد Stage 5 می‌کند.
-- در کد مالیِ قابل بررسی، ضریب ×۱۰ فقط در `src/ingestion/fx/adapter.py` برای نرخ `FREE_MARKET` وجود دارد.
+            report = CanonicalReport(
+                external_report_id="forecast-integration-report", company_id=company_id,
+                report_type_id="PERIODIC_FINANCIAL", title="Synthetic integration report",
+            )
+            dimension_set = CanonicalDimensionSet(canonical_key="forecast-integration-empty-dimensions")
+            session.add_all([report, dimension_set])
+            session.flush()
+            dimension_set_id = dimension_set.dimension_set_id
 
-پس تبدیل مالی فعلی **صفر بار** انجام می‌شود؛ گردکردن مجدد Writer صرفاً اعتبارسنجی است، نه تبدیل دوباره. مسیر Canonical در نتیجه مقدار گرد‌شدهٔ منبع را به Forecast می‌رساند، نه مقدار تبدیل‌شده به ریال.
+            periods_by_month = {}
+            for month, day in ((3, 31), (6, 31), (9, 30)):
+                duration_period = CanonicalFinancialPeriod(
+                    company_id=company_id, temporal_type="DURATION",
+                    start_year=1404, start_month=1, start_day=1,
+                    end_year=1404, end_month=month, end_day=day, months_length=month,
+                )
+                instant_period = CanonicalFinancialPeriod(
+                    company_id=company_id, temporal_type="INSTANT",
+                    start_year=1404, start_month=month, start_day=day,
+                    end_year=1404, end_month=month, end_day=day, months_length=0,
+                )
+                session.add_all([duration_period, instant_period])
+                session.flush()
+                periods_by_month[month] = (duration_period, instant_period)
+            q1_duration_period_id = periods_by_month[3][0].period_id
 
-اطلاعات خام منبع تا حدی حفظ می‌شود: مدل provenance فیلدهای `source_decimal_text`، `source_token`، `source_unit`، `source_currency`، `source_scale` و `approval_references_json` را دارد. اما ضریب یا نسخهٔ قاعدهٔ تبدیل ثبت نمی‌شود، چون تبدیل اجرا نشده است.
+            version_specs = (
+                ("version-1", 1, datetime(2025, 3, 1), False, False, 100),
+                ("version-2", 2, datetime(2025, 4, 1), True, True, 110),
+                # This higher-quality row is deliberately outside the PIT cutoff.
+                ("version-3", 3, datetime(2025, 5, 1), True, True, 999),
+            )
+            for external_id, number, publication, audited, restated, amount in version_specs:
+                version = CanonicalReportVersion(
+                    canonical_report_id=report.canonical_report_id,
+                    external_version_id="forecast-integration-" + external_id,
+                    version_number=number, publication_datetime=publication,
+                    is_audited=audited, is_restated=restated,
+                    scenario_approval_ref="approval-scenario-actual",
+                    source_identity="forecast-integration-source",
+                    revision_identity="forecast-integration-" + external_id,
+                    source_artifact_sha256=("c" if number == 1 else "d" if number == 2 else "e") * 64,
+                    extraction_standard_id="standard-v1",
+                    extraction_standard_approval_ref="approval-standard-v1",
+                    template_id="template-fixture", template_version="1",
+                    template_sha256="b" * 64, template_approval_ref="approval-template",
+                    extraction_owner="integration-test",
+                )
+                session.add(version)
+                session.flush()
+                versions[external_id] = version.canonical_report_version_id
 
-برای مقادیر غیرپولی، ضریب یک‌میلیونی فعلاً اعمال نمی‌شود؛ ولی کد برای پیاده‌سازی آینده محافظ کافی ندارد. `FinancialMetric.value_type` وجود دارد و EPS در seed با نوع `PER_SHARE_IRR` تعریف شده، اما Writer نوع مقدار Metric را بررسی نمی‌کند. بنابراین اگر تبدیل به‌صورت عمومی به همهٔ ارقام اعمال شود، EPS، درصد یا تعدادها در معرض خطا هستند. ضریب باید فقط برای Metricهایی اعمال شود که نوع پولی‌شان از تعریف معتبر Metric مشخص شده باشد؛ نوع نامعلوم یا ناسازگار باید fail-closed شود.
+                for month, day, base in ((3, 31, amount), (6, 31, amount * 2), (9, 30, amount * 3)):
+                    duration_period, instant_period = periods_by_month[month]
+                    values = {
+                        "REVENUE": base,
+                        "OPERATING_PROFIT": base // 5,
+                        "NET_PROFIT": base // 10,
+                        "TOTAL_EQUITY": base * 2,
+                    }
+                    for key, value in values.items():
+                        period = instant_period if key == "TOTAL_EQUITY" else duration_period
+                        fact = CanonicalFinancialFact(
+                            report_version_id=version.canonical_report_version_id,
+                            period_id=period.period_id, metric_id=metrics[key],
+                            dimension_set_id=dimension_set.dimension_set_id,
+                            temporal_type=period.temporal_type,
+                            duration_basis=None if key == "TOTAL_EQUITY" else "YTD",
+                            value_integer=value * 1_000_000,
+                            value_conversion_policy="BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1",
+                            value_state="REPORTED_VALUE",
+                            value_origin="SOURCE_REPORTED", source_unit="unit-rial",
+                            source_currency="currency-irr", source_scale="scale-unit",
+                            scenario="ACTUAL",
+                        )
+                        session.add(fact)
+                        session.flush()
+                        session.add(CanonicalFactProvenance(
+                            fact_id=fact.fact_id, source_identity="fixture-workbook.xlsx",
+                            revision_identity=external_id, source_artifact_sha256="f" * 64,
+                            worksheet_ordinal=1, worksheet_name="Annual",
+                            source_coordinate=f"{key}:{month}", source_value_kind="PRESENT_TEXT",
+                            extraction_owner="integration-test", source_decimal_text=str(value),
+                            source_token=str(value), approval_references_json="[]",
+                        ))
 
-**سازگاری داده‌های موجود:** پایگاه عملیاتی بررسی نشده و تغییر schema یا migration هم مجاز نیست. در نتیجه نمی‌توانم تضمین کنم factهای قدیمیِ بدون تبدیل از factهای جدیدِ تبدیل‌شده قابل تشخیص باشند. اگر هر دو نوع در یک مسیر Forecast خوانده شوند، مقیاس‌ها مخلوط می‌شود. راه امن، تبدیل‌نکردن داده‌های قدیمی، ثبت نشانگر قاعدهٔ تبدیل برای factهای جدید در provenance موجود، و ردکردن factهای قدیمیِ فاقد نشانگر در مسیر Canonical Forecast است. پیش از تغییر کد باید امکان خواندن و enforce کردن این نشانگر در مسیر query بررسی شود؛ اگر با فیلدهای موجود ممکن نباشد، پیاده‌سازی امن بدون تغییر schema تضمین‌پذیر نیست.
+            session.add(CompanySoftwareLifecycle(
+                company_id=company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            # The share-observation insert trigger validates the lifecycle start.
+            # Flush it first because SQLAlchemy has no relationship ordering these
+            # two independent ORM rows.
+            session.flush()
+            session.add(CanonicalShareObservation(
+                company_id=company_id, shares_outstanding=1_234,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_at=datetime(2025, 3, 22),
+            ))
+            target_start = jdatetime.date(1404, 7, 1).togregorian()
+            target_end = jdatetime.date(1404, 9, 30).togregorian()
+            target_period = FinancialPeriod(
+                company_id=company_id, period_type="QUARTER",
+                start_date=target_start, end_date=target_end,
+                fiscal_year=1404, fiscal_quarter=3, months_length=3, is_ytd=False,
+            )
+            session.add(target_period)
+            session.flush()
+            forecast_period_id = target_period.period_id
 
-همچنین `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` در خطوط 3239 و 3278 هنوز G1 را باز به‌علت نبود تصمیم مالک دربارهٔ ضریب معرفی می‌کند. این بخش با تصمیم قطعی جدید `PROMPT.md` به‌روز نیست؛ علت بازماندن G1 اکنون باید به **پیاده‌سازی و سازگاری داده‌های موجود** محدود شود.
+        bindings = {
+            key: CanonicalMetricBinding(
+                input_key=key, metric_id=metrics[key],
+                temporal_type="INSTANT" if key == "TOTAL_EQUITY" else "DURATION",
+                source_unit="unit-rial", source_currency="currency-irr",
+                source_scale="scale-unit", duration_basis=None if key == "TOTAL_EQUITY" else "YTD",
+                duration_aggregation=None if key == "TOTAL_EQUITY" else "ADDITIVE_YTD",
+            )
+            for key in keys
+        }
+        captured = {}
+        actual_legacy_facts = forecast_service.load_financial_facts
+        actual_legacy_periods = forecast_service.load_financial_fact_periods
+        actual_legacy_shares = forecast_service.load_share_history
 
-### G2 — نگاشت Stage 5
+        def fail_legacy(*_args, **_kwargs):
+            pytest.fail("Canonical service attempted a legacy financial/share read")
 
-| کلید | کد نامزد در seed | شواهد و وضعیت |
-|---|---|---|
-| `REVENUE` | `REVENUE` | `src/scripts/seed_data.py` آن را «درآمد عملیاتی / فروش» معرفی می‌کند؛ تعریف دقیق اقلام و نگاشت تولیدی BANK تأیید نشده است. |
-| `OPERATING_PROFIT` | `OPERATING_PROFIT` | کد و نام «سود (زیان) عملیاتی» موجود است؛ قاعدهٔ دقیق اقلام مشمول و مستثنا تأیید نشده است. |
-| `NET_PROFIT` | `NET_PROFIT` | کد و نام «سود (زیان) خالص» موجود است؛ انتساب سود و نحوهٔ برخورد با عملیات متوقف‌شده یا EPS روشن نشده است. |
-| `TOTAL_EQUITY` | `TOTAL_EQUITY` | کد و نام «جمع حقوق مالکانه» موجود است؛ دامنهٔ تلفیق و جزئیات اقلام تأیید نشده است. |
+        monkeypatch.setattr(forecast_service, "load_financial_facts", fail_legacy)
+        monkeypatch.setattr(forecast_service, "load_financial_fact_periods", fail_legacy)
+        monkeypatch.setattr(forecast_service, "load_share_history", fail_legacy)
 
-Adapter فعلی سه کلید اول را `DURATION/YTD/ADDITIVE_YTD` و `TOTAL_EQUITY` را `INSTANT` می‌خواهد؛ برای گزارش نیز `PERIODIC_FINANCIAL` را می‌خواند. اشتقاق محدود فصل از YTD به‌صورت runtime-only، در قرارداد فعلی ثبت شده است. این قواعد اجرایی، نگاشت حسابداری یا approval تولیدی برای Metricها نیستند.
+        def capture_engine(_self, company_id_arg, period_id_arg, industry_code, context, **kwargs):
+            captured.update({"company_id": company_id_arg, "period_id": period_id_arg,
+                             "industry_code": industry_code, "context": context,
+                             "kwargs": kwargs})
+            chains = [SimpleNamespace(assumptions={}) for _ in range(3)]
+            return SimpleNamespace(
+                assumptions={},
+                scenario_forecasts=SimpleNamespace(bear=chains[0], base=chains[1], bull=chains[2]),
+            )
 
-کد seed برای این Metricها دسته‌هایی مانند `INCOME_STATEMENT` و `BALANCE_SHEET` می‌دهد، در حالی که Canonical Adapter دستهٔ `BANK` را الزام می‌کند. گزارش‌های `DB_DES_010` و `DB_IMPL_002` نگاشت‌ها را پیشنهاد/fixture می‌دانند، نه تأیید تولیدی؛ fixtureهایی مثل `BANK_REV` و `BANK_OP` هم تأیید محسوب نمی‌شوند. approval هویت Metric به `metric_id`، اتصال جداگانهٔ آن به Stage 5 key را تأیید نمی‌کند. شناسه‌های واقعی و approvalهای تولیدی نیز از شواهد مخزن قابل تعیین نیستند و حدس زده نمی‌شوند.
+        monkeypatch.setattr(forecast_service.ForecastEngine, "generate_forecast", capture_engine)
+        cutoff = datetime(2025, 4, 15, tzinfo=timezone.utc)
 
-### تست‌هایی که مالک باید بعداً اجرا کند
+        def run_service(selected_bindings=bindings, selected_company_id=company_id):
+            with factory() as session:
+                return forecast_service.generate_forecast(
+                    session, selected_company_id, forecast_period_id, trend_result=None,
+                    data_cutoff_datetime=cutoff, calculation_timestamp=cutoff,
+                    canonical_metric_bindings=selected_bindings,
+                    canonical_target_period_start_jalali=(1404, 7, 1),
+                    canonical_target_period_end_jalali=(1404, 9, 30),
+                )
 
-- تبدیل پولی به ریال دقیقاً یک‌بار، با مقادیر مثبت و منفی، مرزهای rounding و overflow پس از ضرب.
-- عدم ضرب EPS، درصد، سهم، تعداد معامله و Metricهای غیرپولی؛ رد نوع ناشناخته یا ناسازگار.
-- حفظ مقدار و مشخصات اصلی منبع در provenance، همراه با ثبت قاعدهٔ تبدیل.
-- رد دادهٔ Canonical قدیمیِ فاقد نشانگر تبدیل و اطمینان از مخلوط‌نشدن آن با fact جدید.
-- بررسی مسیر Canonical Forecast بدون تبدیل مجدد، و رگرسیون Legacy بدون تغییر.
-- تست‌های G2 برای رد binding معنایی اشتباه، با وجود فعال و تأییدشده‌بودن هویت Metric.
+>       forecast_result = run_service()
+                          ^^^^^^^^^^^^^
 
-هیچ تست یا اسکریپتی اجرا نشد و فایل‌ها، Git و پایگاه داده تغییر یا بررسی نشدند.
+src\tests\test_canonical_writer.py:856:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\tests\test_canonical_writer.py:848: in run_service
+    return forecast_service.generate_forecast(
+src\forecast\service.py:387: in generate_forecast
+    canonical_input = load_stage5_input(
+src\forecast\canonical_adapter.py:554: in load_stage5_input
+    validate_active_bank_metric_bindings(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-برای تکمیل پیاده‌سازی، آیا اجازه می‌دهید بازبینی read-only و محدودِ مسیر Canonical query انجام شود تا امکان تشخیص factهای قدیمی و enforce کردن نشانگر provenance مشخص شود؟
+session = <sqlalchemy.orm.session.Session object at 0x000001E83818EF00>, metric_ids = {2, 3, 4, 5}
+require_currency_irr = True
 
-بازبینی خودکار دو اقدام خواندن منبع را رد کرد: ابتدا خواندن گستردهٔ فایل‌ها، چون خواندن مدل برای پیاده‌سازی لازم تشخیص داده نشد؛ سپس جست‌وجوی تکمیلی در `src/forecast/canonical_queries.py`، با این دلیل که خواندن بیشتر لازم نیست و نباید از مسیر دیگری تکرار شود. به همین دلیل هنوز ایمنی سازگاری داده‌های قدیمی قابل اثبات نیست و کدی تغییر نکرده است.
+    def validate_active_bank_metric_bindings(
+        session: Session,
+        metric_ids: Iterable[int],
+        *, require_currency_irr: bool = False,
+    ) -> dict[int, str]:
+        """Require each caller-selected metric ID to be active, approved, and BANK-scoped."""
+        requested = set(metric_ids)
+        if not requested or any(type(metric_id) is not int or metric_id <= 0 for metric_id in requested):
+            raise CanonicalReadError("CANONICAL_METRIC_BINDING_INVALID")
+        metrics = session.scalars(select(FinancialMetric).where(
+            FinancialMetric.metric_id.in_(tuple(sorted(requested)))
+        )).all()
+        by_id = {metric.metric_id: metric for metric in metrics}
+        if set(by_id) != requested:
+            raise CanonicalReadError("CANONICAL_METRIC_BINDING_MISSING")
+        if any(metric.category != "BANK" for metric in metrics):
+            raise CanonicalReadError("CANONICAL_METRIC_INDUSTRY_MISMATCH")
+        # Stage 5's four canonical financial inputs are monetary report metrics.
+        # Per-share, percentage, share-count and count metrics must never be bound
+        # to these amount-valued Stage 5 keys.
+        try:
+            for metric in metrics:
+>               conversion_policy_for_value_type(metric.value_type)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               NameError: name 'conversion_policy_for_value_type' is not defined
+
+src\forecast\canonical_adapter.py:341: NameError
+____________________ test_stage5_loader_requires_approved_company_calendar_and_metric_bindings _____________________
+
+db = (Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-182\test_stage5_loader_requires_ap0\canonical...p\pytest-of-Papa\pytest-182\test_stage5_loader_requires_ap0\canonical.sqlite), autoflush=True, expire_on_commit=False))
+
+    def test_stage5_loader_requires_approved_company_calendar_and_metric_bindings(db):
+        _engine, factory = db
+        write_canonical_plan(_plan(), _metadata(), factory)
+        with factory() as session:
+            company_id = session.scalar(select(Company.company_id))
+            revenue_id = session.scalar(select(FinancialMetric.metric_id).where(
+                FinancialMetric.metric_code == "BANK_REV"
+            ))
+            ids = {"REVENUE": revenue_id}
+            for key, code, flow_or_stock in (
+                ("OPERATING_PROFIT", "BANK_OP", "FLOW"),
+                ("NET_PROFIT", "BANK_NET", "FLOW"),
+                ("TOTAL_EQUITY", "BANK_EQ", "STOCK"),
+            ):
+                metric = FinancialMetric(metric_code=code, metric_name=key,
+                                         category="BANK", flow_or_stock=flow_or_stock)
+                session.add(metric)
+                session.flush()
+                ref = f"approval-reader-{key.lower()}"
+                external = f"reader-{key.lower()}"
+                session.add(CanonicalApproval(
+                    approval_kind="metric", external_identity=external,
+                    approval_ref=ref, is_active=True,
+                    scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+                ))
+                session.add(CanonicalIdentityBinding(
+                    identity_kind="metric", external_identity=external,
+                    internal_id=metric.metric_id, approval_ref=ref, is_active=True,
+                ))
+                ids[key] = metric.metric_id
+            session.commit()
+            bindings = {
+                key: CanonicalMetricBinding(
+                    input_key=key, metric_id=ids[key],
+                    temporal_type="INSTANT" if key == "TOTAL_EQUITY" else "DURATION",
+                    duration_basis=None if key == "TOTAL_EQUITY" else "YTD",
+                    duration_aggregation=None if key == "TOTAL_EQUITY" else "ADDITIVE_YTD",
+                    source_unit="unit-rial", source_currency="currency-irr",
+                    source_scale="scale-unit",
+                )
+                for key in ("REVENUE", "OPERATING_PROFIT", "NET_PROFIT", "TOTAL_EQUITY")
+            }
+>           result = load_stage5_input(
+                session, company_id, cutoff=datetime(2025, 5, 1), bindings=bindings,
+            )
+
+src\tests\test_canonical_writer.py:1076:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\forecast\canonical_adapter.py:554: in load_stage5_input
+    validate_active_bank_metric_bindings(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+session = <sqlalchemy.orm.session.Session object at 0x000001E838403140>, metric_ids = {1, 2, 3, 4}
+require_currency_irr = True
+
+    def validate_active_bank_metric_bindings(
+        session: Session,
+        metric_ids: Iterable[int],
+        *, require_currency_irr: bool = False,
+    ) -> dict[int, str]:
+        """Require each caller-selected metric ID to be active, approved, and BANK-scoped."""
+        requested = set(metric_ids)
+        if not requested or any(type(metric_id) is not int or metric_id <= 0 for metric_id in requested):
+            raise CanonicalReadError("CANONICAL_METRIC_BINDING_INVALID")
+        metrics = session.scalars(select(FinancialMetric).where(
+            FinancialMetric.metric_id.in_(tuple(sorted(requested)))
+        )).all()
+        by_id = {metric.metric_id: metric for metric in metrics}
+        if set(by_id) != requested:
+            raise CanonicalReadError("CANONICAL_METRIC_BINDING_MISSING")
+        if any(metric.category != "BANK" for metric in metrics):
+            raise CanonicalReadError("CANONICAL_METRIC_INDUSTRY_MISMATCH")
+        # Stage 5's four canonical financial inputs are monetary report metrics.
+        # Per-share, percentage, share-count and count metrics must never be bound
+        # to these amount-valued Stage 5 keys.
+        try:
+            for metric in metrics:
+>               conversion_policy_for_value_type(metric.value_type)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E               NameError: name 'conversion_policy_for_value_type' is not defined
+
+src\forecast\canonical_adapter.py:341: NameError
+============================================= short test summary info ==============================================
+FAILED src/tests/test_canonical_writer.py::test_generate_forecast_runs_real_canonical_query_adapter_and_service - NameError: name 'conversion_policy_for_value_type' is not defined
+FAILED src/tests/test_canonical_writer.py::test_stage5_loader_requires_approved_company_calendar_and_metric_bindings - NameError: name 'conversion_policy_for_value_type' is not defined
+2 failed, 417 passed in 26.48s
