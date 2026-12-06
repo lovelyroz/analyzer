@@ -286,3 +286,23 @@ G1 و G2 اکنون دو شکاف فنی/دامنه‌ای باز این مجم�
 - **G1: باز — تصمیم واحد و ضریب قطعی است؛ پیاده‌سازی تبدیل، provenance marker، سازگاری factهای قدیمی و fail-closed Query باقی است.** دیگر نباید از «نبود تصمیم مالک دربارهٔ ضریب» به‌عنوان مانع نام برد.
 - **G2: باز — نگاشت معنایی و approval تولیدی Stage5 keyها هنوز اثبات نشده است.** نام Metric در seed، قاعدهٔ زمانی Adapter یا fixture تست به‌تنهایی approval معنایی تولیدی نیست.
 - این الحاقیه وضعیت Task 019، داشبورد یا درصد پیشرفت را تغییر نمی‌دهد.
+
+
+## بررسی تکمیلی G2 — شواهد فعلی کد و seed — 2026-12-06
+
+| Stage5 key | Metric code موجود در seed پایه | شواهد value_type و FLOW/STOCK در seed | قاعدهٔ زمانی فعلی Adapter | نتیجهٔ approval معنایی |
+|---|---|---|---|---|
+| `REVENUE` | `REVENUE` | `CURRENCY_IRR`, `FLOW` | `DURATION`, `YTD`, `ADDITIVE_YTD` | اثبات نشده |
+| `OPERATING_PROFIT` | `OPERATING_PROFIT` | `CURRENCY_IRR`, `FLOW` | `DURATION`, `YTD`, `ADDITIVE_YTD` | اثبات نشده |
+| `NET_PROFIT` | `NET_PROFIT` | `CURRENCY_IRR`, `FLOW` | `DURATION`, `YTD`, `ADDITIVE_YTD` | اثبات نشده |
+| `TOTAL_EQUITY` | `TOTAL_EQUITY` | `CURRENCY_IRR`, `STOCK` | `INSTANT` | اثبات نشده |
+
+شواهد دقیق:
+- `src/scripts/seed_data.py` کدها، نام‌های پایه، `value_type` و `flow_or_stock` بالا را seed می‌کند. این seed به‌تنهایی سند تعریف حسابداری کامل، دامنه اقلام، شرکت/تلفیقی، ابعاد یا approval اتصال Stage5 key به Metric نیست.
+- `src/forecast/canonical_adapter.py::validate_stage5_bindings` چهار کلید را اجباری می‌کند و FLOW-like سه مورد اول را در قرارداد DURATION/YTD/ADDITIVE_YTD و Equity را INSTANT می‌خواهد. این اعتبارسنجی ساختاری است؛ `duration_aggregation` در این مسیر به‌عنوان یک رشته در binding کنترل می‌شود و approval مستقل برای معنای جمع‌پذیری/نگاشت Stage5 key اثبات نشده است.
+- `validate_active_bank_metric_bindings` فعال‌بودن Metric، دسته BANK و approval هویت Metric را بررسی می‌کند؛ اما approval جداگانه‌ای برای رابطهٔ `Stage5 key → metric_id` یا تعریف دقیق حسابداری آن نشان نمی‌دهد.
+- fixtureهای تست که همین کدها را به کلیدهای Stage5 وصل می‌کنند، شاهد رفتار تست‌اند، نه approval تولیدی.
+
+**مواردی که همچنان برای G2 نیازمند سند/تصمیم معتبرند:** تعریف حسابداری و اقلام مشمول/مستثنا برای هر چهار Metric؛ تصریح standalone/YTD و جمع‌پذیری برای سه جریان؛ مبنای زمانی Equity به‌عنوان مقدار لحظه‌ای؛ صورت‌های انفرادی/تلفیقی و سایر ابعاد؛ و approval صریح و قابل resolve برای هر اتصال Stage5 key به Metric identity. هیچ‌یک در این مرحله حدس زده یا ثبت تولیدی نشده است.
+
+نتیجه: G2 باز می‌ماند؛ شواهد فعلی برای پیشنهاد نامزدهای Metric کافی است، اما برای بستن شکاف approval معنایی کافی نیست.
