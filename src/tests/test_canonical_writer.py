@@ -61,7 +61,7 @@ def db(tmp_path):
     def enable_foreign_keys(connection, _record):
         connection.execute("PRAGMA foreign_keys=ON")
 
-    assert MigrationRunner(engine).upgrade() == 15
+    assert MigrationRunner(engine).upgrade() == 16
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
@@ -304,7 +304,7 @@ def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
         assert stored_version.template_version_id == adapted.template_version_id
         facts = load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 5, 1))
         assert len(facts) == 1
-        assert facts[0].value_integer == 126
+        assert facts[0].value_integer == 125_500_000
         assert facts[0].start_jalali == (1404, 1, 1)
         assert facts[0].end_jalali == (1404, 3, 31)
         assert facts[0].duration_basis == "YTD"
@@ -323,7 +323,7 @@ def test_migration_ten_is_repeatable_and_preserves_supported_legacy_rows(db):
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE preserved_legacy (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO preserved_legacy VALUES (1, 'keep')"))
-    assert MigrationRunner(engine).upgrade() == 15
+    assert MigrationRunner(engine).upgrade() == 16
     with engine.connect() as connection:
         assert connection.execute(text("SELECT value FROM preserved_legacy WHERE id=1")).scalar_one() == "keep"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -338,7 +338,7 @@ def test_supported_v8_database_receives_additive_migration_nine(monkeypatch, tmp
         connection.execute(text("CREATE TABLE legacy_sentinel (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO legacy_sentinel VALUES (1, 'preserve')"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 15
+    assert MigrationRunner(engine).upgrade() == 16
     with engine.connect() as connection:
         assert connection.execute(text("SELECT payload FROM legacy_sentinel WHERE id=1")).scalar_one() == "preserve"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -389,8 +389,8 @@ def test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent
     assert "uq_market_daily_jalali_identity" in indexes
     assert "uq_fx_jalali_identity" in fx_indexes
     assert "scope_json" in approval_columns and "source_token" in provenance_columns
-    assert versions == list(range(1, 16))
-    assert MigrationRunner(engine).upgrade() == 15
+    assert versions == list(range(1, 17))
+    assert MigrationRunner(engine).upgrade() == 16
 
 
 @pytest.mark.parametrize("table_name,drop_index,insert_sql", [
@@ -468,7 +468,8 @@ def test_writer_persists_jalali_ytd_integer_fact_and_exact_provenance(db):
     with factory() as session:
         fact = session.scalar(select(CanonicalFinancialFact))
         period = session.get(CanonicalFinancialPeriod, fact.period_id)
-        assert fact.value_integer == 12
+        assert fact.value_integer == 12_000_000
+        assert fact.value_conversion_policy == "BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1"
         assert fact.temporal_type == "DURATION" and fact.duration_basis == "YTD"
         assert (period.start_year, period.start_month, period.start_day) == (1404, 1, 1)
         assert period.months_length == 3
@@ -590,10 +591,10 @@ def test_correction_appends_a_report_version_and_pit_uses_publication_time(db):
     with factory() as session:
         before = load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 5, 1))
         after = load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 7, 1))
-        assert before[0].value_integer == 12
+        assert before[0].value_integer == 12_000_000
         assert before[0].value_state == "REPORTED_VALUE"
         assert before[0].value_origin == "SOURCE_REPORTED"
-        assert after[0].value_integer == 15
+        assert after[0].value_integer == 15_000_000
         assert session.query(CanonicalReportVersion).count() == 2
 
 
@@ -612,7 +613,7 @@ def test_pit_quality_order_prefers_audited_initial_over_later_unaudited_restatem
     ), factory)
     with factory() as session:
         rows = load_canonical_financial_facts(session, 1, cutoff=datetime(2025, 8, 1))
-        assert rows[0].value_integer == 18
+        assert rows[0].value_integer == 18_000_000
         assert rows[0].is_audited is True and rows[0].is_restated is False
 
 
@@ -765,7 +766,9 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
                         dimension_set_id=dimension_set.dimension_set_id,
                         temporal_type=period.temporal_type,
                         duration_basis=None if key == "TOTAL_EQUITY" else "YTD",
-                        value_integer=value, value_state="REPORTED_VALUE",
+                        value_integer=value * 1_000_000,
+                        value_conversion_policy="BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1",
+                        value_state="REPORTED_VALUE",
                         value_origin="SOURCE_REPORTED", source_unit="unit-rial",
                         source_currency="currency-irr", source_scale="scale-unit",
                         scenario="ACTUAL",
@@ -859,7 +862,7 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
     refs = context["input_refs"]
     assert captured["industry_code"] == "BANK"
     assert captured["period_id"] == forecast_period_id
-    assert context["recent_run_rate_revenue"] == 110
+    assert context["recent_run_rate_revenue"] == 110_000_000
     assert context["forecast_weighted_average_shares"] == 1_234
     assert {ref.source for ref in refs if ref.fact_key in keys} == {"canonical_financial_facts"}
     assert any(ref.source == "derived_from_canonical_financial_facts" for ref in refs)
@@ -916,7 +919,9 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
             report_version_id=tie_version.canonical_report_version_id,
             period_id=q1_duration_period_id, metric_id=metrics["REVENUE"],
             dimension_set_id=dimension_set_id, temporal_type="DURATION",
-            duration_basis="YTD", value_integer=777, value_state="REPORTED_VALUE",
+            duration_basis="YTD", value_integer=777_000_000,
+            value_conversion_policy="BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1",
+            value_state="REPORTED_VALUE",
             value_origin="SOURCE_REPORTED", source_unit="unit-rial",
             source_currency="currency-irr", source_scale="scale-unit", scenario="ACTUAL",
         )
@@ -959,7 +964,9 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
             report_version_id=fallback_version.canonical_report_version_id,
             period_id=q1_duration_period_id, metric_id=metrics["REVENUE"],
             dimension_set_id=dimension_set_id, temporal_type="DURATION",
-            duration_basis="YTD", value_integer=0, value_state="ZERO_FALLBACK",
+            duration_basis="YTD", value_integer=0,
+            value_conversion_policy="BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1",
+            value_state="ZERO_FALLBACK",
             value_origin="ZERO_FALLBACK", source_unit="unit-rial",
             source_currency="currency-irr", source_scale="scale-unit", scenario="ACTUAL",
         )
@@ -1069,7 +1076,7 @@ def test_stage5_loader_requires_approved_company_calendar_and_metric_bindings(db
         result = load_stage5_input(
             session, company_id, cutoff=datetime(2025, 5, 1), bindings=bindings,
         )
-        assert result.facts["REVENUE"] == 12
+        assert result.facts["REVENUE"] == 12_000_000
 
         approval = session.scalar(select(CanonicalApproval).where(
             CanonicalApproval.approval_ref == "approval-reader-operating_profit"
@@ -1111,7 +1118,9 @@ def test_database_fact_identity_and_value_state_constraints_reject_null_dimensio
             report_version_id=stored.report_version_id, period_id=stored.period_id,
             metric_id=stored.metric_id, dimension_set_id=stored.dimension_set_id,
             temporal_type=stored.temporal_type, duration_basis=stored.duration_basis,
-            value_integer=stored.value_integer, value_state=stored.value_state,
+            value_integer=stored.value_integer,
+            value_conversion_policy=stored.value_conversion_policy,
+            value_state=stored.value_state,
             value_origin=stored.value_origin, source_unit=stored.source_unit,
             source_currency=stored.source_currency, source_scale=stored.source_scale,
             scenario=stored.scenario,
