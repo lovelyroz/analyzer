@@ -3147,3 +3147,16 @@ Revised task interpretation:
 - **Task 019 / DB-TEST-003 remains PARTIAL.** The dedicated adapter integration module stops at the plan boundary, while the separate Writer module supplies synthetic XLSX-to-persistence/readback coverage. Compatibility with downstream consumers of legacy Gregorian `FinancialPeriod` and `NormalizedFinancialFact` remains unproven, as do approved production inputs and operational-environment acceptance.
 
 This reconciliation does not authorize or claim any operational database access, migration execution, production workbook approval, or production mapping approval. No tests were run by ChatGPT. Existing task statuses and dashboard counts are unchanged.
+
+## 9.81 Forecast consumer audit of canonical Excel persistence — 2026-12-06
+
+The source-level check requested after §9.80 was completed against the current repository code. It confirms the remaining Task 019 gap precisely:
+
+1. `src/ingestion/canonical_writer.py` persists Excel-derived facts into `CanonicalFinancialFact` and report metadata into `CanonicalReportVersion`. Canonical fact values are integers accompanied by value state/origin and source unit/currency/scale; periods are stored as Jalali date components with `INSTANT/DURATION` and fact-level duration basis.
+2. `src/forecast/queries.py` still reads only `NormalizedFinancialFact.value_irr`, legacy Gregorian `FinancialPeriod`, and legacy `ReportVersion.publication_datetime`. It applies the PIT publication cutoff on that legacy ReportVersion and tags input provenance as `normalized_financial_facts`. It contains no canonical table query.
+3. No canonical-to-legacy dual-write or canonical Forecast read adapter was found in the reviewed Writer and Forecast query paths. The two schemas have different value, period, and report-version identity contracts.
+4. A mechanical query switch or dual-write would be unsafe without an approved contract for source unit/currency/scale to IRR conversion, Jalali-to-Gregorian period projection, INSTANT/DURATION and YTD/STANDALONE handling, dimension/scenario selection, value-state eligibility, and stable Forecast provenance identity.
+
+**Disposition:** retain the current legacy Forecast read path. Do not silently convert or mirror canonical facts. The next implementation requires a domain-approved canonical-to-Forecast read contract and then a separately tested adapter. This does not invalidate the already evidenced canonical Writer implementation or its 23 owner-run tests.
+
+**Task statuses:** Task 015 / DB-ING-002 remains **PARTIAL** for operational environment/schema and approved production mappings. Task 019 / DB-TEST-003 remains **PARTIAL** for the canonical-to-Forecast contract/adapter, approved production inputs, and operational acceptance. Task 018 remains **PARTIAL** as previously recorded. No status/dashboard count is changed by this source audit. No tests, operational database, migrations, or workbooks were accessed or changed; no test was run by ChatGPT.
