@@ -1219,3 +1219,19 @@ def test_database_rejects_conversion_policy_inconsistent_with_metric_type(db):
         session.add(invalid)
         with pytest.raises(IntegrityError, match="CANONICAL_VALUE_CONVERSION_POLICY_INVALID"):
             session.flush()
+
+
+def test_writer_rounds_after_million_rial_scaling_with_half_up(db):
+    _engine, factory = db
+    plan = _plan(amount=1)
+    source_fact = replace(
+        plan.facts[0], source_value_decimal=Decimal("1.0000005"),
+        value_integer=1,
+    )
+    write_canonical_plan(replace(plan, facts=(source_fact,)), _metadata(), factory)
+    with factory() as session:
+        stored = session.scalar(select(CanonicalFinancialFact))
+        provenance = session.scalar(select(CanonicalFactProvenance))
+        assert stored.value_integer == 1_000_001
+        assert stored.value_conversion_policy == "BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1"
+        assert provenance.source_decimal_text == "1.0000005"
