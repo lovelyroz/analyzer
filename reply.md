@@ -1,20 +1,15 @@
-﻿سند تصمیم Task 025 نوشته و بسته‌بندی شد.
+﻿کار Task 027 را در workspace انجام دادم. محاسبهٔ وزن سهام در حالت Canonical دیگر برای تعیین بازه، `FinancialPeriod` را نمی‌خواند؛ بازه را از دو تاریخ Jalali صریح می‌گیرد. اگر تاریخی جاافتاده، نامعتبر یا بازه وارونه باشد، نتیجه با وضعیت `UNAVAILABLE` و علت مشخص برمی‌گردد و به Legacy fallback نمی‌کند.
 
-**فایل:** `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md` (PROPOSED، ۲۱.۹ کیلوبایت)
+در `generate_forecast()`، حالت Canonical اکنون این دو آرگومان را می‌پذیرد: `canonical_target_period_start_jalali` و `canonical_target_period_end_jalali`. `forecast_period_id` همچنان برای شناسهٔ Forecast استفاده می‌شود، اما دیگر مبنای محاسبهٔ سهام نیست. رفتار Legacy تغییر نکرده است: این آرگومان‌ها فقط در شاخهٔ اختیاری Canonical مصرف می‌شوند و شاخهٔ Legacy همان خواننده‌ها و محاسبات قبلی را نگه می‌دارد.
 
+فایل‌های تغییرکرده:
 
-محتوا:
+- [canonical_adapter.py](/D:/winprojects/analyzer/src/forecast/canonical_adapter.py)
+- [service.py](/D:/winprojects/analyzer/src/forecast/service.py)
+- [test_canonical_share_history.py](/D:/winprojects/analyzer/src/tests/test_canonical_share_history.py)
+- [test_canonical_stage5_adapter.py](/D:/winprojects/analyzer/src/tests/test_canonical_stage5_adapter.py)
+- [test_canonical_writer.py](/D:/winprojects/analyzer/src/tests/test_canonical_writer.py)
 
-| بخش | موضوع |
-|---|---|
-| §۱ | خلاصهٔ مدیریتی — G1 و G2 هر دو **BLOCKED**، DB-IMPL-002 **PARTIAL** |
-| §۲ | ۱۶ شاهد کد با مسیر و شمارهٔ خط (۸ برای G1، ۸ برای G2) + فهرست مسیرهای غایب |
-| §۳ | جدول G1 با ۸ ترکیب؛ فقط دو ردیف FX مصوب (خارج از دامنهٔ صورت‌های مالی) + ۶ الزام تصمیم مالک |
-| §۴ | جدول G2 با ۴ کلید Stage 5؛ همهٔ `Canonical Metric ID` = UNKNOWN + ۷ الزام تصمیم مالک |
-| §۵ | اثر بر `value_state`، `ZERO_FALLBACK`، `INSTANT/DURATION`، `YTD/STANDALONE`، dimensions، PIT، provenance |
-| §۶ | ۶ تعارض مستند/کد به‌صورت رسمی (از جمله `float` در برابر Decimal و `months_length` حل‌نشده) |
-| §۷ | برنامهٔ ۴ گامی با فایل‌های دقیق؛ گام ۰ = تصویب مالک، پیش از آن هیچ کدی نوشته نشود |
-| §۸ | ۱۰ گروه تست لازم |
-| §۹ | ۵ ریسک باقی‌مانده |
+تست‌های جدید یا به‌روزشده شامل `test_canonical_weighted_shares_ignore_mismatched_legacy_period`، `test_canonical_weighted_shares_fail_closed_when_target_dates_are_missing`، `test_canonical_weighted_shares_fail_closed_for_invalid_jalali_dates` و `test_canonical_weighted_shares_fail_closed_when_start_follows_end` هستند. تست‌های وزن‌دهی و provenance موجود و تست یکپارچهٔ فراخوانی Service نیز به تاریخ‌های صریح منتقل شدند.
 
-هیچ فایل کد، migration، ORM یا تستی تغییر نکرد؛ هیچ تستی اجرا نشد؛ وضعیت هیچ تسکی در داشبورد عوض نشد.
+تست‌ها اجرا نشدند، طبق محدودیت `PROMPT.md`. Callerهای Canonical باید تاریخ شروع و پایان Jalali هدف را ارسال کنند؛ در نبود آن‌ها، مقدار سهام قابل استفاده نخواهد بود.

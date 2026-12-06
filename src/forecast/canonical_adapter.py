@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import datetime
 from typing import Iterable, Mapping
 
 from sqlalchemy.orm import Session
@@ -23,7 +23,6 @@ from src.forecast.schema import ForecastInputRef
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
 from src.models.canonical import CanonicalCompanyFiscalCalendar, CanonicalIdentityBinding
 from src.models.normalized import FinancialMetric
-from src.models.period import FinancialPeriod
 
 STAGE5_METRIC_KEYS = frozenset({
     "REVENUE", "OPERATING_PROFIT", "NET_PROFIT", "TOTAL_EQUITY",
@@ -105,18 +104,12 @@ def _canonical_fact_source_ref(fact: CanonicalFactAtCutoff) -> str:
     )
 
 
-def _jalali_from_gregorian(value: date) -> tuple[int, int, int]:
-    """Convert stored FinancialPeriod Gregorian bounds with jdatetime's API."""
-    import jdatetime
-    converted = jdatetime.date.fromgregorian(date=value)
-    return converted.year, converted.month, converted.day
-
-
 def load_canonical_weighted_shares(
     session: Session,
     company_id: int,
     *,
-    forecast_period_id: int,
+    target_period_start_jalali: tuple[int, int, int] | None = None,
+    target_period_end_jalali: tuple[int, int, int] | None = None,
     cutoff: datetime,
 ) -> CanonicalWeightedShares:
     """Read canonical share observations and weight them over the target period.
@@ -125,25 +118,25 @@ def load_canonical_weighted_shares(
     observation, as a manually recorded total remains in force until changed.
     The first observation is never extended backward to cover a period start.
     """
-    period = session.get(FinancialPeriod, forecast_period_id)
-    if period is None or period.company_id != company_id:
+    if target_period_start_jalali is None or target_period_end_jalali is None:
         return CanonicalWeightedShares(
-            None, "UNAVAILABLE", "CANONICAL_SHARE_FORECAST_PERIOD_MISSING",
+            None, "UNAVAILABLE", "CANONICAL_SHARE_TARGET_PERIOD_MISSING",
             (0, 0, 0), (0, 0, 0), 0, (), (),
         )
     try:
-        start = validate_jalali_date(
-            _jalali_from_gregorian(period.start_date), label="forecast_period_start",
-        )
-        end = validate_jalali_date(
-            _jalali_from_gregorian(period.end_date), label="forecast_period_end",
-        )
-        if end < start:
-            raise ValueError("period bounds reversed")
+        start = validate_jalali_date(target_period_start_jalali,
+                                     label="target_period_start_jalali")
+        end = validate_jalali_date(target_period_end_jalali,
+                                   label="target_period_end_jalali")
     except (TypeError, ValueError, OverflowError):
         return CanonicalWeightedShares(
-            None, "UNAVAILABLE", "CANONICAL_SHARE_FORECAST_PERIOD_INVALID",
+            None, "UNAVAILABLE", "CANONICAL_SHARE_TARGET_PERIOD_INVALID",
             (0, 0, 0), (0, 0, 0), 0, (), (),
+        )
+    if start > end:
+        return CanonicalWeightedShares(
+            None, "UNAVAILABLE", "CANONICAL_SHARE_TARGET_PERIOD_REVERSED",
+            start, end, 0, (), (),
         )
 
     try:

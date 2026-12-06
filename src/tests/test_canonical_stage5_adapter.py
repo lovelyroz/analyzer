@@ -251,9 +251,15 @@ def test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts(m
             source="canonical_share_history",
         ),),
     )
+    captured_share_kwargs = {}
+
+    def load_shares_stub(*_args, **kwargs):
+        captured_share_kwargs.update(kwargs)
+        return share_result
+
     monkeypatch.setattr(
         "src.forecast.canonical_adapter.load_canonical_weighted_shares",
-        lambda *_args, **_kwargs: share_result,
+        load_shares_stub,
     )
     captured = {}
 
@@ -276,8 +282,12 @@ def test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts(m
         object(), 7, 88, trend_result=None,
         data_cutoff_datetime=datetime(2025, 2, 1),
         canonical_metric_bindings=bindings,
+        canonical_target_period_start_jalali=(1404, 1, 1),
+        canonical_target_period_end_jalali=(1404, 1, 31),
     )
 
+    assert captured_share_kwargs["target_period_start_jalali"] == (1404, 1, 1)
+    assert captured_share_kwargs["target_period_end_jalali"] == (1404, 1, 31)
     assert captured["recent_run_rate_revenue"] == 100
     assert captured["forecast_weighted_average_shares"] == 0.0
     sources = [ref.source for ref in captured["input_refs"]]
@@ -308,4 +318,6 @@ def test_generate_forecast_canonical_failure_does_not_fall_back_to_legacy(monkey
             object(), 7, 88, trend_result=None,
             data_cutoff_datetime=datetime(2025, 2, 1),
             canonical_metric_bindings=_bindings(),
+            canonical_target_period_start_jalali=(1404, 1, 1),
+            canonical_target_period_end_jalali=(1404, 1, 31),
         )

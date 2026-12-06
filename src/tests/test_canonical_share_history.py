@@ -1,7 +1,7 @@
 from datetime import date, datetime, timezone
 
 import pytest
-from sqlalchemy import create_engine, select
+from sqlalchemy import create_engine, event, select
 from sqlalchemy import inspect, text
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.orm import Session
@@ -201,17 +201,6 @@ def _insert_observation(session, company_id, shares, effective, recorded, supers
     return row
 
 
-def _add_april_1404_period(session, company_id):
-    period = FinancialPeriod(
-        company_id=company_id, period_type="MONTH",
-        start_date=date(2025, 3, 21), end_date=date(2025, 4, 20),
-        fiscal_year=1404, fiscal_quarter=1, months_length=1, is_ytd=False,
-    )
-    session.add(period)
-    session.flush()
-    return period.period_id
-
-
 def test_pit_reader_hides_correction_until_its_recording_time(share_session):
     session, company_id = share_session
     original = _insert_observation(
@@ -252,7 +241,6 @@ def test_pit_reader_excludes_future_effective_observations(share_session):
 
 def test_canonical_weighted_average_uses_half_open_jalali_day_weights_and_provenance(share_session):
     session, company_id = share_session
-    period_id = _add_april_1404_period(session, company_id)
     first = _insert_observation(
         session, company_id, 100, (1404, 1, 1), datetime(2025, 3, 22),
     )
@@ -261,7 +249,9 @@ def test_canonical_weighted_average_uses_half_open_jalali_day_weights_and_proven
     )
 
     result = load_canonical_weighted_shares(
-        session, company_id, forecast_period_id=period_id,
+        session, company_id,
+        target_period_start_jalali=(1404, 1, 1),
+        target_period_end_jalali=(1404, 1, 31),
         cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
 
@@ -277,13 +267,14 @@ def test_canonical_weighted_average_uses_half_open_jalali_day_weights_and_proven
 
 def test_canonical_weighted_average_does_not_back_project_first_observation(share_session):
     session, company_id = share_session
-    period_id = _add_april_1404_period(session, company_id)
     _insert_observation(
         session, company_id, 100, (1404, 1, 2), datetime(2025, 3, 23),
     )
 
     result = load_canonical_weighted_shares(
-        session, company_id, forecast_period_id=period_id,
+        session, company_id,
+        target_period_start_jalali=(1404, 1, 1),
+        target_period_end_jalali=(1404, 1, 31),
         cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
 
@@ -294,12 +285,13 @@ def test_canonical_weighted_average_does_not_back_project_first_observation(shar
 
 def test_canonical_weighted_average_preserves_zero_and_missing(share_session):
     session, company_id = share_session
-    period_id = _add_april_1404_period(session, company_id)
     zero = _insert_observation(
         session, company_id, 0, (1404, 1, 1), datetime(2025, 3, 22),
     )
     available_zero = load_canonical_weighted_shares(
-        session, company_id, forecast_period_id=period_id,
+        session, company_id,
+        target_period_start_jalali=(1404, 1, 1),
+        target_period_end_jalali=(1404, 1, 31),
         cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
     )
     assert available_zero.shares == 0
@@ -320,11 +312,85 @@ def test_canonical_weighted_average_preserves_zero_and_missing(share_session):
             software_use_start_jalali_month=1, software_use_start_jalali_day=1,
         ))
         empty_session.flush()
-        empty_period_id = _add_april_1404_period(empty_session, company.company_id)
         missing = load_canonical_weighted_shares(
-            empty_session, company.company_id, forecast_period_id=empty_period_id,
+            empty_session, company.company_id,
+            target_period_start_jalali=(1404, 1, 1),
+            target_period_end_jalali=(1404, 1, 31),
             cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
         )
         assert missing.shares is None
         assert missing.reason == "CANONICAL_SHARE_COVERAGE_START_MISSING"
     empty_engine.dispose()
+
+
+def test_canonical_weighted_shares_ignore_mismatched_legacy_period(share_session):
+    session, company_id = share_session
+    session.add(FinancialPeriod(
+        company_id=company_id, period_type="MONTH",
+        start_date=date(2025, 4, 21), end_date=date(2025, 5, 21),
+        fiscal_year=1404, fiscal_quarter=1, months_length=1, is_ytd=False,
+    ))
+    session.flush()
+    _insert_observation(session, company_id, 100, (1404, 1, 1), datetime(2025, 3, 22))
+    _insert_observation(session, company_id, 200, (1404, 1, 11), datetime(2025, 3, 31))
+
+    def reject_legacy_period_read(_conn, _cursor, statement, _parameters, _context, _many):
+        assert "financial_period" not in statement.lower()
+
+    bind = session.get_bind()
+    event.listen(bind, "before_cursor_execute", reject_legacy_period_read)
+    try:
+        result = load_canonical_weighted_shares(
+            session, company_id,
+            target_period_start_jalali=(1404, 1, 1),
+            target_period_end_jalali=(1404, 1, 31),
+            cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        )
+    finally:
+        event.remove(bind, "before_cursor_execute", reject_legacy_period_read)
+
+    assert result.status == "AVAILABLE"
+    assert result.window_start_jalali == (1404, 1, 1)
+    assert result.window_end_jalali == (1404, 1, 31)
+    assert result.shares == pytest.approx((100 * 10 + 200 * 21) / 31)
+
+
+def test_canonical_weighted_shares_fail_closed_when_target_dates_are_missing(share_session):
+    session, company_id = share_session
+    for start, end in ((None, (1404, 1, 31)), ((1404, 1, 1), None), (None, None)):
+        result = load_canonical_weighted_shares(
+            session, company_id,
+            target_period_start_jalali=start,
+            target_period_end_jalali=end,
+            cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        )
+        assert result.status == "UNAVAILABLE"
+        assert result.reason == "CANONICAL_SHARE_TARGET_PERIOD_MISSING"
+
+
+def test_canonical_weighted_shares_fail_closed_for_invalid_jalali_dates(share_session):
+    session, company_id = share_session
+    for start, end in (
+        ((1404, 12, 30), (1404, 12, 30)),
+        ((1404, 1, 1), (1404, 12, 30)),
+    ):
+        result = load_canonical_weighted_shares(
+            session, company_id,
+            target_period_start_jalali=start,
+            target_period_end_jalali=end,
+            cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        )
+        assert result.status == "UNAVAILABLE"
+        assert result.reason == "CANONICAL_SHARE_TARGET_PERIOD_INVALID"
+
+
+def test_canonical_weighted_shares_fail_closed_when_start_follows_end(share_session):
+    session, company_id = share_session
+    result = load_canonical_weighted_shares(
+        session, company_id,
+        target_period_start_jalali=(1404, 2, 1),
+        target_period_end_jalali=(1404, 1, 31),
+        cutoff=datetime(2026, 1, 1, tzinfo=timezone.utc),
+    )
+    assert result.status == "UNAVAILABLE"
+    assert result.reason == "CANONICAL_SHARE_TARGET_PERIOD_REVERSED"

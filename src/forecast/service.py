@@ -319,6 +319,8 @@ def generate_forecast(
     share_count: Optional[float] = None,
     calculation_timestamp: Optional[datetime] = None,
     canonical_metric_bindings: Optional[Mapping[str, Any]] = None,
+    canonical_target_period_start_jalali: Optional[tuple[int, int, int]] = None,
+    canonical_target_period_end_jalali: Optional[tuple[int, int, int]] = None,
 ) -> CompanyForecastResult:
     """Run the Stage 5 production path for one company and forecast period.
 
@@ -341,6 +343,10 @@ def generate_forecast(
     ``calculation_timestamp`` dates this runtime result. When omitted, the
     current UTC instant is used. The service reads source inputs through the
     caller-owned Session and returns the result without persisting it.
+
+    Canonical mode is opted into with ``canonical_metric_bindings`` and needs
+    an explicit Jalali share-window start and end. Legacy mode continues to
+    derive its inputs and weighted-share window through its existing readers.
 
     Returns the runtime engine result. Its scenario records and input
     provenance remain available in memory through ``records()``.
@@ -387,7 +393,9 @@ def generate_forecast(
         periods = list(canonical_input.periods)
         canonical_mode = True
         canonical_share_result = load_canonical_weighted_shares(
-            session, company_id, forecast_period_id=forecast_period_id,
+            session, company_id,
+            target_period_start_jalali=canonical_target_period_start_jalali,
+            target_period_end_jalali=canonical_target_period_end_jalali,
             cutoff=normalize_datetime(data_cutoff_datetime),
         )
         weighted_shares = canonical_share_result.shares

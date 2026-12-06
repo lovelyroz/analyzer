@@ -846,6 +846,8 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
                 session, selected_company_id, forecast_period_id, trend_result=None,
                 data_cutoff_datetime=cutoff, calculation_timestamp=cutoff,
                 canonical_metric_bindings=selected_bindings,
+                canonical_target_period_start_jalali=(1404, 7, 1),
+                canonical_target_period_end_jalali=(1404, 9, 30),
             )
 
     forecast_result = run_service()
