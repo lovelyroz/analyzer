@@ -85,43 +85,44 @@ def set_company_fiscal_year_start_month(
     scope_json = canonical_scope_json(scope)
 
     calendar = session.get(CanonicalCompanyFiscalCalendar, company_id)
-    if calendar is not None and calendar.fiscal_year_start_month == fiscal_year_start_month:
-        try:
-            resolve_approval(
-                session,
-                approval_kind="fiscal_year_start_month",
-                external_identity=external_identity,
-                expected_scope=scope,
-                approval_ref=calendar.approval_ref,
-            )
-        except ApprovalResolutionError as exc:
+    try:
+        fiscal_approval = resolve_approval(
+            session,
+            approval_kind="fiscal_year_start_month",
+            external_identity=external_identity,
+            expected_scope=scope,
+        )
+    except ApprovalResolutionError as exc:
+        if exc.code != "APPROVAL_MISSING":
             raise CompanyFiscalCalendarError(exc.code) from exc
-        if calendar.source_identity != "USER_INPUT":
-            raise CompanyFiscalCalendarError("FISCAL_YEAR_SOURCE_NOT_USER_INPUT")
-        return calendar
+        approval_ref = f"approval:fiscal-year-start:{uuid4().hex}"
+        fiscal_approval = CanonicalApproval(
+            approval_ref=approval_ref,
+            approval_kind="fiscal_year_start_month",
+            external_identity=external_identity,
+            scope_json=scope_json,
+            is_active=True,
+        )
+        session.add(fiscal_approval)
+        session.flush()
 
-    approval_ref = f"approval:fiscal-year-start:{uuid4().hex}"
-    session.add(CanonicalApproval(
-        approval_ref=approval_ref,
-        approval_kind="fiscal_year_start_month",
-        external_identity=external_identity,
-        scope_json=scope_json,
-        is_active=True,
-    ))
-    session.flush()
+    if calendar is not None and calendar.fiscal_year_start_month == fiscal_year_start_month:
+        calendar.source_identity = "USER_INPUT"
+        calendar.approval_ref = fiscal_approval.approval_ref
+        session.flush()
+        return calendar
 
     if calendar is None:
         calendar = CanonicalCompanyFiscalCalendar(
             company_id=company_id,
             fiscal_year_start_month=fiscal_year_start_month,
             source_identity="USER_INPUT",
-            approval_ref=approval_ref,
+            approval_ref=fiscal_approval.approval_ref,
         )
         session.add(calendar)
     else:
         calendar.fiscal_year_start_month = fiscal_year_start_month
         calendar.source_identity = "USER_INPUT"
-        calendar.approval_ref = approval_ref
-
+        calendar.approval_ref = fiscal_approval.approval_ref
     session.flush()
     return calendar
