@@ -3569,3 +3569,30 @@ No code, schema, migration, operational database, or test execution is authorize
 - این اصلاح، بازطراحی رنگ‌بندی یا Template نیست؛ فقط هم‌ترازی Catalog و lifecycle با تصمیم قطعی مالک است.
 - Template geometry فعلی و قواعد رنگی دوباره بازبینی نمی‌شوند. اگر mapping یک Workbook بانک با استاندارد مشترک سازگار نباشد، فقط mismatch دقیق آن ثبت و برای بررسی استثنا متوقف می‌شود.
 - تا پیاده‌سازی scope مشترک، تست مالک و اتصال یک Template مصوب واقعی، Task 016 و Task 033 PARTIAL می‌مانند. هیچ migration یا DB عملیاتی اجرا نشده و هیچ Template یا mapping تولیدی از این ثبت مستنداتی ساخته/تأیید نشده است.
+
+
+## §9.104 — پیاده‌سازی فنی Scope مشترک BANK — 2026-12-07
+
+اصلاح فنی اولیهٔ الزام §9.103 در کد اعمال شد؛ این بخش فقط وضعیت پیاده‌سازی را ثبت می‌کند و به معنی پذیرش نهایی یا DONE شدن Taskهای 016/033 نیست.
+
+### تغییرات اعمال‌شده
+- src/models/template_catalog.py: ریشهٔ Catalog اکنون scope صریح COMPANY یا INDUSTRY دارد. دامنهٔ INDUSTRY فعلاً فقط BANK را می‌پذیرد؛ برای هر دو نوع scope، قید یکتایی جداگانه بر اساس report type تعریف شده است.
+- src/migrations/runner.py: migration جدید در مسیر clean با نسخهٔ 17 و در مسیر legacy-v9 با نسخهٔ 18 اضافه شد. در دیتابیس‌هایی که ریشهٔ قدیمی شرکت‌محور دارند، جدول ریشه با حفظ template_id، company_id، report_type_id، زمان/عامل ایجاد و نام ثابت جدول بازسازی می‌شود؛ FK نسخه‌ها و جدول‌های فرزند عمداً دست‌نخورده می‌مانند. foreign_key_check پیش از commit انجام می‌شود تا شکست بررسی، کل بازسازی را rollback کند.
+- تریگر approval دیتابیس برای Template industry-scoped بازنویسی شد: approval باید به BANK، report type، template، version و hash دقیق متصل باشد و binding/approval فعال صنعت BANK نیز وجود داشته باشد. مسیر legacy شرکت‌محور برای نگهداری رکوردهای تاریخی باقی مانده است.
+- src/ingestion/excel/template_repository.py: resolve برای همهٔ بانک‌ها فقط ریشهٔ مشترک INDUSTRY/BANK را انتخاب می‌کند و به Template شرکت‌محور fallback ندارد. create_draft نیز برای BANK ریشهٔ industry-scoped می‌سازد؛ ورودی سازگاری company_id فقط برای استخراج صنعت شرکت موجود پذیرفته می‌شود و ریشهٔ شرکت‌محور جدید نمی‌سازد.
+- src/ingestion/excel/template_lifecycle.py: approval نسخهٔ مشترک با scope صنعت/گزارش/template/version/hash و binding/approval فعال صنعت اعتبارسنجی می‌شود.
+- src/ingestion/canonical_writer.py: نوشتن گزارش جدید فقط با Template مشترک BANK و approval متناظر آن مجاز است؛ شناسهٔ شرکت در Report و ReportVersion مستقل و محفوظ می‌ماند.
+
+### آزمون‌های افزوده/هم‌تراز‌شده
+- بازسازی ریشهٔ قدیمی و حفظ رکورد نسخه و FK آن؛
+- یکتایی Template مشترک در هر report type و امکان جداسازی report typeها؛
+- رد fallback به Template شرکت‌محور و رد scope غیربانکی؛
+- تأیید نسخه با approval صنعت BANK؛
+- resolve شدن یک template_version_id یکسان برای دو شرکت BANK؛
+- ثبت گزارش برای دو شرکت با همان template_version_id و حفظ company_id مستقل هر گزارش؛
+- هم‌ترازی fixtureهای Writer، Repository و Excel Adapter با approval صنعت.
+
+### وضعیت اعتبارسنجی و محدودیت
+- ChatGPT هیچ تست، migration، script یا عملیات دیتابیس را اجرا نکرده است. تمام آزمون‌های جدید/تغییریافته باید توسط مالک اجرا شوند.
+- هنوز یک ریشه و نسخهٔ واقعی Template مشترک BANK از روی Template مصوب موجود در محیط عملیاتی ایجاد/اتصال داده نشده است؛ هیچ Template یا geometry جدیدی اختراع یا تصویب نشده است.
+- تا دریافت نتیجهٔ تست مالک و اثبات استفادهٔ همهٔ بانک‌ها از یک نسخهٔ واقعی و مصوب، Task 016 و Task 033 همچنان PARTIAL می‌مانند. Migration روی دیتابیس عملیاتی اجرا نشود مگر با مجوز صریح و جداگانهٔ مالک.
