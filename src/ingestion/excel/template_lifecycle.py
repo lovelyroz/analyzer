@@ -42,6 +42,21 @@ class TemplateLifecycleService:
                     raise ValueError("TEMPLATE_COMPANY_BINDING_MISSING")
             if resolved_industry != "BANK":
                 raise ValueError("TEMPLATE_SCOPE_INVALID")
+            industry_row = self.session.scalar(select(Industry).where(
+                Industry.industry_code == resolved_industry))
+            industry_binding = self.session.scalar(select(CanonicalIdentityBinding).where(
+                CanonicalIdentityBinding.identity_kind == "industry",
+                CanonicalIdentityBinding.external_identity == resolved_industry,
+                CanonicalIdentityBinding.internal_id == industry_row.industry_id if industry_row else False,
+                CanonicalIdentityBinding.is_active.is_(True))) if industry_row else None
+            if industry_binding is None:
+                raise ValueError("TEMPLATE_INDUSTRY_BINDING_MISSING")
+            try:
+                resolve_approval(self.session, approval_kind="industry",
+                    external_identity=resolved_industry,
+                    approval_ref=industry_binding.approval_ref, expected_scope={})
+            except ApprovalResolutionError as exc:
+                raise ValueError(exc.code) from exc
             scope = {"industry_code": resolved_industry,
                      "report_type_id": scope_template.report_type_id,
                      "template_id": row.template_id, "template_version": row.version_label,
