@@ -1,0 +1,80 @@
+# DB-ING-009 — Parsian Current Workbook: Row-Level Semantic Mapping Proposal
+
+**Status:** Evidence-linked semantic proposal; not an approved Metric Catalog, executable mapping, or ingestion authorization  
+**Date:** 2026-12-07  
+**Source:** excel/parsian_periodic.xlsx  
+**SHA-256:** 55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85  
+**Evidence:** DB-ING-007 report and parsian_current_workbook_row_axis_and_unit_extraction.json
+
+## 1. Scope and method
+
+This is a first semantic pass over the current hash-identified workbook, using its 218 extracted row labels, 49 unit/measure notes, and 459 gray-cell-to-row/header links. Historical DB-DES-015/016 proofs are not reused because their workbook hashes differ. The 17 table titles are structural identities mapped to BANK periodic Standard Headers; they are not 17 Metrics. This proposal classifies row families and roles but deliberately does not invent canonical Metric IDs or unproven column meanings.
+
+Rules: preserve raw labels and coordinates; green markers are section boundaries, not facts; totals/subtotals are not additive with components; stock, flow, rate, ratio, per-share amount, quantity and date remain distinct; ambiguous meaning blocks whole-report admission rather than being guessed.
+
+## 2. Row-semantic crosswalk
+
+| Node / Standard Header | Evidence-based row meaning and semantic treatment |
+|---|---|
+| **T01 — صورت سود و زیان** | Facility/deposit/debt-security income; deposit interest expense; net facility/deposit income; fee income/expense/net fee; investment gain/loss; FX gain/loss; other operating income/expenses; total operating income; net other income/expenses; administrative, doubtful-debt, finance and depreciation expenses; pre-tax continuing profit; current/prior tax; continuing profit; discontinued-operation result; net profit; EPS breakdown; capital. Continuing/discontinued partitions are meaningful. Totals and net lines are not additive with components. EPS rows A35–A41 are Rial/share, not million Rial. |
+| **T02 — صورت سود و زیان جامع** | Net profit brought forward; revaluation surplus; foreign-operation translation difference; related tax; other comprehensive income after tax; total comprehensive income. Net profit repeats T01 and is not a second income flow; total is not additive with components. |
+| **T03 — صورت وضعیت مالی** | Asset balances and components (cash, bank claims, government claims, facilities, investments, related-party claims, receivables, fixed/intangible assets, legal deposit, other assets); equity components (capital, capital-in-progress, share premium/reserves, revaluation/FX, retained earnings, treasury shares); liabilities (bank debt, customer deposits, dividends payable, debt securities, tax/provisions, employee obligations, deposit-holder interests); totals. INSTANT/stock family; totals are not additive. A95 is a section caption. Current/non-current classification is not evidenced. |
+| **T04 — صورت تغییرات در حقوق مالکانه** | Equity roll-forward: opening/restated balances, error/policy adjustments, net profit, OCI, dividends, capital increases, treasury-share transactions, transfers/reserve allocations, closing balances. A131–A151 contain opening/prior-year/restatement context; A152–A165 current-period movement partition. This is a matrix: column headers identify equity component and period. Never add opening/closing balances to movements. |
+| **T05 — صورت جریان‌های نقدی** | Operating, investing and financing cash flows; asset purchases/sales; capital/share-premium/treasury-share cash; facilities and debt-instrument proceeds/payments; lease principal/interest; dividends; net cash change; opening/closing cash; FX effect; non-cash transactions. Separate period flows from cash balances and reconciliation items. A190 is an intermediate subtotal; A209–A212 are reconciliation roles. |
+| **T06 — مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک‌الوصول** | Facilities/claims on public and private parties; private Rial/FX split; total; deductions; future-period interest; other deductions; end-period balance; collateral; specific/general provision bases, rate and amount. Stock family. A250 is a percentage, not money. Gross/deduction/net relationships and exact column meanings must be confirmed from header paths. |
+| **T07 — مانده سپرده‌های دریافتی از مشتریان** | Rial deposits by short-term/special short-term/long-term; interest-bearing total; non-interest-bearing deposits; Rial total; FX deposits. Stock/INSTANT; deposit type and currency are dimensions. Totals are not additive with components. Average-rate fields and forecast narrative are separate measures/roles, not balances. |
+| **T08 — اقلام زیر خط** | Customer obligations for letters of credit, issued guarantees, other customer commitments, managed funds/similar items. Off-balance-sheet commitments; do not reclassify as balance-sheet assets/liabilities. Distinguish customer vs bank obligation only if header evidence supports it. |
+| **T09 — اطلاعات حق‌الوکاله و کفایت سرمایه** | Bank share of pooled income; depositors’ share; declared agency-fee rate; applied fee amount; excess/shortfall profit payable; capital adequacy ratio. Amount, rate and ratio are distinct. A305 is rate; A308 ratio. |
+| **T10 — درآمد حاصل از تسهیلات اعطایی و سپرده‌گذاری** | Facility income by contract (installment sale, ju’alah, lease-to-own, salam, mudaraba, civil partnership, debt purchase, paid L/C/guarantee, FX, qard al-hasan, other); total facility income; legal-deposit award; bank-deposit income; debt-security/other deposit income; combined total. Flow income detail. Likely detailed presentation of T01 amounts; do not double count. Average interest rates, if present in columns, are separate RATE facts. |
+| **T11 — خالص سود (زیان) سرمایه‌گذاری‌ها** | Equity-investment income; gain/loss on disposal; gain/loss from impairment-provision adjustment. Separate event types. Relationship to T01 and T12 is not presumed identical. |
+| **T12 — وضعیت شرکت‌های سرمایه‌پذیر** | Investee entity names (Parsian Exchange, unlisted companies, Parsian Data Processing Group, Bank Parsian Financial Group). Entity is a controlled dimension, not a Metric. Column meaning (ownership %, cost, income) must be read from literal headers; ownership is a ratio, cost/income monetary. |
+| **T13 — سایر درآمدها و هزینه‌های عملیاتی** | Other operating income section/row and total; other operating expense section/row. Income and expense are distinct. A365 is a total, not additive to A363. Overlap with T01/T14 requires reconciliation. |
+| **T14 — خالص سایر درآمدها و هزینه‌ها** | Other income and other expense components. Although the title says net, the observed row axis has no explicit net row; do not fabricate one. Overlap with T13/T01 remains unresolved. |
+| **T15 — هزینه‌های اداری و عمومی** | Administrative/general expense flow. Likely detailed presentation of T01 administrative expense; do not treat both representations as additive until reconciled. |
+| **T16 — هزینه مالی** | Interest/finance expense on facilities from other banks/credit institutions; Central Bank overdraft penalty; other finance expenses. Components only; no total row observed. Reconcile with T01 finance expense without double counting. |
+| **T17 — برنامه شرکت در خصوص تقسیم سود** | The row-axis record A405 contains literal numeric-like text -44764295 rather than a descriptive label. Do not treat it as a Metric name. Inspect exact header/adjacent cells to establish whether this is data or an extraction artifact. Dividend proposal/approval, retained earnings, prior-year profit and payout percentage are distinct concepts if supported by columns. |
+
+## 3. Unit and measure decisions
+
+- The workbook repeatedly states that monetary amounts are in **million Rial** (including A9, A59, A78, A129, A175, A237, A265, A278, A296, A301, A312, A335, A352, A360, A375, A385 and A394). This matches the settled project-wide reporting unit.
+- EPS at A35–A41 is explicitly Rial per share and must not be scaled as million Rial.
+- A250 provision coefficient, A305 agency-fee rate, A308 capital adequacy, A354/G354 ownership, and percentage-change columns are rates/ratios, not monetary amounts.
+- Average deposit/loan interest rates are RATE observations; dates and fiscal periods are temporal context. Rial/FX labels are currency-denomination dimensions; do not infer FX currency code or convert without evidence.
+- Unit assignment for T08/T12 and non-cash transaction rows depends on their exact column headers, not the section title.
+
+## 4. Cross-table duplicate controls
+
+Potential summary/detail or related presentations requiring explicit reconciliation: T01↔T02 net profit; T01↔T10 facility/deposit income; T01↔T11 investment gain/loss; T01↔T13/T14 other income/expenses; T01↔T15 administrative expense; T01↔T16 finance expense; T03↔T06 facilities and T07 deposits; T03 cash↔T05 opening/closing cash; T11↔T12 investee-level values; T04 equity/profit/dividend movements↔T01/T02/T05. Each relationship must be classified as same fact, summary/detail, reconciliation, or merely related context. Never sum duplicate representations.
+
+## 5. Temporal role candidates
+
+- T03/T06/T07 balance rows are candidate INSTANT observations; exact date comes from the column path.
+- T01/T02/T05/T10/T11/T13/T14/T15/T16 income/expense/flow rows are candidate DURATION observations; YTD/other basis comes from the column path and approved periodic convention.
+- T04 is a roll-forward; each row/column intersection retains its own opening, movement, adjustment or closing role.
+- T09 mixes amount/rate/ratio; T12 mixes entity identity and measure types; T17 may contain PLAN/FORECAST values only where numeric columns and horizon are explicit.
+- Comparative observations retain their own actual period and comparative context. The single six-month workbook does not justify hardcoding one period across all cells.
+
+## 6. Specific unresolved gates
+
+1. Produce a column-by-column semantic matrix from the exact gray_owned_cell_links and deduplicated literal header paths; row mapping alone does not settle column meaning.
+2. Resolve T04 equity-component and period columns from the multi-level headers.
+3. Resolve T06 gross/deduction/net/collateral/provision columns and T07 balance/rate/narrative columns.
+4. Resolve T08 customer-vs-bank commitment columns; T09/T10/T12 amount/rate/ratio/ownership/cost/income columns and periods.
+5. Investigate T17 A405 numeric-like row-axis content against the source cell and neighboring cells.
+6. Review 368 outside-bounds non-empty cells as context/percentage/narrative only; do not expand ownership without a documented structural finding.
+7. Merged geometry (101 ranges) is extracted but not in the current matcher fingerprint; decide this separately as a structural contract.
+8. Obtain an independently authenticated later-period BANK workbook for drift/adapter/writer acceptance. One workbook cannot establish universal later-period stability.
+9. Keep historical DB-DES-015/016 values excluded because their workbook hashes differ.
+
+## 7. Conclusion
+
+This proposal completes a first evidence-linked semantic pass over all 17 table row axes and identifies likely metric families, roles, units and duplicate risks. It does not complete a canonical Metric/Dimension catalog, per-column executable mapping, template approval or production acceptance. Unproven slots remain UNCLASSIFIED. Tasks 016 and 033 remain PARTIAL pending their structural, catalog, approval and independent later-period gates.
+
+## Sources
+
+- excel/parsian_periodic.xlsx (SHA-256 above)
+- database/reports/DB_ING_007_PARSIAN_CURRENT_WORKBOOK_ROW_AXIS_AND_UNIT_EXTRACTION.md
+- database/reports/parsian_current_workbook_row_axis_and_unit_extraction.json
+- database/reports/BANK_PERIODIC_METRIC_DIMENSION_MAPPING_PROPOSAL.md (provisional framework)
+- database/dictionaries/header_dictionary.json v1.1
+- database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_STRUCTURAL_CATALOG_MAPPING.md
