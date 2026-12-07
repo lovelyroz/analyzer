@@ -213,7 +213,7 @@ def test_runner_empty_upgrade_repeated_upgrade_and_single_history_entries(tmp_pa
     assert runner.upgrade() == runner.upgrade() == 17
     with empty_engine.connect() as c:
         versions = c.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert versions == list(range(1, 14))
+    assert versions == list(range(1, 18))
     empty_engine.dispose()
 
 
