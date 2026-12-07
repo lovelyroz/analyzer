@@ -18,6 +18,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter
 
 from src.core.jalali import validate_jalali_date
+from src.companies.fiscal_year import fiscal_year_bounds_for_date
 from src.core.financial_value_policy import (
     MONETARY_MILLION_RIAL_POLICY, conversion_policy_for_value_type,
 )
@@ -660,9 +661,17 @@ def _validate_report_calendar(
             f"{company_external_id}:{calendar.fiscal_year_start_month}",
             calendar.approval_ref, scope={"company_id": company_external_id, "industry_code": industry_code},
         )
-        # Owner-approved company calendar contract: month is explicit and
-        # fiscal year starts on day 1 of that Jalali month.
-        if start[1] != calendar.fiscal_year_start_month or start[2] != 1:
+        # Resolve the complete twelve-month Jalali fiscal year containing
+        # the reported end date. A YTD fact must start at that exact boundary;
+        # matching only the month would allow a period to cross into another
+        # fiscal year while still appearing superficially valid.
+        try:
+            expected_start, _fiscal_year_end = fiscal_year_bounds_for_date(
+                end, calendar.fiscal_year_start_month,
+            )
+        except ValueError as exc:
+            raise CanonicalWriteError("JALALI_DATE_INVALID") from exc
+        if start != expected_start:
             raise CanonicalWriteError("YTD_START_MISMATCH")
 
         # The cumulative quarter/half-year/nine-month/full-year alignment is
