@@ -26,6 +26,7 @@ from src.forecast.queries import load_industry_code
 from src.forecast.schema import ForecastInputRef
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
 from src.models.canonical import CanonicalCompanyFiscalCalendar, CanonicalIdentityBinding
+from src.models.entity import Company
 from src.models.normalized import FinancialMetric
 
 STAGE5_METRIC_KEYS = frozenset({
@@ -376,6 +377,12 @@ def load_approved_bank_fiscal_start_month(session: Session, company_id: int) -> 
         raise CanonicalReadError("CANONICAL_FISCAL_SOURCE_MISSING")
     if type(calendar.fiscal_year_start_month) is not int or not 1 <= calendar.fiscal_year_start_month <= 12:
         raise CanonicalReadError("CANONICAL_FISCAL_CALENDAR_INVALID")
+    company = session.get(Company, company_id)
+    if company is None:
+        raise CanonicalReadError("CANONICAL_COMPANY_MISSING")
+    if (company.fiscal_year_start_month is not None
+            and company.fiscal_year_start_month != calendar.fiscal_year_start_month):
+        raise CanonicalReadError("COMPANY_FISCAL_CALENDAR_MISMATCH")
     company_binding = session.scalar(select(CanonicalIdentityBinding).where(
         CanonicalIdentityBinding.identity_kind == "company",
         CanonicalIdentityBinding.internal_id == company_id,

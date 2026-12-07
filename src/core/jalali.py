@@ -71,6 +71,21 @@ def jalali_days_between(start: object, end: object) -> int:
     return distance
 
 
+def fiscal_year_bounds(start_year: int, start_month: int) -> tuple[JalaliDate, JalaliDate]:
+    """Return the twelve-month Jalali fiscal-year interval for a company setting."""
+    if type(start_year) is not int or start_year < 1:
+        raise ValueError("start_year must be a positive integer")
+    if type(start_month) is not int or not 1 <= start_month <= 12:
+        raise ValueError("fiscal year start month must be an integer from 1 to 12")
+    start = (start_year, start_month, 1)
+    end_year = start_year if start_month == 1 else start_year + 1
+    end_month = 12 if start_month == 1 else start_month - 1
+    for end_day in (31, 30, 29, 28):
+        if is_valid_jalali_components(end_year, end_month, end_day):
+            return start, (end_year, end_month, end_day)
+    raise ValueError("could not determine Jalali fiscal-year end")
+
+
 def jalali_date_at_utc_cutoff(cutoff: datetime) -> JalaliDate:
     """Map an aware cutoff instant to its Asia/Tehran Jalali calendar date."""
     if not isinstance(cutoff, datetime) or cutoff.tzinfo is None or cutoff.utcoffset() is None:
