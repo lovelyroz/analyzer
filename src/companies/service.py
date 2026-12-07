@@ -123,11 +123,7 @@ def register_company(
     binding/admission contract; it is not an external CODAL attestation.
     The caller owns the transaction and must commit only after success.
     """
-    from src.ingestion.approval_catalog import (
-        ApprovalResolutionError,
-        canonical_scope_json,
-        resolve_approval,
-    )
+    from src.ingestion.approval_catalog import canonical_scope_json
     from sqlalchemy import select
 
     from src.models.canonical import CanonicalApproval, CanonicalIdentityBinding
@@ -149,27 +145,17 @@ def register_company(
     if existing_binding is not None:
         raise CompanyConfigurationError("COMPANY_IDENTITY_ALREADY_BOUND")
     company_scope = {"industry_code": industry.industry_code}
-    try:
-        approval = resolve_approval(
-            session,
-            approval_kind="company",
-            external_identity=external_identity,
-            expected_scope=company_scope,
-        )
-    except ApprovalResolutionError as exc:
-        if exc.code != "APPROVAL_MISSING":
-            raise CompanyConfigurationError(exc.code) from exc
-        # Internal user-input registration token required by the current FK and
-        # canonical ingestion contract. It does not assert CODAL verification.
-        approval = CanonicalApproval(
-            approval_ref=f"approval:user-input-company:{uuid4().hex}",
-            approval_kind="company",
-            external_identity=external_identity,
-            scope_json=canonical_scope_json(company_scope),
-            is_active=True,
-        )
-        session.add(approval)
-        session.flush()
+    # This is an internal registration reference, not a CODAL verification.
+    # User-entered company identity is accepted without external attestation.
+    approval = CanonicalApproval(
+        approval_ref=f"approval:user-input-company:{uuid4().hex}",
+        approval_kind="company",
+        external_identity=external_identity,
+        scope_json=canonical_scope_json(company_scope),
+        is_active=True,
+    )
+    session.add(approval)
+    session.flush()
 
     company = create_company(
         session,
