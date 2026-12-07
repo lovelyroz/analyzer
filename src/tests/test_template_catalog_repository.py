@@ -455,7 +455,7 @@ def test_inherited_child_references_parent_slots_without_copying(catalog_session
         "template-test", "1", False, "a" * 64, "Annual", 1,
         (TableRule(
             "income", "A1", "Income", "A1:B4",
-            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",),
+            header_cells=(("B1", "Amount"),),
             partitions=(PartitionRule(
                 code="income-detail", marker_cell="A2", marker_text="Detail",
                 bounds="A2:B4", header_inheritance="PARENT",
@@ -584,7 +584,7 @@ def test_extraction_spans_resolve_inherited_parent_slot(catalog_session):
     session, company_id = catalog_session
     definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
         (TableRule("income", "A1", "Income", "A1:B4",
-            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",),
+            header_cells=(("B1", "Amount"),),
             partitions=(PartitionRule("detail", "A2", "Detail", "A2:B4",
                 header_inheritance="PARENT", owned_ranges=("B2:B4",)),)),))
     with session.begin_nested():
@@ -776,9 +776,9 @@ def test_historical_v9_lineage_enforces_span_mutation_guards(historical_catalog_
     session, company_id = historical_catalog_session
     definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
         (TableRule("income", "A1", "Income", "A1:B4",
-            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",),
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B3",),
             partitions=(PartitionRule("detail", "A2", "Detail", "A2:B4",
-                header_inheritance="PARENT", owned_ranges=("B2:B4",)),)),))
+                header_inheritance="PARENT", owned_ranges=("B4:B4",)),)),))
     with session.begin_nested():
         version = TemplateCatalogRepository(session).create_draft(
             template_id="template-test", company_id=company_id,
@@ -794,7 +794,9 @@ def test_historical_v9_lineage_enforces_span_mutation_guards(historical_catalog_
             start_row=2, end_row=3, span_order=1)
         child_span = repository.add_extraction_span(node_id=child.node_id,
             source_column_index=2, start_row=4, end_row=4, span_order=1)
-        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_OWNERSHIP_OVERLAP"):
+        # The attempted row is outside the child's BODY, so containment rejects it
+        # before the cross-node ownership check; overlap is covered in the dedicated test.
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_BODY_INVALID"):
             repository.add_extraction_span(node_id=child.node_id, source_column_index=2,
                 start_row=3, end_row=3, span_order=2)
         with pytest.raises(IntegrityError):
@@ -908,31 +910,62 @@ def test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral(historic
         repository.add_extraction_span(node_id=independent_node.node_id,
             source_column_index=2, start_row=2, end_row=3, span_order=1)
 
-        # The same coordinates in a different template version are independent.
-        approval_ref = "approval-historical-cross-node-v1"
+        # These helper nodes were added after the definition hash was
+        # calculated, so this fixture tests draft-time guards only. Approval
+        # uses a separate fixture containing the complete persisted layout.
+
+
+def test_historical_v9_approved_definition_round_trip_preserves_partition_binding(
+    historical_catalog_session,
+):
+    session, company_id = historical_catalog_session
+    definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
+        (TableRule("income", "A1", "Income", "A1:B4",
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B3",),
+            partitions=(PartitionRule("detail", "A2", "Detail", "A2:B4",
+                header_inheritance="PARENT", owned_ranges=("B4:B4",)),)),))
+    with session.begin_nested():
+        repository = TemplateCatalogRepository(session)
+        version = repository.create_draft(template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition)
+        nodes = list(session.scalars(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id
+        ).order_by(TemplateLayoutNode.order_index)))
+        repository.add_extraction_span(node_id=nodes[0].node_id, source_column_index=2,
+            start_row=2, end_row=3, span_order=1)
+        repository.add_extraction_span(node_id=nodes[1].node_id, source_column_index=2,
+            start_row=4, end_row=4, span_order=1)
+        approval_ref = "approval-historical-round-trip-v1"
         identity = f"template-test:1:{definition.template_sha256}"
-        scope = {"industry_code": "BANK",
-            "report_type_id": "PERIODIC_FINANCIAL", "template_id": "template-test",
-            "template_version": "1", "template_sha256": definition.template_sha256.lower()}
+        scope = {"industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
+            "template_id": "template-test", "template_version": "1",
+            "template_sha256": definition.template_sha256.lower()}
         session.add(CanonicalApproval(approval_ref=approval_ref, approval_kind="template",
             external_identity=identity,
-            scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
-            is_active=True))
+            scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")), is_active=True))
         session.flush()
         TemplateLifecycleService(session).approve(version.template_version_id,
             actor="test-operator", approval_ref=approval_ref,
             company_external_id="company-test-historical")
+
+        reconstructed = repository._load_definition(version)
+        assert reconstructed.template_sha256 == definition.template_sha256
+        assert reconstructed.tables[0].partitions[0].header_inheritance == "PARENT"
+        assert reconstructed.tables[0].partitions[0].owned_ranges == ("B4:B4",)
+
+        # Identical coordinates remain independent across template versions.
         next_definition = _wide_definition("2")
-        next_version = repository.create_draft(
-            template_id="template-test", company_id=company_id,
+        next_version = repository.create_draft(template_id="template-test", company_id=company_id,
             report_type_id="PERIODIC_FINANCIAL", version_label="2",
             source_workbook_sha256=next_definition.source_workbook_sha256,
             actor="test-operator", definition=next_definition,
             supersedes_version_id=version.template_version_id)
         next_node = session.scalar(select(TemplateLayoutNode).where(
             TemplateLayoutNode.template_version_id == next_version.template_version_id))
-        repository.add_extraction_span(node_id=next_node.node_id,
-            source_column_index=2, start_row=2, end_row=3, span_order=1)
+        repository.add_extraction_span(node_id=next_node.node_id, source_column_index=2,
+            start_row=2, end_row=3, span_order=1)
 
 
 def test_historical_v9_combined_slot_identity_mutation_is_rejected_with_inherited_span(
@@ -941,9 +974,9 @@ def test_historical_v9_combined_slot_identity_mutation_is_rejected_with_inherite
     session, company_id = historical_catalog_session
     definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
         (TableRule("income", "A1", "Income", "A1:B4",
-            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B4",),
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B3",),
             partitions=(PartitionRule("detail", "A2", "Detail", "A2:B4",
-                header_inheritance="PARENT", owned_ranges=("B2:B4",)),)),))
+                header_inheritance="PARENT", owned_ranges=("B4:B4",)),)),))
     with session.begin_nested():
         version = TemplateCatalogRepository(session).create_draft(
             template_id="template-test", company_id=company_id,
