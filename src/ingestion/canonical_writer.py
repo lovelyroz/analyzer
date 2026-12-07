@@ -144,7 +144,9 @@ def _write_in_transaction(
     if template_version_id is None:
         template_version_id = session.scalar(select(CompanyTableTemplateVersion.template_version_id)
             .join(CompanyTableTemplate, CompanyTableTemplate.template_id == CompanyTableTemplateVersion.template_id)
-            .where(CompanyTableTemplate.company_id == company_id,
+            .where(CompanyTableTemplate.scope_type == "INDUSTRY",
+                   CompanyTableTemplate.industry_code == industry_code,
+                   CompanyTableTemplate.company_id.is_(None),
                    CompanyTableTemplate.report_type_id == first.report_type_id,
                    CompanyTableTemplate.template_id == first.template_id,
                    CompanyTableTemplateVersion.version_label == first.template_version,
@@ -155,7 +157,9 @@ def _write_in_transaction(
     template_version = session.get(CompanyTableTemplateVersion, template_version_id)
     template = session.get(CompanyTableTemplate, template_version.template_id) if template_version else None
     if (template_version is None or template is None or template_version.status != "APPROVED"
-            or template.company_id != company_id or template.report_type_id != first.report_type_id
+            or template.scope_type != "INDUSTRY" or template.company_id is not None
+            or template.industry_code != industry_code or industry_code != "BANK"
+            or template.report_type_id != first.report_type_id
             or template.template_id != first.template_id
             or template_version.version_label != first.template_version
             or normalize_sha256(template_version.template_sha256) != normalize_sha256(first.template_sha256)):
