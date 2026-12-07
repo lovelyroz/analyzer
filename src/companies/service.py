@@ -125,6 +125,8 @@ def register_company(
         ApprovalResolutionError,
         resolve_approval,
     )
+    from sqlalchemy import select
+
     from src.models.canonical import CanonicalIdentityBinding
     from src.models.entity import Industry
 
@@ -135,6 +137,12 @@ def register_company(
     if industry is None:
         raise CompanyConfigurationError("COMPANY_INDUSTRY_INVALID")
     external_identity = codal_symbol.strip()
+    existing_binding = session.scalar(select(CanonicalIdentityBinding).where(
+        CanonicalIdentityBinding.identity_kind == "company",
+        CanonicalIdentityBinding.external_identity == external_identity,
+    ))
+    if existing_binding is not None:
+        raise CompanyConfigurationError("COMPANY_IDENTITY_ALREADY_BOUND")
     try:
         approval = resolve_approval(
             session,
