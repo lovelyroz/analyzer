@@ -80,3 +80,10 @@ The 89 blank gray-positive owned cells remain governed by the settled rule **gra
 - Tasks 016 and 033: **PARTIAL**.
 
 No tests, scripts, application, operational database, migration, or ingestion were run.
+
+
+## 8. Structural table-title crosswalk to BANK periodic dictionary
+
+The 17 source table titles were cross-referenced against `database/dictionaries/header_dictionary.json` version 1.1 (`industry=banking`, `report_type=periodic`). All 17 map to the 17 standard headers. Sixteen match a registered raw alias exactly; T12 (`وضعیت شرکتهای سرمایه پذیر:`) maps after trimming its terminal colon to the registered alias `وضعیت شرکتهای سرمایه پذیر`. The source title is preserved unchanged in the matcher definition; normalization is only used in this sidecar crosswalk.
+
+The complete crosswalk is embedded in `parsian_bank_periodic_template_definition_candidate.json` under `standard_header_mapping`. This is a table-title-to-standard-header mapping only. It does **not** map row labels or numeric columns to canonical metrics, and it does not authorize adding or changing the dictionary.
