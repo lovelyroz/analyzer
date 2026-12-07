@@ -452,8 +452,22 @@ class TemplateCatalogRepository:
                         self.session.add(TemplateColumnSlot(node_id=child.node_id,
                             slot_code=f"UNCLASSIFIED_{column}", ordinal=slot_order,
                             source_column_index=column, column_role="UNCLASSIFIED"))
-            columns = sorted({column for value in rule.owned_ranges
-                              for column in range(_bounds(value)[2], _bounds(value)[3] + 1)})
+            # INHERIT children resolve extraction spans through the parent
+            # node's slots. Include their owned columns even when the parent
+            # has no directly-owned extraction cells of its own.
+            parent_columns = {
+                column
+                for value in rule.owned_ranges
+                for column in range(_bounds(value)[2], _bounds(value)[3] + 1)
+            }
+            for partition in rule.partitions:
+                if partition.header_inheritance == "PARENT":
+                    parent_columns.update(
+                        column
+                        for value in partition.owned_ranges
+                        for column in range(_bounds(value)[2], _bounds(value)[3] + 1)
+                    )
+            columns = sorted(parent_columns)
             for slot_order, column in enumerate(columns, 1):
                 self.session.add(TemplateColumnSlot(node_id=node.node_id,
                     slot_code=f"UNCLASSIFIED_{column}", ordinal=slot_order,
