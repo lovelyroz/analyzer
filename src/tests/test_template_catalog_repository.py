@@ -479,6 +479,49 @@ def test_inherited_child_references_parent_slots_without_copying(catalog_session
             TemplateColumnSlot.node_id == nodes[1].node_id))) == []
 
 
+
+def test_inherited_child_columns_create_parent_slots_when_parent_owns_no_cells(catalog_session):
+    session, company_id = catalog_session
+    definition = TemplateVersion(
+        "template-test", "1", False, "a" * 64, "Annual", 1,
+        (TableRule(
+            "income", "A1", "Income", "A1:C5",
+            header_cells=(("B1", "Amount"), ("C1", "Other")),
+            partitions=(PartitionRule(
+                code="income-detail", marker_cell="A2", marker_text="Detail",
+                bounds="A2:C5", header_inheritance="PARENT",
+                owned_ranges=("C3:C5",),
+            ),),
+        ),),
+    )
+    with session.begin_nested():
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition,
+        )
+        nodes = list(session.scalars(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id
+        ).order_by(TemplateLayoutNode.order_index)))
+        parent, child = nodes
+        parent_slots = list(session.scalars(select(TemplateColumnSlot).where(
+            TemplateColumnSlot.node_id == parent.node_id
+        )))
+        child_slots = list(session.scalars(select(TemplateColumnSlot).where(
+            TemplateColumnSlot.node_id == child.node_id
+        )))
+        assert [slot.source_column_index for slot in parent_slots] == [3]
+        assert child_slots == []
+
+        repository = TemplateCatalogRepository(session)
+        span = repository.add_extraction_span(
+            node_id=child.node_id, source_column_index=3,
+            start_row=3, end_row=5, span_order=1,
+        )
+        assert span.source_column_index == 3
+
+
 def test_extraction_spans_validate_overlap_body_and_local_slot(catalog_session):
     session, company_id = catalog_session
     definition = TemplateVersion("template-test", "1", False, "a" * 64, "Annual", 1,
