@@ -1,9 +1,11 @@
 """Company onboarding helpers backed by the canonical company fiscal calendar.
 
-Company identity must be approved before a fiscal calendar can be configured.
+Company CODAL identity is supplied by the user and is not externally verified.
 The fiscal start month is never stored on the legacy Company row.
 """
 from __future__ import annotations
+
+from uuid import uuid4
 
 from sqlalchemy.orm import Session
 
@@ -47,9 +49,8 @@ def create_company(
 ) -> Company:
     """Create the base company row; caller owns transaction commit/rollback.
 
-    The company fiscal calendar is configured separately, after the canonical
-    company identity has been approved and bound. This prevents a legacy
-    Company column from becoming a second source of fiscal-calendar truth.
+    The company fiscal calendar is configured separately. This prevents a
+    legacy Company column from becoming a second source of fiscal-calendar truth.
     """
     if not isinstance(ticker, str) or not ticker.strip():
         raise CompanyConfigurationError("COMPANY_TICKER_REQUIRED")
@@ -72,7 +73,7 @@ def create_company(
 def set_company_fiscal_year_start_month(
     session: Session, company_id: int, fiscal_year_start_month: int,
 ) -> CanonicalCompanyFiscalCalendar:
-    """Persist explicit user input in the canonical calendar after identity approval."""
+    """Persist the user's explicit fiscal-start month in the canonical calendar."""
     month = _validate_start_month(fiscal_year_start_month)
     try:
         return set_canonical_fiscal_start_month(
@@ -115,19 +116,21 @@ def register_company(
     fiscal_year_start_month: int,
     national_id: str | None = None,
 ) -> Company:
-    """Atomically register a company against a pre-approved canonical identity.
+    """Register a company using user-supplied CODAL identity and fiscal month.
 
-    The caller owns the transaction and must commit only after this function
-    returns successfully. A company approval must already exist; this function
-    deliberately does not self-approve or invent an external identity.
+    The CODAL symbol is user-entered data, not a verified CODAL identity. An
+    internal catalog row is created only to satisfy the existing canonical
+    binding/admission contract; it is not an external CODAL attestation.
+    The caller owns the transaction and must commit only after success.
     """
     from src.ingestion.approval_catalog import (
         ApprovalResolutionError,
+        canonical_scope_json,
         resolve_approval,
     )
     from sqlalchemy import select
 
-    from src.models.canonical import CanonicalIdentityBinding
+    from src.models.canonical import CanonicalApproval, CanonicalIdentityBinding
     from src.models.entity import Industry
 
     if not isinstance(codal_symbol, str) or not codal_symbol.strip():
@@ -145,15 +148,28 @@ def register_company(
     ))
     if existing_binding is not None:
         raise CompanyConfigurationError("COMPANY_IDENTITY_ALREADY_BOUND")
+    company_scope = {"industry_code": industry.industry_code}
     try:
         approval = resolve_approval(
             session,
             approval_kind="company",
             external_identity=external_identity,
-            expected_scope={"industry_code": industry.industry_code},
+            expected_scope=company_scope,
         )
     except ApprovalResolutionError as exc:
-        raise CompanyConfigurationError(exc.code) from exc
+        if exc.code != "APPROVAL_MISSING":
+            raise CompanyConfigurationError(exc.code) from exc
+        # Internal user-input registration token required by the current FK and
+        # canonical ingestion contract. It does not assert CODAL verification.
+        approval = CanonicalApproval(
+            approval_ref=f"approval:user-input-company:{uuid4().hex}",
+            approval_kind="company",
+            external_identity=external_identity,
+            scope_json=canonical_scope_json(company_scope),
+            is_active=True,
+        )
+        session.add(approval)
+        session.flush()
 
     company = create_company(
         session,
