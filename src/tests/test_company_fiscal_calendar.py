@@ -104,7 +104,7 @@ def test_fiscal_start_requires_registered_company_binding_and_is_canonical(compa
         set_company_fiscal_year_start_month(session, company.company_id, 1)
     assert exc.value.code == "COMPANY_IDENTITY_BINDING_MISSING"
 
-    _approve_company_identity(session, company)
+    _bind_user_entered_company_identity(session, company)
     calendar = set_company_fiscal_year_start_month(session, company.company_id, 1)
 
     assert calendar.company_id == company.company_id
@@ -232,7 +232,7 @@ def test_register_company_rejects_missing_fiscal_month_before_creating_company(c
 def test_register_company_rejects_already_registered_external_identity(company_session):
     session, industry_id = company_session
     existing = _create_company(session, industry_id)
-    _approve_company_identity(session, existing)
+    _bind_user_entered_company_identity(session, existing)
 
     with pytest.raises(CompanyConfigurationError) as exc:
         register_company(
