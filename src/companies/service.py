@@ -103,3 +103,66 @@ def company_fiscal_year_bounds(
         return fiscal_year_bounds(start_year, month)
     except ValueError as exc:
         raise CompanyConfigurationError("FISCAL_YEAR_BOUNDS_INVALID") from exc
+
+
+def register_company(
+    session: Session,
+    *,
+    ticker: str,
+    company_name: str,
+    industry_id: int,
+    codal_symbol: str,
+    fiscal_year_start_month: int,
+    national_id: str | None = None,
+) -> Company:
+    """Atomically register a company against a pre-approved canonical identity.
+
+    The caller owns the transaction and must commit only after this function
+    returns successfully. A company approval must already exist; this function
+    deliberately does not self-approve or invent an external identity.
+    """
+    from src.ingestion.approval_catalog import (
+        ApprovalResolutionError,
+        resolve_approval,
+    )
+    from src.models.canonical import CanonicalIdentityBinding
+    from src.models.entity import Industry
+
+    if not isinstance(codal_symbol, str) or not codal_symbol.strip():
+        raise CompanyConfigurationError("COMPANY_CODAL_IDENTITY_REQUIRED")
+    month = _validate_start_month(fiscal_year_start_month)
+    industry = session.get(Industry, industry_id)
+    if industry is None:
+        raise CompanyConfigurationError("COMPANY_INDUSTRY_INVALID")
+    external_identity = codal_symbol.strip()
+    try:
+        approval = resolve_approval(
+            session,
+            approval_kind="company",
+            external_identity=external_identity,
+            expected_scope={"industry_code": industry.industry_code},
+        )
+    except ApprovalResolutionError as exc:
+        raise CompanyConfigurationError(exc.code) from exc
+
+    company = create_company(
+        session,
+        ticker=ticker,
+        company_name=company_name,
+        industry_id=industry_id,
+        national_id=national_id,
+        codal_symbol=external_identity,
+    )
+    binding = CanonicalIdentityBinding(
+        identity_kind="company",
+        external_identity=external_identity,
+        internal_id=company.company_id,
+        approval_ref=approval.approval_ref,
+        is_active=True,
+    )
+    session.add(binding)
+    session.flush()
+    set_company_fiscal_year_start_month(
+        session, company.company_id, month,
+    )
+    return company
