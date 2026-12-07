@@ -180,3 +180,44 @@ No Catalog write or operational database action was performed. This is a code-pa
 The next technical input is a read-only cell-level extraction from the exact current workbook bytes (`55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`): literal values at every title cell, marker cell, observed blue header coordinate, all merged ranges, and the exact gray-positive cell coordinates. The existing Candidate Audit already records many of these coordinates, but it does not contain the expected header text values or a complete ordered header path. The extraction must use the existing workbook directly (read-only; no workbook edits) and emit a reproducible JSON/MD artifact tied to the SHA-256. It must not execute the old audit script or infer values from the stale DB-DES-015/016 proofs.
 
 After that evidence is available, the candidate definition can be built deterministically, including the 60 explicit extraction spans. Merged-range enforcement remains a separate schema/matcher-contract decision and must not be silently omitted if owner-approved as a matching invariant.
+
+
+## 12. Current-workbook cell extraction reconciliation (DB-ING-005)
+
+The read-only extraction artifacts are tied to the exact current workbook SHA-256 `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`:
+
+- `database/reports/DB_ING_005_PARSIAN_CURRENT_WORKBOOK_CELL_EXTRACTION.md`
+- `database/reports/parsian_current_workbook_cell_extraction.json`
+
+Reconciliation confirms 17 table nodes, 15 partition nodes, 101 merged ranges, 459 gray-positive owned cells and an exact 60-span match against §5. All 459 ownership records match the gray-positive category; no gray-category mismatch was reported. The 89 blank gray-positive cells are located in T04-P01 (85 cells) and T06 (4 cells). They remain governed by the already-approved rule **gray blank = zero**; they are not ownership gaps and require no new policy decision.
+
+The JSON contains exact title/marker/header cell values and ordered literal header evidence per source column. Header interpretation remains a semantic mapping task, not missing source text. Eight column-path records repeat the same merged anchor twice (T01/A, T02/A, T03/A, T05/A, T06/A, T07/A, T12/A and T12/B). Consumers must de-duplicate identical `(coordinate, text, row)` entries before semantic mapping.
+
+### 12.1 Explicit partition header binding
+
+For each of the 15 partition bounds, the extracted audit-blue header-cell list contains **zero blue header cells inside the partition bounds**. Each partition has its own green marker and extraction body but no independent blue header row. The parent table header is therefore the only evidenced header definition for those children. The structural Catalog binding for all 15 children is **`PARENT`**, not `INDEPENDENT`. This confirms the prior `PARENT_HEADER_CANDIDATE` evidence and resolves the structural inheritance question without assigning metric meanings.
+
+### 12.2 Repository defect found before registration
+
+`create_draft()` previously generated parent `TemplateColumnSlot` rows only from the parent table's own `owned_ranges`. However, `add_extraction_span()` validates an inherited child span against the parent's slots. In this workbook, several parent tables have no parent-owned extraction cells while their `PARENT` children own cells. A draft built from this structure would fail when registering valid child extraction spans.
+
+The repository is patched so parent slots include the union of parent-owned columns and columns from every `PARENT` child-owned range. A regression test was added for the case where the parent owns no extraction cells and only an inherited child owns a column. Changes: `src/ingestion/excel/template_repository.py` and `src/tests/test_template_catalog_repository.py`. **Tests have not been run**; owner-run validation is required.
+
+### 12.3 Remaining structural boundary
+
+Exact merged-range geometry (101 ranges) is extracted, but the current `TemplateVersion`/matcher does not include or compare a merged-range fingerprint. It cannot reject a workbook solely because a merged range changed while its text anchors remain unchanged. Do not claim merged geometry is runtime-enforced, and do not add an unapproved schema migration or operational DB change.
+
+Keep semantic slots `UNCLASSIFIED` until column meaning, period, audit/restatement state and unit are mapped from approved BANK semantics. Candidate-only status remains unchanged; no Catalog write or approval has occurred.
+
+## 13. Updated status
+
+- Current XLSX identity and cell extraction: VERIFIED against source SHA.
+- Tables/partitions and 60 extraction spans: EXACTLY RECONCILED.
+- All 15 child header bindings: `PARENT`.
+- Blank gray-positive values: 89, covered by existing blank-as-zero rule.
+- Parent-slot repository defect: PATCHED; regression test added, not yet run.
+- Merged-range runtime fingerprint: NOT IMPLEMENTED.
+- Semantic mapping: OPEN.
+- Catalog registration and approval: NOT PERFORMED; candidate only.
+- Independent later-period workbook and adapter/canonical-writer acceptance: OPEN.
+- Tasks 016 and 033: PARTIAL.
