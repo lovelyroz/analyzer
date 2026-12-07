@@ -4208,3 +4208,34 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 **محدودیت persistence:** ماتریس `database/reports/parsian_bank_periodic_cell_semantic_mapping_candidate.json` به‌دلیل رد overwrite توسط کنترل خودکار approval همچنان تغییر نکرده است؛ بنابراین شمار 9 temporal candidate در JSON snapshot همچنان برقرار است. پیوست DB-ING-011 و این بخش، تکمیل قراردادی/پیشنهاد مستند هستند و ادعای ذخیرهٔ وضعیت MAPPED در ماتریس نیستند. هیچ workaround یا مسیر جایگزینی برای دور زدن کنترل approval استفاده نشد.
 
 این تکمیل فقط ابهام temporal period این 9 سلول را رفع می‌کند؛ تخصیص Metric/Dimension ID، پذیرش semantic mapping، تأیید Template، ثبت Catalog، کنترل merged geometry و پذیرش Workbook مستقل دورهٔ بعد همچنان بازند. Tasks 007/008/016/033 وضعیت قبلی خود را حفظ می‌کنند و هیچ‌کدام با این تکمیل DONE نمی‌شوند. هیچ تست، Migration، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد.
+
+## §9.130 — رابط ویرایش صریح تقویم مالی شرکت — 2026-12-07
+
+پس از تکمیل مسیر ثبت شرکت و تقویم مالی در §9.119–§9.127، بازبینی UI نشان داد ماه شروع سال مالی هنگام ثبت اولیهٔ شرکت دریافت و ذخیره می‌شود و سرویس canonical امکان تغییر صریح آن را دارد؛ اما در پوستهٔ دسکتاپ، صفحه‌ای برای مشاهده/اصلاح تنظیم شرکت‌های از قبل ثبت‌شده وجود نداشت. برای بستن این شکاف رابطی محدود اضافه شد.
+
+### تغییرات
+- `src/ui/company_fiscal_calendar.py`: پنجرهٔ `CompanyFiscalCalendarWindow` شرکت‌های فعال را از دیتابیس می‌خواند، تنظیم ذخیره‌شدهٔ هر شرکت را از `CanonicalCompanyFiscalCalendar` نمایش می‌دهد و در نبود تنظیم، مقدار را خالی نگه می‌دارد تا کاربر صریحاً انتخاب کند.
+- تغییر ماه فقط پس از انتخاب صریح کاربر و فراخوانی `set_company_fiscal_year_start_month` انجام می‌شود؛ همان سرویس canonical، Binding شرکت، scope و Approval داخلی تنظیم ماه را اعتبارسنجی/ثبت می‌کند. UI commit/rollback را در مرز تراکنش انجام می‌دهد.
+- `register_company_fiscal_calendar_menu_action` این صفحه را به منوی میزبان متصل می‌کند؛ هیچ Tk root یا event loop جدیدی ساخته نمی‌شود.
+- `src/ui/application.py` منوی «مدیریت» را با گزینهٔ «تنظیم تقویم مالی شرکت» تکمیل کرد و متن صفحهٔ آغازین را با قابلیت جدید هم‌راستا کرد.
+- `src/tests/test_company_fiscal_calendar_ui.py`: تست اتصال منو و تست خواندن مقدار موجود، تغییر صریح ماه از فروردین به تیر و تأیید ماندگاری در Session مستقل با SQLite موقت اضافه شد.
+- `src/tests/test_application_shell.py`: قرارداد اتصال صفحهٔ جدید به همان root میزبان و حفظ رفتار خروج به‌روزرسانی شد.
+
+### مرزهای ایمنی
+- هیچ default یا حدس برای شرکت فاقد تقویم اعمال نمی‌شود؛ فیلد ماه خالی می‌ماند و ذخیره بدون انتخاب صریح رد می‌شود.
+- صفحه فقط شرکت‌های فعال را فهرست می‌کند. تغییر تنظیم برای شرکت فاقد Binding معتبر canonical به‌صورت fail-closed توسط سرویس رد می‌شود.
+- تنها منبع ذخیرهٔ ماه شروع سال مالی همان `canonical_company_fiscal_calendars` است؛ هیچ ستون تکراری به `companies` اضافه نشده است.
+- هیچ Migration، تغییر Schema، seed، ingestion یا دسترسی نوشتنی به `tehran_stock.db` عملیاتی انجام نشده است.
+
+### وضعیت راستی‌آزمایی
+- چهار فایل تغییر/ایجادشده پس از ثبت در GitHub دوباره دریافت و محتوای آن‌ها بررسی شد.
+- تست جدید و تست‌های میزبان هنوز توسط مالک اجرا نشده‌اند؛ دستیار تست یا GUI را اجرا نکرده است.
+- نتیجهٔ قبلی **91 passed in 13.25s** در §9.127 مربوط به نسخهٔ قبل از این دو تست جدید است و این تغییر را پوشش نمی‌دهد.
+
+فرمان هدفمند مالک پس از Fetch/Pull:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_fiscal_calendar_ui.py src\\tests\\test_application_shell.py src\\tests\\test_company_registration_ui.py src\\tests\\test_share_history_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
+```
+
+این تغییر، قابلیت مدیریت تقویم مالی شرکت را در سطح UI اضافه می‌کند؛ به‌معنی پذیرش ingestion پارسیان یا بستن Taskهای 007/008/016/033 نیست.
