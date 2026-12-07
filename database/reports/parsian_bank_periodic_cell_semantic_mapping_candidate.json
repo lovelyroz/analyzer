@@ -35,105 +35,139 @@
     "by_table": {
       "T01": {
         "cells": 56,
-        "unclassified": 55,
-        "candidate": 54,
-        "mapped": 1
+        "fully_classified": 1,
+        "candidate_or_unresolved": 55,
+        "measure_mapped": 4,
+        "row_mapped": 4,
+        "temporal_mapped": 28
       },
       "T02": {
         "cells": 12,
-        "unclassified": 12,
-        "candidate": 12,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 12,
+        "measure_mapped": 0,
+        "row_mapped": 0,
+        "temporal_mapped": 6
       },
       "T03": {
         "cells": 70,
-        "unclassified": 70,
-        "candidate": 70,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 70,
+        "measure_mapped": 0,
+        "row_mapped": 10,
+        "temporal_mapped": 35
       },
       "T04": {
         "cells": 143,
-        "unclassified": 143,
-        "candidate": 143,
-        "mapped": 0
+        "fully_classified": 143,
+        "candidate_or_unresolved": 0,
+        "measure_mapped": 143,
+        "row_mapped": 143,
+        "temporal_mapped": 143
       },
       "T05": {
         "cells": 66,
-        "unclassified": 65,
-        "candidate": 64,
-        "mapped": 1
+        "fully_classified": 1,
+        "candidate_or_unresolved": 65,
+        "measure_mapped": 2,
+        "row_mapped": 4,
+        "temporal_mapped": 33
       },
       "T06": {
         "cells": 48,
-        "unclassified": 44,
-        "candidate": 44,
-        "mapped": 4
+        "fully_classified": 4,
+        "candidate_or_unresolved": 44,
+        "measure_mapped": 4,
+        "row_mapped": 8,
+        "temporal_mapped": 48
       },
       "T07": {
         "cells": 7,
-        "unclassified": 7,
-        "candidate": 7,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 7,
+        "measure_mapped": 0,
+        "row_mapped": 2,
+        "temporal_mapped": 7
       },
       "T08": {
         "cells": 4,
-        "unclassified": 4,
-        "candidate": 4,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 4,
+        "measure_mapped": 0,
+        "row_mapped": 0,
+        "temporal_mapped": 4
       },
       "T09": {
         "cells": 6,
-        "unclassified": 4,
-        "candidate": 4,
-        "mapped": 2
+        "fully_classified": 2,
+        "candidate_or_unresolved": 4,
+        "measure_mapped": 2,
+        "row_mapped": 2,
+        "temporal_mapped": 6
       },
       "T10": {
         "cells": 18,
-        "unclassified": 18,
-        "candidate": 18,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 18,
+        "measure_mapped": 0,
+        "row_mapped": 2,
+        "temporal_mapped": 18
       },
       "T11": {
         "cells": 3,
-        "unclassified": 3,
-        "candidate": 3,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 3,
+        "measure_mapped": 0,
+        "row_mapped": 0,
+        "temporal_mapped": 3
       },
       "T12": {
         "cells": 12,
-        "unclassified": 12,
-        "candidate": 12,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 12,
+        "measure_mapped": 12,
+        "row_mapped": 0,
+        "temporal_mapped": 12
       },
       "T13": {
         "cells": 3,
-        "unclassified": 3,
-        "candidate": 3,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 3,
+        "measure_mapped": 0,
+        "row_mapped": 1,
+        "temporal_mapped": 0
       },
       "T14": {
         "cells": 2,
-        "unclassified": 2,
-        "candidate": 2,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 2,
+        "measure_mapped": 0,
+        "row_mapped": 0,
+        "temporal_mapped": 0
       },
       "T15": {
         "cells": 1,
-        "unclassified": 1,
-        "candidate": 1,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 1,
+        "measure_mapped": 0,
+        "row_mapped": 0,
+        "temporal_mapped": 0
       },
       "T16": {
         "cells": 3,
-        "unclassified": 3,
-        "candidate": 3,
-        "mapped": 0
+        "fully_classified": 0,
+        "candidate_or_unresolved": 3,
+        "measure_mapped": 0,
+        "row_mapped": 0,
+        "temporal_mapped": 0
       },
       "T17": {
         "cells": 5,
-        "unclassified": 0,
-        "candidate": 0,
-        "mapped": 5
+        "fully_classified": 5,
+        "candidate_or_unresolved": 0,
+        "measure_mapped": 5,
+        "row_mapped": 5,
+        "temporal_mapped": 5
       }
     },
     "blank_count": 89,
@@ -196,7 +230,9 @@
         "164": "MOVEMENT",
         "165": "CLOSING_BALANCE"
       }
-    }
+    },
+    "fully_classified_cells": 156,
+    "unresolved_or_candidate_cells": 303
   },
   "cells": [
     {
