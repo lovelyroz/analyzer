@@ -291,3 +291,24 @@ def test_register_company_ignores_inactive_external_approval_for_user_entered_id
     assert binding is not None
     assert binding.approval_ref != "inactive-company-approval"
     assert binding.approval_ref.startswith("approval:user-input-company:")
+
+
+def test_register_company_validates_company_fields_before_creating_internal_reference(company_session):
+    session, industry_id = company_session
+
+    with pytest.raises(CompanyConfigurationError) as exc:
+        register_company(
+            session,
+            ticker=" ",
+            company_name="Invalid Ticker",
+            industry_id=industry_id,
+            codal_symbol="codal-invalid-ticker",
+            fiscal_year_start_month=1,
+        )
+
+    assert exc.value.code == "COMPANY_TICKER_REQUIRED"
+    assert session.scalar(select(Company).where(Company.ticker == " ")) is None
+    assert session.scalar(select(CanonicalApproval).where(
+        CanonicalApproval.external_identity == "codal-invalid-ticker",
+        CanonicalApproval.approval_kind == "company",
+    )) is None
