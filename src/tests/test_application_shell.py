@@ -1,0 +1,92 @@
+from src.ui import application
+
+
+class _FakeMenu:
+    def __init__(self, _parent, **_kwargs):
+        self.cascades = []
+        self.commands = []
+
+    def add_cascade(self, **kwargs):
+        self.cascades.append(kwargs)
+
+    def add_command(self, **kwargs):
+        self.commands.append(kwargs)
+
+
+class _FakeWidget:
+    def __init__(self, *_args, **_kwargs):
+        self.packed = []
+
+    def pack(self, **kwargs):
+        self.packed.append(kwargs)
+
+
+class _FakeRoot:
+    def __init__(self):
+        self.calls = []
+        self.destroyed = False
+
+    def title(self, value):
+        self.calls.append(("title", value))
+
+    def geometry(self, value):
+        self.calls.append(("geometry", value))
+
+    def minsize(self, width, height):
+        self.calls.append(("minsize", width, height))
+
+    def configure(self, **kwargs):
+        self.calls.append(("configure", kwargs))
+
+    def destroy(self):
+        self.destroyed = True
+
+
+def test_application_shell_hosts_existing_screens_without_creating_another_root(monkeypatch):
+    root = _FakeRoot()
+    registered = []
+
+    monkeypatch.setattr(application.tk, "Menu", _FakeMenu)
+    monkeypatch.setattr(application.ttk, "Frame", _FakeWidget)
+    monkeypatch.setattr(application.ttk, "Label", _FakeWidget)
+    monkeypatch.setattr(
+        application,
+        "register_company_menu_action",
+        lambda menu, parent, **kwargs: registered.append(("company", menu, parent)),
+    )
+    monkeypatch.setattr(
+        application,
+        "register_share_history_menu_action",
+        lambda menu, parent: registered.append(("shares", menu, parent)),
+    )
+
+    application.AnalyzerApplication(root)
+
+    assert [item[0] for item in registered] == ["company", "shares"]
+    assert all(item[2] is root for item in registered)
+    assert ("title", "سامانه تحلیل مالی") in root.calls
+    assert any(call[0] == "configure" for call in root.calls)
+
+
+def test_application_shell_exit_command_closes_host_root(monkeypatch):
+    root = _FakeRoot()
+    menus = []
+
+    class CapturingMenu(_FakeMenu):
+        def __init__(self, parent, **kwargs):
+            super().__init__(parent, **kwargs)
+            menus.append(self)
+
+    monkeypatch.setattr(application.tk, "Menu", CapturingMenu)
+    monkeypatch.setattr(application.ttk, "Frame", _FakeWidget)
+    monkeypatch.setattr(application.ttk, "Label", _FakeWidget)
+    monkeypatch.setattr(application, "register_company_menu_action", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(application, "register_share_history_menu_action", lambda *_args: None)
+
+    application.AnalyzerApplication(root)
+
+    application_menu = menus[2]
+    exit_command = next(command for command in application_menu.commands if command["label"] == "خروج")
+    exit_command["command"]()
+
+    assert root.destroyed is True
