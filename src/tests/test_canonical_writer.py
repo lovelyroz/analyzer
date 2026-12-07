@@ -467,13 +467,13 @@ def test_migration_nine_enforces_unique_company_symbols_but_allows_missing_codal
 def test_shared_bank_template_root_is_industry_scoped_and_unique_per_report_type(db):
     engine, factory = db
     with factory.begin() as session:
-        shared = CompanyTableTemplate(
-            template_id="shared-bank-periodic", scope_type="INDUSTRY",
-            company_id=None, industry_code="BANK",
-            report_type_id="PERIODIC_FINANCIAL", created_by="test-fixture",
-        )
-        session.add(shared)
-        session.flush()
+        periodic = session.scalar(select(CompanyTableTemplate).where(
+            CompanyTableTemplate.report_type_id == "PERIODIC_FINANCIAL"))
+        monthly = session.scalar(select(CompanyTableTemplate).where(
+            CompanyTableTemplate.report_type_id == "MONTHLY_ACTIVITY"))
+        assert periodic.scope_type == monthly.scope_type == "INDUSTRY"
+        assert periodic.industry_code == monthly.industry_code == "BANK"
+        assert periodic.template_id != monthly.template_id
         duplicate = CompanyTableTemplate(
             template_id="shared-bank-periodic-duplicate", scope_type="INDUSTRY",
             company_id=None, industry_code="BANK",
@@ -483,12 +483,6 @@ def test_shared_bank_template_root_is_industry_scoped_and_unique_per_report_type
             with session.begin_nested():
                 session.add(duplicate)
                 session.flush()
-        monthly = CompanyTableTemplate(
-            template_id="shared-bank-monthly", scope_type="INDUSTRY",
-            company_id=None, industry_code="BANK",
-            report_type_id="MONTHLY_ACTIVITY", created_by="test-fixture",
-        )
-        session.add(monthly)
     with engine.connect() as connection:
         columns = {item["name"] for item in inspect(connection).get_columns("company_table_template")}
         assert {"scope_type", "company_id", "industry_code"}.issubset(columns)
@@ -499,18 +493,16 @@ def test_shared_bank_template_root_is_industry_scoped_and_unique_per_report_type
 def test_shared_bank_template_approval_trigger_uses_industry_scope(db):
     _engine, factory = db
     with factory.begin() as session:
-        template = CompanyTableTemplate(
-            template_id="shared-bank-approval", scope_type="INDUSTRY",
-            company_id=None, industry_code="BANK",
-            report_type_id="PERIODIC_FINANCIAL", created_by="test-fixture",
-        )
-        session.add(template)
-        session.flush()
+        template = session.get(CompanyTableTemplate, "template-fixture")
+        prior_version_id = session.scalar(select(
+            CompanyTableTemplateVersion.template_version_id).where(
+                CompanyTableTemplateVersion.template_id == template.template_id,
+                CompanyTableTemplateVersion.version_label == "1"))
         digest = "c" * 64
-        identity = f"{template.template_id}:1:{digest}"
+        identity = f"{template.template_id}:2:{digest}"
         scope = {
             "industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
-            "template_id": template.template_id, "template_version": "1",
+            "template_id": template.template_id, "template_version": "2",
             "template_sha256": digest,
         }
         approval_ref = "approval-shared-bank-template"
@@ -521,9 +513,10 @@ def test_shared_bank_template_approval_trigger_uses_industry_scope(db):
         ))
         session.flush()
         version = CompanyTableTemplateVersion(
-            template_id=template.template_id, version_number=1, version_label="1",
+            template_id=template.template_id, version_number=2, version_label="2",
             status="DRAFT", source_workbook_sha256="d" * 64,
             template_sha256=digest, template_schema_version=1, created_by="test-fixture",
+            supersedes_version_id=prior_version_id,
         )
         session.add(version)
         session.flush()
@@ -539,7 +532,7 @@ def test_shared_bank_template_approval_trigger_uses_industry_scope(db):
 def test_same_shared_bank_template_version_resolves_for_two_banks(db):
     _engine, factory = db
     definition = TemplateVersion(
-        template_id="shared-resolve-template", version="1", approved=False,
+        template_id="template-fixture", version="2", approved=False,
         source_workbook_sha256="a" * 64, worksheet_name="Annual", worksheet_ordinal=1,
         tables=(TableRule(
             code="income", title_cell="A1", title_text="Revenue", bounds="A1:B2",
@@ -565,22 +558,27 @@ def test_same_shared_bank_template_version_resolves_for_two_banks(db):
             internal_id=second.company_id, approval_ref="approval-company-2", is_active=True,
         ))
         repository = TemplateCatalogRepository(session)
+        predecessor_id = session.scalar(select(
+            CompanyTableTemplateVersion.template_version_id).where(
+                CompanyTableTemplateVersion.template_id == definition.template_id,
+                CompanyTableTemplateVersion.version_label == "1"))
         version = repository.create_draft(
             template_id=definition.template_id, industry_code="BANK",
-            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            report_type_id="PERIODIC_FINANCIAL", version_label="2",
             source_workbook_sha256=definition.source_workbook_sha256,
             actor="test-operator", definition=definition,
+            supersedes_version_id=predecessor_id,
         )
         digest = definition.template_sha256.lower()
         approval_ref = "approval-shared-resolve-template"
         scope = {
             "industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
-            "template_id": definition.template_id, "template_version": "1",
+            "template_id": definition.template_id, "template_version": "2",
             "template_sha256": digest,
         }
         session.add(CanonicalApproval(
             approval_kind="template",
-            external_identity=f"{definition.template_id}:1:{digest}",
+            external_identity=f"{definition.template_id}:2:{digest}",
             approval_ref=approval_ref, is_active=True,
             scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
         ))
