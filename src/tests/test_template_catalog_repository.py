@@ -64,7 +64,7 @@ def _create_approved(session, company_id: int, version: str, supersedes: int | N
         definition=definition, supersedes_version_id=supersedes)
     reference = f"approval-{version}"
     identity = f"template-test:{version}:{definition.template_sha256}"
-    scope = {"company_id": "company-test", "report_type_id": "PERIODIC_FINANCIAL",
+    scope = {"industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
              "template_id": "template-test", "template_version": version,
              "template_sha256": definition.template_sha256.lower()}
     session.add(CanonicalApproval(approval_ref=reference, approval_kind="template",
@@ -103,7 +103,7 @@ def historical_catalog_session(tmp_path, monkeypatch):
             "INSERT INTO schema_migrations(version,name,applied_at) "
             "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 16
+    assert MigrationRunner(engine).upgrade() == 18
     with Session(engine) as session:
         with session.begin():
             industry = Industry(industry_code="BANK", industry_name="Bank")
@@ -687,7 +687,7 @@ def test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral(historic
         # The same coordinates in a different template version are independent.
         approval_ref = "approval-historical-cross-node-v1"
         identity = f"template-test:1:{definition.template_sha256}"
-        scope = {"company_id": "company-test-historical",
+        scope = {"industry_code": "BANK",
             "report_type_id": "PERIODIC_FINANCIAL", "template_id": "template-test",
             "template_version": "1", "template_sha256": definition.template_sha256.lower()}
         session.add(CanonicalApproval(approval_ref=approval_ref, approval_kind="template",
