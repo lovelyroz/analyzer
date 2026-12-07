@@ -1134,7 +1134,6 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", _apply_template_catalog_mutation_hardening),
         Migration(17, "canonical_value_conversion_policy_after_legacy_v9", _apply_canonical_value_conversion_policy),
         Migration(18, "shared_bank_template_scope_after_legacy_v9", _apply_shared_bank_template_scope),
-        Migration(19, "company_fiscal_start_month_after_legacy_v9", _apply_company_fiscal_start_month),
     )
 
 
