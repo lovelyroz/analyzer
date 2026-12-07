@@ -193,6 +193,11 @@ def _template_diagnostics(template: TemplateVersion) -> list[MatchDiagnostic]:
     return diagnostics
 
 
+def template_definition_diagnostics(template: TemplateVersion) -> tuple[MatchDiagnostic, ...]:
+    """Validate a stored or candidate definition without matching a workbook."""
+    return tuple(_template_diagnostics(template))
+
+
 def match_template(template: TemplateVersion, observation: WorkbookObservation) -> TemplateMatchResult:
     """Return a complete exact structural match or deterministic rejection."""
     diagnostics = _template_diagnostics(template)

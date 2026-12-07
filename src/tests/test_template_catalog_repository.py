@@ -301,6 +301,43 @@ def test_repository_fails_closed_for_an_unapproved_draft(catalog_session):
                 report_type_id="PERIODIC_FINANCIAL")
 
 
+def test_create_draft_rejects_definition_without_table_rules(catalog_session):
+    session, _company_id = catalog_session
+    definition = TemplateVersion("invalid-template", "1", False, "a" * 64,
+        "Annual", 1, ())
+    with session.begin_nested():
+        with pytest.raises(ValueError, match="TEMPLATE_DEFINITION_INVALID"):
+            TemplateCatalogRepository(session).create_draft(
+                template_id="invalid-template", industry_code="BANK",
+                report_type_id="PERIODIC_FINANCIAL", version_label="1",
+                source_workbook_sha256=definition.source_workbook_sha256,
+                actor="test-operator", definition=definition,
+            )
+        assert session.get(CompanyTableTemplate, "invalid-template") is None
+
+
+def test_approval_rejects_invalid_stored_definition(catalog_session, monkeypatch):
+    session, company_id = catalog_session
+    with session.begin_nested():
+        definition = _definition("1")
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id="template-test", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition,
+        )
+        invalid = TemplateVersion("template-test", "1", False, "a" * 64,
+            "Annual", 1, ())
+        monkeypatch.setattr(TemplateCatalogRepository, "_load_definition",
+            lambda self, row: invalid)
+
+        with pytest.raises(ValueError, match="TEMPLATE_DEFINITION_INVALID"):
+            TemplateLifecycleService(session).approve(
+                version.template_version_id, actor="test-operator",
+                approval_ref="unused-approval", company_external_id="company-test",
+            )
+
+
 def test_draft_revision_requires_valid_predecessor_and_exact_scope(catalog_session):
     session, company_id = catalog_session
     with session.begin_nested():

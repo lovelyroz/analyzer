@@ -498,7 +498,15 @@ def test_shared_bank_template_approval_trigger_uses_industry_scope(db):
             CompanyTableTemplateVersion.template_version_id).where(
                 CompanyTableTemplateVersion.template_id == template.template_id,
                 CompanyTableTemplateVersion.version_label == "1"))
-        digest = "c" * 64
+        definition = TemplateVersion(
+            template_id=template.template_id, version="2", approved=False,
+            source_workbook_sha256="d" * 64, worksheet_name="Annual",
+            worksheet_ordinal=1,
+            tables=(TableRule("income", "A1", "Revenue", "A1:B2",
+                              header_cells=(("B1", "Amount"),),
+                              owned_ranges=("B2:B2",)),),
+        )
+        digest = definition.template_sha256
         identity = f"{template.template_id}:2:{digest}"
         scope = {
             "industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
@@ -512,14 +520,13 @@ def test_shared_bank_template_approval_trigger_uses_industry_scope(db):
             scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
         ))
         session.flush()
-        version = CompanyTableTemplateVersion(
-            template_id=template.template_id, version_number=2, version_label="2",
-            status="DRAFT", source_workbook_sha256="d" * 64,
-            template_sha256=digest, template_schema_version=1, created_by="test-fixture",
+        version = TemplateCatalogRepository(session).create_draft(
+            template_id=template.template_id, industry_code="BANK",
+            report_type_id="PERIODIC_FINANCIAL", version_label="2",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-fixture", definition=definition,
             supersedes_version_id=prior_version_id,
         )
-        session.add(version)
-        session.flush()
         TemplateLifecycleService(session).approve(
             version.template_version_id, actor="test-approver",
             approval_ref=approval_ref, industry_code="BANK",

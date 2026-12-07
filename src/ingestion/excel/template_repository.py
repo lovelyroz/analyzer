@@ -12,7 +12,9 @@ from sqlalchemy.orm import Session, aliased
 
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
 from src.ingestion.common.sha256 import normalize_sha256
-from src.ingestion.excel.deterministic_matcher import PartitionRule, TableRule, TemplateVersion
+from src.ingestion.excel.deterministic_matcher import (
+    PartitionRule, TableRule, TemplateVersion, template_definition_diagnostics,
+)
 from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle, TemplateResolutionError, resolve_active_template
 from src.ingestion.excel.report_types import CONTROLLED_REPORT_TYPES
 from src.models.entity import Company, Industry
@@ -347,6 +349,8 @@ class TemplateCatalogRepository:
                 or normalize_sha256(definition.source_workbook_sha256) is None
                 or normalize_sha256(definition.source_workbook_sha256) != normalize_sha256(source_workbook_sha256)):
             raise ValueError("TEMPLATE_DRAFT_DEFINITION_MISMATCH")
+        if template_definition_diagnostics(definition):
+            raise ValueError("TEMPLATE_DEFINITION_INVALID")
         # company_id is accepted only as a compatibility input for callers
         # already holding a company record; it never creates a company-owned
         # BANK template.

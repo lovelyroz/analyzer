@@ -5,6 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
+from src.ingestion.excel.deterministic_matcher import template_definition_diagnostics
 from src.ingestion.excel.template_repository import TemplateCatalogRepository
 from src.models.template_catalog import CompanyTableTemplateVersion
 
@@ -26,6 +27,8 @@ class TemplateLifecycleService:
         scope_template = self.session.get(CompanyTableTemplate, row.template_id)
         if scope_template is None:
             raise ValueError("TEMPLATE_SCOPE_INVALID")
+        if template_definition_diagnostics(self.repository._load_definition(row)):
+            raise ValueError("TEMPLATE_DEFINITION_INVALID")
 
         if scope_template.scope_type == "INDUSTRY":
             resolved_industry = scope_template.industry_code
