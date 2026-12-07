@@ -1,0 +1,82 @@
+# DB-ING-006 — Parsian BANK Periodic Template Definition
+
+Status: **STRUCTURAL DEFINITION BUILT / CANDIDATE ONLY / NOT REGISTERED OR APPROVED**
+
+## 1. Source identity
+
+- Workbook: `excel/parsian_periodic.xlsx`
+- SHA-256: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`
+- Size: 34450 bytes
+- Worksheet: `Recovered_Sheet1`, ordinal 1
+- Used range: `A1:L411`
+- Read-only source extraction: DB-ING-005 and `parsian_current_workbook_cell_extraction.json`
+
+## 2. Candidate definition artifact
+
+The machine-readable candidate is:
+
+`database/reports/parsian_bank_periodic_template_definition_candidate.json`
+
+It contains the current `TemplateVersion`-compatible structural definition, with provisional identity `BANK_PERIODIC_SHARED` / `CANDIDATE_2026_12_07`. The identity is explicitly provisional; no persistent Catalog root or version was created.
+
+- 17 TABLE nodes
+- 15 SUBTABLE nodes
+- 94 non-empty header text anchors, preserving literal source values and coordinates
+- 60 exact extraction spans, each carrying its owner, source column, inclusive row interval and `BLANK_GRAY_AS_ZERO` policy
+- 101 observed merged ranges retained as sidecar evidence, not yet enforced by the current matcher
+
+## 3. Table-level structural inventory
+
+| Node | Title cell | Bounds | Header text cells | Table spans | Children | Child spans |
+|---|---|---|---:|---:|---:|---:|
+| T01 | A8 | A10:D42 | 7 | 0 | 3 | 6 |
+| T02 | A58 | A60:D68 | 7 | 2 | 1 | 2 |
+| T03 | A77 | A79:C119 | 5 | 0 | 3 | 6 |
+| T04 | A128 | A130:L165 | 12 | 0 | 1 | 11 |
+| T05 | A174 | A176:D213 | 7 | 0 | 3 | 6 |
+| T06 | A236 | A238:I253 | 13 | 8 | 0 | 0 |
+| T07 | A264 | A266:C275 | 4 | 0 | 1 | 1 |
+| T08 | A277 | A279:B283 | 2 | 1 | 0 | 0 |
+| T09 | A300 | A302:C308 | 3 | 1 | 0 | 0 |
+| T10 | A311 | A313:D332 | 4 | 0 | 1 | 1 |
+| T11 | A334 | A336:C339 | 3 | 1 | 0 | 0 |
+| T12 | A351 | A353:I358 | 10 | 3 | 0 | 0 |
+| T13 | A359 | A361:C367 | 3 | 0 | 2 | 3 |
+| T14 | A374 | A376:C378 | 3 | 1 | 0 | 0 |
+| T15 | A384 | A386:C387 | 3 | 1 | 0 | 0 |
+| T16 | A393 | A395:C398 | 3 | 1 | 0 | 0 |
+| T17 | A403 | A404:E405 | 5 | 5 | 0 | 0 |
+
+## 4. Partition header binding
+
+All 15 child nodes use `header_inheritance=PARENT`. The evidence check found zero independent blue header cells inside every partition's bounds. The parent table header is therefore the only header definition evidenced inside the current workbook. This resolves the structural binding; it does not assign semantic meanings to columns.
+
+## 5. Extraction-span persistence requirements
+
+The 60 spans are included as explicit proposed `TemplateExtractionSpan` inputs in the candidate JSON. They must be registered only after a DRAFT's node IDs exist, using the repository's separate `add_extraction_span()` phase. The exact 60 spans must not be replaced by broad rectangular ranges.
+
+A repository defect was fixed before this step: parent column slots now include columns owned by inherited children, even if the parent itself owns no extraction cells. A regression test was added for this case. The code and test are not yet run.
+
+## 6. Known limits and open gates
+
+1. **Semantic mappings:** the 94 literal header anchors and per-column literal paths are not canonical metric assignments. Keep slots `UNCLASSIFIED` until meaning, period, audit/restatement state and unit are evidenced.
+2. **Merged geometry:** 101 ranges are retained in the candidate sidecar, but the current `TemplateVersion` and matcher do not compare merged-range fingerprints. No runtime guarantee is claimed.
+3. **Path de-duplication:** the source JSON contains eight repeated merged-anchor records in column paths. De-duplicate identical `(coordinate, text, row)` records before semantic mapping; do not alter the source workbook.
+4. **Approval:** candidate is not owner-approved. Do not register as an approved version or create an approval.
+5. **Workbook acceptance:** a separate later-period workbook must pass the adapter and canonical writer before production acceptance.
+
+The 89 blank gray-positive owned cells remain governed by the settled rule **gray blank = zero**. They are not extraction ownership gaps.
+
+## 7. Status
+
+- Structural definition in current matcher shape: BUILT as a non-persistent candidate.
+- Catalog shared BANK scope: mapped; no database write performed.
+- Exact ownership: 459 cells / 60 spans reconciled.
+- Header binding: all 15 children PARENT.
+- Semantic mapping: OPEN.
+- Merged-range runtime enforcement: OPEN.
+- Owner approval: OPEN.
+- Adapter and canonical-writer validation against a later-period workbook: OPEN.
+- Tasks 016 and 033: **PARTIAL**.
+
+No tests, scripts, application, operational database, migration, or ingestion were run.
