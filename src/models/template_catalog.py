@@ -42,7 +42,7 @@ class CompanyTableTemplate(Base):
     template_id = Column(String(200), primary_key=True)
     scope_type = Column(String(12), nullable=False, default="COMPANY", server_default=text("'COMPANY'"))
     company_id = Column(Integer, ForeignKey("companies.company_id", ondelete="RESTRICT"), nullable=True)
-    industry_code = Column(String(40), ForeignKey("industries.industry_code", ondelete="RESTRICT"), nullable=True)
+    industry_code = Column(String(50), ForeignKey("industries.industry_code", ondelete="RESTRICT"), nullable=True)
     report_type_id = Column(
         String(40), ForeignKey("canonical_report_types.report_type_id", ondelete="RESTRICT"), nullable=False
     )
