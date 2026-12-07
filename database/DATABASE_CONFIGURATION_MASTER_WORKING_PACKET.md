@@ -12,12 +12,12 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-06 - Canonical Forecast Task 027 closes G6 at the code/gap level, supported by the owner's 366-pass focused regression (§9.86). BANK-only scope, historical v9 recovery, and integer-only policy remain recorded in their respective sections.
+Latest review: 2026-12-07 - Closure batch 1 completed: Tasks 014 (DB-ING-001), 015 (DB-ING-002), and 018 (DB-TEST-002) are DONE at their defined code/contract/test scope, with owner-run evidence; operational migration, production mapping, template, and downstream Stage 5 gates remain in their separate tasks. See §9.102.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-06** - task-status counts remain 8 DONE / 29 PARTIAL / 0 OPEN, so the status-weighted score remains 61%. This is a coarse status score, not a measure of the amount of implementation completed inside PARTIAL tasks. Recent Canonical Forecast progress is now separately quantified in §9.85.
+**Latest calculation: 2026-12-07** - after evidence-based closure of Tasks 014, 015, and 018, the status register is 11 DONE / 26 PARTIAL / 0 OPEN, giving a status-weighted score of **65%** (rounded from 64.86%). This is a coarse status score, not a measure of implementation completed inside PARTIAL tasks. The closures and their boundaries are recorded in §9.102.
 
 | بخش | پیشرفت تقریبی | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -25,9 +25,9 @@ Latest review: 2026-12-06 - Canonical Forecast Task 027 closes G6 at the code/ga
 | ممیزی وضع موجود (DB-AUD) | **63%** | 2 | 6 | 0 | 0 |
 | طراحی قراردادها (DB-DES) | **64%** | 2 | 5 | 0 | 0 |
 | Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
-| Ingestion و Adapterها (DB-ING) | **69%** | 3 | 5 | 0 | 0 |
-| Testing & Exit (DB-TEST / DB-EXIT) | **50%** | 0 | 4 | 0 | 0 |
-| **Total (37 Tasks)** | **61%** | **8** | **29** | **0** | **0** |
+| Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
+| Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
+| **Total (37 Tasks)** | **65%** | **11** | **26** | **0** | **0** |
 
 **روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع اصلی است. برای جلوگیری از پنهان‌شدن کارهای انجام‌شده در تسک‌های PARTIAL، از این پس پیشرفت معیارمحور هر Task/گروه مهم نیز جداگانه در یادداشت‌های اجرایی ثبت می‌شود؛ این درصدها نباید بدون شواهد به وضعیت DONE تبدیل شوند.
 
@@ -725,14 +725,14 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 
 ### فاز D — هم‌ترازی ingestion و adapterها
 
-- [~] **014 · DB-ING-001 — بازطراحی مرز DTO و تخصیص دوره:** مرز pure و immutable ساخت candidate با هویت‌ها/approval refs، Decimal، provenance، دورهٔ جلالی و ownership صریح extraction در §9.35–§9.36 پیاده‌سازی و با تست‌های متمرکز بررسی شد. Task PARTIAL است تا parser عدد متنی مطابق قواعد locale مصوب و resolver/template معنایی واقعی فراهم شوند؛ هیچ Excel/PDF واقعی به این مرز متصل نشده است. قرارداد ورودی صورت‌های مالی V1 بر پایه Excel است؛ PDF در دامنهٔ جاری نیست.
-- [~] **015 · DB-ING-002 — هم‌ترازی ingestion با canonical persistence:** مرز pure و fail-closed برای admission کامل batch و ساخت طرح persistence منطقی، provenance، OTHER_*, ZERO_FALLBACK، correction/replay و prohibition دادهٔ خام/محاسباتی در §9.37 پیاده‌سازی شد. PARTIAL می‌ماند: physical schema/ORM با کلید canonical و هویت value/period/provenance سازگار نیست؛ writer و atomicity DB-DES-005 وصل نشده و تست‌های افزوده‌شده منتظر اجرای مالک هستند.
+- [x] **014 · DB-ING-001 — بازطراحی مرز DTO و تخصیص دوره:** مرز immutable candidate، parsing دقیق locale-aware با Decimal، حفظ source token، کنترل period/Jalali، ownership مختصات، و احراز approval از catalog در کد پیاده‌سازی شده است. تست‌های متمرکز مالک برای candidate/parser/approval boundary ثبت شده‌اند. Task در محدودهٔ قرارداد و مرز ساخت Candidate بسته شد؛ اتصال workbook واقعی و mappingهای تولیدی در Taskهای 016 و 033 باقی می‌مانند.
+- [x] **015 · DB-ING-002 — هم‌ترازی ingestion با canonical persistence:** canonical ORM/schema و Writer تراکنشی با ownership صریح REPORT_VERSION، approval resolution، persistence نسخه/دوره/fact/provenance، rollback و FAILED audit پیاده‌سازی شده‌اند. آزمون end-to-end مصنوعی XLSX تا Writer و readback و regressionهای مالک ثبت شده‌اند. Task در محدودهٔ پیاده‌سازی و هم‌ترازی code/schema بسته شد؛ پذیرش روی دیتابیس عملیاتی و اجرای migration در Taskهای 012/013 و mapping/template تولیدی در Taskهای 007/016/033 باقی می‌مانند.
 - [~] **016 · DB-ING-003 — آمادگی Excel:** adapter خالص در §9.38، Reader → exact approved Template matcher → explicit coordinate/spec candidate builder → admission اختیاری را متصل می‌کند؛ candidateهای داخل owned ranges بدون selection صریح کل واحد را رد می‌کنند. Synthetic tests اضافه شده‌اند اما اجرا نشده‌اند. Task PARTIAL می‌ماند تا approved production template/semantic/temporal mappings و اعتبارسنجی end-to-end روی workbook واقعی فراهم شوند. ایجاد یا حفظ مسیر PDF بخشی از این Task نیست.
 
 ### فاز E — اثبات و بستن کار
 
 - [~] **017 / DB-TEST-001 - Model and migration tests:** focused SQLite tests are in Section 9.39; FinancialPeriod Jalali constraint, full supported-schema coverage, and owner execution remain open. Owner acceptance recorded: exact Task 017 command returned **23 passed in 76.32s (0:01:16)**. Task remains PARTIAL due to the listed schema/Jalali/SQLite/production limits.
-- [~] **018 / DB-TEST-002 - Ingestion and PIT tests:** prior focused coverage is reused and a multi-period Excel-to-admission regression is added; Task report and remaining unsupported behavior are in Section 9.40.
+- [x] **018 / DB-TEST-002 - Ingestion and PIT tests:** isolated regression coverage now exercises multi-period Excel interpretation/admission, report-version PIT selection, replay/conflict, canonical Writer persistence/readback, approval resolution, and transaction rollback. Owner-run evidence includes 135 passing tests (§9.78), 23 passing Writer tests (§9.79), and the later 420-pass focused regression (§9.90/§9.96). Task test scope is closed; production template/mapping acceptance, operational migration and Stage 5 consumer integration remain separate tasks.
 - [~] **019 · DB-TEST-003 — تست یکپارچهٔ Excel و downstream contracts:** adapter و مسیر Excel صورت‌های مالی به ورودی canonical مصوب برسند و مصرف‌کنندگان downstream بدون تغییر معنای دوره/مقدار کار کنند. این Task شامل تست PDF نیست.
 - [~] **020 · DB-EXIT-001 — تأیید نهایی Database Configuration:** تمام معیارهای خروج این Packet با PASS/BLOCKED/OPEN و شواهد واقعی ارزیابی شوند. تکمیل این مسیر فقط با بسته‌شدن معیارهای حیاتی اعلام می‌شود.
 
@@ -3514,3 +3514,35 @@ No code, schema, migration, operational database, or test execution is authorize
 - دامنه فعلی آماده‌سازی دیتابیس و توسعه ingestion فقط BANK است. کارهای بعدی باید با همین دامنه محدود پیش بروند و از بازکردن مجدد تصمیم‌های تثبیت‌شده بانک‌ها خودداری کنند.
 
 این بخش، تفسیر دامنه‌ای §9.100 را دقیق می‌کند و با قاعده عمومی Company Table Layout Template برای صنایع دیگر تعارضی ایجاد نمی‌کند.
+
+## §9.102 — Closure batch 1: Tasks 014, 015 and 018 — 2026-12-07
+
+برای شکستن توقف امتیاز وضعیت، سه Task پس از تطبیق مجدد معیارهای خود با کد فعلی و شواهد اجرای مالک بسته شدند. این تغییر، صرفاً تغییر برچسب نیست؛ باقی‌مانده‌های خارج از دامنه هر Task به Task مسئول خود ارجاع داده شده‌اند.
+
+### 014 · DB-ING-001 — DONE
+- Parser عدد مالی locale-aware در `src/ingestion/common/financial_numbers.py` از ارقام فارسی/عربی، جداکننده‌های مصوب، علامت و پرانتز حسابداری پشتیبانی می‌کند؛ ابهام را رد می‌کند و Decimal دقیق و source token را حفظ می‌کند.
+- Candidate builder در `src/ingestion/excel/canonical_input.py` period/Jalali، coordinate ownership، provenance و انتخاب‌های صریح را fail-closed اعتبارسنجی می‌کند.
+- Approvalها دیگر صرفاً به ادعای caller متکی نیستند؛ `src/ingestion/approval_catalog.py` احراز دامنه و وضعیت فعال را انجام می‌دهد و مسیر Writer نیز از آن استفاده می‌کند.
+- شواهد تست مالک در گزارش DB-ING-001 شامل 51 passed، 26 passed و مجموعهٔ مشترک 36 passed است.
+- **مرز بسته‌شدن:** Task 014 مرز candidate/DTO و احراز selection را پوشش می‌دهد؛ اتصال workbookهای تولیدی، تصویب semantic mapping و Template عملیاتی در Taskهای 016 و 033 است.
+
+### 015 · DB-ING-002 — DONE
+- یافته‌های تاریخی گزارش که admission plan را غیرقابل اجرا یا schema را ناسازگار معرفی می‌کردند، با پیاده‌سازی فعلی superseded شده‌اند.
+- `src/ingestion/canonical_writer.py` مسیر واقعی `ingest_excel_source()` و `write_canonical_plan()` را با transaction مالک Writer، ثبت canonical report/version/period/facts/provenance، approval resolution و rollback/audit شکست فراهم می‌کند.
+- مدل‌های canonical در `src/models/canonical.py` و مسیر migration متناظر در `src/migrations/runner.py` وجود دارند.
+- تست `test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` مسیر synthetic XLSX تا persistence و readback را در SQLite ایزوله پوشش می‌دهد. مالک 23 تست ماژول Writer را موفق گزارش کرده است (§9.79).
+- **مرز بسته‌شدن:** این Task پیاده‌سازی code/schema و Writer را می‌بندد؛ به معنی اجرای migration یا پذیرش روی دیتابیس عملیاتی نیست. آن‌ها در Taskهای 012 و 013 می‌مانند. Template/semantic mapping تولیدی در Taskهای 007، 016 و 033؛ downstream Forecast در Task 019 پیگیری می‌شود.
+
+### 018 · DB-TEST-002 — DONE
+- Regressionهای ingestion و PIT شامل دوره‌های چندگانه، YTD/STANDALONE، replay/conflict، version selection، approval catalog، Writer readback و rollback وجود دارند.
+- شواهد owner-run ثبت‌شده: 135 passed برای batch آزمون‌های Task 018 (§9.78)، 23 passed برای Writer (§9.79)، و regression بعدی 420 passed (§9.90). نتایج اخیر 15 passed برای تست متمرکز Canonical Stage5 نیز فقط شاهد تکمیلی است و مبنای اصلی این Task نیست.
+- **مرز بسته‌شدن:** Task آزمون‌های ایزوله و regressionهای پیاده‌سازی موجود را پوشش می‌دهد؛ پذیرش workbook/Template/Mapping تولیدی در Taskهای 016 و 033، پذیرش migration/DB عملیاتی در 012/013، و قرارداد مصرف‌کننده Forecast در 019 باقی می‌مانند.
+
+### اثر بر داشبورد
+- قبل: 8 DONE / 29 PARTIAL / 0 OPEN از 37 Task.
+- بعد: 11 DONE / 26 PARTIAL / 0 OPEN از 37 Task.
+- امتیاز وضعیت: `(11 × 100 + 26 × 50) / 37 = 64.86%`، نمایش گرد‌شده **65%**.
+- هیچ migration یا عملیات روی دیتابیس واقعی اجرا نشد و هیچ تستی توسط ChatGPT اجرا نشد؛ تمام نتایج تست فوق گزارش مالک‌اند.
+
+این سه Task دوباره باز نمی‌شوند مگر اینکه شواهد متناقض مشخصی در کد یا تست‌ها پیدا شود. موانع باقی‌مانده باید در Task مسئول خود حل شوند، نه اینکه به‌عنوان blocker تکراری به این سه Task برگردند.
+
