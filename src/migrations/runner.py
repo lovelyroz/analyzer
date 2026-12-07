@@ -870,7 +870,7 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
             "WHERE ib.identity_kind='industry' AND ib.external_identity=t.industry_code "
             "AND i.industry_code=t.industry_code AND ib.is_active=1 "
             "AND ia.approval_kind='industry' AND ia.external_identity=t.industry_code "
-            "AND ia.is_active=1 AND ia.scope_json='{}'))) "
+            "AND ia.is_active=1 AND ia.scope_json='{}')))) "
             "BEGIN SELECT RAISE(ABORT,'TEMPLATE_APPROVAL_INVALID'); END"
         )
         # Check referential integrity before committing the rebuild so a
