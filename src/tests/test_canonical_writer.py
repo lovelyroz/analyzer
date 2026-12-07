@@ -520,12 +520,12 @@ def test_shared_bank_template_approval_trigger_uses_industry_scope(db):
         )
         session.add(version)
         session.flush()
-        version.status = "APPROVED"
-        version.approved_at = datetime(2026, 12, 7)
-        version.approved_by = "test-approver"
-        version.approval_ref = approval_ref
-        session.flush()
+        TemplateLifecycleService(session).approve(
+            version.template_version_id, actor="test-approver",
+            approval_ref=approval_ref, industry_code="BANK",
+        )
         assert version.status == "APPROVED"
+        assert session.get(CompanyTableTemplateVersion, prior_version_id).status == "RETIRED"
 
 
 
