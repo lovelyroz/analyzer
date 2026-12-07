@@ -144,6 +144,15 @@ def register_company(
     ))
     if existing_binding is not None:
         raise CompanyConfigurationError("COMPANY_IDENTITY_ALREADY_BOUND")
+    company = create_company(
+        session,
+        ticker=ticker,
+        company_name=company_name,
+        industry_id=industry_id,
+        national_id=national_id,
+        codal_symbol=external_identity,
+    )
+
     company_scope = {"industry_code": industry.industry_code}
     # This is an internal registration reference, not a CODAL verification.
     # User-entered company identity is accepted without external attestation.
@@ -156,15 +165,6 @@ def register_company(
     )
     session.add(approval)
     session.flush()
-
-    company = create_company(
-        session,
-        ticker=ticker,
-        company_name=company_name,
-        industry_id=industry_id,
-        national_id=national_id,
-        codal_symbol=external_identity,
-    )
     binding = CanonicalIdentityBinding(
         identity_kind="company",
         external_identity=external_identity,
