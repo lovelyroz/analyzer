@@ -160,3 +160,23 @@ The current candidate register/audit pair is not yet a complete deterministic ma
 - Tasks 016 and 033: remain PARTIAL.
 
 No tests, scripts, application, database, migration, or operational ingestion were run or executed for this report.
+
+## 10. Catalog persistence detail — extraction spans are a separate registration step
+
+A further read of the current repository implementation clarifies an important distinction:
+
+- `create_draft()` persists the TABLE/SUBTABLE nodes, BODY/EXCLUSION ranges, header cells/bindings, and generated `UNCLASSIFIED` column slots.
+- It does **not** automatically create `TemplateExtractionSpan` rows.
+- The repository exposes `add_extraction_span()`; each proposed span is checked against the node's BODY ranges, effective column slot (including inherited parent slots), and overlapping spans in the same or other nodes on the worksheet/version.
+- Therefore the 60 compressed gray-positive ownership spans are suitable candidate inputs for a subsequent explicit `add_extraction_span()` phase, after the DRAFT nodes have been persisted and their node IDs resolved. They must not be treated as already persisted merely because their BODY ranges/column slots are present.
+- The same 60 spans must retain the exact owner and source column. No broad rectangular BODY range may be substituted for the exact gray-positive spans.
+
+This separates the two layers correctly: BODY ranges define permitted structural regions; extraction spans define exact row/column extraction ownership and are independently validated by the repository.
+
+No Catalog write or operational database action was performed. This is a code-path clarification only.
+
+## 11. Next blocking input
+
+The next technical input is a read-only cell-level extraction from the exact current workbook bytes (`55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`): literal values at every title cell, marker cell, observed blue header coordinate, all merged ranges, and the exact gray-positive cell coordinates. The existing Candidate Audit already records many of these coordinates, but it does not contain the expected header text values or a complete ordered header path. The extraction must use the existing workbook directly (read-only; no workbook edits) and emit a reproducible JSON/MD artifact tied to the SHA-256. It must not execute the old audit script or infer values from the stale DB-DES-015/016 proofs.
+
+After that evidence is available, the candidate definition can be built deterministically, including the 60 explicit extraction spans. Merged-range enforcement remains a separate schema/matcher-contract decision and must not be silently omitted if owner-approved as a matching invariant.
