@@ -124,3 +124,7 @@ The owner issued six binding decisions that close the previously open locale-awa
 - `database/reports/DB_ING_001_CANONICAL_INPUT_DTO_IMPLEMENTATION.md`
 
 Task 014 remains **PARTIAL** at the time of Task 014A: the numeric and digest contracts were settled, but the authenticated production semantic/template approval resolver (Task 014B) was not yet wired into the adapter, so approval evidence was still validated structurally rather than authenticated. No migration, database, ORM or schema change was made. Task 014B closes that wiring gap — see the follow-up below.
+
+## Final closure reconciliation — 2026-12-07
+
+**Task 014 / DB-ING-001: DONE (candidate/DTO boundary).** This addendum supersedes earlier historical paragraphs that still called the task PARTIAL. The locale-aware Decimal parser is implemented in `src/ingestion/common/financial_numbers.py`; the candidate builder validates exact source/coordinate/period provenance; and the adapter/Writer approval path authenticates active exact-scope approvals through `src/ingestion/approval_catalog.py`. Owner-run focused evidence is recorded above (51 passed, 26 passed, and the shared 36-pass run). Production workbook mapping and Template deployment are explicitly outside Task 014 and remain in Tasks 016 and 033. No operational database or migration acceptance is claimed.
