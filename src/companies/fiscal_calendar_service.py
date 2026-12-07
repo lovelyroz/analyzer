@@ -37,11 +37,11 @@ def set_company_fiscal_year_start_month(
     company_id: int,
     fiscal_year_start_month: int,
 ) -> CanonicalCompanyFiscalCalendar:
-    """Create or explicitly change a company's approved Jalali start month.
+    """Create or explicitly change a company's user-supplied Jalali start month.
 
-    The caller must invoke this function inside its transaction. An active,
-    approved canonical company identity binding is required; this function
-    does not invent or create company identity.
+    The caller must invoke this function inside its transaction. An active
+    canonical company binding is required; its internal registration reference
+    is not evidence of external CODAL verification.
     """
     if type(company_id) is not int or company_id <= 0:
         raise CompanyFiscalCalendarError("COMPANY_ID_INVALID")
