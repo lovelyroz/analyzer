@@ -4235,7 +4235,7 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 فرمان هدفمند مالک پس از Fetch/Pull:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_fiscal_calendar_ui.py src\\tests\\test_application_shell.py src\\tests\\test_company_registration_ui.py src\\tests\\test_share_history_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_company_fiscal_calendar_ui.py src\tests\test_application_shell.py src\tests\test_company_registration_ui.py src\tests\test_share_history_ui.py src\tests\test_company_fiscal_calendar.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_company_fiscal_year.py src\tests\test_approval_catalog.py src\tests\test_canonical_writer.py
 ```
 
 این تغییر، قابلیت مدیریت تقویم مالی شرکت را در سطح UI اضافه می‌کند؛ به‌معنی پذیرش ingestion پارسیان یا بستن Taskهای 007/008/016/033 نیست.
