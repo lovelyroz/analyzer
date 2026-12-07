@@ -60,13 +60,16 @@ The five gray cells remain in the 459-cell ownership set. This correction change
 
 Potential summary/detail or related presentations requiring explicit reconciliation: T01↔T02 net profit; T01↔T10 facility/deposit income; T01↔T11 investment gain/loss; T01↔T13/T14 other income/expenses; T01↔T15 administrative expense; T01↔T16 finance expense; T03↔T06 facilities and T07 deposits; T03 cash↔T05 opening/closing cash; T11↔T12 investee-level values; T04 equity/profit/dividend movements↔T01/T02/T05. Each relationship must be classified as same fact, summary/detail, reconciliation, or merely related context. Never sum duplicate representations.
 
-## 5. Temporal role candidates
+## 5. Temporal and value-role status
 
-- T03/T06/T07 balance rows are candidate INSTANT observations; exact date comes from the column path.
-- T01/T02/T05/T10/T11/T13/T14/T15/T16 income/expense/flow rows are candidate DURATION observations; YTD/other basis comes from the column path and approved periodic convention.
-- T04 is a roll-forward; each row/column intersection retains its own opening, movement, adjustment or closing role.
-- T09 mixes amount/rate/ratio; T12 mixes entity identity and measure types; T17 may contain PLAN/FORECAST values only where numeric columns and horizon are explicit.
-- Comparative observations retain their own actual period and comparative context. The single six-month workbook does not justify hardcoding one period across all cells.
+- T03, T06, T07 and T08 are balance/position families with INSTANT reporting-date roles where the exact date is explicit in the column header. T06/T07/T08 owned cells are classified in DB-ING-010.
+- T01/T02/T05/T09/T10/T11 are duration/flow candidates only where the column header explicitly states a reporting period. Comparative columns retain their own dates and audited/restated labels.
+- T04 current-period owned cells (rows 153–165) are classified in DB-ING-010: rows 153–164 are six-month movements/subtotal, row 165 is the closing balance at 1403/06/31; columns B–K are equity components and L is total.
+- T12 owned cells are six-month investee observations with explicit entity, ownership percentage, investment cost and investment-income columns.
+- T13–T16 carry a date context, but their duration/instant role is not fully established by the header path alone.
+- T17 prior-year amount fields and current-year proposed payout percentage are classified in DB-ING-010 at the field/value level. Do not infer a broader dividend Metric Catalog.
+- Forecast narrative is not a FinancialFact. A numeric plan value is eligible only when its measure and horizon are explicit.
+- Comparative observations retain their actual period and comparative context. The single six-month workbook does not justify hardcoding one period across all cells.
 
 ## 6. Specific unresolved gates
 
