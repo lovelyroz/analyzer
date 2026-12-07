@@ -32,7 +32,7 @@ Rules: preserve raw labels and coordinates; green markers are section boundaries
 | **T14 — خالص سایر درآمدها و هزینه‌ها** | Other income and other expense components. Although the title says net, the observed row axis has no explicit net row; do not fabricate one. Overlap with T13/T01 remains unresolved. |
 | **T15 — هزینه‌های اداری و عمومی** | Administrative/general expense flow. Likely detailed presentation of T01 administrative expense; do not treat both representations as additive until reconciled. |
 | **T16 — هزینه مالی** | Interest/finance expense on facilities from other banks/credit institutions; Central Bank overdraft penalty; other finance expenses. Components only; no total row observed. Reconcile with T01 finance expense without double counting. |
-| **T17 — برنامه شرکت در خصوص تقسیم سود** | The row-axis record A405 contains literal numeric-like text -44764295 rather than a descriptive label. Do not treat it as a Metric name. Inspect exact header/adjacent cells to establish whether this is data or an extraction artifact. Dividend proposal/approval, retained earnings, prior-year profit and payout percentage are distinct concepts if supported by columns. |
+| **T17 — برنامه شرکت در خصوص تقسیم سود** | The only body row is row 405; A405 is a numeric gray-owned fact (`-44764295`, numeric cell, no formula), not a row label. Its literal column header at A404 identifies accumulated profit/loss at the end of the previous financial year. The five A:E columns carry distinct measures and temporal/value roles; see the cell-level evidence below. Do not assign canonical Metric IDs or infer exact period dates from these labels. |
 
 ## 3. Unit and measure decisions
 
@@ -41,6 +41,20 @@ Rules: preserve raw labels and coordinates; green markers are section boundaries
 - A250 provision coefficient, A305 agency-fee rate, A308 capital adequacy, A354/G354 ownership, and percentage-change columns are rates/ratios, not monetary amounts.
 - Average deposit/loan interest rates are RATE observations; dates and fiscal periods are temporal context. Rial/FX labels are currency-denomination dimensions; do not infer FX currency code or convert without evidence.
 - Unit assignment for T08/T12 and non-cash transaction rows depends on their exact column headers, not the section title.
+
+### T17 cell-level evidence (current workbook hash above)
+
+The exact cell extraction resolves the former A405 anomaly. The source cell is numeric (`data_type=n`), has no formula, is gray-positive and is owned by T17. The T17 header row is A404:E404 and the sole body row is 405. Thus the raw row-axis extraction's inclusion of A405 among `row_labels` is a classification defect; it is a data cell under a column header.
+
+| Cell | Literal column header | Raw value | Evidence-based value semantics | Mapping boundary |
+|---|---|---:|---|---|
+| A405 | مبلغ سود (زيان) انباشته پايان سال مالي گذشته | -44764295 | AMOUNT, million Rial by project convention; previous-financial-year closing balance, candidate INSTANT | Metric ID and exact Jalali date remain unassigned |
+| B405 | سود سهام پيشنهادي هيئت مديره در سال مالي گذشته | 0 | AMOUNT, million Rial; prior-year board dividend proposal, proposal status rather than an asserted paid amount | Metric ID and exact fiscal-year date remain unassigned |
+| C405 | مبلغ سود (زيان) خالص سال مالي گذشته | -9124895 | AMOUNT, million Rial; prior-financial-year net profit, candidate DURATION | Metric ID, exact dates and audit/restatement state remain unassigned |
+| D405 | سود سهام مصوب مجمع سال مالي گذشته | 0 | AMOUNT, million Rial; prior-year AGM-approved dividend amount | Metric ID, exact fiscal-year date and payment status remain unassigned |
+| E405 | پيشنهاد هيئت مديره درخصوص درصد تقسيم سود سال مالي جاري | 0 | RATE/PERCENT, not money; current-financial-year board payout proposal, candidate PLAN | Exact horizon and canonical Metric ID remain unassigned |
+
+The five gray cells remain in the 459-cell ownership set. This correction changes their semantic treatment, not their structural ownership. The 218 count in DB-ING-007 is the raw extraction count and should not be presented as 218 verified descriptive labels without correcting for A405.
 
 ## 4. Cross-table duplicate controls
 
@@ -60,7 +74,7 @@ Potential summary/detail or related presentations requiring explicit reconciliat
 2. Resolve T04 equity-component and period columns from the multi-level headers.
 3. Resolve T06 gross/deduction/net/collateral/provision columns and T07 balance/rate/narrative columns.
 4. Resolve T08 customer-vs-bank commitment columns; T09/T10/T12 amount/rate/ratio/ownership/cost/income columns and periods.
-5. Investigate T17 A405 numeric-like row-axis content against the source cell and neighboring cells.
+5. T17 A405 was verified against its exact cell/header/adjacent-row evidence: it is a prior-year retained-profit amount, not a label. The row-label count in the raw extraction therefore needs a corrected semantic interpretation; exact period and metric identity remain unresolved.
 6. Review 368 outside-bounds non-empty cells as context/percentage/narrative only; do not expand ownership without a documented structural finding.
 7. Merged geometry (101 ranges) is extracted but not in the current matcher fingerprint; decide this separately as a structural contract.
 8. Obtain an independently authenticated later-period BANK workbook for drift/adapter/writer acceptance. One workbook cannot establish universal later-period stability.
