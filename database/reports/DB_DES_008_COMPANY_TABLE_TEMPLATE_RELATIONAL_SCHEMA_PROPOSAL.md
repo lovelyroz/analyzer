@@ -369,3 +369,23 @@ Template approval scope must bind the BANK industry, report type, template ID, v
 Implementation must preserve historical company-scoped catalog rows and historical report-version FKs without guessing or rewriting their identity. Use an additive/shared-scope migration design or a separately versioned shared-scope root, with explicit compatibility for the existing company-scoped catalog. Do not run migrations against the owner's operational database without separate authorization.
 
 This change is a catalog-scope correction only. It does not reopen the approved BANK extraction colors, instructions, table layout, or geometry. Semantic Metric and temporal/unit mappings remain separately approved. Until the shared-scope ORM/repository/lifecycle/writer path and two-company same-version regression are owner-accepted, Task 016 and Task 033 remain PARTIAL.
+
+
+
+## 12. Current implementation alignment — 2026-12-07
+
+This proposal's original company-scoped design in §§1–3 is historical design context and is superseded for the active BANK scope by the owner's binding decision recorded in the Master Working Packet §§9.100–9.104. Do not implement a separate template per bank.
+
+Current BANK implementation:
+- The catalog root supports explicit COMPANY and INDUSTRY scope; the active BANK path uses INDUSTRY scope keyed by `(industry_code='BANK', report_type_id)`.
+- One approved template version is shared across BANK companies for each controlled report type. Historical COMPANY-scoped roots and their version/FK lineage are retained but are not selected as a BANK fallback.
+- Template approval is scoped to industry, report type, template identity, version, and structural hash. Company identity remains independently validated and retained on report/provenance records.
+- Repository, lifecycle, adapter, matcher, and canonical-writer integration are implemented and covered by owner-run regression tests. The owner reported 21 repository tests, 27 adapter/matcher/integration tests, 46 catalog/input/DTO tests, and 2287 passing tests for the full project suite on 2026-12-07.
+
+Not yet production-accepted:
+- The actual owner-approved common BANK workbook/template definition and exact approval record have not yet been registered/connected to the catalog in the production workflow.
+- A real workbook has not yet been validated end-to-end through adapter and writer.
+- Template authoring/management UI and actor authentication are not claimed complete by this implementation status.
+- No operational migration or database action is authorized by this note.
+
+The shared BANK template's approved colors, geometry, and extraction instructions remain settled. Do not repeat their audit or alter them to accommodate a workbook. Any genuine incompatibility must be documented precisely and paused for owner review. Tasks 016 and 033 remain PARTIAL until the real approved template is connected and real-workbook validation is evidenced. Non-BANK template policy remains undecided and outside the current scope.
