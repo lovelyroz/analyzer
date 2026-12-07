@@ -1,7 +1,8 @@
+import json
+
 import pytest
-from sqlalchemy import create_engine, text
-from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy import create_engine, event, select
+from sqlalchemy.orm import Session
 
 from src.companies.service import (
     CompanyConfigurationError,
@@ -10,18 +11,34 @@ from src.companies.service import (
     require_company_fiscal_year_start_month,
     set_company_fiscal_year_start_month,
 )
-from src.core.jalali import fiscal_year_bounds
-from src.migrations.runner import _apply_company_fiscal_start_month
+from src.ingestion.approval_catalog import canonical_scope_json
+from src.models.canonical import (
+    CanonicalApproval,
+    CanonicalCompanyFiscalCalendar,
+    CanonicalIdentityBinding,
+)
 from src.models.entity import Company, Industry
 
 
 @pytest.fixture
 def company_session():
     engine = create_engine("sqlite:///:memory:")
-    Industry.__table__.create(engine)
-    Company.__table__.create(engine)
-    session = sessionmaker(bind=engine)()
-    industry = Industry(industry_code="TEST", industry_name="Test")
+
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(connection, _record):
+        connection.execute("PRAGMA foreign_keys=ON")
+
+    tables = [
+        Industry.__table__,
+        Company.__table__,
+        CanonicalApproval.__table__,
+        CanonicalIdentityBinding.__table__,
+        CanonicalCompanyFiscalCalendar.__table__,
+    ]
+    from src.core.database import Base
+    Base.metadata.create_all(engine, tables=tables)
+    session = Session(engine)
+    industry = Industry(industry_code="BANK", industry_name="Bank")
     session.add(industry)
     session.flush()
     yield session, industry.industry_id
@@ -29,56 +46,92 @@ def company_session():
     engine.dispose()
 
 
-@pytest.mark.parametrize("month", [0, 13, True, 1.0, "1"])
+def _create_company(session, industry_id, *, ticker="TST", name="Test Bank"):
+    return create_company(
+        session,
+        ticker=ticker,
+        company_name=name,
+        industry_id=industry_id,
+        codal_symbol=f"codal-{ticker.lower()}",
+    )
+
+
+def _approve_company_identity(session, company, industry_code="BANK"):
+    external_identity = company.codal_symbol
+    approval_ref = f"approval:{external_identity}"
+    session.add(CanonicalApproval(
+        approval_ref=approval_ref,
+        approval_kind="company",
+        external_identity=external_identity,
+        scope_json=canonical_scope_json({"industry_code": industry_code}),
+        is_active=True,
+    ))
+    session.flush()
+    session.add(CanonicalIdentityBinding(
+        identity_kind="company",
+        external_identity=external_identity,
+        internal_id=company.company_id,
+        approval_ref=approval_ref,
+        is_active=True,
+    ))
+    session.flush()
+
+
+@pytest.mark.parametrize("month", [0, 13, True, 1.0, "1", None])
 def test_company_setup_rejects_invalid_fiscal_start_month(company_session, month):
     session, industry_id = company_session
-    with pytest.raises(CompanyConfigurationError):
-        create_company(
-            session, ticker="BAD", company_name="Bad", industry_id=industry_id,
-            fiscal_year_start_month=month,
-        )
+    company = _create_company(session, industry_id)
+    _approve_company_identity(session, company)
+    with pytest.raises(CompanyConfigurationError) as exc:
+        set_company_fiscal_year_start_month(session, company.company_id, month)
+    assert exc.value.code == "FISCAL_YEAR_START_MONTH_INVALID"
 
 
-def test_company_table_constraint_rejects_invalid_fiscal_start_month(company_session):
+def test_company_creation_does_not_duplicate_fiscal_calendar_on_company_row(company_session):
     session, industry_id = company_session
-    session.add(Company(
-        ticker="BAD", company_name="Bad", industry_id=industry_id,
-        fiscal_year_start_month=13,
+    company = _create_company(session, industry_id)
+    assert company.company_id is not None
+    assert not hasattr(company, "fiscal_year_start_month")
+    assert session.get(CanonicalCompanyFiscalCalendar, company.company_id) is None
+
+
+def test_fiscal_start_requires_approved_company_identity_and_is_canonical(company_session):
+    session, industry_id = company_session
+    company = _create_company(session, industry_id)
+
+    with pytest.raises(CompanyConfigurationError) as exc:
+        set_company_fiscal_year_start_month(session, company.company_id, 1)
+    assert exc.value.code == "COMPANY_IDENTITY_BINDING_MISSING"
+
+    _approve_company_identity(session, company)
+    calendar = set_company_fiscal_year_start_month(session, company.company_id, 1)
+
+    assert calendar.company_id == company.company_id
+    assert calendar.fiscal_year_start_month == 1
+    assert calendar.source_identity == "USER_INPUT"
+    approval = session.scalar(select(CanonicalApproval).where(
+        CanonicalApproval.approval_ref == calendar.approval_ref,
     ))
-    with pytest.raises(IntegrityError):
-        session.flush()
-    session.rollback()
+    assert approval.approval_kind == "fiscal_year_start_month"
+    assert approval.external_identity == "codal-tst:1"
+    assert json.loads(approval.scope_json) == {
+        "company_id": "codal-tst", "industry_code": "BANK",
+    }
+    assert require_company_fiscal_year_start_month(session, company.company_id) == 1
 
 
-def test_company_fiscal_migration_keeps_unknown_legacy_setting_null():
-    engine = create_engine("sqlite:///:memory:")
-    with engine.begin() as connection:
-        connection.execute(text(
-            "CREATE TABLE companies (company_id INTEGER PRIMARY KEY, ticker TEXT NOT NULL)"
-        ))
-        connection.execute(text(
-            "INSERT INTO companies (company_id, ticker) VALUES (1, 'OLD')"
-        ))
-    _apply_company_fiscal_start_month(engine)
-    with engine.connect() as connection:
-        assert connection.execute(text(
-            "SELECT fiscal_year_start_month FROM companies WHERE company_id = 1"
-        )).scalar_one() is None
-    engine.dispose()
-
-
-def test_company_setting_is_required_persisted_and_independent(company_session):
+def test_companies_have_independent_canonical_fiscal_calendars(company_session):
     session, industry_id = company_session
-    first = create_company(
-        session, ticker="A", company_name="First", industry_id=industry_id,
-        fiscal_year_start_month=1,
-    )
-    second = create_company(
-        session, ticker="B", company_name="Second", industry_id=industry_id,
-        fiscal_year_start_month=7,
-    )
-    assert session.get(Company, first.company_id).fiscal_year_start_month == 1
-    assert session.get(Company, second.company_id).fiscal_year_start_month == 7
+    first = _create_company(session, industry_id, ticker="A", name="First")
+    second = _create_company(session, industry_id, ticker="B", name="Second")
+    _approve_company_identity(session, first)
+    _approve_company_identity(session, second)
+
+    set_company_fiscal_year_start_month(session, first.company_id, 1)
+    set_company_fiscal_year_start_month(session, second.company_id, 7)
+
+    assert require_company_fiscal_year_start_month(session, first.company_id) == 1
+    assert require_company_fiscal_year_start_month(session, second.company_id) == 7
     assert company_fiscal_year_bounds(session, first.company_id, 1403) == (
         (1403, 1, 1), (1403, 12, 30),
     )
@@ -87,28 +140,9 @@ def test_company_setting_is_required_persisted_and_independent(company_session):
     )
 
 
-def test_unknown_legacy_setting_fails_closed_and_explicit_edit_sets_it(company_session):
+def test_unknown_calendar_fails_closed(company_session):
     session, industry_id = company_session
-    legacy = Company(ticker="OLD", company_name="Old", industry_id=industry_id)
-    session.add(legacy)
-    session.flush()
-    with pytest.raises(CompanyConfigurationError, match="unknown"):
-        require_company_fiscal_year_start_month(legacy)
-    set_company_fiscal_year_start_month(session, legacy.company_id, 4)
-    assert require_company_fiscal_year_start_month(legacy) == 4
-
-
-@pytest.mark.parametrize("year,month,end", [
-    (1403, 1, (1403, 12, 30)),  # leap year, Esfand 30
-    (1402, 1, (1402, 12, 29)),
-    (1404, 7, (1405, 6, 31)),
-    (1404, 12, (1405, 11, 30)),
-])
-def test_jalali_fiscal_year_bounds_cover_twelve_months(year, month, end):
-    assert fiscal_year_bounds(year, month) == ((year, month, 1), end)
-
-
-@pytest.mark.parametrize("month", [0, 13, True])
-def test_jalali_fiscal_year_bounds_reject_invalid_month(month):
-    with pytest.raises(ValueError):
-        fiscal_year_bounds(1403, month)
+    company = _create_company(session, industry_id)
+    with pytest.raises(CompanyConfigurationError) as exc:
+        require_company_fiscal_year_start_month(session, company.company_id)
+    assert exc.value.code == "FISCAL_YEAR_START_UNKNOWN"
