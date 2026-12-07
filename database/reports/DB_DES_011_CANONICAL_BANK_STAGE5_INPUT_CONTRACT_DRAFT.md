@@ -336,3 +336,30 @@ The mapping is now mode-aware:
 - The BANK fail-closed guard remains in place.
 
 A focused regression test was added to assert both Canonical exclusion and Legacy compatibility. ChatGPT did not run tests; owner verification is pending. No Metric mapping, schema, migration, operational DB action or Task status change was made. G2 remains OPEN and Task019 remains PARTIAL.
+
+
+## 16. Parsian NII source arithmetic reconciliation — 2026-12-07
+
+A focused re-read of the extracted Parsian periodic workbook evidence in `database/reports/parsian_periodic_report_1.md` confirms the following values in the profit-and-loss table (Recovered_Sheet1, A10:E42):
+
+| Source column | A13: interest income aggregate | A14: deposit interest expense | A15: reported net income from facilities/deposit placement |
+|---|---:|---:|---:|
+| B (period ended 1403/06/31; unaudited) | 147,186,330 | -230,307,149 | -83,120,819 |
+| D (restated comparative period ended 1402/12/29; audited) | 229,849,193 | -345,542,486 | -115,693,293 |
+
+The arithmetic reconciles exactly in both columns:
+
+- B: 147,186,330 + (-230,307,149) = -83,120,819.
+- D: 229,849,193 + (-345,542,486) = -115,693,293.
+
+The source labels are not identical in scope: A13 is «درآمد تسهیلات اعطایی و سپرده‌گذاری و اوراق بدهی», A14 is «هزینه سود سپرده‌ها», and A15 is «خالص درآمد تسهیلات و سپرده‌گذاری». The exact arithmetic supports A15 as a source-reported net-interest-like aggregate for this Parsian sample and confirms the sign convention used by the reported rows. It does **not** independently establish whether debt-security income is included in the intended engine NII definition, whether all interest-bearing funding costs are represented, or whether the same line/definition is used by other banks or other Parsian report templates.
+
+### Disposition
+
+- Keep A15 as a **Parsian-sample NII candidate**, not a production BANK-wide metric mapping.
+- Do not reconstruct NII from A13/A14 when A15 is reported; doing so would create an unnecessary duplicate derivation and risks scope mismatch.
+- Do not add detailed facility-income rows (such as T10) to A15; they may overlap with the statement aggregate.
+- Preserve source sign and source-unit metadata. Apply the already-approved monetary million-Rial-to-Rial conversion exactly once at canonical persistence; do not apply an additional FX conversion to values already reported as Rial-equivalent.
+- Before any production binding, the owner-approved definition must resolve the treatment of debt securities and other funding costs, reporting basis (consolidated/separate), temporal basis (period/YTD), dimensions, and applicability to the exact company/report template.
+
+This evidence narrows the source candidate but does not approve a Metric, binding, formula, or production mapping. The Canonical BANK Stage 5 guard remains in place; G2 remains OPEN and Task019 remains PARTIAL. No code, schema, migration, or operational database was changed in this source audit.
