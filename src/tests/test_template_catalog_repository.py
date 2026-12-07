@@ -211,6 +211,34 @@ def test_repository_resolves_exact_approved_version_and_retires_predecessor(cata
             CompanyTableTemplateVersion.status == "APPROVED")))) == 1
 
 
+
+def test_bank_resolution_never_falls_back_to_legacy_company_template(catalog_session):
+    session, company_id = catalog_session
+    with session.begin_nested():
+        session.add(CompanyTableTemplate(
+            template_id="legacy-company-only", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", created_by="legacy-fixture",
+        ))
+        session.flush()
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_NOT_FOUND"):
+            TemplateCatalogRepository(session).resolve(
+                company_external_id="company-test", report_type_id="PERIODIC_FINANCIAL",
+            )
+
+
+def test_non_bank_industry_cannot_create_a_shared_template(catalog_session):
+    session, _company_id = catalog_session
+    with session.begin_nested():
+        definition = _definition("1")
+        with pytest.raises(ValueError, match="TEMPLATE_SCOPE_INVALID"):
+            TemplateCatalogRepository(session).create_draft(
+                template_id="non-bank-shared-template", industry_code="INSURANCE",
+                report_type_id="PERIODIC_FINANCIAL", version_label="1",
+                source_workbook_sha256=definition.source_workbook_sha256,
+                actor="test-operator", definition=definition,
+            )
+
+
 def test_repository_fails_closed_for_an_unapproved_draft(catalog_session):
     session, company_id = catalog_session
     with session.begin_nested():
