@@ -380,9 +380,6 @@ def load_approved_bank_fiscal_start_month(session: Session, company_id: int) -> 
     company = session.get(Company, company_id)
     if company is None:
         raise CanonicalReadError("CANONICAL_COMPANY_MISSING")
-    if (company.fiscal_year_start_month is not None
-            and company.fiscal_year_start_month != calendar.fiscal_year_start_month):
-        raise CanonicalReadError("COMPANY_FISCAL_CALENDAR_MISMATCH")
     company_binding = session.scalar(select(CanonicalIdentityBinding).where(
         CanonicalIdentityBinding.identity_kind == "company",
         CanonicalIdentityBinding.internal_id == company_id,
