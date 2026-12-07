@@ -10,6 +10,7 @@ from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter, range_bo
 from sqlalchemy import select
 from sqlalchemy.orm import Session, aliased
 
+from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
 from src.ingestion.common.sha256 import normalize_sha256
 from src.ingestion.excel.deterministic_matcher import PartitionRule, TableRule, TemplateVersion
 from src.ingestion.excel.template_catalog import TemplateCatalogVersion, TemplateLifecycle, TemplateResolutionError, resolve_active_template
@@ -253,6 +254,16 @@ class TemplateCatalogRepository:
         industry = self.session.get(Industry, company.industry_id)
         if industry is None or industry.industry_code != "BANK":
             raise TemplateResolutionError("TEMPLATE_SCOPE_INVALID")
+        try:
+            resolve_approval(
+                self.session,
+                approval_kind="company",
+                external_identity=company_external_id,
+                approval_ref=company_binding.approval_ref,
+                expected_scope={"industry_code": industry.industry_code},
+            )
+        except ApprovalResolutionError as exc:
+            raise TemplateResolutionError(exc.code) from exc
         # BANK uses one industry-owned catalog root for every bank.
         # Historical COMPANY-scoped roots remain readable as records but are
         # deliberately not selected as a fallback.

@@ -1,73 +1,85 @@
-# Task028 — اجرای اصلاح G1 و تکمیل بررسی شواهد G2
+# Task: Complete the shared BANK Excel template integration — code-side work only
 
-## هدف
-بر اساس کد و تصمیم‌های تثبیت‌شده پروژه، G1 را از نظر فنی اصلاح کن و بررسی G2 را تا تعیین دقیق نگاشت‌های تأییدشده ادامه بده.
+Repository: `D:\winprojects\analyzer`  
+Branch: `master`
 
-### بخش اول: اصلاح فنی G1 — استاندارد میلیون ریال
+## 1. First, inspect the current workspace
 
-این تصمیم قطعی است و نباید دوباره درباره آن سؤال شود:
+- Inspect `git status` and preserve all existing user changes.
+- Confirm the latest shared BANK implementation is present, including:
+  - `TemplateCatalogRepository` industry-scoped BANK resolution.
+  - The cross-bank regression test in `src/tests/test_template_catalog_repository.py`:
+    `test_all_bank_companies_resolve_the_same_industry_template_version`
+- Do not reset, discard, overwrite, or revert any existing changes.
+- If the latest implementation is missing, report that clearly and do not recreate work blindly.
 
-- تمام مبالغ پولی گزارش‌های مالی بر حسب میلیون ریال هستند.
-- ضریب تبدیل مبلغ پولی به ریال دقیقاً `1,000,000` است.
-- این استاندارد شامل مبالغی است که معادل ریالی ارزهای خارجی گزارش شده‌اند.
-- تبدیل باید دقیقاً یک‌بار و با Decimal انجام شود.
-- پس از تبدیل، `ROUND_HALF_UP` و کنترل محدوده signed int64 اعمال شود.
-- EPS، درصد، تعداد سهام، تعداد معاملات و سایر مقادیر غیرپولی نباید در این ضریب ضرب شوند.
-- اطلاعات و مقدار اعشاری اصلی منبع باید در provenance حفظ شود.
-- تبدیل نرخ ارز FREE_MARKET با ضریب ۱۰، سیاست جداگانه‌ای است و نباید با این قاعده مخلوط شود.
+## 2. Objective
 
-#### کارهای لازم
+Inspect the complete technical path from approved shared BANK template resolution to actual Excel extraction.
 
-1. مسیر کامل ورود داده را از Excel/Admission تا Writer و سپس Canonical Forecast بررسی کن.
-2. محل واحد و قطعی اعمال تبدیل را در مرز ورود Canonical مشخص و پیاده‌سازی کن.
-3. اطمینان بده Writer مقدار تبدیل‌شده را اعتبارسنجی می‌کند، نه اینکه تبدیل را دوباره انجام دهد.
-4. اطمینان بده Forecast Adapter مقدار ذخیره‌شده را بدون تبدیل مجدد مصرف می‌کند.
-5. تشخیص پولی یا غیرپولی بودن Metric باید صریح و مبتنی بر تعریف معتبر Metric باشد؛ از روی نام یا حدس تشخیص نده.
-6. اگر نوع Metric ناشناخته یا ناسازگار است، مسیر باید fail-closed باشد.
-7. provenance باید مقدار اصلی منبع، واحد، ارز، scale و قاعده تبدیل اعمال‌شده را به‌اندازه ظرفیت مدل موجود حفظ کند.
-8. قبل از تغییر، اثر معنایی کد جدید بر داده‌های Canonical موجود را بررسی کن. داده‌های قبلی را خودسرانه تبدیل یا اصلاح نکن. هیچ migration یا تغییر schema انجام نده. اگر سازگاری داده‌های قبلی بدون تغییر schema قابل تضمین نیست، دقیقاً گزارش کن و راه‌حل امن پیشنهاد بده.
-9. رفتار Legacy باید بدون تغییر باقی بماند.
+Trace and review these components as needed:
 
-### بخش دوم: G2 — نگاشت معنایی Stage5
+- `src/ingestion/excel/template_repository.py`
+- `src/ingestion/excel/adapter.py`
+- `src/ingestion/excel/deterministic_matcher.py`
+- `src/ingestion/excel/template_lifecycle.py`
+- `src/models/template_catalog.py`
+- `src/ingestion/canonical_writer.py`
+- Relevant tests for these components.
 
-چهار کلید زیر را جداگانه بررسی کن:
+Determine whether the same approved INDUSTRY-scoped BANK template version is actually used throughout the extraction path, rather than only in the catalog repository.
 
-- `REVENUE`
-- `OPERATING_PROFIT`
-- `NET_PROFIT`
-- `TOTAL_EQUITY`
+## 3. Mandatory business rules — do not reconsider
 
-برای هرکدام شواهد موجود در کد، seedها، قراردادها، اسناد و تصمیم‌های قبلی را استخراج کن:
+These decisions are final:
 
-- Metric code و شناسه معتبر
-- تعریف دقیق حسابداری و اقلام مشمول/مستثنا
-- FLOW/STOCK و DURATION/INSTANT
-- مبنای YTD یا standalone
-- نوع گزارش و دامنه شرکت/تلفیق
-- ابعاد و شرایط لازم
-- مرجع approval و دامنه اعتبار آن
+1. All BANK companies use ONE common approved Excel extraction template for each report type.
+2. A bank must not receive its own separate template.
+3. The approved template's existing structure, cell ranges, colors, extraction rules and instructions must not be redesigned or redefined.
+4. Do not recolor or re-annotate workbooks.
+5. Do not introduce per-company fallback when resolving BANK templates.
+6. Company identity and source provenance remain company-specific; template ownership is industry-scoped.
+7. Non-BANK industries are outside the current scope.
+8. If a workbook genuinely cannot be handled by the approved common BANK template, report the exact mismatch. Do not silently modify the template.
 
-نگاشت پیشنهادی یا fixture تست را تأیید تولیدی محسوب نکن. اگر نگاشتی قبلاً تأیید شده، از همان استفاده کن. فقط مواردی را که واقعاً سند یا تأیید ندارند به‌عنوان تصمیم باقی‌مانده گزارش کن.
+## 4. Implementation work
 
-### محدودیت‌های الزامی
+Inspect the actual call chain and fix any clearly demonstrated code-level gaps so that:
 
-- هیچ دیتابیس عملیاتی را باز یا تغییر نده.
-- هیچ migration یا schema change انجام نده.
-- هیچ تست، اسکریپت، برنامه، lint یا benchmark اجرا نکن.
-- هیچ Git operation انجام نده.
-- فایل‌های محافظت‌شده را تغییر نده؛ از جمله `WORKFLOW_RULES.md`، `index.md`، `reply.md`، `zErrors.md`، `temp.md` و Master Working Packetها.
-- قراردادها و اسناد Task022/023/024 را تغییر نده.
-- هیچ Metric ID، ضریب یا approval جدیدی را حدس نزن.
-- Legacy Forecast و رفتارهای تأییدشده قبلی، از جمله اشتقاق محدود runtime-only فصل از YTD، نباید آسیب ببینند.
+- BANK company identity is resolved correctly.
+- The report type selects the appropriate shared BANK template.
+- Only the exact active approved template version is used.
+- The deterministic matcher and Excel adapter consume that resolved version consistently.
+- No legacy company-scoped template is accidentally selected for a BANK company.
+- No implicit fallback, guessed mapping, or unapproved extraction rule is introduced.
+- Template/version/hash identity remains consistent through extraction and canonical writing.
+- Errors are explicit and fail-closed when the required approved template or definition is missing.
 
-### خروجی مورد انتظار
+Add focused regression tests for any code changes. Also inspect whether the existing cross-bank test adequately proves that two distinct BANK companies resolve to the same approved template version. Do not duplicate that test unnecessarily.
 
-1. فایل‌های تغییرکرده با مسیر دقیق و خلاصه تغییرات.
-2. توضیح محل اعمال تبدیل و شواهد اینکه فقط یک‌بار انجام می‌شود.
-3. توضیح حفاظت از مقادیر غیرپولی و provenance.
-4. تحلیل سازگاری داده‌های Canonical موجود و هر ریسک باقی‌مانده.
-5. برای G2، جدول چهار کلید با وضعیت شواهد و موارد تأییدنشده.
-6. فهرست تست‌هایی که مالک باید بعداً اجرا کند؛ خودت تست اجرا نکن.
-7. موارد باقی‌مانده و موانع واقعی، بدون تکرار سؤال‌های حل‌شده.
+## 5. Constraints
 
-**معیار موفقیت:** G1 باید از نظر کد به استاندارد قطعی میلیون ریال پایبند شود، بدون تبدیل دوباره و بدون آسیب به داده‌های غیرپولی یا Legacy. G2 باید بر اساس شواهد واقعی پیش برود و هیچ نگاشت تأییدنشده‌ای وارد تولید نشود.
+- Do not run tests, scripts, linters, migrations, the application, or database operations. The owner runs tests locally.
+- Do not modify the operational database or execute any migration.
+- Do not fabricate an approved template definition or approval record.
+- The actual owner-approved Excel workbook is not available in this task. Do not infer its cell coordinates, ranges, headers, or colors.
+- Do not change the approved template's business semantics.
+- Do not modify protected project documents, including:
+  `WORKFLOW_RULES.md`, `index.md`, `reply.md`, `zErrors.md`, `temp.md`, and the master working packets.
+- Do not create a new architecture or redesign unrelated modules.
+- Do not ask the owner to repeat decisions already documented in the repository.
+
+## 6. Expected deliverables
+
+Implement only changes supported by the existing code and documented contracts.
+
+At completion, provide a concise report containing:
+
+1. Actual extraction call chain discovered.
+2. Concrete gaps found, with file paths and relevant functions.
+3. Files changed and the reason for each change.
+4. Regression tests added or updated (not executed).
+5. Any remaining blocker that genuinely requires the owner-approved Excel workbook.
+6. Explicit confirmation that no tests, migrations, scripts, application runs, or database operations were executed.
+
+Do not claim the integration is production-ready unless the actual approved workbook has been validated through the complete extraction path.

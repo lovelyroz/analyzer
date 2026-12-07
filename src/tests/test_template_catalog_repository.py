@@ -258,6 +258,23 @@ def test_bank_resolution_never_falls_back_to_legacy_company_template(catalog_ses
             )
 
 
+def test_bank_resolution_rejects_company_binding_with_missing_approval(catalog_session):
+    session, _company_id = catalog_session
+    with session.begin_nested():
+        binding = session.scalar(select(CanonicalIdentityBinding).where(
+            CanonicalIdentityBinding.identity_kind == "company",
+            CanonicalIdentityBinding.external_identity == "company-test",
+        ))
+        binding.approval_ref = "missing-company-approval"
+        session.flush()
+
+        with pytest.raises(TemplateResolutionError, match="APPROVAL_MISSING"):
+            TemplateCatalogRepository(session).resolve(
+                company_external_id="company-test",
+                report_type_id="PERIODIC_FINANCIAL",
+            )
+
+
 def test_non_bank_industry_cannot_create_a_shared_template(catalog_session):
     session, _company_id = catalog_session
     with session.begin_nested():
