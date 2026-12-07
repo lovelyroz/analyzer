@@ -3946,3 +3946,34 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 ```powershell
 .\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_registration_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
 ```
+
+
+## §9.121 — سخت‌گیری شناسهٔ صنعت در ثبت شرکت و مانع Approval هویت — 2026-12-07
+
+پس از گزارش مالک مبنی بر موفقیت **78 تست** شامل تست جدید اتصال منوی فرم، بازبینی مسیر ثبت شرکت دو نکته را مشخص کرد:
+
+### اصلاح انجام‌شده
+
+در `src/companies/service.py::register_company` شناسهٔ صنعت پیش از هر فراخوانی `session.get` با شرط دقیق `type(industry_id) is int` و مقدار مثبت اعتبارسنجی می‌شود. بنابراین bool، float، رشته، None، صفر و مقدار منفی به‌عنوان شناسهٔ معتبر پذیرفته نمی‌شوند.
+
+شش حالت پارامتری در `src/tests/test_company_fiscal_calendar.py` اضافه شد تا رد این ورودی‌ها و عدم ایجاد رکورد شرکت را تثبیت کند.
+
+### مانع مستقل: تأمین تأییدیهٔ هویت شرکت
+
+فرم ثبت شرکت عمداً فقط هویت CODAL دارای `CanonicalApproval` فعال با نوع `company` و دامنهٔ دقیق صنعت را می‌پذیرد. بررسی `src/scripts/seed_data.py` نشان داد دادهٔ اولیه فقط صنایع و چند متریک پایه را ایجاد می‌کند و هیچ تأییدیهٔ هویت شرکتی صادر نمی‌کند. در کد فعلی نیز مسیر مدیریتی مشخصی برای صدور/لغو این نوع Approval و ثبت مسئول/زمان تصمیم پیدا نشد.
+
+**بنابراین فرم از نظر فنی آماده است، اما برای شرکت جدید تا وقتی Approval معتبر از مسیر مجاز ایجاد نشده باشد، ثبت را با `APPROVAL_MISSING` رد می‌کند.** این رفتار fail-closed عمدی است. افزودن Approval خودکار هنگام ثبت شرکت، یا تبدیل ورود نماد به تأیید هویت، ممنوع است؛ زیرا مرز بین معرفی هویت و تأیید canonical را حذف می‌کند.
+
+### تصمیم اجرایی فعلی
+
+- اصلاح اعتبارسنجی شناسهٔ صنعت انجام شد.
+- هیچ Approval شرکتی صادر یا تغییر داده نشد.
+- هیچ Migration یا عملیات دیتابیس انجام نشد.
+- طراحی مسیر مدیریتی Approval تا تعیین مرجع مجاز تأیید و حداقل شواهد لازم متوقف می‌ماند؛ نباید آن را با self-approval در فرم ثبت شرکت دور زد.
+- نتیجهٔ 78 تست مربوط به وضعیت پیش از این اصلاح و شش حالت تستی جدید است؛ تست‌های جدید هنوز توسط مالک اجرا نشده‌اند.
+
+فرمان پیشنهادی:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_registration_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
+```
