@@ -3546,3 +3546,26 @@ No code, schema, migration, operational database, or test execution is authorize
 
 این سه Task دوباره باز نمی‌شوند مگر اینکه شواهد متناقض مشخصی در کد یا تست‌ها پیدا شود. موانع باقی‌مانده باید در Task مسئول خود حل شوند، نه اینکه به‌عنوان blocker تکراری به این سه Task برگردند.
 
+## §9.103 — اصلاح دامنهٔ Catalog برای Template مشترک BANK — 2026-12-07
+
+بازبینی مسیر واقعی Taskهای 016 و 033 نشان داد که تصمیم مالک در §9.100–§9.101 هنوز به‌طور کامل در مدل اجرایی Template اعمال نشده است: `CompanyTableTemplate`، `TemplateCatalogRepository.resolve()` و کنترل Writer همچنان Catalog را با کلید `(company_id, report_type_id)` resolve و validate می‌کنند. این پیاده‌سازی با الزام «یک Template مشترک، بدون ساخت Template جداگانه برای هر بانک» منطبق نیست.
+
+### تصمیم دامنه‌ای لازم‌الاجرا
+- هویت Catalog فعال برای دامنهٔ فعلی باید `(industry_code='BANK', report_type_id)` باشد؛ نه `(company_id, report_type_id)`.
+- برای هر report type فقط یک Template مشترک BANK و یک نسخهٔ APPROVED فعال وجود دارد. همان `template_version_id` باید برای تمام شرکت‌های BANK قابل استفاده باشد؛ تکثیر نسخه/رکورد به‌ازای هر بانک مجاز نیست.
+- هویت شرکت همچنان در Report، ReportVersion، Fact، approvalهای مربوط به شرکت و provenance گزارش حفظ می‌شود؛ فقط مالکیت/دامنهٔ Template از شرکت به صنعت BANK منتقل می‌شود.
+- Template approval باید industry-scoped و report-type-scoped باشد و هویت دقیق template/version/hash را پوشش دهد. approval شرکت جایگزین approval خود Template نیست.
+- Template مشترک فقط geometry و extraction rules مصوب را اعمال می‌کند. Semantic Metric، unit/currency/scale، period/duration و شرکت/گزارش همچنان باید با approvalهای مستقل و صریح resolve شوند.
+- تصمیم فوق فقط برای BANK است. Catalog شرکت‌محور برای صنایع غیربانکی در آینده قابل بررسی است؛ هیچ تعمیمی انجام نمی‌شود.
+
+### اثر بر کد فعلی و ترتیب اصلاح
+1. مدل/ORM و migration باید یک scope صریح صنعت برای Template مشترک BANK فراهم کنند، بدون اینکه رکوردهای تاریخی شرکت‌محور یا FK نسخه‌های تاریخی به‌صورت حدسی بازنویسی شوند.
+2. `TemplateCatalogRepository` باید از Industry شرکت ورودی، Template مشترک BANK را با report type resolve کند؛ نبود/تعدد نسخهٔ APPROVED همچنان fail-closed است.
+3. `TemplateLifecycleService` و approval scope باید industry/report/template/version/hash را validate کنند، نه company_id.
+4. `canonical_writer` باید بررسی کند شرکت مقصد BANK است و همان نسخهٔ مشترک BANK برای report type و hash گزارش معتبر است؛ همان FK مشترک روی CanonicalReportVersion ثبت شود.
+5. Adapter و آزمون‌های repository/lifecycle/writer باید ثابت کنند دو شرکت BANK با یک `template_version_id` واحد resolve می‌شوند، شرکت غیربانکی رد می‌شود، report type متفاوت نسخهٔ جداگانهٔ مجاز دارد، و supersession/approval همچنان fail-closed است.
+
+### مرز و وضعیت
+- این اصلاح، بازطراحی رنگ‌بندی یا Template نیست؛ فقط هم‌ترازی Catalog و lifecycle با تصمیم قطعی مالک است.
+- Template geometry فعلی و قواعد رنگی دوباره بازبینی نمی‌شوند. اگر mapping یک Workbook بانک با استاندارد مشترک سازگار نباشد، فقط mismatch دقیق آن ثبت و برای بررسی استثنا متوقف می‌شود.
+- تا پیاده‌سازی scope مشترک، تست مالک و اتصال یک Template مصوب واقعی، Task 016 و Task 033 PARTIAL می‌مانند. هیچ migration یا DB عملیاتی اجرا نشده و هیچ Template یا mapping تولیدی از این ثبت مستنداتی ساخته/تأیید نشده است.
