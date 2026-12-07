@@ -8,6 +8,7 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import ttk
 
+from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
 from src.ui.company_registration import register_company_menu_action
 from src.ui.share_history import register_share_history_menu_action
 
@@ -28,6 +29,7 @@ class AnalyzerApplication:
         management_menu = tk.Menu(menu_bar, tearoff=False)
 
         register_company_menu_action(management_menu, self.root)
+        register_company_fiscal_calendar_menu_action(management_menu, self.root)
         register_share_history_menu_action(management_menu, self.root)
 
         menu_bar.add_cascade(label="مدیریت", menu=management_menu)
@@ -51,8 +53,8 @@ class AnalyzerApplication:
         ttk.Label(
             frame,
             text=(
-                "برای ثبت شرکت یا مدیریت تاریخچه تعداد کل سهام، "
-                "از منوی «مدیریت» استفاده کنید."
+                "از منوی «مدیریت» برای ثبت شرکت، مشاهده و اصلاح صریح تقویم مالی، "
+                "یا مدیریت تاریخچه تعداد کل سهام استفاده کنید."
             ),
             wraplength=680,
             justify="center",
