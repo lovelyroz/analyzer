@@ -15,12 +15,9 @@ Lib/
 Include/
 pdf/
 pdf_test/
-excel/
+/excel/
 !src/scripts/
 
-# Keep the Excel ingestion implementation tracked; the root excel/ rule is broad.
-!src/ingestion/excel/
-!src/ingestion/excel/**
 
 !src/scripts/market_fx_preflight.py
 
