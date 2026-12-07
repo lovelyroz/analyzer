@@ -51,6 +51,10 @@ def catalog_session(tmp_path):
                 internal_id=company.company_id, approval_ref="company-test-binding", is_active=True))
             session.add(CanonicalApproval(approval_ref="company-test-binding", approval_kind="company",
                 external_identity="company-test", scope_json='{"industry_code":"BANK"}', is_active=True))
+            session.add(CanonicalIdentityBinding(identity_kind="industry", external_identity="BANK",
+                internal_id=industry.industry_id, approval_ref="industry-bank-binding", is_active=True))
+            session.add(CanonicalApproval(approval_ref="industry-bank-binding", approval_kind="industry",
+                external_identity="BANK", scope_json='{}', is_active=True))
             yield session, company.company_id
     engine.dispose()
 
@@ -64,7 +68,7 @@ def _create_approved(session, company_id: int, version: str, supersedes: int | N
         definition=definition, supersedes_version_id=supersedes)
     reference = f"approval-{version}"
     identity = f"template-test:{version}:{definition.template_sha256}"
-    scope = {"company_id": "company-test", "report_type_id": "PERIODIC_FINANCIAL",
+    scope = {"industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
              "template_id": "template-test", "template_version": version,
              "template_sha256": definition.template_sha256.lower()}
     session.add(CanonicalApproval(approval_ref=reference, approval_kind="template",
@@ -103,7 +107,7 @@ def historical_catalog_session(tmp_path, monkeypatch):
             "INSERT INTO schema_migrations(version,name,applied_at) "
             "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 16
+    assert MigrationRunner(engine).upgrade() == 18
     with Session(engine) as session:
         with session.begin():
             industry = Industry(industry_code="BANK", industry_name="Bank")
@@ -119,7 +123,70 @@ def historical_catalog_session(tmp_path, monkeypatch):
             session.add(CanonicalApproval(approval_ref="company-test-historical-binding",
                 approval_kind="company", external_identity="company-test-historical",
                 scope_json='{"industry_code":"BANK"}', is_active=True))
+            session.add(CanonicalIdentityBinding(identity_kind="industry", external_identity="BANK",
+                internal_id=industry.industry_id, approval_ref="industry-bank-historical-binding", is_active=True))
+            session.add(CanonicalApproval(approval_ref="industry-bank-historical-binding",
+                approval_kind="industry", external_identity="BANK", scope_json='{}', is_active=True))
             yield session, company.company_id
+    engine.dispose()
+
+
+
+def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope.sqlite'}")
+    assert MigrationRunner(engine).upgrade() == 17
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        connection.commit()
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        connection.exec_driver_sql(
+            "INSERT INTO industries(industry_code,industry_name) VALUES ('BANK','Bank')"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+            "VALUES ('LEGACY','Legacy Bank',1,'legacy-bank','ACTIVE',1)"
+        )
+        connection.exec_driver_sql("DROP TABLE company_table_template")
+        connection.exec_driver_sql(
+            "CREATE TABLE company_table_template ("
+            "template_id VARCHAR(200) NOT NULL PRIMARY KEY, "
+            "company_id INTEGER NOT NULL, report_type_id VARCHAR(40) NOT NULL, "
+            "created_at DATETIME NOT NULL, created_by VARCHAR(200) NOT NULL, "
+            "CONSTRAINT uq_company_template_report_type UNIQUE(company_id,report_type_id), "
+            "CONSTRAINT chk_template_id_nonempty CHECK(length(trim(template_id))>0), "
+            "FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE RESTRICT, "
+            "FOREIGN KEY(report_type_id) REFERENCES canonical_report_types(report_type_id) ON DELETE RESTRICT)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO company_table_template VALUES "
+            "('legacy-company-template',1,'PERIODIC_FINANCIAL','2026-01-01 00:00:00','legacy-test')"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO company_table_template_version "
+            "(template_id,version_number,version_label,status,source_workbook_sha256,template_sha256,"
+            "template_schema_version,created_at,created_by) "
+            "VALUES ('legacy-company-template',1,'1','DRAFT',:source,:template,1,"
+            "'2026-01-01 00:00:00','legacy-test')",
+            {"source": "a" * 64, "template": "b" * 64},
+        )
+        connection.commit()
+        connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+        connection.commit()
+
+    migration_runner._apply_shared_bank_template_scope(engine)
+    with engine.connect() as connection:
+        legacy = connection.execute(text(
+            "SELECT scope_type,company_id,industry_code,report_type_id "
+            "FROM company_table_template WHERE template_id='legacy-company-template'"
+        )).one()
+        version_count = connection.execute(text(
+            "SELECT COUNT(*) FROM company_table_template_version "
+            "WHERE template_id='legacy-company-template' AND version_number=1"
+        )).scalar_one()
+        violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+    assert tuple(legacy) == ("COMPANY", 1, None, "PERIODIC_FINANCIAL")
+    assert version_count == 1
+    assert violations == []
     engine.dispose()
 
 
@@ -142,6 +209,34 @@ def test_repository_resolves_exact_approved_version_and_retires_predecessor(cata
         assert session.get(CompanyTableTemplateVersion, first_id).status == "RETIRED"
         assert len(list(session.scalars(select(CompanyTableTemplateVersion).where(
             CompanyTableTemplateVersion.status == "APPROVED")))) == 1
+
+
+
+def test_bank_resolution_never_falls_back_to_legacy_company_template(catalog_session):
+    session, company_id = catalog_session
+    with session.begin_nested():
+        session.add(CompanyTableTemplate(
+            template_id="legacy-company-only", company_id=company_id,
+            report_type_id="PERIODIC_FINANCIAL", created_by="legacy-fixture",
+        ))
+        session.flush()
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_NOT_FOUND"):
+            TemplateCatalogRepository(session).resolve(
+                company_external_id="company-test", report_type_id="PERIODIC_FINANCIAL",
+            )
+
+
+def test_non_bank_industry_cannot_create_a_shared_template(catalog_session):
+    session, _company_id = catalog_session
+    with session.begin_nested():
+        definition = _definition("1")
+        with pytest.raises(ValueError, match="TEMPLATE_SCOPE_INVALID"):
+            TemplateCatalogRepository(session).create_draft(
+                template_id="non-bank-shared-template", industry_code="INSURANCE",
+                report_type_id="PERIODIC_FINANCIAL", version_label="1",
+                source_workbook_sha256=definition.source_workbook_sha256,
+                actor="test-operator", definition=definition,
+            )
 
 
 def test_repository_fails_closed_for_an_unapproved_draft(catalog_session):
@@ -687,7 +782,7 @@ def test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral(historic
         # The same coordinates in a different template version are independent.
         approval_ref = "approval-historical-cross-node-v1"
         identity = f"template-test:1:{definition.template_sha256}"
-        scope = {"company_id": "company-test-historical",
+        scope = {"industry_code": "BANK",
             "report_type_id": "PERIODIC_FINANCIAL", "template_id": "template-test",
             "template_version": "1", "template_sha256": definition.template_sha256.lower()}
         session.add(CanonicalApproval(approval_ref=approval_ref, approval_kind="template",

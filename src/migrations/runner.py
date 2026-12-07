@@ -755,6 +755,147 @@ def _apply_template_catalog_mutation_hardening(engine: Engine) -> None:
         )
 
 
+
+def _apply_shared_bank_template_scope(engine: Engine) -> None:
+    """CHANGE-017: allow one shared, industry-scoped template per BANK report type.
+
+    Existing company-scoped roots are copied byte-for-byte in identity and remain
+    attached to their historical versions. Child tables keep referencing the
+    stable company_table_template table name.
+    """
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError("Shared BANK template scope migration supports SQLite only.")
+
+    raw = engine.raw_connection()
+    cursor = raw.cursor()
+    try:
+        cursor.execute("PRAGMA foreign_keys=OFF")
+        cursor.execute("BEGIN IMMEDIATE")
+        tables = {row[0] for row in cursor.execute(
+            "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
+        if "company_table_template" not in tables:
+            raise RuntimeError("TEMPLATE_CATALOG_SCHEMA_INCOMPLETE")
+        columns = {row[1] for row in cursor.execute(
+            "PRAGMA table_info(company_table_template)").fetchall()}
+        required = {"template_id", "company_id", "report_type_id", "created_at", "created_by"}
+        if not required.issubset(columns):
+            raise RuntimeError("TEMPLATE_CATALOG_SCHEMA_INCOMPLETE")
+
+        if not {"scope_type", "industry_code"}.issubset(columns):
+            reserved = cursor.execute(
+                "SELECT 1 FROM sqlite_master WHERE name='company_table_template__scope_new' LIMIT 1"
+            ).fetchone()
+            if reserved:
+                raise RuntimeError("TEMPLATE_SCOPE_RESERVED_TEMPORARY_NAME")
+            invalid = cursor.execute(
+                "SELECT 1 FROM company_table_template WHERE company_id IS NULL "
+                "OR report_type_id NOT IN ('MONTHLY_ACTIVITY','PERIODIC_FINANCIAL') LIMIT 1"
+            ).fetchone()
+            if invalid:
+                raise RuntimeError("TEMPLATE_SCOPE_LEGACY_ROW_INVALID")
+            cursor.execute(
+                "CREATE TABLE company_table_template__scope_new ("
+                "template_id VARCHAR(200) NOT NULL PRIMARY KEY, "
+                "scope_type VARCHAR(12) NOT NULL DEFAULT 'COMPANY', "
+                "company_id INTEGER NULL, industry_code VARCHAR(50) NULL, "
+                "report_type_id VARCHAR(40) NOT NULL, created_at DATETIME NOT NULL, "
+                "created_by VARCHAR(200) NOT NULL, "
+                "CONSTRAINT chk_company_template_scope CHECK ("
+                "(scope_type='COMPANY' AND company_id IS NOT NULL AND industry_code IS NULL) OR "
+                "(scope_type='INDUSTRY' AND company_id IS NULL AND industry_code='BANK')), "
+                "CONSTRAINT chk_template_id_nonempty CHECK (length(trim(template_id)) > 0), "
+                "FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE RESTRICT, "
+                "FOREIGN KEY(industry_code) REFERENCES industries(industry_code) ON DELETE RESTRICT, "
+                "FOREIGN KEY(report_type_id) REFERENCES canonical_report_types(report_type_id) ON DELETE RESTRICT)"
+            )
+            cursor.execute(
+                "INSERT INTO company_table_template__scope_new "
+                "(template_id,scope_type,company_id,industry_code,report_type_id,created_at,created_by) "
+                "SELECT template_id,'COMPANY',company_id,NULL,report_type_id,created_at,created_by "
+                "FROM company_table_template"
+            )
+            cursor.execute("DROP TABLE company_table_template")
+            cursor.execute(
+                "ALTER TABLE company_table_template__scope_new RENAME TO company_table_template"
+            )
+
+        invalid_scope = cursor.execute(
+            "SELECT 1 FROM company_table_template WHERE NOT ("
+            "(scope_type='COMPANY' AND company_id IS NOT NULL AND industry_code IS NULL) OR "
+            "(scope_type='INDUSTRY' AND company_id IS NULL AND industry_code='BANK')) LIMIT 1"
+        ).fetchone()
+        if invalid_scope:
+            raise RuntimeError("TEMPLATE_SCOPE_EXISTING_ROW_INVALID")
+
+        cursor.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_company_template_report_type "
+            "ON company_table_template(company_id,report_type_id) WHERE scope_type='COMPANY'"
+        )
+        cursor.execute(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_industry_template_report_type "
+            "ON company_table_template(industry_code,report_type_id) WHERE scope_type='INDUSTRY'"
+        )
+        cursor.execute("DROP TRIGGER IF EXISTS trg_template_identity_immutable")
+        cursor.execute("DROP TRIGGER IF EXISTS trg_template_identity_delete_guard")
+        cursor.execute("DROP TRIGGER IF EXISTS trg_template_version_approval_guard")
+        cursor.execute(
+            "CREATE TRIGGER trg_template_identity_immutable BEFORE UPDATE ON company_table_template "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_IDENTITY_IMMUTABLE'); END"
+        )
+        cursor.execute(
+            "CREATE TRIGGER trg_template_identity_delete_guard BEFORE DELETE ON company_table_template "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_IDENTITY_IMMUTABLE'); END"
+        )
+        cursor.execute(
+            "CREATE TRIGGER trg_template_version_approval_guard "
+            "BEFORE UPDATE ON company_table_template_version "
+            "WHEN OLD.status='DRAFT' AND NEW.status='APPROVED' AND NOT EXISTS ("
+            "SELECT 1 FROM canonical_approvals a "
+            "JOIN company_table_template t ON t.template_id=NEW.template_id "
+            "WHERE a.approval_ref=NEW.approval_ref AND a.approval_kind='template' AND a.is_active=1 "
+            "AND a.external_identity=(NEW.template_id || ':' || NEW.version_label || ':' || NEW.template_sha256) "
+            "AND json_extract(a.scope_json,'$.report_type_id')=t.report_type_id "
+            "AND json_extract(a.scope_json,'$.template_id')=NEW.template_id "
+            "AND json_extract(a.scope_json,'$.template_version')=NEW.version_label "
+            "AND lower(json_extract(a.scope_json,'$.template_sha256'))=lower(NEW.template_sha256) "
+            "AND ((t.scope_type='COMPANY' AND EXISTS ("
+            "SELECT 1 FROM canonical_identity_bindings b "
+            "WHERE b.internal_id=t.company_id AND b.identity_kind='company' AND b.is_active=1 "
+            "AND json_extract(a.scope_json,'$.company_id')=b.external_identity)) "
+            "OR (t.scope_type='INDUSTRY' AND "
+            "json_extract(a.scope_json,'$.industry_code')=t.industry_code AND EXISTS ("
+            "SELECT 1 FROM canonical_identity_bindings ib "
+            "JOIN canonical_approvals ia ON ia.approval_ref=ib.approval_ref "
+            "JOIN industries i ON i.industry_id=ib.internal_id "
+            "WHERE ib.identity_kind='industry' AND ib.external_identity=t.industry_code "
+            "AND i.industry_code=t.industry_code AND ib.is_active=1 "
+            "AND ia.approval_kind='industry' AND ia.external_identity=t.industry_code "
+            "AND ia.is_active=1 AND ia.scope_json='{}'))) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_APPROVAL_INVALID'); END"
+        )
+        # Check referential integrity before committing the rebuild so a
+        # failed check rolls the entire DDL/data-copy transaction back.
+        violations = cursor.execute("PRAGMA foreign_key_check").fetchall()
+        if violations:
+            raise RuntimeError("TEMPLATE_SCOPE_FOREIGN_KEY_CHECK_FAILED")
+        raw.commit()
+        cursor.execute("PRAGMA foreign_keys=ON")
+        raw.commit()
+    except Exception:
+        try:
+            raw.rollback()
+        finally:
+            try:
+                cursor.execute("PRAGMA foreign_keys=ON")
+                raw.commit()
+            except Exception:
+                pass
+        raise
+    finally:
+        cursor.close()
+        raw.close()
+
+
 _JALALI_LEAP_REMAINDERS = "1,5,9,13,17,22,26,30"
 
 
@@ -963,6 +1104,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(14, "template_catalog_guard_hardening", _apply_template_catalog_guard_hardening),
         Migration(15, "template_catalog_mutation_hardening", _apply_template_catalog_mutation_hardening),
         Migration(16, "canonical_value_conversion_policy", _apply_canonical_value_conversion_policy),
+        Migration(17, "shared_bank_template_scope", _apply_shared_bank_template_scope),
     )
 
 
@@ -977,6 +1119,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(15, "template_catalog_guard_hardening_after_legacy_v9", _apply_template_catalog_guard_hardening),
         Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", _apply_template_catalog_mutation_hardening),
         Migration(17, "canonical_value_conversion_policy_after_legacy_v9", _apply_canonical_value_conversion_policy),
+        Migration(18, "shared_bank_template_scope_after_legacy_v9", _apply_shared_bank_template_scope),
     )
 
 

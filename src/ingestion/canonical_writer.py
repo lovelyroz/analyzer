@@ -37,6 +37,7 @@ from src.models.canonical import (
 )
 from src.models.entity import Company, Industry
 from src.models.normalized import FinancialMetric
+from src.models.template_catalog import CompanyTableTemplate
 
 
 class CanonicalWriteError(ValueError):
@@ -530,7 +531,7 @@ def _validate_fact(session: Session, fact: PlannedFact, company_id: int, plan: C
         resolved_kind = _APPROVAL_KIND_ALIASES.get(approval_kind, approval_kind)
         _check_approval(session, resolved_kind, identity, ref,
                         scope=_approval_scope(fact, resolved_kind, industry_code, identity=identity))
-    template_approval_ref = _template_approval_ref(session, fact)
+    template_approval_ref = _template_approval_ref(session, fact, industry_code)
     if fact.extraction_standard_id != plan.extraction_standard_id:
         raise CanonicalWriteError("EXTRACTION_STANDARD_MISMATCH")
     return template_approval_ref
@@ -589,10 +590,15 @@ def _check_approval(session: Session, kind: str, identity: str, ref: str | None,
         raise CanonicalWriteError(exc.code) from exc
 
 
-def _template_approval_ref(session: Session, fact: PlannedFact) -> str:
+def _template_approval_ref(session: Session, fact: PlannedFact, industry_code: str) -> str:
+    template = session.get(CompanyTableTemplate, fact.template_id)
+    if (template is None or template.scope_type != "INDUSTRY"
+            or template.industry_code != industry_code or industry_code != "BANK"
+            or template.report_type_id != fact.report_type_id):
+        raise CanonicalWriteError("TEMPLATE_SCOPE_INVALID")
     row = _check_approval(
         session, "template", f"{fact.template_id}:{fact.template_version}:{fact.template_sha256}", None,
-        scope={"company_id": fact.company_id, "report_type_id": fact.report_type_id,
+        scope={"industry_code": industry_code, "report_type_id": fact.report_type_id,
                "template_id": fact.template_id, "template_version": fact.template_version,
                "template_sha256": normalize_sha256(fact.template_sha256)},
     )

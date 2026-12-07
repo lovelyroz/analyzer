@@ -61,7 +61,7 @@ def db(tmp_path):
     def enable_foreign_keys(connection, _record):
         connection.execute("PRAGMA foreign_keys=ON")
 
-    assert MigrationRunner(engine).upgrade() == 16
+    assert MigrationRunner(engine).upgrade() == 17
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
@@ -106,7 +106,8 @@ def db(tmp_path):
                                      internal_id=metric.metric_id, approval_ref="approval-metric", is_active=True),
         ])
         template_ref = "approval-template"
-        session.add(CompanyTableTemplate(template_id="template-fixture", company_id=company.company_id,
+        session.add(CompanyTableTemplate(template_id="template-fixture", scope_type="INDUSTRY",
+            company_id=None, industry_code="BANK",
             report_type_id="PERIODIC_FINANCIAL", created_by="test-fixture"))
         session.flush()
         session.add(CompanyTableTemplateVersion(template_id="template-fixture", version_number=1,
@@ -119,7 +120,8 @@ def db(tmp_path):
             external_identity="template-monthly:1:" + "b" * 64, approval_ref=monthly_ref,
             is_active=True, scope_json=json.dumps(_approval_scope("template", "MONTHLY_ACTIVITY"),
                 sort_keys=True, separators=(",", ":"))))
-        session.add(CompanyTableTemplate(template_id="template-monthly", company_id=company.company_id,
+        session.add(CompanyTableTemplate(template_id="template-monthly", scope_type="INDUSTRY",
+            company_id=None, industry_code="BANK",
             report_type_id="MONTHLY_ACTIVITY", created_by="test-fixture"))
         session.flush()
         session.add(CompanyTableTemplateVersion(template_id="template-monthly", version_number=1,
@@ -165,7 +167,7 @@ def _approval_scope(kind, report_type_id, identity=None):
         "source_label": {"report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
         "source_header": {"report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
         "extraction_standard": {"industry_code": "BANK", "report_type_id": report_type_id},
-        "template": {"company_id": "company-1", "report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
+        "template": {"industry_code": "BANK", "report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
     }.get(kind, {})
 
 
@@ -246,7 +248,7 @@ def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
             approval_kind="template",
             external_identity=f"{template.template_id}:{template.version}:{template.template_sha256}",
             approval_ref="approval-template-e2e", is_active=True,
-            scope_json=json.dumps({"company_id": "company-1", "report_type_id": "PERIODIC_FINANCIAL",
+            scope_json=json.dumps({"industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
                                    "template_id": template.template_id, "template_version": template.version,
                                    "template_sha256": template.template_sha256}, sort_keys=True, separators=(",", ":")),
         ))
@@ -323,7 +325,7 @@ def test_migration_ten_is_repeatable_and_preserves_supported_legacy_rows(db):
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE preserved_legacy (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO preserved_legacy VALUES (1, 'keep')"))
-    assert MigrationRunner(engine).upgrade() == 16
+    assert MigrationRunner(engine).upgrade() == 17
     with engine.connect() as connection:
         assert connection.execute(text("SELECT value FROM preserved_legacy WHERE id=1")).scalar_one() == "keep"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -338,7 +340,7 @@ def test_supported_v8_database_receives_additive_migration_nine(monkeypatch, tmp
         connection.execute(text("CREATE TABLE legacy_sentinel (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO legacy_sentinel VALUES (1, 'preserve')"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 16
+    assert MigrationRunner(engine).upgrade() == 17
     with engine.connect() as connection:
         assert connection.execute(text("SELECT payload FROM legacy_sentinel WHERE id=1")).scalar_one() == "preserve"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -389,8 +391,8 @@ def test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent
     assert "uq_market_daily_jalali_identity" in indexes
     assert "uq_fx_jalali_identity" in fx_indexes
     assert "scope_json" in approval_columns and "source_token" in provenance_columns
-    assert versions == list(range(1, 17))
-    assert MigrationRunner(engine).upgrade() == 16
+    assert versions == list(range(1, 18))
+    assert MigrationRunner(engine).upgrade() == 17
 
 
 @pytest.mark.parametrize("table_name,drop_index,insert_sql", [
@@ -459,6 +461,231 @@ def test_migration_nine_enforces_unique_company_symbols_but_allows_missing_codal
             Company(ticker="NULL2", company_name="No CODAL 2", industry_id=1),
         ])
         session.commit()
+
+
+
+def test_shared_bank_template_root_is_industry_scoped_and_unique_per_report_type(db):
+    engine, factory = db
+    with factory.begin() as session:
+        periodic = session.scalar(select(CompanyTableTemplate).where(
+            CompanyTableTemplate.report_type_id == "PERIODIC_FINANCIAL"))
+        monthly = session.scalar(select(CompanyTableTemplate).where(
+            CompanyTableTemplate.report_type_id == "MONTHLY_ACTIVITY"))
+        assert periodic.scope_type == monthly.scope_type == "INDUSTRY"
+        assert periodic.industry_code == monthly.industry_code == "BANK"
+        assert periodic.template_id != monthly.template_id
+        duplicate = CompanyTableTemplate(
+            template_id="shared-bank-periodic-duplicate", scope_type="INDUSTRY",
+            company_id=None, industry_code="BANK",
+            report_type_id="PERIODIC_FINANCIAL", created_by="test-fixture",
+        )
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.add(duplicate)
+                session.flush()
+    with engine.connect() as connection:
+        columns = {item["name"] for item in inspect(connection).get_columns("company_table_template")}
+        assert {"scope_type", "company_id", "industry_code"}.issubset(columns)
+        indexes = {item["name"] for item in inspect(connection).get_indexes("company_table_template")}
+        assert {"uq_company_template_report_type", "uq_industry_template_report_type"}.issubset(indexes)
+
+
+def test_shared_bank_template_approval_trigger_uses_industry_scope(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        template = session.get(CompanyTableTemplate, "template-fixture")
+        prior_version_id = session.scalar(select(
+            CompanyTableTemplateVersion.template_version_id).where(
+                CompanyTableTemplateVersion.template_id == template.template_id,
+                CompanyTableTemplateVersion.version_label == "1"))
+        digest = "c" * 64
+        identity = f"{template.template_id}:2:{digest}"
+        scope = {
+            "industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
+            "template_id": template.template_id, "template_version": "2",
+            "template_sha256": digest,
+        }
+        approval_ref = "approval-shared-bank-template"
+        session.add(CanonicalApproval(
+            approval_kind="template", external_identity=identity,
+            approval_ref=approval_ref, is_active=True,
+            scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
+        ))
+        session.flush()
+        version = CompanyTableTemplateVersion(
+            template_id=template.template_id, version_number=2, version_label="2",
+            status="DRAFT", source_workbook_sha256="d" * 64,
+            template_sha256=digest, template_schema_version=1, created_by="test-fixture",
+            supersedes_version_id=prior_version_id,
+        )
+        session.add(version)
+        session.flush()
+        version.status = "APPROVED"
+        version.approved_at = datetime(2026, 12, 7)
+        version.approved_by = "test-approver"
+        version.approval_ref = approval_ref
+        session.flush()
+        assert version.status == "APPROVED"
+
+
+
+def test_same_shared_bank_template_version_resolves_for_two_banks(db):
+    _engine, factory = db
+    definition = TemplateVersion(
+        template_id="template-fixture", version="2", approved=False,
+        source_workbook_sha256="a" * 64, worksheet_name="Annual", worksheet_ordinal=1,
+        tables=(TableRule(
+            code="income", title_cell="A1", title_text="Revenue", bounds="A1:B2",
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B2",),
+        ),),
+    )
+    with factory.begin() as session:
+        industry_id = session.scalar(select(Industry.industry_id).where(
+            Industry.industry_code == "BANK"))
+        second = Company(
+            ticker="TST2", company_name="Second Test Bank",
+            industry_id=industry_id, codal_symbol="company-2",
+        )
+        session.add(second)
+        session.flush()
+        session.add(CanonicalApproval(
+            approval_kind="company", external_identity="company-2",
+            approval_ref="approval-company-2", is_active=True,
+            scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+        ))
+        session.add(CanonicalIdentityBinding(
+            identity_kind="company", external_identity="company-2",
+            internal_id=second.company_id, approval_ref="approval-company-2", is_active=True,
+        ))
+        repository = TemplateCatalogRepository(session)
+        predecessor_id = session.scalar(select(
+            CompanyTableTemplateVersion.template_version_id).where(
+                CompanyTableTemplateVersion.template_id == definition.template_id,
+                CompanyTableTemplateVersion.version_label == "1"))
+        version = repository.create_draft(
+            template_id=definition.template_id, industry_code="BANK",
+            report_type_id="PERIODIC_FINANCIAL", version_label="2",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition,
+            supersedes_version_id=predecessor_id,
+        )
+        digest = definition.template_sha256.lower()
+        approval_ref = "approval-shared-resolve-template"
+        scope = {
+            "industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
+            "template_id": definition.template_id, "template_version": "2",
+            "template_sha256": digest,
+        }
+        session.add(CanonicalApproval(
+            approval_kind="template",
+            external_identity=f"{definition.template_id}:2:{digest}",
+            approval_ref=approval_ref, is_active=True,
+            scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
+        ))
+        session.flush()
+        TemplateLifecycleService(session).approve(
+            version.template_version_id, actor="test-operator",
+            approval_ref=approval_ref, industry_code="BANK",
+        )
+        first_version, _ = repository.resolve(
+            company_external_id="company-1", report_type_id="PERIODIC_FINANCIAL")
+        second_version, _ = repository.resolve(
+            company_external_id="company-2", report_type_id="PERIODIC_FINANCIAL")
+        assert first_version.template_version_id == second_version.template_version_id
+        assert first_version.template_version_id == version.template_version_id
+
+
+
+def test_writer_keeps_company_identity_while_reusing_one_bank_template_version(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        industry = session.scalar(select(Industry).where(Industry.industry_code == "BANK"))
+        second_company = Company(
+            ticker="TST2", company_name="Second Test Bank",
+            industry_id=industry.industry_id, codal_symbol="company-2",
+        )
+        session.add(second_company)
+        session.flush()
+        session.add_all([
+            CanonicalApproval(
+                approval_kind="company", external_identity="company-2",
+                approval_ref="approval-company-2", is_active=True,
+                scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            ),
+            CanonicalIdentityBinding(
+                identity_kind="company", external_identity="company-2",
+                internal_id=second_company.company_id,
+                approval_ref="approval-company-2", is_active=True,
+            ),
+            CanonicalApproval(
+                approval_kind="report_type", external_identity="PERIODIC_FINANCIAL",
+                approval_ref="approval-report-type-company-2", is_active=True,
+                scope_json=json.dumps({"company_id": "company-2"}, sort_keys=True, separators=(",", ":")),
+            ),
+            CanonicalApproval(
+                approval_kind="report_version", external_identity="bank2-version",
+                approval_ref="approval-report-version-company-2", is_active=True,
+                scope_json=json.dumps({
+                    "company_id": "company-2", "report_type_id": "PERIODIC_FINANCIAL",
+                    "report_version_id": "bank2-version",
+                }, sort_keys=True, separators=(",", ":")),
+            ),
+            CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-2:1",
+                approval_ref="approval-fiscal-company-2", is_active=True,
+                scope_json=json.dumps({"company_id": "company-2", "industry_code": "BANK"},
+                                      sort_keys=True, separators=(",", ":")),
+            ),
+            CanonicalCompanyFiscalCalendar(
+                company_id=second_company.company_id, fiscal_year_start_month=1,
+                source_identity="company-2-approved-calendar",
+                approval_ref="approval-fiscal-company-2",
+            ),
+        ])
+        shared_template_version_id = session.scalar(select(
+            CompanyTableTemplateVersion.template_version_id).where(
+                CompanyTableTemplateVersion.template_id == "template-fixture",
+                CompanyTableTemplateVersion.version_label == "1",
+            ))
+
+    first_result = write_canonical_plan(
+        _plan(), _metadata(), factory,
+        template_version_id=shared_template_version_id,
+    )
+    base_plan = _plan()
+    base_fact = base_plan.facts[0]
+    changed_refs = []
+    for kind, identity, reference in base_fact.approval_references:
+        if kind == "company":
+            changed_refs.append((kind, "company-2", "approval-company-2"))
+        elif kind == "report_type":
+            changed_refs.append((kind, identity, "approval-report-type-company-2"))
+        elif kind == "report_version":
+            changed_refs.append((kind, "bank2-version", "approval-report-version-company-2"))
+        else:
+            changed_refs.append((kind, identity, reference))
+    second_fact = replace(
+        base_fact, company_id="company-2", report_id="report-bank2",
+        report_version_id="bank2-version", source_identity="source-bank2",
+        revision_identity="revision-bank2", approval_references=tuple(changed_refs),
+    )
+    second_plan = replace(
+        base_plan, report_id="report-bank2", report_version_id="bank2-version",
+        source_identity="source-bank2", revision_identity="revision-bank2",
+        facts=(second_fact,),
+    )
+    second_result = write_canonical_plan(
+        second_plan, _metadata(), factory,
+        template_version_id=shared_template_version_id,
+    )
+    with factory() as session:
+        first_version = session.get(CanonicalReportVersion, first_result.report_version_id)
+        second_version = session.get(CanonicalReportVersion, second_result.report_version_id)
+        first_report = session.get(CanonicalReport, first_version.canonical_report_id)
+        second_report = session.get(CanonicalReport, second_version.canonical_report_id)
+        assert first_report.company_id != second_report.company_id
+        assert first_version.template_version_id == shared_template_version_id
+        assert second_version.template_version_id == shared_template_version_id
 
 
 def test_writer_persists_jalali_ytd_integer_fact_and_exact_provenance(db):

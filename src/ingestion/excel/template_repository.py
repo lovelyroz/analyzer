@@ -253,8 +253,12 @@ class TemplateCatalogRepository:
         industry = self.session.get(Industry, company.industry_id)
         if industry is None or industry.industry_code != "BANK":
             raise TemplateResolutionError("TEMPLATE_SCOPE_INVALID")
+        # BANK uses one industry-owned catalog root for every bank.
+        # Historical COMPANY-scoped roots remain readable as records but are
+        # deliberately not selected as a fallback.
         template = self.session.scalar(select(CompanyTableTemplate).where(
-            CompanyTableTemplate.company_id == company.company_id,
+            CompanyTableTemplate.scope_type == "INDUSTRY",
+            CompanyTableTemplate.industry_code == industry.industry_code,
             CompanyTableTemplate.report_type_id == report_type_id,
         ))
         if template is None:
@@ -321,28 +325,46 @@ class TemplateCatalogRepository:
             raise TemplateResolutionError("TEMPLATE_CATALOG_INCOMPATIBLE")
         return definition
 
-    def create_draft(self, *, template_id: str, company_id: int, report_type_id: str,
+    def create_draft(self, *, template_id: str, report_type_id: str,
                      version_label: str, source_workbook_sha256: str, actor: str,
-                     definition: TemplateVersion, supersedes_version_id: int | None = None) -> CompanyTableTemplateVersion:
+                     definition: TemplateVersion, industry_code: str | None = None,
+                     company_id: int | None = None,
+                     supersedes_version_id: int | None = None) -> CompanyTableTemplateVersion:
         if report_type_id not in REPORT_TYPES or not actor.strip():
             raise ValueError("TEMPLATE_DRAFT_INPUT_INVALID")
         if (definition.template_id != template_id or definition.version != version_label
                 or normalize_sha256(definition.source_workbook_sha256) is None
                 or normalize_sha256(definition.source_workbook_sha256) != normalize_sha256(source_workbook_sha256)):
             raise ValueError("TEMPLATE_DRAFT_DEFINITION_MISMATCH")
-        company = self.session.get(Company, company_id)
-        industry = self.session.get(Industry, company.industry_id) if company else None
-        if industry is None or industry.industry_code != "BANK":
+        # company_id is accepted only as a compatibility input for callers
+        # already holding a company record; it never creates a company-owned
+        # BANK template.
+        if company_id is not None:
+            company = self.session.get(Company, company_id)
+            company_industry = self.session.get(Industry, company.industry_id) if company else None
+            if company_industry is None or company_industry.industry_code != "BANK":
+                raise ValueError("TEMPLATE_SCOPE_INVALID")
+            if industry_code is not None and industry_code != company_industry.industry_code:
+                raise ValueError("TEMPLATE_SCOPE_MISMATCH")
+            industry_code = company_industry.industry_code
+        if industry_code != "BANK":
+            raise ValueError("TEMPLATE_SCOPE_INVALID")
+        if self.session.scalar(select(Industry.industry_id).where(
+                Industry.industry_code == industry_code)) is None:
             raise ValueError("TEMPLATE_SCOPE_INVALID")
         if not self.session.get(CanonicalReportType, report_type_id):
             raise ValueError("TEMPLATE_REPORT_TYPE_UNKNOWN")
         template = self.session.get(CompanyTableTemplate, template_id)
         if template is None:
-            template = CompanyTableTemplate(template_id=template_id, company_id=company_id,
-                report_type_id=report_type_id, created_by=actor)
+            template = CompanyTableTemplate(
+                template_id=template_id, scope_type="INDUSTRY",
+                company_id=None, industry_code=industry_code,
+                report_type_id=report_type_id, created_by=actor,
+            )
             self.session.add(template)
             self.session.flush()
-        if (template.company_id, template.report_type_id) != (company_id, report_type_id):
+        if (template.scope_type, template.industry_code, template.report_type_id) != (
+                "INDUSTRY", industry_code, report_type_id):
             raise ValueError("TEMPLATE_SCOPE_MISMATCH")
         existing = list(self.session.scalars(select(CompanyTableTemplateVersion).where(
             CompanyTableTemplateVersion.template_id == template_id)))

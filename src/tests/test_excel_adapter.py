@@ -76,6 +76,10 @@ def adapt_excel_source(source, *, template, selections_by_coordinate, **kwargs):
             external_identity="company-1", scope_json='{"industry_code":"BANK"}', is_active=True))
         session.add(CanonicalIdentityBinding(identity_kind="company", external_identity="company-1",
             internal_id=company.company_id, approval_ref="company-fixture", is_active=True))
+        session.add(CanonicalApproval(approval_ref="industry-fixture", approval_kind="industry",
+            external_identity="BANK", scope_json='{}', is_active=True))
+        session.add(CanonicalIdentityBinding(identity_kind="industry", external_identity="BANK",
+            internal_id=industry.industry_id, approval_ref="industry-fixture", is_active=True))
         session.flush()
         repo = TemplateCatalogRepository(session)
         version = repo.create_draft(template_id=template.template_id, company_id=company.company_id,
@@ -85,7 +89,7 @@ def adapt_excel_source(source, *, template, selections_by_coordinate, **kwargs):
         if template.approved:
             ref = "test-template-approval"
             identity = f"{template.template_id}:{template.version}:{template.template_sha256}"
-            scope = {"company_id": "company-1", "report_type_id": "PERIODIC_FINANCIAL",
+            scope = {"industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
                      "template_id": template.template_id, "template_version": template.version,
                      "template_sha256": template.template_sha256.lower()}
             session.add(CanonicalApproval(approval_ref=ref, approval_kind="template",
