@@ -3827,8 +3827,9 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 - شروع فروردین و انتهای سال در اسفند؛
 - شروع غیر فروردینی (ماه 10) و تاریخ مرجع قبل از آن؛
 - تاریخ دقیق روز شروع و انتقال به سال مالی جدید؛
-- رد YTD گزارش فعالیت ماهانه که از مرز دوازده‌ماههٔ سال مالی عبور می‌کند (`test_monthly_activity_ytd_rejects_period_crossing_company_fiscal_year` در `test_canonical_writer.py`);
 - ورودی نامعتبر برای ماه شروع و تاریخ جلالی.
+
+در `src/tests/test_canonical_writer.py` نیز تست `test_monthly_activity_ytd_rejects_period_crossing_company_fiscal_year` اضافه شد تا عبور YTD گزارش فعالیت ماهانه از مرز سال مالی رد شود.
 
 ### مرز و وضعیت
 - محاسبه به مسیر پذیرش YTD در Canonical Writer متصل شده است؛ اما هنوز به فرم انتخاب دوره یا UI متصل نیست، زیرا پوستهٔ اصلی و مسیر انتخاب دوره در مخزن فعلی وجود ندارد.
