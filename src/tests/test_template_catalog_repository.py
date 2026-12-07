@@ -158,8 +158,9 @@ def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_
             "(template_id,version_number,version_label,status,source_workbook_sha256,template_sha256,"
             "template_schema_version,created_at,created_by) "
             "VALUES ('legacy-company-template',1,'1','DRAFT',:source,:template,1,"
-            "'2026-01-01 00:00:00','legacy-test')"
-        ), {"source": "a" * 64, "template": "b" * 64}
+            "'2026-01-01 00:00:00','legacy-test')",
+            {"source": "a" * 64, "template": "b" * 64},
+        )
         connection.commit()
         connection.exec_driver_sql("PRAGMA foreign_keys=ON")
         connection.commit()
