@@ -232,7 +232,7 @@ def test_non_bank_industry_cannot_create_a_shared_template(catalog_session):
         definition = _definition("1")
         with pytest.raises(ValueError, match="TEMPLATE_SCOPE_INVALID"):
             TemplateCatalogRepository(session).create_draft(
-                template_id="non-bank-shared-template", industry_code="INSURANCE",
+                template_id="template-test", industry_code="INSURANCE",
                 report_type_id="PERIODIC_FINANCIAL", version_label="1",
                 source_workbook_sha256=definition.source_workbook_sha256,
                 actor="test-operator", definition=definition,
@@ -549,7 +549,7 @@ def test_cross_node_spans_from_different_template_versions_do_not_conflict(catal
         first_id = first.template_version_id
         reference = "approval-v1-cross-node"
         identity = f"template-test:1:{definition.template_sha256}"
-        scope = {"company_id": "company-test", "report_type_id": "PERIODIC_FINANCIAL",
+        scope = {"industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
             "template_id": "template-test", "template_version": "1",
             "template_sha256": definition.template_sha256.lower()}
         session.add(CanonicalApproval(approval_ref=reference, approval_kind="template",
@@ -557,7 +557,7 @@ def test_cross_node_spans_from_different_template_versions_do_not_conflict(catal
             is_active=True))
         session.flush()
         TemplateLifecycleService(session).approve(first_id, actor="test-operator",
-            approval_ref=reference, company_external_id="company-test")
+            approval_ref=reference, industry_code="BANK")
         second = TemplateCatalogRepository(session).create_draft(
             template_id="template-test", company_id=company_id,
             report_type_id="PERIODIC_FINANCIAL", version_label="2",
