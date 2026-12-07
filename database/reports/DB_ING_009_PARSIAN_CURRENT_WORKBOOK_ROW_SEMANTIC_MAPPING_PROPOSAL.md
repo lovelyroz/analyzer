@@ -70,19 +70,28 @@ Potential summary/detail or related presentations requiring explicit reconciliat
 
 ## 6. Specific unresolved gates
 
-1. Produce a column-by-column semantic matrix from the exact gray_owned_cell_links and deduplicated literal header paths; row mapping alone does not settle column meaning.
-2. Resolve T04 equity-component and period columns from the multi-level headers.
-3. Resolve T06 gross/deduction/net/collateral/provision columns and T07 balance/rate/narrative columns.
-4. Resolve T08 customer-vs-bank commitment columns; T09/T10/T12 amount/rate/ratio/ownership/cost/income columns and periods.
-5. T17 A405 was verified against its exact cell/header/adjacent-row evidence: it is a prior-year retained-profit amount, not a label. The row-label count in the raw extraction therefore needs a corrected semantic interpretation; exact period and metric identity remain unresolved.
-6. Review 368 outside-bounds non-empty cells as context/percentage/narrative only; do not expand ownership without a documented structural finding.
-7. Merged geometry (101 ranges) is extracted but not in the current matcher fingerprint; decide this separately as a structural contract.
-8. Obtain an independently authenticated later-period BANK workbook for drift/adapter/writer acceptance. One workbook cannot establish universal later-period stability.
-9. Keep historical DB-DES-015/016 values excluded because their workbook hashes differ.
+The 459-cell follow-on matrix is maintained in `DB-ING-010_PARSIAN_BANK_PERIODIC_459_CELL_SEMANTIC_MAPPING_CANDIDATE.md` and `parsian_bank_periodic_cell_semantic_mapping_candidate.json`. Its latest summary is 227 cells with non-candidate measure, row and temporal classifications, and 232 cells with at least one candidate or unresolved dimension.
+
+Resolved at cell level in DB-ING-010:
+- T04 current-period equity roll-forward: 143/143 owned cells have row, equity-component column, unit and temporal classifications. Historical opening/restatement rows are not included in the gray-owned cell set.
+- T06: 48/48 cells mapped to current, past-due, overdue and doubtful categories at 1403/06/31; provision coefficient is percentage, other measures are monetary.
+- T07: 7/7 deposit balance cells classified at 1403/06/31; totals remain non-additive with component rows.
+- T08: 4/4 off-balance-sheet commitment/managed-funds cells classified at 1403/06/31; not reclassified as on-balance-sheet assets/liabilities.
+- T09: 6/6 amount/rate/ratio cells classified for the six-month period.
+- T12: 12/12 investee observations mapped to entity rows and ownership/cost/investment-income columns.
+- T17: five horizontal field/value cells resolved; A404:E404 are field labels and A405:E405 are values. Raw DB-ING-007 remains unchanged.
+
+Remaining gates:
+1. Complete the row, measure and temporal classification for T01, T02, T03, T05, T10, T11 and T13–T16 using exact header paths and accounting semantics.
+2. Review 368 outside-bounds non-empty cells as context/percentage/narrative only; do not expand ownership without a documented structural finding.
+3. Merged geometry (101 ranges) is extracted but not in the current matcher fingerprint; decide this separately as a structural contract.
+4. Obtain an independently authenticated later-period BANK workbook for drift/adapter/writer acceptance. One workbook cannot establish universal later-period stability.
+5. Keep historical DB-DES-015/016 values excluded because their workbook hashes differ.
+6. Do not assign canonical Metric IDs or enable executable ingestion mapping until semantic definitions, duplicate controls and owner approval are complete.
 
 ## 7. Conclusion
 
-This proposal completes a first evidence-linked semantic pass over all 17 table row axes and identifies likely metric families, roles, units and duplicate risks. It does not complete a canonical Metric/Dimension catalog, per-column executable mapping, template approval or production acceptance. Unproven slots remain UNCLASSIFIED. Tasks 016 and 033 remain PARTIAL pending their structural, catalog, approval and independent later-period gates.
+This proposal is the row-semantic foundation. The 459-cell follow-on matrix in DB-ING-010 is a reproducible cell-level candidate, with 227/459 cells currently classified across measure, row and temporal dimensions and 232/459 still carrying candidate or unresolved semantics. Neither document completes the canonical Metric/Dimension catalog or authorizes ingestion. Tasks 007/008 remain PARTIAL; Tasks 016/033 remain PARTIAL pending their independent structural, catalog, approval and later-period acceptance gates.
 
 ## Sources
 
