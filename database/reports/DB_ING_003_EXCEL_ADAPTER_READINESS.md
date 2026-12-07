@@ -107,3 +107,17 @@ A focused regression was added to src/tests/test_template_catalog_repository.py 
 The owner-reported full-suite result of 2285 passed predates this additional regression test. It remains valid evidence for the code state tested at that time, but is not evidence that the new test passed.
 
 Remaining blockers are not the shared-scope architecture: the actual owner-approved BANK workbook/template definition and its approval record must be registered, then real workbook ingestion must be validated through the adapter and writer. No workbook was available in the repository during this increment; no template was fabricated, no database or migration was executed, and no test was run by the assistant. Task 016 and Task 033 therefore remain PARTIAL.
+
+
+## Owner-run BANK shared-template regression acceptance — 2026-12-07
+
+The owner has now run the previously outstanding tests against the current code:
+
+- `src/tests/test_template_catalog_repository.py`: **21 passed in 7.56s**.
+- `src/tests/test_excel_adapter.py src/tests/test_excel_template_matching.py src/tests/test_excel_canonical_ingestion_integration.py`: **27 passed in 2.01s**.
+- `src/tests/test_excel_template_catalog.py src/tests/test_excel_canonical_input.py src/tests/test_excel_observation_dto.py`: **46 passed in 1.23s**.
+- Full project suite: **2287 passed in 51.32s**.
+
+The focused groups total 94 passing tests; they are included in the full-suite result and must not be added to it as separate tests. This owner-run evidence validates the current automated regression suite for the shared BANK repository, adapter, matcher, catalog, DTO, and canonical-ingestion paths, including the cross-bank shared-version and missing-company-approval cases.
+
+This does not establish production workbook acceptance: the actual owner-approved BANK workbook/template definition and its approval record still need to be registered/connected, followed by validation of a real workbook through the adapter and writer. No migration or operational database action was performed or authorized. Tasks 016 and 033 remain PARTIAL until that production-template connection and real-workbook validation are evidenced.
