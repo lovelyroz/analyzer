@@ -227,3 +227,22 @@ def test_register_company_rejects_missing_fiscal_month_before_creating_company(c
 
     assert exc.value.code == "FISCAL_YEAR_START_MONTH_INVALID"
     assert session.scalar(select(Company).where(Company.ticker == "NEW")) is None
+
+
+def test_register_company_rejects_already_bound_external_identity(company_session):
+    session, industry_id = company_session
+    existing = _create_company(session, industry_id)
+    _approve_company_identity(session, existing)
+
+    with pytest.raises(CompanyConfigurationError) as exc:
+        register_company(
+            session,
+            ticker="NEW",
+            company_name="Duplicate Bank",
+            industry_id=industry_id,
+            codal_symbol="codal-tst",
+            fiscal_year_start_month=1,
+        )
+
+    assert exc.value.code == "COMPANY_IDENTITY_ALREADY_BOUND"
+    assert session.scalar(select(Company).where(Company.ticker == "NEW")) is None
