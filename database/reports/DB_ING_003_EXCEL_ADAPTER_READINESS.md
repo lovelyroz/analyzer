@@ -158,3 +158,10 @@ This is not yet a complete registerable `TemplateVersion`: exact expected header
 ## Extraction-span persistence clarification — 2026-12-07
 
 The current `TemplateCatalogRepository.create_draft()` persists structural BODY ranges and column slots but does not automatically create `TemplateExtractionSpan` rows. The exact 60 candidate gray-positive spans documented in DB-ING-004 therefore require a separate explicit `add_extraction_span()` phase after draft node IDs exist; that API validates BODY containment, effective column-slot ownership, and overlap. The spans must preserve exact cell ownership and must not be replaced with broader rectangular ranges. No Catalog or operational database write was performed.
+
+
+## Current workbook extraction and repository follow-up
+
+The read-only current Parsian workbook extraction is recorded in DB-ING-005 and reconciled with the 60-span BANK structural mapping. All 15 subtable header bindings are resolved to `PARENT`: none of the 15 child bounds contains an independent blue header cell. The 89 blank gray-positive cells are covered by the existing approved blank-as-zero rule.
+
+A repository defect was identified before Catalog registration: parent column slots were not generated from inherited children when the parent had no directly owned extraction cells. `create_draft()` now creates parent slots from parent-owned columns plus columns owned by `PARENT` children, and a regression test covers child-only ownership. This patch is **not yet test-verified**. Do not mark readiness or Tasks016/033 complete until owner-run tests pass, the 60 extraction spans are validated against the candidate definition, merged-range matching is addressed or explicitly excluded from the approved contract, semantic mappings are complete, and an independent later-period workbook passes adapter and canonical-writer validation. Candidate remains unapproved; no DB write or approval was performed.
