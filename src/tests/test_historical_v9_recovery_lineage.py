@@ -55,6 +55,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (15, "template_catalog_guard_hardening_after_legacy_v9"),
         (16, "template_catalog_mutation_hardening_after_legacy_v9"),
         (17, "canonical_value_conversion_policy_after_legacy_v9"),
+        (18, "shared_bank_template_scope_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
@@ -130,7 +131,7 @@ def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
-    assert ledger[-1] == (17, "canonical_value_conversion_policy_after_legacy_v9")
+    assert ledger[-1] == (17, "shared_bank_template_scope")
     assert len(ledger) == 17
     assert [version for version, _name in ledger] == list(range(1, 18))
     assert ledger[:13] == first_ledger[:13]
