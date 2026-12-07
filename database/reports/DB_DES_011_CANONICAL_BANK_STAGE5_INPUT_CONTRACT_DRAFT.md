@@ -386,3 +386,37 @@ A future NII history loader must only construct growth observations from a seque
 Until such a comparable series exists, base_nii may be investigated as a single source fact under its own period contract, but baseline_nii_growth must remain unavailable. Do not substitute zero, compare interim YTD with annual totals, or use a growth rate inferred from the two columns in §16.
 
 This is a source-period audit only. It creates no production mapping or growth formula. The Canonical BANK Stage 5 guard remains; G2 remains OPEN and Task019 remains PARTIAL. No code, schema, migration, or operational database was changed.
+
+
+## 18. Same-duration comparative NII column found, but excluded by the extraction contract — 2026-12-07
+
+A deeper inspection of `parsian_periodic_report_2.md` and its normalized structural review (`parsian_periodic_report_3.md`) found a third column in the same income-statement table that was not considered in §17:
+
+- Column B: current six-month period ended 1403/06/31, unaudited.
+- Column C: restated comparative six-month period ended 1402/06/31, audited.
+- Column D: restated prior fiscal-year period ended 1402/12/29, audited.
+
+For A13/A14/A15, the extracted workbook inventory records:
+
+| Cell | Meaning | Value |
+|---|---|---:|
+| B13 | Current-period interest income aggregate | 147,186,330 |
+| B14 | Current-period deposit interest expense | -230,307,149 |
+| B15 | Current-period reported net amount | -83,120,819 |
+| C13 | Comparative six-month interest income aggregate | 87,074,365 |
+| C14 | Comparative six-month deposit interest expense | -157,273,597 |
+| C15 | Comparative six-month reported net amount | -70,199,232 |
+
+Both columns reconcile exactly: B13 + B14 = B15, and C13 + C14 = C15. B and C have matching six-month duration and the same 06/31 reporting end-date convention. D is annual and must not be paired with B for six-month growth.
+
+**Critical extraction restriction:** the source inventory classifies the C10/C11 header and C13:C15 numeric cells as black/uncolored cells, while the established Parsian template contract explicitly classifies black cells as non-extract. The existence of the values in the workbook and their arithmetic reconciliation do not override that extraction rule. Therefore C15 is a *potential comparable source observation*, but it is **not an admissible Canonical input under the currently approved template**.
+
+### Disposition
+
+- Correct §17's earlier statement: a same-duration comparative observation does exist in the workbook; it was overlooked when only B and D were considered.
+- Do not ingest C13:C15, do not create a Canonical fact from them, and do not use C15 to calculate Stage5 baseline growth while the black-cell exclusion remains in force.
+- Do not change the established extraction color policy implicitly. If the owner later explicitly authorizes a template exception, that exception must be narrowly scoped to the exact company, report type/template, range, and semantic role, with a reviewed source artifact and regression coverage.
+- Even if the comparative column becomes admissible, A15 is negative in both periods. A conventional ratio-based percentage-growth calculation is not automatically meaningful for a negative base/value. The engine's intended signed-growth semantics must be specified before producing a growth rate; until then, preserve the two reported levels and leave baseline_nii_growth unavailable.
+- The A15 scope caveats from §16 remain: this is a Parsian-sample candidate, not a BANK-wide approved NII definition.
+
+No code, schema, migration, production mapping, or operational database was changed. The Canonical BANK Stage 5 guard remains; G2 remains OPEN and Task019 remains PARTIAL.
