@@ -535,6 +535,68 @@ def test_shared_bank_template_approval_trigger_uses_industry_scope(db):
         assert version.status == "APPROVED"
 
 
+
+def test_same_shared_bank_template_version_resolves_for_two_banks(db):
+    _engine, factory = db
+    definition = TemplateVersion(
+        template_id="shared-resolve-template", version="1", approved=False,
+        source_workbook_sha256="a" * 64, worksheet_name="Annual", worksheet_ordinal=1,
+        tables=(TableRule(
+            code="income", title_cell="A1", title_text="Revenue", bounds="A1:B2",
+            header_cells=(("B1", "Amount"),), owned_ranges=("B2:B2",),
+        ),),
+    )
+    with factory.begin() as session:
+        industry_id = session.scalar(select(Industry.industry_id).where(
+            Industry.industry_code == "BANK"))
+        second = Company(
+            ticker="TST2", company_name="Second Test Bank",
+            industry_id=industry_id, codal_symbol="company-2",
+        )
+        session.add(second)
+        session.flush()
+        session.add(CanonicalApproval(
+            approval_kind="company", external_identity="company-2",
+            approval_ref="approval-company-2", is_active=True,
+            scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+        ))
+        session.add(CanonicalIdentityBinding(
+            identity_kind="company", external_identity="company-2",
+            internal_id=second.company_id, approval_ref="approval-company-2", is_active=True,
+        ))
+        repository = TemplateCatalogRepository(session)
+        version = repository.create_draft(
+            template_id=definition.template_id, industry_code="BANK",
+            report_type_id="PERIODIC_FINANCIAL", version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator", definition=definition,
+        )
+        digest = definition.template_sha256.lower()
+        approval_ref = "approval-shared-resolve-template"
+        scope = {
+            "industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
+            "template_id": definition.template_id, "template_version": "1",
+            "template_sha256": digest,
+        }
+        session.add(CanonicalApproval(
+            approval_kind="template",
+            external_identity=f"{definition.template_id}:1:{digest}",
+            approval_ref=approval_ref, is_active=True,
+            scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
+        ))
+        session.flush()
+        TemplateLifecycleService(session).approve(
+            version.template_version_id, actor="test-operator",
+            approval_ref=approval_ref, industry_code="BANK",
+        )
+        first_version, _ = repository.resolve(
+            company_external_id="company-1", report_type_id="PERIODIC_FINANCIAL")
+        second_version, _ = repository.resolve(
+            company_external_id="company-2", report_type_id="PERIODIC_FINANCIAL")
+        assert first_version.template_version_id == second_version.template_version_id
+        assert first_version.template_version_id == version.template_version_id
+
+
 def test_writer_persists_jalali_ytd_integer_fact_and_exact_provenance(db):
     _engine, factory = db
     result = write_canonical_plan(_plan(), _metadata(), factory)
