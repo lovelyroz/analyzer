@@ -133,6 +133,8 @@ def register_company(
     if not isinstance(codal_symbol, str) or not codal_symbol.strip():
         raise CompanyConfigurationError("COMPANY_CODAL_IDENTITY_REQUIRED")
     month = _validate_start_month(fiscal_year_start_month)
+    if type(industry_id) is not int or industry_id <= 0:
+        raise CompanyConfigurationError("COMPANY_INDUSTRY_INVALID")
     industry = session.get(Industry, industry_id)
     if industry is None:
         raise CompanyConfigurationError("COMPANY_INDUSTRY_INVALID")
