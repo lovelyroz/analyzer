@@ -146,3 +146,11 @@ The prior statement that the XLSX was absent is superseded. The current `master`
 This resolves the identity of the workbook currently stored in the repository: it is the `552667…` candidate revision. It does not make that candidate an owner-approved production template. The annotation map and `template_annotation_audit_parsian_final_output.txt` both record `95f94e…`, a different historical revision from the current XLSX. The separate `parsian_periodic_report_3.md` records `69186f…` for an earlier two-worksheet package. None of these historical fingerprints should be silently attributed to the current XLSX. Candidate audit remains `REVIEW_READY` with `CANDIDATE_ONLY_NOT_APPROVED`, so production registration/approval is still blocked pending owner confirmation of the exact template geometry and formal approval. Tasks 016 and 033 remain PARTIAL.
 
 No workbook or operational database was modified; no test, script, or migration was run.
+
+## Structural Catalog mapping follow-up — 2026-12-07
+
+The current Parsian candidate's structural inventory has now been mapped against the existing persistent shared-BANK Catalog entities in `database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_STRUCTURAL_CATALOG_MAPPING.md`.
+
+The current audit yields 17 top-level table candidates, 15 child partitions, and 459 uniquely owned gray-positive cells compressed without expansion into 60 contiguous A1 ownership spans. The mapping confirms that the existing industry-scoped BANK Catalog and draft repository can represent the shared root, worksheet, TABLE/SUBTABLE nodes, explicit header bindings, BODY/EXCLUSION ranges, and structurally unclassified column slots.
+
+This is not yet a complete registerable `TemplateVersion`: exact expected header text/header paths are absent from the candidate audit, and the current matcher does not enforce a merged-range fingerprint. The 60 spans are a lossless representation of audited cell ownership, not semantic metric mappings. No DRAFT version was inserted, no approval was created, and no database operation was run. The candidate remains `CANDIDATE_ONLY_NOT_APPROVED`; Tasks 016 and 033 remain PARTIAL.
