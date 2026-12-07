@@ -61,7 +61,7 @@ def db(tmp_path):
     def enable_foreign_keys(connection, _record):
         connection.execute("PRAGMA foreign_keys=ON")
 
-    assert MigrationRunner(engine).upgrade() == 16
+    assert MigrationRunner(engine).upgrade() == 17
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory.begin() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
@@ -323,7 +323,7 @@ def test_migration_ten_is_repeatable_and_preserves_supported_legacy_rows(db):
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE preserved_legacy (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO preserved_legacy VALUES (1, 'keep')"))
-    assert MigrationRunner(engine).upgrade() == 16
+    assert MigrationRunner(engine).upgrade() == 17
     with engine.connect() as connection:
         assert connection.execute(text("SELECT value FROM preserved_legacy WHERE id=1")).scalar_one() == "keep"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -338,7 +338,7 @@ def test_supported_v8_database_receives_additive_migration_nine(monkeypatch, tmp
         connection.execute(text("CREATE TABLE legacy_sentinel (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)"))
         connection.execute(text("INSERT INTO legacy_sentinel VALUES (1, 'preserve')"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 16
+    assert MigrationRunner(engine).upgrade() == 17
     with engine.connect() as connection:
         assert connection.execute(text("SELECT payload FROM legacy_sentinel WHERE id=1")).scalar_one() == "preserve"
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 1
@@ -389,8 +389,8 @@ def test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent
     assert "uq_market_daily_jalali_identity" in indexes
     assert "uq_fx_jalali_identity" in fx_indexes
     assert "scope_json" in approval_columns and "source_token" in provenance_columns
-    assert versions == list(range(1, 17))
-    assert MigrationRunner(engine).upgrade() == 16
+    assert versions == list(range(1, 18))
+    assert MigrationRunner(engine).upgrade() == 17
 
 
 @pytest.mark.parametrize("table_name,drop_index,insert_sql", [
@@ -459,6 +459,78 @@ def test_migration_nine_enforces_unique_company_symbols_but_allows_missing_codal
             Company(ticker="NULL2", company_name="No CODAL 2", industry_id=1),
         ])
         session.commit()
+
+
+
+def test_shared_bank_template_root_is_industry_scoped_and_unique_per_report_type(db):
+    engine, factory = db
+    with factory.begin() as session:
+        shared = CompanyTableTemplate(
+            template_id="shared-bank-periodic", scope_type="INDUSTRY",
+            company_id=None, industry_code="BANK",
+            report_type_id="PERIODIC_FINANCIAL", created_by="test-fixture",
+        )
+        session.add(shared)
+        session.flush()
+        duplicate = CompanyTableTemplate(
+            template_id="shared-bank-periodic-duplicate", scope_type="INDUSTRY",
+            company_id=None, industry_code="BANK",
+            report_type_id="PERIODIC_FINANCIAL", created_by="test-fixture",
+        )
+        with pytest.raises(IntegrityError):
+            with session.begin_nested():
+                session.add(duplicate)
+                session.flush()
+        monthly = CompanyTableTemplate(
+            template_id="shared-bank-monthly", scope_type="INDUSTRY",
+            company_id=None, industry_code="BANK",
+            report_type_id="MONTHLY_ACTIVITY", created_by="test-fixture",
+        )
+        session.add(monthly)
+    with engine.connect() as connection:
+        columns = {item["name"] for item in inspect(connection).get_columns("company_table_template")}
+        assert {"scope_type", "company_id", "industry_code"}.issubset(columns)
+        indexes = {item["name"] for item in inspect(connection).get_indexes("company_table_template")}
+        assert {"uq_company_template_report_type", "uq_industry_template_report_type"}.issubset(indexes)
+
+
+def test_shared_bank_template_approval_trigger_uses_industry_scope(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        template = CompanyTableTemplate(
+            template_id="shared-bank-approval", scope_type="INDUSTRY",
+            company_id=None, industry_code="BANK",
+            report_type_id="PERIODIC_FINANCIAL", created_by="test-fixture",
+        )
+        session.add(template)
+        session.flush()
+        digest = "c" * 64
+        identity = f"{template.template_id}:1:{digest}"
+        scope = {
+            "industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
+            "template_id": template.template_id, "template_version": "1",
+            "template_sha256": digest,
+        }
+        approval_ref = "approval-shared-bank-template"
+        session.add(CanonicalApproval(
+            approval_kind="template", external_identity=identity,
+            approval_ref=approval_ref, is_active=True,
+            scope_json=json.dumps(scope, sort_keys=True, separators=(",", ":")),
+        ))
+        session.flush()
+        version = CompanyTableTemplateVersion(
+            template_id=template.template_id, version_number=1, version_label="1",
+            status="DRAFT", source_workbook_sha256="d" * 64,
+            template_sha256=digest, template_schema_version=1, created_by="test-fixture",
+        )
+        session.add(version)
+        session.flush()
+        version.status = "APPROVED"
+        version.approved_at = datetime(2026, 12, 7)
+        version.approved_by = "test-approver"
+        version.approval_ref = approval_ref
+        session.flush()
+        assert version.status == "APPROVED"
 
 
 def test_writer_persists_jalali_ytd_integer_fact_and_exact_provenance(db):
