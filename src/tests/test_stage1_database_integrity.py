@@ -45,7 +45,7 @@ def test_migration_reaches_version_ten_without_forecast_tables_and_is_idempotent
 
     with engine.connect() as connection:
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert versions == list(range(1, 14))
+    assert versions == list(range(1, 18))
 
 
 def test_active_metadata_does_not_recreate_forecast_output_tables():
@@ -88,7 +88,7 @@ def test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows():
         assert connection.execute(text("SELECT shares_outstanding FROM share_count_history")).scalar_one() == 1000
         assert connection.execute(text("SELECT source FROM corporate_actions")).scalar_one() == "preserve-action"
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert versions == list(range(1, 14))
+    assert versions == list(range(1, 18))
 
 
 def test_current_report_version_unique_index_is_present_on_bootstrap():
