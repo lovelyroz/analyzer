@@ -212,6 +212,38 @@ def test_repository_resolves_exact_approved_version_and_retires_predecessor(cata
 
 
 
+def test_all_bank_companies_resolve_the_same_industry_template_version(catalog_session):
+    session, company_id = catalog_session
+    with session.begin_nested():
+        version_id = _create_approved(session, company_id, "1")
+        industry_id = session.get(Company, company_id).industry_id
+        second = Company(ticker="TEST2", company_name="Second Test Bank",
+                         codal_symbol="company-test-2", industry_id=industry_id)
+        session.add(second)
+        session.flush()
+        session.add(CanonicalIdentityBinding(
+            identity_kind="company", external_identity="company-test-2",
+            internal_id=second.company_id, approval_ref="company-test-2-binding",
+            is_active=True))
+        session.add(CanonicalApproval(
+            approval_ref="company-test-2-binding", approval_kind="company",
+            external_identity="company-test-2",
+            scope_json='{"industry_code":"BANK"}', is_active=True))
+        session.flush()
+
+        repository = TemplateCatalogRepository(session)
+        first, _ = repository.resolve(
+            company_external_id="company-test",
+            report_type_id="PERIODIC_FINANCIAL")
+        second_version, _ = repository.resolve(
+            company_external_id="company-test-2",
+            report_type_id="PERIODIC_FINANCIAL")
+
+        assert first.template_version_id == version_id
+        assert second_version.template_version_id == version_id
+        assert first.template_id == second_version.template_id
+
+
 def test_bank_resolution_never_falls_back_to_legacy_company_template(catalog_session):
     session, company_id = catalog_session
     with session.begin_nested():
