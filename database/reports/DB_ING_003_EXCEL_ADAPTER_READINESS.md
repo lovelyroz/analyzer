@@ -1,4 +1,4 @@
-# DB-ING-003 — Excel adapter readiness increment
+# DB-ING-003 â€” Excel adapter readiness increment
 
 **Task:** 016  
 **Status:** PARTIAL  
@@ -27,7 +27,7 @@ Adapter-level codes include source/template/selection input failures; expected o
 
 ## Synthetic coverage and owner commands
 
-Added `src/tests/test_excel_adapter.py` for valid read → approved match → explicit candidate build; optional admission; unapproved template; worksheet and expected-source-hash mismatch; missing/ambiguous semantics and temporal selection; exact source/template/worksheet/coordinate/header provenance; formula rejection; blank without fallback; approved ZERO_FALLBACK; actual zero; unknown in-scope data; whole-unit rejection; and deterministic diagnostic ordering.
+Added `src/tests/test_excel_adapter.py` for valid read â†’ approved match â†’ explicit candidate build; optional admission; unapproved template; worksheet and expected-source-hash mismatch; missing/ambiguous semantics and temporal selection; exact source/template/worksheet/coordinate/header provenance; formula rejection; blank without fallback; approved ZERO_FALLBACK; actual zero; unknown in-scope data; whole-unit rejection; and deterministic diagnostic ordering.
 
 Tests were **not run**, as PROMPT.md assigns them to the owner. Adapter/regression command for owner execution:
 
@@ -59,7 +59,7 @@ Task 014 remains **PARTIAL** (locale parser and authoritative production approva
 
 No Reader, Matcher, Candidate, Admission, ORM, schema, migration, database, workbook, or `WORKFLOW_RULES.md` changes were made for Task 016.
 
-## PROMPT 3 follow-up review — 2026-12-02 (superseded by PROMPT 4 below)
+## PROMPT 3 follow-up review â€” 2026-12-02 (superseded by PROMPT 4 below)
 
 The existing Excel Reader, deterministic matcher, candidate builder, admission boundary, adapter, and canonical writer were reviewed as one pipeline. The adapter currently receives `TemplateVersion` directly from its caller. That runtime type has no company or report-type association, and source search found no active-template resolver/catalog. `src/ui` contains only the share-history UI; no application shell/navigation or template-management workflow was found.
 
@@ -67,7 +67,7 @@ DB-DES-008 proposes the relational template catalog and lifecycle but marks itse
 
 Task 016 remains **PARTIAL**. Existing owner-reported test results remain as previously recorded; no tests were run for this review. No code, schema, ORM, migration, workbook, or database was changed.
 
-## PROMPT 4 implementation — scoped active-template resolution — 2026-12-03
+## PROMPT 4 implementation â€” scoped active-template resolution â€” 2026-12-03
 
 The adapter no longer accepts a bare `TemplateVersion`. Its public entry point now requires a `TemplateCatalogVersion` snapshot and explicit company and report-type identities. It resolves exactly one APPROVED version in that scope before matching, rejects missing/inactive/ambiguous/incompatible catalog states with stable diagnostic codes, and checks every `CanonicalInputSpec` company/report identity against the requested scope. Any mismatch rejects the entire adapter result. `canonical_writer.ingest_excel_source` forwards the same catalog/scope contract and continues to perform its separate database-backed approval validation inside its existing transaction workflow.
 
@@ -79,8 +79,16 @@ Task 016 remains **PARTIAL**. Persistent ORM/schema and management UI depend on 
 
 Files changed for the PROMPT 4 implementation: `src/ingestion/excel/template_catalog.py`, `src/ingestion/excel/adapter.py`, `src/ingestion/canonical_writer.py`, `src/tests/test_excel_template_catalog.py`, `src/tests/test_excel_adapter.py`, and `src/tests/test_canonical_writer.py`, plus this report, DB-ING-006, DB-DES-008 and the Master Packet. No database, migration, workbook, UI, or Git operation was performed.
 
-## PROMPT 5 persistent repository connection � 2026-12-03
+## PROMPT 5 persistent repository connection — 2026-12-03
 
 The adapter now resolves through `TemplateCatalogRepository` bound to the same SQLAlchemy session supplied for the request. The repository loads only the requested BANK company and controlled report type, validates the stored structural hash, materializes matcher definitions from normalized rows, and delegates lifecycle-chain checks to the pure resolver. `TemplateLifecycleService` supports explicit approve/retire transitions and requires an existing, scope-matching `CanonicalApproval`; it does not mint approvals or authenticate the actor string.
 
 `ingest_excel_source` uses this repository and passes the resolved `template_version_id` into the writer. The writer requires an APPROVED catalog row whose company/report/template/version/hash exactly match the extracted plan, then persists the FK on `CanonicalReportVersion`. Historical canonical versions remain NULL because their exact template row cannot be inferred safely. Existing tests were not executed; owner-run acceptance remains required. Task 016 remains PARTIAL pending persistent-flow acceptance, production semantic mappings, and UI/auth integration. Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`.
+
+## Shared BANK Template scope correction — 2026-12-07
+
+The implementation described in PROMPT 5 is persistent but still resolves `CompanyTableTemplate` by `(company_id, report_type_id)`. That is not compliant with the owner's binding clarification that one common BANK template is reused across all banks and no per-bank Template is created.
+
+The next implementation increment must move active BANK Template resolution/approval to industry scope `(industry_code='BANK', report_type_id)`, reuse one exact approved `template_version_id` for multiple BANK companies, preserve company identity separately in the financial report/facts, and keep non-BANK companies rejected. The ORM/migration strategy must preserve historical company-scoped catalog records and report-version foreign keys; no live migration is authorized.
+
+The current adapter, persistent repository, lifecycle service, and Writer integration are meaningful implementation components, but Task 016 remains PARTIAL until the shared-scope path and its owner-run regression are complete. Do not reopen or redesign the settled extraction color policy. Task 033 remains independently PARTIAL for final template artifact/geometry and deterministic workbook acceptance; do not treat the shared-scope decision as blanket approval of unverified coordinates or semantic mappings.
