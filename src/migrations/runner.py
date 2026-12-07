@@ -819,6 +819,14 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
                 "ALTER TABLE company_table_template__scope_new RENAME TO company_table_template"
             )
 
+        invalid_scope = cursor.execute(
+            "SELECT 1 FROM company_table_template WHERE NOT ("
+            "(scope_type='COMPANY' AND company_id IS NOT NULL AND industry_code IS NULL) OR "
+            "(scope_type='INDUSTRY' AND company_id IS NULL AND industry_code='BANK')) LIMIT 1"
+        ).fetchone()
+        if invalid_scope:
+            raise RuntimeError("TEMPLATE_SCOPE_EXISTING_ROW_INVALID")
+
         cursor.execute(
             "CREATE UNIQUE INDEX IF NOT EXISTS uq_company_template_report_type "
             "ON company_table_template(company_id,report_type_id) WHERE scope_type='COMPANY'"
