@@ -133,3 +133,30 @@ The owner has confirmed the application-level collection rule: **the application
 For Parsian Bank, the owner supplied **Farvardin (month 1)**. Under the existing fiscal-calendar contract, the fiscal year begins on the first day of the selected Jalali month; therefore Parsian's fiscal-year start date is the first of Farvardin. The fiscal year remains twelve months.
 
 This resolves the missing company fiscal-start-month input for the current Parsian review. It does **not** resolve whether a particular six-month report column is YTD or standalone, nor does it by itself establish every cell's exact report interval. Those remain governed by explicit source-period evidence and the approved period-selection contract. No candidate JSON was overwritten, no Metric IDs or executable mappings were created, and no Template approval, ingestion, migration, operational DB change, or test execution occurred.
+
+## 7. Supplemental temporal resolution using the approved BANK periodic contract — 2026-12-07
+
+This supplement incorporates owner-approved context recorded after the original read-only review above; it does not rewrite the historical review snapshot or the locked DB-ING-010 candidate JSON.
+
+Three already-established facts apply together:
+1. The source workbook and candidate are for `BANK / PERIODIC_FINANCIAL` (`excel/parsian_periodic.xlsx`; see DB-ING-006 and the current workbook fingerprint).
+2. The owner confirmed Parsian's fiscal-year start month is Farvardin (month 1), recorded in Master Working Packet §9.112.
+3. The approved BANK periodic-report contract in Master Working Packet §3.2 defines 3-, 6-, 9- and 12-month periodic figures as cumulative YTD from the beginning of the company's fiscal year.
+
+The nine records listed below all belong to the same 1403/06/31 reporting date in the same six-month BANK periodic workbook. Their local table headers display the date only, but the report-level type and the approved company fiscal calendar supply the period basis. They are therefore contractually classifiable as `DURATION`, `YTD`, fiscal-year label 1403, start `1403-01-01`, end `1403-06-31`, `months_length=6`. No `fiscal_quarter` value is assigned here.
+
+| Cell | Table | Source date | Contract-derived period |
+|---|---|---|---|
+| C363 | T13 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C365 | T13 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C367 | T13 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C377 | T14 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C378 | T14 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C387 | T15 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C396 | T16 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C397 | T16 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C398 | T16 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+
+This resolves the period basis/start/duration ambiguity identified in the original review, using the existing owner-approved contract rather than a new assumption. It does **not** assign canonical Metric IDs, settle all row-role or cross-table reconciliation decisions, approve the Template, or authorize ingestion.
+
+**Persistence boundary:** the machine-readable DB-ING-010 candidate JSON remains unchanged because the prior automatic approval review blocked overwriting it. This supplement is a documented semantic/period proposal for a future policy-compliant matrix update; it is not a claim that the nine records have already been persisted as MAPPED. Do not bypass the approval control. The earlier count of nine temporal candidates remains the count in the unchanged JSON snapshot.
