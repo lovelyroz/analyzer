@@ -1495,5 +1495,135 @@
     "source_extraction_json": "database/reports/parsian_current_workbook_cell_extraction.json",
     "semantic_mapping_status": "NOT_MAPPED",
     "approval_status": "NOT_APPROVED"
+  },
+  "standard_header_mapping": {
+    "dictionary_path": "database/dictionaries/header_dictionary.json",
+    "dictionary_version": "1.1",
+    "dictionary_report_type": "periodic",
+    "dictionary_industry": "banking",
+    "standard_header_count": 17,
+    "table_mapping_count": 17,
+    "all_tables_mapped": true,
+    "mappings": [
+      {
+        "table_code": "T01",
+        "source_title": "صورت سود و زیان",
+        "standard_header": "صورت سود و زیان",
+        "matched_raw_alias": "صورت سود و زیان",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T02",
+        "source_title": "صورت سود و زیان جامع",
+        "standard_header": "صورت سود و زیان جامع",
+        "matched_raw_alias": "صورت سود و زیان جامع",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T03",
+        "source_title": "صورت وضعیت مالی",
+        "standard_header": "صورت وضعیت مالی",
+        "matched_raw_alias": "صورت وضعیت مالی",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T04",
+        "source_title": "صورت تغییرات در حقوق مالکانه",
+        "standard_header": "صورت تغییرات در حقوق مالکانه",
+        "matched_raw_alias": "صورت تغییرات در حقوق مالکانه",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T05",
+        "source_title": "صورت جریان های نقدی",
+        "standard_header": "صورت جریان‌های نقدی",
+        "matched_raw_alias": "صورت جریان های نقدی",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T06",
+        "source_title": "مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول:",
+        "standard_header": "مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک‌الوصول",
+        "matched_raw_alias": "مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول:",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T07",
+        "source_title": "مانده سپرده های دریافتی از مشتریان :",
+        "standard_header": "مانده سپرده‌های دریافتی از مشتریان",
+        "matched_raw_alias": "مانده سپرده های دریافتی از مشتریان :",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T08",
+        "source_title": "اقلام زیر خط:",
+        "standard_header": "اقلام زیر خط",
+        "matched_raw_alias": "اقلام زیر خط:",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T09",
+        "source_title": "اطلاعات حق الوکاله و کفایت سرمایه",
+        "standard_header": "اطلاعات حق‌الوکاله و کفایت سرمایه",
+        "matched_raw_alias": "اطلاعات حق الوکاله و کفایت سرمایه",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T10",
+        "source_title": "درآمد حاصل از تسهيلات اعطايي و سپرده گذاري",
+        "standard_header": "درآمد حاصل از تسهیلات اعطایی و سپرده‌گذاری",
+        "matched_raw_alias": "درآمد حاصل از تسهيلات اعطايي و سپرده گذاري",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T11",
+        "source_title": "خالص سود (زیان) سرمایه گذاری‌ ها",
+        "standard_header": "خالص سود (زیان) سرمایه‌گذاری‌ها",
+        "matched_raw_alias": "خالص سود (زیان) سرمایه گذاری‌ ها",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T12",
+        "source_title": "وضعیت شرکتهای سرمایه پذیر:",
+        "standard_header": "وضعیت شرکت‌های سرمایه‌پذیر",
+        "matched_raw_alias": "وضعیت شرکتهای سرمایه پذیر",
+        "match_method": "TRAILING_COLON_TRIM"
+      },
+      {
+        "table_code": "T13",
+        "source_title": "ساير درآمدها و هزینه های عملياتي:",
+        "standard_header": "سایر درآمدها و هزینه‌های عملیاتی",
+        "matched_raw_alias": "ساير درآمدها و هزینه های عملياتي:",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T14",
+        "source_title": "خالص ساير درآمدها و هزینه ها:",
+        "standard_header": "خالص سایر درآمدها و هزینه‌ها",
+        "matched_raw_alias": "خالص ساير درآمدها و هزینه ها:",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T15",
+        "source_title": "هزینه های اداری و عمومی:",
+        "standard_header": "هزینه‌های اداری و عمومی",
+        "matched_raw_alias": "هزینه های اداری و عمومی:",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T16",
+        "source_title": "هزینه مالی:",
+        "standard_header": "هزینه مالی",
+        "matched_raw_alias": "هزینه مالی:",
+        "match_method": "EXACT_RAW_ALIAS"
+      },
+      {
+        "table_code": "T17",
+        "source_title": "برنامه شرکت در خصوص تقسیم سود",
+        "standard_header": "برنامه شرکت در خصوص تقسیم سود",
+        "matched_raw_alias": "برنامه شرکت در خصوص تقسیم سود",
+        "match_method": "EXACT_RAW_ALIAS"
+      }
+    ]
   }
 }
