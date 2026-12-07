@@ -170,3 +170,7 @@ A repository defect was identified before Catalog registration: parent column sl
 ## Structural candidate definition assembled
 
 The exact current Parsian workbook evidence has been assembled into a non-persistent `TemplateVersion`-shaped candidate: `database/reports/parsian_bank_periodic_template_definition_candidate.json`, documented in DB-ING-006. It contains 17 table rules, 15 `PARENT` child rules, 94 non-empty header text anchors and 60 exact extraction spans. This is not a Catalog write or approval; identity labels remain provisional. Semantic mapping and merged-range runtime enforcement remain open, and the inherited-parent-slot code patch still requires owner-run tests. Tasks016/033 remain PARTIAL.
+
+## BANK periodic header dictionary crosswalk
+
+The 17 extracted table titles have now been cross-referenced to the version 1.1 BANK periodic header dictionary. All 17 standard headers resolve; 16 are exact raw-alias matches and T12 matches after trimming the terminal colon. The original workbook title text remains unchanged in the structural matcher candidate. This only resolves the table-title taxonomy; row-level metric and data-column semantic mapping remains open.
