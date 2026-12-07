@@ -636,20 +636,24 @@ def _validate_report_calendar(
     report_type_id: str,
     industry_code: str,
 ) -> None:
-    # The 3/6/9/12-month cumulative rule is specific to the reviewed BANK
-    # PERIODIC_FINANCIAL standard. MONTHLY_ACTIVITY has a separate standard;
-    # never apply periodic-report assumptions to it.
-    if report_type_id != PERIODIC_FINANCIAL:
+    # Every YTD duration must begin at the configured company fiscal-year
+    # boundary, regardless of report family. Only the additional 3/6/9/12
+    # month alignment rule belongs to BANK PERIODIC_FINANCIAL.
+    ytd_facts = tuple(
+        fact for fact in facts
+        if fact.period_identity[0] == "DURATION" and fact.duration_basis == "YTD"
+    )
+    if not ytd_facts:
         return
+
     calendar = session.get(CanonicalCompanyFiscalCalendar, company_id)
-    for fact in facts:
-        if fact.period_identity[0] != "DURATION" or fact.duration_basis != "YTD":
-            continue
+    if calendar is None:
+        raise CanonicalWriteError("FISCAL_YEAR_START_UNKNOWN")
+    if not calendar.source_identity.strip():
+        raise CanonicalWriteError("FISCAL_YEAR_SOURCE_MISSING")
+
+    for fact in ytd_facts:
         start = fact.period_identity[1]
-        if calendar is None:
-            raise CanonicalWriteError("FISCAL_YEAR_START_UNKNOWN")
-        if not calendar.source_identity.strip():
-            raise CanonicalWriteError("FISCAL_YEAR_SOURCE_MISSING")
         company_external_id = fact.company_id
         _check_approval(
             session, "fiscal_year_start_month",
@@ -660,10 +664,14 @@ def _validate_report_calendar(
         # fiscal year starts on day 1 of that Jalali month.
         if start[1] != calendar.fiscal_year_start_month or start[2] != 1:
             raise CanonicalWriteError("YTD_START_MISMATCH")
-        _kind, _start, end = fact.period_identity
-        months = (end[0] - start[0]) * 12 + end[1] - start[1] + 1
-        if months not in {3, 6, 9, 12} or not _is_month_end(end):
-            raise CanonicalWriteError("BANK_YTD_PERIOD_ALIGNMENT_INVALID")
+
+        # The cumulative quarter/half-year/nine-month/full-year alignment is
+        # a BANK periodic-report rule, not a generic YTD calendar rule.
+        if report_type_id == PERIODIC_FINANCIAL:
+            _kind, _start, end = fact.period_identity
+            months = (end[0] - start[0]) * 12 + end[1] - start[1] + 1
+            if months not in {3, 6, 9, 12} or not _is_month_end(end):
+                raise CanonicalWriteError("BANK_YTD_PERIOD_ALIGNMENT_INVALID")
 
 
 def _get_or_create_period(session: Session, fact: PlannedFact, company_id: int) -> CanonicalFinancialPeriod:
