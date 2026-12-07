@@ -3991,7 +3991,7 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 
 بازبینی نشان داد مدل فعلی `CanonicalIdentityBinding.approval_ref` و قرارداد پذیرش canonical برای شرکت، هنوز یک مرجع داخلی از نوع `company` را اجباری می‌کنند. حذف سادهٔ این مرجع باعث نقض FK و شکست مسیر canonical ingestion می‌شد.
 
-برای سازگاری با قرارداد موجود، `register_company` اکنون در نبود رکورد فعال متناظر، یک ردیف داخلی `CanonicalApproval` با شناسهٔ `approval:user-input-company:<uuid>` ایجاد می‌کند و آن را به binding وصل می‌کند. این ردیف:
+برای سازگاری با قرارداد موجود، `register_company` اکنون برای هر شرکت جدید، مستقل از وجود یا وضعیت هر Approval قدیمی، یک ردیف داخلی `CanonicalApproval` با شناسهٔ `approval:user-input-company:<uuid>` ایجاد می‌کند و آن را به binding وصل می‌کند. این ردیف:
 
 - **تأییدیهٔ CODAL نیست**؛ هیچ استعلام یا تطبیق بیرونی ادعا نمی‌کند؛
 - فقط ثبت داخلی شناسه‌ای است که کاربر وارد کرده و برای حفظ FK و قرارداد فعلی canonical لازم است؛
@@ -4018,3 +4018,20 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 ```powershell
 .\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_registration_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
 ```
+
+
+### تکمیل §9.122 — استقلال کامل از Approvalهای قبلی
+
+بازبینی پس از نتیجهٔ 84 تست نشان داد مسیر ثبت هنوز ابتدا Approval قدیمی را resolve می‌کرد و فقط در حالت `APPROVAL_MISSING` از مرجع داخلی استفاده می‌کرد. این رفتار با تصمیم مالک به‌طور کامل منطبق نبود؛ چون یک Approval غیرفعال یا دارای دامنهٔ قدیمی می‌توانست ثبت اطلاعاتی را که کاربر مسئول آن است متوقف کند.
+
+اصلاح تکمیلی:
+
+- `register_company` دیگر هیچ Approval قبلی را resolve یا reuse نمی‌کند.
+- برای هر ثبت جدید، یک مرجع داخلی یکتا با پیشوند `approval:user-input-company:` ایجاد می‌کند.
+- وجود Approval قدیمی فعال، غیرفعال یا با دامنهٔ متفاوت، شرط ثبت نیست و در مسیر onboarding دخالت داده نمی‌شود.
+- تست `test_register_company_ignores_inactive_external_approval_for_user_entered_identity` این رفتار را تثبیت می‌کند.
+- تست ایجاد binding نیز اکنون انتظار مرجع داخلی user-input دارد، نه Approval از پیش ساخته‌شده.
+
+این مرجع همچنان صرفاً سازگاری موقت با FK/قرارداد فعلی canonical است؛ راه‌حل مدل‌سازی نهایی می‌تواند در آینده مفهوم «ثبت هویت واردشده توسط کاربر» را از جدول/نام‌گذاری Approval جدا کند. هیچ Migration در این مرحله انجام نشده است.
+
+آخرین نتیجهٔ مالک (**84 passed**) مربوط به قبل از این اصلاح تکمیلی است؛ تست جدید هنوز اجرا نشده است.
