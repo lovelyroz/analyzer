@@ -14,13 +14,13 @@
     "worksheet": "Recovered_Sheet1",
     "source_cells": 459,
     "measure_status": {
-      "CANDIDATE": 284,
-      "MAPPED": 172,
-      "UNCLASSIFIED": 3
+      "CANDIDATE": 228,
+      "MAPPED": 231,
+      "UNCLASSIFIED": 0
     },
     "row_status": {
-      "CANDIDATE": 278,
-      "MAPPED": 181,
+      "CANDIDATE": 213,
+      "MAPPED": 246,
       "UNCLASSIFIED": 0
     },
     "temporal_status": {
@@ -29,8 +29,8 @@
       "UNCLASSIFIED": 102
     },
     "mapping_status": {
-      "SEMANTICS_PARTIALLY_MAPPED": 156,
-      "UNCLASSIFIED_OR_CANDIDATE": 303
+      "SEMANTICS_PARTIALLY_MAPPED": 227,
+      "UNCLASSIFIED_OR_CANDIDATE": 232
     },
     "by_table": {
       "T01": {
@@ -75,34 +75,34 @@
       },
       "T06": {
         "cells": 48,
-        "fully_classified": 4,
-        "candidate_or_unresolved": 44,
-        "measure_mapped": 4,
-        "row_mapped": 8,
+        "fully_classified": 48,
+        "candidate_or_unresolved": 0,
+        "measure_mapped": 48,
+        "row_mapped": 48,
         "temporal_mapped": 48
       },
       "T07": {
         "cells": 7,
-        "fully_classified": 0,
-        "candidate_or_unresolved": 7,
-        "measure_mapped": 0,
-        "row_mapped": 2,
+        "fully_classified": 7,
+        "candidate_or_unresolved": 0,
+        "measure_mapped": 7,
+        "row_mapped": 7,
         "temporal_mapped": 7
       },
       "T08": {
         "cells": 4,
-        "fully_classified": 0,
-        "candidate_or_unresolved": 4,
-        "measure_mapped": 0,
-        "row_mapped": 0,
+        "fully_classified": 4,
+        "candidate_or_unresolved": 0,
+        "measure_mapped": 4,
+        "row_mapped": 4,
         "temporal_mapped": 4
       },
       "T09": {
         "cells": 6,
-        "fully_classified": 2,
-        "candidate_or_unresolved": 4,
-        "measure_mapped": 2,
-        "row_mapped": 2,
+        "fully_classified": 6,
+        "candidate_or_unresolved": 0,
+        "measure_mapped": 6,
+        "row_mapped": 6,
         "temporal_mapped": 6
       },
       "T10": {
@@ -123,10 +123,10 @@
       },
       "T12": {
         "cells": 12,
-        "fully_classified": 0,
-        "candidate_or_unresolved": 12,
+        "fully_classified": 12,
+        "candidate_or_unresolved": 0,
         "measure_mapped": 12,
-        "row_mapped": 0,
+        "row_mapped": 12,
         "temporal_mapped": 12
       },
       "T13": {
@@ -231,8 +231,8 @@
         "165": "CLOSING_BALANCE"
       }
     },
-    "fully_classified_cells": 156,
-    "unresolved_or_candidate_cells": 303
+    "fully_classified_cells": 227,
+    "unresolved_or_candidate_cells": 232
   },
   "cells": [
     {
@@ -23963,29 +23963,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 240: تسهیلات اعطایی و مطالبات از اشخاص دولتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E240",
@@ -24026,29 +24030,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 240: تسهیلات اعطایی و مطالبات از اشخاص دولتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G240",
@@ -24089,29 +24097,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 240: تسهیلات اعطایی و مطالبات از اشخاص دولتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I240",
@@ -24152,29 +24164,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 240: تسهیلات اعطایی و مطالبات از اشخاص دولتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C241",
@@ -24215,29 +24231,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 241: تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ریالی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E241",
@@ -24278,29 +24298,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 241: تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ریالی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G241",
@@ -24341,29 +24365,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 241: تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ریالی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I241",
@@ -24404,29 +24432,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 241: تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ریالی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C242",
@@ -24467,29 +24499,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 242: تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ارزی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E242",
@@ -24530,29 +24566,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 242: تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ارزی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G242",
@@ -24593,29 +24633,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 242: تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ارزی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I242",
@@ -24656,29 +24700,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 242: تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ارزی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C245",
@@ -24719,29 +24767,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 245: سود سالهای آتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E245",
@@ -24782,29 +24834,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 245: سود سالهای آتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G245",
@@ -24845,29 +24901,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 245: سود سالهای آتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I245",
@@ -24908,29 +24968,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 245: سود سالهای آتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C246",
@@ -24971,29 +25035,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 246: سایر. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E246",
@@ -25034,29 +25102,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 246: سایر. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G246",
@@ -25097,29 +25169,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 246: سایر. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I246",
@@ -25160,29 +25236,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 246: سایر. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C247",
@@ -25223,28 +25303,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "CLOSING_OR_TOTAL",
+        "role": "CLOSING_BALANCE",
         "status": "MAPPED",
-        "evidence": "Explicit total/net/closing wording; additive relationship to components is prohibited."
+        "evidence": "T06 row 247: مانده تسهیلات پایان دوره. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E247",
@@ -25285,28 +25370,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "CLOSING_OR_TOTAL",
+        "role": "CLOSING_BALANCE",
         "status": "MAPPED",
-        "evidence": "Explicit total/net/closing wording; additive relationship to components is prohibited."
+        "evidence": "T06 row 247: مانده تسهیلات پایان دوره. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G247",
@@ -25347,28 +25437,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "CLOSING_OR_TOTAL",
+        "role": "CLOSING_BALANCE",
         "status": "MAPPED",
-        "evidence": "Explicit total/net/closing wording; additive relationship to components is prohibited."
+        "evidence": "T06 row 247: مانده تسهیلات پایان دوره. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I247",
@@ -25409,28 +25504,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "CLOSING_OR_TOTAL",
+        "role": "CLOSING_BALANCE",
         "status": "MAPPED",
-        "evidence": "Explicit total/net/closing wording; additive relationship to components is prohibited."
+        "evidence": "T06 row 247: مانده تسهیلات پایان دوره. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C248",
@@ -25471,30 +25571,35 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_OR_MEASURE_UNRESOLVED",
-        "unit": "unresolved",
-        "status": "UNCLASSIFIED",
-        "evidence": "Raw blank retained; downstream blank-to-zero rule does not establish semantic kind."
+        "kind": "AMOUNT",
+        "unit": "million_Rial",
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "MOVEMENT_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Movement verb in label; exact accounting role depends on table/column context."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 248: ارزش وثایق دریافتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
       "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics.",
         "Raw blank preserved; apply settled blank-to-zero rule only at approved extraction stage."
-      ]
+      ],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E248",
@@ -25535,29 +25640,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "MOVEMENT_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Movement verb in label; exact accounting role depends on table/column context."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 248: ارزش وثایق دریافتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G248",
@@ -25598,29 +25707,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "MOVEMENT_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Movement verb in label; exact accounting role depends on table/column context."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 248: ارزش وثایق دریافتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I248",
@@ -25661,29 +25774,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "MOVEMENT_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Movement verb in label; exact accounting role depends on table/column context."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 248: ارزش وثایق دریافتی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C249",
@@ -25724,30 +25841,35 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_OR_MEASURE_UNRESOLVED",
-        "unit": "unresolved",
-        "status": "UNCLASSIFIED",
-        "evidence": "Raw blank retained; downstream blank-to-zero rule does not establish semantic kind."
+        "kind": "AMOUNT",
+        "unit": "million_Rial",
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 249: مانده مبنای محاسبه ذخیره اختصاصی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
       "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics.",
         "Raw blank preserved; apply settled blank-to-zero rule only at approved extraction stage."
-      ]
+      ],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E249",
@@ -25788,29 +25910,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 249: مانده مبنای محاسبه ذخیره اختصاصی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G249",
@@ -25851,29 +25977,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 249: مانده مبنای محاسبه ذخیره اختصاصی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I249",
@@ -25914,29 +26044,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 249: مانده مبنای محاسبه ذخیره اختصاصی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C250",
@@ -25977,28 +26111,35 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
+        "kind": "RATE",
         "unit": "percent",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "Row A250 explicitly labels the specific-provision base coefficient in percent."
       },
       "row_semantics": {
-        "role": "MEASURE_OR_RATE_LABEL",
+        "role": "DETAIL",
         "status": "MAPPED",
-        "evidence": "Explicit rate/ratio wording."
+        "evidence": "T06 row 250: ضریب مبنای احتساب ذخیره اختصاصی (درصد). Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
       "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
       "issues": [
         "Raw blank preserved; apply settled blank-to-zero rule only at approved extraction stage."
-      ]
+      ],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E250",
@@ -26039,26 +26180,33 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
+        "kind": "RATE",
         "unit": "percent",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "Row A250 explicitly labels the specific-provision base coefficient in percent."
       },
       "row_semantics": {
-        "role": "MEASURE_OR_RATE_LABEL",
+        "role": "DETAIL",
         "status": "MAPPED",
-        "evidence": "Explicit rate/ratio wording."
+        "evidence": "T06 row 250: ضریب مبنای احتساب ذخیره اختصاصی (درصد). Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
       "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
-      "issues": []
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G250",
@@ -26099,26 +26247,33 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
+        "kind": "RATE",
         "unit": "percent",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "Row A250 explicitly labels the specific-provision base coefficient in percent."
       },
       "row_semantics": {
-        "role": "MEASURE_OR_RATE_LABEL",
+        "role": "DETAIL",
         "status": "MAPPED",
-        "evidence": "Explicit rate/ratio wording."
+        "evidence": "T06 row 250: ضریب مبنای احتساب ذخیره اختصاصی (درصد). Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
       "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
-      "issues": []
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I250",
@@ -26159,26 +26314,33 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
+        "kind": "RATE",
         "unit": "percent",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "Row A250 explicitly labels the specific-provision base coefficient in percent."
       },
       "row_semantics": {
-        "role": "MEASURE_OR_RATE_LABEL",
+        "role": "DETAIL",
         "status": "MAPPED",
-        "evidence": "Explicit rate/ratio wording."
+        "evidence": "T06 row 250: ضریب مبنای احتساب ذخیره اختصاصی (درصد). Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
       "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
-      "issues": []
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C251",
@@ -26219,30 +26381,35 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_OR_MEASURE_UNRESOLVED",
-        "unit": "unresolved",
-        "status": "UNCLASSIFIED",
-        "evidence": "Raw blank retained; downstream blank-to-zero rule does not establish semantic kind."
+        "kind": "AMOUNT",
+        "unit": "million_Rial",
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 251: ذخیره اختصاصی مطالبات مشکوک الوصول. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
       "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics.",
         "Raw blank preserved; apply settled blank-to-zero rule only at approved extraction stage."
-      ]
+      ],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E251",
@@ -26283,29 +26450,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 251: ذخیره اختصاصی مطالبات مشکوک الوصول. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G251",
@@ -26346,29 +26517,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 251: ذخیره اختصاصی مطالبات مشکوک الوصول. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I251",
@@ -26409,29 +26584,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 251: ذخیره اختصاصی مطالبات مشکوک الوصول. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C252",
@@ -26472,29 +26651,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 252: مانده مبنای محاسبه ذخیره عمومی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E252",
@@ -26535,29 +26718,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 252: مانده مبنای محاسبه ذخیره عمومی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G252",
@@ -26598,29 +26785,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 252: مانده مبنای محاسبه ذخیره عمومی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I252",
@@ -26661,29 +26852,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 252: مانده مبنای محاسبه ذخیره عمومی. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C253",
@@ -26724,29 +26919,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 253: ذخیره عمومی مطالبات مشکوک الوصول. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "جاری",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "E253",
@@ -26787,29 +26986,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 253: ذخیره عمومی مطالبات مشکوک الوصول. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "سررسید گذشته",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "G253",
@@ -26850,29 +27053,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 253: ذخیره عمومی مطالبات مشکوک الوصول. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "معوق",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "I253",
@@ -26913,29 +27120,33 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T06 monetary table plus explicit workbook note A237 (million Rial); the row identifies facilities, deductions, collateral or provision base/amount."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "DETAIL",
+        "status": "MAPPED",
+        "evidence": "T06 row 253: ذخیره عمومی مطالبات مشکوک الوصول. Explicit row label distinguishes the measure; row 243 is a total and row 247 is end-period balance."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "All gray-owned T06 cells are in columns C/E/G/I whose upper header explicitly states date 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "FACILITY_AGING_STATUS",
+        "category": "مشکوک الوصول",
+        "as_of": "۱۴۰۳/۰۶/۳۱",
+        "status": "MAPPED",
+        "evidence": "Column subheaders explicitly identify جاری، سررسید گذشته، معوق، مشکوک الوصول."
+      }
     },
     {
       "coordinate": "C269",
@@ -26981,29 +27192,32 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T07 deposit balance table and explicit million-Rial convention from workbook note A265."
       },
       "row_semantics": {
-        "role": "DETAIL_OR_SECTION",
-        "status": "CANDIDATE",
-        "evidence": "Section context present; row-level additive role not established."
+        "role": "DEPOSIT_CATEGORY_BALANCE",
+        "status": "MAPPED",
+        "evidence": "Row label identifies the deposit category; جمع rows are totals and must not be added to their component rows."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column C header explicitly states balance at 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "DEPOSIT_BALANCE",
+        "currency": "not specified in row label",
+        "status": "MAPPED",
+        "evidence": "Header explicitly says مانده سپرده‌ها; currency denomination comes from row label when stated."
+      }
     },
     {
       "coordinate": "C270",
@@ -27049,29 +27263,32 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T07 deposit balance table and explicit million-Rial convention from workbook note A265."
       },
       "row_semantics": {
-        "role": "DETAIL_OR_SECTION",
-        "status": "CANDIDATE",
-        "evidence": "Section context present; row-level additive role not established."
+        "role": "DEPOSIT_CATEGORY_BALANCE",
+        "status": "MAPPED",
+        "evidence": "Row label identifies the deposit category; جمع rows are totals and must not be added to their component rows."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column C header explicitly states balance at 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "DEPOSIT_BALANCE",
+        "currency": "not specified in row label",
+        "status": "MAPPED",
+        "evidence": "Header explicitly says مانده سپرده‌ها; currency denomination comes from row label when stated."
+      }
     },
     {
       "coordinate": "C271",
@@ -27117,29 +27334,32 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T07 deposit balance table and explicit million-Rial convention from workbook note A265."
       },
       "row_semantics": {
-        "role": "DETAIL_OR_SECTION",
-        "status": "CANDIDATE",
-        "evidence": "Section context present; row-level additive role not established."
+        "role": "DEPOSIT_CATEGORY_BALANCE",
+        "status": "MAPPED",
+        "evidence": "Row label identifies the deposit category; جمع rows are totals and must not be added to their component rows."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column C header explicitly states balance at 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "DEPOSIT_BALANCE",
+        "currency": "not specified in row label",
+        "status": "MAPPED",
+        "evidence": "Header explicitly says مانده سپرده‌ها; currency denomination comes from row label when stated."
+      }
     },
     {
       "coordinate": "C272",
@@ -27185,28 +27405,32 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T07 deposit balance table and explicit million-Rial convention from workbook note A265."
       },
       "row_semantics": {
         "role": "TOTAL_OR_SUBTOTAL",
         "status": "MAPPED",
-        "evidence": "Explicit total/net/closing wording; additive relationship to components is prohibited."
+        "evidence": "Row label identifies the deposit category; جمع rows are totals and must not be added to their component rows."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column C header explicitly states balance at 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "DEPOSIT_BALANCE",
+        "currency": "not specified in row label",
+        "status": "MAPPED",
+        "evidence": "Header explicitly says مانده سپرده‌ها; currency denomination comes from row label when stated."
+      }
     },
     {
       "coordinate": "C273",
@@ -27252,29 +27476,32 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T07 deposit balance table and explicit million-Rial convention from workbook note A265."
       },
       "row_semantics": {
-        "role": "DETAIL_OR_SECTION",
-        "status": "CANDIDATE",
-        "evidence": "Section context present; row-level additive role not established."
+        "role": "DEPOSIT_CATEGORY_BALANCE",
+        "status": "MAPPED",
+        "evidence": "Row label identifies the deposit category; جمع rows are totals and must not be added to their component rows."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column C header explicitly states balance at 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "DEPOSIT_BALANCE",
+        "currency": "not specified in row label",
+        "status": "MAPPED",
+        "evidence": "Header explicitly says مانده سپرده‌ها; currency denomination comes from row label when stated."
+      }
     },
     {
       "coordinate": "C274",
@@ -27320,28 +27547,32 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T07 deposit balance table and explicit million-Rial convention from workbook note A265."
       },
       "row_semantics": {
         "role": "TOTAL_OR_SUBTOTAL",
         "status": "MAPPED",
-        "evidence": "Explicit total/net/closing wording; additive relationship to components is prohibited."
+        "evidence": "Row label identifies the deposit category; جمع rows are totals and must not be added to their component rows."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column C header explicitly states balance at 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "DEPOSIT_BALANCE",
+        "currency": "RIAL_DENOMINATION",
+        "status": "MAPPED",
+        "evidence": "Header explicitly says مانده سپرده‌ها; currency denomination comes from row label when stated."
+      }
     },
     {
       "coordinate": "C275",
@@ -27387,29 +27618,32 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Workbook explicitly states monetary amounts in million Rial; amount classification remains a candidate unless row/header confirms it."
+        "status": "MAPPED",
+        "evidence": "T07 deposit balance table and explicit million-Rial convention from workbook note A265."
       },
       "row_semantics": {
-        "role": "DETAIL_OR_SECTION",
-        "status": "CANDIDATE",
-        "evidence": "Section context present; row-level additive role not established."
+        "role": "DEPOSIT_CATEGORY_BALANCE",
+        "status": "MAPPED",
+        "evidence": "Row label identifies the deposit category; جمع rows are totals and must not be added to their component rows."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column C header explicitly states balance at 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_BALANCE_AT_REPORTING_DATE",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "DEPOSIT_BALANCE",
+        "currency": "FX_DENOMINATION",
+        "status": "MAPPED",
+        "evidence": "Header explicitly says مانده سپرده‌ها; currency denomination comes from row label when stated."
+      }
     },
     {
       "coordinate": "B280",
@@ -27444,29 +27678,31 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Financial statement amount context and workbook million-Rial convention; no row-specific non-monetary unit established."
+        "status": "MAPPED",
+        "evidence": "Off-balance-sheet items are monetary exposure values; workbook section convention and numeric gray-cell extraction support million Rial."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "OFF_BALANCE_SHEET_COMMITMENT_OR_MANAGED_FUNDS",
+        "status": "MAPPED",
+        "evidence": "Literal labels identify customer L/C obligations, issued guarantees, other customer commitments, and managed funds/similar items. These remain off-balance-sheet section observations."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column B header explicitly states 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_OFF_BALANCE_SHEET_POSITION",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "AS_OF_AMOUNT",
+        "status": "MAPPED",
+        "evidence": "Single numeric column is headed by the reporting date."
+      }
     },
     {
       "coordinate": "B281",
@@ -27501,29 +27737,31 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Financial statement amount context and workbook million-Rial convention; no row-specific non-monetary unit established."
+        "status": "MAPPED",
+        "evidence": "Off-balance-sheet items are monetary exposure values; workbook section convention and numeric gray-cell extraction support million Rial."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "OFF_BALANCE_SHEET_COMMITMENT_OR_MANAGED_FUNDS",
+        "status": "MAPPED",
+        "evidence": "Literal labels identify customer L/C obligations, issued guarantees, other customer commitments, and managed funds/similar items. These remain off-balance-sheet section observations."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column B header explicitly states 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_OFF_BALANCE_SHEET_POSITION",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "AS_OF_AMOUNT",
+        "status": "MAPPED",
+        "evidence": "Single numeric column is headed by the reporting date."
+      }
     },
     {
       "coordinate": "B282",
@@ -27558,29 +27796,31 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Financial statement amount context and workbook million-Rial convention; no row-specific non-monetary unit established."
+        "status": "MAPPED",
+        "evidence": "Off-balance-sheet items are monetary exposure values; workbook section convention and numeric gray-cell extraction support million Rial."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "OFF_BALANCE_SHEET_COMMITMENT_OR_MANAGED_FUNDS",
+        "status": "MAPPED",
+        "evidence": "Literal labels identify customer L/C obligations, issued guarantees, other customer commitments, and managed funds/similar items. These remain off-balance-sheet section observations."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column B header explicitly states 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_OFF_BALANCE_SHEET_POSITION",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "AS_OF_AMOUNT",
+        "status": "MAPPED",
+        "evidence": "Single numeric column is headed by the reporting date."
+      }
     },
     {
       "coordinate": "B283",
@@ -27615,29 +27855,31 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Financial statement amount context and workbook million-Rial convention; no row-specific non-monetary unit established."
+        "status": "MAPPED",
+        "evidence": "Off-balance-sheet items are monetary exposure values; workbook section convention and numeric gray-cell extraction support million Rial."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "OFF_BALANCE_SHEET_COMMITMENT_OR_MANAGED_FUNDS",
+        "status": "MAPPED",
+        "evidence": "Literal labels identify customer L/C obligations, issued guarantees, other customer commitments, and managed funds/similar items. These remain off-balance-sheet section observations."
       },
       "temporal": {
         "role": "INSTANT",
         "period": "۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit as-of date in table header."
+        "evidence": "Column B header explicitly states 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_OFF_BALANCE_SHEET_POSITION",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "AS_OF_AMOUNT",
+        "status": "MAPPED",
+        "evidence": "Single numeric column is headed by the reporting date."
+      }
     },
     {
       "coordinate": "C303",
@@ -27672,29 +27914,31 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Financial statement amount context and workbook million-Rial convention; no row-specific non-monetary unit established."
+        "status": "MAPPED",
+        "evidence": "T09 amount rows and workbook million-Rial convention; amount is not inferred from magnitude."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INCOME_SHARE_OR_FEE_AMOUNT",
+        "status": "MAPPED",
+        "evidence": "Explicit row label distinguishes bank/depositor income shares, agency-fee rate/applied amount, payable profit difference and capital adequacy."
       },
       "temporal": {
         "role": "DURATION",
-        "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
+        "period": "دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Column header explicitly states six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "PERIOD_VALUE",
+        "status": "MAPPED",
+        "evidence": "Single value column is bound to the explicit six-month period header."
+      }
     },
     {
       "coordinate": "C304",
@@ -27729,29 +27973,31 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Financial statement amount context and workbook million-Rial convention; no row-specific non-monetary unit established."
+        "status": "MAPPED",
+        "evidence": "T09 amount rows and workbook million-Rial convention; amount is not inferred from magnitude."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INCOME_SHARE_OR_FEE_AMOUNT",
+        "status": "MAPPED",
+        "evidence": "Explicit row label distinguishes bank/depositor income shares, agency-fee rate/applied amount, payable profit difference and capital adequacy."
       },
       "temporal": {
         "role": "DURATION",
-        "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
+        "period": "دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Column header explicitly states six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "PERIOD_VALUE",
+        "status": "MAPPED",
+        "evidence": "Single value column is bound to the explicit six-month period header."
+      }
     },
     {
       "coordinate": "C305",
@@ -27786,26 +28032,31 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
-        "unit": "rate_or_ratio",
+        "kind": "RATE",
+        "unit": "rate",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "Row explicitly labels declared agency-fee rate."
       },
       "row_semantics": {
-        "role": "MEASURE_OR_RATE_LABEL",
+        "role": "RATE_OBSERVATION",
         "status": "MAPPED",
-        "evidence": "Explicit rate/ratio wording."
+        "evidence": "Explicit row label distinguishes bank/depositor income shares, agency-fee rate/applied amount, payable profit difference and capital adequacy."
       },
       "temporal": {
         "role": "DURATION",
-        "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
+        "period": "دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Column header explicitly states six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
       "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
-      "issues": []
+      "issues": [],
+      "column_semantics": {
+        "role": "PERIOD_VALUE",
+        "status": "MAPPED",
+        "evidence": "Single value column is bound to the explicit six-month period header."
+      }
     },
     {
       "coordinate": "C306",
@@ -27840,29 +28091,31 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Financial statement amount context and workbook million-Rial convention; no row-specific non-monetary unit established."
+        "status": "MAPPED",
+        "evidence": "T09 amount rows and workbook million-Rial convention; amount is not inferred from magnitude."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INCOME_SHARE_OR_FEE_AMOUNT",
+        "status": "MAPPED",
+        "evidence": "Explicit row label distinguishes bank/depositor income shares, agency-fee rate/applied amount, payable profit difference and capital adequacy."
       },
       "temporal": {
         "role": "DURATION",
-        "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
+        "period": "دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Column header explicitly states six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "PERIOD_VALUE",
+        "status": "MAPPED",
+        "evidence": "Single value column is bound to the explicit six-month period header."
+      }
     },
     {
       "coordinate": "C307",
@@ -27897,29 +28150,31 @@
         }
       ],
       "measure": {
-        "kind": "AMOUNT_CANDIDATE",
+        "kind": "AMOUNT",
         "unit": "million_Rial",
-        "status": "CANDIDATE",
-        "evidence": "Financial statement amount context and workbook million-Rial convention; no row-specific non-monetary unit established."
+        "status": "MAPPED",
+        "evidence": "T09 amount rows and workbook million-Rial convention; amount is not inferred from magnitude."
       },
       "row_semantics": {
-        "role": "MOVEMENT_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Movement verb in label; exact accounting role depends on table/column context."
+        "role": "INCOME_SHARE_OR_FEE_AMOUNT",
+        "status": "MAPPED",
+        "evidence": "Explicit row label distinguishes bank/depositor income shares, agency-fee rate/applied amount, payable profit difference and capital adequacy."
       },
       "temporal": {
         "role": "DURATION",
-        "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
+        "period": "دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Column header explicitly states six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Measure kind/unit is candidate or unresolved; do not create canonical Metric ID.",
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "PERIOD_VALUE",
+        "status": "MAPPED",
+        "evidence": "Single value column is bound to the explicit six-month period header."
+      }
     },
     {
       "coordinate": "C308",
@@ -27954,26 +28209,31 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
-        "unit": "rate_or_ratio",
+        "kind": "RATIO",
+        "unit": "ratio",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "Row explicitly labels capital adequacy ratio."
       },
       "row_semantics": {
-        "role": "MEASURE_OR_RATE_LABEL",
+        "role": "CAPITAL_ADEQUACY_RATIO",
         "status": "MAPPED",
-        "evidence": "Explicit rate/ratio wording."
+        "evidence": "Explicit row label distinguishes bank/depositor income shares, agency-fee rate/applied amount, payable profit difference and capital adequacy."
       },
       "temporal": {
         "role": "DURATION",
-        "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
+        "period": "دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Column header explicitly states six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
       "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
-      "issues": []
+      "issues": [],
+      "column_semantics": {
+        "role": "PERIOD_VALUE",
+        "status": "MAPPED",
+        "evidence": "Single value column is bound to the explicit six-month period header."
+      }
     },
     {
       "coordinate": "D315",
@@ -29299,28 +29559,32 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
+        "kind": "RATIO",
         "unit": "percent",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: صرافي پارسيان. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "OWNERSHIP_PERCENTAGE",
+        "entity_name": "صرافي پارسيان",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "H355",
@@ -29364,25 +29628,29 @@
         "kind": "AMOUNT",
         "unit": "million_Rial",
         "status": "MAPPED",
-        "evidence": "T12 explicit cost column plus workbook million-Rial convention."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: صرافي پارسيان. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "INVESTMENT_COST",
+        "entity_name": "صرافي پارسيان",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "I355",
@@ -29426,25 +29694,29 @@
         "kind": "AMOUNT",
         "unit": "million_Rial",
         "status": "MAPPED",
-        "evidence": "T12 explicit investment-income column plus workbook million-Rial convention."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: صرافي پارسيان. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "INVESTMENT_INCOME",
+        "entity_name": "صرافي پارسيان",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "G356",
@@ -29485,28 +29757,32 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
+        "kind": "RATIO",
         "unit": "percent",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: ساير شرکتهاي خارج از بورس. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "OWNERSHIP_PERCENTAGE",
+        "entity_name": "ساير شرکتهاي خارج از بورس",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "H356",
@@ -29550,25 +29826,29 @@
         "kind": "AMOUNT",
         "unit": "million_Rial",
         "status": "MAPPED",
-        "evidence": "T12 explicit cost column plus workbook million-Rial convention."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: ساير شرکتهاي خارج از بورس. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "INVESTMENT_COST",
+        "entity_name": "ساير شرکتهاي خارج از بورس",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "I356",
@@ -29612,25 +29892,29 @@
         "kind": "AMOUNT",
         "unit": "million_Rial",
         "status": "MAPPED",
-        "evidence": "T12 explicit investment-income column plus workbook million-Rial convention."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: ساير شرکتهاي خارج از بورس. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "INVESTMENT_INCOME",
+        "entity_name": "ساير شرکتهاي خارج از بورس",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "G357",
@@ -29671,28 +29955,32 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
+        "kind": "RATIO",
         "unit": "percent",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: گروه داده پردازي پارسيان. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "OWNERSHIP_PERCENTAGE",
+        "entity_name": "گروه داده پردازي پارسيان",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "H357",
@@ -29736,25 +30024,29 @@
         "kind": "AMOUNT",
         "unit": "million_Rial",
         "status": "MAPPED",
-        "evidence": "T12 explicit cost column plus workbook million-Rial convention."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: گروه داده پردازي پارسيان. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "INVESTMENT_COST",
+        "entity_name": "گروه داده پردازي پارسيان",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "I357",
@@ -29798,25 +30090,29 @@
         "kind": "AMOUNT",
         "unit": "million_Rial",
         "status": "MAPPED",
-        "evidence": "T12 explicit investment-income column plus workbook million-Rial convention."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: گروه داده پردازي پارسيان. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "INVESTMENT_INCOME",
+        "entity_name": "گروه داده پردازي پارسيان",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "G358",
@@ -29857,28 +30153,32 @@
         }
       ],
       "measure": {
-        "kind": "RATE_OR_RATIO",
+        "kind": "RATIO",
         "unit": "percent",
         "status": "MAPPED",
-        "evidence": "Explicit rate/percentage/ratio wording in row/header."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: گروه مالي بانک پارسيان. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "OWNERSHIP_PERCENTAGE",
+        "entity_name": "گروه مالي بانک پارسيان",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "H358",
@@ -29922,25 +30222,29 @@
         "kind": "AMOUNT",
         "unit": "million_Rial",
         "status": "MAPPED",
-        "evidence": "T12 explicit cost column plus workbook million-Rial convention."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: گروه مالي بانک پارسيان. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "INVESTMENT_COST",
+        "entity_name": "گروه مالي بانک پارسيان",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "I358",
@@ -29984,25 +30288,29 @@
         "kind": "AMOUNT",
         "unit": "million_Rial",
         "status": "MAPPED",
-        "evidence": "T12 explicit investment-income column plus workbook million-Rial convention."
+        "evidence": "T12 column header explicitly defines ownership percentage, investment cost or investment income; monetary columns use the million-Rial convention."
       },
       "row_semantics": {
-        "role": "DETAIL_CANDIDATE",
-        "status": "CANDIDATE",
-        "evidence": "Literal descriptive label; detail classification is provisional."
+        "role": "INVESTEE_ENTITY_OBSERVATION",
+        "status": "MAPPED",
+        "evidence": "Literal row label identifies investee entity: گروه مالي بانک پارسيان. Entity identity is a dimension, not a Metric."
       },
       "temporal": {
         "role": "DURATION",
         "period": "six_months_ended_۱۴۰۳/۰۶/۳۱",
         "status": "MAPPED",
-        "evidence": "Explicit six-month/period-ended header."
+        "evidence": "Gray-owned columns G:I belong to the explicit six-month period ended 1403/06/31."
       },
-      "value_role": "ACTUAL_OR_COMPARATIVE",
+      "value_role": "ACTUAL_CURRENT_PERIOD",
       "canonical_metric_id": null,
-      "mapping_status": "UNCLASSIFIED_OR_CANDIDATE",
-      "issues": [
-        "Row role is candidate or unresolved; do not assume additive semantics."
-      ]
+      "mapping_status": "SEMANTICS_PARTIALLY_MAPPED",
+      "issues": [],
+      "column_semantics": {
+        "role": "INVESTMENT_INCOME",
+        "entity_name": "گروه مالي بانک پارسيان",
+        "status": "MAPPED",
+        "evidence": "The subheader explicitly defines the measure; row label defines investee entity."
+      }
     },
     {
       "coordinate": "C363",
