@@ -92,8 +92,8 @@ class CompanyRegistrationWindow:
             }
             values = list(self.industry_ids)
             self.industry_box.configure(values=values)
-            if values:
-                self.industry_box.current(0)
+            # Industry is an owner decision; never silently select the first catalog row.
+            self.industry_var.set("")
         except SQLAlchemyError:
             messagebox.showerror(
                 "خطا", "بارگذاری فهرست صنایع انجام نشد.", parent=self.window,
