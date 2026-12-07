@@ -3674,3 +3674,19 @@ The report also identifies B211 and D211 as monetary effects of exchange-rate ch
 No canonical Metric IDs, executable mappings, Template registration/approval, ingestion, migration, operational DB changes, or test execution resulted from DB-ING-011. Task 007/008 remain PARTIAL; Task 016/033 remain PARTIAL. No task status is changed by this report-only review.
 
 Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather than the unanchored `excel/`. This scopes the ignore rule to the repository-root workbook directory and avoids hiding the similarly named `src/ingestion/excel/` source package. No directory was renamed. Change verified on GitHub master (commit `b03f98e341e07a7d60c46f8b85a65dd18c838b90`).
+
+
+## §9.112 — Company-specific Jalali fiscal-year start month collection — 2026-12-07
+
+تصمیم مالک دربارهٔ تنظیم تقویم مالی شرکت‌ها تثبیت شد:
+
+- اپلیکیشن باید هنگام ثبت/پیکربندی اولیهٔ **هر شرکت**، ماه شروع سال مالی آن شرکت را از کاربر دریافت کند.
+- مقدار باید به‌صورت تنظیم متعلق به همان شرکت ذخیره شود و در گزارش‌های بعدی بدون پرسش مجدد استفاده شود.
+- تغییر مقدار فقط با اصلاح صریح کاربر مجاز است؛ ماه شروع سال مالی نباید از تاریخ گزارش، نام شرکت، صنعت یا تنظیم شرکت دیگری حدس زده شود.
+- سال مالی همچنان دوازده‌ماهه است و طبق قرارداد تقویم مالی، روز اول ماه انتخاب‌شده، روز آغاز سال مالی خواهد بود.
+
+**مقدار تأییدشده برای بانک پارسیان: فروردین (ماه ۱).** بنابراین تاریخ آغاز سال مالی پارسیان، روز اول فروردین است.
+
+این تصمیم ورودی تقویم مالی شرکت پارسیان را برای بررسی فعلی تأمین می‌کند؛ اما به‌تنهایی مبنای YTD یا STANDALONE بودن ستون‌های گزارش شش‌ماهه را تعیین نمی‌کند. شروع/پایان دقیق دوره و مبنای تجمیع باید همچنان با شواهد گزارش و قرارداد انتخاب دوره تعیین شود. هیچ حدس یا تعمیمی به شرکت‌های دیگر مجاز نیست.
+
+این ثبت، تصمیم قراردادی/نیازمندی است و به‌معنی پیاده‌سازی یا migration تنظیم شرکت نیست. Candidate JSON تغییر نکرده، Template تأیید یا ثبت نشده، هیچ ingestion یا عملیات DB انجام نشده و هیچ تستی اجرا نشده است. Taskهای 007/008/016/033 طبق شواهد قبلی PARTIAL باقی می‌مانند.
