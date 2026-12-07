@@ -27,3 +27,9 @@ Owner command:
 ```
 
 Owner acceptance: the owner executed the command above and reported `167 passed in 55.40s`. The corrected suites are accepted. DB-TEST-002 is not fully DONE while the broader integration and production persistence limitations remain.
+
+## Final closure reconciliation — 2026-12-07
+
+**Task 018 / DB-TEST-002: DONE (isolated ingestion and PIT regression scope).** This addendum supersedes the earlier statement that the task must remain PARTIAL solely for production persistence or operational acceptance. The test scope now has owner-run evidence for the ingestion/PIT batch (135 passed, Master Packet §9.78), the canonical Writer integration/readback/rollback module (23 passed, §9.79), and subsequent broader regression (420 passed, §9.90). Coverage includes multi-period temporal semantics, report-version PIT selection, replay/conflict, approval resolution, canonical persistence/readback and transaction rollback.
+
+Production workbook/template/semantic approval is not a test-suite defect and remains in Tasks 016/033; operational migration acceptance remains in Tasks 012/013; Stage 5 downstream consumer contract remains in Task 019. ChatGPT did not run tests, access an operational database, or execute migrations.
