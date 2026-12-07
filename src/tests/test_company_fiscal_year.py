@@ -13,7 +13,7 @@ def test_farvardin_start_derives_twelve_month_interval():
 def test_non_farvardin_start_uses_previous_jalali_year_before_start_month():
     start, end = fiscal_year_bounds_for_date((1404, 2, 15), 10)
     assert start == (1403, 10, 1)
-    assert end == (1404, 9, 31)
+    assert end == (1404, 9, 30)
 
 
 def test_date_on_start_month_belongs_to_new_fiscal_year():
