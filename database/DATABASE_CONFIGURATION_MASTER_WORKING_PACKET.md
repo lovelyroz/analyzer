@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — recent work and evidence through §9.132 are recorded. The owner reported 93 passing targeted tests for the fiscal-calendar UI (§9.131). A subsequent static review found and corrected implicit first-industry selection in company registration; the corrective regression test is added but not yet run (§9.132). No Task status was changed.
+Latest review: 2026-12-08 — recent work and evidence through §9.133 are recorded. The explicit-industry-selection safeguard and its regression test are in place; the owner's first run exposed a missing close() method in the fake Session fixture, now corrected (§9.133). The production UI change was not implicated by the traceback. Awaiting rerun.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -4283,3 +4283,18 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 ```powershell
 .\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_registration_ui.py src\\tests\\test_company_fiscal_calendar_ui.py src\\tests\\test_application_shell.py src\\tests\\test_share_history_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
 ```
+
+
+## §9.133 — اصلاح fixture تست انتخاب صریح صنعت — 2026-12-08
+
+مالک مجموعهٔ آزمون هدفمند پس از تغییر §9.132 را اجرا کرد و نتیجه چنین بود: **1 failed, 93 passed in 13.25s**. شکست فقط در تست جدید `test_company_registration_industry_is_not_implicitly_defaulted` رخ داد.
+
+### علت دقیق
+در fixture این تست، کلاس جعلی `Session` متد `close()` نداشت؛ اما پیاده‌سازی واقعی `CompanyRegistrationWindow._load_industries()` مطابق قرارداد Session، در بلوک `finally`، `session.close()` را فراخوانی می‌کند. بنابراین خطا ناشی از ناقص بودن test double بود، نه از منطق انتخاب صنعت یا دسترسی دیتابیس.
+
+### اصلاح
+در `src/tests/test_company_registration_ui.py` متد `close()` بدون اثر (no-op) به Session جعلی اضافه شد تا قرارداد مورد استفادهٔ UI را شبیه‌سازی کند. منطق برنامه و رفتار انتخاب صریح صنعت تغییر دیگری نکرد.
+
+فایل پس از تغییر از GitHub مجدداً دریافت و وجود متد `close()` تأیید شد. هنوز اجرای مجدد مالک برای این اصلاح گزارش نشده است؛ بنابراین تست جدید در وضعیت **منتظر راستی‌آزمایی** است و نتیجهٔ 93 passed قبلی §9.131 نباید به‌عنوان تأیید این اصلاح تلقی شود.
+
+هیچ Migration، تغییر Schema یا عملیات روی دیتابیس عملیاتی انجام نشده است. وضعیت Taskها و داشبورد §1.1 بدون تغییر باقی می‌ماند.
