@@ -51,6 +51,10 @@ def catalog_session(tmp_path):
                 internal_id=company.company_id, approval_ref="company-test-binding", is_active=True))
             session.add(CanonicalApproval(approval_ref="company-test-binding", approval_kind="company",
                 external_identity="company-test", scope_json='{"industry_code":"BANK"}', is_active=True))
+            session.add(CanonicalIdentityBinding(identity_kind="industry", external_identity="BANK",
+                internal_id=industry.industry_id, approval_ref="industry-bank-binding", is_active=True))
+            session.add(CanonicalApproval(approval_ref="industry-bank-binding", approval_kind="industry",
+                external_identity="BANK", scope_json='{}', is_active=True))
             yield session, company.company_id
     engine.dispose()
 
@@ -119,6 +123,10 @@ def historical_catalog_session(tmp_path, monkeypatch):
             session.add(CanonicalApproval(approval_ref="company-test-historical-binding",
                 approval_kind="company", external_identity="company-test-historical",
                 scope_json='{"industry_code":"BANK"}', is_active=True))
+            session.add(CanonicalIdentityBinding(identity_kind="industry", external_identity="BANK",
+                internal_id=industry.industry_id, approval_ref="industry-bank-historical-binding", is_active=True))
+            session.add(CanonicalApproval(approval_ref="industry-bank-historical-binding",
+                approval_kind="industry", external_identity="BANK", scope_json='{}', is_active=True))
             yield session, company.company_id
     engine.dispose()
 
