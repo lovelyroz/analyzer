@@ -1,6 +1,6 @@
-# DB-DES-008 — Company Table Layout Template Relational Schema Proposal
+# DB-DES-008 â€” Company Table Layout Template Relational Schema Proposal
 
-**Status:** PROPOSED — persistent ORM/schema/migration/UI remain undecided; pure runtime resolution is implemented per §9  
+**Status:** PROPOSED â€” persistent ORM/schema/migration/UI remain undecided; pure runtime resolution is implemented per Â§9  
 **Date:** 2026-11-18  
 **Scope:** Physical relational design for versioned company/report-type Excel layout templates  
 **Authority:** `12_Database_Architecture_V1.1.md` (current content: Database Contract V1.3), owner decisions in `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`, and `COMPANY_TABLE_LAYOUT_TEMPLATE_SPEC.md`
@@ -139,7 +139,7 @@ Rules:
 - Cycles, missing parent bindings, conflicting inherited/own definitions, and partial silent overrides are hard validation failures.
 - If a child differs semantically, switch the whole child binding to OWN in V1. Per-column partial override is deferred until a real requirement proves it necessary; this keeps resolution deterministic.
 
-Header inheritance is based on unchanged column meaning, order, unit/basis, and temporal interpretation—not merely similar visible labels.
+Header inheritance is based on unchanged column meaning, order, unit/basis, and temporal interpretationâ€”not merely similar visible labels.
 
 ### 2.7 `template_column_slot`
 
@@ -251,16 +251,16 @@ These are separate tasks/gates. Do not begin implementation solely from this pro
 
 ## 8. Status
 
-DB-DES-008 remains a design proposal for persistent storage and management workflow. The pure runtime resolver documented in §9 does not change this status or close DB-ING-006 / Task 033. Task 033 remains PARTIAL.
+DB-DES-008 remains a design proposal for persistent storage and management workflow. The pure runtime resolver documented in Â§9 does not change this status or close DB-ING-006 / Task 033. Task 033 remains PARTIAL.
 
-## 9. PROMPT 4 runtime-contract advancement — 2026-12-03
+## 9. PROMPT 4 runtime-contract advancement â€” 2026-12-03
 
 PROMPT 4 authorizes implementation where the existing decisions suffice. The following pure in-memory contract is now implemented in `src/ingestion/excel/template_catalog.py` and used by the Excel adapter and canonical writer entry point:
 
 - One logical template identity is scoped to exactly one company and report type.
 - Each structural version is immutable and identified by its template ID and version.
 - Lifecycle states are DRAFT, APPROVED and RETIRED. DRAFT is not matcher-approved; APPROVED requires matcher approval and a nonempty approval reference.
-- A catalog snapshot must contain one connected, explicit `supersedes_version` chain with unique version identities. No version is inferred from ordering or “latest” naming.
+- A catalog snapshot must contain one connected, explicit `supersedes_version` chain with unique version identities. No version is inferred from ordering or â€œlatestâ€ naming.
 - Runtime resolution returns exactly one APPROVED version for the exact company/report scope. Missing, inactive, ambiguous and incompatible catalogs fail closed. Caller semantic selections must match that same scope.
 
 This resolver validates a supplied snapshot; it is not a persistence layer, does not authenticate approval references and does not create owner approval. The writer continues to resolve durable canonical approval records separately. The Parsian candidate register remains `CANDIDATE_ONLY_NOT_APPROVED`.
@@ -275,7 +275,7 @@ This resolver validates a supplied snapshot; it is not a persistence layer, does
 Until these are resolved and authorized, persistent catalog tables, migrations and UI remain out of scope. The pure resolver is reusable without those decisions. Task 033 remains PARTIAL; no production template or mapping is approved by this implementation.
 
 
-## 9. Gray extraction-span ownership audit — 2026-11-18
+## 9. Gray extraction-span ownership audit â€” 2026-11-18
 
 A coordinate-level reconciliation was performed from section 3 of `PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md` against the candidate parent/sub-table bounds and owner-confirmed gray-only extraction rule. This is a reconciliation of the recorded Markdown coordinate inventory; the assistant did not open the XLSX directly. All counts remain provisional until the owner approves the candidate geometry and the source workbook is validated.
 
@@ -304,7 +304,7 @@ The 17 table entries in the annotation map resolve to 459 gray target cells, mat
 | T17 | 5 | 0 | 5 | 5 |
 | **Total** | **459** | **373** | **86** | **60** |
 
-The 60 spans comprise 36 child-owned spans and 24 parent-owned spans. T02's gray cells at row 62 remain parent-owned; its rows 64–68 fall within its green-marker child. All gray cells in the other listed child partitions are assigned to the corresponding child. Tables without a green-marker child retain their gray spans at the parent node.
+The 60 spans comprise 36 child-owned spans and 24 parent-owned spans. T02's gray cells at row 62 remain parent-owned; its rows 64â€“68 fall within its green-marker child. All gray cells in the other listed child partitions are assigned to the corresponding child. Tables without a green-marker child retain their gray spans at the parent node.
 
 ### 9.2 Required ownership rule
 
@@ -330,7 +330,7 @@ This makes parent-level retrieval a hierarchical query over node ownership, rath
 
 Keep `template_extraction_span.node_id` as the exclusive owner of each target. Add a cross-node overlap validation at TemplateVersion/worksheet scope. Parent retrieval must traverse the node hierarchy and union descendant spans; do not materialize duplicate parent copies of child spans. This is a refinement of DB-DES-008's proposed extraction-span model and does not authorize ORM, migration, runtime code, or production Template records.
 
-## 10. PROMPT 5 implementation contract � 2026-12-03
+## 10. PROMPT 5 implementation contract — 2026-12-03
 
 The source implementation now provides the first persistent BANK catalog slice. `canonical_report_types` contains only `MONTHLY_ACTIVITY` and `PERIODIC_FINANCIAL`; `company_table_template` has one unique `(company_id, report_type_id)` scope; `company_table_template_version` has immutable structural identity, positive version number, lifecycle/audit fields, an explicit same-template `supersedes_version_id`, and a partial unique index allowing at most one `APPROVED` row per template. The normalized layout is `template_worksheet` ? `template_layout_node` ? `template_node_range`, with header bindings/cells and extraction span/column-slot tables. ORM checks enforce lifecycle shape, positive bounds, role codes and hash syntax.
 
@@ -338,7 +338,7 @@ The source implementation now provides the first persistent BANK catalog slice. 
 
 Migration 13 is the clean-install catalog increment; migration 14 is the continuation after historical v9. Catalog creation, type seeding, the canonical FK addition and report-type guards run in one SQLite transaction. The repository resolves only the exact company/report scope and BANK companies; lifecycle methods require an existing matching template approval record and caller-owned transaction. Promotion retires the prior approved version before approving the new one. No migration was run.
 
-The current layout writer persists table nodes, subtable nodes, exact header cells and ranges. Semantic column meanings remain outside the geometry catalog. Runtime round-trip currently supports the structural matcher�s declared worksheet/table/header/body/exclusion representation; deeper header inheritance and column-slot semantics need owner-run acceptance. No UI or authentication framework exists in this repository: the lifecycle service accepts actor attribution but does not authenticate actors. A future UI must provide authenticated actor identity and call these service methods inside a managed transaction. Parsian records remain uninserted and `CANDIDATE_ONLY_NOT_APPROVED`.
+The current layout writer persists table nodes, subtable nodes, exact header cells and ranges. Semantic column meanings remain outside the geometry catalog. Runtime round-trip currently supports the structural matcher’s declared worksheet/table/header/body/exclusion representation; deeper header inheritance and column-slot semantics need owner-run acceptance. No UI or authentication framework exists in this repository: the lifecycle service accepts actor attribution but does not authenticate actors. A future UI must provide authenticated actor identity and call these service methods inside a managed transaction. Parsian records remain uninserted and `CANDIDATE_ONLY_NOT_APPROVED`.
 
 DB-DES-008 is IMPLEMENTED AT SOURCE LEVEL, awaiting owner execution of the authored migration/lifecycle tests, schema comparison on disposable databases, and authenticated UI integration. Tasks 013, 016 and 033 remain PARTIAL.
 
@@ -357,3 +357,15 @@ Then run the full suite:
 ```
 
 These commands are for owner execution only. They were not run by the implementer. No database was opened and no migration was executed during PROMPT 5.
+
+## 11. Owner scope correction — one shared BANK template — 2026-12-07
+
+The owner decision in Master Packet §§9.100–9.101 supersedes the company-scoped template identity proposed in the original design and implemented in the first persistent catalog slice.
+
+For the active BANK scope, the catalog key must be `(industry_code='BANK', report_type_id)`. There must be one shared approved template version per supported BANK report type, reused by every BANK company through the same `template_version_id`; do not clone template rows or versions per company. Company identity remains on reports, versions, facts, and company-specific approvals/provenance, but is not the Template catalog owner.
+
+Template approval scope must bind the BANK industry, report type, template ID, version label, and structural hash. Runtime resolution must first validate that the requested company belongs to BANK, then resolve the one shared approved template for the report type. A non-BANK company, missing approval, multiple approved versions, hash mismatch, or incompatible lifecycle chain must fail closed.
+
+Implementation must preserve historical company-scoped catalog rows and historical report-version FKs without guessing or rewriting their identity. Use an additive/shared-scope migration design or a separately versioned shared-scope root, with explicit compatibility for the existing company-scoped catalog. Do not run migrations against the owner's operational database without separate authorization.
+
+This change is a catalog-scope correction only. It does not reopen the approved BANK extraction colors, instructions, table layout, or geometry. Semantic Metric and temporal/unit mappings remain separately approved. Until the shared-scope ORM/repository/lifecycle/writer path and two-company same-version regression are owner-accepted, Task 016 and Task 033 remain PARTIAL.
