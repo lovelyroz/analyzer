@@ -20,16 +20,16 @@ The output is a mapping *candidate*. It does not create canonical Metric IDs, ap
 |---|---:|
 | Source gray-owned cells represented | 459 |
 | Raw blank cells preserved | 89 |
-| Measure kind/unit MAPPED | 29 |
-| Measure kind/unit CANDIDATE | 342 |
-| Measure kind/unit UNCLASSIFIED | 88 |
-| Row role MAPPED | 38 |
-| Row role CANDIDATE | 421 |
-| Temporal role/period MAPPED | 205 |
-| Temporal role/period CANDIDATE | 152 |
+| Measure kind/unit MAPPED | 172 |
+| Measure kind/unit CANDIDATE | 284 |
+| Measure kind/unit UNCLASSIFIED | 3 |
+| Row role MAPPED | 181 |
+| Row role CANDIDATE | 278 |
+| Temporal role/period MAPPED | 348 |
+| Temporal role/period CANDIDATE | 9 |
 | Temporal role/period UNCLASSIFIED | 102 |
-| Fully classified across measure + row + temporal dimensions | 13 |
-| Candidate/unclassified across at least one dimension | 446 |
+| Fully classified across measure + row + temporal dimensions | 156 |
+| Candidate/unclassified across at least one dimension | 303 |
 | Canonical Metric IDs assigned | 0 |
 
 These counts describe evidence classification, not ingestion readiness. A cell may have an explicitly known unit but still lack a complete row or temporal mapping.
@@ -41,7 +41,7 @@ These counts describe evidence classification, not ingestion readiness. A cell m
 | T01 | 56 | 1 | 55 |
 | T02 | 12 | 0 | 12 |
 | T03 | 70 | 0 | 70 |
-| T04 | 143 | 0 | 143 |
+| T04 | 143 | 143 | 0 |
 | T05 | 66 | 1 | 65 |
 | T06 | 48 | 4 | 44 |
 | T07 | 7 | 0 | 7 |
@@ -55,7 +55,7 @@ These counts describe evidence classification, not ingestion readiness. A cell m
 | T15 | 1 | 0 | 1 |
 | T16 | 3 | 0 | 3 |
 | T17 | 5 | 5 | 0 |
-| **Total** | **459** | **13** | **446** |
+| **Total** | **459** | **156** | **303** |
 
 "Fully classified" means only that the candidate contains a non-ambiguous value-kind/unit, row-role and temporal classification under the stated rules. It does not mean that the cell has a canonical metric mapping or has passed business approval.
 
@@ -67,7 +67,7 @@ These counts describe evidence classification, not ingestion readiness. A cell m
 4. **Rates, ratios and percentages:** kept separate from monetary amounts.
 5. **Balances:** T03/T06/T07/T08 use explicit date/balance context for INSTANT candidates.
 6. **Flows:** period-ended income/expense/cash-flow tables use DURATION only when the header explicitly supports it.
-7. **T04:** treated as an equity roll-forward; row/partition supplies opening, movement or closing context, while the column supplies the equity component. Its exact cell-level temporal semantics remain candidate pending full multi-level header and row-intersection review.
+7. **T04:** all 143 owned cells now have explicit evidence-backed row, column and temporal roles. Rows 153–164 are six-month movements; row 155 is a comprehensive-income subtotal; row 165 is the closing balance at 1403/06/31. Columns B–K identify equity components and L is the total. All are million-Rial monetary measures. Blank source cells remain preserved and are not overwritten.
 8. **Comparatives:** explicit restated comparative periods remain distinct observations and are not collapsed into current-period facts.
 9. **T17 horizontal layout:** A404:E404 are the five field labels; A405:E405 are their values. A405 is not propagated as a row label for B405:E405. A405:D405 are monetary amounts in million Rial; E405 is a proposed payout percentage. This is a semantic override over the raw DB-ING-007 row-axis artifact, which remains unchanged.
 10. **Blanks:** all 89 raw blanks remain explicitly preserved. The settled blank-to-zero rule is applied only by the approved extraction stage; raw evidence is not overwritten.
@@ -77,7 +77,7 @@ These counts describe evidence classification, not ingestion readiness. A cell m
 ## 5. Main remaining blockers
 
 - T01/T02/T03/T05 column-to-period and audited/restated interpretation needs full column-path review, including columns that are outside the gray extraction ownership.
-- T04 needs a reviewed matrix interpretation across each equity component and each row partition; current header paths alone are insufficient to settle all temporal/value roles.
+- T04 current-period matrix mapping is complete for its 143/143 owned cells. Historical opening/restatement rows are outside the current gray-owned extraction set; this does not claim those historical rows have been mapped.
 - T06 needs explicit mapping of facility categories, Rial/FX, gross/net/deductions, collateral, provision base, rate and provision amount.
 - T07 needs exact separation of deposit balance and average-rate/narrative fields.
 - T08 needs confirmation of the exact nature and obligor of off-balance-sheet commitments.
