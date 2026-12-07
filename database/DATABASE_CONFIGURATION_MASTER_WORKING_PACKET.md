@@ -3596,3 +3596,25 @@ No code, schema, migration, operational database, or test execution is authorize
 - ChatGPT هیچ تست، migration، script یا عملیات دیتابیس را اجرا نکرده است. تمام آزمون‌های جدید/تغییریافته باید توسط مالک اجرا شوند.
 - هنوز یک ریشه و نسخهٔ واقعی Template مشترک BANK از روی Template مصوب موجود در محیط عملیاتی ایجاد/اتصال داده نشده است؛ هیچ Template یا geometry جدیدی اختراع یا تصویب نشده است.
 - تا دریافت نتیجهٔ تست مالک و اثبات استفادهٔ همهٔ بانک‌ها از یک نسخهٔ واقعی و مصوب، Task 016 و Task 033 همچنان PARTIAL می‌مانند. Migration روی دیتابیس عملیاتی اجرا نشود مگر با مجوز صریح و جداگانهٔ مالک.
+
+
+## §9.105 — شواهد اجرای مالک برای مسیر Template مشترک BANK — 2026-12-07
+
+مالک آزمون‌های متمرکز باقی‌مانده و سپس کل مجموعهٔ آزمون پروژه را روی کد جاری اجرا کرد:
+
+| مجموعه | نتیجه |
+|---|---:|
+| `test_template_catalog_repository.py` | 21 passed in 7.56s |
+| Excel Adapter + Template Matching + Canonical Ingestion Integration | 27 passed in 2.01s |
+| Excel Template Catalog + Canonical Input + Observation DTO | 46 passed in 1.23s |
+| **کل مجموعه آزمون پروژه** | **2287 passed in 51.32s** |
+
+سه گروه متمرکز در مجموع 94 تست موفق دارند و زیرمجموعه‌ای از اجرای کامل 2287تایی هستند؛ نباید دوباره به تعداد تست‌های اجرای کامل اضافه شوند. این شواهد، regression خودکار مسیر Repository، Adapter، Matcher، Catalog، DTO و Canonical Ingestion را در وضعیت فعلی کد تأیید می‌کند؛ از جمله resolve یک نسخهٔ مشترک برای دو شرکت BANK و رد binding شرکت فاقد approval معتبر.
+
+### نتیجه و مرز پذیرش
+- اجرای کامل پروژه بدون شکست گزارش شده است؛ این نتیجه مبنای پذیرش regression کد فعلی است.
+- این نتیجه به معنی پذیرش استخراج تولیدی نیست. فایل واقعی Template مصوب BANK و approval متناظر آن هنوز باید به Catalog متصل/ثبت شوند و سپس یک Workbook واقعی از مسیر Adapter و Writer اعتبارسنجی شود.
+- هیچ Migration یا عملیات دیتابیس عملیاتی در این مرحله اجرا نشده و مجوزی برای آن صادر نشده است.
+- Taskهای 016 و 033 همچنان PARTIAL می‌مانند تا اتصال Template مصوب واقعی و اعتبارسنجی Workbook واقعی مستند شود.
+- وضعیت کلی داشبورد تغییر نمی‌کند؛ این شواهد پیشرفت معیارمحور درون Taskهای PARTIAL است، نه دلیل DONE کردن آن‌ها.
+
