@@ -768,9 +768,16 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
 
     raw = engine.raw_connection()
     cursor = raw.cursor()
+    original_foreign_keys = int(cursor.execute("PRAGMA foreign_keys").fetchone()[0])
     try:
         cursor.execute("PRAGMA foreign_keys=OFF")
         cursor.execute("BEGIN IMMEDIATE")
+        # Existing databases may contain unrelated historical FK violations.
+        # This migration must not introduce additional violations while rebuilding
+        # the template root, but it must preserve the connection's FK setting.
+        prior_fk_violations = {
+            tuple(row) for row in cursor.execute("PRAGMA foreign_key_check").fetchall()
+        }
         tables = {row[0] for row in cursor.execute(
             "SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
         if "company_table_template" not in tables:
@@ -875,18 +882,20 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
         )
         # Check referential integrity before committing the rebuild so a
         # failed check rolls the entire DDL/data-copy transaction back.
-        violations = cursor.execute("PRAGMA foreign_key_check").fetchall()
-        if violations:
+        violations = {
+            tuple(row) for row in cursor.execute("PRAGMA foreign_key_check").fetchall()
+        }
+        if violations - prior_fk_violations:
             raise RuntimeError("TEMPLATE_SCOPE_FOREIGN_KEY_CHECK_FAILED")
         raw.commit()
-        cursor.execute("PRAGMA foreign_keys=ON")
+        cursor.execute(f"PRAGMA foreign_keys={original_foreign_keys}")
         raw.commit()
     except Exception:
         try:
             raw.rollback()
         finally:
             try:
-                cursor.execute("PRAGMA foreign_keys=ON")
+                cursor.execute(f"PRAGMA foreign_keys={original_foreign_keys}")
                 raw.commit()
             except Exception:
                 pass
