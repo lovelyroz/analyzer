@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-07 - Closure batch 1 completed: Tasks 014 (DB-ING-001), 015 (DB-ING-002), and 018 (DB-TEST-002) are DONE at their defined code/contract/test scope, with owner-run evidence; operational migration, production mapping, template, and downstream Stage 5 gates remain in their separate tasks. See §9.102.
+Latest review: 2026-12-07 — recent work and evidence through §9.130 are recorded, including Parsian DB-ING-007/009/010/011 evidence, contract-based resolution of the nine T13–T16 periods, company fiscal-calendar UI, and owner-run 91-test result (§§9.127–9.130). No additional Task status was changed by these follow-ups; the last status-register/dashboard calculation remains the closure-batch result in §9.102.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
