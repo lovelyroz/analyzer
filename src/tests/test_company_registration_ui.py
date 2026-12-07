@@ -26,6 +26,7 @@ def test_company_registration_menu_attaches_to_host_without_creating_root(monkey
     assert calls["on_registered"] is callback
     assert calls["label"] == "ثبت شرکت جدید"
 
+
 def test_company_registration_ui_commit_persists_company_binding_and_fiscal_calendar(monkeypatch):
     from sqlalchemy import create_engine, select
     from sqlalchemy.orm import Session, sessionmaker
@@ -68,6 +69,7 @@ def test_company_registration_ui_commit_persists_company_binding_and_fiscal_cale
     ui.industry_var = Value("Bank (BANK)")
     ui.month_var = Value(company_registration.JALALI_MONTH_NAMES[0])
     ui.window = Window()
+    ui.on_registered = None
 
     monkeypatch.setattr(company_registration.messagebox, "showinfo", lambda *args, **kwargs: None)
     monkeypatch.setattr(company_registration.messagebox, "showerror", lambda *args, **kwargs: None)
