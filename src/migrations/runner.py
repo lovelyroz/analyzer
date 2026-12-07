@@ -788,6 +788,11 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
         if not required.issubset(columns):
             raise RuntimeError("TEMPLATE_CATALOG_SCHEMA_INCOMPLETE")
 
+        # This trigger references the root table being rebuilt. Remove it before
+        # dropping the old root so SQLite never has to parse a temporarily broken
+        # trigger during the rename; recreate it after the new root is in place.
+        cursor.execute("DROP TRIGGER IF EXISTS trg_template_version_approval_guard")
+
         if not {"scope_type", "industry_code"}.issubset(columns):
             reserved = cursor.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='company_table_template__scope_new' LIMIT 1"
