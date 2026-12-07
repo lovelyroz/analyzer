@@ -655,6 +655,7 @@ def _validate_report_calendar(
 
     for fact in ytd_facts:
         start = fact.period_identity[1]
+        end = fact.period_identity[2]
         company_external_id = fact.company_id
         _check_approval(
             session, "fiscal_year_start_month",
