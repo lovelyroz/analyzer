@@ -92,3 +92,18 @@ The implementation described in PROMPT 5 is persistent but still resolves `Compa
 The next implementation increment must move active BANK Template resolution/approval to industry scope `(industry_code='BANK', report_type_id)`, reuse one exact approved `template_version_id` for multiple BANK companies, preserve company identity separately in the financial report/facts, and keep non-BANK companies rejected. The ORM/migration strategy must preserve historical company-scoped catalog records and report-version foreign keys; no live migration is authorized.
 
 The current adapter, persistent repository, lifecycle service, and Writer integration are meaningful implementation components, but Task 016 remains PARTIAL until the shared-scope path and its owner-run regression are complete. The approved BANK extraction template, its geometry, colors, and instructions are settled and must not be re-audited or re-approved. Task 033 remains PARTIAL only for technical integration of deterministic matching against that shared approved template, owner-run regression, and recording any exact workbook incompatibility (bank, report type, workbook/sheet, cell/range, conflict). Do not create per-bank templates or infer that a mismatch authorizes changing the shared template.
+
+## Shared BANK scope implementation status — 2026-12-07
+
+The industry-scoped BANK catalog path is now implemented in the current codebase:
+
+- TemplateCatalogRepository.create_draft() creates/reuses an INDUSTRY root for industry_code='BANK' and the controlled report type; it does not create a per-bank template.
+- TemplateCatalogRepository.resolve() first resolves the incoming company's active identity and BANK industry, then selects the industry-scoped catalog root. Legacy COMPANY-scoped rows are preserved but are not used as a fallback.
+- TemplateLifecycleService.approve() validates the BANK industry binding and scopes the template approval to industry, report type, template identity, version, and structural hash.
+- canonical_writer.py validates the same industry-scoped template identity when persisting a canonical report version.
+
+A focused regression was added to src/tests/test_template_catalog_repository.py to prove that two distinct BANK company identities resolve to the same approved template_version_id. This newly added test has not yet been owner-run.
+
+The owner-reported full-suite result of 2285 passed predates this additional regression test. It remains valid evidence for the code state tested at that time, but is not evidence that the new test passed.
+
+Remaining blockers are not the shared-scope architecture: the actual owner-approved BANK workbook/template definition and its approval record must be registered, then real workbook ingestion must be validated through the adapter and writer. No workbook was available in the repository during this increment; no template was fabricated, no database or migration was executed, and no test was run by the assistant. Task 016 and Task 033 therefore remain PARTIAL.
