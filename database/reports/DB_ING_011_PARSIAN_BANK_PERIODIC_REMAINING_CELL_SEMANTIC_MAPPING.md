@@ -124,3 +124,12 @@ Accordingly, the earlier phrase “nine temporal classifications remain provisio
 The source label at row 211 is “تأثیر تغییرات نرخ ارز”; the reported cell values are the monetary effect of exchange-rate changes, not an exchange rate. Both `B211` and `D211` must therefore be `AMOUNT` in `million_Rial`. The existing candidate JSON currently marks both as `RATE_OR_RATIO`; B211 is among the previously unresolved records and D211 is the separately identified pre-existing fully classified error. The candidate matrix has not been changed by this addendum.
 
 This clarification is report-only. It does not overwrite the candidate JSON, create canonical Metric IDs, authorize ingestion, or change task completion status.
+
+
+## 9. Company fiscal-year start month — owner decision (2026-12-07)
+
+The owner has confirmed the application-level collection rule: **the application must ask the user for each company's Jalali fiscal-year start month the first time that company is registered/configured**. The value is company-specific, must be persisted as company configuration, and must be reused for later reports without asking again. It may be changed only through an explicit user correction/update; it must never be inferred from a report date or another company's setting.
+
+For Parsian Bank, the owner supplied **Farvardin (month 1)**. Under the existing fiscal-calendar contract, the fiscal year begins on the first day of the selected Jalali month; therefore Parsian's fiscal-year start date is the first of Farvardin. The fiscal year remains twelve months.
+
+This resolves the missing company fiscal-start-month input for the current Parsian review. It does **not** resolve whether a particular six-month report column is YTD or standalone, nor does it by itself establish every cell's exact report interval. Those remain governed by explicit source-period evidence and the approved period-selection contract. No candidate JSON was overwritten, no Metric IDs or executable mappings were created, and no Template approval, ingestion, migration, operational DB change, or test execution occurred.
