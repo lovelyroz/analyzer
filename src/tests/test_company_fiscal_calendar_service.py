@@ -1,7 +1,7 @@
 import json
 
 import pytest
-from sqlalchemy import create_engine, event
+from sqlalchemy import create_engine, event, select
 from sqlalchemy.orm import Session
 
 from src.core.database import Base
@@ -73,7 +73,9 @@ def test_company_fiscal_calendar_is_created_from_explicit_user_input(session):
         assert calendar.company_id == company_id
         assert calendar.fiscal_year_start_month == 1
         assert calendar.source_identity == "USER_INPUT"
-        approval = db.get(CanonicalApproval, calendar.approval_ref)
+        approval = db.scalar(select(CanonicalApproval).where(
+            CanonicalApproval.approval_ref == calendar.approval_ref,
+        ))
         assert approval.approval_kind == "fiscal_year_start_month"
         assert approval.external_identity == "company-test:1"
         assert json.loads(approval.scope_json) == {
