@@ -1,166 +1,188 @@
-# Task: BANK Shared Excel Template — Readiness, Provenance Reconciliation, and Safe Implementation Review
+# مأموریت موازی Agent — تکمیل مسیر Template مشترک BANK و آماده‌سازی Parsian XLSX
 
-## Project scope
-Work exclusively in the local `analyzer` repository.
+## محدوده پروژه
+Repository: `lovelyroz/analyzer`  
+Local path: `D:\winprojects\analyzer`  
+Branch: `master`
 
-Current scope is BANK only. All banks must use ONE common, owner-approved Excel extraction template per report type. The approved template's color semantics, geometry, and extraction instructions are settled and must not be redesigned, recolored, or redefined.
+این مأموریت ادامه مستقیم وضعیت فعلی پروژه است. ابتدا وضعیت واقعی فایل‌ها و کد را از روی مخزن محلی بررسی کن؛ فرض نکن گزارش‌های قدیمی همچنان با کد فعلی منطبق‌اند.
 
-Your task is to advance the implementation safely, identify any remaining code-level gaps, and prepare the real-template registration path without inventing or approving template content.
+## ۱. تصمیم‌های قطعی که حق بازنگری ندارند
 
-## Mandatory restrictions
-1. Do NOT run tests, pytest, scripts, linters, benchmarks, the application, migrations, or database operations. The owner runs tests.
-2. Do NOT access, modify, or migrate any operational database.
-3. Do NOT create, approve, or register a production TemplateVersion or approval record using candidate-only or unverified workbook artifacts.
-4. Do NOT invent workbook geometry, coordinates, color rules, headers, semantic mappings, or approval data.
-5. Do NOT change the approved shared BANK template policy.
-6. Do NOT create separate templates per bank.
-7. Do NOT extend this work to non-BANK industries.
-8. Do NOT modify protected files:
-   - `WORKFLOW_RULES.md`
-   - `index.md`
-   - `reply.md`
-   - `zErrors.md`
-   - `temp.md`
-   - `STAGE7_MASTER_WORKING_PACKET.md`
-   - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
-   - Task 022/023/024 contract and audit documents.
-9. Do NOT run Git commands that change branches, commit, push, or modify remote history. Return changed files in their original repository paths. The owner manages GitHub Desktop.
-10. Do not ask the owner to repeat settled decisions. Do not produce another broad design proposal.
+1. دامنه فعلی توسعه و آماده‌سازی دیتابیس فقط صنعت BANK است.
+2. تمام بانک‌ها باید از یک الگوی مشترک Excel مصوب استفاده کنند؛ برای هر بانک Template جداگانه نساز.
+3. رنگ‌بندی، دستورالعمل و قواعد استخراج الگوی مشترک قبلاً تعیین و تأیید شده‌اند. آن‌ها را بازطراحی، بازتعریف یا برای هر بانک تکرار نکن.
+4. فقط در صورت وجود ناسازگاری واقعی یک Workbook با الگوی مشترک، مغایرت دقیق را گزارش کن؛ بدون مجوز، الگو را تغییر نده.
+5. واحد پولی مبالغ گزارش‌ها طبق تصمیم قبلی، میلیون ریال است. این تصمیم را دوباره به‌عنوان سؤال مطرح نکن.
+6. برای بانک‌ها فیلد فروش و واحد فروش تعریف نکن.
+7. مقادیر استخراجی باید داده‌های گزارش‌شده باشند؛ محاسبات و متغیرهای مشتق‌شده نباید به‌عنوان داده خام وارد شوند.
+8. وضعیت فعلی Parsian Candidate است، نه Template تولیدی مصوب. حق نداری آن را بدون تأیید مالک Approved کنی.
 
-## Established implementation and test evidence
-The current code already implements the BANK industry-scoped template path:
-- `TemplateCatalogRepository.create_draft()` creates/reuses an INDUSTRY-scoped BANK root by report type.
-- `resolve()` resolves company identity and BANK industry, then selects the shared industry root; it does not fall back to historical COMPANY-scoped roots.
-- `TemplateLifecycleService.approve()` validates the shared industry/report/template/version/hash approval scope.
-- `canonical_writer.py` validates the same industry-scoped template identity when persisting the canonical report version.
-- Adapter and deterministic matcher preserve the template identity through ingestion.
+## ۲. منابع و فایل‌های مرجع
 
-Owner-reported test evidence on 2026-12-07:
-- `test_template_catalog_repository.py`: 21 passed.
-- Excel Adapter + Template Matching + Canonical Ingestion Integration: 27 passed.
-- Template Catalog + Canonical Input + Observation DTO: 46 passed.
-- Full project suite: 2287 passed in 51.32s.
-The 94 focused tests are included in the full 2287. Do not rerun tests.
+ابتدا این موارد را بررسی کن:
 
-Tasks 016 and 033 remain PARTIAL until an exact owner-approved common BANK template is connected and a real workbook is validated through the adapter/writer path.
+- `excel/parsian_periodic.xlsx`
+- `database/reports/parsian_template_candidate_register.json`
+- `database/reports/parsian_template_candidate_audit_current.json`
+- `database/reports/PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md`
+- `database/reports/parsian_periodic_report_3.md`
+- `database/reports/PARSIAN_PERIODIC_REPORT_3_STRUCTURAL_REVIEW.md`
+- `database/reports/DB_ING_003_EXCEL_ADAPTER_READINESS.md`
+- `database/reports/DB_DES_013_DETERMINISTIC_EXCEL_TEMPLATE_MATCHING_CONTRACT.md`
+- `database/reports/DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md`
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
 
-## Critical newly identified provenance conflict
-Repository documentation contains three different SHA-256 values for the Parsian periodic workbook:
+مسیر صحیح فایل اکسل `excel/` است؛ مسیر قدیمی `excell/` را استفاده نکن.
 
-1. `database/reports/PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md`
-   - SHA-256: `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0`
-   - Describes one worksheet: `Recovered_Sheet1`.
+اثر انگشت تأییدشده فایل فعلی در مخزن:
 
-2. `database/reports/parsian_template_candidate_register.json`
-   - SHA-256: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`.
+`55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`
 
-3. `database/reports/parsian_template_candidate_audit_current.json`
-   - SHA-256: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`
-   - `status` is `REVIEW_READY`, but `approval_status` is explicitly `CANDIDATE_ONLY_NOT_APPROVED`.
+این فایل 34,450 بایت است و یک Worksheet دارد. Candidate Register و Candidate Audit با همین نسخه تطبیق دارند. گزارش‌های قدیمی با اثرانگشت‌های دیگر را به‌عنوان نسخه فعلی فرض نکن.
 
-4. `database/reports/template_annotation_audit_parsian_final_output.txt`
-   - SHA-256: `69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06`
-   - Describes two worksheets, including `Sheet1` and `Recovered_Sheet1`.
+## ۳. مأموریت اصلی: تبدیل Candidate ساختاری به تعریف قابل‌ثبت
 
-The XLSX source is not present in the repository tree. Do not choose any hash by preference or treat `REVIEW_READY` as owner approval. These differences are a provenance blocker, not permission to redesign the template.
+بررسی کن آیا می‌توان از اطلاعات موجود در XLSX و Candidate Audit، یک تعریف ساختاری کامل و قطعی برای Template Catalog تولید کرد.
 
-## Work to perform
+اطلاعات موردنیاز را استخراج و تطبیق بده:
 
-### A. Read-only source and implementation review
-Inspect only the files necessary to understand:
-- `src/ingestion/excel/template_repository.py`
-- `src/ingestion/excel/template_lifecycle.py`
-- `src/ingestion/excel/deterministic_matcher.py`
-- Excel adapter implementation
-- `src/ingestion/canonical_writer.py`
-- template catalog models and approval resolution code
-- existing template annotation/audit scripts (inspect source only; do not execute)
-- relevant tests, especially cross-bank resolution, approval fail-closed behavior, adapter/matcher integration, and writer persistence.
-- current candidate JSON/register and Parsian audit documents.
+- شناسه و عنوان هر جدول
+- سلول عنوان و محدوده دقیق جدول
+- سلول‌ها و مسیر کامل Header
+- Headerهای چندسطحی و سلول‌های ادغام‌شده
+- ستون‌ها و ردیف‌های قابل استخراج
+- Markerها و زیرجدول‌ها
+- رابطه هر زیرجدول با Header والد
+- محدوده مالکیت سلول‌های خاکستری
+- سلول‌های مستثنا و دلیل استثنا
+- سلول‌های زرد و نقش آن‌ها در محور ردیف
+- سلول‌های سبز و نقش آن‌ها در تقسیم‌بندی
+- استثناهای مستند مانند T17
+- مواردی که اطلاعاتشان از XLSX قابل اثبات نیست
 
-Do not dump or copy large files unnecessarily. Follow actual call paths and report exact file/function/line references.
+برای هر داده استخراج‌شده، منشأ آن را مشخص کن: خود XLSX، Candidate Register، Candidate Audit یا سند تاریخی.
 
-### B. Find the real registration path
-Determine exactly how a verified, owner-approved template definition is supposed to enter the system:
-- Is there already a supported builder/importer/serializer?
-- What input object/schema does `create_draft()` require?
-- How are worksheet definitions, table nodes, header bindings, header cells, extraction ranges, partitions, and column slots supplied?
-- How is the source workbook SHA verified and carried into the template version?
-- How does the lifecycle approval record get created and validated?
-- Is there an existing safe way to preview/validate a definition before persistence?
-- Which steps are currently missing between a reviewed annotation map and `create_draft()`?
+هیچ مقدار یا متن تاریخی را بدون تطبیق با XLSX فعلی وارد تعریف نکن.
 
-Do not assume that a script or report is a production registration tool. Trace the code.
+## ۴. خروجی ساختاری مورد انتظار
 
-### C. Review safety and completeness of the registration pipeline
-Identify any actual implementation gaps that can be fixed without the real workbook or approval:
-- Missing validation of input definition fields.
-- Incomplete structural hash or source hash verification.
-- Loss of workbook/worksheet identity between annotation, definition, catalog, adapter, and writer.
-- Missing deterministic validation before persistence.
-- Weak fail-closed handling of duplicate/ambiguous workbook structures.
-- Inconsistent approval scope or missing binding checks.
-- Accidental ability to use candidate-only data as approved production data.
-- Incomplete diagnostics that make a precise mismatch difficult to report.
+اگر معماری فعلی پروژه امکان ثبت Template را دارد، یک خروجی پیشنهادی یا فایل واسط بساز که بتواند به ورودی واقعی Catalog تبدیل شود.
 
-Only fix a gap if it is demonstrably real in current code and can be addressed without guessing workbook content or changing settled policy. Avoid speculative abstractions and unnecessary refactoring.
+قبل از پیاده‌سازی، قراردادها و کلاس‌های موجود را بررسی کن و از ساخت مدل موازی یا تکراری خودداری کن.
 
-### D. Provenance reconciliation
-Review the four artifacts and determine:
-- Whether their differing hashes correspond to distinct recorded workbook revisions or a documentation inconsistency.
-- Whether the two-worksheet versus one-worksheet difference can be explained by the artifacts themselves.
-- Whether any file records a reliable relationship between the three hashes.
-- Whether the current candidate audit validates the same source revision as its candidate register.
-- Whether any artifact is explicitly owner-approved.
+خروجی باید حداقل این ویژگی‌ها را داشته باشد:
 
-Do not claim to identify the current workbook revision because the source XLSX is absent. If the repository cannot establish the relationship, report that limitation precisely.
+- قابل بازتولید از روی XLSX مشخص و اثرانگشت آن باشد.
+- ترتیب Headerها را حفظ کند.
+- محدوده‌ها و مالکیت استخراج را دقیق ثبت کند.
+- سلول‌های مستثنا را صریح نگه دارد.
+- برای هر جدول و زیرجدول شناسه پایدار داشته باشد.
+- اختلاف بین Candidate Register و فایل واقعی را آشکار کند.
+- هیچ وضعیت Approval یا Production را جعل نکند.
 
-### E. Prepare a safe registration handoff
-If a real registration/import path already exists, document its exact input contract and sequence for the owner, without creating a production template.
+اگر تولید تعریف کامل به اطلاعات تأییدنشده نیاز دارد، آن قسمت را صریحاً BLOCKED ثبت کن و برای ادامه حدس نزن.
 
-If no safe registration path exists, propose the smallest implementation needed, but do not implement a speculative importer without knowing the actual approved definition format.
+## ۵. بررسی اتصال به Catalog مشترک BANK
 
-A useful handoff must specify:
-- Required source workbook and its SHA-256.
-- Required report type.
-- Required worksheet identity and structural definition.
-- Required approved table/partition/column definitions.
-- Required owner approval scope and exact template/version/hash.
-- Required validation and real-workbook acceptance evidence.
-- Which artifacts must be reconciled or superseded.
+کد فعلی Template Catalog، Repository، Matcher، Adapter و Canonical Writer را بررسی کن.
 
-Do not ask the owner for information that is already available in the repository.
+مشخص کن:
 
-### F. Regression test review (inspection only)
-Inspect existing tests and report whether they cover:
-- Same shared template version resolved by two BANK companies.
-- No COMPANY-scoped fallback for BANK.
-- Rejection of non-BANK companies.
-- Missing or invalid company identity approval.
-- Missing or invalid industry/template approval.
-- Candidate/draft template cannot be used as approved.
-- Source workbook hash mismatch is rejected.
-- Structural definition hash mismatch is rejected.
-- Workbook/worksheet/table ambiguity fails closed.
-- Adapter and writer preserve the exact shared template version identity.
-- Failure produces no partial canonical facts.
+1. آیا Catalog می‌تواند یک Template مشترک برای تمام بانک‌ها نگه دارد؟
+2. آیا کلید صنعت و نوع گزارش در مسیر resolve شدن Template درست اعمال می‌شود؟
+3. آیا شناسه شرکت همچنان در گزارش، Fact و Provenance حفظ می‌شود؟
+4. آیا یک Template Version مشترک می‌تواند برای چند بانک استفاده شود؟
+5. آیا Matcher در برابر فایل اشتباه یا نسخه ناسازگار fail-closed عمل می‌کند؟
+6. آیا Adapter و Writer از همان Template resolve‌شده استفاده می‌کنند؟
+7. آیا هیچ مسیر قدیمی هنوز به Template اختصاصی شرکت وابسته است؟
 
-Do not run or modify tests unless a specific missing test reveals an actual code defect that you can safely fix without executing it. Report any test gap separately from an implementation defect.
+اگر نقص واقعی در کد پیدا کردی، فقط همان نقص را با حداقل تغییر اصلاح کن. معماری تثبیت‌شده را بازطراحی نکن.
 
-## Output requirements
-Do not modify `reply.md` or protected documents.
+## ۶. نگاشت معنایی: فقط شناسایی شکاف‌ها
 
-Return a concise but technically precise report containing:
+اسناد DB_DES_015 و DB_DES_016 و گزارش‌های مرتبط را با XLSX فعلی مقایسه کن.
 
-1. **Files inspected** — exact paths.
-2. **Registration path** — actual functions and call sequence, or explicit statement that no supported path exists.
-3. **Confirmed defects** — only reproducible from source inspection, with exact file/function/line and minimal fix.
-4. **Changes made** — exact paths and rationale; no speculative refactors.
-5. **Provenance findings** — compare all four artifacts and hashes; do not choose a source revision.
-6. **Test coverage gaps** — distinguish missing tests from code defects; tests were not run.
-7. **Owner handoff** — the exact minimum evidence/input needed to proceed with real template registration.
-8. **Unchanged boundaries** — explicitly confirm no tests/scripts/migrations/database operations were run, no operational DB was accessed, and no template geometry/color/policy was changed.
+موارد زیر را مشخص کن:
 
-If no safe code change is justified, do not manufacture one. A rigorous read-only result with an exact next-step handoff is acceptable.
+- کدام شواهد T01 و T03 واقعاً با فایل فعلی منطبق‌اند؟
+- کدام متن‌ها یا مقادیر صرفاً از نسخه‌های تاریخی آمده‌اند؟
+- کدام نگاشت‌ها هنوز ناقص‌اند؟
+- آیا Header، Row Axis، Temporal Kind، Duration Basis، Unit و ReportVersion به‌درستی تفکیک شده‌اند؟
+- آیا واحدهای پولی با تصمیم قطعی میلیون ریال سازگارند؟
+- آیا برای EPS و مقادیر غیرپولی قواعد مستقل لازم است؟
 
-Do not mark Tasks 016 or 033 DONE. Do not change project dashboard percentages or task status.
+تصمیم‌های قطعی واحد پولی را باز نکن. اگر تعارض واقعی در خود منبع وجود دارد، آن را مستند کن.
+
+هیچ FinancialFact آزمایشی یا داده واقعی در دیتابیس ثبت نکن.
+
+## ۷. تست‌ها و کنترل کیفیت
+
+تست جدید فقط در صورت نیاز واقعی اضافه کن؛ تست‌های تکراری نساز.
+
+تست‌های مرتبط باید در صورت امکان این موارد را پوشش دهند:
+
+- یکسان بودن Template مشترک برای دو شرکت بانکی متفاوت
+- رد صنعت یا نوع گزارش نامعتبر
+- رد Workbook با Hash یا ساختار ناسازگار
+- تشخیص Header چندسطحی
+- عدم تکرار مالکیت سلول‌ها
+- عدم استخراج سلول‌های مستثنا
+- حفظ Company ID در Provenance
+- عدم استفاده از Candidate تأییدنشده به‌عنوان Template تولیدی
+- عدم بازگشت ناخواسته به مسیر Template اختصاصی شرکت
+
+**هیچ تست، اسکریپت، Migration، برنامه یا دیتابیسی را اجرا نکن.** اجرای تست‌ها با مالک پروژه است. فقط تست‌های موجود و تست‌های پیشنهادی را از روی کد تحلیل کن.
+
+## ۸. محدودیت‌های تغییر فایل
+
+این فایل‌ها محافظت‌شده‌اند و حق تغییرشان را نداری:
+
+- `WORKFLOW_RULES.md`
+- `index.md`
+- `reply.md`
+- `zErrors.md`
+- `temp.md`
+- `STAGE7_MASTER_WORKING_PACKET.md`
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+- قراردادها و اسناد Audit مربوط به Taskهای 022، 023 و 024
+
+فایل Master Working Packet را تغییر نده. اگر لازم است وضعیت یا تصمیمی ثبت شود، متن پیشنهادی را در گزارش موقت خود ارائه کن.
+
+به فایل دیتابیس عملیاتی، داده‌های واقعی، Migrationهای اجراشده یا محیط کاربر دست نزن.
+
+هیچ Commit، Push یا تغییر GitHub انجام نده. فایل‌های اصلاح‌شده را در همان مسیر نسبی مخزن آماده کن تا مالک بررسی و اعمال کند.
+
+## ۹. نحوه انجام مأموریت
+
+- کار را مستقل انجام بده و برای تصمیم‌های قبلاً گرفته‌شده سؤال نپرس.
+- اگر بخشی به تأیید مالک نیاز دارد، آن بخش را متوقف کن اما سایر کارهای مستقل را ادامه بده.
+- از تولید گزارش‌های تکراری و طولانی خودداری کن.
+- اگر نقص کوچکی در کد یا تست پیدا شد، اصلاح حداقلی و مستند انجام بده.
+- فایل‌های موجود را بی‌دلیل جابه‌جا یا تغییر نام نده.
+- تغییرات باید محدود، قابل بازبینی و سازگار با معماری موجود باشند.
+
+## ۱۰. گزارش نهایی اجباری
+
+گزارش را در یک فایل جدید و مستقل با نام زیر تهیه کن:
+
+`database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_IMPLEMENTATION_GAP_REPORT.md`
+
+گزارش باید شامل این بخش‌ها باشد:
+
+1. خلاصه وضعیت واقعی
+2. فایل‌ها و کدهای بررسی‌شده
+3. تأیید اثرانگشت و هویت Workbook
+4. وضعیت استخراج ساختار 17 جدول و 15 زیرجدول
+5. مواردی که مستقیماً از XLSX اثبات شده‌اند
+6. مواردی که فقط شواهد تاریخی دارند
+7. وضعیت اتصال به Catalog مشترک BANK
+8. نقص‌های واقعی کشف‌شده و اصلاحات انجام‌شده
+9. تست‌های مرتبط موجود و تست‌های پیشنهادی (بدون اجرا)
+10. موارد BLOCKED و دلیل دقیق آن‌ها
+11. فایل‌های تغییرکرده و علت هر تغییر
+12. گام بعدی مشخص برای Taskهای 016 و 033
+
+در پایان، وضعیت Taskهای 016 و 033 را بر اساس شواهد واقعی اعلام کن. بدون ثبت رسمی Template، تأیید مالک و اعتبارسنجی Workbook واقعی، آن‌ها را COMPLETE اعلام نکن.
+
+**هدف نهایی:** آماده‌سازی فنی و مستند مسیر Template مشترک BANK، به‌گونه‌ای که پس از تأیید مالک، بدون بازطراحی مجدد و بدون تکرار تصمیم‌های قبلی بتوان آن را به‌صورت کنترل‌شده ثبت و اعتبارسنجی کرد.
