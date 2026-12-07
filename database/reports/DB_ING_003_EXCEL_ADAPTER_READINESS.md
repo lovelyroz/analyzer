@@ -121,3 +121,19 @@ The owner has now run the previously outstanding tests against the current code:
 The focused groups total 94 passing tests; they are included in the full-suite result and must not be added to it as separate tests. This owner-run evidence validates the current automated regression suite for the shared BANK repository, adapter, matcher, catalog, DTO, and canonical-ingestion paths, including the cross-bank shared-version and missing-company-approval cases.
 
 This does not establish production workbook acceptance: the actual owner-approved BANK workbook/template definition and its approval record still need to be registered/connected, followed by validation of a real workbook through the adapter and writer. No migration or operational database action was performed or authorized. Tasks 016 and 033 remain PARTIAL until that production-template connection and real-workbook validation are evidenced.
+
+
+## Provenance gate — conflicting Parsian workbook fingerprints (2026-12-07)
+
+A read-only repository review found that the existing Parsian candidate artifacts do not identify one consistent source workbook revision:
+
+- `database/reports/PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md` records source SHA-256 `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0` and describes one worksheet, `Recovered_Sheet1`.
+- `database/reports/parsian_template_candidate_register.json` records source SHA-256 `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`.
+- `database/reports/parsian_template_candidate_audit_current.json` also records `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85` and status `REVIEW_READY`, but explicitly retains `CANDIDATE_ONLY_NOT_APPROVED`.
+- `database/reports/template_annotation_audit_parsian_final_output.txt` records workbook SHA-256 `69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06` and describes two worksheets, including `Sheet1` and `Recovered_Sheet1`.
+
+These are materially different fingerprints and workbook observations. The candidate audit's `REVIEW_READY` status means only that its own candidate-register structural checks passed against the workbook revision identified by that audit; it is not owner approval, production-template approval, or proof that the other artifacts refer to the same workbook. The annotation map and register both remain provisional/candidate-only.
+
+The XLSX source itself is not present in the repository tree. Consequently, no current source workbook can be independently fingerprinted or reconciled from repository contents. Do not create a production `TemplateVersion`, approval record, or importer output from these artifacts, and do not select one hash by preference. The approved shared BANK template policy remains unchanged.
+
+**Next acceptance prerequisite:** obtain the exact owner-approved BANK workbook revision used as the common template, fingerprint that file, then reconcile or supersede the stale candidate artifacts against that exact source. Only after the workbook identity and its approved geometry are established should the definition be registered and exercised through the real adapter/writer path. No workbook was modified, no script/test/migration was run, and no operational database was accessed for this review.
