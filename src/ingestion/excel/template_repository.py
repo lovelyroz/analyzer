@@ -349,8 +349,8 @@ class TemplateCatalogRepository:
             industry_code = company_industry.industry_code
         if industry_code != "BANK":
             raise ValueError("TEMPLATE_SCOPE_INVALID")
-        if not self.session.get(Industry, select(Industry.industry_id).where(
-                Industry.industry_code == industry_code).scalar_subquery()):
+        if self.session.scalar(select(Industry.industry_id).where(
+                Industry.industry_code == industry_code)) is None:
             raise ValueError("TEMPLATE_SCOPE_INVALID")
         if not self.session.get(CanonicalReportType, report_type_id):
             raise ValueError("TEMPLATE_REPORT_TYPE_UNKNOWN")
