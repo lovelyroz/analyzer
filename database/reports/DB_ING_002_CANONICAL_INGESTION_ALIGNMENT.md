@@ -101,3 +101,9 @@ Current code evidence distinguishes persistence from consumption:
 - No direct canonical-to-legacy bridge or approved canonical Forecast read adapter is established by the reviewed source.
 
 This is not evidence that canonical persistence is broken. It is a distinct downstream integration requirement. A bridge must not infer conversion of source-unit integers to IRR, Jalali-to-Gregorian dates, YTD/standalone semantics, dimensions/scenarios, or Forecast provenance keys. Those require an explicit domain contract and approved mappings. Task 015 remains **PARTIAL** for operational schema/environment and production mapping acceptance; downstream consumer integration is tracked separately under Task 019. No code, database, migration, or workbook was changed or inspected operationally.
+
+## Final closure reconciliation — 2026-12-07
+
+**Task 015 / DB-ING-002: DONE (canonical persistence implementation boundary).** This addendum supersedes the historical PARTIAL statements above that predate the canonical Writer and physical canonical models. Current code includes the canonical ORM models, additive migration definitions, executable admission plan, transactional Writer, exact-scope approval resolution, whole-report-version rollback, failure audit, replay/conflict checks, and synthetic XLSX-to-persistence/readback coverage. Owner-run Writer regression evidence is 23 passed (§9.79); the broader owner-run regression is recorded in Master Packet §9.90.
+
+The closure is limited to implementation and isolated-schema/code acceptance. It does **not** claim that an operational migration was executed or that the owner's live database was accepted. Those are tracked by Tasks 012/013. Production Template and semantic/temporal mapping approval remain in Tasks 007/016/033; Canonical Forecast consumption remains in Task 019. No live database or migration was accessed or executed for this closure.
