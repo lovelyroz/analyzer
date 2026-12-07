@@ -768,6 +768,32 @@ def test_monthly_activity_ytd_rejects_start_outside_company_fiscal_month(db):
         assert session.query(CanonicalFinancialFact).count() == 0
 
 
+def test_monthly_activity_ytd_rejects_period_crossing_company_fiscal_year(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        shared_kinds = {"company", "industry", "metric", "source_unit", "source_currency", "source_scale"}
+        for kind, identity, reference in _approval_rows("version-1", "MONTHLY_ACTIVITY"):
+            if kind in shared_kinds or kind == "template":
+                continue
+            session.add(CanonicalApproval(
+                approval_kind=kind, external_identity=identity, approval_ref=reference,
+                is_active=True,
+                scope_json=json.dumps(_approval_scope(kind, "MONTHLY_ACTIVITY", identity),
+                                      sort_keys=True, separators=(",", ":")),
+            ))
+    # The start is Farvardin 1, but the end falls in Farvardin of the next
+    # fiscal year. Monthly reports do not use quarter alignment, but YTD may
+    # never cross the configured twelve-month company fiscal year.
+    plan = _plan(
+        report_type_id="MONTHLY_ACTIVITY",
+        period_identity=("DURATION", (1404, 1, 1), (1405, 1, 31)),
+    )
+    with pytest.raises(CanonicalWriteError, match="YTD_START_MISMATCH"):
+        write_canonical_plan(plan, _metadata(), factory)
+    with factory() as session:
+        assert session.query(CanonicalFinancialFact).count() == 0
+
+
 def test_monthly_activity_ytd_fails_closed_without_company_fiscal_calendar(db):
     _engine, factory = db
     with factory.begin() as session:
