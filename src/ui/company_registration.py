@@ -49,7 +49,7 @@ class CompanyRegistrationWindow:
         fields = (
             ("نماد معاملاتی", self.ticker_var),
             ("نام شرکت", self.name_var),
-            ("شناسه هویت CODAL تأییدشده", self.codal_var),
+            ("شناسه CODAL (ورود توسط کاربر)", self.codal_var),
             ("شناسه ملی (اختیاری)", self.national_id_var),
         )
         for row, (label, variable) in enumerate(fields):
@@ -72,7 +72,7 @@ class CompanyRegistrationWindow:
         self.month_box.grid(row=5, column=1, sticky="ew", pady=6)
         ttk.Label(
             frame,
-            text="ثبت فقط با هویت CODAL دارای تأییدیهٔ معتبر امکان‌پذیر است.",
+            text="شناسه CODAL توسط کاربر وارد می‌شود و صحت آن از CODAL استعلام نمی‌شود.",
             wraplength=500,
         ).grid(row=6, column=0, columnspan=2, sticky="w", pady=(12, 4))
         ttk.Button(
