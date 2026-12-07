@@ -3837,3 +3837,37 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 - تست‌ها نوشته شده‌اند اما اجرا نشده‌اند. فرمان مالک برای اجرای هدفمند:
   `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_company_fiscal_year.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_canonical_writer.py`
 - هیچ Task به DONE تغییر نمی‌کند؛ ثبت اولیهٔ Company/Binding و اتصال UI همچنان باز است.
+
+
+## §9.118 — یکپارچه‌سازی سرویس شرکت با تقویم canonical — 2026-12-07
+
+در ادامهٔ §9.116 و §9.117، بازبینی مسیر شرکت نشان داد که فایل قدیمی `src/companies/service.py` هنوز منطق ناسازگاری داشت: ماه شروع سال مالی را مستقیماً روی شیء `Company` می‌خواند/می‌نوشت، درحالی‌که مدل فعلی `Company` چنین ستونی ندارد و محل قطعی تنظیم، جدول `canonical_company_fiscal_calendars` است. همچنین تست قدیمی `test_company_fiscal_calendar.py` به Migration helper حذف‌شده وابسته بود و مسیر canonical را آزمایش نمی‌کرد.
+
+### اصلاحات انجام‌شده
+
+- `src/companies/service.py` بازنویسی شد تا:
+  - `create_company` فقط رکورد پایهٔ شرکت را ایجاد کند و هیچ ماه مالی را در Company ذخیره نکند.
+  - `set_company_fiscal_year_start_month` به سرویس canonical موجود در `fiscal_calendar_service.py` واگذار کند.
+  - `require_company_fiscal_year_start_month` مقدار را فقط از `CanonicalCompanyFiscalCalendar` بخواند و در نبود آن با `FISCAL_YEAR_START_UNKNOWN` متوقف شود.
+  - `company_fiscal_year_bounds` مرز سال مالی را فقط با ماه ثبت‌شده در تقویم canonical محاسبه کند.
+  - خطاهای سرویس canonical را با کد پایدار در `CompanyConfigurationError` منعکس کند.
+- `src/tests/test_company_fiscal_calendar.py` بازنویسی شد تا مسیر جدید را پوشش دهد: عدم وجود ستون تکراری در Company، الزام هویت canonical تأییدشده، ثبت USER_INPUT، خواندن fail-closed، استقلال تقویم دو شرکت و محاسبهٔ بازهٔ دوازده‌ماهه.
+- تست وابسته به `_apply_company_fiscal_start_month` حذف شد؛ این فایل دیگر نباید Migration legacy حذف‌شده را وارد کند.
+
+### مرز معماری و کار باز
+
+- این تغییر دو مسیر متناقض ذخیره‌سازی را حذف می‌کند؛ تنها منبع حقیقت ماه شروع سال مالی، `canonical_company_fiscal_calendars` است.
+- ایجاد Company و ایجاد/تأیید `CanonicalIdentityBinding` هنوز یک جریان onboarding واحد نیستند. سرویس تنظیم تقویم عمداً بدون Binding تأییدشده مقدار را ثبت نمی‌کند.
+- در مخزن فعلی پوستهٔ اصلی برنامه، فرم ایجاد شرکت و navigation builder وجود ندارد؛ بنابراین فرم دریافت ماه در لحظهٔ ثبت شرکت هنوز به UI متصل نشده است.
+- هیچ Migration، Schema عملیاتی، دیتابیس، دادهٔ شرکت یا مقدار پارسیان تغییر نکرده است.
+- هیچ تستی توسط دستیار اجرا نشده است.
+
+### راستی‌آزمایی موردنیاز مالک
+
+پس از Fetch/Pull، اجرای این مجموعه لازم است:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
+```
+
+نتیجه باید پیش از هر ادعای تکمیل سرویس شرکت ثبت شود. این تغییر به‌تنهایی فرم onboarding یا تکمیل Taskهای وابسته را اثبات نمی‌کند.
