@@ -40,14 +40,24 @@ class CompanyTableTemplate(Base):
     __tablename__ = "company_table_template"
 
     template_id = Column(String(200), primary_key=True)
-    company_id = Column(Integer, ForeignKey("companies.company_id", ondelete="RESTRICT"), nullable=False)
+    scope_type = Column(String(12), nullable=False, default="COMPANY", server_default=text("'COMPANY'"))
+    company_id = Column(Integer, ForeignKey("companies.company_id", ondelete="RESTRICT"), nullable=True)
+    industry_code = Column(String(40), ForeignKey("industries.industry_code", ondelete="RESTRICT"), nullable=True)
     report_type_id = Column(
         String(40), ForeignKey("canonical_report_types.report_type_id", ondelete="RESTRICT"), nullable=False
     )
     created_at = Column(DateTime, nullable=False, default=_utc_now_naive)
     created_by = Column(String(200), nullable=False)
     __table_args__ = (
-        UniqueConstraint("company_id", "report_type_id", name="uq_company_template_report_type"),
+        Index("uq_company_template_report_type", "company_id", "report_type_id", unique=True,
+              sqlite_where=text("scope_type = 'COMPANY'")),
+        Index("uq_industry_template_report_type", "industry_code", "report_type_id", unique=True,
+              sqlite_where=text("scope_type = 'INDUSTRY'")),
+        CheckConstraint(
+            "(scope_type = 'COMPANY' AND company_id IS NOT NULL AND industry_code IS NULL) OR "
+            "(scope_type = 'INDUSTRY' AND company_id IS NULL AND industry_code = 'BANK')",
+            name="chk_company_template_scope",
+        ),
         CheckConstraint("length(trim(template_id)) > 0", name="chk_template_id_nonempty"),
     )
 
