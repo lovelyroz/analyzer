@@ -56,13 +56,18 @@ def test_application_shell_hosts_existing_screens_without_creating_another_root(
     )
     monkeypatch.setattr(
         application,
+        "register_company_fiscal_calendar_menu_action",
+        lambda menu, parent: registered.append(("fiscal_calendar", menu, parent)),
+    )
+    monkeypatch.setattr(
+        application,
         "register_share_history_menu_action",
         lambda menu, parent: registered.append(("shares", menu, parent)),
     )
 
     application.AnalyzerApplication(root)
 
-    assert [item[0] for item in registered] == ["company", "shares"]
+    assert [item[0] for item in registered] == ["company", "fiscal_calendar", "shares"]
     assert all(item[2] is root for item in registered)
     assert ("title", "سامانه تحلیل مالی") in root.calls
     assert any(call[0] == "configure" for call in root.calls)
@@ -81,6 +86,7 @@ def test_application_shell_exit_command_closes_host_root(monkeypatch):
     monkeypatch.setattr(application.ttk, "Frame", _FakeWidget)
     monkeypatch.setattr(application.ttk, "Label", _FakeWidget)
     monkeypatch.setattr(application, "register_company_menu_action", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(application, "register_company_fiscal_calendar_menu_action", lambda *_args: None)
     monkeypatch.setattr(application, "register_share_history_menu_action", lambda *_args: None)
 
     application.AnalyzerApplication(root)
