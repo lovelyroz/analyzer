@@ -3912,3 +3912,37 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 ```
 
 تا دریافت نتیجهٔ این مجموعه، جریان یکپارچهٔ ثبت شرکت از نظر تست محلی تأییدشده محسوب نمی‌شود و Task مرتبط DONE نخواهد شد.
+
+
+## §9.120 — رابط مستقل ثبت شرکت و دریافت ماه شروع سال مالی — 2026-12-07
+
+پس از گزارش مالک مبنی بر موفقیت **77 تست** در مجموعهٔ سرویس شرکت و تقویم مالی، یک مؤلفهٔ رابط Tkinter مطابق الگوی موجود `src/ui/share_history.py` اضافه شد.
+
+### فایل‌های جدید
+
+- `src/ui/company_registration.py`
+  - فرم ثبت نماد، نام شرکت، هویت CODAL، شناسه ملی اختیاری، صنعت و ماه شروع سال مالی؛
+  - فهرست صنایع از جدول `industries` بارگذاری می‌شود؛
+  - ماه شروع سال مالی اجباری است و نام ماه جلالی به عدد 1 تا 12 تبدیل می‌شود؛
+  - ثبت از مسیر `register_company` انجام می‌شود؛
+  - commit فقط پس از موفقیت کل سرویس انجام می‌شود؛ در هر خطای میانی rollback صریح انجام می‌شود؛
+  - هویت CODAL باید از قبل دارای Approval معتبر باشد؛ فرم هیچ Approval خودکاری صادر نمی‌کند؛
+  - تابع `register_company_menu_action` امکان اتصال فرم به منوی میزبان موجود را بدون ساخت Tk root یا event loop جداگانه فراهم می‌کند.
+- `src/tests/test_company_registration_ui.py`
+  - اتصال منوی میزبان به فرم را بدون ایجاد پنجرهٔ واقعی/Root آزمایش می‌کند.
+
+### محدودیت اتصال
+
+در مخزن فعلی فقط مؤلفهٔ مستقل UI تاریخچهٔ سهام وجود دارد و پوستهٔ اصلی، پنجرهٔ اصلی یا navigation/menu builder برنامه پیدا نشد. بنابراین این فرم قابل اتصال به منوی میزبان آینده است، اما هنوز از نقطهٔ ورود اجرایی برنامه قابل دسترسی نیست. ایجاد یک برنامهٔ اصلی موازی یا Tk root مستقل انجام نشده است.
+
+### راستی‌آزمایی
+
+- آخرین نتیجهٔ تست گزارش‌شده از سوی مالک پیش از این تغییر UI: **77 passed**؛ این نتیجه فرم جدید را پوشش نمی‌دهد.
+- تست UI جدید و مجموعهٔ سرویس باید پس از Fetch/Pull توسط مالک اجرا شود.
+- هیچ Migration یا تغییر در دیتابیس عملیاتی انجام نشده است.
+
+فرمان پیشنهادی:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_registration_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
+```
