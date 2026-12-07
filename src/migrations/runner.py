@@ -865,11 +865,13 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
             "AND ia.is_active=1 AND ia.scope_json='{}'))) "
             "BEGIN SELECT RAISE(ABORT,'TEMPLATE_APPROVAL_INVALID'); END"
         )
-        raw.commit()
-        cursor.execute("PRAGMA foreign_keys=ON")
+        # Check referential integrity before committing the rebuild so a
+        # failed check rolls the entire DDL/data-copy transaction back.
         violations = cursor.execute("PRAGMA foreign_key_check").fetchall()
         if violations:
             raise RuntimeError("TEMPLATE_SCOPE_FOREIGN_KEY_CHECK_FAILED")
+        raw.commit()
+        cursor.execute("PRAGMA foreign_keys=ON")
         raw.commit()
     except Exception:
         try:
