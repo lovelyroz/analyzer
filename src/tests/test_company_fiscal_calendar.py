@@ -246,3 +246,19 @@ def test_register_company_rejects_already_bound_external_identity(company_sessio
 
     assert exc.value.code == "COMPANY_IDENTITY_ALREADY_BOUND"
     assert session.scalar(select(Company).where(Company.ticker == "NEW")) is None
+
+
+@pytest.mark.parametrize("industry_id", [0, -1, True, 1.0, "1", None])
+def test_register_company_rejects_invalid_industry_id_before_lookup(company_session, industry_id):
+    session, _valid_industry_id = company_session
+    with pytest.raises(CompanyConfigurationError) as exc:
+        register_company(
+            session,
+            ticker="BAD",
+            company_name="Invalid Industry",
+            industry_id=industry_id,
+            codal_symbol="codal-invalid-industry",
+            fiscal_year_start_month=1,
+        )
+    assert exc.value.code == "COMPANY_INDUSTRY_INVALID"
+    assert session.scalar(select(Company).where(Company.ticker == "BAD")) is None
