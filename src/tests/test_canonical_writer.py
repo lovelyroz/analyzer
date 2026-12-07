@@ -597,6 +597,99 @@ def test_same_shared_bank_template_version_resolves_for_two_banks(db):
         assert first_version.template_version_id == version.template_version_id
 
 
+
+def test_writer_keeps_company_identity_while_reusing_one_bank_template_version(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        industry = session.scalar(select(Industry).where(Industry.industry_code == "BANK"))
+        second_company = Company(
+            ticker="TST2", company_name="Second Test Bank",
+            industry_id=industry.industry_id, codal_symbol="company-2",
+        )
+        session.add(second_company)
+        session.flush()
+        session.add_all([
+            CanonicalApproval(
+                approval_kind="company", external_identity="company-2",
+                approval_ref="approval-company-2", is_active=True,
+                scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            ),
+            CanonicalIdentityBinding(
+                identity_kind="company", external_identity="company-2",
+                internal_id=second_company.company_id,
+                approval_ref="approval-company-2", is_active=True,
+            ),
+            CanonicalApproval(
+                approval_kind="report_type", external_identity="PERIODIC_FINANCIAL",
+                approval_ref="approval-report-type-company-2", is_active=True,
+                scope_json=json.dumps({"company_id": "company-2"}, sort_keys=True, separators=(",", ":")),
+            ),
+            CanonicalApproval(
+                approval_kind="report_version", external_identity="bank2-version",
+                approval_ref="approval-report-version-company-2", is_active=True,
+                scope_json=json.dumps({
+                    "company_id": "company-2", "report_type_id": "PERIODIC_FINANCIAL",
+                    "report_version_id": "bank2-version",
+                }, sort_keys=True, separators=(",", ":")),
+            ),
+            CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-2:1",
+                approval_ref="approval-fiscal-company-2", is_active=True,
+                scope_json=json.dumps({"company_id": "company-2", "industry_code": "BANK"},
+                                      sort_keys=True, separators=(",", ":")),
+            ),
+            CanonicalCompanyFiscalCalendar(
+                company_id=second_company.company_id, fiscal_year_start_month=1,
+                source_identity="company-2-approved-calendar",
+                approval_ref="approval-fiscal-company-2",
+            ),
+        ])
+        shared_template_version_id = session.scalar(select(
+            CompanyTableTemplateVersion.template_version_id).where(
+                CompanyTableTemplateVersion.template_id == "template-fixture",
+                CompanyTableTemplateVersion.version_label == "1",
+            ))
+
+    first_result = write_canonical_plan(
+        _plan(), _metadata(), factory,
+        template_version_id=shared_template_version_id,
+    )
+    base_plan = _plan()
+    base_fact = base_plan.facts[0]
+    changed_refs = []
+    for kind, identity, reference in base_fact.approval_references:
+        if kind == "company":
+            changed_refs.append((kind, "company-2", "approval-company-2"))
+        elif kind == "report_type":
+            changed_refs.append((kind, identity, "approval-report-type-company-2"))
+        elif kind == "report_version":
+            changed_refs.append((kind, "bank2-version", "approval-report-version-company-2"))
+        else:
+            changed_refs.append((kind, identity, reference))
+    second_fact = replace(
+        base_fact, company_id="company-2", report_id="report-bank2",
+        report_version_id="bank2-version", source_identity="source-bank2",
+        revision_identity="revision-bank2", approval_references=tuple(changed_refs),
+    )
+    second_plan = replace(
+        base_plan, report_id="report-bank2", report_version_id="bank2-version",
+        source_identity="source-bank2", revision_identity="revision-bank2",
+        facts=(second_fact,),
+    )
+    second_result = write_canonical_plan(
+        second_plan, _metadata(), factory,
+        template_version_id=shared_template_version_id,
+    )
+    with factory() as session:
+        first_version = session.get(CanonicalReportVersion, first_result.report_version_id)
+        second_version = session.get(CanonicalReportVersion, second_result.report_version_id)
+        first_report = session.get(CanonicalReport, first_version.canonical_report_id)
+        second_report = session.get(CanonicalReport, second_version.canonical_report_id)
+        assert first_report.company_id != second_report.company_id
+        assert first_version.template_version_id == shared_template_version_id
+        assert second_version.template_version_id == shared_template_version_id
+
+
 def test_writer_persists_jalali_ytd_integer_fact_and_exact_provenance(db):
     _engine, factory = db
     result = write_canonical_plan(_plan(), _metadata(), factory)
