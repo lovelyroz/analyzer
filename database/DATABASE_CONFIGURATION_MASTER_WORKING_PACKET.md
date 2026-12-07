@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-07 — recent work and evidence through §9.130 are recorded, including Parsian DB-ING-007/009/010/011 evidence, contract-based resolution of the nine T13–T16 periods, company fiscal-calendar UI, and owner-run 91-test result (§§9.127–9.130). No additional Task status was changed by these follow-ups; the last status-register/dashboard calculation remains the closure-batch result in §9.102.
+Latest review: 2026-12-08 — recent work and evidence through §9.131 are recorded. The company fiscal-calendar UI and its application-shell integration are now covered by the owner's 93-test passing run (§9.131). No Task status was changed by this test result; the last status-register/dashboard calculation remains the closure-batch result in §9.102.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -4239,3 +4239,25 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 ```
 
 این تغییر، قابلیت مدیریت تقویم مالی شرکت را در سطح UI اضافه می‌کند؛ به‌معنی پذیرش ingestion پارسیان یا بستن Taskهای 007/008/016/033 نیست.
+
+
+## §9.131 — نتیجهٔ آزمون رابط تقویم مالی شرکت و پوستهٔ برنامه — 2026-12-08
+
+مالک پس از دریافت تغییرات رابط تقویم مالی شرکت در §9.130، مجموعهٔ تست هدفمند شامل تست‌های زیر را اجرا کرد و نتیجه را گزارش داد:
+
+**93 passed in 13.62s**
+
+دامنهٔ مجموعه:
+- رابط تقویم مالی شرکت و اتصال آن به منوی برنامه؛
+- پوستهٔ اصلی برنامه؛
+- رابط ثبت شرکت و ماندگاری داده‌های آن؛
+- رابط تاریخچهٔ سهام؛
+- سرویس و محاسبهٔ تقویم/سال مالی؛
+- کاتالوگ Approval؛
+- Canonical Writer.
+
+این نتیجه، دو تست جدید رابط تقویم مالی و تغییر تست پوستهٔ برنامه را نیز پوشش می‌دهد. در نتیجه، در سطح این مجموعهٔ آزمون، اتصال صفحهٔ تقویم مالی به پوسته و رفتار خواندن/تغییر صریح ماه شروع سال مالی و ماندگاری آن در Session مستقل تأیید شده است.
+
+**مرز شواهد:** این یک اجرای تست محلی گزارش‌شده توسط مالک است؛ دستیار تستی اجرا نکرده است. نتیجه، آزمون دستی همهٔ عملیات برنامه یا آزمون روی دیتابیس عملیاتی tehran_stock.db نیست. تست‌های ماندگاری از SQLite موقت استفاده می‌کنند. هیچ Migration، تغییر Schema یا ingestion عملیاتی در این مرحله انجام نشده است.
+
+این نتیجه صرفاً تأیید آزمون کد در دامنهٔ مجموعهٔ فوق است؛ به‌تنهایی موجب DONE شدن Taskهای PARTIAL مربوط به Template، semantic mapping یا پذیرش Workbook پارسیان نمی‌شود. وضعیت Taskها و داشبورد §1.1 بدون تغییر باقی می‌ماند.
