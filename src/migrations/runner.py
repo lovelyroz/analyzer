@@ -1099,14 +1099,6 @@ def _apply_canonical_value_conversion_policy(engine: Engine) -> None:
             )
 
 
-def _apply_company_fiscal_start_month(engine: Engine) -> None:
-    """Add the company-owned Jalali start month; existing rows remain unknown."""
-    _add_column_if_missing(
-        engine, "companies", "fiscal_year_start_month",
-        "INTEGER CHECK (fiscal_year_start_month IS NULL OR fiscal_year_start_month BETWEEN 1 AND 12)",
-    )
-
-
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
@@ -1127,7 +1119,6 @@ def _migration_list() -> Iterable[Migration]:
         Migration(15, "template_catalog_mutation_hardening", _apply_template_catalog_mutation_hardening),
         Migration(16, "canonical_value_conversion_policy", _apply_canonical_value_conversion_policy),
         Migration(17, "shared_bank_template_scope", _apply_shared_bank_template_scope),
-        Migration(18, "company_fiscal_start_month", _apply_company_fiscal_start_month),
     )
 
 
