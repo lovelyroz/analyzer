@@ -1,0 +1,1499 @@
+{
+  "artifact_type": "bank_periodic_template_version_candidate",
+  "status": "CANDIDATE_ONLY_NOT_APPROVED",
+  "identity": {
+    "template_id": "BANK_PERIODIC_SHARED",
+    "version_label": "CANDIDATE_2026_12_07",
+    "identity_is_provisional": true
+  },
+  "source": {
+    "path": "excel/parsian_periodic.xlsx",
+    "sha256": "55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85",
+    "size_bytes": 34450
+  },
+  "worksheet": {
+    "name": "Recovered_Sheet1",
+    "ordinal": 1,
+    "used_range": "A1:L411"
+  },
+  "matcher_definition": {
+    "template_id": "BANK_PERIODIC_SHARED",
+    "version": "CANDIDATE_2026_12_07",
+    "approved": false,
+    "source_workbook_sha256": "55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85",
+    "worksheet_name": "Recovered_Sheet1",
+    "worksheet_ordinal": 1,
+    "tables": [
+      {
+        "code": "T01",
+        "title_cell": "A8",
+        "title_text": "صورت سود و زیان",
+        "bounds": "A10:D42",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A10",
+            "شرح"
+          ],
+          [
+            "B10",
+            "دوره منتهي به ۱۴۰۳/۰۶/۳۱"
+          ],
+          [
+            "C10",
+            "تجدید ارائه شده ۱۴۰۲/۰۶/۳۱"
+          ],
+          [
+            "D10",
+            "تجدید ارائه شده ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "B11",
+            "حسابرسی نشده"
+          ],
+          [
+            "C11",
+            "حسابرسی شده"
+          ],
+          [
+            "D11",
+            "حسابرسی شده"
+          ]
+        ],
+        "partitions": [
+          {
+            "code": "T01-P01",
+            "marker_cell": "A12",
+            "marker_text": "عملیات در حال تداوم: ",
+            "bounds": "A12:D31",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B13:B31",
+              "D13:D31"
+            ],
+            "excluded_ranges": []
+          },
+          {
+            "code": "T01-P02",
+            "marker_cell": "A32",
+            "marker_text": "عملیات متوقف شده: ",
+            "bounds": "A32:D34",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B33:B34",
+              "D33:D34"
+            ],
+            "excluded_ranges": []
+          },
+          {
+            "code": "T01-P03",
+            "marker_cell": "A35",
+            "marker_text": "سود (زیان)پایه هر سهم (ريال) ",
+            "bounds": "A35:D42",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B36:B42",
+              "D36:D42"
+            ],
+            "excluded_ranges": []
+          }
+        ],
+        "owned_ranges": [],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T02",
+        "title_cell": "A58",
+        "title_text": "صورت سود و زیان جامع",
+        "bounds": "A60:D68",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A60",
+            "شرح"
+          ],
+          [
+            "B60",
+            "دوره منتهي به ۱۴۰۳/۰۶/۳۱"
+          ],
+          [
+            "C60",
+            "تجدید ارائه شده ۱۴۰۲/۰۶/۳۱"
+          ],
+          [
+            "D60",
+            "تجدید ارائه شده ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "B61",
+            "حسابرسی نشده"
+          ],
+          [
+            "C61",
+            "حسابرسی شده"
+          ],
+          [
+            "D61",
+            "حسابرسی شده"
+          ]
+        ],
+        "partitions": [
+          {
+            "code": "T02-P01",
+            "marker_cell": "A63",
+            "marker_text": "سایر اقلام سود و زیان جامع: ",
+            "bounds": "A63:D68",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B64:B68",
+              "D64:D68"
+            ],
+            "excluded_ranges": []
+          }
+        ],
+        "owned_ranges": [
+          "B62",
+          "D62"
+        ],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T03",
+        "title_cell": "A77",
+        "title_text": "صورت وضعیت مالی",
+        "bounds": "A79:C119",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A79",
+            "شرح"
+          ],
+          [
+            "B79",
+            "دوره منتهي به ۱۴۰۳/۰۶/۳۱"
+          ],
+          [
+            "C79",
+            "تجدید ارائه شده ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "B80",
+            "حسابرسی نشده"
+          ],
+          [
+            "C80",
+            "حسابرسی شده"
+          ]
+        ],
+        "partitions": [
+          {
+            "code": "T03-P01",
+            "marker_cell": "A81",
+            "marker_text": "دارایی ها ",
+            "bounds": "A81:C94",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B82:B94",
+              "C82:C94"
+            ],
+            "excluded_ranges": []
+          },
+          {
+            "code": "T03-P02",
+            "marker_cell": "A96",
+            "marker_text": "حقوق مالکانه ",
+            "bounds": "A96:C107",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B97:B107",
+              "C97:C107"
+            ],
+            "excluded_ranges": []
+          },
+          {
+            "code": "T03-P03",
+            "marker_cell": "A108",
+            "marker_text": "بدهی‌ها ",
+            "bounds": "A108:C119",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B109:B119",
+              "C109:C119"
+            ],
+            "excluded_ranges": []
+          }
+        ],
+        "owned_ranges": [],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T04",
+        "title_cell": "A128",
+        "title_text": "صورت تغییرات در حقوق مالکانه",
+        "bounds": "A130:L165",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A130",
+            "شرح"
+          ],
+          [
+            "B130",
+            "سرمایه"
+          ],
+          [
+            "C130",
+            "افزایش سرمایه در جریان"
+          ],
+          [
+            "D130",
+            "صرف سهام"
+          ],
+          [
+            "E130",
+            "صرف سهام خزانه"
+          ],
+          [
+            "F130",
+            "اندوخته قانونی"
+          ],
+          [
+            "G130",
+            "سایر اندوخته‌ها"
+          ],
+          [
+            "H130",
+            "مازاد تجدید ارزیابی دارایی‌ها"
+          ],
+          [
+            "I130",
+            "تفاوت تسعیر ارز عملیات خارجی"
+          ],
+          [
+            "J130",
+            "سود انباشته"
+          ],
+          [
+            "K130",
+            "سهام خزانه"
+          ],
+          [
+            "L130",
+            "جمع کل"
+          ]
+        ],
+        "partitions": [
+          {
+            "code": "T04-P01",
+            "marker_cell": "A152",
+            "marker_text": "تغییرات حقوق مالکانه در سال ۱۴۰۳/۰۶/۳۱ ",
+            "bounds": "A152:L165",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B153:B165",
+              "C153:C165",
+              "D153:D165",
+              "E153:E165",
+              "F153:F165",
+              "G153:G165",
+              "H153:H165",
+              "I153:I165",
+              "J153:J165",
+              "K153:K165",
+              "L153:L165"
+            ],
+            "excluded_ranges": []
+          }
+        ],
+        "owned_ranges": [],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T05",
+        "title_cell": "A174",
+        "title_text": "صورت جریان های نقدی",
+        "bounds": "A176:D213",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A176",
+            "شرح"
+          ],
+          [
+            "B176",
+            "دوره منتهي به ۱۴۰۳/۰۶/۳۱"
+          ],
+          [
+            "C176",
+            "تجدید ارائه شده۱۴۰۲/۰۶/۳۱"
+          ],
+          [
+            "D176",
+            "تجدید ارائه شده۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "B177",
+            "حسابرسی نشده"
+          ],
+          [
+            "C177",
+            "حسابرسی شده"
+          ],
+          [
+            "D177",
+            "حسابرسی شده"
+          ]
+        ],
+        "partitions": [
+          {
+            "code": "T05-P01",
+            "marker_cell": "A178",
+            "marker_text": "جریان­های نقدی حاصل از فعاليت‌هاي عملياتي: ",
+            "bounds": "A178:D181",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B179:B181",
+              "D179:D181"
+            ],
+            "excluded_ranges": []
+          },
+          {
+            "code": "T05-P02",
+            "marker_cell": "A182",
+            "marker_text": "فعاليت‌هاي سرمایه‌گذاری ",
+            "bounds": "A182:D190",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B183:B190",
+              "D183:D190"
+            ],
+            "excluded_ranges": []
+          },
+          {
+            "code": "T05-P03",
+            "marker_cell": "A191",
+            "marker_text": "فعاليت‌هاي تأمين مالي ",
+            "bounds": "A191:D213",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "B192:B213",
+              "D192:D213"
+            ],
+            "excluded_ranges": []
+          }
+        ],
+        "owned_ranges": [],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T06",
+        "title_cell": "A236",
+        "title_text": "مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول:",
+        "bounds": "A238:I253",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A238",
+            "شرح"
+          ],
+          [
+            "B238",
+            "در تاریخ ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "C238",
+            "در تاریخ ۱۴۰۳/۰۶/۳۱"
+          ],
+          [
+            "D238",
+            "در تاریخ ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "E238",
+            "در تاریخ ۱۴۰۳/۰۶/۳۱"
+          ],
+          [
+            "F238",
+            "در تاریخ ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "G238",
+            "در تاریخ ۱۴۰۳/۰۶/۳۱"
+          ],
+          [
+            "H238",
+            "در تاریخ ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "I238",
+            "در تاریخ ۱۴۰۳/۰۶/۳۱"
+          ],
+          [
+            "B239",
+            "جاری"
+          ],
+          [
+            "D239",
+            "سررسید گذشته"
+          ],
+          [
+            "F239",
+            "معوق"
+          ],
+          [
+            "H239",
+            "مشکوک الوصول"
+          ]
+        ],
+        "partitions": [],
+        "owned_ranges": [
+          "C240:C242",
+          "C245:C253",
+          "E240:E242",
+          "E245:E253",
+          "G240:G242",
+          "G245:G253",
+          "I240:I242",
+          "I245:I253"
+        ],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T07",
+        "title_cell": "A264",
+        "title_text": "مانده سپرده های دریافتی از مشتریان :",
+        "bounds": "A266:C275",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A266",
+            "شرح"
+          ],
+          [
+            "B266",
+            "مانده سپرده ها"
+          ],
+          [
+            "B267",
+            "در تاریخ ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "C267",
+            "در تاریخ ۱۴۰۳/۰۶/۳۱"
+          ]
+        ],
+        "partitions": [
+          {
+            "code": "T07-P01",
+            "marker_cell": "A268",
+            "marker_text": "سپرده های ریالی: ",
+            "bounds": "A268:C275",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "C269:C275"
+            ],
+            "excluded_ranges": []
+          }
+        ],
+        "owned_ranges": [],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T08",
+        "title_cell": "A277",
+        "title_text": "اقلام زیر خط:",
+        "bounds": "A279:B283",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A279",
+            "شرح"
+          ],
+          [
+            "B279",
+            "۱۴۰۳/۰۶/۳۱"
+          ]
+        ],
+        "partitions": [],
+        "owned_ranges": [
+          "B280:B283"
+        ],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T09",
+        "title_cell": "A300",
+        "title_text": "اطلاعات حق الوکاله و کفایت سرمایه",
+        "bounds": "A302:C308",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A302",
+            "شرح"
+          ],
+          [
+            "B302",
+            "سال مالی منتهی به۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "C302",
+            "دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱"
+          ]
+        ],
+        "partitions": [],
+        "owned_ranges": [
+          "C303:C308"
+        ],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T10",
+        "title_cell": "A311",
+        "title_text": "درآمد حاصل از تسهيلات اعطايي و سپرده گذاري",
+        "bounds": "A313:D332",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A313",
+            "شرح"
+          ],
+          [
+            "B313",
+            "سال مالی منتهی به ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "C313",
+            "متوسط نرخ سود سال مالی منتهی به ۱۴۰۲/۱۲/۲۹ (درصد)"
+          ],
+          [
+            "D313",
+            "دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱"
+          ]
+        ],
+        "partitions": [
+          {
+            "code": "T10-P01",
+            "marker_cell": "A314",
+            "marker_text": "درآمد تسهیلات اعطایی: ",
+            "bounds": "A314:D332",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "D315:D332"
+            ],
+            "excluded_ranges": []
+          }
+        ],
+        "owned_ranges": [],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T11",
+        "title_cell": "A334",
+        "title_text": "خالص سود (زیان) سرمایه گذاری‌ ها",
+        "bounds": "A336:C339",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A336",
+            "شرح"
+          ],
+          [
+            "B336",
+            "سال مالی منتهی به۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "C336",
+            "دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱"
+          ]
+        ],
+        "partitions": [],
+        "owned_ranges": [
+          "C337:C339"
+        ],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T12",
+        "title_cell": "A351",
+        "title_text": "وضعیت شرکتهای سرمایه پذیر:",
+        "bounds": "A353:I358",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A353",
+            "نام شرکت"
+          ],
+          [
+            "C353",
+            "سال مالي منتهي به ۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "G353",
+            "دوره ۶ ماهه منتهي به ۱۴۰۳/۰۶/۳۱"
+          ],
+          [
+            "C354",
+            "درصد مالکيت"
+          ],
+          [
+            "D354",
+            "بهاي تمام شده"
+          ],
+          [
+            "E354",
+            "سال مالي شرکت سرمايه پذير"
+          ],
+          [
+            "F354",
+            "درآمد سرمايه گذاري"
+          ],
+          [
+            "G354",
+            "درصد مالکيت"
+          ],
+          [
+            "H354",
+            "بهاي تمام شده"
+          ],
+          [
+            "I354",
+            "درآمد سرمايه گذاري"
+          ]
+        ],
+        "partitions": [],
+        "owned_ranges": [
+          "G355:G358",
+          "H355:H358",
+          "I355:I358"
+        ],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T13",
+        "title_cell": "A359",
+        "title_text": "ساير درآمدها و هزینه های عملياتي:",
+        "bounds": "A361:C367",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A361",
+            "شرح"
+          ],
+          [
+            "B361",
+            "۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "C361",
+            "۱۴۰۳/۰۶/۳۱"
+          ]
+        ],
+        "partitions": [
+          {
+            "code": "T13-P01",
+            "marker_cell": "A362",
+            "marker_text": "ساير درآمدهاي عملياتي: ",
+            "bounds": "A362:C365",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "C363",
+              "C365"
+            ],
+            "excluded_ranges": []
+          },
+          {
+            "code": "T13-P02",
+            "marker_cell": "A366",
+            "marker_text": "ساير هزينه هاي عملياتي: ",
+            "bounds": "A366:C367",
+            "header_inheritance": "PARENT",
+            "owned_ranges": [
+              "C367"
+            ],
+            "excluded_ranges": []
+          }
+        ],
+        "owned_ranges": [],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T14",
+        "title_cell": "A374",
+        "title_text": "خالص ساير درآمدها و هزینه ها:",
+        "bounds": "A376:C378",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A376",
+            "خالص ساير درآمدها و هزينه ها"
+          ],
+          [
+            "B376",
+            "۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "C376",
+            "۱۴۰۳/۰۶/۳۱"
+          ]
+        ],
+        "partitions": [],
+        "owned_ranges": [
+          "C377:C378"
+        ],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T15",
+        "title_cell": "A384",
+        "title_text": "هزینه های اداری و عمومی:",
+        "bounds": "A386:C387",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A386",
+            "هزينه هاي اداري و عمومي"
+          ],
+          [
+            "B386",
+            "۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "C386",
+            "۱۴۰۳/۰۶/۳۱"
+          ]
+        ],
+        "partitions": [],
+        "owned_ranges": [
+          "C387"
+        ],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T16",
+        "title_cell": "A393",
+        "title_text": "هزینه مالی:",
+        "bounds": "A395:C398",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A395",
+            "هزينه‌هاي مالي"
+          ],
+          [
+            "B395",
+            "۱۴۰۲/۱۲/۲۹"
+          ],
+          [
+            "C395",
+            "۱۴۰۳/۰۶/۳۱"
+          ]
+        ],
+        "partitions": [],
+        "owned_ranges": [
+          "C396:C398"
+        ],
+        "excluded_ranges": []
+      },
+      {
+        "code": "T17",
+        "title_cell": "A403",
+        "title_text": "برنامه شرکت در خصوص تقسیم سود",
+        "bounds": "A404:E405",
+        "title_search_range": null,
+        "header_cells": [
+          [
+            "A404",
+            "مبلغ سود (زيان) انباشته پايان سال مالي گذشته"
+          ],
+          [
+            "B404",
+            "سود سهام پيشنهادي هيئت مديره در سال مالي گذشته"
+          ],
+          [
+            "C404",
+            "مبلغ سود (زيان) خالص سال مالي گذشته"
+          ],
+          [
+            "D404",
+            "سود سهام مصوب مجمع سال مالي گذشته"
+          ],
+          [
+            "E404",
+            "پيشنهاد هيئت مديره درخصوص درصد تقسيم سود سال مالي جاري"
+          ]
+        ],
+        "partitions": [],
+        "owned_ranges": [
+          "A405",
+          "B405",
+          "C405",
+          "D405",
+          "E405"
+        ],
+        "excluded_ranges": []
+      }
+    ]
+  },
+  "extraction_spans": [
+    {
+      "node_code": "T01-P01",
+      "source_column_index": 2,
+      "start_row": 13,
+      "end_row": 31,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B13:B31"
+    },
+    {
+      "node_code": "T01-P01",
+      "source_column_index": 4,
+      "start_row": 13,
+      "end_row": 31,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D13:D31"
+    },
+    {
+      "node_code": "T01-P02",
+      "source_column_index": 2,
+      "start_row": 33,
+      "end_row": 34,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B33:B34"
+    },
+    {
+      "node_code": "T01-P02",
+      "source_column_index": 4,
+      "start_row": 33,
+      "end_row": 34,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D33:D34"
+    },
+    {
+      "node_code": "T01-P03",
+      "source_column_index": 2,
+      "start_row": 36,
+      "end_row": 42,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B36:B42"
+    },
+    {
+      "node_code": "T01-P03",
+      "source_column_index": 4,
+      "start_row": 36,
+      "end_row": 42,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D36:D42"
+    },
+    {
+      "node_code": "T02",
+      "source_column_index": 2,
+      "start_row": 62,
+      "end_row": 62,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B62"
+    },
+    {
+      "node_code": "T02",
+      "source_column_index": 4,
+      "start_row": 62,
+      "end_row": 62,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D62"
+    },
+    {
+      "node_code": "T02-P01",
+      "source_column_index": 2,
+      "start_row": 64,
+      "end_row": 68,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B64:B68"
+    },
+    {
+      "node_code": "T02-P01",
+      "source_column_index": 4,
+      "start_row": 64,
+      "end_row": 68,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D64:D68"
+    },
+    {
+      "node_code": "T03-P01",
+      "source_column_index": 2,
+      "start_row": 82,
+      "end_row": 94,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B82:B94"
+    },
+    {
+      "node_code": "T03-P01",
+      "source_column_index": 3,
+      "start_row": 82,
+      "end_row": 94,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C82:C94"
+    },
+    {
+      "node_code": "T03-P02",
+      "source_column_index": 2,
+      "start_row": 97,
+      "end_row": 107,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B97:B107"
+    },
+    {
+      "node_code": "T03-P02",
+      "source_column_index": 3,
+      "start_row": 97,
+      "end_row": 107,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C97:C107"
+    },
+    {
+      "node_code": "T03-P03",
+      "source_column_index": 2,
+      "start_row": 109,
+      "end_row": 119,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B109:B119"
+    },
+    {
+      "node_code": "T03-P03",
+      "source_column_index": 3,
+      "start_row": 109,
+      "end_row": 119,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C109:C119"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 2,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B153:B165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 3,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C153:C165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 4,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 3,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D153:D165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 5,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 4,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "E153:E165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 6,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 5,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "F153:F165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 7,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 6,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "G153:G165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 8,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 7,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "H153:H165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 9,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 8,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "I153:I165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 10,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 9,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "J153:J165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 11,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 10,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "K153:K165"
+    },
+    {
+      "node_code": "T04-P01",
+      "source_column_index": 12,
+      "start_row": 153,
+      "end_row": 165,
+      "span_order": 11,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "L153:L165"
+    },
+    {
+      "node_code": "T05-P01",
+      "source_column_index": 2,
+      "start_row": 179,
+      "end_row": 181,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B179:B181"
+    },
+    {
+      "node_code": "T05-P01",
+      "source_column_index": 4,
+      "start_row": 179,
+      "end_row": 181,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D179:D181"
+    },
+    {
+      "node_code": "T05-P02",
+      "source_column_index": 2,
+      "start_row": 183,
+      "end_row": 190,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B183:B190"
+    },
+    {
+      "node_code": "T05-P02",
+      "source_column_index": 4,
+      "start_row": 183,
+      "end_row": 190,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D183:D190"
+    },
+    {
+      "node_code": "T05-P03",
+      "source_column_index": 2,
+      "start_row": 192,
+      "end_row": 213,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B192:B213"
+    },
+    {
+      "node_code": "T05-P03",
+      "source_column_index": 4,
+      "start_row": 192,
+      "end_row": 213,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D192:D213"
+    },
+    {
+      "node_code": "T06",
+      "source_column_index": 3,
+      "start_row": 240,
+      "end_row": 242,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C240:C242"
+    },
+    {
+      "node_code": "T06",
+      "source_column_index": 3,
+      "start_row": 245,
+      "end_row": 253,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C245:C253"
+    },
+    {
+      "node_code": "T06",
+      "source_column_index": 5,
+      "start_row": 240,
+      "end_row": 242,
+      "span_order": 3,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "E240:E242"
+    },
+    {
+      "node_code": "T06",
+      "source_column_index": 5,
+      "start_row": 245,
+      "end_row": 253,
+      "span_order": 4,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "E245:E253"
+    },
+    {
+      "node_code": "T06",
+      "source_column_index": 7,
+      "start_row": 240,
+      "end_row": 242,
+      "span_order": 5,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "G240:G242"
+    },
+    {
+      "node_code": "T06",
+      "source_column_index": 7,
+      "start_row": 245,
+      "end_row": 253,
+      "span_order": 6,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "G245:G253"
+    },
+    {
+      "node_code": "T06",
+      "source_column_index": 9,
+      "start_row": 240,
+      "end_row": 242,
+      "span_order": 7,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "I240:I242"
+    },
+    {
+      "node_code": "T06",
+      "source_column_index": 9,
+      "start_row": 245,
+      "end_row": 253,
+      "span_order": 8,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "I245:I253"
+    },
+    {
+      "node_code": "T07-P01",
+      "source_column_index": 3,
+      "start_row": 269,
+      "end_row": 275,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C269:C275"
+    },
+    {
+      "node_code": "T08",
+      "source_column_index": 2,
+      "start_row": 280,
+      "end_row": 283,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B280:B283"
+    },
+    {
+      "node_code": "T09",
+      "source_column_index": 3,
+      "start_row": 303,
+      "end_row": 308,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C303:C308"
+    },
+    {
+      "node_code": "T10-P01",
+      "source_column_index": 4,
+      "start_row": 315,
+      "end_row": 332,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D315:D332"
+    },
+    {
+      "node_code": "T11",
+      "source_column_index": 3,
+      "start_row": 337,
+      "end_row": 339,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C337:C339"
+    },
+    {
+      "node_code": "T12",
+      "source_column_index": 7,
+      "start_row": 355,
+      "end_row": 358,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "G355:G358"
+    },
+    {
+      "node_code": "T12",
+      "source_column_index": 8,
+      "start_row": 355,
+      "end_row": 358,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "H355:H358"
+    },
+    {
+      "node_code": "T12",
+      "source_column_index": 9,
+      "start_row": 355,
+      "end_row": 358,
+      "span_order": 3,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "I355:I358"
+    },
+    {
+      "node_code": "T13-P01",
+      "source_column_index": 3,
+      "start_row": 363,
+      "end_row": 363,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C363"
+    },
+    {
+      "node_code": "T13-P01",
+      "source_column_index": 3,
+      "start_row": 365,
+      "end_row": 365,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C365"
+    },
+    {
+      "node_code": "T13-P02",
+      "source_column_index": 3,
+      "start_row": 367,
+      "end_row": 367,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C367"
+    },
+    {
+      "node_code": "T14",
+      "source_column_index": 3,
+      "start_row": 377,
+      "end_row": 378,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C377:C378"
+    },
+    {
+      "node_code": "T15",
+      "source_column_index": 3,
+      "start_row": 387,
+      "end_row": 387,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C387"
+    },
+    {
+      "node_code": "T16",
+      "source_column_index": 3,
+      "start_row": 396,
+      "end_row": 398,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C396:C398"
+    },
+    {
+      "node_code": "T17",
+      "source_column_index": 1,
+      "start_row": 405,
+      "end_row": 405,
+      "span_order": 1,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "A405"
+    },
+    {
+      "node_code": "T17",
+      "source_column_index": 2,
+      "start_row": 405,
+      "end_row": 405,
+      "span_order": 2,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "B405"
+    },
+    {
+      "node_code": "T17",
+      "source_column_index": 3,
+      "start_row": 405,
+      "end_row": 405,
+      "span_order": 3,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "C405"
+    },
+    {
+      "node_code": "T17",
+      "source_column_index": 4,
+      "start_row": 405,
+      "end_row": 405,
+      "span_order": 4,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "D405"
+    },
+    {
+      "node_code": "T17",
+      "source_column_index": 5,
+      "start_row": 405,
+      "end_row": 405,
+      "span_order": 5,
+      "value_state_policy": "BLANK_GRAY_AS_ZERO",
+      "source_a1_range": "E405"
+    }
+  ],
+  "observed_merged_ranges": {
+    "count": 101,
+    "ranges": [
+      "A10:A11",
+      "A176:A177",
+      "A221:E221",
+      "A222:E222",
+      "A223:E223",
+      "A224:E224",
+      "A225:E225",
+      "A226:E226",
+      "A235:K235",
+      "A238:A239",
+      "A256:B256",
+      "A259:B259",
+      "A262:B262",
+      "A266:A267",
+      "A285:I285",
+      "A294:K294",
+      "A333:B333",
+      "A341:G341",
+      "A350:K350",
+      "A353:B354",
+      "A355:B355",
+      "A356:B356",
+      "A357:B357",
+      "A358:B358",
+      "A372:B372",
+      "A382:B382",
+      "A391:B391",
+      "A401:B401",
+      "A410:I410",
+      "A411:I411",
+      "A44:E44",
+      "A45:E45",
+      "A46:E46",
+      "A47:E47",
+      "A48:E48",
+      "A49:E49",
+      "A60:A61",
+      "A79:A80",
+      "B239:C239",
+      "B266:C266",
+      "B284:F284",
+      "B310:G310",
+      "B407:E407",
+      "C256:I256",
+      "C259:I259",
+      "C262:I262",
+      "C333:I333",
+      "C353:F353",
+      "C372:F372",
+      "C382:F382",
+      "C391:F391",
+      "C401:F401",
+      "D239:E239",
+      "D266:E266",
+      "D276:J276",
+      "D302:E302",
+      "D303:E303",
+      "D304:E304",
+      "D305:E305",
+      "D306:E306",
+      "D307:E307",
+      "D308:E308",
+      "D336:E336",
+      "D337:E337",
+      "D338:E338",
+      "D339:E339",
+      "D340:E340",
+      "E10:E11",
+      "E176:E177",
+      "E60:E61",
+      "E79:E80",
+      "F239:G239",
+      "F266:F267",
+      "F313:G313",
+      "F314:G314",
+      "F315:G315",
+      "F316:G316",
+      "F317:G317",
+      "F318:G318",
+      "F319:G319",
+      "F320:G320",
+      "F321:G321",
+      "F322:G322",
+      "F323:G323",
+      "F324:G324",
+      "F325:G325",
+      "F326:G326",
+      "F327:G327",
+      "F328:G328",
+      "F329:G329",
+      "F330:G330",
+      "F331:G331",
+      "F332:G332",
+      "G353:I353",
+      "H239:I239",
+      "J239:K239",
+      "J353:K354",
+      "J355:K355",
+      "J356:K356",
+      "J357:K357",
+      "J358:K358"
+    ],
+    "matcher_enforcement": "NOT_SUPPORTED_BY_CURRENT_TEMPLATEVERSION_MATCHER"
+  },
+  "evidence_summary": {
+    "table_count": 17,
+    "partition_count": 15,
+    "extraction_span_count": 60,
+    "owned_cell_count": 459,
+    "blank_gray_positive_cells": 89,
+    "all_partition_header_bindings": "PARENT",
+    "partition_basis": "No partition bounds contains an independent blue header cell; each child uses its parent table header.",
+    "span_reconciliation_exact_match": true,
+    "source_extraction_json": "database/reports/parsian_current_workbook_cell_extraction.json",
+    "semantic_mapping_status": "NOT_MAPPED",
+    "approval_status": "NOT_APPROVED"
+  }
+}
