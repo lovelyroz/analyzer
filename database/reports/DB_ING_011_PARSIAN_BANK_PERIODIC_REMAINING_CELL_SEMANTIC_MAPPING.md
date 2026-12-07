@@ -95,3 +95,32 @@ Because the updated candidate matrix was not saved, no Task status or Master Pac
 5. Owner resolves the matcher merged-range fingerprint contract and validates an approved BANK template against an independent later-period workbook through the Adapter/Writer.
 6. Owner fixes `.gitignore` so `src/ingestion/excel/` is not hidden by the generic `excel/` rule; add a specific negation for that source directory/files.
 
+
+
+## 8. Temporal-contract clarification — T13–T16 (2026-12-07)
+
+A follow-up contract check against `DB_DES_003_REPORT_PERIOD_CONTRACT.md` §3.3 and `DB_DES_011_FINANCIAL_PERIOD_TEMPORAL_BASIS_CONTRACT.md` §§3–4 distinguishes **temporal kind** from **exact interval and duration basis**. The first review conservatively left nine T13–T16 temporal classifications provisional because their local headers contain only the date `۱۴۰۳/۰۶/۳۱`. That limitation does not prevent classifying the economic nature of these rows.
+
+All nine owned values below are income/expense flows, not point-in-time balances. Their temporal kind is therefore **DURATION** under the accepted Stock/Flow contract:
+
+| Coordinate | Table | Source row label |
+|---|---|---|
+| C363 | T13 | سایر درآمدهای عملیاتی |
+| C365 | T13 | جمع سایر درآمدهای عملیاتی |
+| C367 | T13 | سایر هزینه‌های عملیاتی |
+| C377 | T14 | سایر درآمدها |
+| C378 | T14 | سایر هزینه‌ها |
+| C387 | T15 | هزینه‌های اداری و عمومی |
+| C396 | T16 | هزینه مالی تسهیلات دریافتی از سایر بانک‌ها و مؤسسات اعتباری |
+| C397 | T16 | جریمه اضافه‌برداشت از بانک مرکزی |
+| C398 | T16 | سایر هزینه‌های مالی |
+
+This classification **does not** establish the exact interval start, interval length, fiscal-year identity, or `duration_basis=YTD|STANDALONE`. Those remain unresolved because the local date-only headers do not state the start date or accumulation basis. Under the owner decision recorded in DB-AUD-017, the application obtains the company's Jalali fiscal-year start month from the user; it must not infer that month from an opaque workbook. Until the relevant company setting and source interval semantics are known, these nine cells remain non-executable and report admission remains blocked where those temporal fields are required.
+
+Accordingly, the earlier phrase “nine temporal classifications remain provisional” should be read narrowly as **interval/basis unresolved**, not as uncertainty between INSTANT and DURATION. The semantic kind is DURATION for all nine.
+
+### B211 / D211 correction scope
+
+The source label at row 211 is “تأثیر تغییرات نرخ ارز”; the reported cell values are the monetary effect of exchange-rate changes, not an exchange rate. Both `B211` and `D211` must therefore be `AMOUNT` in `million_Rial`. The existing candidate JSON currently marks both as `RATE_OR_RATIO`; B211 is among the previously unresolved records and D211 is the separately identified pre-existing fully classified error. The candidate matrix has not been changed by this addendum.
+
+This clarification is report-only. It does not overwrite the candidate JSON, create canonical Metric IDs, authorize ingestion, or change task completion status.
