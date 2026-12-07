@@ -22,7 +22,7 @@ The output is a mapping *candidate*. It does not create canonical Metric IDs, ap
 | Raw blank cells preserved | 89 |
 | Measure kind/unit MAPPED | 231 |
 | Measure kind/unit CANDIDATE | 228 |
-| Measure kind/unit UNCLASSIFIED | 3 |
+| Measure kind/unit UNCLASSIFIED | 0 |
 | Row role MAPPED | 246 |
 | Row role CANDIDATE | 213 |
 | Temporal role/period MAPPED | 348 |
