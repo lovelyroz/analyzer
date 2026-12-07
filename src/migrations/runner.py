@@ -855,7 +855,14 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
             "WHERE b.internal_id=t.company_id AND b.identity_kind='company' AND b.is_active=1 "
             "AND json_extract(a.scope_json,'$.company_id')=b.external_identity)) "
             "OR (t.scope_type='INDUSTRY' AND "
-            "json_extract(a.scope_json,'$.industry_code')=t.industry_code))) "
+            "json_extract(a.scope_json,'$.industry_code')=t.industry_code AND EXISTS ("
+            "SELECT 1 FROM canonical_identity_bindings ib "
+            "JOIN canonical_approvals ia ON ia.approval_ref=ib.approval_ref "
+            "JOIN industries i ON i.industry_id=ib.internal_id "
+            "WHERE ib.identity_kind='industry' AND ib.external_identity=t.industry_code "
+            "AND i.industry_code=t.industry_code AND ib.is_active=1 "
+            "AND ia.approval_kind='industry' AND ia.external_identity=t.industry_code "
+            "AND ia.is_active=1 AND ia.scope_json='{}'))) "
             "BEGIN SELECT RAISE(ABORT,'TEMPLATE_APPROVAL_INVALID'); END"
         )
         raw.commit()
