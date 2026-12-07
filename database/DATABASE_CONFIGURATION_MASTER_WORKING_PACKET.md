@@ -3884,15 +3884,17 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 - ماه شروع سال مالی پیش از ایجاد Company اعتبارسنجی می‌شود؛ فقط عدد صحیح 1 تا 12 پذیرفته است.
 - تابع ابتدا وجود Industry و یک `CanonicalApproval` فعال و دقیق از نوع `company` را با scope صنعت بررسی می‌کند. Approval باید از قبل وجود داشته باشد؛ تابع هیچ هویت یا تأییدیه‌ای را خودسرانه ایجاد یا تأیید نمی‌کند.
 - پس از احراز Approval، Company ساخته می‌شود، `CanonicalIdentityBinding` فعال به همان Approval متصل می‌شود و سرویس تقویم مالی مقدار صریح کاربر را در `canonical_company_fiscal_calendars` ثبت می‌کند.
+- پیش از ایجاد Company، هر Binding قبلی برای همان هویت خارجی بررسی می‌شود؛ هویت از قبل متصل‌شده با خطای `COMPANY_IDENTITY_ALREADY_BOUND` رد می‌شود تا قید یکتایی Binding به خطای دیرهنگام پایگاه داده تبدیل نشود.
 - تابع commit نمی‌کند؛ مالک تراکنش فراخواننده است و باید فقط پس از بازگشت موفق تابع commit کند. در صورت بروز خطا پس از شروع عملیات، فراخواننده باید کل تراکنش را rollback کند.
 - محل ذخیرهٔ ماه شروع همچنان فقط جدول canonical است؛ هیچ ستون یا Migration جدیدی اضافه نشده است.
 
 ### تست‌های افزوده‌شده
 
-در `src/tests/test_company_fiscal_calendar.py` سه سناریو اضافه شد:
+در `src/tests/test_company_fiscal_calendar.py` چهار سناریو اضافه شد:
 1. ثبت موفق شرکت همراه Binding و تقویم مالی با منشأ USER_INPUT؛
 2. رد هویت فاقد Approval بدون ایجاد Company؛
-3. رد ماه مالی نامعتبر پیش از ایجاد Company.
+3. رد ماه مالی نامعتبر پیش از ایجاد Company؛
+4. رد هویت خارجی که قبلاً به شرکت دیگری متصل شده است.
 
 ### محدودیت‌ها
 
