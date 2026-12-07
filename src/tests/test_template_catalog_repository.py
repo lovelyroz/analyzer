@@ -123,6 +123,64 @@ def historical_catalog_session(tmp_path, monkeypatch):
     engine.dispose()
 
 
+
+def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope.sqlite'}")
+    assert MigrationRunner(engine).upgrade() == 17
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        connection.commit()
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        connection.exec_driver_sql(
+            "INSERT INTO industries(industry_code,industry_name) VALUES ('BANK','Bank')"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+            "VALUES ('LEGACY','Legacy Bank',1,'legacy-bank','ACTIVE',1)"
+        )
+        connection.exec_driver_sql("DROP TABLE company_table_template")
+        connection.exec_driver_sql(
+            "CREATE TABLE company_table_template ("
+            "template_id VARCHAR(200) NOT NULL PRIMARY KEY, "
+            "company_id INTEGER NOT NULL, report_type_id VARCHAR(40) NOT NULL, "
+            "created_at DATETIME NOT NULL, created_by VARCHAR(200) NOT NULL, "
+            "CONSTRAINT uq_company_template_report_type UNIQUE(company_id,report_type_id), "
+            "CONSTRAINT chk_template_id_nonempty CHECK(length(trim(template_id))>0), "
+            "FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE RESTRICT, "
+            "FOREIGN KEY(report_type_id) REFERENCES canonical_report_types(report_type_id) ON DELETE RESTRICT)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO company_table_template VALUES "
+            "('legacy-company-template',1,'PERIODIC_FINANCIAL','2026-01-01 00:00:00','legacy-test')"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO company_table_template_version "
+            "(template_id,version_number,version_label,status,source_workbook_sha256,template_sha256,"
+            "template_schema_version,created_at,created_by) "
+            "VALUES ('legacy-company-template',1,'1','DRAFT',:source,:template,1,"
+            "'2026-01-01 00:00:00','legacy-test')"
+        ), {"source": "a" * 64, "template": "b" * 64}
+        connection.commit()
+        connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+        connection.commit()
+
+    migration_runner._apply_shared_bank_template_scope(engine)
+    with engine.connect() as connection:
+        legacy = connection.execute(text(
+            "SELECT scope_type,company_id,industry_code,report_type_id "
+            "FROM company_table_template WHERE template_id='legacy-company-template'"
+        )).one()
+        version_count = connection.execute(text(
+            "SELECT COUNT(*) FROM company_table_template_version "
+            "WHERE template_id='legacy-company-template' AND version_number=1"
+        )).scalar_one()
+        violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+    assert tuple(legacy) == ("COMPANY", 1, None, "PERIODIC_FINANCIAL")
+    assert version_count == 1
+    assert violations == []
+    engine.dispose()
+
+
 def test_repository_resolves_exact_approved_version_and_retires_predecessor(catalog_session):
     session, company_id = catalog_session
     fks = inspect(session.bind).get_foreign_keys("canonical_report_versions")
