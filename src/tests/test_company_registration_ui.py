@@ -122,6 +122,9 @@ def test_company_registration_industry_is_not_implicitly_defaulted():
         def __exit__(self, *args):
             return False
 
+        def close(self):
+            pass
+
         def scalars(self, statement):
             return Result()
 
