@@ -25,3 +25,66 @@ def test_company_registration_menu_attaches_to_host_without_creating_root(monkey
     assert calls["parent"] is parent
     assert calls["on_registered"] is callback
     assert calls["label"] == "ثبت شرکت جدید"
+
+def test_company_registration_ui_commit_persists_company_binding_and_fiscal_calendar(monkeypatch):
+    from sqlalchemy import create_engine, select
+    from sqlalchemy.orm import Session, sessionmaker
+
+    from src.migrations.runner import MigrationRunner
+    from src.models.canonical import CanonicalCompanyFiscalCalendar, CanonicalIdentityBinding
+    from src.models.entity import Company, Industry
+
+    engine = create_engine("sqlite:///:memory:")
+    assert MigrationRunner(engine).upgrade() == 17
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    with factory() as session:
+        industry = Industry(industry_code="BANK", industry_name="Bank")
+        session.add(industry)
+        session.commit()
+        industry_id = industry.industry_id
+
+    class Value:
+        def __init__(self, value):
+            self.value = value
+
+        def get(self):
+            return self.value
+
+    class Window:
+        destroyed = False
+
+        def destroy(self):
+            self.destroyed = True
+
+    ui = company_registration.CompanyRegistrationWindow.__new__(
+        company_registration.CompanyRegistrationWindow,
+    )
+    ui.session_factory = factory
+    ui.industry_ids = {"Bank (BANK)": industry_id}
+    ui.ticker_var = Value("PERSIST")
+    ui.name_var = Value("Persistence Test Bank")
+    ui.codal_var = Value("codal-persist")
+    ui.national_id_var = Value("")
+    ui.industry_var = Value("Bank (BANK)")
+    ui.month_var = Value(company_registration.JALALI_MONTH_NAMES[0])
+    ui.window = Window()
+
+    monkeypatch.setattr(company_registration.messagebox, "showinfo", lambda *args, **kwargs: None)
+    monkeypatch.setattr(company_registration.messagebox, "showerror", lambda *args, **kwargs: None)
+
+    ui._save()
+
+    assert ui.window.destroyed is True
+    with Session(engine) as verification:
+        company = verification.scalar(select(Company).where(Company.ticker == "PERSIST"))
+        assert company is not None
+        assert company.company_name == "Persistence Test Bank"
+        binding = verification.scalar(select(CanonicalIdentityBinding).where(
+            CanonicalIdentityBinding.internal_id == company.company_id,
+            CanonicalIdentityBinding.identity_kind == "company",
+        ))
+        assert binding is not None
+        calendar = verification.get(CanonicalCompanyFiscalCalendar, company.company_id)
+        assert calendar is not None
+        assert calendar.fiscal_year_start_month == 1
+    engine.dispose()
