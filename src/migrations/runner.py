@@ -797,7 +797,7 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
                 "CREATE TABLE company_table_template__scope_new ("
                 "template_id VARCHAR(200) NOT NULL PRIMARY KEY, "
                 "scope_type VARCHAR(12) NOT NULL DEFAULT 'COMPANY', "
-                "company_id INTEGER NULL, industry_code VARCHAR(40) NULL, "
+                "company_id INTEGER NULL, industry_code VARCHAR(50) NULL, "
                 "report_type_id VARCHAR(40) NOT NULL, created_at DATETIME NOT NULL, "
                 "created_by VARCHAR(200) NOT NULL, "
                 "CONSTRAINT chk_company_template_scope CHECK ("
