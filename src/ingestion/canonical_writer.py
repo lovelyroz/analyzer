@@ -655,9 +655,6 @@ def _validate_report_calendar(
     company = session.get(Company, company_id)
     if company is None:
         raise CanonicalWriteError("COMPANY_NOT_FOUND")
-    if (company.fiscal_year_start_month is not None
-            and company.fiscal_year_start_month != calendar.fiscal_year_start_month):
-        raise CanonicalWriteError("COMPANY_FISCAL_CALENDAR_MISMATCH")
 
     for fact in ytd_facts:
         start = fact.period_identity[1]
