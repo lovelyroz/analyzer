@@ -420,3 +420,34 @@ Both columns reconcile exactly: B13 + B14 = B15, and C13 + C14 = C15. B and C ha
 - The A15 scope caveats from §16 remain: this is a Parsian-sample candidate, not a BANK-wide approved NII definition.
 
 No code, schema, migration, production mapping, or operational database was changed. The Canonical BANK Stage 5 guard remains; G2 remains OPEN and Task019 remains PARTIAL.
+
+
+## 19. Cross-bank A15 NII candidate audit: Saderat and Postbank — 2026-12-07
+
+A targeted review of the existing workbook-inspection reports found the same or near-identical source line in two additional bank samples. This expands the candidate evidence, but does not approve a production mapping.
+
+### Saderat six-month sample
+
+- `database/reports/saderat_seasonal_report_2.md` identifies the workbook as Bank Saderat Iran based on owner confirmation.
+- Its income-statement table is `A3:E48`; the unit note at A9 states that amounts are in million Rial.
+- The source labels are A13 «درآمد تسهیلات اعطایی و سپرده‌گذاری و اوراق بدهی», A14 «هزینه سود سپرده‌ها», and A15 «خالص درآمد تسهیلات و سپرده‌گذاری».
+- The report confirms B as the current six-month period ended 1403/06/31, C as the restated audited comparative six-month period ended 1402/06/31, and D as the restated audited prior full year ended 1402/12/29.
+- The inspection report is a textual-cell inventory; it deliberately omits numeric-only cells and does not provide the fill-color/extraction classification for B15/C15. Therefore it establishes labels and temporal structure, not admissible numeric observations. No arithmetic reconciliation or growth calculation can be made from this report alone.
+
+### Postbank sample
+
+- `database/reports/postbank_periodic_report_1.md` records the same A13/A14/A15 labels and describes the income statement as `A3:E48`, with B:D values, E percentage change, and million-Rial units at A9.
+- The report interprets the current flow as nine-month YTD, C as the restated prior-year comparable period, and D as the restated prior full year; it explicitly says no standalone-quarter value is identified.
+- The report also flags a source/title discrepancy: the inspected file is named `postbank_periodic.xlsx`, but the workbook title/subject and issuer identity are not verified. The report's textual inventory does not expose numeric-only B15/C15/D15 values or their fill-color/extraction classification.
+- Accordingly, neither issuer identity nor the admissibility and value of A15 can be established from this report alone. The prior-year nine-month column is structurally promising for temporal comparison, but it is not an approved input.
+
+### Cross-bank disposition
+
+The repeated A15 label in Parsian, Saderat and the Postbank-named workbook supports treating it as a recurring **candidate source line**. It does not prove identical accounting scope across banks, templates, consolidation bases, or report versions. A13 also explicitly includes debt securities, while A14 is specifically deposit-interest expense; the same scope questions in §16 remain open.
+
+- Do not create or activate a BANK-wide `NII` Metric/binding from this label alone.
+- Do not ingest or use Saderat/Postbank comparative values until the exact numeric cells, source workbook, fill-color policy, issuer identity (Postbank), and extraction-template eligibility are verified.
+- Do not calculate `baseline_nii_growth` from these reports. Saderat's B/C periods are both six-month; Postbank's current/comparative periods are described as nine-month, but the source observations are not yet proven admissible. Signed-growth semantics for negative NII also remain unresolved under §18.
+- The next evidence needed is a cell-level audit of the actual Saderat and Postbank XLSX workbooks (A13:A15 labels, B/C/D values, headers, fill colors, unit, and arithmetic), followed by owner approval of the common NII definition and any bank/template-specific exceptions.
+
+No code, schema, migration, production mapping, operational database, or tests were changed or run in this audit. The Canonical BANK Stage 5 fail-closed guard remains. G2 remains OPEN and Task019 remains PARTIAL.
