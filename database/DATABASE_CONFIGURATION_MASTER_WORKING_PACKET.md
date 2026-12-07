@@ -3832,5 +3832,5 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 - این تابع یک قابلیت محاسباتی مستقل است؛ هنوز به فرم انتخاب دوره یا UI متصل نشده، زیرا پوستهٔ اصلی و مسیر انتخاب دوره در مخزن فعلی وجود ندارد.
 - هیچ ستون، جدول، Migration، رکورد دیتابیس، workbook یا Template تغییر نکرد.
 - تست‌ها نوشته شده‌اند اما اجرا نشده‌اند. فرمان مالک برای اجرای هدفمند:
-  `\.venv\Scripts\python.exe -m pytest -q src\tests\test_company_fiscal_year.py src\tests\test_company_fiscal_calendar_service.py`
+  `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_company_fiscal_year.py src\tests\test_company_fiscal_calendar_service.py`
 - هیچ Task به DONE تغییر نمی‌کند؛ ثبت اولیهٔ Company/Binding و اتصال UI همچنان باز است.
