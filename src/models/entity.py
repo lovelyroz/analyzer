@@ -1,4 +1,4 @@
-from sqlalchemy import CheckConstraint, Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
 from datetime import datetime, timezone
 from src.core.database import Base
 
@@ -27,16 +27,6 @@ class Company(Base):
     industry_id = Column(Integer, ForeignKey("industries.industry_id"), nullable=False)
     codal_symbol = Column(String(50), nullable=True)
     fiscal_year_end = Column(String(10), nullable=True)
-    # Explicit Jalali fiscal-year start month. NULL means the company setting
-    # has not been supplied; consumers that need it must fail closed.
-    fiscal_year_start_month = Column(Integer, nullable=True)
     status = Column(String(30), nullable=False, default="ACTIVE")
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, default=_utc_now_naive)
-
-    __table_args__ = (
-        CheckConstraint(
-            "fiscal_year_start_month IS NULL OR fiscal_year_start_month BETWEEN 1 AND 12",
-            name="chk_company_fiscal_year_start_month",
-        ),
-    )
