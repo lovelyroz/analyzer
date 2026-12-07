@@ -20,16 +20,16 @@ The output is a mapping *candidate*. It does not create canonical Metric IDs, ap
 |---|---:|
 | Source gray-owned cells represented | 459 |
 | Raw blank cells preserved | 89 |
-| Measure kind/unit MAPPED | 172 |
-| Measure kind/unit CANDIDATE | 284 |
+| Measure kind/unit MAPPED | 231 |
+| Measure kind/unit CANDIDATE | 228 |
 | Measure kind/unit UNCLASSIFIED | 3 |
-| Row role MAPPED | 181 |
-| Row role CANDIDATE | 278 |
+| Row role MAPPED | 246 |
+| Row role CANDIDATE | 213 |
 | Temporal role/period MAPPED | 348 |
 | Temporal role/period CANDIDATE | 9 |
 | Temporal role/period UNCLASSIFIED | 102 |
-| Fully classified across measure + row + temporal dimensions | 156 |
-| Candidate/unclassified across at least one dimension | 303 |
+| Fully classified across measure + row + temporal dimensions | 227 |
+| Candidate/unclassified across at least one dimension | 232 |
 | Canonical Metric IDs assigned | 0 |
 
 These counts describe evidence classification, not ingestion readiness. A cell may have an explicitly known unit but still lack a complete row or temporal mapping.
@@ -43,19 +43,19 @@ These counts describe evidence classification, not ingestion readiness. A cell m
 | T03 | 70 | 0 | 70 |
 | T04 | 143 | 143 | 0 |
 | T05 | 66 | 1 | 65 |
-| T06 | 48 | 4 | 44 |
-| T07 | 7 | 0 | 7 |
-| T08 | 4 | 0 | 4 |
-| T09 | 6 | 2 | 4 |
+| T06 | 48 | 48 | 0 |
+| T07 | 7 | 7 | 0 |
+| T08 | 4 | 4 | 0 |
+| T09 | 6 | 6 | 0 |
 | T10 | 18 | 0 | 18 |
 | T11 | 3 | 0 | 3 |
-| T12 | 12 | 0 | 12 |
+| T12 | 12 | 12 | 0 |
 | T13 | 3 | 0 | 3 |
 | T14 | 2 | 0 | 2 |
 | T15 | 1 | 0 | 1 |
 | T16 | 3 | 0 | 3 |
 | T17 | 5 | 5 | 0 |
-| **Total** | **459** | **156** | **303** |
+| **Total** | **459** | **227** | **232** |
 
 "Fully classified" means only that the candidate contains a non-ambiguous value-kind/unit, row-role and temporal classification under the stated rules. It does not mean that the cell has a canonical metric mapping or has passed business approval.
 
@@ -78,6 +78,11 @@ These counts describe evidence classification, not ingestion readiness. A cell m
 
 - T01/T02/T03/T05 column-to-period and audited/restated interpretation needs full column-path review, including columns that are outside the gray extraction ownership.
 - T04 current-period matrix mapping is complete for its 143/143 owned cells. Historical opening/restatement rows are outside the current gray-owned extraction set; this does not claim those historical rows have been mapped.
+- T06: all 48 cells are mapped to the four explicit aging buckets at the 1403/06/31 reporting date. The specific-provision coefficient row is percent; other rows are million-Rial amount measures.
+- T07: all seven cells are classified as deposit balances at 1403/06/31; totals are not additive with deposit components.
+- T08: all four cells are classified as off-balance-sheet commitment/managed-funds observations at 1403/06/31; they are not reclassified as on-balance-sheet assets or liabilities.
+- T09: all six cells are classified as six-month values with explicit amount/rate/ratio distinctions.
+- T12: all twelve cells are mapped to investee entity rows and explicit ownership percentage, investment cost and investment-income columns. Entity names remain dimensions, not Metrics.
 - T06 needs explicit mapping of facility categories, Rial/FX, gross/net/deductions, collateral, provision base, rate and provision amount.
 - T07 needs exact separation of deposit balance and average-rate/narrative fields.
 - T08 needs confirmation of the exact nature and obligor of off-balance-sheet commitments.
