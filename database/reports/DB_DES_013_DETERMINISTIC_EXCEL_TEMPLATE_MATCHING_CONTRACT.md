@@ -201,3 +201,30 @@ Until these gates are closed, the matcher contract is a design baseline only. Do
 ## 9. Status
 
 DB-DES-013 establishes the deterministic, fail-closed matching contract for V1. It does not close DB-ING-006 / Task 033. No ORM, migration, runtime code, database data, or tests are changed by this document.
+
+
+
+## 10. Implementation and owner-run regression status — 2026-12-07
+
+The historical design statements in §7–§9 describe the contract baseline at the time this document was authored. They are not a statement that no implementation or regression coverage exists in the current repository.
+
+Current implementation evidence:
+- The persistent BANK template catalog resolves one INDUSTRY-scoped root by `(industry_code='BANK', report_type_id)`; it does not fall back to historical COMPANY-scoped roots.
+- The resolver validates the active company identity approval and resolves the exact approved shared template version.
+- The lifecycle service validates the industry/report/template/version/hash approval scope; the canonical writer validates and persists the same shared template-version identity while preserving the company identity on the report.
+- The deterministic matcher and Excel adapter are connected to the persistent catalog/writer path. Structural matching remains fail-closed; later-workbook annotation colors are not used as runtime selection signals.
+
+Owner-run regression evidence reported on 2026-12-07:
+- Template catalog repository: 21 passed.
+- Excel adapter + template matching + canonical ingestion integration: 27 passed.
+- Template catalog + canonical input + observation DTO: 46 passed.
+- Full project suite: 2287 passed in 51.32s.
+
+The focused groups total 94 passing tests and are included within the full-suite result. These tests establish automated regression coverage for the current implementation; they do not establish production workbook acceptance.
+
+Remaining production gate:
+- Connect/register the actual owner-approved common BANK template definition and its exact approval record in the catalog.
+- Validate at least one representative real workbook through the adapter and canonical writer. If it cannot be mapped, record only the exact bank/report/workbook/sheet/cell-range mismatch and pause that exception for owner review. Do not redesign or recolor the approved shared template.
+- No migration or operational database action is authorized by this status note.
+
+Tasks 016 and 033 remain PARTIAL until the real approved template is connected and real-workbook validation is evidenced. This update does not change the approved extraction policy or reopen any settled color, geometry, or instruction decision.
