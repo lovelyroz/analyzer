@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — recent work and evidence through §9.133 are recorded. The explicit-industry-selection safeguard and its regression test are in place; the owner's first run exposed a missing close() method in the fake Session fixture, now corrected (§9.133). The production UI change was not implicated by the traceback. Awaiting rerun.
+Latest review: 2026-12-08 — recent work and evidence through §9.134 are recorded. The explicit-industry-selection UI safeguard and its regression test are now verified by the owner's rerun: 94 passed in 13.53s (§9.134). No Task status was changed.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -4298,3 +4298,18 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 فایل پس از تغییر از GitHub مجدداً دریافت و وجود متد `close()` تأیید شد. هنوز اجرای مجدد مالک برای این اصلاح گزارش نشده است؛ بنابراین تست جدید در وضعیت **منتظر راستی‌آزمایی** است و نتیجهٔ 93 passed قبلی §9.131 نباید به‌عنوان تأیید این اصلاح تلقی شود.
 
 هیچ Migration، تغییر Schema یا عملیات روی دیتابیس عملیاتی انجام نشده است. وضعیت Taskها و داشبورد §1.1 بدون تغییر باقی می‌ماند.
+
+
+## §9.134 — تأیید اصلاح انتخاب صریح صنعت و fixture — 2026-12-08
+
+مالک پس از اصلاح fixture در §9.133، همان مجموعهٔ آزمون هدفمند را مجدداً اجرا کرد و نتیجه را گزارش داد:
+
+**94 passed in 13.53s**
+
+این اجرا شامل تست جدید `test_company_registration_industry_is_not_implicitly_defaulted` و تست‌های رابط ثبت شرکت، تقویم مالی، پوستهٔ برنامه، تاریخچهٔ سهام، سرویس/محاسبهٔ سال مالی، Approval Catalog و Canonical Writer بود. بنابراین:
+- فهرست صنایع بارگذاری می‌شود، اما هیچ صنعتی به‌صورت خودکار انتخاب نمی‌شود؛
+- انتخاب اولیه خالی باقی می‌ماند و ثبت شرکت بدون انتخاب معتبر همچنان رد می‌شود؛
+- fixture تست با قرارداد Session مورد استفادهٔ UI (از جمله `close()`) سازگار است؛
+- مجموعهٔ آزمون هدفمند در اجرای گزارش‌شده بدون شکست گذشت.
+
+این نتیجه اجرای محلی مالک است؛ دستیار تستی اجرا نکرده است. این مجموعه، آزمون دستی تمام گردش‌های برنامه یا آزمون دیتابیس عملیاتی نیست. هیچ Migration، تغییر Schema یا ingestion عملیاتی انجام نشده است. وضعیت Taskها و داشبورد §1.1 صرفاً به اتکای این نتیجه تغییر نمی‌کند.
