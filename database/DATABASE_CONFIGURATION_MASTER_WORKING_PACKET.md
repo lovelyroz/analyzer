@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — recent work and evidence through §9.131 are recorded. The company fiscal-calendar UI and its application-shell integration are now covered by the owner's 93-test passing run (§9.131). No Task status was changed by this test result; the last status-register/dashboard calculation remains the closure-batch result in §9.102.
+Latest review: 2026-12-08 — recent work and evidence through §9.132 are recorded. The owner reported 93 passing targeted tests for the fiscal-calendar UI (§9.131). A subsequent static review found and corrected implicit first-industry selection in company registration; the corrective regression test is added but not yet run (§9.132). No Task status was changed.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -4261,3 +4261,25 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 **مرز شواهد:** این یک اجرای تست محلی گزارش‌شده توسط مالک است؛ دستیار تستی اجرا نکرده است. نتیجه، آزمون دستی همهٔ عملیات برنامه یا آزمون روی دیتابیس عملیاتی tehran_stock.db نیست. تست‌های ماندگاری از SQLite موقت استفاده می‌کنند. هیچ Migration، تغییر Schema یا ingestion عملیاتی در این مرحله انجام نشده است.
 
 این نتیجه صرفاً تأیید آزمون کد در دامنهٔ مجموعهٔ فوق است؛ به‌تنهایی موجب DONE شدن Taskهای PARTIAL مربوط به Template، semantic mapping یا پذیرش Workbook پارسیان نمی‌شود. وضعیت Taskها و داشبورد §1.1 بدون تغییر باقی می‌ماند.
+
+
+## §9.132 — الزام انتخاب صریح صنعت در ثبت شرکت — 2026-12-08
+
+بازبینی ایستای UI ثبت شرکت پس از نتیجهٔ 93 passed در §9.131 یک ناسازگاری با تصمیم قطعی مالک در §3.1 را آشکار کرد: متد بارگذاری فهرست صنایع، اولین صنعت Catalog را به‌صورت خودکار انتخاب می‌کرد. این رفتار می‌توانست بدون انتخاب آگاهانهٔ کاربر، صنعت پیش‌فرض ایجاد کند؛ درحالی‌که صنعت هر شرکت باید صریحاً تعیین شود و مقدار پیش‌فرض/حدس مجاز نیست.
+
+### اصلاح انجام‌شده
+- در `src/ui/company_registration.py` انتخاب خودکار اولین ردیف حذف شد و پس از بارگذاری فهرست، مقدار `industry_var` خالی می‌ماند.
+- کاربر باید صنعت را خودش از فهرست انتخاب کند؛ کنترل موجود در `_save()` همچنان ثبت بدون انتخاب معتبر را با `COMPANY_INDUSTRY_REQUIRED` رد می‌کند.
+- در `src/tests/test_company_registration_ui.py` تست `test_company_registration_industry_is_not_implicitly_defaulted` اضافه شد تا هم وجود گزینه‌های Catalog و هم خالی ماندن انتخاب اولیه را بررسی کند.
+
+### وضعیت راستی‌آزمایی و مرز تغییر
+- هر دو فایل پس از به‌روزرسانی در GitHub مجدداً دریافت و بررسی شدند.
+- نتیجهٔ **93 passed in 13.62s** در §9.131 مربوط به قبل از این اصلاح است؛ تست جدید هنوز توسط مالک اجرا نشده و نباید به آن نتیجه نسبت داده شود.
+- این اصلاح با تصمیم موجود هم‌راستاست و تصمیم معماری جدیدی ایجاد نمی‌کند. هیچ Migration، تغییر Schema یا عملیات روی دیتابیس عملیاتی انجام نشده است.
+- وضعیت Taskها و داشبورد §1.1 تغییر نکرده است.
+
+فرمان پیشنهادی برای راستی‌آزمایی پس از Fetch/Pull:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_registration_ui.py src\\tests\\test_company_fiscal_calendar_ui.py src\\tests\\test_application_shell.py src\\tests\\test_share_history_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
+```
