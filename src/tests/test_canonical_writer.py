@@ -106,7 +106,8 @@ def db(tmp_path):
                                      internal_id=metric.metric_id, approval_ref="approval-metric", is_active=True),
         ])
         template_ref = "approval-template"
-        session.add(CompanyTableTemplate(template_id="template-fixture", company_id=company.company_id,
+        session.add(CompanyTableTemplate(template_id="template-fixture", scope_type="INDUSTRY",
+            company_id=None, industry_code="BANK",
             report_type_id="PERIODIC_FINANCIAL", created_by="test-fixture"))
         session.flush()
         session.add(CompanyTableTemplateVersion(template_id="template-fixture", version_number=1,
@@ -119,7 +120,8 @@ def db(tmp_path):
             external_identity="template-monthly:1:" + "b" * 64, approval_ref=monthly_ref,
             is_active=True, scope_json=json.dumps(_approval_scope("template", "MONTHLY_ACTIVITY"),
                 sort_keys=True, separators=(",", ":"))))
-        session.add(CompanyTableTemplate(template_id="template-monthly", company_id=company.company_id,
+        session.add(CompanyTableTemplate(template_id="template-monthly", scope_type="INDUSTRY",
+            company_id=None, industry_code="BANK",
             report_type_id="MONTHLY_ACTIVITY", created_by="test-fixture"))
         session.flush()
         session.add(CompanyTableTemplateVersion(template_id="template-monthly", version_number=1,
@@ -165,7 +167,7 @@ def _approval_scope(kind, report_type_id, identity=None):
         "source_label": {"report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
         "source_header": {"report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
         "extraction_standard": {"industry_code": "BANK", "report_type_id": report_type_id},
-        "template": {"company_id": "company-1", "report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
+        "template": {"industry_code": "BANK", "report_type_id": report_type_id, "template_id": template_id, "template_version": "1", "template_sha256": "b" * 64},
     }.get(kind, {})
 
 
@@ -246,7 +248,7 @@ def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
             approval_kind="template",
             external_identity=f"{template.template_id}:{template.version}:{template.template_sha256}",
             approval_ref="approval-template-e2e", is_active=True,
-            scope_json=json.dumps({"company_id": "company-1", "report_type_id": "PERIODIC_FINANCIAL",
+            scope_json=json.dumps({"industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL",
                                    "template_id": template.template_id, "template_version": template.version,
                                    "template_sha256": template.template_sha256}, sort_keys=True, separators=(",", ":")),
         ))
