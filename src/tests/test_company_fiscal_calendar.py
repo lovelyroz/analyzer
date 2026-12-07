@@ -9,6 +9,7 @@ from src.companies.service import (
     company_fiscal_year_bounds,
     create_company,
     require_company_fiscal_year_start_month,
+    register_company,
     set_company_fiscal_year_start_month,
 )
 from src.ingestion.approval_catalog import canonical_scope_json
@@ -146,3 +147,83 @@ def test_unknown_calendar_fails_closed(company_session):
     with pytest.raises(CompanyConfigurationError) as exc:
         require_company_fiscal_year_start_month(session, company.company_id)
     assert exc.value.code == "FISCAL_YEAR_START_UNKNOWN"
+
+
+
+def test_register_company_creates_company_binding_and_fiscal_calendar_together(company_session):
+    session, industry_id = company_session
+    approval = CanonicalApproval(
+        approval_ref="approved-company-new",
+        approval_kind="company",
+        external_identity="codal-new",
+        scope_json=canonical_scope_json({"industry_code": "BANK"}),
+        is_active=True,
+    )
+    session.add(approval)
+    session.flush()
+
+    company = register_company(
+        session,
+        ticker="NEW",
+        company_name="New Bank",
+        industry_id=industry_id,
+        codal_symbol="codal-new",
+        fiscal_year_start_month=1,
+    )
+
+    binding = session.scalar(select(CanonicalIdentityBinding).where(
+        CanonicalIdentityBinding.internal_id == company.company_id,
+        CanonicalIdentityBinding.identity_kind == "company",
+        CanonicalIdentityBinding.is_active.is_(True),
+    ))
+    calendar = session.get(CanonicalCompanyFiscalCalendar, company.company_id)
+    assert company.codal_symbol == "codal-new"
+    assert binding is not None
+    assert binding.external_identity == "codal-new"
+    assert binding.approval_ref == approval.approval_ref
+    assert calendar is not None
+    assert calendar.fiscal_year_start_month == 1
+    assert calendar.source_identity == "USER_INPUT"
+
+
+def test_register_company_refuses_unapproved_identity_without_creating_company(company_session):
+    session, industry_id = company_session
+
+    with pytest.raises(CompanyConfigurationError) as exc:
+        register_company(
+            session,
+            ticker="NEW",
+            company_name="New Bank",
+            industry_id=industry_id,
+            codal_symbol="codal-not-approved",
+            fiscal_year_start_month=1,
+        )
+
+    assert exc.value.code == "APPROVAL_MISSING"
+    assert session.scalar(select(Company).where(Company.ticker == "NEW")) is None
+
+
+def test_register_company_rejects_missing_fiscal_month_before_creating_company(company_session):
+    session, industry_id = company_session
+    approval = CanonicalApproval(
+        approval_ref="approved-company-month",
+        approval_kind="company",
+        external_identity="codal-month",
+        scope_json=canonical_scope_json({"industry_code": "BANK"}),
+        is_active=True,
+    )
+    session.add(approval)
+    session.flush()
+
+    with pytest.raises(CompanyConfigurationError) as exc:
+        register_company(
+            session,
+            ticker="NEW",
+            company_name="New Bank",
+            industry_id=industry_id,
+            codal_symbol="codal-month",
+            fiscal_year_start_month=13,
+        )
+
+    assert exc.value.code == "FISCAL_YEAR_START_MONTH_INVALID"
+    assert session.scalar(select(Company).where(Company.ticker == "NEW")) is None
