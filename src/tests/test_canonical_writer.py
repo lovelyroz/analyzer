@@ -745,6 +745,53 @@ def test_monthly_activity_ytd_is_not_subject_to_periodic_quarter_alignment(db):
         assert (period.start_month, period.end_month, period.end_day) == (1, 2, 31)
 
 
+def test_monthly_activity_ytd_rejects_start_outside_company_fiscal_month(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        shared_kinds = {"company", "industry", "metric", "source_unit", "source_currency", "source_scale"}
+        for kind, identity, reference in _approval_rows("version-1", "MONTHLY_ACTIVITY"):
+            if kind in shared_kinds or kind == "template":
+                continue
+            session.add(CanonicalApproval(
+                approval_kind=kind, external_identity=identity, approval_ref=reference,
+                is_active=True,
+                scope_json=json.dumps(_approval_scope(kind, "MONTHLY_ACTIVITY", identity),
+                                      sort_keys=True, separators=(",", ":")),
+            ))
+    plan = _plan(
+        report_type_id="MONTHLY_ACTIVITY",
+        period_identity=("DURATION", (1404, 2, 1), (1404, 2, 31)),
+    )
+    with pytest.raises(CanonicalWriteError, match="YTD_START_MISMATCH"):
+        write_canonical_plan(plan, _metadata(), factory)
+    with factory() as session:
+        assert session.query(CanonicalFinancialFact).count() == 0
+
+
+def test_monthly_activity_ytd_fails_closed_without_company_fiscal_calendar(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        shared_kinds = {"company", "industry", "metric", "source_unit", "source_currency", "source_scale"}
+        for kind, identity, reference in _approval_rows("version-1", "MONTHLY_ACTIVITY"):
+            if kind in shared_kinds or kind == "template":
+                continue
+            session.add(CanonicalApproval(
+                approval_kind=kind, external_identity=identity, approval_ref=reference,
+                is_active=True,
+                scope_json=json.dumps(_approval_scope(kind, "MONTHLY_ACTIVITY", identity),
+                                      sort_keys=True, separators=(",", ":")),
+            ))
+        session.delete(session.get(CanonicalCompanyFiscalCalendar, 1))
+    plan = _plan(
+        report_type_id="MONTHLY_ACTIVITY",
+        period_identity=("DURATION", (1404, 1, 1), (1404, 2, 31)),
+    )
+    with pytest.raises(CanonicalWriteError, match="FISCAL_YEAR_START_UNKNOWN"):
+        write_canonical_plan(plan, _metadata(), factory)
+    with factory() as session:
+        assert session.query(CanonicalFinancialFact).count() == 0
+
+
 def test_periodic_financial_ytd_still_requires_three_six_nine_or_twelve_months(db):
     _engine, factory = db
     plan = _plan(period_identity=("DURATION", (1404, 1, 1), (1404, 2, 31)))
