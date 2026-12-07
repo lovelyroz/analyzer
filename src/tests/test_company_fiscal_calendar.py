@@ -57,9 +57,9 @@ def _create_company(session, industry_id, *, ticker="TST", name="Test Bank"):
     )
 
 
-def _approve_company_identity(session, company, industry_code="BANK"):
+def _bind_user_entered_company_identity(session, company, industry_code="BANK"):
     external_identity = company.codal_symbol
-    approval_ref = f"approval:{external_identity}"
+    approval_ref = f"approval:user-input-company:{external_identity}"
     session.add(CanonicalApproval(
         approval_ref=approval_ref,
         approval_kind="company",
@@ -82,7 +82,7 @@ def _approve_company_identity(session, company, industry_code="BANK"):
 def test_company_setup_rejects_invalid_fiscal_start_month(company_session, month):
     session, industry_id = company_session
     company = _create_company(session, industry_id)
-    _approve_company_identity(session, company)
+    _bind_user_entered_company_identity(session, company)
     with pytest.raises(CompanyConfigurationError) as exc:
         set_company_fiscal_year_start_month(session, company.company_id, month)
     assert exc.value.code == "FISCAL_YEAR_START_MONTH_INVALID"
@@ -96,7 +96,7 @@ def test_company_creation_does_not_duplicate_fiscal_calendar_on_company_row(comp
     assert session.get(CanonicalCompanyFiscalCalendar, company.company_id) is None
 
 
-def test_fiscal_start_requires_approved_company_identity_and_is_canonical(company_session):
+def test_fiscal_start_requires_registered_company_binding_and_is_canonical(company_session):
     session, industry_id = company_session
     company = _create_company(session, industry_id)
 
@@ -125,8 +125,8 @@ def test_companies_have_independent_canonical_fiscal_calendars(company_session):
     session, industry_id = company_session
     first = _create_company(session, industry_id, ticker="A", name="First")
     second = _create_company(session, industry_id, ticker="B", name="Second")
-    _approve_company_identity(session, first)
-    _approve_company_identity(session, second)
+    _bind_user_entered_company_identity(session, first)
+    _bind_user_entered_company_identity(session, second)
 
     set_company_fiscal_year_start_month(session, first.company_id, 1)
     set_company_fiscal_year_start_month(session, second.company_id, 7)
@@ -229,7 +229,7 @@ def test_register_company_rejects_missing_fiscal_month_before_creating_company(c
     assert session.scalar(select(Company).where(Company.ticker == "NEW")) is None
 
 
-def test_register_company_rejects_already_bound_external_identity(company_session):
+def test_register_company_rejects_already_registered_external_identity(company_session):
     session, industry_id = company_session
     existing = _create_company(session, industry_id)
     _approve_company_identity(session, existing)
