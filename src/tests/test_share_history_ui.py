@@ -21,6 +21,7 @@ def test_share_history_registers_in_host_menu_without_creating_root(monkeypatch)
     assert calls["opened_with"] is parent
     assert "سهام" in calls["label"]
 
+
 def test_share_history_ui_commits_start_date_and_observation_for_reopened_sessions(monkeypatch):
     from sqlalchemy import create_engine, select
     from sqlalchemy.orm import Session, sessionmaker
@@ -54,8 +55,12 @@ def test_share_history_ui_commits_start_date_and_observation_for_reopened_sessio
         def set(self, value):
             self.value = value
 
+    class Window:
+        pass
+
     ui = share_history.ShareHistoryWindow.__new__(share_history.ShareHistoryWindow)
     ui.session_factory = factory
+    ui.window = Window()
     ui.companies = {"Share UI Test (SHAREUI)": company_id}
     ui.company_var = Value("Share UI Test (SHAREUI)")
     ui.start_var = Value("1404-01-01")
