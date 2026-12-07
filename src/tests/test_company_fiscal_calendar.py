@@ -186,21 +186,31 @@ def test_register_company_creates_company_binding_and_fiscal_calendar_together(c
     assert calendar.source_identity == "USER_INPUT"
 
 
-def test_register_company_refuses_unapproved_identity_without_creating_company(company_session):
+def test_register_company_accepts_user_entered_codal_identity_without_external_approval(company_session):
     session, industry_id = company_session
 
-    with pytest.raises(CompanyConfigurationError) as exc:
-        register_company(
-            session,
-            ticker="NEW",
-            company_name="New Bank",
-            industry_id=industry_id,
-            codal_symbol="codal-not-approved",
-            fiscal_year_start_month=1,
-        )
+    company = register_company(
+        session,
+        ticker="NEW",
+        company_name="New Bank",
+        industry_id=industry_id,
+        codal_symbol="codal-user-entered",
+        fiscal_year_start_month=1,
+    )
 
-    assert exc.value.code == "APPROVAL_MISSING"
-    assert session.scalar(select(Company).where(Company.ticker == "NEW")) is None
+    binding = session.scalar(select(CanonicalIdentityBinding).where(
+        CanonicalIdentityBinding.internal_id == company.company_id,
+        CanonicalIdentityBinding.identity_kind == "company",
+    ))
+    assert binding is not None
+    assert binding.external_identity == "codal-user-entered"
+    approval = session.scalar(select(CanonicalApproval).where(
+        CanonicalApproval.approval_ref == binding.approval_ref,
+    ))
+    assert approval is not None
+    assert approval.approval_kind == "company"
+    assert approval.approval_ref.startswith("approval:user-input-company:")
+    assert session.get(CanonicalCompanyFiscalCalendar, company.company_id).fiscal_year_start_month == 1
 
 
 def test_register_company_rejects_missing_fiscal_month_before_creating_company(company_session):
