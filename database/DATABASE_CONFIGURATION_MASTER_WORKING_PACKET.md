@@ -4122,3 +4122,65 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 **فایل‌های تست اصلاح‌شده:**
 - `src/tests/test_company_registration_ui.py`
 - `src/tests/test_share_history_ui.py`
+
+## §9.128 — تکمیل ممیزی ثبت شواهد Parsian و آزمون‌های Catalog — 2026-12-07
+
+ممیزی تطبیقی این Master Packet با خروجی‌های ثبت‌شده در گفتگوهای اخیر نشان داد که §9.108 تا §9.111 بخشی از مسیر ساخت Candidate و بازبینی DB-ING-011 را پوشش می‌دادند، اما سه خروجی مستقلِ DB-ING-007 row-axis، پیشنهاد معنایی DB-ING-009 و ماتریس کاندید DB-ING-010، به‌همراه نتیجهٔ نهایی اصلاح fixture با شناسه DB-FIX-008B، هنوز به‌صورت یکپارچه در Packet ثبت نشده بودند. این بند شکاف مستندسازی را می‌بندد؛ هیچ‌یک از وضعیت‌های Task را به‌تنهایی DONE نمی‌کند.
+
+### 1. DB-ING-007 — استخراج شواهد محور ردیف و واحد از Workbook فعلی
+
+فایل منبع `excel/parsian_periodic.xlsx` با SHA-256 برابر `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85` و اندازهٔ 34,450 بایت، به‌صورت read-only بررسی شد. فایل ذخیره یا بازنویسی نشد.
+
+خروجی‌ها:
+- `database/reports/DB_ING_007_PARSIAN_CURRENT_WORKBOOK_ROW_AXIS_AND_UNIT_EXTRACTION.md`
+- `database/reports/parsian_current_workbook_row_axis_and_unit_extraction.json`
+
+شواهد استخراج‌شده: Worksheet برابر `Recovered_Sheet1`، محدودهٔ استفاده‌شده `A1:L411`، تعداد 17 جدول و 15 partition، تعداد 218 برچسب محور ردیف (178 برچسب زرد)، 49 سلول حاوی شاهد واحد/نوع سنجه، 459 سلول خاکستری متعلق به محدوده‌های استخراج، 89 سلول خاکستری خالی که مقدار خام خالی آن‌ها حفظ شده، 368 سلول غیرخالی خارج از محدوده‌های مالکیت و 4 یافتهٔ حل‌نشده. هر 459 سلول خاکستری به مسیر شاهد ردیف و Header متصل شده‌اند؛ عدد یا بزرگی مقدار برای حدس واحد استفاده نشده است.
+
+این خروجی صرفاً بستهٔ شواهد خام است؛ Metric ID، نگاشت اجرایی، تأیید Template یا مجوز ingestion تولیدی ایجاد نمی‌کند. اصلاح معنایی بعدی T17 در DB-ING-009/010 باید به‌صورت override پایین‌دستی اعمال شود و JSON خام DB-ING-007 بدون تغییر باقی بماند.
+
+### 2. DB-ING-009 — پیشنهاد معنایی محور ردیف
+
+گزارش `database/reports/DB_ING_009_PARSIAN_CURRENT_WORKBOOK_ROW_SEMANTIC_MAPPING_PROPOSAL.md` بر پایهٔ 218 برچسب ردیف، 49 شاهد واحد و 459 پیوند سلول خاکستری تهیه شد. برای 17 جدول، خانوادهٔ مفهومی ردیف‌ها، نقش موجودی/جریان/نرخ/نسبت/مقدار به‌ازای سهم، جمع‌ها و زیرجمع‌ها، خطر دوباره‌شماری بین جدول‌های خلاصه و تفصیلی و ابعاد مستقل تشریح شد؛ هیچ Metric ID یا نگاشت اجرایی نهایی ساخته نشد.
+
+اصلاح مهم T17: سلول‌های `A404:E404` پنج Header مستقل‌اند و `A405:E405` مقادیر متناظر آن‌ها هستند. `A405` مقدار عددی است، نه برچسب ردیف؛ نباید به‌عنوان row label برای `B405:E405` منتشر شود. A405 تا D405 مبلغ به میلیون ریال‌اند و E405 درصد پیشنهادی تقسیم سود است. این override فقط در لایهٔ معنایی اعمال می‌شود؛ شواهد خام DB-ING-007 و مالکیت ساختاری 459 سلول تغییر نمی‌کنند.
+
+### 3. DB-ING-010 — ماتریس کاندید معنایی 459 سلول
+
+گزارش `database/reports/DB_ING_010_PARSIAN_BANK_PERIODIC_459_CELL_SEMANTIC_MAPPING_CANDIDATE.md` و ماتریس `database/reports/parsian_bank_periodic_cell_semantic_mapping_candidate.json` برای هر یک از 459 سلول خاکستری یک رکورد شاهد-محور ایجاد کردند. ماتریس 89 مقدار خام خالی را حفظ می‌کند و برای نوع سنجه/واحد، نقش ردیف، نقش/بازهٔ زمانی و نقش مقدار طبقه‌بندی کاندید ارائه می‌دهد.
+
+| شاخص ماتریس DB-ING-010 | تعداد |
+|---|---:|
+| سلول‌های تحت مالکیت | 459 |
+| مقدار خام خالی حفظ‌شده | 89 |
+| Measure kind/unit: MAPPED / CANDIDATE | 231 / 228 |
+| Row role: MAPPED / CANDIDATE | 246 / 213 |
+| Temporal role/period: MAPPED / CANDIDATE / UNCLASSIFIED | 348 / 9 / 102 |
+| کاملاً طبقه‌بندی‌شده در هر سه بُعد | 227 |
+| دارای دست‌کم یک بُعد candidate/unclassified | 232 |
+| Canonical Metric ID تخصیص‌یافته | 0 |
+
+این اعداد وضعیت شواهد طبقه‌بندی‌اند، نه آمادگی ingestion یا تأیید Catalog. ماتریس صراحتاً تفاوت EPS (ریال به‌ازای سهم)، نرخ/نسبت/درصد، مبلغ پولی به میلیون ریال و مانده/جریان را حفظ می‌کند؛ جمع‌ها و زیرجمع‌ها قابل جمع با اجزای خود نیستند. T04 دارای 143/143 سلول جاریِ تحت مالکیت با نقش‌های شواهدی است؛ T06، T07، T08، T09 و T12 نیز در Candidate طبقه‌بندی‌های مشخص‌تری دارند، اما این به معنی تخصیص Metric ID یا تأیید معنایی نهایی نیست.
+
+### 4. DB-FIX-008B — اصلاح fixtureهای Template Catalog و نتیجهٔ تست
+
+اجرای اولیهٔ `src/tests/test_template_catalog_repository.py` نتیجهٔ `19 passed, 5 failed` داشت؛ شکست‌ها در مسیرهای definition validation و Catalog compatibility با Header inheritance از نوع `PARENT` رخ دادند. اصلاح fixtureها به‌جای تضعیف validation انجام شد: fixtureهای approval/source-label و source-header به fingerprint واقعی Template تولیدشده متصل شدند و کنترل ownership و fingerprint در runtime حفظ شد.
+
+نتیجهٔ اجرای مجدد گزارش‌شده توسط مالک برای `src/tests/test_template_catalog_repository.py`: **25 passed in 8.74s**. این نتیجه فقط همان فایل تست را پوشش می‌دهد و نباید به‌عنوان پذیرش کامل Template، ثبت Catalog یا تأیید تولیدی تفسیر شود.
+
+### 5. DB-ING-011 و نتیجهٔ regression گسترده‌تر
+
+§9.111 مرجع جزئیات بازبینی DB-ING-011 است و همچنان معتبر است: از 232 رکورد candidate/unresolved، نقش و نوع مبلغ برای همهٔ 232 قابل طبقه‌بندی تشخیص داده شد؛ 223 مورد از نظر نقش زمانی نیز قابل طبقه‌بندی بودند و 9 سلول T13–T16 به‌دلیل Headerهای دارای تاریخ صرف، بدون شاهد مستقل کافی برای بازه/مبنای زمانی، provisional باقی ماندند. همچنین B211 و D211 اثر پولی تغییر نرخ ارز هستند، نه خود نرخ؛ اصلاح D211 در گزارش review پیشنهاد شد اما در JSON ذخیره نشد.
+
+پس از اصلاحات مربوط به Template Catalog و Candidateها، مالک اجرای مجموعهٔ 9 فایل تست زیر را با نتیجهٔ **149 passed in 23.44s** گزارش کرد: `test_template_catalog_repository.py`، `test_excel_template_catalog.py`، `test_excel_template_matching.py`، `test_excel_adapter.py`، `test_excel_canonical_ingestion_integration.py`، `test_excel_canonical_input.py`، `test_excel_observation_dto.py`، `test_canonical_ingestion_admission.py` و `test_canonical_writer.py`. این نتیجه regression کد جاری در دامنهٔ همین 9 فایل را نشان می‌دهد؛ پذیرش Template واقعی، approval، semantic Metric Catalog یا ingestion تولیدی را ثابت نمی‌کند.
+
+### 6. وضعیت و موانع باز
+
+- فایل XLSX فعلی و hash آن شناسایی شده‌اند؛ Candidate ساختاری DB-ING-006 و Candidate معنایی DB-ING-010 همچنان غیرمصوب‌اند.
+- JSON ماتریس DB-ING-010 پس از بازبینی DB-ING-011 به‌روزرسانی نشد؛ کنترل خودکار approval نوشتن را رد کرد. گزارش DB-ING-011 شاهد بررسی است، نه نسخهٔ ذخیره‌شدهٔ ماتریس. هیچ مسیر جایگزینی برای دور زدن این کنترل مجاز نیست.
+- 9 سلول زمانی T13–T16، نگاشت نهایی ستون‌ها/دوره‌ها و وضعیت حسابرسی/تجدید ارائه، Metric/Dimension IDها، روابط duplicate و reconciliation و پذیرش Workbook مستقلِ دورهٔ بعد همچنان نیازمند تعیین تکلیف‌اند.
+- Tasks 007 / DB-DES-002 و 008 / DB-DES-003 همچنان PARTIAL هستند؛ Tasks 016 / DB-ING-003 و 033 / DB-ING-006 نیز PARTIAL باقی می‌مانند. شواهد جدید به‌تنهایی هیچ‌یک را DONE نمی‌کند.
+- نتیجهٔ 149 تست در این بخش مربوط به مسیر Template/Excel/Canonical است؛ نتیجهٔ 91 تست UI در §9.127 ثبت شده و دو مجموعه، دامنه‌های متفاوت دارند و نباید با هم جمع شوند.
+- هیچ Migration، تغییر Schema، ثبت/تأیید Template در Catalog، ingestion یا نوشتن در `tehran_stock.db` عملیاتی انجام نشده است. تست‌ها را مالک اجرا کرده است؛ دستیار تستی اجرا نکرده است.
+
+**قدم بعدی ایمن:** پیش از هر تغییر در ماتریس، مسیر مجاز و موردتأیید برای ثبت بازبینی DB-ING-011 تعیین شود؛ سپس با استفاده از تصمیم ثبت‌شدهٔ ماه شروع سال مالی پارسیان در §9.112 و قرارداد YTD بانک‌ها، فقط امکان رفع ابهام زمانی 9 سلول T13–T16 به‌صورت یک پیشنهاد مستند بررسی شود. این بررسی نباید JSON خام DB-ING-007 را تغییر دهد، نباید ماتریس قفل‌شدهٔ DB-ING-010 را دور بزند و نباید بدون شواهد کافی به نگاشت اجرایی تبدیل شود.
