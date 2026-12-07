@@ -3735,3 +3735,32 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 - هیچ فرم ثبت شرکت یا اتصال به پوستهٔ برنامه پیاده‌سازی نشد، زیرا پوسته/مسیر ایجاد شرکت در مخزن فعلی وجود ندارد.
 - این بازبینی مجوز اجرای Migration یا نوشتن در دیتابیس عملیاتی نیست.
 - DB-DES-003 و Task 008 همچنان PARTIAL می‌مانند تا اتصال کامل قرارداد دوره، رفتار YTD/standalone و پذیرش مسیر واقعی مستند و آزموده شود. Taskهای 016 و 033 نیز تحت تأثیر این بررسی تغییر وضعیت نمی‌دهند.
+
+## §9.114 — اجرای کنترل عمومی مرز YTD در Canonical Writer — 2026-12-07
+
+پس از بازبینی reply.md ایجنت محلی، گزارش شد که ایجنت به‌علت read-only بودن workspace نتوانسته فایل منبعی را ذخیره کند؛ هیچ تغییر محلی از آن مأموریت گزارش نشده است. بنابراین اصلاح مستقل در مخزن کد انجام شد.
+
+### تغییر کد
+
+- فایل src/ingestion/canonical_writer.py، تابع _validate_report_calendar اصلاح شد.
+- کنترل وجود تقویم شرکت، منشأ تنظیم، approval معتبر و شروع در روز اول ماه fiscal_year_start_month اکنون برای همهٔ Factهای DURATION با duration_basis=YTD اجرا می‌شود؛ دیگر به PERIODIC_FINANCIAL محدود نیست.
+- قاعدهٔ اضافهٔ هم‌ترازی ۳/۶/۹/۱۲ماهه و پایان ماه همچنان فقط برای PERIODIC_FINANCIAL اعمال می‌شود؛ MONTHLY_ACTIVITY صرفاً باید از مرز سال مالی شرکت شروع شود و مشمول فرض دوره‌ای نیست.
+- Factهای INSTANT و DURATION با مبنای STANDALONE از کنترل مرز YTD عبور نمی‌کنند و به تنظیم شروع سال مالی مقید نشده‌اند.
+- نبود تقویم همچنان با FISCAL_YEAR_START_UNKNOWN و نبود منشأ با FISCAL_YEAR_SOURCE_MISSING به‌صورت fail-closed رد می‌شود.
+
+### تست‌های افزوده‌شده
+
+در src/tests/test_canonical_writer.py دو تست اضافه شد:
+
+1. test_monthly_activity_ytd_rejects_start_outside_company_fiscal_month — رد YTD گزارش فعالیت ماهانه‌ای که از ماهی غیر از ماه شروع ثبت‌شده شرکت آغاز شده است.
+2. test_monthly_activity_ytd_fails_closed_without_company_fiscal_calendar — رد YTD گزارش فعالیت ماهانه در صورت نبود تنظیم تقویم شرکت.
+
+تست موجود test_monthly_activity_ytd_is_not_subject_to_periodic_quarter_alignment حفظ شد تا ثابت کند گزارش فعالیت ماهانه با وجود الزام شروع درست YTD، مشمول قاعدهٔ ۳/۶/۹/۱۲ماهه گزارش دوره‌ای نیست. تست‌های موجود PERIODIC_FINANCIAL نیز قاعدهٔ هم‌ترازی را حفظ می‌کنند.
+
+### راستی‌آزمایی و محدودیت
+
+- هر دو فایل منبع پس از update مجدداً از master دریافت شدند و وجود تغییرات دقیق تأیید شد.
+- هیچ تستی اجرا نشد؛ نتایج تست برای این تغییر هنوز در انتظار اجرای مالک پروژه است.
+- هیچ Migration، Schema، دیتابیس عملیاتی، داده، workbook یا Template تغییر نکرد.
+- این تغییر فقط اعتبارسنجی YTD در مسیر Canonical Writer را کامل‌تر می‌کند؛ سرویس ثبت/ویرایش تقویم شرکت و فرم UI هنوز وجود ندارند و باید جداگانه پیاده‌سازی شوند.
+- reply.md دست‌نخورده باقی ماند؛ گزارش آن مربوط به تلاش ایجنت پیش از این تغییرات است و نباید به‌عنوان گزارش تغییرات جدید تلقی شود.
