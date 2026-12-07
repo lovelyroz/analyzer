@@ -363,3 +363,26 @@ The source labels are not identical in scope: A13 is «درآمد تسهیلات
 - Before any production binding, the owner-approved definition must resolve the treatment of debt securities and other funding costs, reporting basis (consolidated/separate), temporal basis (period/YTD), dimensions, and applicability to the exact company/report template.
 
 This evidence narrows the source candidate but does not approve a Metric, binding, formula, or production mapping. The Canonical BANK Stage 5 guard remains in place; G2 remains OPEN and Task019 remains PARTIAL. No code, schema, migration, or operational database was changed in this source audit.
+
+
+## 17. NII temporal comparability check — 2026-12-07
+
+The two reconciled A15 observations in §16 are **not a valid historical growth pair**:
+
+- Column B is the current period ended 1403/06/31, an interim six-month reporting period in this sample.
+- Column D is the restated comparative period ended 1402/12/29, the prior fiscal year-end (a twelve-month annual period).
+
+They differ in duration and end-date convention. Dividing one by the other or passing them as consecutive comparable NII levels would produce a misleading growth rate. The fact that both values are extracted statement amounts and that their row arithmetic reconciles does not make their time bases comparable.
+
+### Required selector for baseline_nii_growth
+
+A future NII history loader must only construct growth observations from a sequence with an approved like-for-like period basis, including:
+- same duration (e.g. six months compared with prior-year six months, or twelve months compared with prior-year twelve months);
+- same fiscal start/end convention and same company fiscal calendar;
+- same NII metric definition, report template, entity/consolidation basis and dimensions;
+- consistent YTD-versus-standalone treatment, with any YTD-to-standalone derivation explicitly approved and lineage-preserving;
+- each observation selected under the existing point-in-time publication cutoff and report-version ranking rules.
+
+Until such a comparable series exists, base_nii may be investigated as a single source fact under its own period contract, but baseline_nii_growth must remain unavailable. Do not substitute zero, compare interim YTD with annual totals, or use a growth rate inferred from the two columns in §16.
+
+This is a source-period audit only. It creates no production mapping or growth formula. The Canonical BANK Stage 5 guard remains; G2 remains OPEN and Task019 remains PARTIAL. No code, schema, migration, or operational database was changed.
