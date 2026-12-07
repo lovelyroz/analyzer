@@ -3486,3 +3486,18 @@ A13 درآمد تسهیلات اعطایی، سپرده‌گذاری و اورا
 - در نتیجه، هیچ‌یک از دو نمونه فعلاً Fact قابل ingest یا مبنای محاسبه رشد Canonical فراهم نمی‌کنند. برای ادامه باید خود XLSXها از نظر مقادیر B/C/D، رنگ سلول‌ها، واحد، تطبیق A13+A14 با A15 و هویت ناشر پست‌بانک بررسی شوند.
 
 **تصمیم:** A15 در سه نمونه، نامزد پرتکرار NII باقی می‌ماند؛ اما Metric/Binding مشترک BANK فعال نمی‌شود و `baseline_nii_growth` همچنان unavailable است. تعریف دامنه درآمد اوراق بدهی و هزینه‌های تأمین مالی، مبنای تلفیق، قابلیت استخراج سلول‌ها و معنای رشد در مقادیر منفی هنوز تأیید نشده‌اند. Guard مسیر Canonical BANK حفظ می‌شود؛ G2 باز و Task019 همچنان PARTIAL است. هیچ کد، schema، Migration یا DB عملیاتی تغییر نکرده و هیچ تستی اجرا نشده است. جزئیات در DB_DES_011، بخش 19 ثبت شد.
+
+## 9.100 Existing BANK Excel extraction template is the cross-bank standard — 2026-12-07
+
+**Owner clarification (binding decision):** The already-developed and owner-approved BANK Excel extraction template, including its cell-color semantics and accompanying extraction instructions, is the common standard for **all banks**, not a one-off Parsian-only convention.
+
+Operational rule:
+- Apply the existing approved template and its written instructions when extracting every subsequent BANK report/workbook. Do not recolor workbooks, redesign the color scheme, recreate the instructions, or re-audit the same color semantics for each bank/report.
+- Treat the existing template's color rules, fixed cell/range selection, header/label interpretation, and exclusions as settled cross-bank extraction policy. Reuse them consistently; do not infer a new rule from a newly encountered workbook merely because its appearance differs.
+- The same standard applies across banks and their supported report workbooks. Bank-specific work is limited to mapping the source workbook/report to the existing template and extracting the corresponding data under the established rules; it is not a request to repeat template design.
+- If a report cannot be mapped to the existing template, record only the precise mismatch (bank, report type, workbook/sheet, cell/range, and conflicting source feature) and pause that exception for owner review. Do not silently alter the shared template or ask the owner to repeat an already-settled decision.
+- A genuine, explicitly approved exception must be narrowly documented and must not weaken or replace the common BANK standard for other reports.
+
+This clarification supersedes any interpretation in earlier sample-specific audit notes that would require recoloring or revalidating the extraction color policy independently for each bank. Existing sample reports remain evidence/examples; they are not separate template authorities.
+
+No code, schema, migration, operational database, or test execution is authorized or implied by this decision. It is a settled extraction-process rule and must be followed in subsequent BANK ingestion work.
