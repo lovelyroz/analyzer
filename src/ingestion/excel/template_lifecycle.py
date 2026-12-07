@@ -44,11 +44,13 @@ class TemplateLifecycleService:
                 raise ValueError("TEMPLATE_SCOPE_INVALID")
             industry_row = self.session.scalar(select(Industry).where(
                 Industry.industry_code == resolved_industry))
+            if industry_row is None:
+                raise ValueError("TEMPLATE_INDUSTRY_BINDING_MISSING")
             industry_binding = self.session.scalar(select(CanonicalIdentityBinding).where(
                 CanonicalIdentityBinding.identity_kind == "industry",
                 CanonicalIdentityBinding.external_identity == resolved_industry,
-                CanonicalIdentityBinding.internal_id == industry_row.industry_id if industry_row else False,
-                CanonicalIdentityBinding.is_active.is_(True))) if industry_row else None
+                CanonicalIdentityBinding.internal_id == industry_row.industry_id,
+                CanonicalIdentityBinding.is_active.is_(True)))
             if industry_binding is None:
                 raise ValueError("TEMPLATE_INDUSTRY_BINDING_MISSING")
             try:
