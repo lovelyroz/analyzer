@@ -3618,3 +3618,12 @@ No code, schema, migration, operational database, or test execution is authorize
 - Taskهای 016 و 033 همچنان PARTIAL می‌مانند تا اتصال Template مصوب واقعی و اعتبارسنجی Workbook واقعی مستند شود.
 - وضعیت کلی داشبورد تغییر نمی‌کند؛ این شواهد پیشرفت معیارمحور درون Taskهای PARTIAL است، نه دلیل DONE کردن آن‌ها.
 
+
+
+## §9.106 — مانع تطبیق منشأ فایل Template پارسیان — 2026-12-07
+
+بازبینی فقط‌خواندنی اسناد Template نشان داد سه اثرانگشت متفاوت برای فایل منبع ثبت شده است: Annotation Map مقدار `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0`، Candidate Register و Candidate Audit مقدار `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`، و گزارش متنی نهایی Audit مقدار `69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06` را ثبت می‌کنند. گزارش متنی نهایی دو Worksheet را توصیف می‌کند؛ Annotation Map یک Worksheet را. فایل XLSX منبع نیز در درخت مخزن موجود نیست تا اثرانگشت فعلی مستقلاً بررسی شود.
+
+وضعیت `REVIEW_READY` در `parsian_template_candidate_audit_current.json` فقط عبور Candidate Register از کنترل‌های ساختاری خودش را برای hash ثبت‌شده در همان گزارش نشان می‌دهد؛ این وضعیت نه تأیید مالک است و نه تأیید Template تولیدی. خود Register همچنان `CANDIDATE_ONLY_NOT_APPROVED` است. بنابراین هیچ‌یک از این سه hash نباید حدسی به‌عنوان نسخه مرجع انتخاب شود و از این اسناد نباید `TemplateVersion` یا approval تولیدی ساخته شود.
+
+**پیش‌نیاز بعدی:** فایل دقیق و مصوب مشترک BANK باید از نظر مالکیت/نسخه مشخص و hash آن ثبت شود؛ سپس اسناد Candidate با همان منبع تطبیق یا به‌طور مستند جایگزین شوند. پس از آن امکان ثبت تعریف مصوب و اعتبارسنجی Workbook واقعی در Adapter/Writer وجود دارد. تصمیم Template مشترک BANK و قواعد رنگی مصوب تغییر نمی‌کنند. هیچ فایل XLSX، تست، اسکریپت، migration یا دیتابیس عملیاتی در این بررسی اجرا یا تغییر داده نشد. هیچ مجوزی برای عملیات DB صادر نشده است.
