@@ -3627,3 +3627,18 @@ No code, schema, migration, operational database, or test execution is authorize
 وضعیت `REVIEW_READY` در `parsian_template_candidate_audit_current.json` فقط عبور Candidate Register از کنترل‌های ساختاری خودش را برای hash ثبت‌شده در همان گزارش نشان می‌دهد؛ این وضعیت نه تأیید مالک است و نه تأیید Template تولیدی. خود Register همچنان `CANDIDATE_ONLY_NOT_APPROVED` است. بنابراین هیچ‌یک از این سه hash نباید حدسی به‌عنوان نسخه مرجع انتخاب شود و از این اسناد نباید `TemplateVersion` یا approval تولیدی ساخته شود.
 
 **پیش‌نیاز بعدی:** فایل دقیق و مصوب مشترک BANK باید از نظر مالکیت/نسخه مشخص و hash آن ثبت شود؛ سپس اسناد Candidate با همان منبع تطبیق یا به‌طور مستند جایگزین شوند. پس از آن امکان ثبت تعریف مصوب و اعتبارسنجی Workbook واقعی در Adapter/Writer وجود دارد. تصمیم Template مشترک BANK و قواعد رنگی مصوب تغییر نمی‌کنند. هیچ فایل XLSX، تست، اسکریپت، migration یا دیتابیس عملیاتی در این بررسی اجرا یا تغییر داده نشد. هیچ مجوزی برای عملیات DB صادر نشده است.
+
+
+## §9.107 — تطبیق فایل XLSX موجود در مخزن با اثرانگشت‌ها — 2026-12-07
+
+اصلاحیهٔ §9.106: در زمان این بررسی، فایل `excel/parsian_periodic.xlsx` در شاخهٔ `master` موجود است؛ بنابراین گزارهٔ «فایل XLSX در درخت مخزن موجود نیست» در §9.106 دیگر معتبر نیست و با این بند جایگزین می‌شود.
+
+فایل فعلی 34,450 بایت است و SHA-256 محاسبه‌شده از بایت‌های خود فایل برابر است با:
+
+`55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`
+
+این مقدار دقیقاً با `source_sha256` در هر دو فایل `parsian_template_candidate_register.json` و `parsian_template_candidate_audit_current.json` یکسان است. بستهٔ XLSX فقط یک worksheet part دارد و Register/Audit نام آن را `Recovered_Sheet1` با ordinal برابر 1 ثبت می‌کنند. بنابراین هویت فایل فعلی مخزن به‌عنوان revision دارای hash `552667…` تثبیت شد؛ این بخش از اختلاف منشأ حل شده است.
+
+دو سند دیگر به revision متفاوت تعلق دارند: Annotation Map مقدار `95f94e…` را ثبت کرده و خروجی متنی Audit نیز fingerprint تاریخی دیگری/شواهد نسخهٔ قبلی را منعکس می‌کند. این دو سند نباید به‌عنوان گزارش ممیزی byte-identical فایل فعلی معرفی شوند. Candidate Audit برای فایل فعلی `REVIEW_READY` است، اما `approval_status=CANDIDATE_ONLY_NOT_APPROVED` باقی می‌ماند؛ پس این تطبیق، فایل فعلی را به‌عنوان **نسخهٔ موجود و قابل‌شناسایی Candidate** تعیین می‌کند، نه Template تولیدی مصوب مالک.
+
+گام باقیمانده برای عبور از Candidate به مرجع تولیدی: تأیید صریح مالک دربارهٔ همین فایل/اثر انگشت و تأیید هندسهٔ 17 جدول و 15 partition ثبت‌شده در Candidate Register، سپس ثبت approval رسمی با scope دقیق BANK/report type/template/version/hash و اعتبارسنجی فایل واقعی از Adapter تا Writer است. تا آن زمان Taskهای 016 و 033 PARTIAL می‌مانند. هیچ XLSX، تست، اسکریپت، migration یا دیتابیس عملیاتی در این بررسی تغییر یا اجرا نشده است.
