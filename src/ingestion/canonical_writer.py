@@ -172,7 +172,7 @@ def _write_in_transaction(
     ))
     if existing is not None:
         report = session.get(CanonicalReport, existing.canonical_report_id)
-        if report is None or not _same_version(session, existing, report, plan, metadata, company_id, template_version_id):
+        if report is None or not _same_version(session, existing, report, plan, metadata, company_id, industry_code, template_version_id):
             raise CanonicalWriteError("REPORT_VERSION_CONFLICT")
         old_facts = session.scalars(select(CanonicalFinancialFact).where(
             CanonicalFinancialFact.report_version_id == existing.canonical_report_version_id
@@ -726,7 +726,7 @@ def _get_or_create_dimensions(session: Session, fact: PlannedFact) -> CanonicalD
 
 def _same_version(session: Session, version: CanonicalReportVersion, report: CanonicalReport,
                   plan: CanonicalPersistencePlan, metadata: ReportWriteMetadata, company_id: int,
-                  template_version_id: int) -> bool:
+                  industry_code: str, template_version_id: int) -> bool:
     first = plan.facts[0]
     supersedes_id = None
     if plan.supersedes_version_id is not None:
@@ -751,7 +751,7 @@ def _same_version(session: Session, version: CanonicalReportVersion, report: Can
         version.template_id == first.template_id,
         version.template_version == first.template_version,
         version.template_sha256 == normalize_sha256(first.template_sha256),
-        version.template_approval_ref == _template_approval_ref(session, first),
+        version.template_approval_ref == _template_approval_ref(session, first, industry_code),
         version.template_version_id == template_version_id,
         version.supersedes_version_id == supersedes_id,
     ))
