@@ -6,6 +6,8 @@ or persist company settings and does not assign fiscal-year labels.
 """
 from __future__ import annotations
 
+from datetime import timedelta
+
 import jdatetime
 
 from src.core.jalali import JalaliDate, validate_jalali_date
@@ -33,6 +35,6 @@ def fiscal_year_bounds_for_date(
 
     start = (start_year, fiscal_year_start_month, 1)
     next_start = jdatetime.date(start_year + 1, fiscal_year_start_month, 1)
-    end_date = next_start - jdatetime.timedelta(days=1)
+    end_date = next_start - timedelta(days=1)
     end = (end_date.year, end_date.month, end_date.day)
     return start, end
