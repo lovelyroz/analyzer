@@ -90,3 +90,52 @@ def test_company_registration_ui_commit_persists_company_binding_and_fiscal_cale
         assert calendar is not None
         assert calendar.fiscal_year_start_month == 1
     engine.dispose()
+
+
+def test_company_registration_industry_is_not_implicitly_defaulted():
+    class Value:
+        def __init__(self):
+            self.value = "unexpected-default"
+
+        def set(self, value):
+            self.value = value
+
+        def get(self):
+            return self.value
+
+    class Combo:
+        values = None
+
+        def configure(self, **kwargs):
+            self.values = kwargs["values"]
+
+    class Result:
+        def all(self):
+            return [type("IndustryRow", (), {
+                "industry_name": "Bank", "industry_code": "BANK", "industry_id": 7,
+            })()]
+
+    class Session:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+        def scalars(self, statement):
+            return Result()
+
+    ui = company_registration.CompanyRegistrationWindow.__new__(
+        company_registration.CompanyRegistrationWindow,
+    )
+    ui.session_factory = Session
+    ui.industry_ids = {}
+    ui.industry_var = Value()
+    ui.industry_box = Combo()
+    ui.window = object()
+
+    ui._load_industries()
+
+    assert ui.industry_box.values == ["Bank (BANK)"]
+    assert ui.industry_var.get() == ""
+    assert ui.industry_ids == {"Bank (BANK)": 7}
