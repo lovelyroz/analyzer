@@ -221,3 +221,15 @@ Keep semantic slots `UNCLASSIFIED` until column meaning, period, audit/restateme
 - Catalog registration and approval: NOT PERFORMED; candidate only.
 - Independent later-period workbook and adapter/canonical-writer acceptance: OPEN.
 - Tasks 016 and 033: PARTIAL.
+
+
+## 14. Non-persistent TemplateVersion-shaped candidate built
+
+A machine-readable structural definition has now been assembled from DB-ING-005's exact workbook cell evidence and the reconciled 60 spans:
+
+- `database/reports/parsian_bank_periodic_template_definition_candidate.json`
+- `database/reports/DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md`
+
+The candidate contains 17 TABLE rules, 15 SUBTABLE rules, 94 non-empty literal header text anchors and 60 explicit extraction-span records. Every child is `PARENT`; each table/child's `owned_ranges` is restricted to its exact owned spans. Header text anchors include all non-empty literal cells within each header candidate rectangle (including non-blue text anchors) so the structural text fingerprint does not silently discard visible header context. The artifact also preserves the 101 observed merged ranges as sidecar evidence.
+
+This is a **non-persistent candidate definition**, not a database DRAFT. Its template ID/version labels are provisional. No `create_draft()`, `add_extraction_span()`, approval, or DB operation was executed. The candidate is ready for deterministic definition diagnostics and then a later authorized draft-registration step, subject to the unresolved merged-range contract and semantic mapping.
