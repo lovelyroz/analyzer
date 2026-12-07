@@ -3977,3 +3977,44 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 ```powershell
 .\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_registration_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
 ```
+
+
+## §9.122 — حذف الزام تأیید بیرونی هویت CODAL و ثبت هویت با مسئولیت کاربر — 2026-12-07
+
+### تصمیم الزام‌آور مالک
+
+هر دادهٔ CODAL که برای کار برنامه لازم باشد اما در گزارش‌های ورودی موجود نباشد، توسط **کاربر وارد می‌شود**. ورود این اطلاعات، از جمله شناسه/نماد CODAL شرکت، نیازمند تأییدیهٔ معتبر هویت از CODAL یا استعلام بیرونی نیست. مسئولیت صحت دادهٔ واردشده با کاربر است.
+
+این تصمیم، مانع «تأییدیهٔ معتبر هویت CODAL» که در §9.121 به‌عنوان مانع ثبت شرکت ذکر شده بود، برمی‌دارد و آن بخش را از نظر الزام کسب‌وکاری supersede می‌کند.
+
+### تطبیق با قرارداد فنی فعلی
+
+بازبینی نشان داد مدل فعلی `CanonicalIdentityBinding.approval_ref` و قرارداد پذیرش canonical برای شرکت، هنوز یک مرجع داخلی از نوع `company` را اجباری می‌کنند. حذف سادهٔ این مرجع باعث نقض FK و شکست مسیر canonical ingestion می‌شد.
+
+برای سازگاری با قرارداد موجود، `register_company` اکنون در نبود رکورد فعال متناظر، یک ردیف داخلی `CanonicalApproval` با شناسهٔ `approval:user-input-company:<uuid>` ایجاد می‌کند و آن را به binding وصل می‌کند. این ردیف:
+
+- **تأییدیهٔ CODAL نیست**؛ هیچ استعلام یا تطبیق بیرونی ادعا نمی‌کند؛
+- فقط ثبت داخلی شناسه‌ای است که کاربر وارد کرده و برای حفظ FK و قرارداد فعلی canonical لازم است؛
+- دامنهٔ صنعت را ثبت می‌کند و از ایجاد binding تکراری برای همان external identity جلوگیری می‌شود؛
+- در همان تراکنش ثبت شرکت و تقویم مالی ایجاد می‌شود؛ در صورت خطا caller باید rollback کند.
+
+فرم نیز عنوان فیلد و توضیح آن را اصلاح کرده است: شناسه CODAL توسط کاربر وارد می‌شود و صحت آن از CODAL استعلام نمی‌شود.
+
+### فایل‌های اصلاح‌شده
+
+- `src/companies/service.py`: ثبت شرکت بدون نیاز به Approval قبلی؛ ایجاد مرجع داخلی user-input فقط برای سازگاری با مدل موجود.
+- `src/companies/fiscal_calendar_service.py`: اصلاح توضیح قرارداد؛ binding داخلی لازم است، اما دلیل تأیید بیرونی CODAL نیست.
+- `src/ui/company_registration.py`: حذف ادعای «هویت CODAL تأییدشده» از فرم.
+- `src/tests/test_company_fiscal_calendar.py`: جایگزینی تست رد هویت فاقد Approval با تست موفقیت ثبت شناسهٔ واردشده توسط کاربر، بدون Approval بیرونی.
+
+### دامنهٔ این تغییر
+
+این تغییر الزام تأیید هویت CODAL را از onboarding برمی‌دارد؛ تأییدهای مستقل و مصوب مربوط به Template، استاندارد استخراج، Metric، واحد، مقیاس، دوره و سایر catalogها همچنان برقرارند و با این تصمیم حذف نمی‌شوند.
+
+هیچ استعلام CODAL، Migration، تغییر دیتابیس عملیاتی یا اجرای تست توسط دستیار انجام نشده است. مالک باید پس از Fetch/Pull، مجموعهٔ تست را اجرا کند. نتیجهٔ قبلی 78 passed مربوط به قبل از این تغییر است.
+
+فرمان پیشنهادی:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_company_registration_ui.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_approval_catalog.py src\\tests\\test_canonical_writer.py
+```
