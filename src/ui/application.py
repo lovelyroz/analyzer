@@ -1,0 +1,70 @@
+"""Minimal Tkinter application shell hosting the existing UI components.
+
+This shell deliberately does not initialize, migrate, or seed the database.
+Database lifecycle remains an explicit operational responsibility.
+"""
+from __future__ import annotations
+
+import tkinter as tk
+from tkinter import ttk
+
+from src.ui.company_registration import register_company_menu_action
+from src.ui.share_history import register_share_history_menu_action
+
+
+class AnalyzerApplication:
+    """Host the currently implemented desktop screens in one Tk root."""
+
+    def __init__(self, root: tk.Tk) -> None:
+        self.root = root
+        self.root.title("سامانه تحلیل مالی")
+        self.root.geometry("900x600")
+        self.root.minsize(760, 480)
+        self._build_menu()
+        self._build_home()
+
+    def _build_menu(self) -> None:
+        menu_bar = tk.Menu(self.root)
+        management_menu = tk.Menu(menu_bar, tearoff=False)
+
+        register_company_menu_action(management_menu, self.root)
+        register_share_history_menu_action(management_menu, self.root)
+
+        menu_bar.add_cascade(label="مدیریت", menu=management_menu)
+
+        application_menu = tk.Menu(menu_bar, tearoff=False)
+        application_menu.add_command(label="خروج", command=self.root.destroy)
+        menu_bar.add_cascade(label="برنامه", menu=application_menu)
+
+        self.root.configure(menu=menu_bar)
+
+    def _build_home(self) -> None:
+        frame = ttk.Frame(self.root, padding=28)
+        frame.pack(fill="both", expand=True)
+
+        ttk.Label(
+            frame,
+            text="سامانه تحلیل مالی",
+            font=("TkDefaultFont", 18, "bold"),
+        ).pack(pady=(36, 12))
+
+        ttk.Label(
+            frame,
+            text=(
+                "برای ثبت شرکت یا مدیریت تاریخچه تعداد کل سهام، "
+                "از منوی «مدیریت» استفاده کنید."
+            ),
+            wraplength=680,
+            justify="center",
+        ).pack(pady=8)
+
+
+def main() -> None:
+    """Start the desktop event loop exactly once."""
+    root = tk.Tk()
+    AnalyzerApplication(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()
