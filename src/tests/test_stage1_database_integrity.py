@@ -31,8 +31,8 @@ def test_migration_reaches_version_ten_without_forecast_tables_and_is_idempotent
     engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(engine)
 
-    assert runner.upgrade() == 13
-    assert runner.upgrade() == 13
+    assert runner.upgrade() == 17
+    assert runner.upgrade() == 17
     tables = set(inspect(engine).get_table_names())
     assert "normalized_financial_fact_inputs" in tables
     assert not ({"forecast_versions", "forecast_input_refs"} & tables)
@@ -75,8 +75,8 @@ def test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows():
         connection.execute(text("INSERT INTO forecast_input_refs (forecast_version_id, fact_key) VALUES (:id, 'REV')"), {"id": forecast_id})
 
     runner = MigrationRunner(engine)
-    assert runner.upgrade() == 13
-    assert runner.upgrade() == 13
+    assert runner.upgrade() == 17
+    assert runner.upgrade() == 17
     tables = set(inspect(engine).get_table_names())
     assert not ({"forecast_versions", "forecast_input_refs"} & tables)
     assert "normalized_financial_fact_inputs" in tables
