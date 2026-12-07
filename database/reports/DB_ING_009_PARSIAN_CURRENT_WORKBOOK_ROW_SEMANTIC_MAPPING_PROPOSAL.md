@@ -54,7 +54,7 @@ The exact cell extraction resolves the former A405 anomaly. The source cell is n
 | D405 | سود سهام مصوب مجمع سال مالي گذشته | 0 | AMOUNT, million Rial; prior-year AGM-approved dividend amount | Metric ID, exact fiscal-year date and payment status remain unassigned |
 | E405 | پيشنهاد هيئت مديره درخصوص درصد تقسيم سود سال مالي جاري | 0 | RATE/PERCENT, not money; current-financial-year board payout proposal, candidate PLAN | Exact horizon and canonical Metric ID remain unassigned |
 
-The five gray cells remain in the 459-cell ownership set. This correction changes their semantic treatment, not their structural ownership. The 218 count in DB-ING-007 is the raw extraction count and should not be presented as 218 verified descriptive labels without correcting for A405.
+The five gray cells remain in the 459-cell ownership set. This correction changes their semantic treatment, not their structural ownership. The 218 count in DB-ING-007 is the raw extraction count and should not be presented as 218 verified descriptive labels without correcting for A405. **Important lineage rule:** the DB-ING-007 JSON is preserved as raw extraction evidence and still carries the erroneous `same_row_label=A405` path on each of the five T17 links (A405:E405). A downstream semantic consumer must apply this DB-ING-009 override: T17 has no descriptive yellow row label; A404:E404 are the five semantic field headers, and A405:E405 are the corresponding values. Do not propagate A405 as the row label for B405:E405. This is a semantic-path correction only; it does not change the 459-cell structural ownership, source coordinates, raw values, or DB-ING-007 artifact.
 
 ## 4. Cross-table duplicate controls
 
