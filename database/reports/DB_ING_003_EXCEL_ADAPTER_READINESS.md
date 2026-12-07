@@ -137,3 +137,12 @@ These are materially different fingerprints and workbook observations. The candi
 The XLSX source itself is not present in the repository tree. Consequently, no current source workbook can be independently fingerprinted or reconciled from repository contents. Do not create a production `TemplateVersion`, approval record, or importer output from these artifacts, and do not select one hash by preference. The approved shared BANK template policy remains unchanged.
 
 **Next acceptance prerequisite:** obtain the exact owner-approved BANK workbook revision used as the common template, fingerprint that file, then reconcile or supersede the stale candidate artifacts against that exact source. Only after the workbook identity and its approved geometry are established should the definition be registered and exercised through the real adapter/writer path. No workbook was modified, no script/test/migration was run, and no operational database was accessed for this review.
+
+
+## Provenance reconciliation update — workbook now present (2026-12-07)
+
+The prior statement that the XLSX was absent is superseded. The current `master` tree contains `excel/parsian_periodic.xlsx` (34,450 bytes; Git blob `df550e399c86d597665e2d0b17255d9254b218a4`). Its independently computed file SHA-256 is `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`, which exactly matches both the current candidate register and candidate audit. The XLSX package contains one worksheet part; the candidate register/audit identify it as `Recovered_Sheet1` at ordinal 1.
+
+This resolves the identity of the workbook currently stored in the repository: it is the `552667…` candidate revision. It does not make that candidate an owner-approved production template. The annotation map's `95f94e…` fingerprint and the final text audit's recorded fingerprint/evidence are from a different historical revision; they must not be silently attributed to the current XLSX. Candidate audit remains `REVIEW_READY` with `CANDIDATE_ONLY_NOT_APPROVED`, so production registration/approval is still blocked pending owner confirmation of the exact template geometry and formal approval. Tasks 016 and 033 remain PARTIAL.
+
+No workbook or operational database was modified; no test, script, or migration was run.
