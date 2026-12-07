@@ -3501,3 +3501,16 @@ Operational rule:
 This clarification supersedes any interpretation in earlier sample-specific audit notes that would require recoloring or revalidating the extraction color policy independently for each bank. Existing sample reports remain evidence/examples; they are not separate template authorities.
 
 No code, schema, migration, operational database, or test execution is authorized or implied by this decision. It is a settled extraction-process rule and must be followed in subsequent BANK ingestion work.
+
+
+## §9.101 — دامنه دقیق استاندارد Template در پروژه بانک‌ها — 2026-12-07
+
+**توضیح تکمیلی و قطعی مالک درباره §9.100:**
+
+قاعده عمومی معماری همچنان این است که الگوی استخراج برای هر شرکت/دامنه مربوطه تعیین می‌شود؛ اما برای دامنه فعلی پروژه، یعنی **صنعت BANK، یک الگوی استاندارد مشترک برای همه بانک‌ها کافی و لازم‌الاجراست**. بنابراین در فاز آماده‌سازی دیتابیس بانک‌ها:
+- فقط یک الگوی استخراج BANK با رنگ‌بندی و دستورالعمل مصوب موجود مرجع همه بانک‌هاست؛ برای هر بانک Template جداگانه ساخته یا رنگ‌بندی مجدد نمی‌شود.
+- این تصمیم فعلاً فقط برای بانک‌ها قطعی است و به معنی تعمیم همین Template به شرکت‌ها یا صنایع دیگر نیست.
+- درباره الگوی استخراج شرکت‌ها/صنایع غیربانکی بعداً و در زمان ورود آن‌ها به دامنه توسعه تصمیم‌گیری خواهد شد؛ هیچ قاعده‌ای برای آن‌ها از این تصمیم استنتاج نشود.
+- دامنه فعلی آماده‌سازی دیتابیس و توسعه ingestion فقط BANK است. کارهای بعدی باید با همین دامنه محدود پیش بروند و از بازکردن مجدد تصمیم‌های تثبیت‌شده بانک‌ها خودداری کنند.
+
+این بخش، تفسیر دامنه‌ای §9.100 را دقیق می‌کند و با قاعده عمومی Company Table Layout Template برای صنایع دیگر تعارضی ایجاد نمی‌کند.
