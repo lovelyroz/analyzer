@@ -239,9 +239,9 @@ def test_adapter_resolves_template_by_scope_and_rejects_cross_scope_selections()
     assert mismatched_selection.submissions == ()
 
 
-def test_multi_period_report_preserves_explicit_ytd_and_standalone_semantics():
-    source, template = _source_and_template(("1240", "330"))
-    ytd = replace(
+def test_multi_period_bank_report_preserves_distinct_explicit_ytd_periods():
+    source, template = _source_and_template(("1240", "980"))
+    current_ytd = replace(
         _spec(),
         period=JalaliPeriod(
             TemporalType.DURATION,
@@ -251,6 +251,38 @@ def test_multi_period_report_preserves_explicit_ytd_and_standalone_semantics():
         ),
         period_mapping=_approved("period-1404-six-month-ytd"),
     )
+    comparative_ytd = replace(
+        _spec(),
+        period=JalaliPeriod(
+            TemporalType.DURATION,
+            (1403, 1, 1),
+            (1403, 6, 31),
+            DurationBasis.YTD,
+        ),
+        period_mapping=_approved("period-1403-six-month-ytd"),
+    )
+    source_hash = sha256(source).hexdigest()
+
+    result = adapt_excel_source(
+        source,
+        template=template,
+        selections_by_coordinate={"B2": current_ytd, "C2": comparative_ytd},
+        admit=True,
+        revision=_revision(source_hash),
+    )
+
+    assert result.accepted
+    assert result.admission_plan is not None
+    facts_by_period = {fact.period_identity: fact for fact in result.admission_plan.facts}
+    assert len(facts_by_period) == 2
+    assert facts_by_period[("DURATION", (1404, 1, 1), (1404, 6, 31))].duration_basis == "YTD"
+    assert facts_by_period[("DURATION", (1403, 1, 1), (1403, 6, 31))].duration_basis == "YTD"
+    assert {fact.value_integer for fact in facts_by_period.values()} == {1240, 980}
+    assert {submission.candidate.source_coordinate for submission in result.submissions} == {"B2", "C2"}
+
+
+def test_adapter_rejects_standalone_duration_for_bank_periodic_report():
+    source, template = _source_and_template(("330",))
     standalone = replace(
         _spec(),
         period=JalaliPeriod(
@@ -261,26 +293,14 @@ def test_multi_period_report_preserves_explicit_ytd_and_standalone_semantics():
         ),
         period_mapping=_approved("period-1404-q2-standalone"),
     )
-    source_hash = sha256(source).hexdigest()
-
     result = adapt_excel_source(
         source,
         template=template,
-        selections_by_coordinate={"B2": ytd, "C2": standalone},
-        admit=True,
-        revision=_revision(source_hash),
+        selections_by_coordinate={"B2": standalone},
     )
-
-    assert result.accepted
-    assert result.admission_plan is not None
-    facts_by_period = {fact.period_identity: fact for fact in result.admission_plan.facts}
-    assert len(facts_by_period) == 2
-    assert facts_by_period[("DURATION", (1404, 1, 1), (1404, 6, 31))].duration_basis == "YTD"
-    assert facts_by_period[("DURATION", (1404, 4, 1), (1404, 6, 31))].duration_basis == "STANDALONE"
-    assert {fact.value_integer for fact in facts_by_period.values()} == {1240, 330}
-    assert facts_by_period[("DURATION", (1404, 1, 1), (1404, 6, 31))].source_value_decimal == Decimal("1240")
-    assert facts_by_period[("DURATION", (1404, 4, 1), (1404, 6, 31))].source_value_decimal == Decimal("330")
-    assert {submission.candidate.source_coordinate for submission in result.submissions} == {"B2", "C2"}
+    assert not result.accepted
+    assert "BANK_PERIODIC_DURATION_MUST_BE_YTD" in {item.code for item in result.diagnostics}
+    assert result.admission_plan is None
 
 
 def test_instant_period_and_exact_decimal_survive_the_full_chain():
