@@ -1014,3 +1014,53 @@ def test_historical_v9_combined_slot_identity_mutation_is_rejected_with_inherite
         binding = session.get(TemplateHeaderBinding, child.node_id)
         assert (binding.binding_mode, binding.source_node_id) == ("INHERIT", parent.node_id)
         assert session.get(TemplateExtractionSpan, inherited_span.span_id) is not None
+
+def test_table_merged_range_fingerprint_round_trips_via_existing_structural_fingerprint(catalog_session):
+    session, _company_id = catalog_session
+    base = _definition("1")
+    original = base.tables[0]
+    fingerprint = "b" * 64
+    rule = TableRule(
+        code=original.code,
+        title_cell=original.title_cell,
+        title_text=original.title_text,
+        bounds=original.bounds,
+        title_search_range=original.title_search_range,
+        header_cells=original.header_cells,
+        partitions=original.partitions,
+        owned_ranges=original.owned_ranges,
+        excluded_ranges=original.excluded_ranges,
+        merged_range_fingerprint=fingerprint,
+    )
+    definition = TemplateVersion(
+        template_id=base.template_id,
+        version=base.version,
+        approved=base.approved,
+        source_workbook_sha256=base.source_workbook_sha256,
+        worksheet_name=base.worksheet_name,
+        worksheet_ordinal=base.worksheet_ordinal,
+        tables=(rule,),
+    )
+
+    with session.begin_nested():
+        repository = TemplateCatalogRepository(session)
+        version = repository.create_draft(
+            template_id="template-test",
+            industry_code="BANK",
+            report_type_id="PERIODIC_FINANCIAL",
+            version_label="1",
+            source_workbook_sha256=definition.source_workbook_sha256,
+            actor="test-operator",
+            definition=definition,
+        )
+        node = session.scalar(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == version.template_version_id,
+            TemplateLayoutNode.node_code == "income",
+        ))
+
+        assert node is not None
+        assert node.structural_fingerprint == fingerprint
+        loaded = repository._load_definition(version)
+        assert loaded.tables[0].merged_range_fingerprint == fingerprint
+        assert loaded.template_sha256 == definition.template_sha256
+
