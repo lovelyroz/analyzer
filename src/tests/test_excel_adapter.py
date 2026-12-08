@@ -554,8 +554,9 @@ def test_adapter_expands_period_groups_from_matched_template_owned_cells_and_ret
     facts = {fact.source_coordinate: fact for fact in result.admission_plan.facts}
     assert facts["B2"].period_identity == ("DURATION", (1404, 1, 1), (1404, 6, 31))
     assert facts["C2"].period_identity == ("DURATION", (1403, 1, 1), (1403, 6, 31))
-    assert facts["B2"].period_mapping_approval_ref == "approval-period-1404-ytd"
-    assert facts["C2"].period_mapping_approval_ref == "approval-period-1404-ytd"
+    period_mapping_approval = ("period_mapping", "period-1404-ytd", "approval-period-1404-ytd")
+    assert period_mapping_approval in facts["B2"].approval_references
+    assert period_mapping_approval in facts["C2"].approval_references
     assert facts["B2"].metric_id == facts["C2"].metric_id == "metric-sales"
     assert facts["B2"].source_unit == facts["C2"].source_unit == "unit-rial"
 
