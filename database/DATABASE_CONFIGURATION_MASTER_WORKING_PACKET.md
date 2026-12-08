@@ -4608,3 +4608,41 @@ AttributeError: 'PlannedFact' object has no attribute 'period_mapping_approval_r
 اتصال گروه‌های دوره به Adapter در §9.144 ثبت شده و این نتیجهٔ موفق، آزمون regression مربوط به آن را نیز پوشش می‌دهد. منشأ و evidence انتساب در خروجی Adapter باقی می‌مانند و هنوز به Admission Plan یا دیتابیس منتقل نمی‌شوند؛ این محدودیت مطابق تصمیم ثبت‌شده در §9.144 است.
 
 Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL هستند و داشبورد §1.1 تغییری نمی‌کند. هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشده است.
+
+
+## §9.147 — بررسی زنجیرهٔ ماندگاری منشأ Period Assignment — 2026-12-08
+
+پس از اتصال گروه‌های انتساب دوره به Excel Adapter (§9.144)، زنجیرهٔ داده از Adapter تا Writer و مدل فیزیکی Provenance بررسی شد. هدف، تعیین این بود که منشأ انتخاب دوره و ارجاع‌های شواهد، همراه Fact تا مرحلهٔ ذخیره‌سازی باقی می‌مانند یا خیر.
+
+### یافته‌های تأییدشده
+
+1. در `src/ingestion/excel/period_assignment.py` هر انتساب به‌صورت `PeriodAssignment` شامل موارد زیر است:
+   - مختصات سلول؛
+   - شناسهٔ گروه؛
+   - `JalaliPeriod` صریح؛
+   - منشأ از یکی از `SOURCE_HEADER`، `OWNER_APPROVED_CONTRACT` یا `USER_EXPLICIT_SELECTION`؛
+   - `evidence_refs`.
+2. در `src/ingestion/excel/adapter.py` خروجی `ExcelAdapterResult.period_assignments` این اطلاعات را حفظ می‌کند و مختصات موردنیاز را از سلول‌های مشاهده‌شدهٔ تحت مالکیت Template می‌گیرد. گروه‌ها باید پوشش دقیق و بدون هم‌پوشانی داشته باشند.
+3. دورهٔ واقعی هر Fact از طریق `CanonicalInputSpec.period` به Candidate و سپس به `PlannedFact.period_identity` منتقل می‌شود.
+4. تأییدیهٔ `period_mapping` در `PlannedFact.approval_references` باقی می‌ماند؛ Writer آن را با scope شامل `report_type_id`، `temporal_type` و `duration_basis` دوباره resolve می‌کند. بنابراین **هویت و تأییدیهٔ نگاشت نوع/مبنای دوره** در مسیر فعلی حفظ و کنترل می‌شود.
+5. اما `group_id`، `origin` و `evidence_refs` از Adapter به `CanonicalInputCandidate`، `PlannedFact` و `CanonicalFactProvenance` منتقل نمی‌شوند.
+6. مدل فیزیکی `CanonicalFactProvenance` در `src/models/canonical.py` فقط منبع/نسخهٔ فایل، شیت، مختصات، نوع مقدار، استخراج‌کننده، متن مقدار منبع، token و `approval_references_json` را نگه می‌دارد. Writer نیز همین فیلدها را ذخیره و در replay مقایسه می‌کند؛ فیلد مستقلی برای منشأ و شواهد انتساب دوره وجود ندارد.
+
+### نتیجه و مرزبندی
+
+- دورهٔ زمانی و `period_mapping` approval در زنجیرهٔ Canonical حفظ می‌شوند؛ بنابراین دادهٔ زمانی Fact و مجوز نگاشت آن از بین نمی‌رود.
+- با این حال، توضیح قابل‌ممیزی دربارهٔ **چرا و بر اساس کدام شاهد، این دوره به این مختصات اختصاص داده شده** پس از خروج از Adapter ماندگار نیست.
+- این یک شکاف در provenance ممیزی است، نه نقص در محاسبه یا اعتبارسنجی خود دوره؛ Candidate، Admission و Writer همچنان دورهٔ صریح را اعتبارسنجی می‌کنند.
+- افزودن این metadata به `approval_references_json` بدون تغییر قرارداد آن مجاز نیست؛ این فیلد در حال حاضر فهرست سه‌تایی‌های approval است و Writer برای resolve و replay دقیقاً به همین ساختار متکی است.
+- افزودن ستون/جدول جدید یا تغییر Schema نیز در این مرحله انجام نمی‌شود؛ ابتدا باید قرارداد provenance و چرخهٔ عمر گروه‌های period assignment مشخص شود تا metadata تکراری یا غیرقابل‌بازتولید ذخیره نشود.
+
+### اقدام بعدی
+
+گام بعدی، تهیهٔ یک طرح کوچک و بدون Migration برای **قرارداد provenance انتساب دوره** است: تعیین اینکه دادهٔ ماندگار در سطح هر Fact ثبت شود یا در سطح گروه انتساب، نحوهٔ ارجاع به شواهد، و قواعد replay/idempotency. طرح باید با مدل فعلی `CanonicalFactProvenance` و writer سازگار باشد و هیچ دوره یا approval را خودکار تولید نکند. تا تصویب این قرارداد، انتقال metadata به DB یا تغییر Schema متوقف می‌ماند.
+
+### وضعیت آزمون و عملیات
+
+- آخرین نتیجهٔ آزمون گزارش‌شده توسط مالک: `101 passed in 14.61s` (§9.146).
+- برای این بررسی، هیچ تستی اجرا نشد؛ هیچ کدی تغییر نکرد.
+- هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد.
+- Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL هستند و داشبورد §1.1 تغییری نمی‌کند.
