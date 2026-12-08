@@ -17,6 +17,7 @@ from src.ingestion.common.financial_numbers import parse_financial_number
 from src.ingestion.common.sha256 import is_sha256, normalize_sha256
 from src.ingestion.excel.deterministic_matcher import TemplateMatchResult
 from src.ingestion.excel.dto import CellObservation, CellValueKind, WorkbookObservation
+from src.ingestion.excel.report_types import PERIODIC_FINANCIAL
 
 
 class CandidateValidationError(ValueError):
@@ -262,6 +263,11 @@ def build_candidate(
     label = _selection(spec.source_label, "source label") if spec.source_label is not None else None
     header = _selection(spec.source_header, "source header") if spec.source_header is not None else None
     temporal, start, end, basis = _period(spec.period)
+    if report_type == PERIODIC_FINANCIAL and temporal is TemporalType.DURATION and basis is not DurationBasis.YTD:
+        raise CandidateValidationError(
+            "BANK_PERIODIC_DURATION_MUST_BE_YTD",
+            "BANK PERIODIC_FINANCIAL duration facts must be cumulative YTD; standalone quarters are not source inputs.",
+        )
     dimensions = tuple((_selection(item.dimension, "dimension"), _selection(item.value, "dimension value")) for item in spec.dimensions)
     if len({key for key, _ in dimensions}) != len(dimensions):
         raise CandidateValidationError("DIMENSION_AMBIGUOUS", "Dimension identities must be unique; implicit or duplicate dimensions are rejected.")
