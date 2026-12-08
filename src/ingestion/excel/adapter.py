@@ -295,6 +295,7 @@ def adapt_excel_source(
                 required_coordinates=required_coordinates,
             )
         except PeriodAssignmentError as exc:
+            period_assignments = ()
             diagnostics.append(ExcelAdapterDiagnostic(exc.code))
 
     for coordinate in fallback_rules:
