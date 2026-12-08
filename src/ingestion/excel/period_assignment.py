@@ -133,6 +133,8 @@ def resolve_period_assignment_groups(
 def apply_period_assignment_groups(
     base_selections: Mapping[str, CanonicalInputSpec],
     groups: tuple[PeriodAssignmentGroup, ...],
+    *,
+    required_coordinates: tuple[str, ...] | None = None,
 ) -> dict[str, CanonicalInputSpec]:
     """Attach explicit period groups to period-free semantic selections.
 
@@ -155,9 +157,16 @@ def apply_period_assignment_groups(
             raise PeriodAssignmentError("PERIOD_ALREADY_ASSIGNED", f"Base selection at {coordinate} already contains a period.")
         normalized[coordinate] = spec
 
+    required = tuple(sorted(normalized)) if required_coordinates is None else required_coordinates
     assignments = resolve_period_assignment_groups(
         groups,
-        required_coordinates=tuple(sorted(normalized)),
+        required_coordinates=required,
     )
+    required_set = set(required)
+    if set(normalized) != required_set:
+        raise PeriodAssignmentError(
+            "PERIOD_BASE_SELECTION_SCOPE_MISMATCH",
+            "Base semantic selections must cover exactly the required owned coordinates.",
+        )
     periods = {item.coordinate: item.period for item in assignments}
     return {coordinate: replace(spec, period=periods[coordinate]) for coordinate, spec in normalized.items()}
