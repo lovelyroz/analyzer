@@ -158,6 +158,18 @@ def test_valid_batch_returns_immutable_writer_owned_executable_plan():
         plan.facts = ()
 
 
+def test_bank_periodic_duration_rejects_standalone_basis():
+    standalone = replace(
+        _candidate(),
+        period_start_jalali=(1404, 4, 1),
+        period_end_jalali=(1404, 6, 31),
+        duration_basis=DurationBasis.STANDALONE,
+    )
+    with pytest.raises(AdmissionRejected) as exc:
+        prepare_canonical_batch((standalone,), revision=_revision())
+    assert AdmissionCode.BANK_PERIODIC_DURATION_MUST_BE_YTD in _codes(exc)
+
+
 def test_one_invalid_candidate_rejects_the_entire_batch():
     valid = _candidate()
     invalid = replace(valid, metric_id="", metric_approval_ref="")
