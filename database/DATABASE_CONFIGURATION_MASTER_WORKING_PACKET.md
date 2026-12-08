@@ -4587,3 +4587,24 @@ AttributeError: 'PlannedFact' object has no attribute 'period_mapping_approval_r
 این اصلاح صرفاً آزمون را با ساختار فعلی و صریح Admission Plan هم‌راستا می‌کند؛ مدل داده یا رفتار production تغییر نکرده است. آزمون پس از اصلاح هنوز توسط مالک اجرا و تأیید نشده است؛ بنابراین نتیجهٔ 100 passed / 1 failed قبلی همچنان آخرین نتیجهٔ آزمون موجود است و نباید به‌عنوان اجرای موفق گزارش شود.
 
 هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد. Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL هستند و داشبورد §1.1 تغییر نمی‌کند.
+
+
+## §9.146 — نتیجهٔ اجرای مالک پس از اصلاح آزمون اتصال Period Assignment به Adapter — 2026-12-08
+
+مالک پس از دریافت اصلاح §9.145، مجموعهٔ آزمون‌های هدفمند زیر را اجرا کرد:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_period_assignment.py src\tests\test_excel_adapter.py src\tests\test_excel_canonical_input.py src\tests\test_canonical_ingestion_admission.py src\tests\test_canonical_writer.py
+```
+
+نتیجهٔ گزارش‌شده توسط مالک:
+
+```
+101 passed in 14.61s
+```
+
+این نتیجه، آزمون اصلاح‌شدهٔ بررسی period-mapping approval در `PlannedFact.approval_references` و مجموعهٔ هدفمند مرتبط با DTO انتساب دوره، Excel Adapter، Candidate، Admission و Writer را طبق خروجی اعلام‌شده تأیید می‌کند. اجرای مستقل تست توسط دستیار انجام نشده است.
+
+اتصال گروه‌های دوره به Adapter در §9.144 ثبت شده و این نتیجهٔ موفق، آزمون regression مربوط به آن را نیز پوشش می‌دهد. منشأ و evidence انتساب در خروجی Adapter باقی می‌مانند و هنوز به Admission Plan یا دیتابیس منتقل نمی‌شوند؛ این محدودیت مطابق تصمیم ثبت‌شده در §9.144 است.
+
+Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL هستند و داشبورد §1.1 تغییری نمی‌کند. هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشده است.
