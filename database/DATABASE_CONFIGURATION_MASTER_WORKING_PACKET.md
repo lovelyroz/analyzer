@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — §9.143 records owner execution of the period-assignment DTO and related Excel/Canonical regression suite: 99 passed in 15.26s. No Task status changed.
+Latest review: 2026-12-08 — §9.144 records the explicit period-group integration at the Excel Adapter boundary. Regression tests were added; owner execution is pending. No Task status changed.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -4533,3 +4533,33 @@ Candidate پارسیان همچنان تأییدنشده است؛ JSON قفل‌
 این نتیجه به‌تنهایی اتصال DTO به UI یا تکمیل گردش end-to-end ورود گزارش را اثبات نمی‌کند. Adapter همچنان از طریق `selections_by_coordinate` مصرف‌کنندهٔ احتمالی خروجی DTO است؛ ادغام عملی در گردش ورود گزارش هنوز انجام نشده است. Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL باقی می‌مانند و داشبورد §1.1 تغییر نمی‌کند.
 
 هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشده است.
+
+
+## §9.144 — اتصال DTO انتساب گروه‌های دوره به مرز Excel Adapter — 2026-12-08
+
+پس از نتیجهٔ موفق آزمون‌های §9.143 و بازبینی READ-ONLY ایجنت در `reply.md`، مانع اصلی تأیید شد: Adapter فقط `CanonicalInputSpec` کامل می‌پذیرفت و هیچ فراخوانی به DTO انتساب دوره نداشت. اتصال محدود زیر انجام شد.
+
+### تغییرات
+
+- `src/ingestion/excel/adapter.py` اکنون ورودی اختیاری `period_assignment_groups` می‌پذیرد. مسیر قبلی بدون این آرگومان حفظ شده و همچنان Specهای دارای دورهٔ صریح را می‌پذیرد.
+- در مسیر جدید، `selections_by_coordinate` باید شامل انتخاب‌های معنایی per-coordinate و فاقد period باشد. Adapter پس از تطبیق موفق Template، مختصات موردنیاز را از سلول‌های مشاهده‌شده در `match.owned_coordinate_map` و Worksheet منطبق استخراج می‌کند؛ کاربر یا فراخواننده نمی‌تواند محدودهٔ موردنیاز را به‌جای Template تعیین کند.
+- گروه‌ها فقط در صورت پوشش کامل و یکتای مختصات استخراجی پذیرفته می‌شوند. گروه ناقص، هم‌پوشان، خارج از محدوده، مختصات نامعتبر یا Spec دارای period قبلی با خطای fail-closed رد می‌شود.
+- `apply_period_assignment_groups` در `src/ingestion/excel/period_assignment.py` پارامتر اختیاری `required_coordinates` گرفته و تطابق دقیق مجموعهٔ Specهای معنایی با محدودهٔ مالکیت‌یافتهٔ Template را کنترل می‌کند.
+- `ExcelAdapterResult.period_assignments` منشأ، شناسهٔ گروه و `evidence_refs` هر انتساب را به فراخواننده برمی‌گرداند؛ بنابراین شواهد در لایهٔ Adapter دور ریخته نمی‌شوند. این metadata فعلاً transient است و در Candidate/Admission یا دیتابیس ذخیره نمی‌شود؛ ذخیرهٔ دائمی آن خارج از دامنهٔ این تغییر و نیازمند تصمیم/قرارداد جداگانه است.
+- `period_mapping` و سایر Approvalهای معنایی همچنان روی هر Spec و مختصات مستقل باقی می‌مانند و با `dataclasses.replace` فقط فیلد period اضافه می‌شود. کنترل کاتالوگ Approval همچنان از مسیر `approval_validator` موجود انجام می‌شود؛ DTO شناسه یا Approval جدید تولید نمی‌کند.
+- قاعدهٔ BANK `PERIODIC_FINANCIAL`، یعنی DURATION/YTD-only، بدون تغییر و در مرزهای Candidate/Admission/Writer باقی است. این اتصال هیچ قاعده‌ای را به `MONTHLY_ACTIVITY` تعمیم نمی‌دهد.
+
+### تست‌های Regression افزوده‌شده
+
+در `src/tests/test_excel_adapter.py` دو تست اضافه شد:
+
+1. انتساب دو گروه زمانی متفاوت به مختصات B2/C2 بر مبنای محدودهٔ Template منطبق، حفظ شواهد در خروجی Adapter، و حفظ Metric، Unit و period-mapping approval در Admission Plan.
+2. رد گروه‌هایی که همهٔ سلول‌های مشاهده‌شدهٔ متعلق به Template را پوشش نمی‌دهند.
+
+### فایل‌ها و SHAهای ثبت‌شده
+
+- `src/ingestion/excel/adapter.py` — `38198339cb7c3df81524eaaf89e83928da3d0ccb`
+- `src/ingestion/excel/period_assignment.py` — `74d53fae227e953e252dc9d98b4c1155584b0b34`
+- `src/tests/test_excel_adapter.py` — `6ea182aaaa2fce82ef5cde42f1c93132206a0854`
+
+فایل‌ها پس از تغییر از GitHub بازخوانی و SHA آن‌ها بررسی شد. تست‌ها اجرا نشده‌اند و نتیجه باید توسط مالک اعلام شود. هیچ UI، Template/Catalog/Approval، Schema، Migration یا دیتابیس عملیاتی تغییر نکرده است. Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL هستند و داشبورد §1.1 بدون تغییر می‌ماند.
