@@ -4563,3 +4563,27 @@ Candidate پارسیان همچنان تأییدنشده است؛ JSON قفل‌
 - `src/tests/test_excel_adapter.py` — `6ea182aaaa2fce82ef5cde42f1c93132206a0854`
 
 فایل‌ها پس از تغییر از GitHub بازخوانی و SHA آن‌ها بررسی شد. تست‌ها اجرا نشده‌اند و نتیجه باید توسط مالک اعلام شود. هیچ UI، Template/Catalog/Approval، Schema، Migration یا دیتابیس عملیاتی تغییر نکرده است. Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL هستند و داشبورد §1.1 بدون تغییر می‌ماند.
+
+
+## §9.145 — اصلاح assertion آزمون period-mapping پس از اتصال Adapter — 2026-12-08
+
+در بررسی `zErrors.md`، اجرای اعلام‌شدهٔ مالک شامل 100 تست موفق و یک شکست در آزمون جدید اتصال گروه‌های دوره به Adapter بود:
+
+```
+1 failed, 100 passed in 14.69s
+AttributeError: 'PlannedFact' object has no attribute 'period_mapping_approval_ref'
+```
+
+بررسی قرارداد نشان داد این شکست ناشی از assertion نادرست آزمون بود، نه فقدان دادهٔ Approval در Admission Plan:
+
+- `PlannedFact` عمداً Approvalهای مرتبط را در مجموعهٔ `approval_references` نگهداری می‌کند و فیلد مستقل `period_mapping_approval_ref` ندارد.
+- تبدیل Candidate به PlannedFact، مرجع نگاشت دوره را با ساختار `("period_mapping", period_mapping_id, period_mapping_approval_ref)` در `approval_references` قرار می‌دهد.
+- آزمون `test_adapter_expands_period_groups_from_matched_template_owned_cells_and_retains_evidence` اصلاح شد تا همین قرارداد واقعی را بررسی کند و برای هر دو Fact جاری/مقایسه‌ای وجود tuple مربوط به period mapping را در `approval_references` assert کند.
+
+فایل اصلاح‌شده:
+- `src/tests/test_excel_adapter.py` — SHA پس از بازخوانی: `c1eb274fbeaf42ad168355aaef06e8ee1aaf0267`
+- Commit: `3336d5918c3c4d763b3778285c5a22d53a1d7979`
+
+این اصلاح صرفاً آزمون را با ساختار فعلی و صریح Admission Plan هم‌راستا می‌کند؛ مدل داده یا رفتار production تغییر نکرده است. آزمون پس از اصلاح هنوز توسط مالک اجرا و تأیید نشده است؛ بنابراین نتیجهٔ 100 passed / 1 failed قبلی همچنان آخرین نتیجهٔ آزمون موجود است و نباید به‌عنوان اجرای موفق گزارش شود.
+
+هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد. Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL هستند و داشبورد §1.1 تغییر نمی‌کند.
