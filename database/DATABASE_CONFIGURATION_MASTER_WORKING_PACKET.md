@@ -4701,3 +4701,18 @@ Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Tas
 چهار regression جدید/تکمیلی برای تطبیق exact merge، تغییر merge، عبور از مرز جدول و round-trip فیلد موجود Catalog اضافه شد. دستیار تست اجرا نکرده است؛ نتیجهٔ owner-run هنوز دریافت نشده و نباید این قابلیت را test-verified اعلام کرد.
 
 پیاده‌سازی Matcher و hashهای Candidate، یک معیار فنی دیگر Task 033 را بست؛ معیارمحور آن از 4/7 به 5/8 (63%) بازتعریف شد تا اجرای owner-run و ثبت 60 span جداگانه باز بمانند. Task 033 همچنان PARTIAL و Candidate همچنان `CANDIDATE_ONLY_NOT_APPROVED` است. ثبت 60 extraction span در DRAFT همراه owner-run regression، Semantic mapping، approval مالک و پذیرش Workbook مستقل دورهٔ بعد همچنان باز هستند. هیچ Migration، Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد.
+
+## §9.150 — Merged-range matcher fixture correction and owner-run verification (2026-12-09)
+
+پس از اصلاح fixture تست مرز محدودهٔ ادغام‌شده در §9.149، کاربر مجموعهٔ هدف را اجرا و نتیجهٔ زیر را گزارش کرد:
+
+```text
+59 passed in 10.55s
+```
+
+- خطای قبلی ناشی از نوشتن مقدار در `B1` پس از ادغام `A1:D1` بود؛ در openpyxl سلول غیرِ anchor پس از merge قابل نوشتن نیست.
+- ترتیب fixture اصلاح شد: ابتدا مقادیر سلول‌ها نوشته می‌شوند و سپس محدوده ادغام می‌شود.
+- نتیجهٔ جدید، تست‌های Matcher، Template Catalog Repository، Excel Adapter و Canonical Ingestion Integration را در فرمان هدف با موفقیت گذرانده است.
+- این نتیجه فقط همان چهار فایل تست‌شده را پوشش می‌دهد؛ به‌تنهایی به معنی تأیید Candidate، ثبت DRAFT، approval یا پذیرش Workbook مستقل نیست.
+- Task 033 همچنان PARTIAL و Candidate همچنان `CANDIDATE_ONLY_NOT_APPROVED` است. معیارهای باز قبلی (ثبت 60 extraction span در DRAFT و آزمون مرتبط، semantic mapping/approval و پذیرش Workbook مستقل دورهٔ بعد) همچنان باز هستند.
+- هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد.
