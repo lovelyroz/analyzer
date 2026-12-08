@@ -328,7 +328,8 @@ class TemplateCatalogRepository:
                 ) for child in children)
                 rules.append(TableRule(node.node_code, node.title_cell_coordinate, node.title_text,
                     f"{get_column_letter(node.min_column)}{node.min_row}:{get_column_letter(node.max_column)}{node.max_row}",
-                    node.title_search_range, headers, partitions, role_ranges["BODY"], role_ranges["EXCLUSION"]))
+                    node.title_search_range, headers, partitions, role_ranges["BODY"], role_ranges["EXCLUSION"],
+                    node.structural_fingerprint))
         definition = TemplateVersion(version.template_id, version.version_label,
             version.status == "APPROVED" or version.approved_at is not None,
             version.source_workbook_sha256, worksheet.sample_name, worksheet.sample_ordinal, tuple(rules))
@@ -410,7 +411,8 @@ class TemplateCatalogRepository:
                 template_version_id=version.template_version_id, node_kind="TABLE", node_code=rule.code,
                 display_name=rule.code, order_index=order * 1000, min_row=top, max_row=bottom,
                 min_column=left, max_column=right, title_cell_coordinate=rule.title_cell,
-                title_text=rule.title_text, title_search_range=rule.title_search_range)
+                title_text=rule.title_text, title_search_range=rule.title_search_range,
+                structural_fingerprint=rule.merged_range_fingerprint)
             self.session.add(node)
             self.session.flush()
             self.session.add(TemplateHeaderBinding(node_id=node.node_id, binding_mode="OWN"))
