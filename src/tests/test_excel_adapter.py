@@ -18,6 +18,10 @@ from src.ingestion.excel.canonical_input import (
 )
 from src.ingestion.excel.deterministic_matcher import TableRule, TemplateVersion
 from src.ingestion.excel.dto import CellValueKind
+from src.ingestion.excel.period_assignment import (
+    PeriodAssignmentGroup,
+    PeriodAssignmentOrigin,
+)
 
 
 def _approved(identity, *, count=1):
@@ -503,3 +507,82 @@ def test_unknown_in_scope_observation_rejects_whole_unit_with_stable_diagnostics
     assert {item.code for item in left.diagnostics} == {"MAPPING_AMBIGUOUS", "IN_SCOPE_SELECTION_MISSING"}
     assert left.submissions == right.submissions == ()
     assert left.admission_plan is right.admission_plan is None
+
+
+
+def test_adapter_expands_period_groups_from_matched_template_owned_cells_and_retains_evidence():
+    source, template = _source_and_template(("1240", "980"))
+    source_hash = sha256(source).hexdigest()
+    groups = (
+        PeriodAssignmentGroup(
+            group_id="current-six-months",
+            coordinates=("B2",),
+            period=JalaliPeriod(
+                TemporalType.DURATION, (1404, 1, 1), (1404, 6, 31), DurationBasis.YTD
+            ),
+            origin=PeriodAssignmentOrigin.OWNER_APPROVED_CONTRACT,
+            evidence_refs=("DB-ING-012:CURRENT_1403_6M",),
+        ),
+        PeriodAssignmentGroup(
+            group_id="comparative-six-months",
+            coordinates=("C2",),
+            period=JalaliPeriod(
+                TemporalType.DURATION, (1403, 1, 1), (1403, 6, 31), DurationBasis.YTD
+            ),
+            origin=PeriodAssignmentOrigin.USER_EXPLICIT_SELECTION,
+            evidence_refs=("owner-selection:comparative-six-months",),
+        ),
+    )
+    result = adapt_excel_source(
+        source,
+        template=template,
+        selections_by_coordinate={
+            "B2": replace(_spec(), period=None),
+            "C2": replace(_spec(), period=None),
+        },
+        period_assignment_groups=groups,
+        expected_source_sha256=source_hash,
+        admit=True,
+        revision=_revision(source_hash),
+    )
+
+    assert result.accepted
+    assert result.admission_plan is not None
+    assert tuple(item.coordinate for item in result.period_assignments) == ("B2", "C2")
+    assert result.period_assignments[0].evidence_refs == ("DB-ING-012:CURRENT_1403_6M",)
+    assert result.period_assignments[1].origin is PeriodAssignmentOrigin.USER_EXPLICIT_SELECTION
+    facts = {fact.source_coordinate: fact for fact in result.admission_plan.facts}
+    assert facts["B2"].period_identity == ("DURATION", (1404, 1, 1), (1404, 6, 31))
+    assert facts["C2"].period_identity == ("DURATION", (1403, 1, 1), (1403, 6, 31))
+    assert facts["B2"].period_mapping_approval_ref == "approval-period-1404-ytd"
+    assert facts["C2"].period_mapping_approval_ref == "approval-period-1404-ytd"
+    assert facts["B2"].metric_id == facts["C2"].metric_id == "metric-sales"
+    assert facts["B2"].source_unit == facts["C2"].source_unit == "unit-rial"
+
+
+def test_adapter_rejects_period_groups_that_do_not_cover_all_matched_owned_cells():
+    source, template = _source_and_template(("1240", "980"))
+    result = adapt_excel_source(
+        source,
+        template=template,
+        selections_by_coordinate={
+            "B2": replace(_spec(), period=None),
+            "C2": replace(_spec(), period=None),
+        },
+        period_assignment_groups=(
+            PeriodAssignmentGroup(
+                group_id="current-only",
+                coordinates=("B2",),
+                period=JalaliPeriod(
+                    TemporalType.DURATION, (1404, 1, 1), (1404, 6, 31), DurationBasis.YTD
+                ),
+                origin=PeriodAssignmentOrigin.OWNER_APPROVED_CONTRACT,
+                evidence_refs=("DB-ING-012:CURRENT_1403_6M",),
+            ),
+        ),
+    )
+
+    assert not result.accepted
+    assert "PERIOD_ASSIGNMENT_INCOMPLETE" in {item.code for item in result.diagnostics}
+    assert result.submissions == ()
+    assert result.admission_plan is None
