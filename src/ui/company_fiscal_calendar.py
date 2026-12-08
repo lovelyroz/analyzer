@@ -85,11 +85,12 @@ class CompanyFiscalCalendarWindow:
         }
         values = list(self.companies)
         self.company_box.configure(values=values)
+        # Company selection is an owner decision; never target the first row implicitly.
+        self.company_var.set("")
+        self.month_var.set("")
         if values:
-            self.company_box.current(0)
-            self._company_changed()
+            self.status_var.set("شرکت موردنظر را صریحاً انتخاب کنید.")
         else:
-            self.month_var.set("")
             self.status_var.set("هنوز شرکت فعالی برای تنظیم تقویم مالی ثبت نشده است.")
 
     def _selected_company_id(self) -> int | None:
