@@ -827,6 +827,23 @@ def test_periodic_financial_ytd_still_requires_three_six_nine_or_twelve_months(d
         assert session.query(CanonicalFinancialFact).count() == 0
 
 
+def test_writer_rejects_standalone_duration_for_bank_periodic_report(db):
+    _engine, factory = db
+    plan = _plan()
+    standalone = replace(
+        plan.facts[0],
+        period_identity=("DURATION", (1404, 4, 1), (1404, 6, 31)),
+        duration_basis="STANDALONE",
+    )
+    with pytest.raises(
+        CanonicalWriteError,
+        match="BANK_PERIODIC_DURATION_MUST_BE_YTD",
+    ):
+        write_canonical_plan(replace(plan, facts=(standalone,)), _metadata(), factory)
+    with factory() as session:
+        assert session.query(CanonicalFinancialFact).count() == 0
+
+
 def test_writer_accepts_explicit_non_calendar_fiscal_start_and_ytd_period(db):
     _engine, factory = db
     with factory.begin() as session:
