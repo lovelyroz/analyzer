@@ -24,7 +24,7 @@ from src.ingestion.excel.canonical_input import (
 )
 from src.ingestion.excel.deterministic_matcher import TemplateMatchResult
 from src.ingestion.excel.dto import CellValueKind, WorkbookObservation
-from src.ingestion.excel.report_types import is_controlled_report_type
+from src.ingestion.excel.report_types import PERIODIC_FINANCIAL, is_controlled_report_type
 
 
 class AdmissionCode(StrEnum):
@@ -57,6 +57,7 @@ class AdmissionCode(StrEnum):
     SUPERSESSION_IDENTITY_INVALID = "SUPERSESSION_IDENTITY_INVALID"
     ZERO_FALLBACK_SOURCE_UNSUPPORTED = "ZERO_FALLBACK_SOURCE_UNSUPPORTED"
     REPORT_TYPE_UNSUPPORTED = "REPORT_TYPE_UNSUPPORTED"
+    BANK_PERIODIC_DURATION_MUST_BE_YTD = "BANK_PERIODIC_DURATION_MUST_BE_YTD"
 
 
 class ValueOrigin(StrEnum):
@@ -485,6 +486,11 @@ def _prepare_fact(
     except (ValueError, TypeError):
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.CANDIDATE_INVALID, key))
         return None
+
+    if (candidate.report_type_id == PERIODIC_FINANCIAL
+            and candidate.temporal_type is TemporalType.DURATION
+            and candidate.duration_basis is not DurationBasis.YTD):
+        diagnostics.append(AdmissionDiagnostic(AdmissionCode.BANK_PERIODIC_DURATION_MUST_BE_YTD, key))
 
     if not isinstance(candidate.value, Decimal) or not candidate.value.is_finite():
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.VALUE_INVALID, key))
