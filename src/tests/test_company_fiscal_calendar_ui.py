@@ -95,3 +95,70 @@ def test_company_fiscal_calendar_ui_loads_and_explicitly_updates_saved_month(mon
         assert calendar.fiscal_year_start_month == 4
         assert calendar.source_identity == "USER_INPUT"
     engine.dispose()
+
+
+def test_company_fiscal_calendar_ui_does_not_implicitly_select_first_company(monkeypatch):
+    class Value:
+        def __init__(self, value=""):
+            self.value = value
+
+        def get(self):
+            return self.value
+
+        def set(self, value):
+            self.value = value
+
+    class Combo:
+        def __init__(self):
+            self.values = None
+
+        def configure(self, **kwargs):
+            self.values = kwargs["values"]
+
+    class Result:
+        def all(self):
+            return [
+                type("CompanyRow", (), {
+                    "company_name": "First Bank", "ticker": "FIRST",
+                    "company_id": 11,
+                })(),
+                type("CompanyRow", (), {
+                    "company_name": "Second Bank", "ticker": "SECOND",
+                    "company_id": 12,
+                })(),
+            ]
+
+    class Session:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            return False
+
+        def scalars(self, _statement):
+            return Result()
+
+    class Window:
+        pass
+
+    ui = company_fiscal_calendar.CompanyFiscalCalendarWindow.__new__(
+        company_fiscal_calendar.CompanyFiscalCalendarWindow,
+    )
+    ui.session_factory = Session
+    ui.companies = {}
+    ui.company_var = Value("stale selection")
+    ui.month_var = Value("تیر")
+    ui.status_var = Value()
+    ui.company_box = Combo()
+    ui.window = Window()
+    changed = []
+    ui._company_changed = lambda: changed.append(True)
+
+    ui._load_companies()
+
+    assert list(ui.companies.values()) == [11, 12]
+    assert len(ui.company_box.values) == 2
+    assert ui.company_var.get() == ""
+    assert ui.month_var.get() == ""
+    assert ui.status_var.get() == "شرکت موردنظر را صریحاً انتخاب کنید."
+    assert changed == []
