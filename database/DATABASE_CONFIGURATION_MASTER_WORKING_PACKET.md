@@ -12,14 +12,14 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — §9.144 records the explicit period-group integration at the Excel Adapter boundary. Regression tests were added; owner execution is pending. No Task status changed.
+Latest review: 2026-12-08 — §9.148 refreshes the dashboard using the owner-reported 101-pass period-assignment regression, the 2287-pass full suite for the shared BANK Catalog, and explicit milestone progress for Tasks 016/033. Status-weighted total remains 65%; criterion-based progress is now shown separately.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-07** - after evidence-based closure of Tasks 014, 015, and 018, the status register is 11 DONE / 26 PARTIAL / 0 OPEN, giving a status-weighted score of **65%** (rounded from 64.86%). This is a coarse status score, not a measure of implementation completed inside PARTIAL tasks. The closures and their boundaries are recorded in §9.102.
+**Latest calculation: 2026-12-08** — the formal status register remains 11 DONE / 26 PARTIAL / 0 OPEN, giving a status-weighted score of **65%** (rounded from 64.86%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
-| بخش | پیشرفت تقریبی | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
+| بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
 | استاندارد ورودی‌ها (DB-STD) | **60%** | 1 | 4 | 0 | 0 |
 | ممیزی وضع موجود (DB-AUD) | **63%** | 2 | 6 | 0 | 0 |
@@ -29,7 +29,20 @@ Latest review: 2026-12-08 — §9.144 records the explicit period-group integrat
 | Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
 | **Total (37 Tasks)** | **65%** | **11** | **26** | **0** | **0** |
 
-**روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع اصلی است. برای جلوگیری از پنهان‌شدن کارهای انجام‌شده در تسک‌های PARTIAL، از این پس پیشرفت معیارمحور هر Task/گروه مهم نیز جداگانه در یادداشت‌های اجرایی ثبت می‌شود؛ این درصدها نباید بدون شواهد به وضعیت DONE تبدیل شوند.
+**روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
+
+### پیشرفت معیارمحور در Taskهای فعال
+
+این جدول، معیارهای اجرایی مستقل از امتیاز وضعیت را می‌شمارد. هر معیار وزن برابر دارد؛ معیار فقط وقتی کامل است که شاهد قابل بازبینی وجود داشته باشد. این درصدها برای همین Taskها هستند و نباید با درصد کل پروژه جمع یا میانگین‌گیری شوند.
+
+| Task | معیارهای بسته‌شده | کل معیارها | پیشرفت معیارمحور | معیارهای باقی‌مانده |
+|---|---:|---:|---:|---|
+| 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
+| 033 · DB-ING-006 | 4 | 7 | **57%** | ثبت دقیق 60 extraction span و تعیین تکلیف merged-range enforcement؛ تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
+
+**مبنای 016:** (1) زنجیرهٔ Reader→Matcher→Candidate→Admission و کنترل scope؛ (2) اتصال persistent shared-BANK Catalog/lifecycle و FK نسخهٔ Template در Writer؛ (3) گروه‌بندی صریح دوره روی مختصات مالکیت‌یافتهٔ Template با حفظ evidence در خروجی Adapter؛ (4) regression مالک، شامل 101 تست گزارش‌شده در §9.146 و full suite برابر 2287 تست در §9.??. سه معیار باقی‌مانده در گزارش DB-ING-003 و §9.147 مشخص‌اند.
+
+**مبنای 033:** (1) تعیین fingerprint نسخهٔ جاری Workbook؛ (2) تعریف ساختاری 17 جدول، 15 زیرجدول، 94 header anchor و 60 span؛ (3) crosswalk هر 17 عنوان به دیکشنری Header بانکی؛ (4) انطباق ساختار candidate با مدل shared-BANK Catalog و regression مسیر shared-version. باقی‌مانده‌ها در DB-ING-006 §6–7 و گزارش DB-ING-003 ثبت شده‌اند.
 
 **قاعدهٔ STALLED:** اگر دو اجرای متوالی یک Task خروجی قابل‌قبول و پیشرفت قابل‌اثبات نداشته باشند، وضعیت آن STALLED ثبت می‌شود و تا رفع توقف، امتیاز پیشرفت نمی‌گیرد.
 
@@ -714,7 +727,7 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 - [x] **030 · DB-AUD-008 — ارزیابی قابلیت کتابخانهٔ Excel:** inventory مستنداتی، feature spike و دو اجرای synthetic benchmark مالک، به‌همراه crosswalk گزارش‌های Markdown پنج workbook تکمیل شد. **Reader profile نهایی V1:** `openpyxl` normal mode در یک پاس ساختاری/متنی؛ حفظ عین متن، blank مستقل، worksheet visibility/order، merged ranges و cell coordinates. تمام سلول‌های دارای مقدار باید literal و مستقیم باشند؛ متن و مقدار عددی native پذیرفته می‌شوند، اما formula ممنوع است. Boolean، date-typed و error cell فعلاً unsupported و نیازمند تصمیم جداگانه‌اند. هیچ normalization/parsing در reader انجام نمی‌شود. Formula/cache dual pass و OOXML numeric-token sidecar حذف شدند؛ parsing متن عددی/تاریخی در interpretation انجام می‌شود. Calamine و pandas برای V1 انتخاب نشدند. هیچ XLSX مستقیماً توسط دستیار بازبینی نشد؛ هیچ تست/benchmark توسط دستیار اجرا یا dependency نصب نشد.
 - [x] **031 · DB-ING-004 — اصلاح DTOهای مشاهدهٔ Excel برای قرارداد literal-value:** DTO متن literal و عدد native را جداگانه نگه می‌دارد (`PRESENT_TEXT` و `PRESENT_NUMBER` با `numeric_value`)؛ blank از صفر متمایز است؛ bool از numeric جدا می‌ماند. تست اصلاح‌شدهٔ owner-run در مجموعهٔ مشترک DTO/Reader/Detector با نتیجهٔ `36 passed in 3.01s` تأیید شد. دستیار تست اجرا نکرد.
 - [x] **032 · DB-ING-005 — اصلاح openpyxl reader برای literal numeric:** Reader متن literal و native numeric int/float را بدون stringification، parsing یا rounding می‌پذیرد؛ فرمول همچنان موجب rejection کامل است. اجرای owner-run ابزار روی هر پنج workbook واقعی نیز Reader result برابر ACCEPTED گزارش کرد. Boolean، date-typed و Excel error فعلاً unsupported باقی می‌مانند و در صورت مشاهده باید جداگانه تعیین تکلیف شوند. مجموعهٔ تست اصلاح‌شده همراه DTO/Detector برابر `36 passed in 3.01s` است. دستیار تست یا XLSX inspection انجام نداد.
-- [~] **033 · DB-ING-006 — تعریف و استخراج Company Table Layout Template:** قرارداد Template شرکت/نوع گزارش، 17 candidate table bounds و 15 green sub-table partition و قواعد استخراج (Gray positive; Gray blank=zero; Black/uncolored excluded; Yellow optional; Green sub-table marker; Border medium/thin distinguishable) ثبت شده‌اند. تصمیم‌های مالک درباره T03 row95، T06 rows243–244، T13 row364، T02 bounds، T04 black block، T08 blue region، U01، T17 بدون Yellow و حذف Sheet1 آزمایشی اعمال شده‌اند. گزارش 3 شواهد OOXML برای bounds و fills/borders دارد، اما hash آن به نسخهٔ پیش از حذف Sheet1 تعلق دارد؛ پس byte identity نسخهٔ نهایی retained sheet اثبات نشده است. بخش 30 در DB-DES-009 ماتریس 126 observation مستقل T01/T03 را با PROVEN/PROPOSED/BLOCKED ثبت کرد؛ هیچ‌یک هنوز برای ingestion کامل نیستند. **باقی‌ماندهٔ واقعی:** تصمیم مالک دربارهٔ bounds، partitionها، رنگ‌ها و قواعد استخراج قبلاً قطعی و ثبت شده است؛ هیچ spot-check یا reapproval مجددی از هندسه/رنگ‌بندی لازم نیست. باقی‌ماندهٔ Task 033 صرفاً فنی است: اتصال deterministic matcher و adapter به همان Template مشترک BANK مصوب، اثبات اینکه تمام شرکت‌های BANK از یک `template_version_id` مشترک برای هر report type استفاده می‌کنند، و ثبت فقط mismatch دقیق در صورت ناسازگاری واقعی یک workbook بانک (نام بانک، نوع گزارش، workbook/sheet، cell/range و نوع تعارض). هیچ Template جداگانه‌ای برای هر بانک ساخته نمی‌شود و تغییر Template مشترک بدون مجوز مالک ممنوع است. پرسش‌های قدیمی T03 row95، T06/T13، T02 و T04 دیگر unresolved نیستند. Task 033 تا تکمیل اتصال و شواهد owner-run همچنان PARTIAL می‌ماند.
+- [~] **033 · DB-ING-006 — تعریف و استخراج Company Table Layout Template (معیارمحور: 4/7 = 57%):** تعریف ساختاری candidate شامل 17 جدول، 15 زیرجدول، 94 header anchor و 60 extraction span تکمیل شده؛ fingerprint نسخهٔ جاری Workbook با Candidate Register/Audit برابر است؛ 17 عنوان به دیکشنری Header بانکی crosswalk شده‌اند؛ ساختار candidate با shared-BANK Catalog و مسیر regression آن تطبیق دارد. **باقی‌ماندهٔ فنی:** ثبت دقیق 60 span در نسخهٔ DRAFT پس از ایجاد nodeها و تعیین تکلیف merged-range fingerprint در matcher؛ تکمیل semantic mapping و approval؛ و پذیرش یک Workbook مستقل از دورهٔ بعد. تصمیم‌های مالک دربارهٔ رنگ‌ها و هندسهٔ فعلی قطعی‌اند و re-audit یا بازطراحی الگو مجاز/لازم نیست. Template همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ هیچ Template جداگانه‌ای برای هر بانک ساخته نمی‌شود. Task 033 PARTIAL می‌ماند.
 
 ### فاز C — طراحی و اجرای migration ایمن
 
@@ -727,7 +740,7 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 
 - [x] **014 · DB-ING-001 — بازطراحی مرز DTO و تخصیص دوره:** مرز immutable candidate، parsing دقیق locale-aware با Decimal، حفظ source token، کنترل period/Jalali، ownership مختصات، و احراز approval از catalog در کد پیاده‌سازی شده است. تست‌های متمرکز مالک برای candidate/parser/approval boundary ثبت شده‌اند. Task در محدودهٔ قرارداد و مرز ساخت Candidate بسته شد؛ اتصال workbook واقعی و mappingهای تولیدی در Taskهای 016 و 033 باقی می‌مانند.
 - [x] **015 · DB-ING-002 — هم‌ترازی ingestion با canonical persistence:** canonical ORM/schema و Writer تراکنشی با ownership صریح REPORT_VERSION، approval resolution، persistence نسخه/دوره/fact/provenance، rollback و FAILED audit پیاده‌سازی شده‌اند. آزمون end-to-end مصنوعی XLSX تا Writer و readback و regressionهای مالک ثبت شده‌اند. Task در محدودهٔ پیاده‌سازی و هم‌ترازی code/schema بسته شد؛ پذیرش روی دیتابیس عملیاتی و اجرای migration در Taskهای 012/013 و mapping/template تولیدی در Taskهای 007/016/033 باقی می‌مانند.
-- [~] **016 · DB-ING-003 — آمادگی Excel:** adapter خالص در §9.38، Reader → exact approved Template matcher → explicit coordinate/spec candidate builder → admission اختیاری را متصل می‌کند؛ candidateهای داخل owned ranges بدون selection صریح کل واحد را رد می‌کنند. Synthetic tests اضافه شده‌اند اما اجرا نشده‌اند. Task PARTIAL می‌ماند تا approved production template/semantic/temporal mappings و اعتبارسنجی end-to-end روی workbook واقعی فراهم شوند. ایجاد یا حفظ مسیر PDF بخشی از این Task نیست.
+- [~] **016 · DB-ING-003 — آمادگی Excel (معیارمحور: 4/7 = 57%):** Reader → deterministic matcher → Candidate → Admission، کنترل scope، اتصال persistent shared-BANK Catalog/lifecycle و Writer FK، و انتساب گروهی صریح دوره به مختصات owned Template پیاده‌سازی شده‌اند. regressionهای مرتبط با نتیجهٔ owner-run برابر 101 passed در 14.61s (§9.146) و full suite برابر 2287 passed در 51.32s (§9.??) گزارش شده‌اند. **باقی‌مانده:** ثبت و تأیید Template مشترک واقعی، تکمیل Semantic/Temporal mapping و قرارداد مالی CSV، و پذیرش end-to-end یک Workbook واقعی مستقل از طریق Adapter و Writer. Task PARTIAL است؛ هیچ مسیر PDF در دامنه نیست.
 
 ### فاز E — اثبات و بستن کار
 
@@ -4608,6 +4621,22 @@ AttributeError: 'PlannedFact' object has no attribute 'period_mapping_approval_r
 اتصال گروه‌های دوره به Adapter در §9.144 ثبت شده و این نتیجهٔ موفق، آزمون regression مربوط به آن را نیز پوشش می‌دهد. منشأ و evidence انتساب در خروجی Adapter باقی می‌مانند و هنوز به Admission Plan یا دیتابیس منتقل نمی‌شوند؛ این محدودیت مطابق تصمیم ثبت‌شده در §9.144 است.
 
 Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL هستند و داشبورد §1.1 تغییری نمی‌کند. هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشده است.
+
+
+## §9.148 — اصلاح داشبورد و ثبت پیشرفت معیارمحور Taskهای 016 و 033 — 2026-12-08
+
+مالک به‌درستی متوجه شد که با وجود پیاده‌سازی‌های متعدد، درصد داشبورد تغییر نکرده است. علت، روش محاسبهٔ قبلی است: 65% فقط امتیاز وضعیت رسمی Taskهاست (DONE=100، PARTIAL=50) و تا وقتی Task از PARTIAL به DONE تغییر نکند، ثابت می‌ماند. این عدد نباید به‌عنوان درصد واقعی پیشرفت کدنویسی/معیارهای انجام‌شده معرفی شود.
+
+برای رفع این ابهام:
+- عنوان ستون‌های جدول وضعیت از «پیشرفت تقریبی» به «امتیاز وضعیت» تغییر کرد.
+- تاریخ محاسبه به 2026-12-08 به‌روز شد؛ وضعیت رسمی همچنان 11 DONE / 26 PARTIAL / 0 OPEN و امتیاز وضعیت 65% است.
+- جدول جداگانهٔ پیشرفت معیارمحور برای دو Task فعال مرتبط اضافه شد: 016 برابر 4 از 7 معیار (57%) و 033 برابر 4 از 7 معیار (57%).
+- شرح Taskهای 016 و 033 با وضعیت واقعی فعلی اصلاح شد؛ اتصال shared-BANK Catalog، دوره‌گذاری گروهی Adapter و شواهد آزمون مالک دیگر به‌عنوان کار انجام‌نشده گزارش نمی‌شوند.
+- درصدهای معیارمحور، معیارهای صریح و باقی‌مانده‌ها را نشان می‌دهند و با DONE/PARTIAL رسمی جایگزین نمی‌شوند. به‌علت هم‌پوشانی بخشی از شواهد Taskهای 016 و 033، این دو درصد با هم جمع یا به‌عنوان درصد کل پروژه استفاده نمی‌شوند.
+
+**شواهد:** 101 passed in 14.61s برای دوره‌گذاری/Adapter/Candidate/Admission/Writer (§9.146) و 2287 passed in 51.32s برای regression کامل شامل shared-BANK Catalog (§9.??). این نتایج طبق گزارش مالک‌اند؛ دستیار تست اجرا نکرده است.
+
+**محدودیت:** هنوز هیچ Template واقعی در Catalog به‌عنوان نسخهٔ مشترک BANK ثبت و با approval مالک تأیید نشده و Workbook مستقل دورهٔ بعد از Adapter تا Writer پذیرش نشده است. به همین دلیل Taskهای 016 و 033 PARTIAL می‌مانند. هیچ Migration، Schema یا دیتابیس عملیاتی تغییر نکرده است.
 
 
 ## §9.147 — بررسی زنجیرهٔ ماندگاری منشأ Period Assignment — 2026-12-08
