@@ -131,7 +131,8 @@ def adapt_excel_source(
     the adapter derives required coordinates from the matched Template's owned
     observed cells, expands the groups, and retains the resulting evidence in
     ``ExcelAdapterResult.period_assignments``. Period-mapping approvals remain
-    per-coordinate and are still checked by the existing approval boundary.
+    per-coordinate and unchanged; catalog validation remains the responsibility
+    of the caller-supplied ``approval_validator`` during admission.
     Admission is only invoked when ``admit`` is exactly ``True`` and an
     explicit revision is supplied. Diagnostics contain codes and source
     coordinates, never cell values or complete financial payloads.
