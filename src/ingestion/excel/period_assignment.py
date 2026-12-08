@@ -2,7 +2,7 @@
 
 This module does not infer periods from workbook headers and does not assign
 canonical identities or approvals. Callers supply evidence-backed groups;
-the result is expanded to exact coordinates before the existing Adapter runs.
+the Adapter expands them against the matched Template's owned observed cells.
 """
 from __future__ import annotations
 
