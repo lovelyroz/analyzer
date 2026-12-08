@@ -107,6 +107,21 @@ def test_rejects_missing_or_invalid_period_and_jalali_range():
         _build(replace(_spec(), period_mapping=None))
 
 
+def test_bank_periodic_duration_rejects_standalone_basis():
+    standalone = _spec(
+        temporal=TemporalType.DURATION,
+        start=(1404, 4, 1),
+        end=(1404, 6, 31),
+        basis=DurationBasis.STANDALONE,
+    )
+    standalone = replace(standalone, report_type=_approved("PERIODIC_FINANCIAL"))
+    with pytest.raises(
+        CandidateValidationError,
+        match="BANK_PERIODIC_DURATION_MUST_BE_YTD",
+    ):
+        _build(standalone)
+
+
 def test_rejects_missing_invalid_basis_and_instant_basis():
     with pytest.raises(CandidateValidationError, match="DURATION_BASIS_MISSING"):
         _build(_spec(temporal=TemporalType.DURATION, start=(1405, 1, 1), end=(1405, 8, 20)))
