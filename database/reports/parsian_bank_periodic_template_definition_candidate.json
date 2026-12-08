@@ -99,7 +99,8 @@
           }
         ],
         "owned_ranges": [],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "a8888f93a5b7dc90785dd96ea220a6e6e49a03fc6efd72599684aa64e39f1f87"
       },
       {
         "code": "T02",
@@ -155,7 +156,8 @@
           "B62",
           "D62"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "a57726596e89e7d0e21eb936f8f9c8567b61c713ab5cc5bd44181304d802351b"
       },
       {
         "code": "T03",
@@ -224,7 +226,8 @@
           }
         ],
         "owned_ranges": [],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "b7127341008b3e94e67c1a0c69f346af739a9d6dcb119293b7d86585d6866cc2"
       },
       {
         "code": "T04",
@@ -306,7 +309,8 @@
           }
         ],
         "owned_ranges": [],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       },
       {
         "code": "T05",
@@ -383,7 +387,8 @@
           }
         ],
         "owned_ranges": [],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "cdd2da71780f09d3b1aabf5055c9baf9c34a068d9428d044e2db593f37de3238"
       },
       {
         "code": "T06",
@@ -456,7 +461,8 @@
           "I240:I242",
           "I245:I253"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "d76cbbd069241c5c913d1185fa435a737d3ab5a61b9cfa752974159e603b350f"
       },
       {
         "code": "T07",
@@ -496,7 +502,8 @@
           }
         ],
         "owned_ranges": [],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "7743d8ee2adf851d0677965d0483bb3eb5577497bc55171a4ad9806f9500cb9b"
       },
       {
         "code": "T08",
@@ -518,7 +525,8 @@
         "owned_ranges": [
           "B280:B283"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       },
       {
         "code": "T09",
@@ -544,7 +552,8 @@
         "owned_ranges": [
           "C303:C308"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       },
       {
         "code": "T10",
@@ -584,7 +593,8 @@
           }
         ],
         "owned_ranges": [],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       },
       {
         "code": "T11",
@@ -610,7 +620,8 @@
         "owned_ranges": [
           "C337:C339"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       },
       {
         "code": "T12",
@@ -666,7 +677,8 @@
           "H355:H358",
           "I355:I358"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "bbb267e7ba4f63d2791bf01f2d484bf07fd510b107d0ca5920d7345b6bf18449"
       },
       {
         "code": "T13",
@@ -714,7 +726,8 @@
           }
         ],
         "owned_ranges": [],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       },
       {
         "code": "T14",
@@ -740,7 +753,8 @@
         "owned_ranges": [
           "C377:C378"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       },
       {
         "code": "T15",
@@ -766,7 +780,8 @@
         "owned_ranges": [
           "C387"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       },
       {
         "code": "T16",
@@ -792,7 +807,8 @@
         "owned_ranges": [
           "C396:C398"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       },
       {
         "code": "T17",
@@ -830,7 +846,8 @@
           "D405",
           "E405"
         ],
-        "excluded_ranges": []
+        "excluded_ranges": [],
+        "merged_range_fingerprint": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
       }
     ]
   },
@@ -1481,7 +1498,7 @@
       "J357:K357",
       "J358:K358"
     ],
-    "matcher_enforcement": "NOT_SUPPORTED_BY_CURRENT_TEMPLATEVERSION_MATCHER"
+    "matcher_enforcement": "OPTIONAL_TABLE_LEVEL_FINGERPRINT_IMPLEMENTED; 18 merged ranges are within table bounds and fingerprinted; 83 ranges outside table bounds remain evidence only and are not part of table-level matching."
   },
   "evidence_summary": {
     "table_count": 17,
@@ -1494,7 +1511,11 @@
     "span_reconciliation_exact_match": true,
     "source_extraction_json": "database/reports/parsian_current_workbook_cell_extraction.json",
     "semantic_mapping_status": "NOT_MAPPED",
-    "approval_status": "NOT_APPROVED"
+    "approval_status": "NOT_APPROVED",
+    "merged_ranges_within_table_bounds": 18,
+    "merged_ranges_outside_table_bounds": 83,
+    "table_merged_range_fingerprints": 17,
+    "merged_range_matcher_status": "IMPLEMENTED_IN_CODE; OWNER_TEST_PENDING; CANDIDATE_NOT_APPROVED"
   },
   "standard_header_mapping": {
     "dictionary_path": "database/dictionaries/header_dictionary.json",
