@@ -4495,3 +4495,26 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 DTO آینده می‌تواند گروه‌های دورهٔ قابل استفادهٔ مجدد ارائه کند، اما باید پیش از ساخت `CanonicalInputSpec` آن‌ها را به انتساب صریح per-coordinate تبدیل کند. یک دوره برای کل گزارش یا صرفاً برای هر ستون کافی نیست؛ Factهای INSTANT و DURATION و استثناهای ردیفی باید جدا بمانند. این crosswalk به‌تنهایی مجوز ساخت UI، ثبت Catalog/Approval یا ingestion نیست.
 
 Candidate پارسیان همچنان تأییدنشده است؛ JSON قفل‌شدهٔ 459 سلولی DB-ING-010 تغییر نکرده؛ هیچ Metric ID، Template Approval، Migration، Schema یا دیتابیس عملیاتی تغییر نکرده است. تست/برنامه اجرا نشد. Taskهای 016 و 033 همچنان PARTIAL و داشبورد §1.1 بدون تغییر است.
+
+
+## §9.142 — DTO خالص انتساب گروه‌های دوره به مختصات Excel — 2026-12-08
+
+بر اساس crosswalk §9.141، یک لایهٔ transient و مستقل برای گسترش گروه‌های دوره به مختصات دقیق ساخته شد:
+
+- `src/ingestion/excel/period_assignment.py`
+- `src/tests/test_period_assignment.py`
+
+### قرارداد پیاده‌سازی‌شده
+
+- `PeriodAssignmentGroup` یک شناسهٔ گروه، tuple مختصات، `JalaliPeriod` صریح، منشأ انتساب و حداقل یک مرجع شواهد می‌گیرد.
+- منشأها محدود به `SOURCE_HEADER`، `OWNER_APPROVED_CONTRACT` و `USER_EXPLICIT_SELECTION` هستند.
+- `resolve_period_assignment_groups` گروه‌ها را به انتساب‌های coordinate-level گسترش می‌دهد و پوشش کامل، مختصات canonical، نبود هم‌پوشانی، نبود مختصات خارج از محدوده و وجود شواهد را fail-closed کنترل می‌کند.
+- `apply_period_assignment_groups` فقط فیلد زمانی را روی `CanonicalInputSpec`های فاقد period قرار می‌دهد؛ Metric، واحد، ارز، مقیاس، ابعاد و Approvalهای معنایی همچنان per-coordinate و مستقل می‌مانند.
+- Adapter فعلی تغییر نکرده است: خروجی helper همان Mapping مورد انتظار `selections_by_coordinate` را می‌سازد. بنابراین این مرحله مسیر اجرایی موجود را بدون تغییر قرارداد Adapter آماده می‌کند.
+- این DTO از Header تاریخ استخراج نمی‌کند، دوره را حدس نمی‌زند، Approval نمی‌سازد و خودش جایگزین اعتبارسنجی نهایی `build_candidate` نیست.
+
+### تست‌های افزوده‌شده
+
+۱۰ تست برای گسترش گروهی، حفظ دوره‌های جاری/مقایسه‌ای مجزا، پوشش ناقص، هم‌پوشانی، خارج از محدوده، مختصات غیرcanonical، فقدان evidence، شناسهٔ گروه تکراری، اعمال روی Spec و جلوگیری از overwrite دورهٔ قبلی اضافه شد.
+
+تست‌ها اجرا نشده‌اند و باید توسط مالک اجرا شوند. هیچ Adapter، Writer، Admission، Template، Schema، Migration یا دیتابیس عملیاتی در این گام تغییر نکرده است. Candidate پارسیان همچنان تأییدنشده است و Taskهای 016 و 033 و داشبورد §1.1 بدون تغییر می‌مانند.
