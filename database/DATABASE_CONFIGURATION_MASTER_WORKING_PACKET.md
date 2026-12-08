@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — §9.148 refreshes the dashboard using the owner-reported 101-pass period-assignment regression, the 2287-pass full suite for the shared BANK Catalog, and explicit milestone progress for Tasks 016/033. Status-weighted total remains 65%; criterion-based progress is now shown separately.
+Latest review: 2026-12-08 — §9.149 adds optional exact table-level merged-range fingerprint matching to the BANK template matcher and persists it through the existing structural_fingerprint field. Dashboard now shows separate criterion-based progress for Tasks 016/033; status-weighted total remains 65%.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -38,7 +38,7 @@ Latest review: 2026-12-08 — §9.148 refreshes the dashboard using the owner-re
 | Task | معیارهای بسته‌شده | کل معیارها | پیشرفت معیارمحور | معیارهای باقی‌مانده |
 |---|---:|---:|---:|---|
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
-| 033 · DB-ING-006 | 4 | 7 | **57%** | ثبت دقیق 60 extraction span و تعیین تکلیف merged-range enforcement؛ تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
+| 033 · DB-ING-006 | 4 | 7 | **57%** | ثبت دقیق 60 extraction span و اجرای owner-run regression برای merged-range matching؛ تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
 
 **مبنای 016:** (1) زنجیرهٔ Reader→Matcher→Candidate→Admission و کنترل scope؛ (2) اتصال persistent shared-BANK Catalog/lifecycle و FK نسخهٔ Template در Writer؛ (3) گروه‌بندی صریح دوره روی مختصات مالکیت‌یافتهٔ Template با حفظ evidence در خروجی Adapter؛ (4) regression مالک، شامل 101 تست گزارش‌شده در §9.146 و full suite برابر 2287 تست در §9.105. سه معیار باقی‌مانده در گزارش DB-ING-003 و §9.147 مشخص‌اند.
 
@@ -727,7 +727,7 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 - [x] **030 · DB-AUD-008 — ارزیابی قابلیت کتابخانهٔ Excel:** inventory مستنداتی، feature spike و دو اجرای synthetic benchmark مالک، به‌همراه crosswalk گزارش‌های Markdown پنج workbook تکمیل شد. **Reader profile نهایی V1:** `openpyxl` normal mode در یک پاس ساختاری/متنی؛ حفظ عین متن، blank مستقل، worksheet visibility/order، merged ranges و cell coordinates. تمام سلول‌های دارای مقدار باید literal و مستقیم باشند؛ متن و مقدار عددی native پذیرفته می‌شوند، اما formula ممنوع است. Boolean، date-typed و error cell فعلاً unsupported و نیازمند تصمیم جداگانه‌اند. هیچ normalization/parsing در reader انجام نمی‌شود. Formula/cache dual pass و OOXML numeric-token sidecar حذف شدند؛ parsing متن عددی/تاریخی در interpretation انجام می‌شود. Calamine و pandas برای V1 انتخاب نشدند. هیچ XLSX مستقیماً توسط دستیار بازبینی نشد؛ هیچ تست/benchmark توسط دستیار اجرا یا dependency نصب نشد.
 - [x] **031 · DB-ING-004 — اصلاح DTOهای مشاهدهٔ Excel برای قرارداد literal-value:** DTO متن literal و عدد native را جداگانه نگه می‌دارد (`PRESENT_TEXT` و `PRESENT_NUMBER` با `numeric_value`)؛ blank از صفر متمایز است؛ bool از numeric جدا می‌ماند. تست اصلاح‌شدهٔ owner-run در مجموعهٔ مشترک DTO/Reader/Detector با نتیجهٔ `36 passed in 3.01s` تأیید شد. دستیار تست اجرا نکرد.
 - [x] **032 · DB-ING-005 — اصلاح openpyxl reader برای literal numeric:** Reader متن literal و native numeric int/float را بدون stringification، parsing یا rounding می‌پذیرد؛ فرمول همچنان موجب rejection کامل است. اجرای owner-run ابزار روی هر پنج workbook واقعی نیز Reader result برابر ACCEPTED گزارش کرد. Boolean، date-typed و Excel error فعلاً unsupported باقی می‌مانند و در صورت مشاهده باید جداگانه تعیین تکلیف شوند. مجموعهٔ تست اصلاح‌شده همراه DTO/Detector برابر `36 passed in 3.01s` است. دستیار تست یا XLSX inspection انجام نداد.
-- [~] **033 · DB-ING-006 — تعریف و استخراج Company Table Layout Template (معیارمحور: 4/7 = 57%):** تعریف ساختاری candidate شامل 17 جدول، 15 زیرجدول، 94 header anchor و 60 extraction span تکمیل شده؛ fingerprint نسخهٔ جاری Workbook با Candidate Register/Audit برابر است؛ 17 عنوان به دیکشنری Header بانکی crosswalk شده‌اند؛ ساختار candidate با shared-BANK Catalog و مسیر regression آن تطبیق دارد. **باقی‌ماندهٔ فنی:** ثبت دقیق 60 span در نسخهٔ DRAFT پس از ایجاد nodeها و تعیین تکلیف merged-range fingerprint در matcher؛ تکمیل semantic mapping و approval؛ و پذیرش یک Workbook مستقل از دورهٔ بعد. تصمیم‌های مالک دربارهٔ رنگ‌ها و هندسهٔ فعلی قطعی‌اند و re-audit یا بازطراحی الگو مجاز/لازم نیست. Template همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ هیچ Template جداگانه‌ای برای هر بانک ساخته نمی‌شود. Task 033 PARTIAL می‌ماند.
+- [~] **033 · DB-ING-006 — تعریف و استخراج Company Table Layout Template (معیارمحور: 4/7 = 57%):** تعریف ساختاری candidate شامل 17 جدول، 15 زیرجدول، 94 header anchor و 60 extraction span تکمیل شده؛ fingerprint نسخهٔ جاری Workbook با Candidate Register/Audit برابر است؛ 17 عنوان به دیکشنری Header بانکی crosswalk شده‌اند؛ ساختار candidate با shared-BANK Catalog و مسیر regression آن تطبیق دارد. قابلیت matcher برای مقایسهٔ exact table-level merged-range fingerprint پیاده‌سازی شده و از فیلد موجود `TemplateLayoutNode.structural_fingerprint` استفاده می‌کند؛ برای این تغییر Migration لازم نیست. **باقی‌ماندهٔ فنی:** ثبت دقیق 60 span در نسخهٔ DRAFT و اجرای owner-run regression برای merged-range matching؛ تکمیل semantic mapping و approval؛ و پذیرش یک Workbook مستقل از دورهٔ بعد. تصمیم‌های مالک دربارهٔ رنگ‌ها و هندسهٔ فعلی قطعی‌اند و re-audit یا بازطراحی الگو مجاز/لازم نیست. Template همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ هیچ Template جداگانه‌ای برای هر بانک ساخته نمی‌شود. Task 033 PARTIAL می‌ماند.
 
 ### فاز C — طراحی و اجرای migration ایمن
 
@@ -4673,3 +4673,31 @@ Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Tas
 **شواهد:** 101 passed in 14.61s برای دوره‌گذاری/Adapter/Candidate/Admission/Writer (§9.146) و 2287 passed in 51.32s برای regression کامل شامل shared-BANK Catalog (§9.105). این نتایج طبق گزارش مالک‌اند؛ دستیار تست اجرا نکرده است.
 
 **محدودیت:** هنوز هیچ Template واقعی در Catalog به‌عنوان نسخهٔ مشترک BANK ثبت و با approval مالک تأیید نشده و Workbook مستقل دورهٔ بعد از Adapter تا Writer پذیرش نشده است. به همین دلیل Taskهای 016 و 033 PARTIAL می‌مانند. هیچ Migration، Schema یا دیتابیس عملیاتی تغییر نکرده است.
+
+## §9.149 — افزودن تطبیق دقیق Merged Range در Template Matcher بدون Migration — 2026-12-08
+
+بازبینی Task 033 نشان داد Reader از قبل تمام `merged_ranges` شیت را در `WorksheetObservation` نگه می‌دارد، اما `TemplateVersion` و Matcher این هندسه را مقایسه نمی‌کردند. مدل فیزیکی نیز فیلد nullable و موجود `TemplateLayoutNode.structural_fingerprint` را داشت که در مسیر Template فعلی استفاده نشده بود. بنابراین قابلیت محدود و backward-compatible زیر پیاده‌سازی شد؛ هیچ Schema یا Migration جدیدی لازم نشد.
+
+### تغییرات
+
+- `TableRule.merged_range_fingerprint` به‌صورت optional افزوده شد. وقتی مقدار `None` باشد، رفتار و hash نسخه‌های قدیمی بدون تغییر می‌ماند.
+- تابع `merged_range_fingerprint()` از مجموعهٔ یکتای A1 rangeهای مرتب‌شده، SHA-256 قطعی تولید می‌کند.
+- Matcher برای هر جدول، merged rangeهای مشاهده‌شده‌ای را که داخل bounds همان جدول هستند با fingerprint مصوب مقایسه می‌کند؛ اختلاف یا عبور merge از مرز جدول موجب rejection می‌شود.
+- `TemplateCatalogRepository.create_draft()` fingerprint هر Table را در ستون موجود `TemplateLayoutNode.structural_fingerprint` ذخیره می‌کند؛ `_load_definition()` نیز آن را به `TableRule` بازمی‌گرداند. round-trip hash حفظ می‌شود.
+- برای Candidate فعلی پارسیان، fingerprint هر 17 جدول محاسبه و در `parsian_bank_periodic_template_definition_candidate.json` ثبت شد. از 101 merged range شیت، 18 مورد داخل bounds جدول‌ها هستند و در تطبیق table-level لحاظ می‌شوند؛ 83 مورد بیرون bounds باقی می‌مانند و صرفاً evidence هستند، نه شرط تطبیق جدول‌ها. این مرزبندی در Candidate صریح است و به معنای تأیید Template نیست.
+
+### فایل‌های تغییرکرده
+
+- `src/ingestion/excel/deterministic_matcher.py`
+- `src/ingestion/excel/template_repository.py`
+- `src/tests/test_excel_template_matching.py`
+- `src/tests/test_template_catalog_repository.py`
+- `database/reports/parsian_bank_periodic_template_definition_candidate.json`
+- `database/reports/DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md`
+- این Master Packet
+
+### آزمون و وضعیت
+
+چهار regression جدید/تکمیلی برای تطبیق exact merge، تغییر merge، عبور از مرز جدول و round-trip فیلد موجود Catalog اضافه شد. دستیار تست اجرا نکرده است؛ نتیجهٔ owner-run هنوز دریافت نشده و نباید این قابلیت را test-verified اعلام کرد.
+
+Task 033 همچنان PARTIAL و Candidate همچنان `CANDIDATE_ONLY_NOT_APPROVED` است. ثبت 60 extraction span در DRAFT، Semantic mapping، approval مالک و پذیرش Workbook مستقل دورهٔ بعد همچنان باز هستند. هیچ Migration، Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد.
