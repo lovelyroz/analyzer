@@ -38,6 +38,9 @@ class TableRule:
     partitions: tuple[PartitionRule, ...] = ()
     owned_ranges: tuple[str, ...] = ()
     excluded_ranges: tuple[str, ...] = ()
+    # Optional SHA-256 of the exact merged ranges contained by this table.
+    # None preserves compatibility with previously persisted template versions.
+    merged_range_fingerprint: str | None = None
 
 
 @dataclass(frozen=True, slots=True)
@@ -66,6 +69,8 @@ class TemplateVersion:
                     "header_cells": list(t.header_cells),
                     "owned_ranges": list(t.owned_ranges),
                     "excluded_ranges": list(t.excluded_ranges),
+                    **({"merged_range_fingerprint": t.merged_range_fingerprint}
+                       if t.merged_range_fingerprint is not None else {}),
                     "partitions": [
                         {
                             "code": p.code, "marker_cell": p.marker_cell,
@@ -120,6 +125,18 @@ def _valid_sha256(value: str) -> bool:
     return is_sha256(value)
 
 
+def merged_range_fingerprint(ranges: tuple[str, ...]) -> str:
+    """Hash a sorted, exact set of worksheet merged-range A1 references."""
+    if not isinstance(ranges, tuple) or any(not isinstance(item, str) or not item for item in ranges):
+        raise ValueError("Merged ranges must be a tuple of non-empty A1 references.")
+    if len(set(ranges)) != len(ranges):
+        raise ValueError("Merged ranges must be unique.")
+    for item in ranges:
+        range_boundaries(item)
+    canonical = json.dumps(tuple(sorted(ranges)), ensure_ascii=False, separators=(",", ":"))
+    return sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def _template_diagnostics(template: TemplateVersion) -> list[MatchDiagnostic]:
     diagnostics: list[MatchDiagnostic] = []
     if not template.template_id or not template.version or not template.worksheet_name:
@@ -143,6 +160,12 @@ def _template_diagnostics(template: TemplateVersion) -> list[MatchDiagnostic]:
         try:
             range_boundaries(table.bounds)
             coordinate_to_tuple(table.title_cell)
+            if table.merged_range_fingerprint is not None and not _valid_sha256(table.merged_range_fingerprint):
+                diagnostics.append(MatchDiagnostic(
+                    "MERGED_RANGE_FINGERPRINT_INVALID",
+                    "Merged-range fingerprint must be a SHA-256 value.",
+                    table.code,
+                ))
             if table.title_search_range:
                 range_boundaries(table.title_search_range)
             for cell, _ in table.header_cells:
@@ -219,6 +242,43 @@ def match_template(template: TemplateVersion, observation: WorkbookObservation) 
             for table in template.tables:
                 if not _inside(table.bounds, used.a1_range or "A1:A1"):
                     diagnostics.append(MatchDiagnostic("TABLE_OUTSIDE_USED_RANGE", "Template table bounds exceed the observed worksheet range.", table.code))
+                if table.merged_range_fingerprint is not None:
+                    observed_merged: list[str] = []
+                    for merged in sheets[0].merged_ranges:
+                        if not merged.a1_range:
+                            diagnostics.append(MatchDiagnostic(
+                                "MERGED_RANGE_OBSERVATION_INVALID",
+                                "Observed merged range has no canonical A1 reference.",
+                                table.code,
+                            ))
+                            continue
+                        try:
+                            if _overlaps(merged.a1_range, table.bounds):
+                                if not _inside(merged.a1_range, table.bounds):
+                                    diagnostics.append(MatchDiagnostic(
+                                        "MERGED_RANGE_CROSSES_TABLE_BOUNDARY",
+                                        "A merged range overlaps but is not contained by its table.",
+                                        table.code,
+                                        merged.a1_range,
+                                    ))
+                                else:
+                                    observed_merged.append(merged.a1_range)
+                        except (TypeError, ValueError):
+                            diagnostics.append(MatchDiagnostic(
+                                "MERGED_RANGE_OBSERVATION_INVALID",
+                                "Observed merged range is not a valid A1 reference.",
+                                table.code,
+                            ))
+                    try:
+                        actual_fingerprint = merged_range_fingerprint(tuple(sorted(observed_merged)))
+                    except ValueError:
+                        actual_fingerprint = None
+                    if actual_fingerprint != table.merged_range_fingerprint:
+                        diagnostics.append(MatchDiagnostic(
+                            "MERGED_RANGE_FINGERPRINT_MISMATCH",
+                            "Observed merged ranges differ from the template's exact table-level fingerprint.",
+                            table.code,
+                        ))
 
     cells = {
         cell.cell_ref.coordinate: cell
