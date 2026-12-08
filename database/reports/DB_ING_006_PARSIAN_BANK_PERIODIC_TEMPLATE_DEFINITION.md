@@ -60,7 +60,7 @@ A repository defect was fixed before this step: parent column slots now include 
 ## 6. Known limits and open gates
 
 1. **Semantic mappings:** the 94 literal header anchors and per-column literal paths are not canonical metric assignments. Keep slots `UNCLASSIFIED` until meaning, period, audit/restatement state and unit are evidenced.
-2. **Merged geometry:** 101 ranges are retained in the candidate sidecar, but the current `TemplateVersion` and matcher do not compare merged-range fingerprints. No runtime guarantee is claimed.
+2. **Merged geometry:** the candidate now carries exact table-level SHA-256 fingerprints for all 17 table bounds. The matcher compares these optional fingerprints against the Reader's observed merged ranges; the existing nullable `TemplateLayoutNode.structural_fingerprint` field stores each table's fingerprint, so no schema migration is needed. Of the 101 worksheet merged ranges, 18 are inside table bounds and are fingerprinted; 83 are outside table bounds and remain evidence only, not part of table-level matching. Regression tests were added, but owner-run verification is pending.
 3. **Path de-duplication:** the source JSON contains eight repeated merged-anchor records in column paths. De-duplicate identical `(coordinate, text, row)` records before semantic mapping; do not alter the source workbook.
 4. **Approval:** candidate is not owner-approved. Do not register as an approved version or create an approval.
 5. **Workbook acceptance:** a separate later-period workbook must pass the adapter and canonical writer before production acceptance.
@@ -74,12 +74,12 @@ The 89 blank gray-positive owned cells remain governed by the settled rule **gra
 - Exact ownership: 459 cells / 60 spans reconciled.
 - Header binding: all 15 children PARENT.
 - Semantic mapping: OPEN.
-- Merged-range runtime enforcement: OPEN.
+- Merged-range matching: implemented as optional exact table-level fingerprint comparison; owner-run regression verification remains OPEN. The candidate is still not approved.
 - Owner approval: OPEN.
 - Adapter and canonical-writer validation against a later-period workbook: OPEN.
 - Tasks 016 and 033: **PARTIAL**.
 
-No tests, scripts, application, operational database, migration, or ingestion were run.
+Regression tests for exact merged-range matching, changed geometry, boundary-crossing ranges, and repository persistence round-trip were added but not run by the assistant; owner execution is pending. No script, application, operational database, migration, or ingestion was run.
 
 
 ## 8. Structural table-title crosswalk to BANK periodic dictionary
