@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — §9.136 records owner verification of explicit company selection in the fiscal-calendar editor: 95 passed in 16.92s. No Task status changed.
+Latest review: 2026-12-08 — §9.139 records enforcement of the approved BANK PERIODIC_FINANCIAL YTD-only input rule at candidate, admission, and writer boundaries. New regression tests are pending owner execution. No Task status changed.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -4410,3 +4410,42 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 پیش از ساخت UI یا افزودن فیلد به Template، باید یک crosswalk شواهدی برای ستون‌های Candidate پارسیان تهیه شود: Header/مسیر Header، مختصات Extraction Span، تاریخ قابل‌خواندن، نقش داده، و موارد حل‌نشدهٔ temporal type/basis. این crosswalk فقط پیشنهاد/شاهد است و تا تصویب مالک نباید به Catalog یا Approval تبدیل شود. پس از آن می‌توان تعیین کرد کدام انتساب‌ها به‌صورت گروهی امن‌اند و کدام باید per-coordinate باقی بمانند.
 
 این بازبینی از کد و فایل Candidate موجود انجام شد؛ تست یا برنامه اجرا نشد و هیچ فایل Template، Schema، Migration یا دیتابیس عملیاتی تغییر نکرد. Taskهای 016 و 033 همچنان PARTIAL هستند و وضعیت داشبورد §1.1 تغییر نمی‌کند.
+
+
+## §9.139 — اصلاح ناسازگاری پذیرش STANDALONE در گزارش مالی دوره‌ای بانک — 2026-12-08
+
+در تطبیق مسیر واقعی ingestion با تصمیم‌های قطعی §3.2 و §3.7 مشخص شد یک مسیر ناسازگار باز مانده بود: گزارش مالی دوره‌ای بانک باید برای Factهای DURATION به‌صورت تجمعی YTD وارد شود؛ ارقام مستقل فصل از تفاضل دوره‌های تجمعی در runtime به‌دست می‌آیند و ورودی مستقل DB نیستند. با این حال، مرزهای قبلی Candidate/Admission مقدار STANDALONE را برای `PERIODIC_FINANCIAL` می‌پذیرفتند و Writer نیز در `_validate_fact` هر دو مبنا را مجاز می‌دانست؛ چون کنترل تقویم فقط Factهای YTD را بررسی می‌کرد، Fact مستقل می‌توانست از کنترل YTD عبور کند.
+
+### اصلاح پیاده‌سازی
+
+- `src/ingestion/excel/canonical_input.py`: پس از اعتبارسنجی انتخاب Report Type و ساخت JalaliPeriod، هر Fact از نوع DURATION در `PERIODIC_FINANCIAL` که basis آن YTD نباشد با کد `BANK_PERIODIC_DURATION_MUST_BE_YTD` رد می‌شود.
+- `src/ingestion/canonical_admission.py`: همان قاعده در مرز pure admission نیز تکرار شد تا ساخت دستی `CanonicalInputCandidate` نتواند کنترل اولیه را دور بزند.
+- `src/ingestion/canonical_writer.py`: کنترل نهایی و تراکنشی با شرط صریح صنعت BANK و نوع گزارش `PERIODIC_FINANCIAL` اضافه شد؛ حتی اگر Plan خارج از Adapter ساخته شود، Fact مستقل ذخیره نخواهد شد.
+- Factهای `INSTANT` تحت این قاعده ممنوع نیستند؛ کنترل نوع زمانی/Metric موجود همچنان برقرار است.
+- این اصلاح، قاعدهٔ YTD گزارش‌های مالی دوره‌ای بانک را به `MONTHLY_ACTIVITY` تعمیم نمی‌دهد و منطق موجود آن نوع گزارش را تغییر نمی‌دهد.
+
+### اصلاح تست‌ها
+
+- تست Adapter که قبلاً YTD و STANDALONE را در یک گزارش `PERIODIC_FINANCIAL` می‌پذیرفت، اکنون دو دورهٔ شش‌ماههٔ YTD مجزا (سال جاری و دورهٔ مقایسه‌ای سال قبل) را پوشش می‌دهد.
+- تست‌های regression جدید در مرزهای Candidate، Adapter، Admission و Writer، رد STANDALONE را با کد پایدار فوق بررسی می‌کنند.
+- تست قبلی حفظ INSTANT بدون تغییر باقی مانده است.
+
+### فایل‌های تغییرکرده و SHA فعلی
+
+- `src/ingestion/excel/canonical_input.py` — `431b3ad69415ce4ef397ec7ca46e5620ed87b9f1`
+- `src/ingestion/canonical_admission.py` — `a1f2d02fcc296c7de83975e42f6b7348462febe2`
+- `src/ingestion/canonical_writer.py` — `37f5272b1e301823d9e2011880e40597af7570e7`
+- `src/tests/test_excel_adapter.py` — `9ddc71dbe78f9b255d0c326300ef06317be880e8`
+- `src/tests/test_excel_canonical_input.py` — `b23adb72b307353069edba4da7a9e45140fb006a`
+- `src/tests/test_canonical_ingestion_admission.py` — `184a3055628d2246c1ba840034ea6b74244ac98e`
+- `src/tests/test_canonical_writer.py` — `2b288bf2aa9cdb018cbcbd087530ee1d3b109b0d`
+
+### راستی‌آزمایی و مرز تغییر
+
+تغییرات از طریق بازخوانی فایل‌های GitHub بررسی شدند؛ تست‌ها اجرا نشده‌اند و باید توسط مالک اجرا شوند. فرمان هدفمند:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_excel_canonical_input.py src\tests\test_excel_adapter.py src\tests\test_canonical_ingestion_admission.py src\tests\test_canonical_writer.py
+```
+
+هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد. وضعیت Taskها و داشبورد §1.1 تغییر نمی‌کند. نتیجهٔ 95 passed در §9.136 مربوط به نسخهٔ پیش از این اصلاح است و این تغییرات را پوشش نمی‌دهد.
