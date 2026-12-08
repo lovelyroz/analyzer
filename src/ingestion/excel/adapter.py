@@ -27,6 +27,13 @@ from src.ingestion.excel.canonical_input import (
     CandidateValidationError,
 )
 from src.ingestion.excel.deterministic_matcher import TemplateMatchResult, match_template
+from src.ingestion.excel.period_assignment import (
+    PeriodAssignment,
+    PeriodAssignmentError,
+    PeriodAssignmentGroup,
+    apply_period_assignment_groups,
+    resolve_period_assignment_groups,
+)
 from src.ingestion.excel.template_catalog import (
     TemplateResolutionError,
 )
@@ -92,6 +99,7 @@ class ExcelAdapterResult:
     diagnostics: tuple[ExcelAdapterDiagnostic, ...]
     template_version_id: int | None = None
     status: str = WORKBOOK_REJECTED
+    period_assignments: tuple[PeriodAssignment, ...] = ()
 
     @property
     def accepted(self) -> bool:
@@ -106,6 +114,7 @@ def adapt_excel_source(
     company_id: str,
     report_type_id: str,
     selections_by_coordinate: Mapping[str, CanonicalInputSpec],
+    period_assignment_groups: tuple[PeriodAssignmentGroup, ...] | None = None,
     zero_fallback_rules_by_coordinate: Mapping[str, ApprovedSelection] | None = None,
     other_metric_approvals_by_coordinate: Mapping[str, ApprovedSelection] | None = None,
     expected_source_sha256: str | None = None,
@@ -116,14 +125,20 @@ def adapt_excel_source(
 ) -> ExcelAdapterResult:
     """Read, match, and build explicitly selected submissions; optionally admit.
 
-    ``selections_by_coordinate`` is the caller's complete semantic/temporal
-    selection for the observed cells in owned extraction ranges. Admission is
-    only invoked when ``admit`` is exactly ``True`` and an explicit revision is
-    supplied. Diagnostics contain codes and source coordinates, never cell
-    values or complete financial payloads.
+    ``selections_by_coordinate`` contains per-coordinate semantic selections.
+    Without period groups, each spec must already contain its explicit period.
+    When ``period_assignment_groups`` is supplied, specs must be period-free;
+    the adapter derives required coordinates from the matched Template's owned
+    observed cells, expands the groups, and retains the resulting evidence in
+    ``ExcelAdapterResult.period_assignments``. Period-mapping approvals remain
+    per-coordinate and are still checked by the existing approval boundary.
+    Admission is only invoked when ``admit`` is exactly ``True`` and an
+    explicit revision is supplied. Diagnostics contain codes and source
+    coordinates, never cell values or complete financial payloads.
     """
     diagnostics: list[ExcelAdapterDiagnostic] = []
     template_version_id: int | None = None
+    period_assignments: tuple[PeriodAssignment, ...] = ()
     if not isinstance(source, (str, Path, bytes, bytearray, memoryview)):
         diagnostics.append(ExcelAdapterDiagnostic("SOURCE_INPUT_INVALID"))
         return _result(None, None, (), None, diagnostics)
@@ -156,6 +171,12 @@ def adapt_excel_source(
         return _result(observation, None, (), None, diagnostics)
     if not isinstance(selections_by_coordinate, Mapping):
         diagnostics.append(ExcelAdapterDiagnostic("SELECTIONS_INVALID"))
+        return _result(observation, None, (), None, diagnostics)
+    if period_assignment_groups is not None and (
+        not isinstance(period_assignment_groups, tuple)
+        or any(not isinstance(group, PeriodAssignmentGroup) for group in period_assignment_groups)
+    ):
+        diagnostics.append(ExcelAdapterDiagnostic("PERIOD_GROUPS_INVALID"))
         return _result(observation, None, (), None, diagnostics)
     if admit is not True and admit is not False:
         diagnostics.append(ExcelAdapterDiagnostic("ADMISSION_FLAG_INVALID"))
@@ -260,6 +281,22 @@ def adapt_excel_source(
     for coordinate in specs:
         if coordinate not in owners_by_coordinate:
             diagnostics.append(ExcelAdapterDiagnostic("SELECTION_OUTSIDE_OWNED_RANGE", coordinate))
+
+    if period_assignment_groups is not None and not diagnostics:
+        required_coordinates = tuple(sorted(owners_by_coordinate))
+        try:
+            period_assignments = resolve_period_assignment_groups(
+                period_assignment_groups,
+                required_coordinates=required_coordinates,
+            )
+            specs = apply_period_assignment_groups(
+                specs,
+                period_assignment_groups,
+                required_coordinates=required_coordinates,
+            )
+        except PeriodAssignmentError as exc:
+            diagnostics.append(ExcelAdapterDiagnostic(exc.code))
+
     for coordinate in fallback_rules:
         if coordinate not in specs:
             diagnostics.append(ExcelAdapterDiagnostic("FALLBACK_SELECTION_MISSING", coordinate))
@@ -288,13 +325,17 @@ def adapt_excel_source(
     if not submissions and not diagnostics:
         diagnostics.append(ExcelAdapterDiagnostic("CANDIDATES_EMPTY"))
     if diagnostics:
-        return _result(observation, match, (), None, diagnostics)
+        return _result(
+            observation, match, (), None, diagnostics,
+            period_assignments=period_assignments,
+        )
 
     if admit:
         if revision is None:
             diagnostics.append(ExcelAdapterDiagnostic("REVISION_CONTEXT_REQUIRED"))
             return _result(
-                observation, match, (), None, diagnostics, status=ADMISSION_REJECTED
+                observation, match, (), None, diagnostics, status=ADMISSION_REJECTED,
+                period_assignments=period_assignments,
             )
         try:
             plan = prepare_canonical_batch(tuple(submissions), revision=revision)
@@ -304,7 +345,8 @@ def adapt_excel_source(
                 for item in exc.diagnostics
             )
             return _result(
-                observation, match, (), None, diagnostics, status=ADMISSION_REJECTED
+                observation, match, (), None, diagnostics, status=ADMISSION_REJECTED,
+                period_assignments=period_assignments,
             )
         if approval_validator is not None:
             try:
@@ -319,6 +361,7 @@ def adapt_excel_source(
                     None,
                     diagnostics,
                     status=APPROVAL_REJECTED,
+                    period_assignments=period_assignments,
                 )
         return _result(
             observation,
@@ -328,6 +371,7 @@ def adapt_excel_source(
             (),
             template_version_id,
             status=CANONICAL_PLAN_READY,
+            period_assignments=period_assignments,
         )
 
     return _result(
@@ -338,6 +382,7 @@ def adapt_excel_source(
         (),
         template_version_id,
         status=WORKBOOK_ACCEPTED,
+        period_assignments=period_assignments,
     )
 
 
@@ -372,6 +417,7 @@ def _result(
     template_version_id: int | None = None,
     *,
     status: str | None = None,
+    period_assignments: tuple[PeriodAssignment, ...] = (),
 ) -> ExcelAdapterResult:
     unique = set(diagnostics)
     ordered = tuple(sorted(
@@ -389,7 +435,8 @@ def _result(
     if resolved not in ADAPTER_STATUSES:
         raise ValueError(f"Unknown adapter status: {resolved!r}")
     return ExcelAdapterResult(
-        observation, match, submissions, plan, ordered, template_version_id, resolved
+        observation, match, submissions, plan, ordered, template_version_id, resolved,
+        period_assignments,
     )
 
 
