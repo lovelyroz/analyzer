@@ -149,12 +149,12 @@ def _merged_observation(merge_range=None):
     workbook = Workbook()
     sheet = workbook.active
     sheet.title = "Annual"
-    if merge_range:
-        sheet.merge_cells(merge_range)
     sheet["A1"] = "Revenue"
     sheet["B1"] = "Amount"
     sheet["A2"] = "Child"
     sheet["B2"] = 12
+    if merge_range:
+        sheet.merge_cells(merge_range)
     stream = BytesIO()
     workbook.save(stream)
     return read_excel_source(stream.getvalue(), file_name="merged-fixture.xlsx")
