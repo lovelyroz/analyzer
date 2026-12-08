@@ -489,7 +489,7 @@ def _prepare_fact(
 
     if (candidate.report_type_id == PERIODIC_FINANCIAL
             and candidate.temporal_type is TemporalType.DURATION
-            and candidate.duration_basis is not DurationBasis.YTD):
+            and candidate.duration_basis != DurationBasis.YTD):
         diagnostics.append(AdmissionDiagnostic(AdmissionCode.BANK_PERIODIC_DURATION_MUST_BE_YTD, key))
 
     if not isinstance(candidate.value, Decimal) or not candidate.value.is_finite():
