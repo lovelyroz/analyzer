@@ -10,6 +10,7 @@ from src.ingestion.excel.deterministic_matcher import (
     TableRule,
     TemplateVersion,
     match_template,
+    merged_range_fingerprint,
 )
 
 
@@ -143,3 +144,65 @@ def test_template_hash_changes_when_rule_version_or_bounds_change():
         ),),
     )
     assert changed.template_sha256 != original.template_sha256
+
+def _merged_observation(merge_range=None):
+    workbook = Workbook()
+    sheet = workbook.active
+    sheet.title = "Annual"
+    if merge_range:
+        sheet.merge_cells(merge_range)
+    sheet["A1"] = "Revenue"
+    sheet["B1"] = "Amount"
+    sheet["A2"] = "Child"
+    sheet["B2"] = 12
+    stream = BytesIO()
+    workbook.save(stream)
+    return read_excel_source(stream.getvalue(), file_name="merged-fixture.xlsx")
+
+
+def _merged_template(expected_fingerprint):
+    child = PartitionRule(
+        code="T1-P1", marker_cell="A2", marker_text="Child",
+        bounds="A2:C2", header_inheritance="PARENT",
+        owned_ranges=("B2:C2",),
+    )
+    table = TableRule(
+        code="T1", title_cell="A1", title_text="Revenue", bounds="A1:C2",
+        header_cells=(("B1", "Amount"),), partitions=(child,),
+        merged_range_fingerprint=expected_fingerprint,
+    )
+    return TemplateVersion(
+        template_id="fixture-template", version="2.1.0", approved=True,
+        source_workbook_sha256="a" * 64, worksheet_name="Annual",
+        worksheet_ordinal=1, tables=(table,),
+    )
+
+
+def test_exact_table_merged_range_fingerprint_matches_and_is_part_of_template_hash():
+    expected = merged_range_fingerprint(("B1:C1",))
+    template = _merged_template(expected)
+
+    result = match_template(template, _merged_observation("B1:C1"))
+
+    assert result.status == "MATCHED"
+    without_fingerprint = _merged_template(None)
+    assert template.template_sha256 != without_fingerprint.template_sha256
+
+
+def test_changed_table_merged_range_is_rejected():
+    expected = merged_range_fingerprint(("B1:C1",))
+
+    result = match_template(_merged_template(expected), _merged_observation())
+
+    assert result.status == "REJECTED"
+    assert "MERGED_RANGE_FINGERPRINT_MISMATCH" in {item.code for item in result.diagnostics}
+
+
+def test_merged_range_crossing_table_boundary_is_rejected():
+    expected = merged_range_fingerprint(("A1:D1",))
+
+    result = match_template(_merged_template(expected), _merged_observation("A1:D1"))
+
+    assert result.status == "REJECTED"
+    assert "MERGED_RANGE_CROSSES_TABLE_BOUNDARY" in {item.code for item in result.diagnostics}
+
