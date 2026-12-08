@@ -4546,7 +4546,7 @@ Candidate پارسیان همچنان تأییدنشده است؛ JSON قفل‌
 - گروه‌ها فقط در صورت پوشش کامل و یکتای مختصات استخراجی پذیرفته می‌شوند. گروه ناقص، هم‌پوشان، خارج از محدوده، مختصات نامعتبر یا Spec دارای period قبلی با خطای fail-closed رد می‌شود.
 - `apply_period_assignment_groups` در `src/ingestion/excel/period_assignment.py` پارامتر اختیاری `required_coordinates` گرفته و تطابق دقیق مجموعهٔ Specهای معنایی با محدودهٔ مالکیت‌یافتهٔ Template را کنترل می‌کند.
 - `ExcelAdapterResult.period_assignments` منشأ، شناسهٔ گروه و `evidence_refs` هر انتساب را به فراخواننده برمی‌گرداند؛ بنابراین شواهد در لایهٔ Adapter دور ریخته نمی‌شوند. این metadata فعلاً transient است و در Candidate/Admission یا دیتابیس ذخیره نمی‌شود؛ ذخیرهٔ دائمی آن خارج از دامنهٔ این تغییر و نیازمند تصمیم/قرارداد جداگانه است.
-- `period_mapping` و سایر Approvalهای معنایی همچنان روی هر Spec و مختصات مستقل باقی می‌مانند و با `dataclasses.replace` فقط فیلد period اضافه می‌شود. کنترل کاتالوگ Approval همچنان از مسیر `approval_validator` موجود انجام می‌شود؛ DTO شناسه یا Approval جدید تولید نمی‌کند.
+- `period_mapping` و سایر Approvalهای معنایی همچنان روی هر Spec و مختصات مستقل باقی می‌مانند و با `dataclasses.replace` فقط فیلد period اضافه می‌شود. Adapter هیچ Approval جدیدی تولید یا scope آن را حدس نمی‌زند؛ اعتبارسنجی کاتالوگ فقط در صورت ارائهٔ `approval_validator` از سوی فراخواننده و در مسیر Admission اجرا می‌شود.
 - قاعدهٔ BANK `PERIODIC_FINANCIAL`، یعنی DURATION/YTD-only، بدون تغییر و در مرزهای Candidate/Admission/Writer باقی است. این اتصال هیچ قاعده‌ای را به `MONTHLY_ACTIVITY` تعمیم نمی‌دهد.
 
 ### تست‌های Regression افزوده‌شده
@@ -4558,7 +4558,7 @@ Candidate پارسیان همچنان تأییدنشده است؛ JSON قفل‌
 
 ### فایل‌ها و SHAهای ثبت‌شده
 
-- `src/ingestion/excel/adapter.py` — `fb9a2a37e0a0f338436375ab4a6fbb90062473b1`
+- `src/ingestion/excel/adapter.py` — `de2f4320484738855f4b61b27a198810594977f2`
 - `src/ingestion/excel/period_assignment.py` — `74d53fae227e953e252dc9d98b4c1155584b0b34`
 - `src/tests/test_excel_adapter.py` — `6ea182aaaa2fce82ef5cde42f1c93132206a0854`
 
