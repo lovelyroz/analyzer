@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — §9.139 records enforcement of the approved BANK PERIODIC_FINANCIAL YTD-only input rule at candidate, admission, and writer boundaries. New regression tests are pending owner execution. No Task status changed.
+Latest review: 2026-12-08 — §9.140 records owner execution of the focused Excel/Canonical suite after §9.139: 89 passed in 17.13s. No Task status changed.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -4449,3 +4449,22 @@ Repository ignore rule correction: root `.gitignore` now uses `/excel/` rather t
 ```
 
 هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد. وضعیت Taskها و داشبورد §1.1 تغییر نمی‌کند. نتیجهٔ 95 passed در §9.136 مربوط به نسخهٔ پیش از این اصلاح است و این تغییرات را پوشش نمی‌دهد.
+
+
+## §9.140 — نتیجهٔ اجرای مالک برای قاعدهٔ BANK PERIODIC YTD-only — 2026-12-08
+
+مالک پس از دریافت تغییرات §9.139 و اجرای مجموعهٔ تست هدفمند زیر، نتیجهٔ موفق را گزارش کرد:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_excel_canonical_input.py src\tests\test_excel_adapter.py src\tests\test_canonical_ingestion_admission.py src\tests\test_canonical_writer.py
+```
+
+نتیجهٔ گزارش‌شده:
+
+```
+89 passed in 17.13s
+```
+
+این نتیجه، اصلاح رد Factهای DURATION/STANDALONE در `PERIODIC_FINANCIAL` بانک را در مجموعهٔ هدفمند Excel/Canonical تأیید می‌کند؛ از جمله مرزهای Candidate، Adapter، Admission و Writer. این گزارش فقط نتیجهٔ اجرای اعلام‌شده توسط مالک است؛ اجرای مستقل تست توسط دستیار انجام نشده است.
+
+هیچ Migration، تغییر Schema یا عملیات روی دیتابیس عملیاتی انجام نشد. وضعیت Taskهای 016 و 033 و داشبورد §1.1 بدون تغییر باقی می‌ماند.
