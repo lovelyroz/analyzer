@@ -486,6 +486,9 @@ def _validate_fact(session: Session, fact: PlannedFact, company_id: int, plan: C
         raise CanonicalWriteError("PERIOD_INVALID")
     if kind == "DURATION" and fact.duration_basis not in {"YTD", "STANDALONE"}:
         raise CanonicalWriteError("DURATION_BASIS_INVALID")
+    if (industry_code == "BANK" and fact.report_type_id == PERIODIC_FINANCIAL
+            and kind == "DURATION" and fact.duration_basis != "YTD"):
+        raise CanonicalWriteError("BANK_PERIODIC_DURATION_MUST_BE_YTD")
     metric_scope = {"industry_code": industry_code}
     metric_id = _resolve_binding(session, "metric", fact.metric_id, _approval_ref(fact, "metric"), metric_scope)
     metric = session.get(FinancialMetric, metric_id)
