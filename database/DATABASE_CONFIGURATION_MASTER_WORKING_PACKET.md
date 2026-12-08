@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — §9.140 records owner execution of the focused Excel/Canonical suite after §9.139: 89 passed in 17.13s. No Task status changed.
+Latest review: 2026-12-08 — §9.143 records owner execution of the period-assignment DTO and related Excel/Canonical regression suite: 99 passed in 15.26s. No Task status changed.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -4518,3 +4518,18 @@ Candidate پارسیان همچنان تأییدنشده است؛ JSON قفل‌
 ۱۰ تست برای گسترش گروهی، حفظ دوره‌های جاری/مقایسه‌ای مجزا، پوشش ناقص، هم‌پوشانی، خارج از محدوده، مختصات غیرcanonical، فقدان evidence، شناسهٔ گروه تکراری، اعمال روی Spec و جلوگیری از overwrite دورهٔ قبلی اضافه شد.
 
 تست‌ها اجرا نشده‌اند و باید توسط مالک اجرا شوند. هیچ Adapter، Writer، Admission، Template، Schema، Migration یا دیتابیس عملیاتی در این گام تغییر نکرده است. Candidate پارسیان همچنان تأییدنشده است و Taskهای 016 و 033 و داشبورد §1.1 بدون تغییر می‌مانند.
+
+
+## §9.143 — نتیجهٔ اجرای مالک برای DTO انتساب دوره و زنجیرهٔ Excel/Canonical — 2026-12-08
+
+مالک پس از دریافت پیاده‌سازی §9.142، مجموعهٔ تست هدفمند شامل DTO انتساب دوره و مرزهای مرتبط Excel/Canonical را اجرا کرد و نتیجهٔ موفق زیر را گزارش داد:
+
+```
+99 passed in 15.26s
+```
+
+این نتیجه، ۱۰ تست جدید `src/tests/test_period_assignment.py` و مجموعهٔ آزمون‌های مرتبطی را که مالک در همان اجرا انتخاب کرده است، طبق خروجی اعلام‌شده تأیید می‌کند. اجرای مستقل تست توسط دستیار انجام نشده است.
+
+این نتیجه به‌تنهایی اتصال DTO به UI یا تکمیل گردش end-to-end ورود گزارش را اثبات نمی‌کند. Adapter همچنان از طریق `selections_by_coordinate` مصرف‌کنندهٔ احتمالی خروجی DTO است؛ ادغام عملی در گردش ورود گزارش هنوز انجام نشده است. Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Taskهای 016 و 033 همچنان PARTIAL باقی می‌مانند و داشبورد §1.1 تغییر نمی‌کند.
+
+هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشده است.
