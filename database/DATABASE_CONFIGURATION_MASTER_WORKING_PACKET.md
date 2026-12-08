@@ -4558,7 +4558,7 @@ Candidate پارسیان همچنان تأییدنشده است؛ JSON قفل‌
 
 ### فایل‌ها و SHAهای ثبت‌شده
 
-- `src/ingestion/excel/adapter.py` — `38198339cb7c3df81524eaaf89e83928da3d0ccb`
+- `src/ingestion/excel/adapter.py` — `fb9a2a37e0a0f338436375ab4a6fbb90062473b1`
 - `src/ingestion/excel/period_assignment.py` — `74d53fae227e953e252dc9d98b4c1155584b0b34`
 - `src/tests/test_excel_adapter.py` — `6ea182aaaa2fce82ef5cde42f1c93132206a0854`
 
