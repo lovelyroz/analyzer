@@ -6018,3 +6018,8 @@ DB-DES-039 در برابر DB-DES-035، DB-DES-036، DB-DES-037 و DB-DES-038 ب
 - DB-DES-039 verified blob SHA: `845006268376d5b3d2bef49f3f940971b07d56c2`.
 - هیچ کد، JSON Schema اجرایی، تست، fixture اجرایی، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد.
 - هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز نشد؛ Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+**ثبت تکمیلی escape verification:** بازبینی نهایی نشان داد نمایش prefixهای domain هنوز دو backslash داشت؛ آن‌ها به یک literal backslash پیش از `n` (newline نهایی در بایت‌های prefix) اصلاح و از نو fetch شدند.  
+- Correction commit: `3d3e50c707b841f112ac78a3a48d0b3c7bf55917`.
+- Latest verified DB-DES-039 blob SHA: `afa51223718bacd9532dd186fe7c719e12970587`.
