@@ -110,4 +110,3 @@ DB-DES-031 ماتریس fixtureها را همچنان به‌عنوان قرار
 ## 8. تأیید GitHub
 
 - Commit ایجاد سند: `dd2db2c75fddde70b1bb60afdc68b462ec0a368e`.
-- SHA محتوای نهایی تأییدشده: `d2b2c01508680ded0d1951cec0db3919573ff465`.
