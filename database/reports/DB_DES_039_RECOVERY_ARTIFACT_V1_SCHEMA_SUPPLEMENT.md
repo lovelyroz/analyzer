@@ -725,3 +725,44 @@ Snapshot Report باید به `backup_set_id` و `set_manifest_sha256` bind شو
 - هیچ تست/اسکریپت/برنامه/فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Database Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65% و Task 033 برابر 6/8 (75%).
 - Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+---
+
+## 19. Amendment 7 — G6 Authorization Trust و G7 Expiry/Trusted-Time Evidence Review (2026-12-10)
+
+برای بررسی تجمیعی دو Gate امنیت Authorization، سند مستقل DB-DES-044 ایجاد شد:
+database/reports/DB_DES_044_AUTHORIZATION_TRUST_AND_EXPIRY_POLICY_EVIDENCE_REVIEW_V1.md
+
+### یافته‌های G6 — Authorization Trust
+
+- DB-DES-034 تفکیک Observation، Manifest matching و owner Authorization را مقرر می‌کند؛ قبولی مراحل فنی، مجوز Recovery نیست.
+- DB-DES-035 §6 وجود approver identity و روش هویت/امضای قابل ممیزی طبق policy سازمانی را لازم می‌داند، اما identity scheme، issuer، trust root یا signature infrastructure را انتخاب نمی‌کند.
+- DB-DES-036 §6 می‌گوید هویت approver و امضای دیجیتال فقط با زیرساخت مستقل و قابل اعتماد قابل تأیید است.
+- DB-DES-038 Milestone A را از identity verification، signature verification، key management و اثبات authority خارج می‌کند.
+- هیچ issuer/trust root، identity namespace، signature/attestation profile، role-to-scope mapping، revocation source یا key lifecycle policy واقعی و تأییدشده در منابع بررسی‌شده وجود ندارد.
+- **G6: BLOCKED — TRUSTED ISSUER/IDENTITY, CRYPTOGRAPHIC PROFILE AND REVOCATION EVIDENCE MISSING.**
+
+### یافته‌های G7 — Expiry و Trusted Time
+
+- منابع مفهوم expiry/expiry condition و رد Authorization منقضی را مطرح می‌کنند، اما field inventory و semantics کامل و machine-implementable ندارند.
+- DB-DES-038 فقط اجازهٔ expiry evaluation را در صورت وجود field و semantics دقیقاً تعریف‌شده در schema supplement مصوب می‌دهد؛ reference instant باید ورودی صریح UTC باشد و clock ضمنی ممنوع است.
+- clock authority، evidence قالب/منشأ زمان، uncertainty، skew، grace و boundary semantics تصویب نشده‌اند.
+- created_at_utc و approved_at_utc ادعاهای داخل Artifact هستند و trusted clock evidence محسوب نمی‌شوند.
+- **G7: BLOCKED — EXPIRY FIELD SEMANTICS, TRUSTED CLOCK AUTHORITY AND SKEW/GRACE POLICY MISSING.**
+
+### معیارهای بستن و وابستگی
+
+- G6 نیازمند identity/issuer واقعی، trust root و custody، signature/attestation profile با exact signed bytes، role/scope authorization، revocation/freshness و key lifecycle است.
+- G7 نیازمند تصمیم mandatory expiry، schema دقیق، trusted clock evidence، uncertainty/skew/grace، boundary rules و رفتار fail-closed برای clock unavailable/untrusted است.
+- G6 و G7 مستقل گزارش می‌شوند؛ قبولی یکی، دیگری را نمی‌بندد. Authorization نهایی فقط پس از عبور هر دو Gate و تمام technical/binding prerequisites می‌تواند از نظر trust/time ارزیابی شود.
+- DB-DES-044 evidence review و closure checklist است؛ schema اجرایی یا policy registry ایجاد نمی‌کند.
+
+### مرزبندی
+
+- DB-DES-044 ایجاد شد؛ creation commit: b16f84f886c985d15905b978bec4fad54cbac40b.
+- هیچ identity provider، issuer، key، certificate، signature algorithm، attestation format، revocation source، clock authority، expiry duration، skew یا grace انتخاب/allowlist نشد.
+- هیچ کد، schema اجرایی، signature verifier، trust store، clock adapter، test، fixture، Recovery Runner، migration، ORM، schema، history، داده یا database تغییر نکرد.
+- هیچ test/script/application/command اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65% و Task 033 برابر 6/8 (75%).
+- Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
