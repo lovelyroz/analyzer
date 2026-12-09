@@ -839,6 +839,9 @@ def test_candidate_registers_exact_60_extraction_spans_on_draft(catalog_session)
                       / "parsian_bank_periodic_template_definition_candidate.json")
     candidate = json.loads(candidate_path.read_text(encoding="utf-8-sig"))
     matcher = candidate["matcher_definition"]
+    assert len(candidate["extraction_spans"]) == candidate["evidence_summary"]["extraction_span_count"] == 60
+    assert sum(item["end_row"] - item["start_row"] + 1
+               for item in candidate["extraction_spans"]) == candidate["evidence_summary"]["owned_cell_count"] == 459
     definition = TemplateVersion(
         template_id=matcher["template_id"], version=matcher["version"],
         approved=False, source_workbook_sha256=matcher["source_workbook_sha256"],
