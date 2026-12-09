@@ -6059,3 +6059,41 @@ G1 lineage registry؛ G2 data-invariant query registry؛ G3 trusted virtual modu
 
 - DB-DES-039 Amendment 2 commit: `285f41f3c46362a39038f6fda83e4a95cfb96f83`.
 - DB-DES-039 verified blob SHA: `dc039a71e75d5455a6877408084690d5b951ff99`.
+
+
+## §9.190 — G1 Lineage Registry V1 و وضعیت evidence — 2026-12-10
+
+برای DB-DES-039 Decision Gate G1، سند مستقل `database/reports/DB_DES_040_LINEAGE_REGISTRY_V1.md` ایجاد شد. Registry طراحی، identity مسیر migration را از completeness شواهد و operational eligibility جدا می‌کند.
+
+### نتیجهٔ بررسی منابع
+
+- DB-DES-032 §3.1 زوج‌های دقیق clean lineage از v1 تا v17 را ثبت کرده است؛ DB-DES-033 §2.1 مسیر تاریخی توسعهٔ clean Runner را corroborate می‌کند.
+- DB-DES-032 §3.2 marker legacy-v9 برابر `codal_excel_source_metadata` و continuation v10–v18 را ثبت کرده است.
+- DB-DES-033 §2.2 commit `3c76860cd8d27a87c4441ddcec70b23c4629793b` را برای معرفی تابع recovery-v9 و continuation مستقل ثبت می‌کند.
+- شواهد بررسی‌شده نام‌های تاریخی v1–v8 در legacy-v9 را اثبات نمی‌کنند. عدم مشاهده در Git قابل دسترسی، اثبات عدم وجود در clone/release/backup خارجی نیست؛ بنابراین evidence gate باز می‌ماند.
+- `legacy_baseline` مسیر adoption قدیمی است و clean lineage یا target lineage مجاز برای automatic upgrade محسوب نمی‌شود.
+
+### Registry entries
+
+| Entry | وضعیت طراحی | وضعیت matching |
+|---|---|---|
+| `CLEAN_V1` | exact v1–v17 ثبت شد | فقط پس از approval و شواهد snapshot/schema |
+| `LEGACY_V9_V1` | marker v9 و continuation v10–v18 ثبت شد؛ prefix v1–v8 ناشناخته | BLOCKED تا بازیابی evidence واقعی |
+| `ADOPTED_BASELINE` | recovery candidate، نه upgrade lineage | NOT_A_LINEAGE |
+| `UNKNOWN_OR_MIXED` | طبقه‌بندی fail-closed | غیرقابل پذیرش |
+| `CONTROLLED_RECOVERY_<stable-id>` | شناسهٔ موردی پس از recovery مستقل | فقط با provenance و approval همان مورد |
+
+### وضعیت Gate G1
+
+- G1 در سطح design registry ساختارمند شده، اما **به‌طور کامل بسته نیست**.
+- G1-LEGACY-PREFIX: BLOCKED تا ارائهٔ Runner قدیمی، snapshot واقعی history، release/backup معتبر یا fixture تاریخی با provenance و hash.
+- CLEAN نیز برای matching عملیاتی به source artifact مستقل، snapshot پایدار، schema inventory و approval نیاز دارد.
+- DB-DES-039 Amendment 3 به Registry مستقل ارجاع می‌دهد.
+
+### تغییرات و محدودیت‌ها
+
+- Registry جدید DB-DES-040 ایجاد شد؛ initial commit: `03c18e8d27e7cfa0e7623d2b1436ac6f8744c373`.
+- DB-DES-040 پس از fetch تأیید شد؛ blob SHA: `115d97153fe448701452aab8e768fba101313f99`.
+- DB-DES-039 Amendment 3 commit: `c1bf0783fa27086eefe0cff2e10699d95ec30d36`; verified blob SHA: `8a0006dca667e704ce59123334a82f80b4a0df09`.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Database dashboard همچنان 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%) است.
+- هیچ کد، JSON Schema اجرایی، test، fixture اجرایی، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد. هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد. Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
