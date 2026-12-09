@@ -5178,3 +5178,39 @@ Rule باید به نسخهٔ دقیق InterpretationStandard و Template، گر
 
 ### تأیید GitHub
 - DB-DES-019 با commit `b0581c9f3122b68432ab067fb6867bb6511c0db5` ایجاد شد.
+
+
+## §9.165 — انتخاب تصمیم‌های فنی V1 و مشخصات Dependency Graph / Triggerهای SQLite — 2026-12-09
+
+کاربر اختیار تصمیم‌های فنی را به دستیار واگذار کرد و دستور ادامه داد. بنابراین پنج Gate باز DB-DES-019 به‌عنوان مبنای طراحی V1 انتخاب شدند؛ این انتخاب مجوز پیاده‌سازی یا تغییر دیتابیس نیست.
+
+### تصمیم‌های تثبیت‌شده برای طراحی V1
+1. **Scenario در سطح ReportVersion:** یک Scenario مصوب برای هر ReportVersion؛ همهٔ Factها آن را به ارث می‌برند. Scenario عضو DimensionSet نیست. ستون فعلی Fact.scenario فقط mirror سازگاری می‌ماند تا ممیزی تاریخی و مجوز Migration جداگانه.
+2. **Dimension catalog کنترل‌شده:** هر DimensionValue دقیقاً متعلق به یک Dimension؛ عضویت با FK مرکب (dimension_id, dimension_value_id). Ingestion حق ساخت خودکار catalog entry ندارد.
+3. **کامل‌بودن Dimensionها:** قرارداد نسخه‌دار در سطح InterpretationStandardVersion + Metric، با REQUIRED/OPTIONAL و cardinality. Resolver/Admission کنترل اصلی را انجام می‌دهد؛ guard پایگاه داده برای direct-write نیز در صورت امکان مشخص شده است.
+4. **MeasurementPolicy immutable:** Rule به سیاست مصوب و تغییرناپذیر ارجاع می‌دهد که معنای مبدأ و مقصد و تبدیل دقیق را نگه می‌دارد. مبالغ پولی همچنان میلیون ریال؛ EPS و سایر مقادیر غیرپولی مقیاس پولی نمی‌گیرند؛ currency inference ممنوع است.
+5. **Rule lifecycle نسخه‌دار:** Rule و خروجی‌های معنایی پس از ACTIVE immutable هستند؛ lifecycle eventها append-only؛ فقط ACTIVE قابل resolve است. REVOKED/RETIRED استفادهٔ آتی را می‌بندند و دادهٔ تاریخی را تغییر نمی‌دهند؛ اصلاح معنا با revision جدید انجام می‌شود.
+
+### سند جدید DB-DES-020
+- مسیر: database/reports/DB_DES_020_SEMANTIC_MAPPING_RELATIONAL_DEPENDENCY_AND_SQLITE_TRIGGER_SPEC.md
+- dependency graph برای TemplateVersion، LayoutNode، HeaderSlot/HeaderPath، RowAxisPath، InterpretationStandardVersion، Metric، Dimension/DimensionValue، MetricDimensionRequirement، MeasurementPolicy، SemanticMappingRule و خروجی‌های نرمال‌شده تعریف شد.
+- ماتریس FK مرکب و کلیدهای والد موردنیاز تدوین شد؛ قیدهای mandatory composite باید NOT NULL باشند تا رفتار NULL در SQLite موجب دورزدن FK نشود.
+- 11 گروه Trigger با مسئولیت‌های مجزا مشخص شد: OWN/direct-parent INHERIT و DATA role، exact Rule scope، زوج Dimension/Value، completeness هنگام ACTIVE شدن Rule، lifecycle/immutability، approval scope، سازگاری Scenario، MeasurementPolicy immutability، هویت DimensionSet، provenance scope و atomicity.
+- مرز Resolver / Admission / Writer و پذیرش‌های adversarial آینده ثبت شد.
+- نکتهٔ فنی: SQLite core تابع عمومی SHA-256 ندارد؛ بنابراین Trigger نباید ادعای اعتبارسنجی cryptographic digest کند مگر extension قطعی در تمام اتصال‌ها تضمین شود. پیشنهاد V1، canonical representation پایدار + بررسی Writer + ممنوعیت تغییر Member پس از ارجاع Fact است.
+- ترتیب Migration فقط به‌صورت طراحی مرحله‌ای آمده است؛ هیچ Migration اجرا یا ساخته نشده است.
+
+### مواردی که پیش از ORM باید دقیق شوند
+partial unique index یا ActiveRuleKey table؛ رابطهٔ نرمال‌شدهٔ approval scope؛ encoding کلید DimensionSet؛ روش deferred completeness در SQLite؛ تطبیق دقیق parent-keyها با DB-DES-008/014؛ نسخهٔ SQLite/JSON1؛ و هویت پایدار source observation.
+
+### مرزبندی و وضعیت
+- DB-DES-019 به‌روزرسانی شد تا انتخاب پنج تصمیم V1 تحت اختیار تفویض‌شده ثبت شود.
+- DB-DES-020 فقط مشخصات طراحی است؛ هیچ ORM، Migration، Trigger، Resolver، Admission، Writer، تست، Seed، Approval، Candidate یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ این گام معیار عملیاتی workbook acceptance را نمی‌بندد.
+- Stage 7 خارج از محدوده ماند و دست‌نخورده است.
+- قدم بعدی: تطبیق دقیق parent-keyها و موجودیت‌های DB-DES-020 با تعریف‌های واقعی DB-DES-008/014 و سپس تهیهٔ قرارداد فیلد/رابطهٔ ORM، بدون اجرای Migration.
+
+### تأیید GitHub
+- DB-DES-020 ایجاد شد؛ commit: 87db12eadcab8b552db6269580df5681289309a6
+- DB-DES-019 به‌روزرسانی شد؛ commit: f1426f4b682b87e769b74e35b7a5b90652d9b2b1
