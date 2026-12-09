@@ -4938,3 +4938,38 @@ DB-DES-009 هم scenario_code را در فیلدهای پیشنهادی Fact آ�
 - فیلد فعلی TemplateHeaderCell.expected_text یک وضعیت implementation موجود است که باید در طراحی ORM آینده با این مرز تطبیق داده شود؛ این مرحله مجوز توسعهٔ ذخیره‌سازی raw text نیست.
 
 هیچ کد یا Schema تغییر نکرد، تست اجرا نشد، Migration/DB عملیاتی دست‌نخورده ماند. Task 033 همچنان 6/8 (75%) و کل پروژه 65% است.
+
+
+## §9.159 — INHERIT HeaderPath و مالکیت Rule در Node مصرف‌کننده — 2026-12-09
+
+در بازبینی تکمیلی DB-DES-017 §12 با قراردادهای DB-DES-008 و DB-DES-014، ابهام مالکیت HeaderPath در زیرجدول‌های دارای INHERIT مشخص شد: مسیر Header متعلق به والد مستقیم است، اما SemanticMappingRule باید به Node مصرف‌کننده و RowAxis همان Node محدود بماند. اتصال مستقیم Rule به HeaderPath با فرض مالکیت یکسان Node، این دو الزام را با هم ناسازگار می‌کرد.
+
+### اصلاح قرارداد
+
+- برای Node با OWN، HeaderDefinition، HeaderPath و ColumnSlot متعلق به همان Node است.
+- برای Node با INHERIT، رابطهٔ `ResolvedHeaderSlot` اتصال consumer child به slot و HeaderPath متعلق به parent مستقیم را نگه می‌دارد؛ هیچ HeaderPath یا ColumnSlot در child کپی نمی‌شود.
+- SemanticMappingRule به Node مصرف‌کننده و هویت ResolvedHeaderSlot متصل می‌شود؛ RowAxisPath نیز متعلق به همان consumer است. HeaderPath والد از طریق binding حل‌شده قابل ردیابی است.
+- INHERIT فقط یک hop به parent مستقیم دارد؛ ارجاع به grandparent، sibling یا TemplateVersion دیگر رد می‌شود.
+- OWN نمی‌تواند از Header والد استفاده کند و INHERIT در V1 نمی‌تواند slot محلی override ایجاد کند.
+- resolved binding مالکیت ExtractionSpan را تغییر نمی‌دهد و مختصات/متن خام را وارد semantic fingerprint نمی‌کند.
+
+### مثال‌های adversarial لازم برای ORM/Migration آینده
+
+۱. دو DATA slot می‌توانند یک HeaderPath یکسان داشته باشند؛ صرف موقعیت فیزیکی نباید معنا را متمایز کند.  
+۲. دو مسیر با leaf یکسان و parent متفاوت باید fingerprint متفاوت داشته باشند.  
+۳. child با INHERIT باید HeaderPath والد مستقیم را reference کند، نه کپی.  
+۴. grandparent و cross-TemplateVersion reference باید در سطح دیتابیس رد شوند.  
+۵. slot با نقش LABEL/CONTEXT/UNCLASSIFIED نباید برای Rule داده‌ای استفاده شود.  
+۶. برای یک consumer و source slot فقط یک resolved binding مجاز است.  
+۷. هیچ raw workbook text/grid archive جدیدی ایجاد نمی‌شود.
+
+### تغییر سند طراحی
+
+- DB-DES-017 بخش‌های §12.10 تا §12.12 را دریافت کرد.
+- §12.5 و §12.6 باید با این اصلاح خوانده شوند؛ Rule برای INHERIT مستقیماً به HeaderPath با فرض مالکیت همان Node متصل نمی‌شود، بلکه به consumer-scoped ResolvedHeaderSlot متصل است.
+- این اصلاح فقط طراحی است؛ ORM، Migration، trigger، تست، seed، approval، ingestion و دیتابیس عملیاتی تغییر نکردند. هیچ تستی اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل پروژه 65% است؛ معیار اجرایی جدیدی بسته نشد.
+
+### تأیید GitHub
+
+این ثبت پس از به‌روزرسانی DB-DES-017 و بازخوانی هر دو فایل از مخزن تأیید خواهد شد.
