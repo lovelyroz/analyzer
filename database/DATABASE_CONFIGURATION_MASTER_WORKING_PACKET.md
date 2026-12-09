@@ -6269,3 +6269,78 @@ database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_RE
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
 - هیچ کد، JSON Schema اجرایی، digest vector، resource profile، validator، test، fixture، migration، ORM، schema، history، data یا database تغییر نکرد؛ هیچ test/command اجرا نشد و دیتابیس عملیاتی باز نشد.
 - Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+
+## §9.196 — G10 SQLite Capability Support Matrix: Evidence Review — 2026-12-10
+
+سند مرجع:
+
+`database/reports/DB_DES_046_SQLITE_CAPABILITY_SUPPORT_MATRIX_EVIDENCE_REVIEW_V1.md`
+
+### یافته‌ها
+
+- DB-DES-037 نیاز به ثبت SQLite runtime/build و capability preflight را تعیین می‌کند، اما minimum/maximum support range را تصویب نکرده است.
+- DB-DES-039 §14.2–§14.4 برای inventory کامل به `table_xinfo`، `table_list`، `index_list`، `index_xinfo` و raw `sqlite_schema.sql` متکی است.
+- طبق مستند رسمی SQLite، `table_xinfo` از 3.26.0 و `table_list` از 3.37.0 موجود است. نبود capability لازم نباید با fallback ضعیف‌تر یا نتیجهٔ خالیِ ظاهراً معتبر پنهان شود.
+- `requirements.txt` و `src/core/database.py` نسخه/build SQLite را pin نمی‌کنند. مقدار 3.45.3 در DB-AUD-010 فقط runtime مشاهده‌شده و گزارش‌شدهٔ تاریخی است و runtime/build فعلی Verifier را اثبات نمی‌کند.
+- ماتریس قابلیت، probeهای دقیق، result schema، compile-option policy، runtime provenance و cross-version fixtures هنوز وجود ندارند.
+
+### تصمیم Gate
+
+- **G10: BLOCKED — APPROVED SUPPORT RANGE, VERSIONED CAPABILITY PROFILE AND CURRENT RUNTIME/BUILD PROVENANCE MISSING.**
+- SQLite 3.37.0 candidate فنی برای minimum version در صورت الزام کامل taxonomy مجازی/سایه است؛ این مقدار تصویب نشده است.
+- G10 مستقل از G1–G9 است. این evidence review هیچ Gate دیگری را نمی‌بندد و مجوز پیاده‌سازی یا Recovery نیست.
+
+### تغییرات و وضعیت
+
+- DB-DES-046 ایجاد شد؛ creation commit: `ed4631feda435ccd3b722e8655c2e9fda5372c98`؛ verified blob SHA: `c44cb497d369a9c6b75d4fdc1e1be7ada033d54d`.
+- DB-DES-039 Amendment 9 ثبت شد؛ commit: `adaf48a7c704bdf9bfbfc04421b08402e9491f3b`؛ verified blob SHA: `47070f61260dcb84c33867b97e70514e8df03774`.
+- هیچ Task بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
+- هیچ کد، profile اجرایی، schema، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان یا اتصال SQLite اجرا نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+
+## §9.197 — Consolidated Recovery Readiness Review: G1–G10 — 2026-12-10
+
+سند مرجع:
+
+`database/reports/DB_DES_047_RECOVERY_GATES_G1_G10_CONSOLIDATED_READINESS_REVIEW_V1.md`
+
+### نتیجهٔ کلان
+
+**Recovery readiness: NOT READY.** ده Gate مستقل G1–G10 مرور شده‌اند؛ هیچ‌یک در این evidence review بسته نشد. بااین‌حال، blockerهای همهٔ Gateها را نباید به یک مرحله تعمیم داد:
+
+- **Milestone A / Artifact-only validation:** هنوز برای پشتیبانی کامل V1 از نظر قرارداد schema، JCS vectors، G8 composite digest و G9 resource policy آماده نیست.
+- **Phase B / Read-only snapshot verification:** به‌دلیل G1–G5 و G10 آماده نیست؛ lineage، data query، module trust، parser، backup/WAL و runtime capability evidence ناقص‌اند.
+- **Final Authorization acceptance:** به‌دلیل G6/G7 و bindingهای G8 آماده نیست.
+- **Operational Recovery:** مجاز نیست و هیچ‌یک از این اسناد مجوز اجرا صادر نمی‌کند.
+
+### وضعیت تجمیعی Gateها
+
+| Gate | موضوع | وضعیت |
+|---|---|---|
+| G1 | Lineage Registry | BLOCKED overall؛ به‌ویژه legacy v1–v8 prefix evidence مفقود |
+| G2 | Data Invariant Query Registry | BLOCKED |
+| G3 | Virtual Module Trust | BLOCKED |
+| G4 | Canonical Parser Profiles | BLOCKED |
+| G5 | Backup/WAL Registry | BLOCKED |
+| G6 | Authorization Trust | BLOCKED |
+| G7 | Expiry/Trusted Time | BLOCKED |
+| G8 | Composite Digest Domains | BLOCKED |
+| G9 | Validator Resource Limits | BLOCKED |
+| G10 | SQLite Capability Support | BLOCKED |
+
+### تصمیم‌های صریح
+
+- هیچ Gateای به‌واسطهٔ بسته‌شدن Gate دیگر بسته نمی‌شود.
+- نسخهٔ SQLite به‌تنهایی جایگزین capability probe، parser coverage، backup consistency یا module trust نیست.
+- هیچ fallback خاموش، inventory ناقص، invariant coverage خالی یا artifact دارای component پشتیبانی‌نشده نمی‌تواند به‌عنوان PASS/VALID/EXACT_MATCH گزارش شود.
+- ترتیب closure پیشنهادی: تکمیل قرارداد Artifact و G8/G9؛ تثبیت G10/G4/G5؛ تکمیل G1/G2/G3؛ سپس G6/G7؛ و فقط پس از آن تعریف Taskهای اجرایی مستقل با مجوز مالک.
+- این ترتیب مانع آماده‌سازی موازی بخش‌های مستقل نیست، اما هیچ Gateای را waive نمی‌کند.
+
+### تغییرات و مرزبندی
+
+- DB-DES-047 ایجاد شد؛ creation commit: `76b844a4f193abbacd801ced480407326df0b7a3`؛ verified blob SHA: `8bdcf247bcd7e29e146d1ad7254f4651b4946fc1`.
+- هیچ Task بسته نشد؛ Database Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65% و Task 033 برابر 6/8 (75%).
+- هیچ کد، schema اجرایی، registry اجرایی، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان، SQLite connection یا عملیات دیتابیس اجرا نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
