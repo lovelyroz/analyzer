@@ -479,3 +479,142 @@ Authorization payload همچنین دقیقاً شامل:
 - V14 فقط روی set-like arrays دارای sort key صریح در §7 اعمال می‌شود. هیچ array ناشناخته‌ای auto-sort نمی‌شود.
 - DB-DES-038 §14.2–§14.6 تا تصویب و تکمیل موارد باز این amendment، به‌عنوان blockers باقی می‌مانند.
 - هیچ کد، JSON Schema اجرایی، test vector، تست، fixture اجرایی، Migration، ORM، schema، history، داده یا دیتابیس در این بازبینی تغییر نکرد؛ هیچ تست یا فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز نشد.
+
+
+## 14. Amendment 2 — تکمیل ساختارهای قابل‌تعیین و Decision Gateهای باقی‌مانده (2026-12-10)
+
+این amendment بر بخش‌های قبلی و Amendment 1 اولویت دارد. هدف آن بستن تناقض‌های ساختاری با schemaهای صریح‌تر است، بدون ادعای تعیین مواردی که به registry، محیط اجرایی یا تصمیم مالک وابسته‌اند. هر جا منبع runtime یا parser versioned لازم است، فقدان آن باید به `INDETERMINATE` یا `BLOCKED` منجر شود؛ نه به مقدار حدسی.
+
+### 14.1 مدل واحد برای typed JSON value
+
+هرجا این سند از «typed value» استفاده می‌کند، منظور دقیقاً یکی از این شکل‌هاست:
+
+- JSON null؛
+- boolean؛
+- integer با مقدار صحیح در بازهٔ safe integer؛
+- string؛
+- array از typed valueها؛
+- object با کلیدهای string و valueهای typed.
+
+JSON number غیرصحیح، exponent notation، NaN و Infinity در تمام artifactها ممنوع است. Objectهای typed-value درون schemaهای امنیتی همچنان closed-world نیستند فقط در نقاطی که صریحاً به‌عنوان value payload معرفی شده‌اند؛ آن‌ها دادهٔ opaque هستند و نباید به‌عنوان دستور، SQL، path یا expression اجرا شوند. Duplicate key در تمام سطوح ممنوع است.
+
+### 14.2 Canonical SQLite object taxonomy
+
+برای جلوگیری از طبقه‌بندی اشتباه، inventory descriptor دارای `object_type` از enum زیر است:
+
+`table`, `index`, `trigger`, `view`, `sequence`, `virtual_table`, `shadow_table`.
+
+قواعد:
+
+1. `virtual_table` نمایندهٔ declaration متناظر با `CREATE VIRTUAL TABLE` در catalog است؛ descriptor دقیقاً `object_name`, `module_name`, `module_arguments_raw`, `create_sql_raw`, `module_identity` را دارد.
+2. `module_identity` شامل `module_name`, `implementation_id` (nullable), `implementation_version` (nullable), `safe_read_profile_id` (nullable) و `trusted_registration_evidence_id` (nullable) است. نام module به‌تنهایی هویت یا ایمنی آن را ثابت نمی‌کند.
+3. `shadow_table` یک catalog object مستقل با `object_name`, `owning_virtual_table`, `module_name`, `classification_source` (`TABLE_LIST`, `MODULE_DECLARATION`, `OWNER_EVIDENCE`), `raw_sql` (nullable) و `observed_columns` دارد. shadow table در inventory حفظ می‌شود اما هرگز به‌عنوان business table عادی canonicalize نمی‌شود.
+4. `table_list` اگر در SQLite build موجود باشد، evidence طبقه‌بندی نوع table/view/shadow/virtual است. نبود capability موردنیاز، `capture_complete=false` و نتیجهٔ معنایی `INDETERMINATE` می‌دهد؛ fallback خاموش به table معمولی ممنوع است.
+5. هیچ module یا extension برای تکمیل inventory بارگذاری نمی‌شود. در صورت نبود safe-read profile تأییدشده، catalog evidence می‌تواند ثبت شود، اما query داده‌ای روی virtual table اجرا نمی‌شود و `EXACT_MATCH` ممنوع است.
+6. `sequence` صرفاً descriptor مصنوعی برای ردیف‌های `sqlite_sequence` است، نه object مستقل در `sqlite_schema`. هر ردیف شامل `table_name` و `sequence_value` غیرمنفی است و فقط برای جدول دارای AUTOINCREMENT ثبت می‌شود. وجود `sqlite_sequence` و ردیف‌هایش به‌عنوان metadata evidence ثبت می‌شود؛ نام‌گذاری آن به‌عنوان table عادی در expected inventory ممنوع است.
+
+### 14.3 Canonical table constraints
+
+در table canonical definition، `constraints[]` هر عضو را بر اساس نوع به یکی از شکل‌های زیر محدود می‌کند. `ordinal` ترتیب کشف در DDL/canonical parser است و هرگز مرتب‌سازی مجدد نمی‌شود.
+
+- **CHECK:** `details = { expression_raw: string }`. Expression از DDL استخراج می‌شود؛ canonicalizer آن را ارزیابی یا ساده‌سازی نمی‌کند. برابری فقط با parser versioned و rule set صریح مجاز است؛ در غیر این صورت raw expression comparison و در صورت ambiguity، INDETERMINATE.
+- **UNIQUE / PRIMARY_KEY:** `details = { conflict_clause: enum/null, key_terms: array }`. هر key term شامل `ordinal`, `column_name`, `collation` (nullable), `descending` است. ترتیب key terms حفظ می‌شود. برای table-level primary key، ترتیب و ordinal واقعی حفظ می‌شود؛ مقدارهای PRAGMA به‌تنهایی جایگزین DDL evidence نیستند.
+- **FOREIGN_KEY:** `details = { parent_table, column_pairs[], on_update, on_delete, match_name, deferrable, initially_deferred }`. هر pair شامل `ordinal`, `child_column`, `parent_column` (nullable اگر parent column در DDL omitted باشد) است. actionها فقط `NO ACTION`, `RESTRICT`, `SET NULL`, `SET DEFAULT`, `CASCADE` هستند. `match_name` رشتهٔ ثبت‌شده در DDL است؛ مقدار null فقط وقتی مجاز است که DDL آن را مشخص نکرده باشد. `deferrable` و `initially_deferred` boolean هستند و باید از DDL parser استخراج شوند، نه از `foreign_key_list`. `PRAGMA foreign_key_list` metadata مکمل است و باید id/seq را برای حفظ گروه‌بندی و ترتیب ثبت کند.
+- هر constraint همچنین `name` (nullable) و `raw_sql` (nullable) دارد. constraint نام‌گذاری‌شده و unnamed باید تمایز خود را حفظ کند.
+
+Table-level options دقیقاً شامل `without_rowid` و `strict` (boolean) هستند. Column descriptor علاوه بر فیلدهای پیشین، `primary_key_ordinal` integer غیرمنفی، `hidden_code` integer، `generated_kind` enum و `default_sql` raw nullable را نگه می‌دارد. هر مقدار metadata که در نسخهٔ SQLite قابل مشاهده نیست null فرض نمی‌شود؛ باید با capability failure/limitation مشخص شود.
+
+### 14.4 Index، trigger، view و raw DDL semantics
+
+1. Index `origin` فقط یکی از `c` (CREATE INDEX)، `u` (UNIQUE constraint)، `pk` (PRIMARY KEY constraint) است، مطابق metadata `index_list`. مقادیر ناشناخته رد نمی‌شوند به‌عنوان یکی از این سه؛ نتیجه INDETERMINATE و raw output حفظ می‌شود.
+2. هر index key term دقیقاً `seqno`, `cid`, `name`, `desc`, `collation`, `key` metadata خام را نگه می‌دارد. canonical semantic term علاوه بر آن `term_kind` و expression SQL را دارد. `cid=-2` به معنی expression marker و `cid=-1` rowid marker است؛ این اعداد نباید به ordinal یا column ID داخلی تبدیل شوند. key term و auxiliary term تفکیک می‌شوند.
+3. متن اصلی `sqlite_schema.sql` برای index/trigger/view/virtual table به‌صورت raw text evidence حفظ می‌شود. متن raw برای canonicalization معنایی با whitespace/regex rewrite نمی‌شود.
+4. Trigger descriptor: `attached_table`, `timing` (`BEFORE`, `AFTER`, `INSTEAD_OF`), `event` (`INSERT`, `UPDATE`, `DELETE`), `update_of_columns[]` (ordered)، `when_sql` (nullable)، `body_sql`، `raw_sql`. parser ناشناخته یا ambiguous موجب INDETERMINATE است.
+5. View descriptor: `raw_sql` و `select_sql` هر دو required string؛ اگر view SQL در catalog null باشد، canonical definition قابل صدور نیست و result INDETERMINATE است.
+6. `attached_to` فقط برای index/trigger معنی دارد: index به جدول، trigger به جدول یا view؛ برای سایر نوع‌ها null است. در virtual/shadow descriptor فیلدهای owner جداگانه استفاده می‌شوند.
+
+### 14.5 Variance schema و field-path safety
+
+Variance entry دقیقاً شامل `variance_id`, `field_path`, `value_type`, `expected_value`, `allowed_values[]`, `rationale` است.
+
+- `value_type` یکی از `NULL`, `BOOLEAN`, `INTEGER`, `STRING` است؛ array/object variance در V1 مجاز نیست.
+- `expected_value` و هر عضو `allowed_values` باید دقیقاً از همان type باشند؛ null فقط در type= NULL.
+- `allowed_values` non-empty و unique است و باید شامل expected_value نباشد؛ expected value همان baseline است و allowed values فقط varianceهای مجازند.
+- `field_path` از grammar محدود dot-separated identifier segments پیروی می‌کند؛ index array، wildcard، JSONPath، pointer و pathهای پویا ممنوع‌اند.
+- هر path باید در allowlist نسخه‌دار canonicalization profile موجود باشد و به یکی از scalar fieldهای قابل variance اشاره کند؛ object identity، object type/name، operation IDs، digest، lineage، evidence, snapshot binding و security fields هرگز variance‌پذیر نیستند.
+- comparator فقط type-aware exact equality است؛ coercion ممنوع است. مقایسهٔ case-insensitive یا numeric tolerance بدون schema query اختصاصی ممنوع است.
+
+### 14.6 Versioned data-invariant query registry
+
+هر `query_id` باید در registry مستقل و immutable با کلید `(query_id, query_version)` تعریف شده باشد. Registry entry شامل `query_id`, `query_version`, `statement_id`, `parameter_schema`, `result_schema`, `comparator_allowlist[]`, `read_only_proof_id`, `description` است.
+
+- Artifact فقط `statement_id` را ارجاع می‌دهد؛ SQL text یا SQL fragment در Manifest ممنوع است.
+- پارامترها مطابق JSON Schema versioned registry هستند؛ parameter نامعلوم، مفقود یا اضافه رد می‌شود.
+- result schema دقیقاً column name، type، nullability و row ordering را مشخص می‌کند.
+- query باید در build ثابت verifier از قبل ثبت شده باشد؛ query ناشناخته یا version ناسازگار `UNSUPPORTED_SCHEMA_COMPONENT` است.
+- comparator/tolerance فقط مطابق registry entry مجاز است؛ در V1 tolerance عددی فقط برای queryای مجاز است که registry صریحاً آن را تعریف کند.
+- تا زمان تصویب و ثبت registry واقعی queryهای موردنیاز، `data_invariants` باید خالی باشد؛ این به معنی گذراندن invariantها نیست و هیچ data invariant ادعایی تولید نمی‌شود.
+
+### 14.7 Report result schemas
+
+**Object result** هر عضو `object_results[]` دقیقاً شامل `object_type`, `object_name`, `expected_definition_sha256` (string/null)، `observed_definition_sha256` (string/null)، `status` (`MATCH`, `EXPLAINED_VARIANCE`, `MISMATCH`, `MISSING`, `UNEXPECTED`, `UNSUPPORTED`, `NOT_CHECKED`), `variance_ids[]`, `diagnostic_code` (string/null)، `evidence_ref` (string/null) است. برای هر descriptor مورد انتظار و هر observed object باید یک result متناظر وجود داشته باشد؛ pair تکراری ممنوع است. `NOT_CHECKED` فقط با limitation متناظر مجاز است.
+
+**Data invariant result** هر عضو `data_invariant_results[]` دقیقاً شامل `invariant_id`, `query_id`, `query_version`, `status` (`PASS`, `FAIL`, `ERROR`, `NOT_RUN`, `UNSUPPORTED`), `expected_result_sha256` (string/null)، `actual_result_sha256` (string/null)، `row_count` (integer/null)، `diagnostic_code` (string/null)، `evidence_ref` (string/null) است. نتیجه باید با Manifest invariant یکتا bind شود. NOT_RUN/UNSUPPORTED مانع EXACT_MATCH است.
+
+**Integrity rows**:
+- `integrity_check.rows[]` آرایهٔ ordered از string است؛ مقدار موفقیت مورد انتظار دقیقاً `ok` است. خروجی غیر `ok` عیناً حفظ می‌شود.
+- `foreign_key_check.rows[]` آرایهٔ ordered از object شامل `table` (string), `rowid` (integer/null), `parent` (string), `fkid` (integer غیرمنفی) است. هر row عیناً حفظ می‌شود؛ مرتب‌سازی یا deduplicate ممنوع.
+- هر check علاوه بر rows شامل `status`, `diagnostic_code` و `executed_capability_id` است. NOT_RUN/ERROR هرگز PASS تفسیر نمی‌شود.
+
+**Authorization reference** در Report یا null است یا object دقیق شامل `authorization_id`, `artifact_id`, `artifact_sha256`, `decision`, `received_at_utc` است. این reference فقط association است و در Preflight اولیه باید null باشد. وجود آن به معنی اعتبار Authorization نیست.
+
+### 14.8 History observation بدون حذف duplicate
+
+برای رفع تناقض قبلی، `history_observation` شامل دو آرایهٔ مستقل است:
+
+- `raw_rows[]`: هر ردیف مشاهده‌شده با ترتیب دقیق query result، شامل `row_ordinal` (صفرمبنا)، `version_value` (typed value)، `migration_name_value` (typed value)، `raw_row_sha256` (SHA-256 canonical typed row)؛ duplicateها حفظ می‌شوند.
+- `parsed_rows[]`: projection فقط برای ردیف‌هایی که بدون ابهام parse شده‌اند؛ شامل `raw_row_ordinal`, `version` (integer غیرمنفی), `migration_name` (string). هیچ rowی حذف یا deduplicate نمی‌شود.
+
+`read_status` و `classification` قبلی حفظ می‌شوند. اگر duplicate version، malformed row یا parse ambiguity رخ دهد، raw_rows همچنان کامل می‌ماند، parsed_rows فقط موارد parseشده را نشان می‌دهد و classification باید `HISTORY_PARTIAL_OR_MALFORMED` یا `UNKNOWN_SCHEMA` باشد. ترتیب raw_rows ترتیب واقعی دریافت از SQLite است؛ چون query بدون ORDER BY ترتیب تضمین‌شده ندارد، verifier باید query history را با ORDER BY روی کلیدهای خامِ تعریف‌شده اجرا کند یا `ordering_deterministic=false` ثبت کند. در هیچ حالت، sort پسینی نباید جای ترتیب query واقعی را پنهان کند.
+
+### 14.9 Raw capture و snapshot backup set
+
+**Raw capture** به‌جای object مبهم، یک descriptor صریح است: `encoding` (دقیقاً `UTF-8`)، `media_type` (دقیقاً `application/json`)، `canonical_json` (object)، `raw_capture_sha256` (SHA-256 روی JCS bytes)، `capture_complete` (boolean)، `capture_method_id` (شناسهٔ allowlisted). این representation raw SQLite bytes نیست؛ evidence خام catalog/query output در قالب JSON typed است. Duplicate key در JSON ورودی ممنوع است. اگر raw bytes اصلی SQLite لازم باشد، باید به‌عنوان backup artifact مستقل با file-set manifest ثبت شود، نه در raw_capture.
+
+**Snapshot backup set** شامل `backup_set_id`, `members[]`, `set_manifest_sha256`, `consistency_evidence_id` است. هر member شامل `role` (`MAIN_DB`, `WAL`, `SHM`, `OTHER_REQUIRED_SIDEcar`), `logical_name`, `byte_length`, `sha256` و `present` است. هر role حداکثر یک بار؛ MAIN_DB دقیقاً یک بار و present=true. absent sidecar نیز با present=false ثبت می‌شود؛ member absent نباید byte_length/hash داشته باشد. برای present member هر دو الزامی‌اند. مجموعهٔ اعضا با role مرتب و unique است. set_manifest_sha256 از JCS object شامل backup_set_id و اعضای کامل مرتب‌شده محاسبه می‌شود؛ consistency_evidence_id به evidence روش snapshot هماهنگ اشاره می‌کند. هر تغییر در هر member، set digest را تغییر می‌دهد.
+
+Snapshot Report باید به `backup_set_id` و `set_manifest_sha256` bind شود. `sha256_before` و `sha256_after` فقط hash MAIN_DB را نشان می‌دهند و نباید به‌جای digest کل set استفاده شوند. WAL/SHM sidecarها بخشی از set هستند اگر در consistency evidence اعلام شوند؛ تصمیم اینکه کدام sidecarها برای یک روش backup لازم‌اند متعلق به backup_method registry نسخه‌دار است.
+
+### 14.10 Digest و bindingهای cross-artifact
+
+1. در تمام فیلدهای `artifact_sha256`, `manifest_sha256`, `report_sha256` منظور مقدار `integrity.digest` همان envelope است، نه hash فایل pretty-printed و نه raw file bytes.
+2. `backup_sha256` در Authorization حذف می‌شود و به دو فیلد `backup_set_id` و `backup_set_manifest_sha256` تبدیل می‌شود؛ این دو دقیقاً به Snapshot backup set §14.9 bind می‌شوند.
+3. `restore_plan_id` به Manifest `backup_restore` افزوده می‌شود و در آن object required است؛ مقدار باید immutable و یکتا باشد.
+4. Composite digestهای operation/postcondition/restore-plan در §5.5 همچنان proposal هستند؛ prefixهای آن‌ها در DB-DES-035 وجود ندارند. تا تصویب prefixها و test vectorهای independent، این digestها نباید در validator به‌عنوان قرارداد نهایی hard-code شوند.
+5. برای سه Artifact envelope digest، domain prefix و digest scope عین DB-DES-035 §3.3 است؛ هرگونه تغییر باید با نسخه‌بندی مستقل انجام شود.
+
+### 14.11 Decision Gates — نیازمند تصویب مالک یا registry مستقل
+
+موارد زیر با schema نویسی بیشتر حل نمی‌شوند و باید تصمیم صریح داشته باشند:
+
+| Gate | موضوع | آنچه پیش از implementation باید تصویب/ارائه شود |
+|---|---|---|
+| G1 | Lineage registry | مقادیر دقیق lineage و evidence requirements؛ از جمله clean/legacy-v9 و ممنوعیت استنتاج lineage |
+| G2 | Data invariant registry | query_id/version، read-only proof، parameter/result schema واقعی |
+| G3 | Virtual module trust | module allowlist، trusted implementation identity و safe-read profile؛ بدون آن virtual table باعث INDETERMINATE/BLOCKED است |
+| G4 | Canonical parser profiles | نسخه و پشتیبانی parser برای DDL، CHECK/partial/expression indexes و trigger/view SQL |
+| G5 | Backup method registry | روش‌های سازگار WAL، roleهای لازم، sidecar policy و evidence سازگاری snapshot |
+| G6 | Authorization trust | identity scheme واقعی، issuer/trust root، signature/attestation verification و revocation policy |
+| G7 | Expiry policy | آیا expiry اجباری است، clock authority، skew/grace و semantics؛ §5.6 فقط proposal است تا تصویب |
+| G8 | Composite digest domain | تأیید سه prefix و JCS input دقیق برای operation/postcondition/restore plan |
+| G9 | Resource limits | byte/depth/item/CPU limits به‌عنوان validator policy نسخه‌دار |
+| G10 | Object taxonomy support | قابلیت‌های لازم SQLite و رفتار نسخه‌های فاقد table_list/table_xinfo/index_xinfo |
+
+هیچ Gateای با placeholder، مقدار نمونه یا حدس پیاده‌سازی بسته تلقی نمی‌شود.
+
+### 14.12 اثر بر DB-DES-038 و نتیجهٔ بازبینی
+
+- DB-DES-038 §14.2 تا §14.6 فقط در بخش‌هایی که ساختار اکنون صریحاً در §14.2 تا §14.10 تعریف شده قابل بازنگری‌اند؛ Gateهای §14.11 باز می‌مانند.
+- Milestone A مجاز نیست unsupported query/module/parser/lineage را به VALID تبدیل کند. اگر Artifact شامل componentی خارج از registry پشتیبانی‌شده باشد، overall `ARTIFACT_INVALID` یا status محافظه‌کارانهٔ تعریف‌شده در DB-DES-038 گزارش می‌شود؛ هیچ partial-validity نباید به معنای authorization تلقی شود.
+- Authorization structural digest validation از identity/authority/expiry evaluation جداست. تصمیم REJECT همیشه REJECT باقی می‌ماند؛ تصمیم APPROVE تا بسته‌شدن Gateهای لازم و preflight/snapshot verification، از نظر اجرا غیرقابل اتکا است.
+- این Amendment طراحی است؛ هیچ JSON Schema اجرایی، کد، تست vector، fixture اجرایی یا registry عملیاتی ایجاد نمی‌کند.
