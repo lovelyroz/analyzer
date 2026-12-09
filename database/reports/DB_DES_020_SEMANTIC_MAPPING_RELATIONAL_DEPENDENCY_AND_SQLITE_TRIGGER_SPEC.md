@@ -324,3 +324,81 @@ These are future acceptance criteria, not claims about current enforcement or pa
 - Task 033 remains 6/8 (75%) and overall weighted Database progress remains 65%; this design does not close the outstanding approved-workbook fingerprint/acceptance criterion.
 - Stage 7 remains outside this work and untouched.
 - Next Database step: reconcile DB-DES-020 candidate parent keys against exact DB-DES-008/014 model definitions, then produce a table-by-table ORM field/relationship contract. Do not execute migrations.
+
+
+## 12. Authoritative reconciliation against DB-DES-008 and DB-DES-014
+
+This section qualifies the candidate graph above using the actual logical entities in DB-DES-008/014. Where this section differs from an earlier generic candidate-key row in §§3–4, this section is authoritative for the next ORM design.
+
+### 12.1 Existing DB-DES-008 facts
+
+DB-DES-008 currently proposes these physical structures:
+- company_table_template_version has template_version_id as PK.
+- template_worksheet has worksheet_id as PK and template_version_id as FK; UNIQUE(template_version_id, sample_ordinal).
+- template_layout_node has node_id as PK, worksheet_id as FK, parent_node_id as nullable self-FK, and no direct template_version_id column in its proposed field list.
+- template_node_range is keyed by range_id and references node_id.
+- template_header_binding is keyed by node_id; it has binding_mode and nullable source_node_id.
+- template_column_slot has column_slot_id PK and node_id FK; UNIQUE(node_id, slot_code), UNIQUE(node_id, ordinal), and UNIQUE(node_id, source_column_index).
+- template_extraction_span has span_id PK and node_id FK.
+
+Therefore DB-DES-020 must not assume template_version_id is already a column on template_layout_node, template_header_binding, or template_column_slot. TemplateVersion is derivable through node → worksheet → template_version. The direct-parent relationship is represented by parent_node_id and header_binding.source_node_id; V1 requires those to agree for INHERIT.
+
+### 12.2 Minimal parent keys to add for composite ownership
+
+Preserve existing surrogate PKs and add candidate UNIQUE keys / scoped columns only where needed:
+
+1. template_worksheet: UNIQUE(template_version_id, worksheet_id) (worksheet_id remains PK; this is a candidate key for composite FKs).
+2. template_layout_node: UNIQUE(worksheet_id, node_id). This enables a child node's parent_node_id to be proven to belong to the same worksheet using a composite self-FK (worksheet_id, parent_node_id) → template_layout_node(worksheet_id, node_id).
+3. template_header_binding: add worksheet_id as a scoped FK component, or use a new normalized HeaderBinding relation keyed by (worksheet_id, node_id). Enforce (worksheet_id, node_id) → node and (worksheet_id, source_node_id) → node. CHECK: OWN ⇒ source_node_id IS NULL; INHERIT ⇒ source_node_id IS NOT NULL and source_node_id = parent_node_id. A trigger verifies direct parent and forbids local HEADER ranges/slots for INHERIT.
+4. template_column_slot: add worksheet_id as a scoped FK component or use a separate normalized HeaderDefinition/ColumnSlot relation. Enforce (worksheet_id, node_id) → node. Existing UNIQUE(node_id, slot_code/ordinal/source_column_index) remain.
+5. template_node_range and template_extraction_span may retain node_id-only FK for simple ownership because node_id is globally unique; if cross-scope composite proofs are required in a uniform graph, add worksheet_id and composite FK after confirming no legacy writer depends on the exact shape.
+6. Do not add template_version_id redundantly to every child solely for convenience. Where Rule/ReportVersion needs direct template scope, carry template_version_id plus worksheet_id and use UNIQUE(template_version_id, worksheet_id) and UNIQUE(worksheet_id, node_id) to prove the path, or normalize a reusable scoped-node key.
+
+Any denormalized worksheet_id must be immutable and checked against the referenced node. It is an integrity scope column, not a second source of truth.
+
+### 12.3 HeaderPath gap in DB-DES-008
+
+DB-DES-008's template_column_slot currently has only an optional header_path_key string. It does not define normalized HeaderPath/HeaderPathLevel tables. DB-DES-014 requires a complete ordered, versioned HeaderPath and says the path is not merely concatenated display text.
+
+Therefore add a design entity family before ORM:
+- HeaderDefinition (one per OWN node / exact template version);
+- HeaderPath (stable path identity under HeaderDefinition);
+- HeaderPathLevel (ordered levels with UNIQUE(header_path_id, level_ordinal));
+- ColumnSlotHeaderPath (one slot-to-complete-path binding; FK to slot and path in same HeaderDefinition).
+
+The existing header_path_key may remain a stable external/code key but must not be the sole semantic authority. OWN defines the local HeaderDefinition and slots. INHERIT resolves the parent's definition and slots by reference; it does not copy them. A Rule should reference the resolved slot identity and complete HeaderPath identity, with the same inherited parent scope made explicit in a resolved binding.
+
+### 12.4 RowAxis is not yet a persisted DB-DES-008 entity family
+
+DB-DES-008 defines table structure and column Header binding but does not define normalized RowAxisDefinition/RowAxisPath/RowAxisLevel or RowAxisObservationBinding tables. DB-DES-014 requires complete ordered row-label paths and exact row/column intersection mapping.
+
+Therefore RowAxis entities in §§3–4 are new required logical structures, not existing model fields:
+- RowAxisDefinition scoped to one exact TemplateVersion and consumer node;
+- RowAxisPath under that definition;
+- RowAxisPathLevel with unique ordered ordinal and controlled label/alias identity;
+- RowAxisObservationBinding from a structural row observation to exactly one RowAxisPath for that consumer/version.
+
+Do not use raw row text, row number, or Excel coordinate as the canonical RowAxisPath identity. Coordinates and observed text remain evidence. Unknown or ambiguous labels reject the report; no forward-fill without explicit structural evidence.
+
+### 12.5 OWN/INHERIT trigger details after reconciliation
+
+The actual DB-DES-008 representation means T01 must validate:
+- layout node's parent_node_id and template_header_binding.source_node_id agree for INHERIT;
+- both nodes belong to the same worksheet, and that worksheet belongs to the same TemplateVersion;
+- INHERIT node has no local HEADER ranges and no duplicate local column slots;
+- OWN node has no source_node_id, has at least one HEADER range and has a complete local slot-to-HeaderPath binding;
+- Header inheritance does not transfer extraction-span ownership; extraction spans remain owned by their actual node.
+
+The database can enforce same-worksheet parent identity with composite self-FK once UNIQUE(worksheet_id,node_id) exists. Existence of required ranges/slots and absence of conflicting child rows needs activation-time trigger validation and resolver checks.
+
+### 12.6 Corrected next-step boundary
+
+The next design artifact must be a table-by-table field and relationship contract for:
+- existing DB-DES-008 entities and the minimum scoped-key additions above;
+- new HeaderDefinition/HeaderPath entities required by DB-DES-014;
+- new RowAxis entities required by DB-DES-014;
+- StandardVersion/TemplateVersion binding;
+- controlled Metric/Dimension/Measurement catalogs;
+- SemanticMappingRule, normalized outputs, approvals and lifecycle events.
+
+Only after that contract is reconciled should SQLAlchemy ORM design begin. No existing table definition, ORM, migration, trigger, runtime code, catalog or operational DB was changed by this reconciliation.
