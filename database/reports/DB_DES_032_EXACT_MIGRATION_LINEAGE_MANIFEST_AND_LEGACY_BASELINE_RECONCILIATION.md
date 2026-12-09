@@ -135,4 +135,5 @@ Validator آینده باید تمام ردیف‌ها را با `ORDER BY versi
 
 ## 9. تأیید GitHub
 
-پس از ایجاد سند و ثبت آن در Master Packet، SHA و commit نهایی در این بخش تکمیل شود.
+- Commit ایجاد سند: `f2c6af878159310357b0ff1ac026c2a9e9ac502f`.
+- SHA محتوای تأییدشده: `b2a378e182b10a8cb11eda3c46d05de1d7b83b57`.
