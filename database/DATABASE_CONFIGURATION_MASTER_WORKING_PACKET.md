@@ -5908,3 +5908,38 @@ database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MA
 ### تأیید GitHub
 
 - DB-DES-038 creation commit: `441586462173529c96ef6a14156397fc4a766460`.
+
+
+## §9.186 — تطبیق DB-DES-038 با قراردادهای مرجع و ثبت موانع پیاده‌سازی — 2026-12-10
+
+سند DB-DES-038 با DB-DES-034، DB-DES-035 و DB-DES-036 تطبیق داده شد. تطبیق نشان داد مرز کلی Milestone A صحیح است، اما schema مرجع هنوز برای ادعای پشتیبانی کامل از هر سه Artifact به‌اندازهٔ کافی دقیق نیست. اصلاحیهٔ هنجاری §14 به DB-DES-038 افزوده شد:
+
+`database/reports/DB_DES_038_MILESTONE_A_RECOVERY_ARTIFACT_VALIDATOR_IMPLEMENTATION_CONTRACT.md`
+
+### موارد تثبیت‌شده
+
+- Digest هر Artifact از canonical JCS bytes کل envelope پس از حذف عضو top-level به نام `integrity` محاسبه می‌شود؛ سپس domain prefix ثابت همان نوع Artifact پیش از bytes قرار می‌گیرد. digest صرفاً از `payload` ساخته نمی‌شود.
+- سه prefix دقیق Manifest، Report و Authorization از DB-DES-035 اخذ شدند؛ SHA-256 و UTF-8 canonical حفظ می‌شوند.
+- V03 در Milestone A فقط ساختار، schema صریح و digest خود Authorization را می‌آزماید؛ نتیجه هرگز «authorization valid/approved» یا مجوز اجرا نیست. ارزیابی نهایی Authorization پس از preflight/snapshot verification قرار دارد.
+- V14 فقط به مجموعه‌هایی اعمال می‌شود که sort key آن‌ها در منبع صریح است؛ قاعدهٔ موجود برای Manifest expected objects برابر `(object_type, object_name)` است. ترتیب ستون‌ها، index keys، FK ordinal/sequence و ordered operation steps نباید مرتب‌سازی شوند.
+- timestampهای `created_at_utc` باید RFC 3339 UTC با پسوند Z باشند؛ expiry فقط پس از تعریف دقیق schema و semantics قابل پیاده‌سازی است.
+
+### موانع منبع که نباید با حدس پوشانده شوند
+
+- schema کامل nested برای envelope، producer، integrity و تمام subobjectهای Manifest/Report ارائه نشده است.
+- Authorization فقط در سطح مفاهیم و فهرست اجمالی بیان شده؛ field inventory دقیق، نوع‌ها، required/optional، digest ترکیبی operation/postcondition/restore plan و expiry semantics کامل نیست.
+- sort key تمام set-like arrays تعریف نشده است.
+- حدود عددی resource limitها در سند مرجع تعیین نشده‌اند و باید به‌عنوان policy نسخه‌دار پیاده‌سازی مستند شوند، نه اینکه به منبع نسبت داده شوند.
+
+### تصمیم و وضعیت
+
+- DB-DES-038 همچنان DESIGN / IMPLEMENTATION CONTRACT ONLY است؛ Amendment 1 موانع را روشن کرده و به‌تنهایی هیچ پیاده‌سازی را مجاز یا کامل نمی‌کند.
+- پیش از پشتیبانی کامل Milestone A، باید schema supplement نسخه‌دار و کامل برای سه Artifact و تصمیم دقیق دربارهٔ Authorization، expiry و set ordering تصویب شود.
+- تا آن زمان، پیاده‌سازی فقط برای بخش‌هایی مجاز خواهد بود که field/type/constraint آن‌ها صریحاً در منبع آمده باشد؛ نتیجهٔ ناقص نباید VALID کامل گزارش شود. اگر مرز نتیجهٔ ناقص هنوز تعریف نشده باشد، پیاده‌سازی آن بخش باید متوقف شود.
+- Task جدیدی ثبت نشد و هیچ شناسهٔ Task یا درصد داشبورد تغییر نکرد. Database همچنان 65% و Task 033 همچنان 6/8 (75%) است.
+- هیچ کد، تست، fixture اجرایی، schema اجرایی، Migration، ORM، داده یا دیتابیس تغییر نکرد؛ هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+### تأیید GitHub
+
+- DB-DES-038 Amendment 1 commit: `e9c61881402779ebb45aa02f5f3fcc0f6ee9710f` (verified content SHA: `e95f2c33cf28b7b84b947bf40535d4209eaaa09a`).
