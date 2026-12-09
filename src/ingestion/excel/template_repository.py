@@ -4,6 +4,7 @@ All writes participate in the caller's transaction; this module never commits.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import datetime, timezone
 
 from openpyxl.utils.cell import coordinate_to_tuple, get_column_letter, range_boundaries
@@ -242,6 +243,85 @@ class TemplateCatalogRepository:
         span.start_row, span.end_row = start_row, end_row
         self.session.flush()
         return span
+
+    def add_extraction_spans_for_version(
+        self, *, template_version_id: int,
+        definitions: tuple[Mapping[str, object], ...], expected_count: int,
+    ) -> tuple[TemplateExtractionSpan, ...]:
+        """Register a complete, prevalidated span batch on a DRAFT version.
+
+        The caller owns the transaction. All candidate rows are validated before
+        the first insert, including cross-node overlap and canonical A1 evidence.
+        """
+        if (type(template_version_id) is not int or template_version_id < 1
+                or type(expected_count) is not int or expected_count < 1
+                or not isinstance(definitions, tuple)
+                or len(definitions) != expected_count):
+            raise TemplateResolutionError("TEMPLATE_SPAN_BATCH_INVALID")
+        version = self.session.get(CompanyTableTemplateVersion, template_version_id)
+        if version is None or version.status != "DRAFT":
+            raise TemplateResolutionError("TEMPLATE_SPAN_DRAFT_REQUIRED")
+        nodes = list(self.session.scalars(select(TemplateLayoutNode).where(
+            TemplateLayoutNode.template_version_id == template_version_id)))
+        nodes_by_code = {node.node_code: node for node in nodes}
+        if len(nodes_by_code) != len(nodes):
+            raise TemplateResolutionError("TEMPLATE_SPAN_NODE_INVALID")
+
+        normalized: list[tuple[int, int, int, int, int, str]] = []
+        unique_ranges: set[tuple[int, int, int, int]] = set()
+        unique_orders: set[tuple[int, int]] = set()
+        for item in definitions:
+            if not isinstance(item, Mapping):
+                raise TemplateResolutionError("TEMPLATE_SPAN_BATCH_INVALID")
+            node_code = item.get("node_code")
+            column = item.get("source_column_index")
+            start = item.get("start_row")
+            end = item.get("end_row")
+            order = item.get("span_order")
+            policy = item.get("value_state_policy")
+            a1_range = item.get("source_a1_range")
+            node = nodes_by_code.get(node_code) if isinstance(node_code, str) else None
+            if (node is None or any(type(value) is not int or value < 1
+                    for value in (column, start, end, order))
+                    or end < start or policy != "BLANK_GRAY_AS_ZERO"
+                    or not isinstance(a1_range, str)):
+                raise TemplateResolutionError("TEMPLATE_SPAN_BATCH_INVALID")
+            canonical_a1 = f"{get_column_letter(column)}{start}"
+            if end != start:
+                canonical_a1 += f":{get_column_letter(column)}{end}"
+            if a1_range != canonical_a1:
+                raise TemplateResolutionError("TEMPLATE_SPAN_A1_MISMATCH")
+            range_key = (node.node_id, column, start, end)
+            order_key = (node.node_id, order)
+            if range_key in unique_ranges or order_key in unique_orders:
+                raise TemplateResolutionError("TEMPLATE_SPAN_BATCH_DUPLICATE")
+            unique_ranges.add(range_key)
+            unique_orders.add(order_key)
+            normalized.append((node.node_id, column, start, end, order, policy))
+
+        # Validate all rows against the persisted DRAFT before inserting any.
+        for node_id, column, start, end, _order, _policy in normalized:
+            self.validate_extraction_span(node_id=node_id, source_column_index=column,
+                start_row=start, end_row=end)
+
+        # Also reject overlaps among rows in this incoming batch, including
+        # spans owned by different table/subtable nodes on the same worksheet.
+        by_column: dict[tuple[int, int], list[tuple[int, int, int]]] = {}
+        node_by_id = {node.node_id: node for node in nodes}
+        for node_id, column, start, end, _order, _policy in normalized:
+            node = node_by_id[node_id]
+            key = (node.worksheet_id, column)
+            for prior_start, prior_end, prior_node_id in by_column.setdefault(key, []):
+                if start <= prior_end and end >= prior_start:
+                    code = ("TEMPLATE_SPAN_OVERLAP" if prior_node_id == node_id
+                            else "TEMPLATE_SPAN_OWNERSHIP_OVERLAP")
+                    raise TemplateResolutionError(code)
+            by_column[key].append((start, end, node_id))
+
+        return tuple(self.add_extraction_span(
+            node_id=node_id, source_column_index=column, start_row=start,
+            end_row=end, span_order=order, value_state_policy=policy,
+        ) for node_id, column, start, end, order, policy in normalized)
 
     def resolve(self, *, company_external_id: str, report_type_id: str) -> tuple[CompanyTableTemplateVersion, TemplateVersion]:
         if report_type_id not in REPORT_TYPES:
