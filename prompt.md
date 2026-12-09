@@ -1,153 +1,75 @@
-# Stage 7 — Prompt S7-PARALLEL-057
-## Task 057 · S7-T029 — ممیزی حفظ جریان Runtime و مصرف‌کنندگان Forecast
+# S7-PARALLEL-058 — Task 054 · S7-T026: حذف مسیر Persistence خروجی Forecast
 
-### بخش اول — دستورهای Agent
+## محدوده پروژه
+Repository: `lovelyroz/analyzer`
 
-**مرجع انحصاری:** `STAGE7_MASTER_WORKING_PACKET.md`
-
-**نوع مأموریت:** AUDIT-ONLY / READ-ONLY
-
-**هدف:** بررسی مستقل مسیر تولید Forecast در Stage 5 و تمام مصرف‌کنندگان آن، برای تعیین اینکه حذف persistence خروجی Forecast چگونه باید انجام شود و آیا جریان runtime بین Stage 5 و مراحل بعدی سالم و قابل حفظ است.
-
-### 1. فایل‌های اولیهٔ مجاز
-
-ابتدا فقط این فایل‌ها را بخوان:
-
+مرجع اصلی:
 - `STAGE7_MASTER_WORKING_PACKET.md`
-- `WORKFLOW_RULES.md`
-- `src/forecast/service.py`
-- `src/forecast/schema.py`
-- `src/forecast/engine.py`
-- `src/forecast/queries.py`
-- `src/forecast/adapter.py`
-- `src/forecast/canonical_adapter.py`
-- `src/forecast/canonical_queries.py`
-- `src/models/forecast.py`
-- `src/migrations/runner.py`
-- `src/tests/test_stage5_forecast.py`
-- `src/tests/test_stage789_service_interface.py`
-- `src/evaluation/pipeline.py`
-- `src/evaluation/schema.py`
-- `src/valuation/service.py`
-- `src/decision/service.py`
-- `src/market/service.py`
-- `src/trend/engine.py`
 
-اگر فایل دیگری واقعاً لازم شد، پیش از بازکردن آن، مسیر دقیق و دلیل فنی نیاز به آن را در گزارش خود ثبت کن. این مجوز فقط برای خواندن است.
+شواهد قبلی:
+- گزارش `S7-PARALLEL-057`
+- ممیزی Runtime انجام شده است.
+- تست‌های گزارش‌شده در `reply.md` همگی موفقیت‌آمیز بوده‌اند. این نتایج را معتبر فرض کن و تست‌های قبلی را دوباره اجرا نکن.
+- طبق ممیزی قبلی، `generate_forecast` خروجی `CompanyForecastResult` را در Runtime تولید می‌کند و خودش مستقیماً آن را در DB ذخیره نمی‌کند.
+- بااین‌حال، caller تولیدی آن در بررسی قبلی پیدا نشده است.
 
-### 2. ممنوعیت‌ها
+## هدف اصلی
 
-1. هیچ فایلی را تغییر نده، ایجاد نکن، حذف نکن یا جابه‌جا نکن.
-2. `STAGE7_MASTER_WORKING_PACKET.md` و `WORKFLOW_RULES.md` مطلقاً فقط خواندنی هستند.
-3. `reply.md` و `zErrors.md` را تغییر نده.
-4. هیچ Migration، دیتابیس، جدول یا داده‌ای را اجرا یا دست‌کاری نکن.
-5. هیچ تست، برنامه، اسکریپت، لاینتر یا فرمان Git اجرا نکن.
-6. هیچ Commit یا Push انجام نده.
-7. فرمول Forecast، خروجی مالی، پارامترها و قراردادهای Stage 5 تا Stage 7 را تغییر نده.
-8. فرض نکن هر ارجاعی به `ForecastRecord` در تست، الزاماً مسیر تولیدی است.
+فقط Task زیر را انجام بده:
 
-### 3. بررسی‌های الزامی
+**Task 054 · S7-T026 — حذف write path تولیدی Forecast persistence**
 
-**A — مسیر تولید Forecast**
+هدف معماری R-05:
+Forecast و سناریوهای آن باید در Runtime تولید و مصرف شوند و هیچ Forecast Record، Forecast Version یا خروجی تحلیلی در دیتابیس ذخیره نشود.
 
-از تابع عمومی تولید Forecast شروع کن و مسیر را تا خروجی نهایی دنبال کن:
+## مرحله اول — بررسی محدود و هدفمند
 
-- ورودی‌های Session و هویت شرکت/دوره
-- خواندن داده‌های خام و نرمال‌شده
-- ورودی‌های Trend و سایر ورودی‌های caller
-- اجرای Forecast Engine
-- ساخت `CompanyForecastResult`
-- نگهداری Scenarioها و provenance در حافظه
-- بازگشت نتیجه به caller
+بدون تکرار ممیزی عمومی Task 057، کد فعلی را بررسی کن:
 
-مشخص کن آیا در مسیر تولیدی هیچ INSERT/UPDATE یا فراخوانی repository برای ذخیرهٔ Forecast انجام می‌شود یا خیر.
+1. تمام call siteهای تولیدی `ForecastRecordRepository.save()` و روش‌های مشابه ذخیره Forecast.
+2. هر repository یا API که امکان ذخیره Forecast یا سناریوهای آن را فراهم می‌کند.
+3. ارتباط واقعی این مسیرها با `generate_forecast` و `CompanyForecastResult`.
+4. تفکیک دقیق production references از test-only references.
+5. بررسی اینکه حذف write path باعث قطع انتقال خروجی Runtime به مصرف‌کنندگان Stage 6، Stage 7 یا Stage 9 نشود.
 
-**B — جداول و Migrationها**
+صرفاً به نتیجه گزارش قبلی اتکا نکن؛ وضعیت فعلی کد را بررسی کن.
 
-وضعیت این موارد را از روی کد مشخص کن:
+## مرحله دوم — اقدام
 
-- `ForecastVersion`
-- `ForecastInputRefModel`
-- `forecast_versions`
-- `forecast_input_refs`
-- Migration ایجاد جداول تاریخی
-- Migration حذف جداول خروجی
+- اگر write path تولیدی فعال وجود دارد، فقط همان مسیر را حذف یا غیرفعال کن.
+- اگر repository یا API امکان persistence ناخواسته ایجاد می‌کند، فقط در محدوده ضروری اصلاحش کن.
+- قرارداد خروجی Runtime و مصرف `CompanyForecastResult` را حفظ کن.
+- فرمول‌ها، پارامترها، منطق مالی، سناریوها و provenance ورودی را تغییر نده.
+- اگر هیچ write path تولیدی وجود ندارد، تغییر بی‌مورد ایجاد نکن؛ با شواهد دقیق وضعیت Task را مشخص کن.
+- به‌جای DB، ذخیره‌سازی فایل یا مکانیزم دیگری برای Forecast ایجاد نکن.
 
-تفکیک کن:
-- مدل‌های فعال ORM
-- مدل‌های صرفاً legacy برای بازسازی Migration تاریخی
-- جداولی که در schema فعال ساخته می‌شوند
-- جداولی که Migration حذف می‌کند
+## محدودیت‌های قطعی
 
-وجود کلاس legacy را به‌اشتباه معادل فعال‌بودن persistence تلقی نکن.
+- فقط Task 054 · S7-T026.
+- Task 055 · S7-T027 (Migration و حذف Schema) خارج از محدوده و باز بماند.
+- Task 056 · S7-T028 (بازطراحی تست‌ها) خارج از محدوده و باز بماند.
+- Task 057 · S7-T029 دوباره‌کاری نشود.
+- هیچ فایل یا سندی در `database/` تغییر نکند.
+- `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` مطلقاً خارج از محدوده است.
+- هیچ Migration، DDL یا دیتابیس عملیاتی اجرا یا تغییر نکند.
+- هیچ تست، pytest، script، benchmark یا برنامه‌ای اجرا نکن؛ تست‌های قبلی موفق بوده‌اند و من اجرای تست‌های جدید را جداگانه مدیریت می‌کنم.
+- `reply.md`، `zErrors.md` و فایل‌های خارج از محدوده را تغییر نده.
+- Commit یا Push انجام نده.
+- تغییرات فقط در فایل‌های محلی repository و در مسیر اصلی همان فایل‌ها باشند.
 
-**C — مصرف‌کنندگان واقعی Forecast**
+## مستندسازی و گزارش
 
-تمام ارجاع‌های برنامه‌ای به این موارد را به‌صورت هدفمند جست‌وجو کن:
+در `STAGE7_MASTER_WORKING_PACKET.md` فقط در صورت وجود شواهد کافی، وضعیت Task 054 را به‌روزرسانی کن.
 
-- `generate_forecast`
-- `CompanyForecastResult`
-- `ForecastRecord`
-- `records()`
-- `ForecastVersion`
-- `ForecastRecordRepository`
-- `forecast_versions`
-- `forecast_input_refs`
+گزارش نهایی باید شامل این موارد باشد:
 
-برای هر caller مشخص کن:
+1. فایل‌های دقیق بررسی‌شده.
+2. تمام write pathهای تولیدی پیدا‌شده و وضعیت هرکدام.
+3. تفاوت production و test-only references.
+4. فایل‌های تغییرکرده و دلیل هر تغییر.
+5. شواهد حفظ مسیر Runtime و مصرف‌کنندگان خروجی Forecast.
+6. وضعیت Task 054 با یکی از مقادیر DONE / PARTIAL / NOT DONE / BLOCKED.
+7. تست‌های لازم برای اجرای بعدی توسط من، بدون اجرای خودکار آن‌ها.
+8. توضیح صریح اینکه Taskهای 055 و 056 همچنان باز هستند.
 
-- فایل و تابع
-- production یا test-only
-- ورودی Forecast را چگونه دریافت می‌کند
-- آیا خروجی runtime را مستقیم مصرف می‌کند؟
-- آیا به DB persistence یا Forecast ID ذخیره‌شده وابسته است؟
-- حذف persistence چه اثری بر آن دارد؟
-
-Stage 6، Stage 7 و Stage 9 را جداگانه بررسی کن. وجود service interface به‌تنهایی اثبات caller تولیدی نیست.
-
-**D — آزمون‌های موجود**
-
-تست‌های موجود را فقط بخوان. بررسی کن آیا تست‌ها این موارد را اثبات می‌کنند:
-
-1. تولید Forecast بدون write به دیتابیس
-2. نبود جداول خروجی در schema فعال پس از Migration
-3. بازگشت `CompanyForecastResult` در runtime
-4. حفظ Bear / Base / Bull
-5. عدم تغییر داده‌های خام و نرمال‌شده
-6. حفظ provenance ورودی در حافظه
-7. مصرف‌کنندگان downstream بدون Forecast persistence
-
-هیچ تستی اجرا نکن و نتیجهٔ PASS ادعا نکن.
-
-### 4. نتیجهٔ مورد انتظار
-
-برای Task **057 · S7-T029** یک گزارش قابل ممیزی تهیه کن:
-
-1. خلاصهٔ اجرایی
-2. نمودار متنی مسیر تولید Forecast تا مصرف‌کنندگان
-3. جدول callerها و مصرف‌کنندگان با تفکیک production/test
-4. وضعیت مدل‌ها و جداول Forecast
-5. وضعیت Migration 7 و 8 و ترتیب اجرای آن‌ها
-6. وابستگی‌های واقعی به persistence
-7. ریسک‌های حذف persistence و راه حفظ جریان runtime
-8. تست‌های موجود و شکاف‌های تستی
-9. فایل‌های بررسی‌شده و فایل‌های اضافه‌ای که با دلیل باز شده‌اند
-10. وضعیت Task 057: `DONE`، `PARTIAL`، `NOT DONE` یا `BLOCKED` با شاهد
-
-**مهم:** اگر مسیر واقعی تولیدی برای یک مصرف‌کننده پیدا نشد، صریحاً بنویس «اثبات نشد». caller تستی را به‌عنوان caller برنامه معرفی نکن.
-
-### 5. خروجی و تحویل
-
-گزارش را در پاسخ خودت ارائه کن. هیچ فایل پروژه‌ای را تغییر نده.
-
-فرمان‌های دقیق تست پیشنهادی را برای اجرای بعدی توسط کاربر بنویس؛ اما تست‌ها را اجرا نکن.
-
----
-
-### بخش دوم — دستور User
-
-- ابتدا `Fetch origin` و `Pull origin` را در GitHub Desktop انجام بده تا ایجنت آخرین نسخهٔ Master Packet را ببیند.
-- فقط همین Prompt را به ایجنت لوکال بده.
-- گزارش کامل ایجنت را بدون خلاصه‌سازی برای ChatGPT بفرست.
-- هیچ فایل یا تغییر دیگری را دستی جابه‌جا یا جایگزین نکن.
-- نتیجهٔ تست را فقط وقتی ارائه کن که خودت فرمان پیشنهادی را اجرا کرده باشی.
+**معیار موفقیت:** حذف واقعی امکان Persistence تولیدی Forecast، بدون آسیب به محاسبات و جریان Runtime. صرف تغییر مستندات یا حذف یک متد بدون بررسی callerها، تکمیل Task محسوب نمی‌شود.
