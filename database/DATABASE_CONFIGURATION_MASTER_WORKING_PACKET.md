@@ -4899,3 +4899,42 @@ DB-DES-009 هم scenario_code را در فیلدهای پیشنهادی Fact آ�
 - هیچ تستی اجرا نشد.
 - Task 033 همچنان 6/8 (75%) و شاخص کل پروژه 65% است؛ درصدها به‌دلیل تکمیل مستندات طراحی تغییر نمی‌کنند.
 
+
+
+## §9.157 — تبدیل قرارداد HeaderPath و RowAxisPath به مدل رابطه‌ای مشخص — 2026-12-09
+
+پس از تطبیق DB-DES-017 با DB-DES-014 و ORM واقعی src/models/template_catalog.py، بخش §12 به DB-DES-017 افزوده شد تا از سطح الزام منطقی به یک تجزیهٔ رابطه‌ای قابل بررسی برسد.
+
+### خروجی طراحی
+
+- HeaderDefinition و HeaderLevel از HeaderPath و HeaderPathLevel جدا شدند؛ HeaderPath هویت معنایی مرتب و نسخه‌دار دارد و مختصات فیزیکی در fingerprint آن وارد نمی‌شود.
+- HeaderPathSlotBinding اتصال مسیر به ColumnSlot فیزیکی را جدا نگه می‌دارد؛ چند Slot می‌توانند یک HeaderPath یکسان داشته باشند و صرف تکرار Header باعث تمایز معنایی نمی‌شود.
+- OWN/INHERIT با مرجع‌دهی حفظ می‌شود؛ child نباید HeaderDefinition یا path والد را کپی کند. برای resolution فرزند، رابطهٔ مستقل consumer/source پیشنهاد شد.
+- RowAxisDefinition، RowAxisLevel، RowLabelIdentity، RowAxisPath و RowAxisPathLevel برای مسیر سلسله‌مراتبی ردیف پیشنهاد شدند؛ RowAxisObservationBinding مختصات ردیف را از هویت مسیر جدا می‌کند.
+- کلید SemanticMappingRule از StandardVersion + TemplateVersion + node + HeaderPath + RowAxisPath + qualifierهای کنترل‌شده ساخته می‌شود؛ نه مختصات خام و نه متن چسبانده‌شده.
+- ماتریس مالکیت FK مرکب و مواردی که SQLite به trigger محدود و تست adversarial نیاز دارد، ثبت شد.
+- شواهد فیزیکی شامل مختصات، متن خام، merged geometry و observation ID جدا از هویت معنایی باقی می‌مانند.
+
+### موارد عمداً باز
+
+- تعارض Scenario در §11.10 همچنان نیازمند تصمیم مستقل است.
+- هیچ Header/RowAxis label یا alias برای Parsian تصویب نشده است.
+- normalization profile و واژگان نقش سطح‌ها هنوز باید با شواهد و مالک بررسی شوند.
+- هنوز ORM، Migration، trigger، seed، Catalog، approval یا ingestion پیاده‌سازی/اجرا نشده است.
+
+### وضعیت
+
+- DB-DES-017 §12 فقط طراحی رابطه‌ای پیشنهادی است؛ Candidate و Template مصوب نشده‌اند.
+- هیچ تستی اجرا نشده و دیتابیس عملیاتی دست‌نخورده است.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل پروژه 65% است؛ هیچ معیار اجرایی با تکمیل این سند بسته نمی‌شود.
+
+
+## §9.158 — تطبیق مدل مسیرها با مرز ذخیره‌سازی Template و INHERIT — 2026-12-09
+
+بازبینی DB-DES-017 §12 در برابر DB-DES-008 دو قید مهم را دقیق‌تر کرد و در §12.9 ثبت شد:
+
+- INHERIT در V1 فقط به parent مستقیم مجاز است؛ مسیر inheritance نباید از والد میانی عبور کند و child نباید slot/path والد را کپی کند.
+- DB-DES-008 ذخیرهٔ workbook grid، raw cell values یا نسخهٔ تکراری متن Header را منع می‌کند. بنابراین raw observed text فقط ورودی موقت resolver است؛ در Template فقط label identity/token کنترل‌شده و شواهد ساختاری حداقلی باقی می‌ماند.
+- فیلد فعلی TemplateHeaderCell.expected_text یک وضعیت implementation موجود است که باید در طراحی ORM آینده با این مرز تطبیق داده شود؛ این مرحله مجوز توسعهٔ ذخیره‌سازی raw text نیست.
+
+هیچ کد یا Schema تغییر نکرد، تست اجرا نشد، Migration/DB عملیاتی دست‌نخورده ماند. Task 033 همچنان 6/8 (75%) و کل پروژه 65% است.
