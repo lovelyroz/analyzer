@@ -5110,3 +5110,43 @@ Rule باید به نسخهٔ دقیق InterpretationStandard و Template، گر
 
 ### تأیید GitHub
 در انتظار بازخوانی نهایی دو سند.
+
+
+
+## §9.163 — ساخت مدل رابطه‌ای نمونه و قابل ممیزی برای SemanticMappingRule — 2026-12-09
+
+گام طراحی توافق‌شده پیش از ORM انجام شد. سند جدید DB-DES-018 یک نمونهٔ synthetic و قابل ممیزی از زنجیرهٔ معنایی ارائه می‌کند:
+
+- یک InterpretationStandardVersion و TemplateVersion دقیق، یک consumer node و یک ResolvedHeaderSlot؛
+- یک HeaderPath دو سطحی و یک RowAxisPath سه سطحی؛
+- یک Metric بانکی نمونه؛
+- دو Dimension کنترل‌شده (DEPOSIT_TYPE و CUSTOMER_SECTOR) با چند DimensionValue برای هرکدام؛
+- قرارداد نسخه‌دار required-dimension برای Metric؛
+- یک SemanticMappingRule با خروجی Metric، دو ردیف مستقل DimensionOutput، temporal output، measurement output و value policy؛
+- نمونهٔ SQL رابطه‌ای محدود و ماتریس مسئولیت Database Constraint / Trigger در برابر Resolver / Admission؛
+- سناریوهای نامعتبر شامل cross-version، cross-consumer، OWN/INHERIT نادرست، slot غیر DATA، اتصال DimensionValue به Dimension اشتباه، Dimension تکراری/اجباریِ مفقود، zero/multiple rule، approval منقضی/خارج از scope، temporal/measurement conflict و rollback کل گزارش.
+
+### نکتهٔ مدل‌سازی تثبیت‌شده در مثال
+
+یک SemanticMappingRule در قرارداد DB-DES-017 §13.1 دقیقاً به یک ResolvedHeaderSlot و یک RowAxisPath مصرف‌کننده متصل است؛ بنابراین «دو مسیر Header/RowAxis» در نمونه به معنی دو محور (یک HeaderPath + یک RowAxisPath) است. دو HeaderPath یا دو RowAxisPath مستقل، دو context معنایی‌اند و در V1 به Ruleهای جدا نیاز دارند؛ wildcard یا فهرست مسیرهای نامرتبط مجاز نیست.
+
+### نتیجهٔ ممیزی طراحی
+
+- FK مرکب و UNIQUE باید مالکیت نسخه/consumer و تعلق زوج Dimension/DimensionValue را در سطح DB تضمین کنند.
+- completeness ابعاد اجباری از FK مستقل است و به قرارداد نسخه‌دار Metric/Interpretation و کنترل Resolver/Admission نیاز دارد؛ برای تضمین direct-write می‌توان trigger/deferred validation جداگانه طراحی کرد.
+- exact-one resolution، وضعیت approval/revocation، انطباق temporal با PeriodAssignment، معنای منبع و measurement/conversion در Resolver/Admission و revalidation در Writer کنترل می‌شوند.
+- هیچ برچسب Parsian، Metric، Dimension یا mapping واقعی در این نمونه تصویب نشده است.
+- Scenario grain، measurement-policy catalog، lifecycle/revocation و جزئیات نهایی trigger/ORM همچنان باز هستند.
+
+### مرزبندی و وضعیت
+
+- سند جدید: database/reports/DB_DES_018_SEMANTIC_MAPPING_RELATIONAL_AUDITABLE_EXAMPLE.md
+- این خروجی فقط طراحی نمونه است؛ هیچ ORM، Migration، Trigger، Runtime Resolver، Writer، تست، Seed، Approval، Candidate یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تستی اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ این نمونه معیار اجرایی Template acceptance یا Semantic mapping approval را نمی‌بندد.
+- Stage 7 مستقل است و در این تغییرات دست‌نخورده باقی ماند.
+
+### تأیید GitHub
+
+- DB-DES-018 با commit fe0f544fe20c28b7b082627e33c9151447c245c7 ایجاد شد.
+- Master Packet پس از افزودن این ثبت باید بازخوانی و hash آن تأیید شود.
