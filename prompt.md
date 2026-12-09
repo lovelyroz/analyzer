@@ -1,135 +1,114 @@
-# PROMPT S7-IMPLEMENT-056 — Task 056 · S7-T028
-## Replace Forecast Persistence Tests with Runtime-Only Regression Coverage
+# PROMPT S7-RECONCILE-060 — Reconcile Completed Work and Master Packet Evidence
 
-**Repository:** `lovelyroz/analyzer`  
-**Local path:** `D:\winprojects\analyzer`  
-**Branch:** `master`  
-**Task:** `056 · S7-T028`  
-**Type:** Implementation + regression-test replacement  
-**Priority:** Continue Stage 7 Forecast persistence remediation.
+Repository: `lovelyroz/analyzer`  
+Branch: `master`  
+Scope: Stage 7 only  
+Task: `060 — S7-RECONCILE-001` (new reconciliation task; do not reuse any existing task ID)
 
-### 1. Verified context
+## Objective
 
-Task 055 has been reported DONE.
+Reconcile the newly reported completed work for Tasks 056, 058, and 059 with the actual source code, tests, and `STAGE7_MASTER_WORKING_PACKET.md`.
 
-The latest owner-reported test result for Task 055 is:
+This is an implementation-and-documentation task, not an audit-only task.
 
-`43 passed in 11.20s`
+The current `reply.md` contains the latest reports and owner-provided test results. Treat it as evidence to verify, not as an authoritative status register.
 
-Task 055 introduced:
-- Migration 18 for clean lineage.
-- Migration 19 for legacy-v9 lineage.
-- Safe removal of `forecast_input_refs` and `forecast_versions`.
-- Fail-closed handling of external FK/view/trigger dependencies.
+## Required work
 
-Do not redo Task 055. Inspect its current implementation and tests only as needed to build correct Task 056 coverage.
+### 1. Verify Task 056 — S7-T028
 
-The architectural decision is that Forecast outputs are runtime objects, not persisted database records. Source/input data and their provenance must remain available and must not be deleted.
-
-### 2. Your implementation objective
-
-Replace obsolete tests that expect Forecast output persistence with meaningful regression tests proving the new architecture.
-
-This is an implementation task. Do not stop after inspection or produce only recommendations.
-
-### 3. Required work
-
-**A. Find obsolete persistence expectations**
-
-Inspect the relevant test files and identify tests that still require:
-- `ForecastVersion` persistence;
-- `ForecastInputRefModel` persistence;
-- Forecast repository save/load behavior;
-- database records for generated forecasts or scenarios;
-- persistence-specific APIs or assumptions that conflict with the runtime-only architecture.
-
-Search the test suite sufficiently to identify all active conflicting expectations. Do not delete tests indiscriminately.
-
-**B. Replace them with runtime-only tests**
-
-Add or revise tests to prove:
-
-1. Forecast generation returns the expected `CompanyForecastResult` in memory.
-2. Runtime conversion to `ForecastRecord`/records preserves the required forecast values and input provenance.
-3. Running the Forecast generation path does not insert Forecast output records into the database.
-4. No Forecast output persistence tables exist after the relevant final migration.
-5. No repository, save API, or hidden persistence side effect is required by the runtime path.
-6. Existing source/input records remain present and readable after Forecast generation.
-7. Existing input provenance and PIT-related runtime behavior remain covered.
-8. Downstream Stage 6, Stage 7 and Stage 9 contracts continue to accept runtime Forecast objects without requiring persisted Forecast IDs or rows.
-
-Use the real service/API paths where existing fixtures and dependencies permit. Do not manufacture an application-level E2E caller and claim that it represents a real production caller.
-
-**C. Migration integration coverage**
-
-Use the migration behavior introduced by Task 055.
-
-Tests must verify that the final schema after the appropriate clean and legacy-v9 migration paths has no:
-- `forecast_versions`
-- `forecast_input_refs`
-
-Also verify that source/input tables and their sentinel data remain intact and readable.
-
-Do not duplicate all Task 055 migration tests unnecessarily. Add only the integration coverage needed to prove the Task 056 architecture contract.
-
-**D. Preserve meaningful coverage**
-
-- Do not weaken assertions just to make tests pass.
-- Do not remove tests without a meaningful replacement.
-- Do not remove PIT/provenance tests.
-- Do not alter forecast formulas, valuation calculations, business rules, or production behavior unless a specific defect blocks the required contract; if so, explain it and keep the change minimal.
-- Avoid broad refactoring and unrelated cleanup.
-
-### 4. Files and scope
-
-Start with the relevant files, including as appropriate:
+Inspect the actual changes in:
 
 - `src/tests/test_stage5_forecast.py`
 - `src/tests/test_stage6_production_pipeline.py`
-- `src/tests/test_stage789_service_interface.py`
 - `src/tests/test_stage1_database_integrity.py`
 - `src/tests/test_migration_12_constraints.py`
-- `src/forecast/schema.py`
-- `src/forecast/service.py`
-- `src/evaluation/pipeline.py`
-- `src/valuation/service.py`
-- `src/decision/service.py`
-- `src/migrations/runner.py`
+- Relevant runtime and migration code only if needed.
 
-Inspect other files only when a concrete dependency or obsolete persistence expectation requires it. Do not assume this list is exhaustive.
+Verify that the implementation matches the reported criteria:
 
-### 5. Safety and workflow constraints
+- Runtime Forecast generation and conversion.
+- No Forecast output persistence.
+- Clean and legacy-v9 final schema without the retired output tables.
+- Preservation of raw and normalized source sentinel data.
+- PIT and provenance regression coverage.
+- Downstream runtime Forecast consumption.
+- No removal or weakening of Task 055 migration tests.
 
-- Do not run pytest or any other tests. The owner will run them.
-- Do not run the application, ingestion, migrations, scripts, linters, or benchmarks.
-- Do not open, inspect, modify, migrate, or otherwise access the operational database.
-- Use isolated synthetic/in-memory SQLite fixtures only in the test code.
-- Do not create or alter real user data.
-- Do not perform Git operations, commit, push, or change branches.
-- Do not edit `STAGE7_MASTER_WORKING_PACKET.md`; the owner/assistant will update the authoritative task status after reviewing your result.
-- Do not edit `WORKFLOW_RULES.md`, `index.md`, `zErrors.md`, or `temp.md`.
-- Do not edit `reply.md` until implementation is complete; then append a concise factual report for this prompt without deleting or rewriting prior reports.
-- Do not modify Database Master Packet or DB-DES documents.
+The owner reports `397 passed in 13.59s`. Record this strictly as owner-reported evidence, not as an agent-executed result.
 
-### 6. Required deliverables
+If the code and tests support closure, update every authoritative Task 056 status entry from OPEN to DONE and record the evidence in the appropriate Task sections.
 
-Make the actual test-code changes and return:
+If any acceptance criterion is not supported, retain PARTIAL/OPEN and state the exact missing evidence.
 
-1. Exact list of modified files.
-2. For each modified test file, the obsolete persistence assumptions removed and the replacement assertions added.
-3. Mapping from each Task 056 acceptance criterion to the exact test function(s).
-4. Confirmation that PIT/input provenance coverage remains present, with test names.
-5. Confirmation that source/input sentinel data is asserted to remain intact.
-6. Exact pytest command(s) for the owner to run.
-7. Any acceptance criterion that remains unproven, with a precise explanation.
-8. Confirmation that you did not run tests, scripts, migrations, the application, or access the operational database.
+### 2. Verify Task 058 — S7-T030
 
-### 7. Completion rule
+Inspect the actual changes in:
 
-Do not mark Task 056 DONE merely because obsolete tests were removed.
+- `src/tests/test_stage1_rules.py`
+- `src/tests/test_stage2_kpis.py`
+- `src/tests/test_stage4_trend.py`
 
-Recommend DONE only if all required runtime-only, no-persistence, final-schema, source-preservation, and PIT/provenance assertions are implemented and traceable.
+Verify the reported fixed-clock coverage, timestamp contract coverage for all 21 KPI outputs, and three-horizon Trend behavior.
 
-If a criterion cannot be covered safely or accurately, report it as PARTIAL with the exact gap. Do not invent evidence or claim tests passed.
+The owner reports `134 passed in 1.30s`. Record it as owner-reported evidence only.
 
-**Begin implementation now.**
+Reconcile all Task 058 entries in the Master Packet. Do not change unrelated timestamp logic or suppress warnings.
+
+### 3. Verify Task 059 — S7-REMED-002
+
+Inspect:
+
+- `src/tests/test_ingestion_fx.py`
+- `requirements.txt`
+- `.github/workflows/tests.yml`
+
+Verify that:
+- Missing mandatory `openpyxl` produces an explicit actionable failure.
+- Missing unrelated dependencies are not misreported as missing `openpyxl`.
+- The real XLSX ingestion test and its substantive assertions remain intact.
+- CI installs the required dependency.
+
+The owner reports `8 passed in 5.49s`. Record this as owner-reported evidence only.
+
+Reconcile all Task 059 references in the Master Packet.
+
+### 4. Dashboard and consistency
+
+After verifying all three tasks:
+
+- Recalculate the Stage 7 dashboard using the existing weighting and denominator rules.
+- Update all duplicated task-status summaries and references.
+- Do not count any task twice.
+- Do not change PARTIAL or BLOCKED tasks merely to increase the percentage.
+- Keep exit criteria 040–047 outside the task denominator.
+- Do not mark Stage 7 complete.
+
+Create a new section in the Master Packet documenting this reconciliation, with exact files, acceptance evidence, owner-reported test results, and remaining limitations.
+
+### 5. New task registration
+
+Register Task 060 as the reconciliation task, with its final status and evidence. Do not reuse any existing Task number or S7 ID.
+
+## Strict boundaries
+
+- Do not execute pytest, scripts, application, migrations, linters, benchmarks, or Git commands.
+- Do not access or modify any operational database.
+- Do not change business formulas, financial rules, or production runtime behavior.
+- Do not modify `reply.md`, `zErrors.md`, `temp.md`, `index.md`, or `WORKFLOW_RULES.md`.
+- Do not create another report file merely to duplicate the Master Packet.
+- Do not rewrite unrelated historical sections.
+- Do not claim that tests were executed by the agent.
+- Do not mark a task DONE based only on the report; verify the actual implementation and test code.
+
+## Deliverables
+
+1. Update `STAGE7_MASTER_WORKING_PACKET.md`.
+2. Report the exact files inspected and modified.
+3. Report each task's verified status and acceptance evidence.
+4. Report the recalculated dashboard, including numerator, denominator, and percentage.
+5. Identify any mismatch between `reply.md` and actual code.
+6. Provide exact test commands for the owner if additional validation is needed.
+7. Explicitly confirm that no tests, scripts, migrations, application, database, or Git commands were executed.
+
+Do not stop after inspection. Complete the required Master Packet reconciliation in this task.

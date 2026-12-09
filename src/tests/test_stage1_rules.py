@@ -289,16 +289,16 @@ def test_migration_runner_upgrades_empty_database_and_is_idempotent():
     migration_engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(migration_engine)
     assert runner.current_version() == 0
-    assert runner.upgrade() == 17
-    assert runner.current_version() == 17
+    assert runner.upgrade() == 18
+    assert runner.current_version() == 18
     tables = set(inspect(migration_engine).get_table_names())
     assert {"schema_migrations", "mapping_rules", "derived_financial_facts", "normalized_financial_fact_inputs"}.issubset(tables)
-    assert runner.upgrade() == 17
+    assert runner.upgrade() == 18
     with migration_engine.connect() as connection:
         migration_rows = connection.execute(text("SELECT COUNT(*) FROM schema_migrations")).scalar_one()
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert migration_rows == 17
-    assert versions == list(range(1, 18))
+    assert migration_rows == 18
+    assert versions == list(range(1, 19))
 
 
 def test_migration_runner_fails_closed_when_legacy_schema_lacks_migration10_prerequisites():

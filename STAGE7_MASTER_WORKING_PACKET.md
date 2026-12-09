@@ -6,27 +6,27 @@
 
 این فایل **تنها مرجع اجرایی Stage 7** است. وضعیت Taskها، ترتیب اجرا، وابستگی‌ها، تصمیم‌های لازم و معیارهای پایان فقط در همین فایل تعیین می‌شوند. اسناد و گزارش‌های دیگر صرفاً شواهد تاریخی/تکمیلی‌اند و هیچ مرجعیت مستقلی برای تعیین وضعیت ندارند.
 
-آخرین بازنگری: 2026-11-01 — ثبت نتایج Supplementary Audit، بستن تعیین علت Skipها، ثبت شکست واقعی PDF فزر و افزودن Taskهای remediation هشدار timestamp و dependency مربوط به openpyxl.
+آخرین بازنگری: 2026-12-10 — تطبیق شواهد Tasks 056، 058 و 059، اصلاح داشبورد و ثبت Task تطبیق 061؛ PDF همچنان بازنشسته است.
 
 ## 1. داشبورد سادهٔ پیشرفت Stage 7
 
-**آخرین محاسبه: 2026-12-09** — وضعیت ۵۲ Task اجرایی/تصمیمیِ شماره‌دار بررسی‌شده: **۳۴ DONE، ۳ PARTIAL، ۶ OPEN و ۹ BLOCKED**؛ امتیاز وزنی وضعیت برابر **۶۸٪** است (۶۸٫۲۷٪ پیش از گردکردن).
+**آخرین محاسبه: 2026-12-10** — وضعیت ۵۳ Task اجرایی/تصمیمیِ شماره‌دار بررسی‌شده: **۳۶ DONE، ۳ PARTIAL، ۵ OPEN و ۹ BLOCKED**؛ امتیاز وزنی وضعیت برابر **۷۱٪** است (۷۰٫۷۵٪ پیش از گردکردن).
 
 | وضعیت | تعداد Task | امتیاز هر Task | امتیاز حاصل |
 |---|---:|---:|---:|
-| DONE | ۳۴ | ۱۰۰٪ | ۳۴ |
+| DONE | ۳۶ | ۱۰۰٪ | ۳۶ |
 | PARTIAL | ۳ | ۵۰٪ | ۱٫۵ |
-| OPEN | ۶ | ۰٪ | ۰ |
+| OPEN | ۵ | ۰٪ | ۰ |
 | BLOCKED | ۹ | ۰٪ | ۰ |
-| **مجموع** | **۵۲** | — | **۳۵٫۵ از ۵۲** |
+| **مجموع** | **۵۳** | — | **۳۷٫۵ از ۵۳** |
 
 **روش محاسبه:** همهٔ Taskهای اجرایی/تصمیمی وزن برابر دارند؛ DONE = ۱۰۰، PARTIAL = ۵۰، و OPEN/BLOCKED = صفر. بنابراین:
 
-`(34 + 0.5 × 3) ÷ 52 × 100 = 68.27% ≈ 68%`
+`(36 + 0.5 × 3) ÷ 53 × 100 = 70.75% ≈ 71%`
 
-دامنهٔ شمارش شامل Taskهای شماره‌دار **001–039 و 048–060** است. معیارهای خروج **040–047** در مخرج وارد نمی‌شوند، چون Gateهای پذیرش نهایی‌اند، نه Taskهای مستقل؛ بااین‌حال برای اعلام پایان Stage 7 باید تعیین تکلیف شوند. Taskهای لغوشده فقط وقتی در DONE منظور می‌شوند که دامنه‌شان با تصمیم معتبر از Stage 7 خارج شده باشد؛ از جمله **060** پس از بازنشستگی ورودی PDF.
+دامنهٔ شمارش شامل Taskهای شماره‌دار **001–039 و 048–061** است. معیارهای خروج **040–047** در مخرج وارد نمی‌شوند، چون Gateهای پذیرش نهایی‌اند، نه Taskهای مستقل؛ بااین‌حال برای اعلام پایان Stage 7 باید تعیین تکلیف شوند. Taskهای لغوشده فقط وقتی در DONE منظور می‌شوند که دامنه‌شان با تصمیم معتبر از Stage 7 خارج شده باشد؛ از جمله **060** پس از بازنشستگی ورودی PDF.
 
-این شاخص فقط وضعیت رسمی Taskها را نشان می‌دهد و عمداً پیشرفت درون Taskهای PARTIAL را تخمین نمی‌زند. تغییر درصد فقط با تغییر وضعیت مستند یک Task و شواهد قابل بازبینی مجاز است. **۶۸٪ به معنی تکمیل Stage 7 نیست**؛ معیارهای خروج بخش E و موانع حیاتی همچنان حاکم‌اند.
+این شاخص فقط وضعیت رسمی Taskها را نشان می‌دهد و عمداً پیشرفت درون Taskهای PARTIAL را تخمین نمی‌زند. تغییر درصد فقط با تغییر وضعیت مستند یک Task و شواهد قابل بازبینی مجاز است. **۷۱٪ به معنی تکمیل Stage 7 نیست**؛ معیارهای خروج بخش E و موانع حیاتی همچنان حاکم‌اند.
 
 ---
 
@@ -116,12 +116,12 @@
 - [x] **053 · S7-T025 — هم‌ترازی مستندات Stage 5 با منع persistence خروجی — DONE:** بخش‌های فعال Stage 5 دربارهٔ Forecast Versioning، Forecast Record و Auditability با R-05 هم‌راستا هستند؛ طراحی قدیمی version history صریحاً HISTORICAL / SUPERSEDED است. عملیات 053-10 نیز با بازخوانی OA1.7 در `07_Stage7_Valuation.md` و بخش‌های 24، 28 و 29 در `05_Stage5_Forecast_Engine.md` تأیید شد: ارجاع Stage 7 اکنون هم‌راستایی مستندات را اعلام می‌کند و تعارض اجرایی مدل‌ها/جداول/repository/write path را صریحاً باز نگه می‌دارد و به Taskهای 054–056 ارجاع می‌دهد. هیچ ادعایی دربارهٔ رفع persistence در کد مطرح نشده است.
 - [x] **054 · S7-T026 — حذف write path تولیدی Forecast persistence — DONE:** بازبینی فعلی `src` هیچ `ForecastRecordRepository`، save/persist API، factory/wiring تولیدی یا فراخوانی ذخیرهٔ Forecast پیدا نکرد. `src/forecast/__init__.py` فقط result/engine/service را export می‌کند؛ `generate_forecast` در `src/forecast/service.py` داده‌ها را می‌خواند، `ForecastEngine` را فراخوانی می‌کند و `CompanyForecastResult` را برمی‌گرداند، بدون DB mutation. `to_record()`/`records()` در `src/forecast/schema.py` فقط dataclass حافظه‌ای می‌سازند؛ `forecast_id` ورودی نادیده گرفته می‌شود و `ForecastRecord` شناسهٔ DB ندارد. جست‌وجوی کل `src` نشان داد مدل‌های `ForecastVersion`/`ForecastInputRefModel` فقط در تعریف legacy و migration runner ارجاع می‌شوند; Migration 7 تاریخی جدول‌ها را می‌سازد و Migration 8 حذف می‌کند. Stage 6 در `evaluation/pipeline.py` رکوردهای runtime را ورودی read-only می‌گیرد؛ Stage 7 در `valuation/service.py` نتیجهٔ runtime را می‌گیرد و Stage 9 در `decision/service.py` همان نتیجه را به valuation/decision می‌رساند. caller تولیدی Stage 5 در سورس پیدا نشد، پس E2E واقعی اثبات نشده؛ نبود آن محدودیت مستقلی است و مسیر مصنوعی ساخته نمی‌شود. تست‌های اجراشده توسط کاربر (ثبت‌شده در `reply.md`): `test_stage5_forecast.py` + `test_stage6_production_pipeline.py`: 349 passed in 2.78s؛ `test_stage789_service_interface.py`: 4 passed in 1.40s. هیچ تستی در این Task اجرا نشد. حذف مدل/schema تاریخی به Task 055 واگذار است.
 - [x] **055 · S7-T027 — حذف schema persistence خروجی Forecast با migration ایمن — DONE (2026-12-09):** Migration 18 در clean lineage و Migration 19 در legacy-v9 lineage فقط دو جدول منسوخ `forecast_input_refs` و `forecast_versions` را حذف می‌کنند؛ Migrationهای تاریخی حفظ شده‌اند. پیش از حذف، SQLite بررسی FKهای خارجی، viewها و triggerها را انجام می‌دهد و در صورت وابستگی/ابهام fail-closed و rollback می‌کند؛ dialect غیر SQLite نیز در صورت وجود جدول هدف از حذف تأییدنشده خودداری می‌کند. اجرای تکراری و نبود جدول هدف بی‌خطر است. تست‌ها هر دو lineage، حفظ جدول/دادهٔ نامرتبط و توقف در حضور وابستگی را پوشش می‌دهند. طبق نتیجهٔ اعلام‌شدهٔ مالک: **43 passed in 11.20s** با فرمان `pytest src/tests/test_stage1_database_integrity.py src/tests/test_migration_12_constraints.py`. Migration روی دیتابیس عملیاتی اجرا نشده است. مرجع گزارش: `reply.md`، Task 055.
-- [ ] **056 · S7-T028 — بازطراحی تست‌ها برای اثبات عدم persistence خروجی:** تست‌های repository/production persistence فعلی که ذخیرهٔ Forecast را انتظار دارند، با تست‌های متناسب با معماری جدید جایگزین شوند. تست‌ها باید اثبات کنند اجرای Forecast خروجی صحیح را در runtime برمی‌گرداند، هیچ رکورد Forecast یا سناریو در DB ایجاد نمی‌شود، جداول خروجی در schema نهایی وجود ندارند، و داده‌های ورودی/منبع دست‌نخورده و قابل خواندن باقی می‌مانند. تست‌ها تضعیف یا حذف بی‌جایگزین نشوند؛ تست‌های PIT/provenance ورودی در سطح runtime حفظ شوند. ایجنت تست اجرا نکند؛ فرمان دقیق به کاربر داده شود.
+- [x] **056 · S7-T028 — بازطراحی تست‌ها برای اثبات عدم persistence خروجی — DONE (2026-12-10):** تست‌های runtime Stage 5 و Stage 6 تولید/تبدیل Forecast و نبود write خروجی را می‌سنجند؛ migration clean v17→18 و legacy-v9 v18→19 نبود جداول خروجی و حفظ sentinelهای خام و نرمال‌شده را می‌سنجند. PIT/provenance ورودی، مصرف پایین‌دستی و تست‌های Task 055 حفظ شده‌اند. شواهد تفصیلی و محدودیت E2E در «Closure Evidence — Task 056» انتهای Packet آمده است. نتیجهٔ `397 passed in 13.59s` فقط طبق گزارش مالک ثبت می‌شود؛ این ایجنت تست اجرا نکرد.
 - [x] **057 · S7-T029 — ممیزی حفظ جریان runtime و مصرف‌کنندگان Forecast — DONE (2026-12-09):** گزارش مالک در `reply.md` مسیرهای Stage 5 تولید (`generate_forecast`)، ساخت `CompanyForecastResult`/`ForecastRecord` در حافظه، مصرف read-only در Stage 6، و handoff مستقیم نتیجه به Stage 7 و Stage 9 را با مسیرها و شماره‌خط‌ها ثبت کرد. در محدودهٔ runtime بررسی‌شده هیچ وابستگی مصرف‌کننده به Forecast ID، ForecastRecord ذخیره‌شده یا repository persistence مشاهده نشد؛ provenance ورودی در `input_refs` و نتیجهٔ runtime منتقل می‌شود. تست‌های Stage 5/6/7→9 به‌عنوان test-only تفکیک شدند. محدودیت مهم نیز ثبت شد: caller برنامه‌ای واقعی که Stage 5 را تولید و خروجی را به مراحل پایین‌دست تحویل دهد پیدا/اثبات نشد؛ بنابراین E2E ادعا نمی‌شود و این شکاف در Taskهای مسیر واقعی/E2E باقی است. هیچ کد یا تستی در این Task تغییر یا اجرا نشد. مرجع گزارش: `reply.md`، Prompt `S7-AUDIT-057`.
 
 ### بستهٔ 4 — پیگیری Supplementary Audit (2026-11-01)
 
-- [x] **058 · S7-REMED-001 — DONE:** هیچ `utcnow()` در فایل‌های هدف باقی نمانده و timestampهای تولیدی با `datetime.now(timezone.utc).replace(tzinfo=None)` قرارداد naive UTC را حفظ می‌کنند؛ 24 محل تاریخی Audit از قبل اصلاح شده بودند. Regressionهای Stage 1، KPI و Trend قرارداد زمانی را pin می‌کنند: آزمون ingestion ساعت سرویس را ثابت می‌کند و مقدار UTC و naive بودن `finished_at` ذخیره‌شده را بررسی می‌کند؛ آزمون KPI هر 21 خروجی را می‌پوشاند و آزمون Trend هم زمان ثابت و مقادیر محاسباتی سه افق را بررسی می‌کند. هیچ فرمول یا رفتار محاسباتی تغییر نکرده و Warningها filter یا suppression نشده‌اند. اجرای مالک پس از افزودن regression ingestion: **134 passed in 1.30s**.
+- [x] **058 · S7-REMED-001 — DONE:** هیچ `utcnow()` در فایل‌های هدف باقی نمانده و timestampهای تولیدی با `datetime.now(timezone.utc).replace(tzinfo=None)` قرارداد naive UTC را حفظ می‌کنند؛ 24 محل تاریخی Audit از قبل اصلاح شده بودند. Regressionهای Stage 1، KPI و Trend قرارداد زمانی را pin می‌کنند: آزمون ingestion ساعت سرویس را ثابت می‌کند و مقدار UTC و naive بودن `finished_at` ذخیره‌شده را بررسی می‌کند؛ آزمون KPI هر 21 خروجی را می‌پوشاند و آزمون Trend هم زمان ثابت و مقادیر محاسباتی سه افق را بررسی می‌کند. هیچ فرمول یا رفتار محاسباتی تغییر نکرده و Warningها filter یا suppression نشده‌اند. نتیجهٔ مالک: **134 passed in 1.30s**. Prompt جاری این Task را `058 · S7-T030` نامیده؛ این شناسه با Task ثبت‌شدهٔ `058 · S7-REMED-001` تعارض دارد و برای جلوگیری از تغییر/تکرار شناسه، ثبت ثابت Packet حفظ شده است.
 - [x] **059 · S7-REMED-002 — DONE:** در `src/tests/test_ingestion_fx.py` نبود خود `openpyxl` با شکست صریح pytest و پیام dependency اجباری و راهنمای نصب requirements گزارش می‌شود؛ خطاهای مربوط به dependencyهای دیگر دست‌نخورده بالا می‌روند. مسیر واقعی XLSX و assertionهای اصلی حفظ شده‌اند. `openpyxl` در `requirements.txt` موجود است و CI آن را از requirements نصب می‌کند؛ این دو فایل تغییر نکردند. اجرای کاربر: **8 passed in 5.49s**. گزارش Task در `reply.md` ثبت شد.
 - [x] **060 · S7-AUD-011 — CANCELLED (ورودی PDF بازنشسته شد):** ممیزی شکست استخراج PDF فزر دیگر در دامنهٔ فعال Stage 7 نیست. تصمیم مالک در DB-CODAL-RETIRE-001 (2026-11-21) ورودی فایل CODAL را به Excel/CSV محدود و مسیرهای acquisition/extraction/adapter/pipeline مربوط به PDF و corpus آن را بازنشسته کرده است؛ یادداشت تاریخی بالای همین Master Packet نیز اعلام می‌کند هر دستور تست/وضعیت PDF پیشین superseded است. بنابراین بررسی شکست قدیمی `Fzar.pdf` و اجرای مجدد تست PDF انجام نمی‌شود و هیچ معیار تست/کد PDF برای احیای مسیر تغییر نخواهد کرد. این Task با وضعیت **CANCELLED** بسته می‌شود، نه DONE؛ هیچ ادعایی دربارهٔ رفع باگ PDF مطرح نیست.
 
@@ -165,9 +165,9 @@
 - [STATUS] **C-06 — تست E2E واقعی:** BLOCKED؛ تست سرویس Stage 7→9 ورودی‌های Stage 3/5/8 را خودش می‌سازد؛ ارجاع: **032 · S7-T010**، **036 · S7-PLAN-002** و معیار **043 · S7-EXIT-004**.
 - [STATUS] **C-07 — بازنگری نهایی engine:** بازبینی مقدماتی و دو اصلاح مستقل انجام شد؛ تست هدفمند کاربر 110 passed؛ اما تکمیل نهایی همچنان BLOCKED تا تعیین تکلیف وابستگی‌ها؛ ارجاع: **033 · S7-T011** و **038 · S7-PLAN-004 (PARTIAL)**.
 - [STATUS] **C-08 — تأیید نهایی Stage 7:** OPEN؛ ارجاع: **034 · S7-T012**.
-- [STATUS] **C-09 — Audit کامل Forecast persistence:** ممیزی DONE؛ تعارض با OA1.7 قطعی و تصمیم مالک روشن است. حذف schema در **055 DONE** است؛ فقط remediation تست در **056 · S7-T028** باز است؛ ارجاع: **016 و 028** برای audit تکمیل‌شده و **053 تا 055 و 057 DONE**؛
+- [STATUS] **C-09 — Audit کامل Forecast persistence:** ممیزی DONE؛ تعارض با OA1.7 قطعی و تصمیم مالک روشن است. حذف schema در **055 DONE** و remediation تست در **056 · S7-T028 DONE** است؛ ارجاع: **016 و 028** برای audit تکمیل‌شده و **053 تا 057 DONE**؛ نبود caller تولیدی و E2E محدودیت مستقل باقی است.
 - [STATUS] **C-10 -- Owner decisions R5 through R9/D7:** Statuses are recorded in Tasks **048-052 / S7-T020 through S7-T024**. R5 (**048**) records formal non-approval of Genesis and is DONE as a decision; R6 (**049**) is DONE for V1 scope; R7/R8 (**050-051**) are recorded; R9/D7 (**052**) remains BLOCKED for missing evidence and runtime validation. None establishes historical vintages or full PIT; **029 / S7-T007** remains PARTIAL.
-- [STATUS] **C-11 — دو Skip در full suite:** علت هر دو مشخص و **019 · S7-TEST-003 DONE** است: golden PDF تا معرفی مسیر نمونه skip می‌شد؛ تست XLSX به‌علت نبودن `openpyxl` در interpreter و `importorskip` skip می‌شد. Remediation به **059 · S7-REMED-002** منتقل شده؛ اجرای golden PDF با `Fzar.pdf` از Skip خارج شد اما شکست assertion داد و ممیزی آن در **060 · S7-AUD-011** باز است.
+- [STATUS] **C-11 — دو Skip در full suite:** علت‌های تاریخی در **019 · S7-TEST-003 DONE** ثبت شد. Remediation XLSX در **059 · S7-REMED-002 DONE** است. آزمون PDF تاریخی پس از بازنشستگی رسمی PDF از دامنه خارج شد و **060 · S7-AUD-011 CANCELLED** است؛ این نتیجه به معنی رفع یا تأیید مسیر PDF نیست.
 - [STATUS] **C-12 — شواهد تست موجود:** نتایج گزارش‌شده در **017 و 018 · S7-TEST-001/002** فقط همان فرمان‌های اجراشده را پوشش می‌دهند و اثبات E2E یا PIT کامل نیستند.
 
 ## D. قواعد و محدودیت‌های ثابت (Rule Register)
@@ -178,7 +178,7 @@
 - [RULE] **R-02 — منع حدس مالی/داده‌ای:** فرمول، threshold، تاریخ اعتبار، مقدار پارامتر، نگاشت صنعت، منبع داده یا مقصد ذخیره‌سازی حدس زده نشود.
 - [RULE] **R-03 — مالکیت اجرای تست:** تست‌ها را کاربر اجرا می‌کند؛ ایجنت فقط فرمان دقیق پیشنهادی را ارائه می‌دهد.
 - [RULE] **R-04 — حذف Industry P/E از سیاست فعال:** Industry P/E مبنای فعال ارزانی/گرانی یا Target P/E نیست.
-- [RULE] **R-05 — عدم persistence خروجی محاسباتی/تحلیلی:** دیتابیس برنامه فقط ورودی‌ها و داده‌های منبع را نگهداری می‌کند. هیچ خروجی محاسباتی یا تحلیلی، از جمله Forecast Record/Version، سناریوها، نتایج valuation/decision یا تاریخچهٔ آن‌ها، در DB ذخیره نشود؛ provenance مربوط به خروجی نیز نباید با اتصال به رکورد خروجی در DB ماندگار شود. خروجی برای نمایش در UI به‌صورت runtime مصرف می‌شود؛ اگر کاربر بخواهد خروجی‌ای را نگه دارد، ذخیره‌سازی باید از قابلیت UI و خارج از جداول دیتابیس برنامه انجام شود. وضعیت audit Forecast: DONE؛ هم‌ترازی مستندات Stage 5 در **053 · S7-T025 DONE** است؛ متن OA1.7 در `07_Stage7_Valuation.md` با قرارداد فعال Stage 5 هم‌راستا شده و حذف schema در **055 · S7-T027 DONE** بسته شد؛ remediation تست‌ها در **056 · S7-T028** باز است؛ runtime consumer audit در **057 · S7-T029 DONE** است. Task 054 با شواهد closure در انتهای این بسته DONE شد.
+- [RULE] **R-05 — عدم persistence خروجی محاسباتی/تحلیلی:** دیتابیس برنامه فقط ورودی‌ها و داده‌های منبع را نگهداری می‌کند. هیچ خروجی محاسباتی یا تحلیلی، از جمله Forecast Record/Version، سناریوها، نتایج valuation/decision یا تاریخچهٔ آن‌ها، در DB ذخیره نشود؛ provenance مربوط به خروجی نیز نباید با اتصال به رکورد خروجی در DB ماندگار شود. خروجی برای نمایش در UI به‌صورت runtime مصرف می‌شود؛ اگر کاربر بخواهد خروجی‌ای را نگه دارد، ذخیره‌سازی باید از قابلیت UI و خارج از جداول دیتابیس برنامه انجام شود. وضعیت audit Forecast: DONE؛ هم‌ترازی مستندات Stage 5 در **053 · S7-T025 DONE** است؛ متن OA1.7 در `07_Stage7_Valuation.md` با قرارداد فعال Stage 5 هم‌راستا شده و حذف schema در **055 · S7-T027 DONE** بسته شد؛ remediation تست‌ها در **056 · S7-T028 DONE** است؛ runtime consumer audit در **057 · S7-T029 DONE** است. Task 054 با شواهد closure در انتهای این بسته DONE شد.
 - [RULE] **R-06 — ترتیب بازنگری engine:** `src/valuation/engine.py` تا آخرین بستهٔ فنی بازطراحی نشود.
 
 ## E. معیار پایان Stage 7
@@ -253,11 +253,11 @@
 - مدل‌ها، جداول، repositoryها و مسیرهای write مربوط به Forecast Record/Versioning در مشخصات Stage 5 و کد موجود شناسایی شوند.
 - هر مورد با OA1.7 (ممنوعیت persistence خروجی تحلیلی) مقایسه شود؛ تعارض، محل دقیق، اثر و گزینه‌های remediation برای تصمیم مالک گزارش شوند.
 - **پذیرش:** گزارش audit محل‌های persistence و گزینه‌های remediation را با شواهد فایل/کد مشخص کند.
-- **ممنوع:** در این Task هیچ مدل، جدول یا کد persistence حذف یا تغییر داده نشود. این audit اکنون DONE است؛ remediation مستندات در 053، write path در 054، حذف schema در 055 و runtime consumers در 057 بسته شده‌اند؛ فقط remediation تست در **056 · S7-T028** باز است.
+- **ممنوع:** در این Task هیچ مدل، جدول یا کد persistence حذف یا تغییر داده نشود. این audit اکنون DONE است؛ remediation مستندات در 053، write path در 054، حذف schema در 055، بازطراحی تست در 056 و runtime consumers در 057 بسته شده‌اند.
 - [x] **053 · S7-T025 — هم‌ترازی مستندات Stage 5 با منع persistence خروجی:** قراردادهای قدیمی Stage 5، به‌ویژه بخش‌های 24 (Forecast Versioning)، 26 (ذخیرهٔ اطلاعات برای ارزیابی)، 28 (Forecast Record) و 29 (Auditability)، با تصمیم مالک و R-05 بازنویسی شدند. نگهداری تاریخچهٔ خروجی در DB ممنوع است؛ اطلاعات تاریخی/طراحی قبلی فقط با برچسب تاریخی یا superseded حفظ شود. قرارداد باید روشن کند Forecast در runtime تولید/مصرف می‌شود و ذخیرهٔ انتخابی خروجی فقط از مسیر UI و خارج از DB برنامه است. هیچ فرمول یا رفتار مالی جدیدی اختراع نشود.
 - [x] **054 · S7-T026 — حذف write path تولیدی Forecast persistence — DONE:** بسته‌شدن بر اساس closure evidence ثبت‌شده در F2-A؛ مسیر ذخیرهٔ تولیدی/API یا wiring آن پیدا نشد، خروجی و مصرف runtime حفظ‌اند، تست‌های اجراشدهٔ کاربر در F2-A ثبت شده‌اند، و نبود caller تولیدی Stage 5 صریحاً به‌عنوان محدودیت مستقل نگه داشته شده است. مدل‌ها و schema تاریخی خارج از Task 054 و در Task 055 باقی می‌مانند.
 - [x] **055 · S7-T027 — DONE:** Migration 18 در clean lineage و Migration 19 در legacy-v9 lineage، حذف نهایی دو جدول خروجی منسوخ را انجام می‌دهند. وابستگی FK/view/trigger پیش از حذف بررسی و در صورت وابستگی، خطا و rollback اعمال می‌شود؛ migrationهای تاریخی بازنویسی نشده‌اند. آزمون‌های clean و legacy-v9، اجرای تکراری، نبود جدول هدف، حفظ دادهٔ نامرتبط و fail-closed dependency اضافه شده‌اند. نتیجهٔ اعلام‌شدهٔ مالک: **43 passed in 11.20s**؛ migration روی دیتابیس عملیاتی اجرا نشده است. جزئیات در F2-A و گزارش `reply.md` ثبت شده است.
-- [ ] **056 · S7-T028 — بازطراحی تست‌ها برای اثبات عدم persistence خروجی:** تست‌های repository/production persistence فعلی که ذخیرهٔ Forecast را انتظار دارند، با تست‌های متناسب با معماری جدید جایگزین شوند. تست‌ها باید اثبات کنند اجرای Forecast خروجی صحیح را در runtime برمی‌گرداند، هیچ رکورد Forecast یا سناریو در DB ایجاد نمی‌شود، جداول خروجی در schema نهایی وجود ندارند، و داده‌های ورودی/منبع دست‌نخورده و قابل خواندن باقی می‌مانند. تست‌ها تضعیف یا حذف بی‌جایگزین نشوند؛ تست‌های PIT/provenance ورودی در سطح runtime حفظ شوند. ایجنت تست اجرا نکند؛ فرمان دقیق به کاربر داده شود.
+- [x] **056 · S7-T028 — بازطراحی تست‌ها برای اثبات عدم persistence خروجی — DONE:** criteria و closure evidence در انتهای Packet ثبت شده‌اند؛ آزمون‌های Stage 5/6، migration و حفظ provenance تکمیل‌اند. نتیجهٔ آزمون فقط گزارش مالک است.
 - [x] **057 · S7-T029 — ممیزی حفظ جریان runtime و مصرف‌کنندگان Forecast — CLOSED:** معیارهای ممیزی در F2-A و Closure Evidence این Task ثبت شده‌اند. نتیجهٔ ممیزی، نبود وابستگی persistence در مصرف‌کنندگان بررسی‌شده و اثبات‌نشدن caller تولیدی Stage 5 است؛ این محدودیت، مانع بسته‌شدن خود Task ممیزی نیست و همچنان در کارهای E2E/entrypoint پیگیری می‌شود.
 
 
@@ -336,11 +336,11 @@
 
 1. **006 · S7-DOC-006**؛ تکمیل اصلاحات مستنداتی باز، بدون DONE کردن Task پیاده‌سازی.
 2. **053 · S7-T025 — DONE**؛ OA1.7 در `07_Stage7_Valuation.md` با قرارداد فعال Stage 5 تطبیق داده شد؛ تعارض اجرایی Forecast persistence در Taskهای 054–057 پیگیری می‌شد.
-3. **054 · S7-T026 — DONE**؛ closure evidence در انتهای این بسته ثبت شده است. **056 · S7-T028** باز می‌ماند: بازطراحی تست‌ها؛ **055 · S7-T027** با Migrationهای 18/19 DONE است و **057 · S7-T029 DONE** است. داده‌های ورودی نباید حذف شوند.
+3. **054 · S7-T026 — DONE**؛ closure evidence در انتهای این بسته ثبت شده است. **056 · S7-T028 DONE**؛ **055 · S7-T027** با Migrationهای 18/19 DONE است و **057 · S7-T029 DONE** است. داده‌های ورودی نباید حذف شوند.
 4. **022 تا 027 · S7-T013 تا S7-T018**؛ اجرای بستهٔ OA1 با رعایت وابستگی‌ها. بخش مستقل T013 قابل اقدام است؛ PIT کامل تا رفع مانع T007 ادعا نشود.
 5. **029 تا 032 · S7-T007 تا S7-T010**؛ تعیین تکلیف قراردادها و مسیر واقعی؛ موارد فاقد تصمیم/منبع/مسیر معتبر BLOCKED می‌مانند.
 6. **033 · S7-T011**؛ آخرین کار فنی، فقط پس از تکمیل یا تعیین تکلیف وابستگی‌ها.
-7. **058 تا 059 · Supplementary Audit:** ممیزی نهایی رفع هشدارهای timestamp با حفظ naive UTC و تبدیل openpyxl به dependency اجباری قابل‌تشخیص؛ Task **060 · S7-AUD-011** به‌دلیل بازنشستگی رسمی PDF، CANCELLED است و در ترتیب اجرایی فعال قرار ندارد.
+7. **058 تا 059 · Supplementary Audit — DONE:** ممیزی timestamp با حفظ naive UTC و dependency اجباری `openpyxl` تکمیل شد؛ **060 · S7-AUD-011** به‌دلیل بازنشستگی رسمی PDF، CANCELLED است. **061 · S7-RECONCILE-001 — DONE:** تطبیق شواهد و Packet در Closure Evidence انتهای سند ثبت شده است.
 8. **034 · S7-T012** و **040 تا 047 · S7-EXIT-001 تا S7-EXIT-008**؛ ممیزی نهایی همهٔ معیارها با شواهد و خروجی واقعی تست کاربر.
 
 این ترتیب، مجوز اجرای Taskهای BLOCKED یا نادیده‌گرفتن پیش‌نیازها نیست.
@@ -367,7 +367,7 @@
 - **حفظ خروجی و مصرف‌کنندگان:** `src/evaluation/pipeline.py:134` رکوردهای runtime را به‌صورت read-only ورودی می‌گیرد؛ `src/evaluation/observation.py:114,287` از ForecastRecord برای مشاهده/evaluation استفاده می‌کند. `src/valuation/service.py:18` CompanyForecastResult را می‌گیرد و به engine می‌دهد؛ `src/decision/service.py:26,60` همان نتیجه را به valuation و سپس تصمیم Stage 9 می‌رساند. این قراردادها Forecast ID یا lookup از جدول خروجی نمی‌خواهند. caller تولیدی `generate_forecast` در سورس پیدا نشد؛ بنابراین انتقال end-to-end از Stage 5 در یک application caller واقعی اثبات نشده و مسیر مصنوعی ساخته نشده است.
 - **مدل/migration تاریخی:** `ForecastVersion` و `ForecastInputRefModel` در `src/models/forecast.py` روی `LegacyForecastBase` جدا از metadata فعال تعریف شده‌اند. `src/migrations/runner.py` Migration 7 را برای بازسازی تاریخی جدول‌ها و Migration 8 را برای حذفشان نگه می‌دارد. این آثار تاریخی خارج از Task 054 و در Task 055 باقی می‌مانند؛ هیچ جدول یا دادهٔ ورودی/source provenance تغییر نکرد.
 - **تست‌های کاربر:** `python -m pytest src/tests/test_stage5_forecast.py src/tests/test_stage6_production_pipeline.py` — **349 passed in 2.78s**؛ `python -m pytest src/tests/test_stage789_service_interface.py` — **4 passed in 1.40s**. این نتایج اجرای کاربر هستند، نه اجرای این Task.
-- **وضعیت مستقل:** Task **055 · S7-T027** با Migrationهای 18/19 DONE شد؛ Task **057 · S7-T029** نیز DONE است. Task **056 · S7-T028** برای بازطراحی تست‌ها باز می‌ماند. closure مربوط به Task 054 فقط نبود write path تولیدی را پوشش می‌داد؛ محدودیت نبود caller واقعی Stage 5 همچنان جداگانه ثبت است.
+- **وضعیت مستقل:** Taskهای **055 · S7-T027**، **056 · S7-T028** و **057 · S7-T029** DONE هستند. closure مربوط به Task 054 فقط نبود write path تولیدی را پوشش می‌داد؛ محدودیت نبود caller واقعی Stage 5 همچنان جداگانه ثبت است.
 
 
 ---
@@ -436,4 +436,29 @@ This closure applies only to **002 · S7-DOC-002**. It does not close any implem
 - **تفکیک تست‌ها:** تست‌های Stage 5/6/7→9 ورودی runtime را در test setup می‌سازند؛ این‌ها اثبات caller تولیدی نیستند.
 - **محدودیت ثبت‌شده:** caller واقعی برنامه‌ای که `generate_forecast` را اجرا و خروجی را به مصرف‌کنندگان پایین‌دست منتقل کند، در محدودهٔ بررسی‌شده یافت/اثبات نشد. بنابراین E2E همچنان اثبات‌نشده است و به Taskهای مستقل مسیر واقعی/E2E مربوط می‌ماند.
 - **تغییر کد/تست:** هیچ‌کدام؛ تستی اجرا نشد. این Task فقط ممیزی بود و با ثبت محدودیت‌ها در همین Task بسته می‌شود.
-- **Taskهای بعدی:** 055 و 056 همچنان OPEN هستند؛ بستن 057 آن‌ها را DONE نمی‌کند.
+- **Taskهای مرتبط:** 055 · S7-T027، 056 · S7-T028 و این Task 057 · S7-T029 اکنون DONE هستند؛ محدودیت caller واقعی و E2E مستقل باقی می‌ماند.
+
+
+---
+
+## Closure Evidence — Task 056 · S7-T028 — 2026-12-10
+
+- **وضعیت نهایی: [x] DONE.** بررسی مستقیم تست‌ها نشان داد معیارهای Task پوشش دارند؛ نتیجهٔ `397 passed in 13.59s` گزارش مالک است و توسط این ایجنت اجرا نشده است.
+- **فایل‌های بررسی‌شده:** `src/tests/test_stage5_forecast.py`، `src/tests/test_stage6_production_pipeline.py`، `src/tests/test_stage1_database_integrity.py`، `src/tests/test_migration_12_constraints.py`؛ برای تطبیق گزارش نیز `reply.md` بررسی شد. runtime و migration فقط به‌اندازهٔ توضیح قراردادهای آزموده‌شده مرور شدند.
+- **Runtime و تبدیل:** تست‌های Stage 5، `CompanyForecastResult`، تبدیل به سه رکورد runtime BEAR/BASE/BULL، تطبیق مقدارهای BASE با chain و نبود شناسهٔ persistence را می‌سنجند. تست مسیر production، تولید runtime Forecast از داده‌های Stage 1 را بررسی می‌کند.
+- **عدم persistence و schema نهایی:** تست مسیر واقعی تولید SQL write را رد می‌کند. تست clean lineage پس از migration نهایی و تست legacy-v9 lineage پس از migration نهایی نبود `forecast_versions` و `forecast_input_refs` را بررسی می‌کنند.
+- **حفظ داده و provenance:** تست‌های clean v17→18 و legacy-v9 v18→19 sentinelهای raw و normalized را پس از حذف جدول‌های خروجی دوباره می‌خوانند. تست‌های Stage 5/6، PIT cutoff، قرنطینهٔ ورودی آینده، provenance و مصرف runtime پایین‌دستی را نگه می‌دارند.
+- **Task 055:** `src/tests/test_migration_12_constraints.py` بررسی شد؛ تست‌های Migration 12 برای constraintها، fail-closed، idempotence و حفظ داده/ساختار حذف نشده یا تضعیف نشده‌اند.
+- **محدودیت:** caller تولیدی واقعی که Stage 5 را به مراحل بعد متصل کند همچنان اثبات نشده است؛ تست سرویس Stage 7→9 به‌تنهایی E2E برنامه را ثابت نمی‌کند و این Task آن را ادعا نمی‌کند.
+- **نتیجهٔ مالک:** `397 passed in 13.59s`، گزارش‌شده در `reply.md`. فرمان پیشنهادی مالک برای اجرای مجدد: `pytest src/tests/test_stage5_forecast.py src/tests/test_stage6_production_pipeline.py src/tests/test_stage789_service_interface.py src/tests/test_stage1_database_integrity.py src/tests/test_migration_12_constraints.py`.
+
+## Reconciliation Evidence — Task 061 · S7-RECONCILE-001 — 2026-12-10
+
+- **وضعیت نهایی: [x] DONE.** شواهد Taskهای 056، 058 و 059 با تست‌ها و ثبت‌های Packet تطبیق داده شدند؛ وضعیت‌های تکراری و داشبورد به‌روز شدند. این کار صرفاً مستندسازی و بازبینی بود؛ هیچ تستی اجرا نشد.
+- **Task 058:** فایل‌های بررسی‌شده: `src/tests/test_stage1_rules.py`، `src/tests/test_stage2_kpis.py` و `src/tests/test_stage4_trend.py`. ساعت ثابت ingestion و naive-UTC بودن timestamp، پوشش هر ۲۱ خروجی KPI با ساعت ثابت، و timestamp ثابت به‌همراه مقادیر سه افق Trend در تست‌ها دیده می‌شود. گزارش مالک: `134 passed in 1.30s`؛ نه اجرای ایجنت. اختلاف شناسهٔ Prompt (`058 · S7-T030`) با Task ثبت‌شده و گزارش مالک (`058 · S7-REMED-001`) حفظ شد؛ شناسهٔ پایدار Packet تغییر نکرد.
+- **Task 059:** فایل‌های بررسی‌شده: `src/tests/test_ingestion_fx.py`، `requirements.txt`، `.github/workflows/tests.yml` و گزارش `reply.md`. نبود خود `openpyxl` با خطای صریح و راهنمای نصب گزارش می‌شود؛ `ModuleNotFoundError` برای dependency دیگر بازپرتاب می‌شود؛ مسیر واقعی XLSX و assertionهایش حفظ‌اند؛ CI requirements را نصب می‌کند. گزارش مالک: `8 passed in 5.49s`؛ نه اجرای ایجنت.
+- **Task 056:** شواهد تفصیلی در Closure Evidence پیشین همین سند آمده است. گزارش‌های `reply.md` وضعیت پیشنهادی DONE و نتیجهٔ مالک را می‌دهند و با پوشش فعلی تست‌های بررسی‌شده ناسازگاری فنی پیدا نشد؛ E2E واقعی همچنان محدودیت صریح است.
+- **تعارض شمارهٔ Task:** Prompt این کار را `060 · S7-RECONCILE-001` معرفی می‌کند، اما `060 · S7-AUD-011` از قبل در Packet ثبت و به‌سبب بازنشستگی PDF، CANCELLED است. طبق قاعدهٔ منع استفادهٔ مجدد، کار تطبیق با شمارهٔ آزاد بعدی، **061 · S7-RECONCILE-001**، ثبت شد. Task 060 تغییر نکرده و دوباره‌شماری نشده است.
+- **داشبورد:** بازهٔ قبلی ۵۲ Task بود؛ با بسته‌شدن 056 و ثبت همین Task جدید، مخرج ۵۳ شد. شمارش جدید ۳۶ DONE، ۳ PARTIAL، ۵ OPEN و ۹ BLOCKED است؛ Taskهای خروج 040–047 همچنان خارج از مخرج‌اند. محاسبه: `(36 + 0.5 × 3) / 53 × 100 = 70.75%`، گرد شده **۷۱٪**. Stage 7 کامل اعلام نشده است.
+- **فرمان‌های پیشنهادی مالک، در صورت نیاز به اجرای مجدد:** `python -m pytest src/tests/test_stage1_rules.py src/tests/test_stage2_kpis.py src/tests/test_stage4_trend.py`؛ `python -m pytest src/tests/test_ingestion_fx.py`؛ و فرمان Task 056 در بخش بالا.
+- **حدود اجرا:** هیچ pytest، script، migration، application، lint، benchmark، فرمان Git یا دسترسی/تغییری در دیتابیس عملیاتی انجام نشد.
