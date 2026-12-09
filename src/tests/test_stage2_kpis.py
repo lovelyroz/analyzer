@@ -136,12 +136,23 @@ def test_kpi_timestamps_are_naive_utc(monkeypatch):
 
     results = [
         universal_module.UniversalKPIEngine.calc_revenue_growth(2, 1, 1, 10),
+        universal_module.UniversalKPIEngine.calc_op_profit_growth(2, 1, 1, 10),
+        universal_module.UniversalKPIEngine.calc_net_profit_growth(2, 1, 1, 10),
+        universal_module.UniversalKPIEngine.calc_eps_growth(2, 1, 1, 10),
+        universal_module.UniversalKPIEngine.calc_gross_margin(1, 2, 1, 10),
+        universal_module.UniversalKPIEngine.calc_op_margin(1, 2, 1, 10),
+        universal_module.UniversalKPIEngine.calc_net_margin(1, 2, 1, 10),
+        universal_module.UniversalKPIEngine.calc_roa(1, 2, 1, 10),
+        universal_module.UniversalKPIEngine.calc_roe(1, 2, 1, 10),
+        universal_module.UniversalKPIEngine.calc_cash_conversion(2, 1, 1, 10),
+        universal_module.UniversalKPIEngine.calc_earnings_quality(2, 1, 1, 10),
         conditional_module.ConditionalKPIEngine.calc_financial_cost_pressure(1, 2, 1, 10),
         *industry_module.IndustryKPIEngine.calc_bank_kpis(1, 1, 1, 1, 1, 1, 10),
         *industry_module.IndustryKPIEngine.calc_holding_kpis(1, 1, 1, 1, 10),
         industry_module.IndustryKPIEngine.calc_sales_volume_kpi(1, 1, 10, "CEMENT"),
     ]
 
+    assert len(results) == 21
     assert all(result.calculation_timestamp == frozen for result in results)
     assert all(result.calculation_timestamp.tzinfo is None for result in results)
 

@@ -844,6 +844,9 @@ def test_engine_has_no_randomness_and_emits_naive_utc_timestamp(monkeypatch):
     assert res.calculation_timestamp == frozen
     assert res.calculation_timestamp.tzinfo is None
     assert res.trend_state == "Improving"
+    assert res.comparisons["3M"].pct_change == 15.0
+    assert res.comparisons["6M"].pct_change == 10.0
+    assert res.comparisons["12M"].pct_change == 10.0
 
 
 def test_utils_are_deterministic_across_input_ordering():
