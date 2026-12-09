@@ -5943,3 +5943,41 @@ database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MA
 ### تأیید GitHub
 
 - DB-DES-038 Amendment 1 commit: `e9c61881402779ebb45aa02f5f3fcc0f6ee9710f` (verified content SHA: `e95f2c33cf28b7b84b947bf40535d4209eaaa09a`).
+
+
+## §9.187 — تکمیل پیشنهادی Schema V1 برای سه Recovery Artifact — 2026-12-10
+
+سند طراحی زیر برای بستن شکاف‌های ثبت‌شده در §9.186 ایجاد شد:
+
+`database/reports/DB_DES_039_RECOVERY_ARTIFACT_V1_SCHEMA_SUPPLEMENT.md`
+
+### خروجی طراحی
+
+- envelope مشترک هر سه Artifact به‌صورت closed-world و با فیلدهای دقیق `artifact_type`, `schema_version`, `artifact_id`, `created_at_utc`, `producer`, `payload` و `integrity` تعریف شد.
+- nested schema برای Manifest تکمیل شد: source evidence، SQLite compatibility، canonicalization profile، expected inventory و canonical definitions انواع object، data invariants، integrity baseline، postconditions، ordered recovery scope، backup/restore، verifier requirement و approval policy.
+- nested schema برای Preflight Report تکمیل شد: snapshot identity و WAL evidence، environment/capability results، Manifest reference، raw/canonical inventory، schema fingerprint، integrity/FK results، history observation، limitations، match result و recommendation.
+- Authorization به bindingهای مجزا برای snapshot، Manifest، Report، ordered operations، postconditions و restore plan تفکیک شد. digest ترکیبی بر محتوای کامل canonical و ترتیب معنایی عملیات تعریف شد.
+- expiry به‌صورت `expires_at_utc` اجباری و غیر-null تعریف شد؛ انقضا در `now_utc >= expires_at_utc` است و core validator فقط reference instant صریح می‌پذیرد.
+- مجموعه‌های set-like و sort key آن‌ها صریحاً فهرست شدند؛ آرایه‌های معنایی مانند columns، index terms، FK sequence، operation steps و history order حفظ می‌شوند.
+- Milestone A برای Authorization فقط structural validation و digest را انجام می‌دهد؛ هیچ ادعای authenticated identity، approval معتبر یا execution authorization مجاز نیست.
+- برای JCS سه test vector مستقل لازم است. resource limits عددی همچنان به‌عنوان implementation policy نسخه‌دار باقی می‌مانند و به schema منبع نسبت داده نمی‌شوند.
+
+### تصمیم‌های باز / Gate تصویب
+
+- DB-DES-039 یک schema proposal کامل است؛ چون جزئیات nested، expiry و composite digest در منبع قبلی صریح نبودند، این تصمیم‌ها باید پیش از پیاده‌سازی به‌عنوان supplement V1 تصویب شوند.
+- domain prefixهای digest ترکیبی عملیات، postconditions و restore plan نیز تصمیم طراحی پیشنهادی این سند هستند و باید در تصویب نهایی ثابت شوند.
+- تا تصویب، DB-DES-038 و DB-DES-039 صرفاً DESIGN هستند؛ هیچ Task اجرایی جدیدی ثبت نشده و هیچ درصد پیشرفت تغییر نمی‌کند.
+- پس از تصویب، گام بعدی بازنگری محدود DB-DES-038 و افزودن test vectors canonical مستقل خواهد بود؛ سپس می‌توان Task اجرایی Milestone A را جداگانه ثبت و برای آن مجوز صریح درخواست کرد.
+
+### وضعیت و مرزبندی
+
+- فقط سند طراحی DB-DES-039 ایجاد و metadata آن تأیید شد؛ هیچ کد، JSON Schema اجرایی، تست، fixture اجرایی، Migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Dashboard Database بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65%؛ Task 033 برابر 6/8 (75%) باقی ماند.
+
+### تأیید GitHub
+
+- DB-DES-039 creation commit: `65fab6663d679e8db40f28bdbc4194f80206607a`.
+- DB-DES-039 metadata verification commit در این ثبت پس از fetch مجدد درج می‌شود.
+- Verified DB-DES-039 blob SHA پس از ثبت metadata: `85fa6aa95b0e9d9e52fd5bf0d2ff2f0f85658cc2`.
