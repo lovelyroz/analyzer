@@ -5509,4 +5509,4 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 ### تأیید GitHub
 
-- DB-DES-028 commit: `7907b541141b7613ffb018f5fdcbdcf632efc9d1`؛ SHA فایل پس از fetch در ادامه درج می‌شود.
+- DB-DES-028 commit: `7907b541141b7613ffb018f5fdcbdcf632efc9d1`؛ SHA فایل تأییدشده: `e3b3fea153c822cab7aca040cc85647232015bcc`.
