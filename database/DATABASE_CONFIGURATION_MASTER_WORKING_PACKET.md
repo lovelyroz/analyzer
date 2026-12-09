@@ -5426,3 +5426,51 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 - Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ معیار Workbook acceptance جدیدی بسته نشد.
 - Stage 7 به ایجنت محلی واگذار و دست‌نخورده باقی ماند.
 - قدم بعدی: تهیهٔ inventory دقیق SQL Triggerهای 13–17 و تطبیق آن با schema واقعی، سپس برآورد حداقل تغییرات ORM/Migration؛ اجرای آن همچنان به مجوز جداگانه نیاز دارد.
+
+
+## §9.173 — Inventory واقعی Triggerهای Migrationهای Catalog و تطبیق دو lineage — 2026-12-09
+
+ممیزی فقط‌خواندنی سورس `src/migrations/runner.py` انجام شد و نتیجه در سند زیر ثبت شد:
+
+`database/reports/DB_DES_027_MIGRATION_13_TO_17_TRIGGER_SOURCE_INVENTORY_AND_LINEAGE_RECONCILIATION.md`
+
+### نتیجهٔ کلیدی: ابهام Migration 16
+
+شمارهٔ فیزیکی Migration بدون تعیین lineage کافی نیست:
+
+| عملیات منطقی | Clean-install | Legacy-v9 recovery |
+|---|---:|---:|
+| Template Catalog | v13 | v14 |
+| Catalog guard hardening | v14 | v15 |
+| Catalog mutation hardening | v15 | v16 |
+| Canonical value-conversion policy | v16 | v17 |
+| Shared BANK template scope | v17 | v18 |
+
+بنابراین Migration 16 در مسیر clean-install مربوط به policy تبدیل مقدار Canonical است، اما در مسیر legacy-v9 مربوط به mutation hardening کاتالوگ Template است. هر دو مسیر از توابع مشترک با نام Migration متفاوت استفاده می‌کنند. تصمیم DB-DES-026 برای ادامهٔ جداگانهٔ lineageها (clean از v18 و legacy از v19) بدون تغییر باقی می‌ماند.
+
+### یافته‌های Trigger
+
+- Migration مربوط به ایجاد Template Catalog، guardهای هویت Template، چرخهٔ عمر و Approval نسخه، parent/subtable، OWN/INHERIT و draft-only بودن هفت جدول ساختاری را ایجاد می‌کند.
+- Guard hardening علاوه بر بازسازی صریح `trg_template_version_immutable`، guardهای مرز Parent و spanهای overlap/body/slot را اضافه می‌کند. سایر `CREATE TRIGGER IF NOT EXISTS`ها جایگزینی trigger موجود را تضمین نمی‌کنند.
+- Mutation hardening هشت guard برای جلوگیری از overlap بین nodeها و تخریب spanهای موجود از طریق تغییر/deletion محدوده‌ها، slotها یا bindingها اضافه می‌کند.
+- Conversion policy در clean v16 / legacy v17 دو trigger INSERT/UPDATE روی `canonical_financial_facts` دارد و نوع Monetary/Non-monetary را به policy مجاز مقید می‌کند؛ داده‌های تاریخی عمداً NULL می‌مانند.
+- Shared BANK scope در clean v17 / legacy v18 ریشهٔ `company_table_template` را rebuild می‌کند؛ trigger approval وابسته به root پیش از DROP حذف و پس از ساخت مجدد، همراه با دو guard هویت، با منطق COMPANY/INDUSTRY دوباره ایجاد می‌شود.
+
+### پیامد برای طراحی Migration آینده
+
+- inventory سورس، وضعیت واقعی دیتابیس را اثبات نمی‌کند؛ preflight آینده باید SQL واقعی `sqlite_master` را با تعریف مورد انتظار مقایسه کند.
+- برای rebuild هر جدول، triggerهای ایجاد و mutation هر دو باید حفظ شوند و ترتیب drop/recreate بر اساس وابستگی واقعی رعایت شود.
+- تعریف نهایی triggerها باید از آخرین Migration اصلاح‌کننده گرفته شود، نه اولین تعریف هم‌نام.
+- atomicity ثبت تاریخچهٔ Migration همچنان مسئلهٔ باز Runner است؛ ثبت `schema_migrations` هنوز در transaction جداگانه انجام می‌شود.
+
+### مرزبندی و وضعیت
+
+- DB-DES-027 ممیزی سورس و سند طراحی است؛ هیچ ORM، Migration، Trigger، runtime، تست، Seed، Approval یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمان دیتابیس اجرا نشد.
+- Stage 7 دست‌نخورده و خارج از محدوده باقی ماند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ این ممیزی هیچ معیار Workbook acceptance را نمی‌بندد.
+- قدم بعدی: استخراج delta دقیق ORM/trigger برای دو جدول `TemplateHeaderBinding` و `TemplateColumnSlot` با در نظر گرفتن trigger dependencyها و سپس طراحی rebuild قابل‌بازیابی؛ اجرای آن همچنان نیازمند مجوز جداگانه است.
+
+### تأیید GitHub
+
+- DB-DES-027 ایجاد شد؛ commit و SHA نهایی پس از fetch تأیید می‌شود.
