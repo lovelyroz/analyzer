@@ -5150,3 +5150,139 @@ Rule باید به نسخهٔ دقیق InterpretationStandard و Template، گر
 
 - DB-DES-018 با commit fe0f544fe20c28b7b082627e33c9151447c245c7 ایجاد شد.
 - Master Packet بازخوانی شد؛ SHA نهایی: `1b92d96444ae0c1849ddc478976be97ceafd3be5`؛ commit ثبت §9.163: `7c9cd2cdacc9f36816f51ef3ff080558a02cd595`.
+
+
+## §9.164 — آماده‌سازی تصمیم‌های مالک برای SemanticMappingRule — 2026-12-09
+
+در ادامهٔ پیش‌نیاز صریح DB-DES-018 §9، پنج Gate مستقل DB-DES-017 §13.9 به یک Decision Brief قابل بررسی تبدیل شدند.
+
+### سند جدید
+- `database/reports/DB_DES_019_SEMANTIC_MAPPING_OWNER_DECISION_BRIEF.md`
+- این سند برای هر تصمیم، وضعیت فعلی ORM/Writer، پیشنهاد V1، دلیل پیشنهاد، دامنهٔ اثر تأیید و آزمون‌های پذیرش آینده را ثبت می‌کند.
+- پنج تصمیم: (۱) Scenario در سطح ReportVersion یا DimensionSet؛ (۲) کاتالوگ کنترل‌شدهٔ Dimension/DimensionValue و FK مرکب؛ (۳) قرارداد نسخه‌دار ابعاد الزامی/اختیاری هر Metric؛ (۴) سیاست immutable و مصوب measurement/normalization؛ (۵) lifecycle و revocation و scope دقیق SemanticMappingRule.
+
+### شواهد فعلی کد
+- ReportVersion هم‌اکنون scenario_approval_ref دارد؛ Fact نیز ستون scenario تکراری دارد و Writer یک Scenario را به همهٔ Factهای یک ReportVersion می‌دهد. پیشنهاد ReportVersion grain با رفتار فعلی منطبق است، اما حذف ستون Fact مجاز یا انجام‌شده نیست.
+- CanonicalDimensionMember دو شناسهٔ Dimension و Value را به‌صورت رشته‌ای و با approvalهای جدا نگه می‌دارد؛ FK مرکب مالکیت زوج را تضمین نمی‌کند.
+- UNIQUE عضویت تکراری یک Dimension را در یک Set می‌بندد، اما کامل‌بودن Dimensionهای الزامی Metric را اثبات نمی‌کند.
+- Fact واحد/ارز/مقیاس مبدأ و کد سیاست تبدیل را ذخیره می‌کند؛ قرارداد جدید باید تصمیم قطعی میلیون ریال برای مقادیر پولی و عدم مقیاس‌دهی EPS را حفظ کند.
+- CanonicalApproval وضعیت فعال و scope دارد، اما به‌تنهایی lifecycle نسخه‌دار و immutable برای Rule و خروجی‌های نرمال‌شده نیست.
+
+### مرزبندی
+- DB-DES-019 فقط Decision Brief است؛ هیچ‌یک از پنج Gate به‌جای مالک تصویب نشده است.
+- هیچ کد، ORM، Migration، Trigger، Writer، تست، Seed، Approval، Candidate یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ این سند معیار اجرایی را نمی‌بندد.
+- پس از ثبت تصمیم‌های مالک، گام بعدی تهیهٔ dependency graph کامل composite-key/FK و مشخصات Triggerهای SQLite خواهد بود. پیش از آن ORM طراحی یا تغییر نمی‌شود.
+- Stage 7 خارج از دامنه ماند و دست‌نخورده است.
+
+### تأیید GitHub
+- DB-DES-019 با commit `b0581c9f3122b68432ab067fb6867bb6511c0db5` ایجاد شد.
+
+
+## §9.165 — انتخاب تصمیم‌های فنی V1 و مشخصات Dependency Graph / Triggerهای SQLite — 2026-12-09
+
+کاربر اختیار تصمیم‌های فنی را به دستیار واگذار کرد و دستور ادامه داد. بنابراین پنج Gate باز DB-DES-019 به‌عنوان مبنای طراحی V1 انتخاب شدند؛ این انتخاب مجوز پیاده‌سازی یا تغییر دیتابیس نیست.
+
+### تصمیم‌های تثبیت‌شده برای طراحی V1
+1. **Scenario در سطح ReportVersion:** یک Scenario مصوب برای هر ReportVersion؛ همهٔ Factها آن را به ارث می‌برند. Scenario عضو DimensionSet نیست. ستون فعلی Fact.scenario فقط mirror سازگاری می‌ماند تا ممیزی تاریخی و مجوز Migration جداگانه.
+2. **Dimension catalog کنترل‌شده:** هر DimensionValue دقیقاً متعلق به یک Dimension؛ عضویت با FK مرکب (dimension_id, dimension_value_id). Ingestion حق ساخت خودکار catalog entry ندارد.
+3. **کامل‌بودن Dimensionها:** قرارداد نسخه‌دار در سطح InterpretationStandardVersion + Metric، با REQUIRED/OPTIONAL و cardinality. Resolver/Admission کنترل اصلی را انجام می‌دهد؛ guard پایگاه داده برای direct-write نیز در صورت امکان مشخص شده است.
+4. **MeasurementPolicy immutable:** Rule به سیاست مصوب و تغییرناپذیر ارجاع می‌دهد که معنای مبدأ و مقصد و تبدیل دقیق را نگه می‌دارد. مبالغ پولی همچنان میلیون ریال؛ EPS و سایر مقادیر غیرپولی مقیاس پولی نمی‌گیرند؛ currency inference ممنوع است.
+5. **Rule lifecycle نسخه‌دار:** Rule و خروجی‌های معنایی پس از ACTIVE immutable هستند؛ lifecycle eventها append-only؛ فقط ACTIVE قابل resolve است. REVOKED/RETIRED استفادهٔ آتی را می‌بندند و دادهٔ تاریخی را تغییر نمی‌دهند؛ اصلاح معنا با revision جدید انجام می‌شود.
+
+### سند جدید DB-DES-020
+- مسیر: database/reports/DB_DES_020_SEMANTIC_MAPPING_RELATIONAL_DEPENDENCY_AND_SQLITE_TRIGGER_SPEC.md
+- dependency graph برای TemplateVersion، LayoutNode، HeaderSlot/HeaderPath، RowAxisPath، InterpretationStandardVersion، Metric، Dimension/DimensionValue، MetricDimensionRequirement، MeasurementPolicy، SemanticMappingRule و خروجی‌های نرمال‌شده تعریف شد.
+- ماتریس FK مرکب و کلیدهای والد موردنیاز تدوین شد؛ قیدهای mandatory composite باید NOT NULL باشند تا رفتار NULL در SQLite موجب دورزدن FK نشود.
+- 11 گروه Trigger با مسئولیت‌های مجزا مشخص شد: OWN/direct-parent INHERIT و DATA role، exact Rule scope، زوج Dimension/Value، completeness هنگام ACTIVE شدن Rule، lifecycle/immutability، approval scope، سازگاری Scenario، MeasurementPolicy immutability، هویت DimensionSet، provenance scope و atomicity.
+- مرز Resolver / Admission / Writer و پذیرش‌های adversarial آینده ثبت شد.
+- نکتهٔ فنی: SQLite core تابع عمومی SHA-256 ندارد؛ بنابراین Trigger نباید ادعای اعتبارسنجی cryptographic digest کند مگر extension قطعی در تمام اتصال‌ها تضمین شود. پیشنهاد V1، canonical representation پایدار + بررسی Writer + ممنوعیت تغییر Member پس از ارجاع Fact است.
+- ترتیب Migration فقط به‌صورت طراحی مرحله‌ای آمده است؛ هیچ Migration اجرا یا ساخته نشده است.
+
+### مواردی که پیش از ORM باید دقیق شوند
+partial unique index یا ActiveRuleKey table؛ رابطهٔ نرمال‌شدهٔ approval scope؛ encoding کلید DimensionSet؛ روش deferred completeness در SQLite؛ تطبیق دقیق parent-keyها با DB-DES-008/014؛ نسخهٔ SQLite/JSON1؛ و هویت پایدار source observation.
+
+### مرزبندی و وضعیت
+- DB-DES-019 به‌روزرسانی شد تا انتخاب پنج تصمیم V1 تحت اختیار تفویض‌شده ثبت شود.
+- DB-DES-020 فقط مشخصات طراحی است؛ هیچ ORM، Migration، Trigger، Resolver، Admission، Writer، تست، Seed، Approval، Candidate یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ این گام معیار عملیاتی workbook acceptance را نمی‌بندد.
+- Stage 7 خارج از محدوده ماند و دست‌نخورده است.
+- قدم بعدی: تطبیق دقیق parent-keyها و موجودیت‌های DB-DES-020 با تعریف‌های واقعی DB-DES-008/014 و سپس تهیهٔ قرارداد فیلد/رابطهٔ ORM، بدون اجرای Migration.
+
+### تأیید GitHub
+- DB-DES-020 ایجاد شد؛ commit: 87db12eadcab8b552db6269580df5681289309a6
+- DB-DES-019 به‌روزرسانی شد؛ commit: f1426f4b682b87e769b74e35b7a5b90652d9b2b1
+
+
+## §9.166 — تطبیق Dependency Graph با DB-DES-008/014 و کشف شکاف‌های Header/RowAxis — 2026-12-09
+
+بازبینی مستقیم تعریف‌های DB-DES-008 و DB-DES-014 نسبت به DB-DES-020 انجام شد. نتیجه مهم این است که بخشی از کلیدهای پیشنهادی DB-DES-020 هنوز در مدل منطقی موجود به‌صورت ستون مستقیم وجود ندارند؛ بنابراین باید آن‌ها را به‌عنوان scoped-key افزوده یا رابطهٔ نرمال‌شدهٔ جدید طراحی کنیم، نه اینکه وجودشان را مفروض بگیریم.
+
+### شواهد DB-DES-008
+- TemplateVersion دارای PK به نام template_version_id است.
+- Worksheet دارای worksheet_id و FK به template_version_id است.
+- LayoutNode دارای node_id و worksheet_id و parent_node_id است؛ template_version_id در فهرست ستون‌های پیشنهادی مستقیم آن وجود ندارد و از مسیر Worksheet قابل استخراج است.
+- HeaderBinding با node_id کلید شده و binding_mode و source_node_id دارد.
+- ColumnSlot دارای column_slot_id و node_id است؛ UNIQUEهای فعلی در scope خود node تعریف شده‌اند.
+- NodeRange و ExtractionSpan نیز به node ارجاع می‌دهند.
+
+### اصلاح لازم برای کلیدهای مرکب
+- UNIQUE(template_version_id, worksheet_id) برای Worksheet.
+- UNIQUE(worksheet_id, node_id) برای LayoutNode.
+- composite self-FK از (worksheet_id, parent_node_id) به (worksheet_id, node_id) برای اثبات تعلق Parent به همان Worksheet.
+- برای HeaderBinding و ColumnSlot باید worksheet_id به‌عنوان scope column افزوده شود یا relation نرمال‌شدهٔ scoped ساخته شود؛ در هر دو حالت FK مرکب به LayoutNode لازم است.
+- template_version_id نباید بدون ضرورت به تمام childها تکرار شود؛ مسیر Worksheet → LayoutNode می‌تواند scope را اثبات کند.
+
+### دو شکاف ساختاری مستقل که باید پیش از ORM حل شوند
+1. **HeaderPath:** DB-DES-008 فعلاً header_path_key اختیاری را در ColumnSlot پیشنهاد می‌کند؛ DB-DES-014 به HeaderPath کامل و مرتب و نسخه‌دار نیاز دارد. بنابراین HeaderDefinition، HeaderPath، HeaderPathLevel و Slot-to-Path binding باید به‌صورت relationهای واقعی طراحی شوند؛ رشتهٔ header_path_key به‌تنهایی authority معنایی نیست.
+2. **RowAxis:** DB-DES-008 خانوادهٔ موجودیت پایدار برای RowAxis ندارد، در حالی که DB-DES-014 مسیر کامل ردیف و نگاشت row/column intersection را الزام می‌کند. RowAxisDefinition، RowAxisPath، RowAxisPathLevel و RowAxisObservationBinding موجودیت‌های جدید موردنیاز هستند. متن خام ردیف، شمارهٔ ردیف یا مختصات Excel هویت معنایی نیستند.
+
+### اصلاح Trigger مربوط به OWN/INHERIT
+Trigger باید parent_node_id و source_node_id را برای INHERIT برابر بداند؛ هر دو Node باید در همان Worksheet و TemplateVersion باشند؛ INHERIT نباید HEADER range یا ColumnSlot محلی داشته باشد؛ OWN باید Header range و binding کامل Slot/HeaderPath داشته باشد. ExtractionSpan همچنان متعلق به Node واقعی استخراج است و با Header inheritance منتقل نمی‌شود.
+
+### وضعیت و مرزبندی
+- DB-DES-020 §12 با این تطبیق authoritative به‌روزرسانی شد.
+- هیچ ORM، Migration، Trigger، runtime code، catalog، test، seed یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ هیچ معیار عملیاتی بسته نشد.
+- Stage 7 دست‌نخورده باقی ماند.
+- قدم بعدی: تدوین قرارداد table-by-table برای فیلدها، candidate keys، composite FKs، trigger ownership و روابط ORM؛ ابتدا موجودیت‌های موجود DB-DES-008 و سپس خانواده‌های جدید HeaderPath و RowAxis.
+
+### تأیید GitHub
+- DB-DES-020 پس از reconciliation به‌روزرسانی شد؛ commit: 0dbb4dcaaea0a5e183cee3815a505781cb70bb64
+
+
+## §9.167 — قرارداد table-by-table برای Semantic Mapping — 2026-12-09
+
+بر پایهٔ DB-DES-020 §12، قرارداد منطقی جدول‌به‌جدول در سند جدید DB-DES-021 تهیه شد:
+database/reports/DB_DES_021_SEMANTIC_MAPPING_TABLE_BY_TABLE_FIELD_AND_RELATIONSHIP_CONTRACT.md
+
+### پوشش سند
+- موجودیت‌های فعلی DB-DES-008: TemplateVersion، Worksheet، LayoutNode، NodeRange، HeaderBinding، ColumnSlot و ExtractionSpan؛ فیلدهای فعلی، candidate keyها، composite FKهای لازم و قواعد immutability مشخص شدند.
+- خانوادهٔ جدید Header: HeaderDefinition، HeaderPath، HeaderPathLevel و ColumnSlotHeaderPath.
+- خانوادهٔ جدید RowAxis: RowAxisDefinition، RowAxisPath، RowAxisPathLevel و RowAxisObservationBinding.
+- کاتالوگ‌های معنایی: InterpretationStandardVersion، FinancialMetric، Dimension، DimensionValue، MetricDimensionRequirement و MeasurementPolicy.
+- Rule و خروجی‌های نرمال‌شده: SemanticMappingRule، MetricOutput، DimensionOutput، TemporalOutput، MeasurementOutput، ValuePolicy، Approval و LifecycleEvent.
+- اتصال ReportVersion، Fact و Provenance و خلاصهٔ cardinality روابط ثبت شد.
+
+### نکات کلیدی قرارداد
+- TemplateVersion از مسیر Worksheet به LayoutNode می‌رسد؛ ستون تکراری template_version_id بدون ضرورت اضافه نمی‌شود.
+- برای اثبات مالکیت Parent در همان Worksheet، UNIQUE(worksheet_id,node_id) و composite self-FK لازم است.
+- HeaderPath و RowAxis مسیرهای مرتب و رابطه‌ای هستند؛ header_path_key اختیاری به‌تنهایی authority نیست.
+- RowAxis identity از متن خام، شماره ردیف یا مختصات Excel ساخته نمی‌شود.
+- DimensionValue با FK مرکب به Dimension متصل می‌شود؛ MetricDimensionRequirement کامل‌بودن را جداگانه کنترل می‌کند.
+- Scenario در ReportVersion authority دارد و Fact.scenario فقط mirror سازگاری باقی می‌ماند.
+- Rule پس از ACTIVE immutable است؛ revocation استفادهٔ آینده را می‌بندد، ولی Provenance تاریخی باقی می‌ماند.
+
+### مرزبندی
+- DB-DES-021 فقط قرارداد منطقی است؛ SQLAlchemy ORM یا DDL اجرایی تولید نشده است.
+- هیچ کد، Migration، Trigger، runtime، تست، Seed، Approval، Candidate یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ معیار workbook acceptance هنوز باز است.
+- Stage 7 خارج از محدوده و دست‌نخورده باقی ماند.
+- قدم بعدی: ممیزی سازگاری DB-DES-021 با مدل‌های ORM موجود و تعیین delta دقیق مدل‌ها، بدون تغییر کد؛ پس از آن می‌توان طرح Migration مرحله‌ای را نوشت.
+
+### تأیید GitHub
+- DB-DES-021 ایجاد شد؛ commit: ecdcbd6c83f9b2bd14262b081255c4ff24ea094d
