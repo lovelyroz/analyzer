@@ -5398,3 +5398,31 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 ### تأیید GitHub
 - DB-DES-025 ایجاد شد؛ commit: 23400d6d83733691250d01811987c97caf7f8f9a
+
+
+## §9.172 — Addendum رفع موانع آمادگی Migration برای Semantic Mapping — 2026-12-09
+
+سند DB-DES-026 به‌عنوان تکمیل طراحی DB-DES-024 و پاسخ به موانع DB-DES-025 ایجاد شد:
+
+`database/reports/DB_DES_026_SEMANTIC_MAPPING_MIGRATION_READINESS_ADDENDUM.md`
+
+### تصمیم‌های تثبیت‌شده در سطح طراحی
+1. حفظ کامل دو Migration lineage موجود و ادامهٔ شماره‌گذاری فیزیکی جداگانه: مسیر clean-install از 18 و مسیر legacy-v9 از 19؛ هویت منطقی Migration مستقل از شمارهٔ فیزیکی است. هیچ تاریخچهٔ قدیمی بازنویسی نمی‌شود.
+2. الزام اعتبارسنجی کامل و ترتیبی همهٔ زوج‌های (version,name)، به‌جای اتکا به MAX(version) یا بررسی محدود نام‌های بعد از v9.
+3. هدف نهایی این است که DDL، backfill، بازسازی index/trigger و ثبت ردیف schema_migrations در یک transaction و با Connection مالک‌شده توسط Runner انجام شوند. وضعیت schema-applied/history-missing توقف سخت است؛ درج دستی history یا اجرای کورکورانهٔ مجدد مجاز نیست.
+4. Worksheet و LayoutNode کلیدهای مرکب لازم را از قبل دارند. فقط TemplateHeaderBinding و TemplateColumnSlot برای worksheet scope مادی‌سازی‌شده rebuild candidate قطعی‌اند. برای HeaderCell، NodeRange و ExtractionSpan در V1 ستون تکراری worksheet_id اضافه نمی‌شود؛ scope از LayoutNode اثبات می‌شود.
+5. SQL کامل Triggerهای Migrationهای 13–17 باید inventory و حفظ شود؛ به‌ویژه محتوای دقیق Migration 16 پیش از طراحی DDL باید از سورس استخراج شود.
+6. scenario_code کنترل‌شده در سطح CanonicalReportVersion مرجع authoritative خواهد بود؛ scenario_approval_ref فقط evidence است و Fact.scenario mirror سازگاری می‌ماند. مقدار تاریخی بدون evidence مستقل LEGACY_UNMAPPED است.
+7. CanonicalFactProvenance یک ردیف root برای هر Fact باقی می‌ماند؛ مجموعهٔ چندورودی/چندمنبع با child relation نرمال‌شده و ordered ذخیره می‌شود، نه JSON ID list.
+
+### ماتریس rebuild و کنترل‌ها
+- ماتریس جدول‌به‌جدول برای TemplateVersion، Worksheet، LayoutNode، HeaderBinding، ColumnSlot، HeaderCell، NodeRange، ExtractionSpan، CanonicalReportVersion، CanonicalFinancialFact، CanonicalFactProvenance و child lineage جدید تدوین شد.
+- قواعد copy/backfill، حفظ PK و داده، FKها، indexها، triggerها، PRAGMA، مقایسهٔ FK violation قبل/بعد، row/key equality و recovery ثبت شد.
+- cardinality provenance و قاعدهٔ completeness در مرز seal/finalization تعریف شد تا درج parent و child در یک تراکنش ممکن باشد.
+
+### مرزبندی و وضعیت
+- DB-DES-026 فقط سند طراحی است؛ هیچ ORM، Migration، Trigger، runtime، تست، Seed، Approval یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ معیار Workbook acceptance جدیدی بسته نشد.
+- Stage 7 به ایجنت محلی واگذار و دست‌نخورده باقی ماند.
+- قدم بعدی: تهیهٔ inventory دقیق SQL Triggerهای 13–17 و تطبیق آن با schema واقعی، سپس برآورد حداقل تغییرات ORM/Migration؛ اجرای آن همچنان به مجوز جداگانه نیاز دارد.
