@@ -451,3 +451,33 @@ These examples refine the composite-FK matrix in §12.6. Where SQLite cannot exp
 For clarity, the earlier §12.5 phrase "Rule references HeaderPath" is shorthand only and must not be implemented as a direct same-node FK for INHERIT consumers. The preferred relational target is the consumer-scoped `ResolvedHeaderSlot` identity. The rule retains its consumer `layout_node_id`; its resolved Header binding must prove the same consumer node and TemplateVersion, while the binding separately proves the direct-parent source slot/path and same-version ownership. For OWN nodes, the resolved binding may be a direct binding to the node's own slot/path or a uniform ResolvedHeaderSlot row. The final ORM may choose either representation, but the database must preserve the invariants above.
 
 This correction supersedes any literal interpretation of §12.5 or §12.6 that would require an inherited HeaderPath itself to be owned by the child node.
+
+### 12.13 RowAxis observation identity and row-grain cardinality
+
+The reusable `RowAxisPath` and the physical row that resolves to it are different identities. The relational design must make that separation enforceable:
+
+1. **Path reuse:** `RowAxisPath` is unique by its exact RowAxisDefinition plus ordered level/label identities and path fingerprint. It contains no source row number, cell coordinate, workbook hash, or observation ID. Multiple physical rows may resolve to the same path.
+2. **One row binding per consumer row in V1:** `RowAxisObservationBinding` identifies the consumer layout node, exact TemplateVersion, physical source row index, and the resolved RowAxisPath. Its candidate uniqueness is `(consumer_node_id, source_row_index)` within that TemplateVersion. This is a row-grain rule, not a semantic path key.
+3. **No implicit many-to-many row meaning:** V1 assumes one resolved row-axis path per extracted source row within one consumer node. If a workbook proves that one physical row carries multiple independent row axes or different paths for separate column groups, do not weaken the uniqueness constraint or select one arbitrarily. Record the exact evidence and require a separately approved axis/column-group contract.
+4. **Consumer ownership:** the RowAxisDefinition and RowAxisPath belong to the node whose BODY owns the extracted values. A child subtable does not inherit the parent's RowAxisPath by copying or by silently extending its parent path. Parent section context may participate only when the approved row-axis definition explicitly models it as a controlled level and the structural resolver can prove its source relationship. No parent label is forward-filled merely because it is visually above the child.
+5. **Physical locator versus extraction ownership:** the observation binding's row index is a locator only. It does not create an extraction span, transfer BODY ownership, or authorize a value outside the consumer node's approved extraction spans. Every extracted cell remains owned by exactly one node under DB-DES-008.
+6. **Label evidence boundary:** the persisted binding references controlled RowLabelIdentity/RowAxisPath members and the minimum approved structural evidence references. Arbitrary raw row-label text and a duplicate raw workbook archive are not persisted. Raw observations may be used transiently by the deterministic resolver.
+7. **Incomplete or ambiguous row labels:** missing required levels, conflicting labels on the same row, an unapproved label/alias, a row whose structural parent cannot be resolved under an approved rule, or multiple candidate paths must reject the affected report. No nearest-row, previous-row, or visual-proximity fallback is permitted unless an explicit approved structural rule (such as a verified merged range) establishes that relationship.
+
+The candidate composite identity for the observation relation is `(row_axis_observation_binding_id, consumer_node_id, template_version_id)`; candidate alternate uniqueness is `(consumer_node_id, source_row_index, template_version_id)`. The FK to RowAxisPath must prove the same consumer node and TemplateVersion. The exact surrogate-key layout can vary, but these ownership and cardinality invariants cannot.
+
+### 12.14 Required RowAxis adversarial database acceptance cases
+
+The future ORM/migration suite must test the following at the database boundary:
+
+- **Repeated meaning:** two different source rows in the same consumer node resolve to one shared RowAxisPath but retain two distinct observation bindings.
+- **Different meaning:** paths with the same leaf label but different ordered parent/category levels have different fingerprints and cannot collide.
+- **Duplicate binding:** a second path binding for the same consumer node and source row is rejected in V1.
+- **Cross-node/version binding:** an observation in one node or TemplateVersion cannot reference another node/version's RowAxisDefinition or RowAxisPath.
+- **Outside BODY:** a row observation outside the consumer node's approved BODY/row-label range is rejected.
+- **Extraction separation:** a row observation cannot create or broaden an ExtractionSpan, and an extracted cell remains assigned to exactly one node.
+- **Unapproved label:** a RowLabelIdentity or alias not included in the approved interpretation standard cannot be used by a production mapping.
+- **No implicit carry-forward:** a blank row label does not inherit the previous row's path unless an explicit, approved structural rule proves the parent/merged relationship.
+- **Multiple row axes:** a physical row requiring more than one independent row-axis interpretation is rejected under V1 rather than silently represented by duplicate bindings.
+
+These are acceptance requirements for a future schema and resolver, not claims that the current ORM already enforces them. No ORM, trigger, migration, seed, test, approval, or ingestion change is authorized by this section.
