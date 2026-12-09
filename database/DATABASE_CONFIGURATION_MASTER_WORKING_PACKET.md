@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-08 — §9.149 adds optional exact table-level merged-range fingerprint matching to the BANK template matcher and persists it through the existing structural_fingerprint field. Dashboard now shows separate criterion-based progress for Tasks 016/033; status-weighted total remains 65%.
+Latest review: 2026-12-09 — §9.151 adds DRAFT-only, prevalidated batch registration for the 60 extraction spans already defined in the Parsian BANK periodic Candidate, plus an exact persistence regression. Owner-run verification is pending; no operational Catalog DRAFT was created. Criterion-based Task 033 remains 5/8 until that test passes; status-weighted total remains 65%.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -4716,3 +4716,32 @@ Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Tas
 - این نتیجه فقط همان چهار فایل تست‌شده را پوشش می‌دهد؛ به‌تنهایی به معنی تأیید Candidate، ثبت DRAFT، approval یا پذیرش Workbook مستقل نیست.
 - Task 033 همچنان PARTIAL و Candidate همچنان `CANDIDATE_ONLY_NOT_APPROVED` است. معیارهای باز قبلی (ثبت 60 extraction span در DRAFT و آزمون مرتبط، semantic mapping/approval و پذیرش Workbook مستقل دورهٔ بعد) همچنان باز هستند.
 - هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد.
+
+## §9.151 — مسیر ثبت دسته‌ای و کنترل‌شدهٔ ۶۰ Extraction Span در DRAFT — 2026-12-09
+
+بازبینی Candidate نشان داد هر ۶۰ span از قبل با `node_code`، ستون، بازهٔ inclusive ردیف، ترتیب، سیاست مقدار خالی و A1 range تعریف شده‌اند. بازشماری مستقل روی JSON نشان داد این ۶۰ span دقیقاً ۴۵۹ سلول مالکیت‌یافته را پوشش می‌دهند؛ هیچ span خارج از BODY/مالکیت node، تکرار سلولی یا هم‌پوشانی بین spanها وجود ندارد.
+
+### تغییرات پیاده‌سازی
+
+- `TemplateCatalogRepository.add_extraction_spans_for_version()` افزوده شد؛ فقط روی نسخهٔ `DRAFT` کار می‌کند و نسخهٔ APPROVED/ناموجود را رد می‌کند.
+- ورودی باید batch با تعداد مورد انتظار صریح (برای Candidate حاضر ۶۰) باشد. node code، اعداد صحیح مثبت، A1 range canonical، سیاست `BLANK_GRAY_AS_ZERO`، یکتایی range و order بررسی می‌شوند.
+- پیش از اولین INSERT، تمام spanها در برابر BODY و effective column slot اعتبارسنجی می‌شوند و overlap داخل batch، از جمله بین nodeهای مختلف همان worksheet، رد می‌شود.
+- ثبت از مسیر موجود `add_extraction_span()` عبور می‌کند و commit انجام نمی‌دهد؛ تراکنش کاملاً در اختیار caller باقی می‌ماند.
+- تست جدید Candidate JSON را به `TemplateVersion` تبدیل می‌کند، DRAFT آزمایشی BANK/PERIODIC_FINANCIAL می‌سازد، هر ۶۰ span را ثبت و همهٔ tupleهای persisted را با Candidate مقایسه می‌کند؛ همچنین DRAFT بودن و نبود approval را assert می‌کند.
+- Candidate JSON اکنون وضعیت این قابلیت را `IMPLEMENTED_IN_CODE; OWNER_TEST_PENDING; TEST_FIXTURE_DRAFT_ONLY; NO_OPERATIONAL_DRAFT` اعلام می‌کند.
+
+### مرزبندی و وضعیت
+
+این تغییر **هیچ DRAFT عملیاتی در Catalog ایجاد نکرده است**؛ ثبت انجام‌شده صرفاً در تست و دیتابیس موقت تست رخ می‌دهد. هیچ approval، semantic mapping، Migration، تغییر Schema، ingestion یا دست‌کاری دیتابیس عملیاتی انجام نشده است. Candidate همچنان `CANDIDATE_ONLY_NOT_APPROVED` است.
+
+تست جدید هنوز توسط مالک اجرا نشده است؛ بنابراین معیار «ثبت ۶۰ span همراه owner-run regression» هنوز بسته محسوب نمی‌شود و Task 033 در 5/8 (63%) باقی می‌ماند. پس از اجرای موفق تست، می‌توان معیار ثبت/پایداری spanها را بست؛ سپس semantic mapping و approval، و پذیرش Workbook مستقل دورهٔ بعد همچنان باقی خواهند ماند.
+
+### فایل‌های تغییرکرده
+
+- `src/ingestion/excel/template_repository.py`
+- `src/tests/test_template_catalog_repository.py`
+- `database/reports/parsian_bank_periodic_template_definition_candidate.json`
+- `database/reports/DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md`
+- این Master Packet
+
+دستیار تست، migration، script یا عملیات دیتابیس اجرا نکرده است.
