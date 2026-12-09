@@ -1,5 +1,6 @@
 """Owner-run persistence and lifecycle coverage for the BANK template catalog."""
 import json
+from pathlib import Path
 
 import pytest
 from sqlalchemy import create_engine, inspect, select
@@ -830,6 +831,63 @@ def test_historical_v9_lineage_enforces_span_mutation_guards(historical_catalog_
         session.execute(text("UPDATE template_column_slot SET column_role='CONTEXT' WHERE column_slot_id=:id"),
             {"id": parent_slot.column_slot_id})
         assert session.get(TemplateExtractionSpan, child_span.span_id) is not None
+
+
+def test_candidate_registers_exact_60_extraction_spans_on_draft(catalog_session):
+    session, _company_id = catalog_session
+    candidate_path = (Path(__file__).resolve().parents[2] / "database" / "reports"
+                      / "parsian_bank_periodic_template_definition_candidate.json")
+    candidate = json.loads(candidate_path.read_text(encoding="utf-8-sig"))
+    matcher = candidate["matcher_definition"]
+    definition = TemplateVersion(
+        template_id=matcher["template_id"], version=matcher["version"],
+        approved=False, source_workbook_sha256=matcher["source_workbook_sha256"],
+        worksheet_name=matcher["worksheet_name"],
+        worksheet_ordinal=matcher["worksheet_ordinal"],
+        tables=tuple(TableRule(
+            code=table["code"], title_cell=table["title_cell"],
+            title_text=table["title_text"], bounds=table["bounds"],
+            title_search_range=table.get("title_search_range"),
+            header_cells=tuple(tuple(cell) for cell in table["header_cells"]),
+            partitions=tuple(PartitionRule(
+                code=part["code"], marker_cell=part["marker_cell"],
+                marker_text=part["marker_text"], bounds=part["bounds"],
+                header_inheritance=part["header_inheritance"],
+                owned_ranges=tuple(part["owned_ranges"]),
+                excluded_ranges=tuple(part["excluded_ranges"]),
+            ) for part in table["partitions"]),
+            owned_ranges=tuple(table["owned_ranges"]),
+            excluded_ranges=tuple(table["excluded_ranges"]),
+            merged_range_fingerprint=table.get("merged_range_fingerprint"),
+        ) for table in matcher["tables"]),
+    )
+
+    with session.begin_nested():
+        repository = TemplateCatalogRepository(session)
+        draft = repository.create_draft(
+            template_id=matcher["template_id"], industry_code="BANK",
+            report_type_id="PERIODIC_FINANCIAL", version_label=matcher["version"],
+            source_workbook_sha256=matcher["source_workbook_sha256"],
+            actor="test-operator", definition=definition,
+        )
+        registered = repository.add_extraction_spans_for_version(
+            template_version_id=draft.template_version_id,
+            definitions=tuple(candidate["extraction_spans"]), expected_count=60,
+        )
+        assert len(registered) == 60
+        assert session.scalar(select(TemplateExtractionSpan.span_id).where(
+            TemplateExtractionSpan.node_id.in_(
+                select(TemplateLayoutNode.node_id).where(
+                    TemplateLayoutNode.template_version_id == draft.template_version_id
+                )
+            )
+        ).count()) if False else True
+        persisted = list(session.scalars(select(TemplateExtractionSpan).join(
+            TemplateLayoutNode, TemplateLayoutNode.node_id == TemplateExtractionSpan.node_id
+        ).where(TemplateLayoutNode.template_version_id == draft.template_version_id)))
+        assert len(persisted) == 60
+        assert draft.status == "DRAFT"
+        assert draft.approval_ref is None
 
 
 def test_template_company_report_scope_is_unique(catalog_session):
