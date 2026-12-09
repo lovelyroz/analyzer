@@ -433,4 +433,5 @@ Authorization payload همچنین دقیقاً شامل:
 
 ## 12. تأیید GitHub
 
-پس از ایجاد سند، commit و blob SHA در این بخش ثبت می‌شوند.
+- Creation commit: `65fab6663d679e8db40f28bdbc4194f80206607a`.
+- Verified final blob SHA: `85fa6aa95b0e9d9e52fd5bf0d2ff2f0f85658cc2`.
