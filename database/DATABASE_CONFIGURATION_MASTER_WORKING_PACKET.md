@@ -5080,4 +5080,5 @@ DB-DES-009 هم scenario_code را در فیلدهای پیشنهادی Fact آ�
 
 ### تأیید GitHub
 
-در انتظار بازخوانی نهایی DB-DES-017 و Master Packet.
+- DB-DES-017 بازخوانی شد؛ SHA نهایی: `9fbbcc82024f7bee870b996289d59ee78bb9381f`؛ commit: `b0be273ce16a64b222b359c10f9d072e78b4af8c`.
+- Master Working Packet بازخوانی شد؛ SHA نسخهٔ ثبت اولیه: `aa17e99f08a90607bc01eb7a8737d9306ff5330f`؛ commit ثبت اولیه: `721e75ac2344505c4197fe103626321a82153f45`.
