@@ -6344,3 +6344,35 @@ database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_RE
 - هیچ Task بسته نشد؛ Database Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65% و Task 033 برابر 6/8 (75%).
 - هیچ کد، schema اجرایی، registry اجرایی، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان، SQLite connection یا عملیات دیتابیس اجرا نشد.
 - Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+
+## §9.198 — Milestone A Decision Packet: G8/G9 and Schema Closure — 2026-12-10
+
+سند مرجع تصمیم‌گیری:
+
+`database/reports/DB_DES_048_MILESTONE_A_DECISION_PACKET_G8_G9_SCHEMA_CLOSURE_V1.md`
+
+### هدف و پیشنهادهای فنی
+
+این بسته بررسی صرف نیست؛ پیشنهادهای قابل تصمیم برای تکمیل قرارداد Artifact-only Milestone A را یکجا ارائه می‌کند، بدون اینکه تصمیم مالک را جایگزین کند.
+
+- **G8:** تصویب پیشنهادی سه prefix دقیق DB-DES-039 §5.5 و JCS input کامل و ordered برای operation array، postcondition array و کل `backup_restore` object؛ بدون wrapper/projection/sort اضافی. Envelope digestهای DB-DES-035 بدون تغییر می‌مانند. سه positive vector و mutation/order negative vectors پس از تصویب، با دو JCS implementation مستقل تولید می‌شوند.
+- **G9:** پیشنهاد اولیهٔ resource profile در DB-DES-048 §3 ثبت شد: 16 MiB برای هر Artifact، 32 MiB aggregate، depth=64، 250,000 JSON nodes per artifact، 500,000 aggregate، array item/member/string/canonical-output bounds و diagnostic IDs. این مقادیر **پیشنهادی** هستند، نه مصوب.
+- **CPU/time:** پیشنهاد معماری، deterministic structural limits در core و external supervisor deadline خارج از core است؛ timeout نباید نتیجهٔ VALID یا ARTIFACT_INVALID جعلی تولید کند. اگر work-unit deterministic داخل core لازم باشد، الگوریتم شمارش باید جداگانه تعریف و تصویب شود.
+- **Schema:** DB-DES-039 Amendment 2 به‌عنوان precedence ساختاری پیشنهاد شده است؛ checklist تطبیق در DB-DES-048 §4.1 باید پیش از schema freeze تکمیل شود. نبود registryهای G1–G7/G10 نباید با placeholder یا semantic PASS پوشانده شود.
+
+### وضعیت تصمیم و مجوز
+
+- G8: BLOCKED / OWNER DECISION REQUIRED.
+- G9: BLOCKED / OWNER DECISION REQUIRED.
+- Schema: NOT FROZEN.
+- Milestone A implementation: NOT AUTHORIZED تا تصویب صریح و ثبت Task مستقل.
+- G1–G7 و G10، Phase B و Recovery هیچ تغییری نکرده‌اند.
+
+### ثبت و تأیید
+
+- DB-DES-048 ایجاد شد؛ creation commit: `6353ebae0cea209a0ca8a9c1d44eabd76b1f105a`؛ verified blob SHA: `d3a054f810e6157072362d2ddb60ffe1b2916200`.
+- DB-DES-039 Amendment 10 ثبت شد؛ commit: `99a9b8c1fc96e1f5d47f7d5e2a6dd32927e0548b`؛ verified blob SHA: `030ec07d010cad9acac2cb3889dcbc0509b48efd`.
+- هیچ Task یا Gate بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، پیشرفت وزنی 65% و Task 033 برابر 6/8 (75%).
+- هیچ کد، JSON Schema اجرایی، validator، canonicalizer، profile، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان یا اتصال SQLite اجرا نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
