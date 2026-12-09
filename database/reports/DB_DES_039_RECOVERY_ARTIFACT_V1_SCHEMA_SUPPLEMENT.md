@@ -766,3 +766,32 @@ database/reports/DB_DES_044_AUTHORIZATION_TRUST_AND_EXPIRY_POLICY_EVIDENCE_REVIE
 - هیچ test/script/application/command اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65% و Task 033 برابر 6/8 (75%).
 - Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+## 15. Amendment 8 — ثبت نتیجهٔ بازبینی G8/G9 (2026-12-10)
+
+این amendment نتیجهٔ evidence review تجمیعی DB-DES-045 را ثبت می‌کند. این ثبت به معنی تصویب prefix، vector یا resource policy نیست.
+
+### 15.1 G8 — Composite Digest Domains
+
+- §5.5 سه ورودی پیشنهادی را مشخص می‌کند: آرایهٔ کامل و ordered عملیات، آرایهٔ کامل و ordered postconditionها، و object کامل `backup_restore`.
+- prefixهای پیشنهادی عملیات، postcondition و restore plan در §5.5 آمده‌اند، اما DB-DES-035 §3.3 فقط prefixهای سه envelope را تعریف می‌کند.
+- DB-DES-039 §14.11 تصویب prefixهای ترکیبی و JCS input دقیق را Gate مستقل می‌داند.
+- سه vector مستقل شامل canonical UTF-8 bytes، prefix bytes و expected SHA-256 و cross-check پیاده‌سازی دوم در منابع بررسی‌شده موجود نیست.
+- **G8: BLOCKED** تا تصویب صریح سه prefix و JCS input و ارائهٔ سه vector مستقل و negative mutation/order vectors.
+- prefixهای envelope و قواعد digest آن‌ها بدون تغییر باقی می‌مانند؛ هیچ composite prefix در این amendment تصویب یا hard-code نمی‌شود.
+
+### 15.2 G9 — Resource Limits
+
+- DB-DES-038 §4 و DB-DES-039 §9/§14.11 تعریف limits در validator profile نسخه‌دار و boundary tests را لازم می‌دانند.
+- ابعاد byte size، nesting depth، item count و CPU/resource budget ذکر شده‌اند، اما numeric bounds و measurement semantics تصویب‌شده وجود ندارند.
+- سیاست CPU باید با deterministic و side-effect-free بودن core سازگار باشد؛ منبع موجود انتخابی میان deterministic work budget و outer execution guard انجام نداده است.
+- **G9: BLOCKED** تا ارائهٔ validator profile نسخه‌دار با مقادیر عددی، تعریف شمارش، per-artifact/aggregate semantics، failure diagnostics، CPU policy و boundary evidence.
+- هیچ حد عددی، پیش‌فرض اجرایی یا مقدار نمونه در این amendment ساخته نمی‌شود.
+
+### 15.3 وضعیت و مرزبندی
+
+- سند تجمیعی: `database/reports/DB_DES_045_COMPOSITE_DIGEST_AND_RESOURCE_LIMITS_EVIDENCE_REVIEW_V1.md`.
+- G8 و G9 مستقل‌اند؛ بسته‌شدن یکی دیگری را نمی‌بندد.
+- DB-DES-045 فقط evidence review و closure checklist است؛ نه approval و نه implementation contract جدید.
+- هیچ کد، JSON Schema اجرایی، digest vector، resource profile، validator، test، fixture، migration، ORM، schema، history، data یا database تغییر نکرد؛ هیچ تست/فرمان اجرا نشد و دیتابیس عملیاتی باز نشد.
