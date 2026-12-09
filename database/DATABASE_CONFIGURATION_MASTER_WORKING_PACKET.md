@@ -6097,3 +6097,29 @@ G1 lineage registry؛ G2 data-invariant query registry؛ G3 trusted virtual modu
 - DB-DES-039 Amendment 3 commit: `c1bf0783fa27086eefe0cff2e10699d95ec30d36`; verified blob SHA: `8a0006dca667e704ce59123334a82f80b4a0df09`.
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Database dashboard همچنان 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%) است.
 - هیچ کد، JSON Schema اجرایی، test، fixture اجرایی، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد. هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد. Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+## §9.191 — G2 Data Invariant Query Registry: Evidence Review — 2026-12-10
+
+برای Decision Gate G2، اسناد DB-DES-034 تا DB-DES-040 از نظر query ID/version، implementation ثابت، read-only proof، parameter/result schema، comparator و expected-result semantics بررسی شدند. نتیجه در سند مستقل `database/reports/DB_DES_041_DATA_INVARIANT_QUERY_REGISTRY_V1.md` ثبت شد و DB-DES-039 Amendment 4 به آن ارجاع می‌دهد.
+
+### یافته‌های قطعی
+
+- DB-DES-034 فقط خانواده‌های مفهومی cardinality، NULL، duplicate، orphan و key-domain را نام می‌برد؛ هیچ query اجرایی یا expected result مشخص نمی‌کند.
+- DB-DES-035 و DB-DES-039 ساختار Manifest data invariant و comparatorهای مجاز را تعریف می‌کنند، اما Registry query و schema وابسته به query ID را ارائه نمی‌کنند.
+- DB-DES-036 و DB-DES-037 allowlist ثابت و versioned و منع SQL آزاد را الزام می‌کنند، اما query inventory واقعی و read-only proof هر data invariant را تعیین نمی‌کنند.
+- integrity_check و foreign_key_check، integrity checks مستقل‌اند؛ migration-history و catalog reads نیز verifier introspection هستند. هیچ‌کدام نباید به‌عنوان business data invariant جا زده شوند.
+- در نتیجه هیچ query_id، SQL، پارامتر، expected result، comparator یا tolerance ساخته یا حدس زده نشد.
+
+### وضعیت G2
+
+- **G2: BLOCKED — SPECIFICATION/EVIDENCE MISSING.** DB-DES-041 یک evidence register و closure criteria است، نه Registry اجرایی.
+- تا زمان ایجاد Registry واقعی و تأییدشده، Manifest.data_invariants باید خالی بماند. آرایهٔ خالی به معنی PASS نیست؛ نبود coverage باید limitation/INDETERMINATE باقی بماند.
+- بستن G2 نیازمند source evidence، implementation ثابت، read-only proof، parameter/result schema، comparator و expected-result semantics و regression vectors برای هر query است.
+
+### تغییرات و مرزبندی
+
+- DB-DES-041 ایجاد شد؛ commit: `3015420d6f3226f8afb10597c6c1bb3fb0964a4f`.
+- DB-DES-039 Amendment 4 ثبت شد؛ commit: `ac3c5b10783de903d56d78c7eb8ce2dca5f10d2e`.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard Database بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
+- هیچ کد، JSON Schema اجرایی، query، verifier، test، fixture اجرایی، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد. هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد. Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
