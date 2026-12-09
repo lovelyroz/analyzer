@@ -5780,3 +5780,36 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 - DB-DES-035 creation commit: `d797fca356447d46effd6cc642e011e968183307`؛ verification commits: `f7fb7dd56d30fd099005330800a0e931e94fc49c`, `a1269641ebc43eca0cda1155b1a12bcbbf171f94`.
 - Verified final DB-DES-035 blob SHA: `62c78215401f948e9b92653152ad53fc129d2be7`.
+
+## §9.182 — قرارداد Verifier فقط‌خواندنی و ماتریس Fixtureهای مصنوعی — 2026-12-09
+
+سند طراحی زیر به‌عنوان ادامهٔ DB-DES-034 و DB-DES-035 ایجاد شد:
+
+`database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md`
+
+### خروجی این گام
+
+- Verifier به دو فاز مستقل تقسیم شد: Phase A برای اعتبارسنجی artifactها بدون بازکردن SQLite، و Phase B برای بررسی snapshot فقط‌خواندنی.
+- ترتیب اعتبارسنجی صریح شد: syntax/duplicate-key، envelope/schema، type و enum، canonicalization و digest، cross-referenceها، سپس snapshot identity، inventory، invariantها و hash نهایی.
+- read-write fallback، اجرای SQL آزاد از Manifest، DDL/DML، repair خودکار و patch کردن Migration History ممنوع شد. تغییر hash snapshot بین ابتدا و انتها نتیجه را BLOCKED می‌کند.
+- نتایج استاندارد ARTIFACT_INVALID، BLOCKED، INDETERMINATE، MISMATCH، EXPLAINED_VARIANCE و EXACT_MATCH تعریف شدند؛ EXACT_MATCH صرفاً نتیجهٔ تطبیق است و مجوز Recovery محسوب نمی‌شود.
+- inventory خام و canonical تفکیک شد و پوشش sqlite_schema، table_xinfo، index metadata، trigger/view، FK، sqlite_sequence، user_version و application_id الزام شد. construct ناشناخته یا canonicalization ناقص نباید به fingerprint کامل تبدیل شود.
+- schema fingerprint، data invariant، integrity/FK و Migration History چهار دسته شاهد مستقل باقی ماندند. history باید کامل و ترتیبی با Manifest lineage تطبیق داده شود؛ MAX(version) یا marker منفرد کافی نیست.
+- قواعد legacy-v9 بدون evidence واقعی v1–v8 و adopted baseline بدون history، همچنان fail-closed هستند؛ هیچ fixture مثبت ساختگی برای prefix اثبات‌نشده مجاز نیست.
+- ماتریس 58 سناریوی V01–V58 برای artifact/serialization، snapshot/read-only، schema inventory، data/integrity/history و Authorization/Report ثبت شد.
+- Milestoneهای A تا D برای پیاده‌سازی آتی تفکیک شدند؛ Recovery Runner در Milestone E خارج از دامنه است و به مجوز مستقل نیاز دارد.
+
+### وضعیت و مرزبندی
+
+- DB-DES-036 صرفاً DESIGN ONLY است؛ هیچ Verifier، JSON Schema اجرایی، Runner، Migration، ORM، Trigger، schema، history، approval، داده یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Stage 7، `STAGE7_MASTER_WORKING_PACKET.md`، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این سند هیچ معیار Workbook acceptance را نمی‌بندد.
+- Milestone E و هر Recovery اجرایی همچنان فاقد مجوز پیاده‌سازی‌اند.
+- گام بعدی پیشنهادی در مسیر طراحی: پیش از هر پیاده‌سازی، یک بازبینی سازگاری محدود روی قرارداد canonicalization و امکان introspection دقیق SQLite انجام شود؛ به‌ویژه constructهای ناشناخته، virtual tableها، expression/partial indexها و snapshot همراه WAL. پس از آن، در صورت مجوز مستقل، Task اجرایی Milestone A می‌تواند فقط روی fixtureهای synthetic آغاز شود.
+
+### تأیید GitHub
+
+- DB-DES-036 creation commit: `d837ed7ae5d82a8b9db28654699b287185bd6b0d`.
+- Metadata verification commit: `a28d647885912d98c41ad493f593549d68e4de93`.
+- Verified final DB-DES-036 blob SHA: `007830c91a53df0d68e6329be6464c82da3abca7`.
