@@ -5286,3 +5286,41 @@ database/reports/DB_DES_021_SEMANTIC_MAPPING_TABLE_BY_TABLE_FIELD_AND_RELATIONSH
 
 ### تأیید GitHub
 - DB-DES-021 ایجاد شد؛ commit: ecdcbd6c83f9b2bd14262b081255c4ff24ea094d
+
+
+## §9.168 — ممیزی فقط‌خواندنی ORM در برابر DB-DES-021 — 2026-12-09
+
+ممیزی مدل‌های SQLAlchemy و تعریف Migrationهای مرتبط در برابر قرارداد table-by-table سند DB-DES-021 انجام شد. سند نتیجه:
+`database/reports/DB_DES_022_ORM_COMPATIBILITY_AUDIT_AGAINST_DB_DES_021.md`
+
+### نتیجهٔ اصلی
+ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی از Template Catalog قدیمی را دارد، اما خانواده‌های HeaderPath، RowAxis و بیشتر مدل‌های معنایی هنوز غایب‌اند. اتصال ReportVersion/Fact/Provenance نیز برای ownership chain جدید کامل نیست.
+
+### Deltaهای مهم
+- TemplateHeaderBinding و TemplateColumnSlot فاقد worksheet_id و کلیدهای مرکب scoped لازم‌اند.
+- TemplateLayoutNode فعلی مستقیماً template_version_id دارد و Migration 12/13 و triggerهای آن نیز به این ستون وابسته‌اند؛ این با تصمیم DB-DES-020/021 مبنی بر استخراج TemplateVersion از مسیر Worksheet تعارض دارد. پیش از Migration باید منبع یگانهٔ version identity تعیین شود.
+- TemplateHeaderCell و header_path_key جایگزین HeaderDefinition/HeaderPath/HeaderPathLevel/ColumnSlotHeaderPath نیستند.
+- چهار موجودیت RowAxis هنوز وجود ندارند.
+- FinancialMetric موجود فقط predecessor ناقص است؛ Dimension/DimensionValue، MetricDimensionRequirement و MeasurementPolicy وجود ندارند.
+- MappingRule/MappingDecision قدیمی معادل SemanticMappingRule نسخه‌دار و immutable و خروجی‌های نرمال‌شده نیستند.
+- CanonicalReportVersion فاقد standard_version_id است و template_version_id آن nullable است؛ CanonicalFactProvenance ارجاع دقیق Rule revision و Header/RowAxis ساختاری ندارد.
+- CanonicalDimensionSet/Member کاتالوگ کنترل‌شده Dimension/DimensionValue و FK مرکب موردنیاز را تأمین نمی‌کنند.
+
+### موانع پیش از Migration Plan
+1. تعیین منبع یگانه TemplateVersion و رفع تعارض مدل/قرارداد/Trigger.
+2. تعیین تکلیف سازگاری range_roleهای فعلی EXCLUSION و TITLE_SEARCH با قرارداد جدید.
+3. تصمیم دربارهٔ reuse/extension جدول financial_metrics بدون شکستن metric_idهای موجود.
+4. طبقه‌بندی Dimension/DimensionValueهای متنی قدیمی بدون ساخت خودکار Catalog.
+5. سیاست backfill برای ReportVersionهای فاقد InterpretationStandardVersion یا TemplateVersion دقیق.
+6. سیاست provenance تاریخی فاقد Rule/RowAxis/HeaderPath واقعی؛ هیچ lineage تاریخی جعل نشود.
+7. تعیین مرز legacy MappingRule/MappingDecision و normalized pipeline با canonical pipeline.
+
+### مرزبندی
+- DB-DES-022 ممیزی فقط‌خواندنی است؛ هیچ ORM، Migration، Trigger، runtime، تست، Seed، Approval یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ معیار پذیرش عملیاتی Workbook بسته نشد.
+- Stage 7 خارج از محدوده ماند و دست‌نخورده است.
+- قدم بعدی Database: تهیهٔ تصمیم‌نامهٔ reconciliation برای موارد 1–7؛ پس از تثبیت آن، طراحی Migration مرحله‌ای با preflight و backfill classification. هنوز مجوز پیاده‌سازی ORM یا Migration صادر نشده است.
+
+### تأیید GitHub
+- DB-DES-022 ایجاد شد؛ commit: 91a82c8eaf38bf223c7d52f1c44196bce4b55287
