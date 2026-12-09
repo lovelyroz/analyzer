@@ -1,127 +1,153 @@
-# Parallel Task — Read-Only Audit of Scenario Identity and Dimension Integrity
+# Stage 7 — Prompt S7-PARALLEL-057
+## Task 057 · S7-T029 — ممیزی حفظ جریان Runtime و مصرف‌کنندگان Forecast
 
-## Project
-Repository: `lovelyroz/analyzer`
+### بخش اول — دستورهای Agent
 
-## Objective
-Perform an independent, read-only technical audit of the existing database implementation, focusing exclusively on:
+**مرجع انحصاری:** `STAGE7_MASTER_WORKING_PACKET.md`
 
-1. Scenario identity and its representation across ReportVersion, FinancialFact, and related models.
-2. Dimension / DimensionValue relational integrity and uniqueness constraints.
-3. Existing database constraints, foreign keys, indexes, and repository/service behavior relevant to these two subjects.
+**نوع مأموریت:** AUDIT-ONLY / READ-ONLY
 
-The main development work in the parallel ChatGPT session concerns the Semantic Mapping physical contract, particularly HeaderPath, RowAxisPath, composite foreign keys, and versioned mapping rules. Do NOT work on those subjects.
+**هدف:** بررسی مستقل مسیر تولید Forecast در Stage 5 و تمام مصرف‌کنندگان آن، برای تعیین اینکه حذف persistence خروجی Forecast چگونه باید انجام شود و آیا جریان runtime بین Stage 5 و مراحل بعدی سالم و قابل حفظ است.
 
-## Strict scope boundaries
+### 1. فایل‌های اولیهٔ مجاز
 
-You MUST NOT:
+ابتدا فقط این فایل‌ها را بخوان:
 
-- Modify, create, rename, or delete any project file.
-- Modify any documentation, including the Master Working Packet, DB-DES-017, DB-DES-009, `reply.md`, or `zErrors.md`.
-- Modify ORM models, migrations, repositories, services, tests, fixtures, or JSON files.
-- Create or execute migrations.
-- Access or modify the operational database.
-- Run tests, application code, scripts, linters, formatters, or database commands.
-- Commit, push, stash, reset, or otherwise change Git state.
-- Make assumptions based on stale reports when current code can be inspected.
+- `STAGE7_MASTER_WORKING_PACKET.md`
+- `WORKFLOW_RULES.md`
+- `src/forecast/service.py`
+- `src/forecast/schema.py`
+- `src/forecast/engine.py`
+- `src/forecast/queries.py`
+- `src/forecast/adapter.py`
+- `src/forecast/canonical_adapter.py`
+- `src/forecast/canonical_queries.py`
+- `src/models/forecast.py`
+- `src/migrations/runner.py`
+- `src/tests/test_stage5_forecast.py`
+- `src/tests/test_stage789_service_interface.py`
+- `src/evaluation/pipeline.py`
+- `src/evaluation/schema.py`
+- `src/valuation/service.py`
+- `src/decision/service.py`
+- `src/market/service.py`
+- `src/trend/engine.py`
 
-This is a READ-ONLY audit. Do not attempt implementation.
+اگر فایل دیگری واقعاً لازم شد، پیش از بازکردن آن، مسیر دقیق و دلیل فنی نیاز به آن را در گزارش خود ثبت کن. این مجوز فقط برای خواندن است.
 
-## Investigation requirements
+### 2. ممنوعیت‌ها
 
-### A. Scenario identity
+1. هیچ فایلی را تغییر نده، ایجاد نکن، حذف نکن یا جابه‌جا نکن.
+2. `STAGE7_MASTER_WORKING_PACKET.md` و `WORKFLOW_RULES.md` مطلقاً فقط خواندنی هستند.
+3. `reply.md` و `zErrors.md` را تغییر نده.
+4. هیچ Migration، دیتابیس، جدول یا داده‌ای را اجرا یا دست‌کاری نکن.
+5. هیچ تست، برنامه، اسکریپت، لاینتر یا فرمان Git اجرا نکن.
+6. هیچ Commit یا Push انجام نده.
+7. فرمول Forecast، خروجی مالی، پارامترها و قراردادهای Stage 5 تا Stage 7 را تغییر نده.
+8. فرض نکن هر ارجاعی به `ForecastRecord` در تست، الزاماً مسیر تولیدی است.
 
-Inspect the current source code and determine:
+### 3. بررسی‌های الزامی
 
-- Where Scenario is currently stored.
-- Whether Scenario is represented independently in ReportVersion, FinancialFact, or both.
-- Whether the two representations can disagree.
-- Whether Scenario participates in the FinancialFact uniqueness key.
-- Whether two facts differing only by Scenario can collide or overwrite one another.
-- Whether scenario is currently treated as a Dimension, a report-level attribute, a fact-level attribute, or a combination.
-- Which repositories and services create, query, or validate these records.
-- Whether current constraints enforce consistency or merely rely on application code.
+**A — مسیر تولید Forecast**
 
-Do not choose a new architecture. Identify the actual implementation and its consequences.
+از تابع عمومی تولید Forecast شروع کن و مسیر را تا خروجی نهایی دنبال کن:
 
-### B. Dimension integrity
+- ورودی‌های Session و هویت شرکت/دوره
+- خواندن داده‌های خام و نرمال‌شده
+- ورودی‌های Trend و سایر ورودی‌های caller
+- اجرای Forecast Engine
+- ساخت `CompanyForecastResult`
+- نگهداری Scenarioها و provenance در حافظه
+- بازگشت نتیجه به caller
 
-Inspect the current ORM models and migration definitions for:
+مشخص کن آیا در مسیر تولیدی هیچ INSERT/UPDATE یا فراخوانی repository برای ذخیرهٔ Forecast انجام می‌شود یا خیر.
 
-- Dimension
-- DimensionValue
-- DimensionSet or equivalent
-- Fact-to-DimensionSet relationships
-- Any association tables
+**B — جداول و Migrationها**
 
-Determine:
+وضعیت این موارد را از روی کد مشخص کن:
 
-- Whether each DimensionValue is guaranteed by a database FK to belong to exactly one Dimension.
-- Whether a DimensionSet can contain two values for the same Dimension.
-- Whether duplicate DimensionValues or duplicate DimensionSet memberships are prevented.
-- Whether a Fact can reference an invalid or incomplete DimensionSet.
-- Whether uniqueness constraints are database-enforced or only application-enforced.
-- Whether deletion/update behavior can leave orphaned records.
-- Whether existing migration history agrees with the current ORM definitions.
+- `ForecastVersion`
+- `ForecastInputRefModel`
+- `forecast_versions`
+- `forecast_input_refs`
+- Migration ایجاد جداول تاریخی
+- Migration حذف جداول خروجی
 
-Do not infer that a relationship is safe merely because the ORM relationship exists. Inspect actual constraints.
+تفکیک کن:
+- مدل‌های فعال ORM
+- مدل‌های صرفاً legacy برای بازسازی Migration تاریخی
+- جداولی که در schema فعال ساخته می‌شوند
+- جداولی که Migration حذف می‌کند
 
-### C. Existing tests
+وجود کلاس legacy را به‌اشتباه معادل فعال‌بودن persistence تلقی نکن.
 
-Read relevant tests, but DO NOT execute them.
+**C — مصرف‌کنندگان واقعی Forecast**
 
-Identify:
+تمام ارجاع‌های برنامه‌ای به این موارد را به‌صورت هدفمند جست‌وجو کن:
 
-- Which important integrity behaviors are currently tested.
-- Which edge cases are missing.
-- Whether tests assert database-level constraints or only service-level validation.
-- Exact test names and file paths.
+- `generate_forecast`
+- `CompanyForecastResult`
+- `ForecastRecord`
+- `records()`
+- `ForecastVersion`
+- `ForecastRecordRepository`
+- `forecast_versions`
+- `forecast_input_refs`
 
-## Evidence standards
+برای هر caller مشخص کن:
 
-For every finding, provide:
+- فایل و تابع
+- production یا test-only
+- ورودی Forecast را چگونه دریافت می‌کند
+- آیا خروجی runtime را مستقیم مصرف می‌کند؟
+- آیا به DB persistence یا Forecast ID ذخیره‌شده وابسته است؟
+- حذف persistence چه اثری بر آن دارد؟
 
-- Exact file path.
-- Relevant class, function, constraint, or index name.
-- Line numbers, where available.
-- Current behavior.
-- Concrete consequence or risk.
-- Whether the finding is confirmed, a potential risk, or unresolved.
+Stage 6، Stage 7 و Stage 9 را جداگانه بررسی کن. وجود service interface به‌تنهایی اثبات caller تولیدی نیست.
 
-Separate facts from recommendations.
+**D — آزمون‌های موجود**
 
-Do not report an issue merely because a design alternative might be preferable.
+تست‌های موجود را فقط بخوان. بررسی کن آیا تست‌ها این موارد را اثبات می‌کنند:
 
-## Required output
+1. تولید Forecast بدون write به دیتابیس
+2. نبود جداول خروجی در schema فعال پس از Migration
+3. بازگشت `CompanyForecastResult` در runtime
+4. حفظ Bear / Base / Bull
+5. عدم تغییر داده‌های خام و نرمال‌شده
+6. حفظ provenance ورودی در حافظه
+7. مصرف‌کنندگان downstream بدون Forecast persistence
 
-Return a concise but technically complete report directly in your response. Do not create or edit a report file.
+هیچ تستی اجرا نکن و نتیجهٔ PASS ادعا نکن.
 
-Use these sections:
+### 4. نتیجهٔ مورد انتظار
 
-1. Executive Summary
-2. Scenario — Current Data Model
-3. Scenario — Identity and Uniqueness Risks
-4. Dimensions — Actual Database Constraints
-5. Dimensions — Integrity Gaps
-6. Relevant Repository and Service Paths
-7. Existing Test Coverage
-8. Missing Regression Tests
-9. Decisions That Require Owner Approval
-10. Recommended Next Steps (without implementation)
+برای Task **057 · S7-T029** یک گزارش قابل ممیزی تهیه کن:
 
-At the end, explicitly state:
+1. خلاصهٔ اجرایی
+2. نمودار متنی مسیر تولید Forecast تا مصرف‌کنندگان
+3. جدول callerها و مصرف‌کنندگان با تفکیک production/test
+4. وضعیت مدل‌ها و جداول Forecast
+5. وضعیت Migration 7 و 8 و ترتیب اجرای آن‌ها
+6. وابستگی‌های واقعی به persistence
+7. ریسک‌های حذف persistence و راه حفظ جریان runtime
+8. تست‌های موجود و شکاف‌های تستی
+9. فایل‌های بررسی‌شده و فایل‌های اضافه‌ای که با دلیل باز شده‌اند
+10. وضعیت Task 057: `DONE`، `PARTIAL`، `NOT DONE` یا `BLOCKED` با شاهد
 
-- Files inspected.
-- Whether any files were modified (must be NO).
-- Whether any commands or tests were executed (must be NO).
-- Whether the operational database was accessed (must be NO).
+**مهم:** اگر مسیر واقعی تولیدی برای یک مصرف‌کننده پیدا نشد، صریحاً بنویس «اثبات نشد». caller تستی را به‌عنوان caller برنامه معرفی نکن.
 
-## Important
+### 5. خروجی و تحویل
 
-Do not expand the scope into Semantic Mapping, HeaderPath, RowAxisPath, Template Catalog, extraction spans, or period assignment.
+گزارش را در پاسخ خودت ارائه کن. هیچ فایل پروژه‌ای را تغییر نده.
 
-Do not ask the project owner questions that can be answered by inspecting the current repository.
+فرمان‌های دقیق تست پیشنهادی را برای اجرای بعدی توسط کاربر بنویس؛ اما تست‌ها را اجرا نکن.
 
-Do not repeat settled BANK extraction rules or propose changing them.
+---
 
-The goal is to give the main development session reliable, source-grounded findings about Scenario identity and Dimension integrity, without creating any overlapping changes.
+### بخش دوم — دستور User
+
+- ابتدا `Fetch origin` و `Pull origin` را در GitHub Desktop انجام بده تا ایجنت آخرین نسخهٔ Master Packet را ببیند.
+- فقط همین Prompt را به ایجنت لوکال بده.
+- گزارش کامل ایجنت را بدون خلاصه‌سازی برای ChatGPT بفرست.
+- هیچ فایل یا تغییر دیگری را دستی جابه‌جا یا جایگزین نکن.
+- نتیجهٔ تست را فقط وقتی ارائه کن که خودت فرمان پیشنهادی را اجرا کرده باشی.
