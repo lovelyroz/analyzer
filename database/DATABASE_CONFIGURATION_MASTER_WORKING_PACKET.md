@@ -5324,3 +5324,28 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 ### تأیید GitHub
 - DB-DES-022 ایجاد شد؛ commit: 91a82c8eaf38bf223c7d52f1c44196bce4b55287
+
+
+## §9.169 — تصمیم‌های reconciliation برای delta مدل‌های ORM — 2026-12-09
+
+پس از ممیزی DB-DES-022، تصمیم‌های طراحی برای رفع هفت مانع پیش از Migration Plan در سند DB-DES-023 ثبت شد:
+`database/reports/DB_DES_023_ORM_RECONCILIATION_DECISIONS_BEFORE_MIGRATION_PLANNING.md`
+
+### تصمیم‌های ثبت‌شده
+1. **TemplateVersion ownership:** Worksheet مرجع یگانهٔ معنایی باقی می‌ماند؛ ستون فعلی template_version_id روی LayoutNode فقط به‌صورت compatibility scope محدود و FK-کنترل‌شده حفظ می‌شود تا وقتی حذف فیزیکی آن در Migration مستقل و پس از انتقال trigger/callerها توجیه شود.
+2. **Range roles:** EXCLUSION و TITLE_SEARCH به‌عنوان نقش‌های ساختاری legacy/extension حفظ می‌شوند و به‌تنهایی دادهٔ معنایی تولید نمی‌کنند؛ HEADER/BODY/FOOTER دامنهٔ core semantic mapping است.
+3. **Metric catalog:** جدول financial_metrics و metric_idهای موجود reuse و به‌صورت additive توسعه می‌یابند؛ جدول Metric موازی ساخته نمی‌شود.
+4. **Dimensions:** Dimension و DimensionValue کنترل‌شده اضافه می‌شوند؛ رشته‌های قدیمی CanonicalDimensionMember بدون evidence/owner review به Catalog تبدیل نمی‌شوند.
+5. **ReportVersion:** standard_version_id در transition می‌تواند nullable باشد؛ نسخه‌های قدیمی بدون identity دقیق LEGACY_UNMAPPED می‌مانند. ورودی‌های جدید پس از cutover باید standard/template دقیق داشته باشند.
+6. **Provenance:** lineage معنایی تاریخیِ مفقود جعل نمی‌شود؛ provenance قدیمی LEGACY_UNMAPPED می‌ماند و Factهای جدید باید Rule revision و ساختار دقیق را داشته باشند.
+7. **Legacy mapping:** MappingRule/MappingDecision و normalized pipeline قدیمی مستقل و دست‌نخورده می‌مانند؛ معادل SemanticMappingRule محسوب نمی‌شوند.
+
+### مرزبندی
+- DB-DES-023 تصمیم‌نامهٔ طراحی است؛ هیچ ORM، Migration، Trigger، runtime، تست، Seed، Approval یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ هیچ معیار Workbook acceptance بسته نشد.
+- Stage 7 خارج از محدوده و دست‌نخورده باقی ماند.
+- قدم بعدی: تهیهٔ Migration Plan مرحله‌ای با preflight و stop conditions، طبقه‌بندی legacy-unmapped، ترتیب composite FK/trigger، compatibility window، rollback constraints و acceptance tests. این فقط طرح است و مجوز پیاده‌سازی محسوب نمی‌شود.
+
+### تأیید GitHub
+- DB-DES-023 ایجاد شد؛ commit: e3ce5b738e3908fbdb507d6974b977404c235811
