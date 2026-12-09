@@ -6187,7 +6187,8 @@ database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_RE
 ### تغییرات و مرزبندی
 
 - DB-DES-043 creation commit: a0e19ae0f551af50689d0b295409fe82f7394e6d.
-- DB-DES-039 Amendment 6 ثبت شد؛ commit و blob نهایی پس از verification ثبت می‌شوند.
+- DB-DES-043 creation commit: a0e19ae0f551af50689d0b295409fe82f7394e6d؛ verified blob SHA: b83e09797c46ecb134a0980ed67f1d3125fad9af.
+- DB-DES-039 Amendment 6 commit: e04564d8af755a5ee1595324b79f748f0157b9f0؛ verified blob SHA: ac124332a361e88e535551d6bce94d430356ef1a.
 - هیچ کد، JSON Schema اجرایی، parser، backup method، test، fixture اجرایی، verifier، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد.
 - هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
