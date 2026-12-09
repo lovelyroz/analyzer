@@ -1,114 +1,69 @@
-# PROMPT S7-RECONCILE-060 — Reconcile Completed Work and Master Packet Evidence
+# PROMPT S7-REMED-004 — Strengthen Effective-Dated Parameter Registry Regression Tests
 
+## Repository and scope
 Repository: `lovelyroz/analyzer`  
 Branch: `master`  
-Scope: Stage 7 only  
-Task: `060 — S7-RECONCILE-001` (new reconciliation task; do not reuse any existing task ID)
+Work exclusively within this repository.
 
 ## Objective
+Strengthen regression coverage for the Stage 7 effective-dated parameter registry, as supporting work for:
 
-Reconcile the newly reported completed work for Tasks 056, 058, and 059 with the actual source code, tests, and `STAGE7_MASTER_WORKING_PACKET.md`.
+- `029 · S7-T007 — D9/PIT and dated parameters`
 
-This is an implementation-and-documentation task, not an audit-only task.
+This is an implementation task focused on tests. Do not perform an audit-only pass.
 
-The current `reply.md` contains the latest reports and owner-provided test results. Treat it as evidence to verify, not as an authoritative status register.
+## Exact permitted files
 
-## Required work
+1. `src/tests/test_stage7_valuation.py` — permitted to modify.
+2. `src/valuation/parameters.py` — read-only; inspect the implementation and its existing public contract.
+3. `STAGE7_MASTER_WORKING_PACKET.md` — read-only; use it to understand Task 029 and its limitations.
+4. `WORKFLOW_RULES.md` — read-only; follow the repository workflow.
 
-### 1. Verify Task 056 — S7-T028
+Do not inspect additional files unless a specific dependency is essential. If so, explain why in the final report before expanding scope.
 
-Inspect the actual changes in:
+## Required implementation
 
-- `src/tests/test_stage5_forecast.py`
-- `src/tests/test_stage6_production_pipeline.py`
-- `src/tests/test_stage1_database_integrity.py`
-- `src/tests/test_migration_12_constraints.py`
-- Relevant runtime and migration code only if needed.
+Inspect the existing tests first and identify missing regression coverage for the following behaviors of `resolve_parameter_set_as_of` and the parameter registry:
 
-Verify that the implementation matches the reported criteria:
+1. An absent `as_of` instant must fail explicitly; no current-value or Genesis fallback is permitted.
+2. An undated Genesis version must never qualify for historical selection.
+3. A future-effective version must never be selected for an earlier `as_of`.
+4. When multiple non-overlapping dated versions exist, the newest version effective at or before `as_of` must be selected.
+5. Two versions with the same effective instant must fail as ambiguous; registry order must not silently determine the result.
+6. Equivalent timezone-aware instants must be compared consistently with the existing `normalize_datetime` contract.
+7. The registry and its nested parameter values must remain immutable after construction; mutation of caller-owned input objects must not alter registered values.
 
-- Runtime Forecast generation and conversion.
-- No Forecast output persistence.
-- Clean and legacy-v9 final schema without the retired output tables.
-- Preservation of raw and normalized source sentinel data.
-- PIT and provenance regression coverage.
-- Downstream runtime Forecast consumption.
-- No removal or weakening of Task 055 migration tests.
+Add focused tests for missing cases only. Avoid duplicating existing tests or creating redundant parametrizations.
 
-The owner reports `397 passed in 13.59s`. Record this strictly as owner-reported evidence, not as an agent-executed result.
+If a test exposes a genuine defect in `parameters.py`, report the exact failing contract and propose the smallest correction. Do not modify production code under this prompt without first documenting why the correction is necessary and confirming that it does not introduce a new financial or temporal policy.
 
-If the code and tests support closure, update every authoritative Task 056 status entry from OPEN to DONE and record the evidence in the appropriate Task sections.
+## Strict constraints
 
-If any acceptance criterion is not supported, retain PARTIAL/OPEN and state the exact missing evidence.
+- Do not invent effective dates, historical parameter vintages, calibration evidence, or validation evidence.
+- Do not assign dates to Genesis records.
+- Do not claim that these tests establish historical validity or full PIT.
+- Do not change financial formulas, thresholds, parameter values, model versions, or valuation behavior.
+- Do not change migrations, database schema, models, application code, or other Stage 7 tasks.
+- Do not modify `STAGE7_MASTER_WORKING_PACKET.md`; only the repository owner may update it.
+- Do not modify `zErrors.md`, `index.md`, `WORKFLOW_RULES.md`, or any Database-track document.
+- Do not run pytest, scripts, migrations, the application, linters, benchmarks, or Git commands. The repository owner runs tests.
+- Do not commit, push, or perform Git operations.
 
-### 2. Verify Task 058 — S7-T030
+## Completion requirements
 
-Inspect the actual changes in:
+1. Implement the missing regression tests in the permitted test file.
+2. Preserve all existing tests and assertions.
+3. Provide the exact pytest command for the owner to run:
+   `python -m pytest src/tests/test_stage7_valuation.py -q`
+4. Do not claim the tests pass; they have not been executed by you.
+5. Append a concise report to `reply.md` containing:
+   - Prompt ID: `S7-REMED-004`
+   - Related Task: `029 · S7-T007`
+   - Exact files inspected and changed
+   - New test names and the behavior each covers
+   - Any discovered implementation defect, or explicitly state none was found
+   - Exact test command for the owner
+   - Confirmation that no tests, scripts, migrations, application, lint, benchmark, or Git commands were run
+   - Confirmation that no financial values, historical dates, database objects, or Master Packet statuses were changed
 
-- `src/tests/test_stage1_rules.py`
-- `src/tests/test_stage2_kpis.py`
-- `src/tests/test_stage4_trend.py`
-
-Verify the reported fixed-clock coverage, timestamp contract coverage for all 21 KPI outputs, and three-horizon Trend behavior.
-
-The owner reports `134 passed in 1.30s`. Record it as owner-reported evidence only.
-
-Reconcile all Task 058 entries in the Master Packet. Do not change unrelated timestamp logic or suppress warnings.
-
-### 3. Verify Task 059 — S7-REMED-002
-
-Inspect:
-
-- `src/tests/test_ingestion_fx.py`
-- `requirements.txt`
-- `.github/workflows/tests.yml`
-
-Verify that:
-- Missing mandatory `openpyxl` produces an explicit actionable failure.
-- Missing unrelated dependencies are not misreported as missing `openpyxl`.
-- The real XLSX ingestion test and its substantive assertions remain intact.
-- CI installs the required dependency.
-
-The owner reports `8 passed in 5.49s`. Record this as owner-reported evidence only.
-
-Reconcile all Task 059 references in the Master Packet.
-
-### 4. Dashboard and consistency
-
-After verifying all three tasks:
-
-- Recalculate the Stage 7 dashboard using the existing weighting and denominator rules.
-- Update all duplicated task-status summaries and references.
-- Do not count any task twice.
-- Do not change PARTIAL or BLOCKED tasks merely to increase the percentage.
-- Keep exit criteria 040–047 outside the task denominator.
-- Do not mark Stage 7 complete.
-
-Create a new section in the Master Packet documenting this reconciliation, with exact files, acceptance evidence, owner-reported test results, and remaining limitations.
-
-### 5. New task registration
-
-Register Task 060 as the reconciliation task, with its final status and evidence. Do not reuse any existing Task number or S7 ID.
-
-## Strict boundaries
-
-- Do not execute pytest, scripts, application, migrations, linters, benchmarks, or Git commands.
-- Do not access or modify any operational database.
-- Do not change business formulas, financial rules, or production runtime behavior.
-- Do not modify `reply.md`, `zErrors.md`, `temp.md`, `index.md`, or `WORKFLOW_RULES.md`.
-- Do not create another report file merely to duplicate the Master Packet.
-- Do not rewrite unrelated historical sections.
-- Do not claim that tests were executed by the agent.
-- Do not mark a task DONE based only on the report; verify the actual implementation and test code.
-
-## Deliverables
-
-1. Update `STAGE7_MASTER_WORKING_PACKET.md`.
-2. Report the exact files inspected and modified.
-3. Report each task's verified status and acceptance evidence.
-4. Report the recalculated dashboard, including numerator, denominator, and percentage.
-5. Identify any mismatch between `reply.md` and actual code.
-6. Provide exact test commands for the owner if additional validation is needed.
-7. Explicitly confirm that no tests, scripts, migrations, application, database, or Git commands were executed.
-
-Do not stop after inspection. Complete the required Master Packet reconciliation in this task.
+Return the modified files in their original repository paths.

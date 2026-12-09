@@ -115,3 +115,122 @@
 - **PIT و provenance:** تست‌های Stage 5 و 6 برای cutoff، ارجاع‌های ورودی و قرنطینهٔ دادهٔ آینده حفظ شده‌اند.
 - **قرارداد پایین‌دستی:** Stage 6، Stage 7 و Stage 9 با اشیای runtime Forecast آزموده می‌شوند؛ مسیر Stage 7→9 از سرویس‌های واقعی استفاده می‌کند.
 - **محدودیت:** caller واقعی برنامه که تولید Stage 5 را به مراحل بعد وصل کند اثبات نشده است؛ تست E2E مصنوعی ساخته نشده. دیتابیس عملیاتی نیز بررسی یا تغییر نکرد.
+
+
+## گزارش کامل اجرای PROMPT
+
+**هدف:** تطبیق شواهد Tasks 056، 058 و 059 با تست‌ها و Master Packet، اصلاح وضعیت‌های نادرست یا تکراری، بازحساب داشبورد و ثبت Task تطبیق.
+
+### نتیجهٔ Taskها
+
+- **056 · S7-T028 — DONE:** تست‌های Stage 5 و 6 ساخت Forecast در runtime، تبدیل نتیجه به رکوردهای BEAR/BASE/BULL، برابری مقدارهای سناریوی BASE و نبود شناسهٔ persistence را بررسی می‌کنند. تست مسیر production نبود write را می‌سنجد. تست‌های migration مسیر clean نسخهٔ 17 به 18 و مسیر legacy-v9 نسخهٔ 18 به 19 را پوشش می‌دهند و نبود جدول‌های `forecast_versions` و `forecast_input_refs` را بررسی می‌کنند. sentinelهای دادهٔ خام و نرمال‌شده، PIT/provenance و تست‌های Task 055 حفظ شده‌اند.  
+  **محدودیت:** caller واقعی برنامه که Stage 5 را به مراحل بعد متصل کند اثبات نشده؛ این Task ادعای E2E نمی‌کند. `397 passed in 13.59s` نتیجه‌ای است که مالک گزارش کرده، نه نتیجهٔ اجرای این ایجنت.
+
+- **058 · S7-REMED-001 — DONE:** تست Stage 1 ساعت ingestion را ثابت و قرارداد naive UTC را بررسی می‌کند؛ تست KPI هر ۲۱ خروجی را با ساعت ثابت می‌سنجد؛ تست Trend timestamp و نتایج سه افق را بررسی می‌کند. فرمول‌ها تغییر نکرده‌اند و warningها فیلتر یا مخفی نشده‌اند. نتیجهٔ گزارش‌شدهٔ مالک: `134 passed in 1.30s`.
+
+- **059 · S7-REMED-002 — DONE:** در تست XLSX، نبود خود `openpyxl` به خطای روشن و راهنمای نصب منجر می‌شود؛ نبود dependency دیگری به‌اشتباه به `openpyxl` نسبت داده نمی‌شود. مسیر واقعی ingestion فایل XLSX و assertionهای آن حفظ شده‌اند. `openpyxl` در `requirements.txt` است و CI آن را از requirements نصب می‌کند. نتیجهٔ گزارش‌شدهٔ مالک: `8 passed in 5.49s`.
+
+### فایل‌های بررسی‌شده و تغییرکرده
+
+تست‌های بررسی‌شده:
+
+- `src/tests/test_stage5_forecast.py`
+- `src/tests/test_stage6_production_pipeline.py`
+- `src/tests/test_stage1_database_integrity.py`
+- `src/tests/test_migration_12_constraints.py`
+- `src/tests/test_stage1_rules.py`
+- `src/tests/test_stage2_kpis.py`
+- `src/tests/test_stage4_trend.py`
+- `src/tests/test_ingestion_fx.py`
+
+همچنین `requirements.txt`، `.github/workflows/tests.yml`، `reply.md` و [PROMPT.md](/D:/winprojects/analyzer/PROMPT.md) برای تطبیق بررسی شدند. تنها فایل تغییرکرده [STAGE7_MASTER_WORKING_PACKET.md](/D:/winprojects/analyzer/STAGE7_MASTER_WORKING_PACKET.md:444) است. در آن وضعیت‌ها و ارجاع‌های تکراری اصلاح، Closure Evidence مربوط به Task 056 افزوده و شواهد تطبیق Tasks 056، 058 و 059 ثبت شد. فایل‌های `reply.md`، `zErrors.md`، `temp.md`، `index.md` و `WORKFLOW_RULES.md` تغییر نکردند.
+
+### اختلاف شناسه‌ها و ثبت Task تطبیق
+
+Prompt، Task 058 را `058 · S7-T030` معرفی کرده، اما Master Packet و گزارش مالک از قبل `058 · S7-REMED-001` را ثبت کرده‌اند. برای جلوگیری از تغییر شناسهٔ پایدار، شناسهٔ Master Packet حفظ و اختلاف توضیح داده شد.
+
+Prompt، کار تطبیق را `060 · S7-RECONCILE-001` می‌خواهد، اما شمارهٔ 060 از قبل برای `060 · S7-AUD-011` ثبت شده و به‌دلیل بازنشستگی PDF وضعیت CANCELLED دارد. طبق قاعدهٔ Packet، شمارهٔ استفاده‌شده بازیافت نشد؛ کار تطبیق با شمارهٔ بعدی آزاد، **061 · S7-RECONCILE-001 — DONE** ثبت شد.
+
+### داشبورد
+
+Taskهای خروج 040–047 همچنان از مخرج خارج‌اند. پس از بستن Task 056 و افزودن Task 061، داشبورد این‌گونه به‌روزرسانی شد:
+
+- ۳۶ DONE
+- ۳ PARTIAL
+- ۵ OPEN
+- ۹ BLOCKED
+- **۳۷٫۵ امتیاز از ۵۳ Task = ۷۰٫۷۵٪، گرد شده به ۷۱٪**
+
+این درصد به معنی تکمیل Stage 7 نیست؛ وضعیت کلی Stage 7 همچنان OPEN است.
+
+### فرمان‌های پیشنهادی برای اجرای مالک
+
+
+```text
+pytest src/tests/test_stage5_forecast.py src/tests/test_stage6_production_pipeline.py src/tests/test_stage789_service_interface.py src/tests/test_stage1_database_integrity.py src/tests/test_migration_12_constraints.py
+```
+
+```text
+python -m pytest src/tests/test_stage1_rules.py src/tests/test_stage2_kpis.py src/tests/test_stage4_trend.py
+```
+
+```text
+python -m pytest src/tests/test_ingestion_fx.py
+```
+
+(analyzer) PS D:\winprojects\analyzer> pytest src/tests/test_stage5_forecast.py src/tests/test_stage6_production_pipeline.py src/tests/test_stage789_service_interface.py src/tests/test_stage1_database_integrity.py src/tests/test_migration_12_constraints.py
+>>
+=============================================== test session starts ================================================
+platform win32 -- Python 3.12.9, pytest-9.1.1, pluggy-1.6.0
+rootdir: D:\winprojects\analyzer
+configfile: pytest.ini
+collected 397 items
+
+src\tests\test_stage5_forecast.py ........................................................................... [ 18%]
+............................................................................................................. [ 46%]
+............................................................................................................. [ 73%]
+................                                                                                              [ 77%]
+src\tests\test_stage6_production_pipeline.py ........................................                         [ 87%]
+src\tests\test_stage789_service_interface.py ....                                                             [ 88%]
+src\tests\test_stage1_database_integrity.py ............                                                      [ 91%]
+src\tests\test_migration_12_constraints.py ................................                                   [100%]
+
+=============================================== 397 passed in 12.96s ===============================================
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage1_rules.py src/tests/test_stage2_kpis.py src/tests/test_stage4_trend.py
+>>
+=============================================== test session starts ================================================
+platform win32 -- Python 3.12.9, pytest-9.1.1, pluggy-1.6.0
+rootdir: D:\winprojects\analyzer
+configfile: pytest.ini
+collected 134 items
+
+src\tests\test_stage1_rules.py ..............                                                                 [ 10%]
+src\tests\test_stage2_kpis.py ..................                                                              [ 23%]
+src\tests\test_stage4_trend.py .............................................................................. [ 82%]
+........................                                                                                      [100%]
+
+=============================================== 134 passed in 1.24s ================================================
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_ingestion_fx.py
+>>
+=============================================== test session starts ================================================
+platform win32 -- Python 3.12.9, pytest-9.1.1, pluggy-1.6.0
+rootdir: D:\winprojects\analyzer
+configfile: pytest.ini
+collected 8 items
+
+src\tests\test_ingestion_fx.py ........                                                                       [100%]
+
+================================================ 8 passed in 1.59s ===
+
+
+## گزارش اجرای PROMPT.md — S7-REMED-004
+
+- **Task مرتبط:** 029 · S7-T007 — D9/PIT و پارامترهای تاریخ‌دار.
+- **فایل‌های بررسی‌شده:** `PROMPT.md`، `src/tests/test_stage7_valuation.py`، `src/valuation/parameters.py`، `STAGE7_MASTER_WORKING_PACKET.md` و `WORKFLOW_RULES.md`. `reply.md` به‌عنوان مقصد گزارش تعیین‌شده در Prompt بازبینی شد.
+- **فایل‌های تغییرکرده:** `src/tests/test_stage7_valuation.py` (یک regression جدید) و `reply.md` (این گزارش). کد تولیدی و Master Packet تغییر نکردند.
+- **Regression افزوده‌شده:** `test_t4_3_as_of_selection_normalizes_equivalent_timezone_instants` ثابت می‌کند `effective_from` با UTC+03:00 و `as_of` در UTC که به یک instant نرمال می‌شوند، در `resolve_parameter_set_as_of` درست مقایسه شده و همان نسخه انتخاب می‌شود. تاریخ آن فقط دادهٔ synthetic برای TEST است، نه ادعای vintage واقعی.
+- **پوشش موجود و بدون تکرار:** تست‌های فعلی نبود `as_of` و عدم fallback، رد Genesis بدون تاریخ و نسخهٔ آینده، انتخاب جدیدترین تاریخ واجد شرایط، ambiguity تاریخ‌های برابر، تغییرناپذیری لیست نسخه‌های Registry و freeze/detach مقادیر nested را پوشش می‌دهند.
+- **نقص پیاده‌سازی:** موردی مشاهده نشد؛ `resolve_parameter_set_as_of` از `normalize_datetime` برای cutoff و تاریخ مؤثر استفاده می‌کند و tie را صریحاً رد می‌کند.
+- **فرمان دقیق برای مالک:** `python -m pytest src/tests/test_stage7_valuation.py -q`
+- **اجرا:** این ایجنت pytest، script، migration، application، lint، benchmark یا Git اجرا نکرده است؛ تست‌ها اجرا نشده‌اند و ادعای موفقیت مطرح نمی‌شود.
+- **تأیید محدوده:** هیچ مقدار مالی، vintage/تاریخ واقعی، شیء دیتابیس یا وضعیت Master Packet تغییر نکرد.

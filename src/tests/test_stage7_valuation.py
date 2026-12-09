@@ -2447,3 +2447,17 @@ def test_t4_3_timestamp_governance_unchanged_with_deeply_immutable_versions():
             forecast_result=_d9_forecast_without_cutoff(),
             valuation_date=datetime(2025, 6, 1),
         )
+
+
+def test_t4_3_as_of_selection_normalizes_equivalent_timezone_instants():
+    from datetime import timedelta
+
+    from src.valuation.parameters import normalize_datetime, resolve_parameter_set_as_of
+
+    # Synthetic TEST/* instant only; this does not assert a real parameter vintage.
+    effective_from = datetime(2025, 1, 1, 3, tzinfo=timezone(timedelta(hours=3)))
+    as_of = datetime(2025, 1, 1, tzinfo=timezone.utc)
+    version = _p35_version("TEST/TZ_EQUIVALENT", effective_from)
+
+    assert normalize_datetime(effective_from) == normalize_datetime(as_of)
+    assert resolve_parameter_set_as_of(as_of, _p35_registry(version)) is version
