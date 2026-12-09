@@ -318,6 +318,35 @@ class TemplateCatalogRepository:
                     raise TemplateResolutionError(code)
             by_column[key].append((start, end, node_id))
 
+        # A batch is complete only when it covers every owned BODY cell and
+        # no excluded cell. This prevents a valid-looking partial batch.
+        ranges = list(self.session.scalars(select(TemplateNodeRange).where(
+            TemplateNodeRange.node_id.in_([n.node_id for n in nodes]),
+            TemplateNodeRange.range_role.in_(("BODY", "EXCLUSION")),
+        )))
+        body_by_node: dict[int, list[TemplateNodeRange]] = {}
+        excluded_by_node: dict[int, list[TemplateNodeRange]] = {}
+        for item in ranges:
+            target = body_by_node if item.range_role == "BODY" else excluded_by_node
+            target.setdefault(item.node_id, []).append(item)
+        expected_cells: set[tuple[int, int, int]] = set()
+        for node_id, body_items in body_by_node.items():
+            exclusions = excluded_by_node.get(node_id, [])
+            for body in body_items:
+                for row in range(body.min_row, body.max_row + 1):
+                    for column in range(body.min_column, body.max_column + 1):
+                        if not any(ex.min_row <= row <= ex.max_row
+                                   and ex.min_column <= column <= ex.max_column
+                                   for ex in exclusions):
+                            expected_cells.add((node_id, column, row))
+        actual_cells = {
+            (node_id, column, row)
+            for node_id, column, start, end, _order, _policy in normalized
+            for row in range(start, end + 1)
+        }
+        if actual_cells != expected_cells:
+            raise TemplateResolutionError("TEMPLATE_SPAN_OWNERSHIP_INCOMPLETE")
+
         return tuple(self.add_extraction_span(
             node_id=node_id, source_column_index=column, start_row=start,
             end_row=end, span_order=order, value_state_policy=policy,
