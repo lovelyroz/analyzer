@@ -4975,3 +4975,53 @@ DB-DES-009 هم scenario_code را در فیلدهای پیشنهادی Fact آ�
 - DB-DES-017 از مخزن دوباره خوانده شد؛ SHA نهایی: `5477476d8b3eb597c64f97954923f80b140070e3`؛ commit: `c5735fc1260a675683760b3d15156ac211e9ae8f`.
 - Master Working Packet از مخزن دوباره خوانده شد؛ SHA نهایی: `9a6a1db6fd21f87dcb0daba5b696446ea438c748`.
 - commit ثبت Master Packet: `523d75a2fe0828c5b07836fc8bfcfacc1bc7e766`.
+
+
+## §9.160 — تثبیت هویت RowAxisPath در برابر مشاهدهٔ ردیف فیزیکی — 2026-12-09
+
+در ادامهٔ DB-DES-017 §12، مرز بین مسیر معنایی ردیف و مشاهدهٔ فیزیکی آن دقیق شد. یک RowAxisPath می‌تواند در چند ردیف تکرار شود؛ هر ردیف باید ObservationBinding مستقل داشته باشد.
+
+### قرارداد تکمیلی
+
+- RowAxisPath فقط از RowAxisDefinition، ترتیب سطح‌ها و RowLabelIdentityهای کنترل‌شده ساخته می‌شود؛ شمارهٔ ردیف، مختصات، hash فایل و observation ID وارد fingerprint نمی‌شوند.
+- در V1 هر ردیف فیزیکی در یک consumer node دقیقاً یک RowAxisPath دارد؛ کلید یکتای پیشنهادی ObservationBinding شامل consumer node، TemplateVersion و source row index است.
+- دو ردیف با معنای یکسان می‌توانند یک RowAxisPath مشترک داشته باشند، اما دو ObservationBinding مستقل خواهند داشت.
+- RowAxisDefinition/Path متعلق به node مصرف‌کننده‌ای است که BODY آن سلول‌های استخراجی را مالک است. RowAxisPath والد به child کپی یا به‌طور ضمنی منتقل نمی‌شود.
+- برچسب والد فقط در صورت وجود level و رابطهٔ ساختاری مصوب می‌تواند در مسیر child شرکت کند؛ forward-fill یا استفاده از نزدیک‌ترین ردیف مجاز نیست.
+- ObservationBinding مجوز استخراج ایجاد نمی‌کند و ExtractionSpan یا مالکیت BODY را تغییر نمی‌دهد.
+- در V1 چند RowAxis مستقل برای یک ردیف فیزیکی پشتیبانی نمی‌شود؛ اگر workbook چنین نیازی نشان دهد، باید قرارداد جداگانه تصویب شود.
+- متن خام ردیف به‌عنوان آرشیو ذخیره نمی‌شود؛ فقط identityهای کنترل‌شده و شواهد ساختاری حداقلی باقی می‌مانند.
+
+### آزمون‌های adversarial موردنیاز برای پیاده‌سازی آینده
+
+۱. دو ردیف فیزیکی با یک مسیر معنایی مشترک، دو ObservationBinding مجزا بسازند.  
+۲. مسیرهایی با leaf یکسان و ancestry متفاوت fingerprint متفاوت داشته باشند.  
+۳. دو binding برای یک node/row رد شوند.  
+۴. ارجاع بین Node یا TemplateVersion متفاوت رد شود.  
+۵. ردیف خارج از BODY و برچسب تأییدنشده رد شود.  
+۶. ObservationBinding نتواند ExtractionSpan یا مالکیت استخراج را توسعه دهد.  
+۷. blank label بدون قاعدهٔ ساختاری مصوب به ردیف قبلی متصل نشود.  
+۸. چند RowAxis برای یک ردیف در V1 رد شود.
+
+این موارد قرارداد پذیرش آینده‌اند و به معنی وجود کنترل در ORM فعلی نیستند.
+
+### بررسی موازی reply.md
+
+گزارش read-only ایجنت دریافت و بررسی شد. یافته‌های تأییدشدهٔ آن:
+
+- Scenario در CanonicalFinancialFact ذخیره می‌شود، اما در uq_canonical_fact_identity حضور ندارد؛ بنابراین سناریوهای متفاوت برای سایر ابعاد هویتی یکسان با قید یکتایی فعلی برخورد می‌کنند.
+- CanonicalReportVersion فقط scenario_approval_ref دارد و مقدار Scenario را در سطح ReportVersion نگه نمی‌دارد؛ هم‌راستایی مقدار Fact با approval در مسیر Writer اعتبارسنجی می‌شود، نه با قید مستقیم دیتابیس.
+- CanonicalDimensionMember، dimension_id و dimension_value_id را به شکل string نگه می‌دارد و FK مرکب برای تعلق Value به Dimension ندارد.
+- uq_canonical_dimension_member تکرار یک Dimension در یک DimensionSet را می‌بندد، اما خالی نبودن/کامل بودن مجموعهٔ Dimensionهای لازم را enforce نمی‌کند.
+- این‌ها یافته‌های وضعیت فعلی‌اند، نه تصمیم برای تغییر معماری. reply.md و تمام فایل‌های پروژه توسط ایجنت فقط خوانده شدند و تغییر نداشتند؛ این دستیار نیز reply.md را ویرایش نکرد.
+
+### وضعیت و مرزبندی
+
+- DB-DES-017 §12.13 و §12.14 تکمیل شد.
+- Master Working Packet این ثبت را دریافت کرد.
+- هیچ ORM، Migration، trigger، تست، seed، approval، Candidate یا دیتابیس عملیاتی تغییر نکرد؛ هیچ تستی اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل پروژه 65% است؛ معیار اجرایی Semantic Mapping/Approval هنوز بسته نشده است.
+
+### تأیید GitHub
+
+در انتظار بازخوانی نهایی دو فایل.
