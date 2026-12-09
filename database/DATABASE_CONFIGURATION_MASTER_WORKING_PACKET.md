@@ -6298,3 +6298,49 @@ database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_RE
 - هیچ Task بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
 - هیچ کد، profile اجرایی، schema، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان یا اتصال SQLite اجرا نشد.
 - Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+
+## §9.197 — Consolidated Recovery Readiness Review: G1–G10 — 2026-12-10
+
+سند مرجع:
+
+`database/reports/DB_DES_047_RECOVERY_GATES_G1_G10_CONSOLIDATED_READINESS_REVIEW_V1.md`
+
+### نتیجهٔ کلان
+
+**Recovery readiness: NOT READY.** ده Gate مستقل G1–G10 مرور شده‌اند؛ هیچ‌یک در این evidence review بسته نشد. بااین‌حال، blockerهای همهٔ Gateها را نباید به یک مرحله تعمیم داد:
+
+- **Milestone A / Artifact-only validation:** هنوز برای پشتیبانی کامل V1 از نظر قرارداد schema، JCS vectors، G8 composite digest و G9 resource policy آماده نیست.
+- **Phase B / Read-only snapshot verification:** به‌دلیل G1–G5 و G10 آماده نیست؛ lineage، data query، module trust، parser، backup/WAL و runtime capability evidence ناقص‌اند.
+- **Final Authorization acceptance:** به‌دلیل G6/G7 و bindingهای G8 آماده نیست.
+- **Operational Recovery:** مجاز نیست و هیچ‌یک از این اسناد مجوز اجرا صادر نمی‌کند.
+
+### وضعیت تجمیعی Gateها
+
+| Gate | موضوع | وضعیت |
+|---|---|---|
+| G1 | Lineage Registry | BLOCKED overall؛ به‌ویژه legacy v1–v8 prefix evidence مفقود |
+| G2 | Data Invariant Query Registry | BLOCKED |
+| G3 | Virtual Module Trust | BLOCKED |
+| G4 | Canonical Parser Profiles | BLOCKED |
+| G5 | Backup/WAL Registry | BLOCKED |
+| G6 | Authorization Trust | BLOCKED |
+| G7 | Expiry/Trusted Time | BLOCKED |
+| G8 | Composite Digest Domains | BLOCKED |
+| G9 | Validator Resource Limits | BLOCKED |
+| G10 | SQLite Capability Support | BLOCKED |
+
+### تصمیم‌های صریح
+
+- هیچ Gateای به‌واسطهٔ بسته‌شدن Gate دیگر بسته نمی‌شود.
+- نسخهٔ SQLite به‌تنهایی جایگزین capability probe، parser coverage، backup consistency یا module trust نیست.
+- هیچ fallback خاموش، inventory ناقص، invariant coverage خالی یا artifact دارای component پشتیبانی‌نشده نمی‌تواند به‌عنوان PASS/VALID/EXACT_MATCH گزارش شود.
+- ترتیب closure پیشنهادی: تکمیل قرارداد Artifact و G8/G9؛ تثبیت G10/G4/G5؛ تکمیل G1/G2/G3؛ سپس G6/G7؛ و فقط پس از آن تعریف Taskهای اجرایی مستقل با مجوز مالک.
+- این ترتیب مانع آماده‌سازی موازی بخش‌های مستقل نیست، اما هیچ Gateای را waive نمی‌کند.
+
+### تغییرات و مرزبندی
+
+- DB-DES-047 ایجاد شد؛ creation commit: `76b844a4f193abbacd801ced480407326df0b7a3`؛ verified blob SHA: `8bdcf247bcd7e29e146d1ad7254f4651b4946fc1`.
+- هیچ Task بسته نشد؛ Database Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65% و Task 033 برابر 6/8 (75%).
+- هیچ کد، schema اجرایی، registry اجرایی، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان، SQLite connection یا عملیات دیتابیس اجرا نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
