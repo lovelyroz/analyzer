@@ -6193,3 +6193,39 @@ database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_RE
 - هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
 - Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+## §9.194 — G6 Authorization Trust و G7 Expiry/Trusted-Time: بازبینی تجمیعی — 2026-12-10
+
+سند مرجع: database/reports/DB_DES_044_AUTHORIZATION_TRUST_AND_EXPIRY_POLICY_EVIDENCE_REVIEW_V1.md
+
+### G6 — Authorization Trust
+
+- DB-DES-035 §6 هویت approver و روش هویت/امضای قابل ممیزی را مطالبه می‌کند، اما زیرساخت احراز هویت یا امضای دیجیتال را انتخاب نمی‌کند.
+- DB-DES-036 §6 تأیید هویت و امضای approver را به زیرساخت مستقل و قابل اعتماد واگذار می‌کند؛ DB-DES-038 این قابلیت‌ها را از Milestone A خارج می‌کند.
+- identity namespace، issuer/trust root، signature/attestation profile، role/scope mapping، revocation source و key lifecycle تأییدشده موجود نیست.
+- **G6: BLOCKED — TRUSTED ISSUER/IDENTITY, CRYPTOGRAPHIC PROFILE AND REVOCATION EVIDENCE MISSING.**
+
+### G7 — Expiry/Trusted Time
+
+- expiry یا expiry condition در سطح مفهوم وجود دارد، اما field inventory و semantics کامل و قابل پیاده‌سازی ندارد.
+- DB-DES-038 expiry evaluation را مشروط به schema supplement مصوب و reference instant صریح UTC می‌کند؛ استفاده از clock ضمنی ممنوع است.
+- trusted clock authority، time evidence، uncertainty/skew، grace و boundary semantics تعیین نشده‌اند.
+- created_at_utc و approved_at_utc به‌تنهایی trusted time نیستند.
+- **G7: BLOCKED — EXPIRY FIELD SEMANTICS, TRUSTED CLOCK AUTHORITY AND SKEW/GRACE POLICY MISSING.**
+
+### معیار بستن و مرزبندی
+
+- G6 به identity/issuer واقعی، trust root/custody، signature profile و exact signed bytes، role/scope authorization، revocation/freshness و key lifecycle نیاز دارد.
+- G7 به تصمیم mandatory expiry، schema دقیق، clock authority/evidence، uncertainty/skew/grace و fail-closed boundary behavior نیاز دارد.
+- G6 و G7 مستقل‌اند؛ قبولی یکی دیگری را نمی‌بندد. Authorization نهایی تا عبور هر دو Gate و تمام technical/binding prerequisites non-authorizing باقی می‌ماند.
+- DB-DES-044 فقط evidence review و closure checklist است، نه registry اجرایی.
+
+### تغییرات و وضعیت
+
+- DB-DES-044 creation commit: b16f84f886c985d15905b978bec4fad54cbac40b؛ verified blob SHA: aee57b4b94966401d6baaa6899b322f20c4c1ab7.
+- DB-DES-039 Amendment 7 verified blob SHA: 7f448bb67fb5117ddde152ffd21ff7b2cc3e3fd7.
+- هیچ trust root، identity provider، issuer، signature/attestation profile، revocation source، clock authority یا expiry/skew/grace policy انتخاب یا allowlist نشد.
+- هیچ کد، schema اجرایی، signature verifier، clock adapter، test، fixture، Recovery Runner، migration، ORM، schema، history، data یا database تغییر نکرد؛ هیچ تست/فرمان اجرا نشد و دیتابیس عملیاتی باز نشد.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
+- Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
