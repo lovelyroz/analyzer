@@ -64,6 +64,48 @@ def test_jalali_service_uses_selected_price_and_preserves_provenance(market_sess
     assert "WARNING:MARKET_PRICE_DATE_MISMATCH:SELECTED=1405-02-10:ANALYSIS=1405-02-11" in result.alerts
 
 
+def test_jalali_service_selects_latest_eligible_price_and_reports_actual_date(market_session):
+    session, company_id = market_session
+    session.add_all([
+        MarketDaily(
+            company_id=company_id,
+            jalali_year=1405,
+            jalali_month=2,
+            jalali_day=9,
+            close_price=Decimal("800.00"),
+        ),
+        MarketDaily(
+            company_id=company_id,
+            jalali_year=1405,
+            jalali_month=2,
+            jalali_day=10,
+            close_price=Decimal("990.00"),
+            adjusted_close=Decimal("1000.00"),
+            source="CSV_PROVIDER",
+        ),
+        MarketDaily(
+            company_id=company_id,
+            jalali_year=1405,
+            jalali_month=2,
+            jalali_day=12,
+            close_price=Decimal("9000.00"),
+        ),
+    ])
+    session.flush()
+
+    result = calculate_valuation_as_of_jalali(
+        session, company_id, 101, make_forecast(), (1405, 2, 11)
+    )
+
+    observation = result.metadata["market_price_observation"]
+    assert result.current_price == 1000.0
+    assert observation["source_jalali_date"] == (1405, 2, 10)
+    assert observation["price_basis"] == "ADJUSTED_CLOSE"
+    assert observation["date_alert"] == (
+        "WARNING:MARKET_PRICE_DATE_MISMATCH:SELECTED=1405-02-10:ANALYSIS=1405-02-11"
+    )
+
+
 def test_jalali_service_does_not_alert_for_same_day_price(market_session):
     session, company_id = market_session
     session.add(MarketDaily(

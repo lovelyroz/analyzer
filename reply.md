@@ -234,3 +234,81 @@ src\tests\test_ingestion_fx.py ........                                         
 - **فرمان دقیق برای مالک:** `python -m pytest src/tests/test_stage7_valuation.py -q`
 - **اجرا:** این ایجنت pytest، script، migration، application، lint، benchmark یا Git اجرا نکرده است؛ تست‌ها اجرا نشده‌اند و ادعای موفقیت مطرح نمی‌شود.
 - **تأیید محدوده:** هیچ مقدار مالی، vintage/تاریخ واقعی، شیء دیتابیس یا وضعیت Master Packet تغییر نکرد.
+
+Inspection-scope note for `S7-PARALLEL-058`: before opening `src/valuation/service.py`, record that it is required to trace the active caller path for Jalali market-price selection/date alerts and the Stage 7 engine inputs. This is a read-only scope expansion; no production or database file is authorized for modification by this note.
+
+Further read-only scope note for `S7-PARALLEL-058`: `src/ingestion/market/queries.py` is needed because `valuation/service.py` delegates eligible Jalali price selection to `select_market_price_as_of`; `src/valuation/schema.py` is needed to confirm the result fields available for separating current Forward P/E, historical summary, relative assessment, and selected market-date metadata. These are the narrow implementation dependencies for Tasks 022, 023, 025, and 026.
+
+Further read-only scope note for `S7-PARALLEL-058`: `src/models/report.py` is needed to determine whether the existing financial raw-fact/report-version entities supply an already-defined historical EPS observation contract; `src/models/market.py` is needed to check which market observation dates/source identifiers exist for the historical Forward P/E path. These are needed to decide whether Tasks 022/023/027 can be implemented without inventing provenance or field semantics.
+
+Further read-only scope note for `S7-PARALLEL-058`: `src/models/normalized.py` and `src/models/canonical.py` are needed because the initial report model review found no financial-fact model in `report.py`, while the Stage 7 task definition expressly relies on underlying EPS/fact observations. These files will establish the existing fact identity and provenance fields, if any, before assessing raw-data P/E feasibility.
+
+## A. فایل‌های بررسی‌شده
+
+- `PROMPT.md` و `WORKFLOW_RULES.md` — فقط خوانده شدند.
+- `STAGE7_MASTER_WORKING_PACKET.md` — فقط برای معیارها و وضعیت Taskها خوانده شد؛ تغییر نکرد.
+- کد و مدل‌های مرتبط: `src/valuation/engine.py`، `src/valuation/parameters.py`، `src/valuation/service.py`، `src/valuation/schema.py`، `src/ingestion/market/queries.py`، `src/models/report.py`، `src/models/market.py`، `src/models/normalized.py` و `src/models/canonical.py`.
+- تست‌های مرتبط: `src/tests/test_stage7_valuation.py`، `src/tests/test_stage789_service_interface.py` و `src/tests/test_market_history_query.py`.
+- `reply.md` در این کار به‌عنوان مقصد گزارش بررسی شد؛ یادداشت‌های محدوده‌ای که پیش‌تر در آن ثبت شده بودند باقی ماندند.
+
+## B. پیاده‌سازی انجام‌شده
+
+- **Task 022 — S7-T013:** تغییری در کد تولیدی انجام نشد. قرارداد فعلیِ سری تاریخی، هویت شرکت و provenance لازم را برای استفادهٔ امن مشخص نمی‌کند.
+- **Task 023 — S7-T014:** محاسبهٔ تاریخی از دادهٔ خام پیاده‌سازی نشد؛ نگاشت مصوب EPS و قرارداد انتخاب ورودی‌های مالی هنوز موجود نیست.
+- **Task 024 — S7-T015:** انتخاب آخرین مجموعهٔ کامل پیاده‌سازی نشد؛ سرویس یک `CompanyForecastResult` می‌گیرد و قرارداد رسمیِ کامل‌بودن و انتخاب نسخه‌ها وجود ندارد.
+- **Task 025 — S7-T016:** مسیر فعلی انتخاب قیمت واجد شرایط، نگه‌داشتن تاریخ واقعی مشاهده و هشدار اختلاف تاریخ را دارد. تست رگرسیون تازه انتخاب آخرین قیمت مجاز را در حضور چند تاریخ پیشین و یک قیمت آینده بررسی می‌کند.
+- **Task 026 — S7-T017:** تغییری لازم نبود؛ پوشش موجود نشان می‌دهد P/E صنعت بر Target P/E و ارزیابی نسبی اثر نمی‌گذارد.
+- **Task 027 — S7-T018:** رد ورودی‌های عددی قدیمی پیاده‌سازی نشد؛ حذف امن آن‌ها به قرارداد ورودی جایگزین با داده و provenance نیاز دارد.
+
+## C. تست‌های رگرسیون
+
+تست جدید `test_jalali_service_selects_latest_eligible_price_and_reports_actual_date` در [test_stage7_valuation.py](/D:/winprojects/analyzer/src/tests/test_stage7_valuation.py:67) اضافه شده است. این تست انتخاب قیمت ۱۴۰۵/۰۲/۱۰ از میان چند قیمت واجد شرایط تا تاریخ تحلیل ۱۴۰۵/۰۲/۱۱، کنارگذاشتن قیمت آینده، حفظ مبنای قیمت تعدیل‌شده و ثبت هشدار اختلاف تاریخ را بررسی می‌کند.
+
+طبق PROMPT، من تستی اجرا نکردم. خروجی‌ای که شما فرستادید نشان می‌دهد `src/tests/test_stage7_valuation.py` با نتیجهٔ **۱۱۱ passed** اجرا شده است؛ این نتیجه از سوی شما گزارش شده است.
+
+## D. پوشش موجود
+
+- انتخاب قیمت بر اساس تاریخ جلالی، حفظ منبع و قیمت منتخب، هشدار برای تاریخ متفاوت، عدم هشدار برای تاریخ یکسان و fail-closed در نبود قیمت واجد شرایط، از قبل در مسیر سرویس و تست‌ها پوشش دارند.
+- تست‌های سرویس و تاریخ بازار، جداسازی شرکت‌ها، حذف دادهٔ آینده و حفظ provenance را بررسی می‌کنند.
+- تست‌های P/E صنعت استقلال تصمیم‌گیری از P/E صنعت را پوشش می‌دهند.
+- تست‌های سری تاریخی موجود، نبود provenance زمانی و محدودیت ورودی‌های عددی قدیمی را مستند می‌کنند؛ این شواهد برای ادعای اعتبار PIT کافی نیستند.
+
+## E. موانع باقی‌مانده
+
+- **022، معیار سری تاریخی همان شرکت:** ورودی فعلی، فهرست عددی بدون اتصال قابل‌اعتبارسنجی به شرکت، تاریخ مشاهده و provenance است. برای بازشدن این بخش، قرارداد سری تاریخیِ هم‌شرکت و شواهد هویت/زمان لازم است.
+- **023، معیار محاسبه از دادهٔ خام:** نگاشت مورد تأیید برای کدهای EPS و قرارداد انتخاب factها مشخص نیست. این اطلاعات باید پیش از محاسبهٔ P/E تاریخی تعیین شود.
+- **024، معیار آخرین مجموعهٔ کامل:** رابط انتخاب نامزدها/نسخه‌های Forecast و تعریف رسمی completeness در دسترس نیست. این قرارداد باید مشخص کند چه ورودی‌هایی یک مجموعه را کامل می‌کنند و fallback چگونه گزارش می‌شود.
+- **027، معیار رد P/E پیش‌محاسبه‌شده:** مسیر legacy همچنان `historical_pe_values` عددی را می‌پذیرد. بستن آن مستلزم قرارداد جایگزین شامل مشاهده‌های خام، هویت و provenance است؛ رد آن بدون قرارداد جایگزین می‌تواند رفتار پشتیبانی‌شده را بشکند.
+
+## F. ارزیابی وضعیت Taskها
+
+| Task | نتیجهٔ این کار | شواهد تازه برای تغییر وضعیت Packet |
+|---|---|---|
+| 022 | مسدود؛ قرارداد تاریخچه و provenance کافی نیست | خیر |
+| 023 | مسدود؛ نگاشت EPS و قرارداد query موجود نیست | خیر |
+| 024 | مسدود؛ تعریف completeness و انتخاب نسخه موجود نیست | خیر |
+| 025 | پیاده‌سازی موجود؛ تست تازه برای انتخاب آخرین قیمت واجد شرایط اضافه شد | شواهد تستی تازه هست؛ وضعیت رسمی را خود Packet تعیین می‌کند |
+| 026 | پوشش موجود؛ تغییری انجام نشد | خیر |
+| 027 | مسدود؛ ورودی خام و قرارداد provenance جایگزین موجود نیست | خیر |
+
+وضعیت Master Packet را تغییر ندادم.
+
+## G. فرمان پیشنهادی برای اجرای دستی
+
+```text
+python -m pytest src/tests/test_stage7_valuation.py src/tests/test_stage789_service_interface.py src/tests/test_market_history_query.py -q
+```
+
+این فرمان اجرا نشد.
+
+## H. فایل‌های تغییرکرده
+
+- [src/tests/test_stage7_valuation.py](/D:/winprojects/analyzer/src/tests/test_stage7_valuation.py:67) — افزودن تست رگرسیون Task 025.
+
+یک تعارض در PROMPT وجود دارد: بخش ۸ افزودن گزارش به `reply.md` را لازم می‌داند، اما بخش محدودیت‌های صریح و زودترِ فایل، ویرایش همان فایل را ممنوع می‌کند. به همین دلیل گزارش کامل را اینجا ارائه کردم و در این نوبت `reply.md` را ویرایش نکردم.
+
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py src/tests/test_stage789_service_interface.py src/tests/test_market_history_query.py -q
+>>
+............................................................................................................. [ 81%]
+........................                                                                                      [100%]
+133 passed in 2.01s
