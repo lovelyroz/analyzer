@@ -5150,3 +5150,31 @@ Rule باید به نسخهٔ دقیق InterpretationStandard و Template، گر
 
 - DB-DES-018 با commit fe0f544fe20c28b7b082627e33c9151447c245c7 ایجاد شد.
 - Master Packet بازخوانی شد؛ SHA نهایی: `1b92d96444ae0c1849ddc478976be97ceafd3be5`؛ commit ثبت §9.163: `7c9cd2cdacc9f36816f51ef3ff080558a02cd595`.
+
+
+## §9.164 — آماده‌سازی تصمیم‌های مالک برای SemanticMappingRule — 2026-12-09
+
+در ادامهٔ پیش‌نیاز صریح DB-DES-018 §9، پنج Gate مستقل DB-DES-017 §13.9 به یک Decision Brief قابل بررسی تبدیل شدند.
+
+### سند جدید
+- `database/reports/DB_DES_019_SEMANTIC_MAPPING_OWNER_DECISION_BRIEF.md`
+- این سند برای هر تصمیم، وضعیت فعلی ORM/Writer، پیشنهاد V1، دلیل پیشنهاد، دامنهٔ اثر تأیید و آزمون‌های پذیرش آینده را ثبت می‌کند.
+- پنج تصمیم: (۱) Scenario در سطح ReportVersion یا DimensionSet؛ (۲) کاتالوگ کنترل‌شدهٔ Dimension/DimensionValue و FK مرکب؛ (۳) قرارداد نسخه‌دار ابعاد الزامی/اختیاری هر Metric؛ (۴) سیاست immutable و مصوب measurement/normalization؛ (۵) lifecycle و revocation و scope دقیق SemanticMappingRule.
+
+### شواهد فعلی کد
+- ReportVersion هم‌اکنون scenario_approval_ref دارد؛ Fact نیز ستون scenario تکراری دارد و Writer یک Scenario را به همهٔ Factهای یک ReportVersion می‌دهد. پیشنهاد ReportVersion grain با رفتار فعلی منطبق است، اما حذف ستون Fact مجاز یا انجام‌شده نیست.
+- CanonicalDimensionMember دو شناسهٔ Dimension و Value را به‌صورت رشته‌ای و با approvalهای جدا نگه می‌دارد؛ FK مرکب مالکیت زوج را تضمین نمی‌کند.
+- UNIQUE عضویت تکراری یک Dimension را در یک Set می‌بندد، اما کامل‌بودن Dimensionهای الزامی Metric را اثبات نمی‌کند.
+- Fact واحد/ارز/مقیاس مبدأ و کد سیاست تبدیل را ذخیره می‌کند؛ قرارداد جدید باید تصمیم قطعی میلیون ریال برای مقادیر پولی و عدم مقیاس‌دهی EPS را حفظ کند.
+- CanonicalApproval وضعیت فعال و scope دارد، اما به‌تنهایی lifecycle نسخه‌دار و immutable برای Rule و خروجی‌های نرمال‌شده نیست.
+
+### مرزبندی
+- DB-DES-019 فقط Decision Brief است؛ هیچ‌یک از پنج Gate به‌جای مالک تصویب نشده است.
+- هیچ کد، ORM، Migration، Trigger، Writer، تست، Seed، Approval، Candidate یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ این سند معیار اجرایی را نمی‌بندد.
+- پس از ثبت تصمیم‌های مالک، گام بعدی تهیهٔ dependency graph کامل composite-key/FK و مشخصات Triggerهای SQLite خواهد بود. پیش از آن ORM طراحی یا تغییر نمی‌شود.
+- Stage 7 خارج از دامنه ماند و دست‌نخورده است.
+
+### تأیید GitHub
+- DB-DES-019 با commit `b0581c9f3122b68432ab067fb6867bb6511c0db5` ایجاد شد.
