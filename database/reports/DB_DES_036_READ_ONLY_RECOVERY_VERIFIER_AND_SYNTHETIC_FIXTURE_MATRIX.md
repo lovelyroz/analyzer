@@ -303,3 +303,51 @@ Verifier باید وجود/عدم وجود جدول history، schema دقیق، 
 ## 13. تأیید GitHub
 
 - Creation commit: d837ed7ae5d82a8b9db28654699b287185bd6b0d.
+
+
+## 14. Amendment 1 — SQLite compatibility constraints (2026-12-09)
+
+This section incorporates DB-DES-037 as normative design constraints for any future Milestone A–D implementation. Where an earlier generic statement could be read more permissively, this amendment controls.
+
+### 14.1 Snapshot and WAL contract
+
+- Phase B MUST consume a separately identified, stable snapshot; a live application database is not an eligible input.
+- A plain copy of the main database file MUST NOT be treated as a consistent backup when WAL may contain committed state. Snapshot provenance must identify the SQLite-consistent backup method or the exact coordinated main/WAL/SHM artifact set.
+- mode=ro is not proof that opening the database cannot create or alter sidecar files. The verifier environment must prevent writes beside the source artifact and report any sidecar or metadata change as BLOCKED.
+- immutable=1 is permitted only when independent evidence establishes that the snapshot is stable and cannot change during verification. It MUST NOT be used as a generic workaround for WAL/read-only failures.
+- Before/after hashes remain necessary but do not replace snapshot-consistency evidence.
+
+### 14.2 Capability preflight
+
+- Before inventory, record SQLite runtime version and, when available, source/build identity and relevant compile options.
+- A versioned capability profile must probe every required introspection feature. Missing table_xinfo, table_list, index_list, index_xinfo, or required output columns must produce INDETERMINATE/BLOCKED according to the missing requirement; silent fallback to a weaker inventory is prohibited.
+- Empty or unrecognized PRAGMA output must not be interpreted as proof that an object or feature is absent.
+
+### 14.3 Index and schema SQL evidence
+
+- Preserve exact sqlite_schema.sql text for indexes and virtual-table declarations as raw evidence.
+- index_list and index_xinfo are complementary metadata, not a complete reconstruction of expression-index expressions or partial-index predicates.
+- Semantic canonicalization of expression/partial index SQL is allowed only with a complete, explicitly versioned parser for the supported grammar. Otherwise retain raw SQL and return INDETERMINATE for semantic equivalence; regex-based rewriting or guessed normalization is prohibited.
+- Preserve key-column order, DESC, collation, expression markers, and key-versus-auxiliary distinction.
+
+### 14.4 Virtual tables and extensions
+
+- Inventory virtual-table declarations, module names, associated shadow-table classification, and raw creation SQL separately from ordinary tables.
+- Do not load extensions or invoke unknown virtual-table modules to complete inventory.
+- Without an explicitly supported module and safe-read contract, do not query virtual-table contents and do not issue EXACT_MATCH. Catalog capture may continue, with the limitation recorded as INDETERMINATE/BLOCKED.
+
+### 14.5 Fixed PRAGMA/query allowlist
+
+- The verifier must use a fixed, versioned allowlist of catalog queries and introspection PRAGMAs. Manifest-supplied SQL is never executable.
+- PRAGMA assignment forms and state-changing operations (including journal-mode setters, WAL checkpoint, optimize, and vacuum operations) are forbidden.
+- foreign_key_check and integrity_check remain distinct checks with explicit expected-result parsing; silence or successful statement execution alone is not evidence of success.
+
+### 14.6 Required synthetic regression cases
+
+Extend the future fixture/test plan to cover independently: (a) WAL snapshot with a coordinated sidecar set; (b) source directory where sidecar creation is prevented; (c) mutable snapshot incorrectly presented as immutable; (d) runtime lacking a required introspection capability; (e) expression index and partial index whose SQL predicates differ; (f) unknown virtual-table module and its shadow tables; (g) unknown/state-changing PRAGMA rejection; and (h) source hash/metadata stability failure.
+
+These cases refine the existing V01–V58 matrix; they do not authorize access to a project database or implementation of Milestone E.
+
+### 14.7 Authorization boundary
+
+This amendment remains DESIGN ONLY. Implementation of Milestones A–D still requires a separately registered and authorized implementation task limited to disposable synthetic fixtures. Milestone E and all operational recovery remain out of scope and require separate explicit authorization.
