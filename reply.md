@@ -29,3 +29,44 @@
 **Exact test command for owner:** `python -m pytest D:\winprojects\analyzer\src\tests\test_ingestion_fx.py`
 
 **Remaining blockers:** ندارد.
+
+
+
+1. **Prompt ID:** `S7-AUDIT-057`
+2. **Task:** `057 · S7-T029`
+3. **نوع کار:** ممیزی فقط‌خواندنی
+4. **فایل‌های بررسی‌شده:**
+   - `WORKFLOW_RULES.md`
+   - `STAGE7_MASTER_WORKING_PACKET.md`
+   - `src/forecast/service.py`
+   - `src/forecast/schema.py`
+   - `src/evaluation/pipeline.py`
+   - `src/evaluation/observation.py`
+   - `src/valuation/service.py`
+   - `src/decision/service.py`
+   - `src/tests/test_stage5_forecast.py`
+   - `src/tests/test_stage6_production_pipeline.py`
+   - `src/tests/test_stage789_service_interface.py`
+
+5. **فایل‌های اضافی بررسی‌شده:** هیچ‌کدام.
+
+6. **نقشهٔ جریان داده:**
+   - **Stage 5 تولید:** `generate_forecast` در `src/forecast/service.py:316` ورودی Stage 1 را با Session می‌خواند (`:372–422`)، context و provenance می‌سازد، `ForecastEngine` را صدا می‌زند (`:461`) و `CompanyForecastResult` را برمی‌گرداند (`:484`). در مسیر تولیدی بررسی‌شده، نوشتن خروجی Forecast، commit یا lookup از جدول خروجی دیده نشد.
+   - **خروجی runtime:** `CompanyForecastResult` در `src/forecast/schema.py:34` یک dataclass است. `to_record()` و `records()` در `:53–107` رکوردهای `ForecastRecord` را در حافظه می‌سازند. `forecast_id` و `forecast_id_start` فقط برای سازگاری قدیمی پذیرفته و نادیده گرفته می‌شوند؛ `ForecastRecord` در `:194` شناسهٔ دیتابیس ندارد.
+   - **Stage 6:** `run_evaluation_pipeline` در `src/evaluation/pipeline.py:134` فهرست `ForecastRecord` و Actualهای caller-supplied را می‌گیرد؛ قراردادش رکوردها را read-only و بدون بازنویسی تعریف می‌کند (`:147–148`). `evaluation_key_for` و `build_observation` در `src/evaluation/observation.py:113,286` هویت، cutoff و provenance همان رکورد runtime را منتقل می‌کنند. این pipeline خود به ForecastRecord ذخیره‌شده نیاز ندارد.
+   - **Stage 7 و 9:** `calculate_valuation_as_of_jalali` در `src/valuation/service.py:18` مستقیماً `CompanyForecastResult` می‌گیرد و از Session برای بازیابی قیمت بازار استفاده می‌کند (`:45`)، سپس همان نتیجهٔ Forecast را به ValuationEngine می‌دهد (`:52–58`). `calculate_decision_as_of_jalali` در `src/decision/service.py:26` همان نتیجهٔ درون‌حافظه‌ای را به Valuation (`:56–63`) و سپس DecisionEngine (`:65`) می‌فرستد. این مسیرها به رکورد Forecast یا شناسهٔ دیتابیس وابسته نیستند.
+
+7. **وابستگی‌های persistence:**
+   - **وابستگی تولیدی اثبات‌شده به persistence خروجی Forecast:** در فایل‌های runtime بررسی‌شده موردی پیدا نشد. Session در Stage 5 برای خواندن ورودی‌های منبع به کار می‌رود؛ استفاده از Session در valuation نیز برای قیمت بازار است.
+   - **تاریخی:** Master Packet در شواهد Task 054 ثبت می‌کند که `ForecastVersion` و `ForecastInputRefModel` به مدل‌ها و migrationهای تاریخی مربوط‌اند و در مسیر runtime فعال مصرف نمی‌شوند. این ممیزی migration یا مدل‌های خارج از فهرست مجاز را دوباره باز نکرد.
+   - **test-only:** تست Stage 5 در `src/tests/test_stage5_forecast.py:1237–1257` صریحاً نبود writeهای دیتابیس و نبود جدول‌های خروجی را می‌سنجد. تست Stage 6 در `src/tests/test_stage6_production_pipeline.py:69–91` رکوردهای Forecast را مستقیماً می‌سازد و در `:544–551` کنترل می‌کند که pipeline فاقد writeهای Stage 5 باشد. تست Stage 7→9 در `src/tests/test_stage789_service_interface.py:61–78,114–131` یک `CompanyForecastResult` مصنوعی می‌سازد و سرویس‌های واقعی پایین‌دستی را اجرا می‌کند؛ این تست، تولید واقعی Stage 5 را به آن‌ها وصل نمی‌کند.
+
+8. **شواهد و ریسک حذف schema:** شواهد موجود نشان می‌دهد مصرف‌کنندگان runtime خروجی را از طریق dataclassهای حافظه‌ای می‌گیرند؛ بنابراین حذف جداول خروجی به‌خودی‌خود مسیر مصرف‌کنندگان بررسی‌شده را قطع نمی‌کند. provenance ورودی با `ForecastInputRef` و `input_refs` داخل نتیجه/رکورد runtime منتقل می‌شود. سیاست داده‌های نصب‌های موجود و سازگاری migration همچنان باید در Task 055 بررسی شود.
+
+9. **موارد اثبات‌نشده و محدودیت‌ها:** در فایل‌های مجاز این ممیزی caller واقعی برنامه‌ای که `generate_forecast` را تولیدی اجرا و خروجی را به Stage 6 یا Stage 7 تحویل دهد پیدا نشد. شواهد Task 054 در Master Packet نیز نبود caller تولیدی را ثبت کرده است؛ بنابراین مسیر کامل E2E از Stage 5 اثبات‌شده نیست. تست Stage 7→9 صرفاً قرارداد پایین‌دستی را با Forecast مصنوعی می‌سنجد. پس از تغییرات Taskهای 055 یا 056، این جریان باید دوباره ممیزی شود.
+
+10. **وضعیت پیشنهادی Task:** **DONE**؛ دامنهٔ ممیزی و مصرف‌کنندگان مشخص‌شده بررسی شد و نبود caller تولیدی به‌عنوان یافته و محدودیت ثبت شد، نه به‌عنوان مسیر اثبات‌شده.
+
+11. **فرمان تست پیشنهادی:** لازم نیست؛ این Task ممیزی فقط‌خواندنی بود و تست اجرا نشد.
+
+12. **کارهای خارج از محدوده:** هیچ کد، schema، migration، دیتابیس، تست یا سندی تغییر نکرد؛ هیچ تست، اسکریپت، lint یا فرمان Git اجرا نشد. Taskهای 055 و 056 انجام نشدند.
