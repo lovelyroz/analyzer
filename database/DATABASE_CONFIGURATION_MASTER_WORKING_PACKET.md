@@ -5873,4 +5873,5 @@ database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MA
 
 ### تأیید GitHub
 
-- DB-DES-036 amended: commit SHA در تأیید نهایی این ثبت تکمیل می‌شود.
+- DB-DES-036 amendment commit: `98d1a69bc3fdfb04fce3c79944b6acfd469436b2` (verified content SHA: `7097ca2053e34b6d6ee045fc1b37b5bb3daeed47`).
+- Master Packet §9.184 commit: `0746db4b33968a24a985d8f6fa29751379ddd940` (verified content SHA: `fbca5b779883cf9e5c940cbf7a06f05cd2af516c`).
