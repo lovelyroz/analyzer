@@ -5214,3 +5214,41 @@ partial unique index یا ActiveRuleKey table؛ رابطهٔ نرمال‌شده
 ### تأیید GitHub
 - DB-DES-020 ایجاد شد؛ commit: 87db12eadcab8b552db6269580df5681289309a6
 - DB-DES-019 به‌روزرسانی شد؛ commit: f1426f4b682b87e769b74e35b7a5b90652d9b2b1
+
+
+## §9.166 — تطبیق Dependency Graph با DB-DES-008/014 و کشف شکاف‌های Header/RowAxis — 2026-12-09
+
+بازبینی مستقیم تعریف‌های DB-DES-008 و DB-DES-014 نسبت به DB-DES-020 انجام شد. نتیجه مهم این است که بخشی از کلیدهای پیشنهادی DB-DES-020 هنوز در مدل منطقی موجود به‌صورت ستون مستقیم وجود ندارند؛ بنابراین باید آن‌ها را به‌عنوان scoped-key افزوده یا رابطهٔ نرمال‌شدهٔ جدید طراحی کنیم، نه اینکه وجودشان را مفروض بگیریم.
+
+### شواهد DB-DES-008
+- TemplateVersion دارای PK به نام template_version_id است.
+- Worksheet دارای worksheet_id و FK به template_version_id است.
+- LayoutNode دارای node_id و worksheet_id و parent_node_id است؛ template_version_id در فهرست ستون‌های پیشنهادی مستقیم آن وجود ندارد و از مسیر Worksheet قابل استخراج است.
+- HeaderBinding با node_id کلید شده و binding_mode و source_node_id دارد.
+- ColumnSlot دارای column_slot_id و node_id است؛ UNIQUEهای فعلی در scope خود node تعریف شده‌اند.
+- NodeRange و ExtractionSpan نیز به node ارجاع می‌دهند.
+
+### اصلاح لازم برای کلیدهای مرکب
+- UNIQUE(template_version_id, worksheet_id) برای Worksheet.
+- UNIQUE(worksheet_id, node_id) برای LayoutNode.
+- composite self-FK از (worksheet_id, parent_node_id) به (worksheet_id, node_id) برای اثبات تعلق Parent به همان Worksheet.
+- برای HeaderBinding و ColumnSlot باید worksheet_id به‌عنوان scope column افزوده شود یا relation نرمال‌شدهٔ scoped ساخته شود؛ در هر دو حالت FK مرکب به LayoutNode لازم است.
+- template_version_id نباید بدون ضرورت به تمام childها تکرار شود؛ مسیر Worksheet → LayoutNode می‌تواند scope را اثبات کند.
+
+### دو شکاف ساختاری مستقل که باید پیش از ORM حل شوند
+1. **HeaderPath:** DB-DES-008 فعلاً header_path_key اختیاری را در ColumnSlot پیشنهاد می‌کند؛ DB-DES-014 به HeaderPath کامل و مرتب و نسخه‌دار نیاز دارد. بنابراین HeaderDefinition، HeaderPath، HeaderPathLevel و Slot-to-Path binding باید به‌صورت relationهای واقعی طراحی شوند؛ رشتهٔ header_path_key به‌تنهایی authority معنایی نیست.
+2. **RowAxis:** DB-DES-008 خانوادهٔ موجودیت پایدار برای RowAxis ندارد، در حالی که DB-DES-014 مسیر کامل ردیف و نگاشت row/column intersection را الزام می‌کند. RowAxisDefinition، RowAxisPath، RowAxisPathLevel و RowAxisObservationBinding موجودیت‌های جدید موردنیاز هستند. متن خام ردیف، شمارهٔ ردیف یا مختصات Excel هویت معنایی نیستند.
+
+### اصلاح Trigger مربوط به OWN/INHERIT
+Trigger باید parent_node_id و source_node_id را برای INHERIT برابر بداند؛ هر دو Node باید در همان Worksheet و TemplateVersion باشند؛ INHERIT نباید HEADER range یا ColumnSlot محلی داشته باشد؛ OWN باید Header range و binding کامل Slot/HeaderPath داشته باشد. ExtractionSpan همچنان متعلق به Node واقعی استخراج است و با Header inheritance منتقل نمی‌شود.
+
+### وضعیت و مرزبندی
+- DB-DES-020 §12 با این تطبیق authoritative به‌روزرسانی شد.
+- هیچ ORM، Migration، Trigger، runtime code، catalog، test، seed یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ هیچ معیار عملیاتی بسته نشد.
+- Stage 7 دست‌نخورده باقی ماند.
+- قدم بعدی: تدوین قرارداد table-by-table برای فیلدها، candidate keys، composite FKs، trigger ownership و روابط ORM؛ ابتدا موجودیت‌های موجود DB-DES-008 و سپس خانواده‌های جدید HeaderPath و RowAxis.
+
+### تأیید GitHub
+- DB-DES-020 پس از reconciliation به‌روزرسانی شد؛ commit: 0dbb4dcaaea0a5e183cee3815a505781cb70bb64
