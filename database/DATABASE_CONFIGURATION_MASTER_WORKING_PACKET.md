@@ -5709,3 +5709,42 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 - DB-DES-033 creation commit: `dd2db2c75fddde70b1bb60afdc68b462ec0a368e`; latest metadata update commit: `c31bdab759e2b024b99811480961e8614eb9460c`.
 - Verified final DB-DES-033 blob SHA: `a27304dc15b9160058461b91e9ffacfa5b907e6d`.
+
+
+## §9.180 — قرارداد Preflight و Recovery کنترل‌شده برای پایگاه فاقد Migration History — 2026-12-09
+
+سند طراحی زیر پس از DB-DES-033 ایجاد شد:
+
+`database/reports/DB_DES_034_CONTROLLED_RECOVERY_PREFLIGHT_AND_MANIFEST_CONTRACT.md`
+
+### هدف و تصمیم محوری
+
+- DB فاقد history اما دارای schema غیرخالی، در upgrade عادی نباید خودکار adopt شود؛ باید پیش از هر DDL/DML متوقف شود.
+- مسیر recovery مستقل است و مشاهدهٔ schema، تطبیق با manifest و approval مالک سه مرحلهٔ جدا هستند. هیچ‌کدام دیگری را جایگزین نمی‌کند.
+- exact schema match یا approval مالک به‌تنهایی مجوز اجرا نیست؛ evidence lineage، backup معتبر، postcondition و approval متصل به snapshot مشخص همگی لازم‌اند.
+
+### قرارداد Preflight
+
+- ورودی به طبقات EMPTY_DATABASE، KNOWN_CLEAN، KNOWN_LEGACY_V9، HISTORY_ABSENT_SCHEMA_PRESENT، HISTORY_PARTIAL_OR_MALFORMED، UNKNOWN_SCHEMA و UNREADABLE_OR_UNSTABLE تفکیک می‌شود.
+- backup باید SQLite-aware باشد؛ در حضور WAL، کپی فایل اصلی بدون تعیین تکلیف WAL/SHM backup معتبر فرض نمی‌شود. hash قبل و بعد از inventory کنترل می‌شود و integrity/FK checks روی backup انجام می‌شوند.
+- inventory ساختاری شامل sqlite_schema، table_xinfo، indexها، triggerها، viewها، FKها، sqlite_sequence، CHECK/default/collation و وضعیت integrity/FK است.
+- fingerprint از canonical inventory نسخه‌دار و deterministic ساخته می‌شود؛ hashهای object-level نیز ثبت می‌شوند. SQLite core SHA-256 عمومی ندارد؛ fingerprint بیرون از SQL و با پیوند به snapshot محاسبه می‌شود.
+- schema fingerprint داده را اثبات نمی‌کند؛ queryهای read-only و invariantهای داده‌ای موردنیاز باید جداگانه در manifest تعریف و گزارش شوند.
+
+### Manifest، تطبیق و approval
+
+- Recovery Manifest باید immutable و نسخه‌دار باشد و lineage، source evidence/hash/provenance، SQLite range، canonicalizer، object inventory, data invariants، FK baseline، postconditions، backup/restore، verifier identity و عملیات مجاز/ممنوع را تعریف کند.
+- نتیجهٔ تطبیق سه‌حالته است: EXACT_MATCH، EXPLAINED_VARIANCE یا MISMATCH/INDETERMINATE. موارد ناشناخته، FK mismatch، trigger/index/view مفقود یا اضافهٔ توضیح‌نداده‌شده و prefix history ناقص fail-closed هستند.
+- Approval مالک باید به backup hash، manifest/version/hash، preflight report/hash، عملیات دقیق، مقصد lineage، postconditions و rollback bind شود. تغییر هرکدام approval را باطل می‌کند؛ approval نمی‌تواند evidence فنی مفقود را waive کند.
+- recovery آینده فقط روی working copy تأییدشده انجام می‌شود؛ history مستقل و provenanceدار خواهد بود و schema ناشناخته به CLEAN یا LEGACY_V9 تبدیل‌نام نمی‌شود.
+
+### Failure/acceptance و مرزبندی
+
+- ماتریس D34-01 تا D34-18 توقف بدون mutation، inventory ناقص، mismatch اشیا/FK، تغییر hash، فقدان evidence legacy-v9، crash مبهم، شکست postcondition و approval نادرست را پوشش می‌دهد.
+- backup اصلی overwrite نمی‌شود؛ retry کور، history دستی، حذف shadow ناشناخته و ادامه از MAX(version) ممنوع‌اند.
+- DB-DES-034 صرفاً DESIGN ONLY است؛ هیچ کد، Runner، Migration، ORM، Trigger، schema، history، approval، داده یا دیتابیس تغییر نکرد و هیچ تست/اسکریپت/فرمان اجرا نشد.
+- Stage 7، reply.md و zErrors.md دست‌نخورده ماندند. Task 033 همچنان 6/8 (75%) و پیشرفت وزنی Database همچنان 65% است. Milestone C و recovery اجرایی همچنان مجوز ندارند.
+
+### تأیید GitHub
+
+- DB-DES-034 commit نهایی: `a58c8e1497d831e7ae77cabbe52a5cbb0b5f5a31`؛ blob SHA تأییدشده: `0cffab1ff3832076aaa5bb61cd7ea7c1a14e85a7`.
