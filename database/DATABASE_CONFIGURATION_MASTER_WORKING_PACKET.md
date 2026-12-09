@@ -12,12 +12,12 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-09 — §9.151 adds DRAFT-only, prevalidated batch registration for the 60 extraction spans already defined in the Parsian BANK periodic Candidate, plus an exact persistence regression. Owner-run verification is pending; no operational Catalog DRAFT was created. Criterion-based Task 033 remains 5/8 until that test passes; status-weighted total remains 65%.
+Latest review: 2026-12-09 — §9.152 records owner-run verification of DRAFT-only registration for all 60 Parsian BANK periodic extraction spans (60 passed). Task 033 criterion progress advances to 6/8 (75%); no operational Catalog DRAFT or approval was created. Status-weighted total remains 65%.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-08** — the formal status register remains 11 DONE / 26 PARTIAL / 0 OPEN, giving a status-weighted score of **65%** (rounded from 64.86%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
+**Latest calculation: 2026-12-09** — the formal status register remains 11 DONE / 26 PARTIAL / 0 OPEN, giving a status-weighted score of **65%** (rounded from 64.86%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
 | بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -38,7 +38,7 @@ Latest review: 2026-12-09 — §9.151 adds DRAFT-only, prevalidated batch regist
 | Task | معیارهای بسته‌شده | کل معیارها | پیشرفت معیارمحور | معیارهای باقی‌مانده |
 |---|---:|---:|---:|---|
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
-| 033 · DB-ING-006 | 5 | 8 | **63%** | ثبت دقیق 60 extraction span و owner-run regression؛ تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
+| 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
 
 **مبنای 016:** (1) زنجیرهٔ Reader→Matcher→Candidate→Admission و کنترل scope؛ (2) اتصال persistent shared-BANK Catalog/lifecycle و FK نسخهٔ Template در Writer؛ (3) گروه‌بندی صریح دوره روی مختصات مالکیت‌یافتهٔ Template با حفظ evidence در خروجی Adapter؛ (4) regression مالک، شامل 101 تست گزارش‌شده در §9.146 و full suite برابر 2287 تست در §9.105. سه معیار باقی‌مانده در گزارش DB-ING-003 و §9.147 مشخص‌اند.
 
@@ -4734,7 +4734,7 @@ Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Tas
 
 این تغییر **هیچ DRAFT عملیاتی در Catalog ایجاد نکرده است**؛ ثبت انجام‌شده صرفاً در تست و دیتابیس موقت تست رخ می‌دهد. هیچ approval، semantic mapping، Migration، تغییر Schema، ingestion یا دست‌کاری دیتابیس عملیاتی انجام نشده است. Candidate همچنان `CANDIDATE_ONLY_NOT_APPROVED` است.
 
-تست جدید هنوز توسط مالک اجرا نشده است؛ بنابراین معیار «ثبت ۶۰ span همراه owner-run regression» هنوز بسته محسوب نمی‌شود و Task 033 در 5/8 (63%) باقی می‌ماند. پس از اجرای موفق تست، می‌توان معیار ثبت/پایداری spanها را بست؛ سپس semantic mapping و approval، و پذیرش Workbook مستقل دورهٔ بعد همچنان باقی خواهند ماند.
+تست جدید هنوز توسط مالک اجرا نشده است؛ بنابراین معیار «ثبت ۶۰ span همراه owner-run regression» با اجرای موفق مالک بسته شد؛ نتیجه در §9.152 ثبت شده و Task 033 به 6/8 (75%) می‌رسد. Semantic mapping و approval، و پذیرش Workbook مستقل دورهٔ بعد همچنان باقی هستند.
 
 ### فایل‌های تغییرکرده
 
@@ -4745,3 +4745,20 @@ Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Tas
 - این Master Packet
 
 دستیار تست، migration، script یا عملیات دیتابیس اجرا نکرده است.
+ 
+## §9.152 — تأیید مالک برای ثبت دسته‌ای ۶۰ Extraction Span — 2026-12-09
+
+کاربر مجموعهٔ تست هدف را پس از دریافت پیاده‌سازی §9.151 اجرا کرد و نتیجهٔ زیر را گزارش داد:
+
+```text
+60 passed in 12.46s
+```
+
+- تست ثبت Candidate در DRAFT آزمایشی، تطبیق ۶۰ span با Candidate، پوشش ۴۵۹ سلول، رد batch ناقص ۵۹تایی پیش از هر INSERT و حفظ وضعیت DRAFT بدون approval را با موفقیت گذراند.
+- معیار «ثبت دقیق ۶۰ extraction span و owner-run regression» بسته شد.
+- پیشرفت معیارمحور Task 033 از 5/8 (63%) به **6/8 (75%)** افزایش یافت.
+- Task 033 همچنان PARTIAL است. دو معیار باقی‌مانده: تکمیل semantic mapping و approval؛ پذیرش مستقل Workbook دورهٔ بعد از طریق Adapter و Writer.
+- این تست از دیتابیس موقت تست استفاده کرده است؛ هیچ DRAFT عملیاتی در Catalog ایجاد نشده و Candidate همچنان `CANDIDATE_ONLY_NOT_APPROVED` است.
+- وضعیت وزنی کل پروژه همچنان 65% است؛ این شاخص با بسته‌شدن رسمی Task تغییر می‌کند، نه با پیشرفت معیارهای درون Task.
+- هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد.
+
