@@ -6,7 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from src.core.database import Base
-from src.migrations.runner import MigrationRunner
+from src.migrations.runner import MigrationRunner, _apply_remove_forecast_output_persistence_final
 from src.models.audit import IngestionRun  # noqa: F401
 from src.models.entity import Company, Industry
 from src.models.fx import FXConversionRule, FXRate  # noqa: F401
@@ -27,12 +27,12 @@ from src.models.share_action import CorporateAction, ShareCountHistory  # noqa: 
 from src.models.forecast import LegacyForecastBase
 
 
-def test_clean_install_migrations_reach_version_seventeen_without_forecast_tables():
+def test_clean_install_migrations_reach_version_eighteen_without_forecast_tables():
     engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(engine)
 
-    assert runner.upgrade() == 17
-    assert runner.upgrade() == 17
+    assert runner.upgrade() == 18
+    assert runner.upgrade() == 18
     tables = set(inspect(engine).get_table_names())
     assert "normalized_financial_fact_inputs" in tables
     assert not ({"forecast_versions", "forecast_input_refs"} & tables)
@@ -45,7 +45,7 @@ def test_clean_install_migrations_reach_version_seventeen_without_forecast_table
 
     with engine.connect() as connection:
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert versions == list(range(1, 18))
+    assert versions == list(range(1, 19))
     fiscal_calendar_cols = {
         c["name"]
         for c in inspect(engine).get_columns("canonical_company_fiscal_calendars")
@@ -80,8 +80,8 @@ def test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows():
         connection.execute(text("INSERT INTO forecast_input_refs (forecast_version_id, fact_key) VALUES (:id, 'REV')"), {"id": forecast_id})
 
     runner = MigrationRunner(engine)
-    assert runner.upgrade() == 17
-    assert runner.upgrade() == 17
+    assert runner.upgrade() == 18
+    assert runner.upgrade() == 18
     tables = set(inspect(engine).get_table_names())
     assert not ({"forecast_versions", "forecast_input_refs"} & tables)
     assert "normalized_financial_fact_inputs" in tables
@@ -93,7 +93,97 @@ def test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows():
         assert connection.execute(text("SELECT shares_outstanding FROM share_count_history")).scalar_one() == 1000
         assert connection.execute(text("SELECT source FROM corporate_actions")).scalar_one() == "preserve-action"
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert versions == list(range(1, 18))
+    assert versions == list(range(1, 19))
+
+
+def test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen():
+    engine = create_engine("sqlite:///:memory:")
+    runner = MigrationRunner(engine)
+    assert runner.upgrade() == 18
+    with engine.begin() as connection:
+        # Use the runner's exact legacy-v9 history names for the shared suffix.
+        connection.execute(text(
+            "UPDATE schema_migrations SET name='codal_excel_source_metadata' WHERE version=9"
+        ))
+        for version, name in (
+            (10, "canonical_jalali_excel_writer_after_legacy_v9"),
+            (11, "market_fx_approval_scope_schema_after_legacy_v9"),
+            (12, "canonical_share_history_after_legacy_v9"),
+            (13, "valid_jalali_and_derived_input_guards_after_legacy_v9"),
+            (14, "company_report_template_catalog_after_legacy_v9"),
+            (15, "template_catalog_guard_hardening_after_legacy_v9"),
+            (16, "template_catalog_mutation_hardening_after_legacy_v9"),
+            (17, "canonical_value_conversion_policy_after_legacy_v9"),
+            (18, "shared_bank_template_scope_after_legacy_v9"),
+        ):
+            connection.execute(text(
+                "UPDATE schema_migrations SET name=:name WHERE version=:version"
+            ), {"name": name, "version": version})
+    LegacyForecastBase.metadata.create_all(bind=engine)
+    assert runner.upgrade() == 19
+    assert runner.upgrade() == 19
+    assert not ({"forecast_versions", "forecast_input_refs"} & set(inspect(engine).get_table_names()))
+    with engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT version FROM schema_migrations ORDER BY version"
+        )).scalars().all() == list(range(1, 20))
+        assert connection.execute(text(
+            "SELECT name FROM schema_migrations WHERE version=19"
+        )).scalar_one() == "forecast_output_persistence_removed_final_after_legacy_v9"
+
+
+def test_final_forecast_removal_is_noop_when_target_tables_are_absent():
+    engine = create_engine("sqlite:///:memory:")
+    _apply_remove_forecast_output_persistence_final(engine)
+    _apply_remove_forecast_output_persistence_final(engine)
+    assert not ({"forecast_versions", "forecast_input_refs"} & set(inspect(engine).get_table_names()))
+
+
+def test_final_forecast_removal_preserves_unrelated_source_data():
+    engine = create_engine("sqlite:///:memory:")
+    LegacyForecastBase.metadata.create_all(bind=engine, tables=[
+        LegacyForecastBase.metadata.tables["forecast_versions"],
+        LegacyForecastBase.metadata.tables["forecast_input_refs"],
+    ])
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE preserved_source (id INTEGER PRIMARY KEY, value TEXT NOT NULL)"))
+        connection.execute(text("INSERT INTO preserved_source (id, value) VALUES (1, 'keep-me')"))
+
+    _apply_remove_forecast_output_persistence_final(engine)
+    with engine.connect() as connection:
+        assert connection.execute(text("SELECT value FROM preserved_source WHERE id=1")).scalar_one() == "keep-me"
+    assert "preserved_source" in set(inspect(engine).get_table_names())
+    assert not ({"forecast_versions", "forecast_input_refs"} & set(inspect(engine).get_table_names()))
+
+
+@pytest.mark.parametrize("dependency_ddl,expected_error", [
+    (
+        "CREATE TABLE external_forecast_ref (id INTEGER PRIMARY KEY, forecast_id INTEGER "
+        "REFERENCES forecast_versions(forecast_version_id))",
+        "FORECAST_OUTPUT_DROP_EXTERNAL_FOREIGN_KEY",
+    ),
+    (
+        "CREATE VIEW external_forecast_view AS SELECT forecast_version_id FROM forecast_versions",
+        "FORECAST_OUTPUT_DROP_EXTERNAL_VIEW",
+    ),
+    (
+        "CREATE TRIGGER external_forecast_trigger AFTER INSERT ON external_trigger_host "
+        "BEGIN SELECT forecast_version_id FROM forecast_versions LIMIT 1; END",
+        "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER",
+    ),
+])
+def test_final_forecast_removal_fails_closed_on_external_dependencies(dependency_ddl, expected_error):
+    engine = create_engine("sqlite:///:memory:")
+    LegacyForecastBase.metadata.create_all(bind=engine, tables=[
+        LegacyForecastBase.metadata.tables["forecast_versions"],
+        LegacyForecastBase.metadata.tables["forecast_input_refs"],
+    ])
+    with engine.begin() as connection:
+        connection.execute(text("CREATE TABLE external_trigger_host (id INTEGER PRIMARY KEY)"))
+        connection.execute(text(dependency_ddl))
+    with pytest.raises(RuntimeError, match=expected_error):
+        _apply_remove_forecast_output_persistence_final(engine)
+    assert {"forecast_versions", "forecast_input_refs"}.issubset(set(inspect(engine).get_table_names()))
 
 
 def test_current_report_version_unique_index_is_present_on_bootstrap():

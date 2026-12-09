@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from datetime import datetime, timezone
+import sqlite3
 import re
 from typing import Callable, Iterable
 
@@ -184,6 +185,194 @@ def _apply_remove_forecast_output_persistence(engine: Engine) -> None:
     with engine.begin() as connection:
         connection.execute(text("DROP TABLE IF EXISTS forecast_input_refs"))
         connection.execute(text("DROP TABLE IF EXISTS forecast_versions"))
+
+
+_FORECAST_OUTPUT_TABLES = frozenset({
+    "forecast_input_refs",
+    "forecast_versions",
+})
+
+
+def _quote_sqlite_identifier(identifier: str) -> str:
+    return '"' + identifier.replace('"', '""') + '"'
+
+
+def _sqlite_statement_reads(connection, statement: str) -> set[str]:
+    """Return tables SQLite resolves while compiling a read-only statement."""
+    dbapi_connection = connection.connection.driver_connection
+    tables_read: set[str] = set()
+
+    def _authorize(action, arg1, _arg2, _database, _source):
+        if action == sqlite3.SQLITE_READ and arg1:
+            tables_read.add(arg1)
+        return sqlite3.SQLITE_OK
+
+    dbapi_connection.set_authorizer(_authorize)
+    try:
+        cursor = dbapi_connection.cursor()
+        try:
+            cursor.execute("EXPLAIN " + statement).fetchall()
+        finally:
+            cursor.close()
+    finally:
+        dbapi_connection.set_authorizer(None)
+    return tables_read
+
+
+def _sqlite_view_and_trigger_dependencies(connection) -> None:
+    """Fail closed when a view or trigger depends on a Forecast output table."""
+    inspector = inspect(connection)
+    for view_name in inspector.get_view_names():
+        definition = inspector.get_view_definition(view_name)
+        if definition is None:
+            raise RuntimeError(
+                "FORECAST_OUTPUT_DROP_UNKNOWN_VIEW: "
+                f"could not inspect view {view_name!r}; no Forecast table was dropped."
+            )
+        try:
+            reads = _sqlite_statement_reads(
+                connection,
+                f"SELECT * FROM {_quote_sqlite_identifier(view_name)}",
+            )
+        except Exception as exc:
+            raise RuntimeError(
+                "FORECAST_OUTPUT_DROP_VIEW_INSPECTION_FAILED: "
+                f"could not resolve view {view_name!r}; no Forecast table was dropped."
+            ) from exc
+        dependency = reads & _FORECAST_OUTPUT_TABLES
+        if dependency:
+            raise RuntimeError(
+                "FORECAST_OUTPUT_DROP_EXTERNAL_VIEW: "
+                f"view {view_name!r} depends on {sorted(dependency)!r}; "
+                "no Forecast table was dropped."
+            )
+
+    triggers = connection.exec_driver_sql(
+        "SELECT name, tbl_name FROM sqlite_master "
+        "WHERE type = 'trigger' AND name NOT LIKE 'sqlite_%'"
+    ).mappings().all()
+    tables = set(inspector.get_table_names())
+    for trigger in triggers:
+        trigger_name = trigger["name"]
+        trigger_table = trigger["tbl_name"]
+        if trigger_table in _FORECAST_OUTPUT_TABLES:
+            raise RuntimeError(
+                "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER: "
+                f"trigger {trigger_name!r} is attached to a Forecast output table; "
+                "no Forecast table was dropped."
+            )
+        if trigger_table not in tables:
+            raise RuntimeError(
+                "FORECAST_OUTPUT_DROP_UNKNOWN_TRIGGER: "
+                f"trigger {trigger_name!r} has unknown table {trigger_table!r}; "
+                "no Forecast table was dropped."
+            )
+        table_columns = inspector.get_columns(trigger_table)
+        writable_columns = [
+            column["name"] for column in table_columns
+            if column.get("computed") is None and column.get("identity") is None
+        ]
+        quoted_table = _quote_sqlite_identifier(trigger_table)
+        if writable_columns:
+            assignments = ", ".join(
+                f"{_quote_sqlite_identifier(column)} = "
+                f"{_quote_sqlite_identifier(column)}"
+                for column in writable_columns
+            )
+            statements = (
+                f"UPDATE {quoted_table} SET {assignments} WHERE 0",
+                f"INSERT INTO {quoted_table} DEFAULT VALUES",
+                f"DELETE FROM {quoted_table} WHERE 0",
+            )
+        else:
+            statements = (
+                f"UPDATE {quoted_table} SET rowid = rowid WHERE 0",
+                f"INSERT INTO {quoted_table} DEFAULT VALUES",
+                f"DELETE FROM {quoted_table} WHERE 0",
+            )
+        try:
+            reads = set().union(*(
+                _sqlite_statement_reads(connection, statement)
+                for statement in statements
+            ))
+        except Exception as exc:
+            raise RuntimeError(
+                "FORECAST_OUTPUT_DROP_TRIGGER_INSPECTION_FAILED: "
+                f"could not resolve trigger {trigger_name!r}; "
+                "no Forecast table was dropped."
+            ) from exc
+        dependency = reads & _FORECAST_OUTPUT_TABLES
+        if dependency:
+            raise RuntimeError(
+                "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER: "
+                f"trigger {trigger_name!r} depends on {sorted(dependency)!r}; "
+                "no Forecast table was dropped."
+            )
+
+
+def _apply_remove_forecast_output_persistence_final(engine: Engine) -> None:
+    """CHANGE-018/019: remove only retired Forecast output tables safely."""
+    if engine.dialect.name != "sqlite":
+        tables = set(inspect(engine).get_table_names())
+        if tables & _FORECAST_OUTPUT_TABLES:
+            raise RuntimeError(
+                "FORECAST_OUTPUT_DROP_UNVERIFIED_DIALECT: refusing to remove "
+                "Forecast tables because FK/view/trigger dependencies cannot "
+                "be verified safely for this dialect."
+            )
+        return
+
+    with engine.connect() as connection:
+        # Take a write reservation before dependency inspection. The checks and
+        # both DDL statements then share one transaction; any failure rolls back.
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        try:
+            tables = set(inspect(connection).get_table_names())
+            present = tables & _FORECAST_OUTPUT_TABLES
+            if not present:
+                connection.commit()
+                return
+
+            inspector = inspect(connection)
+            try:
+                for table_name in sorted(tables):
+                    for foreign_key in inspector.get_foreign_keys(table_name):
+                        referred_table = foreign_key.get("referred_table")
+                        if not referred_table:
+                            raise RuntimeError(
+                                "FORECAST_OUTPUT_DROP_UNKNOWN_FOREIGN_KEY: "
+                                f"could not identify a referenced table from {table_name!r}."
+                            )
+                        if (
+                            table_name not in _FORECAST_OUTPUT_TABLES
+                            and referred_table in _FORECAST_OUTPUT_TABLES
+                        ):
+                            raise RuntimeError(
+                                "FORECAST_OUTPUT_DROP_EXTERNAL_FOREIGN_KEY: "
+                                f"table {table_name!r} references {referred_table!r}; "
+                                "no Forecast table was dropped."
+                            )
+                _sqlite_view_and_trigger_dependencies(connection)
+            except RuntimeError:
+                raise
+            except Exception as exc:
+                raise RuntimeError(
+                    "FORECAST_OUTPUT_DROP_DEPENDENCY_INSPECTION_FAILED: "
+                    "could not verify all FK/view/trigger dependencies; "
+                    "no Forecast table was dropped."
+                ) from exc
+
+            # Child first: forecast_input_refs references forecast_versions.
+            connection.exec_driver_sql(
+                'DROP TABLE IF EXISTS "forecast_input_refs"'
+            )
+            connection.exec_driver_sql(
+                'DROP TABLE IF EXISTS "forecast_versions"'
+            )
+            connection.commit()
+        except Exception:
+            connection.rollback()
+            raise
 
 
 def _apply_canonical_jalali_excel_schema(engine: Engine) -> None:
@@ -1119,6 +1308,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(15, "template_catalog_mutation_hardening", _apply_template_catalog_mutation_hardening),
         Migration(16, "canonical_value_conversion_policy", _apply_canonical_value_conversion_policy),
         Migration(17, "shared_bank_template_scope", _apply_shared_bank_template_scope),
+        Migration(18, "forecast_output_persistence_removed_final", _apply_remove_forecast_output_persistence_final),
     )
 
 
@@ -1134,6 +1324,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", _apply_template_catalog_mutation_hardening),
         Migration(17, "canonical_value_conversion_policy_after_legacy_v9", _apply_canonical_value_conversion_policy),
         Migration(18, "shared_bank_template_scope_after_legacy_v9", _apply_shared_bank_template_scope),
+        Migration(19, "forecast_output_persistence_removed_final_after_legacy_v9", _apply_remove_forecast_output_persistence_final),
     )
 
 

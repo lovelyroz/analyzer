@@ -70,3 +70,14 @@
 11. **فرمان تست پیشنهادی:** لازم نیست؛ این Task ممیزی فقط‌خواندنی بود و تست اجرا نشد.
 
 12. **کارهای خارج از محدوده:** هیچ کد، schema، migration، دیتابیس، تست یا سندی تغییر نکرد؛ هیچ تست، اسکریپت، lint یا فرمان Git اجرا نشد. Taskهای 055 و 056 انجام نشدند.
+
+
+
+- **Task:** `055 · S7-T027`
+- **وضعیت:** DONE
+- **فایل‌های تغییرکرده:** `src/migrations/runner.py`، `src/tests/test_stage1_database_integrity.py`، `src/tests/test_migration_12_constraints.py`
+- **Migrationهای جدید:** نسخهٔ ۱۸ برای clean lineage با نام `forecast_output_persistence_removed_final` و نسخهٔ ۱۹ برای legacy-v9 lineage با نام `forecast_output_persistence_removed_final_after_legacy_v9`.
+- **رفتار حذف:** فقط جدول‌های `forecast_input_refs` و سپس `forecast_versions` حذف می‌شوند. اگر جدول‌ها وجود نداشته باشند، migration بدون خطا عبور می‌کند. وابستگی خارجی FK، view یا trigger باعث توقف امن و rollback می‌شود؛ برای dialect غیر SQLite نیز در صورت وجود جدول‌های هدف، migration fail-closed می‌کند.
+- **تست‌ها:** پوشش هر دو lineage، اجرای تکراری، نبود جدول‌های هدف، حفظ دادهٔ نامرتبط و توقف در حضور وابستگی اضافه شد. شکست ثبت‌شده در `zErrors.md` برطرف شد: fixtureها اکنون فقط جدول‌های Forecast موردنیاز را می‌سازند.
+- **نتیجهٔ اجرا:** طبق خروجی شما، `43 passed in 11.20s` با فرمان `pytest src/tests/test_stage1_database_integrity.py src/tests/test_migration_12_constraints.py`.
+- **محدودیت:** migration روی دیتابیس عملیاتی اجرا نشده است.
