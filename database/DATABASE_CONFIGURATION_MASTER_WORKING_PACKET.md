@@ -5349,3 +5349,27 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 ### تأیید GitHub
 - DB-DES-023 ایجاد شد؛ commit: e3ce5b738e3908fbdb507d6974b977404c235811
+
+## §9.170 — طرح مرحله‌ای Migration برای Semantic Mapping V1 — 2026-12-09
+
+بر پایهٔ ممیزی ORM در DB-DES-022 و تصمیم‌های reconciliation در DB-DES-023، طرح forward-only در سند زیر تدوین شد:
+
+`database/reports/DB_DES_024_STAGED_SEMANTIC_MAPPING_FORWARD_MIGRATION_PLAN.md`
+
+### پوشش طرح
+- کنترل lineage واقعی Migration و دو مسیر شناخته‌شدهٔ clean-install تا نسخهٔ 17 و legacy-v9 recovery تا نسخهٔ 18؛ جلوگیری از فرض یکسان بودن شماره‌ها بین دو lineage.
+- preflight فقط‌خواندنی با کنترل schema inventory، duplicate/orphan، نسخهٔ Template در Worksheet/Node، range roleها، هویت ReportVersion، provenance و ابعاد تاریخی.
+- ترتیب مرحله‌ای: Template ownership/scoped keys؛ HeaderPath و RowAxis؛ InterpretationStandardVersion و catalogها؛ MeasurementPolicy و SemanticMappingRule؛ اتصال Canonical ReportVersion/Fact/Provenance؛ سپس Resolver/Admission/Writer cutover و cleanup اختیاری.
+- ضوابط SQLite برای candidate keyهای والد قبل از composite FK، rebuild امن جدول، foreign_keys در هر connection، ترتیب Triggerها، atomicity و اعتبارسنجی integrity.
+- طبقه‌بندی غیرمخرب LEGACY_UNMAPPED برای هویت یا lineage تاریخی نامشخص؛ ممنوعیت جعل Rule، approval، Dimension، HeaderPath یا RowAxis.
+- محدودیت rollback و لزوم backup قابل‌بازیابی؛ ماتریس پذیرش آینده برای lineage، کلیدهای مرکب، completeness، measurement، lifecycle، provenance و atomicity.
+
+### مرزبندی و وضعیت
+- DB-DES-024 صرفاً طرح طراحی است؛ هیچ ORM، Migration، Trigger، runtime، داده، seed، approval یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست، فرمان برنامه‌ای یا Migration اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ این سند هیچ معیار Workbook acceptance را نمی‌بندد.
+- Stage 7 خارج از محدوده باقی ماند و به ایجنت محلی واگذار است.
+- قدم بعدی: بازبینی طراحی DB-DES-024 در برابر مدل‌ها و Migrationهای واقعی، به‌ویژه نام دقیق جدول‌ها، lineage، وابستگی Triggerها و امکان‌پذیری rebuild در SQLite. هنوز مجوز پیاده‌سازی ORM یا Migration صادر نشده است.
+
+### تأیید GitHub
+- DB-DES-024 ایجاد شد؛ commit: 92ccc69b8ab8bb6a59275d76d02a049eebb98caf
