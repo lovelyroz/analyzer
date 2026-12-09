@@ -684,3 +684,85 @@ Snapshot Report باید به `backup_set_id` و `set_manifest_sha256` bind شو
 - DB-DES-042 پس از fetch تأیید شد؛ blob SHA: `8b0d484803f70dfb1e88ab82cd9fc6b50ca0bbd5`.
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard Database بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
 - هیچ کد، JSON Schema اجرایی، module allowlist، query، verifier، test، fixture اجرایی، migration، ORM، schema، history، data یا database تغییر نکرد. هیچ test/command اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد. Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+
+---
+
+## 18. Amendment 6 — G4 Canonical Parser Profiles و G5 Backup/WAL Registry Evidence Review (2026-12-10)
+
+برای بررسی تجمیعی دو Gate مستقل G4 و G5، سند مستقل database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_REVIEW_V1.md ایجاد شد.
+
+### یافته‌های G4 — Canonical Parser Profiles
+
+- DB-DES-036 و DB-DES-039 حفظ raw SQL و canonicalization معنایی را از هم جدا می‌کنند؛ semantic comparison فقط با parser versioned و بدون ambiguity مجاز است.
+- قراردادها taxonomy و ساختارهای canonical مربوط به table/constraint، index expression و partial predicate، trigger، view، virtual table و shadow table را توصیف می‌کنند.
+- منابع بررسی‌شده parser implementation واقعی، نسخه/build pin‌شده، grammar coverage matrix، source/build provenance یا test vectors مستقل ارائه نمی‌کنند.
+- بنابراین هیچ parser profile یا canonicalizer تأیید/allowlist نشد.
+- **G4: BLOCKED — PARSER IMPLEMENTATION, VERSION AND GRAMMAR-COVERAGE EVIDENCE MISSING.**
+- raw capture از semantic equivalence جدا می‌ماند؛ unsupported/ambiguous construct نباید با regex، heuristic یا fallback خاموش canonicalize شود و نتیجهٔ semantic باید INDETERMINATE بماند.
+
+### یافته‌های G5 — Backup Method / WAL Registry
+
+- DB-DES-036 و DB-DES-037 snapshot مستقل و سازگار را لازم می‌دانند؛ کپی سادهٔ MAIN_DB در حضور WAL به‌تنهایی کافی نیست.
+- mode=ro و hash قبل/بعد به‌تنهایی consistency اولیهٔ WAL set را اثبات نمی‌کنند؛ immutable=1 نیز فقط با evidence مستقل immutability قابل بررسی است.
+- DB-DES-039 §14.9 ساختار backup set و member digestها را تعیین می‌کند، اما method registry، role policy وابسته به روش، consistency evidence واقعی و restore qualification را ارائه نمی‌دهد.
+- مکانیزم‌های SQLite Online Backup API، VACUUM INTO و filesystem coordinated snapshot فقط candidateهای بررسی‌اند؛ هیچ‌کدام انتخاب یا تأیید نشدند.
+- **G5: BLOCKED — APPROVED BACKUP METHOD, WAL POLICY AND CONSISTENCY EVIDENCE MISSING.**
+- هیچ backup method، WAL/SHM policy یا restore method تأیید/allowlist نشد.
+
+### وابستگی‌ها و تصمیم بعدی
+
+- G4 و G5 مستقل‌اند؛ بسته‌شدن یکی دیگری را نمی‌بندد.
+- G3 module trust و G10 SQLite capability matrix همچنان مستقل‌اند؛ G1/G2 و G6–G9 نیز مستقل باقی می‌مانند.
+- بستن G4 نیازمند parser implementation/version/build، grammar coverage، unsupported behavior و test vectors معتبر است.
+- بستن G5 نیازمند backup method واقعی و version-pinned برای runtime هدف، WAL/SHM role policy، consistency evidence قابل verify، restore qualification و approval است.
+- DB-DES-043 یک evidence review تجمیعی است، نه registry اجرایی و نه مجوز پیاده‌سازی.
+
+### تغییرات و مرزبندی
+
+- DB-DES-043 creation commit: a0e19ae0f551af50689d0b295409fe82f7394e6d.
+- هیچ کد، JSON Schema اجرایی، parser، canonicalizer، backup method، WAL policy، test vector اجرایی، test، fixture اجرایی، verifier، Runner، migration، ORM، schema، history، data یا database تغییر نکرد.
+- هیچ تست/اسکریپت/برنامه/فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Database Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65% و Task 033 برابر 6/8 (75%).
+- Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+---
+
+## 19. Amendment 7 — G6 Authorization Trust و G7 Expiry/Trusted-Time Evidence Review (2026-12-10)
+
+برای بررسی تجمیعی دو Gate امنیت Authorization، سند مستقل DB-DES-044 ایجاد شد:
+database/reports/DB_DES_044_AUTHORIZATION_TRUST_AND_EXPIRY_POLICY_EVIDENCE_REVIEW_V1.md
+
+### یافته‌های G6 — Authorization Trust
+
+- DB-DES-034 تفکیک Observation، Manifest matching و owner Authorization را مقرر می‌کند؛ قبولی مراحل فنی، مجوز Recovery نیست.
+- DB-DES-035 §6 وجود approver identity و روش هویت/امضای قابل ممیزی طبق policy سازمانی را لازم می‌داند، اما identity scheme، issuer، trust root یا signature infrastructure را انتخاب نمی‌کند.
+- DB-DES-036 §6 می‌گوید هویت approver و امضای دیجیتال فقط با زیرساخت مستقل و قابل اعتماد قابل تأیید است.
+- DB-DES-038 Milestone A را از identity verification، signature verification، key management و اثبات authority خارج می‌کند.
+- هیچ issuer/trust root، identity namespace، signature/attestation profile، role-to-scope mapping، revocation source یا key lifecycle policy واقعی و تأییدشده در منابع بررسی‌شده وجود ندارد.
+- **G6: BLOCKED — TRUSTED ISSUER/IDENTITY, CRYPTOGRAPHIC PROFILE AND REVOCATION EVIDENCE MISSING.**
+
+### یافته‌های G7 — Expiry و Trusted Time
+
+- منابع مفهوم expiry/expiry condition و رد Authorization منقضی را مطرح می‌کنند، اما field inventory و semantics کامل و machine-implementable ندارند.
+- DB-DES-038 فقط اجازهٔ expiry evaluation را در صورت وجود field و semantics دقیقاً تعریف‌شده در schema supplement مصوب می‌دهد؛ reference instant باید ورودی صریح UTC باشد و clock ضمنی ممنوع است.
+- clock authority، evidence قالب/منشأ زمان، uncertainty، skew، grace و boundary semantics تصویب نشده‌اند.
+- created_at_utc و approved_at_utc ادعاهای داخل Artifact هستند و trusted clock evidence محسوب نمی‌شوند.
+- **G7: BLOCKED — EXPIRY FIELD SEMANTICS, TRUSTED CLOCK AUTHORITY AND SKEW/GRACE POLICY MISSING.**
+
+### معیارهای بستن و وابستگی
+
+- G6 نیازمند identity/issuer واقعی، trust root و custody، signature/attestation profile با exact signed bytes، role/scope authorization، revocation/freshness و key lifecycle است.
+- G7 نیازمند تصمیم mandatory expiry، schema دقیق، trusted clock evidence، uncertainty/skew/grace، boundary rules و رفتار fail-closed برای clock unavailable/untrusted است.
+- G6 و G7 مستقل گزارش می‌شوند؛ قبولی یکی، دیگری را نمی‌بندد. Authorization نهایی فقط پس از عبور هر دو Gate و تمام technical/binding prerequisites می‌تواند از نظر trust/time ارزیابی شود.
+- DB-DES-044 evidence review و closure checklist است؛ schema اجرایی یا policy registry ایجاد نمی‌کند.
+
+### مرزبندی
+
+- DB-DES-044 ایجاد شد؛ creation commit: b16f84f886c985d15905b978bec4fad54cbac40b.
+- هیچ identity provider، issuer، key، certificate، signature algorithm، attestation format، revocation source، clock authority، expiry duration، skew یا grace انتخاب/allowlist نشد.
+- هیچ کد، schema اجرایی، signature verifier، trust store، clock adapter، test، fixture، Recovery Runner، migration، ORM، schema، history، داده یا database تغییر نکرد.
+- هیچ test/script/application/command اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65% و Task 033 برابر 6/8 (75%).
+- Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.

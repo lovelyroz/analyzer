@@ -6152,3 +6152,80 @@ G1 lineage registry؛ G2 data-invariant query registry؛ G3 trusted virtual modu
 - DB-DES-039 Amendment 5 commit: `f10bc86bd847f7cb238b8a4a2857b12eee7cdf65`; verified blob SHA: `cfab9663b7cc039bb38177276a6342898882df91`.
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard Database بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
 - هیچ کد، JSON Schema اجرایی، module allowlist، query، verifier، test، fixture اجرایی، migration، ORM، schema، history، data یا database تغییر نکرد. هیچ test/command اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد. Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+
+## §9.193 — G4 Canonical Parser Profiles و G5 Backup/WAL Registry: بازبینی تجمیعی — 2026-12-10
+
+برای جلوگیری از خردشدن کار به اسناد کوچک مستقل، دو Gate مرتبط اما مستقل G4 و G5 در یک بستهٔ evidence review بررسی شدند. سند مرجع:
+
+database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_REVIEW_V1.md
+
+### یافته‌های G4
+
+- قراردادهای DB-DES-036 و DB-DES-039 حفظ raw SQL را از semantic canonicalization جدا می‌کنند و parser versioned و بدون ambiguity را لازم می‌دانند.
+- ساختارهای موردنیاز شامل table/constraints، index expression و partial predicate، trigger، view و virtual/shadow objects است.
+- در منابع بررسی‌شده parser implementation واقعی، نسخه/build pin‌شده، grammar coverage matrix، provenance و test vectors مستقل یافت نشد.
+- هیچ parser profile یا canonicalizer تأیید/allowlist نشد.
+- **G4: BLOCKED — PARSER IMPLEMENTATION, VERSION AND GRAMMAR-COVERAGE EVIDENCE MISSING.**
+
+### یافته‌های G5
+
+- snapshot مستقل و سازگار لازم است؛ کپی سادهٔ MAIN_DB در حضور WAL به‌تنهایی کافی نیست.
+- mode=ro و hash قبل/بعد به‌تنهایی consistency اولیهٔ WAL set را اثبات نمی‌کنند؛ immutable=1 نیز جایگزین روش backup نیست.
+- DB-DES-039 §14.9 ساختار backup set را تعریف می‌کند، اما method registry، WAL/SHM role policy وابسته به روش، consistency evidence واقعی و restore qualification موجود نیست.
+- SQLite Online Backup API، VACUUM INTO و filesystem coordinated snapshot صرفاً candidateهای بررسی هستند؛ هیچ‌کدام انتخاب یا تأیید نشدند.
+- **G5: BLOCKED — APPROVED BACKUP METHOD, WAL POLICY AND CONSISTENCY EVIDENCE MISSING.**
+
+### وابستگی‌ها و وضعیت
+
+- G4 و G5 مستقل‌اند؛ بسته‌شدن یکی دیگری را نمی‌بندد.
+- G3 و G10 و نیز G1/G2/G6–G9 همچنان مستقل باقی می‌مانند.
+- G4 به parser واقعی و version-pinned، grammar coverage، رفتار fail-closed و test evidence نیاز دارد.
+- G5 به backup method واقعی و version-pinned برای runtime هدف، WAL/SHM policy، consistency evidence قابل verify، restore qualification و approval نیاز دارد.
+- DB-DES-043 فقط evidence review است؛ هیچ registry اجرایی یا مجوز پیاده‌سازی ایجاد نمی‌کند.
+
+### تغییرات و مرزبندی
+
+- DB-DES-043 creation commit: a0e19ae0f551af50689d0b295409fe82f7394e6d.
+- DB-DES-043 creation commit: a0e19ae0f551af50689d0b295409fe82f7394e6d؛ verified blob SHA: b83e09797c46ecb134a0980ed67f1d3125fad9af.
+- DB-DES-039 Amendment 6 commit: e04564d8af755a5ee1595324b79f748f0157b9f0؛ verified blob SHA: ac124332a361e88e535551d6bce94d430356ef1a.
+- هیچ کد، JSON Schema اجرایی، parser، backup method، test، fixture اجرایی، verifier، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد.
+- هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
+- Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+## §9.194 — G6 Authorization Trust و G7 Expiry/Trusted-Time: بازبینی تجمیعی — 2026-12-10
+
+سند مرجع: database/reports/DB_DES_044_AUTHORIZATION_TRUST_AND_EXPIRY_POLICY_EVIDENCE_REVIEW_V1.md
+
+### G6 — Authorization Trust
+
+- DB-DES-035 §6 هویت approver و روش هویت/امضای قابل ممیزی را مطالبه می‌کند، اما زیرساخت احراز هویت یا امضای دیجیتال را انتخاب نمی‌کند.
+- DB-DES-036 §6 تأیید هویت و امضای approver را به زیرساخت مستقل و قابل اعتماد واگذار می‌کند؛ DB-DES-038 این قابلیت‌ها را از Milestone A خارج می‌کند.
+- identity namespace، issuer/trust root، signature/attestation profile، role/scope mapping، revocation source و key lifecycle تأییدشده موجود نیست.
+- **G6: BLOCKED — TRUSTED ISSUER/IDENTITY, CRYPTOGRAPHIC PROFILE AND REVOCATION EVIDENCE MISSING.**
+
+### G7 — Expiry/Trusted Time
+
+- expiry یا expiry condition در سطح مفهوم وجود دارد، اما field inventory و semantics کامل و قابل پیاده‌سازی ندارد.
+- DB-DES-038 expiry evaluation را مشروط به schema supplement مصوب و reference instant صریح UTC می‌کند؛ استفاده از clock ضمنی ممنوع است.
+- trusted clock authority، time evidence، uncertainty/skew، grace و boundary semantics تعیین نشده‌اند.
+- created_at_utc و approved_at_utc به‌تنهایی trusted time نیستند.
+- **G7: BLOCKED — EXPIRY FIELD SEMANTICS, TRUSTED CLOCK AUTHORITY AND SKEW/GRACE POLICY MISSING.**
+
+### معیار بستن و مرزبندی
+
+- G6 به identity/issuer واقعی، trust root/custody، signature profile و exact signed bytes، role/scope authorization، revocation/freshness و key lifecycle نیاز دارد.
+- G7 به تصمیم mandatory expiry، schema دقیق، clock authority/evidence، uncertainty/skew/grace و fail-closed boundary behavior نیاز دارد.
+- G6 و G7 مستقل‌اند؛ قبولی یکی دیگری را نمی‌بندد. Authorization نهایی تا عبور هر دو Gate و تمام technical/binding prerequisites non-authorizing باقی می‌ماند.
+- DB-DES-044 فقط evidence review و closure checklist است، نه registry اجرایی.
+
+### تغییرات و وضعیت
+
+- DB-DES-044 creation commit: b16f84f886c985d15905b978bec4fad54cbac40b؛ verified blob SHA: aee57b4b94966401d6baaa6899b322f20c4c1ab7.
+- DB-DES-039 Amendment 7 verified blob SHA: 7f448bb67fb5117ddde152ffd21ff7b2cc3e3fd7.
+- هیچ trust root، identity provider، issuer، signature/attestation profile، revocation source، clock authority یا expiry/skew/grace policy انتخاب یا allowlist نشد.
+- هیچ کد، schema اجرایی، signature verifier، clock adapter، test، fixture، Recovery Runner، migration، ORM، schema، history، data یا database تغییر نکرد؛ هیچ تست/فرمان اجرا نشد و دیتابیس عملیاتی باز نشد.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
+- Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
