@@ -5599,3 +5599,45 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 ### تأیید GitHub
 
 - DB-DES-030 ایجاد شد؛ commit: `3d87b9a6cbbe594aac95b62076ec44d5d62b3323`.
+
+
+## §9.177 — قرارداد حداقلی مرز تراکنش Runner و ماتریس Fixtureهای آزمون — 2026-12-09
+
+سند طراحی زیر بر اساس بررسی مستقیم Runner و آزمون‌های فعلی ایجاد شد:
+
+`database/reports/DB_DES_031_RUNNER_TRANSACTION_BOUNDARY_AND_TEST_FIXTURE_CONTRACT.md`
+
+### شواهد فعلی
+
+- `Migration.apply` هنوز Engine دریافت می‌کند و درج `schema_migrations` پس از اجرای Migration در transaction جداگانه انجام می‌شود.
+- helper افزودن ستون، برخی Migrationها را به چند transaction مستقل تقسیم می‌کند.
+- مسیر shared BANK scope از raw DBAPI connection و commit داخلی استفاده می‌کند و restoration خطای PRAGMA را در مسیر exception نادیده می‌گیرد.
+- آزمون‌های فعلی `test_stage1_database_integrity.py` و `test_migration_12_constraints.py` clean install تا v17 و رفتار Migration 12 را پوشش می‌دهند؛ آزمون مستقل برای connection identity، rollback هم‌زمان DDL/data/history و lineage validator در فهرست بررسی‌شده وجود نداشت.
+
+### قرارداد و ترتیب گام‌ها
+
+- API جدید Migration باید Connection-native و دارای context تغییرناپذیر شامل lineage و هویت منطقی/فیزیکی Migration باشد.
+- Migrationهای قدیمی تا زمان انتقال واقعی باید صریحاً Engine-bound و legacy/non-atomic باقی بمانند؛ wrapper ظاهری یا تغییر annotation، atomicity ایجاد نمی‌کند.
+- Runner مالک Connection، آغاز/پایان transaction و درج history خواهد بود. DDL، DML، postcondition و history insert باید روی یک Connection و در یک transaction انجام شوند.
+- transaction mode و روش آغاز SQLite باید روی نسخه‌های واقعی Python/sqlite3/SQLAlchemy با fixture موقت اثبات شود؛ گزینهٔ `BEGIN IMMEDIATE` از طریق transaction hook همچنان گزینهٔ نیازمند آزمون است، نه پیاده‌سازی نهایی.
+- PRAGMA foreign_keys در صورت نیاز، قبل از transaction و روی همان DBAPI connection تغییر می‌کند؛ restoration و read-back در مسیر موفق و خطا الزامی است؛ شکست restore باید connection را invalidate/discard کند.
+- validator باید کل history مرتب‌شده را با manifest همان lineage تطبیق دهد؛ gap، نام اشتباه، نسخهٔ اضافه، ترتیب ناسازگار و mixed lineage همگی fail-closed هستند.
+- مسیر وضعیت نامعلوم پس از قطع ارتباط فقط با بررسی مستقل history و postcondition تعیین تکلیف می‌شود؛ retry کور و history patch ممنوع است.
+
+### Milestoneها و ماتریس آزمون
+
+شش Milestone تعریف شد: transaction harness مستقل؛ synthetic Connection-native migration؛ lineage validator مستقل؛ اتصال validator/harness به Runner؛ انتقال مرحله‌ای Migrationهای قدیمی؛ سپس فعال‌سازی atomicity lineage و rebuild executor.
+
+ماتریس F01 تا F24 سناریوهای clean/legacy lineage، gap و mixed history، failure پس از DDL/data/history insert، یکسانی DBAPI connection، BEGIN، PRAGMA lifecycle، pool reuse، FK postcondition، idempotency، ambiguous restart و legacy boundary را پوشش می‌دهد. همهٔ fixtureهای اجرایی باید SQLite موقت باشند؛ synthetic migration فقط harness را اثبات می‌کند و مجوز ادعای atomicity Migrationهای فعلی نیست.
+
+### وضعیت و مرزبندی
+
+- DB-DES-031 صرفاً سند طراحی است؛ هیچ Runner، Migration، ORM، Trigger، تست، schema، داده یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست، اسکریپت یا فرمان برنامه‌ای اجرا نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این سند هیچ معیار Workbook acceptance را نمی‌بندد.
+- گام اجرایی بعدی در صورت مجوز، محدود به Milestone A و B روی SQLite موقت است؛ بدون تغییر Migrationهای production یا دیتابیس عملیاتی.
+
+### تأیید GitHub
+
+- DB-DES-031 ایجاد شد؛ commit: `036bf12b3b63ca9607698d95b0c1a76108c1a412`.
