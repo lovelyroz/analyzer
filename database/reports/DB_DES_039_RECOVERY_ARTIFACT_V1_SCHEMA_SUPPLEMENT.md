@@ -1,0 +1,436 @@
+# DB-DES-039 — V1 Recovery Artifact Schema Supplement
+
+**تاریخ:** 2026-12-10  
+**وضعیت:** DESIGN ONLY — schema supplement پیشنهادی؛ بدون مجوز پیاده‌سازی  
+**دامنه:** تکمیل schema ساختاری سه Artifact در DB-DES-035 برای بستن blockerهای DB-DES-038  
+**مراجع:** DB-DES-034، DB-DES-035، DB-DES-036 و Amendment 1 سند DB-DES-038
+
+## 1. هدف و اثر هنجاری
+
+DB-DES-035 envelope مشترک و فهرست مفاهیم payloadها را تعیین کرده بود، اما schema کامل nested، required/optional/nullability، قواعد Authorization و semantics انقضا را مشخص نکرده بود. این supplement برای هر سه Artifact یک قرارداد V1 قابل پیاده‌سازی پیشنهاد می‌کند.
+
+این سند در صورت تصویب، برای schema نسخهٔ `1.0.0` مرجع جزئیات ساختاری خواهد بود و ابهام‌های مشخص‌شده در DB-DES-038 §14.2 تا §14.6 را می‌بندد. تا زمان تصویب مستقل مالک، این سند DESIGN ONLY است و نباید به‌عنوان مجوز کدنویسی یا Recovery تفسیر شود.
+
+**قاعدهٔ تفسیر:** «required» یعنی کلید باید وجود داشته باشد؛ «nullable» یعنی مقدار `null` صریحاً مجاز است؛ «optional» یعنی کلید می‌تواند حذف شود. مگر آنکه خلافش ذکر شود، تمام objectها closed-world هستند و فیلد ناشناخته را رد می‌کنند. آرایه‌ها ترتیب خود را حفظ می‌کنند، مگر آنکه در §7 صریحاً set-like و دارای sort key اعلام شده باشند.
+
+## 2. قواعد مشترک و envelope
+
+### 2.1 Envelope دقیق
+
+هر Artifact دقیقاً این کلیدهای سطح بالا را دارد:
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `artifact_type` | string enum | بله | یکی از سه مقدار جدول زیر |
+| `schema_version` | string | بله | دقیقاً `1.0.0` |
+| `artifact_id` | string | بله | شناسهٔ immutable، 1..128 کاراکتر، بدون whitespace ابتدا/انتها |
+| `created_at_utc` | string | بله | RFC 3339 UTC با پسوند literal `Z` |
+| `producer` | object | بله | مطابق §2.2 |
+| `payload` | object | بله | schema وابسته به artifact_type |
+| `integrity` | object | بله | مطابق §2.3 |
+
+| Artifact | مقدار دقیق `artifact_type` |
+|---|---|
+| Manifest | `recovery_manifest` |
+| Report | `preflight_report` |
+| Authorization | `recovery_authorization` |
+
+Envelope و تمام nested objectهای امنیتی closed-world هستند. هیچ extension دلخواهی در V1 وجود ندارد. افزودن فیلد، تغییر نوع یا تغییر semantics مستلزم نسخهٔ schema جدید است؛ این تصمیم از سیاست کلی versioning در DB-DES-035 محدودتر و برای V1 قطعی است.
+
+### 2.2 Producer object
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `tool_name` | string | بله | 1..128؛ شناسهٔ ابزار، نه مسیر اجرایی |
+| `tool_version` | string | بله | نسخهٔ قابل‌ردیابی، 1..64 |
+| `build_id` | string | بله | شناسهٔ build immutable، 1..128 |
+| `build_sha256` | string | بله | 64 حرف lowercase hex |
+| `source_revision` | string/null | بله | full source-control revision یا null در صورت عدم وجود |
+| `runtime_id` | string/null | بله | شناسهٔ runtime/build environment یا null |
+
+Producer provenance توصیفی است؛ هیچ‌یک از این فیلدها به‌تنهایی امضای دیجیتال یا اثبات هویت producer نیست.
+
+### 2.3 Integrity object
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `algorithm` | string | بله | دقیقاً `SHA-256` |
+| `canonicalization` | string | بله | دقیقاً `RFC8785-JCS` |
+| `canonicalization_version` | string | بله | دقیقاً `1` |
+| `digest_scope` | string | بله | دقیقاً `ENVELOPE_WITHOUT_TOP_LEVEL_INTEGRITY` |
+| `digest` | string | بله | 64 حرف lowercase hex |
+
+Digest برابر است با SHA-256 روی domain prefix مختص نوع Artifact، سپس JCS UTF-8 bytes از کل envelope پس از حذف فقط عضو top-level به نام `integrity`. هیچ عضو دیگری حذف نمی‌شود. فرمول و prefixها عین DB-DES-035 §3.3 هستند. Integrity nested یا payload-only جایگزین این قاعده نیست.
+
+### 2.4 انواع پایه
+
+- تمام شناسه‌ها و enumها non-empty string هستند؛ مقادیر whitespace-only ممنوع‌اند.
+- timestampها UTC و با `Z` هستند؛ offset غیرصفر، زمان محلی و زمان فاقد timezone رد می‌شوند.
+- integerها در بازهٔ امن JSON و مطابق قید همان فیلد هستند؛ Boolean integer محسوب نمی‌شود.
+- float، exponent-form عددی، NaN و Infinity ممنوع‌اند.
+- digestهای SHA-256 دقیقاً 64 کاراکتر lowercase hex هستند.
+- رشتهٔ خالی، صفر و null معنای متفاوت دارند؛ coercion ممنوع است.
+- Unicode normalization انجام نمی‌شود.
+- تمام enumها case-sensitive هستند.
+
+## 3. Recovery Manifest payload
+
+کلیدهای payload دقیقاً عبارت‌اند از:
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `manifest_id` | string | بله | immutable ID، 1..128 |
+| `manifest_version` | string | بله | semantic version |
+| `status` | enum | بله | `DRAFT`, `REVIEWED`, `APPROVED_FOR_MATCHING`, `RETIRED` |
+| `target_lineage` | string enum/pattern | بله | طبق §3.1 |
+| `source_evidence` | array | بله | حداقل 1 عنصر |
+| `sqlite_compatibility` | object | بله | طبق §3.2 |
+| `canonicalization` | object | بله | طبق §3.3 |
+| `expected_inventory` | object | بله | طبق §3.4 |
+| `data_invariants` | array | بله | خالی مجاز |
+| `integrity_baseline` | object | بله | طبق §3.5 |
+| `postconditions` | array | بله | خالی فقط با دلیل ثبت‌شده |
+| `recovery_scope` | object | بله | طبق §3.6 |
+| `backup_restore` | object | بله | طبق §3.7 |
+| `verifier_requirement` | object | بله | طبق §3.8 |
+| `approval_policy` | object | بله | طبق §3.9 |
+
+### 3.1 Source evidence
+
+هر عضو `source_evidence[]` دقیقاً شامل:
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `evidence_id` | string | بله | یکتا درون Manifest |
+| `kind` | enum | بله | `source_control_commit`, `release_artifact`, `schema_snapshot`, `owner_attestation`, `other_traceable_artifact` |
+| `locator` | string | بله | شناسهٔ قابل بازیابی؛ نه صرفاً مسیر محلی |
+| `sha256` | string | بله | SHA-256 lowercase |
+| `captured_at_utc` | string | بله | RFC3339 UTC Z |
+| `provenance_note` | string | بله | 1..2048 |
+
+تکرار `evidence_id` ممنوع است. Manifest باید حداقل یک evidence مستقل داشته باشد. evidence ساخته‌شده صرفاً از snapshot ناشناخته lineage تاریخی را اثبات نمی‌کند.
+
+### 3.2 SQLite compatibility
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `minimum_version` | string | بله | نسخهٔ SQLite |
+| `maximum_version` | string/null | بله | null یعنی سقف تعریف نشده |
+| `required_compile_options` | string[] | بله | set-like؛ unique و مرتب lexicographically |
+| `forbidden_compile_options` | string[] | بله | set-like؛ unique و مرتب lexicographically |
+| `required_capabilities` | string[] | بله | set-like؛ unique و مرتب lexicographically |
+
+نام capability باید از شناسه‌های تعریف‌شده در capability profile verifier باشد؛ رشتهٔ ناشناخته در این آرایه رد می‌شود.
+
+### 3.3 Canonicalization profile
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `profile_id` | string | بله | شناسهٔ immutable |
+| `profile_version` | string | بله | نسخه |
+| `algorithm` | string | بله | برای Artifact: `RFC8785-JCS` |
+| `inventory_algorithm` | string | بله | شناسهٔ canonical inventory versioned |
+| `object_digest_algorithm` | string | بله | `SHA-256` |
+| `object_domain_prefix` | string | بله | دقیقاً `ANALYZER-SQLITE-OBJECT-V1\\n` در V1 |
+
+### 3.4 Expected inventory
+
+`expected_inventory` دقیقاً شامل `objects` و `unknown_object_policy` است.
+
+- `objects`: آرایهٔ object descriptor؛ حداقل یک مورد.
+- `unknown_object_policy`: فقط `REJECT_UNLESS_EXPLICITLY_LISTED`.
+
+هر descriptor:
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `object_type` | enum | بله | `table`, `index`, `trigger`, `view`, `sequence` |
+| `object_name` | string | بله | نام دقیق SQLite object |
+| `attached_to` | string/null | بله | برای trigger نام جدول؛ برای بقیه null مگر منبع آن را تعریف کند |
+| `requiredness` | enum | بله | `REQUIRED`, `OPTIONAL`, `FORBIDDEN` |
+| `canonical_definition` | object/null | بله | برای REQUIRED/OPTIONAL object، object؛ برای FORBIDDEN، null |
+| `definition_sha256` | string/null | بله | برای تعریف مورد انتظار SHA-256؛ برای FORBIDDEN، null |
+| `variance_policy` | enum | بله | `EXACT_ONLY`, `ALLOWLISTED_VARIANCE` |
+| `allowed_variances` | array | بله | خالی در EXACT_ONLY؛ در غیر این صورت bounded entries |
+
+هر variance entry دقیقاً شامل `variance_id`, `field_path`, `expected_value`, `allowed_values`, `rationale` است. `allowed_values` حداقل یک مقدار typed دارد. wildcard، regex آزاد و variance روی هویت object مجاز نیست.
+
+Canonical definition بر اساس نوع object:
+
+- **table:** `columns[]`, `constraints[]`, `without_rowid`, `strict`, `raw_sql`. هر column شامل `ordinal`, `name`, `declared_type`, `not_null`, `default_sql` (nullable), `primary_key_ordinal`, `hidden_code`, `collation` (nullable), `generated_kind` (enum: `NONE`, `VIRTUAL`, `STORED`). ترتیب columns حفظ می‌شود. هر constraint شامل `ordinal`, `kind` (`CHECK`, `UNIQUE`, `PRIMARY_KEY`, `FOREIGN_KEY`), `raw_sql` (nullable), `columns[]` (ترتیب‌دار) و `details` (typed object وابسته به kind) است.
+- **index:** `unique`, `origin`, `partial`, `key_terms[]`, `auxiliary_terms[]`, `where_sql` (nullable), `raw_sql`. هر term شامل `ordinal`, `term_kind` (`COLUMN`, `EXPRESSION`), `name` (nullable), `expression_sql` (nullable), `collation` (nullable), `descending`, `is_key`. ترتیب key terms حفظ می‌شود.
+- **trigger:** `attached_table`, `timing`, `event`, `when_sql` (nullable), `body_sql`, `raw_sql`.
+- **view:** `raw_sql` و `select_sql` (عین متن قابل مشاهده؛ semantic rewrite ممنوع).
+- **sequence:** `table_name`, `sequence_value` (integer غیرمنفی).
+
+برای هر نوع، کلیدهای تعریف‌شده closed-world هستند. اگر parser نتواند ساختار معنایی را بدون ابهام استخراج کند، raw evidence حفظ می‌شود اما نتیجهٔ semantic equivalence باید INDETERMINATE باشد؛ raw SQL با regex بازنویسی نمی‌شود.
+
+مجموعهٔ descriptorها تنها set-like array صریح در این supplement است و باید با tuple `(object_type, object_name)` مرتب شود. تکرار tuple ممنوع است. ترتیب داخلی ستون‌ها، constraintها، index terms و آرایه‌های معنایی حفظ می‌شود.
+
+### 3.5 Data invariants و integrity baseline
+
+هر data invariant شامل:
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `invariant_id` | string | بله | unique در Manifest |
+| `query_id` | string | بله | شناسهٔ ثابت در allowlist verifier |
+| `query_version` | string | بله | نسخهٔ query |
+| `read_only` | boolean | بله | دقیقاً true |
+| `parameters` | object | بله | typed، بدون SQL executable |
+| `expected_result` | object | بله | schema وابسته به query_id |
+| `comparator` | enum | بله | `EXACT`, `EQUALS`, `COUNT_EQUALS`, `SET_EQUALS` |
+| `tolerance` | integer/null | بله | null برای EXACT؛ integer غیرمنفی در صورت پشتیبانی query |
+| `description` | string | بله | 1..1024 |
+
+`integrity_baseline` شامل `integrity_check_expected` (دقیقاً آرایهٔ تک‌عضوی [`ok`])، `foreign_key_check_expected` (آرایهٔ خالی)، `comparison_policy` (فقط `EXACT`) و `baseline_id` است. این فیلدها انتظارهای Manifest هستند؛ تفسیر خروجی واقعی در Report ثبت می‌شود.
+
+### 3.6 Postconditions و recovery scope
+
+هر postcondition شامل `postcondition_id`, `check_id`, `parameters`, `expected_result`, `description` است. `postcondition_id` در Manifest یکتا است؛ آرایه ترتیب معنایی دارد و مرتب نمی‌شود.
+
+`recovery_scope` دقیقاً شامل:
+- `target_lineage`: برابر lineage اصلی Manifest؛
+- `operations[]`: حداقل یک ordered step؛
+- `forbidden_operations[]`: set-like enum unique و مرتب‌شده.
+
+هر operation step شامل `operation_id`, `operation_type`, `target_objects[]`, `inputs`, `preconditions[]`, `postconditions[]`, `description` است. operation ID یکتا؛ ترتیب steps الزاماً حفظ می‌شود. `operation_type` باید از allowlist نسخه‌دار ابزار recovery باشد و V1 هیچ type اجرایی را از طریق Milestone A dispatch نمی‌کند. forbidden values حداقل شامل `INFER_MIGRATION_HISTORY`, `INSERT_SYNTHETIC_HISTORY`, `DELETE_UNKNOWN_OBJECT`, `OVERWRITE_SOURCE_BACKUP` است.
+
+### 3.7 Backup/restore
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `backup_method_id` | string | بله | روش versioned و allowlisted |
+| `wal_policy` | enum | بله | `SQLITE_CONSISTENT_SNAPSHOT_REQUIRED` |
+| `backup_retention` | string | بله | policy شناسه‌دار |
+| `restore_method_id` | string | بله | روش versioned و allowlisted |
+| `rollback_required` | boolean | بله | در V1 دقیقاً true |
+| `source_backup_immutable` | boolean | بله | در V1 دقیقاً true |
+
+### 3.8 Verifier requirement
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `verifier_id` | string | بله | شناسهٔ verifier |
+| `minimum_version` | string | بله | نسخه |
+| `accepted_build_sha256` | string[] | بله | حداقل یک SHA-256؛ unique و مرتب |
+| `capability_profile_id` | string | بله | شناسهٔ profile نسخه‌دار |
+
+### 3.9 Approval policy
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `required_approver_count` | integer | بله | حداقل 1 |
+| `allowed_identity_schemes` | string[] | بله | حداقل یک scheme؛ unique و مرتب |
+| `variance_approval_required` | boolean | بله | در V1 دقیقاً true |
+| `approval_scope` | enum | بله | `EXACT_SNAPSHOT_AND_OPERATION_SET` |
+
+این policy صرفاً معیار لازم برای artifact Authorization است؛ وجود Manifest با status برابر APPROVED_FOR_MATCHING به معنی approval اجرای Recovery نیست.
+
+## 4. Preflight Report payload
+
+Payload دقیقاً شامل این فیلدهاست:
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `preflight_id` | string | بله | immutable ID |
+| `snapshot` | object | بله | §4.1 |
+| `environment` | object | بله | §4.2 |
+| `manifest_reference` | object | بله | §4.3 |
+| `observed_inventory` | object | بله | §4.4 |
+| `schema_fingerprint` | object | بله | §4.5 |
+| `object_results` | array | بله | خالی فقط اگر inventory صفر و علت ثبت شده باشد |
+| `data_invariant_results` | array | بله | خالی مجاز |
+| `integrity_results` | object | بله | §4.6 |
+| `history_observation` | object | بله | §4.7 |
+| `limitations` | array | بله | خالی مجاز |
+| `match_result` | enum | بله | §4.8 |
+| `recommendation` | object | بله | §4.9 |
+| `authorization_reference` | object/null | بله | null در preflight اولیه |
+
+### 4.1 Snapshot
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `snapshot_id` | string | بله | immutable |
+| `source_locator` | string | بله | locator؛ نه هویت مستقل |
+| `backup_artifact_id` | string | بله | artifact identity |
+| `byte_length` | integer | بله | غیرمنفی |
+| `sha256_before` | string | بله | SHA-256 |
+| `sha256_after` | string | بله | SHA-256؛ باید با before برابر باشد |
+| `stabilized_at_utc` | string | بله | RFC3339 UTC Z |
+| `backup_method_id` | string | بله | مطابق allowlist |
+| `wal_sidecar_state` | enum | بله | `NOT_APPLICABLE`, `COORDINATED_SET_INCLUDED`, `CHECKPOINTED_BY_APPROVED_METHOD`, `UNKNOWN` |
+| `snapshot_consistency_evidence_id` | string | بله | reference به evidence ثبت‌شده |
+
+### 4.2 Environment
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `os_name` | string | بله | non-empty |
+| `os_version` | string | بله | non-empty |
+| `runtime_name` | string | بله | non-empty |
+| `runtime_version` | string | بله | non-empty |
+| `sqlite_version` | string | بله | non-empty |
+| `sqlite_source_id` | string/null | بله | null فقط اگر runtime ارائه نمی‌کند |
+| `sqlite_compile_options` | string[] | بله | set-like unique lexicographic |
+| `verifier_id` | string | بله | شناسهٔ verifier |
+| `verifier_version` | string | بله | نسخه |
+| `verifier_build_sha256` | string | بله | SHA-256 |
+| `capability_profile_id` | string | بله | profile نسخه‌دار |
+| `capability_results` | array | بله | هر capability دقیقاً یک بار |
+
+هر capability result شامل `capability_id`, `available` (boolean), `evidence` (string/null) است. آرایه بر اساس capability_id مرتب و unique است.
+
+### 4.3 Manifest reference
+
+دقیقاً شامل `manifest_id`, `manifest_version`, `artifact_id`, `artifact_sha256` است. تمام مقادیر باید با Manifest ارائه‌شده و digest آن برابر باشند.
+
+### 4.4 Observed inventory
+
+شامل `raw_capture` (object)، `canonical_objects[]` و `capture_complete` (boolean) است. raw_capture opaque JSON object ولی closed-world برای schema verifier نیست؛ آن صرفاً evidence خام است و در هیچ query یا command تفسیر نمی‌شود. canonical_objects هر یک شامل `object_type`, `object_name`, `object_sha256`, `canonical_definition` است. آرایه بر اساس `(object_type, object_name)` مرتب و unique است. اگر capture_complete false باشد، EXACT_MATCH ممنوع است.
+
+### 4.5 Schema fingerprint
+
+شامل `algorithm` (دقیقاً SHA-256)، `canonicalizer_id`, `canonicalizer_version`, `object_count` (integer غیرمنفی)، `root_sha256` و `complete` (boolean) است. complete=false مانع EXACT_MATCH است.
+
+### 4.6 Integrity results
+
+شامل `integrity_check` و `foreign_key_check` و `baseline_comparison` است. هر check شامل `status` (`PASS`, `FAIL`, `ERROR`, `NOT_RUN`)، `rows` (array typed)، `diagnostic_code` (string/null) است. baseline_comparison یکی از `EXACT`, `DIFFERENT`, `UNAVAILABLE` است. ERROR/NOT_RUN/UNAVAILABLE مانع EXACT_MATCH است؛ FAIL/DIFFERENT mismatch است.
+
+### 4.7 History observation
+
+شامل `table_present` (boolean)، `table_schema_sql` (string/null)، `row_count` (integer غیرمنفی/null)، `rows[]`، `read_status` (`READ`, `ABSENT`, `ERROR`)، `classification` (enum: `EMPTY_DATABASE`, `KNOWN_CLEAN`, `KNOWN_LEGACY_V9`, `HISTORY_ABSENT_SCHEMA_PRESENT`, `HISTORY_PARTIAL_OR_MALFORMED`, `UNKNOWN_SCHEMA`, `UNREADABLE_OR_UNSTABLE`)، `legacy_prefix_evidence_ids[]` و `diagnostic_code` (string/null) است. هر row دقیقاً `version` (integer غیرمنفی) و `migration_name` (string) دارد. rows بر اساس version صعودی ثبت می‌شوند و نباید duplicate version داشته باشند؛ duplicate واقعی باید در report به‌صورت limitation/error حفظ شود و با دستکاری حذف نشود. در این حالت schema باید با representation raw_rows جداگانه در limitation ثبت شود؛ ردیف‌ها نباید از دست بروند.
+
+### 4.8 Match result
+
+فقط یکی از `EXACT_MATCH`, `EXPLAINED_VARIANCE`, `MISMATCH`, `INDETERMINATE`, `BLOCKED`. اولویت قطعی: BLOCKED > INDETERMINATE > MISMATCH > EXPLAINED_VARIANCE > EXACT_MATCH. هیچ Authorization نمی‌تواند این نتیجه را override کند.
+
+### 4.9 Recommendation و limitations
+
+Recommendation شامل `action` (`NO_ACTION`, `REVIEW_REQUIRED`, `STOP`)، `summary` (1..2048) و `proposed_operation_ids[]` (ordered) است. این فیلد توصیه است و هیچ operation را اجرا نمی‌کند.
+
+هر limitation شامل `limitation_id`, `severity` (`INFO`, `WARNING`, `BLOCKING`), `check_id`, `diagnostic_code`, `description` است. فهرست limitations ترتیب ثبت را حفظ می‌کند.
+
+## 5. Recovery Authorization payload
+
+### 5.1 تصمیم و هویت
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `authorization_id` | string | بله | immutable |
+| `authorization_version` | string | بله | semantic version |
+| `decision` | enum | بله | `APPROVE_EXACT_SCOPE`, `REJECT` |
+| `approver_identity` | object | بله | §5.2 |
+| `approved_at_utc` | string | بله | RFC3339 UTC Z |
+| `expires_at_utc` | string | بله | RFC3339 UTC Z؛ غیرقابل null |
+| `identity_evidence` | object | بله | §5.3 |
+
+### 5.2 Approver identity
+
+| Field | Type | Required | Constraint |
+|---|---|---:|---|
+| `identity_scheme` | string | بله | باید در Manifest approval_policy مجاز باشد |
+| `subject_id` | string | بله | شناسهٔ پایدار در authority مربوط |
+| `issuer` | string | بله | نام/شناسهٔ authority |
+| `display_name` | string/null | بله | صرفاً نمایشی |
+
+این object claim هویتی است و در Milestone A احراز نمی‌شود. رشتهٔ نام یا subject_id امضای معتبر نیست.
+
+### 5.3 Identity evidence
+
+شامل `evidence_type` (`SIGNED_ATTESTATION_REFERENCE`, `AUDIT_RECORD_REFERENCE`, `MANUAL_ATTESTATION_REFERENCE`)، `evidence_locator` (string)، `evidence_sha256` (SHA-256)، `verification_profile_id` (string) است. این ساختار reference قابل ممیزی را ثبت می‌کند؛ verifier مربوط به Milestone A صحت signature، identity یا authority را بررسی نمی‌کند.
+
+### 5.4 Snapshot و artifact bindings
+
+Authorization payload همچنین دقیقاً شامل:
+
+- `snapshot_binding`: `snapshot_id`, `backup_sha256`.
+- `manifest_binding`: `manifest_id`, `manifest_version`, `manifest_artifact_id`, `manifest_sha256`.
+- `preflight_binding`: `preflight_id`, `report_artifact_id`, `report_sha256`, `match_result`.
+- `operation_binding`: `operation_ids[]`, `operation_set_sha256`.
+- `postcondition_binding`: `postcondition_ids[]`, `postcondition_set_sha256`.
+- `restore_plan_binding`: `restore_plan_id`, `restore_plan_sha256`.
+- `target_lineage`: برابر Manifest target_lineage.
+- `approved_variance_ids[]`: set-like unique و مرتب؛ فقط برای EXPLAINED_VARIANCE مجاز و باید دقیقاً با varianceهای مجاز scope برابر باشد.
+- `decision_rationale`: string، 1..2048.
+
+تمام binding objectها required و closed-world هستند. شناسه‌ها و hashها باید با Manifest و Report مشخص برابر باشند. `match_result` در Authorization باید عین Report باشد. برای `APPROVE_EXACT_SCOPE`، match_result فقط EXACT_MATCH یا EXPLAINED_VARIANCE مجاز است؛ برای REJECT هر نتیجه‌ای مجاز است.
+
+### 5.5 Digest composition و order semantics
+
+سه digest ترکیبی به شکل زیر تعریف می‌شوند؛ همگی SHA-256 lowercase hex روی JCS UTF-8 bytes:
+
+1. `operation_set_sha256`: hash از آرایهٔ کامل operation step objects از Manifest، با ترتیب اصلی و بدون projection یا حذف توضیحات.
+2. `postcondition_set_sha256`: hash از آرایهٔ کامل postcondition objects از Manifest، با ترتیب اصلی.
+3. `restore_plan_sha256`: hash از object کامل backup_restore در Manifest.
+
+برای این سه digest، domain prefixهای ثابت:
+- `ANALYZER-RECOVERY-OPERATIONS-V1\\n`
+- `ANALYZER-RECOVERY-POSTCONDITIONS-V1\\n`
+- `ANALYZER-RECOVERY-RESTORE-PLAN-V1\\n`
+
+`operation_ids[]` و `postcondition_ids[]` باید دقیقاً ترتیب متناظر در Manifest را حفظ کنند. هر reordering، حذف، اضافه یا تغییر محتوا digest را عوض می‌کند. این digestهای ترکیبی صرفاً binding ساختاری‌اند؛ اجرای operation یا صحت restore plan را ثابت نمی‌کنند.
+
+### 5.6 Expiry semantics
+
+`expires_at_utc` اجباری و غیر-null است. Authorization از لحظهٔ `now_utc >= expires_at_utc` منقضی است. شرط `now_utc < expires_at_utc` لازم است. `approved_at_utc < expires_at_utc` الزامی است. بررسی زمان فقط با reference instant صریح UTC ورودی انجام می‌شود؛ system clock در core validator خوانده نمی‌شود. این قاعده برای جلوگیری از ابهام expiry انتخاب شده و جایگزین هر برداشت ضمنی از DB-DES-035 است.
+
+## 6. Cross-artifact binding و مرحله‌بندی اعتبارسنجی
+
+1. ابتدا syntax، UTF-8، duplicate keys، envelope، schema و digest هر Artifact جداگانه بررسی می‌شود.
+2. Report فقط به Manifestی bind می‌شود که `manifest_id`, `manifest_version`, `artifact_id` و `artifact_sha256` آن دقیقاً برابر باشد.
+3. Authorization فقط به snapshot، Manifest و Report با identity/hash دقیق bind می‌شود.
+4. operation/postcondition/restore-plan digestها از اشیای کامل و ordered تعریف‌شده در §5.5 دوباره محاسبه می‌شوند.
+5. Milestone A فقط نتیجهٔ ساختاری `VALID` یا `ARTIFACT_INVALID` می‌دهد. برای Authorization هیچ status با معنای approved/authorized/valid authorization صادر نمی‌کند؛ صرفاً `STRUCTURE_VALID_UNAUTHENTICATED` یا `STRUCTURE_INVALID` در check داخلی مجاز است.
+6. ارزیابی نهایی Authorization تنها پس از قبولی Preflight و snapshot verification انجام می‌شود؛ هویت و signature نیازمند verifier مستقل و trusted است.
+7. Authorization نمی‌تواند BLOCKED، INDETERMINATE، MISMATCH، evidence مفقود یا limitation blocking را waive کند.
+
+## 7. Canonical ordering قطعی V1
+
+فقط آرایه‌های زیر set-like هستند و باید unique و lexicographically مرتب شوند:
+
+- Manifest `expected_inventory.objects`: tuple `(object_type, object_name)`.
+- آرایه‌های string مربوط به compile options، capabilities، accepted build hashes، identity schemes و forbidden operations: ترتیب رشته‌ای UTF-8 bytewise.
+- Authorization `approved_variance_ids`: ترتیب رشته‌ای UTF-8 bytewise.
+- Report `canonical_objects`: tuple `(object_type, object_name)`.
+- Report `capability_results`: `capability_id`.
+
+تمام آرایه‌های دیگر ordered هستند و ترتیب معنایی آن‌ها حفظ می‌شود؛ به‌ویژه columns، constraints، index key/auxiliary terms، FK columns/ordinal، operations، preconditions، postconditions، history rows و limitations. آرایهٔ ناشناخته‌ای که در این فهرست نیست، خودکار sort نمی‌شود.
+
+## 8. Result و محدودیت Milestone A
+
+- Milestone A overall result فقط `VALID` یا `ARTIFACT_INVALID` است.
+- اگر schema object در این supplement تعریف نشده یا parser نتواند آن را بدون ابهام validate کند، نتیجه نباید VALID باشد؛ check باید `UNSUPPORTED_SCHEMA_COMPONENT` گزارش کند و overall را ARTIFACT_INVALID نگه دارد تا schema تکمیل/نسخه‌بندی شود.
+- اعتبار ساختاری Authorization به معنی authenticated identity، approval معتبر، authorization نهایی یا capability اجرای Recovery نیست.
+- نتیجهٔ EXACT_MATCH و سایر match statusها فقط در فازهای بعدی قابل صدورند.
+
+## 9. JCS conformance vectors و resource policy
+
+پیش از پیاده‌سازی باید سه test vector مستقل برای Manifest، Report و Authorization تصویب شوند که شامل canonical input bytes، domain prefix و expected SHA-256 باشند. این سند مقادیر digest نمونه تولید نمی‌کند؛ vectorها باید با پیاده‌سازی مرجع RFC 8785 و محاسبهٔ مستقل cross-check شوند. هر تغییر در vectorها یا canonicalization profile نیازمند ثبت نسخه است.
+
+محدودیت‌های byte size، nesting depth، تعداد آرایه‌ها و زمان مصرف CPU در schema منبع تعیین نشده‌اند. این مقادیر نباید در artifactها وارد شوند. پیاده‌سازی آینده باید آن‌ها را در validator profile نسخه‌دار به‌عنوان implementation policy تعریف کند و boundary test داشته باشد؛ این supplement عمداً مقدار عددی اختراع نمی‌کند.
+
+## 10. اصلاحات لازم در اسناد وابسته
+
+پس از تصویب این supplement:
+- DB-DES-038 §14.2 تا §14.6 باید به DB-DES-039 ارجاع دهند و موارد بسته‌شده را blocker باز تلقی نکنند.
+- V03 و V12 باید مطابق تفکیک structural validation و final authorization assessment تفسیر شوند.
+- V14 باید فقط روی آرایه‌های فهرست‌شده در §7 اعمال شود.
+- V51 expiry باید با قاعدهٔ §5.6 تست شود.
+- V52 باید operation IDs و digest کامل ordered operation objects را مقایسه کند.
+- V57 نباید در Milestone A «authorization-valid» گزارش کند؛ این سناریو متعلق به مرحلهٔ پس از snapshot verification و identity verification مستقل است.
+- V01–V58 matrix تغییر نمی‌کند؛ این سند فقط schema و semantics لازم را تکمیل می‌کند.
+
+## 11. وضعیت و مرزبندی
+
+- DB-DES-039 سند طراحی schema supplement است؛ JSON Schema اجرایی، validator، code، test، fixture اجرایی یا recovery tool تولید نشده است.
+- هیچ migration، ORM، trigger، schema، history، داده یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- شاخص Database همچنان 65%، Task 033 همچنان 6/8 (75%) و dashboard task count بدون تغییر است؛ این سند طراحی، معیار اجرایی یا Workbook acceptance را نمی‌بندد.
+- Milestone A همچنان نیازمند Task اجرایی ثبت‌شده و دستور صریح مستقل مالک است؛ Milestones B–D و Recovery عملیاتی نیز مجوز جداگانه می‌خواهند.
+
+## 12. تأیید GitHub
+
+پس از ایجاد سند، commit و blob SHA در این بخش ثبت می‌شوند.
