@@ -184,3 +184,103 @@ This proposal is acceptable as a basis for owner review only when it preserves:
 - compatibility with historical NULL interpretation-standard references.
 
 It does not approve the Parsian Candidate, assign any production Metric/Dimension IDs, define all BANK Metrics, authorize a migration, or close Task 033. Task 033 remains PARTIAL pending owner-approved semantic mapping and independent later-period Workbook acceptance.
+
+## 11. Reconciliation corrections after cross-document review — 2026-12-09
+
+This section is normative for this proposal and supersedes conflicting statements in §§3–9 above. The earlier draft exposed useful concepts but did not fully reconcile DB-DES-014 and DB-DES-009. Do not implement the earlier conflicting formulations.
+
+### 11.1 Semantic match identity versus physical evidence
+
+The earlier draft placed source coordinates in the canonical JSON path snapshot while also stating that coordinates were not semantic identity. That is ambiguous and can make the same meaning at a different physical location produce a different rule key.
+
+The contract is corrected as follows:
+
+- **Semantic match key:** exact TemplateVersion + layout node + complete resolved ordered HeaderPath identity + complete resolved ordered RowAxisPath identity + only approved semantic qualifiers. A ColumnSlot identity may be added only where DB-DES-014 explicitly permits and the approved template demonstrates that physical position is semantically distinguishing.
+- **Path content:** ordered level identities and approved normalized tokens/aliases; no raw cell coordinate participates in the semantic hash.
+- **Physical evidence/provenance:** source coordinates, header anchor coordinates, merged-range geometry, observation IDs, literal source text and source worksheet are retained as evidence references separate from the match key. They explain how the paths were resolved; they do not define semantic identity.
+- A canonical serialization/hash may be used as a deterministic index over the resolved path identities, but it is derived from those identities and qualifiers. It is not a substitute for the versioned path records or their relational integrity.
+
+This is consistent with DB-DES-014: the Header is a versioned ordered definition, merged-cell propagation is bounded by exact merged geometry, and row-axis hierarchy is resolved separately. Arbitrary blank fill, fuzzy aliases, or coordinate-only matching remain prohibited.
+
+### 11.2 HeaderPath and RowAxisPath are first-class versioned structures
+
+The earlier proposal's JSON-only path storage is not sufficient as the physical model. DB-DES-014 requires level boundaries, ancestry, approved normalization/aliases, and a complete row-axis path. The current ORM has `TemplateHeaderBinding`, `TemplateHeaderCell`, and `TemplateColumnSlot`, but it does not yet persist the complete resolved hierarchical HeaderPath and RowAxisPath contract.
+
+The physical design must therefore include version-scoped relational path structures (or an equivalent normalized structure with enforceable composite FKs), at minimum:
+
+- Header definition bound to one exact TemplateVersion/layout node and OWN/INHERIT rule;
+- ordered Header levels with their approved roles and source evidence references;
+- resolved HeaderPath per DATA ColumnSlot, preserving level order and parent ancestry;
+- RowAxis definition per applicable layout node;
+- ordered RowAxisPath levels and approved row-label identities/aliases;
+- exact TemplateVersion and node ownership enforced by composite FKs, not application-only checks;
+- merged-range anchor/coverage evidence retained separately from normalized path identity.
+
+The exact table names may be finalized during ORM design, but the logical entities and ownership constraints are required. The earlier statement that canonical JSON alone is the V1 path representation is withdrawn. Canonical JSON may remain as a reproducible hash payload/cache, not the authoritative path model.
+
+### 11.3 Rule-to-template ownership and composite integrity
+
+A semantic rule's `layout_node_id` must be proven to belong to the same `template_version_id` as its InterpretationStandardVersion. A simple FK to `template_layout_node.node_id` is insufficient as a cross-version integrity contract.
+
+Likewise:
+- a HeaderPath must belong to the exact node/TemplateVersion and resolved ColumnSlot;
+- a RowAxisPath must belong to the exact node/TemplateVersion;
+- an optional ColumnSlot must belong to that same node and be an approved DATA slot;
+- an inherited HeaderPath must resolve through the approved OWN/INHERIT chain without creating duplicate child ownership;
+- a Rule must be scoped to the exact interpretation version containing those paths.
+
+Use composite UNIQUE keys and composite FKs where supported by the existing SQLite/SQLAlchemy pattern; where SQLite cannot enforce the full cross-table condition directly, use a narrowly defined trigger plus service validation and adversarial tests. Python-only validation is not sufficient for version ownership.
+
+### 11.4 ReportVersion interpretation bundle and provenance cardinality
+
+DB-DES-009 §22.3 requires a ReportVersion's TemplateVersion and InterpretationStandardVersion to be linked by a composite FK so the selected interpretation bundle is for that exact TemplateVersion. New Excel ReportVersions must have both references; historical legacy rows may remain NULL under an explicit compatibility boundary. The earlier proposal's loose independent FKs are insufficient.
+
+DB-DES-009 §7 and §22.5 define provenance as one row per independent source input, with one-to-many support from a Fact. The current ORM's UNIQUE `fact_id` is a **current implementation gap**, not the target design. The earlier V1 suggestion to preserve one-to-one provenance is withdrawn. Future migration design must remove/replace that uniqueness and implement the approved structural identity + input-role uniqueness contract, while addressing SQLite NULL semantics for optional ColumnSlot. This does not claim that the current Parsian workbook proves a multi-input Fact: direct mapping is the currently evidenced path; multi-input remains an architectural capability that needs a concrete fixture before it is used.
+
+A source cell coordinate is not made a permanent provenance key merely to work around nullable composite uniqueness. If two independent observations can share node/slot/rule/input-role, the model must define a stable source-observation/input identity or a distinct approved role.
+
+### 11.5 Scenario, units, scale and canonical normalization
+
+The earlier proposal's standalone `scenario` output field must not bypass DB-DES-009's rule that scenario and other value-defining distinctions participate in the approved DimensionSet and Fact identity. The Rule resolves the approved scenario Dimension member (when applicable); the resulting fact candidate carries the exact approved Dimension selection.
+
+The Rule/standard must also declare both source and canonical measurement semantics, consistent with DB-DES-009:
+- source unit, currency, basis and scale;
+- canonical unit, currency and basis;
+- exact approved transformation/normalization policy and its approval reference;
+- value type and Metric flow/stock compatibility;
+- explicit value-state policy.
+
+The project-wide owner decision remains authoritative: monetary report values are standardized to million Rial, including FX-equivalent monetary report amounts; EPS remains a non-monetary per-share measure and must not be scaled as a monetary amount. Do not introduce a second generic monetary scale or infer an FX currency code that the report does not state.
+
+### 11.6 Temporal mapping versus actual PeriodAssignment
+
+The Rule declares expected temporal kind and, for DURATION, the approved duration-basis class. It does not invent the actual Jalali start/end dates. Those remain explicit per-coordinate PeriodAssignment values and must be carried through Candidate/Admission/Writer. The Rule must not encode one fixed report-wide period, and the period assignment's origin/evidence must remain auditable through the ingestion plan.
+
+For BANK PERIODIC_FINANCIAL, the already implemented YTD-only rule remains authoritative. A mapping rule that declares STANDALONE for a DURATION fact in that report family is invalid and must be rejected before Writer.
+
+### 11.7 Aggregation semantics are not enforcement by a label alone
+
+The earlier wording implied that `aggregation_role` alone prevents adding subtotals to components. It does not. The role is descriptive metadata; it cannot by itself enforce downstream query behavior or establish accounting relationships.
+
+For V1:
+- preserve the source-reported row role (component/subtotal/total/memo) as an explicit approved semantic attribute;
+- separately validate canonical Fact identity conflicts and exact duplicate source mappings during whole-report admission;
+- do not calculate or persist derived totals or quarter differences;
+- do not sum component and subtotal facts together in any downstream aggregation unless a separately approved aggregation/reconciliation contract explicitly defines the operation;
+- before enabling analytics aggregation, define an explicit versioned non-additivity/reconciliation relation (or equivalent consumer-enforced contract) and test subtotal/component adversarial cases.
+
+This is especially important for DB-ING-013 T07: C272 and C274 are reported subtotal/total rows and must not be treated as additional components. The evidence does not establish a grand total across C274 and C275.
+
+### 11.8 Corrected implementation gate
+
+The implementation gate is now:
+
+1. Reconcile the logical path entities and exact TemplateVersion/node/slot ownership with DB-DES-008 and DB-DES-014.
+2. Reconcile InterpretationStandardVersion, ReportVersion composite binding, DimensionSet and one-to-many provenance with DB-DES-009.
+3. Define the source/canonical unit and basis contract and its approval references.
+4. Define the explicit PeriodAssignment evidence/origin path.
+5. Define subtotal/non-additivity semantics separately from mere role labels.
+6. Only then freeze ORM models and migration DDL.
+
+Until these points are reconciled and owner-approved, no ORM, migration, operational DRAFT, seed, approval or ingestion change is authorized.
+
