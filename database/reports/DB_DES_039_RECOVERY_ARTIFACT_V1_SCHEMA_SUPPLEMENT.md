@@ -633,3 +633,18 @@ Snapshot Report باید به `backup_set_id` و `set_manifest_sha256` bind شو
 **نتیجه G1:** ساختار Registry و طبقه‌بندی evidence در سطح طراحی تعریف شد؛ G1 به‌طور کامل بسته نیست. G1-LEGACY-PREFIX تا بازیابی evidence تاریخی واقعی v1–v8 BLOCKED باقی می‌ماند و CLEAN نیز برای matching عملیاتی به source artifact، snapshot، schema inventory و approval مستقل نیاز دارد.
 
 این amendment هیچ enum اجرایی را در JSON Schema پیاده‌سازی نمی‌کند و هیچ Runner، test، fixture اجرایی، migration یا database را تغییر نمی‌دهد.
+
+
+## 16. Amendment 4 — G2 Data Invariant Query Registry Evidence Review (2026-12-10)
+
+برای Decision Gate G2، سند مستقل `database/reports/DB_DES_041_DATA_INVARIANT_QUERY_REGISTRY_V1.md` ایجاد شد. این سند شواهد موجود را از queryهای اجرایی تفکیک می‌کند.
+
+- DB-DES-034 فقط خانواده‌های مفهومی cardinality، NULL، duplicate، orphan و key-domain را نام می‌برد؛ query، جدول/کلید، predicate، پارامتر یا expected result مشخصی ارائه نمی‌کند.
+- DB-DES-035 و DB-DES-039 ساختار هر Manifest data invariant و comparatorهای مجاز را تعریف می‌کنند، اما query registry و schemaهای وابسته به query_id را ندارند.
+- DB-DES-036 و DB-DES-037 الزام fixed/versioned internal allowlist و منع SQL آزاد را بیان می‌کنند، اما محتوای allowlist و read-only proof برای business data invariantها را تعیین نمی‌کنند.
+- SQLite integrity_check و foreign_key_check، checkهای مستقل integrity هستند و نباید به‌عنوان business data_invariants ثبت شوند. Migration-history/catalog reads نیز verifier introspection هستند، نه business invariants.
+- هیچ query_id اجرایی، SQL، پارامتر، expected result، comparator یا tolerance حدس زده یا ثبت نشده است. تا ایجاد Registry واقعی و تأییدشده، Manifest.data_invariants باید خالی بماند؛ خالی بودن آن PASS نیست و نبود coverage باید limitation/INDETERMINATE باقی بماند.
+
+**نتیجه G2:** BLOCKED — SPECIFICATION/EVIDENCE MISSING. سند DB-DES-041 فقط evidence review و closure criteria است و Registry اجرایی یا query allowlist ایجاد نمی‌کند.
+
+هیچ کد، JSON Schema اجرایی، query، verifier، test، fixture اجرایی، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد. هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد. Dashboard Database بدون تغییر است: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
