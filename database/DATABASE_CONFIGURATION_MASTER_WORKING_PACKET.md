@@ -5510,3 +5510,54 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 ### تأیید GitHub
 
 - DB-DES-028 commit: `7907b541141b7613ffb018f5fdcbdcf632efc9d1`؛ SHA فایل تأییدشده: `e3b3fea153c822cab7aca040cc85647232015bcc`.
+
+
+## §9.175 — قرارداد موتور SQLite Rebuild و اتمیک‌بودن Migration — 2026-12-09
+
+سند طراحی زیر پس از تطبیق مستقیم با `src/migrations/runner.py` ایجاد شد:
+
+`database/reports/DB_DES_029_SQLITE_REBUILD_ENGINE_AND_MIGRATION_ATOMICITY_CONTRACT.md`
+
+### یافته‌های قطعی از Runner فعلی
+
+1. رابط `Migration.apply` در حال حاضر `Engine` می‌گیرد، نه Connection تحت مالکیت Runner.
+2. Runner ابتدا `migration.apply(engine)` را اجرا می‌کند و سپس ردیف `schema_migrations` را در transaction جدا درج می‌کند؛ بنابراین atomicity بین تغییر Schema/Data و history تضمین نشده است.
+3. اعتبارسنجی lineage فعلی کامل نیست و باید همهٔ زوج‌های ترتیبی `(version,name)`، gapها و سابقهٔ کامل مسیر انتخابی را کنترل کند.
+4. `_sqlite_rebuild_rate_type_check` فقط برای دو جدول FX مجاز است و در صورت وجود FK ورودی از جدول دیگر، rebuild را متوقف می‌کند؛ این تابع موتور عمومی نیست.
+5. `_apply_shared_bank_template_scope` از raw DBAPI connection، خاموش‌کردن FK پیش از `BEGIN IMMEDIATE` و بازسازی اختصاصی جدول ریشه استفاده می‌کند؛ این نیز فقط راهکار خاص همان Migration است.
+6. بعضی Migrationهای فعلی خودشان Connection/transaction باز می‌کنند و بعضی `BEGIN IMMEDIATE` را داخل `engine.begin()` اجرا می‌کنند؛ تبدیل آن‌ها به API جدید نیازمند refactor کنترل‌شده است، نه تغییر annotation یا wrapper ساده.
+
+### قرارداد طراحی تثبیت‌شده
+
+- Runner مالک Connection، transaction و درج history خواهد بود؛ Migrationهای جدید فقط همان Connection را دریافت می‌کنند و حق بازکردن اتصال/transaction مستقل ندارند.
+- DDL، backfill، swap، index/trigger recreation، postconditionها و درج ردیف `schema_migrations` باید در یک transaction واحد commit شوند.
+- هویت منطقی Migration از شمارهٔ فیزیکی مستقل است؛ ادامهٔ دو lineage همچنان clean از v18 و legacy-v9 از v19 خواهد بود.
+- `PRAGMA foreign_keys` فقط روی همان DBAPI connection و پیش از شروع transaction تغییر می‌کند؛ پس از commit/rollback باید بازیابی و تأیید شود و در صورت شکست، connection از pool خارج شود.
+- FKها در صورت امکان روشن می‌مانند؛ خاموش‌کردن آن‌ها نیازمند توجیه manifest، فهرست کامل inbound/outbound references و مقایسهٔ دقیق baseline/post-check است.
+- هر rebuild با manifest اختصاصی جدول اجرا می‌شود: DDL مبدأ/مقصد، mapping صریح ستون‌ها، وابستگی FK، index/trigger/view، sequence، backfill، swap، postcondition و recovery. موتور عمومی حق حدس‌زدن وابستگی‌ها یا ساخت schema از روی ORM به‌تنهایی را ندارد.
+- inventory باید از دیتابیس واقعی و روی Connection مهاجرت انجام شود؛ `sqlite_master`، `table_xinfo`، indexها، triggerها، viewها، FKها و `sqlite_sequence` بررسی می‌شوند. جست‌وجوی متنی SQL به‌تنهایی اثبات نبود وابستگی نیست.
+- خطای پیش از commit باید Schema/Data/History را با هم rollback کند. وضعیت مبهم پس از قطع ارتباط با بررسی مجدد lineage و postconditionها حل می‌شود؛ اجرای کورکورانه، درج دستی history یا حذف shadow ناشناخته ممنوع است.
+- برای DB-DES-028 دو manifest مستقل برای `TemplateHeaderBinding` و `TemplateColumnSlot` لازم است و تمام triggerهای وابستهٔ cross-table باید در ترتیب مشخص بازسازی شوند.
+
+### ترتیب اجرایی آینده و معیارهای پذیرش
+
+1. تکمیل طراحی read-only برای lineage fixtureها و schema-object inventory.
+2. refactor مستقل Runner برای اتصال واحد، transaction atomic و history validation.
+3. تطبیق مرحله‌ای Migrationهای قدیمی با API جدید، بدون تغییر تاریخچهٔ قبلی.
+4. پیاده‌سازی rebuild executor فقط بر اساس manifest صریح.
+5. اجرای Migration مربوط به DB-DES-028 پس از preflight زنده و عبور از تمام gateها.
+6. سپس ادامهٔ Migrationهای Semantic Mapping طبق DB-DES-024.
+
+ماتریس پذیرش M29-01 تا M29-12 در سند شامل history validation، شکست اجباری در نقاط مختلف، connection ownership، PRAGMA discipline، FK، schema-object preservation، داده/sequence، برخورد shadow name، سازگاری Migrationهای قدیمی و عدم استفاده از دیتابیس عملیاتی است.
+
+### وضعیت و مرزبندی
+
+- DB-DES-029 صرفاً قرارداد طراحی است؛ هیچ ORM، Migration، Runner، Trigger، schema، seed، approval، داده یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست، اسکریپت، فرمان دیتابیس یا Migration اجرا نشد.
+- Stage 7 دست‌نخورده باقی ماند.
+- Task 033 همچنان 6/8 (75%) و پیشرفت وزنی Database همچنان 65% است؛ این سند معیار Workbook acceptance را نمی‌بندد.
+- پیاده‌سازی Runner و Rebuild نیازمند مجوز و Task اجرایی جداگانه است.
+
+### تأیید GitHub
+
+- DB-DES-029 ایجاد شد؛ commit: `2ac9c364fc25247bf87b2fa89ca400344638986f`؛ blob SHA تأییدشده: `2cbb8f652feee0010b19c80c24b31519d4b0134c`.
