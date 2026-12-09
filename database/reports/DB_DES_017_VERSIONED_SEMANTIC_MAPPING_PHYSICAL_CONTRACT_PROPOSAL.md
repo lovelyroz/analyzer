@@ -481,3 +481,49 @@ The future ORM/migration suite must test the following at the database boundary:
 - **Multiple row axes:** a physical row requiring more than one independent row-axis interpretation is rejected under V1 rather than silently represented by duplicate bindings.
 
 These are acceptance requirements for a future schema and resolver, not claims that the current ORM already enforces them. No ORM, trigger, migration, seed, test, approval, or ingestion change is authorized by this section.
+
+
+### 11.11 Scenario identity reconciliation recommendation — report-version grain
+
+The current source implementation and the original DB-DES-009 proposal must be reconciled at the correct grain:
+
+- `ReportWriteMetadata` carries exactly one `scenario` and one `scenario_approval_ref` for the entire write.
+- `CanonicalReportVersion` stores the scenario approval reference.
+- Every `CanonicalFinancialFact` written by that call receives the same `metadata.scenario`.
+- The current Fact UNIQUE key is `(report_version_id, period_id, metric_id, dimension_set_id)`; it excludes the separate Fact.scenario column.
+- The current report-version identity/replay comparison includes `scenario_approval_ref`, so a different approved scenario is already a different immutable ReportVersion payload/identity, not a second scenario within the same ReportVersion.
+
+**Recommended V1 model, pending owner approval:** Scenario is a ReportVersion-level, value-defining attribute. Keep one controlled scenario identity and its approval on ReportVersion; remove the redundant `CanonicalFinancialFact.scenario` column in the eventual authorized migration. The Fact's scenario is then functionally determined by its ReportVersion, and scenario differences cannot collide within the Fact UNIQUE key because different scenarios require different ReportVersions. This matches the actual writer contract, which accepts only one scenario per report version.
+
+Under this recommendation, Scenario is not duplicated as a DimensionSet member in V1. DB-DES-009 §6.1 and §6.4 statements that require a Scenario dimension are superseded for the single-scenario-per-ReportVersion V1 case. If a future source/report must contain multiple scenarios inside one ReportVersion, that is a different grain: Scenario must then become a mandatory approved DimensionSet member for those facts, the report-level single-scenario assumption must be removed, and the two models must not be mixed.
+
+**Required safeguards if approved:**
+1. ReportVersion scenario approval must resolve to exactly one controlled scenario code and be immutable after facts exist.
+2. All facts under one ReportVersion inherit that scenario; no independent Fact scenario input is accepted.
+3. A ReportVersion cannot be replayed with a different scenario approval.
+4. Query APIs expose scenario through ReportVersion (or a validated join), not a duplicated Fact column.
+5. Migration must check for any historical ReportVersion whose facts contain more than one scenario or disagree with its scenario approval before dropping/deriving the Fact field. No data rewrite is authorized by this design note.
+
+This is a recommendation, not owner approval. Until explicitly approved, the current schema and writer remain unchanged.
+
+### 11.12 Dimension catalog ownership and canonical-set integrity
+
+DB-DES-009 §5 requires controlled `financial_dimensions` and `financial_dimension_values` catalogs. The reviewed current ORM does not implement those catalog tables: `CanonicalDimensionMember` stores free-standing string IDs and approval refs. The approval references alone do not provide a relational FK proving that a value belongs to the stated dimension.
+
+**Required target relational model:**
+- `CanonicalDimension`: stable dimension code, controlled name, scope (industry/report family or global), lifecycle state, and the approval identity for the dimension definition.
+- `CanonicalDimensionValue`: stable value code, owning `dimension_id`, controlled label/token, lifecycle state, and approval identity for that exact value.
+- A UNIQUE target on `(dimension_id, dimension_value_id)` (or dimension_id + value_code if using surrogate value PK).
+- `CanonicalDimensionMember` carries the same `dimension_id` and `dimension_value_id` pair and references that exact composite UNIQUE target by a composite FK. A value from Dimension A can therefore never be attached to Dimension B even if both identifiers independently exist.
+- Keep UNIQUE `(dimension_set_id, dimension_id)` so one set has at most one value per dimension.
+- CanonicalDimensionSet key is generated only from approved stable codes, sorted deterministically. Persist the canonical representation (or a separately verifiable canonical payload alongside its digest); a hash alone must not be treated as proof of the member rows. On every reuse, recompute the canonical representation from persisted members and compare it to the stored representation/digest.
+- The empty set is a shared, explicit canonical set; it is not a NULL dimension_set_id.
+- Approval scope must prove that the Dimension and its Value are active and applicable to the exact InterpretationStandardVersion/industry scope. Do not create catalog entries from arbitrary source labels during ingestion.
+
+**Current implementation facts:** `CanonicalDimensionMember` has simple string columns and approval FKs only; `CanonicalDimensionSet.canonical_key` is a unique string currently populated by SHA-256 of JSON `fact.dimensions`; `_get_or_create_dimensions` verifies existing members against the candidate tuple on reuse, but the database itself cannot prove Dimension/Value ownership or that a stored key exactly represents its member rows. These are schema-level gaps, not evidence of corrupt current data.
+
+**Migration acceptance requirements:** test cross-dimension value attachment rejection at the database boundary; duplicate dimension membership rejection; canonical key/member mismatch rejection; deterministic ordering independent of input order; shared empty-set reuse; inactive/out-of-scope approval rejection; and full rollback if any member is invalid. No ORM, migration, seed, catalog population, or operational DB change is authorized by this design section.
+
+### 11.13 Owner decision gate
+
+Before freezing the ORM contract, obtain explicit owner approval for the recommended single-scenario-per-ReportVersion model or an alternative. Separately approve the target controlled Dimension/DimensionValue catalog and composite membership FK. Do not combine these approvals: Scenario grain and Dimension catalog integrity are distinct decisions. No implementation or migration is authorized until both decisions are recorded.
