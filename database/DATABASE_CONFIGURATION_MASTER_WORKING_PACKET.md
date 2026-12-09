@@ -5373,3 +5373,28 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 ### تأیید GitHub
 - DB-DES-024 ایجاد شد؛ commit: 92ccc69b8ab8bb6a59275d76d02a049eebb98caf
+
+## §9.171 — بازبینی آمادگی اجرایی DB-DES-024 در برابر ORM و Migrationهای واقعی — 2026-12-09
+
+بازبینی فقط‌خواندنی DB-DES-024 در برابر `src/migrations/runner.py` و مدل‌های واقعی انجام و نتیجه در سند زیر ثبت شد:
+
+`database/reports/DB_DES_025_MIGRATION_PLAN_IMPLEMENTATION_READINESS_RECONCILIATION.md`
+
+### یافته‌های اصلی
+1. اعتبارسنجی lineage در Runner فعلی کامل نیست: شاخه v9 و نام Migrationهای نسخه 10 به بعد بررسی می‌شوند، اما تطبیق کامل توالی (version,name)، gapها و تمام سوابق پیش از v9 به‌صورت جامع تضمین نشده است. الزام DB-DES-024 یک هدف تقویتی است، نه رفتار موجود.
+2. مسیر clean-install تا نسخه 17 و مسیر legacy-v9 تا نسخه 18 می‌رسند؛ ادامهٔ Migration باید برای هر lineage شماره‌گذاری/نگاشت صریح داشته باشد.
+3. اجرای `migration.apply(engine)` و درج رکورد `schema_migrations` در دو transaction جدا انجام می‌شود؛ حالت schema-applied/history-missing باید پیش از پیاده‌سازی پروتکل recovery مشخص داشته باشد.
+4. بعضی کلیدهای مرکب Worksheet و LayoutNode از قبل موجودند؛ اما HeaderBinding و ColumnSlot هنوز worksheet scope ندارند و افزودن آن‌ها SQLite rebuild می‌خواهد. نیاز به scope صریح HeaderCell/NodeRange/ExtractionSpan نیز باید تعیین تکلیف شود.
+5. Triggerهای Migrationهای 13 تا 17 مستقیماً به فیلدها و جدول‌های Template وابسته‌اند؛ rebuild باید SQL کامل triggerها و ترتیب نصب/جایگزینی را حفظ کند.
+6. ReportVersion فعلی `scenario_approval_ref` دارد اما مقدار سناریوی نرمال‌شدهٔ مستقل ندارد؛ قرارداد مرجع سناریو باید روشن شود.
+7. `CanonicalFactProvenance.fact_id` یکتا است و فقط یک ردیف provenance برای هر Fact می‌پذیرد؛ cardinality lineage معنایی یک‌به‌چند باید پیش از طراحی DDL حل شود.
+
+### وضعیت و مرزبندی
+- DB-DES-025 صرفاً بازبینی طراحی است؛ هیچ ORM، Migration، Trigger، runtime، داده یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست، برنامه یا فرمان Migration اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ معیار Workbook acceptance جدیدی بسته نشد.
+- Stage 7 خارج از محدوده و دست‌نخورده باقی ماند.
+- قدم بعدی: addendum طراحی برای حل شش مورد آمادگی، شامل lineage دوگانه، recovery تراکنش، کلیدهای مرکب واقعی، وابستگی Triggerها، سناریوی ReportVersion، cardinality provenance و ماتریس rebuild به‌ازای هر جدول. پیاده‌سازی همچنان مسدود است.
+
+### تأیید GitHub
+- DB-DES-025 ایجاد شد؛ commit: 23400d6d83733691250d01811987c97caf7f8f9a
