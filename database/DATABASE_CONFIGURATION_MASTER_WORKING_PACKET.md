@@ -5252,3 +5252,37 @@ Trigger باید parent_node_id و source_node_id را برای INHERIT براب
 
 ### تأیید GitHub
 - DB-DES-020 پس از reconciliation به‌روزرسانی شد؛ commit: 0dbb4dcaaea0a5e183cee3815a505781cb70bb64
+
+
+## §9.167 — قرارداد table-by-table برای Semantic Mapping — 2026-12-09
+
+بر پایهٔ DB-DES-020 §12، قرارداد منطقی جدول‌به‌جدول در سند جدید DB-DES-021 تهیه شد:
+database/reports/DB_DES_021_SEMANTIC_MAPPING_TABLE_BY_TABLE_FIELD_AND_RELATIONSHIP_CONTRACT.md
+
+### پوشش سند
+- موجودیت‌های فعلی DB-DES-008: TemplateVersion، Worksheet، LayoutNode، NodeRange، HeaderBinding، ColumnSlot و ExtractionSpan؛ فیلدهای فعلی، candidate keyها، composite FKهای لازم و قواعد immutability مشخص شدند.
+- خانوادهٔ جدید Header: HeaderDefinition، HeaderPath، HeaderPathLevel و ColumnSlotHeaderPath.
+- خانوادهٔ جدید RowAxis: RowAxisDefinition، RowAxisPath، RowAxisPathLevel و RowAxisObservationBinding.
+- کاتالوگ‌های معنایی: InterpretationStandardVersion، FinancialMetric، Dimension، DimensionValue، MetricDimensionRequirement و MeasurementPolicy.
+- Rule و خروجی‌های نرمال‌شده: SemanticMappingRule، MetricOutput، DimensionOutput، TemporalOutput، MeasurementOutput، ValuePolicy، Approval و LifecycleEvent.
+- اتصال ReportVersion، Fact و Provenance و خلاصهٔ cardinality روابط ثبت شد.
+
+### نکات کلیدی قرارداد
+- TemplateVersion از مسیر Worksheet به LayoutNode می‌رسد؛ ستون تکراری template_version_id بدون ضرورت اضافه نمی‌شود.
+- برای اثبات مالکیت Parent در همان Worksheet، UNIQUE(worksheet_id,node_id) و composite self-FK لازم است.
+- HeaderPath و RowAxis مسیرهای مرتب و رابطه‌ای هستند؛ header_path_key اختیاری به‌تنهایی authority نیست.
+- RowAxis identity از متن خام، شماره ردیف یا مختصات Excel ساخته نمی‌شود.
+- DimensionValue با FK مرکب به Dimension متصل می‌شود؛ MetricDimensionRequirement کامل‌بودن را جداگانه کنترل می‌کند.
+- Scenario در ReportVersion authority دارد و Fact.scenario فقط mirror سازگاری باقی می‌ماند.
+- Rule پس از ACTIVE immutable است؛ revocation استفادهٔ آینده را می‌بندد، ولی Provenance تاریخی باقی می‌ماند.
+
+### مرزبندی
+- DB-DES-021 فقط قرارداد منطقی است؛ SQLAlchemy ORM یا DDL اجرایی تولید نشده است.
+- هیچ کد، Migration، Trigger، runtime، تست، Seed، Approval، Candidate یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست یا فرمان برنامه‌ای اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی کل Database همچنان 65% است؛ معیار workbook acceptance هنوز باز است.
+- Stage 7 خارج از محدوده و دست‌نخورده باقی ماند.
+- قدم بعدی: ممیزی سازگاری DB-DES-021 با مدل‌های ORM موجود و تعیین delta دقیق مدل‌ها، بدون تغییر کد؛ پس از آن می‌توان طرح Migration مرحله‌ای را نوشت.
+
+### تأیید GitHub
+- DB-DES-021 ایجاد شد؛ commit: ecdcbd6c83f9b2bd14262b081255c4ff24ea094d
