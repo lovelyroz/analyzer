@@ -6376,3 +6376,31 @@ database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_RE
 - هیچ Task یا Gate بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، پیشرفت وزنی 65% و Task 033 برابر 6/8 (75%).
 - هیچ کد، JSON Schema اجرایی، validator، canonicalizer، profile، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان یا اتصال SQLite اجرا نشد.
 - Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+
+## §9.199 — Recovery Artifact V1 Schema Reconciliation — 2026-12-10
+
+سند مرجع: `database/reports/DB_DES_049_RECOVERY_ARTIFACT_SCHEMA_RECONCILIATION_V1.md`
+
+### نتیجهٔ تطبیق
+
+هشت مورد checklist در DB-DES-048 §4.1 در برابر DB-DES-035، DB-DES-038 (با Amendment 1) و DB-DES-039 Amendment 2 و amendments بعدی، فیلدبه‌فیلد تطبیق داده شدند.
+
+- **نتیجهٔ فنی:** در ساختار پیشنهادی فعلی V1، پس از اعمال تقدم DB-DES-039 Amendment 2، تناقض حل‌نشده‌ای در تعریف فیلدها/ساختارهای بررسی‌شده باقی نماند. blockerهای schema در DB-DES-038 Amendment 1 در سطح تعریف ساختاری، در جاهایی که Amendment 2 ساختار دقیق ارائه کرده، رفع شده‌اند.
+- **Envelope:** هفت کلید closed-world، فیلدهای دقیق Producer/Integrity و digest کامل envelope بدون top-level integrity مطابق DB-DES-039 §2 و DB-DES-035 §3.3 تثبیت ساختاری شدند؛ prefixهای envelope تغییر نمی‌کنند.
+- **Manifest:** taxonomy هفت‌گانهٔ SQLite، typed constraints، variance، query references، ordered operations/postconditions، restore_plan_id و raw-capture descriptor مطابق DB-DES-039 Amendment 2 مبنای ساختاری هستند.
+- **Report:** backup-set identity و digest از hashهای MAIN_DB قبل/بعد تفکیک شدند؛ history با raw_rows و parsed_rows حفظ‌کنندهٔ duplicate است؛ sort پسینی و حذف ردیف ممنوع است.
+- **Authorization:** binding بکاپ از backup_sha256 مبهم به backup_set_id و backup_set_manifest_sha256 تغییر کرده؛ artifact_sha256/manifest_sha256/report_sha256 به envelope integrity.digest اشاره می‌کنند. expires_at_utc در schema پیشنهادی تعریف شده، اما policy و trusted-time همچنان G7 و نیازمند تصویب‌اند.
+- **Unsupported component:** UNSUPPORTED_SCHEMA_COMPONENT diagnostic سطح check است؛ نتیجهٔ کلی Milestone A برای ساختار اجباری پشتیبانی‌نشده ARTIFACT_INVALID می‌ماند، نه VALID جزئی یا status کلی جدید.
+- **ترتیب:** فقط collectionهای set-like با sort key صریح DB-DES-039 §7 مرتب می‌شوند؛ بقیهٔ آرایه‌ها ordered هستند. history raw order حفظ می‌شود و در نبود ordering قطعی باید همان محدودیت ثبت شود.
+- **مرز اجرا:** raw SQL و raw capture فقط evidence هستند؛ هیچ SQL/module/path/command/expression اجرا نمی‌شود.
+
+### Gateها و مجوزها
+
+- DB-DES-048 §4.1 از نظر **technical reconciliation** کامل است؛ DB-DES-039 همچنان DESIGN ONLY و schema همچنان NOT APPROVED / NOT FROZEN است.
+- G1–G10 هیچ تغییری نکرده‌اند. G8 هنوز نیازمند تصویب composite prefixes/JCS inputs و vectors مستقل است؛ G9 نیازمند تصویب resource profile و boundary evidence است؛ G7 نیز expiry/trusted-time approval ندارد.
+- نبود registryهای G1–G7/G10 با placeholder پر نمی‌شود و structural validity به semantic support تبدیل نمی‌شود.
+- هیچ Task یا Gate بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، پیشرفت وزنی 65% و Task 033 برابر 6/8 (75%).
+- Milestone A implementation، Phase B و Operational Recovery همچنان NOT AUTHORIZED هستند.
+- هیچ کد، JSON Schema اجرایی، validator، canonicalizer، registry، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان یا اتصال SQLite اجرا نشد.
+- Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
