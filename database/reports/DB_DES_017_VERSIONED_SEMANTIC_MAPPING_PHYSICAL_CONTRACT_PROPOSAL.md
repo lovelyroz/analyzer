@@ -403,3 +403,14 @@ The following define path identity: exact TemplateVersion-scoped definition, ord
 This decomposition does not settle the separate Scenario identity choice in §11.10, does not approve any Header/RowAxis labels for the Parsian workbook, and does not define a production normalization profile or alias vocabulary. Those remain separate review gates. It also does not authorize implementation of Dimension catalogs, provenance migration, ORM changes, migrations, seed data, approvals, or ingestion.
 
 Before ORM design begins, the next review must reconcile this path model with DB-DES-008's Header OWN/INHERIT and ColumnSlot ownership details, then produce one small adversarial relational example proving: (a) same path reused by multiple physical slots, (b) a different parent level produces a different path, (c) an inherited child references rather than duplicates the parent path, and (d) cross-TemplateVersion references are rejected by the database.
+
+
+### 12.9 Reconciliation with DB-DES-008: direct-parent inheritance and no raw-cell archive
+
+A focused cross-check against DB-DES-008 exposed two constraints that narrow §12:
+
+1. **Inheritance is direct-parent only in V1.** An INHERIT binding must reference the node's direct parent, not an arbitrary ancestor or unrelated node. The ResolvedHeaderSlot relation therefore validates exactly one direct-parent hop and rejects chains that skip a parent. The child references the parent's slots/path definitions and must not copy them.
+2. **Do not persist raw workbook cell text as a general evidence archive.** DB-DES-008 prohibits storing the workbook grid, raw cell values, or duplicated header text. For the approved Template contract, persist only the controlled Header/Row label identities and their explicitly approved normalized tokens/aliases, plus the minimum structural locator/evidence references needed to validate the template. Raw observed cell text is transient input to deterministic resolution and is not retained as a separate raw-cell record. Existing TemplateHeaderCell.expected_text is an observed current implementation field and must be reconciled in future ORM design with this no-raw-archive boundary; §12 does not authorize expanding or duplicating it.
+3. **Path-level evidence must be structural, not a second copy of source data.** Coordinates, range IDs, merged-range geometry, observation identifiers, and artifact hash may be retained as structural references. Literal workbook values are not. Where exact sample label text is required for template matching, it belongs only in the controlled approved label definition, not in a parallel raw observation table.
+
+These constraints supersede any broader reading of §12.2, §12.4, or §12.7 that could imply arbitrary literal cell text persistence. The rest of the relational ownership and path-identity model remains unchanged.
