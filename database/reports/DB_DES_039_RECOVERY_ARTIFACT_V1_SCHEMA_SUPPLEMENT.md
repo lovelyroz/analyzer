@@ -795,3 +795,32 @@ database/reports/DB_DES_044_AUTHORIZATION_TRUST_AND_EXPIRY_POLICY_EVIDENCE_REVIE
 - G8 و G9 مستقل‌اند؛ بسته‌شدن یکی دیگری را نمی‌بندد.
 - DB-DES-045 فقط evidence review و closure checklist است؛ نه approval و نه implementation contract جدید.
 - هیچ کد، JSON Schema اجرایی، digest vector، resource profile، validator، test، fixture، migration، ORM، schema، history، data یا database تغییر نکرد؛ هیچ تست/فرمان اجرا نشد و دیتابیس عملیاتی باز نشد.
+
+
+## 15. Amendment 9 — G10 SQLite Capability Support Matrix Evidence Review (2026-12-10)
+
+بازبینی G10 در سند مستقل زیر ثبت شد:
+
+`database/reports/DB_DES_046_SQLITE_CAPABILITY_SUPPORT_MATRIX_EVIDENCE_REVIEW_V1.md`
+
+### یافته‌های قطعی
+
+- DB-DES-037 §3 و §8 نیاز به capability preflight و ثبت نسخه/build را مشخص می‌کند، اما محدودهٔ پشتیبانی SQLite را تصویب نمی‌کند.
+- DB-DES-039 §14.2–§14.4 به `table_list` برای طبقه‌بندی table/view/virtual/shadow، به `table_xinfo` برای hidden/generated columns و به `index_xinfo` برای metadata کامل index نیاز دارد؛ raw `sqlite_schema.sql` همچنان برای expression/partial definitions لازم است.
+- مستندات رسمی SQLite، `table_xinfo` را از 3.26.0 و `table_list` را از 3.37.0 معرفی می‌کنند. نسخه‌های فاقد این قابلیت‌ها نمی‌توانند inventory کامل مطابق taxonomy فعلی صادر کنند؛ fallback خاموش به `table_info` یا `index_info` مجاز نیست.
+- `requirements.txt` نسخهٔ Python/SQLite را pin نمی‌کند؛ `src/core/database.py` نیز SQLite runtime/build را تثبیت نمی‌کند.
+- SQLite 3.45.3 فقط به‌عنوان مشاهدهٔ تاریخیِ گزارش‌شده توسط مالک در DB-AUD-010 ثبت شده است؛ این مقدار runtime فعلی Verifier یا build identity آن را اثبات نمی‌کند.
+- هیچ runtime probe، compile-option capture، source ID یا capability test در این بازبینی اجرا نشد.
+
+### وضعیت G10
+
+- **G10: BLOCKED — APPROVED SUPPORT RANGE, VERSIONED CAPABILITY PROFILE AND CURRENT RUNTIME/BUILD PROVENANCE MISSING.**
+- 3.37.0 فقط candidate فنی برای minimum version در صورت الزام کامل virtual/shadow taxonomy است؛ این حداقل نسخه تصویب نشده است.
+- بستن G10 به support range مصوب، capability profile نسخه‌دار با probe/result schema و failure semantics، provenance runtime/build واقعی و fixtureهای مثبت/منفی cross-version نیاز دارد.
+- G10 مستقل از G1–G9 است؛ بسته‌شدن آن سایر Gateها را نمی‌بندد.
+
+### مرزبندی
+
+- DB-DES-046 evidence review و closure checklist است، نه capability registry اجرایی یا مجوز پیاده‌سازی.
+- هیچ کد، profile، schema، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان یا اتصال SQLite اجرا نشد.
+- هیچ Task بسته نشد و Dashboard تغییر نکرد.
