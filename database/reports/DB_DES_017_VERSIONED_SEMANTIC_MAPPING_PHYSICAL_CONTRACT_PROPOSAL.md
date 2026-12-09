@@ -414,3 +414,40 @@ A focused cross-check against DB-DES-008 exposed two constraints that narrow §1
 3. **Path-level evidence must be structural, not a second copy of source data.** Coordinates, range IDs, merged-range geometry, observation identifiers, and artifact hash may be retained as structural references. Literal workbook values are not. Where exact sample label text is required for template matching, it belongs only in the controlled approved label definition, not in a parallel raw observation table.
 
 These constraints supersede any broader reading of §12.2, §12.4, or §12.7 that could imply arbitrary literal cell text persistence. The rest of the relational ownership and path-identity model remains unchanged.
+
+
+### 12.10 Consumer-scoped Header resolution for direct-parent INHERIT
+
+Section 12.5 must not be read as requiring the HeaderPath owner node to equal the SemanticMappingRule consumer node. That equality is valid for OWN, but false for a child whose Header binding is INHERIT. DB-DES-008 requires the child to reference the direct parent's Header definition and slots without copying them; DB-DES-014 still requires the semantic rule to be scoped to the actual table/subtable whose row-axis and extracted values are being interpreted.
+
+The relational contract is therefore refined:
+
+1. **OWN resolution:** the consumer node owns its HeaderDefinition, HeaderPath, ColumnSlot, and HeaderPathSlotBinding. Its resolved-header reference points to that same-node binding.
+2. **INHERIT resolution:** the consumer child has one `ResolvedHeaderSlot` row for each inherited DATA slot. The row records the consumer node/version, the direct source parent node, the parent's ColumnSlot, and the parent's HeaderPath. It references those parent-owned records; it does not create child copies.
+3. **SemanticMappingRule ownership:** a rule is scoped to the consumer `layout_node_id` and references the consumer's resolved-header binding (or an equivalent versioned resolved-slot identity), not a HeaderPath falsely asserted to be owned by the consumer node. Its RowAxisPath is owned by the consumer node. This allows the same parent HeaderPath to participate in distinct child rules with different row-axis meaning.
+4. **Direct-parent enforcement:** the source node must equal the consumer node's `parent_node_id`; both nodes and all referenced slots/paths must belong to the same exact TemplateVersion and worksheet. A grandparent, sibling, unrelated node, or cross-version source is rejected.
+5. **OWN/INHERIT mode enforcement:** OWN consumers may resolve only their own slots and paths; INHERIT consumers may resolve only the direct parent's slots and paths. A consumer cannot mix local and inherited slots in V1.
+6. **No duplicate physical identity:** the resolved binding is a relationship/lookup identity, not a copied ColumnSlot. It must be unique by consumer node + source slot (and exact TemplateVersion), and it must not create a second extraction owner or alter extraction-span ownership.
+7. **Rule uniqueness:** the semantic rule's complete key uses the consumer node, resolved Header binding identity, consumer RowAxisPath, InterpretationStandardVersion, and approved qualifiers. The parent HeaderPath identity is included through the resolved binding. Raw coordinates and observed text remain excluded from semantic fingerprints.
+
+### 12.11 Adversarial relational acceptance examples
+
+The future ORM/migration test suite must demonstrate these cases at the database boundary, not only through Python resolver tests:
+
+- **Shared path, different physical slots:** two DATA slots under one OWN definition may bind to the same HeaderPath. They remain the same header meaning; a rule cannot distinguish them by position unless an explicitly approved positional qualifier is part of the rule key.
+- **Different parent, different path:** two HeaderPaths with the same leaf label but different ordered parent levels have different path fingerprints and cannot collide.
+- **Direct-parent inheritance:** a SUBTABLE consumer resolves the parent's slot/path through ResolvedHeaderSlot; no child-owned duplicate HeaderPath or ColumnSlot is inserted.
+- **Wrong ancestor:** a child attempting to resolve from its grandparent rather than its direct parent is rejected.
+- **Cross-version reference:** a consumer in TemplateVersion V2 cannot reference a slot, path, definition, or source node from V1, even if their surrogate IDs are otherwise valid.
+- **Wrong binding mode:** an OWN node cannot consume a parent's path; an INHERIT node cannot insert local override slots in V1.
+- **Wrong node role:** a LABEL/CONTEXT/UNCLASSIFIED slot cannot be resolved as a DATA Header slot for a SemanticMappingRule.
+- **Duplicate consumer binding:** the same consumer node/source slot cannot have two competing resolved Header bindings.
+- **No raw archive:** persistence contains only controlled label identities/tokens and structural references; it does not retain arbitrary workbook cell text, full grid values, or copied Header text as a parallel evidence archive.
+
+These examples refine the composite-FK matrix in §12.6. Where SQLite cannot express the direct-parent or binding-mode invariant with declarative constraints alone, use a narrowly scoped trigger plus repository validation and adversarial database tests. No trigger, ORM, migration, test, seed, approval, or ingestion change is authorized by this design section.
+
+### 12.12 Corrected Rule foreign-key target
+
+For clarity, the earlier §12.5 phrase "Rule references HeaderPath" is shorthand only and must not be implemented as a direct same-node FK for INHERIT consumers. The preferred relational target is the consumer-scoped `ResolvedHeaderSlot` identity. The rule retains its consumer `layout_node_id`; its resolved Header binding must prove the same consumer node and TemplateVersion, while the binding separately proves the direct-parent source slot/path and same-version ownership. For OWN nodes, the resolved binding may be a direct binding to the node's own slot/path or a uniform ResolvedHeaderSlot row. The final ORM may choose either representation, but the database must preserve the invariants above.
+
+This correction supersedes any literal interpretation of §12.5 or §12.6 that would require an inherited HeaderPath itself to be owned by the child node.
