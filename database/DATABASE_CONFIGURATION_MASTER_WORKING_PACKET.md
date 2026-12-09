@@ -5843,3 +5843,34 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 ### تأیید GitHub
 
 - DB-DES-037 creation commit: `faa1ad881c74d78fb9eb667f88a693aa8ea5637f`.
+
+
+## §9.184 — تثبیت اصلاحیهٔ سازگاری SQLite در قرارداد Verifier — 2026-12-09
+
+بازبینی DB-DES-037 به‌جای باقی‌ماندن صرفاً در قالب توصیه، به‌صورت اصلاحیهٔ هنجاری §14 در سند DB-DES-036 ادغام شد:
+
+database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md
+
+### تصمیم‌های تثبیت‌شده
+
+- Phase B فقط snapshot مستقل و پایدار را می‌پذیرد؛ کپی سادهٔ فایل اصلی در حضور WAL، snapshot سازگار محسوب نمی‌شود.
+- mode=ro تضمین عدم ایجاد sidecar نیست؛ محیط verifier باید امکان نوشتن کنار artifact را مسدود کند و هر تغییر sidecar/metadata را BLOCKED گزارش کند.
+- immutable=1 فقط با evidence مستقل تغییرناپذیری snapshot مجاز است و راه‌حل عمومی خطای WAL/read-only نیست.
+- پیش از inventory، نسخه و capabilityهای SQLite ثبت می‌شوند؛ نبود قابلیت introspection لازم، fallback خاموش به inventory ناقص را ممنوع می‌کند.
+- SQL خام sqlite_schema برای index و virtual table حفظ می‌شود؛ metadataهای index جایگزین expression/predicate نیستند.
+- expression/partial index فقط با parser کامل و versioned قابل canonicalize معنایی است؛ در غیر این صورت نتیجهٔ معنایی INDETERMINATE خواهد بود.
+- virtual table/module و shadow table جداگانه طبقه‌بندی می‌شوند؛ module ناشناخته یا فاقد safe-read contract مانع EXACT_MATCH است.
+- queryها و PRAGMAها allowlist ثابت و versioned دارند؛ اجرای SQL از Manifest و PRAGMAهای تغییردهنده ممنوع است.
+- هشت خانوادهٔ regression synthetic برای WAL، immutable، capability ناقص، expression/partial index، virtual module، PRAGMA ناشناخته و ناپایداری snapshot به ماتریس آینده اضافه شد.
+
+### وضعیت و مرزبندی
+
+- این تغییر فقط اصلاح مستند طراحی است؛ هیچ کد، تست، fixture اجرایی، JSON Schema، Verifier، Runner، Migration، ORM، Trigger، schema، history، داده یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این اصلاحیه به Workbook acceptance مربوط نیست.
+- DB-DES-036 همچنان DESIGN ONLY است. Milestone A تا D نیازمند Task اجرایی و مجوز مستقل‌اند؛ Milestone E و Recovery عملیاتی همچنان خارج از دامنه و بدون مجوزند.
+- Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+### تأیید GitHub
+
+- DB-DES-036 amended: commit SHA در تأیید نهایی این ثبت تکمیل می‌شود.
