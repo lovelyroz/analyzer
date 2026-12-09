@@ -309,4 +309,5 @@ Verifier آینده باید به ترتیب:
 
 ## 11. تأیید GitHub
 
-- این سند باید پس از ثبت، از GitHub دوباره خوانده و SHA محتوای آن تأیید شود.
+- Creation commit: `d797fca356447d46effd6cc642e011e968183307`.
+- Verified blob SHA: `e5b9d20cf94afa465e7f9a4f4ca8ecf7db8dfc68`.
