@@ -7,9 +7,9 @@
 
 ## 1. هدف و اثر هنجاری
 
-DB-DES-035 envelope مشترک و فهرست مفاهیم payloadها را تعیین کرده بود، اما schema کامل nested، required/optional/nullability، قواعد Authorization و semantics انقضا را مشخص نکرده بود. این supplement برای هر سه Artifact یک قرارداد V1 قابل پیاده‌سازی پیشنهاد می‌کند.
+DB-DES-035 envelope مشترک و فهرست مفاهیم payloadها را تعیین کرده بود، اما schema کامل nested، required/optional/nullability، قواعد Authorization و semantics انقضا را مشخص نکرده بود. این supplement یک پیشنهاد ساختاری V1 برای هر سه Artifact ارائه می‌کند؛ بازبینی §13 نشان می‌دهد چند زیرساختار هنوز برای پیاده‌سازی مستقل به تعریف دقیق‌تر نیاز دارند.
 
-این سند در صورت تصویب، برای schema نسخهٔ `1.0.0` مرجع جزئیات ساختاری خواهد بود و ابهام‌های مشخص‌شده در DB-DES-038 §14.2 تا §14.6 را می‌بندد. تا زمان تصویب مستقل مالک، این سند DESIGN ONLY است و نباید به‌عنوان مجوز کدنویسی یا Recovery تفسیر شود.
+این سند در صورت تصویب و پس از بسته‌شدن موارد §13، برای schema نسخهٔ `1.0.0` مرجع جزئیات ساختاری خواهد بود. تا آن زمان، DB-DES-038 §14.2 تا §14.6 به‌طور کامل بسته‌شده تلقی نمی‌شوند. تا زمان تصویب مستقل مالک، این سند DESIGN ONLY است و نباید به‌عنوان مجوز کدنویسی یا Recovery تفسیر شود.
 
 **قاعدهٔ تفسیر:** «required» یعنی کلید باید وجود داشته باشد؛ «nullable» یعنی مقدار `null` صریحاً مجاز است؛ «optional» یعنی کلید می‌تواند حذف شود. مگر آنکه خلافش ذکر شود، تمام objectها closed-world هستند و فیلد ناشناخته را رد می‌کنند. آرایه‌ها ترتیب خود را حفظ می‌کنند، مگر آنکه در §7 صریحاً set-like و دارای sort key اعلام شده باشند.
 
@@ -82,7 +82,7 @@ Digest برابر است با SHA-256 روی domain prefix مختص نوع Artif
 | `manifest_id` | string | بله | immutable ID، 1..128 |
 | `manifest_version` | string | بله | semantic version |
 | `status` | enum | بله | `DRAFT`, `REVIEWED`, `APPROVED_FOR_MATCHING`, `RETIRED` |
-| `target_lineage` | string enum/pattern | بله | طبق §3.1 |
+| `target_lineage` | string | بله | شناسهٔ دقیق lineage تعریف‌شده در registry مستقل lineage؛ مقدار آزاد یا حدسی ممنوع؛ registry و مقادیر مجاز هنوز باید تصویب شوند |
 | `source_evidence` | array | بله | حداقل 1 عنصر |
 | `sqlite_compatibility` | object | بله | طبق §3.2 |
 | `canonicalization` | object | بله | طبق §3.3 |
@@ -435,3 +435,47 @@ Authorization payload همچنین دقیقاً شامل:
 
 - Creation commit: `65fab6663d679e8db40f28bdbc4194f80206607a`.
 - Verified final blob SHA: `85fa6aa95b0e9d9e52fd5bf0d2ff2f0f85658cc2`.
+
+
+## 13. Amendment 1 — بازبینی سازگاری داخلی و موارد مسدودکنندهٔ باقی‌مانده (2026-12-10)
+
+این amendment بر متن قبلی اولویت دارد. بازبینی DB-DES-039 در برابر DB-DES-035، DB-DES-036، DB-DES-037 و DB-DES-038 نشان داد سند از نظر جهت‌گیری مفید است، اما هنوز نباید به‌عنوان schema کاملاً machine-implementable یا بسته‌شدن تمام blockerهای DB-DES-038 معرفی شود.
+
+### 13.1 اصلاحات انجام‌شده
+
+1. ارجاع اشتباه `target_lineage` به §3.1 (که در واقع Source Evidence بود) حذف شد. این فیلد اکنون به registry مستقل lineage ارجاع می‌دهد؛ خود registry و enum نهایی هنوز باز هستند.
+2. نمایش domain prefixها به یک backslash پیش از `n` اصلاح شد تا با قرارداد literal prefix در DB-DES-035 §3.3 یکسان باشد؛ پیاده‌سازی باید بایت‌های واقعی prefix را به‌صورت newline پایانی واحد تولید کند، نه دو کاراکتر backslash و n و نه دو backslash.
+3. ادعای اینکه این سند به‌تنهایی تمام ابهام‌های DB-DES-038 §14.2 تا §14.6 را می‌بندد، محدود شد. موارد باز زیر صریحاً باقی می‌مانند.
+
+### 13.2 موارد باز ساختاری — Manifest
+
+- **Canonical object schemas:** در table constraint، فیلد `details` هنوز typed schema کامل برای CHECK/UNIQUE/PRIMARY_KEY/FOREIGN_KEY ندارد. جزئیات FK شامل parent table، parent columns، ON UPDATE/DELETE، MATCH، deferrability و ordinal mapping باید دقیق تعریف شود. همچنین type و allowed values برای `index.origin`، timing/event، sequence applicability و تعریف `attached_to` باید با SQLite catalog semantics هماهنگ شوند.
+- **SQLite object taxonomy:** DB-DES-037 §14.4 الزام می‌کند virtual-table declaration، module name و shadow-table classification جداگانه ثبت شوند. enum فعلی `object_type` آن‌ها را مدل نمی‌کند. نباید virtual table یا shadow table را به‌زور table معمولی طبقه‌بندی کرد یا module ناشناخته را load کرد. باید descriptor و raw evidence جداگانه تعریف شود.
+- **Sequence semantics:** `sequence` در این سند به‌عنوان object_type آمده، اما باید روشن شود آیا این یک synthetic inventory descriptor برای `sqlite_sequence` است یا schema object مستقل؛ همچنین رابطهٔ آن با AUTOINCREMENT table باید مشخص شود.
+- **Variance typing:** `expected_value` و `allowed_values` به‌صورت generic typed values ذکر شده‌اند، اما JSON type algebra، null handling، equality semantics و field-path allowlist تعریف نشده است. تا آن زمان variance قابل پیاده‌سازی نیست.
+- **Data invariant registry:** schema پارامترها و expected_result وابسته به `query_id` است، اما registry نسخه‌دار queryها، schema دقیق هر result و semantics comparator/tolerance ارائه نشده است. query ID ناشناخته باید unsupported تلقی شود، نه صرفاً string معتبر.
+
+### 13.3 موارد باز ساختاری — Report
+
+- `object_results[]` و `data_invariant_results[]` در payload الزامی‌اند اما schema عضوهایشان تعریف نشده است. هرکدام باید به Manifest item و observed object/query دقیق bind شوند و status، expected/actual typed evidence، diagnostic و variance reference داشته باشند.
+- `integrity_results.*.rows[]` نوع دقیق rowها را ندارد؛ باید خروجی integrity_check و foreign_key_check جداگانه با ستون‌ها و ordering دقیق تعریف شود.
+- `history_observation` تناقض دارد: `rows[]` duplicate version را ممنوع می‌کند، اما هم‌زمان می‌گوید duplicate واقعی باید بدون حذف حفظ شود. پیشنهاد قبلی `raw_rows` در schema اعلام نشده و قرار دادن raw_rows داخل limitation نیز schema closed-world را نقض می‌کند. باید یک representation صریح برای raw observation و یک parsed/classified view تعریف شود؛ هیچ ردیف واقعی نباید حذف یا deduplicate شود.
+- `raw_capture` هم‌زمان «opaque» و «evidence خام» معرفی شده، اما raw byte preservation، JSON representation، duplicate-key handling و digest scope آن مشخص نیست. باید روشن شود raw capture، متن/bytes encoded است یا parsed JSON object. تا آن زمان، آن را به‌عنوان canonical evidence مستقل قابل hash تلقی نکنید.
+- `authorization_reference` در Report فقط object/null معرفی شده و nested fields مشخص نیستند.
+- قاعدهٔ «inventory صفر» برای خالی بودن `object_results` با Manifest که expected_inventory.objects را حداقل یک مورد می‌خواهد ناسازگار است؛ باید به inventory مشاهده‌شده یا تعریف دقیق منظور از inventory ارجاع داده شود.
+
+### 13.4 Cross-artifact digest و bindingهای حل‌نشده
+
+- `artifact_sha256`, `manifest_sha256` و `report_sha256` باید دقیقاً به یک مفهوم واحد اشاره کنند: پیشنهاد این بازبینی آن است که این‌ها مقدار `integrity.digest` باشند، نه hash فایل pretty-printed و نه raw file bytes. این پیشنهاد نیازمند تصویب و درج صریح در schema است.
+- `backup_sha256` باید مشخص کند hash فایل اصلی snapshot است یا hash مجموعهٔ coordinated main/WAL/SHM؛ DB-DES-037 می‌گوید WAL sidecar set ممکن است بخشی از backup سازگار باشد، پس یک فیلد hash مبهم کافی نیست. snapshot binding باید به backup artifact identity و digest manifest آن مجموعه bind شود.
+- operation/postcondition/restore-plan composite digestها در DB-DES-039 تعریف شده‌اند اما prefixهای آن‌ها در DB-DES-035 وجود ندارند. prefixهای پیشنهادی باید تصویب و به‌عنوان extension صریح قرارداد domain separation ثبت شوند. علاوه بر این، معنای دقیق JCS input (آرایه/آبجکت کامل بدون envelope) باید در vectorهای مستقل تثبیت شود.
+- `restore_plan_id` در binding وجود دارد ولی در Manifest `backup_restore` چنین IDای تعریف نشده است؛ باید فیلد افزوده یا binding اصلاح شود.
+- Authorization expiry semantics در این سند تصمیم طراحی تازه است. DB-DES-035 expiry field/condition را تعیین نکرده و DB-DES-038 صریحاً منع حدس‌زدن کرده بود؛ بنابراین `expires_at_utc` تا تصویب مالک فقط proposal است و blocker §14.5 را خودکار نمی‌بندد.
+
+### 13.5 وضعیت و تفسیر پیاده‌سازی
+
+- این Amendment صرفاً ناسازگاری‌ها را آشکار و دو خطای روشن ارجاع/نمایش prefix را اصلاح می‌کند؛ موارد باز بالا به معنی آن است که DB-DES-039 هنوز supplement نهایی و قابل پیاده‌سازی مستقل نیست.
+- V03 در Milestone A فقط structural parse/digest را می‌آزماید؛ V57 final authorization validity را در Milestone A نمی‌آزماید.
+- V14 فقط روی set-like arrays دارای sort key صریح در §7 اعمال می‌شود. هیچ array ناشناخته‌ای auto-sort نمی‌شود.
+- DB-DES-038 §14.2–§14.6 تا تصویب و تکمیل موارد باز این amendment، به‌عنوان blockers باقی می‌مانند.
+- هیچ کد، JSON Schema اجرایی، test vector، تست، fixture اجرایی، Migration، ORM، schema، history، داده یا دیتابیس در این بازبینی تغییر نکرد؛ هیچ تست یا فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز نشد.
