@@ -228,5 +228,4 @@ Recovery نباید پایگاه ناشناخته را به CLEAN یا LEGACY_V9
 ## 15. تأیید GitHub
 
 - Commit ایجاد سند: `049689f7205654d5ff63b4a60e8033e4092636e4`.
-- Commit ثبت تأیید و metadata: `a58c8e1497d831e7ae77cabbe52a5cbb0b5f5a31`.
-- Blob SHA نهایی تأییدشده: `0cffab1ff3832076aaa5bb61cd7ea7c1a14e85a7`.
+- Commit نهایی اصلاح metadata و تأیید محتوای سند: `fac0e2451b612d4ce65c343148827bc7145fbf95`.
