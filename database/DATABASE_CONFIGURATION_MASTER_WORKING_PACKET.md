@@ -4972,4 +4972,6 @@ DB-DES-009 هم scenario_code را در فیلدهای پیشنهادی Fact آ�
 
 ### تأیید GitHub
 
-این ثبت پس از به‌روزرسانی DB-DES-017 و بازخوانی هر دو فایل از مخزن تأیید خواهد شد.
+- DB-DES-017 از مخزن دوباره خوانده شد؛ SHA نهایی: `5477476d8b3eb597c64f97954923f80b140070e3`؛ commit: `c5735fc1260a675683760b3d15156ac211e9ae8f`.
+- Master Working Packet از مخزن دوباره خوانده شد؛ SHA نهایی: `9a6a1db6fd21f87dcb0daba5b696446ea438c748`.
+- commit ثبت Master Packet: `523d75a2fe0828c5b07836fc8bfcfacc1bc7e766`.
