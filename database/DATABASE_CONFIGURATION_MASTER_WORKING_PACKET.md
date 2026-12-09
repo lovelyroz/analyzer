@@ -4866,3 +4866,36 @@ DB-DES-017 فقط پیشنهاد طراحی فیزیکی است. هیچ ORM، Mi
 
 - DB-DES-017 §11 اصلاحات تطبیقی: commit c2a747fd206aa3f5fad289eb5b7dd649be751e6d
 
+## §9.156 — تکمیل فهرست شکاف‌های ORM و تعارض Scenario — 2026-12-09
+
+بازبینی مدل‌های واقعی ORM در DB-DES-017 §11.9 و §11.10 تکمیل شد. این موارد پیش از هرگونه ORM/Migration باید در طراحی لحاظ شوند:
+
+### شکاف‌های تأییدشده در مدل فعلی
+
+- TemplateLayoutNode برای FKهای مرکب آینده، UNIQUE صریح روی (node_id, template_version_id) ندارد.
+- TemplateColumnSlot فقط node_id را FK می‌کند؛ مالکیت هم‌زمان node و TemplateVersion برای Rule قابل اثبات نیست.
+- header_path_key در TemplateColumnSlot متن آزاد/nullable است، نه FK به HeaderPath نسخه‌دار.
+- TemplateHeaderBinding و TemplateHeaderCell فقط binding و سلول‌های منبع را نگه می‌دارند؛ Header level/path سلسله‌مراتبی، merged geometry/path binding و alias/normalization مصوب به‌صورت مدل relational کامل وجود ندارد.
+- هیچ RowAxis definition/path table در ORM بررسی‌شده وجود ندارد.
+- CanonicalDimensionMember شناسه‌های Dimension و Value را به‌صورت string و approval ref نگه می‌دارد؛ FK به کاتالوگ کنترل‌شده‌ای که تعلق هر Value به همان Dimension را enforce کند در مدل بررسی‌شده دیده نشد.
+- CanonicalDimensionSet.canonical_key یکتا است، اما تطبیق دقیق member rows با canonical_key باید در service/repository و تست enforce شود.
+- CanonicalReportVersion فقط template_version_id nullable دارد؛ InterpretationStandardVersion و composite bundle FK هنوز وجود ندارند.
+- CanonicalFactProvenance مختصات منبع را اجباری و fact_id را UNIQUE کرده؛ این با قرارداد هدف DB-DES-009 (یک provenance برای هر ورودی مستقل، چند ردیف برای Fact چندمنبعی، locator تشخیصی اختیاری) متفاوت است.
+
+### تعارض Scenario که باید قبل از ORM حل شود
+
+DB-DES-009 هم scenario_code را در فیلدهای پیشنهادی Fact آورده و هم در متن دیگر می‌گوید Scenario value-defining باید در DimensionSet شرکت کند. ORM فعلی نیز scenario را هم در سطح ReportVersion به‌صورت approval ref و هم در CanonicalFinancialFact به‌صورت ستون جدا دارد، اما UNIQUE هویت Fact آن را در بر نمی‌گیرد.
+
+دو الگوی سازگار ممکن است، ولی باید فقط یکی انتخاب شود:
+- Scenario عضو DimensionSet باشد و فیلد جداگانهٔ Fact حذف/مشتق شود؛ یا
+- Scenario فیلد مستقل Fact/ReportVersion باقی بماند و حتماً در کلید یکتای Fact و scopeهای مربوطه شرکت کند.
+
+ترکیب فعلی که scenario می‌تواند معنای Fact را تغییر دهد اما در unique identity حضور ندارد، برای مدل نهایی قابل قبول نیست. این تصمیم در DB-DES-017 باز مانده و به‌عنوان تصمیم مالک/طراحی ثبت شده است.
+
+### وضعیت
+
+- DB-DES-017 §11.9 و §11.10 ثبت شد.
+- هیچ کد، ORM، تست، Migration، Schema، seed، approval، Candidate یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تستی اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص کل پروژه 65% است؛ درصدها به‌دلیل تکمیل مستندات طراحی تغییر نمی‌کنند.
+
