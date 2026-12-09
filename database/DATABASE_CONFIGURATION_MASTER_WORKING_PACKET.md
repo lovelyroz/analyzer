@@ -5561,3 +5561,41 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 ### تأیید GitHub
 
 - DB-DES-029 ایجاد شد؛ commit: `2ac9c364fc25247bf87b2fa89ca400344638986f`؛ blob SHA تأییدشده: `2cbb8f652feee0010b19c80c24b31519d4b0134c`.
+
+
+## §9.176 — تطبیق قرارداد Migration با API واقعی SQLAlchemy و SQLite — 2026-12-09
+
+سند read-only زیر با بررسی مستقیم نسخهٔ فعلی `src/migrations/runner.py` تهیه شد:
+
+`database/reports/DB_DES_030_SQLALCHEMY_SQLITE_TRANSACTION_API_RECONCILIATION.md`
+
+### یافته‌های دقیق اجرایی
+
+1. امضای فعلی `Migration.apply` از نوع `Callable[[Engine], None]` است؛ Runner خود Migration را با Engine اجرا می‌کند و درج history را در `engine.begin()` جداگانه انجام می‌دهد.
+2. چند Migration درون خود چند connection/transaction باز می‌کنند. به‌ویژه `_add_column_if_missing` تراکنش مستقل دارد؛ در نتیجه Migrationهای 2، 10 و 16 و دیگر مصرف‌کنندگان آن می‌توانند پیش از تکمیل کل عملیات بخشی از DDL را commit کنند.
+3. Migration مربوط به value-conversion ستون `value_conversion_policy` را با helper جداگانه اضافه می‌کند و triggerها را بعداً در transaction دیگری می‌سازد؛ پس شکست trigger می‌تواند ستون بدون guard و بدون history ایجاد کند.
+4. Migrationهای canonical writer، share history و baseline نیز از Engine-bound metadata/create_all یا چند مرز transaction استفاده می‌کنند و برای atomicity کامل باید Connection-bound شوند.
+5. دو Migration مربوط به Template Catalog، `BEGIN IMMEDIATE` را به‌عنوان نخستین statement داخل `engine.begin()` اجرا می‌کنند. این الگو به transaction mode در sqlite3 و رفتار dialect وابسته است؛ سند آن را بدون reproduction نسخه‌محور «قطعاً معیوب» نمی‌خواند، اما استفادهٔ پراکنده از آن را غیرقابل‌قبول می‌داند.
+6. Migration مربوط به shared BANK scope از raw DBAPI connection استفاده می‌کند، transaction را خودش commit/rollback می‌کند و restoration خطای PRAGMA را در مسیر exception نادیده می‌گیرد؛ بنابراین با Runner-owned atomicity سازگار نیست.
+7. Runner فقط نام Migrationهای ثبت‌شده از v10 به بعد را با manifest منتخب مقایسه می‌کند؛ کامل‌بودن prefix، نبود gap و تطبیق تمام history مرتب‌شده را اثبات نمی‌کند.
+
+### تصمیم طراحی پیشنهادی
+
+- Migration جدید باید SQLAlchemy `Connection` و context تغییرناپذیر بگیرد؛ تمام inspect، DDL، DML، trigger و history insert از همان اتصال انجام شود.
+- روش پیشنهادی برای بررسی پیاده‌سازی: transaction control صریح sqlite3 با تنظیم کنترل‌شدهٔ DBAPI و SQLAlchemy `begin` event که `BEGIN IMMEDIATE` را دقیقاً یک‌بار آغاز کند. این روش باید migration-scoped باشد و نباید بدون بررسی اثرات جانبی به Engine مشترک برنامه متصل شود.
+- استفاده از `Connection.begin()` به‌علاوهٔ اجرای پراکندهٔ manual BEGIN در بدنهٔ Migration ممنوع خواهد بود.
+- PRAGMA FK باید روی همان DBAPI connection، پیش از transaction تنظیم و بعد از commit/rollback بازیابی و تأیید شود؛ شکست restoration باید connection را invalidate/discard کند و نباید swallow شود.
+- قبل از refactor باید نسخه‌های واقعی Python/SQLAlchemy/SQLite و رفتار transaction در fixtureهای موقت pin و آزمایش شوند.
+- refactor باید به ترتیب Gate A تا F سند DB-DES-030 پیش برود: آزمون transaction mechanism، API مبتنی بر Connection، validator کامل lineage، سازگارکردن Migrationها، atomic history، سپس rebuild executor.
+
+### مرزبندی و وضعیت
+
+- DB-DES-030 صرفاً بررسی سورس و تصمیم طراحی است؛ هیچ کد، Migration، ORM، Trigger، تست، داده یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست، فرمان Python یا فرمان دیتابیس اجرا نشد.
+- Stage 7 دست‌نخورده ماند.
+- Task 033 همچنان 6/8 (75%) و پیشرفت وزنی Database همچنان 65% است؛ Workbook acceptance همچنان باز است.
+- پیاده‌سازی Runner همچنان نیازمند مجوز مستقل است.
+
+### تأیید GitHub
+
+- DB-DES-030 ایجاد شد؛ commit: `3d87b9a6cbbe594aac95b62076ec44d5d62b3323`.
