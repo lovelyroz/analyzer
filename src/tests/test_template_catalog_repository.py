@@ -873,6 +873,15 @@ def test_candidate_registers_exact_60_extraction_spans_on_draft(catalog_session)
             source_workbook_sha256=matcher["source_workbook_sha256"],
             actor="test-operator", definition=definition,
         )
+        with pytest.raises(TemplateResolutionError, match="TEMPLATE_SPAN_OWNERSHIP_INCOMPLETE"):
+            repository.add_extraction_spans_for_version(
+                template_version_id=draft.template_version_id,
+                definitions=tuple(candidate["extraction_spans"][:-1]), expected_count=59,
+            )
+        assert session.scalar(select(TemplateExtractionSpan.span_id).join(
+            TemplateLayoutNode, TemplateLayoutNode.node_id == TemplateExtractionSpan.node_id
+        ).where(TemplateLayoutNode.template_version_id == draft.template_version_id)) is None
+
         registered = repository.add_extraction_spans_for_version(
             template_version_id=draft.template_version_id,
             definitions=tuple(candidate["extraction_spans"]), expected_count=60,
