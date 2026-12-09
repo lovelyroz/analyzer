@@ -75,12 +75,12 @@ The 89 blank gray-positive owned cells remain governed by the settled rule **gra
 - Header binding: all 15 children PARENT.
 - Semantic mapping: OPEN.
 - Merged-range matching: implemented as optional exact table-level fingerprint comparison; owner-run regression verification passed in the targeted suite (59 passed, §9.150). The candidate is still not approved.
-- Exact extraction-span batch registration: implemented for DRAFT-only Catalog versions; owner-run regression verification is pending. No operational DRAFT has been created.
+- Exact extraction-span batch registration: implemented for DRAFT-only Catalog versions; owner-run regression verification passed (60 passed, §9.152). No operational DRAFT has been created.
 - Owner approval: OPEN.
 - Adapter and canonical-writer validation against a later-period workbook: OPEN.
 - Tasks 016 and 033: **PARTIAL**.
 
-Regression tests for exact merged-range matching, changed geometry, boundary-crossing ranges, and repository persistence round-trip passed in the user's targeted run (59 passed). A new regression for exact 60-span DRAFT batch registration has been added but has not yet been run by the owner. No script, application, operational database, migration, or ingestion was run.
+Regression tests for exact merged-range matching, changed geometry, boundary-crossing ranges, and repository persistence round-trip passed in the user's targeted run (59 passed). The regression for exact 60-span DRAFT batch registration passed in the user's targeted run (60 passed, §9.152). No script, application, operational database, migration, or ingestion was run.
 
 
 ## 8. Structural table-title crosswalk to BANK periodic dictionary
