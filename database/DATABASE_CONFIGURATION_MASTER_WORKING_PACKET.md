@@ -5473,4 +5473,4 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 ### تأیید GitHub
 
-- DB-DES-027 ایجاد شد؛ commit و SHA نهایی پس از fetch تأیید می‌شود.
+- DB-DES-027 ایجاد شد؛ commit: `16e97023e6df5df6404868ec9ce85d51116c4270`؛ blob SHA تأییدشده: `a1e2b482b1e6a3efd118bd92777bdc0855c6037f`.
