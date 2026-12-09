@@ -4796,3 +4796,45 @@ Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Tas
 - DB-ING-013 ایجاد و از مخزن دوباره خوانده شد.
 - هیچ فایل Candidate قفل‌شده یا سند محافظت‌شده‌ای بازنویسی نشد.
 
+## §9.154 — طراحی فیزیکی پیشنهادی Semantic Mapping نسخه‌بندی‌شده — 2026-12-09
+
+پس از بررسی ORM، Writer، DTOهای Candidate/Admission، اسناد DB-DES-008/009/014 و اثبات معنایی T07 در §9.153، گزارش طراحی جدید زیر تهیه شد:
+
+`database/reports/DB_DES_017_VERSIONED_SEMANTIC_MAPPING_PHYSICAL_CONTRACT_PROPOSAL.md`
+
+### یافته‌های کد فعلی
+
+- Catalog ساختاری Template و نسخهٔ دقیق آن وجود دارد؛ `TemplateColumnSlot` باید صرفاً ساختاری باقی بماند.
+- `FinancialMetric` و approval/binding عمومی برای Metric وجود دارد؛ اما کاتالوگ مستقل و نسخه‌بندی‌شدهٔ SemanticMappingRule در ORM فعلی وجود ندارد.
+- `CanonicalReportVersion`، `template_version_id` دارد اما `interpretation_standard_version_id` ندارد.
+- `CanonicalFactProvenance` در وضعیت فعلی به‌ازای هر Fact فقط یک ردیف می‌پذیرد؛ این با پیشنهاد one-to-many در DB-DES-009 یکسان نیست و نباید بدون تصمیم مستقل تغییر کند.
+- `CanonicalInputSpec` و `PlannedFact` هویت پایدار SemanticMappingRule را تا Writer حمل نمی‌کنند. اتصال آینده باید این شناسه و نسخهٔ استاندارد را در کل مسیر Adapter → Candidate → Admission → Writer حفظ کند.
+
+### مدل پیشنهادی
+
+- `canonical_interpretation_standard_versions`: بستهٔ استاندارد معنایی/زمانی نسخه‌بندی‌شده در scope صنعت + نوع گزارش + TemplateVersion، با lifecycle مستقل DRAFT/APPROVED/RETIRED و approval مقید به hash.
+- `canonical_semantic_mapping_rules`: نگاشت کامل context به Metric، temporal kind/basis، unit/currency/scale، scenario، value-state و aggregation role؛ کلید تطبیق از مسیر مرتب row/header و qualifierهای صریح ساخته می‌شود، نه از مختصات خام به‌تنهایی.
+- `canonical_semantic_mapping_rule_dimensions`: Dimension و valueهای کنترل‌شده و دارای approval برای هر Rule.
+- مسیرهای row/header در V1 به‌صورت canonical JSON snapshot همراه SHA-256 پیشنهاد شده‌اند؛ این کار فعلاً نیاز به path tableهای جداگانه را تحمیل نمی‌کند، ولی شواهد دقیق و قابل بازبینی را حفظ می‌کند.
+- ReportVersion آینده باید دقیقاً به یک interpretation version مصوب متصل باشد و Provenance هر Fact باید Rule دقیق استفاده‌شده را ثبت کند.
+- نسخهٔ مصوب و تمام Ruleهای آن immutable هستند؛ تغییر معنای ردیف/ستون، Metric، Dimension، واحد، زمان یا نقش تجمیع، نسخهٔ جدید می‌خواهد.
+- تطبیق ناقص، چندگانه، stale، revoked یا خارج از scope باید کل گزارش را fail-closed رد کند.
+
+### تصمیم‌های باز مالک
+
+۱. مرز یک interpretation version برای هر BANK/report type/TemplateVersion تأیید می‌شود؟  
+۲. canonical JSON + hash برای pathها کافی است یا path table مستقل از ابتدا لازم است؟  
+۳. `aggregation_role` و group code برای کنترل subtotal/duplicate کافی‌اند یا reconciliation rule مستقل لازم است؟  
+۴. one-to-one provenance برای V1 حفظ شود و multi-input به زمان اثبات نیاز واقعی موکول شود؟  
+۵. `column_slot_id` فقط استثنایی/اختیاری باشد یا تمام نگاشت‌ها باید path-only باشند؟
+
+این‌ها هنوز تصمیم مالک نیستند؛ هیچ گزینه‌ای به‌عنوان مصوبه ثبت نشده است.
+
+### وضعیت و مرزبندی
+
+DB-DES-017 فقط پیشنهاد طراحی فیزیکی است. هیچ ORM، Migration، Schema، seed، Catalog، Approval، UI، تست یا دیتابیس عملیاتی تغییر نکرده و هیچ تستی اجرا نشده است. Candidate قفل‌شدهٔ DB-ING-010 همچنان دست‌نخورده است. Task 033 همچنان PARTIAL و پیشرفت معیارمحور آن 6/8 (75%) باقی می‌ماند؛ معیار Semantic Mapping/Approval هنوز بسته نشده است.
+
+### فایل جدید
+
+- `database/reports/DB_DES_017_VERSIONED_SEMANTIC_MAPPING_PHYSICAL_CONTRACT_PROPOSAL.md`
+
