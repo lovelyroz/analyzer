@@ -879,6 +879,22 @@ def test_candidate_registers_exact_60_extraction_spans_on_draft(catalog_session)
             TemplateLayoutNode, TemplateLayoutNode.node_id == TemplateExtractionSpan.node_id
         ).where(TemplateLayoutNode.template_version_id == draft.template_version_id)))
         assert len(persisted) == 60
+        node_codes = {node.node_id: node.node_code for node in session.scalars(
+            select(TemplateLayoutNode).where(
+                TemplateLayoutNode.template_version_id == draft.template_version_id
+            )
+        )}
+        actual = {
+            (node_codes[row.node_id], row.source_column_index, row.start_row,
+             row.end_row, row.span_order, row.value_state_policy)
+            for row in persisted
+        }
+        expected = {
+            (item["node_code"], item["source_column_index"], item["start_row"],
+             item["end_row"], item["span_order"], item["value_state_policy"])
+            for item in candidate["extraction_spans"]
+        }
+        assert actual == expected
         assert draft.status == "DRAFT"
         assert draft.approval_ref is None
 
