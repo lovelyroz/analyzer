@@ -4838,3 +4838,31 @@ DB-DES-017 فقط پیشنهاد طراحی فیزیکی است. هیچ ORM، Mi
 
 - `database/reports/DB_DES_017_VERSIONED_SEMANTIC_MAPPING_PHYSICAL_CONTRACT_PROPOSAL.md`
 
+## §9.155 — بازبینی تطبیقی DB-DES-017 با قراردادهای Header، Fact و Provenance — 2026-12-09
+
+در بازبینی ادامه‌دار، DB-DES-017 با متن کامل DB-DES-014 و بخش‌های مرتبط DB-DES-009 و مدل‌های فعلی ORM تطبیق داده شد. چند ناسازگاری واقعی در نسخهٔ اولیهٔ طراحی پیدا و در بخش جدید §11 خود DB-DES-017 اصلاح شد. این اصلاحات صرفاً مستندسازی طراحی هستند.
+
+### اصلاحات مهم
+
+1. **تفکیک semantic key از locator:** مختصات خام، مختصات anchor و merged-range فقط evidence/provenance هستند. کلید معنایی از TemplateVersion، node، HeaderPath مرتب، RowAxisPath مرتب و qualifierهای مصوب ساخته می‌شود. Hash از path identity مشتق می‌شود، نه از مختصات فیزیکی.
+2. **Pathها JSON-only نیستند:** DB-DES-014 Header definition نسخه‌دار، سطح‌های مرتب، merged-cell propagation، alias/normalization مصوب و RowAxis hierarchy را الزام می‌کند. ORM فعلی فقط TemplateHeaderBinding، TemplateHeaderCell و TemplateColumnSlot دارد و path کامل Header/RowAxis را persist نمی‌کند. بنابراین HeaderPath و RowAxisPath باید entityهای نسخه‌دار relational یا ساختاری معادل با FKهای قابل‌اعمال باشند. Canonical JSON فقط می‌تواند serialization/hash payload باشد، نه تنها منبع حقیقت.
+3. **یکپارچگی TemplateVersion:** Rule، layout node، HeaderPath، RowAxisPath و DATA ColumnSlot باید به همان TemplateVersion و node متصل باشند؛ FK ساده به node کافی نیست. Composite FK/UNIQUE و در صورت محدودیت SQLite trigger به‌علاوهٔ validation و تست adversarial لازم است.
+4. **ReportVersion bundle:** طبق DB-DES-009، ReportVersion جدید Excel باید TemplateVersion و InterpretationStandardVersion متناظر را با composite FK به یکدیگر pin کند. NULL فقط برای legacy تاریخی و با مرز سازگاری مشخص مجاز است.
+5. **Provenance یک‌به‌چند:** UNIQUE فعلی روی CanonicalFactProvenance.fact_id یک محدودیت implementation فعلی است، نه target contract. DB-DES-009 provenance مستقل برای هر ورودی و پشتیبانی یک Fact از چند ردیف provenance را تعریف کرده؛ پیشنهاد قبلی DB-DES-017 برای حفظ one-to-one در V1 پس گرفته شد. Multi-input در workbook فعلی اثبات نشده، اما مدل آینده باید ظرفیت آن را داشته باشد. مختصات سلول نباید برای حل uniqueness به کلید دائمی تبدیل شود.
+6. **Scenario و DimensionSet:** Scenario در صورت value-defining بودن باید در DimensionSet مصوب و هویت Fact شرکت کند؛ نباید با فیلد مستقل Rule از Fact identity دور زده شود.
+7. **واحد و نرمال‌سازی:** قرارداد باید source و canonical unit/currency/basis/scale و approval تبدیل را پوشش دهد. تصمیم مالک دربارهٔ میلیون ریال برای همهٔ مبالغ پولی و عدم مقیاس‌دهی EPS پابرجاست.
+8. **Temporal و PeriodAssignment:** Rule فقط temporal kind و basis مورد انتظار را مشخص می‌کند؛ start/end جلالی واقعی همچنان explicit و per-coordinate از PeriodAssignment می‌آید و باید evidence/origin آن قابل ردگیری بماند.
+9. **Aggregation:** aggregation_role به‌تنهایی جلوی جمع‌زدن subtotal با اجزا را نمی‌گیرد. برای V1 فقط نقش منبع و کنترل duplicate حفظ می‌شود؛ هر aggregation تحلیلی نیازمند قرارداد صریح non-additivity/reconciliation و تست مستقل است. در T07، C272 و C274 نباید با اجزای مربوطه جمع شوند.
+
+### وضعیت و مرزبندی
+
+- DB-DES-017 §11 به‌عنوان اصلاحات normative اضافه شد و صریحاً بندهای متعارض نسخهٔ اولیه را supersede می‌کند.
+- DB-DES-014 همچنان قرارداد منطقی Header/RowAxis/Semantic Mapping است؛ DB-DES-009 همچنان قرارداد Fact/DimensionSet/Provenance است. DB-DES-017 اکنون با آن‌ها هم‌راستا شده و جایگزین آن‌ها نیست.
+- هیچ ORM، Migration، Schema، seed، Catalog، Approval، UI، Candidate قفل‌شده یا دیتابیس عملیاتی تغییر نکرده است.
+- هیچ تستی اجرا نشده است؛ این مرحله فقط بازبینی و اصلاح طراحی بود.
+- Task 033 همچنان PARTIAL، معیار Semantic Mapping/Approval باز، و شاخص‌ها بدون تغییرند: 6/8 (75%) و کل پروژه 65%.
+
+### تأیید GitHub
+
+- DB-DES-017 §11 اصلاحات تطبیقی: commit c2a747fd206aa3f5fad289eb5b7dd649be751e6d
+
