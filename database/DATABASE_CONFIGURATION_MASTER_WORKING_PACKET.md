@@ -5707,4 +5707,5 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 ### تأیید GitHub
 
-- DB-DES-033 commit: `dd2db2c75fddde70b1bb60afdc68b462ec0a368e`.
+- DB-DES-033 creation commit: `dd2db2c75fddde70b1bb60afdc68b462ec0a368e`; latest metadata update commit: `c31bdab759e2b024b99811480961e8614eb9460c`.
+- Verified final DB-DES-033 blob SHA: `a27304dc15b9160058461b91e9ffacfa5b907e6d`.
