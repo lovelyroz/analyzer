@@ -6229,3 +6229,43 @@ database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_RE
 - هیچ کد، schema اجرایی، signature verifier، clock adapter، test، fixture، Recovery Runner، migration، ORM، schema، history، data یا database تغییر نکرد؛ هیچ تست/فرمان اجرا نشد و دیتابیس عملیاتی باز نشد.
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
 - Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+## §9.195 — G8 Composite Digest Domains و G9 Validator Resource Limits: بازبینی تجمیعی — 2026-12-10
+
+برای جلوگیری از خردشدن Gateهای مستقل ولی مرتبط، G8 و G9 در یک evidence review بررسی شدند. سند مرجع:
+
+`database/reports/DB_DES_045_COMPOSITE_DIGEST_AND_RESOURCE_LIMITS_EVIDENCE_REVIEW_V1.md`
+
+### G8 — Composite Digest Domains
+
+- DB-DES-039 §5.5 ورودی پیشنهادی سه digest را مشخص می‌کند: آرایهٔ کامل operation stepها با ترتیب اصلی، آرایهٔ کامل postconditionها با ترتیب اصلی، و object کامل `backup_restore`.
+- همان بخش سه prefix پیشنهادی برای operations، postconditions و restore plan را ثبت کرده است؛ اما DB-DES-035 §3.3 فقط prefixهای سه نوع Artifact envelope را تعریف می‌کند.
+- DB-DES-039 §14.11 تصویب prefixهای composite و JCS input دقیق را Gate مستقل می‌داند.
+- سه vector مستقل شامل logical input، canonical UTF-8 bytes، prefix bytes و expected SHA-256 و cross-check با پیاده‌سازی مستقل دوم در منابع بررسی‌شده موجود نیست.
+- **G8: BLOCKED — COMPOSITE PREFIX APPROVAL AND INDEPENDENT JCS/DIGEST VECTORS MISSING.**
+- prefixهای envelope و digestهای فعلی آن‌ها تغییر نمی‌کنند؛ هیچ prefix ترکیبی تصویب یا hard-code نشد.
+
+### G9 — Validator Resource Limits
+
+- DB-DES-038 §4 و DB-DES-039 §9/§14.11 limits نسخه‌دار و boundary tests را لازم می‌دانند؛ artifact نمی‌تواند limitها را override کند.
+- byte size، nesting depth، item count و CPU/resource budget ابعاد شناخته‌شده‌اند، اما numeric bounds و measurement semantics تصویب‌شده وجود ندارند.
+- معنای شمارش depth/items، حدود per-artifact در برابر aggregate، failure diagnostics و سیاست CPU هنوز تعیین نشده است.
+- wall-clock dependency در core با الزام deterministic/side-effect-free بودن آن ناسازگار است؛ مدل CPU باید صریحاً مشخص کند deterministic work budget است یا outer execution guard مستقل.
+- **G9: BLOCKED — APPROVED VERSIONED NUMERIC LIMIT POLICY AND BOUNDARY EVIDENCE MISSING.**
+- هیچ مقدار عددی یا profile اجرایی حدس زده نشد.
+
+### استقلال Gateها و معیار closure
+
+- G8 و G9 مستقل‌اند؛ تصویب digest domains به معنی تصویب resource limits نیست و بالعکس.
+- G8 به approval سه prefix و JCS input، سه vector مستقل و mutation/order negative vectors نیاز دارد.
+- G9 به profile نسخه‌دار با مقادیر عددی، measurement semantics، aggregate policy، diagnosticهای پایدار، CPU policy و boundary tests نیاز دارد.
+- DB-DES-045 صرفاً evidence review و closure checklist است؛ هیچ Gate را نمی‌بندد و مجوز پیاده‌سازی یا Recovery ایجاد نمی‌کند.
+
+### تغییرات و مرزبندی
+
+- DB-DES-045 ایجاد شد؛ creation commit: `8ece0cab8f31b1303746679eaf69de9758f83252`.
+- DB-DES-039 Amendment 8 ثبت شد؛ commit: `eae9c7a67736fa378065a35d03abab548c8cf8a0`.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
+- هیچ کد، JSON Schema اجرایی، digest vector، resource profile، validator، test، fixture، migration، ORM، schema، history، data یا database تغییر نکرد؛ هیچ test/command اجرا نشد و دیتابیس عملیاتی باز نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
