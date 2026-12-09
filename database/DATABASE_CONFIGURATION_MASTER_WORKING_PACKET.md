@@ -5641,3 +5641,34 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 ### تأیید GitHub
 
 - DB-DES-031 ایجاد شد؛ commit: `036bf12b3b63ca9607698d95b0c1a76108c1a412`.
+
+
+## §9.178 — Manifest دقیق lineageهای Migration و تفکیک Legacy Baseline — 2026-12-09
+
+سند طراحی زیر بر مبنای بررسی مستقیم `src/migrations/runner.py` ایجاد شد:
+
+`database/reports/DB_DES_032_EXACT_MIGRATION_LINEAGE_MANIFEST_AND_LEGACY_BASELINE_RECONCILIATION.md`
+
+### نکتهٔ جدید و مهم
+
+بررسی دقیق Runner نشان داد علاوه بر clean و legacy-v9، یک مسیر سوم نیز وجود دارد که نباید با آن‌ها ادغام شود: اگر schema از قبل وجود داشته باشد ولی history خالی/غایب باشد، Runner فعلی می‌تواند ردیف `(1, legacy_baseline)` ثبت کند و سپس از Migration شمارهٔ 2 ادامه دهد. این با clean install دارای `(1, baseline_schema)` یکسان نیست و adoption ساختار موجود بدون fingerprint مستقل می‌تواند history نادرست بسازد.
+
+### Manifestهای ثبت‌شده
+
+- Clean lineage: نام دقیق v1 تا v17 در DB-DES-032 تثبیت شد؛ continuation فیزیکی بعدی v18 است.
+- Legacy-v9 recovery: نام دقیق v10 تا v18 تثبیت شد؛ continuation فیزیکی بعدی v19 است.
+- Legacy-v9 prefix: نام‌های تاریخی v1 تا v8 در تابع فعلی Runner موجود نیست؛ بنابراین سند هیچ نامی جعل نکرده و پذیرش این prefix را تا بازیابی evidence معتبر باز گذاشته است.
+- Adopted legacy baseline: مسیر `legacy_baseline` به‌عنوان lineage مستقل ثبت شد؛ تصمیم پشتیبانی یا انتقال به recovery کنترل‌شده هنوز باز است.
+- History validator آینده باید کل ردیف‌های مرتب‌شده را بررسی کند؛ gap، نام اشتباه، نسخهٔ اضافه، mixed lineage و prefix فاقد evidence باید fail-closed شوند. `MAX(version)` یا نام v9 به‌تنهایی کافی نیست.
+
+### وضعیت و مرزبندی
+
+- DB-DES-032 صرفاً سند طراحی است؛ هیچ کد، Runner، Migration، ORM، Trigger، تست، schema، داده یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست، اسکریپت یا فرمانی اجرا نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این سند معیار Workbook acceptance را نمی‌بندد.
+- Milestone C هنوز وارد پیاده‌سازی نشده است. گام بعدی، بازیابی evidence تاریخی legacy v1–v8 و تعیین تکلیف مسیر `legacy_baseline` است؛ نه نوشتن validator بر پایهٔ حدس.
+
+### تأیید GitHub
+
+- DB-DES-032 ایجاد شد؛ commit: `f2c6af878159310357b0ff1ac026c2a9e9ac502f`.
