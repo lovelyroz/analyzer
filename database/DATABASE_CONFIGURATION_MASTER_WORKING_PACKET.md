@@ -5875,3 +5875,36 @@ database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MA
 
 - DB-DES-036 amendment commit: `98d1a69bc3fdfb04fce3c79944b6acfd469436b2` (verified content SHA: `7097ca2053e34b6d6ee045fc1b37b5bb3daeed47`).
 - Master Packet §9.184 commit: `0746db4b33968a24a985d8f6fa29751379ddd940` (verified content SHA: `fbca5b779883cf9e5c940cbf7a06f05cd2af516c`).
+
+
+## §9.185 — قرارداد اجرایی محدود Milestone A برای Artifact Validator — 2026-12-09
+
+سند جدید زیر به‌عنوان Implementation Contract مستقل برای نخستین برش Recovery Verifier ایجاد شد:
+
+`database/reports/DB_DES_038_MILESTONE_A_RECOVERY_ARTIFACT_VALIDATOR_IMPLEMENTATION_CONTRACT.md`
+
+### دامنهٔ قرارداد
+
+- فقط اعتبارسنجی ساختاری و معنایی سه Artifact یعنی Manifest، Preflight Report و Authorization در حافظه؛ بدون بازکردن SQLite یا دسترسی به فایل دیتابیس.
+- parsing سخت‌گیرانهٔ UTF-8/JSON، رد duplicate key در تمام سطوح، رد float/NaN/Infinity، کنترل schema/version/field/type، canonicalization و domain-separated digest طبق قراردادهای مرجع، و cross-artifact binding.
+- تست‌های synthetic مستقل V01–V14؛ بدون استفاده از DB عملیاتی، backup واقعی یا دادهٔ کاربر.
+- نتیجهٔ موفق صرفاً به معنای اعتبار ساختاری Artifactها و bindingهای اعلام‌شده است؛ نه تأیید baseline دیتابیس، احراز هویت approver، مجوز اجرا یا آمادگی Recovery.
+
+### مرزها و شروط توقف
+
+- Milestoneهای B تا E، SQLite inventory، snapshot/WAL، Migration، ORM، DDL/DML، repair، Recovery Runner و عملیات روی دیتابیس صریحاً خارج از دامنه‌اند.
+- فهرست فیلدها، schemaها، canonicalization و digest باید عیناً از DB-DES-034/035 گرفته شود؛ هر ابهام یا فقدان تعریف، توقف و گزارش می‌خواهد و اجازهٔ حدس‌زدن قرارداد جدید وجود ندارد.
+- core validator باید deterministic و side-effect-free باشد و به filesystem، SQLite، network، clock ضمنی، subprocess یا environment وابسته نباشد.
+- این سند مجوز پیاده‌سازی نیست؛ شروع کدنویسی نیازمند دستور صریح و مستقل مالک است. Task اجرایی جدید تا تأیید شناسهٔ بعدی در register ثبت نشده است.
+
+### وضعیت پیشرفت
+
+- DB-DES-038: سند Implementation Contract ایجاد شد؛ پیاده‌سازی صفر و وضعیت آن DESIGN ONLY است.
+- داشبورد رسمی Database تغییر نمی‌کند: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص وزنی 65%.
+- Task 033 بدون تغییر در 6/8 (75%) باقی می‌ماند.
+- هیچ کد، تست، fixture اجرایی، schema اجرایی، Migration، ORM، داده یا دیتابیس تغییر نکرد؛ هیچ تست یا فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+### تأیید GitHub
+
+- DB-DES-038 creation commit: `441586462173529c96ef6a14156397fc4a766460`.
