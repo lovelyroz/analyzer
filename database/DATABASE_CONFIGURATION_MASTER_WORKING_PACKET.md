@@ -5672,3 +5672,39 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 ### تأیید GitHub
 
 - DB-DES-032 ایجاد و تأیید شد؛ commit نهایی سند: `8d317bb4766903fe3bcd82c63a702d7fc88e1d7f`؛ SHA محتوای سند: `9c51ee7581a3338f2e258cb5c894e50379894317`.
+
+
+## §9.179 — بازیابی تاریخچهٔ Git و سیاست Recovery برای Legacy-v9 و Adopted Baseline — 2026-12-09
+
+سند تکمیلی زیر پس از بررسی تاریخچهٔ Git فایل `src/migrations/runner.py` ایجاد شد:
+
+`database/reports/DB_DES_033_SOURCE_CONTROL_MIGRATION_HISTORY_ARCHAEOLOGY_AND_LEGACY_RECOVERY_POLICY.md`
+
+### نتیجهٔ Source-Control Archaeology
+
+- قدیمی‌ترین نقطهٔ قابل بازیابی برای مسیر فعلی Runner در تاریخچهٔ قابل دسترس، commit معماری Stage 1 یعنی `e411464f7b2177450b909e507a82c3bdfff3daca` است؛ parent آن `6cf4d7152efdc8afb477c4174df1c5d208262c01` اصلاً مسیر `src/migrations/runner.py` را در tree ندارد.
+- نسخهٔ اولیهٔ قابل بازیابی از Runner فقط clean Migrationهای v1 و v2 را نشان می‌دهد؛ نسخهٔ commit `07dab699195b008a7e030a695a657b0de6b32b02` تا v5 پیش رفته است.
+- commit `3c76860cd8d27a87c4441ddcec70b23c4629793b` مسیر recovery مستقل legacy-v9 را اضافه می‌کند: marker v9 برابر `codal_excel_source_metadata` و continuation مستقل v10 به بعد.
+- در diff و Runner فعلی، نام‌های تاریخی v1–v8 مربوط به legacy-v9 تعریف نشده‌اند. جست‌وجوی تاریخچهٔ قابل‌دسترسی مدرک معتبر دیگری برای آن prefix پیدا نکرد؛ این به معنی اثبات نبود artifact در clone/backup/release خارج از مخزن نیست.
+- بنابراین clean v1–v17 قابل manifest است؛ legacy-v9 فقط marker و continuation v10–v18 قابل اثبات دارد. نام‌های clean نباید به prefix legacy-v9 نسبت داده شوند.
+
+### تصمیم طراحی برای Adopted Baseline
+
+مسیر فعلی که در schema غیرخالی و history غایب، `(1, legacy_baseline)` درج می‌کند، برای Runner آینده به‌صورت خودکار حفظ نمی‌شود. صرف وجود جدول‌ها، کامل‌بودن schema را اثبات نمی‌کند.
+
+- upgrade عادی باید در این حالت پیش از هر DDL/DML متوقف شود.
+- پذیرش فقط از recovery مستقل، با backup، inventory ساختاری نسخه‌دار، provenance، postcondition و تأیید صریح مالک انجام شود.
+- recovery نامعلوم یا ناسازگار نیز fail-closed خواهد بود؛ history دستی یا حدس نسخه مجاز نیست.
+
+### اثر بر Validator و وضعیت
+
+- positive fixture برای legacy-v9 تا بازیابی artifact واقعی v1–v8 ساخته نمی‌شود؛ fixture منفی باید prefix opaque/ناقص را رد کند.
+- برای adopted baseline، fixture پذیرش خودکار وجود نخواهد داشت؛ فقط توقف بدون mutation باید آزموده شود.
+- DB-DES-033 صرفاً source archaeology و طراحی است؛ هیچ Runner، Migration، ORM، Trigger، تست یا دیتابیس تغییر نکرد و هیچ فرمانی اجرا نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و پیشرفت وزنی Database همچنان 65% است؛ این سند معیار Workbook acceptance را نمی‌بندد.
+- Milestone C همچنان بدون مجوز پیاده‌سازی است.
+
+### تأیید GitHub
+
+- DB-DES-033 commit: `dd2db2c75fddde70b1bb60afdc68b462ec0a368e`.
