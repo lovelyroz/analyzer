@@ -527,3 +527,153 @@ DB-DES-009 §5 requires controlled `financial_dimensions` and `financial_dimensi
 ### 11.13 Owner decision gate
 
 Before freezing the ORM contract, obtain explicit owner approval for the recommended single-scenario-per-ReportVersion model or an alternative. Separately approve the target controlled Dimension/DimensionValue catalog and composite membership FK. Do not combine these approvals: Scenario grain and Dimension catalog integrity are distinct decisions. No implementation or migration is authorized until both decisions are recorded.
+
+
+## 13. SemanticMappingRule relational contract — 2026-12-09
+
+This section defines the mapping rule as the controlled bridge between the resolved physical paths in §12 and canonical fact semantics. It remains a design proposal; no ORM, migration, runtime mapping, approval, or ingestion change is authorized.
+
+### 13.1 Rule grain and identity
+
+One rule represents one approved semantic interpretation for a complete source context:
+
+- one exact InterpretationStandardVersion;
+- one exact TemplateVersion bound to that standard;
+- one consumer layout node;
+- one consumer-scoped ResolvedHeaderSlot (OWN or direct-parent INHERIT);
+- one RowAxisPath owned by the consumer node;
+- zero or more explicitly approved semantic qualifiers;
+- one canonical output contract.
+
+The rule is not keyed by source coordinate, worksheet row, literal header/row-label text, or workbook hash. Those are evidence/provenance. The semantic key is the complete relational context plus the controlled qualifier identity.
+
+Candidate uniqueness:
+`(interpretation_standard_version_id, consumer_node_id, resolved_header_slot_id, row_axis_path_id, qualifier_fingerprint)`.
+
+The database must also enforce that the standard's TemplateVersion equals the ResolvedHeaderSlot and RowAxisPath TemplateVersion, and that both belong to the same consumer node/version scope. If a rule intentionally applies to a controlled group of row paths or slots, represent that group as its own versioned relational entity; do not use NULL or wildcard values to mean “all”.
+
+### 13.2 Output contract
+
+A rule's output must resolve to exactly one of each applicable controlled semantic object:
+
+| Output | Required target | Invariant |
+|---|---|---|
+| Metric | approved FinancialMetric identity | Must be active and applicable to the standard's industry/report family |
+| Dimension selection | zero or more approved Dimension/DimensionValue pairs | At most one value per Dimension; every value belongs to that Dimension and is approved in scope |
+| Temporal kind | INSTANT or DURATION | Must agree with the actual PeriodAssignment kind |
+| Duration basis | YTD or STANDALONE for DURATION; absent for INSTANT | Must agree with the approved report-family rule; BANK PERIODIC_FINANCIAL permits YTD only |
+| Source measurement | source unit, currency, basis and scale | Must be evidenced or explicitly owner-approved; no currency inference |
+| Canonical measurement | canonical unit, currency and basis | Must follow the exact approved conversion/normalization policy |
+| Value policy | value type and allowed source value states | Must agree with Metric and approved extraction semantics |
+| Source row role | controlled component/subtotal/total/memo role | Descriptive only; cannot alone authorize aggregation |
+| Scenario | conditional; see §13.5 | Must use exactly one approved grain model |
+
+The mapping rule may reference an immutable Measurement/NormalizationPolicy record rather than duplicating its fields. In either representation, both source and canonical sides and the exact approval reference must be recoverable. A generic free-text unit/scale field is not an approved semantic identity.
+
+### 13.3 Relational decomposition
+
+Prefer a rule header plus normalized child relations over one large JSON document:
+
+- `SemanticMappingRule`: rule identity, exact standard/template/node/resolved-header/row-axis scope, qualifier fingerprint, active lifecycle state, rule approval reference.
+- `SemanticMappingMetricOutput`: one-to-one rule-to-Metric output (or a NOT NULL metric FK on the rule where the chosen composite-FK design remains enforceable).
+- `SemanticMappingDimensionOutput`: zero-to-many approved Dimension/DimensionValue pairs; unique per rule + Dimension.
+- `SemanticMappingTemporalOutput`: temporal kind and applicable duration-basis policy.
+- `SemanticMappingMeasurementOutput`: exact source/canonical unit, currency, basis, scale and conversion-policy reference.
+- `SemanticMappingValuePolicy`: allowed source value-state / zero handling policy.
+- `SemanticMappingApproval` or equivalent immutable approval binding: proves the rule and every output are approved in the exact standard scope.
+
+The final ORM may consolidate one-to-one output tables if that makes SQLite composite FKs simpler, but it must not collapse the multi-valued Dimension output or versioned path structures into an opaque JSON-only authority.
+
+### 13.4 Database and resolver invariants
+
+1. Every rule references one exact InterpretationStandardVersion and its exact TemplateVersion.
+2. The consumer node belongs to that TemplateVersion; its ResolvedHeaderSlot belongs to that consumer and resolves either its own DATA slot (OWN) or its direct parent's DATA slot (INHERIT).
+3. The RowAxisPath belongs to that same consumer node and TemplateVersion.
+4. A rule cannot resolve to LABEL, CONTEXT, or UNCLASSIFIED slots.
+5. A rule's output Metric and all Dimension/Value pairs are active and in the exact interpretation scope.
+6. A rule cannot assign more than one value to the same Dimension.
+7. The complete qualifier set is normalized, ordered deterministically and included in rule identity only when the qualifier changes meaning. Presentation-only qualifiers must not split canonical Fact identity.
+8. The resolver must return exactly one active approved rule for each required source context. Zero matches, multiple matches, expired/revoked approval, or out-of-scope output rejects the report; no best-match, fuzzy fallback, nearest-path or last-write-wins behavior.
+9. The resolver produces a typed semantic selection; Admission validates it; Writer revalidates critical scope/approval boundaries. The Writer must not infer missing Metric, Dimension, period, unit or Scenario from coordinates or display text.
+10. All report facts are admitted atomically under the existing REPORT_VERSION transaction boundary.
+
+Use composite FKs for exact version/node/path/output ownership. Where SQLite cannot express active-approval scope or direct-parent conditions declaratively, use narrow triggers plus repository validation and adversarial database tests. Application validation alone is insufficient for cross-version and Dimension/Value ownership invariants.
+
+### 13.5 Scenario grain — mutually exclusive alternatives
+
+The current Writer evidence is specific:
+
+- `ReportWriteMetadata` carries one scenario code and one scenario approval reference.
+- `resolve_plan_approvals` validates that reference as an active `scenario` approval whose external identity equals the supplied scenario code.
+- `CanonicalReportVersion` stores the scenario approval reference.
+- Every Fact written under that version receives the same metadata scenario.
+- The Fact unique key does not include the separate Fact.scenario column.
+
+Therefore the recommended V1 choice remains **Scenario at ReportVersion grain**:
+- resolve the controlled scenario code from the approved scenario reference attached to ReportVersion;
+- all facts under that version inherit the same scenario;
+- do not add Scenario as a second DimensionSet member in this V1 model;
+- remove the redundant Fact.scenario column only in a separately authorized migration after historical consistency audit.
+
+This recommendation supersedes the conflicting generic wording in DB-DES-009 §6.1/§6.4 and the earlier draft wording in §11.5/§11.10 for the present single-scenario-per-ReportVersion contract. It does not rewrite those source documents or waive the owner's decision.
+
+Alternative **Scenario as a DimensionSet member** is valid only if a real supported report can contain multiple scenarios within one ReportVersion. If approved, the model must instead make Scenario a mandatory controlled Dimension for applicable facts, remove the single-scenario metadata assumption, and include the DimensionSet in Fact identity. The two alternatives are mutually exclusive.
+
+Owner approval is still required before implementation. Until then, preserve the current ORM and Writer behavior.
+
+### 13.6 Dimension completeness is not the same as FK integrity
+
+A composite FK can prove that a selected DimensionValue belongs to its Dimension. It cannot prove that every required Dimension was selected.
+
+Required-dimension completeness must be declared by a versioned Metric/Interpretation contract, for example:
+- allowed/required Dimension set for a Metric in a given standard scope;
+- optional versus mandatory status;
+- cardinality and mutually exclusive value rules;
+- whether the empty DimensionSet is allowed for that Metric.
+
+Admission/resolver validation must compare the selected members with this contract. If the requirement must be guaranteed against direct database writes too, materialize the required-member rule relationally and enforce it with a deferred validation/trigger strategy compatible with SQLite. Do not claim that UNIQUE or composite FK alone enforces completeness.
+
+### 13.7 Rule resolution and conflict handling
+
+For each owned source cell, the resolver first obtains its consumer node, resolved Header slot, RowAxisPath and any approved qualifiers. It then queries by the full semantic key. A physical source cell may be evidence for exactly one canonical mapping result unless a separately approved multi-input rule explicitly defines its role.
+
+- Same semantic key and same approved output: reuse the same rule.
+- Same semantic key with conflicting outputs: reject as a rule/catalog conflict.
+- Different semantic key: do not merge merely because the leaf label or Metric happens to match.
+- Unmapped source cell: reject the whole report version; do not create a Metric/Dimension or persist a placeholder fact.
+- Duplicate source cells mapping to the same Fact identity: apply the explicit source aggregation/reconciliation contract; absent such a contract, reject rather than sum or silently deduplicate.
+
+This preserves the project rule that no derived totals, quarter differences or analysis outputs are persisted as source-reported Facts.
+
+### 13.8 Adversarial acceptance matrix
+
+The eventual ORM/resolver/Writer tests must cover at least:
+
+1. exact one-rule resolution for a valid OWN Header + RowAxis context;
+2. exact one-rule resolution through direct-parent INHERIT;
+3. rejection of cross-TemplateVersion, cross-standard and cross-consumer path references;
+4. rejection of LABEL/CONTEXT/UNCLASSIFIED slot use;
+5. rejection of zero-match and multiple-match rule resolution;
+6. rejection of revoked, inactive or out-of-scope rule/Metric/Dimension approvals;
+7. database rejection of a DimensionValue attached to the wrong Dimension;
+8. rejection of duplicate Dimension membership and missing required Dimension selections;
+9. deterministic qualifier ordering and no identity split from presentation-only qualifiers;
+10. rejection of temporal-kind mismatch, INSTANT with duration basis, and BANK PERIODIC_FINANCIAL STANDALONE;
+11. rejection of missing/contradictory source or canonical measurement semantics;
+12. rejection of conflicting outputs for one semantic key;
+13. no automatic Metric/Dimension creation from unapproved labels;
+14. no raw workbook cell text or workbook archive persisted as a side effect;
+15. whole-report rollback if any single mapping or output fails.
+
+These are future acceptance criteria, not claims of current enforcement.
+
+### 13.9 Owner decision gates and implementation boundary
+
+Before ORM design is frozen, the owner must separately approve:
+- Scenario grain (recommended: ReportVersion);
+- controlled Dimension/DimensionValue catalogs and composite membership FK;
+- Metric-specific required/optional Dimension completeness contract;
+- source/canonical measurement and conversion-policy representation;
+- rule lifecycle/revocation behavior and exact interpretation scope.
+
+No code, ORM, migration, trigger, seed, production approval, Candidate approval, or operational ingestion is authorized by this section.
