@@ -5812,4 +5812,4 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 - DB-DES-036 creation commit: `d837ed7ae5d82a8b9db28654699b287185bd6b0d`.
 - Metadata verification commit: `a28d647885912d98c41ad493f593549d68e4de93`.
-- Verified final DB-DES-036 blob SHA: `007830c91a53df0d68e6329be6464c82da3abca7`.
+- Verified final DB-DES-036 blob SHA: `a224b6f8bb7f751274f5053552ae94165912ba48`.
