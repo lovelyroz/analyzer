@@ -1,172 +1,202 @@
-# PROMPT — STAGE 7 CONSOLIDATED IMPLEMENTATION PACKAGE
-## S7-PARALLEL-058 — Historical Forward P/E, Complete Input Sets, Market-Date Alerts & Industry P/E Isolation
+# PROMPT S7-PARALLEL-059 — Runtime Temporal Integrity Package
 
-### 1. Project scope
+## هدف
 
-Work exclusively in the `lovelyroz/analyzer` repository.
+اجرای یک بستهٔ یکپارچه برای بستن بخش‌های قابل‌پیاده‌سازیِ اعتبارسنجی زمانی و provenance در Stage 7، با تمرکز بر دو Task زیر:
 
-This is an implementation task, not a review-only task. Handle the related Stage 7 requirements below as one coherent package. Inspect shared code and contracts once, identify existing coverage, and implement all safely actionable changes together.
+- **029 · S7-T007 — Effective-Dated Parameter Registry**
+- **030 · S7-T008 — D6/D7/D8/OA1.5**
 
-**Primary objective:** strengthen the historical Forward P/E and relative valuation path without inventing missing financial inputs, provenance, temporal evidence, completeness rules, or valuation formulas.
+این مأموریت صرفاً ممیزی نیست. ابتدا قراردادهای موجود را از کد و Master Packet استخراج کن؛ سپس تمام اصلاحات اجرایی‌ای را که بدون اختراع سیاست یا دادهٔ جدید قابل انجام‌اند، در یک نوبت پیاده‌سازی کن و تست‌های رگرسیون متناظر را اضافه کن.
 
-### 2. Task coverage
+## 1. قواعد قطعی
 
-Work across these Stage 7 tasks:
+- محدودهٔ پروژه فقط repository `lovelyroz/analyzer` است.
+- `STAGE7_MASTER_WORKING_PACKET.md` مرجع وضعیت Taskهاست.
+- `WORKFLOW_RULES.md` باید رعایت شود.
+- `reply.md` ورودی موقت و مقصد گزارش نهایی است؛ گزارش قبلی آن را حذف یا بازنویسی نکن.
+- کد و تست‌ها مرجع حقیقت‌اند؛ گزارش‌های قدیمی را بدون تطبیق با کد مبنای تصمیم قرار نده.
+- هیچ سیاست مالی، تاریخ تاریخی، vintage، calibration evidence یا provenance ساختگی ایجاد نکن.
+- هیچ قرارداد ناقصی را با فرض شخصی تکمیل نکن.
+- از ایجاد abstraction یا framework جدید بدون ضرورت واقعی خودداری کن.
+- اصلاحات مرتبط را در یک بستهٔ منسجم انجام بده؛ از تغییرات کوچک و پراکنده پرهیز کن.
+- اگر یک معیار به تصمیم یا مدرک مالک نیاز دارد، آن را دقیقاً BLOCKED نگه دار و مشخص کن چه مدرکی کم است.
 
-- Task 022 — S7-T013: Same-company historical Forward P/E.
-- Task 023 — S7-T014: Historical P/E from raw financial and market data.
-- Task 024 — S7-T015: Latest complete input set.
-- Task 025 — S7-T016: Market-price observation date alert.
-- Task 026 — S7-T017: Remove Industry P/E from the active relative valuation path.
-- Task 027 — S7-T018: Reject precomputed P/E without provenance.
+## 2. فایل‌های اصلی مجاز برای بررسی
 
-Read the current task definitions and acceptance criteria from `STAGE7_MASTER_WORKING_PACKET.md`. Do not reinterpret or weaken them.
+ابتدا این فایل‌ها را بررسی کن:
 
-### 3. Required inspection
+1. `WORKFLOW_RULES.md`
+2. `STAGE7_MASTER_WORKING_PACKET.md`
+3. `src/valuation/parameters.py`
+4. `src/valuation/engine.py`
+5. `src/valuation/schema.py`
+6. `src/valuation/service.py`
+7. `src/tests/test_stage7_valuation.py`
+8. `src/tests/test_stage789_service_interface.py`
 
-Inspect the relevant implementation and tests, including at least:
+در صورت نیاز واقعی به ردیابی provenance یا قرارداد داده، بررسی را به این فایل‌ها گسترش بده و دلیل آن را در گزارش ثبت کن:
 
-- `src/valuation/engine.py`
-- `src/valuation/parameters.py`
-- Relevant valuation input models, schemas, repositories, and caller paths.
-- Relevant tests under `src/tests/`, especially Stage 7 valuation and market-price/date-related tests.
-- `STAGE7_MASTER_WORKING_PACKET.md` — read-only.
-- `WORKFLOW_RULES.md` — read-only.
+- `src/models/market.py`
+- `src/models/report.py`
+- `src/models/normalized.py`
+- `src/models/canonical.py`
+- `src/ingestion/market/queries.py`
+- تست‌های مستقیم همان قراردادها
 
-Expand the inspection only when a concrete dependency requires it. Do not scan the entire repository without justification.
+فهرست فایل‌های بررسی‌شده و تغییرکرده را جداگانه ثبت کن. فایل‌های اضافی را صرفاً برای آشنایی کلی باز نکن.
 
-### 4. Implementation requirements
+## 3. بستهٔ اول: Task 029 — S7-T007
 
-#### A. Same-company historical Forward P/E — Task 022
+### الف) Runtime validation برای effective_from و evidence
 
-1. Ensure historical Forward P/E observations used for relative assessment belong to the same company as the current valuation.
-2. Keep current Forward P/E, historical observations, supported historical statistics, and relative assessment logically separate.
-3. Do not substitute Industry P/E for the company's historical series.
-4. Preserve observation dates and any provenance already supplied by the caller.
-5. Do not fabricate missing historical observations, publication dates, availability dates, or provenance.
-6. If a supported caller already supplies a same-company historical series, implement or strengthen its validation and use without waiting for unrelated future source integrations.
+مسیر ثبت و انتخاب `ParameterSetVersion` را بررسی کن.
 
-#### B. Raw-data historical P/E and provenance — Tasks 023 and 027
+در صورت وجود قرارداد کافی، این موارد را در runtime enforce کن:
 
-1. Inspect whether any active path accepts a precomputed numeric P/E series as if it were verified historical input.
-2. Where a numeric P/E is accepted without the underlying financial/market observations and required provenance, reject it or fail closed, consistent with existing project error conventions.
-3. Do not create a new provenance contract by guessing field names or semantics.
-4. Where the existing contracts already expose sufficient raw inputs, calculate the supported P/E at runtime from those inputs.
-5. Keep fiscal-period date distinct from publication date, availability date, market observation date, and ingestion date.
-6. Do not claim point-in-time validity merely because a market observation date or ingestion timestamp exists.
-7. Add negative regression tests for unsupported precomputed P/E inputs, but only where the current contract makes the expected rejection unambiguous.
+- تاریخ مؤثر باید از نظر نوع، timezone و اعتبار زمانی با قرارداد موجود سازگار باشد.
+- ادعای `effective_from` نباید بدون evidence معتبر پذیرفته شود.
+- backdating نباید با تغییر سادهٔ تاریخ مؤثر امکان‌پذیر باشد.
+- evidence باید به همان نسخه و همان تغییر پارامتر متصل باشد؛ evidence عمومی یا متعلق به نسخهٔ دیگر پذیرفته نشود.
+- در صورت فقدان، ناسازگاری یا ابهام evidence، مسیر باید fail-closed باشد.
+- رفتار as-of و انتخاب نسخه‌های قبلی نباید ناخواسته تغییر کند.
 
-#### C. Latest complete input set — Task 024
+**مهم:** اگر قرارداد فعلی مشخص نمی‌کند evidence دقیقاً چه فیلدهایی دارد یا چه مرجعی آن را معتبر می‌کند، قالب جدید نساز. ابتدا مرز قابل‌پیاده‌سازی را مشخص کن و بخش وابسته به تصمیم مالک را BLOCKED گزارش بده.
 
-1. Inspect existing input-set selection and completeness logic.
-2. Ensure that any implemented selection does not mix companies, fiscal periods, source identities, or forecast versions.
-3. Use only completeness criteria already defined by an authoritative contract.
-4. If the existing contract supports it, select the latest complete valid set rather than combining partial observations from different sets.
-5. If a newer set is incomplete and an older complete set is selected, expose the actual selected data date and the supported alert/missing-input information.
-6. If completeness cannot be determined from existing contracts, do not invent a definition. Keep that part blocked and document the exact missing contract.
+### ب) Immutable version enforcement
 
-#### D. Market-price observation date — Task 025
+بررسی کن آیا تغییر پارامترهای مؤثر می‌تواند یک نسخهٔ قبلی را درجا تغییر دهد یا خیر.
 
-1. Inspect the existing market-price selection and alert implementation before changing anything.
-2. Confirm that the active path selects the latest eligible market-price observation on or before the Jalali analysis date, where the current contract supports this.
-3. Preserve and report the actual selected observation date.
-4. If the selected observation date differs from the analysis date, ensure that the supported alert communicates both dates.
-5. If no eligible observation exists, fail closed unless an existing explicit owner-approved rule says otherwise.
-6. Do not treat trade date, ingestion date, publication date, and availability date as interchangeable.
-7. Avoid duplicating existing correct implementation or tests. Improve only demonstrated gaps.
+اگر مسیر mutation وجود دارد:
 
-#### E. Industry P/E isolation — Task 026
+- تغییر مؤثر باید نسخهٔ جدید بسازد.
+- نسخهٔ قبلی و داده‌های آن باید immutable باقی بمانند.
+- تغییر nested values و collectionهای تو در تو نیز باید پوشش داده شود.
+- تغییر metadata یا effective date نباید راه دور زدن immutability باشد.
+- رفتار فعلی Genesis و `FIXED_GENESIS_LEGACY` نباید به‌اشتباه به‌عنوان vintage تاریخی معتبر معرفی شود.
 
-1. Ensure Industry Forward P/E and Industry TTM P/E do not influence:
-   - cheap/expensive relative assessment;
-   - the active Target P/E selection hierarchy.
-2. Legacy industry fields may remain available as metadata if required for compatibility, but they must not influence active decisions.
-3. Add or strengthen regression tests demonstrating that changes to Industry P/E cannot change the active Target P/E or same-company historical relative assessment.
-4. Preserve all valid company-specific valuation behavior.
+اگر immutability در سطح registry و object برقرار است، تست‌های کافی برای اثبات آن اضافه کن و از بازنویسی غیرضروری خودداری کن.
 
-### 5. Testing requirements
+### ج) موارد خارج از اختیار
 
-Add or consolidate focused regression tests covering all safely implementable requirements above.
+برای این موارد داده یا مدرک نساز:
 
-Prefer a coherent test group over multiple tiny, overlapping test additions.
+- authentic historical vintages
+- calibration/validation evidence
+- Benchmark P/E historical provenance
 
-At minimum, cover where the existing contracts permit:
+فقط بررسی کن آیا بخشی از قرارداد موجود قابلیت validation دارد. موارد فاقد منبع معتبر را به‌عنوان blocker مشخص کن.
 
-- Cross-company historical-series rejection.
-- Separation of current and historical Forward P/E.
-- Industry P/E independence from active valuation decisions.
-- Precomputed P/E rejection when required raw evidence/provenance is absent.
-- Latest eligible market-price observation selection.
-- Explicit date-mismatch alert.
-- Fail-closed behavior when no eligible market-price observation exists.
-- Complete-set selection and no cross-set mixing, but only if completeness is already contractually defined.
+## 4. بستهٔ دوم: Task 030 — S7-T008 / D7
 
-Do not weaken, delete, or rewrite existing tests merely to make the new implementation pass.
+### Runtime temporal provenance validation
 
-### 6. Hard boundaries
+مسیر واقعی ورود و مصرف provenance در Valuation را از caller تا engine بررسی کن.
 
-- Do not run pytest or any tests.
-- Do not run scripts, linters, benchmarks, the application, migrations, or database operations.
-- Do not modify any database or operational data.
-- Do not change unrelated modules or refactor unrelated code.
-- Do not invent financial formulas, thresholds, historical observations, provenance, publication/availability timestamps, or completeness rules.
-- Do not claim full point-in-time correctness without the necessary evidence and temporal contract.
-- Do not update `STAGE7_MASTER_WORKING_PACKET.md`.
-- Do not edit `reply.md`; it is the reporting destination only.
-- Do not edit `zErrors.md`; historical entries are not a task list.
-- Do not commit, push, or perform Git operations.
+در صورت وجود قرارداد کامل، validation اجرایی D7 را پیاده‌سازی کن:
 
-### 7. Work strategy
+- provenance باید به همان ورودی یا observation مورد استفاده متصل باشد.
+- تاریخ مشاهده به‌تنهایی نباید معادل temporal provenance کامل تلقی شود.
+- تاریخ‌های مؤثر، زمان انتشار یا دسترس‌پذیری و cutoff باید مطابق قرارداد موجود کنترل شوند.
+- داده‌ای که پس از cutoff در دسترس قرار گرفته، نباید به‌عنوان ورودی معتبر PIT پذیرفته شود.
+- provenance مفقود، ناقص، ناسازگار یا متعلق به ورودی دیگر باید fail-closed شود.
+- validation باید در مسیر runtime واقعی اعمال شود، نه فقط در تست یا helper بلااستفاده.
+- رفتار فعلی سرویس‌های Valuation و Decision و ورودی‌های معتبر نباید بدون دلیل شکسته شود.
 
-1. Inspect the relevant shared code and contracts once.
-2. Identify existing implementation and tests before changing anything.
-3. Implement all clearly supported improvements across Tasks 022–027 in one coherent pass.
-4. Add the corresponding regression tests in the same pass.
-5. Keep unsupported requirements explicitly blocked rather than simulating compliance.
-6. Review the final diff for accidental scope expansion and compatibility problems.
-7. Return the complete modified files using their original repository-relative paths.
+اگر مدل موجود اطلاعات لازم برای اثبات temporal provenance را ندارد، فیلدهای جدید یا زمان‌های فرضی ایجاد نکن. دقیقاً مشخص کن کدام جزء قرارداد باید توسط مالک تعیین شود.
 
-### 8. Required report in `reply.md`
+## 5. OA1.5 و D6
 
-Append a report with this exact structure:
+این دو بخش را در همین بسته از نظر وابستگی بررسی کن، اما scope را بی‌دلیل گسترش نده:
 
-**A. Files inspected**
-- List each file and whether it was read-only or modified.
+- **OA1.5:** بررسی کن آیا قرارداد معتبر «آخرین مجموعهٔ کامل و معتبر» و fallback در کد یا اسناد موجود تعریف شده است. اگر تعریف و ورودی‌های لازم کامل‌اند، پیاده‌سازی و تست کن؛ اگر completeness یا fallback تعریف نشده، هیچ انتخاب حدسی انجام نده و blocker دقیق را ثبت کن.
+- **D6:** وضعیت EPS و TARGET_PE در V1 را حفظ کن. فرمول sector-specific جدید یا Driver تأییدنشده اضافه نکن. فقط اگر قرارداد و شواهد مصوبی از قبل وجود دارد، آن را اعمال کن.
 
-**B. Implementation completed**
-- Group changes by Tasks 022–027.
-- Identify the exact functions/classes changed.
-- Explain the behavioral difference, not just the file changes.
+D8 و OA1.6 را دوباره پیاده‌سازی نکن؛ این دو قبلاً بسته شده‌اند.
 
-**C. Regression tests added or changed**
-- List test names and the behavior each verifies.
-- State clearly that tests were NOT run.
+## 6. تست‌های لازم
 
-**D. Existing coverage reused**
-- Identify requirements already correctly implemented and explain why no duplicate changes were made.
+تست‌ها باید مسیر واقعی runtime را پوشش دهند، نه صرفاً helperهای جداافتاده.
 
-**E. Remaining blockers**
-For every blocked requirement, specify:
-- Task number and acceptance criterion.
-- Exact missing source, contract, provenance, or owner decision.
-- Why implementation without it would require an unsupported assumption.
-- What evidence or decision would unblock it.
+حداقل سناریوهای زیر را بررسی و در صورت نبود پوشش اضافه کن:
 
-**F. Task-level completion assessment**
-For each of Tasks 022–027, report:
-- Implemented acceptance criteria.
-- Criteria still blocked.
-- Whether the work provides new evidence for changing the Master Packet status.
-- Do not declare a task DONE merely because code or tests were added.
+1. effective_from معتبر همراه evidence معتبر.
+2. effective_from بدون evidence.
+3. evidence متعلق به نسخه یا تغییر دیگری.
+4. تلاش برای backdating.
+5. تغییر یک ParameterSetVersion پس از ثبت.
+6. تغییر nested object یا collection پس از ثبت.
+7. انتخاب as-of با نسخه‌های معتبر و نامعتبر.
+8. provenance کامل و سازگار با cutoff.
+9. provenance ناقص یا مفقود.
+10. provenance متعلق به ورودی دیگر.
+11. دادهٔ منتشرشده یا در دسترس‌شده پس از cutoff.
+12. حفظ رفتار ورودی‌های معتبر فعلی و سازگاری Stage 7→9.
 
-**G. Manual test command**
-Provide one consolidated pytest command covering the relevant modified and directly dependent test files. Do not execute it.
+از تست‌های موجود استفاده مجدد کن و تست تکراری نساز. تست‌های Taskهای قبلی را حذف یا تضعیف نکن.
 
-**H. Final change list**
-List every modified file with its repository-relative path. Do not include files that were only inspected.
+## 7. فایل‌های قابل تغییر
 
-### 9. Completion standard
+تغییرات کد و تست را به فایل‌های مرتبط با همین قراردادها محدود کن؛ در صورت ضرورت، فایل‌های دیگری را با ذکر دلیل تغییر بده.
 
-The assignment is complete only when all safely actionable implementation and regression-test changes across this package have been made, the final diff is reviewed, and the report is appended to `reply.md`.
+مجاز:
+- فایل‌های مرتبط در `src/valuation/`
+- مدل یا schema مرتبط با provenance، فقط در صورت نیاز اثبات‌شده
+- تست‌های مستقیم مربوط به Task 029 و 030
+- `STAGE7_MASTER_WORKING_PACKET.md` فقط برای ثبت معیارهایی که واقعاً با شواهد جدید بسته شده‌اند
+- افزودن گزارش کامل به انتهای `reply.md`
 
-A review-only response is not acceptable. Conversely, unsupported provenance or completeness requirements must remain blocked rather than being implemented through invented assumptions.
+غیرمجاز:
+- هرگونه تغییر در Migrationها یا schema دیتابیس عملیاتی
+- اجرای Migration یا اتصال به دیتابیس عملیاتی
+- تغییر داده‌های مالی یا vintageهای واقعی
+- تغییر Taskهای خارج از این مأموریت
+- تغییر Dashboard بدون شواهد جدید و قابل‌قبول
+- اجرای Git، commit، push یا تغییر branch
+- اجرای pytest، script، lint، benchmark یا اجرای application توسط Agent
+
+## 8. معیار پایان و گزارش
+
+در یک گزارش منسجم در انتهای `reply.md` این موارد را ارائه کن:
+
+### A. خلاصهٔ اجرایی
+چه چیزی واقعاً پیاده‌سازی شد و چه چیزی به دلیل فقدان قرارداد یا evidence مسدود ماند؟
+
+### B. شواهد معماری
+مسیر واقعی داده، نقطهٔ validation و محل enforce شدن هر invariant را توضیح بده.
+
+### C. تغییرات
+فهرست فایل‌های تغییرکرده و توضیح دقیق هر تغییر.
+
+### D. تست‌ها
+تست‌های اضافه‌شده و تست‌های موجودی که پوشش مرتبط دارند؛ فرمان دقیق مجموعهٔ تست پیشنهادی برای اجرای دستی مالک.
+
+### E. وضعیت معیارها
+برای هر مورد جداگانه وضعیت `DONE`، `PARTIAL`، `NOT DONE` یا `BLOCKED` و شاهد ارائه کن:
+
+- 029 · S7-T007 — effective_from runtime evidence validation
+- 029 · S7-T007 — prevention of backdating
+- 029 · S7-T007 — immutable version enforcement
+- 029 · S7-T007 — authentic historical vintages
+- 029 · S7-T007 — calibration/validation evidence
+- 029 · S7-T007 — Benchmark P/E temporal provenance
+- 030 · S7-T008 — D7 runtime temporal provenance validation
+- 030 · S7-T008 — OA1.5 completeness and fallback
+- 030 · S7-T008 — D6 sector-specific decision
+
+شناسه و شمارهٔ Task را تغییر نده. درصد پیشرفت معیارمحور را فقط با معیارهای دارای شاهد جدید تغییر بده.
+
+### F. موانع و تصمیم‌های لازم از مالک
+برای هر blocker، دقیقاً بگو چه تعریف، منبع، قرارداد یا مدرکی لازم است. سؤال کلی یا مبهم مطرح نکن.
+
+### G. فرمان تست مالک
+یک فرمان تجمیعی و هدفمند برای اجرای دستی مالک ارائه کن. Agent حق اجرای آن را ندارد.
+
+### H. تأیید محدودیت‌ها
+صریحاً اعلام کن که هیچ تست، Migration، script، lint، benchmark، application، عملیات دیتابیس یا Git اجرا نشده و دیتابیس عملیاتی دست‌نخورده مانده است.
+
+## 9. شرط مهم
+
+هدف، بستن معیارهای واقعی با تغییر کد و تست است؛ نه تولید گزارش طولانی یا افزایش ظاهری درصد پیشرفت. اگر معیار قابل‌پیاده‌سازی نیست، blocker را با شواهد دقیق مشخص کن و سراغ اختراع قرارداد نرو.
+
+در پایان فقط فایل‌های تغییرکرده را در مسیرهای اصلی خود تحویل بده تا بتوانم آن‌ها را در پروژهٔ محلی جایگزین کنم.

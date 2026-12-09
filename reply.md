@@ -312,3 +312,75 @@ python -m pytest src/tests/test_stage7_valuation.py src/tests/test_stage789_serv
 ............................................................................................................. [ 81%]
 ........................                                                                                      [100%]
 133 passed in 2.01s
+Inspection-scope note for S7-PARALLEL-059: src/forecast/schema.py is required to verify the runtime contract and temporal meaning of ForecastInputRef.available_at and how those references are attached to the CompanyForecastResult consumed by ValuationEngine for Task 030 / D7. This is a narrow dependency needed to assess whether existing cutoff checks validate the exact consumed inputs; read-only inspection only.
+
+## گزارش اجرای PROMPT S7-PARALLEL-059 — Runtime Temporal Integrity Package
+
+### A. خلاصهٔ اجرایی
+
+برای **029 · S7-T007** اعتبارسنجی runtime نوع effective_from در ParameterRecord و ParameterSetVersion افزوده شد و تست منفی متناظر نوشته شد. انتخاب as-of، نرمال‌سازی زمانی در مقایسه، fail-closed نبودن نسخهٔ dated و immutability عمیق، از قبل در کد و تست‌ها وجود داشتند.
+
+اعتبارسنجی evidence معتبر، جلوگیری واقعی از backdating، vintage تاریخی اصیل، شواهد calibration، provenance زمانی Benchmark P/E، اعتبارسنجی کامل D7 و OA1.5 همچنان به قرارداد/شواهدی نیاز دارند که در محدودهٔ بررسی‌شده موجود نیست. برای **030 · S7-T008** هیچ فرمول sector-specific برای D6 ساخته نشد. Master Packet و وضعیت‌ها تغییر نکردند.
+
+فایل‌های بررسی‌شده: PROMPT.md، WORKFLOW_RULES.md، STAGE7_MASTER_WORKING_PACKET.md، src/valuation/parameters.py، src/valuation/engine.py، src/valuation/schema.py، src/valuation/service.py، src/tests/test_stage7_valuation.py، src/tests/test_stage789_service_interface.py، reply.md و src/forecast/schema.py. همه به‌جز reply.md فقط خوانده شدند؛ reply.md فقط برای یادداشت scope و این گزارش تکمیل شد.
+
+### B. شواهد معماری
+
+- **029 · S7-T007:** ParameterRecord و ParameterSetVersion هنگام ساخت، effective_from را با type contract اعلام‌شدهٔ datetime | None می‌سنجند. مقایسهٔ تاریخ‌ها در resolve_parameter_set_as_of از normalize_datetime استفاده می‌کند؛ انتخاب فقط از نسخه‌های تاریخ‌دار است، نبود نسخهٔ واجد شرایط و تاریخ‌های مبهم fail-closed می‌شوند و Genesis بدون تاریخ برای تاریخچه انتخاب نمی‌شود. registry و مقادیر پارامترها immutable/deep-frozen هستند.
+- قرارداد کد برای effective_from نوع زمانی را مشخص می‌کند، اما شکل و مرجع اعتبار evidence، اتصال evidence به تغییر پارامتر و روش معتبر اثبات تاریخ مؤثر را مشخص نمی‌کند. registry درون‌کدی نیز منبعی برای تشخیص backdating واقعی ندارد.
+- **030 · S7-T008 / D7:** مسیر caller در calculate_valuation_as_of_jalali تطبیق شرکت و دوره را کنترل و Forecast را به ValuationEngine می‌سپارد. Engine cutoff مؤثر را پیش از انتخاب نسخهٔ پارامتر تعیین می‌کند؛ refs اعلام‌شده در Forecast و refs صریح caller را بررسی می‌کند و ref بی‌تاریخ یا ref بعد از cutoff را رد می‌کند.
+- قرارداد ForecastInputRef.available_at زمان قابل‌دانستن ورودی را تعریف می‌کند. بااین‌حال نبود کامل refs همچنان مسیر سازگار legacy را مجاز می‌گذارد و مدل، رابطهٔ هر ref با مقدار دقیق مصرف‌شده در EPS/Forecast را الزام نمی‌کند. بنابراین validation موجود، شواهد لازم برای PIT کامل یا D7 کامل را فراهم نمی‌کند.
+- **OA1.5 و D6:** در شواهد بررسی‌شده قرارداد completeness/fallback یا فرمول sector-specific مصوبی پیدا نشد. سیاست V1 فقط D6 را به EPS و TARGET_PE محدود می‌کند و فرمول تازه‌ای را مجاز نمی‌داند.
+
+### C. تغییرات
+
+- src/valuation/parameters.py: تابع داخلی _validate_effective_from اضافه شد و در سازندهٔ ParameterRecord و ParameterSetVersion فراخوانی می‌شود. مقدار نامرتبط با type contract اکنون هنگام ساخت با TypeError روشن رد می‌شود؛ رفتار تاریخ معتبر و منطق انتخاب as-of تغییر نکرده است.
+- src/tests/test_stage7_valuation.py: تست test_t4_4_parameter_effective_from_rejects_values_outside_datetime_contract اضافه شد تا مقدار متنی برای version و مقدار عددی برای record رد شوند.
+- reply.md: یادداشت scope برای src/forecast/schema.py و این گزارش افزوده شد. گزارش‌های قبلی دست‌نخورده ماندند.
+- STAGE7_MASTER_WORKING_PACKET.md تغییر نکرد؛ شواهد جدید به‌تنهایی هیچ معیار کامل یا وضعیت Task را نمی‌بندند.
+
+### D. تست‌ها
+
+تست تازه: test_t4_4_parameter_effective_from_rejects_values_outside_datetime_contract.
+
+پوشش موجود مرتبط شامل تست‌های T4 برای یکتایی کلیدها، immutable/deep-frozen بودن مقادیر تو‌در‌تو، ترتیب مستقل انتخاب as-of، ابهام تاریخ‌های برابر، UTC-equivalent timestamps و حفظ مسیر legacy است. تست‌های D9/P32 نیز انتخاب cutoff، رد ref پس از cutoff و رد ref بی‌تاریخ در مسیر Valuation را می‌سنجند.
+
+فرمان پیشنهادی برای اجرای دستی مالک:
+    python -m pytest src/tests/test_stage7_valuation.py src/tests/test_stage789_service_interface.py -q
+
+طبق PROMPT، هیچ تستی توسط من اجرا نشد. خروجی 133 passed in 2.01s که پیش‌تر در گفتگو ارائه شد، اجرای مالک پیش از تغییر تازهٔ نوع effective_from است و این regression جدید را اعتبارسنجی نمی‌کند.
+
+### E. وضعیت معیارها
+
+| معیار | وضعیت | شاهد و محدوده |
+|---|---|---|
+| 029 · S7-T007 — effective_from runtime evidence validation | **PARTIAL** | نوع datetime | None در runtime enforce می‌شود؛ evidence معتبر، مرجع اعتبار و اتصال آن به تغییر/نسخه تعریف نشده است. |
+| 029 · S7-T007 — prevention of backdating | **BLOCKED** | registry درون‌کدی نمی‌تواند تاریخ مؤثر واقعی را بدون evidence/مرجع مالک اثبات کند؛ تغییر تاریخ به‌تنهایی قابل ممیزی نیست. |
+| 029 · S7-T007 — immutable version enforcement | **DONE** | dataclassهای frozen، tuple نسخه‌ها، freeze بازگشتی مقدارها و تست‌های immutability موجودند. این کار شاهد جدیدی برای معیار محسوب نمی‌شود. |
+| 029 · S7-T007 — authentic historical vintages | **BLOCKED** | vintage معتبر تاریخی یا منبع تأییدشده ارائه نشده؛ Genesis عمداً undated است. |
+| 029 · S7-T007 — calibration/validation evidence | **BLOCKED** | شواهد یا پروتکل مصوب کالیبراسیون/اعتبارسنجی در فایل‌های بررسی‌شده موجود نیست. |
+| 029 · S7-T007 — Benchmark P/E temporal provenance | **BLOCKED** | قرارداد کامل منبع، زمان انتشار/دسترس‌پذیری و اتصال تاریخی benchmark به cutoff فراهم نیست. |
+| 030 · S7-T008 — D7 runtime temporal provenance validation | **PARTIAL** | refs موجود در مسیر runtime با cutoff مقایسه و refs ناقص/دیررس رد می‌شوند؛ نبود refs و اتصال ref به ورودی دقیق مصرف‌شده کنترل کامل نمی‌شود. |
+| 030 · S7-T008 — OA1.5 completeness and fallback | **BLOCKED** | تعریف authoritative از completeness، نامزدهای input set و fallback/missing-input reporting موجود نیست. |
+| 030 · S7-T008 — D6 sector-specific decision | **PARTIAL** | تصمیم V1 برای حفظ EPS/TARGET_PE و deferred ماندن فرمول‌های sector-specific ثبت شده؛ تعریف معتبر فرمول‌ها همچنان موجود نیست و فعال‌سازی مسدود است. |
+
+وضعیت کلی **029 و 030 همچنان PARTIAL** مطابق Packet باقی می‌ماند؛ درصد معیارمحور و داشبورد تغییر نکردند.
+
+### F. موانع و تصمیم‌های لازم از مالک
+
+- برای بستن اعتبارسنجی evidence و backdating در **029**: قرارداد evidence باید نوع/فیلدهای دقیق، مرجع معتبر، اتصال به version_key و تغییر مشخص پارامتر، و روش ثبت غیرقابل‌دستکاری تاریخ مؤثر را تعیین کند.
+- برای vintage تاریخی، calibration/validation و Benchmark P/E در **029**: منبع دادهٔ تاریخی مورد تأیید، شواهد vintage و روش اتصال مشاهدهٔ مالی و بازار به زمان‌های انتشار/دسترسی و cutoff لازم است.
+- برای بستن **D7 در 030**: قرارداد باید مشخص کند چه refsای برای هر ورودی Forecast الزامی‌اند، چگونه هر ref به مقدار مصرف‌شده وصل می‌شود، و در نبود ref یا cutoff چه رفتاری مجاز است. این تصمیم باید با حفظ یا نسخه‌بندی روشنِ مسیرهای legacy انجام شود.
+- برای **OA1.5 در 030**: تعریف ورودی‌های لازم برای هر محاسبه، معیار کامل‌بودن، هویت مجموعه/نسخه و محتوای alert و فهرست missing inputs لازم است.
+- برای **D6 در 030**: فقط در صورت تصمیم به خروج از دامنهٔ deferred، تعریف Driverها و فرمول‌های sector-specific باید با منبع معتبر و تأیید مالک ارائه شود.
+
+### G. فرمان تست مالک
+
+    python -m pytest src/tests/test_stage7_valuation.py src/tests/test_stage789_service_interface.py -q
+
+این فرمان صرفاً پیشنهاد اجرای مالک است و توسط من اجرا نشده است.
+
+### H. تأیید محدودیت‌ها
+
+هیچ pytest یا تست دیگری، Migration، script، lint، benchmark، application، عملیات دیتابیس یا فرمان Git اجرا نشد. به دیتابیس عملیاتی متصل نشدم و آن دست‌نخورده ماند. هیچ دادهٔ مالی، vintage، calibration evidence یا provenance ساختگی ایجاد نشد.
+

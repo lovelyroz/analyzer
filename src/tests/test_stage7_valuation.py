@@ -2503,3 +2503,18 @@ def test_t4_3_as_of_selection_normalizes_equivalent_timezone_instants():
 
     assert normalize_datetime(effective_from) == normalize_datetime(as_of)
     assert resolve_parameter_set_as_of(as_of, _p35_registry(version)) is version
+
+
+def test_t4_4_parameter_effective_from_rejects_values_outside_datetime_contract():
+    from src.valuation.parameters import ParameterRecord
+
+    with pytest.raises(TypeError, match="effective_from must be a datetime or None"):
+        _p35_version("TEST/INVALID_EFFECTIVE_FROM", "2025-01-01T00:00:00Z")
+
+    with pytest.raises(TypeError, match="effective_from must be a datetime or None"):
+        ParameterRecord(
+            parameter_name="TEST_PARAMETER",
+            parameter_value=1.0,
+            effective_from=20250101,
+            description="Synthetic test record.",
+        )

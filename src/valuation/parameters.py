@@ -241,6 +241,18 @@ def thaw_parameter_value(value: object) -> object:
     return copy.deepcopy(value)
 
 
+def _validate_effective_from(value: Optional[datetime]) -> None:
+    """Enforce the declared runtime type for effective-dated records.
+
+    Date normalization and UTC comparison remain centralized in
+    ``normalize_datetime``. Accepting arbitrary values here would defer a bad
+    registry entry until selection and could fail with an unrelated attribute
+    error instead of a clear contract error.
+    """
+    if value is not None and not isinstance(value, datetime):
+        raise TypeError("effective_from must be a datetime or None.")
+
+
 class ParameterRegistryInvalidError(ValueError):
     """A ``ParameterRegistry`` was constructed with an invalid version collection."""
 
@@ -253,6 +265,7 @@ class ParameterRecord:
     description: str
 
     def __post_init__(self) -> None:
+        _validate_effective_from(self.effective_from)
         # T4-2: ``frozen=True`` only protects the attribute binding; freeze the
         # value itself recursively and detach it from the caller's object.
         object.__setattr__(self, "parameter_value", freeze_parameter_value(self.parameter_value))
@@ -266,6 +279,7 @@ class ParameterSetVersion:
     records: Tuple[ParameterRecord, ...]
 
     def __post_init__(self) -> None:
+        _validate_effective_from(self.effective_from)
         # Normalise any sequence to a tuple so a caller's list cannot mutate the set later.
         object.__setattr__(self, "records", tuple(self.records))
 
