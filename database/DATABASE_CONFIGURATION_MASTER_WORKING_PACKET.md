@@ -5748,3 +5748,35 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 ### تأیید GitHub
 
 - DB-DES-034 creation commit: `049689f7205654d5ff63b4a60e8033e4092636e4`؛ metadata/verification commits: `a58c8e1497d831e7ae77cabbe52a5cbb0b5f5a31`، `fac0e2451b612d4ce65c343148827bc7145fbf95` و `593d030ee4bcd79113b291d874c098f85bffbaf3`.
+
+
+## §9.181 — قرارداد Serialization و Schema نسخه‌دار برای Recovery Artifactها — 2026-12-09
+
+سند طراحی زیر پس از DB-DES-034 ایجاد شد:
+
+`database/reports/DB_DES_035_RECOVERY_ARTIFACT_SERIALIZATION_AND_SCHEMA_V1.md`
+
+### خروجی این گام
+
+- سه artifact مستقل تعریف شدند: Recovery Manifest، Preflight Report و Recovery Authorization؛ تأیید مالک دیگر یک Boolean یا فیلد داخل Manifest/Report نیست.
+- envelope مشترک شامل `artifact_type`، `schema_version`، `artifact_id`، زمان UTC، producer، payload و integrity است. نسخهٔ schema از نسخهٔ محتوایی Manifest جداست.
+- serialization بر JSON UTF-8، رد duplicate key، محدودیت integer-only و canonicalization مبتنی بر RFC 8785/JCS استوار شد؛ floating-point و normalization ضمنی Unicode ممنوع‌اند.
+- SHA-256 با domain separation برای هر نوع artifact و هر SQLite object تعریف شد. digest روی canonical bytes است و بخش integrity از محاسبهٔ self-digest کنار گذاشته می‌شود.
+- Manifest دارای قرارداد typed برای source evidence، lineage، SQLite compatibility، canonical inventory، data invariants، FK/integrity baseline، postconditions، recovery scope، backup/restore، verifier و approval policy است.
+- Preflight Report snapshot را با hash قبل/بعد، inventory خام و canonical، object-level/root fingerprint، نتایج data invariants، history observation کامل و نتیجهٔ تطبیق bind می‌کند.
+- Authorization باید دقیقاً به snapshot، backup hash، Manifest hash/version، Preflight hash، عملیات ordered، postconditions و restore plan متصل شود؛ سازوکار هویت/امضای دیجیتال هنوز نیازمند تصمیم مستقل محیطی است.
+- قواعد fail-closed، ترتیب اعتبارسنجی، اولویت نتایج و رد legacy-v9 بدون evidence v1–v8 صریح شدند. مثال JSON صرفاً آموزشی است و evidence/digest واقعی ندارد.
+
+### وضعیت و مرزبندی
+
+- DB-DES-035 صرفاً DESIGN ONLY است؛ هیچ JSON Schema اجرایی، verifier، Recovery Runner، signature service، کد، Runner، Migration، ORM، Trigger، schema، history، approval، داده یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد؛ هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Stage 7، `STAGE7_MASTER_WORKING_PACKET.md`، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این سند معیار Workbook acceptance را نمی‌بندد.
+- Milestone C و recovery اجرایی همچنان فاقد مجوز پیاده‌سازی‌اند.
+- گام طراحی بعدیِ پیشنهادی: DB-DES-036، قرارداد verifier read-only و ماتریس fixtureهای synthetic برای اعتبارسنجی serialization، hash، تطبیق inventory و fail-closed؛ بدون اتصال به دیتابیس عملیاتی.
+
+### تأیید GitHub
+
+- DB-DES-035 creation commit: `d797fca356447d46effd6cc642e011e968183307`؛ verification commit: `f7fb7dd56d30fd099005330800a0e931e94fc49c`.
+- Verified DB-DES-035 blob SHA: `b00b1f65d7254f150f0f5ebbbd4b31a4ce1fc3c1`.
