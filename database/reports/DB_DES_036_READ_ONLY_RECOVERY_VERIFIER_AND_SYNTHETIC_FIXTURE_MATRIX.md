@@ -302,4 +302,5 @@ Verifier باید وجود/عدم وجود جدول history، schema دقیق، 
 
 ## 13. تأیید GitHub
 
-این بخش پس از ایجاد سند با commit و SHA نهایی تکمیل می‌شود.
+- Creation commit: d837ed7ae5d82a8b9db28654699b287185bd6b0d.
+- Verified document blob SHA: 3a6e29b1c10cbadb440620111d935b8f6830c3bb.
