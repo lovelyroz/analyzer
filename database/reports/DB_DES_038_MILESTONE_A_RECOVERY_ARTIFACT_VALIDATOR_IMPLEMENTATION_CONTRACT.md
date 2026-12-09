@@ -154,3 +154,77 @@ Register this work as a new Database implementation task only after confirming t
 ## 13. Authorization boundary
 
 This is an implementation contract, not authorization to implement. No source code, tests, fixtures, schema, database, migration, or operational artifact was changed in creating this document. A separate explicit owner instruction is required before Milestone A implementation begins. Milestones B–E remain separately gated; Milestone E and operational Recovery remain out of scope.
+
+
+## 14. Amendment 1 — Source-contract reconciliation and implementation blockers (2026-12-10)
+
+This amendment controls over any broader or ambiguous wording in §§2–9 above. The DB-DES-034/035/036 review confirms the Milestone A boundary, but also identifies source-contract gaps that must not be filled by implementation guesses.
+
+### 14.1 Canonical bytes and digest input
+
+DB-DES-035 §3.2–3.3 defines UTF-8 RFC 8785/JCS canonicalization, SHA-256, one fixed domain prefix per artifact type, and exclusion of the self-referential `integrity` object from its own digest. Therefore:
+
+- The canonical digest input is the complete artifact object with the top-level `integrity` member omitted, not merely `payload` and not an independently invented payload-only projection.
+- The domain prefix is prepended exactly as defined in DB-DES-035, followed by those canonical UTF-8 bytes.
+- The three exact prefixes are:
+  - `ANALYZER-RECOVERY-MANIFEST-V1\n`
+  - `ANALYZER-PREFLIGHT-REPORT-V1\n`
+  - `ANALYZER-RECOVERY-AUTHORIZATION-V1\n`
+- No whitespace, Unicode normalization, field coercion, or alternate canonical representation may be introduced.
+- Per-object SQLite digests and root fingerprints belong to later snapshot-verification scope, not Milestone A.
+
+If an implementation library cannot provide the specified JCS behavior under the source constraints, it must stop and report the incompatibility; it must not substitute a “similar” JSON serializer.
+
+### 14.2 Artifact schemas: known top-level contract versus unresolved nested schemas
+
+DB-DES-035 defines the common envelope keys exactly as `artifact_type`, `schema_version`, `artifact_id`, `created_at_utc`, `producer`, `payload`, and `integrity`; supported V1 values include schema version `1.0.0` and the three artifact type strings. It also defines the principal Manifest and Report payload members.
+
+However, DB-DES-035 does not provide a complete machine-implementable field/type/requiredness inventory for every nested object, including at least:
+
+- common `producer` members and their exact field names/types/constraints;
+- common `integrity` members beyond algorithm/canonicalization/digest semantics;
+- all nested members and closed-world rules for `sqlite_compatibility`, `canonicalization`, `expected_inventory`, `data_invariants`, `integrity_baseline`, `postconditions`, `recovery_scope`, `backup_restore`, `verifier_requirement`, and `approval_policy`;
+- nested snapshot, environment, fingerprint, object-result, invariant-result, integrity-result, history-observation, limitation, recommendation, and authorization-reference schemas;
+- exact field names/types and full nested constraints for Recovery Authorization. DB-DES-035 §6 lists required concepts, but does not define a complete typed schema for them.
+
+Accordingly, Milestone A may implement only schema portions whose exact field names, types, requiredness, enums, and constraints are explicit in the source documents. It must not invent missing nested schemas, silently accept arbitrary objects, or declare the affected artifact type fully supported. Until a separately approved schema supplement closes these gaps, any artifact containing an unresolved nested object must return an explicit unsupported/incomplete-schema result and must not be reported as fully VALID.
+
+### 14.3 Authorization: separate structural validation from authorization validity
+
+The earlier wording “validate all bindings” is narrowed as follows:
+
+- Milestone A may parse Authorization, validate its common envelope, validate only explicitly specified fields and types, and verify its own canonical digest.
+- Milestone A may compare explicitly defined artifact references when all referenced artifact payloads are supplied, but this is a structural reference-consistency check only.
+- Milestone A MUST NOT report “authorization valid”, “approved”, “authorized”, or any execution-capable status.
+- DB-DES-035 §7 and DB-DES-036 §6 place Authorization assessment after successful artifact and preflight/snapshot verification. Final authorization acceptance therefore belongs to the later verification stage, not Milestone A.
+- Expiry evaluation may be implemented in Milestone A only if the exact expiry field and its semantics are explicitly specified by an approved schema supplement. The supplied reference instant must be explicit UTC input; no system clock is read.
+- Approver identity and signature are not authenticated by Milestone A. No cryptographic signature or identity verification is implied.
+
+V03 remains a synthetic test of structural Authorization parsing/digest and absence of action. It must not assert that the approver is authenticated or that Recovery is authorized.
+
+### 14.4 Cross-artifact scope and V14
+
+- V02 checks a Report's exact Manifest reference only where the corresponding reference field names and digest semantics are explicit.
+- V11 must test stale Manifest digest rejection using the exact Manifest reference contract.
+- V12 may test only explicitly defined Authorization reference fields. Operation-set ordering/digest and postcondition/restore-plan binding are not fully typed in DB-DES-035; tests for those details remain blocked until a schema supplement specifies them.
+- V14 applies only to set-like collections for which DB-DES-035 explicitly defines a sort key. The currently explicit rule is sorting the Manifest expected object set by `(object_type, object_name)`; column order, index-key order, FK ordinal/sequence, ordered operation steps, and all ordinary arrays must preserve their defined semantic order. No generic array sorting is permitted.
+- If a set-like collection has no source-defined sort key, the test and implementation must stop at that unresolved rule rather than invent one.
+
+### 14.5 Time and parser policy
+
+- `created_at_utc` must follow DB-DES-035's RFC 3339 UTC-with-`Z` rule. Do not silently rewrite timestamps or accept local/offset timestamps.
+- The exact expiry field/condition for Authorization is unresolved; do not invent one.
+- Strict UTF-8, BOM rejection, recursive duplicate-key rejection, and rejection of floating-point/NaN/Infinity are explicit source requirements.
+- Resource limits are not numerically defined in DB-DES-035/036. A versioned validator profile may define conservative implementation limits only after those limits are documented as implementation policy and tested at boundaries; they must not be represented as source-contract values or as artifact schema fields.
+
+### 14.6 Required source-contract closure before full Milestone A implementation
+
+The following are explicit blockers, not discretionary enhancements:
+
+1. Approve a complete V1 nested schema supplement for the common envelope and all three artifact payloads, including exact required/optional/nullable rules and unknown-field policy.
+2. Define the full Recovery Authorization field inventory, operation/postcondition/restore-plan binding composition, and expiry semantics.
+3. Confirm the exact JCS implementation/profile and canonical digest test vectors for all three artifact types.
+4. Define source-level sort keys for every set-like collection that is intended to be canonicalized.
+5. Decide whether Milestone A returns a distinct incomplete/unsupported-schema result for unresolved portions, or whether implementation must be held entirely until the supplement is approved. It must never mislabel partial validation as full VALID.
+
+Until these items are resolved, DB-DES-038 is a bounded contract with identified blockers, not a complete implementation-ready schema. No implementation status may be advanced on the basis of this amendment.
