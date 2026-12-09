@@ -62,7 +62,7 @@ The proposed Dimension values are not yet a complete hierarchy. In particular, t
 
 ## 5. Catalog and implementation fit
 
-The current ORM has a `FinancialMetric` model with `flow_or_stock` and `value_type`, and the canonical writer resolves a metric identity through an approved `CanonicalIdentityBinding` plus an active `CanonicalApproval`. The initial seed file currently defines eight generic Metrics (including `REVENUE`, `NET_PROFIT`, `EPS`, `TOTAL_ASSETS`, `TOTAL_LIABILITIES`, `TOTAL_EQUITY`, and `OPERATING_CASH_FLOW)); it does not define a customer-deposit Metric.
+The current ORM has a `FinancialMetric` model with `flow_or_stock` and `value_type`, and the canonical writer resolves a metric identity through an approved `CanonicalIdentityBinding` plus an active `CanonicalApproval`. The initial seed file currently defines eight generic Metrics (including `REVENUE`, `NET_PROFIT`, `EPS`, `TOTAL_ASSETS`, `TOTAL_LIABILITIES`, `TOTAL_EQUITY`, and `OPERATING_CASH_FLOW`); it does not define a customer-deposit Metric.
 
 The existing schema can represent a Metric and a set of approved Dimension members on persisted facts. However, the reviewed code does not provide a versioned SemanticMappingRule catalog that binds:
 - the approved TemplateVersion and layout node;
