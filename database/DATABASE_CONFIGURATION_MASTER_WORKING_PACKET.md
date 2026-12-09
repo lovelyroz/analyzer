@@ -6023,3 +6023,39 @@ DB-DES-039 در برابر DB-DES-035، DB-DES-036، DB-DES-037 و DB-DES-038 ب
 **ثبت تکمیلی escape verification:** بازبینی نهایی نشان داد نمایش prefixهای domain هنوز دو backslash داشت؛ آن‌ها به یک literal backslash پیش از `n` (newline نهایی در بایت‌های prefix) اصلاح و از نو fetch شدند.  
 - Correction commit: `3d3e50c707b841f112ac78a3a48d0b3c7bf55917`.
 - Latest verified DB-DES-039 blob SHA: `afa51223718bacd9532dd186fe7c719e12970587`.
+
+
+## §9.189 — DB-DES-039 Amendment 2: تکمیل schemaهای قابل‌تعیین و Decision Gateها — 2026-12-10
+
+Amendment 2 به سند `database/reports/DB_DES_039_RECOVERY_ARTIFACT_V1_SCHEMA_SUPPLEMENT.md` افزوده شد. این اصلاحیه بر بخش‌های قبلی و Amendment 1 اولویت دارد و شکاف‌های قابل‌تعریف را با schema صریح‌تر می‌بندد؛ موارد وابسته به registry/trust/محیط را به‌صورت Gate باز نگه می‌دارد.
+
+### تکمیل‌های اصلی
+
+- JSON typed-value algebra برای variance و مقادیر typed تعریف شد؛ coercion، float و duplicate JSON keys ممنوع باقی ماند.
+- taxonomy مستقل `virtual_table` و `shadow_table` اضافه شد؛ module identity، safe-read profile و محدودیت عدم بارگذاری extension روشن شد. `sequence` به‌عنوان descriptor مصنوعی ردیف‌های `sqlite_sequence` تعریف شد.
+- ساختار CHECK، UNIQUE، PRIMARY KEY و FOREIGN KEY با ترتیب column-pairها، actionها، match و deferrability تعریف شد؛ metadataهای PRAGMA جایگزین DDL evidence نیستند.
+- semantics index origin و raw index metadata، expression marker و key/auxiliary terms تکمیل شد؛ raw DDL بدون regex normalization حفظ می‌شود.
+- varianceها به scalar type و field-path allowlist محدود شدند؛ variance روی identity، lineage، evidence، digest و bindingهای امنیتی ممنوع است.
+- Data invariantها به query registry immutable با parameter/result schema، read-only proof و comparator allowlist متصل شدند؛ تا ایجاد registry واقعی، Manifest باید data_invariants خالی داشته باشد.
+- object_results، data_invariant_results، integrity rows و authorization_reference در Report schema صریح دریافت کردند.
+- history observation به raw_rows و parsed_rows تفکیک شد تا duplicate/malformed evidence حذف نشود.
+- raw_capture به UTF-8 JSON capture descriptor با canonical digest تعریف شد؛ raw SQLite backup bytes در backup set مستقل می‌مانند.
+- snapshot backup set با MAIN_DB/WAL/SHM members، per-member digest و set-manifest digest تعریف شد؛ hash فایل اصلی از hash مجموعهٔ سازگار جدا شد.
+- semantics artifact_sha256/manifest_sha256/report_sha256، restore_plan_id و اصلاح binding مربوط به backup set روشن شدند.
+- مواردی که نیازمند registry یا تصویب مالک هستند در ده Decision Gate (G1–G10) جدا شدند.
+
+### Decision Gates باز
+
+G1 lineage registry؛ G2 data-invariant query registry؛ G3 trusted virtual modules؛ G4 canonical parser profiles؛ G5 backup method/WAL registry؛ G6 Authorization trust root/signature/revocation؛ G7 expiry policy؛ G8 composite digest prefixes/test vectors؛ G9 resource limits؛ G10 SQLite capability support matrix.
+
+### وضعیت و محدودیت
+
+- DB-DES-039 همچنان DESIGN PROPOSAL است؛ Amendment 2 به معنی تصویب مالک یا implementation-ready شدن کامل نیست.
+- DB-DES-038 §14.2–§14.6 فقط در بخش‌های پوشش‌یافته توسط schema صریح جدید قابل بازنگری‌اند؛ Gateهای G1–G10 باز هستند.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard همچنان 11 DONE / 26 PARTIAL / 0 OPEN، شاخص Database 65% و Task 033 برابر 6/8 (75%) است.
+- هیچ کد، JSON Schema اجرایی، test vector، تست، fixture اجرایی، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد. هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد. Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+### تأیید GitHub
+
+- DB-DES-039 Amendment 2 commit: `285f41f3c46362a39038f6fda83e4a95cfb96f83`.
+- DB-DES-039 verified blob SHA: `dc039a71e75d5455a6877408084690d5b951ff99`.
