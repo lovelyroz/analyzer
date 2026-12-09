@@ -1,14 +1,14 @@
 # DB-DES-019 — Semantic Mapping Owner Decision Brief
 
 **Date:** 2026-12-09  
-**Status:** Decision brief only — no owner decision or implementation authorization is implied.  
+**Status:** V1 technical decisions selected under delegated authority on 2026-12-09; design-only, no implementation authorization.  
 **Inputs:** DB-DES-017 §11.11–§11.13 and §13.1–§13.9; DB-DES-018 §§3–9; current src/models/canonical.py and src/ingestion/canonical_writer.py.
 
 ## 1. Purpose
 
 DB-DES-018 established an auditable relational example and separated database-enforceable integrity from Resolver/Admission semantics. Its §9 requires the owner gates in DB-DES-017 §13.9 to be resolved before the full composite-key/FK dependency graph and SQLite trigger design are frozen.
 
-This note makes those gates decision-ready. It records current implementation evidence, a recommended V1 direction, consequences of each choice, and the exact scope of approval required. All recommendations remain proposals until the owner explicitly accepts or rejects them.
+This note makes those gates decision-ready. It records current implementation evidence, a recommended V1 direction, consequences of each choice, and the exact scope of approval required. The user delegated technical decisions to the assistant and instructed it to proceed. The recommended V1 defaults below are therefore selected as the project design basis; this does not authorize ORM, migration, trigger, runtime, catalog seeding, or operational database changes.
 
 ## 2. Decision register
 
@@ -66,9 +66,9 @@ These are future acceptance requirements, not assertions that current ORM/Writer
 
 ## 5. Approval protocol
 
-The owner should record each D1–D5 independently as APPROVE, REJECT, or REVISE, with any replacement rule stated explicitly. Silence, implementation convenience, existing code, or this document is not approval.
+Decision record: D1–D5 are SELECTED for V1 under delegated technical authority. The selected defaults are exactly those in the recommendation column. Any later change requires a versioned design decision; it must not silently alter existing persisted facts or runtime behavior.
 
-Approval of all five gates permits a separate design task to produce:
+Selection of all five V1 defaults permits the next design task to produce:
 - the full relational entity and composite-key/FK dependency graph;
 - the SQLite CHECK/UNIQUE/FK/trigger responsibility matrix;
 - migration ordering and backward-compatibility requirements;
@@ -78,8 +78,7 @@ It does not authorize ORM changes, migration execution, triggers, seeds, product
 
 ## 6. Status
 
-- DB-DES-019 is a decision brief, not an approval record.
-- No owner decision has been inferred.
+- DB-DES-019 records the five V1 technical defaults selected under delegated authority; it is not a production approval or implementation authorization.
 - No source code, ORM, Migration, Trigger, test, seed, approval, Candidate, or operational database was changed.
 - No tests or application commands were run.
 - DB-ING-006 / Task 033 remains 6/8 (75%); Database status-weighted progress remains 65%. This design note closes no operational acceptance criterion.
