@@ -308,3 +308,98 @@ Therefore the final contract must explicitly decide one canonical identity model
 
 A hybrid in which scenario changes the value but is excluded from canonical Fact identity is invalid. This remains an owner/design decision; no option is assumed by DB-DES-017.
 
+
+
+## 12. Relational HeaderPath and RowAxisPath persistence contract — implementation-ready design draft
+
+This section converts §§11.2–11.3 into a concrete relational decomposition for review. It is a design draft, not ORM or migration authorization. It deliberately preserves the existing physical Template catalog and does not place Metric/Dimension meaning in ColumnSlot.
+
+### 12.1 Ownership and version identity prerequisites
+
+Before adding path entities, the Template catalog needs composite identity targets that can be referenced by downstream FKs:
+
+- Add a candidate UNIQUE key on (node_id, template_version_id) to template_layout_node. The existing worksheet FK already proves that the worksheet belongs to the same version, but downstream entities need the direct node/version pair.
+- Add a candidate UNIQUE key on (column_slot_id, node_id) to template_column_slot; the node/version pair then proves the slot's version transitively. A direct slot/version key may be added if it materially simplifies SQLite composite FK declarations.
+- Add equivalent scoped unique keys for each new path identity, always including template_version_id and owner node_id.
+- Every child-level table must carry the parent scope columns needed for a composite FK. A single integer FK to a globally unique surrogate ID is not enough to prove same-version ownership.
+
+These are additive constraints; no existing identifier is reinterpreted.
+
+### 12.2 Header definition and levels
+
+Proposed logical entities:
+
+1. **HeaderDefinition** — one OWN definition per owning node and TemplateVersion; references the existing template_header_binding and records its controlled definition revision / normalization-profile identity. An INHERIT node does not create a duplicate definition.
+2. **HeaderLevel** — ordered level rows under one HeaderDefinition, with a controlled level role, required/optional status, and reference to the corresponding HEADER range / level boundary. Unique order is enforced within the definition.
+3. **HeaderLabelIdentity** — version-scoped normalized label identity, retaining its canonical token and normalization-profile reference. It is not a free-text fuzzy alias table.
+4. **HeaderLabelAlias** — explicit approved alias-to-label relation, unique within the applicable profile/scope; no automatic synonym expansion.
+5. **HeaderPath** — a reusable ordered semantic path under one HeaderDefinition. It is not identified by a physical column coordinate. Its unique key is the definition plus a deterministic path fingerprint derived from ordered HeaderLevel + HeaderLabelIdentity members.
+6. **HeaderPathLevel** — one row per ordinal in a HeaderPath, FK-linked to the exact HeaderLevel and HeaderLabelIdentity. Enforce unique ordinal and one member for each level in a path.
+7. **HeaderPathSlotBinding** — maps a physical DATA ColumnSlot to a HeaderPath for an OWN definition. Multiple slots may reference the same path; this is important because repeated identical headers are not automatically distinct semantics. If two such slots must be distinguished, the approved semantic rule must explicitly use the slot as a qualifier.
+
+Header level observations remain separate from path identity. The existing template_header_cell records may be linked to HeaderLevel through a dedicated observation relation; merged-range anchor and coverage geometry must likewise be retained as structural evidence, not inserted into the HeaderPath fingerprint. A level may reference multiple observed cells where the approved range/merge geometry requires it.
+
+### 12.3 Header inheritance resolution
+
+Keep the existing OWN/INHERIT binding as the authority. For an INHERIT child, resolve the parent's HeaderDefinition and HeaderPath/ColumnSlot bindings by reference; do not copy path levels or create a second semantic HeaderPath owned by the child.
+
+A separate **ResolvedHeaderSlot** relation (or equivalent deterministic view) may record the consumer node, exact TemplateVersion, inherited source node, source ColumnSlot, and HeaderPath. Composite FKs prove that both nodes and the slot belong to the same TemplateVersion. A narrow trigger/service invariant must prove that the source node is the approved source_node_id reached through the existing INHERIT chain and that the slot role is DATA. This relation is a resolution binding, not a new Header definition.
+
+### 12.4 RowAxis definition, labels, and paths
+
+Proposed logical entities:
+
+1. **RowAxisDefinition** — one versioned definition per applicable layout node and TemplateVersion, with explicit row-label range ownership and normalization-profile identity.
+2. **RowAxisLevel** — ordered hierarchy levels, including controlled roles such as section, category, subcategory, and leaf where supported by evidence. The role vocabulary must be finite and versioned.
+3. **RowLabelIdentity** — normalized, scope-bound label identity; raw workbook text and source coordinates remain evidence, not canonical identity.
+4. **RowLabelAlias** — explicit approved alias relation with exact scope and normalization profile.
+5. **RowAxisPath** — reusable complete ordered path under one RowAxisDefinition, with a deterministic fingerprint derived from its ordered label identities and level identities.
+6. **RowAxisPathLevel** — ordered path members, each FK-linked to the exact RowAxisLevel and RowLabelIdentity. Parent ancestry is represented by ordinal/level membership, not by flattening labels into one string.
+7. **RowAxisObservationBinding** — binds an observed source row / row-label evidence record to a resolved RowAxisPath for the exact node/version. It stores physical row coordinates and observation references separately from the path fingerprint. Repeated identical paths at different rows may share one RowAxisPath while retaining separate observation bindings.
+
+No row label is automatically a FinancialMetric. The RowAxisPath is only one input to SemanticMappingRule resolution.
+
+### 12.5 Semantic rule key and relational links
+
+The SemanticMappingRule should reference, rather than duplicate, the normalized path structures:
+
+- interpretation_standard_version_id;
+- template_version_id (same exact version as the standard);
+- layout_node_id (same version);
+- header_path_id (resolved for that node/version, including valid inheritance);
+- row_axis_path_id (same node/version);
+- an explicit controlled qualifier fingerprint where the approved contract requires additional context;
+- the canonical Metric, DimensionSet / Dimension members, temporal expectation, source and canonical measurement contracts, value-state policy, and source aggregation role.
+
+The unique semantic key is the complete scoped tuple plus the canonical qualifier fingerprint—not a raw coordinate and not a concatenated display label. The hash is an index/verification aid; relational path rows remain authoritative. A rule cannot reference a HeaderPath or RowAxisPath from another TemplateVersion, another node, or another InterpretationStandardVersion.
+
+### 12.6 Composite-FK matrix and SQLite enforcement
+
+The ORM/migration design must explicitly provide these ownership checks:
+
+| Child relation | Required parent identity | Required invariant |
+|---|---|---|
+| HeaderDefinition | node + TemplateVersion | node belongs to exact version; node binding is OWN |
+| HeaderLevel | HeaderDefinition + version | level belongs to exact definition; ordinal unique |
+| HeaderPath | HeaderDefinition + version | path belongs to exact definition; fingerprint unique within definition |
+| HeaderPathLevel | HeaderPath + HeaderLevel + version | level is part of the same definition; one ordered member per level |
+| HeaderPathSlotBinding | ColumnSlot + HeaderPath + node/version | slot is DATA and belongs to the definition's owner node/version |
+| ResolvedHeaderSlot | consumer node + source node + slot + path + version | source node is the approved INHERIT target; no child duplicate ownership |
+| RowAxisDefinition | node + TemplateVersion | exact node/version ownership |
+| RowAxisPathLevel | RowAxisPath + RowAxisLevel + version | level belongs to the same definition; ordinal unique |
+| RowAxisObservationBinding | row observation + RowAxisPath + node/version | physical observation is inside the owning node's approved row-label range |
+| SemanticMappingRule | standard + node + HeaderPath + RowAxisPath + version | every referenced object belongs to the same exact version/scope |
+
+Use composite UNIQUE/FK constraints where SQLite permits. For cross-row invariants SQLite cannot express declaratively (notably OWN/INHERIT chain validation and DATA-role checks), use narrowly scoped triggers plus repository validation and adversarial database tests. Do not rely on ORM relationships or Python-only checks for ownership integrity. Migration design must also verify SQLite foreign_key_check and trigger behavior on the supported SQLite version.
+
+### 12.7 Evidence versus identity
+
+The following remain physical evidence and must not enter semantic path fingerprints: source coordinates, row/column indices, literal cell text as observed, merged-range anchor/coverage coordinates, worksheet observation IDs, and workbook artifact hash. They are attached through evidence/observation relations and ultimately provenance.
+
+The following define path identity: exact TemplateVersion-scoped definition, ordered level identities, approved normalized label identities, and explicit versioned qualifiers. A changed physical location with the same approved meaning can therefore resolve to the same path identity, while a changed level or normalized meaning creates a different path identity/version.
+
+### 12.8 Explicit non-decisions and next design gate
+
+This decomposition does not settle the separate Scenario identity choice in §11.10, does not approve any Header/RowAxis labels for the Parsian workbook, and does not define a production normalization profile or alias vocabulary. Those remain separate review gates. It also does not authorize implementation of Dimension catalogs, provenance migration, ORM changes, migrations, seed data, approvals, or ingestion.
+
+Before ORM design begins, the next review must reconcile this path model with DB-DES-008's Header OWN/INHERIT and ColumnSlot ownership details, then produce one small adversarial relational example proving: (a) same path reused by multiple physical slots, (b) a different parent level produces a different path, (c) an inherited child references rather than duplicates the parent path, and (d) cross-TemplateVersion references are rejected by the database.
