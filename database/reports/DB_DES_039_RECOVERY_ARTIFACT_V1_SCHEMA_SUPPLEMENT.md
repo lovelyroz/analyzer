@@ -131,7 +131,7 @@ Digest برابر است با SHA-256 روی domain prefix مختص نوع Artif
 | `algorithm` | string | بله | برای Artifact: `RFC8785-JCS` |
 | `inventory_algorithm` | string | بله | شناسهٔ canonical inventory versioned |
 | `object_digest_algorithm` | string | بله | `SHA-256` |
-| `object_domain_prefix` | string | بله | دقیقاً `ANALYZER-SQLITE-OBJECT-V1\\n` در V1 |
+| `object_domain_prefix` | string | بله | دقیقاً `ANALYZER-SQLITE-OBJECT-V1\n` در V1 |
 
 ### 3.4 Expected inventory
 
@@ -366,9 +366,9 @@ Authorization payload همچنین دقیقاً شامل:
 3. `restore_plan_sha256`: hash از object کامل backup_restore در Manifest.
 
 برای این سه digest، domain prefixهای ثابت:
-- `ANALYZER-RECOVERY-OPERATIONS-V1\\n`
-- `ANALYZER-RECOVERY-POSTCONDITIONS-V1\\n`
-- `ANALYZER-RECOVERY-RESTORE-PLAN-V1\\n`
+- `ANALYZER-RECOVERY-OPERATIONS-V1\n`
+- `ANALYZER-RECOVERY-POSTCONDITIONS-V1\n`
+- `ANALYZER-RECOVERY-RESTORE-PLAN-V1\n`
 
 `operation_ids[]` و `postcondition_ids[]` باید دقیقاً ترتیب متناظر در Manifest را حفظ کنند. هر reordering، حذف، اضافه یا تغییر محتوا digest را عوض می‌کند. این digestهای ترکیبی صرفاً binding ساختاری‌اند؛ اجرای operation یا صحت restore plan را ثابت نمی‌کنند.
 
