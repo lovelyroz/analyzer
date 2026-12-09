@@ -4727,7 +4727,7 @@ Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Tas
 - ورودی باید batch با تعداد مورد انتظار صریح (برای Candidate حاضر ۶۰) باشد. node code، اعداد صحیح مثبت، A1 range canonical، سیاست `BLANK_GRAY_AS_ZERO`، یکتایی range و order بررسی می‌شوند.
 - پیش از اولین INSERT، تمام spanها در برابر BODY و effective column slot اعتبارسنجی می‌شوند و overlap داخل batch، از جمله بین nodeهای مختلف همان worksheet، رد می‌شود.
 - ثبت از مسیر موجود `add_extraction_span()` عبور می‌کند و commit انجام نمی‌دهد؛ تراکنش کاملاً در اختیار caller باقی می‌ماند.
-- تست جدید Candidate JSON را به `TemplateVersion` تبدیل می‌کند، DRAFT آزمایشی BANK/PERIODIC_FINANCIAL می‌سازد، هر ۶۰ span را ثبت و همهٔ tupleهای persisted را با Candidate مقایسه می‌کند؛ همچنین DRAFT بودن و نبود approval را assert می‌کند.
+- تست جدید Candidate JSON را به `TemplateVersion` تبدیل می‌کند، ابتدا تعداد ۶۰ span و پوشش ۴۵۹ سلول را با evidence summary تطبیق می‌دهد، DRAFT آزمایشی BANK/PERIODIC_FINANCIAL می‌سازد، هر ۶۰ span را ثبت و همهٔ tupleهای persisted را با Candidate مقایسه می‌کند؛ همچنین DRAFT بودن و نبود approval را assert می‌کند.
 - Candidate JSON اکنون وضعیت این قابلیت را `IMPLEMENTED_IN_CODE; OWNER_TEST_PENDING; TEST_FIXTURE_DRAFT_ONLY; NO_OPERATIONAL_DRAFT` اعلام می‌کند.
 
 ### مرزبندی و وضعیت
