@@ -193,7 +193,16 @@ def test_same_month_across_years_fx(session):
 
 
 def test_ingest_fx_xlsx_conversion_and_exchange_schema_blocker(session, tmp_path):
-    import openpyxl
+    try:
+        import openpyxl
+    except ModuleNotFoundError as exc:
+        if exc.name != "openpyxl":
+            raise
+        pytest.fail(
+            "Missing required test dependency 'openpyxl' for XLSX ingestion. "
+            "Install project dependencies with: python -m pip install -r requirements.txt",
+            pytrace=False,
+        )
 
     free_path = tmp_path / "free.xlsx"
     wb = openpyxl.Workbook()
