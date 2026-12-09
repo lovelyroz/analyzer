@@ -5149,4 +5149,4 @@ Rule باید به نسخهٔ دقیق InterpretationStandard و Template، گر
 ### تأیید GitHub
 
 - DB-DES-018 با commit fe0f544fe20c28b7b082627e33c9151447c245c7 ایجاد شد.
-- Master Packet پس از افزودن این ثبت باید بازخوانی و hash آن تأیید شود.
+- Master Packet بازخوانی شد؛ SHA نهایی: `1b92d96444ae0c1849ddc478976be97ceafd3be5`؛ commit ثبت §9.163: `7c9cd2cdacc9f36816f51ef3ff080558a02cd595`.
