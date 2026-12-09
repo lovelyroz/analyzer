@@ -255,6 +255,36 @@ def test_ingestion_run_contract(db_session):
     assert saved.finished_at.tzinfo is None
 
 
+def test_codal_ingestion_timestamps_are_frozen_naive_utc(db_session, monkeypatch):
+    import src.ingestion.service as ingestion_service
+
+    company, _ = seed_company(db_session)
+    period = seed_period(db_session, company.company_id)
+    frozen = datetime(2024, 5, 6, 7, 8, 9)
+
+    class FrozenUtcClock:
+        @staticmethod
+        def now(tz):
+            assert tz is timezone.utc
+            return frozen.replace(tzinfo=tz)
+
+    monkeypatch.setattr(ingestion_service, "datetime", FrozenUtcClock)
+    ingest_codal_report(
+        db_session,
+        company_id=company.company_id,
+        period_id=period.period_id,
+        report_type="QUARTERLY",
+        title="Frozen clock ingestion regression",
+        publication_datetime=datetime(2024, 4, 15, 10, 0),
+        raw_lines=[],
+    )
+
+    run = db_session.query(IngestionRun).one()
+    assert run.finished_at == frozen
+    assert run.started_at.tzinfo is None
+    assert run.finished_at.tzinfo is None
+
+
 def test_migration_runner_upgrades_empty_database_and_is_idempotent():
     migration_engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(migration_engine)
