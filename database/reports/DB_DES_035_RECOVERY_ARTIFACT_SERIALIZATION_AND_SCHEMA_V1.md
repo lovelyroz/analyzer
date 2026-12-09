@@ -310,4 +310,4 @@ Verifier آینده باید به ترتیب:
 ## 11. تأیید GitHub
 
 - Creation commit: `d797fca356447d46effd6cc642e011e968183307`.
-- Verified blob SHA: `e5b9d20cf94afa465e7f9a4f4ca8ecf7db8dfc68`.
+- Verification metadata commit: `f7fb7dd56d30fd099005330800a0e931e94fc49c`.
