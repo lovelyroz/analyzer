@@ -5813,3 +5813,33 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 - DB-DES-036 creation commit: `d837ed7ae5d82a8b9db28654699b287185bd6b0d`.
 - Metadata verification commit: `a28d647885912d98c41ad493f593549d68e4de93`.
 - Verified final DB-DES-036 blob SHA: `a224b6f8bb7f751274f5053552ae94165912ba48`.
+
+
+## §9.183 — بازبینی سازگاری فنی SQLite برای Verifier فقط‌خواندنی — 2026-12-09
+
+سند زیر پس از DB-DES-036 و بر مبنای مستندات رسمی SQLite ایجاد شد:
+
+`database/reports/DB_DES_037_SQLITE_READ_ONLY_VERIFIER_COMPATIBILITY_REVIEW.md`
+
+### یافته‌های اصلی
+
+- `mode=ro` به‌تنهایی تضمین عدم ایجاد فایل جانبی WAL/SHM نیست؛ در نسخه‌های جدید SQLite، بازکردن WAL read-only وابسته به وجود و خوانایی sidecarها، امکان ساخت آن‌ها در دایرکتوری، یا استفاده از `immutable=1` است.
+- `immutable=1` فقط برای snapshot مستقل و اثبات‌شدهٔ تغییرناپذیر مجاز است؛ استفادهٔ نادرست می‌تواند query نادرست یا SQLITE_CORRUPT ایجاد کند.
+- `index_xinfo` expression و predicate یک partial index را کامل بازسازی نمی‌کند؛ SQL خام `sqlite_schema` باید evidence اصلی باقی بماند.
+- capabilityهای `table_xinfo`، `table_list`، `index_list` و `index_xinfo` باید با نسخهٔ runtime و capability profile کنترل شوند؛ نبود قابلیت نباید به inventory ناقصِ ظاهراً کامل منجر شود.
+- virtual table/module و shadow table باید مستقل شناسایی شوند؛ module ناشناخته یا فاقد safe-read contract مانع EXACT_MATCH است.
+- PRAGMAها باید allowlist ثابت و versioned داشته باشند؛ برخی PRAGMAها side effect دارند و PRAGMA ناشناخته ممکن است بدون خطا نادیده گرفته شود.
+
+### تصمیم و مرزبندی
+
+- DB-DES-037 صرفاً DESIGN REVIEW است و DB-DES-036 را بازنویسی نکرد؛ اصلاحات پیشنهادی برای نسخهٔ بعدی قرارداد ثبت شدند.
+- روش اجرایی snapshot سازگار با WAL برای Windows، حداقل نسخهٔ پشتیبانی‌شده SQLite و parser جامع grammar SQLite هنوز تصمیم/کار مستقل می‌خواهند.
+- هیچ کد، تست، fixture، JSON Schema، Runner، Migration، ORM، Trigger، schema، history، داده یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این بازبینی هیچ معیار Workbook acceptance را نمی‌بندد.
+- Milestone A تا D و Recovery اجرایی همچنان نیازمند مجوز مستقل‌اند؛ Milestone E خارج از دامنه است.
+
+### تأیید GitHub
+
+- DB-DES-037 creation commit: `faa1ad881c74d78fb9eb667f88a693aa8ea5637f`.
