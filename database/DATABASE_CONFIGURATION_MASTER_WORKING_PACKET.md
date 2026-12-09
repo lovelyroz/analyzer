@@ -6269,3 +6269,32 @@ database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_RE
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
 - هیچ کد، JSON Schema اجرایی، digest vector، resource profile، validator، test، fixture، migration، ORM، schema، history، data یا database تغییر نکرد؛ هیچ test/command اجرا نشد و دیتابیس عملیاتی باز نشد.
 - Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+
+## §9.196 — G10 SQLite Capability Support Matrix: Evidence Review — 2026-12-10
+
+سند مرجع:
+
+`database/reports/DB_DES_046_SQLITE_CAPABILITY_SUPPORT_MATRIX_EVIDENCE_REVIEW_V1.md`
+
+### یافته‌ها
+
+- DB-DES-037 نیاز به ثبت SQLite runtime/build و capability preflight را تعیین می‌کند، اما minimum/maximum support range را تصویب نکرده است.
+- DB-DES-039 §14.2–§14.4 برای inventory کامل به `table_xinfo`، `table_list`، `index_list`، `index_xinfo` و raw `sqlite_schema.sql` متکی است.
+- طبق مستند رسمی SQLite، `table_xinfo` از 3.26.0 و `table_list` از 3.37.0 موجود است. نبود capability لازم نباید با fallback ضعیف‌تر یا نتیجهٔ خالیِ ظاهراً معتبر پنهان شود.
+- `requirements.txt` و `src/core/database.py` نسخه/build SQLite را pin نمی‌کنند. مقدار 3.45.3 در DB-AUD-010 فقط runtime مشاهده‌شده و گزارش‌شدهٔ تاریخی است و runtime/build فعلی Verifier را اثبات نمی‌کند.
+- ماتریس قابلیت، probeهای دقیق، result schema، compile-option policy، runtime provenance و cross-version fixtures هنوز وجود ندارند.
+
+### تصمیم Gate
+
+- **G10: BLOCKED — APPROVED SUPPORT RANGE, VERSIONED CAPABILITY PROFILE AND CURRENT RUNTIME/BUILD PROVENANCE MISSING.**
+- SQLite 3.37.0 candidate فنی برای minimum version در صورت الزام کامل taxonomy مجازی/سایه است؛ این مقدار تصویب نشده است.
+- G10 مستقل از G1–G9 است. این evidence review هیچ Gate دیگری را نمی‌بندد و مجوز پیاده‌سازی یا Recovery نیست.
+
+### تغییرات و وضعیت
+
+- DB-DES-046 ایجاد شد؛ creation commit: `ed4631feda435ccd3b722e8655c2e9fda5372c98`؛ verified blob SHA: `c44cb497d369a9c6b75d4fdc1e1be7ada033d54d`.
+- DB-DES-039 Amendment 9 ثبت شد؛ commit: `adaf48a7c704bdf9bfbfc04421b08402e9491f3b`؛ verified blob SHA: `47070f61260dcb84c33867b97e70514e8df03774`.
+- هیچ Task بسته نشد؛ Dashboard بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
+- هیچ کد، profile اجرایی، schema، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان یا اتصال SQLite اجرا نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
