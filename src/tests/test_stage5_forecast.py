@@ -213,7 +213,7 @@ def test_unsupported_horizon_and_industry_are_rejected():
 
 def test_record_schema_carries_all_contract_fields():
     result = _forecast()
-    record = result.to_record("base", forecast_id=7)
+    record = result.to_record("base")
     assert isinstance(record, ForecastRecord)
     assert not hasattr(record, "forecast_id")
     assert not hasattr(record, "forecast_version")
@@ -231,7 +231,7 @@ def test_record_schema_carries_all_contract_fields():
 
 
 def test_records_freeze_all_three_scenarios():
-    records = _forecast().records(forecast_id_start=100)
+    records = _forecast().records()
     assert [r.scenario for r in records] == ["BEAR", "BASE", "BULL"]
     assert all(not hasattr(r, "forecast_id") for r in records)
     assert all(not hasattr(r, "forecast_version") for r in records)
@@ -253,7 +253,7 @@ def test_records_freeze_all_three_scenarios():
 def test_horizon_and_timestamp_are_recorded_per_forecast():
     result = _forecast(horizon="6M",
                        data_cutoff_datetime=datetime(2026, 6, 30, tzinfo=timezone.utc))
-    record = result.to_record("base", forecast_id=1)
+    record = result.to_record("base")
     assert record.forecast_horizon == "6M"
     assert record.forecast_timestamp == result.calculation_timestamp
     assert record.data_cutoff_datetime == datetime(2026, 6, 30, tzinfo=timezone.utc)
@@ -268,7 +268,7 @@ def test_missing_metric_is_none_not_zero():
                     "forecast_ending_equity": None}),
         horizon="3M",
     )
-    record = result.to_record("base", forecast_id=1)
+    record = result.to_record("base")
     assert record.revenue is not None
     assert record.forecast_horizon == "3M"
     assert record.is_missing("roe") is True
@@ -281,7 +281,7 @@ def test_missing_metric_is_none_not_zero():
 
 def test_naive_cutoff_datetime_is_assumed_utc():
     result = _forecast(data_cutoff_datetime=datetime(2026, 1, 1))
-    record = result.to_record("base", forecast_id=1)
+    record = result.to_record("base")
     assert record.data_cutoff_datetime.tzinfo is not None
     assert record.data_cutoff_datetime == datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -309,7 +309,7 @@ def test_input_refs_are_recorded_for_auditability():
     result = _forecast(input_refs=refs)
     assert result.assumptions["pit_valid"] is True
     assert "pit_violation" not in result.assumptions
-    record = result.to_record("base", forecast_id=1, input_refs=refs)
+    record = result.to_record("base", input_refs=refs)
     assert [r.fact_key for r in record.input_refs] == ["revenue_seasonal", "operating_margin"]
     assert record.input_refs[0].report_version_id == 42
     assert record.input_refs[0].available_at.year == 2025
@@ -1230,6 +1230,16 @@ def test_production_path_returns_three_runtime_scenario_records(production_db):
     assert all(record.data_cutoff_datetime == CUTOFF for record in records)
     assert all(record.model_version == "V1.0" for record in records)
     assert all(record.forecast_timestamp == CALCULATED_AT for record in records)
+    base_record = records[1]
+    base_chain = forecast.scenario_forecasts.base
+    assert base_record.revenue == base_chain.revenue
+    assert base_record.operating_profit == base_chain.operating_profit
+    assert base_record.operating_margin == base_chain.operating_margin
+    assert base_record.net_profit == base_chain.net_profit
+    assert base_record.eps == base_chain.eps
+    assert base_record.roe == base_chain.roe
+    assert all(not hasattr(record, "forecast_id") for record in records)
+    assert all(not hasattr(record, "forecast_version") for record in records)
 
 
 # --- 5. Forecast generation performs no database writes ----------------------
@@ -1449,7 +1459,7 @@ def test_insufficient_baseline_reports_missing_rather_than_zero():
         assert chain.revenue is None
         assert chain.operating_profit is None
     # The missing baseline is carried through to the record, never as 0.
-    record = result.to_record("base", forecast_id=1)
+    record = result.to_record("base")
     assert record.is_missing("revenue")
     assert record.is_missing("operating_profit")
 
@@ -1628,7 +1638,7 @@ def test_missing_net_profit_evidence_leaves_net_profit_unknown():
     assert base.net_profit is None
     assert base.eps is None
     assert base.method == "INSUFFICIENT_DATA"
-    record = result.to_record("base", forecast_id=1)
+    record = result.to_record("base")
     assert record.is_missing("net_profit")
     assert record.is_missing("eps")
     assert not record.is_missing("operating_profit")
@@ -1641,7 +1651,7 @@ def test_missing_share_count_leaves_eps_none_not_zero():
     base = result.scenario_forecasts.base
     assert base.net_profit == 1100.0
     assert base.eps is None
-    assert result.to_record("base", forecast_id=1).is_missing("eps")
+    assert result.to_record("base").is_missing("eps")
 
 
 # --- 6. One common core for every non-financial industry --------------------
@@ -1680,8 +1690,8 @@ def test_repeated_execution_is_deterministic():
     # Identical inputs include the calculation timestamp: without pinning it the
     # two runs differ only because the wall clock moved between them.
     context["calculation_timestamp"] = datetime(2026, 1, 2, tzinfo=timezone.utc)
-    first = _core_forecast(context).records(forecast_id_start=1)
-    second = _core_forecast(context).records(forecast_id_start=1)
+    first = _core_forecast(context).records()
+    second = _core_forecast(context).records()
     assert len(first) == len(second) == 3
     for left, right in zip(first, second):
         assert left == right
@@ -1859,7 +1869,7 @@ def test_missing_share_history_leaves_eps_none_not_zero():
     assert base.net_profit == _BASE_NET_PROFIT
     assert base.eps is None
     # Net profit is real; only the denominator is missing.
-    record = _core_forecast(context).to_record("base", forecast_id=1)
+    record = _core_forecast(context).to_record("base")
     assert record.is_missing("eps")
     assert not record.is_missing("net_profit")
 
@@ -1933,7 +1943,7 @@ def test_missing_both_equity_balances_leaves_roe_none():
     assert base.net_profit == _BASE_NET_PROFIT
     assert base.eps is not None
     assert base.roe is None
-    record = _core_forecast(context).to_record("base", forecast_id=1)
+    record = _core_forecast(context).to_record("base")
     assert record.is_missing("roe")
     assert not record.is_missing("eps")
 
@@ -1948,7 +1958,7 @@ def test_one_missing_equity_end_leaves_roe_none(present):
     base = _core_forecast(context).scenario_forecasts.base
     assert base.net_profit == _BASE_NET_PROFIT
     assert base.roe is None
-    assert _core_forecast(context).to_record("base", forecast_id=1).is_missing("roe")
+    assert _core_forecast(context).to_record("base").is_missing("roe")
 
 
 def test_no_equity_and_no_shares_leaves_eps_and_roe_none():
@@ -2001,8 +2011,8 @@ def test_eps_and_roe_are_deterministic_across_calls():
     # wall clock: repeated runs must not differ only because they happened a
     # millisecond apart.
     context["calculation_timestamp"] = datetime(2026, 1, 2, tzinfo=timezone.utc)
-    first = _core_forecast(context).records(forecast_id_start=1)
-    second = _core_forecast(context).records(forecast_id_start=1)
+    first = _core_forecast(context).records()
+    second = _core_forecast(context).records()
     assert len(first) == len(second) == 3
     for left, right in zip(first, second):
         assert left == right
@@ -2182,7 +2192,7 @@ def test_bank_missing_equity_leaves_roe_none_but_keeps_eps():
     assert base.net_profit == 550.0
     assert base.eps == 5.5
     assert base.roe is None
-    assert result.to_record("base", forecast_id=1).is_missing("roe")
+    assert result.to_record("base").is_missing("roe")
 
 
 # --- BANK: NPL is context only ------------------------------------------------
@@ -2224,8 +2234,8 @@ def test_bank_component_based_net_profit_outranks_the_conversion():
     assert base.eps == 7.0
 
 
-def test_npl_context_survives_into_the_stored_record():
-    record = _bank_forecast(npl_ratio=0.08).to_record("base", forecast_id=1)
+def test_npl_context_survives_into_the_runtime_record():
+    record = _bank_forecast(npl_ratio=0.08).to_record("base")
     assert record.assumptions["bank_context"]["npl_ratio"] == 0.08
     assert record.assumptions["bank_context"]["npl_role"] == "CONTEXT_ONLY"
 
@@ -2316,8 +2326,8 @@ def test_holding_ignores_a_declared_p_nav_completely():
     assert with_pnav.roe == without.roe
 
 
-def test_holding_p_nav_exclusion_is_recorded_on_the_stored_record():
-    record = _holding_forecast(p_nav=2.0).to_record("base", forecast_id=1)
+def test_holding_p_nav_exclusion_is_recorded_on_the_runtime_record():
+    record = _holding_forecast(p_nav=2.0).to_record("base")
     assert record.assumptions["excluded_inputs"] == ["p_nav", "price_to_nav"]
     assert "p_nav" not in record.assumptions
 
@@ -2540,14 +2550,14 @@ def test_proxy_is_marked_estimated_and_named():
     assert proxy["confidence"] == "LOW"
 
 
-def test_proxy_provenance_reaches_the_stored_record():
+def test_proxy_provenance_reaches_the_runtime_record():
     context = _core_context()
     context["operational_fx_proxy_rate"] = _FX_NEW_RATE
     context["operational_fx_base_rate"] = _FX_BASE_RATE
     context["fx_exposed_revenue_share"] = 0.50
     context["fx_revenue_sensitivity"] = 0.80
     result = _core_forecast(context)
-    record = result.to_record("base", forecast_id=1)
+    record = result.to_record("base")
     # The record freezes the chain's own view of the FX it applied.
     provenance = record.assumptions["operational_fx_provenance"]
     assert provenance["estimated"] is True
@@ -2612,8 +2622,8 @@ def test_reference_rate_is_the_second_proxy_rung():
 # --- Determinism ------------------------------------------------------------------
 
 def test_bank_forecast_is_deterministic_across_calls():
-    first = _bank_forecast(npl_ratio=0.10, nim=0.03).records(forecast_id_start=1)
-    second = _bank_forecast(npl_ratio=0.10, nim=0.03).records(forecast_id_start=1)
+    first = _bank_forecast(npl_ratio=0.10, nim=0.03).records()
+    second = _bank_forecast(npl_ratio=0.10, nim=0.03).records()
     assert len(first) == len(second) == 3
     for left, right in zip(first, second):
         assert left.net_profit == right.net_profit
@@ -2622,8 +2632,8 @@ def test_bank_forecast_is_deterministic_across_calls():
 
 
 def test_holding_forecast_is_deterministic_across_calls():
-    first = _holding_forecast().records(forecast_id_start=1)
-    second = _holding_forecast().records(forecast_id_start=1)
+    first = _holding_forecast().records()
+    second = _holding_forecast().records()
     assert len(first) == len(second) == 3
     for left, right in zip(first, second):
         assert left.net_profit == right.net_profit
@@ -2633,8 +2643,8 @@ def test_holding_forecast_is_deterministic_across_calls():
 
 def test_operational_fx_effect_is_deterministic_across_calls():
     context = _fx_context()
-    first = _core_forecast(context).records(forecast_id_start=1)
-    second = _core_forecast(context).records(forecast_id_start=1)
+    first = _core_forecast(context).records()
+    second = _core_forecast(context).records()
     assert len(first) == len(second) == 3
     for left, right in zip(first, second):
         assert left.revenue == right.revenue
@@ -2855,7 +2865,7 @@ def test_sign_change_never_uses_an_ordinary_percentage_growth(sign_change,
     # No exception, and the baseline is carried forward flat: the sign flip is
     # never reinterpreted as an enormous or infinite percentage growth rate.
     assert base.revenue == pytest.approx(10000.0)
-    record = result.to_record("base", forecast_id=1)
+    record = result.to_record("base")
     assert record.revenue == pytest.approx(10000.0)
 
 
@@ -3030,8 +3040,8 @@ def test_forecast_is_deterministic_across_identical_inputs():
     # The timestamp is one of the declared inputs: pinning it keeps repeated
     # runs from differing only because the wall clock moved between them.
     context["calculation_timestamp"] = datetime(2026, 1, 2, tzinfo=timezone.utc)
-    first = _core_forecast(context).records(forecast_id_start=1)
-    second = _core_forecast(context).records(forecast_id_start=1)
+    first = _core_forecast(context).records()
+    second = _core_forecast(context).records()
     assert len(first) == len(second) == 3
     for left, right in zip(first, second):
         assert left == right

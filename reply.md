@@ -81,3 +81,37 @@
 - **تست‌ها:** پوشش هر دو lineage، اجرای تکراری، نبود جدول‌های هدف، حفظ دادهٔ نامرتبط و توقف در حضور وابستگی اضافه شد. شکست ثبت‌شده در `zErrors.md` برطرف شد: fixtureها اکنون فقط جدول‌های Forecast موردنیاز را می‌سازند.
 - **نتیجهٔ اجرا:** طبق خروجی شما، `43 passed in 11.20s` با فرمان `pytest src/tests/test_stage1_database_integrity.py src/tests/test_migration_12_constraints.py`.
 - **محدودیت:** migration روی دیتابیس عملیاتی اجرا نشده است.
+
+
+## گزارش Task 056 · S7-T028 — 2026-12-09
+
+- **وضعیت پیشنهادی:** DONE پس از اجرای فرمان‌های مالک؛ تستی توسط Agent اجرا نشده است.
+- **فایل‌های تغییرکرده:** `src/tests/test_stage5_forecast.py`، `src/tests/test_stage6_production_pipeline.py`، `src/tests/test_stage1_database_integrity.py` و این گزارش در `reply.md`.
+- **تغییر Stage 5:** استفادهٔ تستی از پارامترهای قدیمی `forecast_id` و `forecast_id_start` حذف شد و نام سه تست «stored record» به «runtime record» تغییر کرد. تست تبدیل runtime حالا سناریوهای BEAR/BASE/BULL، مقدارهای رکورد BASE در برابر chain اصلی و نبود شناسهٔ persistence را بررسی می‌کند. تست‌های واقعی تولید بدون write، حفظ داده‌های ورودی و provenance/PIT نگه داشته شدند.
+- **تغییر Stage 6:** عنوان قرارداد از `Forecast Version` به `Runtime ForecastRecord` اصلاح شد؛ تست‌های scoring، عدم mutation، قرنطینهٔ PIT و نبود writeهای Stage 5 حفظ شدند.
+- **تغییر migration integration:** تست جدید clean v17→18 با جدول‌های خروجی seedشده، idempotence، حذف نهایی جدول‌ها و حفظ sentinelهای `raw_financial_facts` و `normalized_financial_facts` افزوده شد. تست legacy-v9 v18→19 نیز حفظ همین sentinelها را بررسی می‌کند. تست‌های Task 055 حذف یا تضعیف نشدند.
+- **معیارها و شواهد:**
+  1. تولید `CompanyForecastResult` در حافظه: `test_production_path_builds_runtime_forecast_from_stage1_facts` و `test_production_path_returns_three_runtime_scenario_records`.
+  2. تبدیل مقادیر و provenance به رکوردهای runtime: `test_production_path_returns_three_runtime_scenario_records` و `test_production_path_preserves_stage4_and_input_provenance`.
+  3. نبود write یا رکورد خروجی در مسیر تولید: `test_production_path_performs_no_database_writes_or_output_persistence`.
+  4. نبود جدول خروجی در schema نهایی clean و legacy-v9: `test_clean_install_migrations_reach_version_eighteen_without_forecast_tables`، `test_clean_v17_final_migration_preserves_source_sentinels` و `test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen`.
+  5. نبود نیاز runtime به repository/save و side effect پنهان: مسیر واقعی `generate_forecast` بدون API ذخیره‌سازی فراخوانی می‌شود و تست SQL، DML را رد می‌کند؛ بررسی کد runtime نیز repository/save path نیافت.
+  6. حفظ داده‌های ورودی: `test_production_path_preserves_input_rows` و دو تست migration بالا sentinelهای خام و نرمال‌شده را می‌خوانند.
+  7. حفظ PIT/provenance: `test_production_path_preserves_stage4_and_input_provenance`، `test_production_path_keeps_only_cutoff_eligible_runtime_provenance`، `test_pit_leaking_input_quarantined_on_path` و تست‌های `test_input_refs_*` در Stage 5.
+  8. قرارداد پایین‌دستی: `test_normal_path_scores_end_to_end` در Stage 6 و `test_real_service_path_preserves_stage5_eps_and_market_provenance` در Stage 7→9؛ Forecast به‌صورت runtime مصرف می‌شود.
+- **یافته و محدودیت:** جست‌وجوی تست‌های مرتبط انتظار فعال برای repository/save یا Forecast row در runtime نشان نداد؛ fixtureهای migration تاریخی حفظ شدند. caller واقعی برنامه‌ای که تولید Stage 5 را به Stage 6/7 وصل کند در این Task ساخته یا ادعا نشد؛ تست Stage 7→9 قرارداد سرویس واقعی را با Forecast fixture بررسی می‌کند.
+- **فرمان پیشنهادی مالک:** `pytest src/tests/test_stage5_forecast.py src/tests/test_stage6_production_pipeline.py src/tests/test_stage789_service_interface.py src/tests/test_stage1_database_integrity.py src/tests/test_migration_12_constraints.py`
+- **محدودیت اجرا:** pytest، migration، application، script، lint و Git اجرا نشدند و دیتابیس عملیاتی دسترسی/تغییری نداشت.
+
+
+## گزارش Task 056 · S7-T028
+
+**وضعیت پیشنهادی: DONE.** طبق خروجی شما، مجموعهٔ تست‌های پیشنهادی با نتیجهٔ `397 passed in 13.59s` اجرا شد.
+
+- **فایل‌های تغییرکرده:** `src/tests/test_stage5_forecast.py`، `src/tests/test_stage6_production_pipeline.py`، `src/tests/test_stage1_database_integrity.py` و `reply.md`.
+- **Stage 5:** حذف استفادهٔ تستی از آرگومان‌های قدیمی `forecast_id` و `forecast_id_start` و تغییر نام سه تست از «stored record» به «runtime record». تست‌ها ساخت Forecast در حافظه، سناریوهای BEAR/BASE/BULL، برابری مقادیر رکورد BASE با chain و نبود شناسهٔ دیتابیس را بررسی می‌کنند.
+- **عدم persistence:** مسیر واقعی `generate_forecast` بدون write دیتابیس اجرا و نبود جدول‌های خروجی سنجیده می‌شود. داده‌های ورودی و provenance آن‌ها پس از تولید حفظ می‌شوند.
+- **Migrationها:** تست clean lineage مسیر v17→18 و legacy-v9 مسیر v18→19 را پوشش می‌دهد. هر دو نبود جدول‌های Forecast و حفظ sentinelهای دادهٔ خام و نرمال‌شده را بررسی می‌کنند.
+- **PIT و provenance:** تست‌های Stage 5 و 6 برای cutoff، ارجاع‌های ورودی و قرنطینهٔ دادهٔ آینده حفظ شده‌اند.
+- **قرارداد پایین‌دستی:** Stage 6، Stage 7 و Stage 9 با اشیای runtime Forecast آزموده می‌شوند؛ مسیر Stage 7→9 از سرویس‌های واقعی استفاده می‌کند.
+- **محدودیت:** caller واقعی برنامه که تولید Stage 5 را به مراحل بعد وصل کند اثبات نشده است؛ تست E2E مصنوعی ساخته نشده. دیتابیس عملیاتی نیز بررسی یا تغییر نکرد.

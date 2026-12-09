@@ -1,102 +1,135 @@
-# Prompt اجرایی — Stage 7 / Task 055 · S7-T027
-## حذف امن جداول منسوخ Forecast با Migration جدید
+# PROMPT S7-IMPLEMENT-056 — Task 056 · S7-T028
+## Replace Forecast Persistence Tests with Runtime-Only Regression Coverage
 
-### بخش Agent
+**Repository:** `lovelyroz/analyzer`  
+**Local path:** `D:\winprojects\analyzer`  
+**Branch:** `master`  
+**Task:** `056 · S7-T028`  
+**Type:** Implementation + regression-test replacement  
+**Priority:** Continue Stage 7 Forecast persistence remediation.
 
-**نوع کار: CODE + MIGRATION IMPLEMENTATION + REGRESSION TESTS**
+### 1. Verified context
 
-این Task ممیزی مجدد نیست. باید تغییر واقعی کد را انجام بدهی و فایل‌های اصلاح‌شده را تحویل بدهی.
+Task 055 has been reported DONE.
 
-**هدف:** حذف قطعی جداول خروجی Forecast از schema نصب‌های موجود، با رعایت هر دو مسیر Migration فعلی، بدون تغییر Migrationهای تاریخی و بدون حذف داده‌های ورودی یا منبع.
+The latest owner-reported test result for Task 055 is:
 
-### فایل‌های اولیه و مجاز
+`43 passed in 11.20s`
 
-1. `WORKFLOW_RULES.md` — فقط خواندنی.
-2. `STAGE7_MASTER_WORKING_PACKET.md` — فقط خواندنی.
-3. `src/migrations/runner.py` — فایل اصلی تغییر کد.
-4. `src/models/forecast.py` — فقط برای بررسی وابستگی Migration تاریخی؛ تغییر نده مگر ضرورت فنی مستند و اجتناب‌ناپذیر باشد.
-5. `src/tests/test_stage1_database_integrity.py` — افزودن regression تست Migration.
-6. `src/tests/test_migration_12_constraints.py` — فقط در صورت نیاز واقعی به الگوی تست migration؛ تغییر آن الزامی نیست.
+Task 055 introduced:
+- Migration 18 for clean lineage.
+- Migration 19 for legacy-v9 lineage.
+- Safe removal of `forecast_input_refs` and `forecast_versions`.
+- Fail-closed handling of external FK/view/trigger dependencies.
 
-### Task 055 — پیاده‌سازی Migration حذف Forecast persistence
+Do not redo Task 055. Inspect its current implementation and tests only as needed to build correct Task 056 coverage.
 
-**1. هر دو lineage را پوشش بده.**
+The architectural decision is that Forecast outputs are runtime objects, not persisted database records. Source/input data and their provenance must remain available and must not be deleted.
 
-- Clean lineage فعلی تا v17 است؛ Migration جدید باید شمارهٔ فیزیکی **18** داشته باشد.
-- Legacy-v9 lineage فعلی تا v18 است؛ Migration جدید باید شمارهٔ فیزیکی **19** داشته باشد.
-- نام منطقی و نام فیزیکی هر Migration باید دقیق و متمایز باشد.
-- هر دو مسیر باید به وضعیت نهایی یکسان برسند: نبود `forecast_versions` و `forecast_input_refs`.
+### 2. Your implementation objective
 
-**2. Migrationهای تاریخی را دست‌نخورده نگه دار.**
+Replace obsolete tests that expect Forecast output persistence with meaningful regression tests proving the new architecture.
 
-- Migration 7 و 8 و تمام Migrationهای قبلی را بازنویسی، حذف یا جابه‌جا نکن.
-- Migration 7 هنوز برای ارتقای نصب‌های قدیمی‌تر ممکن است به تعریف‌های legacy مدل Forecast نیاز داشته باشد.
-- `LegacyForecastBase` را با `Base` فعال برنامه ادغام نکن.
-- تعریف تاریخی مدل‌ها را صرفاً به دلیل منسوخ‌بودن حذف نکن؛ ابتدا ضرورت آن‌ها برای replay تاریخچه را رعایت کن.
-- مدل‌ها و جدول‌های Forecast نباید وارد active application metadata شوند.
+This is an implementation task. Do not stop after inspection or produce only recommendations.
 
-**3. Migration جدید را ایمن و محدود پیاده‌سازی کن.**
+### 3. Required work
 
-- فقط دو جدول خروجی `forecast_input_refs` و `forecast_versions` هدف هستند.
-- ترتیب حذف: ابتدا جدول وابسته `forecast_input_refs`، سپس `forecast_versions`.
-- Migration باید در نبود هر دو جدول نیز idempotent باشد.
-- پیش از حذف، وابستگی‌های FK از سایر جدول‌ها را بررسی کن. اگر وابستگی ناشناخته یا ناسازگار وجود دارد، fail-closed کن؛ FK را برای دورزدن خطا خاموش نکن.
-- وابستگی view/triggerهای خارج از این دو جدول را نیز بررسی کن؛ object ناشناخته را بی‌صدا حذف نکن.
-- هیچ جدول ورودی یا منبعی، از جمله `raw_financial_facts`، `normalized_financial_facts`، `report_versions`، `financial_periods`، `companies`، provenance ورودی و داده‌های بازار/ارز، نباید حذف یا بازنویسی شود.
-- سیاست مالک R-05 روشن است: خروجی محاسباتی Forecast نباید در DB برنامه باقی بماند. آن را به جدول ورودی یا جدول دیگری منتقل نکن.
-- به‌هیچ‌وجه روی دیتابیس عملیاتی Migration اجرا نکن.
+**A. Find obsolete persistence expectations**
 
-**4. آزمون‌های رگرسیون Migration را اضافه کن.**
+Inspect the relevant test files and identify tests that still require:
+- `ForecastVersion` persistence;
+- `ForecastInputRefModel` persistence;
+- Forecast repository save/load behavior;
+- database records for generated forecasts or scenarios;
+- persistence-specific APIs or assumptions that conflict with the runtime-only architecture.
 
-در `src/tests/test_stage1_database_integrity.py` تست‌های لازم را اضافه یا تکمیل کن تا حداقل این موارد اثبات شوند:
+Search the test suite sufficiently to identify all active conflicting expectations. Do not delete tests indiscriminately.
 
-- clean lineage از v17 با اجرای Migration جدید به v18 می‌رسد و دو جدول Forecast باقی نمی‌مانند.
-- legacy-v9 lineage از v18 با اجرای Migration جدید به v19 می‌رسد و دو جدول Forecast باقی نمی‌مانند.
-- اجرای مجدد upgrade وضعیت را خراب نمی‌کند.
-- اگر جداول Forecast وجود نداشته باشند، Migration بدون خطا عبور می‌کند.
-- دادهٔ sentinel در جدول‌های ورودی/منبع قبل و بعد از Migration دقیقاً حفظ می‌شود.
-- هیچ جدول یا دادهٔ غیرمرتبطی حذف نمی‌شود.
-- اگر FK خارجی یا dependency ممنوع وجود داشته باشد، Migration قبل از حذف متوقف می‌شود.
+**B. Replace them with runtime-only tests**
 
-Fixtureها فقط SQLite موقت و مستقل باشند. برای ساخت history آزمایشی، نام‌های lineage را دقیقاً مطابق Runner فعلی استفاده کن؛ history جعلی را به‌عنوان تاریخچهٔ واقعی معرفی نکن.
+Add or revise tests to prove:
 
-### محدودیت‌های قطعی
+1. Forecast generation returns the expected `CompanyForecastResult` in memory.
+2. Runtime conversion to `ForecastRecord`/records preserves the required forecast values and input provenance.
+3. Running the Forecast generation path does not insert Forecast output records into the database.
+4. No Forecast output persistence tables exist after the relevant final migration.
+5. No repository, save API, or hidden persistence side effect is required by the runtime path.
+6. Existing source/input records remain present and readable after Forecast generation.
+7. Existing input provenance and PIT-related runtime behavior remain covered.
+8. Downstream Stage 6, Stage 7 and Stage 9 contracts continue to accept runtime Forecast objects without requiring persisted Forecast IDs or rows.
 
-- هیچ Migration، تست یا اسکریپتی اجرا نکن.
-- هیچ دیتابیس عملیاتی یا فایل دیتابیس کاربر را باز، تغییر یا migrate نکن.
-- هیچ `pytest`، lint، formatter، برنامه یا فرمان Git اجرا نکن.
-- `STAGE7_MASTER_WORKING_PACKET.md`، `WORKFLOW_RULES.md`، `reply.md` و `zErrors.md` را تغییر نده.
-- Task 056 را انجام نده؛ بازطراحی عمومی تست‌های runtime persistence مرحلهٔ بعدی است.
-- Task 057 بسته شده است؛ ممیزی مصرف‌کنندگان Forecast را تکرار نکن.
-- هیچ migration یا test قدیمی را صرفاً برای سبزشدن تست‌ها تضعیف یا حذف نکن.
+Use the real service/API paths where existing fixtures and dependencies permit. Do not manufacture an application-level E2E caller and claim that it represents a real production caller.
 
-### معیار تحویل
+**C. Migration integration coverage**
 
-کار فقط وقتی قابل پذیرش است که:
+Use the migration behavior introduced by Task 055.
 
-1. Migration جدید برای هر دو lineage اضافه شده باشد.
-2. Migrationهای تاریخی بدون تغییر باقی مانده باشند.
-3. تست‌های جدید هر دو lineage و حفظ داده‌های ورودی را پوشش دهند.
-4. هر dependency ناشناخته باعث توقف امن شود.
-5. تغییرات فقط در فایل‌های مجاز باشند.
-6. فرمان‌های دقیق تست برای اجرای بعدی توسط مالک ارائه شوند.
+Tests must verify that the final schema after the appropriate clean and legacy-v9 migration paths has no:
+- `forecast_versions`
+- `forecast_input_refs`
 
-### قالب گزارش نهایی
+Also verify that source/input tables and their sentinel data remain intact and readable.
 
-- Task: `055 · S7-T027`
-- وضعیت: DONE / PARTIAL / BLOCKED
-- فایل‌های تغییرکرده
-- نام و شمارهٔ دو Migration جدید
-- رفتار دقیق در صورت وجود FK/dependency
-- تست‌های اضافه‌شده و هر معیار پوشش‌داده‌شده
-- تست‌ها صریحاً: **اجرا نشده‌اند**
-- فرمان دقیق پیشنهادی برای اجرای تست توسط مالک
-- محدودیت‌ها و هر تصمیم حل‌نشده
+Do not duplicate all Task 055 migration tests unnecessarily. Add only the integration coverage needed to prove the Task 056 architecture contract.
 
-فایل‌های تغییرکرده را با همان مسیرهای repository تحویل بده. Commit یا Git operation انجام نده.
+**D. Preserve meaningful coverage**
 
----
+- Do not weaken assertions just to make tests pass.
+- Do not remove tests without a meaningful replacement.
+- Do not remove PIT/provenance tests.
+- Do not alter forecast formulas, valuation calculations, business rules, or production behavior unless a specific defect blocks the required contract; if so, explain it and keep the change minimal.
+- Avoid broad refactoring and unrelated cleanup.
 
-### بخش User
+### 4. Files and scope
 
-فایل‌های اولیهٔ بالا را در اختیار Agent قرار بده و همین Prompt را اجرا کن. خروجی مورد انتظار، **تغییر واقعی `runner.py` و regression testهای Migration** است؛ نه گزارش بررسی. بعد از دریافت فایل‌های اصلاح‌شده و گزارش Agent، آن‌ها را برای بازبینی و ثبت وضعیت به من بده.
+Start with the relevant files, including as appropriate:
+
+- `src/tests/test_stage5_forecast.py`
+- `src/tests/test_stage6_production_pipeline.py`
+- `src/tests/test_stage789_service_interface.py`
+- `src/tests/test_stage1_database_integrity.py`
+- `src/tests/test_migration_12_constraints.py`
+- `src/forecast/schema.py`
+- `src/forecast/service.py`
+- `src/evaluation/pipeline.py`
+- `src/valuation/service.py`
+- `src/decision/service.py`
+- `src/migrations/runner.py`
+
+Inspect other files only when a concrete dependency or obsolete persistence expectation requires it. Do not assume this list is exhaustive.
+
+### 5. Safety and workflow constraints
+
+- Do not run pytest or any other tests. The owner will run them.
+- Do not run the application, ingestion, migrations, scripts, linters, or benchmarks.
+- Do not open, inspect, modify, migrate, or otherwise access the operational database.
+- Use isolated synthetic/in-memory SQLite fixtures only in the test code.
+- Do not create or alter real user data.
+- Do not perform Git operations, commit, push, or change branches.
+- Do not edit `STAGE7_MASTER_WORKING_PACKET.md`; the owner/assistant will update the authoritative task status after reviewing your result.
+- Do not edit `WORKFLOW_RULES.md`, `index.md`, `zErrors.md`, or `temp.md`.
+- Do not edit `reply.md` until implementation is complete; then append a concise factual report for this prompt without deleting or rewriting prior reports.
+- Do not modify Database Master Packet or DB-DES documents.
+
+### 6. Required deliverables
+
+Make the actual test-code changes and return:
+
+1. Exact list of modified files.
+2. For each modified test file, the obsolete persistence assumptions removed and the replacement assertions added.
+3. Mapping from each Task 056 acceptance criterion to the exact test function(s).
+4. Confirmation that PIT/input provenance coverage remains present, with test names.
+5. Confirmation that source/input sentinel data is asserted to remain intact.
+6. Exact pytest command(s) for the owner to run.
+7. Any acceptance criterion that remains unproven, with a precise explanation.
+8. Confirmation that you did not run tests, scripts, migrations, the application, or access the operational database.
+
+### 7. Completion rule
+
+Do not mark Task 056 DONE merely because obsolete tests were removed.
+
+Recommend DONE only if all required runtime-only, no-persistence, final-schema, source-preservation, and PIT/provenance assertions are implemented and traceable.
+
+If a criterion cannot be covered safely or accurately, report it as PARTIAL with the exact gap. Do not invent evidence or claim tests passed.
+
+**Begin implementation now.**

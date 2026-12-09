@@ -2,7 +2,7 @@
 
 Proves the complete production path on-path (never helpers alone):
 
-Forecast Version -> PIT-safe Actual -> Error -> Accuracy/Bias
+Runtime ForecastRecord -> PIT-safe Actual -> Error -> Accuracy/Bias
 -> Baseline comparison -> Sufficiency -> Performance (withheld without
 components) -> Reliability (withheld, B2/B7) -> Calibration
 (NO_CALIBRATION, B3/B4) -> OOS boundary.

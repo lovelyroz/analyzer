@@ -6,6 +6,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import sessionmaker
 
 from src.core.database import Base
+from src.migrations import runner as migration_runner
 from src.migrations.runner import MigrationRunner, _apply_remove_forecast_output_persistence_final
 from src.models.audit import IngestionRun  # noqa: F401
 from src.models.entity import Company, Industry
@@ -51,6 +52,59 @@ def test_clean_install_migrations_reach_version_eighteen_without_forecast_tables
         for c in inspect(engine).get_columns("canonical_company_fiscal_calendars")
     }
     assert "fiscal_year_start_month" in fiscal_calendar_cols
+
+
+def test_clean_v17_final_migration_preserves_source_sentinels(monkeypatch):
+    engine = create_engine("sqlite:///:memory:")
+    migrations = tuple(migration_runner._migration_list())
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:17])
+    runner = MigrationRunner(engine)
+    assert runner.upgrade() == 17
+
+    LegacyForecastBase.metadata.create_all(bind=engine, tables=[
+        LegacyForecastBase.metadata.tables["forecast_versions"],
+        LegacyForecastBase.metadata.tables["forecast_input_refs"],
+    ])
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO raw_financial_facts "
+            "(company_id, report_version_id, period_id, raw_item_name) "
+            "VALUES (1, 1, 1, 'task056-raw-sentinel')"
+        ))
+        connection.execute(text(
+            "INSERT INTO normalized_financial_facts "
+            "(company_id, period_id, metric_id, raw_fact_id, value_irr, "
+            "source_report_version_id, quality_status) "
+            "VALUES (1, 1, 1, 1, 456, 1, 'VALID')"
+        ))
+        connection.execute(text(
+            "INSERT INTO forecast_versions "
+            "(company_id, forecast_period_id, forecast_horizon, scenario, "
+            "version_number, forecast_timestamp, data_cutoff_datetime, "
+            "model_version, forecast_method, data_quality, baseline_method, industry_code) "
+            "VALUES (1, 1, '12M', 'BASE', 1, '2026-01-01', '2025-12-31', "
+            "'V1', 'test', 'VALID', 'test', 'TEST')"
+        ))
+        forecast_id = connection.execute(text(
+            "SELECT forecast_version_id FROM forecast_versions"
+        )).scalar_one()
+        connection.execute(text(
+            "INSERT INTO forecast_input_refs (forecast_version_id, fact_key) "
+            "VALUES (:forecast_id, 'REVENUE')"
+        ), {"forecast_id": forecast_id})
+
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
+    assert runner.upgrade() == 18
+    assert runner.upgrade() == 18
+    tables = set(inspect(engine).get_table_names())
+    assert not ({"forecast_versions", "forecast_input_refs"} & tables)
+    with engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT raw_item_name FROM raw_financial_facts WHERE raw_item_name='task056-raw-sentinel'"
+        )).scalar_one() == "task056-raw-sentinel"
+        assert connection.execute(text(
+            "SELECT value_irr FROM normalized_financial_facts WHERE value_irr=456"
+        )).scalar_one() == 456
 
 
 def test_active_metadata_does_not_recreate_forecast_output_tables():
@@ -120,6 +174,18 @@ def test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen():
                 "UPDATE schema_migrations SET name=:name WHERE version=:version"
             ), {"name": name, "version": version})
     LegacyForecastBase.metadata.create_all(bind=engine)
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO raw_financial_facts "
+            "(company_id, report_version_id, period_id, raw_item_name) "
+            "VALUES (1, 1, 1, 'task056-legacy-raw-sentinel')"
+        ))
+        connection.execute(text(
+            "INSERT INTO normalized_financial_facts "
+            "(company_id, period_id, metric_id, raw_fact_id, value_irr, "
+            "source_report_version_id, quality_status) "
+            "VALUES (1, 1, 1, 1, 789, 1, 'VALID')"
+        ))
     assert runner.upgrade() == 19
     assert runner.upgrade() == 19
     assert not ({"forecast_versions", "forecast_input_refs"} & set(inspect(engine).get_table_names()))
@@ -130,6 +196,13 @@ def test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen():
         assert connection.execute(text(
             "SELECT name FROM schema_migrations WHERE version=19"
         )).scalar_one() == "forecast_output_persistence_removed_final_after_legacy_v9"
+        assert connection.execute(text(
+            "SELECT raw_item_name FROM raw_financial_facts "
+            "WHERE raw_item_name='task056-legacy-raw-sentinel'"
+        )).scalar_one() == "task056-legacy-raw-sentinel"
+        assert connection.execute(text(
+            "SELECT value_irr FROM normalized_financial_facts WHERE value_irr=789"
+        )).scalar_one() == 789
 
 
 def test_final_forecast_removal_is_noop_when_target_tables_are_absent():
