@@ -4762,3 +4762,37 @@ Candidate پارسیان همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ Tas
 - وضعیت وزنی کل پروژه همچنان 65% است؛ این شاخص با بسته‌شدن رسمی Task تغییر می‌کند، نه با پیشرفت معیارهای درون Task.
 - هیچ Migration، تغییر Schema، ingestion یا عملیات روی دیتابیس عملیاتی انجام نشد.
 
+## §9.153 — T07 سپرده‌ها: اثبات اولیهٔ نگاشت معنایی و مرز Catalog — 2026-12-09
+
+گزارش جدید `database/reports/DB_ING_013_PARSIAN_T07_DEPOSIT_METRIC_MAPPING_PROOF.md` از روی Candidate فعلی و شواهد DB-ING-009 تا DB-ING-012 تهیه شد. دامنه فقط هفت سلول مالکیت‌یافتهٔ T07 در فایل Parsian با SHA-256 ثبت‌شده است؛ هیچ دادهٔ Candidate قفل‌شده بازنویسی نشده است.
+
+### نتیجهٔ بررسی T07
+
+- هر هفت سلول C269:C275 دارای ماهیت مبلغ مانده سپرده، واحد گزارش میلیون ریال و زمان INSTANT در تاریخ 1403/06/31 هستند.
+- یک Metric مفهومی پیشنهادی `CUSTOMER_DEPOSIT_BALANCE` به‌همراه Dimension طبقه/نقش تجمیع می‌تواند هفت ردیف را بدون ساختن هفت Metric مستقل نمایش دهد؛ این شناسه و Dimensionها صرفاً پیشنهاد هستند و ثبت/تصویب نشده‌اند.
+- C272 جمع سپرده‌های هزینه‌زا و C274 جمع سپرده‌های ریالی‌اند؛ هر دو subtotal هستند و نباید همراه اجزای خود جمع شوند.
+- C275 سپردهٔ با نام‌گذاری ارزی است؛ کد ارز از شواهد موجود قابل استخراج نیست. نام‌گذاری ارزی نباید با ارز/مقیاس گزارش مبلغ اشتباه شود؛ مبلغ طبق قرارداد گزارش در مقیاس میلیون ریال است.
+- هیچ جمع کل جدیدی از C274 و C275 ساخته نمی‌شود.
+
+### یافتهٔ معماری
+
+- مدل `FinancialMetric`، مجموعهٔ Dimension در Fact و تأییدیه‌های عمومی Canonical در کد موجودند.
+- فایل `src/scripts/seed_data.py` فقط هشت Metric پایهٔ عمومی تعریف می‌کند و Metric مانده سپردهٔ مشتریان در آن وجود ندارد.
+- مسیر Writer برای Metric به binding و approval با scope صنعت متکی است؛ اما در کد بررسی‌شده، Catalog نسخه‌بندی‌شدهٔ `SemanticMappingRule` که TemplateVersion، node، مسیر کامل Header/row، Metric/Dimension، temporal/unit/value semantics و سیاست duplicate را به هم متصل کند، وجود ندارد.
+- DB-DES-014 صریحاً این لایه را از ColumnSlot جدا می‌کند و طراحی جداول فیزیکی آن را به مرحلهٔ بعد موکول کرده است. بنابراین افزودن seed ad hoc، قرار دادن معنای Metric در ColumnSlot یا hardcode کردن مختصات، راه‌حل مجاز و پایداری نیست.
+
+### مرزبندی و اقدام بعدی
+
+گزارش DB-ING-013 فقط prototype معنایی T07 است؛ نه Semantic Mapping Rule مصوب، نه Metric/Dimension Catalog، نه Template approval و نه مجوز ingestion. هیچ کد، تست، Migration، Schema، workbook یا دیتابیس عملیاتی تغییر نکرده است؛ تستی نیز اجرا نشده است.
+
+اقدام فنی بعدی، طراحی قرارداد persistence نسخه‌بندی‌شدهٔ SemanticMappingRule مطابق DB-DES-014 است: کلید تطبیق کامل source context، نسخه/دامنه، خروجی canonical، provenance، precedence و approval scope. پس از تثبیت این قرارداد می‌توان دربارهٔ ORM/Migration تصمیم گرفت. Task 033 همچنان PARTIAL و معیار Semantic Mapping/Approval همچنان باز است؛ درصد Task و شاخص کل پروژه در این ثبت تغییر نمی‌کنند.
+
+### فایل جدید
+
+- `database/reports/DB_ING_013_PARSIAN_T07_DEPOSIT_METRIC_MAPPING_PROOF.md`
+
+### تأیید GitHub
+
+- DB-ING-013 ایجاد و از مخزن دوباره خوانده شد.
+- هیچ فایل Candidate قفل‌شده یا سند محافظت‌شده‌ای بازنویسی نشد.
+
