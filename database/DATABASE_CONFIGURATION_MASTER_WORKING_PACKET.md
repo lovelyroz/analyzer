@@ -6123,3 +6123,32 @@ G1 lineage registry؛ G2 data-invariant query registry؛ G3 trusted virtual modu
 - DB-DES-039 Amendment 4 ثبت شد؛ commit: `ac3c5b10783de903d56d78c7eb8ce2dca5f10d2e`.
 - هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard Database بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
 - هیچ کد، JSON Schema اجرایی، query، verifier، test، fixture اجرایی، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد. هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد. Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+## §9.192 — G3 Virtual Module Trust Registry: Evidence Review — 2026-12-10
+
+برای Decision Gate G3، اسناد DB-DES-034 تا DB-DES-041 با تمرکز بر DB-DES-037 §5–§8 و DB-DES-039 §14.2 و §14.11 بررسی شدند. نتیجه در سند مستقل `database/reports/DB_DES_042_VIRTUAL_MODULE_TRUST_REGISTRY_V1.md` ثبت و DB-DES-039 Amendment 5 افزوده شد.
+
+### یافته‌های قطعی
+
+- DB-DES-037 ثبت virtual-table declaration، module name و SQL خام را لازم می‌داند؛ shadow table باید از business table عادی جدا بماند.
+- DB-DES-037 بارگذاری module/extension جدید برای تکمیل inventory را منع می‌کند؛ بدون safe-read contract مشخص، اجرای query داده‌ای روی virtual table مجاز نیست.
+- DB-DES-039 §14.2 فیلدهای ساختاری module identity را تعیین کرده، اما identity واقعی، implementation/version، trusted registration evidence یا safe-read profile را ارائه نمی‌کند.
+- DB-DES-039 §14.11، G3 را به module allowlist، trusted implementation identity و safe-read profile وابسته می‌کند.
+- در منابع بررسی‌شده هیچ module allowlist واقعی یا evidence قابل تأیید برای implementation/build، provenance، registration و safe-read یافت نشد.
+- نام module به‌تنهایی هویت implementation نیست؛ read-only بودن اتصال SQLite نیز به‌تنهایی side-effect-free بودن callbackهای module را ثابت نمی‌کند.
+
+### وضعیت G3
+
+- **G3: BLOCKED — TRUST IDENTITY AND SAFE-READ EVIDENCE MISSING.**
+- هیچ module یا extension تأیید نشد و هیچ allowlist اجرایی ایجاد نشد.
+- catalog capture خام می‌تواند ادامه یابد؛ اما data query روی virtual table بدون identity و safe-read profile معتبر ممنوع است و EXACT_MATCH صادر نمی‌شود.
+- shadow-table ownership باید با evidence مشخص و classification source ثبت شود؛ طبقه‌بندی بر اساس نام/prefix ممنوع است.
+- closure به implementation identity/version/build، source/binary provenance، registration path، extension-loading policy، safe-read profile، shadow ownership evidence و regression vectors نیاز دارد.
+
+### تغییرات و مرزبندی
+
+- DB-DES-042 creation commit: `673929362ecf15891be8d82b31a9abc687fffe02`; verified blob SHA: `8b0d484803f70dfb1e88ab82cd9fc6b50ca0bbd5`.
+- DB-DES-039 Amendment 5 commit: `f10bc86bd847f7cb238b8a4a2857b12eee7cdf65`; verified blob SHA: `cfab9663b7cc039bb38177276a6342898882df91`.
+- هیچ Task اجرایی ثبت یا بسته نشد؛ Dashboard Database بدون تغییر: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص 65% و Task 033 برابر 6/8 (75%).
+- هیچ کد، JSON Schema اجرایی، module allowlist، query، verifier، test، fixture اجرایی، migration، ORM، schema، history، data یا database تغییر نکرد. هیچ test/command اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد. Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
