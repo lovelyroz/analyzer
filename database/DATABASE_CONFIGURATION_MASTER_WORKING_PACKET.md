@@ -5474,3 +5474,39 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 ### تأیید GitHub
 
 - DB-DES-027 ایجاد شد؛ commit: `16e97023e6df5df6404868ec9ce85d51116c4270`؛ blob SHA تأییدشده: `a1e2b482b1e6a3efd118bd92777bdc0855c6037f`.
+
+
+## §9.174 — طراحی دقیق Rebuild برای TemplateHeaderBinding و TemplateColumnSlot — 2026-12-09
+
+سند طراحی زیر تکمیل شد:
+
+`database/reports/DB_DES_028_TEMPLATE_BINDING_AND_COLUMN_SLOT_SCOPED_REBUILD_DESIGN.md`
+
+### Delta قطعی ORM
+
+- `TemplateHeaderBinding`: افزودن `worksheet_id NOT NULL`، کلید مرکب مالک `(worksheet_id,node_id))، و FK مرکب برای مالک و `source_node_id` تا هر دو به همان Worksheet تعلق داشته باشند. PK فعلی `node_id` و CHECKهای OWN/INHERIT حفظ می‌شوند.
+- `TemplateColumnSlot`: افزودن `worksheet_id NOT NULL` و FK مرکب `(worksheet_id,node_id)`؛ کلیدهای یکتای فعلی node-scoped و PK `column_slot_id` حفظ می‌شوند؛ candidate key مرکب `(worksheet_id,node_id,column_slot_id)` برای ColumnSlotHeaderPath آینده افزوده می‌شود.
+- `TemplateLayoutNode` rebuild نمی‌شود؛ فقط candidate key مرتب‌شدهٔ `UNIQUE(worksheet_id,node_id)` لازم است، چون کلید موجود فعلی ترتیب معکوس دارد.
+- TemplateWorksheet مالک TemplateVersion باقی می‌ماند؛ NodeRange، HeaderCell و ExtractionSpan فیلد worksheet_id جدید نمی‌گیرند.
+
+### نکتهٔ مهم دربارهٔ Triggerها
+
+برای rebuild فقط Triggerهای روی دو جدول کافی نیستند. Triggerهای روی NodeRange و ExtractionSpan نیز به HeaderBinding/ColumnSlot وابسته‌اند و باید در ترتیب drop/recreate لحاظ شوند. سند، تمام Triggerهای attached و cross-table dependent، روابط وابستگی، backfill قطعی از LayoutNode، preflight، ترتیب rebuild و معیارهای پذیرش را مشخص می‌کند.
+
+### موانع قبل از پیاده‌سازی
+
+- اجرای preflight فقط‌خواندنی روی هر lineage واقعی برای اثبات کامل بودن joinها، یکتایی‌ها و baseline FK violations.
+- حل قابلیت rebuild امن/قابل‌بازیابی SQLite و atomicity تاریخچهٔ Migration طبق DB-DES-026.
+- حفظ تعریف نهایی Triggerها و اثبات عدم تغییر رفتار ExtractionSpanها.
+
+### وضعیت و مرزبندی
+
+- DB-DES-028 فقط قرارداد ORM و طرح rebuild است؛ هیچ فایل Python، ORM، Migration، Trigger، دیتابیس، تست یا داده‌ای تغییر نکرد.
+- هیچ تست، اسکریپت یا فرمان دیتابیس اجرا نشد.
+- Stage 7 دست‌نخورده ماند.
+- Task 033 همچنان 6/8 (75%) و پیشرفت وزنی Database همچنان 65% است.
+- پیاده‌سازی به مجوز جداگانه و عبور از موانع بالا نیاز دارد.
+
+### تأیید GitHub
+
+- DB-DES-028 commit: `7907b541141b7613ffb018f5fdcbdcf632efc9d1`؛ SHA فایل پس از fetch در ادامه درج می‌شود.
