@@ -1,29 +1,84 @@
-﻿**BLOCKER — Adapter integration is absent.**  
-[adapter.py](/D:/winprojects/analyzer/src/ingestion/excel/adapter.py:101) accepts only complete `CanonicalInputSpec` values in `selections_by_coordinate`; it never calls `apply_period_assignment_groups()`. The DTO can prepare inputs for the Adapter, as §9.142 says, but it is not yet connected to an end-to-end report workflow.
+﻿## 1. Executive Summary
 
-**ISSUE — Group evidence is required syntactically, but not validated or propagated.**  
-[period_assignment.py](/D:/winprojects/analyzer/src/ingestion/excel/period_assignment.py:103) checks that `evidence_refs` contains nonempty strings, and `resolve_period_assignment_groups()` returns them. But `apply_period_assignment_groups()` discards the group origin and evidence when it replaces the period on each spec. `CanonicalInputSpec` and the resulting candidate/admission plan have no fields for those references. Separately, `period_mapping` approval remains whatever the caller put in the base spec; the DTO does not ensure it corresponds to the assigned period. Thus the group’s evidence claim is not independently verified or retained downstream.
+The current code has two financial-fact models with different identities:
 
-**ACCEPTABLE — Existing semantic selections are preserved.**  
-At [period_assignment.py](/D:/winprojects/analyzer/src/ingestion/excel/period_assignment.py:133), `dataclasses.replace(spec, period=...)` changes only `period`. Metric, unit, scale, dimensions, identity selections, and approvals remain per-coordinate. Existing periods are rejected rather than overwritten. The current test checks distinct periods and period preservation, but does not assert preservation of the other populated selections.
+- Legacy `NormalizedFinancialFact` has **no scenario field** and is unique on company, period, metric, and source report version.
+- `CanonicalFinancialFact` stores scenario on each fact. Its database uniqueness constraint **omits scenario**, so rows that differ only by scenario collide. The writer’s report-version metadata provides a scenario approval reference, but does not store a scenario value that the database can compare against each fact.
 
-**ACCEPTABLE with an integration condition — Coordinate checks are sound for the supplied scope.**  
-The resolver enforces canonical A1 coordinates, unique group IDs and coordinates, complete coverage, no overlap, and membership in the caller-supplied required set ([period_assignment.py](/D:/winprojects/analyzer/src/ingestion/excel/period_assignment.py:67)). Those checks are sufficient only if the future caller derives `required_coordinates` from the matched Template’s owned extraction cells, as the module docstring requires. The DTO itself cannot establish that the supplied set truly matches Template ownership.
+Canonical dimension sets have database-enforced membership uniqueness and fact-to-set foreign keys. However, there are no relational `Dimension` or `DimensionValue` tables in the current model; dimension IDs and value IDs are strings, with approval checks handled by application code. The database cannot ensure a value belongs to its stated dimension or that a dimension set contains every dimension required for a fact.
 
-**ACCEPTABLE — Invalid Jalali periods are rejected downstream.**  
-The DTO checks that the period is present and is a `JalaliPeriod`, but does not validate endpoint shape, actual Jalali dates, ordering, or temporal/basis consistency. Those cases are caught when applied specs reach `build_candidate()`’s `_period()` ([canonical_input.py](/D:/winprojects/analyzer/src/ingestion/excel/canonical_input.py:134)); Admission validates dates and temporal shape again ([canonical_admission.py](/D:/winprojects/analyzer/src/ingestion/canonical_admission.py:473)); the Writer also validates dates before persistence ([canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:477)). A caller using the DTO alone can still receive malformed assignments, so validation belongs at the integration boundary too.
+## 2. Scenario — Current Data Model
 
-**ACCEPTABLE — BANK periodic YTD-only behavior is preserved.**  
-The rule is enforced in Candidate, Admission, and Writer for `PERIODIC_FINANCIAL` duration facts. It is scoped by report type; `MONTHLY_ACTIVITY` does not match that condition. §9.141 also expressly distinguishes these report families and their row-level temporal cases. No evidence of a conflict with the crosswalk surfaced in this review.
+- [ReportVersion](/D:/winprojects/analyzer/src/models/report.py:37) contains no scenario value or scenario approval reference.
+- [CanonicalReportVersion](/D:/winprojects/analyzer/src/models/canonical.py:74) stores `scenario_approval_ref` as a foreign key to `canonical_approvals`; it does not store the scenario identity itself.
+- [CanonicalFinancialFact](/D:/winprojects/analyzer/src/models/canonical.py:144) stores `scenario` as a required string, defaults it to `ACTUAL`, and checks it against `ACTUAL`, `FORECAST`, and `PLAN`.
+- [NormalizedFinancialFact](/D:/winprojects/analyzer/src/models/normalized.py:118) has no scenario field. The historical schema snapshot likewise has no scenario column for that table.
+- Scenario is therefore a **fact-level attribute plus a report-version-level approval reference**, rather than a matching report-level scenario value. Forecast output records also have scenario fields, but those are a separate model in [forecast.py](/D:/winprojects/analyzer/src/models/forecast.py:38).
 
-Recommended regression tests:
+## 3. Scenario — Identity and Uniqueness Risks
 
-- Apply groups to specs with distinct metrics, unit/scale, dimensions, labels, headers, and approvals; assert every field survives unchanged.
-- Reject malformed Jalali endpoints, reversed intervals, mismatched INSTANT endpoints, missing DURATION basis, and BANK periodic STANDALONE at the future Adapter integration point.
-- Confirm `MONTHLY_ACTIVITY` behavior remains unchanged.
-- Confirm an invalid required-coordinate set cannot be substituted for the matched Template’s owned cells.
-- Verify assigned evidence and period mapping are either deliberately validated and retained, or explicitly treated as caller-side inputs.
+**Confirmed:** `uq_canonical_fact_identity` is `(report_version_id, period_id, metric_id, dimension_set_id)` and excludes scenario ([canonical.py](/D:/winprojects/analyzer/src/models/canonical.py:162)). Two canonical facts differing only by scenario cannot coexist under that key.
 
-The safest next step is a small explicit Adapter integration point: accept period-free semantic selections plus period groups, derive the required coordinates from the matched Template’s owned extraction cells, apply the groups, then pass the completed specs through the existing Candidate → Admission path. Preserve the BANK report-type rule and define how group evidence and period-mapping approval are validated before connecting a user workflow.
+**Confirmed:** the canonical writer takes scenario and its approval reference together in `ReportWriteMetadata`, validates the approval identity in `_validate_plan_context()`, saves the reference on the version, and writes the scenario string to every fact in the batch ([canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:52), [canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:343), [canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:228), [canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:267)). This path keeps them aligned through application logic.
 
-This was a read-only review; I did not run tests or change files. The pre-existing `prompt.md` modification remains untouched.
+**Confirmed database gap:** the database has no constraint tying `CanonicalFinancialFact.scenario` to the approval identity referenced by its `CanonicalReportVersion`. A direct database write can produce a mismatch even though the normal writer validates the approval first. Changing only scenario for an otherwise identical fact also conflicts with the fact uniqueness key.
+
+**Confirmed for legacy facts:** scenario cannot distinguish legacy normalized facts because it is absent from both that model and its uniqueness key ([normalized.py](/D:/winprojects/analyzer/src/models/normalized.py:118)).
+
+## 4. Dimensions — Actual Database Constraints
+
+The current canonical representation is `CanonicalDimensionSet` plus `CanonicalDimensionMember`; there are no ORM models or tables named `Dimension` or `DimensionValue`.
+
+- A set has a required, unique `canonical_key` ([canonical.py](/D:/winprojects/analyzer/src/models/canonical.py:127)).
+- Each member has an FK to its set, and `uq_canonical_dimension_member` allows at most one member per `dimension_id` in a set ([canonical.py](/D:/winprojects/analyzer/src/models/canonical.py:133)).
+- A member’s `dimension_id` and `dimension_value_id` are plain strings, with no FK or composite constraint between them. The database cannot verify that a value belongs to the named dimension.
+- A fact requires an FK to an existing dimension set ([canonical.py](/D:/winprojects/analyzer/src/models/canonical.py:144)). It may still reference an empty set: there is no database rule requiring members or enforcing a report-specific complete set of dimensions.
+- The writer’s `_get_or_create_dimensions()` hashes the requested dimensions, checks that an existing key’s members agree, and inserts approved members ([canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:722)). Those checks protect the writer path, not arbitrary database writes.
+- `CanonicalFinancialFact` independently references a report version, period, metric, and dimension set. There is no composite constraint tying the period’s company to the report’s company.
+
+## 5. Dimensions — Integrity Gaps
+
+**Confirmed:** `uq_canonical_dimension_member` prevents two values for the same dimension within one set, but the database does not prevent a member’s value ID from being invalid for its dimension.
+
+**Confirmed:** duplicate members for one dimension are prevented by the unique constraint. Repeated dimension values under different dimension IDs are allowed, which is not inherently invalid because the schema has no rule forbidding that.
+
+**Confirmed:** database constraints ensure a fact’s dimension-set ID refers to an existing set and cannot be NULL. They do not ensure the set has the expected members or that `canonical_key` matches those members.
+
+**Confirmed:** deletion of a set cascades to members, while fact-to-set has no `ON DELETE CASCADE` and ordinarily prevents deletion of a referenced set when foreign keys are enforced.
+
+## 6. Relevant Repository and Service Paths
+
+- Legacy report ingestion is in [ingestion/service.py](/D:/winprojects/analyzer/src/ingestion/service.py:123): `ingest_codal_report()` creates `Report`, `ReportVersion`, and raw facts. It does not set scenario or dimensions.
+- Canonical persistence is centralized in [canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:357): `write_canonical_plan()` validates scenario approval and writes canonical facts. `_get_or_create_dimensions()` handles dimension sets and members.
+- Canonical reads occur in [canonical_queries.py](/D:/winprojects/analyzer/src/forecast/canonical_queries.py:277): it reads scenario from each fact and loads dimension members by `dimension_set_id`.
+- Forecast Stage 5 filters for `ACTUAL` in [canonical_adapter.py](/D:/winprojects/analyzer/src/forecast/canonical_adapter.py:311).
+- No general repository layer for these fact and dimension models appeared in the inspected source paths; reads and writes are made by the service/adapters above.
+
+## 7. Existing Test Coverage
+
+- `test_database_fact_identity_and_value_state_constraints_reject_null_dimension_bypass` in [test_canonical_writer.py](/D:/winprojects/analyzer/src/tests/test_canonical_writer.py:1432) checks the fact uniqueness constraint, duplicate fact rejection, value-state checks, and required dimension-set reference. It does not test changing only scenario.
+- `test_stage5_ignores_other_report_types_and_rejects_non_actual_scenarios` in [test_canonical_stage5_adapter.py](/D:/winprojects/analyzer/src/tests/test_canonical_stage5_adapter.py:100) checks read-path filtering for non-actual scenarios.
+- `test_stage5_rejects_unit_mismatch_and_does_not_guess_dimension` and `test_stage6_filters_monthly_facts_and_does_not_guess_dimensions` cover application behavior around expected dimensions, but do not demonstrate database enforcement of dimension/value ownership.
+- `test_normalized_identity_and_quality_status_constraints` in [test_task017_model_constraints.py](/D:/winprojects/analyzer/src/tests/test_task017_model_constraints.py:169) covers legacy normalized uniqueness and quality constraints.
+- Migration 9 creates canonical tables from the active ORM metadata in [runner.py](/D:/winprojects/analyzer/src/migrations/runner.py:189). The historical schema snapshot includes the legacy normalized-fact uniqueness and FKs but no scenario column or dimension-set tables ([historical_v1_v8_schema.py](/D:/winprojects/analyzer/src/migrations/historical_v1_v8_schema.py:19)). This matches the current legacy model on the reviewed points. The canonical model’s uniqueness and member constraints are created by Migration 9 from current metadata.
+
+## 8. Missing Regression Tests
+
+- Insert canonical facts with the same report version, period, metric, and dimension set but different scenarios; assert the current uniqueness collision explicitly.
+- Attempt a direct database write where the fact scenario disagrees with the version’s scenario approval identity; establish that the DB permits it today, and retain a test if a later constraint is introduced.
+- Insert a canonical member with an arbitrary dimension/value pair; establish the current lack of relational ownership enforcement.
+- Attach an empty dimension set to a fact and confirm whether the database accepts it.
+- Test `ON DELETE` behavior for a referenced dimension set and its members under the project’s SQLite FK-enabled fixture.
+- Test mismatched company ownership between a report version and its referenced period if that invariant is intended to be guaranteed by storage.
+
+## 9. Decisions That Require Owner Approval
+
+The audit identifies current behavior; it does not select a replacement design. Owner decisions would be needed before changing whether scenario belongs in a report version, fact identity, or both; whether scenario should participate in uniqueness; and whether dimension/value catalogs and complete-set requirements should be enforced relationally.
+
+## 10. Recommended Next Steps (without implementation)
+
+Use the findings above to decide the intended scenario identity boundary and dimension integrity guarantees before changing schema or writer behavior. Then add regression tests that capture those decisions at both the database and application layers.
+
+**Files inspected:** `src/models/report.py`, `src/models/normalized.py`, `src/models/canonical.py`, `src/models/normalized_provenance.py`, `src/models/forecast.py`, `src/migrations/runner.py`, `src/migrations/historical_v1_v8_schema.py`, `src/ingestion/service.py`, `src/ingestion/canonical_writer.py`, `src/forecast/canonical_queries.py`, `src/forecast/canonical_adapter.py`, `src/tests/test_canonical_writer.py`, `src/tests/test_canonical_ingestion_admission.py`, `src/tests/test_canonical_stage5_adapter.py`, `src/tests/test_canonical_stage6_adapter.py`, and `src/tests/test_task017_model_constraints.py`.
+
+**Files modified:** NO. **Project code, tests, scripts, migrations, and database commands executed:** NO. I used read-only shell commands to inspect files and search source. **Tests or application code executed:** NO. **Operational database accessed:** NO.
