@@ -5026,3 +5026,58 @@ DB-DES-009 هم scenario_code را در فیلدهای پیشنهادی Fact آ�
 
 - DB-DES-017 از مخزن دوباره خوانده شد؛ SHA نهایی: `a9e0b8cf0e135bc0e32417f0a389ece0fbc703d7`؛ commit: `28cbb4958df7552162ae3e20e59b09f2410a12a9`.
 - Master Working Packet از مخزن دوباره خوانده شد؛ SHA این نسخه پیش از ثبت شناسهٔ تأیید: `34c19de6f53527dc0a6ffa9e20e42788a1839a3c`؛ commit ثبت اولیه: `d4341854f95366dc0d3a38712c1cc4c886dcd820`.
+
+
+## §9.161 — تطبیق هویت Scenario و یکپارچگی DimensionSet — 2026-12-09
+
+بازبینی هم‌زمان DB-DES-009، DB-DES-017، `src/models/canonical.py` و `src/ingestion/canonical_writer.py` نشان داد که باید Scenario و DimensionSet در دو سطح مستقل حل شوند.
+
+### ۱. Scenario — یافته و پیشنهاد
+
+- `ReportWriteMetadata` در هر فراخوانی فقط یک Scenario و یک Scenario Approval می‌پذیرد.
+- `CanonicalReportVersion` مرجع تأیید Scenario را نگه می‌دارد.
+- Writer همان Scenario را به تمام Factهای ReportVersion می‌دهد.
+- قید یکتایی Fact شامل Scenario مستقل نیست؛ اما مقایسهٔ replay در سطح ReportVersion، `scenario_approval_ref` را لحاظ می‌کند.
+
+**پیشنهاد V1 برای تأیید مالک:** Scenario ویژگی سطح ReportVersion باشد؛ Factها آن را از ReportVersion به ارث ببرند و ستون تکراری `CanonicalFinancialFact.scenario` در Migration مجاز آینده حذف شود. در این مدل، Scenario عضو تکراری DimensionSet نیست. این پیشنهاد با قرارداد فعلی Writer (یک Scenario برای کل ReportVersion) سازگار است.
+
+اگر یک ReportVersion در آینده چند Scenario داشته باشد، باید مدل متفاوتی تصویب شود: Scenario به‌عنوان Dimension اجباری در DimensionSet هر Fact قرار گیرد و فرض تک‌سناریویی ReportVersion حذف شود. ترکیب دو مدل مجاز نیست.
+
+این پیشنهاد هنوز تأیید مالک نیست؛ هیچ ستون یا Writer تغییر نکرده است.
+
+### ۲. DimensionSet — شکاف ساختاری و هدف پیشنهادی
+
+- مدل فعلی جدول کاتالوگ مستقل و FK رابطه‌ای برای اثبات تعلق DimensionValue به Dimension ندارد.
+- `CanonicalDimensionMember` شناسه‌های متنی و Approval FK نگه می‌دارد؛ این FKها تعلق زوج Dimension/Value را تضمین نمی‌کنند.
+- `CanonicalDimensionSet.canonical_key` در Writer فعلی SHA-256 از JSON ابعاد است. در استفادهٔ مجدد، اعضای موجود با ورودی مقایسه می‌شوند، اما دیتابیس به‌تنهایی تطابق کامل Key و اعضا را تضمین نمی‌کند.
+
+قرارداد هدف:
+- کاتالوگ کنترل‌شدهٔ Dimension و DimensionValue؛
+- FK مرکب از زوج (dimension_id, dimension_value_id) به زوج یکتای متعلق به کاتالوگ؛
+- UNIQUE برای یک عضو از هر Dimension در هر Set؛
+- کلید Canonical قطعی از کدهای مصوب، با امکان بازسازی و تطبیق از روی اعضا؛
+- مجموعهٔ خالی مشترک و واقعی، نه NULL؛
+- کنترل فعال‌بودن و Scope تأییدیه‌ها در نسخهٔ Interpretation.
+
+### ۳. آزمون‌های پذیرش آینده
+
+- رد اتصال Value متعلق به Dimension دیگر در سطح دیتابیس؛
+- رد عضویت تکراری یک Dimension در یک Set؛
+- رد ناسازگاری canonical key با اعضا؛
+- یکسانی کلید مستقل از ترتیب ورودی؛
+- استفادهٔ مجدد از Empty Set؛
+- رد Approval غیرفعال یا خارج از Scope؛
+- Rollback کامل در صورت نامعتبر بودن هر عضو.
+
+### ۴. مرزبندی و وضعیت
+
+- DB-DES-017 §11.11 تا §11.13 تکمیل شد.
+- این بخش‌ها پیشنهاد طراحی‌اند و نیازمند تأیید مالک هستند.
+- ORM، Migration، Writer، تست، seed و دیتابیس عملیاتی تغییر نکردند.
+- هیچ تستی اجرا نشد.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی پروژه 65% باقی است؛ معیار اجرایی جدیدی بسته نشد.
+- دو تصمیم مستقل باز هستند: (الف) Scenario در سطح ReportVersion یا DimensionSet؛ (ب) کاتالوگ و FK مرکب Dimension/DimensionValue.
+
+### تأیید GitHub
+
+در انتظار بازخوانی نهایی DB-DES-017 و Master Packet.
