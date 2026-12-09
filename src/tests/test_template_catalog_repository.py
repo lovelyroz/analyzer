@@ -875,13 +875,6 @@ def test_candidate_registers_exact_60_extraction_spans_on_draft(catalog_session)
             definitions=tuple(candidate["extraction_spans"]), expected_count=60,
         )
         assert len(registered) == 60
-        assert session.scalar(select(TemplateExtractionSpan.span_id).where(
-            TemplateExtractionSpan.node_id.in_(
-                select(TemplateLayoutNode.node_id).where(
-                    TemplateLayoutNode.template_version_id == draft.template_version_id
-                )
-            )
-        ).count()) if False else True
         persisted = list(session.scalars(select(TemplateExtractionSpan).join(
             TemplateLayoutNode, TemplateLayoutNode.node_id == TemplateExtractionSpan.node_id
         ).where(TemplateLayoutNode.template_version_id == draft.template_version_id)))
