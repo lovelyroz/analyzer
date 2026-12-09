@@ -618,3 +618,18 @@ Snapshot Report باید به `backup_set_id` و `set_manifest_sha256` bind شو
 - Milestone A مجاز نیست unsupported query/module/parser/lineage را به VALID تبدیل کند. اگر Artifact شامل componentی خارج از registry پشتیبانی‌شده باشد، overall `ARTIFACT_INVALID` یا status محافظه‌کارانهٔ تعریف‌شده در DB-DES-038 گزارش می‌شود؛ هیچ partial-validity نباید به معنای authorization تلقی شود.
 - Authorization structural digest validation از identity/authority/expiry evaluation جداست. تصمیم REJECT همیشه REJECT باقی می‌ماند؛ تصمیم APPROVE تا بسته‌شدن Gateهای لازم و preflight/snapshot verification، از نظر اجرا غیرقابل اتکا است.
 - این Amendment طراحی است؛ هیچ JSON Schema اجرایی، کد، تست vector، fixture اجرایی یا registry عملیاتی ایجاد نمی‌کند.
+
+
+## 15. Amendment 3 — ارجاع به Lineage Registry نسخه‌دار (2026-12-10)
+
+برای بستن ابهام G1، Registry مستقل `database/reports/DB_DES_040_LINEAGE_REGISTRY_V1.md` ایجاد شد. این Registry شناسه‌ها و وضعیت evidence را از operational eligibility جدا می‌کند.
+
+- `CLEAN_V1`: زوج‌های دقیق v1–v17 مطابق DB-DES-032 ثبت شده‌اند؛ این تکمیل طراحی به معنی approval یا تطبیق یک snapshot واقعی نیست.
+- `LEGACY_V9_V1`: marker v9 و continuation v10–v18 ثبت شده‌اند؛ evidence v1–v8 همچنان مفقود است و matching مثبت BLOCKED می‌ماند.
+- `ADOPTED_BASELINE`: target lineage مجاز برای upgrade خودکار نیست؛ فقط candidate برای Recovery کنترل‌شده است.
+- `UNKNOWN_OR_MIXED`: target lineage نیست و fail-closed می‌ماند.
+- `CONTROLLED_RECOVERY_<stable-id>`: فقط برای Recovery مستقل و پس از ایجاد provenance/approval مخصوص همان مورد قابل تخصیص است.
+
+**نتیجه G1:** ساختار Registry و طبقه‌بندی evidence در سطح طراحی تعریف شد؛ G1 به‌طور کامل بسته نیست. G1-LEGACY-PREFIX تا بازیابی evidence تاریخی واقعی v1–v8 BLOCKED باقی می‌ماند و CLEAN نیز برای matching عملیاتی به source artifact، snapshot، schema inventory و approval مستقل نیاز دارد.
+
+این amendment هیچ enum اجرایی را در JSON Schema پیاده‌سازی نمی‌کند و هیچ Runner، test، fixture اجرایی، migration یا database را تغییر نمی‌دهد.
