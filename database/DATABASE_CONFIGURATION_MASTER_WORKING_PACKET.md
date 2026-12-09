@@ -5981,3 +5981,40 @@ database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MA
 - DB-DES-039 creation commit: `65fab6663d679e8db40f28bdbc4194f80206607a`.
 - DB-DES-039 metadata verification commit: `b0d06415a71f6a9b4b7be284a87839804c20aa33`.
 - Verified DB-DES-039 blob SHA پس از ثبت metadata: `85fa6aa95b0e9d9e52fd5bf0d2ff2f0f85658cc2`.
+
+
+## §9.188 — بازبینی سازگاری داخلی DB-DES-039 و اصلاحات Amendment 1 — 2026-12-10
+
+DB-DES-039 در برابر DB-DES-035، DB-DES-036، DB-DES-037 و DB-DES-038 بازبینی شد. دو خطای روشن در سند اصلاح و مواردی که هنوز مانع پیاده‌سازی مستقل‌اند، ثبت شدند.
+
+### اصلاحات روشن
+
+- ارجاع نادرست `target_lineage` به §3.1 اصلاح شد؛ فیلد به registry lineage ارجاع می‌دهد، اما registry و مقادیر مجاز هنوز باید تعیین شوند.
+- escape مربوط به domain prefixهای object و composite digest به نمایش literal واحد `\n` اصلاح شد تا با DB-DES-035 سازگار باشد.
+- ادعای بسته‌شدن کامل DB-DES-038 §14.2–§14.6 محدود شد؛ supplement هنوز proposal است.
+
+### یافته‌های مسدودکننده
+
+1. Canonical object schema هنوز برای FK/check/constraint details، index origin و برخی semantics نوع object کامل نیست.
+2. virtual-table declaration، module و shadow-table classification طبق DB-DES-037 Amendment 1 هنوز مدل نشده‌اند؛ taxonomy فعلی فقط table/index/trigger/view/sequence دارد.
+3. variance value typing و query registry/result schema برای data invariants تعریف کامل ندارند.
+4. Report member schema برای object_results و data_invariant_results، integrity row results و authorization_reference ناقص است.
+5. history rows هم duplicate را منع می‌کند و هم حفظ duplicate واقعی را مطالبه می‌کند؛ raw_rows در schema تعریف نشده است.
+6. raw_capture از نظر raw bytes/parsed JSON، duplicate keys و hashing semantics مبهم است.
+7. شرط خالی بودن object_results به inventory صفر اشاره دارد، درحالی‌که expected inventory حداقل یک object می‌خواهد.
+8. معنای artifact_sha256/manifest_sha256/report_sha256، backup_sha256 در حضور WAL set، restore_plan_id و composite digest domain prefixes نیازمند تثبیت و test vector است.
+9. expires_at_utc و semantics آن تصمیم جدید پیشنهادی است؛ چون DB-DES-035 آن را تعریف نکرده، تا تصویب مالک blocker زمانی DB-DES-038 باقی می‌ماند.
+
+### نتیجهٔ تصمیمی
+
+- DB-DES-039 هنوز FINAL/IMPLEMENTATION-READY نیست.
+- DB-DES-038 §14.2 تا §14.6 همچنان blocker محسوب می‌شوند تا موارد بالا به‌صورت دقیق و مورد تأیید تکمیل شوند.
+- گام بعدی باید DB-DES-039 Amendment 2 باشد: تعریف schemaهای باقی‌مانده با ارجاع به SQLite semantics و قرارداد source، و ثبت مواردی که واقعاً نیازمند تصمیم مالک هستند به‌عنوان decision gate؛ نه شروع کدنویسی.
+- Dashboard تغییری نمی‌کند: 11 DONE / 26 PARTIAL / 0 OPEN، شاخص Database برابر 65% و Task 033 برابر 6/8 (75%).
+
+### وضعیت و GitHub
+
+- DB-DES-039 Amendment 1 commit: `e264fe3164ef2ffa108bddc8126c6976827de050`.
+- DB-DES-039 verified blob SHA: `845006268376d5b3d2bef49f3f940971b07d56c2`.
+- هیچ کد، JSON Schema اجرایی، تست، fixture اجرایی، migration، ORM، schema، history، داده یا دیتابیس تغییر نکرد.
+- هیچ تست/فرمان اجرا نشد و هیچ دیتابیس عملیاتی باز نشد؛ Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
