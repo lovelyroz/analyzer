@@ -53,14 +53,14 @@ All 15 child nodes use `header_inheritance=PARENT`. The evidence check found zer
 
 ## 5. Extraction-span persistence requirements
 
-The 60 spans are included as explicit proposed `TemplateExtractionSpan` inputs in the candidate JSON. They must be registered only after a DRAFT's node IDs exist, using the repository's separate `add_extraction_span()` phase. The exact 60 spans must not be replaced by broad rectangular ranges.
+The 60 spans are included as explicit proposed `TemplateExtractionSpan` inputs in the candidate JSON. The repository now exposes `add_extraction_spans_for_version()`, which accepts the exact candidate records after a DRAFT has created its node IDs. It requires the version to remain DRAFT, checks the expected batch count, node codes, canonical A1 ranges, value-state policy, per-node order/range uniqueness, BODY/slot containment and same-worksheet overlap before inserting the batch. It does not commit; the caller owns the transaction. The exact 60 spans must not be replaced by broad rectangular ranges.
 
-A repository defect was fixed before this step: parent column slots now include columns owned by inherited children, even if the parent itself owns no extraction cells. A regression test was added for this case. The code and test are not yet run.
+The method is covered by a regression that builds the candidate definition, creates an isolated BANK/PERIODIC_FINANCIAL DRAFT in the test database, registers all 60 spans, and compares every persisted tuple against the candidate source. It verifies the version remains DRAFT with no approval reference. This is test-fixture persistence only; no operational Catalog DRAFT has been created. Owner-run verification is pending.
 
 ## 6. Known limits and open gates
 
 1. **Semantic mappings:** the 94 literal header anchors and per-column literal paths are not canonical metric assignments. Keep slots `UNCLASSIFIED` until meaning, period, audit/restatement state and unit are evidenced.
-2. **Merged geometry:** the candidate now carries exact table-level SHA-256 fingerprints for all 17 table bounds. The matcher compares these optional fingerprints against the Reader's observed merged ranges; the existing nullable `TemplateLayoutNode.structural_fingerprint` field stores each table's fingerprint, so no schema migration is needed. Of the 101 worksheet merged ranges, 18 are inside table bounds and are fingerprinted; 83 are outside table bounds and remain evidence only, not part of table-level matching. Regression tests were added, but owner-run verification is pending.
+2. **Merged geometry:** the candidate now carries exact table-level SHA-256 fingerprints for all 17 table bounds. The matcher compares these optional fingerprints against the Reader's observed merged ranges; the existing nullable `TemplateLayoutNode.structural_fingerprint` field stores each table's fingerprint, so no schema migration is needed. Of the 101 worksheet merged ranges, 18 are inside table bounds and are fingerprinted; 83 are outside table bounds and remain evidence only, not part of table-level matching. The targeted owner-run suite passed 59 tests on 2026-12-09 (§9.150).
 3. **Path de-duplication:** the source JSON contains eight repeated merged-anchor records in column paths. De-duplicate identical `(coordinate, text, row)` records before semantic mapping; do not alter the source workbook.
 4. **Approval:** candidate is not owner-approved. Do not register as an approved version or create an approval.
 5. **Workbook acceptance:** a separate later-period workbook must pass the adapter and canonical writer before production acceptance.
@@ -74,12 +74,13 @@ The 89 blank gray-positive owned cells remain governed by the settled rule **gra
 - Exact ownership: 459 cells / 60 spans reconciled.
 - Header binding: all 15 children PARENT.
 - Semantic mapping: OPEN.
-- Merged-range matching: implemented as optional exact table-level fingerprint comparison; owner-run regression verification remains OPEN. The candidate is still not approved.
+- Merged-range matching: implemented as optional exact table-level fingerprint comparison; owner-run regression verification passed in the targeted suite (59 passed, §9.150). The candidate is still not approved.
+- Exact extraction-span batch registration: implemented for DRAFT-only Catalog versions; owner-run regression verification is pending. No operational DRAFT has been created.
 - Owner approval: OPEN.
 - Adapter and canonical-writer validation against a later-period workbook: OPEN.
 - Tasks 016 and 033: **PARTIAL**.
 
-Regression tests for exact merged-range matching, changed geometry, boundary-crossing ranges, and repository persistence round-trip were added but not run by the assistant; owner execution is pending. No script, application, operational database, migration, or ingestion was run.
+Regression tests for exact merged-range matching, changed geometry, boundary-crossing ranges, and repository persistence round-trip passed in the user's targeted run (59 passed). A new regression for exact 60-span DRAFT batch registration has been added but has not yet been run by the owner. No script, application, operational database, migration, or ingestion was run.
 
 
 ## 8. Structural table-title crosswalk to BANK periodic dictionary
