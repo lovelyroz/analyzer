@@ -5778,5 +5778,5 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 
 ### تأیید GitHub
 
-- DB-DES-035 creation commit: `d797fca356447d46effd6cc642e011e968183307`؛ verification commit: `f7fb7dd56d30fd099005330800a0e931e94fc49c`.
-- Verified DB-DES-035 blob SHA: `b00b1f65d7254f150f0f5ebbbd4b31a4ce1fc3c1`.
+- DB-DES-035 creation commit: `d797fca356447d46effd6cc642e011e968183307`؛ verification commits: `f7fb7dd56d30fd099005330800a0e931e94fc49c`, `a1269641ebc43eca0cda1155b1a12bcbbf171f94`.
+- Verified final DB-DES-035 blob SHA: `62c78215401f948e9b92653152ad53fc129d2be7`.
