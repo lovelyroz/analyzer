@@ -5979,5 +5979,5 @@ database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MA
 ### تأیید GitHub
 
 - DB-DES-039 creation commit: `65fab6663d679e8db40f28bdbc4194f80206607a`.
-- DB-DES-039 metadata verification commit در این ثبت پس از fetch مجدد درج می‌شود.
+- DB-DES-039 metadata verification commit: `b0d06415a71f6a9b4b7be284a87839804c20aa33`.
 - Verified DB-DES-039 blob SHA پس از ثبت metadata: `85fa6aa95b0e9d9e52fd5bf0d2ff2f0f85658cc2`.
