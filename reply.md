@@ -1,84 +1,86 @@
-﻿## 1. Executive Summary
+﻿
+#  report of Stage 7 — Prompt S7-PARALLEL-057
 
-The current code has two financial-fact models with different identities:
 
-- Legacy `NormalizedFinancialFact` has **no scenario field** and is unique on company, period, metric, and source report version.
-- `CanonicalFinancialFact` stores scenario on each fact. Its database uniqueness constraint **omits scenario**, so rows that differ only by scenario collide. The writer’s report-version metadata provides a scenario approval reference, but does not store a scenario value that the database can compare against each fact.
 
-Canonical dimension sets have database-enforced membership uniqueness and fact-to-set foreign keys. However, there are no relational `Dimension` or `DimensionValue` tables in the current model; dimension IDs and value IDs are strings, with approval checks handled by application code. The database cannot ensure a value belongs to its stated dimension or that a dimension set contains every dimension required for a fact.
+## گزارش بررسی Forecast در Stage 5 و مصرف‌کنندگان آن
 
-## 2. Scenario — Current Data Model
+### خلاصه
 
-- [ReportVersion](/D:/winprojects/analyzer/src/models/report.py:37) contains no scenario value or scenario approval reference.
-- [CanonicalReportVersion](/D:/winprojects/analyzer/src/models/canonical.py:74) stores `scenario_approval_ref` as a foreign key to `canonical_approvals`; it does not store the scenario identity itself.
-- [CanonicalFinancialFact](/D:/winprojects/analyzer/src/models/canonical.py:144) stores `scenario` as a required string, defaults it to `ACTUAL`, and checks it against `ACTUAL`, `FORECAST`, and `PLAN`.
-- [NormalizedFinancialFact](/D:/winprojects/analyzer/src/models/normalized.py:118) has no scenario field. The historical schema snapshot likewise has no scenario column for that table.
-- Scenario is therefore a **fact-level attribute plus a report-version-level approval reference**, rather than a matching report-level scenario value. Forecast output records also have scenario fields, but those are a separate model in [forecast.py](/D:/winprojects/analyzer/src/models/forecast.py:38).
+مسیر runtime برای تولید Forecast در کد وجود دارد: سرویس Stage 5 داده‌های ورودی را می‌خواند، آن‌ها را با ورودی Trend و سایر ورودی‌های caller ترکیب می‌کند، Forecast Engine را اجرا می‌کند و `CompanyForecastResult` را برمی‌گرداند. سناریوها و provenance در حافظه نگهداری می‌شوند؛ سرویس Forecast رکورد خروجی را در دیتابیس ذخیره نمی‌کند.
 
-## 3. Scenario — Identity and Uniqueness Risks
+در بررسی کد، **caller تولیدی‌ای که `generate_forecast` را فراخوانی کند پیدا نشد**. Stageهای 6، 7 و 9 رابط دریافت خروجی Forecast را دارند، اما این رابط‌ها به‌تنهایی وجود caller تولیدی را اثبات نمی‌کنند.
 
-**Confirmed:** `uq_canonical_fact_identity` is `(report_version_id, period_id, metric_id, dimension_set_id)` and excludes scenario ([canonical.py](/D:/winprojects/analyzer/src/models/canonical.py:162)). Two canonical facts differing only by scenario cannot coexist under that key.
+### مسیر تولید تا مصرف
 
-**Confirmed:** the canonical writer takes scenario and its approval reference together in `ReportWriteMetadata`, validates the approval identity in `_validate_plan_context()`, saves the reference on the version, and writes the scenario string to every fact in the batch ([canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:52), [canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:343), [canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:228), [canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:267)). This path keeps them aligned through application logic.
+```text
+Session تحت مالکیت caller + شناسه شرکت/دوره + cutoff
+    ├── خواندن داده‌های Stage 1 و تاریخچه سهام
+    ├── دریافت Trend و ورودی‌های دیگر از caller
+    └── ساخت financial context
+             ↓
+        Forecast Engine
+             ↓
+      CompanyForecastResult
+      (سناریوها و provenance در حافظه)
+        ├── تحویل به caller
+        ├── records() برای ساخت رکوردهای runtime
+        └── مصرف در سرویس‌های پایین‌دستی
+```
 
-**Confirmed database gap:** the database has no constraint tying `CanonicalFinancialFact.scenario` to the approval identity referenced by its `CanonicalReportVersion`. A direct database write can produce a mismatch even though the normal writer validates the approval first. Changing only scenario for an otherwise identical fact also conflicts with the fact uniqueness key.
+`CompanyForecastResult.records()` رکوردهای Bear، Base و Bull را در حافظه می‌سازد. این رکوردها شناسهٔ دیتابیسی ندارند؛ پارامتر سازگاری `forecast_id_start` نیز نادیده گرفته می‌شود.
 
-**Confirmed for legacy facts:** scenario cannot distinguish legacy normalized facts because it is absent from both that model and its uniqueness key ([normalized.py](/D:/winprojects/analyzer/src/models/normalized.py:118)).
+### Callerها و مصرف‌کنندگان
 
-## 4. Dimensions — Actual Database Constraints
+| فایل/تابع | نوع | دریافت Forecast | وابستگی به persistence |
+|---|---|---|---|
+| `src/forecast/service.py:generate_forecast` | نقطهٔ ورودی تولیدی؛ caller تولیدی پیدا نشد | داده‌ها را از Session caller می‌خواند و Trend و ورودی‌های دیگر را از caller می‌گیرد | `CompanyForecastResult` برمی‌گرداند؛ فراخوانی repository یا نوشتن خروجی ندارد |
+| `src/valuation/service.py:calculate_valuation_as_of_jalali` و `src/valuation/engine.py:calculate_valuation` | مصرف‌کنندهٔ تولیدی | `CompanyForecastResult` آماده را می‌گیرند | سناریوها و provenance را مصرف می‌کنند؛ به Forecast ID یا جدول خروجی وابسته نیستند |
+| `src/decision/service.py:calculate_decision_as_of_jalali` | رابط orchestration تولیدی | Forecast آماده را دریافت می‌کند و برای valuation و Stage 9 به‌کار می‌برد | تولید یا بازیابی Forecast را به caller واگذار می‌کند |
+| `src/evaluation/pipeline.py:run_evaluation_pipeline` | رابط مصرفی Stage 6 | فهرستی از `ForecastRecord`ها می‌گیرد | رکوردها را فقط می‌خواند؛ Session دیتابیس یا repository ندارد |
+| `src/tests/test_stage5_forecast.py` | فقط تست | سرویس تولید را در تست‌ها فراخوانی می‌کند | نبود write، نبود جدول خروجی، نتیجهٔ runtime، سناریوها و provenance را بررسی می‌کند |
+| `src/tests/test_stage789_service_interface.py` | فقط تست | یک Forecast ساخته‌شده به سرویس می‌دهد | handoff از Stage 7 به 9 را بررسی می‌کند؛ caller تولیدی Stage 5 را ثابت نمی‌کند |
+| `src/tests/test_stage1_database_integrity.py` | فقط تست | دیتابیس آزمایشی و migrationها را بررسی می‌کند | حذف جدول‌های Forecast و حفظ داده‌های ورودی را می‌سنجد |
 
-The current canonical representation is `CanonicalDimensionSet` plus `CanonicalDimensionMember`; there are no ORM models or tables named `Dimension` or `DimensionValue`.
+جست‌وجوی نمادها، فراخوانی‌های Forecast دیگری را در تست‌های `test_canonical_writer.py` و `test_canonical_stage5_adapter.py` نیز نشان داد. این موارد هم تستی هستند، نه callerهای تولیدی.
 
-- A set has a required, unique `canonical_key` ([canonical.py](/D:/winprojects/analyzer/src/models/canonical.py:127)).
-- Each member has an FK to its set, and `uq_canonical_dimension_member` allows at most one member per `dimension_id` in a set ([canonical.py](/D:/winprojects/analyzer/src/models/canonical.py:133)).
-- A member’s `dimension_id` and `dimension_value_id` are plain strings, with no FK or composite constraint between them. The database cannot verify that a value belongs to the named dimension.
-- A fact requires an FK to an existing dimension set ([canonical.py](/D:/winprojects/analyzer/src/models/canonical.py:144)). It may still reference an empty set: there is no database rule requiring members or enforcing a report-specific complete set of dimensions.
-- The writer’s `_get_or_create_dimensions()` hashes the requested dimensions, checks that an existing key’s members agree, and inserts approved members ([canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:722)). Those checks protect the writer path, not arbitrary database writes.
-- `CanonicalFinancialFact` independently references a report version, period, metric, and dimension set. There is no composite constraint tying the period’s company to the report’s company.
+### مدل‌ها، جدول‌ها و migrationها
 
-## 5. Dimensions — Integrity Gaps
+`ForecastVersion` و `ForecastInputRefModel` روی `LegacyForecastBase` تعریف شده‌اند. این metadata جدا از `Base` فعال برنامه است و برای بازسازی schema تاریخی migrationها استفاده می‌شود؛ بنابراین وجود این مدل‌ها به‌معنای فعال‌بودن persistence در runtime نیست.
 
-**Confirmed:** `uq_canonical_dimension_member` prevents two values for the same dimension within one set, but the database does not prevent a member’s value ID from being invalid for its dimension.
+- Migration 7 دو جدول `forecast_versions` و `forecast_input_refs` را می‌سازد.
+- Migration 8 همان دو جدول را حذف می‌کند.
+- در مسیر نصب تمیز، migrationهای فعلی تا نسخهٔ 17 اجرا می‌شوند.
+- در مسیر بازیابی دیتابیس‌هایی با تاریخچهٔ قدیمی v9، migrationها تا نسخهٔ 18 ادامه پیدا می‌کنند.
 
-**Confirmed:** duplicate members for one dimension are prevented by the unique constraint. Repeated dimension values under different dimension IDs are allowed, which is not inherently invalid because the schema has no rule forbidding that.
+تست‌های migration نبود جدول‌های خروجی را پس از upgrade بررسی می‌کنند. در این بررسی دیتابیس واقعی خوانده نشد؛ بنابراین این نتیجه دربارهٔ کد و تست‌هاست، نه وضعیت یک دیتابیس مشخص.
 
-**Confirmed:** database constraints ensure a fact’s dimension-set ID refers to an existing set and cannot be NULL. They do not ensure the set has the expected members or that `canonical_key` matches those members.
+### وابستگی‌ها و ریسک حذف persistence
 
-**Confirmed:** deletion of a set cascades to members, while fact-to-set has no `ON DELETE CASCADE` and ordinarily prevents deletion of a referenced set when foreign keys are enforced.
+در مسیرهای runtime بررسی‌شده، مصرف‌کننده‌ای به Forecast ID، ردیف نسخه یا lookup از جدول خروجی وابسته نیست. Stage 6 از داده و provenance موجود در `ForecastRecord` استفاده می‌کند و valuation از سناریوها و ورودی‌های Forecast استفاده می‌کند.
 
-## 6. Relevant Repository and Service Paths
+ریسک اصلی، نبود شواهد برای یک هماهنگ‌کنندهٔ تولیدی است که نتیجهٔ Stage 5 را به مراحل بعدی تحویل دهد. تست‌های Stage 7→9 از Forecast ساخته‌شده استفاده می‌کنند و pipeline ارزیابی فهرست رکوردها را از caller می‌گیرد؛ هیچ‌کدام caller تولیدی Stage 5 را اثبات نمی‌کنند.
 
-- Legacy report ingestion is in [ingestion/service.py](/D:/winprojects/analyzer/src/ingestion/service.py:123): `ingest_codal_report()` creates `Report`, `ReportVersion`, and raw facts. It does not set scenario or dimensions.
-- Canonical persistence is centralized in [canonical_writer.py](/D:/winprojects/analyzer/src/ingestion/canonical_writer.py:357): `write_canonical_plan()` validates scenario approval and writes canonical facts. `_get_or_create_dimensions()` handles dimension sets and members.
-- Canonical reads occur in [canonical_queries.py](/D:/winprojects/analyzer/src/forecast/canonical_queries.py:277): it reads scenario from each fact and loads dimension members by `dimension_set_id`.
-- Forecast Stage 5 filters for `ACTUAL` in [canonical_adapter.py](/D:/winprojects/analyzer/src/forecast/canonical_adapter.py:311).
-- No general repository layer for these fact and dimension models appeared in the inspected source paths; reads and writes are made by the service/adapters above.
+### پوشش تست و نتیجهٔ اجرای گزارش‌شده
 
-## 7. Existing Test Coverage
+در فایل `reply.md`، اجرای گزارش‌شده چنین بود:
 
-- `test_database_fact_identity_and_value_state_constraints_reject_null_dimension_bypass` in [test_canonical_writer.py](/D:/winprojects/analyzer/src/tests/test_canonical_writer.py:1432) checks the fact uniqueness constraint, duplicate fact rejection, value-state checks, and required dimension-set reference. It does not test changing only scenario.
-- `test_stage5_ignores_other_report_types_and_rejects_non_actual_scenarios` in [test_canonical_stage5_adapter.py](/D:/winprojects/analyzer/src/tests/test_canonical_stage5_adapter.py:100) checks read-path filtering for non-actual scenarios.
-- `test_stage5_rejects_unit_mismatch_and_does_not_guess_dimension` and `test_stage6_filters_monthly_facts_and_does_not_guess_dimensions` cover application behavior around expected dimensions, but do not demonstrate database enforcement of dimension/value ownership.
-- `test_normalized_identity_and_quality_status_constraints` in [test_task017_model_constraints.py](/D:/winprojects/analyzer/src/tests/test_task017_model_constraints.py:169) covers legacy normalized uniqueness and quality constraints.
-- Migration 9 creates canonical tables from the active ORM metadata in [runner.py](/D:/winprojects/analyzer/src/migrations/runner.py:189). The historical schema snapshot includes the legacy normalized-fact uniqueness and FKs but no scenario column or dimension-set tables ([historical_v1_v8_schema.py](/D:/winprojects/analyzer/src/migrations/historical_v1_v8_schema.py:19)). This matches the current legacy model on the reviewed points. The canonical model’s uniqueness and member constraints are created by Migration 9 from current metadata.
+- تست‌های Stage 7→9: **۱۱۴ مورد موفق**
+- تست‌های Stage 5 و یکپارچگی دیتابیس: **۳۱۳ مورد موفق، ۱ مورد ناموفق**
 
-## 8. Missing Regression Tests
+شکست اول به انتظار نادرست نسخهٔ migration مربوط بود: مسیر نصب تمیز تا نسخهٔ 17 می‌رود، درحالی‌که تست 18 را انتظار داشت. پس از اصلاح آن، شکست باقی‌مانده نشان داد تست ستون `fiscal_year_start_month` را در جدول اشتباه جست‌وجو می‌کرد. این ستون در `canonical_company_fiscal_calendars` قرار دارد، نه در `companies`. انتظار تست اصلاح شد. **پس از این اصلاح، تست‌ها دوباره اجرا نشدند؛ بنابراین نتیجهٔ اجرای تازه‌ای برای تأیید پاس‌شدن همهٔ موارد نداریم.**
 
-- Insert canonical facts with the same report version, period, metric, and dimension set but different scenarios; assert the current uniqueness collision explicitly.
-- Attempt a direct database write where the fact scenario disagrees with the version’s scenario approval identity; establish that the DB permits it today, and retain a test if a later constraint is introduced.
-- Insert a canonical member with an arbitrary dimension/value pair; establish the current lack of relational ownership enforcement.
-- Attach an empty dimension set to a fact and confirm whether the database accepts it.
-- Test `ON DELETE` behavior for a referenced dimension set and its members under the project’s SQLite FK-enabled fixture.
-- Test mismatched company ownership between a report version and its referenced period if that invariant is intended to be guaranteed by storage.
+### فایل‌های بررسی‌شده
 
-## 9. Decisions That Require Owner Approval
+فایل‌های مشخص‌شده در پرامپت و نیز این فایل‌های اضافی بررسی شدند:
 
-The audit identifies current behavior; it does not select a replacement design. Owner decisions would be needed before changing whether scenario belongs in a report version, fact identity, or both; whether scenario should participate in uniqueness; and whether dimension/value catalogs and complete-set requirements should be enforced relationally.
+- `src/valuation/engine.py` برای بررسی مصرف Forecast و provenance
+- `src/scripts/inspect_database_migration_state.py` برای بررسی گزارش وضعیت جدول‌های تاریخی
+- `src/tests/test_stage6_production_pipeline.py` برای بررسی مرز write در pipeline ارزیابی
+- `src/tests/test_stage1_database_integrity.py` برای بررسی migrationها و schema فعال
+- بخشی از `src/tests/test_canonical_writer.py` برای تعیین اینکه فراخوانی Forecast تستی است یا تولیدی
+- `src/models/canonical.py` برای تعیین محل درست ستون تقویم مالی
 
-## 10. Recommended Next Steps (without implementation)
+### وضعیت Task 057
 
-Use the findings above to decide the intended scenario identity boundary and dimension integrity guarantees before changing schema or writer behavior. Then add regression tests that capture those decisions at both the database and application layers.
-
-**Files inspected:** `src/models/report.py`, `src/models/normalized.py`, `src/models/canonical.py`, `src/models/normalized_provenance.py`, `src/models/forecast.py`, `src/migrations/runner.py`, `src/migrations/historical_v1_v8_schema.py`, `src/ingestion/service.py`, `src/ingestion/canonical_writer.py`, `src/forecast/canonical_queries.py`, `src/forecast/canonical_adapter.py`, `src/tests/test_canonical_writer.py`, `src/tests/test_canonical_ingestion_admission.py`, `src/tests/test_canonical_stage5_adapter.py`, `src/tests/test_canonical_stage6_adapter.py`, and `src/tests/test_task017_model_constraints.py`.
-
-**Files modified:** NO. **Project code, tests, scripts, migrations, and database commands executed:** NO. I used read-only shell commands to inspect files and search source. **Tests or application code executed:** NO. **Operational database accessed:** NO.
+**DONE به‌عنوان گزارش ممیزی فقط‌خواندنی.** این وضعیت به‌معنای تکمیل کارهای پیاده‌سازی 054 و 055 نیست؛ آن‌ها در packet به‌عنوان کارهای جداگانه باقی مانده‌اند.
