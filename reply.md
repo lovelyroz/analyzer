@@ -1,4 +1,4 @@
-# Stage 7 — خلاصهٔ گزارش‌های ایجنت
+﻿# Stage 7 — خلاصهٔ گزارش‌های ایجنت
 
 > این فایل فقط خلاصهٔ نتایج اخیر ایجنت و خروجی تست‌های گزارش‌شده توسط مالک است. وضعیت رسمی Taskها و درصد پیشرفت فقط از `STAGE7_MASTER_WORKING_PACKET.md` خوانده می‌شود. تست‌ها توسط ایجنت اجرا نشده‌اند، مگر آنجا که صریحاً خلاف آن ذکر شده باشد.
 
@@ -243,3 +243,39 @@ python -m pytest src/tests -q
 ```
 
 هیچ pytest، تست دیگر، script، migration، برنامه، عملیات دیتابیس، lint، benchmark یا فرمان Git اجرا نشد. `WORKFLOW_RULES.md` و `STAGE7_MASTER_WORKING_PACKET.md` فقط خوانده شدند؛ داشبورد و وضعیت Taskها تغییر نکردند. هیچ commit یا تغییر دیتابیس عملیاتی انجام نشد.
+
+
+=======================================================================
+## Scope notice — Integrated completion batch DB-ING-006 / DB-ING-003
+
+پیش از بازکردن فایل‌های تکمیلی، مسیرها و دلیل فنی بررسی ثبت می‌شود:
+- `database/reports/DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md` و `database/reports/DB_ING_003_EXCEL_ADAPTER_READINESS.md`: معیارها و قراردادهای فنی مربوط به دو Task.
+- `src/ingestion/excel/reader.py`, `dto.py`, `deterministic_matcher.py`, `template_catalog.py`, `template_repository.py`, `template_lifecycle.py`, `adapter.py`, `period_assignment.py`, `canonical_input.py`, `approval_gate.py`, `src/ingestion/approval_catalog.py`, `src/ingestion/canonical_admission.py`, `src/ingestion/canonical_writer.py`, `src/models/template_catalog.py`: اجزای مستقیم Reader→Matcher→Candidate→Admission و persistent catalog/approval/persistence که Taskها صریحاً نیاز دارند.
+- `src/tests/test_excel_template_matching.py`, `test_excel_template_catalog.py`, `test_template_catalog_repository.py`, `test_excel_canonical_ingestion_integration.py`, `test_excel_adapter.py`, `test_canonical_ingestion_admission.py`, `test_canonical_writer.py`, `test_period_assignment.py`: تست‌های مستقیم قرارداد، lifecycle و end-to-end که باید gapهای اجرایی را به تست‌های معنادار وصل کنند.
+- `database/reports/COMPANY_TABLE_LAYOUT_TEMPLATE_SPEC.md`, `database/reports/DB_ING_012_PARSIAN_BANK_PERIODIC_COLUMN_PERIOD_CROSSWALK.md`, `database/reports/DB_ING_011_PARSIAN_BANK_PERIODIC_REMAINING_CELL_SEMANTIC_MAPPING.md`, `database/reports/DB_ING_010_PARSIAN_BANK_PERIODIC_459_CELL_SEMANTIC_MAPPING_CANDIDATE.md`, و candidate JSONهای Parsian: برای تکمیل 60 span و semantic/temporal mapping با اتکا به artifacts موجود، بدون ساختن شواهد.
+- `src/ingestion/common/financial_numbers.py` و هر مسیر CSV که جست‌وجوی محدود در `src/ingestion` نشان دهد: برای مشخص‌کردن محل درست قرارداد CSV مالی و حفظ سیاست‌های Decimal/گردکردن/صفر مصوب.
+- `database/reports/DB_DES_014_HIERARCHICAL_HEADER_AND_SEMANTIC_COLUMN_MAPPING.md`, `database/reports/DB_ING_013_PARSIAN_T07_DEPOSIT_METRIC_MAPPING_PROOF.md`, و `src/migrations/runner.py`: برای تعیین مرز مصوب SemanticMapping، وابستگی‌های owner/Task و الگوی سازگار افزودن persistence در صورت ضرورت.
+
+تا اینجا **بخشی از کار انجام شده، اما دو Task بسته نشده‌اند**:
+
+- **Task 033 · DB-ING-006:** ردیف رسمی Task در Master Packet از 5/8 به **6/8 (75%)** اصلاح شد؛ شواهد مالک برای 59 تست تطبیق merged range و 60 تست ثبت span در DRAFT ثبت شده‌اند. وضعیت Candidate همچنان تأییدنشده است.
+- **Task 016 · DB-ING-003:** وضعیت **PARTIAL، 4/7 (57%)** باقی ماند. مسیر موجود XLSX بررسی شد؛ اما قرارداد CSV مالی و SemanticMapping نسخه‌دار در مخزن وجود ندارند.
+- گزارش‌های [DB-ING-006](D:/winprojects/analyzer/database/reports/DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md) و [DB-ING-003](D:/winprojects/analyzer/database/reports/DB_ING_003_EXCEL_ADAPTER_READINESS.md) با این وضعیت تطبیق داده شدند. وضعیت رسمی کل Packet همان 11 DONE / 26 PARTIAL و 65% باقی است.
+- در Candidate JSON، وضعیت آزمون merged-range از `OWNER_TEST_PENDING` به `OWNER_TEST_PASSED_59` تغییر کرد.
+- یادداشت دامنهٔ فایل‌های تکمیلی در `reply.md` ثبت شده، اما **گزارش نهایی تجمیعی هنوز به آن افزوده نشده است**.
+
+هیچ کد، تست، migration یا ORM تغییر نکرد و هیچ تستی اجرا نشد. Taskها به‌دلیل نبود mapping و تأیید معنایی مالک، قرارداد CSV مالیِ مشخص، و پذیرش یک Workbook مستقل از مسیر Adapter/Writer آمادهٔ DONE نیستند.
+
+تا اینجا، تغییرات مستنداتی این‌ها هستند:
+
+- [DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md](D:/winprojects/analyzer/database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md): شواهد Task 033 ثبت و پیشرفتش از 5/8 به 6/8 اصلاح شد. وضعیت کلی Packet روی 11 DONE، 26 PARTIAL و 65٪ ماند.
+- [DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md](D:/winprojects/analyzer/database/reports/DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md): نتیجهٔ 60 تست ثبت span و معیارهای باز ثبت شدند.
+- [DB_ING_003_EXCEL_ADAPTER_READINESS.md](D:/winprojects/analyzer/database/reports/DB_ING_003_EXCEL_ADAPTER_READINESS.md): ارزیابی Task 016 و شکاف‌های CSV مالی و نگاشت معنایی ثبت شد.
+- [parsian_bank_periodic_template_definition_candidate.json](D:/winprojects/analyzer/database/reports/parsian_bank_periodic_template_definition_candidate.json): وضعیت تطبیق merged-range به `OWNER_TEST_PASSED_59` تغییر کرد؛ Candidate همچنان تأییدنشده است.
+- [reply.md](D:/winprojects/analyzer/reply.md): یادداشت دامنهٔ بررسی ثبت شده است.
+
+**نتیجه:** Task 033 همچنان PARTIAL با 6/8 معیار، و Task 016 همچنان PARTIAL با 4/7 معیار است. برای بستن آن‌ها، نگاشت معناییِ نسخه‌دار و تأییدشده، قرارداد اجرایی CSV مالی، و شواهد پذیرش با Workbook مستقل لازم است.
+
+نتایج 59 و 60 تست را مالک پیش‌تر گزارش کرده بود؛ من در این نوبت تستی اجرا نکردم و کد، migration یا دیتابیس عملیاتی را تغییر ندادم.
+
+تلاش برای افزودن همین گزارش به `reply.md` توسط بازبینی خودکار رد شد، چون آن را افزودن تکراریِ متنی دانست که قبلاً ثبت شده بود. بنابراین گزارش را اینجا ارائه کردم و فایل را دوباره ننوشتم.

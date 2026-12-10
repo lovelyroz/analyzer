@@ -174,3 +174,11 @@ The exact current Parsian workbook evidence has been assembled into a non-persis
 ## BANK periodic header dictionary crosswalk
 
 The 17 extracted table titles have now been cross-referenced to the version 1.1 BANK periodic header dictionary. All 17 standard headers resolve; 16 are exact raw-alias matches and T12 matches after trimming the terminal colon. The original workbook title text remains unchanged in the structural matcher candidate. This only resolves the table-title taxonomy; row-level metric and data-column semantic mapping remains open.
+
+## Integrated completion-batch revalidation — 2026-12-10
+
+The current status for Task 016 is **PARTIAL (4/7 criteria)**. The existing XLSX implementation provides scoped shared-BANK template resolution, deterministic matching, explicit semantic/temporal selections, exact Decimal candidate construction, all-or-nothing admission, and persistence through the canonical Writer. Owner-run regression evidence is recorded in §9.105, §9.146, §9.150 and §9.152 of the Master Packet; these results validate code paths, not an approved production template or independent source workbook.
+
+The remaining criteria are not closed by the Parsian candidate: its semantic matrix does not contain approved canonical Metric/Dimension identities, no versioned semantic-mapping catalog/approval layer is implemented, the template is still candidate-only, and the current source workbook cannot serve as independent later-period acceptance. The current suite covers a synthetic XLSX path only. The repository has a market OHLC CSV adapter but no canonical financial CSV schema/reader; no sample financial CSV or owner-approved normalized CSV contract was available, so a format-specific mapping has not been invented.
+
+The master packet's former Task 033 register count (5/8) was stale; owner-run 59-test merged-range evidence (§9.150) and 60-span DRAFT registration evidence (§9.152) support 6/8. This report and DB-ING-006 now reflect that current criterion count. No production template was approved, no DRAFT or approval was inserted, and neither Task is ready to mark DONE.

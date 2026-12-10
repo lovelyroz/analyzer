@@ -1,141 +1,133 @@
-# S7-IMPLEMENT-063 — Task 030 · S7-T008
-## Runtime Temporal Provenance Integrity — Implementation Package
+# Integrated Completion Batch — DB-ING-006 + DB-ING-003
+## Objective: Close Database Master Packet Tasks 033 and 016
 
-### مأموریت
+You are working exclusively inside the `lovelyroz/analyzer` repository.
 
-یک پیاده‌سازی واقعی و یکپارچه برای تقویت اعتبارسنجی temporal provenance در مرز Stage 5 Forecast و Stage 7 Valuation انجام بده.
+Your assignment is to **complete the remaining implementation work for both tasks in one integrated execution batch**, with the explicit objective of closing both tasks in `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`.
 
-هدف این مأموریت صرفاً اضافه‌کردن چند تست یا گزارش‌نویسی نیست. باید قرارداد runtime، رفتار Engine، metadata خروجی و regression coverage با یکدیگر هماهنگ شوند.
+This is an implementation assignment, not an audit-only assignment.
 
-### 1. ابتدا وضعیت واقعی کد را تعیین کن
+## 1. Scope and task identity
 
-فقط برای شناخت وضعیت فعلی این فایل‌ها را بخوان:
+Work only on these two Database Master Packet tasks:
 
+- **Task033 — DB-ING-006 — Company Table Layout Template**
+- **Task016 — DB-ING-003 — Excel Readiness**
+
+Do not confuse these with similarly numbered tasks in the Stage 7 Master Packet.
+
+Before changing anything, read the current versions of:
+
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+- `index.md`
 - `WORKFLOW_RULES.md`
-- `STAGE7_MASTER_WORKING_PACKET.md`
-- `src/forecast/schema.py`
-- `src/valuation/engine.py`
-- `src/valuation/schema.py`
-- `src/valuation/service.py`
-- `src/tests/test_stage7_valuation.py`
-- `src/tests/test_stage789_service_interface.py`
+- The implementation files and tests directly related to the two tasks.
 
-در Task 029 دو گزارش متناقض در `reply.md` وجود دارد. گزارش اول از تغییرات واقعی در `parameters.py` و `engine.py` خبر می‌دهد و گزارش بعدی ادعا می‌کند هیچ فایل کد یا تستی تغییر نکرده است.
+Inspect additional files only when their relevance to implementation is clear.
 
-این تناقض را با بررسی کد فعلی و تست‌ها حل کن. گزارش نهایی باید وضعیت واقعی repository را منعکس کند، نه متن گزارش‌های قبلی را.
+## 2. Execution strategy
 
-Task 029 را در این مأموریت دوباره پیاده‌سازی نکن و فایل‌های آن را بدون ضرورت تغییر نده.
+Treat both tasks as one completion batch with an explicit dependency:
 
-### 2. Runtime provenance contract
+**Phase A — Complete Task033 first**
 
-مسیر فعلی Forecast → Valuation را به‌صورت کامل بررسی و قرارداد زیر را پیاده‌سازی کن:
+Finish the remaining work for the shared BANK template:
 
-- هر `ForecastInputRef` ارائه‌شده باید از نظر ساختار و اطلاعات زمانی قابل اعتبارسنجی باشد.
-- `fact_key` نباید خالی یا نامعتبر باشد.
-- `available_at` باید تاریخ معتبر و قابل نرمال‌سازی به UTC داشته باشد.
-- `report_version_id` در صورت وجود باید مقدار معتبر باشد.
-- داده‌ای که `available_at` آن پس از `data_cutoff_datetime` است نباید وارد محاسبهٔ Valuation شود.
-- ref فاقد زمان نباید به‌عنوان provenance معتبر تلقی شود.
-- تفاوت timezoneها نباید باعث پذیرش یا رد اشتباه یک reference شود.
-- اگر cutoff موجود نیست، هیچ timestamp جایگزینی اختراع نکن.
-- `valuation_date` را جایگزین data cutoff نکن.
-- refs ردشده در Stage 5 را با refs پذیرفته‌شده مخلوط نکن.
+- Complete the 60 extraction-span definitions in the appropriate structural/template artifacts.
+- Complete the semantic mapping and approval workflow.
+- Verify the exact structural fingerprint and merged-range matching implementation.
+- Connect the approved template to the shared-BANK Catalog and its lifecycle.
+- Add or complete regression tests for the actual implementation.
+- Verify that the existing bank extraction pattern and its color/coordinate rules remain unchanged.
+- Ensure the template is not treated as approved before all approval conditions are genuinely satisfied.
 
-### 3. وضعیت provenance در خروجی
+Do not redesign the existing bank pattern, create separate templates for individual banks, or re-audit already-finalized color rules.
 
-خروجی Valuation باید وضعیت temporal provenance را به‌شکل صریح و قابل ممیزی مشخص کند.
+**Phase B — Complete Task016 using the completed Task033 output**
 
-حداقل باید میان این وضعیت‌ها تمایز وجود داشته باشد:
+Finish the Excel readiness and ingestion path:
 
-- provenance معتبر و قابل بررسی برای refs ارائه‌شده؛
-- provenance ارائه‌نشده یا غیرقابل اثبات در مسیر legacy؛
-- provenance ناقص یا نامعتبر که باید fail-closed شود.
+- Connect the approved shared-BANK template to the Reader → deterministic matcher → Candidate → Admission workflow.
+- Complete semantic and temporal mapping.
+- Complete the financial CSV contract where it belongs in the existing architecture.
+- Verify period assignment, scope control, provenance, and persistence through the existing Adapter and Writer.
+- Complete end-to-end regression coverage for the actual ingestion path.
+- Ensure the implementation handles rejection and ambiguity safely rather than silently admitting invalid data.
 
-این وضعیت‌ها نباید با یکدیگر اشتباه شوند.
+PDF extraction and raw-file archiving are explicitly out of scope.
 
-نبود refs نباید به‌عنوان PIT validation موفق گزارش شود. در عین حال، رفتار سازگاری legacy را بدون تصمیم فنی روشن و تست رگرسیون نشکن.
+## 3. Implementation requirements
 
-اگر لازم است metadata جدیدی به `ValuationResult` اضافه شود، آن را با قراردادهای فعلی schema و مصرف‌کنندگان سازگار کن.
+Do not stop after discovering gaps or writing recommendations.
 
-### 4. اتصال provenance به دادهٔ مصرف‌شده
+For every remaining gap:
 
-بررسی کن که refs چگونه از Forecast تولید می‌شوند و چگونه به Valuation می‌رسند.
+1. Identify the responsible implementation layer.
+2. Implement the complete solution.
+3. Add or update the relevant tests.
+4. Update the necessary technical documentation and contracts.
+5. Verify consistency across the implementation, tests, and Database Master Packet.
 
-- مسیر تولیدی موجود را تا حد امکان حفظ کن.
-- مشخص کن کدام provenance واقعاً به Forecast پذیرفته‌شده تعلق دارد.
-- از ثبت refs ردشده به‌عنوان ورودی مصرف‌شده جلوگیری کن.
-- از ساختن `fact_key`، `report_version_id`، تاریخ انتشار یا source reference فرضی خودداری کن.
-- اگر قرارداد فعلی امکان اثبات اتصال هر مقدار Forecast به fact مشخص را نمی‌دهد، این محدودیت را صریح و machine-readable ثبت کن؛ ادعای coverage کامل نکن.
+Prefer cohesive changes that eliminate several related gaps together. Avoid micro-tasks, duplicate abstractions, unnecessary refactoring, and changes that do not contribute directly to closing these two tasks.
 
-### 5. Regression و adversarial tests
+Preserve existing architectural decisions and database compatibility. Do not introduce a migration unless it is demonstrably necessary. Do not modify operational database files or real user data.
 
-تست‌های جامع اضافه کن که حداقل این موارد را پوشش دهند:
+## 4. Strict completion criteria
 
-1. ref معتبر با cutoff معتبر.
-2. ref منتشرشده پس از cutoff.
-3. ref بدون `available_at`.
-4. `fact_key` خالی یا نامعتبر.
-5. `report_version_id` نامعتبر.
-6. دو datetime با timezone متفاوت ولی instant یکسان.
-7. cutoff برابر با available_at.
-8. cutoff موجود نیست.
-9. refs خالی در مسیر legacy.
-10. تفاوت provenance پذیرفته‌شده و ردشده در Stage 5.
-11. جلوگیری از گزارش PIT موفق در نبود refs.
-12. جلوگیری از نشت refs ردشده به Valuation.
-13. پایداری metadata و وضعیت provenance در اجرای تکراری.
-14. حفظ خروجی عددی قبلی برای ورودی‌های معتبر و سازگار.
+A task may be marked DONE only when its actual acceptance criteria are satisfied by implementation and verifiable evidence.
 
-تست‌ها باید رفتار واقعی Engine و Service را بررسی کنند، نه صرفاً helperهای جداگانه را.
+For **Task033**, this means the template is structurally complete, its 60 spans and semantic mapping are handled, its approval state is valid, the shared-BANK Catalog integration works, and the required independent-workbook acceptance evidence exists.
 
-### 6. مرزهای تغییر
+For **Task016**, this means the complete Excel readiness and ingestion path works with the approved template, including mapping, temporal assignment, admission, and persistence through the actual Adapter/Writer path, with appropriate regression coverage.
 
-فایل‌های اصلی مجاز:
+Do not mark a task DONE merely because:
+- its documentation was updated;
+- tests were added but not verified;
+- an implementation exists without end-to-end acceptance;
+- a candidate template was incorrectly treated as approved;
+- a required independent workbook or owner acceptance is missing.
 
-- `src/forecast/schema.py`
-- `src/valuation/engine.py`
-- `src/valuation/schema.py`
-- `src/valuation/service.py` فقط در صورت نیاز واقعی به اتصال قرارداد
-- `src/tests/test_stage7_valuation.py`
-- `src/tests/test_stage789_service_interface.py`
-- `reply.md` فقط برای گزارش نهایی
+If a required external input or owner action is genuinely unavailable, complete everything else and identify only that specific blocker. Do not invent evidence or falsely close the task.
 
-اگر فایل دیگری ضروری است، پیش از تغییر ضرورت آن را در گزارش توضیح بده.
+## 5. Testing and evidence
 
-### 7. محدودیت‌های غیرقابل‌مذاکره
+Add the necessary tests, including integration-level coverage where appropriate.
 
-- هیچ فرمول مالی، وزن، threshold، rounding، risk rule یا alert rule را تغییر نده.
-- برای D6 هیچ Driver یا فرمول sector-specific جدیدی نساز.
-- OA1.5 و تعریف latest-complete-set را بدون قرارداد مصوب پیاده‌سازی نکن.
-- هیچ تاریخ تاریخی، publication time، vintage، source reference یا provenance ساختگی ایجاد نکن.
-- از metadata به‌عنوان جایگزین evidence واقعی استفاده نکن.
-- هیچ ادعای Full PIT یا Historical Validity بدون شواهد معتبر مطرح نکن.
-- Migration، database، ORM، schema دیتابیس یا دادهٔ عملیاتی را تغییر نده.
-- تست، script، برنامه، lint، benchmark یا فرمان Git اجرا نکن؛ مالک تست‌ها را اجرا می‌کند.
-- `STAGE7_MASTER_WORKING_PACKET.md` و `WORKFLOW_RULES.md` فقط خواندنی هستند.
+Do not spend time repeatedly running the entire test suite. The repository owner will execute tests locally and provide the results.
 
-### 8. معیار تحویل
+Return:
+- Exact test commands needed for verification.
+- Exact expected acceptance evidence.
+- Any remaining owner action, if unavoidable.
 
-این مأموریت باید یک تغییر واقعی و هماهنگ در قرارداد runtime، Engine و تست‌ها ایجاد کند؛ تغییرات صرفاً مستندسازی یا چند خط guard پراکنده کافی نیست.
+Do not claim tests passed unless they were actually executed and their results are available.
 
-در پایان:
+## 6. Master Packet synchronization
 
-- تمام فایل‌های تغییرکرده را با مسیر اصلی repository برگردان.
-- فایل‌های بدون تغییر را بی‌جهت در خروجی قرار نده.
-- هیچ commit یا Git operation انجام نده.
-- Master Packet و درصد Taskها را تغییر نده.
-- در `reply.md` فقط یک گزارش نهایی روشن و بدون تکرار اضافه کن.
+Update `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` only after the implementation and its evidence are consistent.
 
-گزارش نهایی باید شامل این موارد باشد:
+For both tasks:
+- Reconcile the progress percentage with the formal task register.
+- Update the completion checklist and evidence references.
+- Keep dashboard percentages and task-register percentages consistent.
+- Mark DONE only when all completion criteria are satisfied.
+- If a genuine external acceptance gate remains, retain PARTIAL and state precisely what is missing.
 
-1. فایل‌های واقعاً تغییرکرده.
-2. قرارداد runtime قبل و بعد.
-3. نحوهٔ انتقال provenance از Stage 5 به Stage 7.
-4. وضعیت‌های provenance و معنای دقیق آن‌ها.
-5. تست‌های افزوده‌شده و رفتار مورد انتظار هرکدام.
-6. تأیید صریح اینکه فرمول‌ها و خروجی عددی تغییر نکرده‌اند.
-7. محدودیت‌های باقی‌ماندهٔ D7.
-8. وضعیت جداگانهٔ D6 و OA1.5 که در این مأموریت بسته نمی‌شوند.
-9. فرمان تست پیشنهادی برای اجرای مالک.
+Do not update unrelated tasks or the Stage 7 Master Packet.
 
-**هدف:** یک بستهٔ پیاده‌سازی قابل‌استفاده و قابل‌آزمون برای Runtime Temporal Provenance، نه یک گزارش ممیزی دیگر.
+## 7. Final delivery
+
+Return one consolidated completion report containing:
+
+1. Files created, modified, and deleted, with exact repository paths.
+2. Implementation completed for Task033.
+3. Implementation completed for Task016.
+4. Tests added or modified, with exact commands.
+5. Any tests actually executed and their real results.
+6. Database Master Packet changes and the resulting task statuses and percentages.
+7. Any remaining blocker that prevents either task from being closed.
+8. A clear statement of whether both tasks are genuinely ready to be marked DONE.
+
+Return all modified files in their original repository paths so they can be reviewed and applied.
+
+**Priority: deliver a complete, coherent implementation that closes both tasks. Do not optimize for producing a long report or a large number of tiny commits.**

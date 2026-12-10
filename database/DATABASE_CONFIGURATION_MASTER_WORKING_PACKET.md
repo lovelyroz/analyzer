@@ -727,7 +727,7 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 - [x] **030 · DB-AUD-008 — ارزیابی قابلیت کتابخانهٔ Excel:** inventory مستنداتی، feature spike و دو اجرای synthetic benchmark مالک، به‌همراه crosswalk گزارش‌های Markdown پنج workbook تکمیل شد. **Reader profile نهایی V1:** `openpyxl` normal mode در یک پاس ساختاری/متنی؛ حفظ عین متن، blank مستقل، worksheet visibility/order، merged ranges و cell coordinates. تمام سلول‌های دارای مقدار باید literal و مستقیم باشند؛ متن و مقدار عددی native پذیرفته می‌شوند، اما formula ممنوع است. Boolean، date-typed و error cell فعلاً unsupported و نیازمند تصمیم جداگانه‌اند. هیچ normalization/parsing در reader انجام نمی‌شود. Formula/cache dual pass و OOXML numeric-token sidecar حذف شدند؛ parsing متن عددی/تاریخی در interpretation انجام می‌شود. Calamine و pandas برای V1 انتخاب نشدند. هیچ XLSX مستقیماً توسط دستیار بازبینی نشد؛ هیچ تست/benchmark توسط دستیار اجرا یا dependency نصب نشد.
 - [x] **031 · DB-ING-004 — اصلاح DTOهای مشاهدهٔ Excel برای قرارداد literal-value:** DTO متن literal و عدد native را جداگانه نگه می‌دارد (`PRESENT_TEXT` و `PRESENT_NUMBER` با `numeric_value`)؛ blank از صفر متمایز است؛ bool از numeric جدا می‌ماند. تست اصلاح‌شدهٔ owner-run در مجموعهٔ مشترک DTO/Reader/Detector با نتیجهٔ `36 passed in 3.01s` تأیید شد. دستیار تست اجرا نکرد.
 - [x] **032 · DB-ING-005 — اصلاح openpyxl reader برای literal numeric:** Reader متن literal و native numeric int/float را بدون stringification، parsing یا rounding می‌پذیرد؛ فرمول همچنان موجب rejection کامل است. اجرای owner-run ابزار روی هر پنج workbook واقعی نیز Reader result برابر ACCEPTED گزارش کرد. Boolean، date-typed و Excel error فعلاً unsupported باقی می‌مانند و در صورت مشاهده باید جداگانه تعیین تکلیف شوند. مجموعهٔ تست اصلاح‌شده همراه DTO/Detector برابر `36 passed in 3.01s` است. دستیار تست یا XLSX inspection انجام نداد.
-- [~] **033 · DB-ING-006 — تعریف و استخراج Company Table Layout Template (معیارمحور: 5/8 = 63%):** تعریف ساختاری candidate شامل 17 جدول، 15 زیرجدول، 94 header anchor و 60 extraction span تکمیل شده؛ fingerprint نسخهٔ جاری Workbook با Candidate Register/Audit برابر است؛ 17 عنوان به دیکشنری Header بانکی crosswalk شده‌اند؛ ساختار candidate با shared-BANK Catalog و مسیر regression آن تطبیق دارد. قابلیت matcher برای مقایسهٔ exact table-level merged-range fingerprint پیاده‌سازی شده و از فیلد موجود `TemplateLayoutNode.structural_fingerprint` استفاده می‌کند؛ برای این تغییر Migration لازم نیست. **باقی‌ماندهٔ فنی:** ثبت دقیق 60 span در نسخهٔ DRAFT و اجرای owner-run regression برای merged-range matching؛ تکمیل semantic mapping و approval؛ و پذیرش یک Workbook مستقل از دورهٔ بعد. تصمیم‌های مالک دربارهٔ رنگ‌ها و هندسهٔ فعلی قطعی‌اند و re-audit یا بازطراحی الگو مجاز/لازم نیست. Template همچنان `CANDIDATE_ONLY_NOT_APPROVED` است؛ هیچ Template جداگانه‌ای برای هر بانک ساخته نمی‌شود. Task 033 PARTIAL می‌ماند.
+- [~] **033 · DB-ING-006 — تعریف و استخراج Company Table Layout Template (معیارمحور: 6/8 = 75%):** تعریف ساختاری candidate شامل 17 جدول، 15 زیرجدول، 94 header anchor و 60 extraction span تکمیل شده؛ fingerprint نسخهٔ جاری Workbook با Candidate Register/Audit برابر است؛ 17 عنوان به دیکشنری Header بانکی crosswalk شده‌اند؛ ساختار candidate با shared-BANK Catalog و مسیر regression آن تطبیق دارد. Matcher مقایسهٔ exact table-level merged-range fingerprint را با `TemplateLayoutNode.structural_fingerprint` انجام می‌دهد؛ owner-run 59 تست (§9.150) و ثبت دقیق 60 span در DRAFT آزمایشی با تطبیق 459 سلول و owner-run 60 تست (§9.152) معیارهای ساختاری را می‌بندند. **باقی‌مانده:** Semantic mapping/approval و پذیرش مستقل Workbook دورهٔ بعد از مسیر Adapter/Writer. Candidate هنوز `CANDIDATE_ONLY_NOT_APPROVED` است؛ هیچ Template جداگانه‌ای برای هر بانک ساخته نمی‌شود. Task 033 PARTIAL می‌ماند.
 
 ### فاز C — طراحی و اجرای migration ایمن
 
@@ -5635,6 +5635,8 @@ ORM فعلی پیاده‌سازی کامل Semantic Mapping نیست؛ بخشی
 - DB-DES-031 صرفاً سند طراحی است؛ هیچ Runner، Migration، ORM، Trigger، تست، schema، داده یا دیتابیس عملیاتی تغییر نکرد.
 - هیچ تست، اسکریپت یا فرمان برنامه‌ای اجرا نشد.
 - Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+
+
 - Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این سند هیچ معیار Workbook acceptance را نمی‌بندد.
 - گام اجرایی بعدی در صورت مجوز، محدود به Milestone A و B روی SQLite موقت است؛ بدون تغییر Migrationهای production یا دیتابیس عملیاتی.
 
@@ -6404,3 +6406,39 @@ database/reports/DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_RE
 - Milestone A implementation، Phase B و Operational Recovery همچنان NOT AUTHORIZED هستند.
 - هیچ کد، JSON Schema اجرایی، validator، canonicalizer، registry، test، fixture، migration، ORM، database، history یا data تغییر نکرد؛ هیچ تست/فرمان یا اتصال SQLite اجرا نشد.
 - Stage 7، reply.md و zErrors.md دست‌نخورده ماندند.
+
+
+## §9.200 — تکمیل یکپارچهٔ بازبینی DB-ING-006 و DB-ING-003 — 2026-12-10
+
+### Task 033 — DB-ING-006
+
+- شمار رسمی فهرست Task اصلاح شد: **6/8 (75%)**؛ مقدار پیشین 5/8 در ردیف Task با شواهد جدید منسوخ شده بود.
+- 17 جدول، 15 زیرجدول، 94 header anchor و 60 span دقیق (459 سلول) در Candidate تعریف شده‌اند. `TemplateCatalogRepository.add_extraction_spans_for_version()` کل batch را فقط برای DRAFT می‌پذیرد، batch ناقص/دارای هم‌پوشانی/خارج از ownership را پیش از insert رد می‌کند و commit را به caller واگذار می‌کند.
+- `match_template()` fingerprint ادغام‌شدهٔ دقیق هر جدول را با fingerprint مشاهده‌شده مقایسه می‌کند. نتایج واقعی مالک: 59 تست در §9.150 و 60 تست ثبت span در §9.152. دستیار هیچ تستی اجرا نکرده است.
+- دو معیار باز: mapping معنایی نسخه‌دار و تصویب‌شده؛ و پذیرش Workbook مستقلِ دورهٔ بعد از طریق Adapter و Writer. هیچ approval یا DRAFT عملیاتی ساخته نمی‌شود و candidate همچنان `CANDIDATE_ONLY_NOT_APPROVED` است.
+
+### Task 016 — DB-ING-003
+
+- معیارمحور **4/7 (57%)** باقی می‌ماند. مسیر XLSX موجود به‌صورت fail-closed از Reader→shared-BANK Catalog/Matcher→Candidate→Admission→Writer عبور می‌کند؛ تست‌های قبلی مالک شواهد regression هستند، نه پذیرش یک Template واقعی.
+- 459-cell Parsian matrix همچنان proposal است. بخشی از بررسی معنایی در DB-ING-011 و نمونهٔ هفت‌سلولی T07 در §9.153 ثبت شده، اما Metric/Dimensionهای canonical تصویب نشده‌اند و Catalog نسخه‌دار SemanticMappingRule وجود ندارد. JSON قفل‌شدهٔ candidate بازنویسی یا دور زده نشد.
+- CSV موجود در ingestion مربوط به Market OHLC است؛ در مسیر canonical مالی، row/period/provenance schema یا reader برای CSV وجود ندارد. چون نمونه و قرارداد مصوب مالی در دسترس نیست، parser یا معنای CSV حدس زده نشد.
+- پذیرش end-to-end روی Workbook واقعی مستقل هنوز موجود نیست. فایل Parsian فعلی همان منبع Candidate است و به‌تنهایی اثبات دورهٔ مستقل/بعدی نیست.
+
+### همگام‌سازی و معیار closure
+
+- ردیف معیارمحور Task 033، DB-ING-006 و DB-ING-003 با وضعیت فعلی همگام شدند. شمار وضعیت رسمی کل تغییر نکرد: 11 DONE / 26 PARTIAL / 0 OPEN؛ شاخص کل همچنان 65%. Task 016 و Task 033 هر دو PARTIAL هستند؛ هیچ‌کدام آمادهٔ DONE نیستند.
+- برای بسته‌شدن لازم است مالک Metric/Dimension و versioned semantic mapping/approval را تصویب کند، قرارداد مالی CSV (اگر همچنان ورودی canonical لازم است) را مشخص کند، هویت و approval قالب مشترک BANK را ثبت کند و Workbook مستقل دورهٔ بعد را با نتیجهٔ Adapter/Writer و persisted readback ارائه دهد. این شواهد نباید با fixture مصنوعی یا Candidate review جایگزین شوند.
+- هیچ کد runtime، ORM، migration یا تستی در این بازبینی تغییر نکرد؛ هیچ تست، script، migration، ingestion یا عملیات دیتابیس اجرا نشد.
+- فرمان‌های پیشنهادی مالک برای regression متمرکز:
+
+```powershell
+python -m pytest src/tests/test_template_catalog_repository.py src/tests/test_excel_template_matching.py src/tests/test_excel_template_catalog.py src/tests/test_excel_adapter.py src/tests/test_excel_canonical_ingestion_integration.py src/tests/test_canonical_ingestion_admission.py src/tests/test_canonical_writer.py src/tests/test_period_assignment.py -q
+```
+
+فرمان گسترده‌تر:
+
+```powershell
+python -m pytest src/tests -q
+```
+
+نتیجهٔ اجرا برای فرمان‌های بالا در این نوبت وجود ندارد؛ اجرای آن‌ها به مالک واگذار است.

@@ -1515,7 +1515,7 @@
     "merged_ranges_within_table_bounds": 18,
     "merged_ranges_outside_table_bounds": 83,
     "table_merged_range_fingerprints": 17,
-    "merged_range_matcher_status": "IMPLEMENTED_IN_CODE; OWNER_TEST_PENDING; CANDIDATE_NOT_APPROVED",
+    "merged_range_matcher_status": "IMPLEMENTED_IN_CODE; OWNER_TEST_PASSED_59; CANDIDATE_NOT_APPROVED",
     "catalog_span_registration_status": "IMPLEMENTED_IN_CODE; OWNER_TEST_PASSED_60; TEST_FIXTURE_DRAFT_ONLY; NO_OPERATIONAL_DRAFT"
   },
   "standard_header_mapping": {
