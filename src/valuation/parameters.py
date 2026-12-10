@@ -668,7 +668,7 @@ def select_parameter_set_for_valuation(
     if parameter_registry is None and parameter_as_of is None:
         live_values = {r.parameter_name: r.parameter_value for r in _genesis_records()}
         import_values = {r.parameter_name: r.parameter_value for r in GENESIS_VERSION.records}
-        return live, {
+        return GENESIS_VERSION, {
             "mode": "FIXED_GENESIS_LEGACY",
             "point_in_time_selection_applied": False,
             "as_of_requested": None,
