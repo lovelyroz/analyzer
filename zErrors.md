@@ -72,3 +72,14 @@ src\tests\test_stage7_valuation.py:1386: AssertionError
 FAILED src/tests/test_stage7_valuation.py::test_p10_expensive_base_upside_parameterized_outputs_unchanged - AssertionError: assert '0698b834785f...74bc1a56796cd' == '3477c39db4a8...952b24ec07d2c'
 FAILED src/tests/test_stage7_valuation.py::test_p10_expensive_threshold_consumed_from_parameters - AssertionError: assert 'EXPENSIVE' == 'FAIR'
 2 failed, 122 passed in 1.42s
+
+---
+
+## Resolution — 2026-12-10 — Stage 7 P10 parameter snapshot regressions
+
+- **Failure 1:** `test_p10_expensive_base_upside_parameterized_outputs_unchanged` produced a different golden digest after the additive `forecast_input_provenance` audit metadata was added to the result.
+- **Fix 1:** Excluded `metadata.forecast_input_provenance` from the stable-output digest, alongside the already excluded run-specific parameter audit metadata. Financial fields and valuation status remain included in the digest.
+- **Failure 2:** `test_p10_expensive_threshold_consumed_from_parameters` expected mutating the live `VALUATION_THRESHOLDS` dictionary to alter a valuation. That expectation contradicts the immutable import-time `GENESIS_VERSION` contract.
+- **Fix 2:** Replaced the stale expectation with a regression asserting that live module mutation does not change the consumed Genesis snapshot, that `module_constants_modified_since_import` reports the mutation, and that restoring the dictionary clears the marker.
+- **Files changed:** `src/tests/test_stage7_valuation.py` only. No production valuation formula, threshold, parameter snapshot, or numeric output was changed.
+- **Verification:** Not run by the assistant. Owner must rerun the focused Stage 7 suite; the previous run had 2 failures and 122 passes.
