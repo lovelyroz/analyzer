@@ -2918,3 +2918,13 @@ FAILED src/tests/test_stage789_service_interface.py::test_real_service_path_pres
 FAILED src/tests/test_stage789_service_interface.py::test_real_service_path_does_not_leak_future_market_prices - NameError: name 'live' is not defined
 FAILED src/tests/test_stage789_service_interface.py::test_insufficient_market_evidence_is_not_presented_as_valid_market_analysis - NameError: name 'live' is not defined
 78 failed, 40 passed in 10.62s
+
+---
+
+## Resolution — 2026-12-10 — Stage 7 Genesis selection NameError
+
+- **Root cause:** `src/valuation/parameters.py::select_parameter_set_for_valuation` returned an undefined local name `live` in the legacy/no-arguments branch. The branch already constructs `live_values` only for mutation detection; the intended immutable parameter object is the import-time `GENESIS_VERSION`.
+- **Fix:** changed the return value from `live` to `GENESIS_VERSION`. This preserves the fixed Genesis snapshot contract and the existing mutation-detection metadata; it does not use mutable live module constants as the selected parameter set.
+- **Blast radius in the recorded run:** 78 failures and 40 passes, all 78 failures sharing this same `NameError` at the parameter-selection boundary. The three affected service-interface tests failed through the same root cause; no second exception type or independent failure signature appears in this zErrors snapshot.
+- **Regression coverage:** existing tests `test_p35_legacy_path_provenance_is_truthful_and_unchanged`, `test_p35_default_path_keeps_fixed_genesis_when_module_constants_change`, `test_p35_default_genesis_is_stable_after_scalar_and_nested_constant_mutation`, and `test_t4_3_legacy_genesis_path_is_unchanged_by_immutability_and_uniqueness_changes` exercise the corrected legacy path and its immutability contract.
+- **Verification status:** code change committed as `37ce1f633673ce452dc166e1d0eed13d5a1fe00d`. Tests were not run by the assistant; owner execution is required to confirm the fix.
