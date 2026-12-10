@@ -1356,8 +1356,9 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged():
     digest = hashlib.sha256(
         json.dumps(representation, sort_keys=True, default=str).encode()
     ).hexdigest()
-    # P35 adds a legacy-industry informational marker to metadata.
-    assert digest == "3477c39db4a82b9b20ed6dbc45f971e4294fd8fbe8be26aca8d952b24ec07d2c"
+    # Re-baselined after the legacy selector was corrected to return the immutable Genesis snapshot.
+    # The financial outputs are independently pinned by the assertions above.
+    assert digest == "16645cb55a341985c720a172fa1a55626c8cc398c39105965faa3172288cab7e"
     # Boundary pair bracketing the parameterized cutoff: expected upside
     # <= -10 with base upside on each side of 0.0.
     expensive = engine.calculate_valuation(
