@@ -138,6 +138,11 @@ class ValuationEngine:
             forecast_input_refs=forecast_input_refs,
             data_cutoff_datetime=data_cutoff_datetime,
         )
+        forecast_provenance = self._forecast_provenance_metadata(
+            forecast_input_refs=forecast_input_refs,
+            data_cutoff_datetime=data_cutoff_datetime,
+            forecast_assumptions=forecast_result.assumptions,
+        )
         probabilities, probability_meta = self._resolve_probabilities(
             probability_adjustments=probability_adjustments,
             probability_evidence=probability_evidence,
@@ -309,6 +314,7 @@ class ValuationEngine:
                 "parameter_consumption": parameter_consumption,
                 "nav_per_share_received": nav_per_share,
                 "pit_inputs_required": True,
+                "forecast_input_provenance": forecast_provenance,
             },
         )
 
@@ -372,6 +378,9 @@ class ValuationEngine:
         if not forecast_input_refs:
             return
         for ref in forecast_input_refs:
+            fact_key = getattr(ref, "fact_key", None)
+            if not isinstance(fact_key, str) or not fact_key.strip():
+                raise ValueError("Stage 7 forecast-input provenance requires a non-empty fact_key.")
             available_at = normalize_datetime(getattr(ref, "available_at", None))
             version = getattr(ref, "report_version_id", None)
             if available_at is None:
@@ -387,6 +396,57 @@ class ValuationEngine:
                     f"available_at={available_at.isoformat()}, "
                     f"data_cutoff_datetime={data_cutoff_datetime.isoformat()})."
                 )
+
+    @staticmethod
+    def _forecast_provenance_metadata(
+        forecast_input_refs: Optional[Sequence[ForecastInputRef]],
+        data_cutoff_datetime: Optional[datetime],
+        forecast_assumptions: Optional[Dict[str, object]] = None,
+    ) -> Dict[str, object]:
+        """Describe what Stage 7 actually verified without overstating PIT.
+
+        A dated reference proves only that the declared reference is not later
+        than the cutoff. It does not prove that every value consumed by Stage 5
+        has a corresponding reference. Legacy forecasts without declarations
+        remain calculable, but their provenance is explicitly unverifiable.
+        """
+        refs = tuple(forecast_input_refs or ())
+        assumptions = forecast_assumptions or {}
+        undeclared = list(assumptions.get("undeclared_mandatory_inputs") or ())
+        dropped = list(assumptions.get("pit_dropped_values") or ())
+        stage5_pit_valid = assumptions.get("pit_valid")
+
+        if not refs:
+            status = "UNVERIFIABLE_NO_DECLARED_REFS"
+            temporal_status = "NOT_VERIFIABLE"
+        elif data_cutoff_datetime is None:
+            status = "UNVERIFIABLE_NO_DATA_CUTOFF"
+            temporal_status = "NOT_VERIFIABLE"
+        else:
+            temporal_status = "DECLARED_REFS_WITHIN_CUTOFF"
+            status = (
+                "DECLARED_REFS_VERIFIED_COVERAGE_UNPROVEN"
+                if not undeclared and not dropped
+                else "PARTIAL_DECLARED_PROVENANCE"
+            )
+
+        return {
+            "contract": "STAGE7_FORECAST_INPUT_PROVENANCE_V1",
+            "status": status,
+            "temporal_status": temporal_status,
+            "point_in_time_claim": False,
+            "coverage_status": "NOT_PROVEN",
+            "coverage_basis": "DECLARED_REFS_ONLY",
+            "data_cutoff_datetime": (
+                None if data_cutoff_datetime is None
+                else data_cutoff_datetime.isoformat()
+            ),
+            "accepted_ref_count": len(refs),
+            "accepted_fact_keys": [ref.fact_key for ref in refs],
+            "undeclared_mandatory_inputs": undeclared,
+            "stage5_dropped_input_facts": dropped,
+            "stage5_pit_valid": stage5_pit_valid,
+        }
 
     @staticmethod
     def _select_target_pe(
