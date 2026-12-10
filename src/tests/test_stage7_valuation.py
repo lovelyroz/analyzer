@@ -1285,9 +1285,6 @@ def test_p6_repeat_runs_identical_on_full_contract():
     # Wall-clock calculation_timestamp is excluded; everything else must match.
     first.pop("calculation_timestamp")
     second.pop("calculation_timestamp")
-    # Provenance is additive audit metadata; it must not alter numeric outputs.
-    first["metadata"].pop("forecast_input_provenance")
-    second["metadata"].pop("forecast_input_provenance")
     assert first == second
 
 
@@ -1484,6 +1481,9 @@ def test_p32_input_refs_before_cutoff_leave_results_unchanged():
     second = dataclasses.asdict(with_refs)
     first.pop("calculation_timestamp")
     second.pop("calculation_timestamp")
+    # Provenance is additive audit metadata; it must not alter numeric outputs.
+    first["metadata"].pop("forecast_input_provenance")
+    second["metadata"].pop("forecast_input_provenance")
     assert first == second
 
 
