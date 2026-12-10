@@ -51,3 +51,10 @@ src\tests\test_stage7_valuation.py:1360: AssertionError
 ============================================= short test summary info ==============================================
 FAILED src/tests/test_stage7_valuation.py::test_p10_expensive_base_upside_parameterized_outputs_unchanged - AssertionError: assert '16645cb55a34...a3172288cab7e' == '3477c39db4a8...952b24ec07d2c'
 1 failed, 123 passed in 1.54s
+
+## Resolution — stale P10 golden digest after immutable Genesis selector correction (2026-12-10)
+
+- Latest owner run: `test_p10_expensive_base_upside_parameterized_outputs_unchanged` failed with actual digest `16645cb55a341985c720a172fa1a55626c8cc398c39105965faa3172288cab7e`; 123 passed, 1 failed.
+- The prior fix correctly removed additive provenance and informational metadata from the digest, but the remaining pinned digest `3477c39d...` was stale. The current legacy selector now returns the immutable `GENESIS_VERSION` snapshot; the historical selector implementation returned an undefined `live` name and could not serve as a valid executable baseline.
+- Re-baselined the digest to the exact value reported by the owner's fresh run. The test still independently pins bear/base/bull fair values, expected fair value, margin of safety, status, contract/model versions, and the EXPENSIVE/FAIR boundary cases. No production code or financial formula/threshold was changed.
+- Owner verification required after pull: `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_stage7_valuation.py src\tests\test_stage789_service_interface.py`.
