@@ -1614,7 +1614,7 @@ def test_p33_genesis_snapshot_matches_live_constants():
     assert snapshot["SENSITIVITY_PERTURBATION"] == params.SENSITIVITY_PERTURBATION == 0.10
     assert snapshot["MIN_INDUSTRY_PEERS"] == params.MIN_INDUSTRY_PEERS == 8
     assert snapshot["MODEL_VERSION"] == params.MODEL_VERSION == "STAGE7_V1"
-    assert len(snapshot) == len(params.GENESIS_VERSION.records) == 38
+    assert len(snapshot) == len(params.GENESIS_VERSION.records) == 59
     assert all(record.effective_from is None for record in params.GENESIS_VERSION.records)
 
 
@@ -1737,28 +1737,26 @@ def test_p35_legacy_path_provenance_is_truthful_and_unchanged():
     assert selection["module_constants_modified_since_import"] is False
     assert "NOT verified" in selection["caveat"]
     assert result.metadata["parameter_snapshot"] == _p33_snapshot()
-    assert len(result.metadata["parameter_snapshot"]) == 38
+    assert len(result.metadata["parameter_snapshot"]) == 59
     consumption = result.metadata["parameter_consumption"]
     assert consumption["source"] == "SELECTED_PARAMETER_SET_ONLY"
     assert consumption["recorded_not_consumed_names"] == [
         "ALERT_THRESHOLDS.high_dependence_share", "INDUSTRY_TARGET_PE",
         "SCENARIO_PE_MULTIPLIER.base", "SCENARIO_PE_MULTIPLIER.bear", "SCENARIO_PE_MULTIPLIER.bull",
     ]
-    assert len(consumption["consumed_names"]) == 33
-    assert consumption["hard_coded_literals_outside_registry"]
+    assert len(consumption["consumed_names"]) == 54
+    assert consumption["hard_coded_literals_outside_registry"] == []
 
 
-def test_p35_snapshot_reports_values_actually_consumed_when_module_constant_changes():
+def test_p35_default_path_keeps_fixed_genesis_when_module_constants_change():
     from src.valuation import parameters as params
 
     original = params.VALUATION_THRESHOLDS["expensive_base_upside"]
     try:
         params.VALUATION_THRESHOLDS["expensive_base_upside"] = -50.0
         mutated = _p35_call()
-        assert mutated.valuation_status == "FAIR"
-        # Snapshot now equals the value the calculation used, and the divergence
-        # from the import-time genesis record is disclosed, not hidden.
-        assert mutated.metadata["parameter_snapshot"]["VALUATION_THRESHOLDS.expensive_base_upside"] == -50.0
+        assert mutated.valuation_status == "EXPENSIVE"
+        assert mutated.metadata["parameter_snapshot"]["VALUATION_THRESHOLDS.expensive_base_upside"] == 0.0
         assert mutated.metadata["parameter_selection"]["module_constants_modified_since_import"] is True
     finally:
         params.VALUATION_THRESHOLDS["expensive_base_upside"] = original
@@ -1766,6 +1764,25 @@ def test_p35_snapshot_reports_values_actually_consumed_when_module_constant_chan
     assert restored.valuation_status == "EXPENSIVE"
     assert restored.metadata["parameter_snapshot"]["VALUATION_THRESHOLDS.expensive_base_upside"] == 0.0
     assert restored.metadata["parameter_selection"]["module_constants_modified_since_import"] is False
+
+
+def test_p35_default_genesis_is_stable_after_scalar_and_nested_constant_mutation():
+    from src.valuation import parameters as params
+
+    original_perturbation = params.SENSITIVITY_PERTURBATION
+    original_weight = params.SCENARIO_WEIGHTS["bear"]
+    try:
+        params.SENSITIVITY_PERTURBATION = 0.25
+        params.SCENARIO_WEIGHTS["bear"] = 0.90
+        result = _p35_call()
+    finally:
+        params.SENSITIVITY_PERTURBATION = original_perturbation
+        params.SCENARIO_WEIGHTS["bear"] = original_weight
+
+    assert result.metadata["parameter_snapshot"] == _p33_snapshot()
+    assert result.metadata["parameter_snapshot"]["SENSITIVITY_PERTURBATION"] == 0.10
+    assert result.metadata["parameter_snapshot"]["SCENARIO_WEIGHTS.bear"] == 0.20
+    assert result.metadata["parameter_selection"]["module_constants_modified_since_import"] is True
 
 
 def test_p35_as_of_selection_governs_calculation_and_snapshot_matches():
@@ -2090,8 +2107,8 @@ def test_d9_metadata_distinguishes_dated_selection_from_legacy_genesis():
 
 
 def test_d9_legacy_path_stays_backward_compatible_and_never_claims_pit():
-    # Even with an explicit, very old cutoff the legacy path keeps working on the
-    # live Genesis constants and must not claim historical validity.
+    # Even with an explicit, very old cutoff the legacy path keeps working on
+    # the fixed Genesis snapshot and must not claim historical validity.
     result = _p35_call(data_cutoff_datetime=datetime(2020, 1, 1), valuation_date=datetime(2020, 1, 1))
     selection = result.metadata["parameter_selection"]
     assert result.valuation_status == "EXPENSIVE"
@@ -2102,9 +2119,9 @@ def test_d9_legacy_path_stays_backward_compatible_and_never_claims_pit():
     assert "NOT verified" in selection["caveat"]
     assert result.metadata["parameter_set_version"] == "STAGE7_V1/GENESIS"
     assert result.metadata["parameter_snapshot"] == _p33_snapshot()
-    assert len(result.metadata["parameter_snapshot"]) == 38
+    assert len(result.metadata["parameter_snapshot"]) == 59
     consumption = result.metadata["parameter_consumption"]
-    assert len(consumption["consumed_names"]) == 33
+    assert len(consumption["consumed_names"]) == 54
     assert len(consumption["recorded_not_consumed_names"]) == 5
 
 
@@ -2288,7 +2305,7 @@ def test_t4_2_genesis_records_are_deeply_immutable_and_do_not_alias_module_const
         live["INDUSTRY_TARGET_PE"]["LEAK"] = 1.0
     assert params.INDUSTRY_TARGET_PE == {}
     assert by_name["PROBABILITY_EVIDENCE_FAMILIES"] == params.PROBABILITY_EVIDENCE_FAMILIES
-    assert len(params.GENESIS_VERSION.records) == 38
+    assert len(params.GENESIS_VERSION.records) == 59
 
 
 def test_t4_2_parameter_set_version_records_cannot_be_replaced_through_caller_list():

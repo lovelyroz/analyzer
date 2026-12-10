@@ -30,7 +30,7 @@ def _finite_or_none(value: Optional[float]) -> Optional[float]:
     return numeric if math.isfinite(numeric) else None
 
 
-def _clamp_score(value: Optional[float], default: float) -> float:
+def _clamp_score(value: Optional[float], default: float, params: ConsumedParameters) -> float:
     """Clamp a 0-100 score; None or non-finite input falls back to the default."""
     if value is None:
         return default
@@ -40,7 +40,7 @@ def _clamp_score(value: Optional[float], default: float) -> float:
         return default
     if not math.isfinite(numeric):
         return default
-    return max(0.0, min(100.0, numeric))
+    return max(params.score_bounds["minimum"], min(params.score_bounds["maximum"], numeric))
 
 
 class ValuationEngine:
@@ -64,8 +64,8 @@ class ValuationEngine:
         industry_ttm_pe_values: Optional[Sequence[Optional[float]]] = None,
         probability_adjustments: Optional[Dict[str, float]] = None,
         probability_evidence: Optional[Dict[str, Dict[str, float]]] = None,
-        probability_confidence: float = 50.0,
-        data_quality_score: float = 100.0,
+        probability_confidence: Optional[float] = None,
+        data_quality_score: Optional[float] = None,
         scenario_pe_adjustments: Optional[Dict[str, float]] = None,
         scenario_pe_rationales: Optional[Dict[str, str]] = None,
         forecast_input_refs: Optional[Sequence[ForecastInputRef]] = None,
@@ -93,6 +93,10 @@ class ValuationEngine:
             parameter_registry, governing_as_of
         )
         params = consume_parameter_set(selected_version)
+        if probability_confidence is None:
+            probability_confidence = params.score_defaults["probability_confidence"]
+        if data_quality_score is None:
+            data_quality_score = params.score_defaults["data_quality"]
 
         scenarios_input = {
             "bear": forecast_result.scenario_forecasts.bear,
@@ -114,7 +118,7 @@ class ValuationEngine:
 
         probability_confidence = _finite_or_none(probability_confidence)
         if probability_confidence is None:
-            probability_confidence = 50.0
+            probability_confidence = params.score_defaults["probability_confidence"]
         valuation_date = normalize_datetime(valuation_date)
         market_price_date = normalize_datetime(market_price_date)
         # Stage 5's public ``input_refs`` assumption contains refs accepted by
@@ -160,9 +164,9 @@ class ValuationEngine:
             upside = calculate_margin_of_safety(fair_value, price)
             scenarios[name] = ScenarioValuation(
                 scenario_name=name,
-                target_pe=None if target_pe is None else round(target_pe, 4),
+                target_pe=None if target_pe is None else round(target_pe, params.output_precision["pe"]),
                 eps_forecast=eps,
-                forward_pe=None if forward_pe is None else round(forward_pe, 4),
+                forward_pe=None if forward_pe is None else round(forward_pe, params.output_precision["pe"]),
                 fair_value=fair_value,
                 upside_downside_pct=upside,
                 probability=probabilities[name],
@@ -175,7 +179,7 @@ class ValuationEngine:
             scenarios[name].flags.extend(flag for flag in scenario_flags if flag not in scenarios[name].flags)
             flags.extend(scenario_flags)
 
-        expected_fv = self._expected_fair_value(scenarios)
+        expected_fv = self._expected_fair_value(scenarios, params)
         expected_upside = calculate_margin_of_safety(expected_fv, price)
         base_upside = scenarios["base"].upside_downside_pct
         scenario_dispersion = self._scenario_dispersion(scenarios)
@@ -200,6 +204,7 @@ class ValuationEngine:
             data_quality_score=data_quality_score,
             benchmark_available=target_pe_base is not None,
             scenario_dispersion=scenario_dispersion,
+            params=params,
         )
         risk = self._valuation_risk(scenarios, confidence, flags, scenario_dispersion, params)
         confidence_label = self._confidence_label(confidence, params)
@@ -208,7 +213,7 @@ class ValuationEngine:
             probability_confidence=probability_confidence,
             forecast_reliability=reliability,
             data_quality_score=data_quality_score,
-            sensitivity_perturbation=params.sensitivity_perturbation,
+            params=params,
         )
         alerts = self._alerts(
             scenarios=scenarios,
@@ -258,7 +263,7 @@ class ValuationEngine:
             expected_fair_value=expected_fv,
             margin_of_safety_pct=expected_upside,
             valuation_status=status,
-            valuation_confidence=round(confidence, 4),
+            valuation_confidence=round(confidence, params.output_precision["confidence"]),
             valuation_risk_level=risk,
             scenarios=scenarios,
             model_version=params.model_version,
@@ -280,7 +285,7 @@ class ValuationEngine:
             driver_impact=driver_impact,
             driver_uncertainty=driver_uncertainty,
             review_priority=review_priority,
-            valuation_data_quality=_clamp_score(data_quality_score, 100.0),
+            valuation_data_quality=_clamp_score(data_quality_score, params.score_defaults["data_quality"], params),
             contract_version=params.contract_version,
             metadata={
                 "industry_code": industry_code,
@@ -514,11 +519,11 @@ class ValuationEngine:
         return all(value is not None for value in values) and not (values[0] <= values[1] <= values[2])
 
     @staticmethod
-    def _expected_fair_value(scenarios: Dict[str, ScenarioValuation]) -> Optional[float]:
+    def _expected_fair_value(scenarios: Dict[str, ScenarioValuation], params: ConsumedParameters) -> Optional[float]:
         valid = [s for s in scenarios.values() if s.fair_value is not None]
         if len(valid) != 3:
             return None
-        return round(sum(s.fair_value * s.probability for s in valid), 2)
+        return round(sum(s.fair_value * s.probability for s in valid), params.output_precision["fair_value"])
 
     @staticmethod
     def _scenario_dispersion(scenarios: Dict[str, ScenarioValuation]) -> Optional[float]:
@@ -550,13 +555,16 @@ class ValuationEngine:
         data_quality_score: float,
         benchmark_available: bool,
         scenario_dispersion: Optional[float],
+        params: ConsumedParameters,
     ) -> float:
-        reliability = _clamp_score(forecast_reliability_score, 50.0)
-        probability = _clamp_score(probability_confidence, 50.0)
-        quality = _clamp_score(data_quality_score, 100.0)
-        benchmark = 100.0 if benchmark_available else 25.0
-        dispersion_penalty = 0.0 if scenario_dispersion is None else min(40.0, scenario_dispersion * 50.0)
-        return max(0.0, min(100.0, 0.40 * reliability + 0.20 * probability + 0.20 * quality + 0.20 * benchmark - dispersion_penalty))
+        reliability = _clamp_score(forecast_reliability_score, params.score_defaults["reliability"], params)
+        probability = _clamp_score(probability_confidence, params.score_defaults["probability_confidence"], params)
+        quality = _clamp_score(data_quality_score, params.score_defaults["data_quality"], params)
+        benchmark = params.benchmark_confidence_scores["available" if benchmark_available else "unavailable"]
+        penalty = params.dispersion_penalty
+        dispersion_penalty = 0.0 if scenario_dispersion is None else min(penalty["maximum"], scenario_dispersion * penalty["multiplier"])
+        weights = params.confidence_component_weights
+        return max(params.score_bounds["minimum"], min(params.score_bounds["maximum"], weights["reliability"] * reliability + weights["probability"] * probability + weights["quality"] * quality + weights["benchmark"] * benchmark - dispersion_penalty))
 
     @staticmethod
     def _confidence_label(score: float, params: ConsumedParameters) -> str:
@@ -597,12 +605,12 @@ class ValuationEngine:
         probability_confidence: float,
         forecast_reliability: Optional[float],
         data_quality_score: float,
-        sensitivity_perturbation: float,
+        params: ConsumedParameters,
     ) -> tuple[List[str], Dict[str, float], Dict[str, float], Dict[str, float]]:
         base = scenarios["base"]
         if base.fair_value is None or base.eps_forecast is None or base.target_pe is None:
             return [], {}, {}, {}
-        p = sensitivity_perturbation
+        p = params.sensitivity_perturbation
         # One-at-a-time sensitivity on the Stage 7 V1 valuation identity FV = EPS x target P/E.
         # EPS shock: hold the benchmark multiple fixed, recompute FV from perturbed EPS.
         eps_up = calculate_forward_pe_fair_value(base.eps_forecast * (1.0 + p), base.target_pe)
@@ -613,15 +621,18 @@ class ValuationEngine:
         if eps_effect is None or pe_effect is None:
             return [], {}, {}, {}
         drivers = {"EPS": eps_effect, "TARGET_PE": pe_effect}
-        total = max(sum(drivers.values()), 1e-9)
-        reliability = _clamp_score(forecast_reliability, 50.0)
-        probability = _clamp_score(probability_confidence, 50.0)
-        quality = _clamp_score(data_quality_score, 100.0)
-        uncertainty_base = max(0.0, min(100.0, (100.0 - reliability) * 0.5 + (100.0 - probability) * 0.3 + (100.0 - quality) * 0.2))
+        total = max(sum(drivers.values()), params.driver_normalization_floor)
+        reliability = _clamp_score(forecast_reliability, params.score_defaults["reliability"], params)
+        probability = _clamp_score(probability_confidence, params.score_defaults["probability_confidence"], params)
+        quality = _clamp_score(data_quality_score, params.score_defaults["data_quality"], params)
+        w = params.driver_uncertainty_weights
+        lo, hi = params.score_bounds["minimum"], params.score_bounds["maximum"]
+        uncertainty_base = max(lo, min(hi, (hi - reliability) * w["reliability"] + (hi - probability) * w["probability"] + (hi - quality) * w["quality"]))
         ranking = sorted(drivers, key=lambda key: (-drivers[key], key))
-        impact_pct = {key: round(100.0 * value / total, 4) for key, value in drivers.items()}
-        uncertainty = {key: round(uncertainty_base, 4) for key in drivers}
-        review = {key: round(impact_pct[key] * uncertainty[key] / 100.0, 4) for key in drivers}
+        precision = params.output_precision["driver"]
+        impact_pct = {key: round(hi * value / total, precision) for key, value in drivers.items()}
+        uncertainty = {key: round(uncertainty_base, precision) for key in drivers}
+        review = {key: round(impact_pct[key] * uncertainty[key] / hi, precision) for key in drivers}
         return ranking, impact_pct, uncertainty, review
 
     @staticmethod

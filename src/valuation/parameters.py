@@ -88,6 +88,17 @@ MIN_INDUSTRY_PEERS = 8
 MODEL_VERSION = "STAGE7_V1"
 CONTRACT_VERSION = "VALUATION_CONTRACT_V1"
 
+# Output-affecting engine policy values, versioned with the rest of Stage 7.
+SCORE_DEFAULTS = {"reliability": 50.0, "probability_confidence": 50.0, "data_quality": 100.0}
+SCORE_BOUNDS = {"minimum": 0.0, "maximum": 100.0}
+CONFIDENCE_COMPONENT_WEIGHTS = {"reliability": 0.40, "probability": 0.20, "quality": 0.20, "benchmark": 0.20}
+BENCHMARK_CONFIDENCE_SCORES = {"available": 100.0, "unavailable": 25.0}
+DISPERSION_PENALTY = {"multiplier": 50.0, "maximum": 40.0}
+DRIVER_UNCERTAINTY_WEIGHTS = {"reliability": 0.5, "probability": 0.3, "quality": 0.2}
+DRIVER_NORMALIZATION_FLOOR = 1e-9
+OUTPUT_PRECISION = {"pe": 4, "driver": 4, "confidence": 4, "fair_value": 2}
+
+
 # ---------------------------------------------------------------------------
 # P33 — Effective-dated parameter versioning (mechanism only; no policy)
 # ---------------------------------------------------------------------------
@@ -333,6 +344,14 @@ def _genesis_records() -> Tuple[ParameterRecord, ...]:
         _rec("MODEL_VERSION", MODEL_VERSION, "Build identifier stamped on every result; not a registry."),
         _rec("CONTRACT_VERSION", CONTRACT_VERSION, "Contract identifier stamped on every result; not a registry."),
         _rec("INDUSTRY_TARGET_PE", INDUSTRY_TARGET_PE, "Retained empty for backward compatibility; unused in V1."),
+        *(_rec(f"SCORE_DEFAULTS.{k}", v, "Engine input fallback score.") for k, v in SCORE_DEFAULTS.items()),
+        *(_rec(f"SCORE_BOUNDS.{k}", v, "Engine score clamp bound.") for k, v in SCORE_BOUNDS.items()),
+        *(_rec(f"CONFIDENCE_COMPONENT_WEIGHTS.{k}", v, "Confidence component weight.") for k, v in CONFIDENCE_COMPONENT_WEIGHTS.items()),
+        *(_rec(f"BENCHMARK_CONFIDENCE_SCORES.{k}", v, "Benchmark availability confidence score.") for k, v in BENCHMARK_CONFIDENCE_SCORES.items()),
+        *(_rec(f"DISPERSION_PENALTY.{k}", v, "Confidence dispersion penalty setting.") for k, v in DISPERSION_PENALTY.items()),
+        *(_rec(f"DRIVER_UNCERTAINTY_WEIGHTS.{k}", v, "Driver uncertainty weight.") for k, v in DRIVER_UNCERTAINTY_WEIGHTS.items()),
+        _rec("DRIVER_NORMALIZATION_FLOOR", DRIVER_NORMALIZATION_FLOOR, "Driver impact normalization floor."),
+        *(_rec(f"OUTPUT_PRECISION.{k}", v, "Output rounding precision.") for k, v in OUTPUT_PRECISION.items()),
     )
 
 
@@ -345,19 +364,8 @@ GENESIS_VERSION = ParameterSetVersion(
 
 
 def live_genesis_parameter_set() -> ParameterSetVersion:
-    """Genesis set rebuilt from the CURRENT module constants (not import time).
-
-    The legacy, non-point-in-time valuation path calculates with the live module
-    constants (existing, tested behavior). Rebuilding the set on every call makes
-    the recorded values equal the values the calculation actually consumes, even
-    if a module constant was modified after import.
-    """
-    return ParameterSetVersion(
-        model_version=MODEL_VERSION,
-        version_key=GENESIS_VERSION_KEY,
-        effective_from=None,
-        records=_genesis_records(),
-    )
+    """Return the stable import-time Genesis version (compatibility API)."""
+    return GENESIS_VERSION
 
 
 @dataclass(frozen=True)
@@ -460,14 +468,16 @@ class ParameterSetInvalidError(ValueError):
 # record and their ownership is not confirmed by the specification, so they are
 # NOT governed by a parameter set; they are listed so audit metadata cannot
 # imply that the snapshot covers them.
-LITERALS_OUTSIDE_REGISTRY: Tuple[str, ...] = (
-    "CONFIDENCE_FORMULA: component weights 0.40/0.20/0.20/0.20, benchmark scores 100/25, dispersion penalty min(40, dispersion*50)",
-    "SCORE_DEFAULTS: reliability 50, probability confidence 50, data quality 100, clamp range 0-100",
-    "DRIVER_UNCERTAINTY_FORMULA: weights 0.5/0.3/0.2 and impact normalization floor 1e-9",
-    "ROUNDING: fair value 2 decimals, target/forward P/E and driver outputs 4 decimals",
-)
+LITERALS_OUTSIDE_REGISTRY: Tuple[str, ...] = ()
 
 _GROUP_SPECS: Dict[str, Tuple[str, Tuple[str, ...]]] = {
+    "score_defaults": ("SCORE_DEFAULTS", ("reliability", "probability_confidence", "data_quality")),
+    "score_bounds": ("SCORE_BOUNDS", ("minimum", "maximum")),
+    "confidence_component_weights": ("CONFIDENCE_COMPONENT_WEIGHTS", ("reliability", "probability", "quality", "benchmark")),
+    "benchmark_confidence_scores": ("BENCHMARK_CONFIDENCE_SCORES", ("available", "unavailable")),
+    "dispersion_penalty": ("DISPERSION_PENALTY", ("multiplier", "maximum")),
+    "driver_uncertainty_weights": ("DRIVER_UNCERTAINTY_WEIGHTS", ("reliability", "probability", "quality")),
+    "output_precision": ("OUTPUT_PRECISION", ("pe", "driver", "confidence", "fair_value")),
     "scenario_weights": ("SCENARIO_WEIGHTS", ("bear", "base", "bull")),
     "valuation_thresholds": (
         "VALUATION_THRESHOLDS",
@@ -495,6 +505,7 @@ _SCALAR_NAMES: Tuple[str, ...] = (
     "SCENARIO_MULTIPLE_MAX_ABS_ADJUSTMENT",
     "SENSITIVITY_PERTURBATION",
     "MIN_INDUSTRY_PEERS",
+    "DRIVER_NORMALIZATION_FLOOR",
 )
 _STRING_NAMES: Tuple[str, ...] = ("SCENARIO_MULTIPLE_POLICY_VERSION", "MODEL_VERSION", "CONTRACT_VERSION")
 _FAMILIES_NAME = "PROBABILITY_EVIDENCE_FAMILIES"
@@ -534,6 +545,14 @@ class ConsumedParameters:
     min_industry_peers: object
     model_version: str
     contract_version: str
+    score_defaults: Mapping[str, object]
+    score_bounds: Mapping[str, object]
+    confidence_component_weights: Mapping[str, object]
+    benchmark_confidence_scores: Mapping[str, object]
+    dispersion_penalty: Mapping[str, object]
+    driver_uncertainty_weights: Mapping[str, object]
+    output_precision: Mapping[str, object]
+    driver_normalization_floor: object
 
     def snapshot(self) -> Dict[str, object]:
         """Fresh plain (dict/list) deep copy of every recorded value.
@@ -592,6 +611,9 @@ def consume_parameter_set(version: ParameterSetVersion) -> ConsumedParameters:
         or not all(isinstance(item, str) and item.strip() for item in families)
     ):
         raise ParameterSetInvalidError(f"Parameter {_FAMILIES_NAME!r} must be a non-empty sequence of strings.")
+    for key, precision in groups["output_precision"].items():
+        if isinstance(precision, bool) or not isinstance(precision, int) or precision < 0 or precision > 12:
+            raise ParameterSetInvalidError(f"Parameter OUTPUT_PRECISION.{key} must be an integer from 0 to 12.")
 
     consumed_names = tuple(sorted(consumed))
     return ConsumedParameters(
@@ -614,6 +636,14 @@ def consume_parameter_set(version: ParameterSetVersion) -> ConsumedParameters:
         min_industry_peers=scalars["MIN_INDUSTRY_PEERS"],
         model_version=strings["MODEL_VERSION"],
         contract_version=strings["CONTRACT_VERSION"],
+        score_defaults=groups["score_defaults"],
+        score_bounds=groups["score_bounds"],
+        confidence_component_weights=groups["confidence_component_weights"],
+        benchmark_confidence_scores=groups["benchmark_confidence_scores"],
+        dispersion_penalty=groups["dispersion_penalty"],
+        driver_uncertainty_weights=groups["driver_uncertainty_weights"],
+        output_precision=groups["output_precision"],
+        driver_normalization_floor=scalars["DRIVER_NORMALIZATION_FLOOR"],
     )
 
 
@@ -623,7 +653,7 @@ def select_parameter_set_for_valuation(
 ) -> Tuple[ParameterSetVersion, Dict[str, object]]:
     """Choose the parameter set for one valuation, with truthful provenance.
 
-    * Neither argument supplied (legacy): live genesis constants, labelled
+    * Neither argument supplied (legacy): fixed Genesis snapshot, labelled
       ``FIXED_GENESIS_LEGACY`` and ``point_in_time_selection_applied=False``.
       This never claims historical validity.
     * Either argument supplied: explicit effective-dated selection through
@@ -636,8 +666,7 @@ def select_parameter_set_for_valuation(
     caller supplies it and provenance records it as caller-supplied.
     """
     if parameter_registry is None and parameter_as_of is None:
-        live = live_genesis_parameter_set()
-        live_values = {r.parameter_name: r.parameter_value for r in live.records}
+        live_values = {r.parameter_name: r.parameter_value for r in _genesis_records()}
         import_values = {r.parameter_name: r.parameter_value for r in GENESIS_VERSION.records}
         return live, {
             "mode": "FIXED_GENESIS_LEGACY",
