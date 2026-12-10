@@ -1548,6 +1548,20 @@ def test_p32_empty_fact_key_is_rejected_as_invalid_provenance():
         )
 
 
+@pytest.mark.parametrize("version", [0, -1, "7", True])
+def test_p32_invalid_report_version_id_is_rejected(version):
+    invalid = ForecastInputRef(
+        fact_key="EPS",
+        report_version_id=version,
+        available_at=datetime(2025, 12, 1),
+        source="CODAL",
+    )
+    with pytest.raises(ValueError, match="positive integer or None"):
+        ValuationEngine().calculate_valuation(
+            **_p32_kwargs(forecast_input_refs=[invalid])
+        )
+
+
 def test_p53_embedded_forecast_input_ref_at_cutoff_is_enforced_and_accepted():
     forecast = _p53_stage5_forecast([ForecastInputRef(
         fact_key="seasonal_baseline_revenue",
