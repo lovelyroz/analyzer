@@ -383,6 +383,13 @@ class ValuationEngine:
                 raise ValueError("Stage 7 forecast-input provenance requires a non-empty fact_key.")
             available_at = normalize_datetime(getattr(ref, "available_at", None))
             version = getattr(ref, "report_version_id", None)
+            if version is not None and (
+                isinstance(version, bool) or not isinstance(version, int) or version <= 0
+            ):
+                raise ValueError(
+                    "Stage 7 forecast-input provenance report_version_id must be "
+                    f"a positive integer or None (received {version!r})."
+                )
             if available_at is None:
                 raise ValueError(
                     "Stage 7 V1 cannot verify forecast-input provenance without "
