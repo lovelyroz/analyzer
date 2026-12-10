@@ -514,3 +514,16 @@ A repository-level cross-check confirms that the seeded FinancialMetric(metric_c
 **Decision for Stage 7:** do not implement the Historical TTM EPS query by selecting metric_code='EPS' alone, and do not assume a period basis (annual, TTM, YTD, or standalone) from the metric name. Task **023 · S7-T014** remains BLOCKED until the EPS source definition, approval state and period semantics are evidenced. Task **024 · S7-T015** remains BLOCKED behind that contract; its candidate selector must pair a valid EPS observation with a market-price observation that is temporally compatible and source-traceable. This is a concrete source-contract blocker, not a generic absence of Stage 5 period candidates.
 
 **Independent implementation defect remains visible:** src/valuation/engine.py still accepts plain historical_pe_values floats and uses their median as the active Target P/E basis. This is not compliant with OA1.1–OA1.3. It must be retired or fail-closed as part of the replacement source-backed historical valuation path; it must not be preserved as a silent fallback. No code or tests were changed/run in this evidence pass.
+
+
+## Proposed EPS Mapping Boundary — Technical Disposition — 2026-12-10
+
+Based on DB_DES_016, source row A41 is the only evidenced candidate in the reviewed Parsian T01 sample for **basic EPS / net profit per share**, with an explicit Rial-per-share label. The safe technical disposition is:
+
+1. Treat A41 only as a **candidate reported basic-EPS observation**, not as an approved generic EPS or TTM EPS metric.
+2. Preserve the source value in Rial/share; never apply the million-Rial monetary scaling rule.
+3. Do not derive TTM EPS by summing reported quarterly/YTD per-share values. Changes in weighted-average shares and the unresolved YTD-versus-standalone period identity can make that sum incorrect.
+4. For Historical TTM P/E, accept either (a) a source-approved, explicitly identified TTM EPS observation, or (b) an independently approved derivation contract based on attributable net profit and the appropriate weighted-average share denominator over the trailing twelve months. Neither contract is currently evidenced.
+5. Keep basic/diluted identity, period basis, audit/restatement selection, and publication availability as explicit mapping/selection dimensions; do not collapse them into a generic EPS label.
+
+**Implementation consequence:** no production EPS query or OA1.5 fallback selector should be merged until one of those TTM EPS contracts is approved and test fixtures can represent it without synthetic assumptions. This does not prevent implementing independent structural validation and a fail-closed response for missing/unapproved EPS evidence, but it does prevent a numeric Historical TTM P/E from being produced.
