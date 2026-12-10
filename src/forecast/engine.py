@@ -1057,7 +1057,8 @@ class ForecastEngine:
         if horizon not in SUPPORTED_HORIZONS:
             raise ValueError(f"Unsupported Stage 5 horizon: {horizon}")
 
-        cutoff = normalize_datetime(data_cutoff_datetime) or datetime.now(timezone.utc)
+        supplied_cutoff = normalize_datetime(data_cutoff_datetime)
+        cutoff = supplied_cutoff or datetime.now(timezone.utc)
         params = self._merge_parameters(financial_context)
         sign_change = self._sign_change(financial_context)
 
@@ -1185,7 +1186,17 @@ class ForecastEngine:
                 "p_nav",
             ),
             "data_cutoff_datetime": cutoff.isoformat(),
-            "pit_valid": pit_ok,
+            # Keep the historical runtime fallback for calculation compatibility,
+            # but never describe it as a caller-provided temporal boundary.
+            "pit_valid": pit_ok if supplied_cutoff is not None else None,
+            "data_cutoff_source": (
+                "CALLER_SUPPLIED" if supplied_cutoff is not None
+                else "STAGE5_RUNTIME_FALLBACK_UNVERIFIED"
+            ),
+            "temporal_provenance_status": (
+                "PIT_CHECKED_AGAINST_CALLER_CUTOFF" if supplied_cutoff is not None
+                else "UNVERIFIABLE_NO_CALLER_CUTOFF"
+            ),
             "eps_attributable_basis": self._eps_attributable_basis(context),
             "input_refs": [
                 {"fact_key": ref.fact_key, "report_version_id": ref.report_version_id,

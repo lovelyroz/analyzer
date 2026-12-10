@@ -1,4 +1,5 @@
 import math
+from collections.abc import Mapping
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Sequence
 
@@ -80,9 +81,17 @@ class ValuationEngine:
         # D9: the effective data cutoff is determined BEFORE parameter selection
         # so that, when a dated selection is requested, it is the governing
         # timestamp. ``valuation_date`` is never used as a substitute.
-        if data_cutoff_datetime is None:
+        caller_cutoff = normalize_datetime(data_cutoff_datetime)
+        if caller_cutoff is None:
             data_cutoff_datetime = forecast_result.data_cutoff_datetime
+        else:
+            data_cutoff_datetime = caller_cutoff
         data_cutoff_datetime = normalize_datetime(data_cutoff_datetime)
+        temporal_cutoff_source = (
+            "CALLER_SUPPLIED" if caller_cutoff is not None else
+            forecast_result.assumptions.get("data_cutoff_source") or
+            ("FORECAST_RESULT_CUTOFF" if data_cutoff_datetime is not None else "NOT_PROVIDED")
+        )
         governing_as_of, as_of_source = self._resolve_parameter_governing_timestamp(
             parameter_registry, parameter_as_of, data_cutoff_datetime
         )
@@ -129,11 +138,18 @@ class ValuationEngine:
         embedded_refs = forecast_result.assumptions.get("input_refs")
         if embedded_refs is not None:
             normalized_embedded_refs = tuple(
-                ref if isinstance(ref, ForecastInputRef)
-                else ForecastInputRef.from_mapping(ref)
+                self._coerce_forecast_input_ref(ref)
                 for ref in embedded_refs
             )
-            forecast_input_refs = tuple(forecast_input_refs or ()) + normalized_embedded_refs
+            forecast_input_refs = tuple(
+                self._coerce_forecast_input_ref(ref)
+                for ref in (forecast_input_refs or ())
+            ) + normalized_embedded_refs
+        else:
+            forecast_input_refs = tuple(
+                self._coerce_forecast_input_ref(ref)
+                for ref in (forecast_input_refs or ())
+            )
         self._reject_unverifiable_forecast_refs(
             forecast_input_refs=forecast_input_refs,
             data_cutoff_datetime=data_cutoff_datetime,
@@ -142,6 +158,7 @@ class ValuationEngine:
             forecast_input_refs=forecast_input_refs,
             data_cutoff_datetime=data_cutoff_datetime,
             forecast_assumptions=forecast_result.assumptions,
+            data_cutoff_source=temporal_cutoff_source,
         )
         probabilities, probability_meta = self._resolve_probabilities(
             probability_adjustments=probability_adjustments,
@@ -252,6 +269,7 @@ class ValuationEngine:
             "set_model_version": params.set_model_version,
             "effective_from": None if params.effective_from is None else normalize_datetime(params.effective_from).isoformat(),
             "data_cutoff_datetime": None if data_cutoff_datetime is None else data_cutoff_datetime.isoformat(),
+            "data_cutoff_source": temporal_cutoff_source,
             "data_cutoff_used_for_parameter_selection": cutoff_governed,
         }
         parameter_consumption = {
@@ -359,6 +377,21 @@ class ValuationEngine:
         return sum(1 for value in values if value is not None and value == value and value > 0)
 
     @staticmethod
+    def _coerce_forecast_input_ref(ref: object) -> ForecastInputRef:
+        if isinstance(ref, ForecastInputRef):
+            return ref
+        if isinstance(ref, Mapping):
+            try:
+                return ForecastInputRef.from_mapping(dict(ref))
+            except (KeyError, TypeError, ValueError, OverflowError) as exc:
+                raise ValueError(
+                    "forecast-input reference must contain a valid fact_key and available_at."
+                ) from exc
+        raise ValueError(
+            "forecast-input references must be ForecastInputRef records or mappings."
+        )
+
+    @staticmethod
     def _reject_unverifiable_forecast_refs(
         forecast_input_refs: Optional[Sequence[ForecastInputRef]],
         data_cutoff_datetime: Optional[datetime],
@@ -381,7 +414,12 @@ class ValuationEngine:
             fact_key = getattr(ref, "fact_key", None)
             if not isinstance(fact_key, str) or not fact_key.strip():
                 raise ValueError("Stage 7 forecast-input provenance requires a non-empty fact_key.")
-            available_at = normalize_datetime(getattr(ref, "available_at", None))
+            try:
+                available_at = normalize_datetime(getattr(ref, "available_at", None))
+            except (TypeError, ValueError, OverflowError, AttributeError) as exc:
+                raise ValueError(
+                    "Stage 7 forecast-input provenance available_at must be a valid datetime or ISO-8601 value."
+                ) from exc
             version = getattr(ref, "report_version_id", None)
             if version is not None and (
                 isinstance(version, bool) or not isinstance(version, int) or version <= 0
@@ -409,6 +447,7 @@ class ValuationEngine:
         forecast_input_refs: Optional[Sequence[ForecastInputRef]],
         data_cutoff_datetime: Optional[datetime],
         forecast_assumptions: Optional[Dict[str, object]] = None,
+        data_cutoff_source: Optional[str] = None,
     ) -> Dict[str, object]:
         """Describe what Stage 7 actually verified without overstating PIT.
 
@@ -422,15 +461,19 @@ class ValuationEngine:
         undeclared = list(assumptions.get("undeclared_mandatory_inputs") or ())
         dropped = list(assumptions.get("pit_dropped_values") or ())
         stage5_pit_valid = assumptions.get("pit_valid")
+        cutoff_unverified = data_cutoff_source == "STAGE5_RUNTIME_FALLBACK_UNVERIFIED"
 
         if not refs and dropped:
             status = "PARTIAL_STAGE5_INPUTS_DROPPED_NO_ACCEPTED_REFS"
-            temporal_status = "STAGE5_DROPPED_INPUTS_RECORDED"
+            temporal_status = (
+                "STAGE5_DROPPED_INPUTS_UNVERIFIED_NO_CALLER_CUTOFF"
+                if cutoff_unverified else "STAGE5_DROPPED_INPUTS_RECORDED"
+            )
         elif not refs:
             status = "UNVERIFIABLE_NO_DECLARED_REFS"
             temporal_status = "NOT_VERIFIABLE"
-        elif data_cutoff_datetime is None:
-            status = "UNVERIFIABLE_NO_DATA_CUTOFF"
+        elif data_cutoff_datetime is None or cutoff_unverified:
+            status = "UNVERIFIABLE_NO_CALLER_CUTOFF"
             temporal_status = "NOT_VERIFIABLE"
         else:
             temporal_status = "DECLARED_REFS_WITHIN_CUTOFF"
@@ -451,6 +494,7 @@ class ValuationEngine:
                 None if data_cutoff_datetime is None
                 else data_cutoff_datetime.isoformat()
             ),
+            "data_cutoff_source": data_cutoff_source or "NOT_PROVIDED",
             "accepted_ref_count": len(refs),
             "accepted_fact_keys": [ref.fact_key for ref in refs],
             "undeclared_mandatory_inputs": undeclared,

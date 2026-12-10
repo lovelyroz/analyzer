@@ -201,3 +201,45 @@ Task 029 · S7-T007 را DONE اعلام نمی‌کنم. هدف اصلیِ جل
 
 هیچ pytest یا تست دیگری، script، migration، برنامه، عملیات دیتابیس، lint، benchmark یا فرمان Git اجرا نشد. دیتابیس عملیاتی دست‌نخورده ماند.
 
+## S7-IMPLEMENT-063 — Task 030 · S7-T008
+### یکپارچگی provenance زمانی در مسیر Forecast به Valuation
+
+#### فایل‌های بررسی‌شده
+- طبق فهرست مجاز PROMPT: `WORKFLOW_RULES.md`، `STAGE7_MASTER_WORKING_PACKET.md`، `src/forecast/schema.py`، `src/valuation/engine.py`، `src/valuation/schema.py`، `src/valuation/service.py`، `src/tests/test_stage7_valuation.py` و `src/tests/test_stage789_service_interface.py`.
+- `src/forecast/engine.py` نیز برای ردیابی cutoff داخلی Stage 5 و جداسازی refs پذیرفته‌شده از refs ردشده لازم بود. دلیل بررسی و ضرورت تغییر محدود آن پیش از بازکردن/ویرایش در همین گزارش ثبت شد.
+- گزارش‌های پیشین در `reply.md` حفظ شدند؛ این بخش گزارش نهایی همین مأموریت است.
+
+#### فایل‌های واقعاً تغییرکرده
+- `src/forecast/engine.py`: زمان `datetime.now()` همچنان برای سازگاری محاسبات قبلی استفاده می‌شود، اما منبع cutoff و وضعیت زمانی جداگانه در assumptions ثبت می‌شوند. بدون cutoff ارسالی، `pit_valid` دیگر به‌عنوان اعتبارسنجی PIT گزارش نمی‌شود و مقدارش `None` است؛ وضعیت به `UNVERIFIABLE_NO_CALLER_CUTOFF` تغییر می‌کند.
+- `src/valuation/engine.py`: refs نگاشتی به‌صورت کنترل‌شده به `ForecastInputRef` تبدیل می‌شوند؛ refs فاقد fact key، timestamp معتبر یا report version معتبر رد می‌شوند. cutoff ارسالی، cutoff موجود در Forecast و منبع fallback از هم قابل‌تشخیص‌اند. خروجی provenance در صورت نبود مرز واقعی، ادعای اعتبار زمانی نمی‌کند. تاریخ ارزش‌گذاری جای cutoff داده را نمی‌گیرد.
+- `src/tests/test_stage7_valuation.py`: پوشش timezoneهای متفاوت با instant یکسان، منع استفاده از `valuation_date` به‌عنوان cutoff و آشکارسازی cutoff اجرایی Stage 5 اضافه شد.
+- `src/tests/test_stage789_service_interface.py`: آزمون مسیر واقعی سرویس Stage 7 تا Stage 9 اکنون انتقال provenance اعلام‌شده از Forecast و metadata منبع cutoff را نیز بررسی می‌کند.
+- `reply.md`: همین گزارش افزوده شد. `src/forecast/schema.py`، `src/valuation/schema.py` و `src/valuation/service.py` تغییر نکردند.
+
+#### قرارداد قبل و بعد
+پیش از این تغییر، Stage 5 در نبود cutoff ارسالی زمان اجرا را به‌عنوان cutoff محاسباتی به‌کار می‌برد و Stage 7 نمی‌توانست آن را از cutoff معتبر caller تشخیص دهد. اکنون رفتار عددی legacy Stage 5 حفظ شده، اما این timestamp به‌عنوان مرز اثبات‌شده معرفی نمی‌شود. Stage 7 فقط refs پذیرفته‌شده در `assumptions.input_refs` را بررسی می‌کند و refs ردشده در `__input_refs` را ورودی valuation تلقی نمی‌کند. نبود refs، نبود cutoff و refs نامعتبر وضعیت‌های متمایز دارند؛ timestamp مفقود/نامعتبر و ref نامعتبر fail-closed هستند، instantهای معادل با timezoneهای متفاوت پذیرفته می‌شوند و ref پس از cutoff رد می‌شود.
+
+#### وضعیت‌های provenance
+- `DECLARED_REFS_VERIFIED_COVERAGE_UNPROVEN`: refs اعلام‌شده با cutoff معتبر بررسی شده‌اند؛ این وضعیت فقط همان refs را پوشش می‌دهد و Full PIT یا پوشش همه ورودی‌ها را ادعا نمی‌کند.
+- `UNVERIFIABLE_NO_DECLARED_REFS`: مسیر legacy بدون refs؛ محاسبه ادامه می‌یابد ولی PIT تأییدشده گزارش نمی‌شود.
+- `UNVERIFIABLE_NO_CALLER_CUTOFF`: refs ممکن است تاریخ داشته باشند، اما cutoff معتبر برای مقایسه وجود ندارد.
+- `PARTIAL_STAGE5_INPUTS_DROPPED_NO_ACCEPTED_REFS`: Stage 5 refهایی را حذف کرده و هیچ ref پذیرفته‌شده‌ای به Stage 7 نرسیده است؛ اگر cutoff فقط fallback اجرایی باشد، `temporal_status` صریحاً `STAGE5_DROPPED_INPUTS_UNVERIFIED_NO_CALLER_CUTOFF` است.
+- refs ناقص/نامعتبر یا refs منتشرشده پس از cutoff باعث خطا می‌شوند، نه ادعای اعتبار.
+
+#### آزمون‌ها و محدودیت‌های اجرا
+آزمون‌های جدید به رفتارهای بالا و مسیر واقعی سرویس مربوط‌اند؛ انتظار می‌رود خروجی‌های مالی و EPS همان مقادیر ورودی بمانند، چون تغییرات به تشخیص منبع cutoff و metadata provenance محدود شده‌اند. هیچ آزمونی در این مأموریت اجرا نشده است، چون PROMPT اجرای pytest را به مالک واگذار کرده است.
+
+PROMPT دو بار رد خودکار برای تغییر رفتار fallback زمان اجرا و برای تغییر مسیر انتخاب as-of صادر کرد. آن تغییرات اعمال نشدند. در نتیجه، Stage 5 هنوز fallback زمان اجرا را در محاسبه/فیلتر legacy به‌کار می‌گیرد؛ اکنون این fallback در provenance به‌صراحت غیرقابل‌اثبات علامت‌گذاری می‌شود، اما جایگزین‌کردن رفتار محاسباتی آن در این بسته انجام نشده است. این محدودیت باید پیش از ادعای صحت تاریخی کامل مدنظر باشد. پوشش کامل fact-to-value، اعتبار تاریخی منبع و publication timestamp، Full PIT و Historical Validity همچنان اثبات نشده‌اند. D6 و OA1.5 نیز خارج از این مأموریت و باز باقی می‌مانند.
+
+#### اعتبارسنجی پیشنهادی برای مالک
+متمرکز:
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py src/tests/test_stage789_service_interface.py -q
+```
+
+گسترده:
+```powershell
+python -m pytest src/tests -q
+```
+
+هیچ pytest، تست دیگر، script، migration، برنامه، عملیات دیتابیس، lint، benchmark یا فرمان Git اجرا نشد. `WORKFLOW_RULES.md` و `STAGE7_MASTER_WORKING_PACKET.md` فقط خوانده شدند؛ داشبورد و وضعیت Taskها تغییر نکردند. هیچ commit یا تغییر دیتابیس عملیاتی انجام نشد.

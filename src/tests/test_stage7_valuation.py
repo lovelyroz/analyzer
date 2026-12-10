@@ -1457,7 +1457,10 @@ def _p32_kwargs(**overrides):
     return params
 
 
-def _p53_stage5_forecast(input_refs=None):
+def _p53_stage5_forecast(
+    input_refs=None,
+    data_cutoff_datetime=datetime(2026, 1, 1, tzinfo=timezone.utc),
+):
     """Produce a real Stage 5 result with declared provenance for P53.1."""
     context = {
         "seasonality_valid": True,
@@ -1476,7 +1479,7 @@ def _p53_stage5_forecast(input_refs=None):
         forecast_period_id=101,
         industry_code="PETROCHEMICAL",
         financial_context=context,
-        data_cutoff_datetime=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        data_cutoff_datetime=data_cutoff_datetime,
     )
 
 
@@ -1515,6 +1518,41 @@ def test_p32_input_ref_at_cutoff_boundary_accepted():
     )
     assert result.expected_fair_value == 1260.0
     assert result.valuation_status == "ATTRACTIVE"
+
+
+def test_p32_timezone_equivalent_reference_is_accepted_at_cutoff():
+    from datetime import timedelta
+
+    result = ValuationEngine().calculate_valuation(
+        **_p32_kwargs(
+            data_cutoff_datetime=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            forecast_input_refs=[_p32_ref(
+                datetime(2026, 1, 1, 3, tzinfo=timezone(timedelta(hours=3)))
+            )],
+        )
+    )
+    provenance = result.metadata["forecast_input_provenance"]
+    assert provenance["status"] == "DECLARED_REFS_VERIFIED_COVERAGE_UNPROVEN"
+    assert provenance["data_cutoff_datetime"] == "2026-01-01T00:00:00+00:00"
+    assert provenance["accepted_ref_count"] == 1
+
+
+def test_p32_valuation_date_is_not_used_as_a_data_cutoff():
+    forecast = make_forecast()
+    forecast.data_cutoff_datetime = None
+    result = ValuationEngine().calculate_valuation(
+        **_p32_kwargs(
+            forecast_result=forecast,
+            valuation_date=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            forecast_input_refs=[_p32_ref(datetime(2025, 12, 1, tzinfo=timezone.utc))],
+        )
+    )
+    provenance = result.metadata["forecast_input_provenance"]
+    assert provenance["data_cutoff_datetime"] is None
+    assert provenance["data_cutoff_source"] == "NOT_PROVIDED"
+    assert provenance["status"] == "UNVERIFIABLE_NO_CALLER_CUTOFF"
+    assert provenance["temporal_status"] == "NOT_VERIFIABLE"
+    assert provenance["point_in_time_claim"] is False
 
 
 def test_p32_input_ref_missing_date_rejected():
@@ -1662,6 +1700,21 @@ def test_p53_stage5_forecast_without_provenance_preserves_legacy_path():
         **_p32_kwargs(forecast_result=forecast)
     )
 
+    assert result.scenarios["base"].eps_forecast == forecast.scenario_forecasts.base.eps
+
+
+def test_p53_stage5_runtime_cutoff_fallback_is_not_reported_as_verified():
+    forecast = _p53_stage5_forecast(data_cutoff_datetime=None)
+    assert forecast.assumptions["data_cutoff_source"] == "STAGE5_RUNTIME_FALLBACK_UNVERIFIED"
+    assert forecast.assumptions["temporal_provenance_status"] == "UNVERIFIABLE_NO_CALLER_CUTOFF"
+    assert forecast.assumptions["pit_valid"] is None
+
+    result = ValuationEngine().calculate_valuation(**_p32_kwargs(forecast_result=forecast))
+    provenance = result.metadata["forecast_input_provenance"]
+    assert provenance["data_cutoff_source"] == "STAGE5_RUNTIME_FALLBACK_UNVERIFIED"
+    assert provenance["status"] == "UNVERIFIABLE_NO_DECLARED_REFS"
+    assert provenance["temporal_status"] == "NOT_VERIFIABLE"
+    assert provenance["point_in_time_claim"] is False
     assert result.scenarios["base"].eps_forecast == forecast.scenario_forecasts.base.eps
 
 

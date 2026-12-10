@@ -1,270 +1,141 @@
-# S7-IMPLEMENT-062 — Task 029 · S7-T007
-## Immutable Parameter Governance — Substantial Implementation
+# S7-IMPLEMENT-063 — Task 030 · S7-T008
+## Runtime Temporal Provenance Integrity — Implementation Package
 
-### BLOCK 1 — AGENT INSTRUCTIONS
+### مأموریت
 
-## 1. Mission
+یک پیاده‌سازی واقعی و یکپارچه برای تقویت اعتبارسنجی temporal provenance در مرز Stage 5 Forecast و Stage 7 Valuation انجام بده.
 
-This is a CODE-CHANGING implementation task, not an audit or documentation-only task.
+هدف این مأموریت صرفاً اضافه‌کردن چند تست یا گزارش‌نویسی نیست. باید قرارداد runtime، رفتار Engine، metadata خروجی و regression coverage با یکدیگر هماهنگ شوند.
 
-Implement a coherent, production-quality parameter-governance package for Stage 7 valuation. The objective is to ensure that every output-affecting parameter actually consumed by the valuation engine belongs to an immutable, identifiable parameter-set version, and that changing a parameter requires a new version rather than silently changing the behavior of an existing version.
+### 1. ابتدا وضعیت واقعی کد را تعیین کن
 
-The previous implementation only added a runtime type check for `effective_from`. Do not repeat that work or stop after another small validation change.
-
-The expected result is a meaningful cross-file implementation with regression tests.
-
-Primary task:
-**029 · S7-T007 — D9/PIT and dated parameters**
-
-This implementation addresses the immutable-model-version and parameter-consumption parts of Task 029. It does NOT close the remaining evidence, backdating, historical-vintage, calibration, or Benchmark P/E provenance requirements.
-
-## 2. Required initial files
-
-Read these files first:
-
-1. `WORKFLOW_RULES.md` — read-only; governing workflow rules.
-2. `STAGE7_MASTER_WORKING_PACKET.md` — read-only; authoritative task contract.
-3. `src/valuation/parameters.py`
-4. `src/valuation/engine.py`
-5. `src/valuation/service.py`
-6. `src/valuation/schema.py`
-7. `src/tests/test_stage7_valuation.py`
-8. `src/tests/test_stage789_service_interface.py`
-9. `reply.md` — read existing reports; append this task's report only.
-
-Do not inspect unrelated files initially.
-
-Before inspecting any additional file, append its exact path and a concise technical reason to `reply.md`. Additional inspection is permitted only when genuinely required to complete this implementation.
-
-## 3. Implementation work
-
-### Task 029-A — Establish one authoritative immutable parameter source
-
-Trace every parameter and configuration value that can affect the output of the active valuation calculation.
-
-Create an explicit inventory covering, at minimum:
-
-- scenario weights;
-- scenario multiple adjustments and their policy bounds;
-- probability evidence families and blend;
-- valuation status thresholds;
-- confidence thresholds;
-- risk thresholds;
-- alert thresholds;
-- sensitivity parameters;
-- benchmark-selection configuration;
-- model and contract identifiers;
-- any other parameter actually read by the active engine.
-
-For every item, establish whether it is:
-
-1. represented in `ParameterSetVersion`;
-2. consumed from the selected parameter set;
-3. merely recorded as metadata;
-4. still read directly from a mutable module constant.
-
-Do not leave an output-affecting parameter outside the versioned consumption path.
-
-### Task 029-B — Remove live mutable Genesis drift
-
-The current implementation documents that `live_genesis_parameter_set()` rebuilds the Genesis snapshot from current module constants.
-
-Review this behavior carefully.
-
-Implement a stable, immutable Genesis snapshot so that:
-
-- the default legacy execution path uses a fixed snapshot;
-- mutating a module-level dictionary or changing a module-level parameter after initialization cannot silently alter an already-established parameter version;
-- the values actually consumed by the engine match the selected parameter snapshot;
-- the snapshot is detached from all mutable source objects;
-- a material parameter change requires a new explicit parameter-set version;
-- the same version identity cannot silently represent different parameter contents inside one registry.
-
-Preserve existing public API compatibility where reasonably possible. If a compatibility function must remain, make its semantics explicit and ensure it cannot reintroduce mutable Genesis drift.
-
-Do not invent an effective date for Genesis. Genesis must remain undated and must never become eligible for historical as-of selection.
-
-### Task 029-C — Make the Engine consume the selected version consistently
-
-Review all parameter reads in `src/valuation/engine.py` and its directly relevant service boundary.
-
-Refactor the execution path so that the calculation consumes the selected `ParameterSetVersion` consistently.
-
-Requirements:
-
-- No output-affecting parameter may be read from a mutable module constant after parameter selection.
-- The selected parameter version and its snapshot must describe the values actually consumed.
-- Metadata must not claim that a parameter was consumed if the engine bypassed the registry and read another source.
-- Recorded-but-unused compatibility fields must remain clearly distinguished from consumed fields.
-- Legacy execution must retain the existing approved numeric values and financial behavior.
-- Historical as-of execution must continue to fail closed when no dated version covers the requested instant.
-- A future-effective version must never leak into an earlier calculation.
-- Ambiguous effective dates must continue to fail closed.
-- No current or future parameter value may be silently substituted for a missing historical version.
-
-If the current architecture cannot safely satisfy a requirement without changing an owner-approved financial contract, do not invent that contract. Implement the independent safe portions and document the exact remaining boundary.
-
-### Task 029-D — Enforce version integrity
-
-Strengthen the registry/version contract where justified by the existing architecture.
-
-At minimum, assess and implement:
-
-- unique parameter names within a version;
-- deterministic handling of duplicate or missing parameter records;
-- complete parameter coverage for every value required by the active engine;
-- rejection of conflicting contents for an identical version identity;
-- deep immutability of nested parameter values;
-- immutable version collections;
-- deterministic parameter resolution;
-- explicit failure for missing required parameter keys.
-
-Do not impose artificial restrictions on test-only synthetic versions unless those restrictions are necessary at the actual production consumption boundary.
-
-Do not add a database-backed registry. The current architecture is an in-code, version-controlled registry.
-
-### Task 029-E — Regression and adversarial test package
-
-Add a substantial set of regression tests to `src/tests/test_stage7_valuation.py`, and to `test_stage789_service_interface.py` only where the real service boundary needs coverage.
-
-Tests must cover, where applicable:
-
-1. Mutation of the original source dictionary after version construction.
-2. Mutation of nested lists/dictionaries after version construction.
-3. Mutation of module-level parameter dictionaries after Genesis initialization.
-4. Mutation/reassignment of module-level scalar parameters after Genesis initialization.
-5. Proof that the default calculation consumes the immutable Genesis snapshot.
-6. Proof that the recorded snapshot equals the actual consumed parameter values.
-7. Proof that every output-affecting engine parameter is registered and consumed through the selected version.
-8. Duplicate parameter-name rejection.
-9. Missing required parameter rejection at the production consumption boundary.
-10. Conflicting contents for the same version identity.
-11. Preservation of exact-key version resolution.
-12. Preservation of deterministic as-of selection.
-13. Preservation of fail-closed behavior when no dated version exists.
-14. Preservation of rejection of future-effective versions.
-15. Preservation of ambiguity rejection for equal effective dates.
-16. Preservation of legacy numeric output for unchanged Genesis values.
-17. Preservation of the distinction between consumed and recorded-only parameters.
-18. Proof that a new version can change a parameter without mutating the previous version.
-19. Proof that repeated calculations using the same immutable version produce the same financial outputs, excluding legitimate calculation timestamps.
-20. Proof that no historical date or PIT evidence is fabricated.
-
-Do not weaken, delete, skip, or rewrite existing tests merely to make the new implementation pass.
-
-If an existing test asserts the old mutable-Genesis behavior, replace that assertion only after the new intended contract is implemented, and explain the exact reason in the report.
-
-## 4. Non-negotiable financial constraints
-
-- Do not change any financial formula.
-- Do not change scenario weights or probabilities.
-- Do not change thresholds, bounds, risk grades, alert semantics, or rounding.
-- Do not activate deferred drivers.
-- Do not introduce sector-specific formulas.
-- Do not reintroduce Industry P/E into the active relative valuation path.
-- Do not invent historical parameter dates.
-- Do not fabricate historical vintages, calibration evidence, or benchmark provenance.
-- Do not claim full PIT.
-- Do not create a database-backed parameter registry.
-- Do not add migrations or modify the operational database.
-
-This task is parameter-governance implementation, not financial-model redesign.
-
-## 5. Scope of permitted changes
-
-You may modify:
-
-- `src/valuation/parameters.py`
-- `src/valuation/engine.py`
-- `src/valuation/service.py` only if a necessary integration change is demonstrated
-- `src/valuation/schema.py` only if a necessary contract change is demonstrated
-- `src/tests/test_stage7_valuation.py`
-- `src/tests/test_stage789_service_interface.py`
-- `reply.md` — append the report; do not delete or rewrite historical reports
-
-Do not modify:
+فقط برای شناخت وضعیت فعلی این فایل‌ها را بخوان:
 
 - `WORKFLOW_RULES.md`
 - `STAGE7_MASTER_WORKING_PACKET.md`
-- any migration;
-- any database file;
-- unrelated valuation or financial modules;
-- any other test suite unless the dependency is explicitly justified and recorded first.
+- `src/forecast/schema.py`
+- `src/valuation/engine.py`
+- `src/valuation/schema.py`
+- `src/valuation/service.py`
+- `src/tests/test_stage7_valuation.py`
+- `src/tests/test_stage789_service_interface.py`
 
-Do not create a new task number or change existing task statuses.
+در Task 029 دو گزارش متناقض در `reply.md` وجود دارد. گزارش اول از تغییرات واقعی در `parameters.py` و `engine.py` خبر می‌دهد و گزارش بعدی ادعا می‌کند هیچ فایل کد یا تستی تغییر نکرده است.
 
-## 6. Required implementation depth
+این تناقض را با بررسی کد فعلی و تست‌ها حل کن. گزارش نهایی باید وضعیت واقعی repository را منعکس کند، نه متن گزارش‌های قبلی را.
 
-This is not accepted as complete if the result consists only of:
+Task 029 را در این مأموریت دوباره پیاده‌سازی نکن و فایل‌های آن را بدون ضرورت تغییر نده.
 
-- a new type check;
-- comments or documentation;
-- a report describing existing behavior;
-- a single isolated test;
-- a new wrapper that leaves the engine reading mutable constants;
-- a registry that records values but is bypassed during calculation.
+### 2. Runtime provenance contract
 
-The implementation must connect the parameter registry, immutable snapshot, engine consumption, and regression tests into one coherent execution path.
+مسیر فعلی Forecast → Valuation را به‌صورت کامل بررسی و قرارداد زیر را پیاده‌سازی کن:
 
-If the current architecture prevents any part of this, implement all independent safe portions rather than stopping at the first blocker.
+- هر `ForecastInputRef` ارائه‌شده باید از نظر ساختار و اطلاعات زمانی قابل اعتبارسنجی باشد.
+- `fact_key` نباید خالی یا نامعتبر باشد.
+- `available_at` باید تاریخ معتبر و قابل نرمال‌سازی به UTC داشته باشد.
+- `report_version_id` در صورت وجود باید مقدار معتبر باشد.
+- داده‌ای که `available_at` آن پس از `data_cutoff_datetime` است نباید وارد محاسبهٔ Valuation شود.
+- ref فاقد زمان نباید به‌عنوان provenance معتبر تلقی شود.
+- تفاوت timezoneها نباید باعث پذیرش یا رد اشتباه یک reference شود.
+- اگر cutoff موجود نیست، هیچ timestamp جایگزینی اختراع نکن.
+- `valuation_date` را جایگزین data cutoff نکن.
+- refs ردشده در Stage 5 را با refs پذیرفته‌شده مخلوط نکن.
 
-## 7. Verification constraints
+### 3. وضعیت provenance در خروجی
 
-Do NOT run:
+خروجی Valuation باید وضعیت temporal provenance را به‌شکل صریح و قابل ممیزی مشخص کند.
 
-- pytest or any other tests;
-- scripts;
-- migrations;
-- the application;
-- database operations;
-- linters or benchmarks;
-- Git commands or commits.
+حداقل باید میان این وضعیت‌ها تمایز وجود داشته باشد:
 
-The user runs tests manually.
+- provenance معتبر و قابل بررسی برای refs ارائه‌شده؛
+- provenance ارائه‌نشده یا غیرقابل اثبات در مسیر legacy؛
+- provenance ناقص یا نامعتبر که باید fail-closed شود.
 
-Provide exact test commands, including one focused command and one broader regression command.
+این وضعیت‌ها نباید با یکدیگر اشتباه شوند.
 
-Suggested focused command:
+نبود refs نباید به‌عنوان PIT validation موفق گزارش شود. در عین حال، رفتار سازگاری legacy را بدون تصمیم فنی روشن و تست رگرسیون نشکن.
 
-`python -m pytest src/tests/test_stage7_valuation.py src/tests/test_stage789_service_interface.py -q`
+اگر لازم است metadata جدیدی به `ValuationResult` اضافه شود، آن را با قراردادهای فعلی schema و مصرف‌کنندگان سازگار کن.
 
-Identify any additional tests that are genuinely required by the changed files.
+### 4. اتصال provenance به دادهٔ مصرف‌شده
 
-## 8. Required report in reply.md
+بررسی کن که refs چگونه از Forecast تولید می‌شوند و چگونه به Valuation می‌رسند.
 
-Append a complete report under:
+- مسیر تولیدی موجود را تا حد امکان حفظ کن.
+- مشخص کن کدام provenance واقعاً به Forecast پذیرفته‌شده تعلق دارد.
+- از ثبت refs ردشده به‌عنوان ورودی مصرف‌شده جلوگیری کن.
+- از ساختن `fact_key`، `report_version_id`، تاریخ انتشار یا source reference فرضی خودداری کن.
+- اگر قرارداد فعلی امکان اثبات اتصال هر مقدار Forecast به fact مشخص را نمی‌دهد، این محدودیت را صریح و machine-readable ثبت کن؛ ادعای coverage کامل نکن.
 
-`S7-IMPLEMENT-062 — Task 029 · S7-T007`
+### 5. Regression و adversarial tests
 
-The report must contain:
+تست‌های جامع اضافه کن که حداقل این موارد را پوشش دهند:
 
-1. Exact files inspected.
-2. Exact files changed.
-3. Parameter inventory and the final source of truth for each parameter family.
-4. Explanation of how Genesis immutability is enforced.
-5. Explanation of how the engine consumes the selected version.
-6. Any compatibility behavior retained or intentionally changed.
-7. New tests and the specific failure modes they cover.
-8. Existing tests preserved.
-9. Exact commands recommended for the user.
-10. Tests not executed by the agent.
-11. Remaining Task 029 criteria that are still blocked.
-12. Any implementation item not completed and the precise reason.
+1. ref معتبر با cutoff معتبر.
+2. ref منتشرشده پس از cutoff.
+3. ref بدون `available_at`.
+4. `fact_key` خالی یا نامعتبر.
+5. `report_version_id` نامعتبر.
+6. دو datetime با timezone متفاوت ولی instant یکسان.
+7. cutoff برابر با available_at.
+8. cutoff موجود نیست.
+9. refs خالی در مسیر legacy.
+10. تفاوت provenance پذیرفته‌شده و ردشده در Stage 5.
+11. جلوگیری از گزارش PIT موفق در نبود refs.
+12. جلوگیری از نشت refs ردشده به Valuation.
+13. پایداری metadata و وضعیت provenance در اجرای تکراری.
+14. حفظ خروجی عددی قبلی برای ورودی‌های معتبر و سازگار.
 
-Do not claim Task 029 DONE. Do not edit the Master Packet or change its dashboard/status.
+تست‌ها باید رفتار واقعی Engine و Service را بررسی کنند، نه صرفاً helperهای جداگانه را.
 
-## 9. Completion standard
+### 6. مرزهای تغییر
 
-The task is complete only when the code path, versioned parameter source, immutable snapshot, engine consumption, and regression tests form one consistent implementation.
+فایل‌های اصلی مجاز:
 
-A report-only result or a handful of isolated lines is NOT acceptable.
+- `src/forecast/schema.py`
+- `src/valuation/engine.py`
+- `src/valuation/schema.py`
+- `src/valuation/service.py` فقط در صورت نیاز واقعی به اتصال قرارداد
+- `src/tests/test_stage7_valuation.py`
+- `src/tests/test_stage789_service_interface.py`
+- `reply.md` فقط برای گزارش نهایی
 
----
+اگر فایل دیگری ضروری است، پیش از تغییر ضرورت آن را در گزارش توضیح بده.
 
-### BLOCK 2 — USER INSTRUCTIONS
+### 7. محدودیت‌های غیرقابل‌مذاکره
 
-**029 · S7-T007 — Immutable Parameter Governance**
+- هیچ فرمول مالی، وزن، threshold، rounding، risk rule یا alert rule را تغییر نده.
+- برای D6 هیچ Driver یا فرمول sector-specific جدیدی نساز.
+- OA1.5 و تعریف latest-complete-set را بدون قرارداد مصوب پیاده‌سازی نکن.
+- هیچ تاریخ تاریخی، publication time، vintage، source reference یا provenance ساختگی ایجاد نکن.
+- از metadata به‌عنوان جایگزین evidence واقعی استفاده نکن.
+- هیچ ادعای Full PIT یا Historical Validity بدون شواهد معتبر مطرح نکن.
+- Migration، database، ORM، schema دیتابیس یا دادهٔ عملیاتی را تغییر نده.
+- تست، script، برنامه، lint، benchmark یا فرمان Git اجرا نکن؛ مالک تست‌ها را اجرا می‌کند.
+- `STAGE7_MASTER_WORKING_PACKET.md` و `WORKFLOW_RULES.md` فقط خواندنی هستند.
 
-Expected result: a substantial implementation connecting the immutable parameter registry to the actual valuation engine, preventing mutable Genesis drift, enforcing version integrity, and adding a comprehensive regression test package.
+### 8. معیار تحویل
 
-The agent must not run tests. After receiving the report, return the complete updated `reply.md` and all changed source/test files in their original repository paths. Do not commit or run Git commands.
+این مأموریت باید یک تغییر واقعی و هماهنگ در قرارداد runtime، Engine و تست‌ها ایجاد کند؛ تغییرات صرفاً مستندسازی یا چند خط guard پراکنده کافی نیست.
+
+در پایان:
+
+- تمام فایل‌های تغییرکرده را با مسیر اصلی repository برگردان.
+- فایل‌های بدون تغییر را بی‌جهت در خروجی قرار نده.
+- هیچ commit یا Git operation انجام نده.
+- Master Packet و درصد Taskها را تغییر نده.
+- در `reply.md` فقط یک گزارش نهایی روشن و بدون تکرار اضافه کن.
+
+گزارش نهایی باید شامل این موارد باشد:
+
+1. فایل‌های واقعاً تغییرکرده.
+2. قرارداد runtime قبل و بعد.
+3. نحوهٔ انتقال provenance از Stage 5 به Stage 7.
+4. وضعیت‌های provenance و معنای دقیق آن‌ها.
+5. تست‌های افزوده‌شده و رفتار مورد انتظار هرکدام.
+6. تأیید صریح اینکه فرمول‌ها و خروجی عددی تغییر نکرده‌اند.
+7. محدودیت‌های باقی‌ماندهٔ D7.
+8. وضعیت جداگانهٔ D6 و OA1.5 که در این مأموریت بسته نمی‌شوند.
+9. فرمان تست پیشنهادی برای اجرای مالک.
+
+**هدف:** یک بستهٔ پیاده‌سازی قابل‌استفاده و قابل‌آزمون برای Runtime Temporal Provenance، نه یک گزارش ممیزی دیگر.

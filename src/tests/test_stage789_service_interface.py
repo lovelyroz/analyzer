@@ -127,6 +127,15 @@ def test_real_service_path_preserves_stage5_eps_and_market_provenance(db):
     session.add(_price_row(company_id, (1405, 2, 10), "1000.00"))
     session.flush()
     forecast = _forecast(company_id)
+    forecast.assumptions.update({
+        "input_refs": [{
+            "fact_key": "EPS",
+            "report_version_id": 7,
+            "available_at": "2025-12-01T00:00:00+00:00",
+            "source": "CODAL",
+        }],
+        "data_cutoff_source": "CALLER_SUPPLIED",
+    })
 
     result = _run(session, company_id, forecast=forecast)
 
@@ -142,6 +151,11 @@ def test_real_service_path_preserves_stage5_eps_and_market_provenance(db):
     )
     assert observation["date_alert"] in valuation.alerts
     assert observation["source"] == "CSV_PROVIDER"
+    input_provenance = valuation.metadata["forecast_input_provenance"]
+    assert input_provenance["status"] == "DECLARED_REFS_VERIFIED_COVERAGE_UNPROVEN"
+    assert input_provenance["accepted_fact_keys"] == ["EPS"]
+    assert input_provenance["data_cutoff_source"] == "CALLER_SUPPLIED"
+    assert input_provenance["point_in_time_claim"] is False
     assert decision.company_id == company_id
     assert decision.period_id == PERIOD_ID
     assert decision.valuation_status == valuation.valuation_status
