@@ -1351,6 +1351,8 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged():
     representation["metadata"].pop("parameter_selection")
     representation["metadata"].pop("parameter_consumption")
     representation["metadata"].pop("forecast_input_provenance")
+    # This additive informational marker is not part of the stable valuation output.
+    representation["metadata"].pop("industry_benchmark_fields_are_legacy_informational")
     digest = hashlib.sha256(
         json.dumps(representation, sort_keys=True, default=str).encode()
     ).hexdigest()
