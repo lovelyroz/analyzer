@@ -1594,7 +1594,7 @@ def test_p53_stage5_dropped_future_input_is_not_reintroduced_to_stage7():
     )
     assert result.scenarios["base"].eps_forecast == forecast.scenario_forecasts.base.eps
     provenance = result.metadata["forecast_input_provenance"]
-    assert provenance["status"] == "PARTIAL_DECLARED_PROVENANCE"
+    assert provenance["status"] == "PARTIAL_STAGE5_INPUTS_DROPPED_NO_ACCEPTED_REFS"
     assert provenance["stage5_dropped_input_facts"] == ["seasonal_baseline_revenue"]
     assert provenance["point_in_time_claim"] is False
 
