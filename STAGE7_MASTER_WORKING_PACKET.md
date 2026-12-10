@@ -500,3 +500,17 @@ The earlier cross-stage note correctly observed that Stage 5 has PIT-filtered pe
 The active code boundary currently has three distinct behaviors: (1) Stage 7 `ValuationEngine` accepts a plain numeric `historical_pe_values` sequence and uses its median; (2) the Stage 7 service selects one latest eligible market price for the current analysis date; (3) no query joins approved EPS facts to market observations with the source/publication/availability and cutoff evidence needed to construct historical P/E candidates. The seeded `EPS` metric code alone is not sufficient proof that normalized EPS facts are approved, period-compatible, or temporally pairable.
 
 **Implementation dependency:** Task 023 must define/verify the approved EPS fact mapping and period basis. Task 024 then owns the complete candidate set, latest-complete selector, exact missing-input report, earlier-complete fallback and fail-closed behavior. Do not infer availability from financial period end, and do not pair an EPS observation with a price that predates its availability. No code or tests were changed/run in this scope correction.
+
+
+## EPS Source Contract Evidence — Tasks 023/024 Dependency — 2026-12-10
+
+A repository-level cross-check confirms that the seeded FinancialMetric(metric_code="EPS") in src/scripts/seed_data.py is **not by itself an approved source mapping** for Historical TTM P/E:
+
+- database/reports/DB_DES_016_PARSIAN_T01_INCOME_STATEMENT_MAPPING_PROOF.md identifies source row A41 as a per-share measure candidate, explicitly says the exact metric definition still requires metric-dictionary confirmation, and states that these source-label paths are candidates rather than approved FinancialMetric codes.
+- The same report's §6.3 requires the EPS metric definition and per-share unit handling to be approved independently of the general monetary scaling rule; it explicitly prohibits scaling EPS by one million.
+- database/reports/DB_DES_019_SEMANTIC_MAPPING_OWNER_DECISION_BRIEF.md confirms EPS is a non-monetary per-share measure, but this general unit policy does not approve a specific source Header/row-to-EPS metric mapping.
+- The legacy NormalizedFinancialFact.mapping_decision_id is nullable in src/models/normalized.py; the presence of a normalized row or the seeded EPS code therefore cannot be treated as proof that its source mapping is approved.
+
+**Decision for Stage 7:** do not implement the Historical TTM EPS query by selecting metric_code='EPS' alone, and do not assume a period basis (annual, TTM, YTD, or standalone) from the metric name. Task **023 · S7-T014** remains BLOCKED until the EPS source definition, approval state and period semantics are evidenced. Task **024 · S7-T015** remains BLOCKED behind that contract; its candidate selector must pair a valid EPS observation with a market-price observation that is temporally compatible and source-traceable. This is a concrete source-contract blocker, not a generic absence of Stage 5 period candidates.
+
+**Independent implementation defect remains visible:** src/valuation/engine.py still accepts plain historical_pe_values floats and uses their median as the active Target P/E basis. This is not compliant with OA1.1–OA1.3. It must be retired or fail-closed as part of the replacement source-backed historical valuation path; it must not be preserved as a silent fallback. No code or tests were changed/run in this evidence pass.
