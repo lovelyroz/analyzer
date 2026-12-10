@@ -1350,6 +1350,7 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged():
     # Exclude additive run-specific audit metadata when pinning the stable output.
     representation["metadata"].pop("parameter_selection")
     representation["metadata"].pop("parameter_consumption")
+    representation["metadata"].pop("forecast_input_provenance")
     digest = hashlib.sha256(
         json.dumps(representation, sort_keys=True, default=str).encode()
     ).hexdigest()
@@ -1369,28 +1370,37 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged():
     assert fair.valuation_status == "FAIR"
 
 
-def test_p10_expensive_threshold_consumed_from_parameters():
+def test_p10_expensive_threshold_uses_immutable_genesis_snapshot_after_module_mutation():
     from src.valuation import parameters as valuation_parameters
 
     engine = ValuationEngine()
     original = valuation_parameters.VALUATION_THRESHOLDS["expensive_base_upside"]
     try:
         valuation_parameters.VALUATION_THRESHOLDS["expensive_base_upside"] = -50.0
-        relaxed = engine.calculate_valuation(
+        stable = engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", 1000.0, make_forecast(70.0, 140.0, 150.0),
             forecast_reliability_score=85.0, historical_pe_values=[7.0],
         )
-        # With the cutoff relaxed to -50.0, the same -2.0 base upside no longer
-        # satisfies the Expensive branch and falls through to FAIR.
-        assert relaxed.scenarios["base"].upside_downside_pct == -2.0
-        assert relaxed.valuation_status == "FAIR"
+        # The import-time Genesis snapshot is immutable: mutating a live module
+        # dictionary must not change the parameter set consumed by valuation.
+        assert stable.scenarios["base"].upside_downside_pct == -2.0
+        assert stable.valuation_status == "EXPENSIVE"
+        assert (
+            stable.metadata["parameter_selection"]["module_constants_modified_since_import"]
+            is True
+        )
     finally:
         valuation_parameters.VALUATION_THRESHOLDS["expensive_base_upside"] = original
+
     restored = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(70.0, 140.0, 150.0),
         forecast_reliability_score=85.0, historical_pe_values=[7.0],
     )
     assert restored.valuation_status == "EXPENSIVE"
+    assert (
+        restored.metadata["parameter_selection"]["module_constants_modified_since_import"]
+        is False
+    )
 
 
 def test_p12_calculation_timestamp_utc_aware_and_deterministic():
