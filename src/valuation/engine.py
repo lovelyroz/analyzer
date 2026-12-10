@@ -416,7 +416,10 @@ class ValuationEngine:
         dropped = list(assumptions.get("pit_dropped_values") or ())
         stage5_pit_valid = assumptions.get("pit_valid")
 
-        if not refs:
+        if not refs and dropped:
+            status = "PARTIAL_STAGE5_INPUTS_DROPPED_NO_ACCEPTED_REFS"
+            temporal_status = "STAGE5_DROPPED_INPUTS_RECORDED"
+        elif not refs:
             status = "UNVERIFIABLE_NO_DECLARED_REFS"
             temporal_status = "NOT_VERIFIABLE"
         elif data_cutoff_datetime is None:
