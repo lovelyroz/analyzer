@@ -1285,6 +1285,9 @@ def test_p6_repeat_runs_identical_on_full_contract():
     # Wall-clock calculation_timestamp is excluded; everything else must match.
     first.pop("calculation_timestamp")
     second.pop("calculation_timestamp")
+    # Provenance is additive audit metadata; it must not alter numeric outputs.
+    first["metadata"].pop("forecast_input_provenance")
+    second["metadata"].pop("forecast_input_provenance")
     assert first == second
 
 
@@ -1507,11 +1510,42 @@ def test_p32_input_ref_missing_date_rejected():
         engine.calculate_valuation(**_p32_kwargs(forecast_input_refs=[_p32_ref(None)]))
 
 
-def test_p32_input_refs_absent_preserves_legacy_path():
+def test_p32_input_refs_absent_preserves_legacy_path_but_marks_provenance_unverifiable():
     engine = ValuationEngine()
     result = engine.calculate_valuation(**_p32_kwargs(forecast_input_refs=None))
     assert result.valuation_status == "ATTRACTIVE"
     assert result.expected_fair_value == 1260.0
+    provenance = result.metadata["forecast_input_provenance"]
+    assert provenance["status"] == "UNVERIFIABLE_NO_DECLARED_REFS"
+    assert provenance["temporal_status"] == "NOT_VERIFIABLE"
+    assert provenance["point_in_time_claim"] is False
+    assert provenance["coverage_status"] == "NOT_PROVEN"
+
+
+def test_p32_declared_refs_are_temporally_checked_but_never_claim_full_pit_coverage():
+    result = ValuationEngine().calculate_valuation(
+        **_p32_kwargs(forecast_input_refs=[_p32_ref(datetime(2025, 12, 1))])
+    )
+    provenance = result.metadata["forecast_input_provenance"]
+    assert provenance["status"] == "DECLARED_REFS_VERIFIED_COVERAGE_UNPROVEN"
+    assert provenance["temporal_status"] == "DECLARED_REFS_WITHIN_CUTOFF"
+    assert provenance["accepted_ref_count"] == 1
+    assert provenance["accepted_fact_keys"] == ["EPS"]
+    assert provenance["point_in_time_claim"] is False
+    assert provenance["coverage_status"] == "NOT_PROVEN"
+
+
+def test_p32_empty_fact_key_is_rejected_as_invalid_provenance():
+    invalid = ForecastInputRef(
+        fact_key=" ",
+        report_version_id=7,
+        available_at=datetime(2025, 12, 1),
+        source="CODAL",
+    )
+    with pytest.raises(ValueError, match="non-empty fact_key"):
+        ValuationEngine().calculate_valuation(
+            **_p32_kwargs(forecast_input_refs=[invalid])
+        )
 
 
 def test_p53_embedded_forecast_input_ref_at_cutoff_is_enforced_and_accepted():
@@ -1559,6 +1593,10 @@ def test_p53_stage5_dropped_future_input_is_not_reintroduced_to_stage7():
         **_p32_kwargs(forecast_result=forecast)
     )
     assert result.scenarios["base"].eps_forecast == forecast.scenario_forecasts.base.eps
+    provenance = result.metadata["forecast_input_provenance"]
+    assert provenance["status"] == "PARTIAL_DECLARED_PROVENANCE"
+    assert provenance["stage5_dropped_input_facts"] == ["seasonal_baseline_revenue"]
+    assert provenance["point_in_time_claim"] is False
 
 
 def test_p53_embedded_forecast_input_ref_without_availability_is_rejected():
