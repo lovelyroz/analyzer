@@ -151,3 +151,41 @@ These findings are implementation gaps, not failures of the owner's 31 passing t
 ### Status
 
 Task 038 remains OPEN at 0/8 formal acceptance criteria. The passing test result does not close a criterion by itself. No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, operation dispatch, or Recovery action was performed.
+
+
+## 10. Amendment 2 structural validation follow-up (2026-12-11)
+
+### Implemented in this batch
+
+- `src/preflight/recovery_artifact_schemas_v1.py` now validates the Report snapshot backup-set member array:
+  - each role is unique and the role array is UTF-8 bytewise ordered;
+  - exactly one `MAIN_DB` member exists and it must be present;
+  - present members require non-negative `byte_length` and lowercase SHA-256;
+  - absent members are represented explicitly with `present=false` and may not carry `byte_length` or `sha256`;
+  - the set-manifest digest is recomputed from the JCS object containing `backup_set_id` and the complete ordered `members` array and compared with `set_manifest_sha256`.
+- History `raw_rows[]` now validates Amendment 2 typed JSON values (null, boolean, safe integer, string, array, object), zero-based contiguous ordinals, preserved row count, and the canonical typed-row SHA-256. It does not sort or deduplicate raw rows.
+- `parsed_rows[]` now must be an ordered, one-to-one projection of every raw row whose version is a non-negative integer and whose migration name is a string. Each parsed value must exactly equal its referenced raw value. Duplicate versions are retained because row identity is the raw ordinal, not the version value.
+- Report and Manifest validators now accumulate registry/parser/capture unsupported-component findings and continue structural validation. A later malformed structural field therefore remains `INVALID_ARTIFACT_SCHEMA` rather than being masked by an earlier `UNSUPPORTED_SCHEMA_COMPONENT`.
+- Authorization references in Report receive their complete local field/type checks before cross-artifact binding is reported unsupported.
+- Added eight synthetic regression tests covering backup-set success/failure, history typed/raw/parsed invariants, and Manifest/Report structural-error precedence.
+
+### Deliberate limitations
+
+- The backup-set validator verifies the structural role/presence rules and the defined JCS set-manifest digest. It does not qualify a backup method, decide which sidecars are required for a method, or prove snapshot consistency. Those remain G5 registry/evidence requirements.
+- Typed raw history is structural evidence only. It does not inspect a database, run a history query, establish query determinism, infer lineage, or authenticate migration history.
+- Canonical SQLite object definitions, field-path variance registry, G2 query registry, G4 parser profiles, G5 capture/backup method registry, G6/G7 identity/time trust, G10 capability profile, and complete cross-artifact binding remain unsupported and fail closed.
+- `UNSUPPORTED_SCHEMA_COMPONENT` remains a per-check diagnostic. The Artifact-level validator does not emit a partial-valid or authorization result; no semantic registry is introduced.
+
+### Verification record
+
+No pytest command was run in this implementation pass. The previous owner-reported **31 passed in 0.30s** applies to the earlier test set and does not verify these new changes.
+
+Owner-run command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+### Status and side-effect boundary
+
+Task 038 remains **OPEN, 0/8 formal acceptance criteria**. Dashboard remains **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks (61%). No SQLite connection, backup/snapshot access, WAL/SHM access, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
