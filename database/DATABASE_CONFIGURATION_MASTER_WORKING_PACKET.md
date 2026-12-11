@@ -12,12 +12,12 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-11 — §9.212 records owner verification of the current Task 038 Parser/Schema suite: 66 passed in 0.32s. This verifies the focused synthetic parser/schema test set only; Task 038 remains OPEN at 0/8 formal criteria because none of the eight end-to-end acceptance criteria is yet fully satisfied. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
+Latest review: 2026-12-11 — §9.213 records the owner-reported 101-pass parser/schema/resource-boundary run, adds missing aggregate bundle-byte/node boundary regressions and verifies the immutable fixed resource-profile API by signature-level tests. The newly added regressions have not yet been run by the owner. Task 038 remains OPEN at 0/8 formal criteria. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-11** — the formal status register is 11 DONE / 26 PARTIAL / 1 OPEN across 38 Tasks, giving a status-weighted score of **61%** (rounded from 60.53%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
+**Latest calculation: 2026-12-11** — the formal status register is 11 DONE / 26 PARTIAL / 1 OPEN across 38 Tasks, giving a status-weighted score of **63.16%** (rounded from 63%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
 | بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -28,7 +28,7 @@ Latest review: 2026-12-11 — §9.212 records owner verification of the current 
 | Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
 | Recovery Artifact Validation (DB-IMPL) | **0%** | 0 | 0 | 1 | 0 |
-| **Total (38 Tasks)** | **61%** | **11** | **26** | **1** | **0** |
+| **Total (38 Tasks)** | **63%** | **11** | **26** | **1** | **0** |
 
 **روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
 
@@ -6836,7 +6836,38 @@ Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ این تغی�
 این نتیجه فقط رفتارهای synthetic و محدودیت‌های fail-closed پوشش‌داده‌شده در همان مجموعه را تأیید می‌کند. به‌تنهایی اثبات‌کنندهٔ تکمیل هیچ‌یک از هشت معیار جامع Task 038، پشتیبانی کامل registryها، canonicalization معنایی، trusted time، Authorization trust، یا Recovery نیست.
 
 - Task **038 · DB-IMPL-002** همچنان **OPEN، 0/8 معیار رسمی** باقی می‌ماند؛ معیارمحور بودن تست‌ها با معیارهای پذیرش جامع Task یکسان نیست.
-- داشبورد رسمی بدون تغییر: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task؛ امتیاز وضعیت **60.53% ≈ 61%**.
-- تفاوت عدد قبلی 65% با 61% ناشی از افزودن Task مستقل 038 به مخرج است: پیش از آن 11 DONE / 26 PARTIAL از 37 Task (64.86% ≈ 65%)؛ پس از آن 11 DONE / 26 PARTIAL / 1 OPEN از 38 Task (60.53% ≈ 61%). هیچ Task قبلی از DONE/PARTIAL به وضعیت پایین‌تر تنزل نکرده است.
+- داشبورد رسمی بدون تغییر: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task؛ امتیاز وضعیت صحیح **63.16% ≈ 63%**.
+- تفاوت عدد قبلی 65% با 63% ناشی از افزودن Task مستقل 038 به مخرج است: پیش از آن 11 DONE / 26 PARTIAL از 37 Task (64.86% ≈ 65%)؛ پس از آن 11 DONE / 26 PARTIAL / 1 OPEN از 38 Task، با محاسبهٔ صحیح (11 + 0.5 × 26) ÷ 38 = 63.16% ≈ 63%. مقدار 60.53% که در ثبت قبلی آمده بود خطای محاسباتی بود؛ تعداد و وضعیت هیچ Taskی تغییر نکرده است.
 - این تست‌ها روی داده‌های synthetic/in-memory هستند. هیچ SQLite عملیاتی، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، database write، Runner، operation dispatch یا Recovery اجرا/استفاده نشد. Phase B و Operational Recovery همچنان مجاز نیستند.
 
+
+
+## §9.213 — Task 038: G9 aggregate bundle-boundary regression completion increment (2026-12-11)
+
+### شواهد مالک و مرز زمانی
+
+مالک اجرای مجموعهٔ متمرکز Parser/Schema/Resource Boundary را با نتیجهٔ **101 passed in 5.74s** گزارش کرده است. این نتیجه، نسخه‌ای از سه فایل تست را پوشش می‌دهد که پیش از افزودن موارد این بخش در مخزن قرار داشت. تست‌های جدید این بخش هنوز توسط مالک اجرا نشده‌اند و نتیجهٔ 101 پاس به آن‌ها تعمیم داده نمی‌شود.
+
+### تغییر تستی افزوده‌شده روی master
+
+در `src/tests/test_recovery_artifact_resource_boundaries_v1.py` موارد زیر اضافه شد:
+
+1. مرز aggregate raw-byte کل Bundle در سه نقطهٔ max-1، max و max+1، با دو Artifact مستقل و بررسی `LIMIT_BUNDLE_BYTES` و `artifact_key` دقیق.
+2. مرز aggregate JSON node count در سه نقطهٔ max-1، max و max+1، با حفظ سقف مستقل هر Artifact و بررسی `LIMIT_JSON_NODES` و Artifact متجاوز.
+3. اثبات immutable بودن `ResourceProfileV1` با انتظار `FrozenInstanceError` و کنترل signature چهار API عمومی برای اطمینان از نبود پارامتر caller-supplied به نام `profile`.
+
+این موارد فقط قرارداد G9 موجود را آزمایش می‌کنند؛ سقف‌ها یا diagnostic ID جدیدی تعریف نشده است. هیچ production code در این increment تغییر نکرده است.
+
+### وضعیت پیاده‌سازی و محدودیت‌ها
+
+- فایل تست روی GitHub master ثبت شد؛ commit: `59284f520d895b2e2518e03230bf26d12654de02`.
+- تست‌های افزوده‌شده توسط دستیار اجرا نشده‌اند. فرمان مالک:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+- با وجود پوشش تکمیلی G9، criterion 6 هنوز تا اجرای تست‌های جدید و اثبات کامل الزامات interruption/supervisor قابل بستن نیست.
+- Task **038 · DB-IMPL-002** همچنان **OPEN، 0/8 معیار رسمی** است؛ تست‌های boundary به‌تنهایی هیچ criterion جامع را نمی‌بندند.
+- Dashboard رسمی: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task. امتیاز وزنی صحیح **63.16% ≈ 63%** است. فرمول: `(11 + 0.5 × 26) / 38 × 100`. درصد قبلی 60.53% در §9.212 خطای محاسباتی بود؛ هیچ Taskی تغییر وضعیت نداده است.
+- هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، database write، Runner، operation dispatch یا Recovery انجام نشد. Phase B و Operational Recovery همچنان مجاز نیستند.
