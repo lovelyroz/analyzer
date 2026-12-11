@@ -165,6 +165,50 @@ def test_manifest_canonical_definition_fails_closed_without_g4_parser_profile():
     assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
 
 
+def test_manifest_rejects_attachment_for_non_index_or_trigger_object():
+    artifact = _manifest_artifact()
+    descriptor = artifact["payload"]["expected_inventory"]["objects"][0]
+    descriptor["attached_to"] = "synthetic_parent"
+    with pytest.raises(ArtifactInputError) as caught:
+        _validate_manifest(artifact["payload"])
+    assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
+
+
+def test_manifest_validates_variance_scalar_types_before_g4_registry_gate():
+    artifact = _manifest_artifact()
+    descriptor = artifact["payload"]["expected_inventory"]["objects"][0]
+    descriptor["variance_policy"] = "ALLOWLISTED_VARIANCE"
+    descriptor["allowed_variances"] = [{
+        "variance_id": "variance-1",
+        "field_path": "columns.declared_type",
+        "value_type": "STRING",
+        "expected_value": "INTEGER",
+        "allowed_values": ["INT"],
+        "rationale": "Synthetic structural fixture",
+    }]
+    with pytest.raises(ArtifactInputError) as caught:
+        _validate_manifest(artifact["payload"])
+    assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
+    assert "field-path allowlist" in str(caught.value)
+
+
+def test_manifest_rejects_variance_value_type_mismatch():
+    artifact = _manifest_artifact()
+    descriptor = artifact["payload"]["expected_inventory"]["objects"][0]
+    descriptor["variance_policy"] = "ALLOWLISTED_VARIANCE"
+    descriptor["allowed_variances"] = [{
+        "variance_id": "variance-1",
+        "field_path": "columns.not_null",
+        "value_type": "BOOLEAN",
+        "expected_value": 1,
+        "allowed_values": [False],
+        "rationale": "Synthetic malformed fixture",
+    }]
+    with pytest.raises(ArtifactInputError) as caught:
+        _validate_manifest(artifact["payload"])
+    assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
+
+
 def test_authorization_type_never_returns_authorized_or_valid_from_envelope_only():
     artifact = _manifest_artifact()
     artifact["artifact_type"] = "recovery_authorization"
