@@ -617,3 +617,8 @@ The owner synchronized the latest `master` changes and executed both focused sui
 - **Scope boundary:** this is runtime identity consistency only. It does not establish effective-date authenticity, anti-backdating evidence, authentic historical vintages, calibration/validation provenance, or historical availability. No effective-date evidence schema or financial policy was invented.
 - **Verification:** tests were added but not run by the agent. Owner should run `python -m pytest src/tests/test_stage7_valuation.py -q` after syncing `master`.
 - **Formal status:** Task 029 / S7-T007 remains PARTIAL (3/8) pending execution evidence and the remaining independent evidence requirements. No task status, criterion count, or dashboard percentage is changed by this implementation batch.
+
+
+## S7-IMPLEMENT-068 correction — 2026-12-11
+
+Owner-provided `zErrors.md` exposed four regressions from an overstrict check added in the initial parameter identity hardening: consumed `MODEL_VERSION` was incorrectly required to equal the enclosing `ParameterSetVersion.model_version`. Existing P35/D9 fixtures establish that these fields are intentionally independent. The equality check and its invalid regression test have been removed; the non-empty identity checks and ParameterRecord type validation remain. Error log resolution is recorded in `zErrors.md`. Post-fix test execution is pending owner verification; do not treat the previous 126-pass/4-fail run as post-fix evidence. Formal Task 029 status remains unchanged.
