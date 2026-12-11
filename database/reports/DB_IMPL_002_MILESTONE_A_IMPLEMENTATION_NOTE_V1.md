@@ -229,10 +229,10 @@ The owner reported **46 passed in 0.30s** for the combined Parser/Schema suite. 
 
 - Added per-object closed-world canonical_definition validation for table, index, trigger, view, sequence, virtual_table and shadow_table descriptors, in both expected and observed inventories.
 - Table validation now checks ordered column descriptors, contiguous ordinals, booleans, nullable raw fields, generated-kind enum, and typed CHECK/UNIQUE/PRIMARY_KEY/FOREIGN_KEY constraint details including ordered key/foreign-key column terms and referential actions.
-- Index validation checks origin, key/auxiliary term separation, ordered term ordinals, term kind, nullable name/expression/collation, descending flag, and raw/partial predicate fields.
+- Index validation checks origin, key/auxiliary term separation, ordered semantic ordinals plus raw `seqno`/`cid`/`desc`/`key` catalog metadata, term kind, nullable name/expression/collation, descending consistency, and raw/partial predicate fields.
 - Trigger/view/sequence shapes and the Amendment 2 virtual-table module-identity and shadow-table classification shapes are validated with exact member sets.
 - Virtual-table module identity must repeat the declared module name. No module is loaded and no virtual-table data query is executed.
-- Five synthetic tests were added/adjusted to cover valid schema-gated definitions, rejection of unknown nested members, basic view/sequence/virtual/shadow shapes, and module identity mismatch.
+- Six synthetic tests were added/adjusted to cover valid schema-gated definitions, rejection of unknown nested members, basic view/sequence/virtual/shadow shapes, module identity mismatch, and raw index metadata preservation.
 
 ### Fail-closed boundary
 
