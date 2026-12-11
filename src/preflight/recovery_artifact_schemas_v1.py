@@ -300,11 +300,15 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
         _bool(obj["strict"], path + ".strict")
         _str(obj["raw_sql"], path + ".raw_sql")
         columns = _array(obj["columns"], path + ".columns", 1)
+        declared_column_names: list[str] = []
         for i, raw in enumerate(columns):
             p = f"{path}.columns[{i}]"
             col = _exact(raw, p, {"ordinal", "name", "declared_type", "not_null", "default_sql", "primary_key_ordinal", "hidden_code", "collation", "generated_kind"})
             _int(col["ordinal"], p + ".ordinal")
-            _str(col["name"], p + ".name")
+            column_name = _str(col["name"], p + ".name")
+            if column_name in declared_column_names:
+                _fail(p + ".name", "table column names must be unique")
+            declared_column_names.append(column_name)
             _str(col["declared_type"], p + ".declared_type", 0)
             _bool(col["not_null"], p + ".not_null")
             if col["default_sql"] is not None:
@@ -325,7 +329,10 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
             ckind = _enum(con["kind"], p + ".kind", {"CHECK", "UNIQUE", "PRIMARY_KEY", "FOREIGN_KEY"})
             if con["raw_sql"] is not None:
                 _str(con["raw_sql"], p + ".raw_sql", 0)
-            _strings(con["columns"], p + ".columns")
+            constraint_columns = _strings(con["columns"], p + ".columns")
+            unknown_columns = [name for name in constraint_columns if name not in declared_column_names]
+            if unknown_columns:
+                _fail(p + ".columns", "must reference only declared table columns")
             if con["name"] is not None:
                 _str(con["name"], p + ".name")
             details = con["details"]
@@ -342,10 +349,14 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                     term = _exact(term_raw, tp, {"ordinal", "column_name", "collation", "descending"})
                     if _int(term["ordinal"], tp + ".ordinal") != j:
                         _fail(tp + ".ordinal", "must be contiguous and zero-based")
-                    _str(term["column_name"], tp + ".column_name")
+                    term_column_name = _str(term["column_name"], tp + ".column_name")
+                    if term_column_name not in declared_column_names:
+                        _fail(tp + ".column_name", "must reference a declared table column")
                     if term["collation"] is not None:
                         _str(term["collation"], tp + ".collation")
                     _bool(term["descending"], tp + ".descending")
+                if constraint_columns != [term["column_name"] for term in terms]:
+                    _fail(p + ".columns", "must preserve the ordered key_terms column projection")
             else:
                 d = _exact(details, p + ".details", {"parent_table", "column_pairs", "on_update", "on_delete", "match_name", "deferrable", "initially_deferred"})
                 _str(d["parent_table"], p + ".details.parent_table")
@@ -355,9 +366,13 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                     pair = _exact(pair_raw, pp, {"ordinal", "child_column", "parent_column"})
                     if _int(pair["ordinal"], pp + ".ordinal") != j:
                         _fail(pp + ".ordinal", "must be contiguous and zero-based")
-                    _str(pair["child_column"], pp + ".child_column")
+                    child_column = _str(pair["child_column"], pp + ".child_column")
+                    if child_column not in declared_column_names:
+                        _fail(pp + ".child_column", "must reference a declared child-table column")
                     if pair["parent_column"] is not None:
                         _str(pair["parent_column"], pp + ".parent_column")
+                if constraint_columns != [pair["child_column"] for pair in pairs]:
+                    _fail(p + ".columns", "must preserve the ordered foreign-key child-column projection")
                 actions = {"NO ACTION", "RESTRICT", "SET NULL", "SET DEFAULT", "CASCADE"}
                 _enum(d["on_update"], p + ".details.on_update", actions)
                 _enum(d["on_delete"], p + ".details.on_delete", actions)
@@ -370,6 +385,7 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
         _bool(obj["unique"], path + ".unique")
         _enum(obj["origin"], path + ".origin", {"c", "u", "pk"})
         _bool(obj["partial"], path + ".partial")
+        all_seqnos: list[int] = []
         for field, expected_key in (("key_terms", True), ("auxiliary_terms", False)):
             terms = _array(obj[field], path + "." + field, 1 if expected_key else 0)
             previous_seqno = -1
@@ -382,20 +398,32 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                 if seqno <= previous_seqno:
                     _fail(p + ".seqno", "must preserve strictly increasing raw catalog order")
                 previous_seqno = seqno
-                _int(term["cid"], p + ".cid", -2)
-                _enum(term["term_kind"], p + ".term_kind", {"COLUMN", "EXPRESSION"})
+                all_seqnos.append(seqno)
+                cid = _int(term["cid"], p + ".cid", -2)
+                term_kind = _enum(term["term_kind"], p + ".term_kind", {"COLUMN", "EXPRESSION"})
                 if term["name"] is not None:
                     _str(term["name"], p + ".name")
                 if term["expression_sql"] is not None:
                     _str(term["expression_sql"], p + ".expression_sql", 0)
                 if term["collation"] is not None:
                     _str(term["collation"], p + ".collation")
+                if cid == -2:
+                    if term_kind != "EXPRESSION" or term["name"] is not None or term["expression_sql"] is None:
+                        _fail(p, "cid=-2 expression marker requires EXPRESSION kind, null name, and expression_sql")
+                elif term_kind != "COLUMN" or term["expression_sql"] is not None or (cid >= 0 and term["name"] is None):
+                    _fail(p, "column/rowid cid metadata must agree with COLUMN kind and name/expression fields")
                 if _bool(term["descending"], p + ".descending") is not _bool(term["desc"], p + ".desc"):
                     _fail(p, "descending must preserve raw desc metadata")
                 if _bool(term["is_key"], p + ".is_key") is not expected_key or _bool(term["key"], p + ".key") is not expected_key:
                     _fail(p, "is_key/key metadata does not agree with key_terms/auxiliary_terms membership")
+        if all_seqnos != sorted(set(all_seqnos)):
+            _fail(path, "key and auxiliary terms must preserve one unique, globally increasing raw seqno order")
         if obj["where_sql"] is not None:
-            _str(obj["where_sql"], path + ".where_sql", 0)
+            _str(obj["where_sql"], path + ".where_sql", 1)
+        if obj["partial"] is not (obj["where_sql"] is not None):
+            _fail(path + ".partial", "must agree with presence of where_sql")
+        if obj["origin"] in {"u", "pk"} and not obj["unique"]:
+            _fail(path + ".unique", "constraint-origin indexes must be unique")
         _str(obj["raw_sql"], path + ".raw_sql", 0)
     elif kind == "trigger":
         obj = _exact(value, path, {"attached_table", "timing", "event", "update_of_columns", "when_sql", "body_sql", "raw_sql"})

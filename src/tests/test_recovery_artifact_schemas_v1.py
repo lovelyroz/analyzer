@@ -187,6 +187,53 @@ def test_table_canonical_definition_rejects_unknown_column_members():
         _validate_canonical_definition("table", definition, "synthetic")
 
 
+def test_table_canonical_definition_rejects_duplicate_declared_column_names():
+    definition = _table_canonical_definition()
+    duplicate = dict(definition["columns"][0])
+    duplicate["ordinal"] = 1
+    definition["columns"].append(duplicate)
+    with pytest.raises(ArtifactInputError, match="column names must be unique"):
+        _validate_canonical_definition("table", definition, "synthetic")
+
+
+def test_table_unique_constraint_columns_must_match_ordered_key_terms():
+    definition = _table_canonical_definition()
+    definition["constraints"] = [{
+        "ordinal": 0, "kind": "UNIQUE", "raw_sql": "UNIQUE(id)",
+        "columns": ["id"], "name": None,
+        "details": {
+            "conflict_clause": None,
+            "key_terms": [{
+                "ordinal": 0, "column_name": "id", "collation": None, "descending": False,
+            }],
+        },
+    }]
+    _validate_canonical_definition("table", definition, "synthetic")
+    definition["constraints"][0]["columns"] = []
+    with pytest.raises(ArtifactInputError, match="ordered key_terms column projection"):
+        _validate_canonical_definition("table", definition, "synthetic")
+
+
+def test_table_foreign_key_child_columns_must_match_declared_columns_and_pairs():
+    definition = _table_canonical_definition()
+    definition["constraints"] = [{
+        "ordinal": 0, "kind": "FOREIGN_KEY", "raw_sql": "FOREIGN KEY(id) REFERENCES parent(id)",
+        "columns": ["id"], "name": None,
+        "details": {
+            "parent_table": "parent",
+            "column_pairs": [{
+                "ordinal": 0, "child_column": "id", "parent_column": "id",
+            }],
+            "on_update": "NO ACTION", "on_delete": "NO ACTION", "match_name": None,
+            "deferrable": False, "initially_deferred": False,
+        },
+    }]
+    _validate_canonical_definition("table", definition, "synthetic")
+    definition["constraints"][0]["details"]["column_pairs"][0]["child_column"] = "missing"
+    with pytest.raises(ArtifactInputError, match="declared child-table column"):
+        _validate_canonical_definition("table", definition, "synthetic")
+
+
 @pytest.mark.parametrize("kind,definition", [
     ("view", {"raw_sql": "CREATE VIEW v AS SELECT 1", "select_sql": "SELECT 1"}),
     ("sequence", {"table_name": "synthetic", "sequence_value": 3}),
@@ -225,6 +272,70 @@ def test_index_canonical_definition_preserves_raw_catalog_term_metadata():
     _validate_canonical_definition("index", definition, "synthetic")
     definition["key_terms"][0]["desc"] = True
     with pytest.raises(ArtifactInputError, match="raw desc metadata"):
+        _validate_canonical_definition("index", definition, "synthetic")
+
+
+def test_index_terms_reject_cross_class_duplicate_or_reordered_raw_seqno():
+    definition = {
+        "unique": False, "origin": "c", "partial": False,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": 0, "term_kind": "COLUMN",
+            "name": "id", "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": -1, "term_kind": "COLUMN",
+            "name": None, "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": False, "desc": False, "key": False,
+        }], "where_sql": None, "raw_sql": "CREATE INDEX ix ON t(id)",
+    }
+    with pytest.raises(ArtifactInputError, match="globally increasing raw seqno"):
+        _validate_canonical_definition("index", definition, "synthetic")
+
+
+def test_index_expression_marker_requires_expression_semantics():
+    definition = {
+        "unique": False, "origin": "c", "partial": False,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": -2, "term_kind": "COLUMN",
+            "name": None, "expression_sql": "lower(name)", "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [], "where_sql": None, "raw_sql": "CREATE INDEX ix ON t(lower(name))",
+    }
+    with pytest.raises(ArtifactInputError, match="cid=-2 expression marker"):
+        _validate_canonical_definition("index", definition, "synthetic")
+    definition["key_terms"][0]["term_kind"] = "EXPRESSION"
+    _validate_canonical_definition("index", definition, "synthetic")
+
+
+def test_index_partial_flag_and_predicate_presence_must_agree():
+    definition = {
+        "unique": False, "origin": "c", "partial": True,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": 0, "term_kind": "COLUMN",
+            "name": "id", "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [], "where_sql": None, "raw_sql": "CREATE INDEX ix ON t(id)",
+    }
+    with pytest.raises(ArtifactInputError, match="must agree with presence of where_sql"):
+        _validate_canonical_definition("index", definition, "synthetic")
+    definition["where_sql"] = "id > 0"
+    _validate_canonical_definition("index", definition, "synthetic")
+
+
+def test_index_constraint_origin_requires_unique_flag():
+    definition = {
+        "unique": False, "origin": "u", "partial": False,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": 0, "term_kind": "COLUMN",
+            "name": "id", "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [], "where_sql": None, "raw_sql": "CREATE UNIQUE INDEX ix ON t(id)",
+    }
+    with pytest.raises(ArtifactInputError, match="constraint-origin indexes must be unique"):
         _validate_canonical_definition("index", definition, "synthetic")
 
 
