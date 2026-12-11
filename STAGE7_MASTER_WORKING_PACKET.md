@@ -608,3 +608,12 @@ The owner synchronized the latest `master` changes and executed both focused sui
 - These two targeted suites are not a full-repository test run. They do not establish full PIT, historical benchmark provenance, OA1.5 completion, sector-specific D6 formulas, or production E2E.
 
 **Execution ownership:** Both test commands were run by the owner and their output was supplied on 2026-12-11. No test, migration, application, lint, Git command, or database operation was run by the agent while recording this addendum.
+
+
+## S7-IMPLEMENT-068 — Parameter Version Identity Runtime Hardening — 2026-12-11
+
+- **Implementation:** `ParameterSetVersion` now rejects blank `model_version` / `version_key` identities and rejects non-`ParameterRecord` entries at construction. `consume_parameter_set` now verifies that the consumed `MODEL_VERSION` record equals the enclosing version's `model_version`. This closes a concrete metadata-integrity gap: a parameter payload can no longer be labelled as one model version while carrying another model version in its consumed records.
+- **Regression coverage added:** blank model identity, blank version key, invalid record type, and mismatched embedded/enclosing model version.
+- **Scope boundary:** this is runtime identity consistency only. It does not establish effective-date authenticity, anti-backdating evidence, authentic historical vintages, calibration/validation provenance, or historical availability. No effective-date evidence schema or financial policy was invented.
+- **Verification:** tests were added but not run by the agent. Owner should run `python -m pytest src/tests/test_stage7_valuation.py -q` after syncing `master`.
+- **Formal status:** Task 029 / S7-T007 remains PARTIAL (3/8) pending execution evidence and the remaining independent evidence requirements. No task status, criterion count, or dashboard percentage is changed by this implementation batch.
