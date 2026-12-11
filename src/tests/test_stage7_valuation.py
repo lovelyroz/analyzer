@@ -402,7 +402,7 @@ def test_scenario_multiple_adjustments_require_economic_rationale_and_are_bounde
             101,
             "PETROCHEMICAL",
             1000.0,
-            make_forecast()
+            make_forecast(),
             scenario_pe_adjustments={"bear": -0.10},
         )
 
@@ -684,7 +684,7 @@ def test_v1_defers_undefined_flip_dependence_and_assumption_alerts(monkeypatch):
     )
     assert shocked.valuation_status == "FAIR"
     stable = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(180.0, 180.0, 180.0)
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(180.0, 180.0, 180.0),
         scenario_pe_adjustments={"bear": -0.10, "base": 0.0, "bull": 0.20},
         scenario_pe_rationales={
             "bear": "Higher risk compresses justified multiple.",
@@ -1215,7 +1215,7 @@ def test_p6_cutoff_pit_limitation_pinned(monkeypatch):
 
     engine = ValuationEngine()
     late = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast()
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
         valuation_date=datetime(2026, 6, 1),
         market_price_date=datetime(2026, 6, 1),
         data_cutoff_datetime=datetime(2026, 1, 1),
