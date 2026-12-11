@@ -6788,3 +6788,42 @@ Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ Dashboard و �
 ```
 
 Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ G4/G10 و سایر gateها باز می‌مانند. هیچ SQLite/database، backup/snapshot، WAL/SHM، filesystem discovery، SQL execution، ORM، migration، Runner، operation dispatch یا Recovery انجام نشد.
+
+## §9.211 — Task 038: Report-to-Manifest structural reference binding (2026-12-11)
+
+### تصمیم فنی و تغییر اجراشده
+
+با توجه به اینکه DB-DES-035 و DB-DES-039 رابطهٔ Report با Manifest را به‌صورت صریح تعریف می‌کنند، گام بعدیِ مستقل و کم‌ریسک در Task 038 انتخاب شد: اعتبارسنجی ساختاری reference گزارش به Manifest ارائه‌شده، بدون ورود به ارزیابی semantic یا Authorization.
+
+تابع `validate_report_manifest_binding(report_artifact, manifest_artifact)` در `src/preflight/recovery_artifact_schemas_v1.py` اضافه شد. تابع:
+
+- هر دو common envelope را با قواعد V1 و digest خودشان اعتبارسنجی می‌کند؛
+- چهار جزء binding را دقیقاً تطبیق می‌دهد: `manifest_id`، `manifest_version`، `artifact_id` و `artifact_sha256`؛
+- `artifact_sha256` را با `Manifest.integrity.digest` مقایسه می‌کند، نه با hash فایل یا payload؛
+- در mismatch، خطای پایدار `ARTIFACT_BINDING_MISMATCH` می‌دهد؛
+- در تطبیق، فقط `STRUCTURAL_REFERENCE_MATCH` برمی‌گرداند و هیچ ادعای trust، full VALID یا Authorization ایجاد نمی‌کند.
+
+### Regression coverage افزوده‌شده
+
+- یک synthetic positive test برای reference کاملاً منطبق؛
+- چهار mismatch مستقل برای هر فیلد binding؛
+- یک stale-reference test که در آن Manifest تغییر می‌کند و digest خودش دوباره محاسبه می‌شود، اما Report همچنان digest/identity قبلی را ارجاع می‌دهد.
+
+این increment فقط یک زیرمجموعهٔ criterion 7 را پیش می‌برد. Authorization binding، bundle-level validation orchestration، registry membership و Gateهای G1–G7/G10 همچنان مستقل و fail-closed باقی می‌مانند.
+
+### فایل‌ها و ثبت GitHub
+
+- `src/preflight/recovery_artifact_schemas_v1.py` — commit: `db29923292c5168a8f9a74d905165673387042c9`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — commit: `849a86a107c7902a7ed0976786ebce6bf8269a0c`.
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — commit: `75156c49baf934dba4aea2e0983f06c72138f717`.
+
+### Verification و وضعیت
+
+هیچ تستی توسط دستیار اجرا نشد. تست‌های جدید فقط به مخزن افزوده شده‌اند و تا اجرای مالک تأییدشده محسوب نمی‌شوند. فرمان مالک:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_recovery_artifact_parser.py src\\tests\\test_recovery_artifact_schemas_v1.py
+```
+
+Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ این تغییر به‌تنهایی معیار 7 را نمی‌بندد و هیچ تغییری در Dashboard رسمی ایجاد نمی‌کند. هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، clock، Runner، operation dispatch یا Recovery انجام نشد.
+
