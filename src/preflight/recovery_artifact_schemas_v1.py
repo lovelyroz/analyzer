@@ -292,6 +292,149 @@ def _validate_variances(items: Any, path: str) -> None:
         _str(item["rationale"], item_path + ".rationale", 1, 2048)
 
 
+def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
+    """Validate Amendment 2's closed-world canonical-definition shape only."""
+    if kind == "table":
+        obj = _exact(value, path, {"columns", "constraints", "without_rowid", "strict", "raw_sql"})
+        _bool(obj["without_rowid"], path + ".without_rowid")
+        _bool(obj["strict"], path + ".strict")
+        _str(obj["raw_sql"], path + ".raw_sql")
+        columns = _array(obj["columns"], path + ".columns", 1)
+        for i, raw in enumerate(columns):
+            p = f"{path}.columns[{i}]"
+            col = _exact(raw, p, {"ordinal", "name", "declared_type", "not_null", "default_sql", "primary_key_ordinal", "hidden_code", "collation", "generated_kind"})
+            _int(col["ordinal"], p + ".ordinal")
+            _str(col["name"], p + ".name")
+            _str(col["declared_type"], p + ".declared_type", 0)
+            _bool(col["not_null"], p + ".not_null")
+            if col["default_sql"] is not None:
+                _str(col["default_sql"], p + ".default_sql", 0)
+            _int(col["primary_key_ordinal"], p + ".primary_key_ordinal")
+            _int(col["hidden_code"], p + ".hidden_code")
+            if col["collation"] is not None:
+                _str(col["collation"], p + ".collation")
+            _enum(col["generated_kind"], p + ".generated_kind", {"NONE", "VIRTUAL", "STORED"})
+            if col["ordinal"] != i:
+                _fail(p + ".ordinal", "must be contiguous and zero-based")
+        constraints = _array(obj["constraints"], path + ".constraints")
+        for i, raw in enumerate(constraints):
+            p = f"{path}.constraints[{i}]"
+            con = _exact(raw, p, {"ordinal", "kind", "raw_sql", "columns", "details", "name"})
+            if _int(con["ordinal"], p + ".ordinal") != i:
+                _fail(p + ".ordinal", "must be contiguous and zero-based")
+            ckind = _enum(con["kind"], p + ".kind", {"CHECK", "UNIQUE", "PRIMARY_KEY", "FOREIGN_KEY"})
+            if con["raw_sql"] is not None:
+                _str(con["raw_sql"], p + ".raw_sql", 0)
+            _strings(con["columns"], p + ".columns")
+            if con["name"] is not None:
+                _str(con["name"], p + ".name")
+            details = con["details"]
+            if ckind == "CHECK":
+                d = _exact(details, p + ".details", {"expression_raw"})
+                _str(d["expression_raw"], p + ".details.expression_raw", 0)
+            elif ckind in {"UNIQUE", "PRIMARY_KEY"}:
+                d = _exact(details, p + ".details", {"conflict_clause", "key_terms"})
+                if d["conflict_clause"] is not None:
+                    _enum(d["conflict_clause"], p + ".details.conflict_clause", {"ROLLBACK", "ABORT", "FAIL", "IGNORE", "REPLACE"})
+                terms = _array(d["key_terms"], p + ".details.key_terms", 1)
+                for j, term_raw in enumerate(terms):
+                    tp = f"{p}.details.key_terms[{j}]"
+                    term = _exact(term_raw, tp, {"ordinal", "column_name", "collation", "descending"})
+                    if _int(term["ordinal"], tp + ".ordinal") != j:
+                        _fail(tp + ".ordinal", "must be contiguous and zero-based")
+                    _str(term["column_name"], tp + ".column_name")
+                    if term["collation"] is not None:
+                        _str(term["collation"], tp + ".collation")
+                    _bool(term["descending"], tp + ".descending")
+            else:
+                d = _exact(details, p + ".details", {"parent_table", "column_pairs", "on_update", "on_delete", "match_name", "deferrable", "initially_deferred"})
+                _str(d["parent_table"], p + ".details.parent_table")
+                pairs = _array(d["column_pairs"], p + ".details.column_pairs", 1)
+                for j, pair_raw in enumerate(pairs):
+                    pp = f"{p}.details.column_pairs[{j}]"
+                    pair = _exact(pair_raw, pp, {"ordinal", "child_column", "parent_column"})
+                    if _int(pair["ordinal"], pp + ".ordinal") != j:
+                        _fail(pp + ".ordinal", "must be contiguous and zero-based")
+                    _str(pair["child_column"], pp + ".child_column")
+                    if pair["parent_column"] is not None:
+                        _str(pair["parent_column"], pp + ".parent_column")
+                actions = {"NO ACTION", "RESTRICT", "SET NULL", "SET DEFAULT", "CASCADE"}
+                _enum(d["on_update"], p + ".details.on_update", actions)
+                _enum(d["on_delete"], p + ".details.on_delete", actions)
+                if d["match_name"] is not None:
+                    _str(d["match_name"], p + ".details.match_name")
+                _bool(d["deferrable"], p + ".details.deferrable")
+                _bool(d["initially_deferred"], p + ".details.initially_deferred")
+    elif kind == "index":
+        obj = _exact(value, path, {"unique", "origin", "partial", "key_terms", "auxiliary_terms", "where_sql", "raw_sql"})
+        _bool(obj["unique"], path + ".unique")
+        _enum(obj["origin"], path + ".origin", {"c", "u", "pk"})
+        _bool(obj["partial"], path + ".partial")
+        for field, expected_key in (("key_terms", True), ("auxiliary_terms", False)):
+            terms = _array(obj[field], path + "." + field, 1 if expected_key else 0)
+            for i, raw in enumerate(terms):
+                p = f"{path}.{field}[{i}]"
+                term = _exact(raw, p, {"ordinal", "term_kind", "name", "expression_sql", "collation", "descending", "is_key"})
+                if _int(term["ordinal"], p + ".ordinal") != i:
+                    _fail(p + ".ordinal", "must be contiguous and zero-based")
+                _enum(term["term_kind"], p + ".term_kind", {"COLUMN", "EXPRESSION"})
+                if term["name"] is not None:
+                    _str(term["name"], p + ".name")
+                if term["expression_sql"] is not None:
+                    _str(term["expression_sql"], p + ".expression_sql", 0)
+                if term["collation"] is not None:
+                    _str(term["collation"], p + ".collation")
+                _bool(term["descending"], p + ".descending")
+                if _bool(term["is_key"], p + ".is_key") is not expected_key:
+                    _fail(p + ".is_key", "does not agree with key_terms/auxiliary_terms membership")
+        if obj["where_sql"] is not None:
+            _str(obj["where_sql"], path + ".where_sql", 0)
+        _str(obj["raw_sql"], path + ".raw_sql", 0)
+    elif kind == "trigger":
+        obj = _exact(value, path, {"attached_table", "timing", "event", "update_of_columns", "when_sql", "body_sql", "raw_sql"})
+        _str(obj["attached_table"], path + ".attached_table")
+        _enum(obj["timing"], path + ".timing", {"BEFORE", "AFTER", "INSTEAD_OF"})
+        _enum(obj["event"], path + ".event", {"INSERT", "UPDATE", "DELETE"})
+        _strings(obj["update_of_columns"], path + ".update_of_columns")
+        for field in ("when_sql",):
+            if obj[field] is not None:
+                _str(obj[field], path + "." + field, 0)
+        for field in ("body_sql", "raw_sql"):
+            _str(obj[field], path + "." + field, 0)
+    elif kind == "view":
+        obj = _exact(value, path, {"raw_sql", "select_sql"})
+        _str(obj["raw_sql"], path + ".raw_sql", 0)
+        _str(obj["select_sql"], path + ".select_sql", 0)
+    elif kind == "sequence":
+        obj = _exact(value, path, {"table_name", "sequence_value"})
+        _str(obj["table_name"], path + ".table_name")
+        _int(obj["sequence_value"], path + ".sequence_value")
+    elif kind == "virtual_table":
+        obj = _exact(value, path, {"module_name", "module_arguments_raw", "create_sql_raw", "module_identity"})
+        _str(obj["module_name"], path + ".module_name")
+        _str(obj["module_arguments_raw"], path + ".module_arguments_raw", 0)
+        _str(obj["create_sql_raw"], path + ".create_sql_raw", 0)
+        identity = _exact(obj["module_identity"], path + ".module_identity", {"module_name", "implementation_id", "implementation_version", "safe_read_profile_id", "trusted_registration_evidence_id"})
+        _str(identity["module_name"], path + ".module_identity.module_name")
+        for field in ("implementation_id", "implementation_version", "safe_read_profile_id", "trusted_registration_evidence_id"):
+            if identity[field] is not None:
+                _str(identity[field], path + ".module_identity." + field)
+        if identity["module_name"] != obj["module_name"]:
+            _fail(path + ".module_identity.module_name", "must match module_name")
+    elif kind == "shadow_table":
+        obj = _exact(value, path, {"owning_virtual_table", "module_name", "classification_source", "raw_sql", "observed_columns"})
+        _str(obj["owning_virtual_table"], path + ".owning_virtual_table")
+        _str(obj["module_name"], path + ".module_name")
+        _enum(obj["classification_source"], path + ".classification_source", {"TABLE_LIST", "MODULE_DECLARATION", "OWNER_EVIDENCE"})
+        if obj["raw_sql"] is not None:
+            _str(obj["raw_sql"], path + ".raw_sql", 0)
+        _typed_value(obj["observed_columns"], path + ".observed_columns")
+        if not isinstance(obj["observed_columns"], list):
+            _fail(path + ".observed_columns", "must be an array")
+    else:
+        _fail(path, "unsupported canonical object type")
+
+
 def _validate_manifest(payload: Any) -> None:
     unsupported: list[str] = []
     p = _exact(payload, "payload", {
@@ -353,10 +496,10 @@ def _validate_manifest(payload: Any) -> None:
         else:
             if not isinstance(item["canonical_definition"], dict):
                 _fail(path + ".canonical_definition", "must be an object")
-            _typed_value(item["canonical_definition"], path + ".canonical_definition")
+            _validate_canonical_definition(kind, item["canonical_definition"], path + ".canonical_definition")
             _sha(item["definition_sha256"], path + ".definition_sha256")
-            # Object DDL schemas depend on the versioned SQLite parser profile (G4/G10).
-            unsupported.append(f"{path}.canonical_definition requires a versioned canonical parser profile")
+            # Shape is checked here; canonical parser identity and semantic equivalence remain registry-gated.
+            unsupported.append(f"{path}.canonical_definition requires the approved versioned canonical parser profile (G4/G10)")
         _enum(item["variance_policy"], path + ".variance_policy", {"EXACT_ONLY", "ALLOWLISTED_VARIANCE"})
         variances = _array(item["allowed_variances"], path + ".allowed_variances")
         if item["variance_policy"] == "EXACT_ONLY" and variances:
