@@ -758,6 +758,21 @@ def test_authorization_structural_bindings_match_supplied_report_and_manifest():
     ) == "STRUCTURAL_AUTHORIZATION_BINDING_MATCH"
 
 
+@pytest.mark.parametrize("missing_field", ["snapshot_id", "backup_set_id"])
+def test_authorization_binding_fails_closed_when_optional_snapshot_identity_is_missing(missing_field):
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    authorization = _authorization_artifact_for(report, manifest)
+    del authorization["payload"]["snapshot_binding"][missing_field]
+    authorization["integrity"]["digest"] = envelope_digest(authorization)
+
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_authorization_artifact_binding(authorization, report, manifest)
+
+    assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
+    assert f"snapshot_binding.{missing_field}" in caught.value.detail
+
+
 @pytest.mark.parametrize(("section", "field", "replacement"), [
     ("snapshot_binding", "snapshot_id", "stale-snapshot"),
     ("snapshot_binding", "backup_set_id", "stale-backup-set"),
