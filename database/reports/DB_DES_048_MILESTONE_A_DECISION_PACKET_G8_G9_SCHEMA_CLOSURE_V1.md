@@ -1,7 +1,7 @@
 # DB-DES-048 — Milestone A Decision Packet: G8, G9 and Schema Closure
 
 **Date:** 2026-12-10  
-**Status:** OWNER DECISION REQUIRED — PROPOSALS ONLY  
+**Status:** TECHNICAL DECISION RECORDED — OWNER-DELEGATED TECHNICAL AUTHORITY; IMPLEMENTATION TASK REGISTERED  
 **Authority:** Technical recommendation and decision worksheet; no approval, implementation authorization, or Recovery authorization.  
 **Parent documents:** DB-DES-035, DB-DES-038, DB-DES-039, DB-DES-045, DB-DES-047.  
 **Scope:** Prepare a coherent, reviewable decision package for completing the artifact-only Milestone A contract. G1–G7 and G10 remain separate gates and are not closed by this packet.
@@ -254,3 +254,46 @@ No SQLite, filesystem discovery, backup access, clock read, network, migration, 
 - DB-DES-039 — Recovery Artifact V1 Schema Supplement, especially §§2–10, Amendments 1–2, §14.11, and Amendments 3–9.
 - DB-DES-045 — Composite Digest Domains and Resource Limits Evidence Review.
 - DB-DES-047 — Recovery Gates G1–G10 Consolidated Readiness Review.
+
+
+## 9. Recorded technical decision — 2026-12-11
+
+The project owner stated in the active project conversation: **“تصمیم های فنی به عهده خودت است”** (technical decisions are delegated to the assistant). G8 and G9 are technical contract decisions. Acting under that explicit delegation, the technical authority adopts the recommendations in this packet without modification. This is recorded as a delegated technical decision, not misrepresented as a direct owner-authored approval.
+
+### G8 — adopted V1 composite digest contract
+
+- Adopt the three exact UTF-8 prefixes in §2.1, each with exactly one terminal LF byte:
+  - `ANALYZER-RECOVERY-OPERATIONS-V1\n`
+  - `ANALYZER-RECOVERY-POSTCONDITIONS-V1\n`
+  - `ANALYZER-RECOVERY-RESTORE-PLAN-V1\n`
+- Adopt the exact complete ordered source values in §2.1: Manifest `recovery_scope.operations`, Manifest `postconditions`, and the complete Manifest `backup_restore` object.
+- Apply RFC 8785 JCS to each exact source value; no wrapper, projection, omission, normalization, or reordering.
+- Preserve all DB-DES-035 envelope digest rules unchanged.
+- G8 contract decision is recorded; independent positive and negative vectors remain required implementation evidence and are not claimed complete.
+
+### G9 — adopted V1 resource profile
+
+Adopt every proposed value and measurement convention in §3.2 unchanged:
+- 16 MiB per-artifact raw input; 32 MiB aggregate raw input.
+- 20 MiB per-artifact canonical output.
+- JSON depth 64 (root depth 1).
+- 250,000 JSON value nodes per artifact; 500,000 aggregate.
+- 100,000 direct items per array; 200,000 aggregate array items per artifact.
+- 100,000 direct members per object; 200,000 aggregate object members per artifact.
+- 1 MiB maximum UTF-8 bytes per decoded string/key.
+- Safe integers only; reject floating point/exponent forms and values outside the safe integer range.
+- MiB = 1,048,576 bytes; limits inclusive; enforce per-artifact and aggregate bounds.
+- Adopt all stable diagnostic IDs in §3.4.
+- Keep the deterministic core free of wall-clock, process environment, filesystem, and external-service reads. Use an external supervisor deadline and memory ceiling; interruption is an execution-interrupted outcome, never VALID or fabricated ARTIFACT_INVALID.
+
+### Schema and scope decision
+
+- Accept DB-DES-039 Amendment 2 as structural precedence. The eight reconciliation checks in §4.1 were technically completed in DB-DES-049 / Master Packet §9.199; this closes the reconciliation work item, not every external semantic gate.
+- Milestone A is limited to Artifact-only syntax, closed-world structure, canonical envelope/composite digest verification, and explicitly specified structural cross-artifact references.
+- No SQLite access, snapshot/backup inspection, filesystem discovery, SQL execution, module loading, clock/trusted-time decision, approver authentication, ORM, migration, database write, Runner, operation dispatch, Phase B, or Recovery is authorized.
+- G1–G7 and G10 remain independent and unchanged. In particular, G6/G7 authorization trust/expiry are not inferred from structural validation.
+
+### Implementation authorization
+
+This decision authorizes creation and execution of the separately registered **Task 038 / DB-IMPL-002**, restricted to the Artifact-only validator contract above and synthetic fixtures. It does not authorize Phase B, Operational Recovery, or any operation against a user database or backup.
+
