@@ -6723,3 +6723,36 @@ Implementation note updated: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENT
 - هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL execution، ORM، migration، Runner، operation dispatch یا Recovery انجام نشد.
 
 تکمیل جزئی §9.208: `seqno` خام در index termها داخل هر کلاس key/auxiliary به‌صورت strictly increasing حفظ می‌شود و برای auxiliary term به اشتباه از صفر شروع نمی‌شود. fixture رگرسیون یک auxiliary term با seqno بعد از key term را پوشش می‌دهد. آخرین commit کد: `c58bd297ffeb34274656ecd4155107d960103dc0`؛ آخرین commit تست: `019619a14bf67dff439ef2e21f6db36bc4ac2ba2`. این assertionها تا اجرای مجدد تست توسط مالک تأیید نشده‌اند.
+
+
+## §9.209 — Task 038: Amendment 2 canonical table-constraint cross-reference checks (2026-12-11)
+
+### شواهد مالک پیش از این batch
+
+مالک نتیجهٔ **53 passed in 0.22s** را برای مجموعهٔ ترکیبی Parser/Schema گزارش کرد. این نتیجه وضعیت قبل از تغییرات این بخش را تأیید می‌کند و شامل سه تست جدید این batch نیست.
+
+### تغییرات روی master
+
+- نام ستون‌های تعریف‌شده در canonical table باید یکتا باشد.
+- هر نام ستون در `constraints[].columns` باید به ستون تعریف‌شدهٔ همان جدول ارجاع دهد.
+- در UNIQUE و PRIMARY_KEY، ستون‌های key_terms باید موجود باشند و projection مرتب `constraints[].columns` باید دقیقاً با ترتیب `key_terms[].column_name` برابر باشد.
+- در FOREIGN_KEY، child_column هر pair باید در جدول فرزند موجود باشد و projection مرتب `constraints[].columns` باید دقیقاً با ترتیب `column_pairs[].child_column` برابر باشد.
+- سه regression test مصنوعی برای نام تکراری ستون، عدم تطابق projection قید UNIQUE و ارجاع/projection نامعتبر child در FOREIGN_KEY اضافه شد.
+
+این کنترل‌ها صرفاً فیلدهای ساختاری موجود را با هم تطبیق می‌دهند؛ SQL خام parse یا normalize نمی‌شود، ستون‌های جدول والد resolve نمی‌شوند و equivalence با SQLite catalog اثبات نمی‌شود. G4/G10 همچنان بسته است و canonical definition غیر FORBIDDEN همچنان fail-closed می‌ماند.
+
+### فایل‌ها و Commitها
+
+- `src/preflight/recovery_artifact_schemas_v1.py` — `12d1b77ca279fd12aa2e88408b9df40add9119b2`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — `d67e955fc1e014dcc08fe9fce1af528893c99ee7`.
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — ثبت این batch در commit مستندات.
+
+### تست و وضعیت
+
+تست‌ها در این batch اجرا نشده‌اند. فرمان مالک:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_recovery_artifact_parser.py src\\tests\\test_recovery_artifact_schemas_v1.py
+```
+
+Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ Dashboard و وضعیت رسمی Task تغییر نکرده‌اند. هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، Runner، operation dispatch یا Recovery انجام نشده است.
