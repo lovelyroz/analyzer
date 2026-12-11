@@ -219,3 +219,31 @@ No tests were run by this implementation pass. Owner command:
 ```
 
 Task 038 remains **OPEN, 0/8 formal acceptance criteria**. The 43-pass result above predates this increment. No SQLite/database, filesystem, SQL, ORM, migration, Runner, operation dispatch, or Recovery action was performed.
+## 12. Amendment 2 closed-world canonical object-definition schemas (2026-12-11)
+
+### Owner verification before this increment
+
+The owner reported **46 passed in 0.30s** for the combined Parser/Schema suite. This is the verified state before the canonical-definition schema increment below; it does not verify the newly added tests.
+
+### Implemented
+
+- Added per-object closed-world canonical_definition validation for table, index, trigger, view, sequence, virtual_table and shadow_table descriptors, in both expected and observed inventories.
+- Table validation now checks ordered column descriptors, contiguous ordinals, booleans, nullable raw fields, generated-kind enum, and typed CHECK/UNIQUE/PRIMARY_KEY/FOREIGN_KEY constraint details including ordered key/foreign-key column terms and referential actions.
+- Index validation checks origin, key/auxiliary term separation, ordered term ordinals, term kind, nullable name/expression/collation, descending flag, and raw/partial predicate fields.
+- Trigger/view/sequence shapes and the Amendment 2 virtual-table module-identity and shadow-table classification shapes are validated with exact member sets.
+- Virtual-table module identity must repeat the declared module name. No module is loaded and no virtual-table data query is executed.
+- Five synthetic tests were added/adjusted to cover valid schema-gated definitions, rejection of unknown nested members, basic view/sequence/virtual/shadow shapes, and module identity mismatch.
+
+### Fail-closed boundary
+
+Structural shape validation does not parse or normalize SQL, calculate semantic object digests, prove SQLite catalog semantics, or establish equivalence. Every non-forbidden canonical definition still raises UNSUPPORTED_SCHEMA_COMPONENT pending the approved versioned parser/canonicalization profile (G4/G10). Virtual module trust and safe-read remain G3/G5 gates; sequence applicability and full catalog evidence remain unproven. No canonical definition is promoted to MATCH or Recovery authority.
+
+### Verification and status
+
+No tests were run by this implementation pass. Owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+Task 038 remains **OPEN, 0/8 formal acceptance criteria**. No SQLite/database, filesystem, SQL execution, ORM, migration, backup/snapshot access, Runner, operation dispatch, or Recovery action was performed.
