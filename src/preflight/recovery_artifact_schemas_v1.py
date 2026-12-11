@@ -207,6 +207,16 @@ def _validate_history_observation(history: Any) -> None:
         _typed_value(row["version_value"], row_path + ".version_value")
         _typed_value(row["migration_name_value"], row_path + ".migration_name_value")
         _sha(row["raw_row_sha256"], row_path + ".raw_row_sha256")
+        typed_row = {
+            "row_ordinal": ordinal,
+            "version_value": row["version_value"],
+            "migration_name_value": row["migration_name_value"],
+        }
+        expected_row_digest = hashlib.sha256(
+            canonical_json_bytes(typed_row, artifact_key="history_raw_row")
+        ).hexdigest()
+        if row["raw_row_sha256"] != expected_row_digest:
+            _fail(row_path + ".raw_row_sha256", "does not match the canonical typed raw row")
         if isinstance(row["version_value"], int) and not isinstance(row["version_value"], bool) and row["version_value"] >= 0 and isinstance(row["migration_name_value"], str):
             parseable_ordinals.append(ordinal)
     if item["row_count"] is not None and item["row_count"] != len(raw_rows):
