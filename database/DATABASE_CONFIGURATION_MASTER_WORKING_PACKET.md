@@ -6442,3 +6442,26 @@ python -m pytest src/tests -q
 ```
 
 نتیجهٔ اجرا برای فرمان‌های بالا در این نوبت وجود ندارد؛ اجرای آن‌ها به مالک واگذار است.
+
+
+## §9.201 — اصلاح یافتهٔ نادرست دربارهٔ .gitignore در مسیر Excel — 2026-12-11
+
+### نتیجهٔ بررسی
+
+در بخش «Exact next steps» سند DB-ING-011، مورد 6 ادعا می‌کرد الگوی عمومی `excel/` در `.gitignore` مسیر منبع `src/ingestion/excel/` را مخفی می‌کند و باید برای آن negation اضافه شود. این ادعا با فایل واقعی مخزن سازگار نیست و اصلاح شد:
+
+- الگوی فعلی `.gitignore` برابر `/excel/` است و به پوشهٔ `excel` در ریشهٔ مخزن محدود می‌شود؛ به `src/ingestion/excel/` تطبیق نمی‌کند.
+- وجود و دسترس‌پذیری این فایل‌های tracked تأیید شد: `src/ingestion/excel/reader.py`، `src/ingestion/excel/adapter.py` و `src/ingestion/excel/template_catalog.py`.
+- بنابراین افزودن negation یا تغییر `.gitignore` برای این مسیر لازم نیست و این مورد نباید blocker Taskهای 016 یا 033 شمرده شود.
+- اصلاحیه در انتهای DB_ING_011_PARSIAN_BANK_PERIODIC_REMAINING_CELL_SEMANTIC_MAPPING.md ثبت شد؛ مورد 6 بخش Exact next steps آن سند superseded است.
+
+### اثر بر وضعیت و گام بعدی
+
+- Task 016 · DB-ING-003: همچنان PARTIAL، 4/7؛ هیچ معیار جدیدی صرفاً با این اصلاح بسته نمی‌شود.
+- Task 033 · DB-ING-006: همچنان PARTIAL، 6/8؛ mapping معنایی مصوب و پذیرش Workbook مستقل باقی است.
+- پیشرفت کل Packet و داشبورد تغییر نمی‌کند.
+- Milestone A Recovery Artifact همچنان تابع تصمیم‌های مالک G8/G9 و مجوز جداگانهٔ پیاده‌سازی است؛ §9.198 صریحاً implementation را تا تصویب مالک NOT AUTHORIZED نگه می‌دارد.
+
+### مرزبندی
+
+این گام فقط یک یافتهٔ stale را با فایل واقعی مخزن تطبیق داد. هیچ کد، تست، workbook، candidate JSON، ORM، migration یا دیتابیس تغییر نکرد؛ هیچ تست، script یا عملیات دیتابیس اجرا نشد. وضعیت Taskها و درصدها بدون تغییر ماند.
