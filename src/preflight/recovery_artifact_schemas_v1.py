@@ -374,9 +374,10 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
             terms = _array(obj[field], path + "." + field, 1 if expected_key else 0)
             for i, raw in enumerate(terms):
                 p = f"{path}.{field}[{i}]"
-                term = _exact(raw, p, {"ordinal", "term_kind", "name", "expression_sql", "collation", "descending", "is_key"})
-                if _int(term["ordinal"], p + ".ordinal") != i:
-                    _fail(p + ".ordinal", "must be contiguous and zero-based")
+                term = _exact(raw, p, {"ordinal", "seqno", "cid", "term_kind", "name", "expression_sql", "collation", "descending", "is_key", "desc", "key"})
+                if _int(term["ordinal"], p + ".ordinal") != i or _int(term["seqno"], p + ".seqno") != i:
+                    _fail(p, "ordinal and raw seqno must be contiguous and zero-based")
+                _int(term["cid"], p + ".cid", -2)
                 _enum(term["term_kind"], p + ".term_kind", {"COLUMN", "EXPRESSION"})
                 if term["name"] is not None:
                     _str(term["name"], p + ".name")
@@ -384,9 +385,10 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                     _str(term["expression_sql"], p + ".expression_sql", 0)
                 if term["collation"] is not None:
                     _str(term["collation"], p + ".collation")
-                _bool(term["descending"], p + ".descending")
-                if _bool(term["is_key"], p + ".is_key") is not expected_key:
-                    _fail(p + ".is_key", "does not agree with key_terms/auxiliary_terms membership")
+                if _bool(term["descending"], p + ".descending") is not _bool(term["desc"], p + ".desc"):
+                    _fail(p, "descending must preserve raw desc metadata")
+                if _bool(term["is_key"], p + ".is_key") is not expected_key or _bool(term["key"], p + ".key") is not expected_key:
+                    _fail(p, "is_key/key metadata does not agree with key_terms/auxiliary_terms membership")
         if obj["where_sql"] is not None:
             _str(obj["where_sql"], path + ".where_sql", 0)
         _str(obj["raw_sql"], path + ".raw_sql", 0)
