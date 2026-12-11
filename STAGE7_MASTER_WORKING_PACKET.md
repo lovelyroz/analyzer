@@ -622,3 +622,20 @@ The owner synchronized the latest `master` changes and executed both focused sui
 ## S7-IMPLEMENT-068 correction — 2026-12-11
 
 Owner-provided `zErrors.md` exposed four regressions from an overstrict check added in the initial parameter identity hardening: consumed `MODEL_VERSION` was incorrectly required to equal the enclosing `ParameterSetVersion.model_version`. Existing P35/D9 fixtures establish that these fields are intentionally independent. The equality check and its invalid regression test have been removed; the non-empty identity checks and ParameterRecord type validation remain. Error log resolution is recorded in `zErrors.md`. Post-fix test execution is pending owner verification; do not treat the previous 126-pass/4-fail run as post-fix evidence. Formal Task 029 status remains unchanged.
+
+
+## Owner Verification Addendum — S7-IMPLEMENT-068 correction — 2026-12-11
+
+The owner synchronized the corrected changes and reported executing:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+```
+
+**Owner-reported result: `129 passed in 1.38s`.** This is post-fix verification for the focused Stage 7 valuation test file. It supersedes the earlier pre-fix `126 passed, 4 failed` result as the current verification outcome; the earlier failure output remains historical evidence of the regression and its diagnosis.
+
+The correction removed the invalid equality requirement between the consumed `MODEL_VERSION` parameter record and the enclosing `ParameterSetVersion.model_version`. Non-empty identity validation and `ParameterRecord` type validation remain.
+
+**Verification boundary:** this result covers only `src/tests/test_stage7_valuation.py`. It does not establish a full-repository pass, full PIT, authentic historical parameter vintages, effective-date evidence/anti-backdating, calibration/validation provenance, OA1.5, or production E2E. No additional test suite is claimed.
+
+**Formal disposition unchanged:** Task 029 / S7-T007 remains PARTIAL (3/8, 38%). No criterion, task status, dashboard count, or progress percentage is changed by this test result. This addendum records owner-supplied verification only; no tests were run by the documentation editor.
