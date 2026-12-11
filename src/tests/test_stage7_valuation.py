@@ -610,6 +610,7 @@ def test_numeric_benchmark_series_never_claims_pit_provenance():
         1, 101, "BANK", 1000.0, make_forecast(),
         historical_pe_values=[7.0, None],
         industry_forward_pe_values=[8.0],
+        industry_ttm_pe_values=[9.0],
     )
     provenance = result.metadata["benchmark_input_provenance"]
     assert provenance["status"] == "UNVERIFIABLE_NUMERIC_SERIES"
@@ -618,12 +619,16 @@ def test_numeric_benchmark_series_never_claims_pit_provenance():
     assert provenance["series"]["historical_pe"]["valid_value_count"] == 1
     assert provenance["series"]["historical_pe"]["company_identity"] == "NOT_VERIFIABLE"
     assert provenance["series"]["historical_pe"]["publication_availability"] == "NOT_PROVIDED"
+    assert provenance["series"]["industry_forward_pe"]["valid_value_count"] == 1
+    assert provenance["series"]["industry_ttm_pe"]["valid_value_count"] == 1
 
     empty = ValuationEngine().calculate_valuation(
         1, 101, "BANK", 1000.0, make_forecast(),
     )
     assert empty.metadata["benchmark_input_provenance"]["status"] == "NO_VALID_NUMERIC_VALUES"
     assert empty.metadata["benchmark_input_provenance"]["point_in_time_claim"] is False
+    assert empty.target_pe_source == "INSUFFICIENT_DATA"
+    assert empty.scenarios["base"].target_pe is None
 
 
 def test_v1_uses_stage5_eps_without_recalculating_from_net_profit():

@@ -81,3 +81,40 @@ python -m pytest src/tests/test_stage789_service_interface.py -q
 ............................................................................................................. [ 87%]
 ...............                                                                                               [100%]
 124 passed in 1.29s
+## پیش‌ثبت دامنهٔ خواندن — S7-IMPLEMENT-064
+- `07_Stage7_Valuation.md`: بررسی قراردادهای D9/PIT و OA1.5 که معیار پذیرش Tasks 029 و 030 را تعیین می‌کنند.
+- `src/valuation/parameters.py`: بررسی ساخت نسخه‌های پارامتر، قفل‌بودن مدل‌ها و مسیر as-of برای تاریخ مؤثر.
+- `src/valuation/engine.py` و `src/valuation/schema.py`: بررسی مرز واقعی ورودی‌های عددی P/E، D6 و فرادادهٔ provenance خروجی.
+- `src/tests/test_stage7_valuation.py` و `src/tests/test_stage789_service_interface.py`: تعیین پوشش regression فعلی برای نسخه‌های پارامتر، P/E و قرارداد Stage 7→9.
+- فایل‌های فعلی مسیر market-history (پس از فهرست‌کردن نام فایل‌ها): تعیین ورودی واقعی قیمت/تاریخ و اینکه آیا قرارداد موجودی برای OA1.5 فراهم است.
+- `src/market/service.py`, `src/market/schema.py`, `src/tests/test_market_history_query.py`: verify the current as-of market-price contract and its evidence/date fields before deciding whether OA1.5 can safely reuse it.
+- `src/ingestion/market/queries.py`: inspect the persisted market observation shape used by Stage 8 to determine whether a Stage 7 historical P/E candidate can obtain compatible EPS and price evidence; read-only, no ingestion changes.
+
+## S7-IMPLEMENT-064 — handoff (2026-12-11)
+
+**Tasks:** 029 · S7-T007 remains PARTIAL (3/8, 38%); 030 · S7-T008 remains PARTIAL (6/8, 75%); 031 · S7-T009 remains DONE as an architecture audit.
+
+**Files in this handoff:**
+- `src/valuation/engine.py`: exposes per-series benchmark provenance limitations and sets `point_in_time_claim=false` for numeric P/E arrays.
+- `src/tests/test_stage7_valuation.py`: extends regression coverage to historical, industry-forward and industry-TTM arrays, and checks that no historical benchmark yields `INSUFFICIENT_DATA` with no base Target P/E. The stable-output digest excludes the additive provenance metadata.
+- `STAGE7_MASTER_WORKING_PACKET.md`: records this disposition without changing task counts, criterion percentages or the dashboard.
+- `reply.md`: records the required pre-inspection scope notices and this handoff.
+
+**Test execution:** no tests were run in this batch. The owner previously reported `124 passed` for `src/tests/test_stage7_valuation.py` and `4 passed` for `src/tests/test_stage789_service_interface.py`; those outputs predate the latest regression assertions. Run:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```
+
+Expected: both commands pass; the first also verifies the new three-series disclosure and missing-target assertions. No result is claimed for the latest assertions until the owner runs them.
+
+**Criteria and blockers:** Task 029 closes no new criterion. Effective-date evidence lacks an owner-approved source contract; frozen records and duplicate-key rejection exist, but historical vintages and calibration/validation evidence are absent. Task 030 closes no new criterion; the active drivers remain EPS and TARGET_PE, while sector-specific definitions are unavailable. OA1.5 remains blocked: market history has company/date/source but no publication/availability timestamp, and Stage 7 lacks an approved historical EPS metric mapping and period basis required to pair EPS with price. No synthetic history, source mapping, or provenance was created. The numeric P/E path is disclosed as unverifiable and non-PIT, but it **still consumes supplied historical P/E floats as the active Target P/E basis**. It therefore remains a known OA1.2/OA1.3/OA1.5 implementation gap, not a completed safe source-backed selector.
+
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py -q
+............................................................................................................. [ 87%]
+...............                                                                                               [100%]
+124 passed in 2.01s
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage789_service_interface.py -q
+....                                                                                                          [100%]
+4 passed in 0.89s
