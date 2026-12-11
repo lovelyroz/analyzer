@@ -877,6 +877,64 @@ def _validate_authorization(payload: Any) -> None:
     raise _UnsupportedComponent("Authorization requires G6/G7 trust and cross-artifact verification; no authorization status is issued")
 
 
+
+def validate_report_manifest_binding(
+    report_artifact: Mapping[str, Any],
+    manifest_artifact: Mapping[str, Any],
+) -> str:
+    """Verify the explicit Report -> Manifest reference without asserting trust.
+
+    This checks only the DB-DES-035/039 structural reference contract:
+    Manifest identity, version, envelope artifact_id, and envelope integrity.digest.
+    It does not validate either nested payload in full, resolve registries, authenticate
+    a producer, assess a snapshot, or authorize any operation.
+    """
+    validate_artifact_envelope(report_artifact)
+    validate_artifact_envelope(manifest_artifact)
+
+    if report_artifact.get("artifact_type") != "preflight_report":
+        _fail("report.artifact_type", "must be preflight_report")
+    if manifest_artifact.get("artifact_type") != "recovery_manifest":
+        _fail("manifest.artifact_type", "must be recovery_manifest")
+
+    report_payload = report_artifact.get("payload")
+    if not isinstance(report_payload, Mapping):
+        _fail("report.payload", "must be an object")
+    reference = _exact(
+        report_payload.get("manifest_reference"),
+        "report.payload.manifest_reference",
+        {"manifest_id", "manifest_version", "artifact_id", "artifact_sha256"},
+    )
+    manifest_payload = manifest_artifact.get("payload")
+    if not isinstance(manifest_payload, Mapping):
+        _fail("manifest.payload", "must be an object")
+
+    expected = {
+        "manifest_id": _str(manifest_payload.get("manifest_id"), "manifest.payload.manifest_id"),
+        "manifest_version": _str(manifest_payload.get("manifest_version"), "manifest.payload.manifest_version"),
+        "artifact_id": _str(manifest_artifact.get("artifact_id"), "manifest.artifact_id"),
+        "artifact_sha256": _sha(
+            (manifest_artifact.get("integrity") or {}).get("digest")
+            if isinstance(manifest_artifact.get("integrity"), Mapping) else None,
+            "manifest.integrity.digest",
+        ),
+    }
+    for field, expected_value in expected.items():
+        actual_value = reference[field]
+        if field == "artifact_sha256":
+            _sha(actual_value, "report.payload.manifest_reference." + field)
+        else:
+            _str(actual_value, "report.payload.manifest_reference." + field)
+        if actual_value != expected_value:
+            _fail(
+                "report.payload.manifest_reference." + field,
+                "does not match the supplied Manifest",
+                "ARTIFACT_BINDING_MISMATCH",
+            )
+    return "STRUCTURAL_REFERENCE_MATCH"
+
+
+
 def validate_artifact_structure(artifact: Mapping[str, Any]) -> str:
     """Validate envelope and known V1 payload shape without granting trust.
 
