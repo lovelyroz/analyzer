@@ -6,7 +6,7 @@
 
 این فایل **تنها مرجع اجرایی Stage 7** است. وضعیت Taskها، ترتیب اجرا، وابستگی‌ها، تصمیم‌های لازم و معیارهای پایان فقط در همین فایل تعیین می‌شوند. اسناد و گزارش‌های دیگر صرفاً شواهد تاریخی/تکمیلی‌اند و هیچ مرجعیت مستقلی برای تعیین وضعیت ندارند.
 
-آخرین بازنگری: 2026-12-11 — تطبیق شواهد Tasks 056، 058 و 059، اصلاح داشبورد و ثبت Task تطبیق 061؛ تأیید مالک برای معیار D7 در Task 030؛ اصلاح دامنهٔ OA1.5 به مرز Historical P/E؛ ثبت مانع تأیید EPS برای Tasks 023/024؛ PDF همچنان بازنشسته است.
+آخرین بازنگری: 2026-12-11 — تطبیق شواهد Tasks 056، 058 و 059، اصلاح داشبورد و ثبت Task تطبیق 061؛ تأیید مالک برای معیار D7 در Task 030؛ اصلاح دامنهٔ OA1.5 به مرز Historical P/E؛ ثبت مانع تأیید EPS برای Tasks 023/024؛ ثبت اصلاح و تأیید مالک برای S7-IMPLEMENT-068؛ PDF همچنان بازنشسته است.
 
 ## 1. داشبورد سادهٔ پیشرفت Stage 7
 
@@ -639,3 +639,20 @@ The correction removed the invalid equality requirement between the consumed `MO
 **Verification boundary:** this result covers only `src/tests/test_stage7_valuation.py`. It does not establish a full-repository pass, full PIT, authentic historical parameter vintages, effective-date evidence/anti-backdating, calibration/validation provenance, OA1.5, or production E2E. No additional test suite is claimed.
 
 **Formal disposition unchanged:** Task 029 / S7-T007 remains PARTIAL (3/8, 38%). No criterion, task status, dashboard count, or progress percentage is changed by this test result. This addendum records owner-supplied verification only; no tests were run by the documentation editor.
+
+
+## Owner Verification Addendum — S7-IMPLEMENT-068 correction — 2026-12-11
+
+The latest owner report in `reply.md` confirms that the correction to S7-IMPLEMENT-068 was synchronized and the owner reran:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+```
+
+**Owner-reported result: 129 passed in 1.38s.**
+
+This verifies the focused Stage 7 valuation test file after removal of the invalid equality constraint between the consumed `MODEL_VERSION` parameter record and the enclosing `ParameterSetVersion.model_version`. The correction retains non-empty `model_version` / `version_key` identity checks and rejects entries that are not `ParameterRecord` instances.
+
+**Formal disposition:** Task 029 · S7-T007 remains PARTIAL (3/8, 38%). The passing focused suite is implementation regression evidence; it does not provide the missing approved effective-date evidence contract, anti-backdating/source-authenticity rules, genuine historical parameter vintages, calibration/validation provenance, or historical availability evidence. No criterion is newly closed.
+
+**Dashboard:** unchanged at 36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED across 53 tasks; weighted progress remains 70.75% (about 71%). The owner result is limited to `src/tests/test_stage7_valuation.py`; no full-repository or E2E pass is claimed. No tests were run by the documentation editor.
