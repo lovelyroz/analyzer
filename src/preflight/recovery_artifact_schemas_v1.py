@@ -678,8 +678,8 @@ def _validate_report(payload: Any) -> None:
         _sha(item["object_sha256"], path + ".object_sha256")
         if not isinstance(item["canonical_definition"], dict):
             _fail(path + ".canonical_definition", "must be an object")
-        _typed_value(item["canonical_definition"], path + ".canonical_definition")
-        unsupported.append(path + ".canonical_definition requires the approved canonical parser profile")
+        _validate_canonical_definition(kind, item["canonical_definition"], path + ".canonical_definition")
+        unsupported.append(path + ".canonical_definition requires the approved canonical parser profile (G4/G10)")
     if canonical_keys != sorted(set(canonical_keys), key=lambda pair: (pair[0].encode("utf-8"), pair[1].encode("utf-8"))):
         _fail("payload.observed_inventory.canonical_objects", "must be unique and sorted")
 
