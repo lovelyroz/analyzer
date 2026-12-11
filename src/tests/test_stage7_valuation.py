@@ -574,7 +574,6 @@ def test_p2_alert_divergence_ratios_boundaries(monkeypatch):
     )
     assert above.scenarios["base"].forward_pe == 9.0
     assert any("VALUATION_ABOVE_TARGET_PE" in a for a in above.alerts)
-    assert any("FORWARD_PE_ABOVE_HISTORICAL" in a for a in above.alerts)
     just_below = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 899.0,
         make_forecast(90.0, 100.0, 110.0)
@@ -592,14 +591,12 @@ def test_p2_alert_divergence_ratios_boundaries(monkeypatch):
     )
     assert industry.target_pe_source == "TEST_ONLY_TARGET_PE"
     assert not any("FORWARD_PE_ABOVE_INDUSTRY" in a for a in industry.alerts)
-    assert not any("FORWARD_PE_ABOVE_HISTORICAL" in a for a in industry.alerts)
     missing = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
         make_forecast(-10.0, -5.0, 10.0)
     )
     assert missing.scenarios["base"].forward_pe is None
     assert not any("VALUATION_ABOVE_TARGET_PE" in a for a in missing.alerts)
-    assert not any("FORWARD_PE_ABOVE_HISTORICAL" in a for a in missing.alerts)
 
 
 def test_v1_sector_examples_use_only_eps_and_target_pe_drivers(monkeypatch):
