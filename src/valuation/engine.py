@@ -333,8 +333,49 @@ class ValuationEngine:
                 "nav_per_share_received": nav_per_share,
                 "pit_inputs_required": True,
                 "forecast_input_provenance": forecast_provenance,
+                "benchmark_input_provenance": self._benchmark_input_provenance(
+                    historical_values, forward_values, ttm_values,
+                ),
             },
         )
+
+    @staticmethod
+    def _benchmark_input_provenance(
+        historical_values: Sequence[Optional[float]],
+        industry_forward_values: Sequence[Optional[float]],
+        industry_ttm_values: Sequence[Optional[float]],
+    ) -> Dict[str, object]:
+        """Report the limits of the legacy numeric benchmark boundary.
+
+        Numeric P/E values carry no company, period, source-version, or
+        publication/availability linkage. They may be used under the existing
+        contract, but they are never represented as historical PIT evidence.
+        """
+        series = {
+            "historical_pe": historical_values,
+            "industry_forward_pe": industry_forward_values,
+            "industry_ttm_pe": industry_ttm_values,
+        }
+        return {
+            "status": (
+                "UNVERIFIABLE_NUMERIC_SERIES"
+                if any(value is not None for values in series.values() for value in values)
+                else "NO_VALID_NUMERIC_VALUES"
+            ),
+            "point_in_time_claim": False,
+            "identity_and_temporal_linkage": "NOT_VERIFIABLE_FROM_NUMERIC_VALUES",
+            "series": {
+                name: {
+                    "valid_value_count": sum(value is not None for value in values),
+                    "source_version_refs": "NOT_PROVIDED",
+                    "company_identity": "NOT_VERIFIABLE",
+                    "period_identity": "NOT_VERIFIABLE",
+                    "observation_date": "NOT_PROVIDED",
+                    "publication_availability": "NOT_PROVIDED",
+                }
+                for name, values in series.items()
+            },
+        }
 
     @staticmethod
     def _resolve_parameter_governing_timestamp(

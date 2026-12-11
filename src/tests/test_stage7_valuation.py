@@ -597,11 +597,33 @@ def test_v1_sector_examples_use_only_eps_and_target_pe_drivers():
         assert set(result.valuation_driver_ranking) == {"EPS", "TARGET_PE"}
         assert set(result.driver_impact) == {"EPS", "TARGET_PE"}
         assert result.scenarios["base"].fair_value == 1260.0
+        assert result.metadata["benchmark_input_provenance"]["point_in_time_claim"] is False
     # D6 defers industry-specific decomposition. NAV is accepted as input
     # metadata but does not change the V1 EPS x target P/E valuation.
     assert holding.metadata["nav_per_share_received"] == 500.0
     assert holding.expected_fair_value == nonfin.expected_fair_value
     assert holding.scenarios["base"].fair_value == nonfin.scenarios["base"].fair_value
+
+
+def test_numeric_benchmark_series_never_claims_pit_provenance():
+    result = ValuationEngine().calculate_valuation(
+        1, 101, "BANK", 1000.0, make_forecast(),
+        historical_pe_values=[7.0, None],
+        industry_forward_pe_values=[8.0],
+    )
+    provenance = result.metadata["benchmark_input_provenance"]
+    assert provenance["status"] == "UNVERIFIABLE_NUMERIC_SERIES"
+    assert provenance["point_in_time_claim"] is False
+    assert provenance["identity_and_temporal_linkage"] == "NOT_VERIFIABLE_FROM_NUMERIC_VALUES"
+    assert provenance["series"]["historical_pe"]["valid_value_count"] == 1
+    assert provenance["series"]["historical_pe"]["company_identity"] == "NOT_VERIFIABLE"
+    assert provenance["series"]["historical_pe"]["publication_availability"] == "NOT_PROVIDED"
+
+    empty = ValuationEngine().calculate_valuation(
+        1, 101, "BANK", 1000.0, make_forecast(),
+    )
+    assert empty.metadata["benchmark_input_provenance"]["status"] == "NO_VALID_NUMERIC_VALUES"
+    assert empty.metadata["benchmark_input_provenance"]["point_in_time_claim"] is False
 
 
 def test_v1_uses_stage5_eps_without_recalculating_from_net_profit():
@@ -1351,6 +1373,7 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged():
     representation["metadata"].pop("parameter_selection")
     representation["metadata"].pop("parameter_consumption")
     representation["metadata"].pop("forecast_input_provenance")
+    representation["metadata"].pop("benchmark_input_provenance")
     # This additive informational marker is not part of the stable valuation output.
     representation["metadata"].pop("industry_benchmark_fields_are_legacy_informational")
     digest = hashlib.sha256(

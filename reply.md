@@ -1,4 +1,4 @@
-# Stage 7 — گزارش موقت و خلاصهٔ وضعیت
+﻿# Stage 7 — گزارش موقت و خلاصهٔ وضعیت
 
 > این فایل فقط برای انتقال آخرین نتایج Stage 7 است. وضعیت رسمی Taskها و درصد پیشرفت فقط از `STAGE7_MASTER_WORKING_PACKET.md` خوانده می‌شود. Database در این فایل ثبت نمی‌شود؛ تمام کارهای Database و سوابق آن در `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` نگهداری می‌شوند. تست‌ها را مالک اجرا می‌کند، مگر خلاف آن صریحاً ثبت شده باشد.
 
@@ -47,3 +47,37 @@ python -m pytest src/tests/test_stage7_valuation.py src/tests/test_stage789_serv
 - OA1.5 به قرارداد مصوب EPS و قواعد temporal pairing نیاز دارد؛ Stage 5 latest-period selection جایگزین آن نیست.
 - تست‌ها، migrationها و اجرای برنامه بر عهدهٔ مالک است؛ ایجنت فقط تغییر کد/تست و فرمان دقیق ارائه می‌کند.
 - Master Packet مرجع وضعیت است؛ گزارش این فایل به‌تنهایی Task را DONE نمی‌کند.
+===========================================
+
+کار مستقل قابل‌اجرا برای مرز Benchmark را پیاده‌سازی کردم و برایش regression اضافه کردم. تستی اجرا نکردم؛ طبق `PROMPT.md` اجرای تست‌ها بر عهدهٔ مالک است.
+
+| Task | وضعیت | کار و شواهد |
+|---|---|---|
+| **029 · S7-T007** | **PARTIAL** | در [`engine.py`](D:/winprojects/analyzer/src/valuation/engine.py) فراداده‌ای اضافه شد که صریحاً ثبت می‌کند سری‌های عددی P/E فاقد پیوند قابل‌بررسی با شرکت، دوره، تاریخ مشاهده و زمان انتشار/دسترس‌پذیری‌اند و **شاهد PIT نیستند**. این تغییر provenance واقعی را ایجاد یا تأیید نمی‌کند. معیار evidence برای تاریخ مؤثر پارامتر و provenance ساختاری Benchmark همچنان باز است. |
+| **030 · S7-T008** | **PARTIAL** | تست موجود محدودبودن Driverها به `EPS` و `TARGET_PE` را برای نمونه‌های صنعتی، بانک و هلدینگ حفظ می‌کند؛ همان تست اکنون نبود ادعای PIT برای ورودی عددی را هم بررسی می‌کند. تست تازه‌ای نیز فرادادهٔ ورودی‌های P/E و حالت نبود مقادیر معتبر را بررسی می‌کند. OA1.5 هنوز Selector ندارد؛ قرارداد EPS، تعریف کامل‌بودن ورودی‌ها و قواعد هم‌ترازی دوره‌ای برای انتخاب و fallback لازم‌اند. |
+| **031 · S7-T009** | **DONE** | تغییری انجام نشد. نتیجهٔ ممیزی معماری حفظ شد: مسیر تولیدی یکپارچه اثبات نشده و این محدودیت به‌تنهایی Task ممیزی را باز نمی‌کند. |
+
+فایل‌های تغییرکرده:
+
+- [`src/valuation/engine.py`](D:/winprojects/analyzer/src/valuation/engine.py)
+- [`src/tests/test_stage7_valuation.py`](D:/winprojects/analyzer/src/tests/test_stage7_valuation.py)
+
+فرمان‌های پیشنهادی برای مالک:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```
+
+من تست، migration، برنامه یا فرمان Git اجرا نکردم. `STAGE7_MASTER_WORKING_PACKET.md` را هم تغییر ندادم؛ `WORKFLOW_RULES.md` ویرایش وضعیت Taskها را برای عامل ممنوع کرده و آن را در اختیار ChatGPT گذاشته است.
+
+بازبینی خودکار، تغییر پیشنهادی برای اجباری‌کردن شواهد تاریخ مؤثر پارامتر را رد کرد و گفت این کار قرارداد داده‌ای جدیدی می‌سازد و می‌تواند سازنده‌های نسخه‌های تاریخ‌دار موجود را بشکند؛ آن تغییر اعمال نشد و از مسیر جایگزین هم دور زده نشد. برای ادامهٔ آن بخش، تأیید مالک دربارهٔ قرارداد شواهد لازم است، شامل ارجاع و نسخهٔ منبع، `effective_from`، `available_at` و نحوهٔ احراز اصالت منبع.
+
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage789_service_interface.py -q
+....                                                                                                          [100%]
+4 passed in 0.85s
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py -q
+>>
+............................................................................................................. [ 87%]
+...............                                                                                               [100%]
+124 passed in 1.29s
