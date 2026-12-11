@@ -208,6 +208,22 @@ def test_simple_canonical_object_definitions_have_closed_world_shapes(kind, defi
     _validate_canonical_definition(kind, definition, "synthetic")
 
 
+def test_index_canonical_definition_preserves_raw_catalog_term_metadata():
+    definition = {
+        "unique": False, "origin": "c", "partial": False,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": 0, "term_kind": "COLUMN",
+            "name": "id", "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [], "where_sql": None, "raw_sql": "CREATE INDEX ix ON t(id)",
+    }
+    _validate_canonical_definition("index", definition, "synthetic")
+    definition["key_terms"][0]["desc"] = True
+    with pytest.raises(ArtifactInputError, match="raw desc metadata"):
+        _validate_canonical_definition("index", definition, "synthetic")
+
+
 def test_virtual_table_module_identity_must_match_declared_module():
     definition = {
         "module_name": "synthetic_module", "module_arguments_raw": "",
