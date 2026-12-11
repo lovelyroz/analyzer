@@ -6959,6 +6959,33 @@ Owner commands:
 
 
 
+## §9.216 — Task 038: Owner verification of G8/G9 and cross-artifact regression suites (2026-12-11)
+
+مالک پس از Sync تغییرات Database و نصب وابستگی‌های requirements.txt، اجرای مجموعهٔ متمرکز زیر را گزارش کرد:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+**نتیجهٔ گزارش‌شده: 134 passed in 6.25s.**
+
+این نتیجه اجرای موفق هر سه مجموعهٔ متمرکز Parser، Schema و Resource Boundary را در نسخه‌ای که مالک پس از Sync اجرا کرده تأیید می‌کند. بنابراین شواهد اجرای مالک اکنون شامل regressionهای اضافه‌شده در §9.213 (G9 aggregate bundle boundaries و immutable profile)، §9.214 (Authorization-to-Report/Manifest structural binding و fail-closed cases)، و §9.215 (سه G8 composite JCS vector با oracle مستقل pin‌شده و mutation/order negatives) نیز هست.
+
+### تفسیر دقیق شواهد
+
+- این اجرا، بر خلاف نتایج 101 پاس و پیشین، پس از افزودن تغییرات §9.213–§9.215 انجام شده و آن‌ها را در دامنهٔ سه فایل آزمون فوق پوشش می‌دهد.
+- اجرای موفق assertions مربوط به rfc8785==0.1.4 و canonical bytes/hex/digests، شاهد مثبت برای بازتولید مستقل سه بردار مصنوعی G8 در همین محیط مالک است.
+- نتیجه، فقط همان سه مجموعهٔ متمرکز را پوشش می‌دهد؛ ادعای اجرای full project suite یا تست‌های خارج از فرمان بالا مطرح نیست.
+- شمارش تست‌های پاس‌شده به‌تنهایی جایگزین بررسی کامل هشت معیار رسمی Task 038 نیست. به‌ویژه تکمیل جامع V01–V14، تمامی الزامات interruption/supervisor، پوشش کامل تمام حالت‌های cross-artifact و نبود مسیرهای ناخواستهٔ full VALID باید جداگانه با شواهد قابل ردیابی ارزیابی شوند.
+- اعتبارسنجی همچنان synthetic/in-memory و fail-closed در برابر registryها و اجزای معنایی پشتیبانی‌نشده است؛ هیچ ادعای trust، authorization نهایی یا Recovery صادر نمی‌شود.
+
+### وضعیت رسمی
+
+- Task **038 · DB-IMPL-002** همچنان **OPEN، 0/8 معیار رسمی** است؛ هیچ‌یک از هشت معیار صرفاً با این اجرای موفق بسته اعلام نمی‌شود.
+- داشبورد رسمی بدون تغییر: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task؛ امتیاز وضعیت‌وزنی **63.16% ≈ 63%**.
+- Task 016 همچنان 4/7 و Task 033 همچنان 6/8 معیارمحور باقی می‌مانند.
+- هیچ SQLite/database عملیاتی، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، database write، Runner، operation dispatch یا Recovery اجرا/استفاده نشد. Phase B و Operational Recovery همچنان مجاز نیستند.
+
 ## §9.217 — Task 038: Fail-closed handling of incomplete Authorization snapshot bindings (2026-12-11)
 
 ### Defect identified
@@ -6987,30 +7014,3 @@ No tests were run by the implementation pass. Owner verification command:
 ```
 
 The owner-reported 134-pass result in §9.216 predates this correction and does not verify these two new regression cases. Task **038 · DB-IMPL-002** remains **OPEN, 0/8 formal acceptance criteria**; no formal criterion or Task status changes. Dashboard remains **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks, status-weighted **63.16% ≈ 63%**. No SQLite/database, backup/snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery action was performed. Phase B and Operational Recovery remain unauthorized.
-
-## §9.216 — Task 038: Owner verification of G8/G9 and cross-artifact regression suites (2026-12-11)
-
-مالک پس از Sync تغییرات Database و نصب وابستگی‌های requirements.txt، اجرای مجموعهٔ متمرکز زیر را گزارش کرد:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
-```
-
-**نتیجهٔ گزارش‌شده: 134 passed in 6.25s.**
-
-این نتیجه اجرای موفق هر سه مجموعهٔ متمرکز Parser، Schema و Resource Boundary را در نسخه‌ای که مالک پس از Sync اجرا کرده تأیید می‌کند. بنابراین شواهد اجرای مالک اکنون شامل regressionهای اضافه‌شده در §9.213 (G9 aggregate bundle boundaries و immutable profile)، §9.214 (Authorization-to-Report/Manifest structural binding و fail-closed cases)، و §9.215 (سه G8 composite JCS vector با oracle مستقل pin‌شده و mutation/order negatives) نیز هست.
-
-### تفسیر دقیق شواهد
-
-- این اجرا، بر خلاف نتایج 101 پاس و پیشین، پس از افزودن تغییرات §9.213–§9.215 انجام شده و آن‌ها را در دامنهٔ سه فایل آزمون فوق پوشش می‌دهد.
-- اجرای موفق assertions مربوط به rfc8785==0.1.4 و canonical bytes/hex/digests، شاهد مثبت برای بازتولید مستقل سه بردار مصنوعی G8 در همین محیط مالک است.
-- نتیجه، فقط همان سه مجموعهٔ متمرکز را پوشش می‌دهد؛ ادعای اجرای full project suite یا تست‌های خارج از فرمان بالا مطرح نیست.
-- شمارش تست‌های پاس‌شده به‌تنهایی جایگزین بررسی کامل هشت معیار رسمی Task 038 نیست. به‌ویژه تکمیل جامع V01–V14، تمامی الزامات interruption/supervisor، پوشش کامل تمام حالت‌های cross-artifact و نبود مسیرهای ناخواستهٔ full VALID باید جداگانه با شواهد قابل ردیابی ارزیابی شوند.
-- اعتبارسنجی همچنان synthetic/in-memory و fail-closed در برابر registryها و اجزای معنایی پشتیبانی‌نشده است؛ هیچ ادعای trust، authorization نهایی یا Recovery صادر نمی‌شود.
-
-### وضعیت رسمی
-
-- Task **038 · DB-IMPL-002** همچنان **OPEN، 0/8 معیار رسمی** است؛ هیچ‌یک از هشت معیار صرفاً با این اجرای موفق بسته اعلام نمی‌شود.
-- داشبورد رسمی بدون تغییر: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task؛ امتیاز وضعیت‌وزنی **63.16% ≈ 63%**.
-- Task 016 همچنان 4/7 و Task 033 همچنان 6/8 معیارمحور باقی می‌مانند.
-- هیچ SQLite/database عملیاتی، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، database write، Runner، operation dispatch یا Recovery اجرا/استفاده نشد. Phase B و Operational Recovery همچنان مجاز نیستند.
