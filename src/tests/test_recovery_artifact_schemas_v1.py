@@ -121,8 +121,10 @@ def _manifest_artifact():
     return artifact
 
 
-def test_manifest_closed_world_payload_schema_accepts_complete_synthetic_structure():
-    assert validate_artifact_structure(_manifest_artifact()) == "VALID"
+def test_manifest_complete_synthetic_structure_fails_closed_without_gate_registries():
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_artifact_structure(_manifest_artifact())
+    assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
 
 
 def test_manifest_payload_rejects_unknown_security_critical_member():
