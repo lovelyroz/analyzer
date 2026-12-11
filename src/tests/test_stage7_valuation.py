@@ -30,8 +30,7 @@ def market_session():
     engine.dispose()
 
 
-def test_jalali_service_uses_selected_price_and_preserves_provenance(market_session, monkeypatch):
-    _install_test_only_target_pe(monkeypatch)
+def test_jalali_service_uses_selected_price_and_preserves_provenance(market_session):
     session, company_id = market_session
     session.add(MarketDaily(
         company_id=company_id,
