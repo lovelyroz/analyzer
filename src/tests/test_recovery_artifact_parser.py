@@ -132,3 +132,76 @@ def test_envelope_rejects_non_z_timestamp():
     with pytest.raises(ArtifactInputError) as caught:
         validate_artifact_envelope(artifact)
     assert caught.value.check_id == "INVALID_TIMESTAMP"
+
+def test_resource_profile_depth_limit_is_enforced(monkeypatch):
+    from dataclasses import replace
+    import src.preflight.recovery_artifacts as artifacts
+
+    monkeypatch.setattr(artifacts, "RESOURCE_PROFILE_V1", replace(RESOURCE_PROFILE_V1, max_depth=2))
+    _error(b'{"a":{"b":1}}', "LIMIT_JSON_DEPTH")
+
+
+def test_resource_profile_direct_array_and_object_limits(monkeypatch):
+    from dataclasses import replace
+    import src.preflight.recovery_artifacts as artifacts
+
+    monkeypatch.setattr(artifacts, "RESOURCE_PROFILE_V1", replace(
+        RESOURCE_PROFILE_V1, max_array_items=1, max_object_members=1
+    ))
+    _error(b'[1,2]', "LIMIT_ARRAY_ITEMS")
+    _error(b'{"a":1,"b":2}', "LIMIT_OBJECT_MEMBERS")
+
+
+def test_resource_profile_aggregate_array_and_object_limits(monkeypatch):
+    from dataclasses import replace
+    import src.preflight.recovery_artifacts as artifacts
+
+    monkeypatch.setattr(artifacts, "RESOURCE_PROFILE_V1", replace(
+        RESOURCE_PROFILE_V1,
+        max_array_items=3,
+        max_array_items_per_artifact=1,
+        max_object_members=3,
+        max_object_members_per_artifact=1,
+    ))
+    _error(b'[[1],[2]]', "LIMIT_ARRAY_ITEMS_TOTAL")
+    _error(b'{"a":{"x":1},"b":{"y":2}}', "LIMIT_OBJECT_MEMBERS_TOTAL")
+
+
+def test_resource_profile_node_string_and_canonical_output_limits(monkeypatch):
+    from dataclasses import replace
+    import src.preflight.recovery_artifacts as artifacts
+
+    monkeypatch.setattr(artifacts, "RESOURCE_PROFILE_V1", replace(
+        RESOURCE_PROFILE_V1,
+        max_nodes_per_artifact=2,
+        max_string_bytes=2,
+        max_canonical_bytes=3,
+    ))
+    _error(b'[1,2]', "LIMIT_JSON_NODES")
+    _error(b'"abc"', "LIMIT_STRING_BYTES")
+    _error(b'null', "LIMIT_CANONICAL_BYTES")
+
+
+def test_bundle_raw_byte_limit_is_checked_before_json_parsing(monkeypatch):
+    from dataclasses import replace
+    import src.preflight.recovery_artifacts as artifacts
+
+    monkeypatch.setattr(artifacts, "RESOURCE_PROFILE_V1", replace(
+        RESOURCE_PROFILE_V1, max_artifact_bytes=4, max_bundle_bytes=6
+    ))
+    with pytest.raises(ArtifactInputError) as caught:
+        parse_artifact_bundle({"first": b"null", "second": b"null"})
+    assert caught.value.check_id == "LIMIT_BUNDLE_BYTES"
+    assert caught.value.artifact_key == "second"
+
+
+def test_bundle_node_limit_is_aggregate(monkeypatch):
+    from dataclasses import replace
+    import src.preflight.recovery_artifacts as artifacts
+
+    monkeypatch.setattr(artifacts, "RESOURCE_PROFILE_V1", replace(
+        RESOURCE_PROFILE_V1, max_nodes_per_artifact=2, max_nodes_per_bundle=1
+    ))
+    with pytest.raises(ArtifactInputError) as caught:
+        parse_artifact_bundle({"first": b"null", "second": b"null"})
+    assert caught.value.check_id == "LIMIT_JSON_NODES"
