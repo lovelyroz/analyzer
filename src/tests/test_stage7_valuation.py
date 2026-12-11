@@ -30,7 +30,8 @@ def market_session():
     engine.dispose()
 
 
-def test_jalali_service_uses_selected_price_and_preserves_provenance(market_session):
+def test_jalali_service_uses_selected_price_and_preserves_provenance(market_session, monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     session, company_id = market_session
     session.add(MarketDaily(
         company_id=company_id,
@@ -49,7 +50,9 @@ def test_jalali_service_uses_selected_price_and_preserves_provenance(market_sess
 
     assert result.current_price == 1000.0
     assert result.scenarios["base"].forward_pe == round(1000.0 / 180.0, 4)
-    assert result.scenarios["base"].fair_value == 1260.0
+    assert result.scenarios["base"].fair_value is None
+    assert result.expected_fair_value is None
+    assert result.valuation_status == "INSUFFICIENT_DATA"
     assert result.market_price_date is None
     assert result.metadata["market_price_observation"] == {
         "calendar": "JALALI",
@@ -160,6 +163,21 @@ def make_forecast(eps_bear=150.0, eps_base=180.0, eps_bull=210.0, company_id=1, 
     )
 
 
+
+def _install_test_only_target_pe(monkeypatch):
+    """Inject a deterministic downstream-test dependency, never a production benchmark.
+
+    These tests isolate scenario math, alerts, parameter consumption and metadata
+    from the deliberately unavailable OA1.2/OA1.5 benchmark-selection contract.
+    The selector is replaced only inside an individual test; public numeric P/E
+    arrays remain ineligible and the production selector is tested separately.
+    """
+    monkeypatch.setattr(
+        ValuationEngine,
+        "_select_target_pe",
+        staticmethod(lambda _historical: (7.0, "TEST_ONLY_TARGET_PE")),
+    )
+
 def test_valuation_models():
     assert calculate_forward_pe(100.0, 700.0) == 7.0
     assert calculate_forward_pe_fair_value(100.0, 7.0) == 700.0
@@ -168,7 +186,8 @@ def test_valuation_models():
     assert calculate_forward_pe(0.0, 1000.0) is None
 
 
-def test_valuation_engine_forward_pe_and_expected_fair_value():
+def test_valuation_engine_forward_pe_and_expected_fair_value(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     result = ValuationEngine().calculate_valuation(
         company_id=1,
         period_id=101,
@@ -180,7 +199,7 @@ def test_valuation_engine_forward_pe_and_expected_fair_value():
         probability_confidence=90.0,
     )
 
-    assert result.target_pe_source == "HISTORICAL_MEDIAN_PE"
+    assert result.target_pe_source == "TEST_ONLY_TARGET_PE"
     assert result.scenarios["base"].target_pe == 7.0
     assert result.scenarios["bear"].target_pe == 7.0
     assert result.scenarios["bull"].target_pe == 7.0
@@ -214,18 +233,17 @@ def test_valuation_engine_rejects_forecast_identity_mismatch(company_id, period_
 
 def test_industry_forward_pe_never_selects_target_pe():
     engine = ValuationEngine()
-    forecast = make_forecast()
-    seven = [6.0] * 7
-    result = engine.calculate_valuation(1, 101, "PETROCHEMICAL", 1000.0, forecast, historical_pe_values=[7.0], industry_forward_pe_values=seven)
-    assert result.target_pe_source == "HISTORICAL_MEDIAN_PE"
-    assert result.scenarios["base"].target_pe == 7.0
-
-    eight = [6.0] * 8
-    result = engine.calculate_valuation(1, 101, "PETROCHEMICAL", 1000.0, forecast, industry_forward_pe_values=eight)
+    result = engine.calculate_valuation(
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
+        historical_pe_values=[7.0], industry_forward_pe_values=[6.0] * 8,
+    )
     assert result.target_pe_source == "INSUFFICIENT_DATA"
     assert result.scenarios["base"].target_pe is None
-    assert result.industry_forward_pe_median == 6.0
-
+    assert result.industry_forward_pe_median is None
+    assert result.industry_peer_count == 0
+    assert result.metadata["benchmark_input_provenance"]["valuation_eligible"] is False
+    assert result.metadata["benchmark_input_provenance"]["series"]["historical_pe"]["valid_value_count"] == 1
+    assert result.metadata["benchmark_input_provenance"]["series"]["industry_forward_pe"]["valid_value_count"] == 8
 
 def test_industry_ttm_never_selects_target_pe():
     result = ValuationEngine().calculate_valuation(
@@ -239,7 +257,9 @@ def test_industry_ttm_never_selects_target_pe():
     )
     assert result.target_pe_source == "INSUFFICIENT_DATA"
     assert result.scenarios["base"].target_pe is None
-    assert result.industry_ttm_pe_median == 6.0
+    assert result.industry_ttm_pe_median is None
+    assert result.industry_peer_count == 0
+    assert result.metadata["benchmark_input_provenance"]["series"]["industry_ttm_pe"]["valid_value_count"] == 3
 
 
 def test_industry_inputs_cannot_change_target_or_relative_assessment():
@@ -259,7 +279,12 @@ def test_industry_inputs_cannot_change_target_or_relative_assessment():
         industry_ttm_pe_values=[20.0, 30.0],
     )
 
-    assert with_industry.target_pe_source == without_industry.target_pe_source == "HISTORICAL_MEDIAN_PE"
+    assert with_industry.target_pe_source == without_industry.target_pe_source == "INSUFFICIENT_DATA"
+    assert with_industry.scenarios["base"].target_pe is None
+    assert without_industry.scenarios["base"].target_pe is None
+    assert with_industry.industry_forward_pe_median is None
+    assert with_industry.industry_ttm_pe_median is None
+    assert with_industry.industry_peer_count == 0
     assert with_industry.scenarios["base"].target_pe == without_industry.scenarios["base"].target_pe
     assert with_industry.valuation_status == without_industry.valuation_status
     assert with_industry.alerts == without_industry.alerts
@@ -350,7 +375,8 @@ def test_probability_evidence_rejects_unknown_or_incomplete_family_data():
         )
 
 
-def test_scenario_multiple_adjustments_require_economic_rationale_and_are_bounded():
+def test_scenario_multiple_adjustments_require_economic_rationale_and_are_bounded(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     result = ValuationEngine().calculate_valuation(
         1,
         101,
@@ -397,7 +423,8 @@ def test_scenario_multiple_adjustments_require_economic_rationale_and_are_bounde
         )
 
 
-def test_alerts_include_severity_and_driver_focus():
+def test_alerts_include_severity_and_driver_focus(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     result = ValuationEngine().calculate_valuation(
         1,
         101,
@@ -414,7 +441,8 @@ def test_alerts_include_severity_and_driver_focus():
 
 
 # P2 additions: sensitivity and alert focused tests. Existing tests above untouched.
-def test_p2_sensitivity_drivers_present_and_bounded():
+def test_p2_sensitivity_drivers_present_and_bounded(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     from src.valuation.parameters import SENSITIVITY_PERTURBATION
 
     assert SENSITIVITY_PERTURBATION == 0.10
@@ -507,7 +535,8 @@ def test_p2_alert_low_reliability_threshold_boundaries():
     assert again.alerts == below.alerts
 
 
-def test_p2_alert_high_dispersion_threshold_boundaries():
+def test_p2_alert_high_dispersion_threshold_boundaries(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     from src.valuation.parameters import ALERT_THRESHOLDS, RISK_THRESHOLDS
 
     assert ALERT_THRESHOLDS["high_scenario_dispersion"] == 0.50
@@ -537,7 +566,8 @@ def test_p2_alert_high_dispersion_threshold_boundaries():
     assert run(140.0, 200.0, 260.0).alerts == above.alerts
 
 
-def test_p2_alert_divergence_ratios_boundaries():
+def test_p2_alert_divergence_ratios_boundaries(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     from src.valuation.parameters import ALERT_THRESHOLDS
 
     assert ALERT_THRESHOLDS["benchmark_divergence_ratio"] == 1.50
@@ -566,7 +596,7 @@ def test_p2_alert_divergence_ratios_boundaries():
         make_forecast(90.0, 100.0, 110.0), historical_pe_values=[10.0],
         industry_forward_pe_values=[6.0] * 8,
     )
-    assert industry.target_pe_source == "HISTORICAL_MEDIAN_PE"
+    assert industry.target_pe_source == "TEST_ONLY_TARGET_PE"
     assert not any("FORWARD_PE_ABOVE_INDUSTRY" in a for a in industry.alerts)
     assert not any("FORWARD_PE_ABOVE_HISTORICAL" in a for a in industry.alerts)
     missing = engine.calculate_valuation(
@@ -578,7 +608,8 @@ def test_p2_alert_divergence_ratios_boundaries():
     assert not any("FORWARD_PE_ABOVE_HISTORICAL" in a for a in missing.alerts)
 
 
-def test_v1_sector_examples_use_only_eps_and_target_pe_drivers():
+def test_v1_sector_examples_use_only_eps_and_target_pe_drivers(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()
     nonfin = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
@@ -631,7 +662,8 @@ def test_numeric_benchmark_series_never_claims_pit_provenance():
     assert empty.scenarios["base"].target_pe is None
 
 
-def test_v1_uses_stage5_eps_without_recalculating_from_net_profit():
+def test_v1_uses_stage5_eps_without_recalculating_from_net_profit(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     forecast = make_forecast(150.0, 180.0, 210.0)
     # Deliberately make net profit inconsistent with the supplied Stage 5 EPS.
     forecast.scenario_forecasts.bear.net_profit = 9_000.0
@@ -644,7 +676,8 @@ def test_v1_uses_stage5_eps_without_recalculating_from_net_profit():
     assert [result.scenarios[name].fair_value for name in ("bear", "base", "bull")] == [1050.0, 1260.0, 1470.0]
 
 
-def test_v1_defers_undefined_flip_dependence_and_assumption_alerts():
+def test_v1_defers_undefined_flip_dependence_and_assumption_alerts(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     from src.valuation.parameters import SENSITIVITY_PERTURBATION, VALUATION_THRESHOLDS
 
     assert SENSITIVITY_PERTURBATION == 0.10
@@ -697,7 +730,8 @@ def test_v1_defers_undefined_flip_dependence_and_assumption_alerts():
 
 # P3 additions: traceable one-at-a-time sensitivity + non-finite input guards.
 # Existing tests above untouched.
-def test_p3_sensitivity_recomputes_from_valuation_identity():
+def test_p3_sensitivity_recomputes_from_valuation_identity(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     from src.valuation.parameters import SENSITIVITY_PERTURBATION
 
     engine = ValuationEngine()
@@ -741,7 +775,8 @@ def test_p3_nan_eps_is_guarded_as_invalid():
     assert result.driver_impact == {}
 
 
-def test_p3_zero_and_negative_price_guarded():
+def test_p3_zero_and_negative_price_guarded(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()
     for price in (0.0, -100.0):
         result = engine.calculate_valuation(
@@ -760,18 +795,21 @@ def test_p3_zero_and_negative_price_guarded():
 def test_p3_nonfinite_benchmark_series_filtered():
     import math
 
-    engine = ValuationEngine()
     polluted = [7.0, float("nan"), float("inf"), -float("inf"), None, 7.0, 8.0]
-    result = engine.calculate_valuation(
+    result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
         historical_pe_values=polluted,
     )
-    assert result.target_pe_source == "HISTORICAL_MEDIAN_PE"
-    assert result.historical_median_pe == 7.0
-    assert result.scenarios["base"].target_pe == 7.0
+    assert result.target_pe_source == "INSUFFICIENT_DATA"
+    assert result.historical_median_pe is None
+    assert result.scenarios["base"].target_pe is None
+    assert result.expected_fair_value is None
+    provenance = result.metadata["benchmark_input_provenance"]
+    assert provenance["valuation_eligible"] is False
+    assert provenance["point_in_time_claim"] is False
+    assert provenance["series"]["historical_pe"]["valid_value_count"] == 3
     for value in (result.expected_fair_value, result.margin_of_safety_pct):
         assert value is None or math.isfinite(value)
-
 
 def test_p3_nonfinite_scores_fall_back_to_defaults():
     engine = ValuationEngine()
@@ -790,7 +828,8 @@ def test_p3_nonfinite_scores_fall_back_to_defaults():
     assert guarded.driver_uncertainty == defaulted.driver_uncertainty
 
 
-def test_p3_flip_dependence_alerts_remain_explicitly_unresolved():
+def test_p3_flip_dependence_alerts_remain_explicitly_unresolved(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()
     flip_base = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
@@ -809,27 +848,26 @@ def test_p3_flip_dependence_alerts_remain_explicitly_unresolved():
 # P4 additions: actual industry peer count in the output contract.
 # Existing tests above untouched.
 def test_p4_peer_count_below_minimum_falls_back():
-    engine = ValuationEngine()
-    result = engine.calculate_valuation(
+    result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0],
-        industry_forward_pe_values=[6.0] * 7,
+        historical_pe_values=[7.0], industry_forward_pe_values=[6.0] * 7,
     )
-    assert result.industry_peer_count == 7
-    assert result.target_pe_source == "HISTORICAL_MEDIAN_PE"
-    assert result.target_pe_source != "INDUSTRY_FORWARD_PE"
+    assert result.industry_peer_count == 0
+    assert result.target_pe_source == "INSUFFICIENT_DATA"
+    assert result.industry_forward_pe_median is None
+    assert result.metadata["benchmark_input_provenance"]["series"]["industry_forward_pe"]["valid_value_count"] == 7
     assert "INSUFFICIENT_PEER_DATA" not in result.valuation_risk_flags
-
 
 def test_p4_peer_count_at_minimum_is_informational_only():
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
         industry_forward_pe_values=[6.0] * 8,
     )
-    assert result.industry_peer_count == 8
+    assert result.industry_peer_count == 0
     assert result.target_pe_source == "INSUFFICIENT_DATA"
     assert result.scenarios["base"].target_pe is None
-    assert result.industry_forward_pe_median == 6.0
+    assert result.industry_forward_pe_median is None
+    assert result.metadata["benchmark_input_provenance"]["series"]["industry_forward_pe"]["valid_value_count"] == 8
 
 
 def test_p4_peer_count_above_minimum_and_median_provenance():
@@ -838,30 +876,23 @@ def test_p4_peer_count_above_minimum_and_median_provenance():
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
         industry_forward_pe_values=values,
     )
-    from statistics import median
-
-    assert result.industry_peer_count == 10
+    assert result.industry_peer_count == 0
     assert result.target_pe_source == "INSUFFICIENT_DATA"
-    assert result.industry_forward_pe_median == median(values)
+    assert result.industry_forward_pe_median is None
     assert result.scenarios["base"].target_pe is None
-
+    assert result.metadata["benchmark_input_provenance"]["series"]["industry_forward_pe"]["valid_value_count"] == len(values)
 
 def test_p4_peer_count_filters_invalid_values():
-    import math
-
-    engine = ValuationEngine()
     polluted = [6.0] * 8 + [float("nan"), float("inf"), -float("inf"), None, 0.0, -3.0]
-    result = engine.calculate_valuation(
+    result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
         industry_forward_pe_values=polluted,
     )
-    # Only the 8 finite positive values count in the informational industry
-    # count and median; these values do not select an active Target P/E.
-    assert result.industry_peer_count == 8
+    assert result.industry_peer_count == 0
     assert result.target_pe_source == "INSUFFICIENT_DATA"
-    assert result.industry_forward_pe_median == 6.0
+    assert result.industry_forward_pe_median is None
     assert result.scenarios["base"].target_pe is None
-
+    assert result.metadata["benchmark_input_provenance"]["series"]["industry_forward_pe"]["valid_value_count"] == 10
 
 def test_p4_peer_count_empty_data_reports_zero_and_falls_back():
     engine = ValuationEngine()
@@ -873,7 +904,8 @@ def test_p4_peer_count_empty_data_reports_zero_and_falls_back():
         )
         assert result.industry_peer_count == 0
         assert result.industry_forward_pe_median is None
-        assert result.target_pe_source == "HISTORICAL_MEDIAN_PE"
+        assert result.target_pe_source == "INSUFFICIENT_DATA"
+        assert result.scenarios["base"].target_pe is None
 
 
 def test_p4_industry_ttm_is_informational_only():
@@ -882,10 +914,11 @@ def test_p4_industry_ttm_is_informational_only():
         industry_forward_pe_values=[6.0] * 7,
         industry_ttm_pe_values=[5.0, 6.0, 7.0],
     )
-    assert result.industry_peer_count == 7
+    assert result.industry_peer_count == 0
     assert result.target_pe_source == "INSUFFICIENT_DATA"
     assert result.scenarios["base"].target_pe is None
-    assert result.industry_ttm_pe_median == 6.0
+    assert result.industry_ttm_pe_median is None
+    assert result.metadata["benchmark_input_provenance"]["series"]["industry_ttm_pe"]["valid_value_count"] == 3
 
 
 # P5 additions: PIT and adversarial input audit. Existing tests above untouched.
@@ -919,7 +952,8 @@ def _assert_all_p5_outputs_finite_or_none(result):
         assert value is None or math.isfinite(value), f"non-finite output leaked: {value!r}"
 
 
-def test_p5_nonfinite_price_yields_null_outputs():
+def test_p5_nonfinite_price_yields_null_outputs(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()
     for price in (float("nan"), float("inf"), -float("inf"), None):
         result = engine.calculate_valuation(
@@ -1107,12 +1141,8 @@ def test_p5_default_cutoff_inherits_forecast_cutoff_normalized():
 def test_p5_undated_benchmark_series_carry_no_provenance():
     from datetime import datetime
 
-    # Stage 7 V1 benchmark inputs are plain floats: no observation dates,
-    # publication timestamps, report versions, or per-value cutoff metadata
-    # cross the boundary. The engine records medians and the forward-only
-    # peer count plus a passthrough cutoff; it cannot verify PIT validity
-    # of the series itself. valuation_date/market_price_date are echoed,
-    # never cross-checked against the cutoff (reported contract limitation).
+    # Numeric benchmark arrays carry no identity/version/availability evidence.
+    # They remain audit-only; no median, peer statistic or target is promoted.
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
         historical_pe_values=[6.5, 7.0, 8.0],
@@ -1121,18 +1151,17 @@ def test_p5_undated_benchmark_series_carry_no_provenance():
         market_price_date=datetime(2026, 6, 1),
         data_cutoff_datetime=datetime(2026, 1, 1),
     )
-    assert result.historical_median_pe == 7.0
-    assert result.industry_forward_pe_median == 6.0
-    assert result.industry_peer_count == 8
-    assert result.target_pe_source == "HISTORICAL_MEDIAN_PE"
-    # A valuation date after the cutoff is accepted without rejection or
-    # flag: cross-validation is absent by design in V1.
-    assert result.valuation_status == "ATTRACTIVE"
+    assert result.historical_median_pe is None
+    assert result.industry_forward_pe_median is None
+    assert result.industry_peer_count == 0
+    assert result.target_pe_source == "INSUFFICIENT_DATA"
+    assert result.valuation_status == "INSUFFICIENT_DATA"
+    provenance = result.metadata["benchmark_input_provenance"]
+    assert provenance["valuation_eligible"] is False
+    assert provenance["point_in_time_claim"] is False
+    assert provenance["series"]["historical_pe"]["valid_value_count"] == 3
+    assert provenance["series"]["industry_forward_pe"]["valid_value_count"] == 8
 
-
-# P6 additions: production-path, adversarial and regression validation.
-# Existing tests above untouched. No production, spec, dependency, or config
-# changes in P6; P6 is validation-only.
 def _p6_production_forecast():
     """Real pipeline-produced forecast via the Stage 5 production engine.
 
@@ -1164,7 +1193,8 @@ def _p6_production_forecast():
     )
 
 
-def test_p6_production_path_real_stage5_forecast():
+def test_p6_production_path_real_stage5_forecast(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     import math
 
     from src.forecast.schema import CompanyForecastResult
@@ -1182,7 +1212,7 @@ def test_p6_production_path_real_stage5_forecast():
         historical_pe_values=[6.5, 7.0, 8.0],
         forecast_reliability_score=80.0,
     )
-    assert result.target_pe_source == "HISTORICAL_MEDIAN_PE"
+    assert result.target_pe_source == "TEST_ONLY_TARGET_PE"
     assert result.scenarios["base"].fair_value == 7.7
     assert result.valuation_status == "VERY_EXPENSIVE"
     assert result.data_cutoff_datetime == forecast.data_cutoff_datetime
@@ -1192,7 +1222,8 @@ def test_p6_production_path_real_stage5_forecast():
     assert set(result.valuation_driver_ranking) == {"EPS", "TARGET_PE"}
 
 
-def test_p6_cutoff_pit_limitation_pinned():
+def test_p6_cutoff_pit_limitation_pinned(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     # V1 limitation re-asserted (P5 blocker stands): a valuation_date later
     # than data_cutoff_datetime is accepted without rejection or flag.
     # This pins the strongest valid boundary; genuine cross-validation
@@ -1231,7 +1262,8 @@ def test_p6_missing_benchmarks_yield_guarded_nulls():
         assert value is None or math.isfinite(value)
 
 
-def test_p6_scenario_ordering_flag_and_probability_normalization():
+def test_p6_scenario_ordering_flag_and_probability_normalization(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     import math
 
     engine = ValuationEngine()
@@ -1315,7 +1347,8 @@ def test_p6_repeat_runs_identical_on_full_contract():
     assert first == second
 
 
-def test_p6_regression_prior_behavior_preserved():
+def test_p6_regression_prior_behavior_preserved(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()
     base_case = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
@@ -1329,7 +1362,7 @@ def test_p6_regression_prior_behavior_preserved():
     assert base_case.expected_fair_value == 1260.0
     assert base_case.margin_of_safety_pct == 26.0
     assert base_case.valuation_status == "ATTRACTIVE"
-    assert base_case.target_pe_source == "HISTORICAL_MEDIAN_PE"
+    assert base_case.target_pe_source == "TEST_ONLY_TARGET_PE"
     assert base_case.contract_version == "VALUATION_CONTRACT_V1"
     assert base_case.model_version == "STAGE7_V1"
     assert base_case.industry_peer_count == 0
@@ -1347,7 +1380,8 @@ def test_p6_regression_prior_behavior_preserved():
     assert ttm.industry_peer_count == 7
 
 
-def test_p10_expensive_base_upside_parameterized_outputs_unchanged():
+def test_p10_expensive_base_upside_parameterized_outputs_unchanged(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     import dataclasses
     import hashlib
     import json
@@ -1401,7 +1435,8 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged():
     assert fair.valuation_status == "FAIR"
 
 
-def test_p10_expensive_threshold_uses_immutable_genesis_snapshot_after_module_mutation():
+def test_p10_expensive_threshold_uses_immutable_genesis_snapshot_after_module_mutation(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     from src.valuation import parameters as valuation_parameters
 
     engine = ValuationEngine()
@@ -1434,7 +1469,8 @@ def test_p10_expensive_threshold_uses_immutable_genesis_snapshot_after_module_mu
     )
 
 
-def test_p12_calculation_timestamp_utc_aware_and_deterministic():
+def test_p12_calculation_timestamp_utc_aware_and_deterministic(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     import dataclasses
 
     engine = ValuationEngine()
@@ -1539,7 +1575,8 @@ def test_p32_input_ref_after_cutoff_rejected_on_valuation_path():
         )
 
 
-def test_p32_input_ref_at_cutoff_boundary_accepted():
+def test_p32_input_ref_at_cutoff_boundary_accepted(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()
     result = engine.calculate_valuation(
         **_p32_kwargs(forecast_input_refs=[_p32_ref(datetime(2026, 1, 1))])
@@ -1589,7 +1626,8 @@ def test_p32_input_ref_missing_date_rejected():
         engine.calculate_valuation(**_p32_kwargs(forecast_input_refs=[_p32_ref(None)]))
 
 
-def test_p32_input_refs_absent_preserves_legacy_path_but_marks_provenance_unverifiable():
+def test_p32_input_refs_absent_preserves_legacy_path_but_marks_provenance_unverifiable(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()
     result = engine.calculate_valuation(**_p32_kwargs(forecast_input_refs=None))
     assert result.valuation_status == "ATTRACTIVE"
@@ -1894,7 +1932,8 @@ def test_p35_legacy_path_provenance_is_truthful_and_unchanged():
     assert consumption["hard_coded_literals_outside_registry"] == []
 
 
-def test_p35_default_path_keeps_fixed_genesis_when_module_constants_change():
+def test_p35_default_path_keeps_fixed_genesis_when_module_constants_change(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     from src.valuation import parameters as params
 
     original = params.VALUATION_THRESHOLDS["expensive_base_upside"]
@@ -1931,7 +1970,8 @@ def test_p35_default_genesis_is_stable_after_scalar_and_nested_constant_mutation
     assert result.metadata["parameter_selection"]["module_constants_modified_since_import"] is True
 
 
-def test_p35_as_of_selection_governs_calculation_and_snapshot_matches():
+def test_p35_as_of_selection_governs_calculation_and_snapshot_matches(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     v1 = _p35_version("TEST/V1", datetime(2025, 1, 1))
     v2 = _p35_version(
         "TEST/V2", datetime(2026, 1, 1),
@@ -1962,7 +2002,8 @@ def test_p35_as_of_selection_governs_calculation_and_snapshot_matches():
     assert selection["module_constants_modified_since_import"] is None
 
 
-def test_p35_selected_set_governs_peers_alerts_and_scenario_weights():
+def test_p35_selected_set_governs_peers_alerts_and_scenario_weights(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     from datetime import datetime as dt
 
     kwargs = dict(
@@ -1972,7 +2013,7 @@ def test_p35_selected_set_governs_peers_alerts_and_scenario_weights():
         historical_pe_values=[7.0],
     )
     default = _p35_call(**kwargs)
-    assert default.target_pe_source == "HISTORICAL_MEDIAN_PE"
+    assert default.target_pe_source == "TEST_ONLY_TARGET_PE"
     assert "INSUFFICIENT_PEER_DATA" not in default.valuation_risk_flags
     assert "LOW_FORECAST_RELIABILITY" not in default.valuation_risk_flags
     v2 = _p35_version(
@@ -1984,7 +2025,7 @@ def test_p35_selected_set_governs_peers_alerts_and_scenario_weights():
         },
     )
     selected = _p35_call(parameter_registry=_p35_registry(v2), data_cutoff_datetime=dt(2026, 6, 1), **kwargs)
-    assert selected.target_pe_source == "HISTORICAL_MEDIAN_PE"
+    assert selected.target_pe_source == "TEST_ONLY_TARGET_PE"
     assert "INSUFFICIENT_PEER_DATA" not in selected.valuation_risk_flags
     assert "LOW_FORECAST_RELIABILITY" in selected.valuation_risk_flags
     assert [round(selected.scenarios[n].probability, 9) for n in ("bear", "base", "bull")] == [0.5, 0.3, 0.2]
@@ -2035,7 +2076,8 @@ def test_p35_invalid_parameter_set_raises_without_fallback_to_constants():
         _p35_call(parameter_registry=_p35_registry(cases[0]), data_cutoff_datetime=when)
 
 
-def test_p35_isolation_from_global_mutation_and_snapshot_aliasing():
+def test_p35_isolation_from_global_mutation_and_snapshot_aliasing(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     import dataclasses
 
     from src.valuation import parameters as params
@@ -2113,7 +2155,8 @@ def _d9_registry():
     return _p35_registry(v1, v2)
 
 
-def test_d9_effective_cutoff_governs_selection_not_valuation_date():
+def test_d9_effective_cutoff_governs_selection_not_valuation_date(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     registry = _d9_registry()
     # Explicit cutoff 2025-06 selects V1 even though valuation_date is later.
     early = _p35_call(
@@ -2252,7 +2295,8 @@ def test_d9_metadata_distinguishes_dated_selection_from_legacy_genesis():
     assert dated_sel["data_cutoff_used_for_parameter_selection"] is True
 
 
-def test_d9_legacy_path_stays_backward_compatible_and_never_claims_pit():
+def test_d9_legacy_path_stays_backward_compatible_and_never_claims_pit(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
     # Even with an explicit, very old cutoff the legacy path keeps working on
     # the fixed Genesis snapshot and must not claim historical validity.
     result = _p35_call(data_cutoff_datetime=datetime(2020, 1, 1), valuation_date=datetime(2020, 1, 1))
