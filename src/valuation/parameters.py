@@ -268,6 +268,10 @@ class ParameterRegistryInvalidError(ValueError):
     """A ``ParameterRegistry`` was constructed with an invalid version collection."""
 
 
+class ParameterEffectiveDateEvidenceError(LookupError):
+    """A dated version cannot be selected without an approved evidence contract."""
+
+
 @dataclass(frozen=True)
 class ParameterRecord:
     parameter_name: str
@@ -382,6 +386,10 @@ class ParameterRegistry:
     def __post_init__(self) -> None:
         # T4-1: exact-key resolution is only meaningful when keys are unique.
         versions = tuple(self.versions)
+        if any(not isinstance(version, ParameterSetVersion) for version in versions):
+            raise ParameterRegistryInvalidError(
+                "versions must contain only ParameterSetVersion instances."
+            )
         seen = set()
         duplicated = set()
         for version in versions:
@@ -422,15 +430,11 @@ def resolve_parameter_set_as_of(
 ) -> ParameterSetVersion:
     """Select the parameter version effective at ``as_of`` — deterministically.
 
-    Only explicitly dated versions participate: a version covers ``as_of``
-    when its ``effective_from`` is set and ``<= as_of``; the newest covering
-    version wins; future-effective versions never leak in. Undated records
-    (including the whole genesis set) never stand in for history, so with
-    only genesis registered this ALWAYS raises ``LookupError`` naming the
-    missing R8-dated records — a loud, non-silent failure, never a quiet
-    fallback to current values. Overlapping effective dates raise ambiguity
-    instead of picking silently. ``as_of=None`` raises: selection without an
-    as-of instant is undefined and none is invented.
+    No approved evidence schema currently exists for validating effective
+    dates. Therefore any dated candidate fails closed; ``effective_from`` by
+    itself is not proof of historical validity. Undated records (including
+    Genesis) never stand in for history. ``as_of=None`` also raises because
+    selection without an explicit instant is undefined.
     """
     if as_of is None:
         raise LookupError(
@@ -438,6 +442,13 @@ def resolve_parameter_set_as_of(
             "refusing to guess one."
         )
     moment = normalize_datetime(as_of)
+    dated = [version for version in registry.versions if version.effective_from is not None]
+    if dated:
+        raise ParameterEffectiveDateEvidenceError(
+            "Historical parameter selection is disabled: no approved, traceable "
+            "effective-date evidence contract is available; effective_from alone "
+            "cannot establish historical validity."
+        )
     candidates = [
         version
         for version in registry.versions

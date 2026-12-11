@@ -1831,6 +1831,31 @@ def test_p33_as_of_without_dated_records_raises():
         resolve_parameter_set_as_of(None, DEFAULT_REGISTRY)
 
 
+def test_s7_implement_068_as_of_rejects_undocumented_effective_date():
+    from src.valuation.parameters import (
+        ParameterEffectiveDateEvidenceError,
+        ParameterRegistry,
+        ParameterSetVersion,
+        resolve_parameter_set_as_of,
+    )
+
+    dated = ParameterSetVersion(
+        model_version="STAGE7_V1",
+        version_key="TEST/UNPROVEN_DATE",
+        effective_from=datetime(2025, 1, 1),
+        records=(),
+    )
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        resolve_parameter_set_as_of(datetime(2025, 6, 1), ParameterRegistry((dated,)))
+
+
+def test_s7_implement_068_registry_rejects_non_version_entries():
+    from src.valuation.parameters import ParameterRegistry, ParameterRegistryInvalidError
+
+    with pytest.raises(ParameterRegistryInvalidError, match="ParameterSetVersion"):
+        ParameterRegistry(versions=(object(),))
+
+
 def _p33_synthetic_registry():
     from src.valuation.parameters import ParameterRegistry, ParameterSetVersion
 
