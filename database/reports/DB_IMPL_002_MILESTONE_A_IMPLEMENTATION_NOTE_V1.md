@@ -18,7 +18,7 @@ No existing ingestion, ORM, migration, application, database, or operational rec
 ### 2.1 Strict parser
 
 - Accepts caller-supplied in-memory `bytes` or already-read `str`; no path-oriented API is present.
-- Rejects non-bytes input, invalid UTF-8, UTF-8 BOM, malformed/trailing JSON, duplicate object keys at every depth, floating-point/exponent tokens, NaN/Infinity, unpaired surrogate values, and integers outside the safe JSON integer range.
+- Rejects unsupported input types, invalid UTF-8, UTF-8 BOM, malformed/trailing JSON, duplicate object keys at every depth, floating-point/exponent tokens, NaN/Infinity, unpaired surrogate values, and integers outside the safe JSON integer range.
 - Duplicate-key rejection uses `object_pairs_hook`; no last-key-wins behavior is possible.
 - Bundle raw-byte limits are checked across all supplied artifacts before parsing any artifact.
 - Parser errors expose stable check IDs and concise diagnostics without echoing input content.
