@@ -186,8 +186,9 @@ def test_manifest_validates_variance_scalar_types_before_g4_registry_gate():
         "allowed_values": ["INT"],
         "rationale": "Synthetic structural fixture",
     }]
+    artifact["integrity"]["digest"] = envelope_digest(artifact)
     with pytest.raises(ArtifactInputError) as caught:
-        _validate_manifest(artifact["payload"])
+        validate_artifact_structure(artifact)
     assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
     assert "field-path allowlist" in str(caught.value)
 
