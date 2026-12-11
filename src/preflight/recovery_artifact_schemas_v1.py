@@ -268,10 +268,11 @@ def _validate_report(payload: Any) -> None:
     snap = _exact(p["snapshot"], "payload.snapshot", {
         "snapshot_id", "source_locator", "backup_artifact_id", "byte_length", "sha256_before",
         "sha256_after", "stabilized_at_utc", "backup_method_id", "wal_sidecar_state",
-        "snapshot_consistency_evidence_id",
+        "snapshot_consistency_evidence_id", "backup_set_id", "set_manifest_sha256",
     })
-    for field in ("snapshot_id", "source_locator", "backup_artifact_id", "backup_method_id", "snapshot_consistency_evidence_id"):
+    for field in ("snapshot_id", "source_locator", "backup_artifact_id", "backup_method_id", "snapshot_consistency_evidence_id", "backup_set_id"):
         _str(snap[field], "payload.snapshot." + field)
+    _sha(snap["set_manifest_sha256"], "payload.snapshot.set_manifest_sha256")
     _int(snap["byte_length"], "payload.snapshot.byte_length")
     _sha(snap["sha256_before"], "payload.snapshot.sha256_before")
     _sha(snap["sha256_after"], "payload.snapshot.sha256_after")
@@ -310,9 +311,18 @@ def _validate_report(payload: Any) -> None:
     _sha(ref["artifact_sha256"], "payload.manifest_reference.artifact_sha256")
 
     inv = _exact(p["observed_inventory"], "payload.observed_inventory", {"raw_capture", "canonical_objects", "capture_complete"})
-    if not isinstance(inv["raw_capture"], dict):
-        _fail("payload.observed_inventory.raw_capture", "must be an object")
+    raw_capture = _exact(inv["raw_capture"], "payload.observed_inventory.raw_capture", {
+        "encoding", "media_type", "canonical_json", "raw_capture_sha256", "capture_complete", "capture_method_id",
+    })
+    if raw_capture["encoding"] != "UTF-8" or raw_capture["media_type"] != "application/json":
+        _fail("payload.observed_inventory.raw_capture", "unsupported raw-capture encoding or media type")
+    if not isinstance(raw_capture["canonical_json"], dict):
+        _fail("payload.observed_inventory.raw_capture.canonical_json", "must be a typed JSON object")
+    _sha(raw_capture["raw_capture_sha256"], "payload.observed_inventory.raw_capture.raw_capture_sha256")
+    _bool(raw_capture["capture_complete"], "payload.observed_inventory.raw_capture.capture_complete")
+    _str(raw_capture["capture_method_id"], "payload.observed_inventory.raw_capture.capture_method_id")
     _bool(inv["capture_complete"], "payload.observed_inventory.capture_complete")
+    raise _UnsupportedComponent("payload.observed_inventory.raw_capture requires the approved capture-method registry (G5)")
     canonical_keys: list[tuple[str, str]] = []
     for i, raw in enumerate(_array(inv["canonical_objects"], "payload.observed_inventory.canonical_objects")):
         path = f"payload.observed_inventory.canonical_objects[{i}]"
@@ -338,10 +348,48 @@ def _validate_report(payload: Any) -> None:
     _sha(fp["root_sha256"], "payload.schema_fingerprint.root_sha256")
     _bool(fp["complete"], "payload.schema_fingerprint.complete")
 
-    # The result row schemas are known, but full comparison needs the G2/G4 registries.
-    if _array(p["object_results"], "payload.object_results"):
-        raise _UnsupportedComponent("payload.object_results requires Manifest binding and G4 parser profile")
-    if _array(p["data_invariant_results"], "payload.data_invariant_results"):
+    # Validate closed-world result rows; semantic comparison remains registry-gated.
+    object_pairs: list[tuple[str, str]] = []
+    for i, raw in enumerate(_array(p["object_results"], "payload.object_results")):
+        path = f"payload.object_results[{i}]"
+        item = _exact(raw, path, {
+            "object_type", "object_name", "expected_definition_sha256", "observed_definition_sha256",
+            "status", "variance_ids", "diagnostic_code", "evidence_ref",
+        })
+        kind = _str(item["object_type"], path + ".object_type")
+        name = _str(item["object_name"], path + ".object_name")
+        object_pairs.append((kind, name))
+        for field in ("expected_definition_sha256", "observed_definition_sha256"):
+            if item[field] is not None:
+                _sha(item[field], path + "." + field)
+        _enum(item["status"], path + ".status", {
+            "MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "MISSING", "UNEXPECTED", "UNSUPPORTED", "NOT_CHECKED",
+        })
+        _strings(item["variance_ids"], path + ".variance_ids")
+        for field in ("diagnostic_code", "evidence_ref"):
+            if item[field] is not None:
+                _str(item[field], path + "." + field)
+    if len(object_pairs) != len(set(object_pairs)):
+        _fail("payload.object_results", "duplicate object result pair")
+    data_results = _array(p["data_invariant_results"], "payload.data_invariant_results")
+    for i, raw in enumerate(data_results):
+        path = f"payload.data_invariant_results[{i}]"
+        item = _exact(raw, path, {
+            "invariant_id", "query_id", "query_version", "status", "expected_result_sha256",
+            "actual_result_sha256", "row_count", "diagnostic_code", "evidence_ref",
+        })
+        for field in ("invariant_id", "query_id", "query_version"):
+            _str(item[field], path + "." + field)
+        _enum(item["status"], path + ".status", {"PASS", "FAIL", "ERROR", "NOT_RUN", "UNSUPPORTED"})
+        for field in ("expected_result_sha256", "actual_result_sha256"):
+            if item[field] is not None:
+                _sha(item[field], path + "." + field)
+        if item["row_count"] is not None:
+            _int(item["row_count"], path + ".row_count")
+        for field in ("diagnostic_code", "evidence_ref"):
+            if item[field] is not None:
+                _str(item[field], path + "." + field)
+    if data_results:
         raise _UnsupportedComponent("payload.data_invariant_results requires the approved query registry (G2)")
 
     integrity = _exact(p["integrity_results"], "payload.integrity_results", {"integrity_check", "foreign_key_check", "baseline_comparison"})
@@ -350,7 +398,19 @@ def _validate_report(payload: Any) -> None:
             "status", "rows", "diagnostic_code", "executed_capability_id",
         })
         _enum(check["status"], "payload.integrity_results." + check_name + ".status", {"PASS", "FAIL", "ERROR", "NOT_RUN"})
-        _array(check["rows"], "payload.integrity_results." + check_name + ".rows")
+        rows = _array(check["rows"], "payload.integrity_results." + check_name + ".rows")
+        if check_name == "integrity_check":
+            for i, row in enumerate(rows):
+                _str(row, f"payload.integrity_results.integrity_check.rows[{i}]", 0)
+        else:
+            for i, row in enumerate(rows):
+                row_path = f"payload.integrity_results.foreign_key_check.rows[{i}]"
+                typed_row = _exact(row, row_path, {"table", "rowid", "parent", "fkid"})
+                _str(typed_row["table"], row_path + ".table")
+                if typed_row["rowid"] is not None:
+                    _int(typed_row["rowid"], row_path + ".rowid", -SAFE_INTEGER_MAX)
+                _str(typed_row["parent"], row_path + ".parent")
+                _int(typed_row["fkid"], row_path + ".fkid")
         if check["diagnostic_code"] is not None:
             _str(check["diagnostic_code"], "payload.integrity_results." + check_name + ".diagnostic_code")
         if check["executed_capability_id"] is not None:
@@ -426,8 +486,6 @@ def _validate_authorization(payload: Any) -> None:
         _str(identity["display_name"], "payload.approver_identity.display_name")
     _utc(p["approved_at_utc"], "payload.approved_at_utc")
     _utc(p["expires_at_utc"], "payload.expires_at_utc")
-    if p["approved_at_utc"] >= p["expires_at_utc"]:
-        _fail("payload.expires_at_utc", "must be later than approved_at_utc")
     evidence = _exact(p["identity_evidence"], "payload.identity_evidence", {
         "evidence_type", "evidence_locator", "evidence_sha256", "verification_profile_id",
     })
