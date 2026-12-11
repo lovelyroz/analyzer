@@ -270,7 +270,7 @@ def test_industry_inputs_cannot_change_target_or_relative_assessment():
         forecast_result=make_forecast(90.0, 100.0, 110.0),
         historical_pe_values=[6.0, 7.0, 8.0],
     )
-    without_industry = engine.calculate_valuation(**common),
+    without_industry = engine.calculate_valuation(**common)
     with_industry = engine.calculate_valuation(
         **common,
         industry_forward_pe_values=[4.0] * 12,
@@ -475,7 +475,7 @@ def test_p2_sensitivity_deterministic_repeated_runs():
         forecast_reliability_score=70.0, historical_pe_values=[7.0],
         probability_confidence=60.0, data_quality_score=80.0,
     )
-    first = engine.calculate_valuation(**kwargs),
+    first = engine.calculate_valuation(**kwargs)
     second = engine.calculate_valuation(**kwargs)
     assert first.valuation_driver_ranking == second.valuation_driver_ranking
     assert first.driver_impact == second.driver_impact
@@ -508,7 +508,7 @@ def test_p2_alert_low_reliability_threshold_boundaries():
     engine = ValuationEngine()
 
     def run(reliability):
-        kwargs = dict(company_id=1, period_id=101, industry_code="PETROCHEMICAL",
+        kwargs = dict(company_id=1, period_id=101, industry_code="PETROCHEMICAL"
                       current_price=1000.0, forecast_result=make_forecast(),
                       historical_pe_values=[7.0])
         if reliability is not None:
@@ -1320,7 +1320,7 @@ def test_p6_repeat_runs_identical_on_full_contract():
             "bull": "Improved sustainable earnings quality supports a modest multiple premium.",
         },
     )
-    first = dataclasses.asdict(engine.calculate_valuation(**kwargs)),
+    first = dataclasses.asdict(engine.calculate_valuation(**kwargs))
     second = dataclasses.asdict(engine.calculate_valuation(**kwargs))
     # Wall-clock calculation_timestamp is excluded; everything else must match.
     first.pop("calculation_timestamp")
@@ -1469,7 +1469,7 @@ def test_p12_calculation_timestamp_utc_aware_and_deterministic(monkeypatch):
         forecast_reliability_score=85.0,
         probability_confidence=90.0,
     )
-    first_dict = dataclasses.asdict(result),
+    first_dict = dataclasses.asdict(result)
     second_dict = dataclasses.asdict(second)
     first_dict.pop("calculation_timestamp")
     second_dict.pop("calculation_timestamp")
@@ -1537,7 +1537,7 @@ def test_p32_input_refs_before_cutoff_leave_results_unchanged():
         _p32_ref(datetime(2025, 12, 1)),
         _p32_ref(datetime(2025, 6, 15, tzinfo=timezone.utc), version=9),
     ]
-    with_refs = engine.calculate_valuation(**_p32_kwargs(forecast_input_refs=refs)),
+    with_refs = engine.calculate_valuation(**_p32_kwargs(forecast_input_refs=refs))
     first = dataclasses.asdict(plain)
     second = dataclasses.asdict(with_refs)
     first.pop("calculation_timestamp")
@@ -1756,7 +1756,7 @@ def test_p53_stage5_runtime_cutoff_fallback_is_not_reported_as_verified():
     assert forecast.assumptions["temporal_provenance_status"] == "UNVERIFIABLE_NO_CALLER_CUTOFF"
     assert forecast.assumptions["pit_valid"] is None
 
-    result = ValuationEngine().calculate_valuation(**_p32_kwargs(forecast_result=forecast)),
+    result = ValuationEngine().calculate_valuation(**_p32_kwargs(forecast_result=forecast))
     provenance = result.metadata["forecast_input_provenance"]
     assert provenance["data_cutoff_source"] == "STAGE5_RUNTIME_FALLBACK_UNVERIFIED"
     assert provenance["status"] == "UNVERIFIABLE_NO_DECLARED_REFS"
@@ -1795,11 +1795,11 @@ def test_p33_result_carries_parameter_audit():
         forecast_result=make_forecast(),
         historical_pe_values=[7.0],
     )
-    first = engine.calculate_valuation(**kwargs),
+    first = engine.calculate_valuation(**kwargs)
     second = engine.calculate_valuation(**kwargs)
     assert first.metadata["parameter_set_version"] == "STAGE7_V1/GENESIS"
     assert first.metadata["parameter_snapshot"] == _p33_snapshot()
-    first_dict = dataclasses.asdict(first),
+    first_dict = dataclasses.asdict(first)
     second_dict = dataclasses.asdict(second)
     first_dict.pop("calculation_timestamp")
     second_dict.pop("calculation_timestamp")
@@ -1864,7 +1864,7 @@ def test_p33_as_of_overlap_raises_ambiguity():
 def _p35_version(key, effective_from, overrides=None, drop=(), duplicate=None):
     from src.valuation.parameters import ParameterRecord, ParameterSetVersion, live_genesis_parameter_set
 
-    overrides = overrides or {},
+    overrides = overrides or {}
     records = [
         ParameterRecord(r.parameter_name, overrides.get(r.parameter_name, r.parameter_value), None, r.description)
         for r in live_genesis_parameter_set().records
@@ -1892,7 +1892,7 @@ def _p35_call(**kwargs):
 
 
 def test_p35_legacy_path_provenance_is_truthful_and_unchanged():
-    result = _p35_call(),
+    result = _p35_call()
     selection = result.metadata["parameter_selection"]
     assert selection["mode"] == "FIXED_GENESIS_LEGACY"
     assert selection["point_in_time_selection_applied"] is False
@@ -1935,7 +1935,7 @@ def test_p35_default_path_keeps_fixed_genesis_when_module_constants_change(monke
 def test_p35_default_genesis_is_stable_after_scalar_and_nested_constant_mutation():
     from src.valuation import parameters as params
 
-    original_perturbation = params.SENSITIVITY_PERTURBATION,
+    original_perturbation = params.SENSITIVITY_PERTURBATION
     original_weight = params.SCENARIO_WEIGHTS["bear"]
     try:
         params.SENSITIVITY_PERTURBATION = 0.25
@@ -2062,7 +2062,7 @@ def test_p35_isolation_from_global_mutation_and_snapshot_aliasing(monkeypatch):
 
     v2 = _p35_version("TEST/V2", datetime(2026, 1, 1))
     kwargs = dict(parameter_registry=_p35_registry(v2), data_cutoff_datetime=datetime(2026, 6, 1))
-    before = _p35_call(**kwargs),
+    before = _p35_call(**kwargs)
     original = params.VALUATION_THRESHOLDS["expensive_base_upside"]
     try:
         params.VALUATION_THRESHOLDS["expensive_base_upside"] = -50.0
@@ -2159,7 +2159,7 @@ def test_d9_effective_cutoff_governs_selection_not_valuation_date(monkeypatch):
 
 
 def test_d9_exact_effective_from_boundary_is_accepted():
-    registry = _d9_registry(),
+    registry = _d9_registry()
     at_boundary = _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2026, 1, 1))
     assert at_boundary.metadata["parameter_set_version"] == "TEST/V2"
     just_before = _p35_call(
@@ -2239,7 +2239,7 @@ def test_d9_conflicting_parameter_as_of_is_rejected():
 
 
 def test_d9_without_any_cutoff_caller_supplied_as_of_is_labelled_truthfully():
-    registry = _d9_registry(),
+    registry = _d9_registry()
     result = _p35_call(
         parameter_registry=registry,
         forecast_result=_d9_forecast_without_cutoff(),
@@ -2255,9 +2255,9 @@ def test_d9_without_any_cutoff_caller_supplied_as_of_is_labelled_truthfully():
 
 
 def test_d9_metadata_distinguishes_dated_selection_from_legacy_genesis():
-    legacy = _p35_call(),
+    legacy = _p35_call()
     dated = _p35_call(parameter_registry=_d9_registry(), data_cutoff_datetime=datetime(2025, 6, 1))
-    legacy_sel = legacy.metadata["parameter_selection"],
+    legacy_sel = legacy.metadata["parameter_selection"]
     dated_sel = dated.metadata["parameter_selection"]
     assert legacy_sel["mode"] == "FIXED_GENESIS_LEGACY"
     assert legacy_sel["point_in_time_selection_applied"] is False
@@ -2295,7 +2295,7 @@ def test_d9_legacy_path_stays_backward_compatible_and_never_claims_pit(monkeypat
 def test_d9_cutoff_governed_selection_is_deterministic_on_repeat():
     import dataclasses
 
-    registry = _d9_registry(),
+    registry = _d9_registry()
     payloads = []
     for _ in range(3):
         result = _p35_call(
@@ -2396,7 +2396,7 @@ def test_t4_1_registry_versions_are_normalised_to_a_tuple_and_detached_from_call
 
     v1 = _p35_version("TEST/V1", datetime(2025, 1, 1))
     v2 = _p35_version("TEST/V2", datetime(2026, 1, 1))
-    caller_list = [v1],
+    caller_list = [v1]
     registry = ParameterRegistry(versions=caller_list)
     assert isinstance(registry.versions, tuple)
     # Appending a duplicate key to the caller's list afterwards cannot corrupt the registry.
@@ -2409,7 +2409,7 @@ def test_t4_1_registry_versions_are_normalised_to_a_tuple_and_detached_from_call
 def test_t4_2_parameter_record_nested_values_are_deeply_immutable_and_detached():
     from src.valuation.parameters import ParameterRecord
 
-    source = _t4_nested_value(),
+    source = _t4_nested_value()
     record = ParameterRecord("TEST.NESTED", source, None, "nested")
     # Detached from the caller's object in both directions.
     source["K"]["x"].append(99)
@@ -2490,7 +2490,7 @@ def test_t4_2_consumed_values_nested_mutation_is_blocked_and_detached():
 
     from src.valuation.parameters import consume_parameter_set
 
-    source = _t4_nested_value(),
+    source = _t4_nested_value()
     families = ["FUNDAMENTAL_DIRECTION", "FORECAST_DIRECTION"]
     version = _p35_version(
         "TEST/NESTED", datetime(2026, 1, 1),
@@ -2533,7 +2533,7 @@ def test_t4_2_snapshot_is_plain_serializable_and_independent_of_consumed_state()
 
     from src.valuation.parameters import consume_parameter_set, live_genesis_parameter_set
 
-    consumed = consume_parameter_set(_t4_nested_version()),
+    consumed = consume_parameter_set(_t4_nested_version())
     snapshot = consumed.snapshot()
     nested = snapshot["INDUSTRY_TARGET_PE"]
     # Plain, mutable, JSON-compatible containers (shape of the audit payload preserved).
@@ -2567,7 +2567,7 @@ def test_t4_2_frozen_values_survive_deepcopy_and_stay_immutable():
     assert clone.parameter_value is not record.parameter_value
     with pytest.raises(TypeError):
         clone.parameter_value["K"]["x"][0] = 9
-    version = _t4_nested_version(),
+    version = _t4_nested_version()
     version_clone = copy.deepcopy(version)
     assert version_clone == version
 
@@ -2578,7 +2578,7 @@ def test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calcula
         parameter_registry=_p35_registry(_p35_version("TEST/BASE", datetime(2026, 1, 1))),
         data_cutoff_datetime=cutoff,
     )
-    registry = _p35_registry(_t4_nested_version()),
+    registry = _p35_registry(_t4_nested_version())
     result = _p35_call(parameter_registry=registry, data_cutoff_datetime=cutoff)
     snapshot = result.metadata["parameter_snapshot"]
     assert snapshot["INDUSTRY_TARGET_PE"] == _t4_nested_value()
@@ -2638,7 +2638,7 @@ def test_t4_3_distinct_keys_with_identical_effective_dates_remain_ambiguous_in_e
 
 
 def test_t4_3_legacy_genesis_path_is_unchanged_by_immutability_and_uniqueness_changes():
-    result = _p35_call(),
+    result = _p35_call()
     selection = result.metadata["parameter_selection"]
     assert selection["mode"] == "FIXED_GENESIS_LEGACY"
     assert selection["point_in_time_selection_applied"] is False
@@ -2713,7 +2713,7 @@ def test_unproven_historical_pe_does_not_affect_authoritative_valuation():
         current_price=1000.0,
         forecast_result=make_forecast(),
     )
-    without_benchmarks = engine.calculate_valuation(**common),
+    without_benchmarks = engine.calculate_valuation(**common)
     with_unsupported_benchmarks = engine.calculate_valuation(
         **common,
         historical_pe_values=[3.0, 7.0, 900.0],
