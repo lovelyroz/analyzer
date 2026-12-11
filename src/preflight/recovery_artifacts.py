@@ -255,16 +255,42 @@ def parse_artifact_bytes(raw: bytes, *, artifact_key: str = "artifact") -> Parse
     )
 
 
-def parse_artifact_bundle(artifacts: Mapping[str, bytes]) -> tuple[ParsedArtifact, ...]:
+def parse_artifact_text(source: str, *, artifact_key: str = "artifact") -> ParsedArtifact:
+    """Parse caller-supplied text after strict UTF-8 encoding; never resolves a path."""
+    if not isinstance(source, str):
+        raise ArtifactInputError("INVALID_INPUT_TYPE", "artifact text input must be str", artifact_key)
+    try:
+        raw = source.encode("utf-8", errors="strict")
+    except UnicodeEncodeError:
+        raise ArtifactInputError(
+            "INVALID_UNICODE_SCALAR", "artifact text contains an unpaired surrogate", artifact_key
+        ) from None
+    return parse_artifact_bytes(raw, artifact_key=artifact_key)
+
+
+def _payload_bytes(raw: bytes | str, artifact_key: str) -> bytes:
+    if isinstance(raw, bytes):
+        return raw
+    if isinstance(raw, str):
+        try:
+            return raw.encode("utf-8", errors="strict")
+        except UnicodeEncodeError:
+            raise ArtifactInputError(
+                "INVALID_UNICODE_SCALAR", "artifact text contains an unpaired surrogate", artifact_key
+            ) from None
+    raise ArtifactInputError("INVALID_INPUT_TYPE", "artifact input must be bytes or text", artifact_key)
+
+
+def parse_artifact_bundle(artifacts: Mapping[str, bytes | str]) -> tuple[ParsedArtifact, ...]:
     """Preflight aggregate raw size, then parse a named in-memory artifact bundle."""
     if not isinstance(artifacts, Mapping) or not artifacts:
         raise ArtifactInputError("INVALID_BUNDLE", "at least one named artifact is required")
     total_bytes = 0
-    for artifact_key, raw in artifacts.items():
+    normalized: list[tuple[str, bytes]] = []
+    for artifact_key, raw_value in artifacts.items():
         if not isinstance(artifact_key, str) or not artifact_key.strip():
             raise ArtifactInputError("INVALID_BUNDLE_KEY", "artifact keys must be non-empty strings")
-        if not isinstance(raw, bytes):
-            raise ArtifactInputError("INVALID_INPUT_TYPE", "artifact input must be bytes", artifact_key)
+        raw = _payload_bytes(raw_value, artifact_key)
         if len(raw) > RESOURCE_PROFILE_V1.max_artifact_bytes:
             raise ArtifactInputError(
                 "LIMIT_ARTIFACT_BYTES", "raw artifact exceeds the per-artifact byte limit", artifact_key
@@ -274,10 +300,11 @@ def parse_artifact_bundle(artifacts: Mapping[str, bytes]) -> tuple[ParsedArtifac
             raise ArtifactInputError(
                 "LIMIT_BUNDLE_BYTES", "aggregate raw artifact bytes exceed the bundle limit", artifact_key
             )
+        normalized.append((artifact_key, raw))
 
     total_nodes = 0
     parsed: list[ParsedArtifact] = []
-    for artifact_key, raw in artifacts.items():
+    for artifact_key, raw in normalized:
         item = parse_artifact_bytes(raw, artifact_key=artifact_key)
         total_nodes += _validate_tree(item.value, artifact_key)[0]
         if total_nodes > RESOURCE_PROFILE_V1.max_nodes_per_bundle:
