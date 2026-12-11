@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-11 — §9.213 records the owner-reported 101-pass parser/schema/resource-boundary run, adds missing aggregate bundle-byte/node boundary regressions and verifies the immutable fixed resource-profile API by signature-level tests. The newly added regressions have not yet been run by the owner. Task 038 remains OPEN at 0/8 formal criteria. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
+Latest review: 2026-12-11 — §9.214 adds Authorization-to-Report/Manifest structural binding and 17 negative mismatch cases; §9.213 records the owner-reported 101-pass parser/schema/resource-boundary run and the newly added aggregate bundle-byte/node/profile-boundary tests, which still await owner execution. Task 038 remains OPEN at 0/8 formal criteria. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -6871,3 +6871,51 @@ Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ این تغی�
 - Task **038 · DB-IMPL-002** همچنان **OPEN، 0/8 معیار رسمی** است؛ تست‌های boundary به‌تنهایی هیچ criterion جامع را نمی‌بندند.
 - Dashboard رسمی: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task. امتیاز وزنی صحیح **63.16% ≈ 63%** است. فرمول: `(11 + 0.5 × 26) / 38 × 100`. درصد قبلی 60.53% در §9.212 خطای محاسباتی بود؛ هیچ Taskی تغییر وضعیت نداده است.
 - هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، database write، Runner، operation dispatch یا Recovery انجام نشد. Phase B و Operational Recovery همچنان مجاز نیستند.
+
+
+## §9.214 — Task 038: Authorization-to-Report/Manifest structural binding (2026-12-11)
+
+### Implementation
+
+Added `validate_authorization_artifact_binding(authorization_artifact, report_artifact, manifest_artifact)` in `src/preflight/recovery_artifact_schemas_v1.py`.
+
+The function checks only structural binding defined by DB-DES-039 §§5.4–5.5 and §6, together with the adopted G8 composite inputs recorded in §9.202:
+
+- all three envelope digests and artifact types;
+- Report-to-Manifest reference;
+- Authorization snapshot identity, backup-set ID and backup-set manifest digest;
+- Authorization Manifest identity/version/artifact ID/envelope digest;
+- Authorization preflight ID, Report artifact ID/envelope digest and match result;
+- full ordered operation IDs and composite digest;
+- full ordered postcondition IDs and composite digest;
+- full `backup_restore` object digest and `restore_plan_id`;
+- Authorization target lineage against Manifest target lineage.
+
+Local closed-world payload validators run first. Their explicit registry-dependent unsupported outcomes remain unresolved and are not promoted to validity. Structural mismatch raises the existing `ARTIFACT_BINDING_MISMATCH`; a match returns only `STRUCTURAL_AUTHORIZATION_BINDING_MATCH`.
+
+### Regression coverage and commits
+
+- Positive synthetic structural-binding test.
+- Seventeen independent negative cases across snapshot, backup-set, Manifest, Report, operation, postcondition, restore-plan, and target-lineage bindings.
+- Negative fixtures recompute the Authorization envelope digest, so the test targets the cross-artifact mismatch rather than an invalid envelope digest.
+
+Files:
+- `src/preflight/recovery_artifact_schemas_v1.py` — commit `4b38a56bfa6291743973fff9135f5755928e6413`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — commit `fb2c7d708ab90271340e02b22788b399ed9afae1`.
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — commit `fed26d604ec6adad7942c0b25ad4e57ea56e78ef`.
+
+### Limits and owner verification
+
+- This is structural binding only. It does not authenticate approver identity, verify signatures/attestations, evaluate trusted expiry, prove snapshot consistency, resolve G1–G7/G10 registries, or authorize Recovery.
+- The function does not issue overall VALID or an authorization status.
+- Tests for this increment and the §9.213 additional G9 boundary cases have not been run by the owner. The earlier **101 passed in 5.74s** result predates both increments and does not verify them.
+
+Owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+- Task **038 · DB-IMPL-002** remains **OPEN, 0/8 formal acceptance criteria**. The structural cross-artifact work is a partial implementation increment only; criterion 7 is not closed.
+- Dashboard remains **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks. Correct status-weighted progress is **63.16% ≈ 63%**, calculated as `(11 + 0.5 × 26) / 38 × 100`. No task status changed.
+- No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
