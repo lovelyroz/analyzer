@@ -283,6 +283,29 @@ def domain_digest(prefix: str, canonical_bytes: bytes) -> str:
     return hashlib.sha256(prefix.encode("utf-8") + canonical_bytes).hexdigest()
 
 
+
+def envelope_digest(artifact: Mapping[str, Any]) -> str:
+    """Compute the DB-DES-035 digest over the complete envelope minus top-level integrity."""
+    if not isinstance(artifact, Mapping):
+        raise ValueError("artifact envelope must be an object")
+    artifact_type = artifact.get("artifact_type")
+    prefix = ENVELOPE_DOMAIN_PREFIXES_V1.get(artifact_type)
+    if prefix is None:
+        raise ValueError("unsupported artifact_type for envelope digest")
+    if "integrity" not in artifact:
+        raise ValueError("artifact envelope is missing integrity")
+    digest_input = {key: value for key, value in artifact.items() if key != "integrity"}
+    return domain_digest(prefix, canonical_json_bytes(digest_input))
+
+
+def composite_digest(digest_field: str, source_value: Any) -> str:
+    """Compute one of the three adopted G8 full-object/full-array digests."""
+    prefix = COMPOSITE_DOMAIN_PREFIXES_V1.get(digest_field)
+    if prefix is None:
+        raise ValueError("unsupported composite digest field")
+    return domain_digest(prefix, canonical_json_bytes(source_value))
+
+
 ENVELOPE_DOMAIN_PREFIXES_V1 = {
     "recovery_manifest": "ANALYZER-RECOVERY-MANIFEST-V1\n",
     "preflight_report": "ANALYZER-PREFLIGHT-REPORT-V1\n",
