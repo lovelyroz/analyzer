@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-11 — §9.202 records delegated technical decisions for Recovery Artifact Milestone A G8/G9 and registers Task 038 / DB-IMPL-002 as OPEN. Milestone A is Artifact-only and synthetic-fixture-only; Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
+Latest review: 2026-12-11 — §9.203 records the first Task 038 implementation foundation: strict in-memory parser, frozen G9 profile, integer-only JCS primitives, and DB-DES-035 envelope checks. Task 038 remains OPEN at 0/8 formal criteria pending owner-run tests and full schema/binding evidence. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -41,6 +41,8 @@ Latest review: 2026-12-11 — §9.202 records delegated technical decisions for 
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
 | 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
 | 038 · DB-IMPL-002 | 0 | 8 | **0%** | parser و duplicate-key rejection؛ schemaهای closed-world؛ JCS و digestها؛ G8 vectors مستقل؛ resource profile و boundary tests؛ cross-artifact binding؛ negative tests و traceability |
+
+**یادداشت اجرای Task 038 (2026-12-11):** کد و تست اولیه برای parser سخت‌گیرانه، G9 resource profile، canonicalization integer-only با ترتیب کلید UTF-16، envelope digest و common-envelope validation اضافه شده‌اند؛ گزارش `DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` شواهد و محدودیت‌ها را ثبت می‌کند. چون تست مالک هنوز اجرا نشده و هیچ‌یک از هشت معیار کامل نشده است، شمارندهٔ رسمی 0/8 و وضعیت OPEN بدون تغییر می‌ماند. این پیشرفت کدنویسی به معنی پشتیبانی کامل Artifact یا full VALID نیست.
 
 **مبنای 016:** (1) زنجیرهٔ Reader→Matcher→Candidate→Admission و کنترل scope؛ (2) اتصال persistent shared-BANK Catalog/lifecycle و FK نسخهٔ Template در Writer؛ (3) گروه‌بندی صریح دوره روی مختصات مالکیت‌یافتهٔ Template با حفظ evidence در خروجی Adapter؛ (4) regression مالک، شامل 101 تست گزارش‌شده در §9.146 و full suite برابر 2287 تست در §9.105. سه معیار باقی‌مانده در گزارش DB-ING-003 و §9.147 مشخص‌اند.
 
@@ -6508,4 +6510,40 @@ Task مستقل OPEN برای اجرای Milestone A ثبت شد. معیارها
 
 - DB-DES-048 decision record commit: `43adb02c2bd03a109fe8e7d8355b0c6a9b5f84f9`; verified blob SHA: `273803086736fd99260940368bb083514f03259a`.
 - این بخش مرجع وضعیت G8/G9 و مجوز محدود Task 038 است؛ هر اصلاح بعدی باید هم‌زمان در DB-DES-048 و این Master Packet ثبت شود.
+
+## 9.203 — Task 038: اولین پیاده‌سازی Artifact-only (2026-12-11)
+
+### خروجی اجرایی ثبت‌شده
+
+- `src/preflight/recovery_artifacts.py` ایجاد شد:
+  - parser فقط برای in-memory bytes؛ بدون API مسیر/فایل؛
+  - UTF-8 strict، رد BOM، duplicate key در همهٔ سطوح، float/exponent/NaN/Infinity و unsafe integer؛
+  - preflight سقف raw byte کل bundle پیش از parse؛
+  - G9 frozen resource profile با per-artifact و aggregate counters؛
+  - JCS subset متناسب با integer-only profile، مرتب‌سازی propertyها بر اساس UTF-16 code units و حفظ ترتیب آرایه/Unicode؛
+  - prefixهای envelope DB-DES-035 و helper digest برای envelope بدون top-level integrity؛
+  - helper سه composite digest دقیق G8؛
+  - common-envelope validation با closed-world top-level/producer/integrity و بررسی digest.
+- `src/tests/test_recovery_artifact_parser.py` ایجاد شد؛ fixtureها کاملاً synthetic و in-memory هستند و موارد parser، digest، envelope و مسیرهای اصلی resource-limit را پوشش می‌دهند.
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` ایجاد شد و API، profile، check IDs، فرمان تست، محدودیت‌ها و side-effect boundary را مستند کرد.
+
+### محدودیت‌های فعلی — صریح و باز
+
+- nested closed-world schemas برای Manifest/Report/Authorization هنوز پیاده‌سازی نشده‌اند؛ envelope pass به‌هیچ‌وجه full Artifact VALID نیست.
+- cross-artifact binding، G8 vectors مستقل A/B، JCS independent conformance vectors و V01–V14 traceability هنوز انجام نشده‌اند.
+- تست‌های boundary با profile کوچک‌شده برای exercise کردن branchها نوشته شده‌اند؛ production max−1/max/max+1 matrix کامل نیست.
+- هیچ test، script، application command، SQLite connection یا database operation اجرا نشده است.
+- Task 038 همچنان OPEN و **0/8 formal acceptance criteria** است؛ کد موجود فقط implementation foundation محسوب می‌شود. Dashboard کل همچنان 11 DONE / 26 PARTIAL / 1 OPEN از 38 Task و 61% است.
+
+### فرمان مالک
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py
+```
+
+پس از دریافت نتیجهٔ مالک، خطاها اصلاح و سپس implementation بعدی روی schemaهای nested و fail-closed result contract ادامه می‌یابد.
+
+### مرزبندی امنیتی
+
+هیچ فایل دیتابیس، backup، snapshot، WAL/SHM یا مسیر filesystem باز/خوانده/تغییر داده نشد. هیچ SQLite، SQL، ORM، Migration، clock، network، subprocess، identity verifier، Runner، operation dispatcher یا Recovery اضافه نشد. Phase B و Recovery همچنان خارج از مجوزند.
 
