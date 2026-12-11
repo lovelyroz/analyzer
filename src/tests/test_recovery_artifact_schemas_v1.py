@@ -342,3 +342,32 @@ def test_report_collects_later_structural_errors_after_unsupported_capture():
     with pytest.raises(ArtifactInputError) as caught:
         _validate_report(payload)
     assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
+
+
+def test_backup_set_rejects_duplicate_roles_and_missing_present_member_digest():
+    snapshot = _backup_snapshot()
+    snapshot["members"].append(dict(snapshot["members"][0]))
+    with pytest.raises(ArtifactInputError, match="at most once"):
+        _validate_backup_set(snapshot)
+    snapshot = _backup_snapshot()
+    del snapshot["members"][0]["sha256"]
+    with pytest.raises(ArtifactInputError, match="missing required members"):
+        _validate_backup_set(snapshot)
+
+
+def test_history_raw_rows_verify_canonical_digest_and_row_count():
+    history = _history_observation()
+    history["raw_rows"][0]["version_value"] = 9
+    with pytest.raises(ArtifactInputError, match="canonical typed raw row"):
+        _validate_history_observation(history)
+    history = _history_observation()
+    history["row_count"] = 2
+    with pytest.raises(ArtifactInputError, match="number of preserved raw rows"):
+        _validate_history_observation(history)
+
+
+def test_history_parsed_projection_cannot_omit_a_parseable_raw_row():
+    history = _history_observation()
+    history["parsed_rows"].pop()
+    with pytest.raises(ArtifactInputError, match="every unambiguous raw row"):
+        _validate_history_observation(history)
