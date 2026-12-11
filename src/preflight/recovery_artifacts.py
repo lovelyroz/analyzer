@@ -331,7 +331,7 @@ def validate_artifact_envelope(artifact: Mapping[str, Any]) -> str:
         raise ArtifactInputError("INVALID_ENVELOPE", "artifact_id violates its string constraints")
     timestamp = artifact["created_at_utc"]
     if not isinstance(timestamp, str) or not re.fullmatch(
-        r"\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z", timestamp
+        r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z", timestamp
     ):
         raise ArtifactInputError("INVALID_TIMESTAMP", "created_at_utc must be RFC 3339 UTC with Z")
     try:
