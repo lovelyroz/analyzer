@@ -613,11 +613,6 @@ def consume_parameter_set(version: ParameterSetVersion) -> ConsumedParameters:
         if not isinstance(values[name], str) or not values[name].strip():
             raise ParameterSetInvalidError(f"Parameter {name!r} must be a non-empty string.")
         strings[name] = values[name]
-    if strings["MODEL_VERSION"] != version.model_version:
-        raise ParameterSetInvalidError(
-            "Parameter MODEL_VERSION must match the enclosing ParameterSetVersion.model_version "
-            f"({strings['MODEL_VERSION']!r} != {version.model_version!r})."
-        )
     families = values[_FAMILIES_NAME]
     if (
         not isinstance(families, (tuple, list))
