@@ -252,6 +252,44 @@ def _validate_history_observation(history: Any) -> None:
     _bool(item["ordering_deterministic"], p + ".ordering_deterministic")
 
 
+def _validate_variances(items: Any, path: str) -> None:
+    """Validate Amendment 2 variance-entry structure without resolving G4 field paths."""
+    seen: set[str] = set()
+    for i, raw in enumerate(_array(items, path)):
+        item_path = f"{path}[{i}]"
+        item = _exact(raw, item_path, {
+            "variance_id", "field_path", "value_type", "expected_value", "allowed_values", "rationale",
+        })
+        variance_id = _str(item["variance_id"], item_path + ".variance_id", 1, 128)
+        if variance_id in seen:
+            _fail(item_path + ".variance_id", "must be unique within the descriptor")
+        seen.add(variance_id)
+        _str(item["field_path"], item_path + ".field_path")
+        value_type = _enum(item["value_type"], item_path + ".value_type", {"NULL", "BOOLEAN", "INTEGER", "STRING"})
+        expected = item["expected_value"]
+        allowed = _array(item["allowed_values"], item_path + ".allowed_values", 1)
+        def matches_type(value: Any) -> bool:
+            if value_type == "NULL":
+                return value is None
+            if value_type == "BOOLEAN":
+                return isinstance(value, bool)
+            if value_type == "INTEGER":
+                return isinstance(value, int) and not isinstance(value, bool) and SAFE_INTEGER_MIN <= value <= -SAFE_INTEGER_MIN
+            return isinstance(value, str)
+        if not matches_type(expected):
+            _fail(item_path + ".expected_value", "must exactly match value_type")
+        seen_values: list[Any] = []
+        for j, value in enumerate(allowed):
+            if not matches_type(value):
+                _fail(f"{item_path}.allowed_values[{j}]", "must exactly match value_type")
+            if value == expected:
+                _fail(item_path + ".allowed_values", "must not contain expected_value")
+            if any(type(value) is type(previous) and value == previous for previous in seen_values):
+                _fail(item_path + ".allowed_values", "values must be unique")
+            seen_values.append(value)
+        _str(item["rationale"], item_path + ".rationale", 1, 2048)
+
+
 def _validate_manifest(payload: Any) -> None:
     unsupported: list[str] = []
     p = _exact(payload, "payload", {
@@ -302,8 +340,10 @@ def _validate_manifest(payload: Any) -> None:
         })
         name = _str(item["object_name"], path + ".object_name")
         seen_objects.append((kind, name))
-        if item["attached_to"] is not None:
+        if kind in {"index", "trigger"}:
             _str(item["attached_to"], path + ".attached_to")
+        elif item["attached_to"] is not None:
+            _fail(path + ".attached_to", "must be null for object types other than index or trigger")
         requiredness = _enum(item["requiredness"], path + ".requiredness", {"REQUIRED", "OPTIONAL", "FORBIDDEN"})
         if requiredness == "FORBIDDEN":
             if item["canonical_definition"] is not None or item["definition_sha256"] is not None:
@@ -319,8 +359,11 @@ def _validate_manifest(payload: Any) -> None:
         variances = _array(item["allowed_variances"], path + ".allowed_variances")
         if item["variance_policy"] == "EXACT_ONLY" and variances:
             _fail(path + ".allowed_variances", "must be empty under EXACT_ONLY")
+        if item["variance_policy"] == "ALLOWLISTED_VARIANCE" and not variances:
+            _fail(path + ".allowed_variances", "must be non-empty under ALLOWLISTED_VARIANCE")
+        _validate_variances(variances, path + ".allowed_variances")
         if variances:
-            unsupported.append(path + ".allowed_variances requires the approved field-path profile")
+            unsupported.append(path + ".allowed_variances requires the approved versioned field-path allowlist (G4)")
     if seen_objects != sorted(set(seen_objects), key=lambda pair: (pair[0].encode("utf-8"), pair[1].encode("utf-8"))):
         _fail("payload.expected_inventory.objects", "descriptors must be unique and sorted by (object_type, object_name)")
 
