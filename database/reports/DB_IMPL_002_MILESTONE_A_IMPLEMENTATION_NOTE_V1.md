@@ -116,7 +116,7 @@ The new module contains no filesystem, path, SQLite, ORM, migration, database, c
 ## 7. Owner-run test command
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
 ```
 
 The owner reported 26 passing tests for `test_recovery_artifact_parser.py` (26 passed in 0.18s). The new schema test module has not yet been run. No tests were run by the implementation pass itself.
