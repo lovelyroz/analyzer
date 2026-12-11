@@ -572,3 +572,14 @@ Based on DB_DES_016, source row A41 is the only evidenced candidate in the revie
 **Status/dashboard:** Task 029 remains PARTIAL (3/8); Task 030 remains PARTIAL (6/8 pending owner verification and existing test-fixture migration); Task 031 remains DONE. Dashboard unchanged at 36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED = 53 tasks, weighted 70.75% (about 71%).
 
 **Verification boundary:** No pytest, migration, application, lint, database, or Git command was run. Owner-reported 124 and 4 pass results are historical and predate this change. See `reply.md` for exact owner commands.
+
+## Historical Owner Verification Addendum — S7-IMPLEMENT-064 — 2026-12-11
+
+After the initial S7-IMPLEMENT-064 handoff and addition of regression assertions, the owner ran the following targeted suites and recorded the results at the end of `reply.md`:
+
+- `python -m pytest src/tests/test_stage7_valuation.py -q` — **124 passed in 1.14s**.
+- `python -m pytest src/tests/test_stage789_service_interface.py -q` — **4 passed in 0.75s**.
+
+These owner-run results covered the then-existing assertions for disclosing the lack of PIT proof across all three P/E arrays, the absence of Historical P/E/Target P/E, and Stage 7→9 service-boundary regressions. They predate S7-IMPLEMENT-065 and do not verify its new guard or regression tests. In S7-IMPLEMENT-064, a supplied legacy numeric Historical P/E could still determine the active Target P/E; S7-IMPLEMENT-065 now rejects that input.
+
+**Task status: unchanged.** Task 029 remains PARTIAL (3/8), Task 030 remains PARTIAL (6/8), and Task 031 remains DONE for the architecture audit. These test results do not establish benchmark provenance, Full PIT, a historical EPS contract, or OA1.5. No other task or criterion was closed, and no operational code, migration, or database was changed as part of recording this historical evidence.

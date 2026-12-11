@@ -1,8 +1,16 @@
 """Closed-world payload-schema tests for Recovery Artifact V1 (synthetic only)."""
+import hashlib
+
 import pytest
 
-from src.preflight.recovery_artifacts import ArtifactInputError, envelope_digest
-from src.preflight.recovery_artifact_schemas_v1 import validate_artifact_structure
+from src.preflight.recovery_artifacts import ArtifactInputError, canonical_json_bytes, envelope_digest
+from src.preflight.recovery_artifact_schemas_v1 import (
+    _validate_backup_set,
+    _validate_history_observation,
+    _validate_manifest,
+    _validate_report,
+    validate_artifact_structure,
+)
 
 
 def _manifest_artifact():
@@ -165,3 +173,201 @@ def test_authorization_type_never_returns_authorized_or_valid_from_envelope_only
     with pytest.raises(ArtifactInputError) as caught:
         validate_artifact_structure(artifact)
     assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
+
+
+def _backup_snapshot():
+    members = [
+        {"role": "MAIN_DB", "logical_name": "main.db", "present": True, "byte_length": 1024, "sha256": "a" * 64},
+        {"role": "SHM", "logical_name": "main.db-shm", "present": False},
+        {"role": "WAL", "logical_name": "main.db-wal", "present": True, "byte_length": 256, "sha256": "b" * 64},
+    ]
+    manifest = {"backup_set_id": "backup-set-1", "members": members}
+    return {
+        "backup_set_id": "backup-set-1",
+        "members": members,
+        "set_manifest_sha256": hashlib.sha256(canonical_json_bytes(manifest)).hexdigest(),
+    }
+
+
+def _history_observation():
+    raw_rows = [
+        {"row_ordinal": 0, "version_value": 1, "migration_name_value": "init"},
+        {"row_ordinal": 1, "version_value": 1, "migration_name_value": "init"},
+        {"row_ordinal": 2, "version_value": "malformed", "migration_name_value": None},
+    ]
+    for row in raw_rows:
+        row["raw_row_sha256"] = hashlib.sha256(canonical_json_bytes(row)).hexdigest()
+    return {
+        "table_present": True,
+        "table_schema_sql": "CREATE TABLE synthetic_history(version, migration_name)",
+        "row_count": 3,
+        "raw_rows": raw_rows,
+        "parsed_rows": [
+            {"raw_row_ordinal": 0, "version": 1, "migration_name": "init"},
+            {"raw_row_ordinal": 1, "version": 1, "migration_name": "init"},
+        ],
+        "read_status": "READ",
+        "classification": "HISTORY_PARTIAL_OR_MALFORMED",
+        "legacy_prefix_evidence_ids": [],
+        "diagnostic_code": "SYNTHETIC_MALFORMED_ROW",
+        "ordering_deterministic": False,
+    }
+
+
+def _report_payload():
+    snapshot = _backup_snapshot()
+    snapshot.update({
+        "snapshot_id": "snapshot-1",
+        "source_locator": "synthetic:memory",
+        "backup_artifact_id": "backup-artifact-1",
+        "byte_length": 1024,
+        "sha256_before": "a" * 64,
+        "sha256_after": "a" * 64,
+        "stabilized_at_utc": "2026-12-11T00:00:00Z",
+        "backup_method_id": "unregistered-method",
+        "wal_sidecar_state": "UNKNOWN",
+        "snapshot_consistency_evidence_id": "evidence-1",
+    })
+    return {
+        "preflight_id": "preflight-1",
+        "snapshot": snapshot,
+        "environment": {
+            "os_name": "synthetic", "os_version": "1", "runtime_name": "python",
+            "runtime_version": "3", "sqlite_version": "3", "sqlite_source_id": None,
+            "sqlite_compile_options": [], "verifier_id": "synthetic-verifier",
+            "verifier_version": "1", "verifier_build_sha256": "f" * 64,
+            "capability_profile_id": "unregistered-capabilities", "capability_results": [],
+        },
+        "manifest_reference": {
+            "manifest_id": "manifest-1", "manifest_version": "1", "artifact_id": "artifact-1",
+            "artifact_sha256": "1" * 64,
+        },
+        "observed_inventory": {
+            "raw_capture": {
+                "encoding": "UTF-8", "media_type": "application/json", "canonical_json": {},
+                "raw_capture_sha256": "2" * 64, "capture_complete": True,
+                "capture_method_id": "unregistered-capture",
+            },
+            "canonical_objects": [],
+            "capture_complete": True,
+        },
+        "schema_fingerprint": {
+            "algorithm": "SHA-256", "canonicalizer_id": "unregistered-canonicalizer",
+            "canonicalizer_version": "1", "object_count": 0, "root_sha256": "3" * 64,
+            "complete": False,
+        },
+        "object_results": [],
+        "data_invariant_results": [],
+        "integrity_results": {
+            "integrity_check": {"status": "NOT_RUN", "rows": [], "diagnostic_code": None, "executed_capability_id": None},
+            "foreign_key_check": {"status": "NOT_RUN", "rows": [], "diagnostic_code": None, "executed_capability_id": None},
+            "baseline_comparison": "UNAVAILABLE",
+        },
+        "history_observation": _history_observation(),
+        "limitations": [],
+        "match_result": "BLOCKED",
+        "recommendation": {"action": "STOP", "summary": "Synthetic fixture", "proposed_operation_ids": []},
+        "authorization_reference": None,
+    }
+
+
+def test_backup_set_validates_main_db_and_explicit_absent_sidecar():
+    _validate_backup_set(_backup_snapshot())
+
+
+def test_backup_set_rejects_missing_main_db():
+    snapshot = _backup_snapshot()
+    snapshot["members"] = [member for member in snapshot["members"] if member["role"] != "MAIN_DB"]
+    manifest = {"backup_set_id": snapshot["backup_set_id"], "members": snapshot["members"]}
+    snapshot["set_manifest_sha256"] = hashlib.sha256(canonical_json_bytes(manifest)).hexdigest()
+    with pytest.raises(ArtifactInputError, match="MAIN_DB"):
+        _validate_backup_set(snapshot)
+
+
+def test_backup_set_rejects_absent_sidecar_with_digest_fields():
+    snapshot = _backup_snapshot()
+    snapshot["members"][1]["sha256"] = "a" * 64
+    with pytest.raises(ArtifactInputError):
+        _validate_backup_set(snapshot)
+
+
+def test_backup_set_rejects_role_order_and_manifest_digest_mismatch():
+    snapshot = _backup_snapshot()
+    snapshot["members"].reverse()
+    with pytest.raises(ArtifactInputError, match="ordered by role"):
+        _validate_backup_set(snapshot)
+    snapshot = _backup_snapshot()
+    snapshot["set_manifest_sha256"] = "0" * 64
+    with pytest.raises(ArtifactInputError, match="canonical backup-set manifest"):
+        _validate_backup_set(snapshot)
+
+
+def test_history_raw_rows_preserve_duplicate_versions_and_malformed_values():
+    _validate_history_observation(_history_observation())
+
+
+def test_history_raw_rows_reject_noncontiguous_ordinals_and_bad_projection():
+    history = _history_observation()
+    history["raw_rows"][1]["row_ordinal"] = 4
+    with pytest.raises(ArtifactInputError, match="contiguous"):
+        _validate_history_observation(history)
+    history = _history_observation()
+    history["parsed_rows"][0]["migration_name"] = "not-the-raw-value"
+    with pytest.raises(ArtifactInputError, match="exactly project"):
+        _validate_history_observation(history)
+
+
+def test_history_raw_rows_reject_non_json_typed_float():
+    history = _history_observation()
+    history["raw_rows"][0]["version_value"] = 1.5
+    with pytest.raises(ArtifactInputError, match="typed JSON value"):
+        _validate_history_observation(history)
+
+
+def test_manifest_collects_structural_errors_before_unsupported_components():
+    artifact = _manifest_artifact()
+    descriptor = artifact["payload"]["expected_inventory"]["objects"][0]
+    descriptor["requiredness"] = "REQUIRED"
+    descriptor["canonical_definition"] = {"opaque": "synthetic"}
+    descriptor["definition_sha256"] = "d" * 64
+    artifact["payload"]["integrity_baseline"]["comparison_policy"] = "INVALID"
+    with pytest.raises(ArtifactInputError) as caught:
+        _validate_manifest(artifact["payload"])
+    assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
+
+
+def test_report_collects_later_structural_errors_after_unsupported_capture():
+    payload = _report_payload()
+    payload["match_result"] = "UNRECOGNIZED"
+    with pytest.raises(ArtifactInputError) as caught:
+        _validate_report(payload)
+    assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
+
+
+def test_backup_set_rejects_duplicate_roles_and_missing_present_member_digest():
+    snapshot = _backup_snapshot()
+    snapshot["members"].append(dict(snapshot["members"][0]))
+    with pytest.raises(ArtifactInputError, match="at most once"):
+        _validate_backup_set(snapshot)
+    snapshot = _backup_snapshot()
+    del snapshot["members"][0]["sha256"]
+    with pytest.raises(ArtifactInputError, match="missing required members"):
+        _validate_backup_set(snapshot)
+
+
+def test_history_raw_rows_verify_canonical_digest_and_row_count():
+    history = _history_observation()
+    history["raw_rows"][0]["version_value"] = 9
+    with pytest.raises(ArtifactInputError, match="canonical typed raw row"):
+        _validate_history_observation(history)
+    history = _history_observation()
+    history["row_count"] = 2
+    with pytest.raises(ArtifactInputError, match="number of preserved raw rows"):
+        _validate_history_observation(history)
+
+
+def test_history_parsed_projection_cannot_omit_a_parseable_raw_row():
+    history = _history_observation()
+    history["parsed_rows"].pop()
+    with pytest.raises(ArtifactInputError, match="every unambiguous raw row"):
+        _validate_history_observation(history)
