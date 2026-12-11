@@ -279,3 +279,38 @@ Caller واقعی Stage 7→9 در `src/decision/service.py`، `valuation_option
 python -m pytest src/tests/test_stage7_valuation.py -q
 python -m pytest src/tests/test_stage789_service_interface.py -q
 ```
+
+
+## گزارش Batch S7-TEST-REFACTOR-066 — 2026-12-11
+
+### هدف و مرز اصلاح
+
+این Batch فقط ناسازگاری آزمون‌های Valuation با مرز جدید benchmark eligibility را اصلاح می‌کند. هیچ کد production، فرمول مالی، قرارداد OA1، ورودی API، منبع داده، Task status یا داشبوردی تغییر نکرده است. مسیر تولیدی همچنان Historical/Industry P/E عددی فاقد provenance را غیرقابل‌استفاده می‌داند و در نبود مبنای مجاز Target P/E، fail-closed می‌ماند.
+
+### تغییرات انجام‌شده در src/tests/test_stage7_valuation.py
+
+1. یک seam صریح و test-only با نام _install_test_only_target_pe اضافه شد. در ۲۸ آزمون مربوط به رفتارهای downstream، selector فقط در محدوده همان آزمون با مقدار کنترل‌شده 7.0 و برچسب TEST_ONLY_TARGET_PE جایگزین می‌شود. این مقدار benchmark واقعی یا ورودی مجاز نیست؛ هدف آن جداسازی آزمون سناریو، Fair Value، Sensitivity، Alerts، Driver Analysis، Parameter Registry، timestamp و provenance از قرارداد upstream حل‌نشده OA1.2/OA1.5 است. هیچ تستی از این seam برای اثبات اعتبار Target P/E تولیدی استفاده نمی‌کند.
+2. آزمون‌های مرز عمومی بازنویسی شدند تا ثابت کنند آرایه‌های historical_pe_values، industry_forward_pe_values و industry_ttm_pe_values فقط در metadata افشای محدودیت باقی می‌مانند و Median، Peer Count، Target P/E، Fair Value یا وضعیت معتبر ایجاد نمی‌کنند.
+3. آزمون‌های P4 دیگر Peer Count یا median را از آرایه‌های Industry فاقد provenance مطالبه نمی‌کنند؛ تعداد مقادیر قابل‌نمایش در provenance metadata از آمار معتبر valuation جدا نگه داشته شده است.
+4. آزمون Jalali service اکنون انتخاب قیمت، Forward P/E، تاریخ مشاهده و هشدار اختلاف روز را مستقل از Target P/E بررسی می‌کند؛ انتظار Fair Value را به‌درستی None و وضعیت را INSUFFICIENT_DATA قرار می‌دهد.
+5. آزمون P10 به‌جای hash golden وابسته به برچسب selector قبلی، خروجی کامل تکرارپذیر را پس از حذف timestamp و metadataهای run-specific مقایسه می‌کند؛ مقادیر مالی مورد انتظار نیز صریحاً pin شده‌اند.
+6. آزمون انتخاب پارامتر P35 دیگر به Peer Count مبتنی بر داده‌های Industry غیرمجاز وابسته نیست؛ اثر نسخه انتخاب‌شده بر آستانه هشدار و وزن سناریوها حفظ شده است.
+
+### دسته‌بندی ۴۰ شکست ثبت‌شده در zErrors.md
+
+- آزمون‌های نیازمند Target کنترل‌شده برای سنجش منطق downstream: با seam تستی از selector جدا شدند.
+- آزمون‌های ورودی legacy و Industry: به قرارداد fail-closed و audit-only تغییر کردند.
+- آزمون Jalali: به مرز مستقل انتخاب قیمت/provenance محدود شد.
+
+این تغییرات حذف آزمون یا skip/xfail کردن شکست‌ها نیستند؛ assertionهای مربوط به محاسبات downstream حفظ شده‌اند، اما دیگر با ادعای تأیید منبع Historical P/E اشتباه گرفته نمی‌شوند.
+
+### راستی‌آزمایی و محدودیت
+
+طبق محدودیت‌های پرامپت جاری، pytest اجرا نشد. بنابراین این Batch هنوز از نظر اجرای واقعی آزمون تأیید نشده است و هیچ ادعایی درباره سبزشدن ۴۰ تست یا کل suite وجود ندارد. مالک پس از sync باید اجرا کند:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```
+
+اگر آزمونی شکست خورد، خروجی جدید باید جدا از گزارش قدیمی بررسی شود؛ هیچ assertionی صرفاً برای سبزشدن suite حذف یا تضعیف نشود. Taskهای 029 و 030 همچنان PARTIAL و Task 031 همچنان DONE باقی می‌مانند. OA1.5 و مسیر منبع‌دار Historical Forward P/E همچنان تا تکمیل قراردادهای upstream مسدودند.
