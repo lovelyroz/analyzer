@@ -276,3 +276,35 @@ No tests were run during this implementation pass. Owner command:
 ```
 
 Task 038 remains **OPEN, 0/8 formal acceptance criteria**. No database, backup, snapshot, WAL/SHM, filesystem discovery, SQL execution, ORM, migration, Runner, operation dispatch, or Recovery action was performed.
+
+
+## 14. Amendment 2 canonical index internal-consistency checks (2026-12-11)
+
+### Owner verification before this increment
+
+The owner reported **53 passed in 0.20s** after the prior table-constraint increment. This result predates the index consistency changes and does not verify the four new tests.
+
+### Implemented on master
+
+- Raw index_xinfo seqno values must be unique and globally increasing across the separately represented key and auxiliary term arrays, in addition to increasing within each array.
+- cid=-2 requires term_kind=EXPRESSION, a null name, and expression SQL. Column/rowid markers must use COLUMN with no expression SQL; nonnegative column cids require a name.
+- The presence of where_sql must agree exactly with partial=true; a present predicate must be non-empty.
+- Indexes with constraint origin u or pk must have unique=true.
+- Added four synthetic regression tests for cross-class duplicate sequence numbers, expression-marker mismatch, partial/predicate mismatch, and non-unique constraint-origin indexes.
+
+These checks validate structural consistency and SQLite marker semantics only. They do not parse or normalize SQL, validate expression semantics, read the live catalog, or prove canonical equivalence.
+
+### Files and commits
+
+- src/preflight/recovery_artifact_schemas_v1.py — a477ee05c3142039feb74ac53efeb02436451e39.
+- src/tests/test_recovery_artifact_schemas_v1.py — b636ebdca47620988f3f1be849af3bcca1c593b9.
+
+### Verification and status
+
+No tests were run in this increment. The reported 53-pass result applies only to the preceding state. Owner verification command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+Task 038 remains **OPEN, 0/8 formal acceptance criteria**. G4/G10 and the other registry/trust gates remain open. No SQLite/database, backup/snapshot, WAL/SHM, filesystem discovery, SQL execution, ORM, migration, Runner, operation dispatch, or Recovery action was performed.
