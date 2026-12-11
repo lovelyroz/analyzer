@@ -453,3 +453,16 @@ No tests were run during this implementation pass. The prior owner-reported 134-
 ```
 
 Task 038 remains OPEN, 0/8 formal acceptance criteria. This correction is a defensive regression fix within the existing structural-binding increment; it does not establish Authorization trust, G1–G7/G10 registry closure, overall VALID, or Recovery authority. No operational database, filesystem, SQL, ORM, migration, Runner, or Recovery operation was performed.
+
+
+## 19. Corrected Authorization snapshot-binding regression expectation (2026-12-12)
+
+The owner-reported run after the prior change produced **2 failed, 134 passed**. Both failures were in the newly added missing-snapshot-identity regression cases. Root-cause inspection confirmed that `_validate_authorization` declares `snapshot_id` and `backup_set_id` as required members of `snapshot_binding`; `_obj` therefore rejects either missing member as `INVALID_ARTIFACT_SCHEMA` before the cross-artifact binding stage. The prior §18 statement that the base schema allowed omission was incorrect.
+
+Corrected the implementation by removing the unreachable defensive guard and corrected the parametrized regression to assert the actual schema-level fail-closed diagnostic (`INVALID_ARTIFACT_SCHEMA`), including the missing-required-member detail and field name. No schema rule or runtime acceptance behavior was weakened or changed.
+
+Files:
+- `src/preflight/recovery_artifact_schemas_v1.py` — `0333d91cb877cf6fce9944eba8c3e5642bce2acf`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — `fd7c4854f17fdd4ab5fff6e1c3bedaa293147f18`.
+
+The 2-failed/134-passed result predates this correction. No tests were run during this correction pass. Owner must sync and rerun the focused command in §9.216. Task 038 remains OPEN, 0/8 formal acceptance criteria. No operational database or Recovery action was performed.
