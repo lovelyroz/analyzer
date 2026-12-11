@@ -291,8 +291,15 @@ class ParameterSetVersion:
 
     def __post_init__(self) -> None:
         _validate_effective_from(self.effective_from)
+        if not isinstance(self.model_version, str) or not self.model_version.strip():
+            raise ValueError("model_version must be a non-empty string.")
+        if not isinstance(self.version_key, str) or not self.version_key.strip():
+            raise ValueError("version_key must be a non-empty string.")
         # Normalise any sequence to a tuple so a caller's list cannot mutate the set later.
-        object.__setattr__(self, "records", tuple(self.records))
+        records = tuple(self.records)
+        if any(not isinstance(record, ParameterRecord) for record in records):
+            raise TypeError("records must contain only ParameterRecord instances.")
+        object.__setattr__(self, "records", records)
 
 
 def _rec(name: str, value: object, description: str) -> ParameterRecord:
@@ -569,6 +576,8 @@ def consume_parameter_set(version: ParameterSetVersion) -> ConsumedParameters:
     Missing, duplicated or non-numeric consumed records raise
     ``ParameterSetInvalidError``; nothing is ever filled from module constants.
     """
+    if not isinstance(version, ParameterSetVersion):
+        raise TypeError("version must be a ParameterSetVersion instance.")
     values: Dict[str, object] = {}
     for record in version.records:
         if record.parameter_name in values:
@@ -604,6 +613,11 @@ def consume_parameter_set(version: ParameterSetVersion) -> ConsumedParameters:
         if not isinstance(values[name], str) or not values[name].strip():
             raise ParameterSetInvalidError(f"Parameter {name!r} must be a non-empty string.")
         strings[name] = values[name]
+    if strings["MODEL_VERSION"] != version.model_version:
+        raise ParameterSetInvalidError(
+            "Parameter MODEL_VERSION must match the enclosing ParameterSetVersion.model_version "
+            f"({strings['MODEL_VERSION']!r} != {version.model_version!r})."
+        )
     families = values[_FAMILIES_NAME]
     if (
         not isinstance(families, (tuple, list))
