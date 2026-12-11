@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-11 — §9.203 records the first Task 038 implementation foundation: strict in-memory parser, frozen G9 profile, integer-only JCS primitives, and DB-DES-035 envelope checks. Task 038 remains OPEN at 0/8 formal criteria pending owner-run tests and full schema/binding evidence. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
+Latest review: 2026-12-11 — §9.204 records the second Task 038 implementation increment: closed-world payload-root and typed structural checks for Manifest, Report and Authorization, with registry-dependent components failing closed. Owner reported 26 parser tests passing; new schema tests remain pending. Task 038 remains OPEN at 0/8 formal criteria. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -42,7 +42,7 @@ Latest review: 2026-12-11 — §9.203 records the first Task 038 implementation 
 | 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
 | 038 · DB-IMPL-002 | 0 | 8 | **0%** | parser و duplicate-key rejection؛ schemaهای closed-world؛ JCS و digestها؛ G8 vectors مستقل؛ resource profile و boundary tests؛ cross-artifact binding؛ negative tests و traceability |
 
-**یادداشت اجرای Task 038 (2026-12-11):** کد و تست اولیه برای parser سخت‌گیرانه، G9 resource profile، canonicalization integer-only با ترتیب کلید UTF-16، envelope digest و common-envelope validation اضافه شده‌اند؛ گزارش `DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` شواهد و محدودیت‌ها را ثبت می‌کند. چون تست مالک هنوز اجرا نشده و هیچ‌یک از هشت معیار کامل نشده است، شمارندهٔ رسمی 0/8 و وضعیت OPEN بدون تغییر می‌ماند. این پیشرفت کدنویسی به معنی پشتیبانی کامل Artifact یا full VALID نیست.
+**یادداشت اجرای Task 038 (2026-12-11):** علاوه بر parser سخت‌گیرانه، G9 resource profile، canonicalization و envelope digest، ماژول recovery_artifact_schemas_v1.py برای closed-world payload shape و typed checks سه نوع Artifact اضافه شد. تست مالک برای parser برابر 26 passed در 0.18s گزارش شده؛ تست‌های جدید schema هنوز اجرا نشده‌اند. به علت registryهای مستقل و nested canonical definitions پشتیبانی‌نشده، validator برای موارد وابسته fail-closed می‌ماند. هیچ‌یک از هشت معیار کامل نشده است؛ شمارنده 0/8 و وضعیت OPEN تغییر نمی‌کند. جزئیات در DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md ثبت شده است.
 
 **مبنای 016:** (1) زنجیرهٔ Reader→Matcher→Candidate→Admission و کنترل scope؛ (2) اتصال persistent shared-BANK Catalog/lifecycle و FK نسخهٔ Template در Writer؛ (3) گروه‌بندی صریح دوره روی مختصات مالکیت‌یافتهٔ Template با حفظ evidence در خروجی Adapter؛ (4) regression مالک، شامل 101 تست گزارش‌شده در §9.146 و full suite برابر 2287 تست در §9.105. سه معیار باقی‌مانده در گزارش DB-ING-003 و §9.147 مشخص‌اند.
 
@@ -6546,4 +6546,35 @@ Task مستقل OPEN برای اجرای Milestone A ثبت شد. معیارها
 ### مرزبندی امنیتی
 
 هیچ فایل دیتابیس، backup، snapshot، WAL/SHM یا مسیر filesystem باز/خوانده/تغییر داده نشد. هیچ SQLite، SQL، ORM، Migration، clock، network، subprocess، identity verifier، Runner، operation dispatcher یا Recovery اضافه نشد. Phase B و Recovery همچنان خارج از مجوزند.
+
+## 9.204 — Task 038: Closed-world payload schema foundation (2026-12-11)
+
+### تغییرات اجرایی
+
+- src/preflight/recovery_artifact_schemas_v1.py افزوده شد؛ validator مجزا از parser و envelope.
+- برای هر سه Artifact، مجموعهٔ دقیق کلیدهای payload و رد کلیدهای ناشناخته تعریف شد.
+- typed checks برای string، integer بدون پذیرش Boolean، boolean، enum، SHA-256، timestamp UTC-Z و آرایه‌های set-like/ordered اضافه شد.
+- Manifest: ساختار source evidence، SQLite compatibility، canonicalization profile، expected inventory، baseline، postconditions، operations، backup/restore، verifier requirement و approval policy بررسی می‌شود.
+- Report: snapshot و backup-set binding، environment/capability، manifest reference، raw-capture descriptor، fingerprint، result rows، integrity rows، history raw/parsed rows، limitations و recommendation بررسی می‌شوند.
+- Authorization: ساختار identity/evidence و binding objectها و سازگاری تصمیم با match result بررسی می‌شود؛ این مسیر هیچ status احراز هویت یا مجوز صادر نمی‌کند.
+- تست‌های synthetic در src/tests/test_recovery_artifact_schemas_v1.py اضافه شدند.
+
+### Fail-closed و محدودیت‌های صریح
+
+- وجود فیلد متنی معتبر، عضویت آن در registry را اثبات نمی‌کند؛ نبود registryهای لازم به UNSUPPORTED_SCHEMA_COMPONENT منجر می‌شود.
+- Manifest بدون registryهای مستقل lineage/capability/parser/backup/identity و Report بدون capture/canonicalizer profiles به full VALID ارتقا نمی‌یابند.
+- nested canonical SQLite object definitions و parser G4، query registry G2، capture/backup G5، module trust G3، identity/time G6/G7، capability G10 و cross-artifact bindings هنوز کامل نیستند.
+- Authorization در Milestone A فقط ساختار قابل بررسی دارد؛ authenticated/approved/authorized status ممنوع است.
+- نتیجهٔ مالک برای تست parser: **26 passed in 0.18s**. تست schema جدید هنوز از سوی مالک اجرا نشده است.
+- Task 038 همچنان OPEN با **0/8 formal acceptance criteria**؛ Dashboard رسمی همچنان 11 DONE / 26 PARTIAL / 1 OPEN از 38 Task و 61% است.
+
+### فرمان تست مالک
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+### مرزبندی
+
+هیچ فایل SQLite، backup، snapshot، WAL/SHM یا filesystem باز/خوانده/تغییر داده نشد. هیچ migration، ORM، SQL، module loading، clock، network، Runner، operation dispatch یا Recovery انجام نشد. Phase B و Recovery همچنان خارج از مجوزند.
 
