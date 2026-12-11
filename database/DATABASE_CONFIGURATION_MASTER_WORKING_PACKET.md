@@ -6957,6 +6957,37 @@ Owner commands:
 - Dashboard remains **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks; status-weighted progress remains **63.16% ≈ 63%**. No Task status changed.
 - No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
 
+
+
+## §9.217 — Task 038: Fail-closed handling of incomplete Authorization snapshot bindings (2026-12-11)
+
+### Defect identified
+
+The Authorization payload's `snapshot_binding` schema permits `snapshot_id` and `backup_set_id` to be omitted, while `validate_authorization_artifact_binding` subsequently indexed both fields unconditionally. A structurally accepted but incomplete optional binding could therefore escape the intended diagnostic path and raise a raw `KeyError` instead of a controlled fail-closed validation result.
+
+### Implemented correction
+
+- The cross-artifact binding function now checks that both snapshot identity fields are present before dereferencing them.
+- If either is absent, validation raises the existing `UNSUPPORTED_SCHEMA_COMPONENT` diagnostic at the precise missing field path. No binding match is returned.
+- The base payload schema remains unchanged: this correction does not silently convert optional schema members into globally required members. It states only that the stronger cross-artifact binding operation cannot be completed without both identities.
+- Added a parametrized synthetic regression covering omission of `snapshot_id` and `backup_set_id` independently, with the Authorization envelope re-digested so the test isolates binding behavior.
+
+### Files and commits
+
+- `src/preflight/recovery_artifact_schemas_v1.py` — `2aa1e9e8548cca3f91ef5bfa3eb615ec94bf9efe`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — `4e0a46b5cd17958bd765a7cad103d0baaf5700da`.
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — this increment is recorded in §18.
+
+### Verification and status
+
+No tests were run by the implementation pass. Owner verification command:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_recovery_artifact_parser.py src\\tests\\test_recovery_artifact_schemas_v1.py src\\tests\\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+The owner-reported 134-pass result in §9.216 predates this correction and does not verify these two new regression cases. Task **038 · DB-IMPL-002** remains **OPEN, 0/8 formal acceptance criteria**; no formal criterion or Task status changes. Dashboard remains **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks, status-weighted **63.16% ≈ 63%**. No SQLite/database, backup/snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery action was performed. Phase B and Operational Recovery remain unauthorized.
+
 ## §9.216 — Task 038: Owner verification of G8/G9 and cross-artifact regression suites (2026-12-11)
 
 مالک پس از Sync تغییرات Database و نصب وابستگی‌های requirements.txt، اجرای مجموعهٔ متمرکز زیر را گزارش کرد:
