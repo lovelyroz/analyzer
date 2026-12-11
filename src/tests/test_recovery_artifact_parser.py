@@ -1,4 +1,5 @@
 """Synthetic tests for the bounded Recovery Artifact parser/canonicalizer foundation."""
+import hashlib
 import importlib.metadata
 
 import pytest
@@ -357,8 +358,16 @@ def test_g8_jcs_vectors_match_pinned_independent_implementation_and_digest():
     for field, prefix, value, expected_bytes, prefix_hex, expected_digest in _g8_composite_vectors():
         assert prefix.encode("utf-8").hex() == prefix_hex
         assert prefix.endswith("\n") and not prefix.endswith("\n\n")
-        assert rfc8785.dumps(value) == expected_bytes
+        expected_hex = {
+            "operation_set_sha256": "5b7b226465736372697074696f6e223a2273796e746865746963206f6e6c79222c22696e70757473223a7b2261223a312c227a223a327d2c226f7065726174696f6e5f6964223a226f702d31222c226f7065726174696f6e5f74797065223a2253594e5448455449435f4e4f4e5f455845435554494e47222c22706f7374636f6e646974696f6e73223a5b5d2c22707265636f6e646974696f6e73223a5b5d2c227461726765745f6f626a65637473223a5b227461626c653a6163636f756e7473225d7d5d",
+            "postcondition_set_sha256": "5b7b22636865636b5f6964223a2253594e5448455449435f434845434b222c226465736372697074696f6e223a2273796e746865746963206f6e6c79222c2265787065637465645f726573756c74223a7b22636f756e74223a307d2c22706172616d6574657273223a7b227468726573686f6c64223a317d2c22706f7374636f6e646974696f6e5f6964223a22706f73742d31227d5d",
+            "restore_plan_sha256": "7b226261636b75705f6d6574686f645f6964223a2273796e7468657469632d6261636b75702d7631222c226261636b75705f726574656e74696f6e223a2273796e7468657469632d726574656e74696f6e2d7631222c22726573746f72655f6d6574686f645f6964223a2273796e7468657469632d726573746f72652d7631222c22726573746f72655f706c616e5f6964223a22726573746f72652d706c616e2d31222c22726f6c6c6261636b5f7265717569726564223a747275652c22736f757263655f6261636b75705f696d6d757461626c65223a747275652c2277616c5f706f6c696379223a2253514c4954455f434f4e53495354454e545f534e415053484f545f5245515549524544227d",
+        }[field]
+        independent_bytes = rfc8785.dumps(value)
+        assert expected_bytes.hex() == expected_hex
+        assert independent_bytes == expected_bytes
         assert canonical_json_bytes(value) == expected_bytes
+        assert hashlib.sha256(prefix.encode("utf-8") + independent_bytes).hexdigest() == expected_digest
         assert domain_digest(prefix, expected_bytes) == expected_digest
         assert composite_digest(field, value) == expected_digest
 
