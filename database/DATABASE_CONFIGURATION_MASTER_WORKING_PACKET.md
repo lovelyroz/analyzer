@@ -6670,7 +6670,7 @@ Implementation note updated: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENT
 ### فایل‌ها و ثبت GitHub
 
 - src/preflight/recovery_artifact_schemas_v1.py — commit `de7a74a762969e4ca50e1131ebfb4a069fc3dab1`.
-- src/tests/test_recovery_artifact_schemas_v1.py — commit `83ede661d4fa072642b8cadcdccd503bf67f0ff6`.
+- src/tests/test_recovery_artifact_schemas_v1.py — commit `2ebb5a1a1265c188820371844fd19bbb4c46d7fb` (public validator path corrected for fail-closed assertion).
 - database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md — commit `f1041b459a28ada32a3e5f3ee4f74a94e1d66594`.
 
 ### تست مالک و وضعیت
