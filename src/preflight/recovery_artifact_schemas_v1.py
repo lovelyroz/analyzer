@@ -9,7 +9,7 @@ import hashlib
 import re
 from typing import Any, Mapping
 
-from .recovery_artifacts import SAFE_INTEGER_MIN, ArtifactInputError, canonical_json_bytes, validate_artifact_envelope
+from .recovery_artifacts import SAFE_INTEGER_MIN, ArtifactInputError, canonical_json_bytes, composite_digest, validate_artifact_envelope
 
 
 class _UnsupportedComponent(Exception):
@@ -932,6 +932,73 @@ def validate_report_manifest_binding(
                 "ARTIFACT_BINDING_MISMATCH",
             )
     return "STRUCTURAL_REFERENCE_MATCH"
+
+
+def validate_authorization_artifact_binding(
+    authorization_artifact: Mapping[str, Any],
+    report_artifact: Mapping[str, Any],
+    manifest_artifact: Mapping[str, Any],
+) -> str:
+    """Check Authorization -> Report/Manifest structural bindings only.
+
+    Local schemas are checked first. Registry-dependent unsupported findings are
+    retained as a separate gate; this function never authenticates identity,
+    evaluates expiry, or returns an authorization/Recovery decision.
+    """
+    for artifact, expected_type, label in (
+        (authorization_artifact, "recovery_authorization", "authorization"),
+        (report_artifact, "preflight_report", "report"),
+        (manifest_artifact, "recovery_manifest", "manifest"),
+    ):
+        validate_artifact_envelope(artifact)
+        if artifact.get("artifact_type") != expected_type:
+            _fail(label + ".artifact_type", "has the wrong Artifact type")
+
+    # Run all local closed-world shape checks. Their registry-dependent outcomes
+    # are intentionally not promoted, but malformed structures still raise.
+    validate_report_manifest_binding(report_artifact, manifest_artifact)
+    for validator, payload in (
+        (_validate_manifest, manifest_artifact["payload"]),
+        (_validate_report, report_artifact["payload"]),
+        (_validate_authorization, authorization_artifact["payload"]),
+    ):
+        try:
+            validator(payload)
+        except _UnsupportedComponent:
+            pass
+
+    auth = authorization_artifact["payload"]
+    report = report_artifact["payload"]
+    manifest = manifest_artifact["payload"]
+    snapshot = report["snapshot"]
+    operations = manifest["recovery_scope"]["operations"]
+    postconditions = manifest["postconditions"]
+    restore_plan = manifest["backup_restore"]
+
+    checks = (
+        (auth["snapshot_binding"]["snapshot_id"], snapshot["snapshot_id"], "snapshot_binding.snapshot_id"),
+        (auth["snapshot_binding"]["backup_set_id"], snapshot["backup_set_id"], "snapshot_binding.backup_set_id"),
+        (auth["snapshot_binding"]["backup_set_manifest_sha256"], snapshot["set_manifest_sha256"], "snapshot_binding.backup_set_manifest_sha256"),
+        (auth["manifest_binding"]["manifest_id"], manifest["manifest_id"], "manifest_binding.manifest_id"),
+        (auth["manifest_binding"]["manifest_version"], manifest["manifest_version"], "manifest_binding.manifest_version"),
+        (auth["manifest_binding"]["manifest_artifact_id"], manifest_artifact["artifact_id"], "manifest_binding.manifest_artifact_id"),
+        (auth["manifest_binding"]["manifest_sha256"], manifest_artifact["integrity"]["digest"], "manifest_binding.manifest_sha256"),
+        (auth["preflight_binding"]["preflight_id"], report["preflight_id"], "preflight_binding.preflight_id"),
+        (auth["preflight_binding"]["report_artifact_id"], report_artifact["artifact_id"], "preflight_binding.report_artifact_id"),
+        (auth["preflight_binding"]["report_sha256"], report_artifact["integrity"]["digest"], "preflight_binding.report_sha256"),
+        (auth["preflight_binding"]["match_result"], report["match_result"], "preflight_binding.match_result"),
+        (auth["operation_binding"]["operation_ids"], [item["operation_id"] for item in operations], "operation_binding.operation_ids"),
+        (auth["operation_binding"]["operation_set_sha256"], composite_digest("operation_set_sha256", operations), "operation_binding.operation_set_sha256"),
+        (auth["postcondition_binding"]["postcondition_ids"], [item["postcondition_id"] for item in postconditions], "postcondition_binding.postcondition_ids"),
+        (auth["postcondition_binding"]["postcondition_set_sha256"], composite_digest("postcondition_set_sha256", postconditions), "postcondition_binding.postcondition_set_sha256"),
+        (auth["restore_plan_binding"]["restore_plan_id"], restore_plan["restore_plan_id"], "restore_plan_binding.restore_plan_id"),
+        (auth["restore_plan_binding"]["restore_plan_sha256"], composite_digest("restore_plan_sha256", restore_plan), "restore_plan_binding.restore_plan_sha256"),
+        (auth["target_lineage"], manifest["target_lineage"], "target_lineage"),
+    )
+    for actual, expected, path in checks:
+        if actual != expected:
+            _fail("authorization.payload." + path, "does not match the supplied Report/Manifest", "ARTIFACT_BINDING_MISMATCH")
+    return "STRUCTURAL_AUTHORIZATION_BINDING_MATCH"
 
 
 
