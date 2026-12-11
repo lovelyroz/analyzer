@@ -11,6 +11,7 @@ from src.preflight.recovery_artifact_schemas_v1 import (
     _validate_manifest,
     _validate_report,
     validate_artifact_structure,
+    validate_report_manifest_binding,
 )
 
 
@@ -604,3 +605,70 @@ def test_history_parsed_projection_cannot_omit_a_parseable_raw_row():
     history["parsed_rows"].pop()
     with pytest.raises(ArtifactInputError, match="every unambiguous raw row"):
         _validate_history_observation(history)
+
+def _report_artifact_for_manifest(manifest):
+    payload = _report_payload()
+    payload["manifest_reference"] = {
+        "manifest_id": manifest["payload"]["manifest_id"],
+        "manifest_version": manifest["payload"]["manifest_version"],
+        "artifact_id": manifest["artifact_id"],
+        "artifact_sha256": manifest["integrity"]["digest"],
+    }
+    artifact = {
+        "artifact_type": "preflight_report",
+        "schema_version": "1.0.0",
+        "artifact_id": "synthetic-report-artifact-1",
+        "created_at_utc": "2026-12-11T00:00:00Z",
+        "producer": {
+            "tool_name": "synthetic-test",
+            "tool_version": "1.0",
+            "build_id": "test-build",
+            "build_sha256": "c" * 64,
+            "source_revision": None,
+            "runtime_id": None,
+        },
+        "payload": payload,
+        "integrity": {
+            "algorithm": "SHA-256",
+            "canonicalization": "RFC8785-JCS",
+            "canonicalization_version": "1",
+            "digest_scope": "ENVELOPE_WITHOUT_TOP_LEVEL_INTEGRITY",
+            "digest": "0" * 64,
+        },
+    }
+    artifact["integrity"]["digest"] = envelope_digest(artifact)
+    return artifact
+
+
+def test_report_manifest_reference_matches_exact_supplied_manifest():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    assert validate_report_manifest_binding(report, manifest) == "STRUCTURAL_REFERENCE_MATCH"
+
+
+@pytest.mark.parametrize(("field", "replacement"), [
+    ("manifest_id", "different-manifest"),
+    ("manifest_version", "9.9.9"),
+    ("artifact_id", "different-artifact"),
+    ("artifact_sha256", "f" * 64),
+])
+def test_report_manifest_reference_rejects_each_stale_binding_field(field, replacement):
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    report["payload"]["manifest_reference"][field] = replacement
+    report["integrity"]["digest"] = envelope_digest(report)
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_report_manifest_binding(report, manifest)
+    assert caught.value.check_id == "ARTIFACT_BINDING_MISMATCH"
+
+
+def test_report_manifest_reference_rejects_tampered_manifest_envelope():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    manifest["payload"]["manifest_version"] = "2.0.0"
+    # Recompute the Manifest's own digest: the Report must still reject its stale reference.
+    manifest["integrity"]["digest"] = envelope_digest(manifest)
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_report_manifest_binding(report, manifest)
+    assert caught.value.check_id == "ARTIFACT_BINDING_MISMATCH"
+
