@@ -376,9 +376,11 @@ def test_g8_operation_digest_detects_content_order_and_membership_mutations():
     field, _, operations, _, _, expected = _g8_composite_vectors()[0]
     second = dict(operations[0], operation_id="op-2", description="second synthetic operation")
     assert composite_digest(field, operations) == expected
-    assert composite_digest(field, [second, operations[0]]) != expected
+    ordered_pair = [operations[0], second]
+    assert composite_digest(field, ordered_pair) != expected
+    assert composite_digest(field, [second, operations[0]]) != composite_digest(field, ordered_pair)
     assert composite_digest(field, [dict(operations[0], description="mutated")]) != expected
-    assert composite_digest(field, operations + [second]) != expected
+    assert composite_digest(field, ordered_pair) != composite_digest(field, [operations[0]])
     assert composite_digest(field, []) != expected
 
 
@@ -386,9 +388,11 @@ def test_g8_postcondition_digest_detects_content_order_and_membership_mutations(
     field, _, postconditions, _, _, expected = _g8_composite_vectors()[1]
     second = dict(postconditions[0], postcondition_id="post-2", description="second synthetic postcondition")
     assert composite_digest(field, postconditions) == expected
+    ordered_pair = [postconditions[0], second]
     assert composite_digest(field, [dict(postconditions[0], description="mutated")]) != expected
-    assert composite_digest(field, [second, postconditions[0]]) != expected
-    assert composite_digest(field, postconditions + [second]) != expected
+    assert composite_digest(field, ordered_pair) != expected
+    assert composite_digest(field, [second, postconditions[0]]) != composite_digest(field, ordered_pair)
+    assert composite_digest(field, ordered_pair) != composite_digest(field, [postconditions[0]])
     assert composite_digest(field, []) != expected
 
 
