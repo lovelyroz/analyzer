@@ -6652,3 +6652,36 @@ Task مستقل OPEN برای اجرای Milestone A ثبت شد. معیارها
 - No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
 
 Implementation note updated: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md`.
+
+## §9.207 — Task 038: Amendment 2 variance-entry and object-attachment structural checks (2026-12-11)
+
+### نتیجهٔ مالک و مرز زمانی شواهد
+
+مالک پس از batch قبلی، فرمان ترکیبی Parser/Schema را با نتیجهٔ **43 passed in 0.26s** گزارش کرد. این نتیجه مربوط به کد پیش از تغییرات §9.207 است و تست‌های افزوده‌شده در این بخش را پوشش نمی‌دهد.
+
+### تغییرات ثبت‌شده روی master
+
+- در Manifest، فیلد attached_to برای object_typeهای index و trigger باید string غیرخالی باشد؛ برای سایر object typeها باید null باشد.
+- allowed_variances[] مطابق DB-DES-039 Amendment 2 §14.5 اکنون closed-world بررسی می‌شود: شش فیلد دقیق، شناسهٔ یکتای variance، scalar value_type، typed expected_value و allowed_values غیرخالی، تطابق دقیق type، رد مقدار تکراری، منع تکرار expected_value در allowed_values و rationale محدود.
+- EXACT_ONLY فقط با variance خالی پذیرفته می‌شود؛ ALLOWLISTED_VARIANCE به حداقل یک entry نیاز دارد.
+- variance structurally valid همچنان به علت نبود versioned field-path allowlist در G4 با UNSUPPORTED_SCHEMA_COMPONENT متوقف می‌شود؛ هیچ path allowlist یا comparator اجرایی حدس زده نشده است.
+- سه regression test مصنوعی برای attachment نامعتبر، variance ساختاری معتبر اما registry-blocked، و ناسازگاری scalar type افزوده شد.
+
+### فایل‌ها و ثبت GitHub
+
+- src/preflight/recovery_artifact_schemas_v1.py — commit `de7a74a762969e4ca50e1131ebfb4a069fc3dab1`.
+- src/tests/test_recovery_artifact_schemas_v1.py — commit `83ede661d4fa072642b8cadcdccd503bf67f0ff6`.
+- database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md — commit `f1041b459a28ada32a3e5f3ee4f74a94e1d66594`.
+
+### تست مالک و وضعیت
+
+تست‌های این batch اجرا نشده‌اند. فرمان مالک:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+- Task 038 همچنان **OPEN، 0/8 معیار رسمی** است.
+- Dashboard بدون تغییر: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task؛ 61%.
+- canonical nested definitions، G4 field-path allowlist، registryهای G1–G7/G10، G8 vectors و cross-artifact binding همچنان باز/مسدودند.
+- هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، Runner، operation dispatch یا Recovery انجام نشد. Phase B و Operational Recovery همچنان مجاز نیستند.
