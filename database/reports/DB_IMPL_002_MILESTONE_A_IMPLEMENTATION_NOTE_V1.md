@@ -96,6 +96,8 @@ The new test module covers:
 
 Several boundary tests substitute smaller immutable profile values through the test monkeypatch solely to exercise the same enforcement branches without allocating tens of megabytes. This is not evidence that every production numeric boundary has passed max−1/max/max+1 acceptance tests; those remain open.
 
+The separate schema test module covers complete synthetic Manifest shape rejection boundaries, missing/unknown security-critical members, registry-dependent canonical-definition rejection, and the rule that an Authorization envelope alone cannot produce a valid/authorized result.
+
 ## 5. Explicitly not implemented
 
 - Complete nested closed-world schemas for Manifest, Preflight Report, and Authorization.
