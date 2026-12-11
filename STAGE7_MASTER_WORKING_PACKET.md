@@ -536,3 +536,16 @@ Based on DB_DES_016, source row A41 is the only evidenced candidate in the revie
 - **031 · S7-T009 — DONE (audit) retained.** No production entrypoint or caller evidence was introduced.
 - **Dashboard:** remains 36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED across 53 tasks (70.75%, rounded 71%); no task-level status or criterion count changed.
 - **Verification:** no tests were run in this batch. The earlier owner-reported `124 passed` and `4 passed` results predate the latest test assertion extension and do not verify it. Owner commands are listed in `reply.md`.
+
+## Owner Verification Addendum — S7-IMPLEMENT-064 (2026-12-11)
+
+پس از ثبت handoff اولیهٔ S7-IMPLEMENT-064 و افزودن assertionهای regression، مالک دو مجموعهٔ هدف را اجرا و نتیجه را در انتهای `reply.md` ثبت کرد:
+
+- `python -m pytest src/tests/test_stage7_valuation.py -q` — **124 passed in 1.14s**.
+- `python -m pytest src/tests/test_stage789_service_interface.py -q` — **4 passed in 0.75s**.
+
+این نتایج، assertionهای اضافه‌شده برای افشای عدم اثبات PIT در هر سه آرایهٔ P/E و حالت نبود Historical P/E/Target P/E را در محدودهٔ `test_stage7_valuation.py`، و regressionهای مرز Stage 7→9 را در مجموعهٔ سرویس تأیید می‌کنند. تست‌ها توسط مالک اجرا شده‌اند؛ اجرای مستقلی از سوی ایجنت انجام نشده است.
+
+**اثر بر وضعیت Taskها: بدون تغییر.** Task 029 همچنان PARTIAL با 3/8 و Task 030 همچنان PARTIAL با 6/8 است؛ Task 031 همچنان DONE (architecture audit). این تست‌ها provenance واقعی Benchmark، Full PIT، قرارداد EPS تاریخی یا OA1.5 را اثبات نمی‌کنند. همچنین legacy numeric Historical P/E در صورت ارائه هنوز مبنای فعال Target P/E است و این شکاف در S7-IMPLEMENT-064 صریحاً باز مانده است. داشبورد Stage 7 بدون تغییر: 36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED از 53 Task، معادل 70.75% ≈ 71%.
+
+هیچ Task یا معیار دیگری با این نتیجه بسته نشد و هیچ کد، migration یا دیتابیس عملیاتی در این ثبت شواهد تغییر داده نشد.
