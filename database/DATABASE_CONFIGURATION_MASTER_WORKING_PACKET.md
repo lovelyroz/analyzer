@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-11 — §9.204 records the second Task 038 implementation increment: closed-world payload-root and typed structural checks for Manifest, Report and Authorization, with registry-dependent components failing closed. Owner reported 26 parser tests passing; new schema tests remain pending. Task 038 remains OPEN at 0/8 formal criteria. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
+Latest review: 2026-12-11 — §9.212 records owner verification of the current Task 038 Parser/Schema suite: 66 passed in 0.32s. This verifies the focused synthetic parser/schema test set only; Task 038 remains OPEN at 0/8 formal criteria because none of the eight end-to-end acceptance criteria is yet fully satisfied. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -6826,4 +6826,17 @@ Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ G4/G10 و سا
 ```
 
 Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ این تغییر به‌تنهایی معیار 7 را نمی‌بندد و هیچ تغییری در Dashboard رسمی ایجاد نمی‌کند. هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، clock، Runner، operation dispatch یا Recovery انجام نشد.
+
+
+
+## §9.212 — Task 038: Owner verification after Report-to-Manifest binding (2026-12-11)
+
+مالک پس از Sync آخرین تغییرات Master، نتیجهٔ **66 passed in 0.32s** را برای مجموعهٔ متمرکز Parser/Schema گزارش کرد. این نتیجه به‌عنوان شواهد اجرای موفق تست‌های متمرکز فعلی ثبت می‌شود؛ چون در پیام مالک فرمان دقیق اجرا درج نشده، فرمان دقیق به این نتیجه نسبت داده نمی‌شود.
+
+این نتیجه فقط رفتارهای synthetic و محدودیت‌های fail-closed پوشش‌داده‌شده در همان مجموعه را تأیید می‌کند. به‌تنهایی اثبات‌کنندهٔ تکمیل هیچ‌یک از هشت معیار جامع Task 038، پشتیبانی کامل registryها، canonicalization معنایی، trusted time، Authorization trust، یا Recovery نیست.
+
+- Task **038 · DB-IMPL-002** همچنان **OPEN، 0/8 معیار رسمی** باقی می‌ماند؛ معیارمحور بودن تست‌ها با معیارهای پذیرش جامع Task یکسان نیست.
+- داشبورد رسمی بدون تغییر: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task؛ امتیاز وضعیت **60.53% ≈ 61%**.
+- تفاوت عدد قبلی 65% با 61% ناشی از افزودن Task مستقل 038 به مخرج است: پیش از آن 11 DONE / 26 PARTIAL از 37 Task (64.86% ≈ 65%)؛ پس از آن 11 DONE / 26 PARTIAL / 1 OPEN از 38 Task (60.53% ≈ 61%). هیچ Task قبلی از DONE/PARTIAL به وضعیت پایین‌تر تنزل نکرده است.
+- این تست‌ها روی داده‌های synthetic/in-memory هستند. هیچ SQLite عملیاتی، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، database write، Runner، operation dispatch یا Recovery اجرا/استفاده نشد. Phase B و Operational Recovery همچنان مجاز نیستند.
 
