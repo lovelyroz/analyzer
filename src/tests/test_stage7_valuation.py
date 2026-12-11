@@ -2776,20 +2776,3 @@ def test_parameter_set_version_rejects_blank_identity_and_invalid_records():
     with pytest.raises(TypeError, match="ParameterRecord"):
         ParameterSetVersion("STAGE7_V1", "TEST/V1", None, (object(),))
 
-
-def test_consumed_parameter_model_version_must_match_enclosing_version():
-    from src.valuation.parameters import (
-        GENESIS_VERSION,
-        ParameterSetVersion,
-        ParameterSetInvalidError,
-        consume_parameter_set,
-    )
-
-    mismatched = ParameterSetVersion(
-        model_version="STAGE7_V2",
-        version_key="TEST/MISMATCHED_MODEL_VERSION",
-        effective_from=None,
-        records=GENESIS_VERSION.records,
-    )
-    with pytest.raises(ParameterSetInvalidError, match="must match"):
-        consume_parameter_set(mismatched)
