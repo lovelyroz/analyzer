@@ -6695,10 +6695,10 @@ Implementation note updated: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENT
 
 - برای canonical_definition در هر دو inventory مورد انتظار و مشاهده‌شده، اعتبارسنجی closed-world و per-type اضافه شد: table، index، trigger، view، sequence، virtual_table و shadow_table.
 - Table: ستون‌های مرتب و ordinal پیوسته، نوع‌ها و nullableها، generated_kind، و constraintهای CHECK/UNIQUE/PRIMARY_KEY/FOREIGN_KEY با details دقیق و ترتیب key/foreign-key terms بررسی می‌شوند.
-- Index: origin، تفکیک key و auxiliary terms، ordinal، term_kind، name/expression/collation nullable، descending، partial predicate و raw SQL بررسی می‌شود.
+- Index: origin، تفکیک key و auxiliary terms، ordinal معنایی و metadata خام `seqno`/`cid`/`desc`/`key`، term_kind، name/expression/collation nullable، تطبیق descending و raw/partial predicate بررسی می‌شود.
 - Trigger، view و sequence دارای مجموعهٔ دقیق فیلدها و کنترل نوع شده‌اند.
 - virtual_table شامل module declaration و module_identity با تطبیق module_name؛ shadow_table شامل owner، module و classification_source کنترل می‌شود.
-- پنج تست مصنوعی برای schema-gated definitions، رد کلید ناشناختهٔ nested، ساختار view/sequence/virtual/shadow و mismatch هویت module اضافه/اصلاح شد.
+- شش تست مصنوعی برای schema-gated definitions، رد کلید ناشناختهٔ nested، ساختار view/sequence/virtual/shadow، mismatch هویت module و حفظ metadata خام index اضافه/اصلاح شد.
 
 ### محدودیت عمدی
 
@@ -6706,8 +6706,8 @@ Implementation note updated: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENT
 
 ### فایل‌ها و Commitها
 
-- `src/preflight/recovery_artifact_schemas_v1.py` — `0a2ee3c65ba3557c454bacc52941974b88b0e976` (canonical definitions در Manifest) و `ac933d44d6e0765d6bff1a5f3490ee01cffd3928` (همین validator برای observed inventory).
-- `src/tests/test_recovery_artifact_schemas_v1.py` — `146253cac30a9f579d32699d4fd8e27f037fbed1`.
+- `src/preflight/recovery_artifact_schemas_v1.py` — `378f312b0b2fbc0a68e8f4bebd9204ef2e22769` (آخرین نسخهٔ schema، شامل raw index metadata).
+- `src/tests/test_recovery_artifact_schemas_v1.py` — `d8ed430b543d9531d5bf60473574208e0a651b7b`.
 - `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — `b40d8f1883e3f9fd90dc371891cb4965ef9b1142`.
 
 ### تست و وضعیت
