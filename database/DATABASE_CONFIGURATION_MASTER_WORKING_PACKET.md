@@ -6781,7 +6781,7 @@ Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ Dashboard و �
 
 ### تست و وضعیت
 
-در این batch تستی اجرا نشده است. نتیجهٔ 53 passed در 0.20s صرفاً نتیجهٔ مالک برای وضعیت پیش از این تغییر است. فرمان verification مالک:
+مالک پس از Sync و اجرای مجموعهٔ parser/schema گزارش کرد: **53 passed in 0.19s**. چهار تابع تست جدید index در فایل تست موجودند؛ یکی از تست‌ها parametrized است، بنابراین تعداد تابع‌ها با تعداد caseهای pytest یکسان نیست. این گزارش، اجرای تست‌ها پس از تغییرات این بخش را تأیید می‌کند. فرمان verification مالک:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
