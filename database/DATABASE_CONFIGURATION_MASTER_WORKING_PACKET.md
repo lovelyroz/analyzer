@@ -6627,7 +6627,7 @@ Task مستقل OPEN برای اجرای Milestone A ثبت شد. معیارها
 - `parsed_rows[]` must preserve raw-row order, reference each parseable raw row exactly once, and match its typed source values exactly. Malformed raw values remain in `raw_rows[]` without synthetic parsed values.
 - Report and Manifest structural validation now accumulates unsupported registry/parser/capture findings and continues validating remaining structure. A later malformed structural field is surfaced as `INVALID_ARTIFACT_SCHEMA`, not hidden by an earlier unsupported-component finding.
 - Report `authorization_reference`, when present, receives local structural field checks before the missing cross-artifact binding is reported as unsupported.
-- Eight synthetic regression tests were added for backup-set invariants/digest, raw/parsed history invariants, and structural-error precedence in Manifest and Report.
+- Nine synthetic regression tests were added for backup-set invariants/digest, raw/parsed history invariants, and structural-error precedence in Manifest and Report.
 
 ### Limits retained
 
