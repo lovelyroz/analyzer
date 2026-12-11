@@ -40,7 +40,7 @@ Latest review: 2026-12-11 — §9.215 adds three G8 composite JCS vectors with p
 |---|---:|---:|---:|---|
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
 | 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
-| 038 · DB-IMPL-002 | 0 | 8 | **0%** | parser و duplicate-key rejection؛ schemaهای closed-world؛ JCS و digestها؛ G8 vectors مستقل؛ resource profile و boundary tests؛ cross-artifact binding؛ negative tests و traceability |
+| 038 · DB-IMPL-002 | 0 | 8 | **0%** | parser و duplicate-key rejection؛ schemaهای closed-world؛ JCS و digestها و سه G8 vector با oracle مستقلِ pinشده (منتظر اجرای مالک)؛ تکمیل boundary/supervisor evidence؛ cross-artifact binding کامل؛ negative tests و V01–V14 traceability |
 
 **یادداشت اجرای Task 038 (2026-12-11):** علاوه بر parser سخت‌گیرانه، G9 resource profile، canonicalization و envelope digest، ماژول recovery_artifact_schemas_v1.py برای closed-world payload shape و typed checks سه نوع Artifact اضافه شد. تست مالک برای parser برابر 26 passed در 0.18s گزارش شده؛ تست‌های جدید schema هنوز اجرا نشده‌اند. به علت registryهای مستقل و nested canonical definitions پشتیبانی‌نشده، validator برای موارد وابسته fail-closed می‌ماند. هیچ‌یک از هشت معیار کامل نشده است؛ شمارنده 0/8 و وضعیت OPEN تغییر نمی‌کند. جزئیات در DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md ثبت شده است.
 
