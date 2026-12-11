@@ -189,3 +189,33 @@ Owner-run command:
 ### Status and side-effect boundary
 
 Task 038 remains **OPEN, 0/8 formal acceptance criteria**. Dashboard remains **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks (61%). No SQLite connection, backup/snapshot access, WAL/SHM access, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
+
+## 11. Amendment 2 structural validation follow-up — object attachment and variance entries (2026-12-11)
+
+### Owner verification before this increment
+
+The owner reported the combined parser/schema command at **43 passed in 0.26s**. That result verifies the code state before the changes in this section; it does not verify the new regression tests below.
+
+### Implemented in this increment
+
+- Manifest expected_inventory.objects[].attached_to is now required to be a non-empty string for index and trigger descriptors and must be null for all other object types, following DB-DES-039 Amendment 2 §14.4.
+- allowed_variances[] now receives closed-world member validation against §14.5: exact six fields, unique variance IDs, scalar value_type enum, typed expected_value, non-empty typed allowed_values, exact type agreement, duplicate rejection, exclusion of the baseline value, and bounded rationale.
+- EXACT_ONLY continues to require an empty variance list; ALLOWLISTED_VARIANCE now requires a non-empty list.
+- Structurally well-formed variance entries remain UNSUPPORTED_SCHEMA_COMPONENT until the approved versioned canonicalization-profile field-path allowlist exists (G4). This increment does not compare values or approve any variance.
+- Three synthetic regression tests cover invalid attachment use, valid variance shape reaching the G4 gate, and scalar type mismatch rejection.
+
+### Deliberate limitations
+
+- No lexical grammar or path allowlist is invented for field_path; profile membership remains unsupported.
+- Nested canonical definitions for table constraints, index terms, trigger/view parsing, virtual/shadow ownership, sequence evidence and canonical digests remain incomplete or G4/G10-gated.
+- No registry, parser, canonicalizer, SQLite capability, database, backup, snapshot, or Recovery behavior was added.
+
+### Verification and status
+
+No tests were run by this implementation pass. Owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+Task 038 remains **OPEN, 0/8 formal acceptance criteria**. The 43-pass result above predates this increment. No SQLite/database, filesystem, SQL, ORM, migration, Runner, operation dispatch, or Recovery action was performed.
