@@ -257,6 +257,14 @@ def _validate_manifest(payload: Any) -> None:
     if policy["approval_scope"] != "EXACT_SNAPSHOT_AND_OPERATION_SET":
         _fail("payload.approval_policy.approval_scope", "unsupported approval scope")
 
+    # No runtime registries are loaded by Milestone A. A syntactically valid
+    # identifier cannot be promoted to a trusted lineage/capability/operation/
+    # backup/verifier/identity profile merely because it is a non-empty string.
+    raise _UnsupportedComponent(
+        "Manifest requires the independently approved G1/G3/G4/G5/G6/G10 registries; "
+        "structural field checks do not establish registry membership"
+    )
+
 
 def _validate_report(payload: Any) -> None:
     p = _exact(payload, "payload", {
@@ -526,10 +534,12 @@ def _validate_authorization(payload: Any) -> None:
 
 
 def validate_artifact_structure(artifact: Mapping[str, Any]) -> str:
-    """Validate envelope and known V1 payload shape; return structural class only.
+    """Validate envelope and known V1 payload shape without granting trust.
 
-    Returns VALID for a structurally complete non-Authorization Artifact. Authorization
-    is deliberately never returned as VALID/authorized by this Milestone A function.
+    VALID is returned only when every required registry-backed component is available.
+    No such registries are loaded in this Milestone A module, so registry-dependent
+    Artifacts fail closed with UNSUPPORTED_SCHEMA_COMPONENT. Authorization never
+    receives an approved/authorized status here.
     """
     validate_artifact_envelope(artifact)
     artifact_type = artifact["artifact_type"]
