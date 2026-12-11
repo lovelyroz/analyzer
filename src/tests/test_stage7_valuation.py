@@ -380,7 +380,7 @@ def test_scenario_multiple_adjustments_require_economic_rationale_and_are_bounde
         101,
         "PETROCHEMICAL",
         1000.0,
-        make_forecast()
+        make_forecast(),
         scenario_pe_adjustments={"bear": -0.10, "base": 0.0, "bull": 0.10},
         scenario_pe_rationales={
             "bear": "Higher earnings and discount-rate risk reduces justified multiple.",
@@ -412,7 +412,7 @@ def test_scenario_multiple_adjustments_require_economic_rationale_and_are_bounde
             101,
             "PETROCHEMICAL",
             1000.0,
-            make_forecast()
+            make_forecast(),
             scenario_pe_adjustments={"bull": 0.25},
             scenario_pe_rationales={"bull": "Unsupported large adjustment."},
         )
