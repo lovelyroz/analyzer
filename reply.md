@@ -445,3 +445,40 @@ python -m pytest src/tests/test_stage789_service_interface.py -q
 - فایل تغییرکرده در این Task: reply.md (افزودن همین گزارش). فایل‌های بررسی‌شده: src/valuation/parameters.py، src/tests/test_stage7_valuation.py و WORKFLOW_RULES.md؛ فایل Database یا Master Packet بررسی/تغییر داده نشد.
 - فرمان مالک برای بررسی focused: python -m pytest src/tests/test_stage7_valuation.py -q. این مجموعه تست‌های مثبت/منفی Stage 7 valuation و regressionهای پارامتر را اجرا می‌کند؛ با وضعیت فعلی guard، assertionهای قدیمیِ انتخاب موفق synthetic احتمالاً نیازمند تعیین تکلیف مالک‌اند.
 - ایجنت هیچ تستی، migration، برنامه، Git command یا عملیات دیتابیس اجرا نکرد. وضعیت رسمی Task 029/030 و Dashboard تغییر نکرد و هیچ‌کدام DONE اعلام نشدند.
+- پیش از بررسی فایل تکمیلی، ثبت شد: STAGE7_MASTER_WORKING_PACKET.md — لازم است Task فعال، تصمیم‌های پذیرفته‌شده و محدودیت‌های رسمی Stage 7 برای انتخاب گام بعدیِ مجاز از منبع authoritative مشخص شوند؛ فقط‌خواندنی.
+- پیش از بررسی فایل‌های تکمیلی، ثبت شد: src/valuation/parameters.py — برای تطبیق guardهای واقعی ParameterRegistry و as-of با معیارهای فعال Task 029؛ فقط‌خواندنی.
+- پیش از بررسی فایل‌های تکمیلی، ثبت شد: src/tests/test_stage7_valuation.py — برای بررسی regressionهای مرتبط و سنجش سازگاری آن‌ها با کد جاری، بدون اجرای تست؛ فقط‌خواندنی.
+- پیش از بررسی فایل تکمیلی، ثبت شد: src/valuation/engine.py — برای تأیید اینکه انتخاب/اعتبارسنجی پارامتر قبل از محاسبهٔ Valuation انجام می‌شود و خطای as-of خروجی مالی تولید نمی‌کند؛ فقط‌خواندنی.
+
+
+## Stage 7 Continuation — تصمیم گام بعدی پس از S7-IMPLEMENT-069 — 2026-12-11
+
+### Task فعال و وضعیت مرجع
+
+- **029 · S7-T007 — PARTIAL (3/8, 38%)** طبق STAGE7_MASTER_WORKING_PACKET.md. پذیرش‌های ثبت‌شده شامل Registry/immutability و Genesis legacy است؛ evidence مؤثر تاریخ، اجرای سیاست versioning مادی، vintageهای واقعی، calibration/validation و provenance زمانی Benchmark P/E باز هستند.
+- Task 030 نیز در Packet PARTIAL (6/8) است، اما D6 به تصمیم/تعریف معتبر مالک و OA1.5 به Taskهای 023، 024 و 052 وابسته است. این موارد مسیر مستقلی برای تغییر Stage 7 در این نوبت فراهم نمی‌کنند.
+
+### تطبیق وضعیت مستند با کد و تست
+
+- در src/valuation/parameters.py، ParameterRecord و ParameterSetVersion immutable هستند و مقادیر تو‌در‌تو freeze می‌شوند؛ ParameterRegistry نوع ورودی و version_key تکراری را رد می‌کند. resolve_parameter_set exact-key lookup دارد.
+- Genesis بدون تاریخ باقی می‌ماند و مسیر legacy آن PIT ادعا نمی‌کند. Engine انتخاب و اعتبارسنجی پارامتر را پیش از محاسبه انجام می‌دهد (src/valuation/engine.py:94-103).
+- resolver فعلی برای هر Registry دارای effective_from با تاریخ، ParameterEffectiveDateEvidenceError می‌دهد؛ چون قرارداد approved evidence وجود ندارد. بنابراین هیچ انتخاب تاریخی موفق، از جمله جلوگیری از انتخاب آینده با مقایسهٔ تاریخ، در runtime جاری انجام نمی‌شود؛ fail-closed از Genesis fallback و انتخاب نسخهٔ اثبات‌نشده جلوگیری می‌کند.
+- در src/tests/test_stage7_valuation.py تست‌های P33/P35/D9/T4 هنوز انتخاب as-of موفق با TEST/* و تاریخ ساختگی را assert می‌کنند؛ نمونه‌ها شامل as-of mechanics، effective-from boundary، future-version exclusion در حضور نسخهٔ قدیمی‌تر، overlap، ترتیب Registry و timezone equivalence هستند. این assertionها با guard کنونی ناسازگارند. تست‌های مستقل identity، immutability، duplicate-key و Genesis حفظ شده‌اند.
+- نتیجهٔ 129 passed in 1.38s که در گزارش مالک ثبت شده، نتیجهٔ مالک برای نسخهٔ زمان اجرای خودش است و در این نوبت دوباره اجرا یا تأیید نشد. از آن نمی‌توان سازگاری همین working tree با تست‌های as-of یا اعتبار تاریخی را نتیجه گرفت.
+
+### تصمیم اجرایی
+
+در حال حاضر هیچ increment کد/تستی وجود ندارد که هم انتخاب موفق as-of و date-boundary را اثبات کند و هم از تاریخ ساختگی یا schema/evidence تأییدنشده استفاده نکند. بازگرداندن resolver به انتخاب صرف بر اساس effective_from با تصمیم ثبت‌شدهٔ «فقط تاریخ مبتنی بر evidence» تعارض دارد؛ جایگزین‌کردن تست‌های مثبت موجود با خطاهای fail-closed نیز assertionهای مستقل انتخاب/date-boundary را عوض می‌کند. پس هیچ کد یا تستی در این continuation تغییر نکرد.
+
+**پیش‌نیاز و کوچک‌ترین اقدام بعدی:** مالک قرارداد مؤثر تاریخ را برای evidence، availability و روش اعتبارسنجی تصویب کند و دست‌کم یک مجموعهٔ واقعی و قابل‌ردیابی از نسخه/مدرک فراهم آورد. سپس می‌توان مسیر موفق را پیاده کرد و تست‌های positive/negative، مرز تاریخ، نسخهٔ آینده، overlap و ترتیب را با همان قرارداد افزود. تا آن زمان as-of باید fail-closed بماند و تست‌های قدیمیِ synthetic باید در انتظار تصمیم مالک تلقی شوند؛ نه اینکه با bypass یا حذف assertion سبز شوند.
+
+### فایل‌ها و بررسی‌ها
+
+- فایل تغییرکرده در این ادامه فقط reply.md است؛ این بخش و یادداشت مسیرهای بررسی به آن افزوده شد.
+- فایل‌های بررسی‌شده: reply.md، STAGE7_MASTER_WORKING_PACKET.md (فقط‌خواندنی)، src/valuation/parameters.py، src/valuation/engine.py و src/tests/test_stage7_valuation.py.
+- هیچ فایل Database، Task Database یا دادهٔ عملیاتی بررسی یا تغییر داده نشد. STAGE7_MASTER_WORKING_PACKET.md، وضعیت رسمی و داشبورد دست‌نخورده ماندند.
+- فرمان پیشنهادی مالک پس از تعیین تکلیف قرارداد: python -m pytest src/tests/test_stage7_valuation.py -q. هیچ تستی توسط ایجنت اجرا نشد؛ نتیجهٔ اجرای مالک در آینده باید با خروجی دقیق ثبت شود.
+# اطلاع بازبینی خطای آزمون — 2026-12-11
+
+برای تطبیق خطای گزارش‌شده با وضعیت رسمی و قرارداد فعلی، لازم است `STAGE7_MASTER_WORKING_PACKET.md` (وضعیت/معیارهای Task فعال) و `src/valuation/parameters.py` و `src/tests/test_stage7_valuation.py` (منطق انتخاب نسخه و آزمون‌های شکست‌خوردهٔ as-of) بررسی شوند. این اطلاع پیش از بازکردن آن فایل‌ها ثبت شد.
+

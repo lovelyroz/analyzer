@@ -1,73 +1,58 @@
-# S7-IMPLEMENT-069 — Parameter Registry Hardening and Regression
+# Stage 7 — Continue from Latest Owner Update
 
-## Agent
+Repository: `lovelyroz/analyzer`  
+Branch: `master`
 
-**Ownership:** Stage 7 only. Database work belongs to ChatGPT.
+## Objective
 
-**Required files:**
-- `src/valuation/parameters.py`
-- `src/tests/test_stage7_valuation.py`
-- `reply.md`
-- `WORKFLOW_RULES.md` (read-only)
+Continue Stage 7 work based on the latest owner-provided update in `reply.md`.
 
-### Task 1 — Verify parameter-registry behavior
+The owner has confirmed that `reply.md` is updated for Stage 7. Treat that update as the starting point for this task, but verify all decisions against the authoritative Stage 7 working packet and actual source code/tests.
 
-Review the actual implementation of:
-- `ParameterEffectiveDateEvidenceError`
-- `resolve_parameter_set_as_of`
-- `ParameterRegistry`
-- `ParameterRecord`
-- `ParameterSetVersion`
+## Scope and ownership
 
-Verify Genesis versus dated-version behavior, immutability, duplicate identity rejection, as-of selection, future-version exclusion, and deterministic fail-closed errors.
+- Your assignment is Stage 7 only.
+- Do not perform Database tasks.
+- Do not modify Database implementation, Database tests, Database reports, or the Database Master Packet.
+- Database work is independently owned and handled outside your assignment.
+- Do not assume that a Database task is delegated to you.
 
-Do not assume previous reports accurately describe current code.
+## Required workflow
 
-### Task 2 — Implement supported fixes and regression tests
+1. Read the latest `reply.md`.
+2. Read the authoritative Stage 7 Master Working Packet and identify the current active task, accepted decisions, remaining criteria, and explicit restrictions.
+3. Inspect only the Stage 7 source files and tests relevant to that active task.
+4. Compare the documented status with actual implementation and test evidence.
+5. Identify the highest-value next implementation increment that is explicitly authorized by the current Stage 7 scope.
+6. Implement that increment if the packet and owner instructions authorize code changes.
+7. Add or update focused regression tests for the implementation.
+8. Update only Stage 7 documentation and progress records when justified by actual changes and evidence.
 
-Fix concrete defects only where existing contracts provide sufficient authority.
+## Strict constraints
 
-Add focused positive and negative tests. Preserve independent assertions for immutability, duplicate detection, parameter selection, and date boundaries.
+- Do not expand scope or invent requirements.
+- Do not reinterpret accepted decisions without concrete contradictory evidence.
+- Do not mark a task DONE merely because implementation work has started.
+- Do not claim tests passed unless you actually ran them and can report the exact command and output.
+- If tests cannot be run, provide the exact command for the owner.
+- Do not overwrite or discard owner changes.
+- Do not perform unrelated refactoring.
+- Do not change Database files or Database task statuses.
+- Do not perform destructive operations or modify operational data.
+- If a required decision is outside your authority, stop and report the exact decision needed rather than guessing.
 
-Do not weaken, delete, skip, or broadly rewrite tests to obtain a passing result. Do not introduce test-only bypasses of production validation.
+## Expected deliverables
 
-### Task 3 — Respect evidence boundaries
+At completion, report:
 
-Do not invent effective-date evidence schemas, source identifiers, approval workflows, timestamp semantics, or backdating rules.
+1. Active Stage 7 task ID and its current status.
+2. Files inspected.
+3. Files changed.
+4. Exact implementation completed.
+5. Regression tests added or modified.
+6. Exact test command and actual result, or the command the owner must run.
+7. Remaining acceptance criteria and blockers.
+8. Stage 7 packet sections updated, if any.
+9. Confirmation that no Database files or tasks were modified.
 
-Do not fabricate historical parameter vintages, calibration records, or validation evidence.
-
-If an issue requires an owner-approved contract or genuine evidence, leave it unresolved and document the exact blocker.
-
-### Task 4 — Update the handoff report
-
-Append a concise `S7-IMPLEMENT-069` section to `reply.md`.
-
-Preserve all historical sections, including the latest S7-IMPLEMENT-068 correction and owner verification.
-
-Report:
-- Actual defects found.
-- Exact code and test changes.
-- Remaining evidence/contract blockers.
-- Exact changed-file paths.
-- Exact pytest commands for the owner.
-- Explicit confirmation that the agent did not run tests.
-
-## Constraints
-
-- Do not inspect or modify Database files or Database tasks.
-- Do not modify `STAGE7_MASTER_WORKING_PACKET.md`.
-- Do not modify `WORKFLOW_RULES.md`.
-- Do not run pytest, migrations, the application, Git commands, or database operations.
-- Do not claim Task 029 or Task 030 is DONE.
-- No unrelated refactoring.
-
-If no safe implementation change is possible, report why and identify the smallest concrete next action.
-
-## User
-
-1. اجرای بررسی و اصلاح فنی Task 029.
-2. افزودن regression tests بدون تضعیف آزمون‌های مستقل.
-3. ثبت گزارش کامل در `reply.md`.
-
-**Expected result:** implementation and tests changed only where supported by existing contracts; exact owner test commands supplied; no test execution claimed.
+Prioritize a meaningful, independently verifiable Stage 7 increment. Do not produce a broad status-only report when an authorized implementation task can be completed.
