@@ -160,3 +160,15 @@ The nine records listed below all belong to the same 1403/06/31 reporting date i
 This resolves the period basis/start/duration ambiguity identified in the original review, using the existing owner-approved contract rather than a new assumption. It does **not** assign canonical Metric IDs, settle all row-role or cross-table reconciliation decisions, approve the Template, or authorize ingestion.
 
 **Persistence boundary:** the machine-readable DB-ING-010 candidate JSON remains unchanged because the prior automatic approval review blocked overwriting it. This supplement is a documented semantic/period proposal for a future policy-compliant matrix update; it is not a claim that the nine records have already been persisted as MAPPED. Do not bypass the approval control. The earlier count of nine temporal candidates remains the count in the unchanged JSON snapshot.
+
+
+## 10. Correction — .gitignore scope check (2026-12-11)
+
+The earlier next-step item 6 stating that a generic `excel/` ignore rule hides `src/ingestion/excel/` is incorrect and is superseded by this correction.
+
+- The current repository-root `.gitignore` rule is `/excel/`, which is anchored to the repository root and excludes the root workbook directory only.
+- It does not match `src/ingestion/excel/`.
+- The following source files were confirmed present and readable in the repository: `src/ingestion/excel/reader.py`, `src/ingestion/excel/adapter.py`, and `src/ingestion/excel/template_catalog.py`.
+- No negation rule or other `.gitignore` change is required for this source directory. Do not retain this as an open blocker for Tasks 016 or 033.
+
+This correction changes no Task criterion or progress percentage. No source code, test, workbook, migration, ORM, or database was changed; no tests or scripts were run.
