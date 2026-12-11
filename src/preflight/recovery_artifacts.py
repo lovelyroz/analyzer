@@ -154,6 +154,10 @@ def _validate_tree(value: Any, artifact_key: str) -> tuple[int, int, int]:
                     "LIMIT_OBJECT_MEMBERS_TOTAL", "aggregate object members exceed the artifact limit", artifact_key
                 )
             for key, child in item.items():
+                if not isinstance(key, str):
+                    raise ArtifactInputError(
+                        "INVALID_OBJECT_KEY", "JSON object keys must be strings", artifact_key
+                    )
                 _check_unicode_scalar(key, artifact_key)
                 visit(child, depth + 1)
             return
@@ -234,7 +238,11 @@ def parse_artifact_bytes(raw: bytes, *, artifact_key: str = "artifact") -> Parse
         raise ArtifactInputError(
             "DUPLICATE_JSON_KEY", "duplicate object member name", artifact_key
         ) from None
-    except (json.JSONDecodeError, RecursionError, ValueError):
+    except RecursionError:
+        raise ArtifactInputError(
+            "LIMIT_JSON_DEPTH", "JSON parser recursion limit was exceeded", artifact_key
+        ) from None
+    except (json.JSONDecodeError, ValueError):
         raise ArtifactInputError(
             "INVALID_JSON_OR_NUMBER", "JSON syntax or numeric policy validation failed", artifact_key
         ) from None
@@ -248,22 +256,28 @@ def parse_artifact_bytes(raw: bytes, *, artifact_key: str = "artifact") -> Parse
 
 
 def parse_artifact_bundle(artifacts: Mapping[str, bytes]) -> tuple[ParsedArtifact, ...]:
-    """Parse a complete supplied bundle while enforcing aggregate byte/node limits."""
+    """Preflight aggregate raw size, then parse a named in-memory artifact bundle."""
     if not isinstance(artifacts, Mapping) or not artifacts:
         raise ArtifactInputError("INVALID_BUNDLE", "at least one named artifact is required")
     total_bytes = 0
-    total_nodes = 0
-    parsed: list[ParsedArtifact] = []
     for artifact_key, raw in artifacts.items():
         if not isinstance(artifact_key, str) or not artifact_key.strip():
             raise ArtifactInputError("INVALID_BUNDLE_KEY", "artifact keys must be non-empty strings")
         if not isinstance(raw, bytes):
             raise ArtifactInputError("INVALID_INPUT_TYPE", "artifact input must be bytes", artifact_key)
+        if len(raw) > RESOURCE_PROFILE_V1.max_artifact_bytes:
+            raise ArtifactInputError(
+                "LIMIT_ARTIFACT_BYTES", "raw artifact exceeds the per-artifact byte limit", artifact_key
+            )
         total_bytes += len(raw)
         if total_bytes > RESOURCE_PROFILE_V1.max_bundle_bytes:
             raise ArtifactInputError(
                 "LIMIT_BUNDLE_BYTES", "aggregate raw artifact bytes exceed the bundle limit", artifact_key
             )
+
+    total_nodes = 0
+    parsed: list[ParsedArtifact] = []
+    for artifact_key, raw in artifacts.items():
         item = parse_artifact_bytes(raw, artifact_key=artifact_key)
         total_nodes += _validate_tree(item.value, artifact_key)[0]
         if total_nodes > RESOURCE_PROFILE_V1.max_nodes_per_bundle:
@@ -272,7 +286,6 @@ def parse_artifact_bundle(artifacts: Mapping[str, bytes]) -> tuple[ParsedArtifac
             )
         parsed.append(item)
     return tuple(parsed)
-
 
 def domain_digest(prefix: str, canonical_bytes: bytes) -> str:
     """Return SHA-256(prefix UTF-8 || canonical bytes); prefix must include its LF."""
