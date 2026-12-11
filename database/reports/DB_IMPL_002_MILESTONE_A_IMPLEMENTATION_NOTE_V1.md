@@ -369,7 +369,7 @@ The function:
 
 ### Regression coverage
 
-Added a synthetic positive case and 17 independent mismatch cases covering snapshot, backup-set, Manifest, Report, operation IDs/digest, postcondition digest, restore-plan ID/digest, and target lineage. Each negative fixture re-digests the Authorization envelope so the failure exercises cross-artifact binding rather than stale envelope integrity.
+Added a synthetic positive case and 20 negative cases: 17 independent mismatch cases covering snapshot, backup-set, Manifest, Report, operation IDs/digest, postcondition digest, restore-plan ID/digest, and target lineage; plus three fail-closed cases for circular Report→Authorization reference, unsupported explained-variance approval binding, and variance IDs attached to EXACT_MATCH. Each negative fixture re-digests the Authorization envelope so the failure exercises cross-artifact binding rather than stale envelope integrity.
 
 ### Limits and verification
 
