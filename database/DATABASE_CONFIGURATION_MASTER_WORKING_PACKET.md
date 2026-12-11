@@ -6891,7 +6891,7 @@ The function checks only structural binding defined by DB-DES-039 §§5.4–5.5 
 - full `backup_restore` object digest and `restore_plan_id`;
 - Authorization target lineage against Manifest target lineage.
 
-Local closed-world payload validators run first. Their explicit registry-dependent unsupported outcomes remain unresolved and are not promoted to validity. Structural mismatch raises the existing `ARTIFACT_BINDING_MISMATCH`; a match returns only `STRUCTURAL_AUTHORIZATION_BINDING_MATCH`.
+Local closed-world payload validators run first. Their explicit registry-dependent unsupported outcomes remain unresolved and are not promoted to validity. Structural mismatch raises the existing `ARTIFACT_BINDING_MISMATCH`; a match returns only `STRUCTURAL_AUTHORIZATION_BINDING_MATCH`. The function fails closed if Report embeds an Authorization digest that would create a circular Report↔Authorization hash dependency. It also refuses `APPROVE_EXACT_SCOPE` with `EXPLAINED_VARIANCE` until the observed-variance binding projection is defined, and rejects non-empty approved variance IDs for `EXACT_MATCH`.
 
 ### Regression coverage and commits
 
@@ -6900,13 +6900,14 @@ Local closed-world payload validators run first. Their explicit registry-depende
 - Negative fixtures recompute the Authorization envelope digest, so the test targets the cross-artifact mismatch rather than an invalid envelope digest.
 
 Files:
-- `src/preflight/recovery_artifact_schemas_v1.py` — commit `4b38a56bfa6291743973fff9135f5755928e6413`.
-- `src/tests/test_recovery_artifact_schemas_v1.py` — commit `fb2c7d708ab90271340e02b22788b399ed9afae1`.
+- `src/preflight/recovery_artifact_schemas_v1.py` — initial commit `4b38a56bfa6291743973fff9135f5755928e6413`; fail-closed correction `28f13c24f6d1ba26cd178e889c5bf507e380864c`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — initial commit `fb2c7d708ab90271340e02b22788b399ed9afae1`; fail-closed regression cases `a6367bf77af77bf993d4475f42cf4c55d2089d12`.
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — final note update `5c953ec8a4674d1a2a610c42216d514cb06e6536`.
 - `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — commit `fed26d604ec6adad7942c0b25ad4e57ea56e78ef`.
 
 ### Limits and owner verification
 
-- This is structural binding only. It does not authenticate approver identity, verify signatures/attestations, evaluate trusted expiry, prove snapshot consistency, resolve G1–G7/G10 registries, or authorize Recovery.
+- This is structural binding only. It does not authenticate approver identity, verify signatures/attestations, evaluate trusted expiry, prove snapshot consistency, resolve G1–G7/G10 registries, or authorize Recovery. `APPROVE_EXACT_SCOPE` with `EXPLAINED_VARIANCE` and a Report carrying `authorization_reference` are explicitly unsupported and fail closed.
 - The function does not issue overall VALID or an authorization status.
 - Tests for this increment and the §9.213 additional G9 boundary cases have not been run by the owner. The earlier **101 passed in 5.74s** result predates both increments and does not verify them.
 
