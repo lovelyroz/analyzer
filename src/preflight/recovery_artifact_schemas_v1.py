@@ -385,6 +385,7 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
         _bool(obj["unique"], path + ".unique")
         _enum(obj["origin"], path + ".origin", {"c", "u", "pk"})
         _bool(obj["partial"], path + ".partial")
+        all_seqnos: list[int] = []
         for field, expected_key in (("key_terms", True), ("auxiliary_terms", False)):
             terms = _array(obj[field], path + "." + field, 1 if expected_key else 0)
             previous_seqno = -1
@@ -397,20 +398,32 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                 if seqno <= previous_seqno:
                     _fail(p + ".seqno", "must preserve strictly increasing raw catalog order")
                 previous_seqno = seqno
-                _int(term["cid"], p + ".cid", -2)
-                _enum(term["term_kind"], p + ".term_kind", {"COLUMN", "EXPRESSION"})
+                all_seqnos.append(seqno)
+                cid = _int(term["cid"], p + ".cid", -2)
+                term_kind = _enum(term["term_kind"], p + ".term_kind", {"COLUMN", "EXPRESSION"})
                 if term["name"] is not None:
                     _str(term["name"], p + ".name")
                 if term["expression_sql"] is not None:
                     _str(term["expression_sql"], p + ".expression_sql", 0)
                 if term["collation"] is not None:
                     _str(term["collation"], p + ".collation")
+                if cid == -2:
+                    if term_kind != "EXPRESSION" or term["name"] is not None or term["expression_sql"] is None:
+                        _fail(p, "cid=-2 expression marker requires EXPRESSION kind, null name, and expression_sql")
+                elif term_kind != "COLUMN" or term["expression_sql"] is not None or (cid >= 0 and term["name"] is None):
+                    _fail(p, "column/rowid cid metadata must agree with COLUMN kind and name/expression fields")
                 if _bool(term["descending"], p + ".descending") is not _bool(term["desc"], p + ".desc"):
                     _fail(p, "descending must preserve raw desc metadata")
                 if _bool(term["is_key"], p + ".is_key") is not expected_key or _bool(term["key"], p + ".key") is not expected_key:
                     _fail(p, "is_key/key metadata does not agree with key_terms/auxiliary_terms membership")
+        if all_seqnos != sorted(set(all_seqnos)):
+            _fail(path, "key and auxiliary terms must preserve one unique, globally increasing raw seqno order")
         if obj["where_sql"] is not None:
-            _str(obj["where_sql"], path + ".where_sql", 0)
+            _str(obj["where_sql"], path + ".where_sql", 1)
+        if obj["partial"] is not (obj["where_sql"] is not None):
+            _fail(path + ".partial", "must agree with presence of where_sql")
+        if obj["origin"] in {"u", "pk"} and not obj["unique"]:
+            _fail(path + ".unique", "constraint-origin indexes must be unique")
         _str(obj["raw_sql"], path + ".raw_sql", 0)
     elif kind == "trigger":
         obj = _exact(value, path, {"attached_table", "timing", "event", "update_of_columns", "when_sql", "body_sql", "raw_sql"})
