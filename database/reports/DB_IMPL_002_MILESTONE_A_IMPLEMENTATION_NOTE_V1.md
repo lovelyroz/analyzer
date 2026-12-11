@@ -1,7 +1,7 @@
 # DB-IMPL-002 — Milestone A Implementation Note V1
 
 **Date:** 2026-12-11  
-**Status:** PARTIAL IMPLEMENTATION FOUNDATION — PARSER TESTS OWNER-PASSED; SCHEMA TESTS PENDING  
+**Status:** PARTIAL IMPLEMENTATION FOUNDATION — OWNER TESTS PASSED; AMENDMENT 2 RECONCILIATION GAPS IDENTIFIED  
 **Task:** 038 / DB-IMPL-002  
 **Authority:** DB-DES-048 §9 and Database Master Working Packet §9.202  
 **Scope:** In-memory Artifact parsing, bounded canonicalization primitives, and common-envelope checks only.
@@ -121,7 +121,7 @@ The new module contains no filesystem, path, SQLite, ORM, migration, database, c
 .\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
 ```
 
-The owner reported 26 passing tests for `test_recovery_artifact_parser.py` (26 passed in 0.18s). The new schema test module has not yet been run. No tests were run by the implementation pass itself.
+The owner reported **31 passed in 0.30s** for the combined command covering `test_recovery_artifact_parser.py` and `test_recovery_artifact_schemas_v1.py`. This is owner-run evidence for the current test set; no tests were run by the implementation pass itself.
 
 ## 8. Task 038 status
 
@@ -129,3 +129,25 @@ The owner reported 26 passing tests for `test_recovery_artifact_parser.py` (26 p
 - Implementation foundation now exists for strict parsing, the G9 profile, JCS/digest primitives, common-envelope checks, and closed-world payload-schema foundation.
 - Task remains **OPEN**; no Dashboard status percentage changes.
 - Phase B, SQLite, migrations, backup access, Runner, operation dispatch, and Operational Recovery remain unauthorized.
+
+## 9. Owner test result and Amendment 2 reconciliation review (2026-12-11)
+
+### Owner-run evidence
+
+The owner ran the combined parser and schema command and reported **31 passed in 0.30s**. This supersedes the earlier parser-only result for the current combined test set.
+
+### Reconciliation findings requiring the next implementation batch
+
+A source-to-code review against DB-DES-039 Amendment 2 §§14.2–14.10 and DB-DES-049 found that the current tests pass while material schema coverage remains incomplete:
+
+- Snapshot currently carries backup-set identifiers/digest but does not yet validate the complete backup-set member structure and its invariants (MAIN_DB uniqueness/presence, sidecar presence semantics, role ordering, and member digest/length constraints).
+- `history_observation.raw_rows[]` currently validates ordinal and row digest but does not yet enforce Amendment 2's typed `version_value` and `migration_name_value` representation or the complete raw-row ordinal invariants.
+- The Report validator exits at the first unsupported capture component, so later structural fields in that Report may not be checked in the same validation pass. Similar early-exit behavior exists for some Manifest components.
+- The exact nested SQLite object definition contracts (including virtual/shadow table, constraint, index-term, trigger/view and variance structures) remain incomplete and must not be treated as supported merely because an opaque object is present.
+- Structural cross-artifact binding remains incomplete; G8 composite digest proposals must not be hard-coded beyond the already adopted G8 scope, and no identity/time authority is implied.
+
+These findings are implementation gaps, not failures of the owner's 31 passing tests. They are now explicit follow-up work. No registry placeholder will be introduced; unsupported mandatory components continue to fail closed.
+
+### Status
+
+Task 038 remains OPEN at 0/8 formal acceptance criteria. The passing test result does not close a criterion by itself. No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, operation dispatch, or Recovery action was performed.
