@@ -167,7 +167,7 @@ Task 038 remains OPEN at 0/8 formal acceptance criteria. The passing test result
 - `parsed_rows[]` now must be an ordered, one-to-one projection of every raw row whose version is a non-negative integer and whose migration name is a string. Each parsed value must exactly equal its referenced raw value. Duplicate versions are retained because row identity is the raw ordinal, not the version value.
 - Report and Manifest validators now accumulate registry/parser/capture unsupported-component findings and continue structural validation. A later malformed structural field therefore remains `INVALID_ARTIFACT_SCHEMA` rather than being masked by an earlier `UNSUPPORTED_SCHEMA_COMPONENT`.
 - Authorization references in Report receive their complete local field/type checks before cross-artifact binding is reported unsupported.
-- Added eight synthetic regression tests covering backup-set success/failure, history typed/raw/parsed invariants, and Manifest/Report structural-error precedence.
+- Added nine synthetic regression tests covering backup-set success/failure, history typed/raw/parsed invariants, and Manifest/Report structural-error precedence.
 
 ### Deliberate limitations
 
