@@ -971,18 +971,6 @@ def validate_authorization_artifact_binding(
     report = report_artifact["payload"]
     manifest = manifest_artifact["payload"]
 
-    # The base Authorization schema permits these two snapshot identity fields
-    # to be omitted. Cross-artifact binding cannot be established without them;
-    # reject that incomplete binding explicitly instead of leaking a KeyError.
-    snapshot_binding = auth["snapshot_binding"]
-    for field in ("snapshot_id", "backup_set_id"):
-        if field not in snapshot_binding:
-            _fail(
-                "authorization.payload.snapshot_binding." + field,
-                "is required to bind Authorization to the supplied Report snapshot",
-                "UNSUPPORTED_SCHEMA_COMPONENT",
-            )
-
     # A Report that embeds the Authorization artifact digest while Authorization
     # embeds this Report digest would create a circular hash dependency.
     if report["authorization_reference"] is not None:
