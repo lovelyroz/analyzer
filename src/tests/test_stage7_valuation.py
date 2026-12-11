@@ -1359,8 +1359,14 @@ def test_p6_regression_prior_behavior_preserved(monkeypatch):
     )
     assert ttm.target_pe_source == "INSUFFICIENT_DATA"
     assert ttm.scenarios["base"].target_pe is None
-    assert ttm.industry_ttm_pe_median == 6.0
-    assert ttm.industry_peer_count == 7
+    # Unverifiable numeric P/E arrays are audit-only, not valid peer statistics.
+    assert ttm.industry_ttm_pe_median is None
+    assert ttm.industry_peer_count == 0
+    benchmark_provenance = ttm.metadata["benchmark_input_provenance"]
+    assert benchmark_provenance["valuation_eligible"] is False
+    assert benchmark_provenance["point_in_time_claim"] is False
+    assert benchmark_provenance["series"]["industry_ttm_pe"]["valid_value_count"] == 3
+    assert benchmark_provenance["series"]["industry_forward_pe"]["valid_value_count"] == 7
 
 
 def test_p10_expensive_base_upside_parameterized_outputs_unchanged(monkeypatch):
