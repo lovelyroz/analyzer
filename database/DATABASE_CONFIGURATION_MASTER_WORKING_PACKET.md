@@ -7014,3 +7014,28 @@ No tests were run by the implementation pass. Owner verification command:
 ```
 
 The owner-reported 134-pass result in §9.216 predates this correction and does not verify these two new regression cases. Task **038 · DB-IMPL-002** remains **OPEN, 0/8 formal acceptance criteria**; no formal criterion or Task status changes. Dashboard remains **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks, status-weighted **63.16% ≈ 63%**. No SQLite/database, backup/snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery action was performed. Phase B and Operational Recovery remain unauthorized.
+
+
+## §9.218 — Task 038: Corrected Authorization snapshot-binding regression expectation (2026-12-12)
+
+### Owner test result and root cause
+
+The owner executed the focused Parser/Schema/Resource Boundary suite after §9.217 and reported **2 failed, 134 passed**. Both failures were the new parameterized missing-snapshot-identity regression cases.
+
+Inspection of the authoritative `_obj` helper and `_validate_authorization` binding declaration confirmed that `snapshot_id` and `backup_set_id` are **required**, not optional, members of `snapshot_binding`. `_obj` rejects either omission during local closed-world schema validation with `INVALID_ARTIFACT_SCHEMA` before `validate_authorization_artifact_binding` reaches its cross-artifact comparison block. The §9.217 implementation note's assertion that the base schema permitted omission was incorrect. The owner test output correctly exposed this mismatch.
+
+### Corrective change
+
+- Removed the unreachable defensive guard and its inaccurate comment from `validate_authorization_artifact_binding`.
+- Reframed the regression as a schema-level rejection test.
+- The test now asserts `INVALID_ARTIFACT_SCHEMA`, the `missing required members` diagnostic, and the specific missing field.
+- This preserves the closed-world contract and verifies the actual validation layer; it does not weaken the schema or change runtime behavior.
+
+### Files and commits
+
+- `src/preflight/recovery_artifact_schemas_v1.py` — `0333d91cb877cf6fce9944eba8c3e5642bce2acf`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — `fd7c4854f17fdd4ab5fff6e1c3bedaa293147f18`.
+
+### Verification boundary
+
+The owner's **2 failed / 134 passed** result applies to the immediately preceding version and is not verification of this correction. No tests were run during this correction pass. Please sync `master` and rerun the focused Parser/Schema/Resource Boundary command recorded in §9.216. Task **038 · DB-IMPL-002** remains **OPEN, 0/8 formal acceptance criteria**; dashboard and overall progress remain unchanged. No operational database, backup/snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery action was performed. Phase B and Operational Recovery remain unauthorized.
