@@ -2763,3 +2763,33 @@ def test_invalid_or_unproven_benchmark_values_fail_closed(invalid_values):
     assert result.target_pe_source == "INSUFFICIENT_DATA"
     assert result.expected_fair_value is None
     assert all(scenario.target_pe is None for scenario in result.scenarios.values())
+
+
+# S7-IMPLEMENT-068: parameter version identity integrity.
+def test_parameter_set_version_rejects_blank_identity_and_invalid_records():
+    from src.valuation.parameters import ParameterSetVersion, GENESIS_VERSION
+
+    with pytest.raises(ValueError, match="model_version"):
+        ParameterSetVersion("", "TEST/V1", None, GENESIS_VERSION.records)
+    with pytest.raises(ValueError, match="version_key"):
+        ParameterSetVersion("STAGE7_V1", " ", None, GENESIS_VERSION.records)
+    with pytest.raises(TypeError, match="ParameterRecord"):
+        ParameterSetVersion("STAGE7_V1", "TEST/V1", None, (object(),))
+
+
+def test_consumed_parameter_model_version_must_match_enclosing_version():
+    from src.valuation.parameters import (
+        GENESIS_VERSION,
+        ParameterSetVersion,
+        ParameterSetInvalidError,
+        consume_parameter_set,
+    )
+
+    mismatched = ParameterSetVersion(
+        model_version="STAGE7_V2",
+        version_key="TEST/MISMATCHED_MODEL_VERSION",
+        effective_from=None,
+        records=GENESIS_VERSION.records,
+    )
+    with pytest.raises(ParameterSetInvalidError, match="must match"):
+        consume_parameter_set(mismatched)
