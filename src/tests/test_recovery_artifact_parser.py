@@ -10,6 +10,7 @@ from src.preflight.recovery_artifacts import (
     validate_artifact_envelope,
     parse_artifact_bundle,
     parse_artifact_bytes,
+    parse_artifact_text,
 )
 
 
@@ -205,3 +206,14 @@ def test_bundle_node_limit_is_aggregate(monkeypatch):
     with pytest.raises(ArtifactInputError) as caught:
         parse_artifact_bundle({"first": b"null", "second": b"null"})
     assert caught.value.check_id == "LIMIT_JSON_NODES"
+
+def test_caller_supplied_text_uses_strict_utf8_encoding():
+    assert parse_artifact_text('{"text":"سلام"}').canonical_bytes == '{"text":"سلام"}'.encode("utf-8")
+    with pytest.raises(ArtifactInputError) as caught:
+        parse_artifact_text('"\\ud800"')
+    assert caught.value.check_id == "INVALID_UNICODE_SCALAR"
+
+
+def test_bundle_accepts_bytes_and_already_read_text():
+    parsed = parse_artifact_bundle({"manifest": b'{"a":1}', "report": '{"b":2}'})
+    assert [item.canonical_bytes for item in parsed] == [b'{"a":1}', b'{"b":2}']
