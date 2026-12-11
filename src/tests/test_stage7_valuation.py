@@ -508,7 +508,7 @@ def test_p2_alert_low_reliability_threshold_boundaries():
     engine = ValuationEngine()
 
     def run(reliability):
-        kwargs = dict(company_id=1, period_id=101, industry_code="PETROCHEMICAL"
+        kwargs = dict(company_id=1, period_id=101, industry_code="PETROCHEMICAL",
                       current_price=1000.0, forecast_result=make_forecast(),
                       historical_pe_values=[7.0])
         if reliability is not None:
