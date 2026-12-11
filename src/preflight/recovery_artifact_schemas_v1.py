@@ -5,10 +5,11 @@ resolve registries, inspect SQLite, evaluate expiry, or authorize Recovery.
 """
 from __future__ import annotations
 
+import hashlib
 import re
 from typing import Any, Mapping
 
-from .recovery_artifacts import SAFE_INTEGER_MIN, ArtifactInputError, validate_artifact_envelope
+from .recovery_artifacts import SAFE_INTEGER_MIN, ArtifactInputError, canonical_json_bytes, validate_artifact_envelope
 
 
 class _UnsupportedComponent(Exception):
@@ -109,7 +110,140 @@ def _utc(value: Any, path: str) -> None:
         _fail(path, "must be a real UTC timestamp")
 
 
+
+def _typed_value(value: Any, path: str, depth: int = 1) -> None:
+    """Validate Amendment 2's opaque typed-JSON value algebra without executing it."""
+    if depth > 64:
+        _fail(path, "typed value exceeds the supported structural depth")
+    if value is None or isinstance(value, bool):
+        return
+    if isinstance(value, int):
+        if value < SAFE_INTEGER_MIN or value > -SAFE_INTEGER_MIN:
+            _fail(path, "integer is outside the safe JSON integer range")
+        return
+    if isinstance(value, str):
+        try:
+            encoded = value.encode("utf-8", errors="strict")
+        except UnicodeEncodeError:
+            _fail(path, "string contains an invalid Unicode scalar value")
+        if len(encoded) > 1024 * 1024:
+            _fail(path, "string exceeds the V1 UTF-8 byte limit")
+        return
+    if isinstance(value, list):
+        for i, item in enumerate(value):
+            _typed_value(item, f"{path}[{i}]", depth + 1)
+        return
+    if isinstance(value, dict):
+        for key, item in value.items():
+            if not isinstance(key, str):
+                _fail(path, "typed object keys must be strings")
+            _typed_value(item, f"{path}.{key}", depth + 1)
+        return
+    _fail(path, "must be a typed JSON value (null, boolean, safe integer, string, array, or object)")
+
+
+def _validate_backup_set(snapshot: dict) -> None:
+    path = "payload.snapshot"
+    members = _array(snapshot["members"], path + ".members", 1)
+    roles: list[str] = []
+    main_db_count = 0
+    for i, raw in enumerate(members):
+        member_path = f"{path}.members[{i}]"
+        if not isinstance(raw, dict):
+            _fail(member_path, "must be an object")
+        present = raw.get("present")
+        if present is True:
+            item = _exact(raw, member_path, {"role", "logical_name", "present", "byte_length", "sha256"})
+            _int(item["byte_length"], member_path + ".byte_length")
+            _sha(item["sha256"], member_path + ".sha256")
+        elif present is False:
+            item = _exact(raw, member_path, {"role", "logical_name", "present"})
+        else:
+            _fail(member_path + ".present", "must be boolean")
+        role = _enum(item["role"], member_path + ".role", {
+            "MAIN_DB", "WAL", "SHM", "OTHER_REQUIRED_SIDEcar"
+        })
+        roles.append(role)
+        _str(item["logical_name"], member_path + ".logical_name")
+        _bool(item["present"], member_path + ".present")
+        if role == "MAIN_DB":
+            main_db_count += 1
+            if item["present"] is not True:
+                _fail(member_path + ".present", "MAIN_DB must be present")
+    if len(roles) != len(set(roles)):
+        _fail(path + ".members", "each backup-set role may occur at most once")
+    if roles != sorted(roles, key=lambda value: value.encode("utf-8")):
+        _fail(path + ".members", "members must be ordered by role")
+    if main_db_count != 1:
+        _fail(path + ".members", "exactly one present MAIN_DB member is required")
+    manifest = {"backup_set_id": snapshot["backup_set_id"], "members": members}
+    try:
+        expected_digest = hashlib.sha256(canonical_json_bytes(manifest, artifact_key="backup_set_manifest")).hexdigest()
+    except ArtifactInputError as exc:
+        _fail(path + ".members", "backup-set manifest cannot be canonicalized: " + exc.check_id)
+    if snapshot["set_manifest_sha256"] != expected_digest:
+        _fail(path + ".set_manifest_sha256", "does not match the canonical backup-set manifest")
+
+
+def _validate_history_observation(history: Any) -> None:
+    p = "payload.history_observation"
+    item = _exact(history, p, {
+        "table_present", "table_schema_sql", "row_count", "raw_rows", "parsed_rows", "read_status",
+        "classification", "legacy_prefix_evidence_ids", "diagnostic_code", "ordering_deterministic",
+    })
+    _bool(item["table_present"], p + ".table_present")
+    if item["table_schema_sql"] is not None:
+        _str(item["table_schema_sql"], p + ".table_schema_sql", 0)
+    if item["row_count"] is not None:
+        _int(item["row_count"], p + ".row_count")
+    raw_rows = _array(item["raw_rows"], p + ".raw_rows")
+    parseable_ordinals: list[int] = []
+    for i, raw in enumerate(raw_rows):
+        row_path = f"{p}.raw_rows[{i}]"
+        row = _exact(raw, row_path, {"row_ordinal", "version_value", "migration_name_value", "raw_row_sha256"})
+        ordinal = _int(row["row_ordinal"], row_path + ".row_ordinal")
+        if ordinal != i:
+            _fail(row_path + ".row_ordinal", "must be contiguous, zero-based, and preserve raw query order")
+        _typed_value(row["version_value"], row_path + ".version_value")
+        _typed_value(row["migration_name_value"], row_path + ".migration_name_value")
+        _sha(row["raw_row_sha256"], row_path + ".raw_row_sha256")
+        if isinstance(row["version_value"], int) and not isinstance(row["version_value"], bool) and row["version_value"] >= 0 and isinstance(row["migration_name_value"], str):
+            parseable_ordinals.append(ordinal)
+    if item["row_count"] is not None and item["row_count"] != len(raw_rows):
+        _fail(p + ".row_count", "must equal the number of preserved raw rows")
+    parsed_rows = _array(item["parsed_rows"], p + ".parsed_rows")
+    parsed_ordinals: list[int] = []
+    for i, raw in enumerate(parsed_rows):
+        row_path = f"{p}.parsed_rows[{i}]"
+        row = _exact(raw, row_path, {"raw_row_ordinal", "version", "migration_name"})
+        ordinal = _int(row["raw_row_ordinal"], row_path + ".raw_row_ordinal")
+        if ordinal >= len(raw_rows):
+            _fail(row_path + ".raw_row_ordinal", "must reference an existing raw row")
+        if parsed_ordinals and ordinal <= parsed_ordinals[-1]:
+            _fail(row_path + ".raw_row_ordinal", "parsed projection must preserve raw-row order without duplicate references")
+        raw_row = raw_rows[ordinal]
+        if not (isinstance(raw_row["version_value"], int) and not isinstance(raw_row["version_value"], bool) and raw_row["version_value"] >= 0 and isinstance(raw_row["migration_name_value"], str)):
+            _fail(row_path, "parsed row must reference a raw row with unambiguous integer/string values")
+        _int(row["version"], row_path + ".version")
+        _str(row["migration_name"], row_path + ".migration_name")
+        if row["version"] != raw_row["version_value"] or row["migration_name"] != raw_row["migration_name_value"]:
+            _fail(row_path, "parsed values must exactly project the referenced raw row")
+        parsed_ordinals.append(ordinal)
+    if parsed_ordinals != parseable_ordinals:
+        _fail(p + ".parsed_rows", "must project every unambiguous raw row exactly once and in raw order")
+    _enum(item["read_status"], p + ".read_status", {"READ", "ABSENT", "ERROR"})
+    _enum(item["classification"], p + ".classification", {
+        "EMPTY_DATABASE", "KNOWN_CLEAN", "KNOWN_LEGACY_V9", "HISTORY_ABSENT_SCHEMA_PRESENT",
+        "HISTORY_PARTIAL_OR_MALFORMED", "UNKNOWN_SCHEMA", "UNREADABLE_OR_UNSTABLE",
+    })
+    _strings(item["legacy_prefix_evidence_ids"], p + ".legacy_prefix_evidence_ids")
+    if item["diagnostic_code"] is not None:
+        _str(item["diagnostic_code"], p + ".diagnostic_code")
+    _bool(item["ordering_deterministic"], p + ".ordering_deterministic")
+
+
 def _validate_manifest(payload: Any) -> None:
+    unsupported: list[str] = []
     p = _exact(payload, "payload", {
         "manifest_id", "manifest_version", "status", "target_lineage", "source_evidence",
         "sqlite_compatibility", "canonicalization", "expected_inventory", "data_invariants",
@@ -167,21 +301,22 @@ def _validate_manifest(payload: Any) -> None:
         else:
             if not isinstance(item["canonical_definition"], dict):
                 _fail(path + ".canonical_definition", "must be an object")
+            _typed_value(item["canonical_definition"], path + ".canonical_definition")
             _sha(item["definition_sha256"], path + ".definition_sha256")
             # Object DDL schemas depend on the versioned SQLite parser profile (G4/G10).
-            raise _UnsupportedComponent(f"{path}.canonical_definition requires a versioned canonical parser profile")
+            unsupported.append(f"{path}.canonical_definition requires a versioned canonical parser profile")
         _enum(item["variance_policy"], path + ".variance_policy", {"EXACT_ONLY", "ALLOWLISTED_VARIANCE"})
         variances = _array(item["allowed_variances"], path + ".allowed_variances")
         if item["variance_policy"] == "EXACT_ONLY" and variances:
             _fail(path + ".allowed_variances", "must be empty under EXACT_ONLY")
         if variances:
-            raise _UnsupportedComponent(path + ".allowed_variances requires the approved field-path profile")
+            unsupported.append(path + ".allowed_variances requires the approved field-path profile")
     if seen_objects != sorted(set(seen_objects), key=lambda pair: (pair[0].encode("utf-8"), pair[1].encode("utf-8"))):
         _fail("payload.expected_inventory.objects", "descriptors must be unique and sorted by (object_type, object_name)")
 
     # G2 is intentionally unavailable: only an empty invariant list is structurally admissible now.
     if _array(p["data_invariants"], "payload.data_invariants"):
-        raise _UnsupportedComponent("payload.data_invariants requires the approved query registry (G2)")
+        unsupported.append("payload.data_invariants requires the approved query registry (G2)")
 
     base = _exact(p["integrity_baseline"], "payload.integrity_baseline", {
         "integrity_check_expected", "foreign_key_check_expected", "comparison_policy", "baseline_id",
@@ -260,13 +395,15 @@ def _validate_manifest(payload: Any) -> None:
     # No runtime registries are loaded by Milestone A. A syntactically valid
     # identifier cannot be promoted to a trusted lineage/capability/operation/
     # backup/verifier/identity profile merely because it is a non-empty string.
-    raise _UnsupportedComponent(
+    unsupported.append(
         "Manifest requires the independently approved G1/G3/G4/G5/G6/G10 registries; "
         "structural field checks do not establish registry membership"
     )
+    raise _UnsupportedComponent("; ".join(unsupported))
 
 
 def _validate_report(payload: Any) -> None:
+    unsupported: list[str] = []
     p = _exact(payload, "payload", {
         "preflight_id", "snapshot", "environment", "manifest_reference", "observed_inventory",
         "schema_fingerprint", "object_results", "data_invariant_results", "integrity_results",
@@ -276,11 +413,12 @@ def _validate_report(payload: Any) -> None:
     snap = _exact(p["snapshot"], "payload.snapshot", {
         "snapshot_id", "source_locator", "backup_artifact_id", "byte_length", "sha256_before",
         "sha256_after", "stabilized_at_utc", "backup_method_id", "wal_sidecar_state",
-        "snapshot_consistency_evidence_id", "backup_set_id", "set_manifest_sha256",
+        "snapshot_consistency_evidence_id", "backup_set_id", "members", "set_manifest_sha256",
     })
     for field in ("snapshot_id", "source_locator", "backup_artifact_id", "backup_method_id", "snapshot_consistency_evidence_id", "backup_set_id"):
         _str(snap[field], "payload.snapshot." + field)
     _sha(snap["set_manifest_sha256"], "payload.snapshot.set_manifest_sha256")
+    _validate_backup_set(snap)
     _int(snap["byte_length"], "payload.snapshot.byte_length")
     _sha(snap["sha256_before"], "payload.snapshot.sha256_before")
     _sha(snap["sha256_after"], "payload.snapshot.sha256_after")
@@ -326,11 +464,12 @@ def _validate_report(payload: Any) -> None:
         _fail("payload.observed_inventory.raw_capture", "unsupported raw-capture encoding or media type")
     if not isinstance(raw_capture["canonical_json"], dict):
         _fail("payload.observed_inventory.raw_capture.canonical_json", "must be a typed JSON object")
+    _typed_value(raw_capture["canonical_json"], "payload.observed_inventory.raw_capture.canonical_json")
     _sha(raw_capture["raw_capture_sha256"], "payload.observed_inventory.raw_capture.raw_capture_sha256")
     _bool(raw_capture["capture_complete"], "payload.observed_inventory.raw_capture.capture_complete")
     _str(raw_capture["capture_method_id"], "payload.observed_inventory.raw_capture.capture_method_id")
     _bool(inv["capture_complete"], "payload.observed_inventory.capture_complete")
-    raise _UnsupportedComponent("payload.observed_inventory.raw_capture requires the approved capture-method registry (G5)")
+    unsupported.append("payload.observed_inventory.raw_capture requires the approved capture-method registry (G5)")
     canonical_keys: list[tuple[str, str]] = []
     for i, raw in enumerate(_array(inv["canonical_objects"], "payload.observed_inventory.canonical_objects")):
         path = f"payload.observed_inventory.canonical_objects[{i}]"
@@ -341,7 +480,8 @@ def _validate_report(payload: Any) -> None:
         _sha(item["object_sha256"], path + ".object_sha256")
         if not isinstance(item["canonical_definition"], dict):
             _fail(path + ".canonical_definition", "must be an object")
-        raise _UnsupportedComponent(path + ".canonical_definition requires the approved canonical parser profile")
+        _typed_value(item["canonical_definition"], path + ".canonical_definition")
+        unsupported.append(path + ".canonical_definition requires the approved canonical parser profile")
     if canonical_keys != sorted(set(canonical_keys), key=lambda pair: (pair[0].encode("utf-8"), pair[1].encode("utf-8"))):
         _fail("payload.observed_inventory.canonical_objects", "must be unique and sorted")
 
@@ -398,7 +538,7 @@ def _validate_report(payload: Any) -> None:
             if item[field] is not None:
                 _str(item[field], path + "." + field)
     if data_results:
-        raise _UnsupportedComponent("payload.data_invariant_results requires the approved query registry (G2)")
+        unsupported.append("payload.data_invariant_results requires the approved query registry (G2)")
 
     integrity = _exact(p["integrity_results"], "payload.integrity_results", {"integrity_check", "foreign_key_check", "baseline_comparison"})
     for check_name in ("integrity_check", "foreign_key_check"):
@@ -425,54 +565,25 @@ def _validate_report(payload: Any) -> None:
             _str(check["executed_capability_id"], "payload.integrity_results." + check_name + ".executed_capability_id")
     _enum(integrity["baseline_comparison"], "payload.integrity_results.baseline_comparison", {"EXACT", "DIFFERENT", "UNAVAILABLE"})
 
-    history = _exact(p["history_observation"], "payload.history_observation", {
-        "table_present", "table_schema_sql", "row_count", "raw_rows", "parsed_rows", "read_status",
-        "classification", "legacy_prefix_evidence_ids", "diagnostic_code", "ordering_deterministic",
-    })
-    _bool(history["table_present"], "payload.history_observation.table_present")
-    if history["table_schema_sql"] is not None:
-        _str(history["table_schema_sql"], "payload.history_observation.table_schema_sql", 0)
-    if history["row_count"] is not None:
-        _int(history["row_count"], "payload.history_observation.row_count")
-    _array(history["raw_rows"], "payload.history_observation.raw_rows")
-    for i, row in enumerate(history["raw_rows"]):
-        path = f"payload.history_observation.raw_rows[{i}]"
-        item = _exact(row, path, {"row_ordinal", "version_value", "migration_name_value", "raw_row_sha256"})
-        _int(item["row_ordinal"], path + ".row_ordinal")
-        _sha(item["raw_row_sha256"], path + ".raw_row_sha256")
-    _array(history["parsed_rows"], "payload.history_observation.parsed_rows")
-    for i, row in enumerate(history["parsed_rows"]):
-        path = f"payload.history_observation.parsed_rows[{i}]"
-        item = _exact(row, path, {"raw_row_ordinal", "version", "migration_name"})
-        _int(item["raw_row_ordinal"], path + ".raw_row_ordinal")
-        _int(item["version"], path + ".version")
-        _str(item["migration_name"], path + ".migration_name")
-    _enum(history["read_status"], "payload.history_observation.read_status", {"READ", "ABSENT", "ERROR"})
-    _enum(history["classification"], "payload.history_observation.classification", {
-        "EMPTY_DATABASE", "KNOWN_CLEAN", "KNOWN_LEGACY_V9", "HISTORY_ABSENT_SCHEMA_PRESENT",
-        "HISTORY_PARTIAL_OR_MALFORMED", "UNKNOWN_SCHEMA", "UNREADABLE_OR_UNSTABLE",
-    })
-    _strings(history["legacy_prefix_evidence_ids"], "payload.history_observation.legacy_prefix_evidence_ids")
-    if history["diagnostic_code"] is not None:
-        _str(history["diagnostic_code"], "payload.history_observation.diagnostic_code")
-    _bool(history["ordering_deterministic"], "payload.history_observation.ordering_deterministic")
+    _validate_history_observation(p["history_observation"])
 
-    for i, raw in enumerate(_array(p["limitations"], "payload.limitations")):
-        path = f"payload.limitations[{i}]"
-        item = _exact(raw, path, {"limitation_id", "severity", "check_id", "diagnostic_code", "description"})
-        for field in ("limitation_id", "check_id", "diagnostic_code", "description"):
-            _str(item[field], path + "." + field)
-        _enum(item["severity"], path + ".severity", {"INFO", "WARNING", "BLOCKING"})
     _enum(p["match_result"], "payload.match_result", {"EXACT_MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "INDETERMINATE", "BLOCKED"})
     rec = _exact(p["recommendation"], "payload.recommendation", {"action", "summary", "proposed_operation_ids"})
     _enum(rec["action"], "payload.recommendation.action", {"NO_ACTION", "REVIEW_REQUIRED", "STOP"})
     _str(rec["summary"], "payload.recommendation.summary", 1, 2048)
     _strings(rec["proposed_operation_ids"], "payload.recommendation.proposed_operation_ids")
     if p["authorization_reference"] is not None:
-        _exact(p["authorization_reference"], "payload.authorization_reference", {
+        auth_ref = _exact(p["authorization_reference"], "payload.authorization_reference", {
             "authorization_id", "artifact_id", "artifact_sha256", "decision", "received_at_utc",
         })
-        raise _UnsupportedComponent("payload.authorization_reference is association-only and requires cross-artifact binding")
+        _str(auth_ref["authorization_id"], "payload.authorization_reference.authorization_id")
+        _str(auth_ref["artifact_id"], "payload.authorization_reference.artifact_id")
+        _sha(auth_ref["artifact_sha256"], "payload.authorization_reference.artifact_sha256")
+        _enum(auth_ref["decision"], "payload.authorization_reference.decision", {"APPROVE_EXACT_SCOPE", "REJECT"})
+        _utc(auth_ref["received_at_utc"], "payload.authorization_reference.received_at_utc")
+        unsupported.append("payload.authorization_reference is association-only and requires cross-artifact binding")
+    if unsupported:
+        raise _UnsupportedComponent("; ".join(unsupported))
 
 
 def _validate_authorization(payload: Any) -> None:
