@@ -789,3 +789,47 @@ def test_authorization_structural_binding_rejects_each_mismatch(section, field, 
     with pytest.raises(ArtifactInputError) as caught:
         validate_authorization_artifact_binding(authorization, report, manifest)
     assert caught.value.check_id == "ARTIFACT_BINDING_MISMATCH"
+
+
+def test_authorization_binding_fails_closed_for_report_embedded_authorization_reference():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    report["payload"]["authorization_reference"] = {
+        "authorization_id": "authorization-1",
+        "artifact_id": "authorization-artifact-1",
+        "artifact_sha256": "a" * 64,
+        "decision": "REJECT",
+        "received_at_utc": "2026-12-11T00:00:00Z",
+    }
+    report["integrity"]["digest"] = envelope_digest(report)
+    authorization = _authorization_artifact_for(report, manifest)
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_authorization_artifact_binding(authorization, report, manifest)
+    assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
+
+
+def test_authorization_binding_fails_closed_for_explained_variance_approval():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    report["payload"]["match_result"] = "EXPLAINED_VARIANCE"
+    report["integrity"]["digest"] = envelope_digest(report)
+    authorization = _authorization_artifact_for(report, manifest)
+    authorization["payload"]["decision"] = "APPROVE_EXACT_SCOPE"
+    authorization["integrity"]["digest"] = envelope_digest(authorization)
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_authorization_artifact_binding(authorization, report, manifest)
+    assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
+
+
+def test_exact_match_approval_rejects_nonempty_approved_variance_ids():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    report["payload"]["match_result"] = "EXACT_MATCH"
+    report["integrity"]["digest"] = envelope_digest(report)
+    authorization = _authorization_artifact_for(report, manifest)
+    authorization["payload"]["decision"] = "APPROVE_EXACT_SCOPE"
+    authorization["payload"]["approved_variance_ids"] = ["variance-1"]
+    authorization["integrity"]["digest"] = envelope_digest(authorization)
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_authorization_artifact_binding(authorization, report, manifest)
+    assert caught.value.check_id == "ARTIFACT_BINDING_MISMATCH"
