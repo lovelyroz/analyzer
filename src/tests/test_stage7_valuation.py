@@ -1192,7 +1192,7 @@ def test_p6_production_path_real_stage5_forecast(monkeypatch):
     )
     assert all(v is not None and math.isfinite(v) and v > 0 for v in eps_values)
     result = ValuationEngine().calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, forecast
+        1, 101, "PETROCHEMICAL", 1000.0, forecast,
         forecast_reliability_score=80.0,
     )
     assert result.target_pe_source == "TEST_ONLY_TARGET_PE"
