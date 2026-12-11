@@ -6578,3 +6578,34 @@ Task مستقل OPEN برای اجرای Milestone A ثبت شد. معیارها
 
 هیچ فایل SQLite، backup، snapshot، WAL/SHM یا filesystem باز/خوانده/تغییر داده نشد. هیچ migration، ORM، SQL، module loading، clock، network، Runner، operation dispatch یا Recovery انجام نشد. Phase B و Recovery همچنان خارج از مجوزند.
 
+
+## §9.205 — Task 038: مالک تست‌های Parser/Schema را گذراند؛ بازبینی تطبیق Amendment 2 (2026-12-11)
+
+### نتیجهٔ تست مالک
+
+مالک فرمان ترکیبی زیر را اجرا کرد و نتیجه را گزارش داد: **31 passed in 0.30s**.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+این نتیجه، تست‌های فعلی Parser و Schema را تأیید می‌کند و جایگزین ثبت قبلی parser-only با 26 تست است. این نتیجه به‌تنهایی معیار رسمی Task را نمی‌بندد.
+
+### یافته‌های بازبینی منبع به پیاده‌سازی
+
+تطبیق مستقیم `src/preflight/recovery_artifact_schemas_v1.py` با DB-DES-039 Amendment 2 §§14.2–14.10 و DB-DES-049 چند شکاف واقعی را مشخص کرد:
+
+1. Snapshot فعلاً شناسه و digest مربوط به backup-set را دارد، اما ساختار کامل اعضای backup-set و قواعد آن (وجود یکتای MAIN_DB، semantics مربوط به sidecar غایب/حاضر، ترتیب roleها و قیود طول/hash) هنوز اعتبارسنجی نمی‌شود.
+2. `history_observation.raw_rows[]` فعلاً ordinal و digest را بررسی می‌کند، اما typed valueهای `version_value` و `migration_name_value` و قیود کامل raw-row را مطابق Amendment 2 enforce نمی‌کند.
+3. اعتبارسنجی Report در اولین capture component پشتیبانی‌نشده متوقف می‌شود؛ در نتیجه فیلدهای ساختاری بعدی همان Report در همان pass بررسی نمی‌شوند. الگوی توقف زودهنگام در بخش‌هایی از Manifest نیز وجود دارد.
+4. قرارداد nested SQLite object definitions شامل virtual/shadow table، constraint، index term، trigger/view و variance هنوز کامل نیست؛ وجود یک object opaque به معنی پشتیبانی معنایی نیست.
+5. cross-artifact binding هنوز کامل نیست. هیچ placeholder registry اضافه نمی‌شود و G8 composite proposal خارج از دامنهٔ تصمیم پذیرفته‌شده hard-code نمی‌شود.
+
+این موارد شکاف پیاده‌سازی‌اند، نه شکست تست‌های 31گانه. در batch بعدی باید schemaها و fixtureها بر اساس Amendment 2 تکمیل شوند و نبود registry همچنان fail-closed بماند.
+
+### وضعیت و مرزبندی
+
+- Task 038: **OPEN، 0/8 معیار رسمی**؛ هیچ معیار با نتیجهٔ تست به‌تنهایی بسته نشد.
+- داشبورد بدون تغییر: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task؛ پیشرفت وزنی 61%.
+- هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، Runner، operation dispatch یا Recovery انجام نشد. Phase B و Operational Recovery همچنان خارج از مجوزند.
+- Implementation note: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` به‌روزرسانی شد.
