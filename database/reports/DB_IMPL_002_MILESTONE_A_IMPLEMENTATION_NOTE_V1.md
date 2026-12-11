@@ -363,7 +363,9 @@ The function:
 - compares Authorization snapshot, Manifest, and preflight identity/hash bindings to the supplied Report/Manifest;
 - recomputes operation, postcondition, and restore-plan composite digests from the exact full ordered Manifest values and compares the corresponding ordered IDs;
 - compares Authorization target_lineage with Manifest target_lineage;
-- returns only `STRUCTURAL_AUTHORIZATION_BINDING_MATCH`, never an authenticated, approved, authorized, or Recovery-executable result.
+- returns only `STRUCTURAL_AUTHORIZATION_BINDING_MATCH`, never an authenticated, approved, authorized, or Recovery-executable result;
+- fails closed if Report embeds an Authorization digest that would create a circular report↔authorization hash dependency;
+- fails closed for `APPROVE_EXACT_SCOPE` + `EXPLAINED_VARIANCE` because the observed-variance binding projection is not yet supported, and rejects non-empty approved variance IDs for `EXACT_MATCH`.
 
 ### Regression coverage
 
@@ -384,5 +386,5 @@ Added a synthetic positive case and 17 independent mismatch cases covering snaps
 
 ### GitHub changes
 
-- `src/preflight/recovery_artifact_schemas_v1.py` — commit `4b38a56bfa6291743973fff9135f5755928e6413`.
-- `src/tests/test_recovery_artifact_schemas_v1.py` — commit `fb2c7d708ab90271340e02b22788b399ed9afae1`.
+- `src/preflight/recovery_artifact_schemas_v1.py` — initial commit `4b38a56bfa6291743973fff9135f5755928e6413`; fail-closed correction commit `28f13c24f6d1ba26cd178e889c5bf507e380864c`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — initial commit `fb2c7d708ab90271340e02b22788b399ed9afae1`; fail-closed regression commit `a6367bf77af77bf993d4475f42cf4c55d2089d12`.
