@@ -7,10 +7,25 @@ from src.preflight.recovery_artifacts import ArtifactInputError, canonical_json_
 from src.preflight.recovery_artifact_schemas_v1 import (
     _validate_backup_set,
     _validate_history_observation,
+    _validate_canonical_definition,
     _validate_manifest,
     _validate_report,
     validate_artifact_structure,
 )
+
+
+def _table_canonical_definition():
+    return {
+        "columns": [{
+            "ordinal": 0, "name": "id", "declared_type": "INTEGER", "not_null": True,
+            "default_sql": None, "primary_key_ordinal": 1, "hidden_code": 0,
+            "collation": None, "generated_kind": "NONE",
+        }],
+        "constraints": [],
+        "without_rowid": False,
+        "strict": False,
+        "raw_sql": "CREATE TABLE synthetic(id INTEGER PRIMARY KEY)",
+    }
 
 
 def _manifest_artifact():
@@ -157,12 +172,54 @@ def test_manifest_canonical_definition_fails_closed_without_g4_parser_profile():
     artifact = _manifest_artifact()
     descriptor = artifact["payload"]["expected_inventory"]["objects"][0]
     descriptor["requiredness"] = "REQUIRED"
-    descriptor["canonical_definition"] = {"raw_sql": "CREATE TABLE synthetic(x)"}
+    descriptor["canonical_definition"] = _table_canonical_definition()
     descriptor["definition_sha256"] = "d" * 64
     artifact["integrity"]["digest"] = envelope_digest(artifact)
     with pytest.raises(ArtifactInputError) as caught:
         validate_artifact_structure(artifact)
     assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
+
+
+def test_table_canonical_definition_rejects_unknown_column_members():
+    definition = _table_canonical_definition()
+    definition["columns"][0]["surprise"] = True
+    with pytest.raises(ArtifactInputError, match="unknown members"):
+        _validate_canonical_definition("table", definition, "synthetic")
+
+
+@pytest.mark.parametrize("kind,definition", [
+    ("view", {"raw_sql": "CREATE VIEW v AS SELECT 1", "select_sql": "SELECT 1"}),
+    ("sequence", {"table_name": "synthetic", "sequence_value": 3}),
+    ("virtual_table", {
+        "module_name": "synthetic_module", "module_arguments_raw": "arg",
+        "create_sql_raw": "CREATE VIRTUAL TABLE v USING synthetic_module(arg)",
+        "module_identity": {
+            "module_name": "synthetic_module", "implementation_id": None,
+            "implementation_version": None, "safe_read_profile_id": None,
+            "trusted_registration_evidence_id": None,
+        },
+    }),
+    ("shadow_table", {
+        "owning_virtual_table": "v", "module_name": "synthetic_module",
+        "classification_source": "TABLE_LIST", "raw_sql": None, "observed_columns": [],
+    }),
+])
+def test_simple_canonical_object_definitions_have_closed_world_shapes(kind, definition):
+    _validate_canonical_definition(kind, definition, "synthetic")
+
+
+def test_virtual_table_module_identity_must_match_declared_module():
+    definition = {
+        "module_name": "synthetic_module", "module_arguments_raw": "",
+        "create_sql_raw": "CREATE VIRTUAL TABLE v USING synthetic_module",
+        "module_identity": {
+            "module_name": "different_module", "implementation_id": None,
+            "implementation_version": None, "safe_read_profile_id": None,
+            "trusted_registration_evidence_id": None,
+        },
+    }
+    with pytest.raises(ArtifactInputError, match="must match module_name"):
+        _validate_canonical_definition("virtual_table", definition, "synthetic")
 
 
 def test_manifest_rejects_attachment_for_non_index_or_trigger_object():
