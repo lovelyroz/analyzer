@@ -1,0 +1,491 @@
+"""Closed-world structural schema checks for Recovery Artifact V1.
+
+This layer validates only schema structure. It does not authenticate identities,
+resolve registries, inspect SQLite, evaluate expiry, or authorize Recovery.
+"""
+from __future__ import annotations
+
+import re
+from typing import Any, Mapping
+
+from .recovery_artifacts import ArtifactInputError, validate_artifact_envelope
+
+
+class _UnsupportedComponent(Exception):
+    pass
+
+
+def _fail(path: str, message: str, check_id: str = "INVALID_ARTIFACT_SCHEMA") -> None:
+    raise ArtifactInputError(check_id, f"{path}: {message}")
+
+
+def _obj(value: Any, path: str, required: set[str], optional: set[str] = frozenset()) -> dict:
+    if not isinstance(value, dict):
+        _fail(path, "must be an object")
+    keys = set(value)
+    missing = required - keys
+    extra = keys - required - set(optional)
+    if missing:
+        _fail(path, "missing required members: " + ",".join(sorted(missing)))
+    if extra:
+        _fail(path, "unknown members: " + ",".join(sorted(extra)))
+    return value
+
+
+def _str(value: Any, path: str, minimum: int = 1, maximum: int = 4096) -> str:
+    if not isinstance(value, str) or not minimum <= len(value) <= maximum or value != value.strip():
+        _fail(path, "must be a bounded non-empty string without outer whitespace")
+    return value
+
+
+def _sha(value: Any, path: str) -> str:
+    if not isinstance(value, str) or re.fullmatch(r"[0-9a-f]{64}", value) is None:
+        _fail(path, "must be lowercase SHA-256")
+    return value
+
+
+def _int(value: Any, path: str, minimum: int = 0) -> int:
+    if isinstance(value, bool) or not isinstance(value, int) or value < minimum:
+        _fail(path, "must be an integer in the permitted range")
+    return value
+
+
+def _bool(value: Any, path: str) -> bool:
+    if not isinstance(value, bool):
+        _fail(path, "must be boolean")
+    return value
+
+
+def _enum(value: Any, path: str, allowed: set[str]) -> str:
+    if not isinstance(value, str) or value not in allowed:
+        _fail(path, "contains an unsupported enum value")
+    return value
+
+
+def _array(value: Any, path: str, minimum: int = 0) -> list:
+    if not isinstance(value, list) or len(value) < minimum:
+        _fail(path, "must be an array with the required minimum length")
+    return value
+
+
+def _strings(value: Any, path: str, minimum: int = 0, *, sorted_unique: bool = False) -> list[str]:
+    items = _array(value, path, minimum)
+    for i, item in enumerate(items):
+        _str(item, f"{path}[{i}]")
+    if len(set(items)) != len(items):
+        _fail(path, "duplicate array values are forbidden")
+    if sorted_unique and items != sorted(items, key=lambda s: s.encode("utf-8")):
+        _fail(path, "set-like array must use UTF-8 bytewise ordering")
+    return items
+
+
+def _exact(value: Any, path: str, fields: set[str]) -> dict:
+    return _obj(value, path, fields)
+
+
+def _validate_source_evidence(items: Any) -> None:
+    seen: set[str] = set()
+    for i, item in enumerate(_array(items, "payload.source_evidence", 1)):
+        p = f"payload.source_evidence[{i}]"
+        obj = _exact(item, p, {"evidence_id", "kind", "locator", "sha256", "captured_at_utc", "provenance_note"})
+        evidence_id = _str(obj["evidence_id"], p + ".evidence_id", 1, 128)
+        if evidence_id in seen:
+            _fail(p, "evidence_id must be unique")
+        seen.add(evidence_id)
+        _enum(obj["kind"], p + ".kind", {"source_control_commit", "release_artifact", "schema_snapshot", "owner_attestation", "other_traceable_artifact"})
+        _str(obj["locator"], p + ".locator")
+        _sha(obj["sha256"], p + ".sha256")
+        _utc(obj["captured_at_utc"], p + ".captured_at_utc")
+        _str(obj["provenance_note"], p + ".provenance_note", 1, 2048)
+
+
+def _utc(value: Any, path: str) -> None:
+    from datetime import datetime
+    if not isinstance(value, str) or re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z", value) is None:
+        _fail(path, "must be RFC 3339 UTC with literal Z")
+    try:
+        datetime.fromisoformat(value[:-1] + "+00:00")
+    except ValueError:
+        _fail(path, "must be a real UTC timestamp")
+
+
+def _validate_manifest(payload: Any) -> None:
+    p = _exact(payload, "payload", {
+        "manifest_id", "manifest_version", "status", "target_lineage", "source_evidence",
+        "sqlite_compatibility", "canonicalization", "expected_inventory", "data_invariants",
+        "integrity_baseline", "postconditions", "recovery_scope", "backup_restore",
+        "verifier_requirement", "approval_policy",
+    })
+    _str(p["manifest_id"], "payload.manifest_id", 1, 128)
+    _str(p["manifest_version"], "payload.manifest_version", 1, 64)
+    _enum(p["status"], "payload.status", {"DRAFT", "REVIEWED", "APPROVED_FOR_MATCHING", "RETIRED"})
+    _str(p["target_lineage"], "payload.target_lineage", 1, 128)
+    _validate_source_evidence(p["source_evidence"])
+
+    q = _exact(p["sqlite_compatibility"], "payload.sqlite_compatibility", {
+        "minimum_version", "maximum_version", "required_compile_options",
+        "forbidden_compile_options", "required_capabilities",
+    })
+    _str(q["minimum_version"], "payload.sqlite_compatibility.minimum_version")
+    if q["maximum_version"] is not None:
+        _str(q["maximum_version"], "payload.sqlite_compatibility.maximum_version")
+    for name in ("required_compile_options", "forbidden_compile_options", "required_capabilities"):
+        _strings(q[name], "payload.sqlite_compatibility." + name, sorted_unique=True)
+
+    q = _exact(p["canonicalization"], "payload.canonicalization", {
+        "profile_id", "profile_version", "algorithm", "inventory_algorithm",
+        "object_digest_algorithm", "object_domain_prefix",
+    })
+    for name in ("profile_id", "profile_version", "inventory_algorithm"):
+        _str(q[name], "payload.canonicalization." + name)
+    if q["algorithm"] != "RFC8785-JCS" or q["object_digest_algorithm"] != "SHA-256":
+        _fail("payload.canonicalization", "algorithm profile is not V1")
+    if q["object_domain_prefix"] != "ANALYZER-SQLITE-OBJECT-V1\n":
+        _fail("payload.canonicalization.object_domain_prefix", "does not match V1")
+
+    inv = _exact(p["expected_inventory"], "payload.expected_inventory", {"objects", "unknown_object_policy"})
+    if inv["unknown_object_policy"] != "REJECT_UNLESS_EXPLICITLY_LISTED":
+        _fail("payload.expected_inventory.unknown_object_policy", "unsupported policy")
+    seen_objects: list[tuple[str, str]] = []
+    for i, raw in enumerate(_array(inv["objects"], "payload.expected_inventory.objects", 1)):
+        path = f"payload.expected_inventory.objects[{i}]"
+        item = _exact(raw, path, {
+            "object_type", "object_name", "attached_to", "requiredness", "canonical_definition",
+            "definition_sha256", "variance_policy", "allowed_variances",
+        })
+        kind = _enum(item["object_type"], path + ".object_type", {
+            "table", "index", "trigger", "view", "sequence", "virtual_table", "shadow_table"
+        })
+        name = _str(item["object_name"], path + ".object_name")
+        seen_objects.append((kind, name))
+        if item["attached_to"] is not None:
+            _str(item["attached_to"], path + ".attached_to")
+        requiredness = _enum(item["requiredness"], path + ".requiredness", {"REQUIRED", "OPTIONAL", "FORBIDDEN"})
+        if requiredness == "FORBIDDEN":
+            if item["canonical_definition"] is not None or item["definition_sha256"] is not None:
+                _fail(path, "FORBIDDEN object must have null definition and digest")
+        else:
+            if not isinstance(item["canonical_definition"], dict):
+                _fail(path + ".canonical_definition", "must be an object")
+            _sha(item["definition_sha256"], path + ".definition_sha256")
+            # Object DDL schemas depend on the versioned SQLite parser profile (G4/G10).
+            raise _UnsupportedComponent(f"{path}.canonical_definition requires a versioned canonical parser profile")
+        _enum(item["variance_policy"], path + ".variance_policy", {"EXACT_ONLY", "ALLOWLISTED_VARIANCE"})
+        variances = _array(item["allowed_variances"], path + ".allowed_variances")
+        if item["variance_policy"] == "EXACT_ONLY" and variances:
+            _fail(path + ".allowed_variances", "must be empty under EXACT_ONLY")
+        if variances:
+            raise _UnsupportedComponent(path + ".allowed_variances requires the approved field-path profile")
+    if seen_objects != sorted(set(seen_objects), key=lambda pair: (pair[0].encode("utf-8"), pair[1].encode("utf-8"))):
+        _fail("payload.expected_inventory.objects", "descriptors must be unique and sorted by (object_type, object_name)")
+
+    # G2 is intentionally unavailable: only an empty invariant list is structurally admissible now.
+    if _array(p["data_invariants"], "payload.data_invariants"):
+        raise _UnsupportedComponent("payload.data_invariants requires the approved query registry (G2)")
+
+    base = _exact(p["integrity_baseline"], "payload.integrity_baseline", {
+        "integrity_check_expected", "foreign_key_check_expected", "comparison_policy", "baseline_id",
+    })
+    if base["integrity_check_expected"] != ["ok"] or base["foreign_key_check_expected"] != [] or base["comparison_policy"] != "EXACT":
+        _fail("payload.integrity_baseline", "does not match the exact V1 baseline")
+    _str(base["baseline_id"], "payload.integrity_baseline.baseline_id")
+
+    post_ids: list[str] = []
+    for i, raw in enumerate(_array(p["postconditions"], "payload.postconditions")):
+        path = f"payload.postconditions[{i}]"
+        item = _exact(raw, path, {"postcondition_id", "check_id", "parameters", "expected_result", "description"})
+        post_ids.append(_str(item["postcondition_id"], path + ".postcondition_id"))
+        _str(item["check_id"], path + ".check_id")
+        if not isinstance(item["parameters"], dict) or not isinstance(item["expected_result"], dict):
+            _fail(path, "parameters and expected_result must be typed JSON objects")
+        _str(item["description"], path + ".description")
+    if len(post_ids) != len(set(post_ids)):
+        _fail("payload.postconditions", "postcondition_id must be unique")
+
+    scope = _exact(p["recovery_scope"], "payload.recovery_scope", {"target_lineage", "operations", "forbidden_operations"})
+    if scope["target_lineage"] != p["target_lineage"]:
+        _fail("payload.recovery_scope.target_lineage", "must equal Manifest target_lineage")
+    operations = _array(scope["operations"], "payload.recovery_scope.operations", 1)
+    operation_ids: list[str] = []
+    for i, raw in enumerate(operations):
+        path = f"payload.recovery_scope.operations[{i}]"
+        item = _exact(raw, path, {"operation_id", "operation_type", "target_objects", "inputs", "preconditions", "postconditions", "description"})
+        operation_ids.append(_str(item["operation_id"], path + ".operation_id"))
+        _str(item["operation_type"], path + ".operation_type")
+        _strings(item["target_objects"], path + ".target_objects")
+        if not isinstance(item["inputs"], dict):
+            _fail(path + ".inputs", "must be an object")
+        for field in ("preconditions", "postconditions"):
+            _array(item[field], path + "." + field)
+        _str(item["description"], path + ".description")
+    if len(operation_ids) != len(set(operation_ids)):
+        _fail("payload.recovery_scope.operations", "operation_id must be unique")
+    _strings(scope["forbidden_operations"], "payload.recovery_scope.forbidden_operations", sorted_unique=True)
+    required_forbidden = {"INFER_MIGRATION_HISTORY", "INSERT_SYNTHETIC_HISTORY", "DELETE_UNKNOWN_OBJECT", "OVERWRITE_SOURCE_BACKUP"}
+    if not required_forbidden.issubset(set(scope["forbidden_operations"])):
+        _fail("payload.recovery_scope.forbidden_operations", "required forbidden operation is absent")
+
+    backup = _exact(p["backup_restore"], "payload.backup_restore", {
+        "restore_plan_id", "backup_method_id", "wal_policy", "backup_retention",
+        "restore_method_id", "rollback_required", "source_backup_immutable",
+    })
+    _str(backup["restore_plan_id"], "payload.backup_restore.restore_plan_id")
+    _str(backup["backup_method_id"], "payload.backup_restore.backup_method_id")
+    _enum(backup["wal_policy"], "payload.backup_restore.wal_policy", {"SQLITE_CONSISTENT_SNAPSHOT_REQUIRED"})
+    _str(backup["backup_retention"], "payload.backup_restore.backup_retention")
+    _str(backup["restore_method_id"], "payload.backup_restore.restore_method_id")
+    if backup["rollback_required"] is not True or backup["source_backup_immutable"] is not True:
+        _fail("payload.backup_restore", "rollback_required and source_backup_immutable must be true")
+
+    verifier = _exact(p["verifier_requirement"], "payload.verifier_requirement", {
+        "verifier_id", "minimum_version", "accepted_build_sha256", "capability_profile_id",
+    })
+    _str(verifier["verifier_id"], "payload.verifier_requirement.verifier_id")
+    _str(verifier["minimum_version"], "payload.verifier_requirement.minimum_version")
+    hashes = _strings(verifier["accepted_build_sha256"], "payload.verifier_requirement.accepted_build_sha256", 1, sorted_unique=True)
+    for i, digest in enumerate(hashes):
+        _sha(digest, f"payload.verifier_requirement.accepted_build_sha256[{i}]")
+    _str(verifier["capability_profile_id"], "payload.verifier_requirement.capability_profile_id")
+
+    policy = _exact(p["approval_policy"], "payload.approval_policy", {
+        "required_approver_count", "allowed_identity_schemes", "variance_approval_required", "approval_scope",
+    })
+    _int(policy["required_approver_count"], "payload.approval_policy.required_approver_count", 1)
+    _strings(policy["allowed_identity_schemes"], "payload.approval_policy.allowed_identity_schemes", 1, sorted_unique=True)
+    if policy["variance_approval_required"] is not True:
+        _fail("payload.approval_policy.variance_approval_required", "must be true")
+    if policy["approval_scope"] != "EXACT_SNAPSHOT_AND_OPERATION_SET":
+        _fail("payload.approval_policy.approval_scope", "unsupported approval scope")
+
+
+def _validate_report(payload: Any) -> None:
+    p = _exact(payload, "payload", {
+        "preflight_id", "snapshot", "environment", "manifest_reference", "observed_inventory",
+        "schema_fingerprint", "object_results", "data_invariant_results", "integrity_results",
+        "history_observation", "limitations", "match_result", "recommendation", "authorization_reference",
+    })
+    _str(p["preflight_id"], "payload.preflight_id")
+    snap = _exact(p["snapshot"], "payload.snapshot", {
+        "snapshot_id", "source_locator", "backup_artifact_id", "byte_length", "sha256_before",
+        "sha256_after", "stabilized_at_utc", "backup_method_id", "wal_sidecar_state",
+        "snapshot_consistency_evidence_id",
+    })
+    for field in ("snapshot_id", "source_locator", "backup_artifact_id", "backup_method_id", "snapshot_consistency_evidence_id"):
+        _str(snap[field], "payload.snapshot." + field)
+    _int(snap["byte_length"], "payload.snapshot.byte_length")
+    _sha(snap["sha256_before"], "payload.snapshot.sha256_before")
+    _sha(snap["sha256_after"], "payload.snapshot.sha256_after")
+    if snap["sha256_before"] != snap["sha256_after"]:
+        _fail("payload.snapshot", "sha256_before and sha256_after must match")
+    _utc(snap["stabilized_at_utc"], "payload.snapshot.stabilized_at_utc")
+    _enum(snap["wal_sidecar_state"], "payload.snapshot.wal_sidecar_state", {
+        "NOT_APPLICABLE", "COORDINATED_SET_INCLUDED", "CHECKPOINTED_BY_APPROVED_METHOD", "UNKNOWN"
+    })
+
+    env = _exact(p["environment"], "payload.environment", {
+        "os_name", "os_version", "runtime_name", "runtime_version", "sqlite_version",
+        "sqlite_source_id", "sqlite_compile_options", "verifier_id", "verifier_version",
+        "verifier_build_sha256", "capability_profile_id", "capability_results",
+    })
+    for field in ("os_name", "os_version", "runtime_name", "runtime_version", "sqlite_version", "verifier_id", "verifier_version", "capability_profile_id"):
+        _str(env[field], "payload.environment." + field)
+    if env["sqlite_source_id"] is not None:
+        _str(env["sqlite_source_id"], "payload.environment.sqlite_source_id")
+    _strings(env["sqlite_compile_options"], "payload.environment.sqlite_compile_options", sorted_unique=True)
+    _sha(env["verifier_build_sha256"], "payload.environment.verifier_build_sha256")
+    capability_ids: list[str] = []
+    for i, raw in enumerate(_array(env["capability_results"], "payload.environment.capability_results")):
+        path = f"payload.environment.capability_results[{i}]"
+        item = _exact(raw, path, {"capability_id", "available", "evidence"})
+        capability_ids.append(_str(item["capability_id"], path + ".capability_id"))
+        _bool(item["available"], path + ".available")
+        if item["evidence"] is not None:
+            _str(item["evidence"], path + ".evidence")
+    if capability_ids != sorted(set(capability_ids), key=lambda s: s.encode("utf-8")):
+        _fail("payload.environment.capability_results", "must be unique and sorted by capability_id")
+
+    ref = _exact(p["manifest_reference"], "payload.manifest_reference", {"manifest_id", "manifest_version", "artifact_id", "artifact_sha256"})
+    for field in ("manifest_id", "manifest_version", "artifact_id"):
+        _str(ref[field], "payload.manifest_reference." + field)
+    _sha(ref["artifact_sha256"], "payload.manifest_reference.artifact_sha256")
+
+    inv = _exact(p["observed_inventory"], "payload.observed_inventory", {"raw_capture", "canonical_objects", "capture_complete"})
+    if not isinstance(inv["raw_capture"], dict):
+        _fail("payload.observed_inventory.raw_capture", "must be an object")
+    _bool(inv["capture_complete"], "payload.observed_inventory.capture_complete")
+    canonical_keys: list[tuple[str, str]] = []
+    for i, raw in enumerate(_array(inv["canonical_objects"], "payload.observed_inventory.canonical_objects")):
+        path = f"payload.observed_inventory.canonical_objects[{i}]"
+        item = _exact(raw, path, {"object_type", "object_name", "object_sha256", "canonical_definition"})
+        kind = _enum(item["object_type"], path + ".object_type", {"table", "index", "trigger", "view", "sequence", "virtual_table", "shadow_table"})
+        name = _str(item["object_name"], path + ".object_name")
+        canonical_keys.append((kind, name))
+        _sha(item["object_sha256"], path + ".object_sha256")
+        if not isinstance(item["canonical_definition"], dict):
+            _fail(path + ".canonical_definition", "must be an object")
+        raise _UnsupportedComponent(path + ".canonical_definition requires the approved canonical parser profile")
+    if canonical_keys != sorted(set(canonical_keys), key=lambda pair: (pair[0].encode("utf-8"), pair[1].encode("utf-8"))):
+        _fail("payload.observed_inventory.canonical_objects", "must be unique and sorted")
+
+    fp = _exact(p["schema_fingerprint"], "payload.schema_fingerprint", {
+        "algorithm", "canonicalizer_id", "canonicalizer_version", "object_count", "root_sha256", "complete",
+    })
+    if fp["algorithm"] != "SHA-256":
+        _fail("payload.schema_fingerprint.algorithm", "must be SHA-256")
+    _str(fp["canonicalizer_id"], "payload.schema_fingerprint.canonicalizer_id")
+    _str(fp["canonicalizer_version"], "payload.schema_fingerprint.canonicalizer_version")
+    _int(fp["object_count"], "payload.schema_fingerprint.object_count")
+    _sha(fp["root_sha256"], "payload.schema_fingerprint.root_sha256")
+    _bool(fp["complete"], "payload.schema_fingerprint.complete")
+
+    # The result row schemas are known, but full comparison needs the G2/G4 registries.
+    if _array(p["object_results"], "payload.object_results"):
+        raise _UnsupportedComponent("payload.object_results requires Manifest binding and G4 parser profile")
+    if _array(p["data_invariant_results"], "payload.data_invariant_results"):
+        raise _UnsupportedComponent("payload.data_invariant_results requires the approved query registry (G2)")
+
+    integrity = _exact(p["integrity_results"], "payload.integrity_results", {"integrity_check", "foreign_key_check", "baseline_comparison"})
+    for check_name in ("integrity_check", "foreign_key_check"):
+        check = _exact(integrity[check_name], "payload.integrity_results." + check_name, {
+            "status", "rows", "diagnostic_code", "executed_capability_id",
+        })
+        _enum(check["status"], "payload.integrity_results." + check_name + ".status", {"PASS", "FAIL", "ERROR", "NOT_RUN"})
+        _array(check["rows"], "payload.integrity_results." + check_name + ".rows")
+        if check["diagnostic_code"] is not None:
+            _str(check["diagnostic_code"], "payload.integrity_results." + check_name + ".diagnostic_code")
+        if check["executed_capability_id"] is not None:
+            _str(check["executed_capability_id"], "payload.integrity_results." + check_name + ".executed_capability_id")
+    _enum(integrity["baseline_comparison"], "payload.integrity_results.baseline_comparison", {"EXACT", "DIFFERENT", "UNAVAILABLE"})
+
+    history = _exact(p["history_observation"], "payload.history_observation", {
+        "table_present", "table_schema_sql", "row_count", "raw_rows", "parsed_rows", "read_status",
+        "classification", "legacy_prefix_evidence_ids", "diagnostic_code", "ordering_deterministic",
+    })
+    _bool(history["table_present"], "payload.history_observation.table_present")
+    if history["table_schema_sql"] is not None:
+        _str(history["table_schema_sql"], "payload.history_observation.table_schema_sql", 0)
+    if history["row_count"] is not None:
+        _int(history["row_count"], "payload.history_observation.row_count")
+    _array(history["raw_rows"], "payload.history_observation.raw_rows")
+    for i, row in enumerate(history["raw_rows"]):
+        path = f"payload.history_observation.raw_rows[{i}]"
+        item = _exact(row, path, {"row_ordinal", "version_value", "migration_name_value", "raw_row_sha256"})
+        _int(item["row_ordinal"], path + ".row_ordinal")
+        _sha(item["raw_row_sha256"], path + ".raw_row_sha256")
+    _array(history["parsed_rows"], "payload.history_observation.parsed_rows")
+    for i, row in enumerate(history["parsed_rows"]):
+        path = f"payload.history_observation.parsed_rows[{i}]"
+        item = _exact(row, path, {"raw_row_ordinal", "version", "migration_name"})
+        _int(item["raw_row_ordinal"], path + ".raw_row_ordinal")
+        _int(item["version"], path + ".version")
+        _str(item["migration_name"], path + ".migration_name")
+    _enum(history["read_status"], "payload.history_observation.read_status", {"READ", "ABSENT", "ERROR"})
+    _enum(history["classification"], "payload.history_observation.classification", {
+        "EMPTY_DATABASE", "KNOWN_CLEAN", "KNOWN_LEGACY_V9", "HISTORY_ABSENT_SCHEMA_PRESENT",
+        "HISTORY_PARTIAL_OR_MALFORMED", "UNKNOWN_SCHEMA", "UNREADABLE_OR_UNSTABLE",
+    })
+    _strings(history["legacy_prefix_evidence_ids"], "payload.history_observation.legacy_prefix_evidence_ids")
+    if history["diagnostic_code"] is not None:
+        _str(history["diagnostic_code"], "payload.history_observation.diagnostic_code")
+    _bool(history["ordering_deterministic"], "payload.history_observation.ordering_deterministic")
+
+    for i, raw in enumerate(_array(p["limitations"], "payload.limitations")):
+        path = f"payload.limitations[{i}]"
+        item = _exact(raw, path, {"limitation_id", "severity", "check_id", "diagnostic_code", "description"})
+        for field in ("limitation_id", "check_id", "diagnostic_code", "description"):
+            _str(item[field], path + "." + field)
+        _enum(item["severity"], path + ".severity", {"INFO", "WARNING", "BLOCKING"})
+    _enum(p["match_result"], "payload.match_result", {"EXACT_MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "INDETERMINATE", "BLOCKED"})
+    rec = _exact(p["recommendation"], "payload.recommendation", {"action", "summary", "proposed_operation_ids"})
+    _enum(rec["action"], "payload.recommendation.action", {"NO_ACTION", "REVIEW_REQUIRED", "STOP"})
+    _str(rec["summary"], "payload.recommendation.summary", 1, 2048)
+    _strings(rec["proposed_operation_ids"], "payload.recommendation.proposed_operation_ids")
+    if p["authorization_reference"] is not None:
+        _exact(p["authorization_reference"], "payload.authorization_reference", {
+            "authorization_id", "artifact_id", "artifact_sha256", "decision", "received_at_utc",
+        })
+        raise _UnsupportedComponent("payload.authorization_reference is association-only and requires cross-artifact binding")
+
+
+def _validate_authorization(payload: Any) -> None:
+    p = _exact(payload, "payload", {
+        "authorization_id", "authorization_version", "decision", "approver_identity",
+        "approved_at_utc", "expires_at_utc", "identity_evidence", "snapshot_binding",
+        "manifest_binding", "preflight_binding", "operation_binding", "postcondition_binding",
+        "restore_plan_binding", "target_lineage", "approved_variance_ids", "decision_rationale",
+    })
+    _str(p["authorization_id"], "payload.authorization_id")
+    _str(p["authorization_version"], "payload.authorization_version")
+    _enum(p["decision"], "payload.decision", {"APPROVE_EXACT_SCOPE", "REJECT"})
+    identity = _exact(p["approver_identity"], "payload.approver_identity", {
+        "identity_scheme", "subject_id", "issuer", "display_name",
+    })
+    for field in ("identity_scheme", "subject_id", "issuer"):
+        _str(identity[field], "payload.approver_identity." + field)
+    if identity["display_name"] is not None:
+        _str(identity["display_name"], "payload.approver_identity.display_name")
+    _utc(p["approved_at_utc"], "payload.approved_at_utc")
+    _utc(p["expires_at_utc"], "payload.expires_at_utc")
+    if p["approved_at_utc"] >= p["expires_at_utc"]:
+        _fail("payload.expires_at_utc", "must be later than approved_at_utc")
+    evidence = _exact(p["identity_evidence"], "payload.identity_evidence", {
+        "evidence_type", "evidence_locator", "evidence_sha256", "verification_profile_id",
+    })
+    _enum(evidence["evidence_type"], "payload.identity_evidence.evidence_type", {
+        "SIGNED_ATTESTATION_REFERENCE", "AUDIT_RECORD_REFERENCE", "MANUAL_ATTESTATION_REFERENCE",
+    })
+    _str(evidence["evidence_locator"], "payload.identity_evidence.evidence_locator")
+    _sha(evidence["evidence_sha256"], "payload.identity_evidence.evidence_sha256")
+    _str(evidence["verification_profile_id"], "payload.identity_evidence.verification_profile_id")
+
+    bindings = {
+        "snapshot_binding": ({"snapshot_id", "backup_set_id", "backup_set_manifest_sha256"}, {"snapshot_id", "backup_set_id"}),
+        "manifest_binding": ({"manifest_id", "manifest_version", "manifest_artifact_id", "manifest_sha256"}, set()),
+        "preflight_binding": ({"preflight_id", "report_artifact_id", "report_sha256", "match_result"}, set()),
+        "operation_binding": ({"operation_ids", "operation_set_sha256"}, set()),
+        "postcondition_binding": ({"postcondition_ids", "postcondition_set_sha256"}, set()),
+        "restore_plan_binding": ({"restore_plan_id", "restore_plan_sha256"}, set()),
+    }
+    for name, (required, optional) in bindings.items():
+        item = _obj(p[name], "payload." + name, required, optional)
+        for key, value in item.items():
+            if key.endswith("_sha256"):
+                _sha(value, "payload." + name + "." + key)
+            elif key.endswith("_ids"):
+                _strings(value, "payload." + name + "." + key)
+            else:
+                _str(value, "payload." + name + "." + key)
+    _enum(p["preflight_binding"]["match_result"], "payload.preflight_binding.match_result", {
+        "EXACT_MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "INDETERMINATE", "BLOCKED",
+    })
+    if p["decision"] == "APPROVE_EXACT_SCOPE" and p["preflight_binding"]["match_result"] not in {"EXACT_MATCH", "EXPLAINED_VARIANCE"}:
+        _fail("payload.preflight_binding.match_result", "approval decision cannot approve this match result")
+    _str(p["target_lineage"], "payload.target_lineage")
+    _strings(p["approved_variance_ids"], "payload.approved_variance_ids", sorted_unique=True)
+    _str(p["decision_rationale"], "payload.decision_rationale", 1, 2048)
+    # Structural claims are checked; identity, expiry authority and binding to supplied artifacts are not.
+    raise _UnsupportedComponent("Authorization requires G6/G7 trust and cross-artifact verification; no authorization status is issued")
+
+
+def validate_artifact_structure(artifact: Mapping[str, Any]) -> str:
+    """Validate envelope and known V1 payload shape; return structural class only.
+
+    Returns VALID for a structurally complete non-Authorization Artifact. Authorization
+    is deliberately never returned as VALID/authorized by this Milestone A function.
+    """
+    validate_artifact_envelope(artifact)
+    artifact_type = artifact["artifact_type"]
+    try:
+        if artifact_type == "recovery_manifest":
+            _validate_manifest(artifact["payload"])
+        elif artifact_type == "preflight_report":
+            _validate_report(artifact["payload"])
+        elif artifact_type == "recovery_authorization":
+            _validate_authorization(artifact["payload"])
+        else:
+            _fail("artifact_type", "unsupported Artifact type", "UNSUPPORTED_ARTIFACT_TYPE")
+    except _UnsupportedComponent as exc:
+        raise ArtifactInputError(
+            "UNSUPPORTED_SCHEMA_COMPONENT", str(exc)
+        ) from None
+    return "VALID"
