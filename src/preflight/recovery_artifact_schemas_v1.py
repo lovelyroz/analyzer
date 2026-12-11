@@ -970,6 +970,38 @@ def validate_authorization_artifact_binding(
     auth = authorization_artifact["payload"]
     report = report_artifact["payload"]
     manifest = manifest_artifact["payload"]
+
+    # A Report that embeds the Authorization artifact digest while Authorization
+    # embeds this Report digest would create a circular hash dependency.
+    if report["authorization_reference"] is not None:
+        _fail(
+            "report.payload.authorization_reference",
+            "cannot be jointly bound to this Authorization without a separate non-circular reference contract",
+            "UNSUPPORTED_SCHEMA_COMPONENT",
+        )
+
+    # Variance approval needs a source-to-observed-variance projection that is
+    # not yet available in the supported structural contract.
+    if (
+        auth["decision"] == "APPROVE_EXACT_SCOPE"
+        and report["match_result"] == "EXPLAINED_VARIANCE"
+    ):
+        _fail(
+            "authorization.payload.approved_variance_ids",
+            "EXPLAINED_VARIANCE approval requires an unavailable observed-variance binding",
+            "UNSUPPORTED_SCHEMA_COMPONENT",
+        )
+    if (
+        auth["decision"] == "APPROVE_EXACT_SCOPE"
+        and report["match_result"] == "EXACT_MATCH"
+        and auth["approved_variance_ids"]
+    ):
+        _fail(
+            "authorization.payload.approved_variance_ids",
+            "EXACT_MATCH approval cannot include variance IDs",
+            "ARTIFACT_BINDING_MISMATCH",
+        )
+
     snapshot = report["snapshot"]
     operations = manifest["recovery_scope"]["operations"]
     postconditions = manifest["postconditions"]
