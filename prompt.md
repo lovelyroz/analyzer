@@ -1,140 +1,71 @@
-# S7-IMPLEMENT-068 — Task 029 Runtime Parameter Governance Hardening
+S7-IMPLEMENT-069
+<WritingBlock id="73169" variant="document"># S7-IMPLEMENT-069 — Parameter Registry Hardening and Regression
+Ownership and scope
+This is a Stage 7-only implementation task.
+- Work exclusively within Stage 7.
+- Database implementation and Database documentation belong to ChatGPT, not this agent.
+- Do not inspect, modify, or report work on Database files, Database Master Packet, migrations, schemas, ingestion, or operational database state.
+- Follow WORKFLOW_RULES.md.
+- Do not run pytest, migrations, the application, Git commands, or other execution commands. The owner runs tests.
+- Do not modify STAGE7_MASTER_WORKING_PACKET.md; report evidence and proposed status implications in reply.md only.
+Objective
+Continue the parameter-registry work reported in S7-IMPLEMENT-068.
 
-## مأموریت
+Review the current implementation and tests for:
+- src/valuation/parameters.py
+- src/tests/test_stage7_valuation.py
+Focus on ParameterEffectiveDateEvidenceError, resolve_parameter_set_as_of, ParameterRegistry, ParameterRecord, and ParameterSetVersion.
 
-پیشبرد اجرایی Task 029 / S7-T007 با تمرکز بر کنترل‌های runtime مربوط به Parameter Versioning، Effective-Date Evidence و جلوگیری از تغییر بی‌نسخهٔ پارامترهای مؤثر بر خروجی Valuation.
+Do not assume the previous report accurately describes the current code. Verify the actual implementation before changing anything.
+Required work
+1. Verify the S7-IMPLEMENT-068 change
+Determine whether the current implementation:
+- Rejects missing or invalid effective-date evidence wherever the existing contract requires it.
+- Preserves the distinction between undated Genesis parameters and dated parameter versions.
+- Does not silently treat Genesis as a historically valid as-of version.
+- Preserves immutable parameter records and version sets.
+- Rejects duplicate version identities consistently.
+- Resolves dated versions as-of the requested date without selecting a future version.
+- Produces deterministic, explicit errors for unsupported or insufficient evidence.
+Identify actual defects and fix them where the existing contracts and code provide sufficient authority.
+2. Add focused regression tests
+Add or improve tests for the behaviors above.
 
-این مأموریت صرفاً Audit نیست. باید کد و regression testهای لازم را بررسی و در محدودهٔ قراردادهای موجود پیاده‌سازی کنی.
+Tests must verify both successful and fail-closed paths. Preserve independent assertions for parameter selection, immutability, duplicate detection, and date-boundary behavior.
 
-هدف، بستن تمام بخش‌های فنی قابل‌اثبات Task 029 است؛ نه تولید شواهد تاریخی یا اعلام DONE بدون احراز همهٔ معیارها.
+Do not weaken, delete, skip, or broadly rewrite existing tests merely to obtain a passing result.
 
-## تصمیم‌های معماری قطعی
+Do not introduce test-only mechanisms that bypass production validation.
+3. Respect the evidence boundary
+The existing project does not provide an approved historical evidence contract for inventing new effective-date evidence fields or source-verification rules.
 
-1. `ParameterRecord` و `ParameterSetVersion` باید immutable باقی بمانند.
-2. `ParameterRegistry` نباید اجازهٔ version key تکراری یا انتخاب مبهم بدهد.
-3. انتخاب as-of فقط با نسخه‌ای مجاز است که تاریخ مؤثر معتبر و قابل‌استناد داشته باشد.
-4. Genesis بدون تاریخ هرگز جایگزین vintage تاریخی نمی‌شود.
-5. هیچ `effective_from` بدون evidence قابل‌ردیابی نباید به‌عنوان تاریخ معتبر تاریخی پذیرفته شود.
-6. هیچ تاریخ مؤثر از زمان ایجاد فایل، زمان اجرای برنامه، زمان فعلی یا تاریخ پایان دوره استنباط نشود.
-7. تغییر هر پارامتر مؤثر بر خروجی باید در یک نسخهٔ immutable و مستقل قابل‌ردیابی باشد.
-8. تغییر پارامتر درون یک نسخهٔ منتشرشده یا بازنویسی نسخهٔ قبلی ممنوع است.
-9. نبود evidence یا ambiguity باید fail-closed شود؛ نه اینکه با Genesis یا module constants جبران شود.
-10. تاریخچه، vintage، calibration یا validation ساختگی مطلقاً ممنوع است.
+Therefore:
+- Do not invent evidence schemas, source identifiers, approval workflows, timestamp semantics, or backdating rules.
+- Do not fabricate historical parameter vintages, calibration records, or validation evidence.
+- Do not claim that runtime evidence validation is complete if the necessary approved contract is absent.
+- If a criterion cannot be implemented without an owner-approved contract or genuine evidence, leave it explicitly unresolved and explain the exact blocker.
+4. Repair the latest reply.md section
+The final S7-IMPLEMENT-068 section currently contains corrupted Persian text/encoding.
 
-## مرحله اول — بررسی کامل مسیر مصرف پارامترها
-
-این فایل‌ها را بررسی کن:
-
-- `src/valuation/parameters.py`
-- `src/valuation/engine.py`
-- `src/valuation/service.py`
-- `src/tests/test_stage7_valuation.py`
-- سایر تست‌هایی که مستقیماً `ParameterRegistry`، `ParameterSetVersion` یا `resolve_parameter_set_as_of` را مصرف می‌کنند.
-
-تمام مسیرهای ساخت، ثبت، انتخاب و مصرف پارامتر را شناسایی کن.
-
-مشخص کن:
-- کدام پارامترها واقعاً در خروجی Valuation مؤثرند؛
-- آیا تمام پارامترهای مصرفی داخل registry هستند؛
-- آیا تغییر یک پارامتر می‌تواند بدون تغییر version identity وارد خروجی شود؛
-- آیا نسخهٔ انتخاب‌شده همان نسخه‌ای است که در audit metadata ثبت می‌شود؛
-- آیا مسیر legacy یا module constant می‌تواند از کنترل versioning عبور کند.
-
-## مرحله دوم — پیاده‌سازی runtime invariants
-
-بر اساس ساختار فعلی، این کنترل‌ها را پیاده‌سازی کن:
-
-### A. Immutable parameter-set publication
-
-- نسخهٔ منتشرشده نباید قابل‌تغییر باشد.
-- ساخت نسخهٔ جدید باید identity مستقل داشته باشد.
-- تغییر مقادیر مؤثر نباید باعث تغییر محتوای نسخهٔ موجود شود.
-- تکرار version identity باید رد شود.
-- ثبت نسخه‌ای با محتوای متفاوت ولی identity یکسان باید fail-closed شود.
-
-### B. Model/version consistency
-
-- تفاوت میان model identity و parameter-set identity را حفظ کن.
-- اگر در قرارداد موجود هر دو مفهوم مستقل هستند، آن‌ها را یکی نکن.
-- تغییر پارامترهای مؤثر باید با یک version identity جدید قابل‌ردیابی باشد.
-- از تحمیل تغییر معنایی یا financial policy جدید به `MODEL_VERSION` خودداری کن.
-- اگر قرارداد فعلی برای تشخیص تغییر material کافی نیست، دقیقاً مرز فنی را مشخص کن و fallback نساز.
-
-### C. Effective-date evidence boundary
-
-- نسخهٔ تاریخ‌دار بدون evidence قابل‌ردیابی نباید در انتخاب تاریخی واجد شرایط باشد.
-- نسخهٔ فاقد evidence نباید با صرف داشتن `effective_from` معتبر تلقی شود.
-- ترتیب زمانی نسخه‌ها و هم‌پوشانی تاریخ‌ها باید کنترل شود.
-- backdating بدون شواهد باید fail-closed شود.
-- Genesis همچنان undated و غیرقابل‌استفاده برای انتخاب تاریخی باقی بماند.
-
-برای تعریف evidence schema، فقط از قراردادهای موجود و تأییدشده استفاده کن. اگر قرارداد مشخصی برای نوع evidence، authority، زمان ثبت و منبع آن وجود ندارد، هیچ ساختار یا معنای تأییدنشده‌ای جعل نکن. در این حالت، مرز پذیرش را fail-closed نگه دار و مانع را مستند کن.
-
-### D. Consumer enforcement
-
-بررسی کن که Engine و Service فقط پارامترهای متعلق به نسخهٔ انتخاب‌شده را مصرف کنند.
-
-- fallback خاموش به module constants ممنوع است.
-- snapshot ثبت‌شده باید دقیقاً با پارامترهای مصرف‌شده تطبیق داشته باشد.
-- نسخهٔ نامعتبر یا فاقد پارامتر اجباری باید قبل از محاسبه رد شود.
-- در metadata نباید ادعای PIT یا historical validity بدون evidence ثبت شود.
-
-## مرحله سوم — Regression tests
-
-تست‌های هدفمند اضافه کن برای:
-
-1. تغییر پارامتر پس از انتشار نسخه.
-2. ثبت دوبارهٔ version identity با مقادیر متفاوت.
-3. استفاده از `effective_from` بدون evidence.
-4. تاریخ‌گذاری backdated بدون مدرک.
-5. هم‌پوشانی نسخه‌های تاریخ‌دار.
-6. انتخاب as-of در نبود نسخهٔ واجد شرایط.
-7. جلوگیری از انتخاب Genesis به‌عنوان نسخهٔ تاریخی.
-8. اطمینان از تطابق consumed parameter snapshot و نسخهٔ انتخاب‌شده.
-9. جلوگیری از fallback به module constants.
-10. عدم تغییر رفتار مسیرهای مستقل Valuation.
-
-هیچ assertion موجودی را برای سبزکردن تست‌ها حذف یا تضعیف نکن.
-
-## مرحله چهارم — مرزهای خارج از اختیار این Batch
-
-موارد زیر را تولید یا جعل نکن:
-
-- Historical Parameter Vintages واقعی
-- Calibration records
-- Validation records
-- Historical Benchmark P/E observations
-- EPS source mapping یا period basis
-- Publication/availability timestamps
-- Market-history pairing rules
-
-وابستگی‌های 023، 024 و 052 را مستقل نگه دار.
-
-هیچ دیتابیس عملیاتی، backup، snapshot، WAL/SHM، SQL، ORM یا Migration را لمس نکن.
-
-## مرحله پنجم — گزارش و تحویل
-
-در `reply.md` گزارش کامل این Batch را ثبت کن:
-
-- تغییرات فایل‌به‌فایل
-- invariants جدید
-- مسیرهای runtime تحت پوشش
-- تست‌های جدید
-- مواردی که واقعاً بسته شده‌اند
-- مواردی که به شواهد اصیل یا تصمیم مالی نیاز دارند
-- محدودیت‌های باقی‌مانده برای Task 029
-- وابستگی‌های 023، 024 و 052
-
-وضعیت Task 029 را فقط بر اساس شواهد واقعی تغییر بده. رسیدن به ۸/۸ در شمارش ظاهری یا ثبت تست به‌تنهایی مجوز DONE نیست.
-
-وضعیت Dashboard و Taskهای دیگر را بدون شاهد جدید تغییر نده.
-
-## محدودیت اجرا
-
-- تست اجرا نکن؛ مالک پس از Sync اجرا خواهد کرد.
-- Migration، database write و دسترسی به دیتابیس عملیاتی ممنوع است.
-- هیچ commit یا push انجام نده.
-- فقط کد، تست و گزارش لازم را تغییر بده.
-- نتیجه را با فهرست فایل‌های تغییرکرده و فرمان‌های دقیق تست برای مالک تحویل بده.
-
-**معیار موفقیت:** تقویت واقعی runtime governance پارامترها، بدون جعل temporal evidence و بدون ادعای تاریخی یا PIT غیرقابل‌اثبات.
+Repair only that section using the actual code and test changes as evidence.
+- Preserve the historical sections of reply.md.
+- Do not rewrite or remove old reports.
+- Clearly distinguish implemented behavior, unverified behavior, missing evidence, and tests awaiting owner execution.
+- Do not claim tests passed.
+- Record the exact files changed and the exact pytest commands for the owner.
+Constraints
+- No Database files or Database tasks.
+- No Stage 7 Master Packet or dashboard edits.
+- No migrations, database access, persistence changes, or historical data fabrication.
+- No unrelated refactoring.
+- No test execution.
+- Do not claim Task 029 or Task 030 is DONE.
+Required handoff
+Update reply.md with a concise report containing:
+1. Actual defects found in the current parameter-registry implementation.
+2. Exact implementation and test changes.
+3. Any remaining contract/evidence blockers.
+4. Exact files changed.
+5. Exact pytest commands for the owner to run.
+6. A clear statement that tests were not executed by the agent.
+If no safe implementation change is possible, explain why and provide the smallest concrete next action that does not require inventing an unapproved contract.</WritingBlock>

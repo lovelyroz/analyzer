@@ -174,43 +174,64 @@ def _quote_string(value: str) -> str:
     return json.dumps(value, ensure_ascii=False, separators=(",", ":"), allow_nan=False)
 
 
-def _canonicalize(value: Any) -> str:
+def _canonicalize(value: Any, output: bytearray, artifact_key: str) -> None:
+    """Append canonical UTF-8 incrementally, enforcing the output ceiling before growth."""
+    def append(part: str) -> None:
+        encoded = part.encode("utf-8", errors="strict")
+        if len(output) + len(encoded) > RESOURCE_PROFILE_V1.max_canonical_bytes:
+            raise ArtifactInputError(
+                "LIMIT_CANONICAL_BYTES",
+                "canonical UTF-8 output exceeds the profile limit",
+                artifact_key,
+            )
+        output.extend(encoded)
+
     if value is None:
-        return "null"
-    if value is True:
-        return "true"
-    if value is False:
-        return "false"
-    if isinstance(value, int):
+        append("null")
+    elif value is True:
+        append("true")
+    elif value is False:
+        append("false")
+    elif isinstance(value, int):
         if value < SAFE_INTEGER_MIN or value > SAFE_INTEGER_MAX:
             raise ValueError("integer outside safe range")
-        return str(value)
-    if isinstance(value, str):
-        return _quote_string(value)
-    if isinstance(value, list):
-        return "[" + ",".join(_canonicalize(item) for item in value) + "]"
-    if isinstance(value, dict):
+        append(str(value))
+    elif isinstance(value, str):
+        append(_quote_string(value))
+    elif isinstance(value, list):
+        append("[")
+        for index, item in enumerate(value):
+            if index:
+                append(",")
+            _canonicalize(item, output, artifact_key)
+        append("]")
+    elif isinstance(value, dict):
+        append("{")
         keys = sorted(value, key=_utf16_sort_key)
-        return "{" + ",".join(
-            _quote_string(key) + ":" + _canonicalize(value[key]) for key in keys
-        ) + "}"
-    raise ValueError("unsupported canonical JSON value")
+        for index, key in enumerate(keys):
+            if index:
+                append(",")
+            append(_quote_string(key))
+            append(":")
+            _canonicalize(value[key], output, artifact_key)
+        append("}")
+    else:
+        raise ValueError("unsupported canonical JSON value")
 
 
 def canonical_json_bytes(value: Any, *, artifact_key: str = "artifact") -> bytes:
-    """Serialize the supported integer-only JSON subset using RFC 8785 ordering."""
+    """Serialize the supported integer-only JSON subset with bounded RFC 8785 output."""
     _validate_tree(value, artifact_key)
+    output = bytearray()
     try:
-        result = _canonicalize(value).encode("utf-8", errors="strict")
+        _canonicalize(value, output, artifact_key)
+    except ArtifactInputError:
+        raise
     except (UnicodeEncodeError, ValueError):
         raise ArtifactInputError(
             "CANONICALIZATION_FAILED", "value cannot be represented by the V1 canonicalizer", artifact_key
         ) from None
-    if len(result) > RESOURCE_PROFILE_V1.max_canonical_bytes:
-        raise ArtifactInputError(
-            "LIMIT_CANONICAL_BYTES", "canonical UTF-8 output exceeds the profile limit", artifact_key
-        )
-    return result
+    return bytes(output)
 
 
 def parse_artifact_bytes(raw: bytes, *, artifact_key: str = "artifact") -> ParsedArtifact:
@@ -255,56 +276,92 @@ def parse_artifact_bytes(raw: bytes, *, artifact_key: str = "artifact") -> Parse
     )
 
 
-def parse_artifact_text(source: str, *, artifact_key: str = "artifact") -> ParsedArtifact:
-    """Parse caller-supplied text after strict UTF-8 encoding; never resolves a path."""
-    if not isinstance(source, str):
-        raise ArtifactInputError("INVALID_INPUT_TYPE", "artifact text input must be str", artifact_key)
+def _utf8_byte_length(value: str, artifact_key: str, *, limit: int) -> int:
+    """Count strict UTF-8 bytes without allocating an encoded copy of caller text."""
+    total = 0
+    for character in value:
+        codepoint = ord(character)
+        if 0xD800 <= codepoint <= 0xDFFF:
+            raise ArtifactInputError(
+                "INVALID_UNICODE_SCALAR", "artifact text contains an unpaired surrogate", artifact_key
+            )
+        if codepoint <= 0x7F:
+            total += 1
+        elif codepoint <= 0x7FF:
+            total += 2
+        elif codepoint <= 0xFFFF:
+            total += 3
+        else:
+            total += 4
+        if total > limit:
+            raise ArtifactInputError(
+                "LIMIT_ARTIFACT_BYTES", "raw artifact exceeds the per-artifact byte limit", artifact_key
+            )
+    return total
+
+
+def _encode_utf8_text(value: str, artifact_key: str) -> bytes:
     try:
-        raw = source.encode("utf-8", errors="strict")
+        return value.encode("utf-8", errors="strict")
     except UnicodeEncodeError:
         raise ArtifactInputError(
             "INVALID_UNICODE_SCALAR", "artifact text contains an unpaired surrogate", artifact_key
         ) from None
-    return parse_artifact_bytes(raw, artifact_key=artifact_key)
+
+
+def parse_artifact_text(source: str, *, artifact_key: str = "artifact") -> ParsedArtifact:
+    """Preflight UTF-8 size before allocating encoded bytes, then parse caller text."""
+    if not isinstance(source, str):
+        raise ArtifactInputError("INVALID_INPUT_TYPE", "artifact text input must be str", artifact_key)
+    _utf8_byte_length(source, artifact_key, limit=RESOURCE_PROFILE_V1.max_artifact_bytes)
+    return parse_artifact_bytes(_encode_utf8_text(source, artifact_key), artifact_key=artifact_key)
 
 
 def _payload_bytes(raw: bytes | str, artifact_key: str) -> bytes:
     if isinstance(raw, bytes):
         return raw
     if isinstance(raw, str):
-        try:
-            return raw.encode("utf-8", errors="strict")
-        except UnicodeEncodeError:
-            raise ArtifactInputError(
-                "INVALID_UNICODE_SCALAR", "artifact text contains an unpaired surrogate", artifact_key
-            ) from None
+        return _encode_utf8_text(raw, artifact_key)
     raise ArtifactInputError("INVALID_INPUT_TYPE", "artifact input must be bytes or text", artifact_key)
 
 
 def parse_artifact_bundle(artifacts: Mapping[str, bytes | str]) -> tuple[ParsedArtifact, ...]:
-    """Preflight aggregate raw size, then parse a named in-memory artifact bundle."""
+    """Preflight every raw byte length before encoding text or parsing any artifact."""
     if not isinstance(artifacts, Mapping) or not artifacts:
         raise ArtifactInputError("INVALID_BUNDLE", "at least one named artifact is required")
+
     total_bytes = 0
-    normalized: list[tuple[str, bytes]] = []
+    normalized: list[tuple[str, bytes | str]] = []
     for artifact_key, raw_value in artifacts.items():
         if not isinstance(artifact_key, str) or not artifact_key.strip():
             raise ArtifactInputError("INVALID_BUNDLE_KEY", "artifact keys must be non-empty strings")
-        raw = _payload_bytes(raw_value, artifact_key)
-        if len(raw) > RESOURCE_PROFILE_V1.max_artifact_bytes:
+
+        if isinstance(raw_value, bytes):
+            raw_size = len(raw_value)
+        elif isinstance(raw_value, str):
+            raw_size = _utf8_byte_length(
+                raw_value, artifact_key, limit=RESOURCE_PROFILE_V1.max_artifact_bytes
+            )
+        else:
+            raise ArtifactInputError(
+                "INVALID_INPUT_TYPE", "artifact input must be bytes or text", artifact_key
+            )
+
+        if raw_size > RESOURCE_PROFILE_V1.max_artifact_bytes:
             raise ArtifactInputError(
                 "LIMIT_ARTIFACT_BYTES", "raw artifact exceeds the per-artifact byte limit", artifact_key
             )
-        total_bytes += len(raw)
+        total_bytes += raw_size
         if total_bytes > RESOURCE_PROFILE_V1.max_bundle_bytes:
             raise ArtifactInputError(
                 "LIMIT_BUNDLE_BYTES", "aggregate raw artifact bytes exceed the bundle limit", artifact_key
             )
-        normalized.append((artifact_key, raw))
+        normalized.append((artifact_key, raw_value))
 
-    total_nodes = 0
     parsed: list[ParsedArtifact] = []
-    for artifact_key, raw in normalized:
+    total_nodes = 0
+    for artifact_key, raw_value in normalized:
+        raw = _payload_bytes(raw_value, artifact_key)
         item = parse_artifact_bytes(raw, artifact_key=artifact_key)
         total_nodes += _validate_tree(item.value, artifact_key)[0]
         if total_nodes > RESOURCE_PROFILE_V1.max_nodes_per_bundle:

@@ -214,6 +214,82 @@ def test_caller_supplied_text_uses_strict_utf8_encoding():
     assert caught.value.check_id == "INVALID_UNICODE_SCALAR"
 
 
+
+def test_text_utf8_limit_is_checked_before_encoding(monkeypatch):
+    import src.preflight.recovery_artifacts as artifacts
+
+    source = "null" + (" " * RESOURCE_PROFILE_V1.max_artifact_bytes)
+
+    def forbidden_encode(*args, **kwargs):
+        pytest.fail("oversized text must be rejected before UTF-8 allocation")
+
+    monkeypatch.setattr(artifacts, "_encode_utf8_text", forbidden_encode)
+    with pytest.raises(ArtifactInputError) as caught:
+        parse_artifact_text(source)
+    assert caught.value.check_id == "LIMIT_ARTIFACT_BYTES"
+
+
+def test_bundle_aggregate_text_limit_is_checked_before_any_encoding(monkeypatch):
+    import src.preflight.recovery_artifacts as artifacts
+
+    exact_artifact = "null" + (" " * (RESOURCE_PROFILE_V1.max_artifact_bytes - 4))
+
+    def forbidden_encode(*args, **kwargs):
+        pytest.fail("bundle raw-size preflight must finish before UTF-8 allocation")
+
+    monkeypatch.setattr(artifacts, "_encode_utf8_text", forbidden_encode)
+    with pytest.raises(ArtifactInputError) as caught:
+        parse_artifact_bundle({
+            "first": exact_artifact,
+            "second": exact_artifact,
+            "third": b"0",
+        })
+    assert caught.value.check_id == "LIMIT_BUNDLE_BYTES"
+    assert caught.value.artifact_key == "third"
+
+
+def test_text_utf8_byte_count_handles_multibyte_and_surrogate_inputs():
+    from src.preflight.recovery_artifacts import _utf8_byte_length
+
+    assert _utf8_byte_length("AÃ©Ø³Ù„Ø§Ù…ðŸ˜€", "synthetic", limit=32) == len("AÃ©Ø³Ù„Ø§Ù…ðŸ˜€".encode("utf-8"))
+    with pytest.raises(ArtifactInputError) as caught:
+        _utf8_byte_length("ok\ud800", "synthetic", limit=32)
+    assert caught.value.check_id == "INVALID_UNICODE_SCALAR"
+
 def test_bundle_accepts_bytes_and_already_read_text():
     parsed = parse_artifact_bundle({"manifest": b'{"a":1}', "report": '{"b":2}'})
     assert [item.canonical_bytes for item in parsed] == [b'{"a":1}', b'{"b":2}']
+
+def test_canonical_output_limit_stops_serialization_immediately(monkeypatch):
+    from dataclasses import replace
+    import src.preflight.recovery_artifacts as artifacts
+
+    monkeypatch.setattr(
+        artifacts,
+        "RESOURCE_PROFILE_V1",
+        replace(RESOURCE_PROFILE_V1, max_canonical_bytes=8),
+    )
+    quoted = []
+    original_quote = artifacts._quote_string
+
+    def recording_quote(value):
+        quoted.append(value)
+        return original_quote(value)
+
+    monkeypatch.setattr(artifacts, "_quote_string", recording_quote)
+    with pytest.raises(ArtifactInputError) as caught:
+        canonical_json_bytes({"a": "123456", "z": "later"})
+    assert caught.value.check_id == "LIMIT_CANONICAL_BYTES"
+    assert "z" not in quoted
+
+
+def test_canonical_output_exact_limit_is_accepted(monkeypatch):
+    from dataclasses import replace
+    import src.preflight.recovery_artifacts as artifacts
+
+    monkeypatch.setattr(
+        artifacts,
+        "RESOURCE_PROFILE_V1",
+        replace(RESOURCE_PROFILE_V1, max_canonical_bytes=7),
+    )
+    assert canonical_json_bytes({"a": 1}) == b'{"a":1}'

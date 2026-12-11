@@ -449,26 +449,11 @@ def resolve_parameter_set_as_of(
             "effective-date evidence contract is available; effective_from alone "
             "cannot establish historical validity."
         )
-    candidates = [
-        version
-        for version in registry.versions
-        if version.effective_from is not None
-        and normalize_datetime(version.effective_from) <= moment
-    ]
-    if not candidates:
-        raise LookupError(
-            f"No dated Stage 7 parameter version covers as_of={moment.isoformat()}; "
-            "historical selection requires R8-dated records (genesis is undated "
-            "and never stands in for history)."
-        )
-    best = max(candidates, key=lambda version: normalize_datetime(version.effective_from))
-    tied = [v for v in candidates if normalize_datetime(v.effective_from) == normalize_datetime(best.effective_from)]
-    if len(tied) > 1:
-        raise LookupError(
-            "Ambiguous Stage 7 parameter versions for as_of="
-            f"{moment.isoformat()}: {[v.version_key for v in tied]}."
-        )
-    return best
+    raise LookupError(
+        f"No dated Stage 7 parameter version covers as_of={moment.isoformat()}; "
+        "historical selection requires an R8 evidence-validated version (Genesis "
+        "is undated and never stands in for history)."
+    )
 
 
 # ---------------------------------------------------------------------------
