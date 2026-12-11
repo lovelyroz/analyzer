@@ -1,82 +1,113 @@
-S7-IMPLEMENT-065
-# S7-IMPLEMENT-065 — Retire Unsupported Legacy Historical P/E as Active Target Basis
+# S7-AUDIT-067 — Task 023 / S7-T014 — Final EPS Source Contract Evidence Check
 
-Repository: lovelyroz/analyzer
-Branch: master
-Primary scope: Task 030 — S7-T008
-Related dependency: Tasks 023/024 (EPS source contract and Historical P/E selector)
-1. Objective
-Investigate and resolve the known defect where plain numeric values supplied through historical_pe_values can still be consumed as the active Target P/E basis despite lacking verifiable company, period, source-version, observation-date, publication-time, availability-time, and PIT cutoff provenance.
+## مأموریت
 
-The existing disclosure (point_in_time_claim=false) is necessary but insufficient. The unsupported numeric path must no longer silently influence an authoritative Target P/E result.
+بررسی نهایی و مستندِ وجود یا عدم وجود قرارداد تأییدشدهٔ EPS برای Historical TTM P/E در مخزن `lovelyroz/analyzer`، شاخهٔ `master`.
 
-Do not claim OA1.5 is implemented. Tasks 023/024 do not yet provide the approved EPS mapping, period basis, or complete historical EPS + market-price candidate contract.
-2. Mandatory inspection before implementation
-Read and trace:
-- 07_Stage7_Valuation.md — OA1.1, OA1.2, OA1.3, OA1.5 and Task 030 acceptance requirements.
-- src/valuation/engine.py
-- src/valuation/schema.py
-- src/valuation/parameters.py
-- All callers of historical_pe_values, industry_forward_pe_values, and industry_ttm_pe_values.
-- src/tests/test_stage7_valuation.py
-- Relevant service/interface tests, including src/tests/test_stage789_service_interface.py.
-- Current Task 023/024 status and the documented EPS source-contract blocker in STAGE7_MASTER_WORKING_PACKET.md.
-Identify every path by which unsupported numeric P/E values can affect:
-1. Target P/E;
-2. valuation output;
-3. valuation status or confidence;
-4. downstream Stage 9 payloads.
-Do not infer caller semantics from variable names alone.
-3. Implementation requirements
-After tracing all callers, implement the safest compatible fail-closed behavior under the existing approved contracts.
+این مأموریت برای تعیین معماری جدید یا طراحی مجدد نیست. تصمیم فنی از قبل مشخص شده است: تا زمانی که هویت منبع EPS، معنای دقیق متریک، مبنای دوره و وضعیت تأیید آن قابل اثبات نباشد، هیچ Historical TTM P/E نباید محاسبه یا تولید شود.
 
-At minimum:
-- Plain numeric Historical P/E values without verifiable source and temporal provenance must not be accepted as an authoritative Target P/E basis.
-- Do not silently fall back to the median of unsupported numeric values.
-- Do not substitute valuation date for a missing data cutoff.
-- Do not infer publication or availability time from observation date or financial period end.
-- Do not manufacture EPS mappings, historical vintages, benchmark observations, source identities, or sector-specific formulas.
-- Do not introduce an unapproved schema or mandatory evidence contract merely to make the implementation appear complete.
-- Preserve valid unrelated valuation paths and existing public interfaces where safely possible.
-- If a backward-compatible transition is necessary, make its non-authoritative status explicit and ensure it cannot affect the authoritative valuation result.
-- If no approved source-backed Target P/E remains, return the appropriate existing fail-closed status (for example, INSUFFICIENT_DATA) and leave the Target P/E unavailable rather than inventing a fallback.
-Apply equivalent scrutiny to industry-forward and industry-TTM numeric arrays. Do not assume that the existing disclosure alone prevents their use.
+## تصمیم‌های فنی قطعی — قابل مذاکره یا تغییر توسط Agent نیستند
 
-If a safe implementation requires a new owner decision or a contract from Tasks 023/024, stop at that boundary. Document the exact unresolved decision and do not bypass it.
-4. Regression tests
-Add focused tests proving:
-- Unsupported numeric Historical P/E cannot influence the authoritative Target P/E.
-- Changing unsupported numeric values cannot change the authoritative valuation result.
-- Missing or invalid provenance fails closed.
-- No silent median or legacy fallback remains.
-- Industry-forward and industry-TTM numeric inputs cannot bypass the provenance boundary.
-- Existing approved valuation paths remain unchanged.
-- Stage 7→9 interface does not reintroduce or misrepresent unsupported P/E provenance.
-Tests must assert actual outputs and behavior, not merely disclosure metadata.
+1. وجود `FinancialMetric(metric_code="EPS")` در Seed به‌تنهایی اثبات‌کنندهٔ تأیید mapping نیست.
+2. ردیف A41 در گزارش T01 فقط نامزد EPS پایه / سود هر سهم است؛ mapping تأییدشده محسوب نمی‌شود.
+3. مقدار EPS بر حسب ریال به‌ازای هر سهم است؛ نباید ضریب مقیاس مبالغ پولی روی آن اعمال شود.
+4. از جمع‌کردن EPSهای فصلی یا YTD برای ساخت TTM EPS خودداری شود؛ مگر اینکه قرارداد محاسباتی مستقل و تأییدشده‌ای برای آن وجود داشته باشد.
+5. مبنای دوره را از نام متریک، تاریخ پایان دوره یا تناوب انتشار گزارش استنباط نکن.
+6. Basic/Diluted، TTM/YTD/Standalone، نسخه و وضعیت تجدید ارائه، و زمان انتشار/در‌دسترس‌بودن باید از یکدیگر تفکیک شوند.
+7. تا زمان اثبات قرارداد، مسیر Historical P/E باید fail-closed باقی بماند. هیچ fallback عددی، Industry P/E یا دادهٔ پیش‌محاسبه‌شده‌ای جایگزین آن نشود.
+8. هیچ تصمیم فنی به مالک ارجاع داده نشود. فقط تصمیم مالی/معنایی‌ای را که واقعاً فاقد تأیید معتبر است، به‌عنوان مانع بیرونی گزارش کن.
 
-Do not weaken, delete, or rewrite unrelated tests to obtain a pass.
-5. Explicit exclusions
-- Do not implement OA1.5's historical EPS + price selector.
-- Do not invent or approve Task 023 EPS mapping or period semantics.
-- Do not implement sector-specific drivers without approved formulas.
-- Do not create historical vintages or calibration evidence.
-- Do not change Task 029 effective-date evidence requirements.
-- Do not modify Task 031 architecture-audit disposition.
-- Do not change task statuses, criterion percentages, or dashboard counts.
-- Do not modify the Database workstream or operational database.
-- Do not run pytest, migrations, application commands, or Git commands. The owner runs tests and synchronizes through GitHub Desktop.
-6. Deliverables
-1. Focused implementation in the relevant Stage 7 valuation code.
-2. Regression tests covering the requirements above.
-3. Update reply.md with:
-   - inspected call graph and affected callers;
-   - exact legacy behavior found;
-   - implementation and compatibility decisions;
-   - files changed;
-   - tests added and exact owner commands;
-   - remaining blockers and decisions requiring owner approval.
-4. Do not edit STAGE7_MASTER_WORKING_PACKET.md; its official task status and dashboard are maintained separately by ChatGPT.
-7. Completion criteria
-The implementation is complete only when unsupported numeric P/E inputs cannot influence authoritative valuation outputs, regression tests cover the bypass paths, and no unrelated approved valuation behavior is broken.
+## دامنهٔ بررسی
 
-Do not claim Task 030 DONE. Report only the criteria genuinely evidenced by the implementation. If any requirement cannot be safely completed under current contracts, explain why and leave it unresolved.
+ابتدا اسناد و کدهای زیر را بررسی کن:
+
+- `STAGE7_MASTER_WORKING_PACKET.md`
+- `database/reports/DB_DES_016_PARSIAN_T01_INCOME_STATEMENT_MAPPING_PROOF.md`
+- `database/reports/DB_DES_019_SEMANTIC_MAPPING_OWNER_DECISION_BRIEF.md`
+- `src/models/normalized.py`
+- `src/scripts/seed_data.py`
+- `src/valuation/engine.py`
+
+سپس در کل مخزن، فقط برای یافتن شواهد موجود و معتبر، این موارد را جست‌وجو کن:
+
+- تصمیم صریح مالک دربارهٔ EPS source mapping
+- تأیید مشخص Header/row-to-metric برای EPS
+- تعریف صریح Basic یا Diluted EPS
+- تعریف صریح TTM، YTD یا Standalone period basis
+- قرارداد محاسبهٔ TTM EPS از سود منتسب و میانگین موزون تعداد سهام
+- قرارداد publication/availability و انتخاب نسخه برای استفادهٔ تاریخی
+- MappingDecision یا approval record مرتبط و شواهدی که وضعیت تأیید آن را اثبات کند
+
+صرف وجود سند طراحی، نام متریک، رکورد Seed، دادهٔ نرمال‌شده یا مقدار عددی، approval محسوب نمی‌شود.
+
+## قواعد بررسی و محدودیت‌ها
+
+- فقط فایل‌ها و اسناد مخزن را بررسی کن.
+- به دیتابیس عملیاتی، فایل DB، backup، snapshot، WAL یا SHM دسترسی نزن.
+- هیچ SQL، ORM، migration، seed یا عملیات نوشتن روی DB اجرا نکن.
+- هیچ فایل production یا تستی را تغییر نده.
+- تست اجرا نکن.
+- mapping، period basis، formula، timestamp یا approval ساختگی تعریف نکن.
+- از اصلاح assertionها یا تضعیف تست‌ها خودداری کن.
+- فایل‌های خارج از دامنهٔ بررسی را صرفاً برای یافتن شواهد مرتبط بررسی کن؛ تغییر آن‌ها مجاز نیست.
+
+## خروجی مورد انتظار
+
+در `reply.md` گزارشی با عنوان دقیق همین مأموریت ثبت کن و این موارد را ارائه بده:
+
+### 1. Evidence inventory
+برای هر سند یا کد مرتبط:
+- مسیر دقیق فایل
+- بخش، کلاس، تابع یا محل شاهد
+- آنچه صریحاً اثبات می‌کند
+- آنچه اثبات نمی‌کند
+
+### 2. Approval determination
+یکی از این دو نتیجه را با شواهد انتخاب کن:
+
+- `APPROVED_CONTRACT_FOUND`: فقط وقتی تمام ابعاد ضروری قرارداد EPS با مدرک معتبر و صریح تأیید شده باشند.
+- `NO_APPROVED_CONTRACT`: اگر حتی یکی از ابعاد ضروری فاقد مدرک معتبر باشد.
+
+### 3. Exact unresolved financial semantics
+اگر قرارداد تأییدشده وجود ندارد، دقیقاً مشخص کن کدام موارد هنوز تأیید نشده‌اند:
+- منبع و مسیر دقیق استخراج EPS
+- تعریف Basic/Diluted
+- مبنای دوره
+- قرارداد معتبر TTM
+- نسخه و وضعیت تجدید ارائه
+- زمان انتشار و availability
+
+مواردی را که واقعاً تأیید شده‌اند دوباره به‌عنوان مانع معرفی نکن.
+
+### 4. Technical disposition
+با توجه به تصمیم‌های قطعی این مأموریت، اعلام کن:
+- آیا پیاده‌سازی query محاسبهٔ EPS مجاز و قابل‌اتکاست؟
+- آیا OA1.5 می‌تواند اجرا شود؟
+- آیا لازم است fail-closed حفظ شود؟
+- آیا تغییر فنی مستقلی وجود دارد که بدون تعریف معنای مالی جدید، ایمن و قابل‌اثبات باشد؟
+
+اگر پاسخ آخر مثبت است، تغییر پیشنهادی را دقیق و با محل کد مشخص کن؛ اما در این مأموریت آن را اجرا نکن.
+
+### 5. Final task disposition
+وضعیت `023 · S7-T014` را فقط بر اساس شواهد تعیین کن. اگر قرارداد تأییدشده وجود ندارد، آن را BLOCKED نگه دار و وابستگی دقیق به تصمیم مالیِ تأییدنشده را بنویس.
+
+وضعیت `024 · S7-T015` و `052 · S7-T024` را تغییر نده. داشبورد و درصد کل Stage 7 را نیز تغییر نده.
+
+## قالب گزارش نهایی
+
+در انتهای `reply.md` این شناسه‌ها را عیناً درج کن و برای هرکدام وضعیت و شاهد بده:
+
+- `023 · S7-T014`
+- `024 · S7-T015`
+- `052 · S7-T024`
+- `S7-AUDIT-067`
+
+هیچ‌کدام از شناسه‌ها را حذف، ادغام یا تغییر نام نده.
+
+در پایان، صریحاً اعلام کن:
+- چه فایل‌هایی فقط خوانده شدند؛
+- آیا فایلی تغییر کرد یا خیر؛
+- آیا تستی اجرا شد یا خیر؛
+- آیا به دیتابیس یا فایل‌های عملیاتی دسترسی انجام شد یا خیر.
+
+**معیار موفقیت:** یک تعیین تکلیف نهایی و قابل بازبینی دربارهٔ وجود یا فقدان قرارداد تأییدشدهٔ EPS؛ بدون اختراع معنای مالی، بدون تغییر production و بدون انتقال تصمیم فنی به مالک.

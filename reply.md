@@ -314,3 +314,80 @@ python -m pytest src/tests/test_stage789_service_interface.py -q
 ```
 
 اگر آزمونی شکست خورد، خروجی جدید باید جدا از گزارش قدیمی بررسی شود؛ هیچ assertionی صرفاً برای سبزشدن suite حذف یا تضعیف نشود. Taskهای 029 و 030 همچنان PARTIAL و Task 031 همچنان DONE باقی می‌مانند. OA1.5 و مسیر منبع‌دار Historical Forward P/E همچنان تا تکمیل قراردادهای upstream مسدودند.
+# S7-AUDIT-067 — یادداشت مسیرهای تکمیلی برای ممیزی قرارداد EPS
+
+پیش از مطالعهٔ تکمیلی، این مسیرها و علت نیاز ثبت می‌شوند:
+
+- `database/reports/DB_DES_010_STAGE5_FINANCIAL_FACT_QUERY_MIGRATION_CONTRACT.md` — برای بررسی اینکه قرارداد مصرف EPS در Stage 5، منبع/نوع EPS، مبنای دوره یا TTM را به‌طور مصوب و اجرایی تعیین کرده است یا خیر.
+- `database/reports/DB_DES_017_VERSIONED_SEMANTIC_MAPPING_PHYSICAL_CONTRACT_PROPOSAL.md` — برای تشخیص اینکه پیشنهاد قرارداد نگاشت معنایی، برای EPS تصمیم/نگاشت مصوب قابل اجرا دارد یا فقط محدودیت و نیاز به طراحی/تأیید را ثبت می‌کند.
+- `05_Stage5_Forecast_Engine.md` — برای تفکیک EPS پیش‌بینی‌شدهٔ Stage 5 از EPS تاریخی گزارش‌شده و بررسی اینکه قواعد forecast، منبع یا فرمول TTM تاریخی را مصوب کرده‌اند یا خیر.
+- `database/reports/DB_DES_009_CANONICAL_FINANCIAL_FACT_PHYSICAL_MODEL.md` — برای بررسی اینکه شواهد قبلی مدل canonical دربارهٔ EPS صرفاً candidate هستند یا به قرارداد/تصویب نهایی رسیده‌اند.
+- `database/reports/DB_ING_001_CANONICAL_INPUT_DTO_IMPLEMENTATION.md` — برای تعیین اینکه مسیر اجرایی DTO/ingestion نگاشت EPS مصوب و provenance آن را واقعاً اعمال می‌کند یا خیر.
+- `database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_IMPLEMENTATION_GAP_REPORT.md` — برای بررسی وضعیت مشخص قواعد EPS/واحد و موانع ثبت دادهٔ بانکی در مسیر ingestion.
+- `database/reports/parsian_bank_periodic_cell_semantic_mapping_candidate.json` — برای تعیین مرز candidate machine-readable و اینکه آیا artifact به approval/قاعدهٔ اجرایی متصل است یا خیر.
+- `src/forecast/queries.py` — برای بررسی اینکه query واقعی Stage 5 چه metricهایی را می‌خواند و آیا EPS تاریخی را به‌عنوان ورودی انتخاب می‌کند.
+- `src/forecast/service.py` — برای بررسی اینکه سرویس واقعی Stage 5 چگونه queryها و derivationهای EPS را مصرف می‌کند؛ این مسیر با consumer قرارداد Task 023 اشتباه نشود.
+
+## S7-AUDIT-067 — Task 023 Historical EPS Source Contract Verification
+
+**نوع کار:** ممیزی مستندات و کد؛ بدون تغییر production، schema، seed، database یا تست.  
+**نتیجه:** `NOT_SUPPORTED` برای وجود یک قرارداد مصوب و قابل‌اجرا که Historical TTM EPS را برای محاسبهٔ Historical P/E استخراج کند. شواهدی از candidate ردیف/واحد EPS وجود دارد، اما candidate به نگاشت مصوب، دورهٔ سازگار، فرمول TTM و شواهد انتشار/دسترس‌پذیری تبدیل نشده است. بنابراین نتیجهٔ جزئی دربارهٔ candidateها، پاسخ مثبت به سؤال اصلی ممیزی نیست.
+
+### فایل‌های بررسی‌شده
+
+- `PROMPT.md`، `WORKFLOW_RULES.md`، `STAGE7_MASTER_WORKING_PACKET.md`
+- `07_Stage7_Valuation.md`، `05_Stage5_Forecast_Engine.md`
+- `database/reports/DB_DES_016_PARSIAN_T01_INCOME_STATEMENT_MAPPING_PROOF.md`
+- `database/reports/DB_DES_019_SEMANTIC_MAPPING_OWNER_DECISION_BRIEF.md`
+- `database/reports/DB_DES_009_CANONICAL_FINANCIAL_FACT_PHYSICAL_MODEL.md`
+- `database/reports/DB_DES_010_STAGE5_FINANCIAL_FACT_QUERY_MIGRATION_CONTRACT.md`
+- `database/reports/DB_DES_017_VERSIONED_SEMANTIC_MAPPING_PHYSICAL_CONTRACT_PROPOSAL.md`
+- `database/reports/DB_ING_001_CANONICAL_INPUT_DTO_IMPLEMENTATION.md`
+- `database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_IMPLEMENTATION_GAP_REPORT.md`
+- `database/reports/parsian_bank_periodic_cell_semantic_mapping_candidate.json`
+- `src/models/normalized.py`، `src/scripts/seed_data.py`
+- `src/forecast/queries.py`، `src/forecast/service.py`، `src/forecast/engine.py`
+- `src/valuation/engine.py`، `src/valuation/service.py`، `src/decision/service.py` برای فهم مرز مصرف‌کنندهٔ Stage 7؛ نه برای تغییر یا تأیید قرارداد EPS.
+
+### شواهد هر محور
+
+| محور | شواهد مثبت | محدودیت/نتیجه |
+|---|---|---|
+| هویت EPS و mapping منبع | `seed_data.py` یک `FinancialMetric` عمومی با کد `EPS` و نوع `PER_SHARE_IRR` دارد. در نمونهٔ Parsian، ردیف A41 با عبارت «سود خالص هر سهم– ریال» و سرگروه A35 مربوط به EPS پایه دیده شده است. | `DB-DES-016` صریحاً A41 را candidate می‌داند، نه کد Metric مصوب؛ DB-DES-009 §30.2–30.3، Metric canonical و تعریف EPS را BLOCKED ثبت می‌کند. در JSON نیز `canonical_metric_id=null` و وضعیت artifact در سطح کل `PROPOSAL_NOT_APPROVED_NOT_EXECUTABLE` است. ردیف A40 عنوان «EPS پایه» دارد و A41 عنوان «سود خالص هر سهم»؛ انتخاب دقیق منبع/تعریف، از این دو label به‌تنهایی مجاز نیست. |
+| معنای حسابداری EPS | Stage 5 spec §9 فرمول Forecast EPS را سود خالص **قابل انتساب به سهام‌داران عادی** تقسیم بر میانگین موزون سهام تعریف می‌کند. کد Stage 5 نیز در `service.py` نبود `NET_PROFIT_ATTRIBUTABLE` و نبود قاعدهٔ برابری آن با `NET_PROFIT` را ثبت می‌کند و بدون اظهار صریح caller، مبلغ کل سود را قابل‌انتساب فرض نمی‌کند. | این قرارداد دربارهٔ Forecast EPS است و نگاشت/تعریف EPS تاریخی گزارش‌شده را تصویب نمی‌کند. دادهٔ `NET_PROFIT` به‌تنهایی numerator معتبر EPS را اثبات نمی‌کند؛ تفکیک minority interest/سود قابل انتساب در vocabulary seed موجود نیست. |
+| دوره و فرمول TTM | DB-DES-016 §§6.1 و 8 می‌گوید برای ردیف‌های جریان، شروع دوره و YTD در برابر STANDALONE روشن نیست و هیچ فصل standalone نباید ساخته شود. DB-DES-009 §30.2 و DB-DES-010 §§5.2–5.3 هم period basis را metric-specific و صریح می‌خواهند. | هیچ قرارداد مصوبی برای Annual/Quarterly/YTD/Standalone یا ساخت TTM EPS یافت نشد. جمع‌زدن EPSهای فصلی/YTD یا استنتاج TTM از تاریخ پایان دوره مجاز و مستند نیست؛ تغییر weighted-average shares و corporate actions هم باید در روش مصوب لحاظ شود. |
+| واحد و مقیاس | label ردیف‌های EPS در candidate صریحاً Rial/share را نشان می‌دهد؛ DB-DES-019 §3/D4 و DB-DES-017 §5 تصریح می‌کنند EPS غیرپولی است و نباید در مقیاس «میلیون ریال» scale شود. | این قاعدهٔ عمومی واحد، source mapping، Basic/Diluted، denominator، یا temporal basis را حل نمی‌کند. DB-DES-016 می‌گوید واحد/معنای EPS باید مستقل از یادداشت مقیاس عمومی تأیید شود. |
+| نسخه و provenance زمانی | DB-DES-016، DB-DES-009 و DB-DES-010 به نیاز ReportVersion، publication time، cutoff و انتخاب نسخه اشاره می‌کنند؛ legacy query در `src/forecast/queries.py` factهای نرمال‌شده را با `publication_datetime <= cutoff` فیلتر می‌کند. | این فیلتر عمومی به‌تنهایی ثابت نمی‌کند که EPS مشاهدهٔ درست، mapping تأییدشده یا period-compatible است؛ DB-DES-016 می‌گوید شناسهٔ filing/revision و رتبه‌بندی کامل CODAL به نمونه متصل نیست. تاریخ پایان دوره جای publication/availability نیست. |
+| mapping و approval در ingestion | DB-ING-001 وضعیت DONE را برای مرز DTO/کاندیدا و احراز approval boundary گزارش می‌کند. | همان سند می‌گوید هیچ resolver/catalog authoritative برای اثبات انتخاب واقعی Metric/unit/period mapping وجود ندارد، Parsian mapping یا workbook production فعال نشده، و candidateهای آزمون synthetic هستند. DB-ING-004 §10 و §12 می‌گوید EPS/non-monetary mapping باید از تعریف مصوب بیاید و template/mapping production تأیید نشده. DB-DES-017 نیز proposal است، نه مجوز implementation یا approval. |
+| مصرف‌کنندهٔ Stage 5 | `DEFAULT_FACT_METRICS` در `src/forecast/service.py` شامل EPS است و query آن را از NormalizedFinancialFact می‌خواند. | فهرست شدن/خوانده‌شدن یک fact، تأیید معنای آن نیست. `_to_context` و `_stage1_derived_context` EPS تاریخی را به ورودی forecast تبدیل نمی‌کنند؛ Forecast EPS از مسیر forecast و denominator سهام ساخته می‌شود و مبنای انتساب آن صریحاً کنترل می‌شود. این مسیر، selector تاریخی EPS+قیمت برای Stage 7 نیست. |
+| مصرف‌کنندهٔ Stage 7/9 | Stage 7 از Forecast EPS برای Forward P/E استفاده می‌کند؛ سرویس‌های Stage 7→9 خروجی Valuation را forward می‌کنند. | این interfaceها قرارداد استخراج Historical EPS یا انتخاب مجموعهٔ EPS+market-price را ایجاد نمی‌کنند. هیچ مسیر تأییدشده‌ای برای Historical TTM P/E از شواهد بررسی‌شده اثبات نشد. |
+
+### تفکیک candidate، mapping ثبت‌شده و mapping مصوب
+
+- **Candidate مشاهده‌شده:** A41 در گزارش T01 یک مقدار per-share با واحد صریح Rial است؛ A35 سرگروه EPS پایه را نشان می‌دهد. این شواهد تاریخی در DB-DES-016 نیز نیازمند تأیید علیه workbook اصلاح‌شده‌اند.
+- **Mapping ثبت‌شده:** seed تنها Metric عمومی `EPS` دارد؛ مدل `FinancialMetric` نوع مقدار و FLOW/STOCK را نگه می‌دارد، نه تعریف Basic/Diluted، منبع ردیف، دورهٔ YTD/standalone یا فرمول TTM. `MappingDecision` در مدل legacy، به‌تنهایی approval واقعی این ردیف را نشان نمی‌دهد؛ `mapping_decision_id` اختیاری است.
+- **Mapping مصوب:** در مدارک و وضعیت اجرایی بررسی‌شده، mapping نسخه‌دار و فعالِ T01/A41 به Metric مصوب و period/unit/provenance کامل یافت نشد. فایل candidate صریحاً غیرقابل‌اجرا و تأییدنشده است؛ template و mapping production نیز در DB-ING-004 تأیید نشده‌اند.
+
+### قراردادهایی که اکنون وجود ندارند
+
+1. تعریف منبع EPS تاریخی برای هر report family: Basic یا Diluted، ردیف/label دقیق و وضعیتِ سود قابل انتساب؛ تفکیک A40/A41 و معنای row/parent.
+2. قرارداد زمانی metric: دورهٔ دقیق، YTD در برابر standalone، interval شروع/پایان، و قاعدهٔ معتبر تولید TTM؛ شامل رفتار restatement و تغییر weighted-average shares/corporate action.
+3. نگاشت واحد و مبنا: Rial/share حفظ شود و از scale پولی جدا بماند؛ numerator/denominator و rounding لازم فقط طبق تصمیم مصوب تعریف شوند.
+4. mapping نسخه‌دار/approval واقعی برای منبع و ReportVersion، همراه publication/availability evidence قابل استفاده در cutoff؛ نه inferred از period end یا ingestion time.
+5. ورودی کامل Task 024: چگونگی pairing EPS با market-price observation از نظر شرکت، دوره/تاریخ مشاهده، availability، نسخه و cutoff؛ معیار completeness، missing-input دقیق، fallback به complete candidate قبلی و fail-closed.
+
+### نتیجه و وضعیت Taskها
+
+- **ممیزی Task 023:** `NOT_SUPPORTED` برای قرارداد اجرایی Historical TTM EPS؛ candidate هویتی و واحدی محدود موجود است، اما تصمیم‌های لازم برای mapping، period basis و provenance وجود ندارد.
+- **Task 023 · S7-T014: BLOCKED.** Master Packet بخش B ردیف 023 علت را نبود mapping مصوب EPS و تعریف ورودی محاسبه ثبت کرده است.
+- **Task 024 · S7-T015: BLOCKED.** Master Packet بخش B ردیف 024 نبود interface انتخاب candidate و قرارداد completeness/fallback را ثبت کرده؛ تکمیل آن وابسته به قرارداد Task 023 است.
+- **OA1.5 / Historical P/E:** از این ممیزی پیاده‌سازی یا تکمیل آن نتیجه نمی‌شود. هیچ TTM، EPS، timestamp، mapping یا provenance ساخته/تخمین زده نشد.
+
+### تصمیم‌های لازم از مالک و اقدام بعدی
+
+برای بازگشایی Task 023، مالک باید برای report family مورد نظر تصمیم مستند بدهد: (الف) منبع EPS پذیرفته‌شده و تعریف دقیق Basic/Diluted و نسبت آن با سود قابل انتساب؛ (ب) period basis و روش ساخت TTM، با رسیدگی به share-count/corporate-action؛ (ج) قاعدهٔ واحد و scope آن؛ (د) شواهد رسمی report/version/publication/availability و شیوهٔ pin کردن mapping به نسخهٔ منبع. اگر T01/Parsian مدنظر است، تأیید workbook اصلاح‌شده و تصمیم مشخص دربارهٔ A40/A41 نیز لازم است.
+
+پس از دریافت این تصمیم‌ها و شواهد، Task 023 باید فقط mapping و دورهٔ مورد تأیید را راستی‌آزمایی کند؛ سپس Task 024 می‌تواند قرارداد candidate enumeration، pairing با قیمت، completeness، fallback و missing-input reporting را بر همان ورودی مصوب تعریف کند. تا آن زمان، مسیر Historical TTM EPS و Historical P/E باید مسدود بماند.
+
+**اجرای تست، برنامه، migration، Git یا عملیات دیتابیس انجام نشد**؛ پرامپت این‌ها را منع می‌کند و این کار ممیزی مستند/کد مصرف‌کننده است. هیچ فایل دیگری جز `reply.md` تغییر نکرد. هیچ Task status، Master Packet یا داشبوردی در این ممیزی تغییر داده نشد.
+
