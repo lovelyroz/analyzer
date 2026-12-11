@@ -298,6 +298,91 @@ def envelope_digest(artifact: Mapping[str, Any]) -> str:
     return domain_digest(prefix, canonical_json_bytes(digest_input))
 
 
+
+def validate_artifact_envelope(artifact: Mapping[str, Any]) -> str:
+    """Validate the closed-world V1 envelope and return its verified digest.
+
+    Payload nested schemas are deliberately validated by a later, separate stage.
+    This function never treats an envelope pass as full Artifact validity.
+    """
+    import re
+    from datetime import datetime
+
+    if not isinstance(artifact, Mapping):
+        raise ArtifactInputError("INVALID_ENVELOPE", "envelope must be a JSON object")
+    required = {
+        "artifact_type", "schema_version", "artifact_id", "created_at_utc",
+        "producer", "payload", "integrity",
+    }
+    if set(artifact) != required:
+        raise ArtifactInputError(
+            "INVALID_ENVELOPE", "envelope keys do not exactly match the V1 contract"
+        )
+    artifact_type = artifact["artifact_type"]
+    if artifact_type not in ENVELOPE_DOMAIN_PREFIXES_V1:
+        raise ArtifactInputError("UNSUPPORTED_ARTIFACT_TYPE", "artifact_type is not supported")
+    if artifact["schema_version"] != "1.0.0":
+        raise ArtifactInputError("UNSUPPORTED_SCHEMA_VERSION", "schema_version is not supported")
+    artifact_id = artifact["artifact_id"]
+    if (
+        not isinstance(artifact_id, str) or not 1 <= len(artifact_id) <= 128
+        or artifact_id != artifact_id.strip()
+    ):
+        raise ArtifactInputError("INVALID_ENVELOPE", "artifact_id violates its string constraints")
+    timestamp = artifact["created_at_utc"]
+    if not isinstance(timestamp, str) or not re.fullmatch(
+        r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z", timestamp
+    ):
+        raise ArtifactInputError("INVALID_TIMESTAMP", "created_at_utc must be RFC 3339 UTC with Z")
+    try:
+        datetime.fromisoformat(timestamp[:-1] + "+00:00")
+    except ValueError:
+        raise ArtifactInputError("INVALID_TIMESTAMP", "created_at_utc is not a valid UTC timestamp") from None
+
+    producer = artifact["producer"]
+    producer_fields = {
+        "tool_name", "tool_version", "build_id", "build_sha256", "source_revision", "runtime_id"
+    }
+    if not isinstance(producer, dict) or set(producer) != producer_fields:
+        raise ArtifactInputError("INVALID_ENVELOPE", "producer object does not match the V1 contract")
+    for field, maximum in (("tool_name", 128), ("tool_version", 64), ("build_id", 128)):
+        value = producer[field]
+        if not isinstance(value, str) or not 1 <= len(value) <= maximum:
+            raise ArtifactInputError("INVALID_ENVELOPE", f"producer.{field} violates its string constraints")
+    if not isinstance(producer["build_sha256"], str) or not re.fullmatch(
+        r"[0-9a-f]{64}", producer["build_sha256"]
+    ):
+        raise ArtifactInputError("INVALID_DIGEST", "producer.build_sha256 must be lowercase SHA-256")
+    for field in ("source_revision", "runtime_id"):
+        value = producer[field]
+        if value is not None and (not isinstance(value, str) or not value):
+            raise ArtifactInputError("INVALID_ENVELOPE", f"producer.{field} must be a non-empty string or null")
+
+    if not isinstance(artifact["payload"], dict):
+        raise ArtifactInputError("INVALID_ENVELOPE", "payload must be an object")
+    integrity = artifact["integrity"]
+    integrity_fields = {
+        "algorithm", "canonicalization", "canonicalization_version", "digest_scope", "digest"
+    }
+    if not isinstance(integrity, dict) or set(integrity) != integrity_fields:
+        raise ArtifactInputError("INVALID_ENVELOPE", "integrity object does not match the V1 contract")
+    expected_integrity = {
+        "algorithm": "SHA-256",
+        "canonicalization": "RFC8785-JCS",
+        "canonicalization_version": "1",
+        "digest_scope": "ENVELOPE_WITHOUT_TOP_LEVEL_INTEGRITY",
+    }
+    if any(integrity.get(key) != value for key, value in expected_integrity.items()):
+        raise ArtifactInputError("INVALID_ENVELOPE", "integrity profile is not the supported V1 profile")
+    supplied_digest = integrity["digest"]
+    if not isinstance(supplied_digest, str) or not re.fullmatch(r"[0-9a-f]{64}", supplied_digest):
+        raise ArtifactInputError("INVALID_DIGEST", "integrity.digest must be lowercase SHA-256")
+    computed_digest = envelope_digest(artifact)
+    if computed_digest != supplied_digest:
+        raise ArtifactInputError("DIGEST_MISMATCH", "envelope digest does not match canonical content")
+    return computed_digest
+
+
 def composite_digest(digest_field: str, source_value: Any) -> str:
     """Compute one of the three adopted G8 full-object/full-array digests."""
     prefix = COMPOSITE_DOMAIN_PREFIXES_V1.get(digest_field)
