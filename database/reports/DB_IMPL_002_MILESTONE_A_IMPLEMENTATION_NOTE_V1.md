@@ -1,7 +1,7 @@
 # DB-IMPL-002 — Milestone A Implementation Note V1
 
 **Date:** 2026-12-11  
-**Status:** PARTIAL IMPLEMENTATION FOUNDATION — OWNER TESTS PASSED; AMENDMENT 2 RECONCILIATION GAPS IDENTIFIED  
+**Status:** PARTIAL IMPLEMENTATION FOUNDATION — LATEST G9, AUTHORIZATION-BINDING AND G8 VECTOR INCREMENTS AWAIT OWNER VERIFICATION  
 **Task:** 038 / DB-IMPL-002  
 **Authority:** DB-DES-048 §9 and Database Master Working Packet §9.202  
 **Scope:** In-memory Artifact parsing, bounded canonicalization primitives, and common-envelope checks only.
@@ -53,7 +53,7 @@ Stable G9 resource diagnostics implemented in the core: `LIMIT_ARTIFACT_BYTES`, 
 - Added DB-DES-035 envelope domain prefixes and digest calculation over the complete envelope excluding only the top-level `integrity` member.
 - Added G8 composite digest helpers for the complete ordered operations array, complete ordered postconditions array, and complete `backup_restore` object using the exact adopted prefixes.
 
-**Important limitation:** these are the first implementation primitives, not yet an independently cross-validated JCS conformance package. Independent implementation-A/implementation-B vectors are still required. No vector or expected digest is fabricated in this note.
+**Historical limitation at initial implementation:** the first digest primitives were not independently cross-validated. Section 17 supersedes this note's initial state by adding three fixed G8 vectors and a pinned independent JCS test oracle; independent reproduction remains pending owner execution.
 
 ### 2.4 Envelope validation
 
@@ -103,8 +103,9 @@ The separate schema test module covers complete synthetic Manifest shape rejecti
 - Complete nested closed-world schemas for Manifest, Preflight Report, and Authorization.
 - Unsupported-schema/semantic-registry result aggregation across all nested components.
 - Full cross-artifact identity/digest binding.
-- End-to-end Authorization structural checks and G8 positive/negative independent vectors.
-- Independent JCS implementation cross-check and full RFC 8785 conformance vectors.
+- Complete Authorization structural binding, including observed-variance scope and non-circular Report reference handling; only the supported structural subset is implemented in §16.
+- Full G8 vector verification by owner execution; the three synthetic vectors and independent library oracle are implemented in §17 but not yet run.
+- Full RFC 8785 conformance beyond the adopted integer-only input domain and three G8 composite vectors.
 - Exhaustive production-limit max−1/max/max+1 boundary matrix.
 - External supervisor deadline/memory-ceiling integration and interruption telemetry.
 - V01–V14 traceability matrix completion.
