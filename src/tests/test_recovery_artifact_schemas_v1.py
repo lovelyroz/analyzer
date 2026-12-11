@@ -275,6 +275,70 @@ def test_index_canonical_definition_preserves_raw_catalog_term_metadata():
         _validate_canonical_definition("index", definition, "synthetic")
 
 
+def test_index_terms_reject_cross_class_duplicate_or_reordered_raw_seqno():
+    definition = {
+        "unique": False, "origin": "c", "partial": False,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": 0, "term_kind": "COLUMN",
+            "name": "id", "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": -1, "term_kind": "COLUMN",
+            "name": None, "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": False, "desc": False, "key": False,
+        }], "where_sql": None, "raw_sql": "CREATE INDEX ix ON t(id)",
+    }
+    with pytest.raises(ArtifactInputError, match="globally increasing raw seqno"):
+        _validate_canonical_definition("index", definition, "synthetic")
+
+
+def test_index_expression_marker_requires_expression_semantics():
+    definition = {
+        "unique": False, "origin": "c", "partial": False,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": -2, "term_kind": "COLUMN",
+            "name": None, "expression_sql": "lower(name)", "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [], "where_sql": None, "raw_sql": "CREATE INDEX ix ON t(lower(name))",
+    }
+    with pytest.raises(ArtifactInputError, match="cid=-2 expression marker"):
+        _validate_canonical_definition("index", definition, "synthetic")
+    definition["key_terms"][0]["term_kind"] = "EXPRESSION"
+    _validate_canonical_definition("index", definition, "synthetic")
+
+
+def test_index_partial_flag_and_predicate_presence_must_agree():
+    definition = {
+        "unique": False, "origin": "c", "partial": True,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": 0, "term_kind": "COLUMN",
+            "name": "id", "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [], "where_sql": None, "raw_sql": "CREATE INDEX ix ON t(id)",
+    }
+    with pytest.raises(ArtifactInputError, match="must agree with presence of where_sql"):
+        _validate_canonical_definition("index", definition, "synthetic")
+    definition["where_sql"] = "id > 0"
+    _validate_canonical_definition("index", definition, "synthetic")
+
+
+def test_index_constraint_origin_requires_unique_flag():
+    definition = {
+        "unique": False, "origin": "u", "partial": False,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": 0, "term_kind": "COLUMN",
+            "name": "id", "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [], "where_sql": None, "raw_sql": "CREATE UNIQUE INDEX ix ON t(id)",
+    }
+    with pytest.raises(ArtifactInputError, match="constraint-origin indexes must be unique"):
+        _validate_canonical_definition("index", definition, "synthetic")
+
+
 def test_virtual_table_module_identity_must_match_declared_module():
     definition = {
         "module_name": "synthetic_module", "module_arguments_raw": "",
