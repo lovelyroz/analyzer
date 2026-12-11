@@ -1,10 +1,14 @@
 """Synthetic tests for the bounded Recovery Artifact parser/canonicalizer foundation."""
+import importlib.metadata
+
 import pytest
+import rfc8785
 
 from src.preflight.recovery_artifacts import (
     ArtifactInputError,
     RESOURCE_PROFILE_V1,
     canonical_json_bytes,
+    composite_digest,
     domain_digest,
     envelope_digest,
     validate_artifact_envelope,
@@ -293,3 +297,101 @@ def test_canonical_output_exact_limit_is_accepted(monkeypatch):
         replace(RESOURCE_PROFILE_V1, max_canonical_bytes=7),
     )
     assert canonical_json_bytes({"a": 1}) == b'{"a":1}'
+
+def _g8_composite_vectors():
+    operations = [{
+        "operation_id": "op-1",
+        "operation_type": "SYNTHETIC_NON_EXECUTING",
+        "target_objects": ["table:accounts"],
+        "inputs": {"z": 2, "a": 1},
+        "preconditions": [],
+        "postconditions": [],
+        "description": "synthetic only",
+    }]
+    postconditions = [{
+        "postcondition_id": "post-1",
+        "check_id": "SYNTHETIC_CHECK",
+        "parameters": {"threshold": 1},
+        "expected_result": {"count": 0},
+        "description": "synthetic only",
+    }]
+    restore_plan = {
+        "restore_plan_id": "restore-plan-1",
+        "backup_method_id": "synthetic-backup-v1",
+        "wal_policy": "SQLITE_CONSISTENT_SNAPSHOT_REQUIRED",
+        "backup_retention": "synthetic-retention-v1",
+        "restore_method_id": "synthetic-restore-v1",
+        "rollback_required": True,
+        "source_backup_immutable": True,
+    }
+    return [
+        (
+            "operation_set_sha256",
+            "ANALYZER-RECOVERY-OPERATIONS-V1\\n",
+            operations,
+            b'[{"description":"synthetic only","inputs":{"a":1,"z":2},"operation_id":"op-1","operation_type":"SYNTHETIC_NON_EXECUTING","postconditions":[],"preconditions":[],"target_objects":["table:accounts"]}]',
+            "414e414c595a45522d5245434f564552592d4f5045524154494f4e532d56310a",
+            "0d49d6e00d88266818e8ba4a05cd96bebba1460a01a89d7ad6c4e4d834f2586b",
+        ),
+        (
+            "postcondition_set_sha256",
+            "ANALYZER-RECOVERY-POSTCONDITIONS-V1\\n",
+            postconditions,
+            b'[{"check_id":"SYNTHETIC_CHECK","description":"synthetic only","expected_result":{"count":0},"parameters":{"threshold":1},"postcondition_id":"post-1"}]',
+            "414e414c595a45522d5245434f564552592d504f5354434f4e444954494f4e532d56310a",
+            "ff973014cb996baa3a77f8dddc0fe41339eb43e40b982a8463798dd64905d730",
+        ),
+        (
+            "restore_plan_sha256",
+            "ANALYZER-RECOVERY-RESTORE-PLAN-V1\\n",
+            restore_plan,
+            b'{"backup_method_id":"synthetic-backup-v1","backup_retention":"synthetic-retention-v1","restore_method_id":"synthetic-restore-v1","restore_plan_id":"restore-plan-1","rollback_required":true,"source_backup_immutable":true,"wal_policy":"SQLITE_CONSISTENT_SNAPSHOT_REQUIRED"}',
+            "414e414c595a45522d5245434f564552592d524553544f52452d504c414e2d56310a",
+            "1b2c34cf014e2294fc3d03465bed285e6757dcec1c11f51eb3c55df104c1a194",
+        ),
+    ]
+
+
+def test_g8_jcs_vectors_match_pinned_independent_implementation_and_digest():
+    assert importlib.metadata.version("rfc8785") == "0.1.4"
+    for field, prefix, value, expected_bytes, prefix_hex, expected_digest in _g8_composite_vectors():
+        assert prefix.encode("utf-8").hex() == prefix_hex
+        assert prefix.endswith("\\n") and not prefix.endswith("\\n\\n")
+        assert rfc8785.dumps(value) == expected_bytes
+        assert canonical_json_bytes(value) == expected_bytes
+        assert domain_digest(prefix, expected_bytes) == expected_digest
+        assert composite_digest(field, value) == expected_digest
+
+
+def test_g8_operation_digest_detects_content_order_and_membership_mutations():
+    field, _, operations, _, _, expected = _g8_composite_vectors()[0]
+    second = dict(operations[0], operation_id="op-2", description="second synthetic operation")
+    assert composite_digest(field, operations) == expected
+    assert composite_digest(field, [second, operations[0]]) != expected
+    assert composite_digest(field, [dict(operations[0], description="mutated")]) != expected
+    assert composite_digest(field, operations + [second]) != expected
+    assert composite_digest(field, []) != expected
+
+
+def test_g8_postcondition_digest_detects_content_order_and_membership_mutations():
+    field, _, postconditions, _, _, expected = _g8_composite_vectors()[1]
+    second = dict(postconditions[0], postcondition_id="post-2", description="second synthetic postcondition")
+    assert composite_digest(field, postconditions) == expected
+    assert composite_digest(field, [dict(postconditions[0], description="mutated")]) != expected
+    assert composite_digest(field, [second, postconditions[0]]) != expected
+    assert composite_digest(field, postconditions + [second]) != expected
+    assert composite_digest(field, []) != expected
+
+
+def test_g8_restore_plan_digest_detects_member_mutation():
+    field, _, restore_plan, _, _, expected = _g8_composite_vectors()[2]
+    assert composite_digest(field, restore_plan) == expected
+    changed = dict(restore_plan, backup_retention="different-retention")
+    assert composite_digest(field, changed) != expected
+
+
+def test_g8_domain_prefix_requires_exact_terminal_lf():
+    field, prefix, value, canonical, _, expected = _g8_composite_vectors()[0]
+    assert domain_digest(prefix + "X\\n", canonical) != expected
+    with pytest.raises(ValueError):
+        domain_digest(prefix.rstrip("\\n"), canonical)
