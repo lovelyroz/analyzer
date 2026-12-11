@@ -6516,7 +6516,7 @@ Task مستقل OPEN برای اجرای Milestone A ثبت شد. معیارها
 ### خروجی اجرایی ثبت‌شده
 
 - `src/preflight/recovery_artifacts.py` ایجاد شد:
-  - parser فقط برای in-memory bytes؛ بدون API مسیر/فایل؛
+  - parser فقط برای in-memory bytes یا متن از پیش خوانده‌شده؛ بدون API مسیر/فایل؛
   - UTF-8 strict، رد BOM، duplicate key در همهٔ سطوح، float/exponent/NaN/Infinity و unsafe integer؛
   - preflight سقف raw byte کل bundle پیش از parse؛
   - G9 frozen resource profile با per-artifact و aggregate counters؛
@@ -6524,7 +6524,7 @@ Task مستقل OPEN برای اجرای Milestone A ثبت شد. معیارها
   - prefixهای envelope DB-DES-035 و helper digest برای envelope بدون top-level integrity؛
   - helper سه composite digest دقیق G8؛
   - common-envelope validation با closed-world top-level/producer/integrity و بررسی digest.
-- `src/tests/test_recovery_artifact_parser.py` ایجاد شد؛ fixtureها کاملاً synthetic و in-memory هستند و موارد parser، digest، envelope و مسیرهای اصلی resource-limit را پوشش می‌دهند.
+- `src/tests/test_recovery_artifact_parser.py` ایجاد شد؛ fixtureها کاملاً synthetic و in-memory هستند و موارد parser، ورودی bytes/text، digest، envelope و مسیرهای اصلی resource-limit را پوشش می‌دهند.
 - `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` ایجاد شد و API، profile، check IDs، فرمان تست، محدودیت‌ها و side-effect boundary را مستند کرد.
 
 ### محدودیت‌های فعلی — صریح و باز
