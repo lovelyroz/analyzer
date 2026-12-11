@@ -3,7 +3,7 @@ import hashlib
 
 import pytest
 
-from src.preflight.recovery_artifacts import ArtifactInputError, canonical_json_bytes, envelope_digest
+from src.preflight.recovery_artifacts import ArtifactInputError, canonical_json_bytes, composite_digest, envelope_digest
 from src.preflight.recovery_artifact_schemas_v1 import (
     _validate_backup_set,
     _validate_history_observation,
@@ -12,6 +12,7 @@ from src.preflight.recovery_artifact_schemas_v1 import (
     _validate_report,
     validate_artifact_structure,
     validate_report_manifest_binding,
+    validate_authorization_artifact_binding,
 )
 
 
@@ -672,3 +673,119 @@ def test_report_manifest_reference_rejects_tampered_manifest_envelope():
         validate_report_manifest_binding(report, manifest)
     assert caught.value.check_id == "ARTIFACT_BINDING_MISMATCH"
 
+
+
+def _authorization_artifact_for(report, manifest):
+    operations = manifest["payload"]["recovery_scope"]["operations"]
+    postconditions = manifest["payload"]["postconditions"]
+    restore_plan = manifest["payload"]["backup_restore"]
+    snapshot = report["payload"]["snapshot"]
+    payload = {
+        "authorization_id": "synthetic-authorization-1",
+        "authorization_version": "1.0.0",
+        "decision": "REJECT",
+        "approver_identity": {
+            "identity_scheme": "synthetic-scheme", "subject_id": "synthetic-subject",
+            "issuer": "synthetic-issuer", "display_name": None,
+        },
+        "approved_at_utc": "2026-12-11T00:00:00Z",
+        "expires_at_utc": "2026-12-12T00:00:00Z",
+        "identity_evidence": {
+            "evidence_type": "MANUAL_ATTESTATION_REFERENCE",
+            "evidence_locator": "synthetic:identity",
+            "evidence_sha256": "e" * 64,
+            "verification_profile_id": "unregistered-profile",
+        },
+        "snapshot_binding": {
+            "snapshot_id": snapshot["snapshot_id"],
+            "backup_set_id": snapshot["backup_set_id"],
+            "backup_set_manifest_sha256": snapshot["set_manifest_sha256"],
+        },
+        "manifest_binding": {
+            "manifest_id": manifest["payload"]["manifest_id"],
+            "manifest_version": manifest["payload"]["manifest_version"],
+            "manifest_artifact_id": manifest["artifact_id"],
+            "manifest_sha256": manifest["integrity"]["digest"],
+        },
+        "preflight_binding": {
+            "preflight_id": report["payload"]["preflight_id"],
+            "report_artifact_id": report["artifact_id"],
+            "report_sha256": report["integrity"]["digest"],
+            "match_result": report["payload"]["match_result"],
+        },
+        "operation_binding": {
+            "operation_ids": [item["operation_id"] for item in operations],
+            "operation_set_sha256": composite_digest("operation_set_sha256", operations),
+        },
+        "postcondition_binding": {
+            "postcondition_ids": [item["postcondition_id"] for item in postconditions],
+            "postcondition_set_sha256": composite_digest("postcondition_set_sha256", postconditions),
+        },
+        "restore_plan_binding": {
+            "restore_plan_id": restore_plan["restore_plan_id"],
+            "restore_plan_sha256": composite_digest("restore_plan_sha256", restore_plan),
+        },
+        "target_lineage": manifest["payload"]["target_lineage"],
+        "approved_variance_ids": [],
+        "decision_rationale": "Synthetic structural-binding fixture only",
+    }
+    artifact = {
+        "artifact_type": "recovery_authorization",
+        "schema_version": "1.0.0",
+        "artifact_id": "synthetic-authorization-artifact-1",
+        "created_at_utc": "2026-12-11T00:00:00Z",
+        "producer": {
+            "tool_name": "synthetic-test", "tool_version": "1.0", "build_id": "test-build",
+            "build_sha256": "c" * 64, "source_revision": None, "runtime_id": None,
+        },
+        "payload": payload,
+        "integrity": {
+            "algorithm": "SHA-256", "canonicalization": "RFC8785-JCS",
+            "canonicalization_version": "1", "digest_scope": "ENVELOPE_WITHOUT_TOP_LEVEL_INTEGRITY",
+            "digest": "0" * 64,
+        },
+    }
+    artifact["integrity"]["digest"] = envelope_digest(artifact)
+    return artifact
+
+
+def test_authorization_structural_bindings_match_supplied_report_and_manifest():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    authorization = _authorization_artifact_for(report, manifest)
+    assert validate_authorization_artifact_binding(
+        authorization, report, manifest
+    ) == "STRUCTURAL_AUTHORIZATION_BINDING_MATCH"
+
+
+@pytest.mark.parametrize(("section", "field", "replacement"), [
+    ("snapshot_binding", "snapshot_id", "stale-snapshot"),
+    ("snapshot_binding", "backup_set_id", "stale-backup-set"),
+    ("snapshot_binding", "backup_set_manifest_sha256", "f" * 64),
+    ("manifest_binding", "manifest_id", "stale-manifest"),
+    ("manifest_binding", "manifest_version", "9.9.9"),
+    ("manifest_binding", "manifest_artifact_id", "stale-manifest-artifact"),
+    ("manifest_binding", "manifest_sha256", "f" * 64),
+    ("preflight_binding", "preflight_id", "stale-preflight"),
+    ("preflight_binding", "report_artifact_id", "stale-report-artifact"),
+    ("preflight_binding", "report_sha256", "f" * 64),
+    ("preflight_binding", "match_result", "MISMATCH"),
+    ("operation_binding", "operation_ids", ["wrong-operation"]),
+    ("operation_binding", "operation_set_sha256", "f" * 64),
+    ("postcondition_binding", "postcondition_set_sha256", "f" * 64),
+    ("restore_plan_binding", "restore_plan_id", "stale-restore-plan"),
+    ("restore_plan_binding", "restore_plan_sha256", "f" * 64),
+    ("target_lineage", None, "WRONG_LINEAGE"),
+])
+def test_authorization_structural_binding_rejects_each_mismatch(section, field, replacement):
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    authorization = _authorization_artifact_for(report, manifest)
+    if field is None:
+        authorization["payload"][section] = replacement
+    else:
+        authorization["payload"][section][field] = replacement
+    authorization["integrity"]["digest"] = envelope_digest(authorization)
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_authorization_artifact_binding(authorization, report, manifest)
+    assert caught.value.check_id == "ARTIFACT_BINDING_MISMATCH"
