@@ -388,3 +388,39 @@ Added a synthetic positive case and 20 negative cases: 17 independent mismatch c
 
 - `src/preflight/recovery_artifact_schemas_v1.py` — initial commit `4b38a56bfa6291743973fff9135f5755928e6413`; fail-closed correction commit `28f13c24f6d1ba26cd178e889c5bf507e380864c`.
 - `src/tests/test_recovery_artifact_schemas_v1.py` — initial commit `fb2c7d708ab90271340e02b22788b399ed9afae1`; fail-closed regression commit `a6367bf77af77bf993d4475f42cf4c55d2089d12`.
+
+
+## 17. G8 composite JCS vector package — implementation added, owner verification pending (2026-12-11)
+
+### Independent implementation pin
+
+Added `rfc8785==0.1.4` to `requirements.txt` as a test-time independent RFC 8785/JCS implementation. The production canonicalizer remains the project's bounded integer-only implementation; the external package is used as an independent canonical-byte oracle, not as a production dependency path.
+
+### Three composite vectors
+
+Added exact synthetic vectors for:
+- full ordered `recovery_scope.operations` array;
+- full ordered Manifest `postconditions` array;
+- complete `backup_restore` object.
+
+Each vector records readable canonical UTF-8 bytes, lowercase canonical-byte hex, exact prefix hex including terminal `0a`, and expected SHA-256. Tests assert agreement among the pinned `rfc8785` implementation, the project canonicalizer, and the expected domain digest.
+
+Negative coverage checks operation content/order/add/remove mutations, postcondition content/order/add/remove mutations, restore-plan member mutation, wrong/missing terminal-LF prefix, and the existing stale Report→Manifest binding regression.
+
+### Verification boundary
+
+- The independent package and new vectors have been committed but have **not** been executed in the owner's environment. Do not treat the three vectors as independently reproduced until the owner runs the suite after installing the pinned requirements.
+- Owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+- Task 038 remains OPEN, 0/8 formal acceptance criteria. G8 cannot be closed until owner verification confirms independent byte/digest equality and the remaining required negative vectors are complete.
+- No database, SQLite, filesystem, SQL, ORM, migration, Runner, operation dispatch, or Recovery action was performed.
+
+### GitHub changes
+
+- `requirements.txt` — commit `e641742d28ce9777f03bae34aa64d70d73099876`.
+- `src/tests/test_recovery_artifact_parser.py` — initial vector commit `caa4fdeb704aa75ce1582d07d73d1abb09ccbcdc`; LF correction `3fb7c00a3cbdf4e6398f26d2fa46620a255a6b6b`; expected canonical-byte hex and independent digest assertions `99d3e5b06af5db9a2f83546bd746c74d59fe2375`.
