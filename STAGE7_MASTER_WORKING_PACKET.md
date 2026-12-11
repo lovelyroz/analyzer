@@ -536,3 +536,39 @@ Based on DB_DES_016, source row A41 is the only evidenced candidate in the revie
 - **031 · S7-T009 — DONE (audit) retained.** No production entrypoint or caller evidence was introduced.
 - **Dashboard:** remains 36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED across 53 tasks (70.75%, rounded 71%); no task-level status or criterion count changed.
 - **Verification:** no tests were run in this batch. The earlier owner-reported `124 passed` and `4 passed` results predate the latest test assertion extension and do not verify it. Owner commands are listed in `reply.md`.
+
+
+## S7-IMPLEMENT-065 — Task 029/030 Closure Engineering & Task 031 Audit — 2026-12-11
+
+### Implementation and evidence
+
+- **030 · S7-T008:** `ValuationEngine.calculate_valuation` now rejects every non-`None` value supplied through the legacy `historical_pe_values` argument before parameter selection or calculation. The error states that the source-backed EPS + market-price observation contract is unavailable. This prevents unproven numeric values from choosing the active Target P/E. An empty sequence or a sequence containing only `None` remains a missing-benchmark case and does not invent a replacement. Industry Forward/TTM arrays remain disclosure-only for target selection; no new benchmark is inferred.
+- Regression coverage was added for a plain numeric value, a mixed missing/numeric sequence, a malformed value, and NaN. These tests have been added but were not executed. The old owner-reported 124 + 4 results predate this guard and are not evidence for the new code. Existing calculation tests that pass numeric Historical P/E fixtures must be reviewed and migrated to a supported source-backed contract or isolated arithmetic-only tests before claiming suite compatibility; assertions must not be weakened.
+- **Approved semantics and upstream dependency:** OA1.2/OA1.3 disallow treating a precomputed numeric P/E as the historical calculation source. OA1.5 still lacks Task 023's approved EPS identity/period basis and Task 024's temporal EPS+price candidate contract. Market history lacks publication/availability evidence. Therefore no source-backed computation, fallback selector, or PIT claim was added.
+- **029 · S7-T007:** inspection confirms frozen parameter records/versions, duplicate-key protection, and fail-closed as-of resolution, but no evidence-bearing effective-date contract, genuine historical parameter vintages, calibration/validation records, or reproducible historical availability. No speculative schema was introduced; 3/8 remains supported and the other five remain open/blocked by missing approved contract or real evidence.
+- **031 · S7-T009:** the audit evidence remains present in `STAGE7_COMPLETED_CHECKLIST.md` and the Master Packet. It states that the library handoff is not a production end-to-end entrypoint and records unresolved caller/session lifecycle. The new fail-closed guard introduces no contradiction. DONE is retained for completion of the audit deliverable, not as a claim that production orchestration exists.
+
+### Criterion disposition
+
+| Task | Criterion group | Evidence/change | Disposition |
+|---|---|---|---|
+| 029 | Registry immutability and unique version identity | Frozen records/versions and duplicate version-key rejection exist | Closed evidence retained |
+| 029 | As-of selection with no undated historical substitution | Dated versions selected as-of; absent version fails closed; Genesis is not historical | Closed evidence retained |
+| 029 | Effective-date authenticity / anti-backdating evidence | No approved evidence fields or source-verification contract | Open |
+| 029 | Immutable model version for every material parameter change | Policy recorded; runtime enforcement not demonstrated | Open |
+| 029 | Authentic historical parameter vintages | None available | Open, real evidence required |
+| 029 | Calibration and validation provenance | No approved records available | Open, real evidence required |
+| 029 | Historical retrieval reproduces values genuinely available at decision time | Availability time and authentic vintage chain absent | Open |
+| 029 | Historical benchmark provenance and temporal validation | Legacy numeric Historical P/E is now rejected; replacement candidate contract and real observations remain absent | Open pending OA1.5 and evidence |
+| 030 | D1–D5 V1 scope | Deferred/inactive scope documented | Closed evidence retained |
+| 030 | D6 supported drivers and sector-specific definitions | EPS/TARGET_PE retained; no approved sector formulas | Partial/open evidence retained |
+| 030 | D7 provenance disclosure and non-PIT honesty | Explicit non-PIT/coverage metadata exists; historic benchmark provenance remains unavailable | Closed limited contract retained; no full-PIT claim |
+| 030 | D8 alert vocabulary | Existing engine vocabulary is canonical | Closed evidence retained |
+| 030 | OA1.6 market-price date behavior | Existing owner-verified behavior and reported test evidence remain historical | Closed evidence retained |
+| 030 | Limited runtime provenance contract | Owner-reported 124-pass evidence predates this implementation batch | Closed prior criterion retained, without extending test claim |
+| 030 | Reject unsupported legacy Historical P/E consumption | Guard and focused regression tests added; tests not executed and existing fixtures need compatibility review | Implemented, verification pending; task remains PARTIAL |
+| 030 | OA1.5 latest-complete EPS+price candidate/fallback | Tasks 023/024 contracts and market availability timestamps absent | Open/blocked |
+
+**Status/dashboard:** Task 029 remains PARTIAL (3/8); Task 030 remains PARTIAL (6/8 pending owner verification and existing test-fixture migration); Task 031 remains DONE. Dashboard unchanged at 36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED = 53 tasks, weighted 70.75% (about 71%).
+
+**Verification boundary:** No pytest, migration, application, lint, database, or Git command was run. Owner-reported 124 and 4 pass results are historical and predate this change. See `reply.md` for exact owner commands.

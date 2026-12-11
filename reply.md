@@ -146,3 +146,75 @@ python -m pytest src/tests/test_stage789_service_interface.py -q
 (analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage789_service_interface.py -q
 ....                                                                                                          [100%]
 4 passed in 0.75s
+
+
+## گزارش اجرای S7-IMPLEMENT-065 — 2026-12-11
+
+### نتیجهٔ اصلاح
+
+مسیر فعال مقدار تاریخی از ورودی `historical_pe_values` در `ValuationEngine.calculate_valuation` به پاک‌سازی عددی، محاسبهٔ median، انتخاب Target P/E و سپس محاسبهٔ Fair Value می‌رسید. چون هر float فاقد هویت شرکت/دوره، منبع و نسخه، تاریخ مشاهده و زمان انتشار/دسترس‌پذیری است، metadata با `point_in_time_claim=false` به‌تنهایی مانع مصرف واقعی آن نبود.
+
+اکنون هر ورودی غیرتهی در `historical_pe_values` با `ValueError` روشن رد می‌شود و هیچ Target P/E یا ارزش‌گذاری بر پایهٔ آن تولید نمی‌شود. ورودی خالی یا فقط `None` همچنان به وضعیت دادهٔ ناکافی می‌رسد. پیام خطا نبود قرارداد مصوب EPS+قیمت منبع‌دار را بیان می‌کند؛ مقدار جایگزین یا فرض تازه‌ای ساخته نشده است.
+
+### فایل‌های بررسی‌شده
+
+- `PROMPT.md`، `reply.md` و `STAGE7_MASTER_WORKING_PACKET.md`
+- `07_Stage7_Valuation.md`
+- `src/valuation/engine.py` و `src/valuation/parameters.py`
+- `src/tests/test_stage7_valuation.py`، `src/tests/test_stage789_service_interface.py` و آزمون‌های قرارداد Market History
+- پیاده‌سازی و schemaهای Market History و تعریف‌های Task در Master Packet
+- `STAGE7_COMPLETED_CHECKLIST.md` برای شاهد تحویل ممیزی Task 031
+
+### فایل‌های تغییرکرده
+
+- `src/valuation/engine.py` — رد fail-closed مصرف P/E تاریخی پیش‌محاسبه‌شده و اصلاح توضیح metadata.
+- `src/tests/test_stage7_valuation.py` — چهار حالت regression برای عدد بی‌مدرک، ترکیب `None` و عدد، مقدار بدشکل و NaN.
+- `STAGE7_MASTER_WORKING_PACKET.md` — الحاقیهٔ تاریخ‌دار، ماتریس‌های ۸‌معیاره و ثبت وضعیت/محدودیت‌های راستی‌آزمایی.
+- `reply.md` — همین گزارش و فرمان‌های مالک.
+
+### ماتریس Task 029 · S7-T007 — ۳/۸، PARTIAL
+
+| معیار | شاهد و تغییر | وضعیت |
+|---|---|---|
+| یکپارچگی و یکتایی نسخه‌های پارامتر | record/version تغییرناپذیر و کلید نسخه تکراری رد می‌شود | بسته‌شدهٔ قبلی |
+| انتخاب as-of و عدم جایگزینی تاریخچه با Genesis | انتخاب نسخهٔ تاریخ‌دار و خطای نبود نسخه موجود است | بسته‌شدهٔ قبلی |
+| اصالت effective date و جلوگیری از backdating | قرارداد شواهد/تأیید منبع موجود نیست | باز |
+| الزام نسخهٔ مدل immutable برای تغییر مؤثر | سیاست مستند است، اعمال runtime اثبات نشده | باز |
+| vintageهای واقعی تاریخی | شواهد اصیل موجود نیست | باز؛ نیازمند دادهٔ واقعی |
+| سوابق calibration و validation | رکورد مصوب موجود نیست | باز؛ نیازمند شواهد واقعی |
+| بازتولید نسخهٔ واقعاً در دسترس در زمان تصمیم | زنجیرهٔ availability و vintage معتبر موجود نیست | باز |
+| provenance و پیوند زمانی Historical P/E | ورودی عددی legacy اکنون رد می‌شود؛ مسیر جایگزین و مشاهدات معتبر هنوز موجود نیست | باز تا قرارداد OA1.5 و شواهد |
+
+سازوکار جدیدی برای تاریخ مؤثر پارامتر اضافه نشد، چون قرارداد مجاز و مدرک تاریخی وجود ندارد و ساخت schema آن شواهد را جعل می‌کرد. هیچ vintage یا calibration record ساخته نشده است.
+
+### ماتریس Task 030 · S7-T008 — ۶/۸، PARTIAL
+
+| معیار | شاهد و تغییر | وضعیت |
+|---|---|---|
+| D1–D5 در V1 | deferred/inactive مستند شده‌اند | بسته‌شدهٔ قبلی |
+| D6 driverها | EPS و TARGET_PE حفظ شده‌اند؛ فرمول sector-specific مصوب نیست | باز/ناقص |
+| D7 provenance و صداقت ادعای PIT | metadata محدود و `point_in_time_claim=false` وجود دارد؛ provenance تاریخی کامل موجود نیست | قرارداد محدود بسته؛ full PIT اثبات نشده |
+| D8 واژگان هشدار | واژگان engine قرارداد V1 هستند | بسته‌شدهٔ قبلی |
+| OA1.6 تاریخ قیمت بازار | رفتار موجود و تأیید تاریخی مالک حفظ است | بسته‌شدهٔ قبلی |
+| قرارداد runtime محدود D7 | گزارش تاریخی مالک: 124 passed؛ شامل اجرای این اصلاح جدید نیست | بسته‌شدهٔ قبلی با دامنهٔ محدود |
+| جلوگیری از مصرف Historical P/E legacy | guard و آزمون‌های متمرکز افزوده شد؛ اجرای آزمون و بررسی سازگاری fixtureهای قدیمی مانده است | پیاده‌سازی‌شده؛ تأیید در انتظار |
+| OA1.5 latest-complete EPS+price و fallback | قرارداد Task 023/024 و timestamp انتشار/دسترسی بازار موجود نیست | باز/مسدود |
+
+به‌دلیل نبود اجرای تست این batch، شمارش رسمی Task 030 فعلاً **۶/۸** نگه داشته شد؛ معیار guard تا تأیید مالک بسته اعلام نمی‌شود. ورودی‌های تست قدیمی که `historical_pe_values` عددی می‌فرستند باید با قرارداد منبع‌دار آینده یا تست‌های محدودِ محاسباتی سازگار شوند، بدون حذف یا تضعیف assertionها.
+
+### Task 031 · S7-T009 — DONE
+
+تحویل ممیزی در `STAGE7_COMPLETED_CHECKLIST.md` و Master Packet موجود است. نتیجه‌اش محدودیت‌های entrypoint تولیدی، lifecycle مالکیت Session و نبود caller واحد را ثبت می‌کند. اصلاح fail-closed تناقضی با ممیزی ایجاد نمی‌کند؛ وضعیت DONE فقط کامل‌بودن خود audit را نشان می‌دهد.
+
+### داشبورد و راستی‌آزمایی
+
+داشبورد تغییر نکرده: 36 DONE، 3 PARTIAL، 5 OPEN، 9 BLOCKED از 53 Task؛ امتیاز 70.75٪، حدود 71٪. گزارش‌های پیشین مالک، `124 passed` برای Valuation و `4 passed` برای رابط Stage 7→9، متعلق به قبل از این تغییر هستند و نتیجهٔ این batch محسوب نمی‌شوند.
+
+در این batch آزمون، migration، برنامه، lint، پایگاه‌داده یا فرمان Git اجرا نشد. مالک باید این دو فرمان را اجرا کند:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```
+
+پس از guard، آزمون‌های موجودی که float تاریخی می‌فرستند ممکن است نیازمند بازآرایی هدفمند باشند؛ تست‌ها نباید برای عبور صرف حذف یا سست شوند. مانع OA1.5 به تأیید نگاشت/مبنای دورهٔ EPS در Task 023، قرارداد انتخاب و fallback در Task 024، و زمان واقعی انتشار/دسترس‌پذیری Market History وابسته است.

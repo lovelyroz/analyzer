@@ -2681,3 +2681,19 @@ def test_t4_4_parameter_effective_from_rejects_values_outside_datetime_contract(
             effective_from=20250101,
             description="Synthetic test record.",
         )
+
+
+@pytest.mark.parametrize(
+    "legacy_values",
+    ([7.0], [None, 7.0], ["malformed"], [float("nan")]),
+)
+def test_unproven_historical_pe_values_fail_closed(legacy_values):
+    with pytest.raises(ValueError, match="rejects precomputed historical_pe_values"):
+        ValuationEngine().calculate_valuation(
+            company_id=1,
+            period_id=101,
+            industry_code="PETROCHEMICAL",
+            current_price=1000.0,
+            forecast_result=make_forecast(),
+            historical_pe_values=legacy_values,
+        )

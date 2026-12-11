@@ -78,6 +78,19 @@ class ValuationEngine:
         if forecast_result.forecast_period_id != period_id:
             raise ValueError("forecast period_id does not match valuation period_id")
 
+        # A bare numeric Historical P/E has no company/period/source-version,
+        # observation-date, or publication/availability evidence. OA1.2/OA1.3
+        # require deriving it from underlying observations, so it cannot be
+        # allowed to select the active Target P/E (even with non-PIT metadata).
+        if historical_pe_values is not None and any(
+            value is not None for value in historical_pe_values
+        ):
+            raise ValueError(
+                "Stage 7 rejects precomputed historical_pe_values: provide an "
+                "approved source-backed EPS and market-price observation set; "
+                "the Historical P/E provenance contract is unavailable"
+            )
+
         # D9: the effective data cutoff is determined BEFORE parameter selection
         # so that, when a dated selection is requested, it is the governing
         # timestamp. ``valuation_date`` is never used as a substitute.
@@ -348,8 +361,9 @@ class ValuationEngine:
         """Report the limits of the legacy numeric benchmark boundary.
 
         Numeric P/E values carry no company, period, source-version, or
-        publication/availability linkage. They may be used under the existing
-        contract, but they are never represented as historical PIT evidence.
+        publication/availability linkage. Historical values are rejected at
+        the public calculation boundary; the disclosure remains explicit for
+        the industry arrays, which are not accepted as PIT evidence either.
         """
         series = {
             "historical_pe": historical_values,
