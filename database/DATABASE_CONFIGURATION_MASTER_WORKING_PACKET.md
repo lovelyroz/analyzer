@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-11 — §9.215 adds three G8 composite JCS vectors with pinned independent `rfc8785==0.1.4` oracle, expected canonical bytes/hex/digests, and mutation tests; owner verification is pending. §9.214 adds fail-closed Authorization-to-Report/Manifest structural binding; §9.213 records the prior 101-pass run and additional G9 boundary tests still awaiting execution. Task 038 remains OPEN at 0/8 formal criteria. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
+Latest review: 2026-12-11 — §9.215 adds three G8 composite JCS vectors with pinned independent `rfc8785==0.1.4` oracle, expected canonical bytes/hex/digests, and mutation tests; owner verification is pending. §9.214 adds fail-closed Authorization-to-Report/Manifest structural binding with 20 negative cases; §9.213 records the prior 101-pass run and additional G9 boundary tests still awaiting execution. Task 038 remains OPEN at 0/8 formal criteria. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
