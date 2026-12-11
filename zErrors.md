@@ -811,3 +811,18 @@ FAILED src/tests/test_stage7_valuation.py::test_p35_isolation_from_global_mutati
 FAILED src/tests/test_stage7_valuation.py::test_d9_effective_cutoff_governs_selection_not_valuation_date - AssertionError: assert 'INSUFFICIENT_DATA' == 'EXPENSIVE'
 FAILED src/tests/test_stage7_valuation.py::test_d9_legacy_path_stays_backward_compatible_and_never_claims_pit - AssertionError: assert 'INSUFFICIENT_DATA' == 'EXPENSIVE'
 40 failed, 88 passed in 3.43s
+
+---
+
+## تحلیل و disposition گزارش ۴۰ شکست — Batch S7-TEST-REFACTOR-066 — 2026-12-11
+
+گزارش pytest بالا، اجرای پیش از بازآرایی آزمون‌هاست و نباید به‌عنوان نتیجه نسخه فعلی خوانده شود. ریشه مشترک شکست‌ها حذف مصرف P/Eهای عددی فاقد provenance از مسیر production بود؛ در نتیجه آزمون‌های قدیمی هم‌زمان دو چیز را می‌سنجیدند: (الف) رفتار downstream محاسبات/پارامتر/هشدار، و (ب) انتخاب Historical P/E از ورودی عددی که اکنون غیرمجاز است.
+
+Disposition در src/tests/test_stage7_valuation.py:
+
+- ۲۸ آزمون downstream از selector واقعی جدا شده‌اند و از seam صرفاً تستی با TEST_ONLY_TARGET_PE استفاده می‌کنند. این seam فقط محاسبات downstream را ایزوله می‌کند و هیچ صلاحیت منبعی یا PIT به ورودی نمی‌دهد.
+- آزمون‌های Historical/Industry و P4/P5 به fail-closed و افشای audit-only تغییر کرده‌اند؛ median و peer count از آرایه‌های عددی دیگر به‌عنوان آمار معتبر مطالبه نمی‌شوند.
+- آزمون Jalali قیمت بازار را مستقل از benchmark می‌سنجد و نبود Target مجاز را با INSUFFICIENT_DATA می‌پذیرد.
+- تست‌های محاسبه، Scenario، Sensitivity، هشدارهای مبتنی بر Target، Parameter Registry و D9 همچنان assertionهای محتوایی دارند؛ حذف، skip یا xfail نشده‌اند.
+
+این disposition، اصلاح کد production نیست و خلأ OA1.2/OA1.5 را نمی‌بندد. هیچ آزمون پس از این تغییر اجرا نشده است؛ خروجی تازه مالک باید در انتهای این فایل ثبت شود و نتیجه گزارش قدیمی با آن جایگزین نشود. Task status و dashboard عمداً دست‌نخورده‌اند.
