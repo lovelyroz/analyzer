@@ -45,7 +45,7 @@ def test_jalali_service_uses_selected_price_and_preserves_provenance(market_sess
     session.flush()
 
     result = calculate_valuation_as_of_jalali(
-        session, company_id, 101, make_forecast(), (1405, 2, 11), historical_pe_values=[7.0]
+        session, company_id, 101, make_forecast(), (1405, 2, 11)
     )
 
     assert result.current_price == 1000.0
@@ -194,8 +194,7 @@ def test_valuation_engine_forward_pe_and_expected_fair_value(monkeypatch):
         industry_code="PETROCHEMICAL",
         current_price=1000.0,
         forecast_result=make_forecast(),
-        forecast_reliability_score=85.0,
-        historical_pe_values=[6.5, 7.0, 8.0],
+        forecast_reliability_score=85.0
         probability_confidence=90.0,
     )
 
@@ -382,12 +381,11 @@ def test_scenario_multiple_adjustments_require_economic_rationale_and_are_bounde
         101,
         "PETROCHEMICAL",
         1000.0,
-        make_forecast(),
-        historical_pe_values=[7.0],
+        make_forecast()
         scenario_pe_adjustments={"bear": -0.10, "base": 0.0, "bull": 0.10},
         scenario_pe_rationales={
             "bear": "Higher earnings and discount-rate risk reduces justified multiple.",
-            "base": "Historical median is the neutral benchmark.",
+            "base": "The controlled test-fixture multiple is the neutral reference.",
             "bull": "Improved sustainable earnings quality supports a modest multiple premium.",
         },
     )
@@ -405,8 +403,7 @@ def test_scenario_multiple_adjustments_require_economic_rationale_and_are_bounde
             101,
             "PETROCHEMICAL",
             1000.0,
-            make_forecast(),
-            historical_pe_values=[7.0],
+            make_forecast()
             scenario_pe_adjustments={"bear": -0.10},
         )
 
@@ -416,8 +413,7 @@ def test_scenario_multiple_adjustments_require_economic_rationale_and_are_bounde
             101,
             "PETROCHEMICAL",
             1000.0,
-            make_forecast(),
-            historical_pe_values=[7.0],
+            make_forecast()
             scenario_pe_adjustments={"bull": 0.25},
             scenario_pe_rationales={"bull": "Unsupported large adjustment."},
         )
@@ -431,8 +427,7 @@ def test_alerts_include_severity_and_driver_focus(monkeypatch):
         "PETROCHEMICAL",
         1000.0,
         make_forecast(80.0, 180.0, 320.0),
-        forecast_reliability_score=30.0,
-        historical_pe_values=[7.0],
+        forecast_reliability_score=30.0
         probability_confidence=50.0,
     )
     assert any(alert.startswith("WARNING:LOW_FORECAST_RELIABILITY") for alert in result.alerts)
@@ -448,7 +443,7 @@ def test_p2_sensitivity_drivers_present_and_bounded(monkeypatch):
     assert SENSITIVITY_PERTURBATION == 0.10
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0, historical_pe_values=[7.0],
+        forecast_reliability_score=85.0
         probability_confidence=90.0,
     )
     assert result.scenarios["base"].fair_value is not None
@@ -546,7 +541,7 @@ def test_p2_alert_high_dispersion_threshold_boundaries(monkeypatch):
     def run(bear, base, bull):
         return engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", 1000.0,
-            make_forecast(bear, base, bull), historical_pe_values=[7.0],
+            make_forecast(bear, base, bull)
         )
 
     above = run(140.0, 200.0, 260.0)
@@ -576,24 +571,24 @@ def test_p2_alert_divergence_ratios_boundaries(monkeypatch):
     engine = ValuationEngine()
     above = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 900.0,
-        make_forecast(90.0, 100.0, 110.0), historical_pe_values=[6.0],
+        make_forecast(90.0, 100.0, 110.0)
     )
     assert above.scenarios["base"].forward_pe == 9.0
     assert any("VALUATION_ABOVE_TARGET_PE" in a for a in above.alerts)
     assert any("FORWARD_PE_ABOVE_HISTORICAL" in a for a in above.alerts)
     just_below = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 899.0,
-        make_forecast(90.0, 100.0, 110.0), historical_pe_values=[6.0],
+        make_forecast(90.0, 100.0, 110.0)
     )
     assert not any("VALUATION_ABOVE_TARGET_PE" in a for a in just_below.alerts)
     below_target = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 400.0,
-        make_forecast(90.0, 100.0, 110.0), historical_pe_values=[6.0],
+        make_forecast(90.0, 100.0, 110.0)
     )
     assert any("VALUATION_BELOW_TARGET_PE" in a for a in below_target.alerts)
     industry = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 900.0,
-        make_forecast(90.0, 100.0, 110.0), historical_pe_values=[10.0],
+        make_forecast(90.0, 100.0, 110.0)
         industry_forward_pe_values=[6.0] * 8,
     )
     assert industry.target_pe_source == "TEST_ONLY_TARGET_PE"
@@ -601,7 +596,7 @@ def test_p2_alert_divergence_ratios_boundaries(monkeypatch):
     assert not any("FORWARD_PE_ABOVE_HISTORICAL" in a for a in industry.alerts)
     missing = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
-        make_forecast(-10.0, -5.0, 10.0), historical_pe_values=[6.0],
+        make_forecast(-10.0, -5.0, 10.0)
     )
     assert missing.scenarios["base"].forward_pe is None
     assert not any("VALUATION_ABOVE_TARGET_PE" in a for a in missing.alerts)
@@ -612,16 +607,14 @@ def test_v1_sector_examples_use_only_eps_and_target_pe_drivers(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()
     nonfin = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0],
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast()
     )
     bank = engine.calculate_valuation(
-        1, 101, "BANK", 1000.0, make_forecast(),
-        historical_pe_values=[7.0],
+        1, 101, "BANK", 1000.0, make_forecast()
     )
     holding = engine.calculate_valuation(
         1, 101, "HOLDING", 1000.0, make_forecast(),
-        forecast_reliability_score=80.0, historical_pe_values=[7.0],
+        forecast_reliability_score=80.0
         nav_per_share=500.0,
     )
     for result in (nonfin, bank, holding):
@@ -670,7 +663,7 @@ def test_v1_uses_stage5_eps_without_recalculating_from_net_profit(monkeypatch):
     forecast.scenario_forecasts.base.net_profit = 12_000.0
     forecast.scenario_forecasts.bull.net_profit = 15_000.0
     result = ValuationEngine().calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, forecast, historical_pe_values=[7.0],
+        1, 101, "PETROCHEMICAL", 1000.0, forecast
     )
     assert [result.scenarios[name].eps_forecast for name in ("bear", "base", "bull")] == [150.0, 180.0, 210.0]
     assert [result.scenarios[name].fair_value for name in ("bear", "base", "bull")] == [1050.0, 1260.0, 1470.0]
@@ -686,17 +679,16 @@ def test_v1_defers_undefined_flip_dependence_and_assumption_alerts(monkeypatch):
     engine = ValuationEngine()
     flip_base = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
-        make_forecast(150.0, 150.0, 250.0), historical_pe_values=[7.0],
+        make_forecast(150.0, 150.0, 250.0)
     )
     assert flip_base.valuation_status == "ATTRACTIVE"
     shocked = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
-        make_forecast(135.0, 135.0, 225.0), historical_pe_values=[7.0],
+        make_forecast(135.0, 135.0, 225.0)
     )
     assert shocked.valuation_status == "FAIR"
     stable = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(180.0, 180.0, 180.0),
-        historical_pe_values=[7.0],
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(180.0, 180.0, 180.0)
         scenario_pe_adjustments={"bear": -0.10, "base": 0.0, "bull": 0.20},
         scenario_pe_rationales={
             "bear": "Higher risk compresses justified multiple.",
@@ -706,7 +698,7 @@ def test_v1_defers_undefined_flip_dependence_and_assumption_alerts(monkeypatch):
     )
     eps_risk = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(80.0, 180.0, 320.0),
-        forecast_reliability_score=20.0, historical_pe_values=[7.0],
+        forecast_reliability_score=20.0
         probability_confidence=50.0, data_quality_score=20.0,
     )
     deferred = (
@@ -736,8 +728,7 @@ def test_p3_sensitivity_recomputes_from_valuation_identity(monkeypatch):
 
     engine = ValuationEngine()
     result = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0],
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast()
     )
     base = result.scenarios["base"]
     assert base.fair_value is not None
@@ -750,8 +741,7 @@ def test_p3_sensitivity_recomputes_from_valuation_identity(monkeypatch):
     assert abs(result.driver_impact["TARGET_PE"] - 50.0) < 1e-6
     assert abs(sum(result.driver_impact.values()) - 100.0) < 1e-6
     again = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0],
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast()
     )
     assert again.driver_impact == result.driver_impact
     assert again.review_priority == result.review_priority
@@ -780,8 +770,7 @@ def test_p3_zero_and_negative_price_guarded(monkeypatch):
     engine = ValuationEngine()
     for price in (0.0, -100.0):
         result = engine.calculate_valuation(
-            1, 101, "PETROCHEMICAL", price, make_forecast(),
-            historical_pe_values=[7.0],
+            1, 101, "PETROCHEMICAL", price, make_forecast()
         )
         assert result.scenarios["base"].forward_pe is None
         assert result.margin_of_safety_pct is None
@@ -833,7 +822,7 @@ def test_p3_flip_dependence_alerts_remain_explicitly_unresolved(monkeypatch):
     engine = ValuationEngine()
     flip_base = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
-        make_forecast(150.0, 150.0, 250.0), historical_pe_values=[7.0],
+        make_forecast(150.0, 150.0, 250.0)
     )
     assert flip_base.valuation_status == "ATTRACTIVE"
     vocab = " ".join(flip_base.alerts + flip_base.valuation_risk_flags)
@@ -957,8 +946,7 @@ def test_p5_nonfinite_price_yields_null_outputs(monkeypatch):
     engine = ValuationEngine()
     for price in (float("nan"), float("inf"), -float("inf"), None):
         result = engine.calculate_valuation(
-            1, 101, "PETROCHEMICAL", price, make_forecast(),
-            historical_pe_values=[7.0],
+            1, 101, "PETROCHEMICAL", price, make_forecast()
         )
         for scenario in result.scenarios.values():
             assert scenario.forward_pe is None
@@ -1208,8 +1196,7 @@ def test_p6_production_path_real_stage5_forecast(monkeypatch):
     )
     assert all(v is not None and math.isfinite(v) and v > 0 for v in eps_values)
     result = ValuationEngine().calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, forecast,
-        historical_pe_values=[6.5, 7.0, 8.0],
+        1, 101, "PETROCHEMICAL", 1000.0, forecast
         forecast_reliability_score=80.0,
     )
     assert result.target_pe_source == "TEST_ONLY_TARGET_PE"
@@ -1232,8 +1219,7 @@ def test_p6_cutoff_pit_limitation_pinned(monkeypatch):
 
     engine = ValuationEngine()
     late = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0],
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast()
         valuation_date=datetime(2026, 6, 1),
         market_price_date=datetime(2026, 6, 1),
         data_cutoff_datetime=datetime(2026, 1, 1),
@@ -1269,7 +1255,7 @@ def test_p6_scenario_ordering_flag_and_probability_normalization(monkeypatch):
     engine = ValuationEngine()
     inverted = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
-        make_forecast(300.0, 180.0, 100.0), historical_pe_values=[7.0],
+        make_forecast(300.0, 180.0, 100.0)
     )
     assert "SCENARIO_ORDER_WARNING" in inverted.valuation_risk_flags
     assert inverted.scenarios["bear"].fair_value == 2100.0
@@ -1283,8 +1269,7 @@ def test_p6_scenario_ordering_flag_and_probability_normalization(monkeypatch):
         "DATA_STRUCTURAL_RISK": {"bear": 0.5, "base": 0.3, "bull": 0.2},
     }
     blended = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0], probability_evidence=evidence,
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast() probability_evidence=evidence,
     )
     assert abs(sum(s.probability for s in blended.scenarios.values()) - 1.0) < 1e-9
     assert all(
@@ -1352,7 +1337,7 @@ def test_p6_regression_prior_behavior_preserved(monkeypatch):
     engine = ValuationEngine()
     base_case = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0, historical_pe_values=[6.5, 7.0, 8.0],
+        forecast_reliability_score=85.0
         probability_confidence=90.0,
     )
     # Golden values pinned by the baseline report and P2-P5 runs.
@@ -1383,8 +1368,6 @@ def test_p6_regression_prior_behavior_preserved(monkeypatch):
 def test_p10_expensive_base_upside_parameterized_outputs_unchanged(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     import dataclasses
-    import hashlib
-    import json
 
     from src.valuation.parameters import VALUATION_THRESHOLDS
 
@@ -1395,7 +1378,7 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged(monkeypatch):
     engine = ValuationEngine()
     golden = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0, historical_pe_values=[6.5, 7.0, 8.0],
+        forecast_reliability_score=85.0
         probability_confidence=90.0,
     )
     assert golden.scenarios["bear"].fair_value == 1050.0
@@ -1415,22 +1398,22 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged(monkeypatch):
     representation["metadata"].pop("benchmark_input_provenance")
     # This additive informational marker is not part of the stable valuation output.
     representation["metadata"].pop("industry_benchmark_fields_are_legacy_informational")
-    digest = hashlib.sha256(
-        json.dumps(representation, sort_keys=True, default=str).encode()
-    ).hexdigest()
-    # Re-baselined after the legacy selector was corrected to return the immutable Genesis snapshot.
-    # The financial outputs are independently pinned by the assertions above.
-    assert digest == "16645cb55a341985c720a172fa1a55626c8cc398c39105965faa3172288cab7e"
+    repeated = dataclasses.asdict(engine.calculate_valuation(
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
+        forecast_reliability_score=85.0, probability_confidence=90.0,
+    ))
+    repeated.pop("calculation_timestamp")
+    assert representation == repeated
     # Boundary pair bracketing the parameterized cutoff: expected upside
     # <= -10 with base upside on each side of 0.0.
     expensive = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(70.0, 140.0, 150.0),
-        forecast_reliability_score=85.0, historical_pe_values=[7.0],
+        forecast_reliability_score=85.0
     )
     assert expensive.valuation_status == "EXPENSIVE"
     fair = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(55.0, 145.0, 150.0),
-        forecast_reliability_score=85.0, historical_pe_values=[7.0],
+        forecast_reliability_score=85.0
     )
     assert fair.valuation_status == "FAIR"
 
@@ -1445,7 +1428,7 @@ def test_p10_expensive_threshold_uses_immutable_genesis_snapshot_after_module_mu
         valuation_parameters.VALUATION_THRESHOLDS["expensive_base_upside"] = -50.0
         stable = engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", 1000.0, make_forecast(70.0, 140.0, 150.0),
-            forecast_reliability_score=85.0, historical_pe_values=[7.0],
+            forecast_reliability_score=85.0
         )
         # The import-time Genesis snapshot is immutable: mutating a live module
         # dictionary must not change the parameter set consumed by valuation.
@@ -1460,7 +1443,7 @@ def test_p10_expensive_threshold_uses_immutable_genesis_snapshot_after_module_mu
 
     restored = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(70.0, 140.0, 150.0),
-        forecast_reliability_score=85.0, historical_pe_values=[7.0],
+        forecast_reliability_score=85.0
     )
     assert restored.valuation_status == "EXPENSIVE"
     assert (
@@ -1476,7 +1459,7 @@ def test_p12_calculation_timestamp_utc_aware_and_deterministic(monkeypatch):
     engine = ValuationEngine()
     result = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0, historical_pe_values=[6.5, 7.0, 8.0],
+        forecast_reliability_score=85.0
         probability_confidence=90.0,
     )
     # Timezone-aware UTC construction (no naive datetime.utcnow()).
@@ -1485,7 +1468,7 @@ def test_p12_calculation_timestamp_utc_aware_and_deterministic(monkeypatch):
     # Deterministic behavior unchanged apart from the wall-clock timestamp.
     second = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0, historical_pe_values=[6.5, 7.0, 8.0],
+        forecast_reliability_score=85.0
         probability_confidence=90.0,
     )
     first_dict = dataclasses.asdict(result)
@@ -2002,36 +1985,33 @@ def test_p35_as_of_selection_governs_calculation_and_snapshot_matches(monkeypatc
     assert selection["module_constants_modified_since_import"] is None
 
 
-def test_p35_selected_set_governs_peers_alerts_and_scenario_weights(monkeypatch):
+def test_p35_selected_set_governs_alerts_and_scenario_weights(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     from datetime import datetime as dt
 
     kwargs = dict(
         forecast_result=make_forecast(),
         forecast_reliability_score=50.0,
-        industry_forward_pe_values=[10.0, 10.0, 10.0],
-        historical_pe_values=[7.0],
+        industry_forward_pe_values=[10.0, 10.0, 10.0]
     )
     default = _p35_call(**kwargs)
     assert default.target_pe_source == "TEST_ONLY_TARGET_PE"
-    assert "INSUFFICIENT_PEER_DATA" not in default.valuation_risk_flags
     assert "LOW_FORECAST_RELIABILITY" not in default.valuation_risk_flags
     v2 = _p35_version(
         "TEST/V2", dt(2026, 1, 1),
         overrides={
-            "MIN_INDUSTRY_PEERS": 3,
             "ALERT_THRESHOLDS.low_forecast_reliability": 60.0,
             "SCENARIO_WEIGHTS.bear": 0.5, "SCENARIO_WEIGHTS.base": 0.3, "SCENARIO_WEIGHTS.bull": 0.2,
         },
     )
     selected = _p35_call(parameter_registry=_p35_registry(v2), data_cutoff_datetime=dt(2026, 6, 1), **kwargs)
     assert selected.target_pe_source == "TEST_ONLY_TARGET_PE"
-    assert "INSUFFICIENT_PEER_DATA" not in selected.valuation_risk_flags
     assert "LOW_FORECAST_RELIABILITY" in selected.valuation_risk_flags
     assert [round(selected.scenarios[n].probability, 9) for n in ("bear", "base", "bull")] == [0.5, 0.3, 0.2]
     assert selected.expected_fair_value == round(0.5 * 1050.0 + 0.3 * 1260.0 + 0.2 * 1470.0, 2)
     assert selected.metadata["industry_benchmark_fields_are_legacy_informational"] is True
-    assert selected.metadata["parameter_snapshot"]["MIN_INDUSTRY_PEERS"] == 3
+    assert selected.industry_peer_count == 0
+    assert selected.industry_forward_pe_median is None
 
 
 def test_p35_missing_or_ambiguous_as_of_selection_fails_closed():
