@@ -308,3 +308,38 @@ The owner subsequently synced the changes and reported **53 passed in 0.19s** fo
 ```
 
 Task 038 remains **OPEN, 0/8 formal acceptance criteria**. G4/G10 and the other registry/trust gates remain open. No SQLite/database, backup/snapshot, WAL/SHM, filesystem discovery, SQL execution, ORM, migration, Runner, operation dispatch, or Recovery action was performed.
+
+## 12. Amendment 2 — Report-to-Manifest structural reference check (2026-12-11)
+
+### Implemented
+
+- Added `validate_report_manifest_binding(report_artifact, manifest_artifact)` to `src/preflight/recovery_artifact_schemas_v1.py`.
+- The function validates both common envelopes and verifies the exact Report reference tuple against the supplied Manifest:
+  - `manifest_id` ↔ Manifest payload `manifest_id`;
+  - `manifest_version` ↔ Manifest payload `manifest_version`;
+  - `artifact_id` ↔ Manifest envelope `artifact_id`;
+  - `artifact_sha256` ↔ Manifest envelope `integrity.digest`.
+- A stale or mismatched reference raises the stable `ARTIFACT_BINDING_MISMATCH` diagnostic. A matching reference returns only `STRUCTURAL_REFERENCE_MATCH`.
+- Added synthetic positive coverage, one negative case for each binding field, and a stale-reference case where the supplied Manifest is independently re-digested after its version changes.
+
+### Deliberate boundary
+
+- This is a narrow structural reference check, not full Manifest/Report schema acceptance and not a bundle-level VALID result.
+- It does not establish Manifest lineage, source trust, capture/canonicalizer support, backup qualification, SQLite equivalence, trusted time, approver identity, Authorization validity, or Recovery permission.
+- Authorization cross-artifact binding and the remaining G1–G7/G10 registries remain unsupported and fail closed.
+- No filesystem, SQLite, database, backup, snapshot, WAL/SHM, clock, network, SQL, ORM, migration, Runner, or operation dispatch was introduced.
+
+### Verification
+
+No test command was run by the implementation pass. Owner verification command:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_recovery_artifact_parser.py src\\tests\\test_recovery_artifact_schemas_v1.py
+```
+
+The new positive and negative cases are present but remain unverified until the owner runs this command.
+
+### Status
+
+Task 038 remains OPEN at 0/8 formal acceptance criteria. This increment advances only one subpart of criterion 7 and does not close the criterion or change the Database Dashboard.
+
