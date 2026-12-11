@@ -331,3 +331,13 @@ FAILED src/tests/test_stage7_valuation.py::test_d9_effective_cutoff_governs_sele
 FAILED src/tests/test_stage7_valuation.py::test_d9_exact_effective_from_boundary_is_accepted - src.valuation.parameters.ParameterSetInvalidError: Parameter MODEL_VERSION must match the enclosing ParameterSet...
 FAILED src/tests/test_stage7_valuation.py::test_d9_conflicting_parameter_as_of_is_rejected - src.valuation.parameters.ParameterSetInvalidError: Parameter MODEL_VERSION must match the enclosing ParameterSet...
 4 failed, 126 passed in 3.22s
+
+## Resolution — 2026-12-11
+
+The four failures above were caused by an invalid invariant introduced in the parameter-governance hardening change: it required the consumed `MODEL_VERSION` record to equal the enclosing `ParameterSetVersion.model_version`. The existing P35/D9 fixtures intentionally demonstrate that these are separate fields: the enclosing field identifies the model version associated with the parameter-set object, while the consumed record is an independently versioned/stamped engine parameter. The equality check was removed; the existing behavior and fixtures were preserved. The blank-identity and record-type validation remains in place.
+
+**Code fixes committed to master:**
+- `src/valuation/parameters.py`: `39efbec2377e8b86fc5271ba807823cac3b01a6c`
+- `src/tests/test_stage7_valuation.py`: `dacf572d4f11b5e1f9a8d89e711d72d76c69e3ea`
+
+**Verification:** not yet rerun after the fix. Run `python -m pytest src/tests/test_stage7_valuation.py -q` after syncing master. The previous result (126 passed, 4 failed) remains the historical pre-fix output, not a post-fix result.
