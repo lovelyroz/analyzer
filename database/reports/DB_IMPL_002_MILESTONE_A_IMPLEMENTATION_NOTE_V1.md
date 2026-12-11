@@ -425,3 +425,31 @@ Negative coverage checks operation content/order/add/remove mutations, postcondi
 
 - `requirements.txt` — commit `e641742d28ce9777f03bae34aa64d70d73099876`.
 - `src/tests/test_recovery_artifact_parser.py` — initial vector commit `caa4fdeb704aa75ce1582d07d73d1abb09ccbcdc`; LF correction `3fb7c00a3cbdf4e6398f26d2fa46620a255a6b6b`; expected canonical-byte hex and independent digest assertions `99d3e5b06af5db9a2f83546bd746c74d59fe2375`; isolated pure array-order mutation vectors `9393b0d1716ed0f8155a042b01ecefcca4b610cf`.
+
+
+## 18. Fail-closed handling of incomplete Authorization snapshot bindings (2026-12-11)
+
+### Defect
+
+The Authorization schema allows `snapshot_id` and `backup_set_id` to be absent from `snapshot_binding`. The cross-artifact binding function previously indexed both unconditionally after local schema validation, which could leak a raw `KeyError` instead of a controlled validation diagnostic.
+
+### Correction
+
+`validate_authorization_artifact_binding` now explicitly checks both identity members before cross-artifact comparisons. If either is missing, it raises `ArtifactInputError` with the existing `UNSUPPORTED_SCHEMA_COMPONENT` diagnostic and a field-specific path. This preserves the base schema's optionality while correctly refusing to claim structural binding when the required identity evidence is absent.
+
+Added a parametrized synthetic regression for each omitted member. Each fixture recomputes the Authorization envelope digest before validation, isolating the binding failure from envelope-integrity failure.
+
+### Files and commits
+
+- `src/preflight/recovery_artifact_schemas_v1.py` — `2aa1e9e8548cca3f91ef5bfa3eb615ec94bf9efe`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — `4e0a46b5cd17958bd765a7cad103d0baaf5700da`.
+
+### Verification boundary
+
+No tests were run during this implementation pass. The prior owner-reported 134-pass focused suite predates these changes. Owner command:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_recovery_artifact_parser.py src\\tests\\test_recovery_artifact_schemas_v1.py src\\tests\\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+Task 038 remains OPEN, 0/8 formal acceptance criteria. This correction is a defensive regression fix within the existing structural-binding increment; it does not establish Authorization trust, G1–G7/G10 registry closure, overall VALID, or Recovery authority. No operational database, filesystem, SQL, ORM, migration, Runner, or Recovery operation was performed.
