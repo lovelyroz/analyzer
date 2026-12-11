@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-11 — §9.214 adds Authorization-to-Report/Manifest structural binding and 17 negative mismatch cases; §9.213 records the owner-reported 101-pass parser/schema/resource-boundary run and the newly added aggregate bundle-byte/node/profile-boundary tests, which still await owner execution. Task 038 remains OPEN at 0/8 formal criteria. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
+Latest review: 2026-12-11 — §9.215 adds three G8 composite JCS vectors with pinned independent `rfc8785==0.1.4` oracle, expected canonical bytes/hex/digests, and mutation tests; owner verification is pending. §9.214 adds fail-closed Authorization-to-Report/Manifest structural binding; §9.213 records the prior 101-pass run and additional G9 boundary tests still awaiting execution. Task 038 remains OPEN at 0/8 formal criteria. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -6918,4 +6918,41 @@ Owner command:
 
 - Task **038 · DB-IMPL-002** remains **OPEN, 0/8 formal acceptance criteria**. The structural cross-artifact work is a partial implementation increment only; criterion 7 is not closed.
 - Dashboard remains **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks. Correct status-weighted progress is **63.16% ≈ 63%**, calculated as `(11 + 0.5 × 26) / 38 × 100`. No task status changed.
+- No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
+
+
+## §9.215 — Task 038: G8 composite JCS vectors and independent implementation oracle (2026-12-11)
+
+### Implementation
+
+Pinned `rfc8785==0.1.4` in `requirements.txt` as an independent, test-only RFC 8785/JCS implementation. The production canonicalizer remains the project's bounded integer-only implementation; the external library is used only to independently reproduce canonical bytes.
+
+Added three synthetic positive G8 vectors in `src/tests/test_recovery_artifact_parser.py` for the exact adopted inputs:
+1. the complete ordered Manifest `recovery_scope.operations` array;
+2. the complete ordered Manifest `postconditions` array;
+3. the complete Manifest `backup_restore` object.
+
+Each vector fixes readable canonical UTF-8 bytes, lowercase canonical-byte hex, the exact domain-prefix hex (including terminal LF byte `0a`), and expected SHA-256. The test compares the pinned external implementation, the production canonicalizer, and the fixed expected bytes/digest.
+
+Negative coverage checks operation content/order/add/remove changes, postcondition content/order/add/remove changes, restore-plan member mutation, wrong prefix, missing terminal LF, and the previously added stale Report→Manifest binding.
+
+### Files and commits
+
+- `requirements.txt` — `e641742d28ce9777f03bae34aa64d70d73099876`.
+- `src/tests/test_recovery_artifact_parser.py` — vector creation `caa4fdeb704aa75ce1582d07d73d1abb09ccbcdc`; LF literal correction `3fb7c00a3cbdf4e6398f26d2fa46620a255a6b6b`; expected canonical-byte hex and independent digest assertions `99d3e5b06af5db9a2f83546bd746c74d59fe2375`.
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — `7cde5209e8fa170882464cc959974f66989fe185`.
+
+### Verification and limits
+
+The package and vector tests have **not** been executed in the owner's environment. Therefore, the vectors are authored with fixed expected bytes/digests but are not yet considered independently reproduced. The project-side and library-side equality assertions require owner execution after dependency installation.
+
+Owner commands:
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+- Task **038 · DB-IMPL-002** remains **OPEN, 0/8 formal acceptance criteria**. G8 is not closed until owner execution confirms all three independent byte/digest reproductions and the required negative vectors. This synthetic vector set is not an actual production Manifest/Report/Authorization bundle.
+- Dashboard remains **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks; status-weighted progress remains **63.16% ≈ 63%**. No Task status changed.
 - No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
