@@ -343,3 +343,8 @@ The new positive and negative cases are present but remain unverified until the 
 
 Task 038 remains OPEN at 0/8 formal acceptance criteria. This increment advances only one subpart of criterion 7 and does not close the criterion or change the Database Dashboard.
 
+
+
+## 15. Owner verification after Report-to-Manifest binding (2026-12-11)
+
+The owner reported **66 passed in 0.32s** for the focused Parser/Schema suite after syncing the latest changes. The exact command was not included in the owner's message and is therefore not asserted here. This verifies the focused synthetic test set only; it does not complete any of the eight end-to-end Task 038 acceptance criteria. Task 038 remains **OPEN, 0/8**. No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
