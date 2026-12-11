@@ -267,6 +267,7 @@ def _validate_variances(items: Any, path: str) -> None:
         _str(item["field_path"], item_path + ".field_path")
         value_type = _enum(item["value_type"], item_path + ".value_type", {"NULL", "BOOLEAN", "INTEGER", "STRING"})
         expected = item["expected_value"]
+        _typed_value(expected, item_path + ".expected_value")
         allowed = _array(item["allowed_values"], item_path + ".allowed_values", 1)
         def matches_type(value: Any) -> bool:
             if value_type == "NULL":
@@ -280,6 +281,7 @@ def _validate_variances(items: Any, path: str) -> None:
             _fail(item_path + ".expected_value", "must exactly match value_type")
         seen_values: list[Any] = []
         for j, value in enumerate(allowed):
+            _typed_value(value, f"{item_path}.allowed_values[{j}]")
             if not matches_type(value):
                 _fail(f"{item_path}.allowed_values[{j}]", "must exactly match value_type")
             if value == expected:
