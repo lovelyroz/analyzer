@@ -300,11 +300,15 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
         _bool(obj["strict"], path + ".strict")
         _str(obj["raw_sql"], path + ".raw_sql")
         columns = _array(obj["columns"], path + ".columns", 1)
+        declared_column_names: list[str] = []
         for i, raw in enumerate(columns):
             p = f"{path}.columns[{i}]"
             col = _exact(raw, p, {"ordinal", "name", "declared_type", "not_null", "default_sql", "primary_key_ordinal", "hidden_code", "collation", "generated_kind"})
             _int(col["ordinal"], p + ".ordinal")
-            _str(col["name"], p + ".name")
+            column_name = _str(col["name"], p + ".name")
+            if column_name in declared_column_names:
+                _fail(p + ".name", "table column names must be unique")
+            declared_column_names.append(column_name)
             _str(col["declared_type"], p + ".declared_type", 0)
             _bool(col["not_null"], p + ".not_null")
             if col["default_sql"] is not None:
@@ -325,7 +329,10 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
             ckind = _enum(con["kind"], p + ".kind", {"CHECK", "UNIQUE", "PRIMARY_KEY", "FOREIGN_KEY"})
             if con["raw_sql"] is not None:
                 _str(con["raw_sql"], p + ".raw_sql", 0)
-            _strings(con["columns"], p + ".columns")
+            constraint_columns = _strings(con["columns"], p + ".columns")
+            unknown_columns = [name for name in constraint_columns if name not in declared_column_names]
+            if unknown_columns:
+                _fail(p + ".columns", "must reference only declared table columns")
             if con["name"] is not None:
                 _str(con["name"], p + ".name")
             details = con["details"]
@@ -342,10 +349,14 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                     term = _exact(term_raw, tp, {"ordinal", "column_name", "collation", "descending"})
                     if _int(term["ordinal"], tp + ".ordinal") != j:
                         _fail(tp + ".ordinal", "must be contiguous and zero-based")
-                    _str(term["column_name"], tp + ".column_name")
+                    term_column_name = _str(term["column_name"], tp + ".column_name")
+                    if term_column_name not in declared_column_names:
+                        _fail(tp + ".column_name", "must reference a declared table column")
                     if term["collation"] is not None:
                         _str(term["collation"], tp + ".collation")
                     _bool(term["descending"], tp + ".descending")
+                if constraint_columns != [term["column_name"] for term in terms]:
+                    _fail(p + ".columns", "must preserve the ordered key_terms column projection")
             else:
                 d = _exact(details, p + ".details", {"parent_table", "column_pairs", "on_update", "on_delete", "match_name", "deferrable", "initially_deferred"})
                 _str(d["parent_table"], p + ".details.parent_table")
@@ -355,9 +366,13 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                     pair = _exact(pair_raw, pp, {"ordinal", "child_column", "parent_column"})
                     if _int(pair["ordinal"], pp + ".ordinal") != j:
                         _fail(pp + ".ordinal", "must be contiguous and zero-based")
-                    _str(pair["child_column"], pp + ".child_column")
+                    child_column = _str(pair["child_column"], pp + ".child_column")
+                    if child_column not in declared_column_names:
+                        _fail(pp + ".child_column", "must reference a declared child-table column")
                     if pair["parent_column"] is not None:
                         _str(pair["parent_column"], pp + ".parent_column")
+                if constraint_columns != [pair["child_column"] for pair in pairs]:
+                    _fail(p + ".columns", "must preserve the ordered foreign-key child-column projection")
                 actions = {"NO ACTION", "RESTRICT", "SET NULL", "SET DEFAULT", "CASCADE"}
                 _enum(d["on_update"], p + ".details.on_update", actions)
                 _enum(d["on_delete"], p + ".details.on_delete", actions)
