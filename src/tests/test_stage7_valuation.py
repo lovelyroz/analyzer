@@ -1265,7 +1265,7 @@ def test_p6_scenario_ordering_flag_and_probability_normalization(monkeypatch):
         "DATA_STRUCTURAL_RISK": {"bear": 0.5, "base": 0.3, "bull": 0.2},
     }
     blended = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast() probability_evidence=evidence,
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), probability_evidence=evidence,
     )
     assert abs(sum(s.probability for s in blended.scenarios.values()) - 1.0) < 1e-9
     assert all(
