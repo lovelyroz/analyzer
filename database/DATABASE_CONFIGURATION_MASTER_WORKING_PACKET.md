@@ -12,12 +12,12 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-11 — §9.201 corrects the stale `.gitignore` finding in DB-ING-011: `/excel/` is root-anchored and does not exclude `src/ingestion/excel/`. No Task criterion changed; Task 016 remains 4/7, Task 033 remains 6/8, and the status-weighted total remains 65%.
+Latest review: 2026-12-11 — §9.202 records delegated technical decisions for Recovery Artifact Milestone A G8/G9 and registers Task 038 / DB-IMPL-002 as OPEN. Milestone A is Artifact-only and synthetic-fixture-only; Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-09** — the formal status register remains 11 DONE / 26 PARTIAL / 0 OPEN, giving a status-weighted score of **65%** (rounded from 64.86%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
+**Latest calculation: 2026-12-11** — the formal status register is 11 DONE / 26 PARTIAL / 1 OPEN across 38 Tasks, giving a status-weighted score of **61%** (rounded from 60.53%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
 | بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -27,7 +27,8 @@ Latest review: 2026-12-11 — §9.201 corrects the stale `.gitignore` finding in
 | Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
 | Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
-| **Total (37 Tasks)** | **65%** | **11** | **26** | **0** | **0** |
+| Recovery Artifact Validation (DB-IMPL) | **0%** | 0 | 0 | 1 | 0 |
+| **Total (38 Tasks)** | **61%** | **11** | **26** | **1** | **0** |
 
 **روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
 
@@ -39,6 +40,7 @@ Latest review: 2026-12-11 — §9.201 corrects the stale `.gitignore` finding in
 |---|---:|---:|---:|---|
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
 | 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
+| 038 · DB-IMPL-002 | 0 | 8 | **0%** | parser و duplicate-key rejection؛ schemaهای closed-world؛ JCS و digestها؛ G8 vectors مستقل؛ resource profile و boundary tests؛ cross-artifact binding؛ negative tests و traceability |
 
 **مبنای 016:** (1) زنجیرهٔ Reader→Matcher→Candidate→Admission و کنترل scope؛ (2) اتصال persistent shared-BANK Catalog/lifecycle و FK نسخهٔ Template در Writer؛ (3) گروه‌بندی صریح دوره روی مختصات مالکیت‌یافتهٔ Template با حفظ evidence در خروجی Adapter؛ (4) regression مالک، شامل 101 تست گزارش‌شده در §9.146 و full suite برابر 2287 تست در §9.105. سه معیار باقی‌مانده در گزارش DB-ING-003 و §9.147 مشخص‌اند.
 
@@ -748,6 +750,7 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 - [x] **018 / DB-TEST-002 - Ingestion and PIT tests:** isolated regression coverage now exercises multi-period Excel interpretation/admission, report-version PIT selection, replay/conflict, canonical Writer persistence/readback, approval resolution, and transaction rollback. Owner-run evidence includes 135 passing tests (§9.78), 23 passing Writer tests (§9.79), and the later 420-pass focused regression (§9.90/§9.96). Task test scope is closed; production template/mapping acceptance, operational migration and Stage 5 consumer integration remain separate tasks.
 - [~] **019 · DB-TEST-003 — تست یکپارچهٔ Excel و downstream contracts:** adapter و مسیر Excel صورت‌های مالی به ورودی canonical مصوب برسند و مصرف‌کنندگان downstream بدون تغییر معنای دوره/مقدار کار کنند. این Task شامل تست PDF نیست.
 - [~] **020 · DB-EXIT-001 — تأیید نهایی Database Configuration:** تمام معیارهای خروج این Packet با PASS/BLOCKED/OPEN و شواهد واقعی ارزیابی شوند. تکمیل این مسیر فقط با بسته‌شدن معیارهای حیاتی اعلام می‌شود.
+- [ ] **038 · DB-IMPL-002 — Recovery Artifact V1 Milestone A (Artifact-only Validator):** پیاده‌سازی مستقل و بستهٔ validator برای Manifest/Report/Authorization با strict UTF-8/JSON و duplicate-key rejection، closed-world schemas بر مبنای DB-DES-039 Amendment 2، RFC 8785 JCS، envelope و G8 composite digest verification، پروفایل immutable و versioned منابع طبق تصمیم §9.202، cross-artifact structural binding، diagnostic IDs و synthetic boundary/negative fixtures. هشت معیار پذیرش در جدول معیارمحور §1.1 تعریف شده‌اند. **مرز سخت:** فقط bytes/artifactهای synthetic یا دادهٔ ورودی مستقیم تست؛ بدون SQLite، filesystem discovery، backup/snapshot، SQL، module loading، clock/trusted-time، approver authentication، ORM، migration، database writes، Runner یا dispatch. G1–G7/G10 و Phase B/Recovery خارج از دامنه‌اند. Task با ثبت تصمیم فنی OPEN است؛ هیچ تستی هنوز اجرا نشده است.
 
 ## 6. معیارهای خروج کلی
 
@@ -6465,3 +6468,44 @@ python -m pytest src/tests -q
 ### مرزبندی
 
 این گام فقط یک یافتهٔ stale را با فایل واقعی مخزن تطبیق داد. هیچ کد، تست، workbook، candidate JSON، ORM، migration یا دیتابیس تغییر نکرد؛ هیچ تست، script یا عملیات دیتابیس اجرا نشد. وضعیت Taskها و درصدها بدون تغییر ماند.
+
+
+## §9.202 — تصمیم فنی تفویض‌شدهٔ G8/G9 و ثبت Task اجرایی Milestone A — 2026-12-11
+
+### مبنای اختیار و تصمیم
+
+مالک در گفتگوی جاری اعلام کرد: «تصمیم های فنی به عهده خودت است». G8 و G9 تصمیم‌های فنی دربارهٔ canonical digest domain و محدودیت منابع Validator هستند؛ بنابراین دستیار در محدودهٔ این تفویض، پیشنهادهای DB-DES-048 را بدون تغییر پذیرفت. این ثبت، تصمیم فنیِ اتخاذشده تحت اختیار تفویض‌شده است و به‌اشتباه به‌عنوان متن تأیید مستقیم مالک معرفی نمی‌شود.
+
+- **G8 — ACCEPTED:** سه prefix دقیق DB-DES-048 §2.1 با یک LF پایانی؛ ورودی JCS برابر کل آرایهٔ ordered عملیات، کل آرایهٔ ordered postconditions و کل شیء `backup_restore`؛ بدون wrapper، projection، omission، normalization یا sorting. قواعد envelope digest در DB-DES-035 بدون تغییر.
+- **G9 — ACCEPTED:** پروفایل §3.2 شامل 16 MiB برای هر artifact، 32 MiB aggregate، 20 MiB canonical output، depth=64، 250,000/500,000 JSON nodes، 100,000 item در هر array، 200,000 aggregate array items، 100,000 member در هر object، 200,000 aggregate members، رشته/کلید UTF-8 حداکثر 1 MiB و safe-integer-only. تمام حدود inclusive و با شمارش دقیق تعریف‌شده‌اند.
+- تمام diagnostic IDهای DB-DES-048 §3.4 پذیرفته شدند. Core قطعی و مستقل از clock/environment/filesystem/external services می‌ماند؛ deadline و memory ceiling فقط در supervisor بیرونی اعمال می‌شود. interruption هرگز VALID یا ARTIFACT_INVALID ساختگی تولید نمی‌کند.
+- **Schema precedence:** DB-DES-039 Amendment 2 پذیرفته شد؛ تطبیق هشت‌گانهٔ §4.1 قبلاً در DB-DES-049 و §9.199 تکمیل شده است. این پذیرش به معنی بسته‌شدن semantic registryها نیست.
+- **Scope:** فقط Artifact-only validation؛ syntax، closed-world structure، canonical envelope/composite digests و structural cross-artifact references. G1–G7/G10 مستقل و بدون تغییر می‌مانند.
+
+### Task 038 / DB-IMPL-002 — ثبت و دامنه
+
+Task مستقل OPEN برای اجرای Milestone A ثبت شد. معیارهای پذیرش (هرکدام یک معیار):
+
+1. Strict UTF-8/JSON parsing، رد BOM/invalid encoding/duplicate keys و محدودیت ورودی قبل از parse.
+2. Closed-world typed schemas برای هر سه Artifact با precedence DB-DES-039 Amendment 2؛ رد unknown security-critical fields و schema components اجباری پشتیبانی‌نشده.
+3. پیاده‌سازی یک RFC 8785 JCS implementation مشخص و version-pinned؛ envelope digest verification مطابق DB-DES-035.
+4. پیاده‌سازی سه G8 composite digest دقیقاً طبق prefix/inputهای پذیرفته‌شده، به‌همراه سه positive vector و mutation/order negative vectors که با دو JCS implementation مستقل بازتولید شده‌اند.
+5. پیاده‌سازی immutable/versioned G9 resource profile، شمارش دقیق per-artifact/aggregate و تمام diagnostic IDs.
+6. G9 boundary tests برای max−1/max/max+1، اثبات عدم تغییر limits با artifact/caller input و aggregate exhaustion؛ supervisor interruption هرگز نتیجهٔ جعلی صادر نکند.
+7. Structural cross-artifact binding و نتیجه‌های fail-closed؛ نبود semantic registry یا unsupported component هرگز full VALID تولید نکند؛ traceability به V01–V14 و موارد لازم G8/G9.
+8. Negative/regression fixtures و مستند implementation، محدودیت‌ها و فرمان دقیق تست برای اجرای مالک.
+
+### مجوز و محدودیت اجرا
+
+- این تصمیم فقط اجرای Task 038 را روی artifactها و fixtureهای synthetic مجاز می‌کند.
+- هیچ SQLite connection، snapshot/backup access، filesystem discovery، SQL، module load، clock/trusted-time، approver authentication، ORM، migration، database write، Runner، operation dispatch یا Recovery مجاز نیست.
+- Phase B، Final Authorization acceptance و Operational Recovery همچنان NOT AUTHORIZED هستند؛ G1–G7/G10 همچنان مستقل‌اند.
+- Task 038 فعلاً OPEN با پیشرفت معیارمحور 0/8 است؛ ثبت Task یا تصمیم Gate به‌تنهایی شاهد پیاده‌سازی یا تست محسوب نمی‌شود.
+- وضعیت 016 = 4/7، 033 = 6/8؛ هیچ‌یک با این تصمیم تغییر نکردند.
+- داشبورد پس از افزودن Task 038: 11 DONE / 26 PARTIAL / 1 OPEN از 38 Task، امتیاز وزنی 61%. این تغییر صرفاً ناشی از ثبت Task جدید OPEN است.
+
+### ثبت اسناد
+
+- DB-DES-048 decision record commit: `43adb02c2bd03a109fe8e7d8355b0c6a9b5f84f9`; verified blob SHA: `273803086736fd99260940368bb083514f03259a`.
+- این بخش مرجع وضعیت G8/G9 و مجوز محدود Task 038 است؛ هر اصلاح بعدی باید هم‌زمان در DB-DES-048 و این Master Packet ثبت شود.
+
