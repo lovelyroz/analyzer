@@ -424,4 +424,4 @@ Negative coverage checks operation content/order/add/remove mutations, postcondi
 ### GitHub changes
 
 - `requirements.txt` — commit `e641742d28ce9777f03bae34aa64d70d73099876`.
-- `src/tests/test_recovery_artifact_parser.py` — initial vector commit `caa4fdeb704aa75ce1582d07d73d1abb09ccbcdc`; LF correction `3fb7c00a3cbdf4e6398f26d2fa46620a255a6b6b`; expected canonical-byte hex and independent digest assertions `99d3e5b06af5db9a2f83546bd746c74d59fe2375`.
+- `src/tests/test_recovery_artifact_parser.py` — initial vector commit `caa4fdeb704aa75ce1582d07d73d1abb09ccbcdc`; LF correction `3fb7c00a3cbdf4e6398f26d2fa46620a255a6b6b`; expected canonical-byte hex and independent digest assertions `99d3e5b06af5db9a2f83546bd746c74d59fe2375`; isolated pure array-order mutation vectors `9393b0d1716ed0f8155a042b01ecefcca4b610cf`.
