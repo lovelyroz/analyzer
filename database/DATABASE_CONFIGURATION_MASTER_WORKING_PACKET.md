@@ -6685,3 +6685,39 @@ Implementation note updated: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENT
 - Dashboard بدون تغییر: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task؛ 61%.
 - canonical nested definitions، G4 field-path allowlist، registryهای G1–G7/G10، G8 vectors و cross-artifact binding همچنان باز/مسدودند.
 - هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، Runner، operation dispatch یا Recovery انجام نشد. Phase B و Operational Recovery همچنان مجاز نیستند.
+## §9.208 — Task 038: Amendment 2 canonical object-definition structural schemas (2026-12-11)
+
+### شواهد مالک
+
+مالک پس از batch پیشین نتیجهٔ **46 passed in 0.30s** را برای تست‌های ترکیبی Parser/Schema گزارش کرد. این نتیجه مربوط به پیش از تغییرات §9.208 است و تست‌های جدید canonical definition را پوشش نمی‌دهد.
+
+### تغییرات اجرایی روی master
+
+- برای canonical_definition در هر دو inventory مورد انتظار و مشاهده‌شده، اعتبارسنجی closed-world و per-type اضافه شد: table، index، trigger، view، sequence، virtual_table و shadow_table.
+- Table: ستون‌های مرتب و ordinal پیوسته، نوع‌ها و nullableها، generated_kind، و constraintهای CHECK/UNIQUE/PRIMARY_KEY/FOREIGN_KEY با details دقیق و ترتیب key/foreign-key terms بررسی می‌شوند.
+- Index: origin، تفکیک key و auxiliary terms، ordinal، term_kind، name/expression/collation nullable، descending، partial predicate و raw SQL بررسی می‌شود.
+- Trigger، view و sequence دارای مجموعهٔ دقیق فیلدها و کنترل نوع شده‌اند.
+- virtual_table شامل module declaration و module_identity با تطبیق module_name؛ shadow_table شامل owner، module و classification_source کنترل می‌شود.
+- پنج تست مصنوعی برای schema-gated definitions، رد کلید ناشناختهٔ nested، ساختار view/sequence/virtual/shadow و mismatch هویت module اضافه/اصلاح شد.
+
+### محدودیت عمدی
+
+این مرحله فقط شکل ساختاری را کنترل می‌کند؛ SQL parse یا normalize نمی‌شود، digest معنایی محاسبه نمی‌شود و تطبیق با SQLite catalog اثبات نمی‌شود. canonical definitionهای غیر FORBIDDEN همچنان تا تأیید parser/canonicalization profile نسخه‌دار G4/G10 با UNSUPPORTED_SCHEMA_COMPONENT متوقف می‌شوند. Virtual module trust/safe-read در G3/G5 باز است. هیچ module load، query روی virtual table یا Recovery انجام نشده است.
+
+### فایل‌ها و Commitها
+
+- `src/preflight/recovery_artifact_schemas_v1.py` — `0a2ee3c65ba3557c454bacc52941974b88b0e976` (canonical definitions در Manifest) و `ac933d44d6e0765d6bff1a5f3490ee01cffd3928` (همین validator برای observed inventory).
+- `src/tests/test_recovery_artifact_schemas_v1.py` — `146253cac30a9f579d32699d4fd8e27f037fbed1`.
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — `b40d8f1883e3f9fd90dc371891cb4965ef9b1142`.
+
+### تست و وضعیت
+
+تست‌های این batch هنوز اجرا نشده‌اند. فرمان مالک:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+- Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ داشبورد رسمی تغییر نکرده است.
+- G4/G10 parser semantics، G3/G5 module trust/safe-read، G2 query registry، G6/G7 identity/time، G8 independent vectors و cross-artifact binding همچنان باز هستند.
+- هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL execution، ORM، migration، Runner، operation dispatch یا Recovery انجام نشد.
