@@ -118,3 +118,31 @@ Expected: both commands pass; the first also verifies the new three-series discl
 (analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage789_service_interface.py -q
 ....                                                                                                          [100%]
 4 passed in 0.89s
+======================================================
+کارهای مستقل Taskهای 029 و 030 را با قراردادهای موجود تطبیق دادم، regression را گسترش دادم و Master Packet و `reply.md` را به‌روز کردم. **Taskها بسته نشدند** چون شواهد و قراردادهای لازم برای PIT و انتخاب Historical P/E هنوز موجود نیستند.
+
+**تغییرات این دور:**
+
+- [`src/tests/test_stage7_valuation.py`](D:/winprojects/analyzer/src/tests/test_stage7_valuation.py): پوشش هر سه آرایهٔ P/E را برای افشای محدودیت provenance گسترش دادم و بررسی کردم که نبود Historical P/E به `INSUFFICIENT_DATA` و Target P/E خالی منجر شود.
+- [`STAGE7_MASTER_WORKING_PACKET.md`](D:/winprojects/analyzer/STAGE7_MASTER_WORKING_PACKET.md): نتیجه و محدودیت‌ها را ثبت کردم؛ شمارش داشبورد تغییر نکرد.
+- [`reply.md`](D:/winprojects/analyzer/reply.md): handoff مربوط به Batch `S7-IMPLEMENT-064`، مسیرهای بررسی‌شده، فرمان‌های پیشنهادی و موانع را ثبت کردم.
+- [`src/valuation/engine.py`](D:/winprojects/analyzer/src/valuation/engine.py): کد فعلی فرادادهٔ محدودیت provenance را ارائه می‌کند؛ این دور آن را تغییر ندادم. **مقادیر عددی Historical P/E همچنان، در صورت ارائه، مبنای فعال Target P/E هستند**؛ افشای محدودیت به‌تنهایی این نقص را رفع نمی‌کند.
+
+وضعیت‌ها بدون تغییر ماندند: **029 · S7-T007: PARTIAL، 3/8؛ 030 · S7-T008: PARTIAL، 6/8؛ 031 · S7-T009: DONE (ممیزی معماری).**
+
+تست اجرا نکردم. مالک قبلاً `124 passed` و `4 passed` گزارش کرده بود، اما این نتایج شامل assertionهای تازه نیستند. برای بررسی نسخهٔ فعلی اجرا کنید:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```
+
+مانع OA1.5 همچنان مشخص است: دادهٔ Market History شرکت، تاریخ جلالی و منبع را دارد، اما زمان انتشار/دسترس‌پذیری ندارد؛ همچنین نگاشت EPS تاریخی و مبنای دورهٔ تأییدشده برای جفت‌کردن EPS با قیمت در دسترس نیست. برای بستن Task 029 نیز شواهد منبع‌دار تاریخ مؤثر پارامتر، vintageهای تاریخی و شواهد calibration/validation لازم است.
+
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py -q
+............................................................................................................. [ 87%]
+...............                                                                                               [100%]
+124 passed in 1.14s
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage789_service_interface.py -q
+....                                                                                                          [100%]
+4 passed in 0.75s
