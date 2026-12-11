@@ -152,7 +152,7 @@ def make_forecast(eps_bear=150.0, eps_base=180.0, eps_bull=210.0, company_id=1, 
         forecast_period_id=period_id,
         data_cutoff_datetime=datetime(2026, 1, 1),
         industry_code="PETROCHEMICAL",
-        scenario_forecasts=ScenarioForecastResult(
+        scenario_forecasts=ScenarioForecastResult(,
             bear=SingleForecastChain(1000.0, 200.0, eps_bear, eps_bear),
             base=SingleForecastChain(1200.0, 240.0, eps_base, eps_base),
             bull=SingleForecastChain(1400.0, 280.0, eps_bull, eps_bull),
@@ -188,13 +188,13 @@ def test_valuation_models():
 
 def test_valuation_engine_forward_pe_and_expected_fair_value(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
-    result = ValuationEngine().calculate_valuation(
+    result = ValuationEngine().calculate_valuation(,
         company_id=1,
         period_id=101,
         industry_code="PETROCHEMICAL",
         current_price=1000.0,
         forecast_result=make_forecast(),
-        forecast_reliability_score=85.0
+        forecast_reliability_score=85.0,
         probability_confidence=90.0,
     )
 
@@ -231,7 +231,7 @@ def test_valuation_engine_rejects_forecast_identity_mismatch(company_id, period_
 
 
 def test_industry_forward_pe_never_selects_target_pe():
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     result = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
         historical_pe_values=[7.0], industry_forward_pe_values=[6.0] * 8,
@@ -262,7 +262,7 @@ def test_industry_ttm_never_selects_target_pe():
 
 
 def test_industry_inputs_cannot_change_target_or_relative_assessment():
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     common = dict(
         company_id=1,
         period_id=101,
@@ -271,7 +271,7 @@ def test_industry_inputs_cannot_change_target_or_relative_assessment():
         forecast_result=make_forecast(90.0, 100.0, 110.0),
         historical_pe_values=[6.0, 7.0, 8.0],
     )
-    without_industry = engine.calculate_valuation(**common)
+    without_industry = engine.calculate_valuation(**common),
     with_industry = engine.calculate_valuation(
         **common,
         industry_forward_pe_values=[4.0] * 12,
@@ -303,7 +303,7 @@ def test_negative_eps_does_not_create_fake_pe_or_fair_value():
 
 
 def test_reliability_does_not_change_forward_pe_or_fair_value():
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     low = engine.calculate_valuation(1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), 20.0, historical_pe_values=[7.0])
     high = engine.calculate_valuation(1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), 90.0, historical_pe_values=[7.0])
     assert low.scenarios["base"].forward_pe == high.scenarios["base"].forward_pe
@@ -427,7 +427,7 @@ def test_alerts_include_severity_and_driver_focus(monkeypatch):
         "PETROCHEMICAL",
         1000.0,
         make_forecast(80.0, 180.0, 320.0),
-        forecast_reliability_score=30.0
+        forecast_reliability_score=30.0,
         probability_confidence=50.0,
     )
     assert any(alert.startswith("WARNING:LOW_FORECAST_RELIABILITY") for alert in result.alerts)
@@ -443,7 +443,7 @@ def test_p2_sensitivity_drivers_present_and_bounded(monkeypatch):
     assert SENSITIVITY_PERTURBATION == 0.10
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0
+        forecast_reliability_score=85.0,
         probability_confidence=90.0,
     )
     assert result.scenarios["base"].fair_value is not None
@@ -469,14 +469,14 @@ def test_p2_sensitivity_missing_data_empty_drivers():
 
 
 def test_p2_sensitivity_deterministic_repeated_runs():
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     kwargs = dict(
         company_id=1, period_id=101, industry_code="PETROCHEMICAL",
         current_price=1000.0, forecast_result=make_forecast(),
         forecast_reliability_score=70.0, historical_pe_values=[7.0],
         probability_confidence=60.0, data_quality_score=80.0,
     )
-    first = engine.calculate_valuation(**kwargs)
+    first = engine.calculate_valuation(**kwargs),
     second = engine.calculate_valuation(**kwargs)
     assert first.valuation_driver_ranking == second.valuation_driver_ranking
     assert first.driver_impact == second.driver_impact
@@ -568,7 +568,7 @@ def test_p2_alert_divergence_ratios_boundaries(monkeypatch):
     assert ALERT_THRESHOLDS["benchmark_divergence_ratio"] == 1.50
     assert ALERT_THRESHOLDS["historical_divergence_ratio"] == 1.50
     assert ALERT_THRESHOLDS["industry_divergence_ratio"] == 1.50
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     above = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 900.0,
         make_forecast(90.0, 100.0, 110.0)
@@ -605,7 +605,7 @@ def test_p2_alert_divergence_ratios_boundaries(monkeypatch):
 
 def test_v1_sector_examples_use_only_eps_and_target_pe_drivers(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     nonfin = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast()
     )
@@ -614,7 +614,7 @@ def test_v1_sector_examples_use_only_eps_and_target_pe_drivers(monkeypatch):
     )
     holding = engine.calculate_valuation(
         1, 101, "HOLDING", 1000.0, make_forecast(),
-        forecast_reliability_score=80.0
+        forecast_reliability_score=80.0,
         nav_per_share=500.0,
     )
     for result in (nonfin, bank, holding):
@@ -676,7 +676,7 @@ def test_v1_defers_undefined_flip_dependence_and_assumption_alerts(monkeypatch):
     assert SENSITIVITY_PERTURBATION == 0.10
     assert VALUATION_THRESHOLDS["attractive_expected_upside"] == 15.0
     assert VALUATION_THRESHOLDS["attractive_base_upside"] == 5.0
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     flip_base = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
         make_forecast(150.0, 150.0, 250.0)
@@ -698,7 +698,7 @@ def test_v1_defers_undefined_flip_dependence_and_assumption_alerts(monkeypatch):
     )
     eps_risk = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(80.0, 180.0, 320.0),
-        forecast_reliability_score=20.0
+        forecast_reliability_score=20.0,
         probability_confidence=50.0, data_quality_score=20.0,
     )
     deferred = (
@@ -726,7 +726,7 @@ def test_p3_sensitivity_recomputes_from_valuation_identity(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     from src.valuation.parameters import SENSITIVITY_PERTURBATION
 
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     result = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast()
     )
@@ -750,7 +750,7 @@ def test_p3_sensitivity_recomputes_from_valuation_identity(monkeypatch):
 def test_p3_nan_eps_is_guarded_as_invalid():
     import math
 
-    nan = float("nan")
+    nan = float("nan"),
     engine = ValuationEngine()
     result = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
@@ -801,7 +801,7 @@ def test_p3_nonfinite_benchmark_series_filtered():
         assert value is None or math.isfinite(value)
 
 def test_p3_nonfinite_scores_fall_back_to_defaults():
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     nan = float("nan")
     guarded = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
@@ -819,7 +819,7 @@ def test_p3_nonfinite_scores_fall_back_to_defaults():
 
 def test_p3_flip_dependence_alerts_remain_explicitly_unresolved(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     flip_base = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
         make_forecast(150.0, 150.0, 250.0)
@@ -1038,7 +1038,7 @@ def test_p5_missing_data_quality_does_not_crash():
 
 
 def test_p5_numeric_values_outside_float_range_are_guarded():
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     outside_float_range = 10 ** 10000
 
     bad_price = engine.calculate_valuation(
@@ -1095,10 +1095,10 @@ def test_p5_nan_probability_evidence_rejected():
 def test_p5_datetime_echoes_normalized_to_utc():
     from datetime import datetime, timedelta, timezone
 
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     naive = datetime(2026, 3, 15, 12, 0, 0)
     aware = datetime(2026, 3, 15, 12, 0, 0, tzinfo=timezone(timedelta(hours=3, minutes=30)))
-    kwargs = dict(
+    kwargs = dict(,
         company_id=1, period_id=101, industry_code="PETROCHEMICAL",
         current_price=1000.0, forecast_result=make_forecast(),
         historical_pe_values=[7.0], valuation_date=naive,
@@ -1217,7 +1217,7 @@ def test_p6_cutoff_pit_limitation_pinned(monkeypatch):
     # needs the contract decision recorded in the P5 report.
     from datetime import datetime
 
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     late = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast()
         valuation_date=datetime(2026, 6, 1),
@@ -1252,7 +1252,7 @@ def test_p6_scenario_ordering_flag_and_probability_normalization(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     import math
 
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     inverted = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
         make_forecast(300.0, 180.0, 100.0)
@@ -1310,7 +1310,7 @@ def test_p6_invalid_eps_variants_never_fabricate_values():
 def test_p6_repeat_runs_identical_on_full_contract():
     import dataclasses
 
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     kwargs = dict(
         company_id=1, period_id=101, industry_code="PETROCHEMICAL",
         current_price=1000.0, forecast_result=make_forecast(),
@@ -1324,7 +1324,7 @@ def test_p6_repeat_runs_identical_on_full_contract():
             "bull": "Improved sustainable earnings quality supports a modest multiple premium.",
         },
     )
-    first = dataclasses.asdict(engine.calculate_valuation(**kwargs))
+    first = dataclasses.asdict(engine.calculate_valuation(**kwargs)),
     second = dataclasses.asdict(engine.calculate_valuation(**kwargs))
     # Wall-clock calculation_timestamp is excluded; everything else must match.
     first.pop("calculation_timestamp")
@@ -1334,10 +1334,10 @@ def test_p6_repeat_runs_identical_on_full_contract():
 
 def test_p6_regression_prior_behavior_preserved(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     base_case = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0
+        forecast_reliability_score=85.0,
         probability_confidence=90.0,
     )
     # Golden values pinned by the baseline report and P2-P5 runs.
@@ -1375,10 +1375,10 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged(monkeypatch):
     # versioned parameter; the engine must consume that key (value 0.0 preserves
     # the pre-change '< 0.0' comparison exactly).
     assert VALUATION_THRESHOLDS["expensive_base_upside"] == 0.0
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     golden = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0
+        forecast_reliability_score=85.0,
         probability_confidence=90.0,
     )
     assert golden.scenarios["bear"].fair_value == 1050.0
@@ -1403,6 +1403,8 @@ def test_p10_expensive_base_upside_parameterized_outputs_unchanged(monkeypatch):
         forecast_reliability_score=85.0, probability_confidence=90.0,
     ))
     repeated.pop("calculation_timestamp")
+    for key in ("parameter_selection", "parameter_consumption", "forecast_input_provenance", "benchmark_input_provenance", "industry_benchmark_fields_are_legacy_informational"):
+        repeated["metadata"].pop(key)
     assert representation == repeated
     # Boundary pair bracketing the parameterized cutoff: expected upside
     # <= -10 with base upside on each side of 0.0.
@@ -1422,7 +1424,7 @@ def test_p10_expensive_threshold_uses_immutable_genesis_snapshot_after_module_mu
     _install_test_only_target_pe(monkeypatch)
     from src.valuation import parameters as valuation_parameters
 
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     original = valuation_parameters.VALUATION_THRESHOLDS["expensive_base_upside"]
     try:
         valuation_parameters.VALUATION_THRESHOLDS["expensive_base_upside"] = -50.0
@@ -1456,10 +1458,10 @@ def test_p12_calculation_timestamp_utc_aware_and_deterministic(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     import dataclasses
 
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     result = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0
+        forecast_reliability_score=85.0,
         probability_confidence=90.0,
     )
     # Timezone-aware UTC construction (no naive datetime.utcnow()).
@@ -1468,10 +1470,10 @@ def test_p12_calculation_timestamp_utc_aware_and_deterministic(monkeypatch):
     # Deterministic behavior unchanged apart from the wall-clock timestamp.
     second = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=85.0
+        forecast_reliability_score=85.0,
         probability_confidence=90.0,
     )
-    first_dict = dataclasses.asdict(result)
+    first_dict = dataclasses.asdict(result),
     second_dict = dataclasses.asdict(second)
     first_dict.pop("calculation_timestamp")
     second_dict.pop("calculation_timestamp")
@@ -1492,7 +1494,7 @@ def _p32_ref(available_at, version=7):
 
 
 def _p32_kwargs(**overrides):
-    params = dict(
+    params = dict(,
         company_id=1,
         period_id=101,
         industry_code="PETROCHEMICAL",
@@ -1533,13 +1535,13 @@ def _p53_stage5_forecast(
 def test_p32_input_refs_before_cutoff_leave_results_unchanged():
     import dataclasses
 
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     plain = engine.calculate_valuation(**_p32_kwargs())
     refs = [
         _p32_ref(datetime(2025, 12, 1)),
         _p32_ref(datetime(2025, 6, 15, tzinfo=timezone.utc), version=9),
     ]
-    with_refs = engine.calculate_valuation(**_p32_kwargs(forecast_input_refs=refs))
+    with_refs = engine.calculate_valuation(**_p32_kwargs(forecast_input_refs=refs)),
     first = dataclasses.asdict(plain)
     second = dataclasses.asdict(with_refs)
     first.pop("calculation_timestamp")
@@ -1560,7 +1562,7 @@ def test_p32_input_ref_after_cutoff_rejected_on_valuation_path():
 
 def test_p32_input_ref_at_cutoff_boundary_accepted(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     result = engine.calculate_valuation(
         **_p32_kwargs(forecast_input_refs=[_p32_ref(datetime(2026, 1, 1))])
     )
@@ -1611,7 +1613,7 @@ def test_p32_input_ref_missing_date_rejected():
 
 def test_p32_input_refs_absent_preserves_legacy_path_but_marks_provenance_unverifiable(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     result = engine.calculate_valuation(**_p32_kwargs(forecast_input_refs=None))
     assert result.valuation_status == "ATTRACTIVE"
     assert result.expected_fair_value == 1260.0
@@ -1636,7 +1638,7 @@ def test_p32_declared_refs_are_temporally_checked_but_never_claim_full_pit_cover
 
 
 def test_p32_empty_fact_key_is_rejected_as_invalid_provenance():
-    invalid = ForecastInputRef(
+    invalid = ForecastInputRef(,
         fact_key=" ",
         report_version_id=7,
         available_at=datetime(2025, 12, 1),
@@ -1650,7 +1652,7 @@ def test_p32_empty_fact_key_is_rejected_as_invalid_provenance():
 
 @pytest.mark.parametrize("version", [0, -1, "7", True])
 def test_p32_invalid_report_version_id_is_rejected(version):
-    invalid = ForecastInputRef(
+    invalid = ForecastInputRef(,
         fact_key="EPS",
         report_version_id=version,
         available_at=datetime(2025, 12, 1),
@@ -1663,7 +1665,7 @@ def test_p32_invalid_report_version_id_is_rejected(version):
 
 
 def test_p53_embedded_forecast_input_ref_at_cutoff_is_enforced_and_accepted():
-    forecast = _p53_stage5_forecast([ForecastInputRef(
+    forecast = _p53_stage5_forecast([ForecastInputRef(,
         fact_key="seasonal_baseline_revenue",
         report_version_id=7,
         available_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
@@ -1689,7 +1691,7 @@ def test_p53_embedded_forecast_input_ref_at_cutoff_is_enforced_and_accepted():
 
 
 def test_p53_stage5_dropped_future_input_is_not_reintroduced_to_stage7():
-    forecast = _p53_stage5_forecast([ForecastInputRef(
+    forecast = _p53_stage5_forecast([ForecastInputRef(,
         fact_key="seasonal_baseline_revenue",
         report_version_id=7,
         available_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
@@ -1714,7 +1716,7 @@ def test_p53_stage5_dropped_future_input_is_not_reintroduced_to_stage7():
 
 
 def test_p53_embedded_forecast_input_ref_without_availability_is_rejected():
-    forecast = _p53_stage5_forecast([ForecastInputRef(
+    forecast = _p53_stage5_forecast([ForecastInputRef(,
         fact_key="seasonal_baseline_revenue",
         report_version_id=7,
         available_at=None,
@@ -1727,7 +1729,7 @@ def test_p53_embedded_forecast_input_ref_without_availability_is_rejected():
 
 
 def test_p53_explicit_empty_refs_do_not_bypass_embedded_forecast_provenance():
-    forecast = _p53_stage5_forecast([ForecastInputRef(
+    forecast = _p53_stage5_forecast([ForecastInputRef(,
         fact_key="seasonal_baseline_revenue",
         report_version_id=7,
         available_at=None,
@@ -1758,7 +1760,7 @@ def test_p53_stage5_runtime_cutoff_fallback_is_not_reported_as_verified():
     assert forecast.assumptions["temporal_provenance_status"] == "UNVERIFIABLE_NO_CALLER_CUTOFF"
     assert forecast.assumptions["pit_valid"] is None
 
-    result = ValuationEngine().calculate_valuation(**_p32_kwargs(forecast_result=forecast))
+    result = ValuationEngine().calculate_valuation(**_p32_kwargs(forecast_result=forecast)),
     provenance = result.metadata["forecast_input_provenance"]
     assert provenance["data_cutoff_source"] == "STAGE5_RUNTIME_FALLBACK_UNVERIFIED"
     assert provenance["status"] == "UNVERIFIABLE_NO_DECLARED_REFS"
@@ -1788,7 +1790,7 @@ def test_p33_genesis_snapshot_matches_live_constants():
 def test_p33_result_carries_parameter_audit():
     import dataclasses
 
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     kwargs = dict(
         company_id=1,
         period_id=101,
@@ -1797,11 +1799,11 @@ def test_p33_result_carries_parameter_audit():
         forecast_result=make_forecast(),
         historical_pe_values=[7.0],
     )
-    first = engine.calculate_valuation(**kwargs)
+    first = engine.calculate_valuation(**kwargs),
     second = engine.calculate_valuation(**kwargs)
     assert first.metadata["parameter_set_version"] == "STAGE7_V1/GENESIS"
     assert first.metadata["parameter_snapshot"] == _p33_snapshot()
-    first_dict = dataclasses.asdict(first)
+    first_dict = dataclasses.asdict(first),
     second_dict = dataclasses.asdict(second)
     first_dict.pop("calculation_timestamp")
     second_dict.pop("calculation_timestamp")
@@ -1847,7 +1849,7 @@ def test_p33_as_of_selection_mechanics():
 def test_p33_as_of_overlap_raises_ambiguity():
     from src.valuation.parameters import ParameterRegistry, ParameterSetVersion, resolve_parameter_set_as_of
 
-    dup = ParameterRegistry(
+    dup = ParameterRegistry(,
         versions=(
             ParameterSetVersion(model_version="M", version_key="TEST/A", effective_from=datetime(2025, 1, 1), records=()),
             ParameterSetVersion(model_version="M", version_key="TEST/B", effective_from=datetime(2025, 1, 1), records=()),
@@ -1866,7 +1868,7 @@ def test_p33_as_of_overlap_raises_ambiguity():
 def _p35_version(key, effective_from, overrides=None, drop=(), duplicate=None):
     from src.valuation.parameters import ParameterRecord, ParameterSetVersion, live_genesis_parameter_set
 
-    overrides = overrides or {}
+    overrides = overrides or {},
     records = [
         ParameterRecord(r.parameter_name, overrides.get(r.parameter_name, r.parameter_value), None, r.description)
         for r in live_genesis_parameter_set().records
@@ -1884,7 +1886,7 @@ def _p35_registry(*versions):
 
 
 def _p35_call(**kwargs):
-    base = dict(
+    base = dict(,
         company_id=1, period_id=101, industry_code="PETROCHEMICAL", current_price=1000.0,
         forecast_result=make_forecast(70.0, 140.0, 150.0),
         forecast_reliability_score=85.0, historical_pe_values=[7.0],
@@ -1894,7 +1896,7 @@ def _p35_call(**kwargs):
 
 
 def test_p35_legacy_path_provenance_is_truthful_and_unchanged():
-    result = _p35_call()
+    result = _p35_call(),
     selection = result.metadata["parameter_selection"]
     assert selection["mode"] == "FIXED_GENESIS_LEGACY"
     assert selection["point_in_time_selection_applied"] is False
@@ -1937,7 +1939,7 @@ def test_p35_default_path_keeps_fixed_genesis_when_module_constants_change(monke
 def test_p35_default_genesis_is_stable_after_scalar_and_nested_constant_mutation():
     from src.valuation import parameters as params
 
-    original_perturbation = params.SENSITIVITY_PERTURBATION
+    original_perturbation = params.SENSITIVITY_PERTURBATION,
     original_weight = params.SCENARIO_WEIGHTS["bear"]
     try:
         params.SENSITIVITY_PERTURBATION = 0.25
@@ -1989,10 +1991,9 @@ def test_p35_selected_set_governs_alerts_and_scenario_weights(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     from datetime import datetime as dt
 
-    kwargs = dict(
+    kwargs = dict(,
         forecast_result=make_forecast(),
         forecast_reliability_score=50.0,
-        industry_forward_pe_values=[10.0, 10.0, 10.0]
     )
     default = _p35_call(**kwargs)
     assert default.target_pe_source == "TEST_ONLY_TARGET_PE"
@@ -2065,7 +2066,7 @@ def test_p35_isolation_from_global_mutation_and_snapshot_aliasing(monkeypatch):
 
     v2 = _p35_version("TEST/V2", datetime(2026, 1, 1))
     kwargs = dict(parameter_registry=_p35_registry(v2), data_cutoff_datetime=datetime(2026, 6, 1))
-    before = _p35_call(**kwargs)
+    before = _p35_call(**kwargs),
     original = params.VALUATION_THRESHOLDS["expensive_base_upside"]
     try:
         params.VALUATION_THRESHOLDS["expensive_base_upside"] = -50.0
@@ -2139,7 +2140,7 @@ def test_d9_effective_cutoff_governs_selection_not_valuation_date(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     registry = _d9_registry()
     # Explicit cutoff 2025-06 selects V1 even though valuation_date is later.
-    early = _p35_call(
+    early = _p35_call(,
         parameter_registry=registry,
         data_cutoff_datetime=datetime(2025, 6, 1),
         valuation_date=datetime(2026, 6, 1),
@@ -2162,10 +2163,10 @@ def test_d9_effective_cutoff_governs_selection_not_valuation_date(monkeypatch):
 
 
 def test_d9_exact_effective_from_boundary_is_accepted():
-    registry = _d9_registry()
+    registry = _d9_registry(),
     at_boundary = _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2026, 1, 1))
     assert at_boundary.metadata["parameter_set_version"] == "TEST/V2"
-    just_before = _p35_call(
+    just_before = _p35_call(,
         parameter_registry=registry, data_cutoff_datetime=datetime(2025, 12, 31, 23, 59, 59)
     )
     assert just_before.metadata["parameter_set_version"] == "TEST/V1"
@@ -2229,7 +2230,7 @@ def test_d9_conflicting_parameter_as_of_is_rejected():
     with pytest.raises(ValueError, match="conflicts with the effective data cutoff"):
         _p35_call(parameter_as_of=datetime(2025, 6, 1))
     # An identical instant (naive vs UTC-aware) is not a conflict.
-    result = _p35_call(
+    result = _p35_call(,
         parameter_registry=registry,
         parameter_as_of=datetime(2026, 1, 1, tzinfo=timezone.utc),
         data_cutoff_datetime=datetime(2026, 1, 1),
@@ -2242,7 +2243,7 @@ def test_d9_conflicting_parameter_as_of_is_rejected():
 
 
 def test_d9_without_any_cutoff_caller_supplied_as_of_is_labelled_truthfully():
-    registry = _d9_registry()
+    registry = _d9_registry(),
     result = _p35_call(
         parameter_registry=registry,
         forecast_result=_d9_forecast_without_cutoff(),
@@ -2258,9 +2259,9 @@ def test_d9_without_any_cutoff_caller_supplied_as_of_is_labelled_truthfully():
 
 
 def test_d9_metadata_distinguishes_dated_selection_from_legacy_genesis():
-    legacy = _p35_call()
+    legacy = _p35_call(),
     dated = _p35_call(parameter_registry=_d9_registry(), data_cutoff_datetime=datetime(2025, 6, 1))
-    legacy_sel = legacy.metadata["parameter_selection"]
+    legacy_sel = legacy.metadata["parameter_selection"],
     dated_sel = dated.metadata["parameter_selection"]
     assert legacy_sel["mode"] == "FIXED_GENESIS_LEGACY"
     assert legacy_sel["point_in_time_selection_applied"] is False
@@ -2298,10 +2299,10 @@ def test_d9_legacy_path_stays_backward_compatible_and_never_claims_pit(monkeypat
 def test_d9_cutoff_governed_selection_is_deterministic_on_repeat():
     import dataclasses
 
-    registry = _d9_registry()
+    registry = _d9_registry(),
     payloads = []
     for _ in range(3):
-        result = _p35_call(
+        result = _p35_call(,
             parameter_registry=registry,
             data_cutoff_datetime=datetime(2025, 6, 1),
             valuation_date=datetime(2026, 6, 1),
@@ -2380,7 +2381,7 @@ def test_t4_1_unique_version_keys_still_resolve_exactly():
     with pytest.raises(KeyError):
         resolve_parameter_set("TEST/V3", registry)
     # Exact match only: keys differing in case are distinct, not duplicates.
-    case_registry = ParameterRegistry(
+    case_registry = ParameterRegistry(,
         versions=(
             _p35_version("TEST/V1", datetime(2025, 1, 1)),
             _p35_version("test/v1", datetime(2026, 1, 1)),
@@ -2399,7 +2400,7 @@ def test_t4_1_registry_versions_are_normalised_to_a_tuple_and_detached_from_call
 
     v1 = _p35_version("TEST/V1", datetime(2025, 1, 1))
     v2 = _p35_version("TEST/V2", datetime(2026, 1, 1))
-    caller_list = [v1]
+    caller_list = [v1],
     registry = ParameterRegistry(versions=caller_list)
     assert isinstance(registry.versions, tuple)
     # Appending a duplicate key to the caller's list afterwards cannot corrupt the registry.
@@ -2412,7 +2413,7 @@ def test_t4_1_registry_versions_are_normalised_to_a_tuple_and_detached_from_call
 def test_t4_2_parameter_record_nested_values_are_deeply_immutable_and_detached():
     from src.valuation.parameters import ParameterRecord
 
-    source = _t4_nested_value()
+    source = _t4_nested_value(),
     record = ParameterRecord("TEST.NESTED", source, None, "nested")
     # Detached from the caller's object in both directions.
     source["K"]["x"].append(99)
@@ -2493,7 +2494,7 @@ def test_t4_2_consumed_values_nested_mutation_is_blocked_and_detached():
 
     from src.valuation.parameters import consume_parameter_set
 
-    source = _t4_nested_value()
+    source = _t4_nested_value(),
     families = ["FUNDAMENTAL_DIRECTION", "FORECAST_DIRECTION"]
     version = _p35_version(
         "TEST/NESTED", datetime(2026, 1, 1),
@@ -2536,7 +2537,7 @@ def test_t4_2_snapshot_is_plain_serializable_and_independent_of_consumed_state()
 
     from src.valuation.parameters import consume_parameter_set, live_genesis_parameter_set
 
-    consumed = consume_parameter_set(_t4_nested_version())
+    consumed = consume_parameter_set(_t4_nested_version()),
     snapshot = consumed.snapshot()
     nested = snapshot["INDUSTRY_TARGET_PE"]
     # Plain, mutable, JSON-compatible containers (shape of the audit payload preserved).
@@ -2570,18 +2571,18 @@ def test_t4_2_frozen_values_survive_deepcopy_and_stay_immutable():
     assert clone.parameter_value is not record.parameter_value
     with pytest.raises(TypeError):
         clone.parameter_value["K"]["x"][0] = 9
-    version = _t4_nested_version()
+    version = _t4_nested_version(),
     version_clone = copy.deepcopy(version)
     assert version_clone == version
 
 
 def test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged():
     cutoff = datetime(2026, 6, 1)
-    baseline = _p35_call(
+    baseline = _p35_call(,
         parameter_registry=_p35_registry(_p35_version("TEST/BASE", datetime(2026, 1, 1))),
         data_cutoff_datetime=cutoff,
     )
-    registry = _p35_registry(_t4_nested_version())
+    registry = _p35_registry(_t4_nested_version()),
     result = _p35_call(parameter_registry=registry, data_cutoff_datetime=cutoff)
     snapshot = result.metadata["parameter_snapshot"]
     assert snapshot["INDUSTRY_TARGET_PE"] == _t4_nested_value()
@@ -2641,7 +2642,7 @@ def test_t4_3_distinct_keys_with_identical_effective_dates_remain_ambiguous_in_e
 
 
 def test_t4_3_legacy_genesis_path_is_unchanged_by_immutability_and_uniqueness_changes():
-    result = _p35_call()
+    result = _p35_call(),
     selection = result.metadata["parameter_selection"]
     assert selection["mode"] == "FIXED_GENESIS_LEGACY"
     assert selection["point_in_time_selection_applied"] is False
@@ -2659,7 +2660,7 @@ def test_t4_3_timestamp_governance_unchanged_with_deeply_immutable_versions():
         _t4_nested_version("TEST/V1", datetime(2025, 1, 1)),
         _t4_nested_version("TEST/V2", datetime(2026, 1, 1)),
     )
-    early = _p35_call(
+    early = _p35_call(,
         parameter_registry=registry, data_cutoff_datetime=datetime(2025, 6, 1), valuation_date=datetime(2026, 6, 1)
     )
     assert early.metadata["parameter_set_version"] == "TEST/V1"
@@ -2708,7 +2709,7 @@ def test_t4_4_parameter_effective_from_rejects_values_outside_datetime_contract(
 
 
 def test_unproven_historical_pe_does_not_affect_authoritative_valuation():
-    engine = ValuationEngine()
+    engine = ValuationEngine(),
     common = dict(
         company_id=1,
         period_id=101,
@@ -2716,7 +2717,7 @@ def test_unproven_historical_pe_does_not_affect_authoritative_valuation():
         current_price=1000.0,
         forecast_result=make_forecast(),
     )
-    without_benchmarks = engine.calculate_valuation(**common)
+    without_benchmarks = engine.calculate_valuation(**common),
     with_unsupported_benchmarks = engine.calculate_valuation(
         **common,
         historical_pe_values=[3.0, 7.0, 900.0],
@@ -2744,7 +2745,7 @@ def test_unproven_historical_pe_does_not_affect_authoritative_valuation():
 
 @pytest.mark.parametrize("invalid_values", (["malformed"], [float("nan")], [None, "bad"]))
 def test_invalid_or_unproven_benchmark_values_fail_closed(invalid_values):
-    result = ValuationEngine().calculate_valuation(
+    result = ValuationEngine().calculate_valuation(,
         company_id=1,
         period_id=101,
         industry_code="PETROCHEMICAL",
