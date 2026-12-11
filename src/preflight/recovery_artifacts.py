@@ -319,7 +319,7 @@ def validate_artifact_envelope(artifact: Mapping[str, Any]) -> str:
             "INVALID_ENVELOPE", "envelope keys do not exactly match the V1 contract"
         )
     artifact_type = artifact["artifact_type"]
-    if artifact_type not in ENVELOPE_DOMAIN_PREFIXES_V1:
+    if not isinstance(artifact_type, str) or artifact_type not in ENVELOPE_DOMAIN_PREFIXES_V1:
         raise ArtifactInputError("UNSUPPORTED_ARTIFACT_TYPE", "artifact_type is not supported")
     if artifact["schema_version"] != "1.0.0":
         raise ArtifactInputError("UNSUPPORTED_SCHEMA_VERSION", "schema_version is not supported")
@@ -331,7 +331,7 @@ def validate_artifact_envelope(artifact: Mapping[str, Any]) -> str:
         raise ArtifactInputError("INVALID_ENVELOPE", "artifact_id violates its string constraints")
     timestamp = artifact["created_at_utc"]
     if not isinstance(timestamp, str) or not re.fullmatch(
-        r"\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z", timestamp
+        r"\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(?:\\.\\d+)?Z", timestamp
     ):
         raise ArtifactInputError("INVALID_TIMESTAMP", "created_at_utc must be RFC 3339 UTC with Z")
     try:
