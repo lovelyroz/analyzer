@@ -27,7 +27,8 @@ Latest review: 2026-12-11 — §9.202 records delegated technical decisions for 
 | Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
 | Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
-| **Total (37 Tasks)** | **65%** | **11** | **26** | **0** | **0** |
+| Recovery Artifact Validation (DB-IMPL) | **0%** | 0 | 0 | 1 | 0 |
+| **Total (38 Tasks)** | **61%** | **11** | **26** | **1** | **0** |
 
 **روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
 
@@ -38,7 +39,8 @@ Latest review: 2026-12-11 — §9.202 records delegated technical decisions for 
 | Task | معیارهای بسته‌شده | کل معیارها | پیشرفت معیارمحور | معیارهای باقی‌مانده |
 |---|---:|---:|---:|---|
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
-| 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |\n| 038 · DB-IMPL-002 | 0 | 8 | **0%** | parser و duplicate-key rejection؛ schemaهای closed-world؛ JCS و digestها؛ G8 vectors مستقل؛ resource profile و boundary tests؛ cross-artifact binding؛ negative tests و traceability |
+| 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
+| 038 · DB-IMPL-002 | 0 | 8 | **0%** | parser و duplicate-key rejection؛ schemaهای closed-world؛ JCS و digestها؛ G8 vectors مستقل؛ resource profile و boundary tests؛ cross-artifact binding؛ negative tests و traceability |
 
 **مبنای 016:** (1) زنجیرهٔ Reader→Matcher→Candidate→Admission و کنترل scope؛ (2) اتصال persistent shared-BANK Catalog/lifecycle و FK نسخهٔ Template در Writer؛ (3) گروه‌بندی صریح دوره روی مختصات مالکیت‌یافتهٔ Template با حفظ evidence در خروجی Adapter؛ (4) regression مالک، شامل 101 تست گزارش‌شده در §9.146 و full suite برابر 2287 تست در §9.105. سه معیار باقی‌مانده در گزارش DB-ING-003 و §9.147 مشخص‌اند.
 
@@ -747,7 +749,8 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 - [~] **017 / DB-TEST-001 - Model and migration tests:** focused SQLite tests are in Section 9.39; FinancialPeriod Jalali constraint, full supported-schema coverage, and owner execution remain open. Owner acceptance recorded: exact Task 017 command returned **23 passed in 76.32s (0:01:16)**. Task remains PARTIAL due to the listed schema/Jalali/SQLite/production limits.
 - [x] **018 / DB-TEST-002 - Ingestion and PIT tests:** isolated regression coverage now exercises multi-period Excel interpretation/admission, report-version PIT selection, replay/conflict, canonical Writer persistence/readback, approval resolution, and transaction rollback. Owner-run evidence includes 135 passing tests (§9.78), 23 passing Writer tests (§9.79), and the later 420-pass focused regression (§9.90/§9.96). Task test scope is closed; production template/mapping acceptance, operational migration and Stage 5 consumer integration remain separate tasks.
 - [~] **019 · DB-TEST-003 — تست یکپارچهٔ Excel و downstream contracts:** adapter و مسیر Excel صورت‌های مالی به ورودی canonical مصوب برسند و مصرف‌کنندگان downstream بدون تغییر معنای دوره/مقدار کار کنند. این Task شامل تست PDF نیست.
-- [~] **020 · DB-EXIT-001 — تأیید نهایی Database Configuration:** تمام معیارهای خروج این Packet با PASS/BLOCKED/OPEN و شواهد واقعی ارزیابی شوند. تکمیل این مسیر فقط با بسته‌شدن معیارهای حیاتی اعلام می‌شود.\n- [ ] **038 · DB-IMPL-002 — Recovery Artifact V1 Milestone A (Artifact-only Validator):** پیاده‌سازی مستقل و بستهٔ validator برای Manifest/Report/Authorization با strict UTF-8/JSON و duplicate-key rejection، closed-world schemas بر مبنای DB-DES-039 Amendment 2، RFC 8785 JCS، envelope و G8 composite digest verification، پروفایل immutable و versioned منابع طبق تصمیم §9.202، cross-artifact structural binding، diagnostic IDs و synthetic boundary/negative fixtures. هشت معیار پذیرش در جدول معیارمحور §1.1 تعریف شده‌اند. **مرز سخت:** فقط bytes/artifactهای synthetic یا دادهٔ ورودی مستقیم تست؛ بدون SQLite، filesystem discovery، backup/snapshot، SQL، module loading، clock/trusted-time، approver authentication، ORM، migration، database writes، Runner یا dispatch. G1–G7/G10 و Phase B/Recovery خارج از دامنه‌اند. Task با ثبت تصمیم فنی OPEN است؛ هیچ تستی هنوز اجرا نشده است.
+- [~] **020 · DB-EXIT-001 — تأیید نهایی Database Configuration:** تمام معیارهای خروج این Packet با PASS/BLOCKED/OPEN و شواهد واقعی ارزیابی شوند. تکمیل این مسیر فقط با بسته‌شدن معیارهای حیاتی اعلام می‌شود.
+- [ ] **038 · DB-IMPL-002 — Recovery Artifact V1 Milestone A (Artifact-only Validator):** پیاده‌سازی مستقل و بستهٔ validator برای Manifest/Report/Authorization با strict UTF-8/JSON و duplicate-key rejection، closed-world schemas بر مبنای DB-DES-039 Amendment 2، RFC 8785 JCS، envelope و G8 composite digest verification، پروفایل immutable و versioned منابع طبق تصمیم §9.202، cross-artifact structural binding، diagnostic IDs و synthetic boundary/negative fixtures. هشت معیار پذیرش در جدول معیارمحور §1.1 تعریف شده‌اند. **مرز سخت:** فقط bytes/artifactهای synthetic یا دادهٔ ورودی مستقیم تست؛ بدون SQLite، filesystem discovery، backup/snapshot، SQL، module loading، clock/trusted-time، approver authentication، ORM، migration، database writes، Runner یا dispatch. G1–G7/G10 و Phase B/Recovery خارج از دامنه‌اند. Task با ثبت تصمیم فنی OPEN است؛ هیچ تستی هنوز اجرا نشده است.
 
 ## 6. معیارهای خروج کلی
 
