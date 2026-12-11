@@ -6896,14 +6896,13 @@ Local closed-world payload validators run first. Their explicit registry-depende
 ### Regression coverage and commits
 
 - Positive synthetic structural-binding test.
-- Seventeen independent negative cases across snapshot, backup-set, Manifest, Report, operation, postcondition, restore-plan, and target-lineage bindings.
+- Seventeen independent field-mismatch cases across snapshot, backup-set, Manifest, Report, operation, postcondition, restore-plan, and target-lineage bindings, plus three fail-closed cases for circular Report→Authorization reference, unsupported explained-variance approval binding, and variance IDs attached to EXACT_MATCH.
 - Negative fixtures recompute the Authorization envelope digest, so the test targets the cross-artifact mismatch rather than an invalid envelope digest.
 
 Files:
 - `src/preflight/recovery_artifact_schemas_v1.py` — initial commit `4b38a56bfa6291743973fff9135f5755928e6413`; fail-closed correction `28f13c24f6d1ba26cd178e889c5bf507e380864c`.
 - `src/tests/test_recovery_artifact_schemas_v1.py` — initial commit `fb2c7d708ab90271340e02b22788b399ed9afae1`; fail-closed regression cases `a6367bf77af77bf993d4475f42cf4c55d2089d12`.
-- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — final note update `5c953ec8a4674d1a2a610c42216d514cb06e6536`.
-- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — commit `fed26d604ec6adad7942c0b25ad4e57ea56e78ef`.
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — initial binding note `fed26d604ec6adad7942c0b25ad4e57ea56e78ef`; final fail-closed clarification `5c953ec8a4674d1a2a610c42216d514cb06e6536`.
 
 ### Limits and owner verification
 
