@@ -190,15 +190,18 @@ def _backup_snapshot():
 
 
 def _history_observation():
+    raw_rows = [
+        {"row_ordinal": 0, "version_value": 1, "migration_name_value": "init"},
+        {"row_ordinal": 1, "version_value": 1, "migration_name_value": "init"},
+        {"row_ordinal": 2, "version_value": "malformed", "migration_name_value": None},
+    ]
+    for row in raw_rows:
+        row["raw_row_sha256"] = hashlib.sha256(canonical_json_bytes(row)).hexdigest()
     return {
         "table_present": True,
         "table_schema_sql": "CREATE TABLE synthetic_history(version, migration_name)",
         "row_count": 3,
-        "raw_rows": [
-            {"row_ordinal": 0, "version_value": 1, "migration_name_value": "init", "raw_row_sha256": "c" * 64},
-            {"row_ordinal": 1, "version_value": 1, "migration_name_value": "init", "raw_row_sha256": "d" * 64},
-            {"row_ordinal": 2, "version_value": "malformed", "migration_name_value": None, "raw_row_sha256": "e" * 64},
-        ],
+        "raw_rows": raw_rows,
         "parsed_rows": [
             {"raw_row_ordinal": 0, "version": 1, "migration_name": "init"},
             {"raw_row_ordinal": 1, "version": 1, "migration_name": "init"},
