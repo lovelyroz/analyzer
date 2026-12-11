@@ -59,7 +59,7 @@ Stable G9 resource diagnostics implemented in the core: `LIMIT_ARTIFACT_BYTES`, 
 
 The common V1 envelope validator checks the exact seven top-level keys, supported artifact type and schema version, artifact ID constraints, UTC-Z timestamp shape, exact producer/integrity object fields, digest format, and DB-DES-035 envelope digest.
 
-It does **not** validate the nested Manifest, Report, or Authorization payload schemas. An envelope pass must never be interpreted as full Artifact validity. The next implementation increment must add all closed-world nested schemas from DB-DES-039 Amendment 2 and return fail-closed diagnostics for unsupported registry-dependent components.
+The envelope function itself does **not** validate nested payload schemas. Payload validation is a separate call to `validate_artifact_structure` in `recovery_artifact_schemas_v1.py`; neither function authenticates identity or grants Recovery authority.
 
 ## 3. Closed-world payload-schema foundation
 
