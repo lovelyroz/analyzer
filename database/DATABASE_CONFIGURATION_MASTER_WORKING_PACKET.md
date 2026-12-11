@@ -6609,3 +6609,46 @@ Task مستقل OPEN برای اجرای Milestone A ثبت شد. معیارها
 - داشبورد بدون تغییر: **11 DONE / 26 PARTIAL / 1 OPEN** از 38 Task؛ پیشرفت وزنی 61%.
 - هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، Runner، operation dispatch یا Recovery انجام نشد. Phase B و Operational Recovery همچنان خارج از مجوزند.
 - Implementation note: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` به‌روزرسانی شد.
+
+
+## §9.206 — Task 038: Amendment 2 backup-set/history validation and Schema error accumulation (2026-12-11)
+
+### Implementation changes
+
+- `src/preflight/recovery_artifact_schemas_v1.py` now requires the Report snapshot to carry `members[]` as part of the backup-set binding, alongside `backup_set_id` and `set_manifest_sha256`.
+- Backup-set members are checked against DB-DES-039 Amendment 2 §14.9:
+  - role enum and unique role membership;
+  - UTF-8 bytewise role ordering;
+  - exactly one present `MAIN_DB`;
+  - present members require non-negative byte length and SHA-256;
+  - absent members must be explicitly represented with `present=false` and omit byte length/hash;
+  - set-manifest digest is recomputed from JCS `{backup_set_id, members}` and compared with the declared digest.
+- `history_observation.raw_rows[]` now enforces typed JSON `version_value`/`migration_name_value`, contiguous zero-based ordinals, row-count consistency, and canonical typed-row SHA-256. Raw row order is retained and duplicate version values are not deduplicated.
+- `parsed_rows[]` must preserve raw-row order, reference each parseable raw row exactly once, and match its typed source values exactly. Malformed raw values remain in `raw_rows[]` without synthetic parsed values.
+- Report and Manifest structural validation now accumulates unsupported registry/parser/capture findings and continues validating remaining structure. A later malformed structural field is surfaced as `INVALID_ARTIFACT_SCHEMA`, not hidden by an earlier unsupported-component finding.
+- Report `authorization_reference`, when present, receives local structural field checks before the missing cross-artifact binding is reported as unsupported.
+- Eight synthetic regression tests were added for backup-set invariants/digest, raw/parsed history invariants, and structural-error precedence in Manifest and Report.
+
+### Limits retained
+
+- G5 remains blocked: this does not approve a backup method, establish sidecar requirements for a method, or prove snapshot consistency.
+- G2/G4/G5/G6/G7/G10 registries and full cross-artifact binding remain unavailable. No placeholder registry or semantic support was introduced.
+- Typed history validation is not a database read, does not execute a query, and does not establish actual migration lineage.
+- Nested SQLite canonical-definition schemas and variance field-path profile remain incomplete and fail closed.
+- No Artifact receives a partial-valid, authenticated, authorized, or Recovery-executable status.
+
+### Verification and task status
+
+- No tests were executed by this implementation pass.
+- The previously reported owner result of **31 passed in 0.30s** predates these changes and is not evidence for the new assertions.
+- Owner verification command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+- Task 038 remains **OPEN, 0/8 formal acceptance criteria** pending full criterion evidence and owner verification.
+- Dashboard unchanged: **11 DONE / 26 PARTIAL / 1 OPEN** across 38 Tasks; 61%.
+- No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
+
+Implementation note updated: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md`.
