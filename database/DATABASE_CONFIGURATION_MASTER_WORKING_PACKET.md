@@ -12,7 +12,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-09 — §9.152 records owner-run verification of DRAFT-only registration for all 60 Parsian BANK periodic extraction spans (60 passed). Task 033 criterion progress advances to 6/8 (75%); no operational Catalog DRAFT or approval was created. Status-weighted total remains 65%.
+Latest review: 2026-12-11 — §9.201 corrects the stale `.gitignore` finding in DB-ING-011: `/excel/` is root-anchored and does not exclude `src/ingestion/excel/`. No Task criterion changed; Task 016 remains 4/7, Task 033 remains 6/8, and the status-weighted total remains 65%.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
