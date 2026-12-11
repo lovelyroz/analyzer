@@ -301,7 +301,7 @@ These checks validate structural consistency and SQLite marker semantics only. T
 
 ### Verification and status
 
-No tests were run in this increment. The reported 53-pass result applies only to the preceding state. Owner verification command:
+The owner subsequently synced the changes and reported **53 passed in 0.19s** for the combined parser/schema suite. The four new index test functions are present in the test module (one is parametrized), and this owner-reported run postdates the index changes. No tests were run by the implementation pass itself. Owner verification command:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
