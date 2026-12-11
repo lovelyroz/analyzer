@@ -249,3 +249,30 @@ No tests were run by this implementation pass. Owner command:
 Task 038 remains **OPEN, 0/8 formal acceptance criteria**. No SQLite/database, filesystem, SQL execution, ORM, migration, backup/snapshot access, Runner, operation dispatch, or Recovery action was performed.
 
 Index-term follow-up: raw `seqno` is retained in strictly increasing order within each key/auxiliary term class; it is not incorrectly reset to zero for auxiliary terms. A synthetic regression fixture now exercises an auxiliary term whose raw seqno follows the key term. Latest code commit: `c58bd297ffeb34274656ecd4155107d960103dc0`; latest test commit: `019619a14bf67dff439ef2e21f6db36bc4ac2ba2`. These assertions remain unverified until the owner reruns the suite.
+
+
+## 13. Amendment 2 canonical table-constraint cross-reference checks (2026-12-11)
+
+### Owner verification before this increment
+
+The owner reported **53 passed in 0.22s** for the combined parser/schema suite. This result verifies the state before the changes in this section; it does not verify the newly added cross-reference checks or regression tests.
+
+### Implemented
+
+- Canonical table definitions now reject duplicate declared column names.
+- Every column name listed by a table constraint must resolve to a declared column.
+- UNIQUE and PRIMARY_KEY detail terms must resolve to declared columns, and the constraint's ordered `columns` projection must exactly match the ordered `key_terms` column names.
+- FOREIGN_KEY child columns must resolve to declared columns, and the constraint's ordered `columns` projection must exactly match the ordered `column_pairs[].child_column` projection.
+- Added three synthetic regression tests for duplicate declared names, UNIQUE projection mismatch, and FOREIGN_KEY child-column reference/projection mismatch.
+
+These checks compare already-structured fields only. They do not parse raw SQL, resolve parent-table columns, infer omitted column lists, normalize identifiers, or establish catalog equivalence. Canonical definitions remain G4/G10-gated and fail closed.
+
+### Verification and status
+
+No tests were run during this implementation pass. Owner command:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_recovery_artifact_parser.py src\\tests\\test_recovery_artifact_schemas_v1.py
+```
+
+Task 038 remains **OPEN, 0/8 formal acceptance criteria**. No database, backup, snapshot, WAL/SHM, filesystem discovery, SQL execution, ORM, migration, Runner, operation dispatch, or Recovery action was performed.
