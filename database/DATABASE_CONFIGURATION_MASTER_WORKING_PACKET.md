@@ -6721,3 +6721,5 @@ Implementation note updated: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENT
 - Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ داشبورد رسمی تغییر نکرده است.
 - G4/G10 parser semantics، G3/G5 module trust/safe-read، G2 query registry، G6/G7 identity/time، G8 independent vectors و cross-artifact binding همچنان باز هستند.
 - هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL execution، ORM، migration، Runner، operation dispatch یا Recovery انجام نشد.
+
+تکمیل جزئی §9.208: `seqno` خام در index termها داخل هر کلاس key/auxiliary به‌صورت strictly increasing حفظ می‌شود و برای auxiliary term به اشتباه از صفر شروع نمی‌شود. fixture رگرسیون یک auxiliary term با seqno بعد از key term را پوشش می‌دهد. آخرین commit کد: `c58bd297ffeb34274656ecd4155107d960103dc0`؛ آخرین commit تست: `019619a14bf67dff439ef2e21f6db36bc4ac2ba2`. این assertionها تا اجرای مجدد تست توسط مالک تأیید نشده‌اند.
