@@ -111,14 +111,17 @@ def _price_row(company_id, date, adjusted_close):
     )
 
 
-def _run(session, company_id, market=None, forecast=None):
+def _run(session, company_id, market=None, forecast=None, valuation_options=None):
     return decision_service.calculate_decision_as_of_jalali(
         session,
         forecast or _forecast(company_id),
         AS_OF,
         _fundamental(company_id),
         market or _market(company_id),
-        valuation_options={"historical_pe_values": [7.0]},
+        valuation_options=(
+            {"historical_pe_values": [7.0]}
+            if valuation_options is None else valuation_options
+        ),
     )
 
 
@@ -140,6 +143,12 @@ def test_real_service_path_preserves_stage5_eps_and_market_provenance(db):
     result = _run(session, company_id, forecast=forecast)
 
     valuation, decision = result.valuation, result.decision
+    assert valuation.valuation_status == "INSUFFICIENT_DATA"
+    assert valuation.target_pe_source == "INSUFFICIENT_DATA"
+    assert valuation.expected_fair_value is None
+    assert all(scenario.target_pe is None for scenario in valuation.scenarios.values())
+    assert valuation.metadata["benchmark_input_provenance"]["valuation_eligible"] is False
+    assert valuation.metadata["benchmark_input_provenance"]["point_in_time_claim"] is False
     assert [valuation.scenarios[name].eps_forecast for name in ("bear", "base", "bull")] == [150.0, 180.0, 210.0]
     assert valuation.current_price == 1000.0
     observation = valuation.metadata["market_price_observation"]
@@ -162,6 +171,33 @@ def test_real_service_path_preserves_stage5_eps_and_market_provenance(db):
     assert decision.market_trend_state == "UPTREND"
     assert decision.metadata["upstream_recalculation"] is False
     assert decision.metadata["market_score_used"] is False
+
+
+def test_stage7_to_stage9_unsupported_pe_values_cannot_change_authoritative_result(db):
+    session, company_id = db
+    session.add(_price_row(company_id, (1405, 2, 10), "1000.00"))
+    session.flush()
+    baseline = _run(session, company_id, valuation_options={})
+    changed = _run(
+        session,
+        company_id,
+        valuation_options={
+            "historical_pe_values": [0.1, 9999.0],
+            "industry_forward_pe_values": [1.0, 5000.0],
+            "industry_ttm_pe_values": [0.5, 7000.0],
+        },
+    )
+
+    for field in (
+        "valuation_status", "valuation_confidence", "valuation_risk_level",
+        "expected_fair_value", "margin_of_safety_pct", "target_pe_source",
+    ):
+        assert getattr(changed.valuation, field) == getattr(baseline.valuation, field)
+    for field in (
+        "recommendation", "holding_status", "decision_confidence", "risk_level",
+        "valuation_status", "expected_upside", "valuation_confidence",
+    ):
+        assert getattr(changed.decision, field) == getattr(baseline.decision, field)
 
 
 def test_real_service_path_does_not_leak_future_market_prices(db):

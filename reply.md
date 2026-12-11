@@ -69,6 +69,31 @@ python -m pytest src/tests/test_stage7_valuation.py -q
 python -m pytest src/tests/test_stage789_service_interface.py -q
 ```
 
+
+## بررسی zErrors.md — نتیجهٔ مالک و مانع اصلاح کامل — 2026-12-11
+
+`zErrors.md` شامل خروجی مالک برای `python -m pytest src/tests/test_stage7_valuation.py -q` است: **40 failed, 88 passed in 5.63s**. من فرمان را اجرا یا تکرار نکردم؛ PROMPT جاری آن را منع می‌کند.
+
+شکست‌ها به دو دستهٔ مرتبط با تغییر fail-closed تقسیم می‌شوند:
+
+1. آزمون‌هایی که از `historical_pe_values` به‌عنوان Target P/E معتبر استفاده می‌کردند و Fair Value، upside، status، driverها، sensitivity، alerts، dispersion یا رفتار parameter selection را بر مبنای آن می‌سنجیدند. با نبود هر Target P/E منبع‌دار، خروجی فعلی به‌درستی Target/Fair Value ندارد و fail-closed می‌شود؛ بنابراین assertionهای قدیمی دیگر رفتار مجاز تولیدی را توصیف نمی‌کنند.
+2. آزمون‌هایی که median یا peer count آرایه‌های عددی Industry را در فیلدهای `ValuationResult` انتظار داشتند. برای جلوگیری از عبور دادهٔ بدون provenance به خروجی قابل‌مصرف در Stage 9، این مقادیر فعلاً از خروجی حذف‌اند؛ در نتیجه assertionهای مقدار/شمار قبلی شکست می‌خورند.
+
+برگرداندن median/peer count یا هدف‌گذاری بر اساس عددهای legacy، حتی با برچسب informational، می‌تواند آن‌ها را از خروجی عمومی دوباره در اختیار caller و Stage 9 بگذارد. بازبینی خودکار این تغییر خروجی را به‌دلیل همین ریسک رد کرده است؛ راه جایگزین برای دورزدن آن به‌کار نرفته. در محدودهٔ قرارداد فعلی، هیچ مسیر تولیدیِ تأییدشده‌ای برای Target P/E وجود ندارد: OA1.5 به EPS mapping و period basis مصوب Task 023 و selector/fallback در Task 024 وابسته است. بنابراین این 40 failure را نمی‌توان با بازفعال‌کردن ورودی ممنوع یا با جایگزین عددی ساختگی برطرف کرد.
+
+برای تکمیل اصلاح تست‌ها، لازم است یکی از این مسیرهای مجاز انتخاب شود: (الف) assertionهایی که صریحاً مصرف legacy را انتظار دارند به رفتار fail-closed بازنویسی شوند و آزمون‌های مستقل محاسباتی به helperهای محاسباتی بدون ادعای benchmark تولیدی منتقل شوند؛ یا (ب) پس از تصویب قراردادهای Task 023/024، fixtureهای منبع‌دار واقعی/قراردادی ساخته شوند و آزمون‌های Target/Fair Value از مسیر همان قرارداد عبور کنند. این دو کار با حفظ assertionهای رفتاری مستقل قابل انجام‌اند، اما یک test-only Target P/E یا benchmark مصنوعی اضافه نکردم چون می‌تواند همان فرض تأییدنشده را در پوشش تست تثبیت کند.
+
+**نتیجهٔ فعلی:** مشکل اصلی runtime (مصرف legacy در Target) fail-closed شده و regressionهای تازه رفتار خروجی و مسیر Stage 7→9 را می‌سنجند؛ اما تست‌های موجود هنوز به قرارداد قبلی وابسته‌اند. بنابراین کل مجموعه سازگار یا سبز اعلام نمی‌شود و Batch از نظر سازگاری آزمون‌ها کامل نیست. هیچ تست، migration، برنامه یا فرمان Git در این نوبت اجرا نشد. وضعیت Task 030 نباید DONE شود.
+
+
+## پیگیری zErrors.md — 2026-12-11
+
+مالک خروجی جدیدی در `zErrors.md` ثبت کرده است: `test_stage7_valuation.py` با **40 failed, 88 passed in 3.43s**. خطاها با دسته‌بندی قبلی هم‌خوان‌اند: آزمون‌های calculation/sensitivity/status/driver/parameter که برای ساختن Target به آرایهٔ Historical P/E وابسته بودند، و آزمون‌های peer-summary که انتظار می‌گیرند Industry P/Eهای فاقد provenance در فیلدهای عمومی نتیجه باقی بمانند.
+
+این خروجی ثابت می‌کند حذف Target از مرز عمومی Valuation با چندین آزمون قدیمی ناسازگار است؛ اما بازگرداندن Target، Fair Value، median یا peer count از همان آرایه‌ها، مستقیم با شرط PROMPT مبنی بر بی‌اثر بودن ورودی unsupported تعارض دارد. این آزمون‌ها را به‌صورت انبوه به `INSUFFICIENT_DATA` تبدیل نکردم، چون آن کار پوشش مستقل محاسبات، sensitivity، thresholdها و parameter consumption را حذف/تضعیف می‌کرد. همچنین seam یا fixture آزمایشی که دوباره یک multiple عددی به مسیر Engine تزریق کند اضافه نکردم؛ چنین bypassی می‌تواند فرض منبعیِ تصویب‌نشده را در suite تثبیت کند.
+
+**اصلاح قابل‌اجرای باقی‌مانده:** تفکیک refactor شدهٔ تست‌های محاسباتی از ورودی API لازم است: فرمول‌ها/سیاست‌های scenario، probability، driver، status و parameters باید در helperهای بدون ادعای source-backed Historical P/E آزموده شوند؛ آزمون‌های API/integration باید `INSUFFICIENT_DATA` و عدم اثر سه آرایه را حفظ کنند. تا وقتی این جداسازی بدون benchmark مصنوعی و بدون حذف assertionهای مستقل انجام نشده، suite را سبز یا این کار را کامل اعلام نمی‌کنم. قرارداد Tasks 023/024 تنها راه بستن مسیر واقعی Target P/E است. این نوبت به‌علت ممنوعیت صریح PROMPT هیچ تستی اجرا نشد و فقط همین مستندات مالک‌محور بررسی شدند.
+
 من تست، migration، برنامه یا فرمان Git اجرا نکردم. `STAGE7_MASTER_WORKING_PACKET.md` را هم تغییر ندادم؛ `WORKFLOW_RULES.md` ویرایش وضعیت Taskها را برای عامل ممنوع کرده و آن را در اختیار ChatGPT گذاشته است.
 
 بازبینی خودکار، تغییر پیشنهادی برای اجباری‌کردن شواهد تاریخ مؤثر پارامتر را رد کرد و گفت این کار قرارداد داده‌ای جدیدی می‌سازد و می‌تواند سازنده‌های نسخه‌های تاریخ‌دار موجود را بشکند؛ آن تغییر اعمال نشد و از مسیر جایگزین هم دور زده نشد. برای ادامهٔ آن بخش، تأیید مالک دربارهٔ قرارداد شواهد لازم است، شامل ارجاع و نسخهٔ منبع، `effective_from`، `available_at` و نحوهٔ احراز اصالت منبع.
@@ -218,3 +243,39 @@ python -m pytest src/tests/test_stage789_service_interface.py -q
 ```
 
 پس از guard، آزمون‌های موجودی که float تاریخی می‌فرستند ممکن است نیازمند بازآرایی هدفمند باشند؛ تست‌ها نباید برای عبور صرف حذف یا سست شوند. مانع OA1.5 به تأیید نگاشت/مبنای دورهٔ EPS در Task 023، قرارداد انتخاب و fallback در Task 024، و زمان واقعی انتشار/دسترس‌پذیری Market History وابسته است.
+
+
+## اصلاحیهٔ S7-IMPLEMENT-065 مطابق نسخهٔ فعلی PROMPT.md — 2026-12-11
+
+این اصلاحیه گزارش قبلی S7-IMPLEMENT-065 را در موارد ناسازگار supersede می‌کند. نسخهٔ جاری پرامپت می‌گوید ورودی نامعتبر باید به fail-closed موجود برسد؛ پس ردکردن درخواست با `ValueError` به‌عنوان رفتار نهایی مناسب نبود. کد اکنون Historical P/E را از Target P/E جدا می‌کند و برای نبود مبنای مجاز `INSUFFICIENT_DATA` می‌دهد؛ هر سه آرایهٔ عددی Historical/Industry فقط وارد افشای محدودیت می‌شوند و در Target، Fair Value، confidence، status، هشدارهای تاریخی یا آمار peer شرکت نمی‌کنند. هیچ cutoff یا provenance از تاریخ ساخته نمی‌شود.
+
+### مسیر کامل و مصرف‌کنندگان
+
+تنها محل پذیرش مستقیم سه آرایه در Python، `ValuationEngine.calculate_valuation` است. پیش از اصلاح، Historical P/E به `_finite_or_none`، سپس `median_valid`، `_select_target_pe` و Target P/E سناریوها می‌رسید؛ از آن مشتق می‌شدند Fair Value، upside، status، confidence، driver analysis و هشدار اختلاف با P/E تاریخی. Industry Forward/TTM به Target P/E وارد نمی‌شدند، اما median و peer count در `ValuationResult` ظاهر می‌شدند.
+
+Caller واقعی Stage 7→9 در `src/decision/service.py`، `valuation_options` را به `calculate_valuation_as_of_jalali` می‌دهد؛ `src/valuation/service.py` گزینه‌ها را به Engine forward می‌کند، و سپس همان `ValuationResult` به `DecisionEngine.make_decision` تحویل می‌شود. بنابراین status، Fair Value و confidence در payload تصمیم Stage 9 مصرف می‌شوند. rg روی فایل‌های Python فقط پارامترهای Engine و این forwarding سرویس را به‌عنوان مرز runtime نشان داد؛ استفاده‌های دیگر در تست‌ها هستند.
+
+### رفتار fail-closed و آزمون‌های افزوده
+
+- ورودی Historical/Industry بدون contract حاوی identity، period، source/version، observation date، publication/availability و cutoff، در مقادیر خروجیِ مؤثر وارد نمی‌شود.
+- اگر تنها این benchmarkها حاضر باشند، `target_pe_source` برابر `INSUFFICIENT_DATA` است؛ Target P/E و Fair Value سناریوها و Expected Fair Value تهی می‌مانند و status برابر `INSUFFICIENT_DATA` است (جز وضعیت‌های خاص از قبل تعریف‌شده برای EPS نامعتبر).
+- تست مستقیم جدید، یک خروجی بدون benchmark را با خروجی دارای اعداد بسیار متفاوت در هر سه آرایه مقایسه می‌کند و status، Target، Fair Value، confidence، risk level، margin و driver ranking را می‌سنجد.
+- تست‌های ورودی بدشکل، NaN و دادهٔ ناقص نیز نبود Target و Fair Value را می‌سنجند.
+- تست Stage 7→9 جدید، همین تغییر مقادیر را از `valuation_options` عبور می‌دهد و برابری فیلدهای تصمیم مؤثر را بررسی می‌کند؛ تست مسیر واقعی نیز عدم PIT claim و عدم eligibility را از metadata Valuation کنترل می‌کند.
+- رفتارهای مستقل EPS/احتمال/پارامتر از مسیر تولیدی تغییر داده نشدند. با این حال assertionهای قدیمی که مستقیماً انتظار Target/Fair Value مبتنی بر floatهای Historical P/E دارند، با قرارداد fail-closed ناسازگار شده‌اند. آن‌ها باید با تست‌های boundary جدید یا آزمون محاسباتیِ مستقل از ورودی عمومی جایگزین شوند، بدون تضعیف آزمون‌های رفتار مستقل. این بازبینی fixtureها و تأیید سازگاری کل suite هنوز انجام نشده است.
+
+### فایل‌های این اصلاحیه
+
+- `src/valuation/engine.py`
+- `src/tests/test_stage7_valuation.py`
+- `src/tests/test_stage789_service_interface.py`
+- `reply.md`
+
+در این نوبت فقط همین فایل‌های اجرایی و گزارش تغییر کردند؛ Master Packet تغییر داده نشد، مطابق نسخهٔ فعلی پرامپت. Task status/dashboard نیز تغییر نکرد. قرارداد EPS و مبنای دوره در Task 023 و selector/fallback در Task 024 هنوز تأیید نشده‌اند؛ بنابراین OA1.5، PIT کامل، یا Target P/E جایگزین ادعا نمی‌شود. هیچ schema، دادهٔ تاریخی یا تصمیم upstream ساخته نشد.
+
+**آزمون‌ها اجرا نشدند** چون PROMPT جاری اجرای pytest، migration، برنامه و Git را صریحاً ممنوع کرده است. نتایج تاریخی مالک (`124 passed`, `4 passed`) از قبل از این تغییرند. فرمان‌های لازم برای مالک:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```

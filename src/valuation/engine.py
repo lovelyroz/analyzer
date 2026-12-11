@@ -8,7 +8,6 @@ from src.valuation.models import (
     calculate_forward_pe,
     calculate_forward_pe_fair_value,
     calculate_margin_of_safety,
-    median_valid,
 )
 from src.valuation.parameters import (
     LITERALS_OUTSIDE_REGISTRY,
@@ -78,19 +77,6 @@ class ValuationEngine:
         if forecast_result.forecast_period_id != period_id:
             raise ValueError("forecast period_id does not match valuation period_id")
 
-        # A bare numeric Historical P/E has no company/period/source-version,
-        # observation-date, or publication/availability evidence. OA1.2/OA1.3
-        # require deriving it from underlying observations, so it cannot be
-        # allowed to select the active Target P/E (even with non-PIT metadata).
-        if historical_pe_values is not None and any(
-            value is not None for value in historical_pe_values
-        ):
-            raise ValueError(
-                "Stage 7 rejects precomputed historical_pe_values: provide an "
-                "approved source-backed EPS and market-price observation set; "
-                "the Historical P/E provenance contract is unavailable"
-            )
-
         # D9: the effective data cutoff is determined BEFORE parameter selection
         # so that, when a dated selection is requested, it is the governing
         # timestamp. ``valuation_date`` is never used as a substitute.
@@ -126,17 +112,29 @@ class ValuationEngine:
             "bull": forecast_result.scenario_forecasts.bull,
         }
 
-        historical_values = [_finite_or_none(value) for value in (historical_pe_values or [])]
-        forward_values = [_finite_or_none(value) for value in (industry_forward_pe_values or [])]
-        ttm_values = [_finite_or_none(value) for value in (industry_ttm_pe_values or [])]
-        valid_forward_count = self._valid_positive_count(forward_values)
+        # Legacy benchmark arrays contain numbers only. Without verifiable
+        # identity and temporal provenance, they must not affect any valuation
+        # output, including target selection, status, confidence, or peer stats.
+        # Retain their normalized shape only for explicit non-authoritative
+        # disclosure below.
+        reported_historical_values = [
+            _finite_or_none(value) for value in (historical_pe_values or [])
+        ]
+        reported_forward_values = [
+            _finite_or_none(value) for value in (industry_forward_pe_values or [])
+        ]
+        reported_ttm_values = [
+            _finite_or_none(value) for value in (industry_ttm_pe_values or [])
+        ]
+        historical_values: List[Optional[float]] = []
+        forward_values: List[Optional[float]] = []
+        ttm_values: List[Optional[float]] = []
+        valid_forward_count = 0
 
-        historical_median = median_valid(historical_values)
-        industry_forward_median = median_valid(forward_values)
-        industry_ttm_median = median_valid(ttm_values)
-        target_pe_base, target_source = self._select_target_pe(
-            historical_median,
-        )
+        historical_median = None
+        industry_forward_median = None
+        industry_ttm_median = None
+        target_pe_base, target_source = self._select_target_pe(None)
 
         probability_confidence = _finite_or_none(probability_confidence)
         if probability_confidence is None:
@@ -347,7 +345,9 @@ class ValuationEngine:
                 "pit_inputs_required": True,
                 "forecast_input_provenance": forecast_provenance,
                 "benchmark_input_provenance": self._benchmark_input_provenance(
-                    historical_values, forward_values, ttm_values,
+                    reported_historical_values,
+                    reported_forward_values,
+                    reported_ttm_values,
                 ),
             },
         )
@@ -361,9 +361,8 @@ class ValuationEngine:
         """Report the limits of the legacy numeric benchmark boundary.
 
         Numeric P/E values carry no company, period, source-version, or
-        publication/availability linkage. Historical values are rejected at
-        the public calculation boundary; the disclosure remains explicit for
-        the industry arrays, which are not accepted as PIT evidence either.
+        publication/availability linkage. These arrays are disclosed for
+        audit only and never contribute to authoritative valuation outputs.
         """
         series = {
             "historical_pe": historical_values,
@@ -377,6 +376,7 @@ class ValuationEngine:
                 else "NO_VALID_NUMERIC_VALUES"
             ),
             "point_in_time_claim": False,
+            "valuation_eligible": False,
             "identity_and_temporal_linkage": "NOT_VERIFIABLE_FROM_NUMERIC_VALUES",
             "series": {
                 name: {

@@ -2683,17 +2683,54 @@ def test_t4_4_parameter_effective_from_rejects_values_outside_datetime_contract(
         )
 
 
-@pytest.mark.parametrize(
-    "legacy_values",
-    ([7.0], [None, 7.0], ["malformed"], [float("nan")]),
-)
-def test_unproven_historical_pe_values_fail_closed(legacy_values):
-    with pytest.raises(ValueError, match="rejects precomputed historical_pe_values"):
-        ValuationEngine().calculate_valuation(
-            company_id=1,
-            period_id=101,
-            industry_code="PETROCHEMICAL",
-            current_price=1000.0,
-            forecast_result=make_forecast(),
-            historical_pe_values=legacy_values,
-        )
+def test_unproven_historical_pe_does_not_affect_authoritative_valuation():
+    engine = ValuationEngine()
+    common = dict(
+        company_id=1,
+        period_id=101,
+        industry_code="PETROCHEMICAL",
+        current_price=1000.0,
+        forecast_result=make_forecast(),
+    )
+    without_benchmarks = engine.calculate_valuation(**common)
+    with_unsupported_benchmarks = engine.calculate_valuation(
+        **common,
+        historical_pe_values=[3.0, 7.0, 900.0],
+        industry_forward_pe_values=[2.0, 80.0],
+        industry_ttm_pe_values=[1.0, 100.0],
+    )
+
+    assert with_unsupported_benchmarks.valuation_status == "INSUFFICIENT_DATA"
+    assert with_unsupported_benchmarks.target_pe_source == "INSUFFICIENT_DATA"
+    assert with_unsupported_benchmarks.historical_median_pe is None
+    assert with_unsupported_benchmarks.industry_forward_pe_median is None
+    assert with_unsupported_benchmarks.industry_ttm_pe_median is None
+    assert with_unsupported_benchmarks.industry_peer_count == 0
+    assert with_unsupported_benchmarks.expected_fair_value is None
+    assert [scenario.target_pe for scenario in with_unsupported_benchmarks.scenarios.values()] == [
+        scenario.target_pe for scenario in without_benchmarks.scenarios.values()
+    ] == [None, None, None]
+    for field in (
+        "valuation_status", "valuation_confidence", "valuation_risk_level",
+        "expected_fair_value", "margin_of_safety_pct", "valuation_driver_ranking",
+    ):
+        assert getattr(with_unsupported_benchmarks, field) == getattr(without_benchmarks, field)
+    assert with_unsupported_benchmarks.metadata["benchmark_input_provenance"]["valuation_eligible"] is False
+
+
+@pytest.mark.parametrize("invalid_values", (["malformed"], [float("nan")], [None, "bad"]))
+def test_invalid_or_unproven_benchmark_values_fail_closed(invalid_values):
+    result = ValuationEngine().calculate_valuation(
+        company_id=1,
+        period_id=101,
+        industry_code="PETROCHEMICAL",
+        current_price=1000.0,
+        forecast_result=make_forecast(),
+        historical_pe_values=invalid_values,
+        industry_forward_pe_values=invalid_values,
+        industry_ttm_pe_values=invalid_values,
+    )
+    assert result.valuation_status == "INSUFFICIENT_DATA"
+    assert result.target_pe_source == "INSUFFICIENT_DATA"
+    assert result.expected_fair_value is None
+    assert all(scenario.target_pe is None for scenario in result.scenarios.values())
