@@ -8,7 +8,7 @@ from __future__ import annotations
 import re
 from typing import Any, Mapping
 
-from .recovery_artifacts import ArtifactInputError, validate_artifact_envelope
+from .recovery_artifacts import SAFE_INTEGER_MIN, ArtifactInputError, validate_artifact_envelope
 
 
 class _UnsupportedComponent(Exception):
@@ -408,7 +408,7 @@ def _validate_report(payload: Any) -> None:
                 typed_row = _exact(row, row_path, {"table", "rowid", "parent", "fkid"})
                 _str(typed_row["table"], row_path + ".table")
                 if typed_row["rowid"] is not None:
-                    _int(typed_row["rowid"], row_path + ".rowid", -SAFE_INTEGER_MAX)
+                    _int(typed_row["rowid"], row_path + ".rowid", SAFE_INTEGER_MIN)
                 _str(typed_row["parent"], row_path + ".parent")
                 _int(typed_row["fkid"], row_path + ".fkid")
         if check["diagnostic_code"] is not None:
