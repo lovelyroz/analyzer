@@ -341,3 +341,20 @@ The four failures above were caused by an invalid invariant introduced in the pa
 - `src/tests/test_stage7_valuation.py`: `dacf572d4f11b5e1f9a8d89e711d72d76c69e3ea`
 
 **Verification:** not yet rerun after the fix. Run `python -m pytest src/tests/test_stage7_valuation.py -q` after syncing master. The previous result (126 passed, 4 failed) remains the historical pre-fix output, not a post-fix result.
+
+
+## Post-fix owner verification — 2026-12-11
+
+The owner subsequently synchronized the correction and supplied this test output:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+........................................................................ [100%]
+129 passed in 1.38s
+```
+
+**Disposition:** the four P35/D9 failures documented above are resolved in the owner's post-fix run. The incorrect equality invariant between the consumed `MODEL_VERSION` record and the enclosing `ParameterSetVersion.model_version` was removed; the independent non-empty identity checks and record-type validation were retained.
+
+The earlier `126 passed, 4 failed` output is retained above as pre-fix diagnostic history and is superseded for current verification by the owner-reported `129 passed` result.
+
+**Scope:** this confirms only the focused `src/tests/test_stage7_valuation.py` suite after the correction. It is not evidence that other suites or the full repository pass, and it does not close the outstanding historical-evidence, PIT, calibration/validation, or OA1.5 requirements. No test was executed by the documentation editor.
