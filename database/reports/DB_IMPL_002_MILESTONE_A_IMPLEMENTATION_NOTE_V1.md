@@ -247,3 +247,5 @@ No tests were run by this implementation pass. Owner command:
 ```
 
 Task 038 remains **OPEN, 0/8 formal acceptance criteria**. No SQLite/database, filesystem, SQL execution, ORM, migration, backup/snapshot access, Runner, operation dispatch, or Recovery action was performed.
+
+Index-term follow-up: raw `seqno` is retained in strictly increasing order within each key/auxiliary term class; it is not incorrectly reset to zero for auxiliary terms. A synthetic regression fixture now exercises an auxiliary term whose raw seqno follows the key term. Latest code commit: `c58bd297ffeb34274656ecd4155107d960103dc0`; latest test commit: `019619a14bf67dff439ef2e21f6db36bc4ac2ba2`. These assertions remain unverified until the owner reruns the suite.
