@@ -1,7 +1,7 @@
 # DB-IMPL-002 — Milestone A Implementation Note V1
 
 **Date:** 2026-12-11  
-**Status:** PARTIAL IMPLEMENTATION FOUNDATION — OWNER TEST RUN PENDING  
+**Status:** PARTIAL IMPLEMENTATION FOUNDATION — PARSER TESTS OWNER-PASSED; SCHEMA TESTS PENDING  
 **Task:** 038 / DB-IMPL-002  
 **Authority:** DB-DES-048 §9 and Database Master Working Packet §9.202  
 **Scope:** In-memory Artifact parsing, bounded canonicalization primitives, and common-envelope checks only.
@@ -9,7 +9,7 @@
 ## 1. Implemented files
 
 1. `src/preflight/recovery_artifacts.py`
-2. `src/tests/test_recovery_artifact_parser.py`
+2. `src/tests/test_recovery_artifact_parser.py`\n3. `src/preflight/recovery_artifact_schemas_v1.py`\n4. `src/tests/test_recovery_artifact_schemas_v1.py`
 
 No existing ingestion, ORM, migration, application, database, or operational recovery module was changed.
 
@@ -61,7 +61,22 @@ The common V1 envelope validator checks the exact seven top-level keys, supporte
 
 It does **not** validate the nested Manifest, Report, or Authorization payload schemas. An envelope pass must never be interpreted as full Artifact validity. The next implementation increment must add all closed-world nested schemas from DB-DES-039 Amendment 2 and return fail-closed diagnostics for unsupported registry-dependent components.
 
-## 3. Synthetic tests added
+## 3. Closed-world payload-schema foundation
+
+A separate module, `src/preflight/recovery_artifact_schemas_v1.py`, now performs strict payload-root key checks and typed validation for substantial portions of the Manifest, Preflight Report, and Authorization structures, using DB-DES-039 Amendment 2 precedence.
+
+Implemented checks include:
+- exact required payload member sets and rejection of unknown members;
+- bounded strings, safe integers, booleans, enums, lowercase SHA-256, and UTC-Z timestamps;
+- Manifest source evidence uniqueness, SQLite/canonicalization profile shape, expected-inventory descriptor shape/order, integrity baseline, postcondition IDs, ordered operation IDs, required forbidden-operation set, restore-plan identity, verifier requirement and approval-policy shape;
+- Report snapshot identity and digest fields (including backup-set binding), environment/capability result shape/order, Manifest reference, raw-capture descriptor, schema fingerprint, result row shape, integrity row typing, Amendment 2 raw/parsed history representation, limitations and recommendation;
+- Authorization identity/evidence/binding object shape, digest formats, operation/postcondition ordering fields and decision/match-result compatibility.
+
+**Fail-closed rule:** the schema function does not promote a syntactically correct Artifact to `VALID` merely because its fields are non-empty. It raises `UNSUPPORTED_SCHEMA_COMPONENT` when a required registry or independent verifier profile is unavailable. Manifest lineage/capability/parser/backup/identity registries, Report capture/canonicalizer profiles, and Authorization G6/G7 trust/time plus cross-artifact verification are not supplied by this module. No authenticated or authorized status is emitted.
+
+This is a structural foundation, not a claim that every nested canonical SQLite definition, registry membership, semantic comparison, or cross-artifact binding is complete. Unsupported or ambiguous nested components remain rejected.
+
+## 4. Synthetic tests added
 
 The new test module covers:
 
@@ -81,7 +96,7 @@ The new test module covers:
 
 Several boundary tests substitute smaller immutable profile values through the test monkeypatch solely to exercise the same enforcement branches without allocating tens of megabytes. This is not evidence that every production numeric boundary has passed max−1/max/max+1 acceptance tests; those remain open.
 
-## 4. Explicitly not implemented
+## 5. Explicitly not implemented
 
 - Complete nested closed-world schemas for Manifest, Preflight Report, and Authorization.
 - Unsupported-schema/semantic-registry result aggregation across all nested components.
@@ -94,21 +109,21 @@ Several boundary tests substitute smaller immutable profile values through the t
 
 G1–G7 and G10 remain independent. No identity authentication, trusted-time decision, SQLite semantics, lineage decision, backup qualification, or operation execution is implemented.
 
-## 5. Side-effect boundary
+## 6. Side-effect boundary
 
 The new module contains no filesystem, path, SQLite, ORM, migration, database, clock, environment, network, subprocess, module-loading, SQL-execution, or Recovery-dispatch operation. It consumes only in-memory JSON bytes or values. Synthetic tests use no operational artifacts.
 
-## 6. Owner-run test command
+## 7. Owner-run test command
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py
 ```
 
-No tests, scripts, application commands, or database operations were run by this implementation pass. The test command is provided for the owner to run.
+The owner reported 26 passing tests for `test_recovery_artifact_parser.py` (26 passed in 0.18s). The new schema test module has not yet been run. No tests were run by the implementation pass itself.
 
-## 7. Task 038 status
+## 8. Task 038 status
 
 - Formal acceptance criteria closed: **0/8** pending owner-run test evidence and completion of each full criterion.
-- Implementation foundation now exists for strict parsing, the G9 profile, JCS/digest primitives, and common-envelope checks.
+- Implementation foundation now exists for strict parsing, the G9 profile, JCS/digest primitives, common-envelope checks, and closed-world payload-schema foundation.
 - Task remains **OPEN**; no Dashboard status percentage changes.
 - Phase B, SQLite, migrations, backup access, Runner, operation dispatch, and Operational Recovery remain unauthorized.
