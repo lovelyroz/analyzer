@@ -348,3 +348,41 @@ Task 038 remains OPEN at 0/8 formal acceptance criteria. This increment advances
 ## 15. Owner verification after Report-to-Manifest binding (2026-12-11)
 
 The owner reported **66 passed in 0.32s** for the focused Parser/Schema suite after syncing the latest changes. The exact command was not included in the owner's message and is therefore not asserted here. This verifies the focused synthetic test set only; it does not complete any of the eight end-to-end Task 038 acceptance criteria. Task 038 remains **OPEN, 0/8**. No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed. Phase B and Operational Recovery remain unauthorized.
+
+
+## 16. Authorization-to-Report/Manifest structural binding increment (2026-12-11)
+
+### Implemented
+
+Added `validate_authorization_artifact_binding(authorization_artifact, report_artifact, manifest_artifact)` to `src/preflight/recovery_artifact_schemas_v1.py`.
+
+The function:
+- verifies the three envelope digests and artifact types;
+- runs the existing closed-world local payload validators, allowing only their explicit registry-dependent `_UnsupportedComponent` outcomes to remain separate;
+- verifies the Report-to-Manifest reference;
+- compares Authorization snapshot, Manifest, and preflight identity/hash bindings to the supplied Report/Manifest;
+- recomputes operation, postcondition, and restore-plan composite digests from the exact full ordered Manifest values and compares the corresponding ordered IDs;
+- compares Authorization target_lineage with Manifest target_lineage;
+- returns only `STRUCTURAL_AUTHORIZATION_BINDING_MATCH`, never an authenticated, approved, authorized, or Recovery-executable result.
+
+### Regression coverage
+
+Added a synthetic positive case and 17 independent mismatch cases covering snapshot, backup-set, Manifest, Report, operation IDs/digest, postcondition digest, restore-plan ID/digest, and target lineage. Each negative fixture re-digests the Authorization envelope so the failure exercises cross-artifact binding rather than stale envelope integrity.
+
+### Limits and verification
+
+- This does not authenticate approver identity, verify signatures/attestation, evaluate trusted expiry, verify snapshot consistency, resolve G1–G7/G10 registries, or authorize Recovery.
+- The function deliberately requires the Report's Authorization reference to remain null for this preflight-bound fixture; no circular report↔authorization digest construction is introduced.
+- No tests were run during this increment. Owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+- Task 038 remains OPEN, 0/8 formal acceptance criteria. This increment advances only a structural subpart of criterion 7 and does not imply full Authorization validation or Milestone A completion.
+- No SQLite/database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, database write, Runner, operation dispatch, or Recovery was performed.
+
+### GitHub changes
+
+- `src/preflight/recovery_artifact_schemas_v1.py` — commit `4b38a56bfa6291743973fff9135f5755928e6413`.
+- `src/tests/test_recovery_artifact_schemas_v1.py` — commit `fb2c7d708ab90271340e02b22788b399ed9afae1`.
