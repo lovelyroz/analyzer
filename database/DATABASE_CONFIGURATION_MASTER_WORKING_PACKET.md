@@ -6939,7 +6939,7 @@ Negative coverage checks operation content/order/add/remove changes, postconditi
 ### Files and commits
 
 - `requirements.txt` — `e641742d28ce9777f03bae34aa64d70d73099876`.
-- `src/tests/test_recovery_artifact_parser.py` — vector creation `caa4fdeb704aa75ce1582d07d73d1abb09ccbcdc`; LF literal correction `3fb7c00a3cbdf4e6398f26d2fa46620a255a6b6b`; expected canonical-byte hex and independent digest assertions `99d3e5b06af5db9a2f83546bd746c74d59fe2375`.
+- `src/tests/test_recovery_artifact_parser.py` — vector creation `caa4fdeb704aa75ce1582d07d73d1abb09ccbcdc`; LF literal correction `3fb7c00a3cbdf4e6398f26d2fa46620a255a6b6b`; expected canonical-byte hex and independent digest assertions `99d3e5b06af5db9a2f83546bd746c74d59fe2375`; isolated pure array-order mutation vectors `9393b0d1716ed0f8155a042b01ecefcca4b610cf`.
 - `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — `7cde5209e8fa170882464cc959974f66989fe185`.
 
 ### Verification and limits
