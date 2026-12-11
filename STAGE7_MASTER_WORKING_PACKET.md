@@ -6,11 +6,11 @@
 
 این فایل **تنها مرجع اجرایی Stage 7** است. وضعیت Taskها، ترتیب اجرا، وابستگی‌ها، تصمیم‌های لازم و معیارهای پایان فقط در همین فایل تعیین می‌شوند. اسناد و گزارش‌های دیگر صرفاً شواهد تاریخی/تکمیلی‌اند و هیچ مرجعیت مستقلی برای تعیین وضعیت ندارند.
 
-آخرین بازنگری: 2026-12-10 — تطبیق شواهد Tasks 056، 058 و 059، اصلاح داشبورد و ثبت Task تطبیق 061؛ تأیید مالک برای معیار D7 در Task 030؛ اصلاح دامنهٔ OA1.5 به مرز Historical P/E؛ ثبت مانع تأیید EPS برای Tasks 023/024؛ PDF همچنان بازنشسته است.
+آخرین بازنگری: 2026-12-11 — تطبیق شواهد Tasks 056، 058 و 059، اصلاح داشبورد و ثبت Task تطبیق 061؛ تأیید مالک برای معیار D7 در Task 030؛ اصلاح دامنهٔ OA1.5 به مرز Historical P/E؛ ثبت مانع تأیید EPS برای Tasks 023/024؛ PDF همچنان بازنشسته است.
 
 ## 1. داشبورد سادهٔ پیشرفت Stage 7
 
-**آخرین محاسبه: 2026-12-10** — وضعیت ۵۳ Task اجرایی/تصمیمیِ شماره‌دار بررسی‌شده: **۳۶ DONE، ۳ PARTIAL، ۵ OPEN و ۹ BLOCKED**؛ امتیاز وزنی وضعیت برابر **۷۱٪** است (۷۰٫۷۵٪ پیش از گردکردن).
+**آخرین محاسبه: 2026-12-11** — وضعیت ۵۳ Task اجرایی/تصمیمیِ شماره‌دار بررسی‌شده: **۳۶ DONE، ۳ PARTIAL، ۵ OPEN و ۹ BLOCKED**؛ امتیاز وزنی وضعیت برابر **۷۱٪** است (۷۰٫۷۵٪ پیش از گردکردن).
 
 | وضعیت | تعداد Task | امتیاز هر Task | امتیاز حاصل |
 |---|---:|---:|---:|
@@ -566,12 +566,12 @@ Based on DB_DES_016, source row A41 is the only evidenced candidate in the revie
 | 030 | D8 alert vocabulary | Existing engine vocabulary is canonical | Closed evidence retained |
 | 030 | OA1.6 market-price date behavior | Existing owner-verified behavior and reported test evidence remain historical | Closed evidence retained |
 | 030 | Limited runtime provenance contract | Owner-reported 124-pass evidence predates this implementation batch | Closed prior criterion retained, without extending test claim |
-| 030 | Reject unsupported legacy Historical P/E consumption | Guard and focused regression tests added; tests not executed and existing fixtures need compatibility review | Implemented, verification pending; task remains PARTIAL |
+| 030 | Reject unsupported legacy Historical P/E consumption | Guard and focused regression coverage are present; owner verified the focused Valuation and Stage 7→9 suites on 2026-12-11 | Verified for the tested boundary; remaining D6 sector-specific definitions and OA1.5 keep the Task PARTIAL |
 | 030 | OA1.5 latest-complete EPS+price candidate/fallback | Tasks 023/024 contracts and market availability timestamps absent | Open/blocked |
 
-**Status/dashboard:** Task 029 remains PARTIAL (3/8); Task 030 remains PARTIAL (6/8 pending owner verification and existing test-fixture migration); Task 031 remains DONE. Dashboard unchanged at 36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED = 53 tasks, weighted 70.75% (about 71%).
+**Status/dashboard:** Task 029 remains PARTIAL (3/8); Task 030 remains PARTIAL (6/8); Task 031 remains DONE. Dashboard unchanged at 36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED = 53 tasks, weighted 70.75% (about 71%). The owner verification below confirms only the two named focused suites; it does not close D6 sector-specific definitions or OA1.5 and does not establish full PIT.
 
-**Verification boundary:** No pytest, migration, application, lint, database, or Git command was run. Owner-reported 124 and 4 pass results are historical and predate this change. See `reply.md` for exact owner commands.
+**Verification boundary for the original S7-IMPLEMENT-065 batch:** No pytest, migration, application, lint, database, or Git command was run by the agent. The subsequent owner-run verification is recorded in the addendum below.
 
 ## Historical Owner Verification Addendum — S7-IMPLEMENT-064 — 2026-12-11
 
@@ -583,3 +583,28 @@ After the initial S7-IMPLEMENT-064 handoff and addition of regression assertions
 These owner-run results covered the then-existing assertions for disclosing the lack of PIT proof across all three P/E arrays, the absence of Historical P/E/Target P/E, and Stage 7→9 service-boundary regressions. They predate S7-IMPLEMENT-065 and do not verify its new guard or regression tests. In S7-IMPLEMENT-064, a supplied legacy numeric Historical P/E could still determine the active Target P/E; S7-IMPLEMENT-065 now rejects that input.
 
 **Task status: unchanged.** Task 029 remains PARTIAL (3/8), Task 030 remains PARTIAL (6/8), and Task 031 remains DONE for the architecture audit. These test results do not establish benchmark provenance, Full PIT, a historical EPS contract, or OA1.5. No other task or criterion was closed, and no operational code, migration, or database was changed as part of recording this historical evidence.
+
+
+## Owner Verification Addendum — S7-IMPLEMENT-065 / S7-TEST-REFACTOR-066 — 2026-12-11
+
+The owner synchronized the latest `master` changes and executed both focused suites:
+
+- `python -m pytest src/tests/test_stage7_valuation.py -q` — **128 passed in 1.31s**.
+- `python -m pytest src/tests/test_stage789_service_interface.py -q` — **5 passed in 0.70s**.
+
+### What this verifies
+
+- The Stage 7 valuation regression suite is compatible with the current fail-closed benchmark boundary.
+- The Stage 7→9 service-interface suite passes with the current valuation contract.
+- The P6 production-boundary regression confirms that unverified numeric Industry Forward/TTM P/E arrays do not create an eligible Target P/E, an Industry TTM median, or a valid peer count. Their observed numeric counts remain audit/provenance information only.
+- The test-only Target P/E seam remains confined to downstream arithmetic/behavior tests; it is not evidence that a production benchmark source exists.
+
+### Status and limits
+
+- **030 · S7-T008 remains PARTIAL, 6/8 (75%).** The verified regression boundary does not resolve the two remaining areas: approved D6 sector-specific driver definitions/formulas (if owner-approved evidence is supplied), and OA1.5's complete, temporally compatible EPS+market-price candidate selection/fallback. The latter remains dependent on **023 · S7-T014** (approved EPS identity and period basis), **024 · S7-T015** (candidate enumeration/selection), and **052 · S7-T024** (temporal benchmark provenance/availability evidence).
+- **029 · S7-T007 remains PARTIAL, 3/8 (38%)**; no new parameter effective-date evidence, authentic historical vintages, or calibration/validation records were supplied.
+- **031 · S7-T009 remains DONE** as completion of the architecture audit only; no production E2E entrypoint is thereby established.
+- The Stage 7 dashboard remains **36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED across 53 tasks**, weighted **70.75% ≈ 71%**. The focused test results do not change task status or the dashboard.
+- These two targeted suites are not a full-repository test run. They do not establish full PIT, historical benchmark provenance, OA1.5 completion, sector-specific D6 formulas, or production E2E.
+
+**Execution ownership:** Both test commands were run by the owner and their output was supplied on 2026-12-11. No test, migration, application, lint, Git command, or database operation was run by the agent while recording this addendum.
