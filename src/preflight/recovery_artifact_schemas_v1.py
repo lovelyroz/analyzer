@@ -372,11 +372,16 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
         _bool(obj["partial"], path + ".partial")
         for field, expected_key in (("key_terms", True), ("auxiliary_terms", False)):
             terms = _array(obj[field], path + "." + field, 1 if expected_key else 0)
+            previous_seqno = -1
             for i, raw in enumerate(terms):
                 p = f"{path}.{field}[{i}]"
                 term = _exact(raw, p, {"ordinal", "seqno", "cid", "term_kind", "name", "expression_sql", "collation", "descending", "is_key", "desc", "key"})
-                if _int(term["ordinal"], p + ".ordinal") != i or _int(term["seqno"], p + ".seqno") != i:
-                    _fail(p, "ordinal and raw seqno must be contiguous and zero-based")
+                if _int(term["ordinal"], p + ".ordinal") != i:
+                    _fail(p + ".ordinal", "must be contiguous and zero-based within its term class")
+                seqno = _int(term["seqno"], p + ".seqno")
+                if seqno <= previous_seqno:
+                    _fail(p + ".seqno", "must preserve strictly increasing raw catalog order")
+                previous_seqno = seqno
                 _int(term["cid"], p + ".cid", -2)
                 _enum(term["term_kind"], p + ".term_kind", {"COLUMN", "EXPRESSION"})
                 if term["name"] is not None:
