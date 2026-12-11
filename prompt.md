@@ -44,15 +44,14 @@ Therefore:
 - Do not fabricate historical parameter vintages, calibration records, or validation evidence.
 - Do not claim that runtime evidence validation is complete if the necessary approved contract is absent.
 - If a criterion cannot be implemented without an owner-approved contract or genuine evidence, leave it explicitly unresolved and explain the exact blocker.
-4. Repair the latest reply.md section
-The final S7-IMPLEMENT-068 section currently contains corrupted Persian text/encoding.
-
-Repair only that section using the actual code and test changes as evidence.
-- Preserve the historical sections of reply.md.
-- Do not rewrite or remove old reports.
-- Clearly distinguish implemented behavior, unverified behavior, missing evidence, and tests awaiting owner execution.
-- Do not claim tests passed.
-- Record the exact files changed and the exact pytest commands for the owner.
+4. Update the Stage 7 handoff report
+The latest S7-IMPLEMENT-068 correction and its owner verification have already been recorded. Do not rewrite that section or alter historical reports.
+Append a new, concise S7-IMPLEMENT-069 section to reply.md only after completing the implementation/review.
+- Report actual findings and changes, not intended or assumed behavior.
+- Clearly distinguish implemented behavior, unverified behavior, missing approved evidence/contracts, and tests awaiting owner execution.
+- Do not claim tests passed; the owner runs tests.
+- Record exact files changed and exact pytest commands for the owner.
+- Preserve all earlier reply.md sections.
 Constraints
 - No Database files or Database tasks.
 - No Stage 7 Master Packet or dashboard edits.
