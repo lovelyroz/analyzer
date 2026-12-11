@@ -569,13 +569,13 @@ def test_p2_alert_divergence_ratios_boundaries(monkeypatch):
     assert ALERT_THRESHOLDS["industry_divergence_ratio"] == 1.50
     engine = ValuationEngine()
     above = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 900.0,
+        1, 101, "PETROCHEMICAL", 1050.0,
         make_forecast(90.0, 100.0, 110.0)
     )
-    assert above.scenarios["base"].forward_pe == 9.0
+    assert above.scenarios["base"].forward_pe == 10.5
     assert any("VALUATION_ABOVE_TARGET_PE" in a for a in above.alerts)
     just_below = engine.calculate_valuation(
-        1, 101, "PETROCHEMICAL", 899.0,
+        1, 101, "PETROCHEMICAL", 1049.0,
         make_forecast(90.0, 100.0, 110.0)
     )
     assert not any("VALUATION_ABOVE_TARGET_PE" in a for a in just_below.alerts)
@@ -1349,7 +1349,9 @@ def test_p6_regression_prior_behavior_preserved(monkeypatch):
     assert base_case.industry_peer_count == 0
     assert abs(base_case.driver_impact["EPS"] - 50.0) < 1e-6
     assert abs(base_case.driver_impact["TARGET_PE"] - 50.0) < 1e-6
-    # Industry TTM observations remain informational and cannot supply Target P/E.
+    # Remove the test-only selector before checking the production boundary:
+    # industry TTM observations remain informational and cannot supply Target P/E.
+    monkeypatch.undo()
     ttm = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
         industry_forward_pe_values=[6.0] * 7,
