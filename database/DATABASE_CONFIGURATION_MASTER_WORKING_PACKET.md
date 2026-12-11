@@ -6756,3 +6756,35 @@ Implementation note updated: `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENT
 ```
 
 Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ Dashboard و وضعیت رسمی Task تغییر نکرده‌اند. هیچ SQLite/database، backup، snapshot، WAL/SHM، filesystem discovery، SQL، ORM، migration، Runner، operation dispatch یا Recovery انجام نشده است.
+
+
+## §9.210 — Task 038: Amendment 2 canonical index internal-consistency checks (2026-12-11)
+
+### مبنای تغییر
+
+مالک پس از batch §9.209 نتیجهٔ **53 passed in 0.20s** را گزارش کرد. این نتیجه قبل از تغییرات این بخش است و تست‌های تازهٔ index را تأیید نمی‌کند.
+
+### تغییرات روی master
+
+- raw index_xinfo seqno در دو آرایهٔ key/auxiliary اکنون علاوه بر ترتیب افزایشی درون هر آرایه، در کل termها یکتا و به‌صورت یک توالی افزایشی مشترک کنترل می‌شود.
+- cid=-2 فقط با term_kind=EXPRESSION، name=null و expression SQL موجود پذیرفته می‌شود؛ cidهای ستون/rowid باید با COLUMN و نبود expression SQL سازگار باشند؛ برای cid غیرمنفی نام ستون الزامی است.
+- وجود where_sql باید دقیقاً با partial=true متناظر باشد؛ predicate در صورت وجود باید non-empty باشد.
+- indexهایی با origin=u یا origin=pk باید unique=true داشته باشند.
+- چهار تست مصنوعی برای تکرار seqno بین دو کلاس، ناسازگاری expression marker، عدم تطابق partial/predicate و origin غیرمنحصر‌به‌فرد اضافه شد.
+
+این‌ها فقط سازگاری metadata ساختاری با قرارداد Amendment 2 و معنای markerهای SQLite را می‌سنجند؛ SQL parse/normalize نمی‌شود، expression استخراج یا اعتبارسنجی معنایی نمی‌شود و catalog واقعی خوانده نشده است.
+
+### فایل‌ها و Commitها
+
+- src/preflight/recovery_artifact_schemas_v1.py — a477ee05c3142039feb74ac53efeb02436451e39.
+- src/tests/test_recovery_artifact_schemas_v1.py — b636ebdca47620988f3f1be849af3bcca1c593b9.
+
+### تست و وضعیت
+
+در این batch تستی اجرا نشده است. نتیجهٔ 53 passed در 0.20s صرفاً نتیجهٔ مالک برای وضعیت پیش از این تغییر است. فرمان verification مالک:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py
+```
+
+Task 038 همچنان **OPEN، 0/8 معیار رسمی** است؛ G4/G10 و سایر gateها باز می‌مانند. هیچ SQLite/database، backup/snapshot، WAL/SHM، filesystem discovery، SQL execution، ORM، migration، Runner، operation dispatch یا Recovery انجام نشد.
