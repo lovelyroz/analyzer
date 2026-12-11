@@ -6,6 +6,8 @@ from src.preflight.recovery_artifacts import (
     RESOURCE_PROFILE_V1,
     canonical_json_bytes,
     domain_digest,
+    envelope_digest,
+    validate_artifact_envelope,
     parse_artifact_bundle,
     parse_artifact_bytes,
 )
@@ -75,3 +77,58 @@ def test_canonical_output_and_hash_are_stable():
     parsed = parse_artifact_bytes(b'{ "b": 2, "a": 1 }')
     assert parsed.canonical_bytes == b'{"a":1,"b":2}'
     assert parsed.canonical_sha256 == "43258cff783fe7036d8a43033f830adfc60ec037382473548ac742b888292777"
+
+def _synthetic_envelope():
+    artifact = {
+        "artifact_type": "recovery_manifest",
+        "schema_version": "1.0.0",
+        "artifact_id": "synthetic-manifest-1",
+        "created_at_utc": "2026-12-11T00:00:00Z",
+        "producer": {
+            "tool_name": "synthetic-test",
+            "tool_version": "1.0",
+            "build_id": "test-build",
+            "build_sha256": "0" * 64,
+            "source_revision": None,
+            "runtime_id": None,
+        },
+        "payload": {"synthetic": True},
+        "integrity": {
+            "algorithm": "SHA-256",
+            "canonicalization": "RFC8785-JCS",
+            "canonicalization_version": "1",
+            "digest_scope": "ENVELOPE_WITHOUT_TOP_LEVEL_INTEGRITY",
+            "digest": "0" * 64,
+        },
+    }
+    artifact["integrity"]["digest"] = envelope_digest(artifact)
+    return artifact
+
+
+def test_closed_world_envelope_and_db_des_035_digest():
+    artifact = _synthetic_envelope()
+    assert validate_artifact_envelope(artifact) == artifact["integrity"]["digest"]
+
+
+def test_envelope_payload_mutation_invalidates_digest():
+    artifact = _synthetic_envelope()
+    artifact["payload"]["synthetic"] = False
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_artifact_envelope(artifact)
+    assert caught.value.check_id == "DIGEST_MISMATCH"
+
+
+def test_envelope_rejects_unknown_top_level_field():
+    artifact = _synthetic_envelope()
+    artifact["unreviewed"] = True
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_artifact_envelope(artifact)
+    assert caught.value.check_id == "INVALID_ENVELOPE"
+
+
+def test_envelope_rejects_non_z_timestamp():
+    artifact = _synthetic_envelope()
+    artifact["created_at_utc"] = "2026-12-11T00:00:00+00:00"
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_artifact_envelope(artifact)
+    assert caught.value.check_id == "INVALID_TIMESTAMP"
