@@ -533,3 +533,15 @@ No tests were run by the assistant. The owner must run the focused parser/schema
 
 The schema remains structural only. This increment does not add G1–G7/G10 registries, DDL parsing, SQLite inspection, backup qualification, trusted identity/time, semantic object comparison, or Recovery authority. The exact limitation-to-object-result association remains a traceability gap because the current source schema does not provide an explicit reference key.
 
+
+
+## 14. Preserve unknown SQLite index-origin evidence without coercion (2026-12-12)
+
+The canonical index-definition validator previously restricted `origin` to the currently known SQLite values `c`, `u`, and `pk`. Amendment 2 requires raw evidence preservation and fail-closed handling of unsupported future schema components; rejecting an unknown origin at the typed-evidence layer would discard the value rather than preserve it for an explicit unsupported classification.
+
+The validator now requires `origin` to be a string and preserves its exact value. The known semantic constraint remains enforced: `u` and `pk` origins require `unique=true`. Unknown strings are not mapped to a known origin and do not themselves authorize canonicalization or Recovery. A focused regression confirms exact preservation of an unknown origin.
+
+- Schema blob: `e95a3d492291b682886895a5e279e9c36011d57b`.
+- Test blob: `a1312d1ac6346e5d47bbafe4d736f5e5d599a95a`.
+- Tests were not run by the assistant; owner verification remains pending.
+- This is a structural evidence-preservation correction, not a change to SQLite runtime support or the seven-value object taxonomy.
