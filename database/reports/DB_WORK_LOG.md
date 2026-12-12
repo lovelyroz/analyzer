@@ -64,3 +64,11 @@
 - **Operational impact:** No production code or resource limit changed; all fixtures are synthetic/in-memory. No operational DB, backup, snapshot, filesystem, SQL, ORM, migration, Runner, Phase B, or Recovery action was performed.
 - **Unresolved:** Owner execution is required. External supervisor deadline/memory-ceiling enforcement and telemetry remain outside this deterministic core and unproven. Passing this matrix alone cannot close G9 or Task 038.
 - **Promotion:** No Master Packet update or formal criterion closure proposed before owner verification.
+
+### 2026-12-12 — DB-IMPL-002 / Task 038: Owner verification of production G9 matrix
+
+- **Batch:** DB-WORK-038-B03 verification.
+- **Owner-reported result:** `170 passed in 19.97s` for the focused Parser/Schema/Resource-Boundary suite. The owner supplied this result after syncing the production-size G9 matrix; the assistant did not execute the tests.
+- **Interpretation:** This verifies the newly authored production-profile boundary vectors together with the existing focused suite, subject to the owner's stated command. Compared with the previous 138-pass result, the collection now reports 32 additional passing cases; no failed tests were reported.
+- **Scope:** Evidence is limited to deterministic in-process parser/resource-boundary behavior. It does not establish external supervisor deadline enforcement, process memory ceilings, supervisor telemetry, semantic registry closure, or the remaining Task 038 acceptance groups.
+- **Promotion:** Preserve as owner-reported evidence for later reconciliation. Do not change Task 038's official status or close G9 solely from this run; no Master Packet update is made in this entry.
