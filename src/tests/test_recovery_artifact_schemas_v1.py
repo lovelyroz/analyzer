@@ -576,6 +576,31 @@ def test_history_raw_rows_preserve_duplicate_versions_and_malformed_values():
     _validate_history_observation(_history_observation())
 
 
+@pytest.mark.parametrize("classification", ["EMPTY_DATABASE", "KNOWN_CLEAN", "KNOWN_LEGACY_V9"])
+def test_history_classification_rejects_duplicate_or_malformed_raw_rows(classification):
+    history = _history_observation()
+    history["classification"] = classification
+    with pytest.raises(ArtifactInputError, match="duplicate versions or malformed raw rows"):
+        _validate_history_observation(history)
+
+
+def test_history_clean_classification_accepts_unique_well_formed_rows():
+    history = _history_observation()
+    raw = {
+        "row_ordinal": 0,
+        "version_value": 2,
+        "migration_name_value": "migration_2",
+    }
+    raw["raw_row_sha256"] = hashlib.sha256(canonical_json_bytes(raw)).hexdigest()
+    history["row_count"] = 1
+    history["raw_rows"] = [raw]
+    history["parsed_rows"] = [
+        {"raw_row_ordinal": 0, "version": 2, "migration_name": "migration_2"}
+    ]
+    history["classification"] = "KNOWN_CLEAN"
+    _validate_history_observation(history)
+
+
 def test_history_raw_rows_reject_noncontiguous_ordinals_and_bad_projection():
     history = _history_observation()
     history["raw_rows"][1]["row_ordinal"] = 4
