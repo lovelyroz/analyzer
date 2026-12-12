@@ -1,7 +1,7 @@
 # DB-IMPL-002 — Milestone A Implementation Note V1
 
 **Date:** 2026-12-11  
-**Status:** PARTIAL IMPLEMENTATION FOUNDATION — LATEST G9, AUTHORIZATION-BINDING AND G8 VECTOR INCREMENTS AWAIT OWNER VERIFICATION  
+**Status:** IMPLEMENTATION EVIDENCE CONSOLIDATED — Task 038 remains OPEN at 5/8 DONE and 3/8 PARTIAL; see authoritative Database Master Packet §9.219 for current criterion dispositions.  
 **Task:** 038 / DB-IMPL-002  
 **Authority:** DB-DES-048 §9 and Database Master Working Packet §9.202  
 **Scope:** In-memory Artifact parsing, bounded canonicalization primitives, and common-envelope checks only.
@@ -501,3 +501,4 @@ The test suite may take longer and use more memory than the previous run because
 This increment supplies production-size core boundary vectors, but it does not implement or prove deployment-level supervisor deadline/memory-ceiling enforcement or external EXECUTION_GUARD_TERMINATED telemetry. Those remain outside the deterministic parser core and require separately scoped supervisor evidence. Do not close G9 or Task 038 solely on the basis of authored tests; owner execution and the remaining Task 038 acceptance evidence are still required.
 
 Task 038 remains OPEN, 0/8 formal acceptance criteria. No Master Packet status or progress was changed. No operational database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, Phase B, or Recovery operation was performed.
+\n\n## 21. Current reconciliation status (2026-12-12)\n\nThe latest owner-reported focused Parser / Schema / Resource-Boundary result is **181 passed in 20.54s**. The current criterion dispositions are maintained only in Database Master Packet §9.219: criteria 1, 3, 4, 5 and 8 DONE; criteria 2, 6 and 7 PARTIAL; Task 038 remains OPEN. Criterion 8's exact evidence index is `DB_IMPL_002_CRITERION_8_CONTRACT_TO_TEST_MATRIX_V1.md`. This implementation note preserves the technical history and limitations; it does not independently set formal Task status. External supervisor enforcement/telemetry, semantic registries and trusted Authorization semantics remain outside the claims made here.\n
