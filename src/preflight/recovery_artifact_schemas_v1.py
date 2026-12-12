@@ -338,7 +338,7 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
             _enum(col["generated_kind"], p + ".generated_kind", {"NONE", "VIRTUAL", "STORED"})
             if col["ordinal"] != i:
                 _fail(p + ".ordinal", "must be contiguous and zero-based")
-        if [ordinal for ordinal, _ in primary_key_columns] != list(range(1, len(primary_key_columns) + 1)):
+        if sorted(ordinal for ordinal, _ in primary_key_columns) != list(range(1, len(primary_key_columns) + 1)):
             _fail(path + ".columns", "primary_key_ordinal values must be unique and contiguous from one")
         constraints = _array(obj["constraints"], path + ".constraints")
         primary_key_constraints: list[list[str]] = []
