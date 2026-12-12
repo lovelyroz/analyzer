@@ -1,73 +1,34 @@
-
-> **Current ingestion policy (2026-11-21):** Excel and CSV are the supported file formats. CODAL PDF extraction and its audit script are retired. DB-AUD-012 and DB-PLAN-013 are historical records; see reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
 # Database Documentation Hub
 
-این پوشه محل مرکزی اسناد، شواهد و ابزارهای مستندسازی مرتبط با طراحی و پیکربندی دیتابیس پروژه است.
+این پوشه اسناد قرارداد، وضعیت، شواهد و ابزارهای مرتبط با دیتابیس پروژه را نگهداری می‌کند.
 
-## مرجع‌ها و سلسله‌مراتب
+## از کجا شروع کنم؟
 
-1. **[Database Architecture](../12_Database_Architecture_V1.1.md)** — مرجع معماری و قراردادهای مصوب دیتابیس.
-2. **[Database Configuration Master Working Packet](DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md)** — تنها مرجع اجرایی Taskها، وضعیت پیشرفت، وابستگی‌ها و کارهای باقی‌مانده.
-3. **[reports/](reports/)** — گزارش‌های بازرسی، شواهد، پیشنهادها، چک‌لیست‌ها و پیش‌نویس‌های تخصصی.
-4. **[dictionaries/](dictionaries/)** — دیکشنری‌ها و کاتالوگ‌های ساختاری مورد استفاده در استانداردسازی.
-5. **[archive/](archive/)** — اسناد معماری قدیمی که برای حفظ سابقه نگهداری می‌شوند و مرجع تصمیمات جاری نیستند.
+1. **[وضعیت فعلی پروژه](DATABASE_CURRENT_STATE.md)** — خلاصهٔ مدیریتی: چه چیزی انجام شده، چه چیزی باقی است و قدم بعدی چیست.
+2. **[Database Architecture](../12_Database_Architecture_V1.1.md)** — قراردادها و تصمیم‌های معماری مصوب.
+3. **[Master Working Packet](DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md)** — تنها مرجع رسمی شناسه، دامنه، معیار پذیرش و وضعیت Taskها.
+4. **[DB Work Log](reports/DB_WORK_LOG.md)** — تاریخچهٔ اجرا و شواهد پیشرفت؛ نه مرجع مستقل وضعیت.
 
-## فهرست گزارش‌ها
+## منابع ساختاری
+- [Header Dictionary](dictionaries/header_dictionary.json) — دیکشنری ساختاری Headerهای استاندارد.
 
-| سند | کاربرد |
-|---|---|
-| [BANK_MASTER_STANDARD_WORKING_CHECKLIST.md](reports/BANK_MASTER_STANDARD_WORKING_CHECKLIST.md) | چک‌لیست جامع استانداردهای بانکی |
-| [BANK_MONTHLY_SAMAN_DATA_INVENTORY_DRAFT.md](reports/BANK_MONTHLY_SAMAN_DATA_INVENTORY_DRAFT.md) | فهرست داده‌های گزارش ماهانه بانک سامان |
-| [BANK_PERIODIC_METRIC_DIMENSION_MAPPING_PROPOSAL.md](reports/BANK_PERIODIC_METRIC_DIMENSION_MAPPING_PROPOSAL.md) | پیشنهاد Metric و Dimension برای گزارش دوره‌ای بانک |
-| [BANK_SAMAN_DEPOSITS_METRIC_CATALOGUE_DRAFT.md](reports/BANK_SAMAN_DEPOSITS_METRIC_CATALOGUE_DRAFT.md) | پیش‌نویس کاتالوگ سپرده‌ها |
-| [BANK_SAMAN_LOANS_METRIC_CATALOGUE_DRAFT.md](reports/BANK_SAMAN_LOANS_METRIC_CATALOGUE_DRAFT.md) | پیش‌نویس کاتالوگ تسهیلات |
-| [BANK_SAMAN_MONTHLY_METRIC_DIMENSION_REGISTER_DRAFT.md](reports/BANK_SAMAN_MONTHLY_METRIC_DIMENSION_REGISTER_DRAFT.md) | ثبت Metric و Dimension گزارش ماهانه |
-| [BANK_SAMAN_MONTHLY_STANDARD_WORKING_CHECKLIST.md](reports/BANK_SAMAN_MONTHLY_STANDARD_WORKING_CHECKLIST.md) | چک‌لیست استاندارد ماهانه بانک سامان |
-| [BANK_webmellat_MONTHLY_STANDARD_WORKING.md](reports/BANK_webmellat_MONTHLY_STANDARD_WORKING.md) | بررسی گزارش ماهانه بانک ملت |
-| [BANK_websader_MONTHLY_STANDARD_WORKING.md](reports/BANK_websader_MONTHLY_STANDARD_WORKING.md) | بررسی گزارش ماهانه بانک صادرات |
-| [DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md](reports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md) | شواهد زمانی گزارش‌های Excel |
-| [DB-STD-002_BANK_MONTHLY_SAMPLE_REVIEW.md](reports/DB-STD-002_BANK_MONTHLY_SAMPLE_REVIEW.md) | بررسی نمونه گزارش ماهانه بانک |
-| [DB-STD-002_BANK_MONTHLY_SAMPLE_REVIEW_2.md](reports/DB-STD-002_BANK_MONTHLY_SAMPLE_REVIEW_2.md) | بررسی تکمیلی نمونه گزارش ماهانه بانک |
-| [DB-STD-002_BANK_quarterly_SAMPLE_REVIEW.md](reports/DB-STD-002_BANK_quarterly_SAMPLE_REVIEW.md) | بررسی نمونه گزارش دوره‌ای بانک |
-| [DB_DES_003_REPORT_PERIOD_CONTRACT.md](reports/DB_DES_003_REPORT_PERIOD_CONTRACT.md) | قرارداد منطقی دوره‌های مالی |
-| [DB_DES_004_MARKET_FX_SHARE_CONTRACT.md](reports/DB_DES_004_MARKET_FX_SHARE_CONTRACT.md) | قرارداد منطقی بازار، FX، تعداد سهام و رویدادهای سرمایه‌ای |
-| [DB_DES_005_INGESTION_ATOMICITY_CONTRACT.md](reports/DB_DES_005_INGESTION_ATOMICITY_CONTRACT.md) | قرارداد IngestionRun، مرز تراکنش و اتمیک بودن ورود داده |
-| [DB_DES_006_CODAL_CANONICAL_INGESTION_PIPELINE.md](reports/DB_DES_006_CODAL_CANONICAL_INGESTION_PIPELINE.md) | قرارداد منطقی مسیر CODAL Excel تا FinancialFact canonical |
-| [DB_DES_007_EXCEL_SOURCE_OBSERVATION_DTO_CONTRACT.md](reports/DB_DES_007_EXCEL_SOURCE_OBSERVATION_DTO_CONTRACT.md) | قرارداد DTO موقت مشاهدهٔ ساختار و مقادیر workbookهای Excel |
-| [DB_AUD_007_EXCEL_OBSERVATION_DTO_EVIDENCE_FIT.md](reports/DB_AUD_007_EXCEL_OBSERVATION_DTO_EVIDENCE_FIT.md) | ارزیابی انطباق DTO اکسل با شواهد ساختاری و زمانی مستندشده |
-| [DB_AUD_008_EXCEL_LIBRARY_CAPABILITY_ASSESSMENT.md](reports/DB_AUD_008_EXCEL_LIBRARY_CAPABILITY_ASSESSMENT.md) | مقایسهٔ قابلیت کتابخانه‌های Excel برای انتخاب reader مسیر CODAL |
-| [DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md](reports/DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md) | مرور شواهد ورودی بازار/FX و شکاف‌های ممیزی ORM/مسیرها |
-| [DB_AUD_006_CODAL_PIPELINE_IMPLEMENTATION_READINESS_AUDIT.md](reports/DB_AUD_006_CODAL_PIPELINE_IMPLEMENTATION_READINESS_AUDIT.md) | ممیزی آمادگی مسیر CODAL برای پیاده‌سازی canonical |
-| [findingSubheaders.md](reports/findingSubheaders.md) | بررسی زیرعنوان‌ها و ساختار گزارش |
-| [parsian_periodic_report_1.md](reports/parsian_periodic_report_1.md) | گزارش تحلیلی نمونه دوره‌ای بانک پارسیان |
-| [parsian_table_inventory.json](reports/parsian_table_inventory.json) | خروجی ساختاری فهرست جداول پارسیان |
-| [parsian_table_inventory.md](reports/parsian_table_inventory.md) | نسخه Markdown فهرست جداول پارسیان |
-| [postbank_periodic_report_1.md](reports/postbank_periodic_report_1.md) | گزارش تحلیلی نمونه پست‌بانک |
-| [saderat_seasonal_report_2.md](reports/saderat_seasonal_report_2.md) | بررسی گزارش فصلی بانک صادرات |
-| [saman_reply_1.md](reports/saman_reply_1.md) | پاسخ‌ها و یادداشت‌های بررسی بانک سامان |
+## گزارش‌ها و شواهد
+پوشهٔ [reports/](reports/) شامل گزارش‌های تخصصی ممیزی، طراحی، پیاده‌سازی، آزمون و شواهد نمونه است. این فایل‌ها مکمل‌اند و وضعیت رسمی Task را تعیین نمی‌کنند.
+
+گزارش‌های کلیدی اخیر:
+- [ORM ↔ Migration Parity Matrix — Task 001](reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md)
+- [Test Coverage & Integrity Risk Matrix — Task 001](reports/DB_AUD_001_TEST_COVERAGE_RISK_MATRIX_V1.md)
+- [Task 001 Closure Decision](reports/DB_AUD_001_FINAL_CONSOLIDATION_AND_CLOSURE_DECISION_V1.md)
+- [Excel/CSV-only CODAL retirement decision](reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md)
+- [BANK periodic template evidence](reports/DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md)
+- [DB Work Log](reports/DB_WORK_LOG.md)
+
+## آرشیو
+[archive/](archive/) برای اسناد معماری قدیمی و جایگزین‌شده است. آرشیو و گزارش‌های تاریخی برای حفظ منشأ تصمیم‌ها نگهداری می‌شوند و مرجع تصمیم جاری نیستند.
 
 ## قواعد نگهداری
-
-- هر سند جدید مرتبط با دیتابیس باید در همین پوشه یا یکی از زیرپوشه‌های آن ایجاد شود.
-- Architecture در ریشه مخزن باقی می‌ماند و مرجع نهایی تصمیمات معماری است.
-- وضعیت Taskها فقط در Master Working Packet به‌روزرسانی می‌شود.
-- گزارش‌ها و شواهد تاریخی حذف نمی‌شوند؛ وضعیت پیش‌نویس/پیشنهاد/تأییدشده آن‌ها باید صریح بماند.
-- فایل‌های Excel منبع، صرفاً به‌دلیل ارتباط با دیتابیس، در این پوشه کپی یا آرشیو نمی‌شوند؛ این ساختار برای مستندات متنی و دیکشنری‌های پروژه است.
-- جابه‌جایی این اسناد نباید به معنی تأیید محتوای پیش‌نویس‌ها یا تغییر تصمیمات ثبت‌شده تلقی شود.| [DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md](reports/DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md) | پیشنهاد مدل رابطه‌ای فیزیکی و query-oriented برای Company Table Layout Template |
-| [DB_DES_009_CANONICAL_FINANCIAL_FACT_PHYSICAL_MODEL.md](reports/DB_DES_009_CANONICAL_FINANCIAL_FACT_PHYSICAL_MODEL.md) | پیشنهاد مدل فیزیکی FinancialFact canonical، DimensionSet و provenance مسیر Excel |
-| [DB_AUD_009_ORM_MIGRATION_TEMPLATE_COMPATIBILITY_AUDIT.md](reports/DB_AUD_009_ORM_MIGRATION_TEMPLATE_COMPATIBILITY_AUDIT.md) | ممیزی سازگاری مدل‌های ORM و Migrationهای موجود با Company Table Layout Template |
-| [DB_AUD_010_RUNTIME_SQLITE_MIGRATION_RECONCILIATION.md](reports/DB_AUD_010_RUNTIME_SQLITE_MIGRATION_RECONCILIATION.md) | تطبیق شواهد SQLite محلی با Migration runner مخزن و ثبت مغایرت نسخه ۹ |
-
-## ممیزی‌های اخیر provenance و Migration
-
-- [DB_AUD_010_RUNTIME_SQLITE_MIGRATION_RECONCILIATION.md](reports/DB_AUD_010_RUNTIME_SQLITE_MIGRATION_RECONCILIATION.md) — مغایرت Migration 9 دیتابیس محلی با runner فعلی مخزن.
-- [DB_AUD_011_LEGACY_RAW_FACT_PROVENANCE_DECISION.md](reports/DB_AUD_011_LEGACY_RAW_FACT_PROVENANCE_DECISION.md) — ممیزی پنج فیلد provenance قدیمی، ارجاعات ORM/کد و تصمیم موقت حفظ داده‌ها.
-- [DB_AUD_011_LEGACY_RAW_FACT_PROVENANCE_DECISION.md](reports/DB_AUD_011_LEGACY_RAW_FACT_PROVENANCE_DECISION.md) — ارزیابی پنج فیلد provenance قدیمی، وابستگی‌های downstream و مسیر persistence فعلی.
-
-
-## Historical CODAL PDF retirement records
-
-- DB-AUD-012 is a historical dependency audit; its final status points to the completed retirement report.
-- DB-PLAN-013 is superseded and no longer gates Excel/CSV work.
-- The former audit script and PDF extraction corpus were removed.
-- Current implementation inventory: [DB-CODAL-RETIRE-001 retirement report](reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md).
+- وضعیت Task فقط در Master Working Packet تغییر می‌کند.
+- تصمیم معماری فقط در Architecture نهایی می‌شود؛ Master Packet مسیر اجرا و پذیرش را کنترل می‌کند.
+- Work Log تاریخچه است و نباید به چک‌لیست یا مرجع موازی وضعیت تبدیل شود.
+- گزارش تخصصی تا زمانی که شاهد یا تصمیم تاریخی لازم دارد حذف نمی‌شود؛ اسناد کنترلی تکراری و منسوخ فقط پس از انتقال محتوای معتبرشان حذف می‌شوند.
+- PDF extraction بازنشسته است؛ ورودی جاری Excel/CSV است. سوابق تصمیم بازنشستگی در گزارش مربوط نگهداری می‌شود.
