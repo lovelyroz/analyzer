@@ -1,0 +1,69 @@
+# Task 001 — ORM ↔ Migration DDL Parity Matrix V1
+
+**Scope:** Source-level comparison of active SQLAlchemy ORM declarations with migration DDL in both supported lineages.  
+**Evidence boundary:** This is not a live-database inspection. No migration, test, PRAGMA, or SQLite execution was performed for this report.  
+**Lineage mapping:** Clean install uses migrations 1–18. Historical-v9 continuation uses a separate migration list 10–19 and reuses the relevant migration functions with version offsets.
+
+## Executive result
+
+The in-scope source comparison is complete. The important distinctions are:
+
+1. A confirmed lineage-dependent FK omission remains in migration 2 for three ALTER-added legacy columns (recorded earlier in DB-WL-058).
+2. Market/FX Jalali CHECK constraints declared by ORM are not physically added by the historical ALTER path; later migration-12 triggers provide runtime enforcement and are stricter for actual Jalali date validity. This is a DDL-shape mismatch with compensating enforcement, not proof of a currently exploitable data-integrity gap.
+3. The migration-created `canonical_approvals` schema has server defaults for `is_active` and `scope_json` that are not declared as server defaults in ORM metadata. The `scope_json` column itself is introduced by ALTER in the FX/approval-scope migration.
+4. The migration-13 addition of `canonical_report_versions.template_version_id` has the same nullable FK target and `ON DELETE RESTRICT` semantics as the ORM.
+5. The migration-17 template-root rebuild matches the current model's declared columns, FK actions, CHECK expressions and partial unique indexes. The previously recorded nullable-CHECK/SQL-NULL issue remains applicable. The rebuild recreates managed objects, not arbitrary external indexes/triggers.
+
+## Consolidated discrepancy register
+
+| ID | Area / lineage | ORM contract | Migration source | Classification | Impact / disposition |
+|---|---|---|---|---|---|
+| P-A01 | Migration 2; legacy tables missing columns | `financial_metrics.parent_metric_id` references `financial_metrics.metric_id` with `ON DELETE SET NULL`; `normalized_financial_facts.raw_fact_id` references `raw_financial_facts.raw_fact_id`; `mapping_decision_id` references `mapping_decisions.mapping_decision_id`. | `_apply_mapping_and_derived_schema` adds all three with bare `INTEGER` definitions. | **Confirmed source-level, lineage-dependent FK mismatch** (DB-WL-058). | A pre-v2 database whose columns are added by ALTER does not receive these FKs; later `create_all` does not retrofit them. Clean creation of these tables from metadata does include the declared FKs. Required acceptance evidence: construct the legacy pre-v2 shape, upgrade, inspect FK lists and reject orphan references. |
+| P-A02 | Market/FX Jalali columns; clean v5/v6 then v12, legacy v11/v12/v13 offsets | `MarketDaily` and `FXRate` declare month/day range CHECKs and all-or-none Jalali identity CHECKs, plus their natural-key partial unique indexes. | Migrations 5/6 add the three Jalali columns as bare nullable INTEGERs. Migration 10 (clean) / 11 (legacy) rebuilds FX tables by transforming their existing CREATE TABLE SQL to extend the rate_type CHECK; it copies all columns and replays table-owned SQL indexes/triggers. It does not add the ORM Jalali CHECK clauses. Migration 12 (clean) / 13 (legacy) adds partial unique indexes and INSERT/UPDATE triggers that reject incomplete and invalid Jalali dates. | **DDL-shape mismatch with compensating trigger enforcement.** | Physical schema CHECK inventory differs from ORM metadata. The migration triggers enforce the complete/valid date invariant and include stronger year/leap-day validation. Do not report this as an unmitigated runtime hole without further evidence. Acceptance should compare CHECK inventory and test equivalent/relevant INSERT/UPDATE rejection in both lineages. |
+| P-A03 | `canonical_approvals`; both lineages | `CanonicalApproval.scope_json` is non-null with client-side `default="{}"`; `is_active` is non-null with client-side `default=True`. Neither field declares `server_default`. | Migration 9 / legacy migration 10 creates the table with `is_active BOOLEAN NOT NULL DEFAULT 1`, initially without `scope_json`. Migration 10 / legacy migration 11 adds `scope_json TEXT NOT NULL DEFAULT '{}'`. | **Confirmed ORM-vs-migration server-default mismatch.** | Direct SQL inserts omitting these fields behave differently between metadata-created schema and migration-created schema. The migration behavior is explicit and compatible with existing rows; decide in a later implementation review whether ORM metadata should declare matching server defaults or whether migration defaults are intentionally migration-only. |
+| P-A04 | `canonical_report_versions.template_version_id`; clean migration 13 / legacy migration 14 | Nullable integer FK to `company_table_template_version.template_version_id`, `ON DELETE RESTRICT`. | `_apply_company_report_template_catalog` adds the column as `INTEGER REFERENCES company_table_template_version(template_version_id) ON DELETE RESTRICT` when absent. | **Aligned.** | Nullability, target and delete action match. No discrepancy identified in this addition. |
+| P-A05 | `company_table_template`; clean migration 17 / legacy migration 18 | Root model defines `template_id`, `scope_type`, `company_id`, `industry_code`, `report_type_id`, `created_at`, `created_by`; three RESTRICT FKs; two CHECKs; two scope-specific partial unique indexes. | When scope columns are absent, the rebuild DDL recreates the same columns/defaults, all three RESTRICT FKs, both CHECK expressions, copies existing roots as COMPANY scope, then recreates the two partial unique indexes. It recreates root identity UPDATE/DELETE triggers and the template-version approval guard. | **Aligned for managed schema objects; conditional preservation limitation.** | No missing model FK/index/CHECK was found in the rebuild definition. The migration does not generically snapshot/replay arbitrary third-party indexes/triggers attached to the root; only the known managed objects are recreated. This matters only if such external objects exist. The standard catalog path creates the current model tables in migration 13/14 before the scope migration. |
+| P-A06 | Template scope CHECK and preflight; clean migration 17 / legacy migration 18 | `chk_company_template_scope` has nullable `industry_code` and SQL three-valued logic can yield UNKNOWN for INDUSTRY + NULL. | Rebuild uses the same CHECK expression. The subsequent preflight uses `WHERE NOT (<scope expression>)`, which also does not select UNKNOWN rows. | **Known nullable-CHECK/NULL-validation candidate**, already documented in DB-WL-053/057. | Not a new finding. It remains in the test-gap assessment: explicit INDUSTRY + NULL rejection must be proven or the predicate hardened. |
+| P-A07 | `canonical_approvals` raw table DDL; both lineages | ORM metadata declares the same columns, key/uniqueness intent and nullability. | Raw migration creates `approval_id INTEGER PRIMARY KEY`, `approval_ref ... UNIQUE`, the compound identity UNIQUE and server default for `is_active`; scope_json is appended later. | **Mostly aligned structure; server-default difference captured in P-A03.** | No additional PK/unique/FK defect identified from the source comparison. |
+
+## Rebuild and ALTER preservation review
+
+### FX rebuild (migration 10 clean / 11 historical-v9)
+
+- The helper only accepts `fx_rates` and `fx_conversion_rules`; it refuses the rebuild if another table has an FK referencing the target.
+- It derives the replacement CREATE TABLE from the existing table SQL, modifies the `rate_type IN (...)` list, copies every existing column by name, drops/renames the table, then replays SQL-backed indexes and triggers attached to that table.
+- Inline/table UNIQUE and CHECK constraints embedded in the original CREATE TABLE statement survive. Explicit SQL-backed indexes and triggers are replayed. SQLite autoindexes have no standalone SQL text and remain represented by the table DDL.
+- Jalali columns were previously added with bare ALTER statements, so their model CHECKs are not retrofitted by this rebuild; migration-12 triggers compensate as described in P-A02.
+- No FK is declared on either FX model table; no FX-table FK omission was identified.
+
+### Template root rebuild (migration 17 clean / 18 historical-v9)
+
+- Rebuild is conditional on `scope_type` / `industry_code` being absent. It turns foreign keys off only for the rebuild transaction, snapshots prior FK violations, recreates the root with explicit RESTRICT FKs and CHECKs, copies existing company roots, and checks that the rebuild introduces no new FK violations before commit.
+- It recreates the two declared partial unique indexes and known identity/approval triggers.
+- It does not generically preserve arbitrary custom root indexes/triggers. No evidence was found in the reviewed source that such external objects are part of the supported contract.
+- If scope columns already exist, it does not rebuild or retrofit constraints; the normal preceding catalog migration creates the current model schema from metadata.
+
+### Canonical/template ALTER additions
+
+- `canonical_report_versions.template_version_id`: FK and delete action match ORM (P-A04).
+- `canonical_approvals.scope_json`: non-null with server default '{}' in migration; ORM metadata has client-side default only (P-A03).
+- `canonical_fact_provenance.source_token`: nullable TEXT addition matches the nullable ORM field.
+- `canonical_financial_facts.value_conversion_policy` (migration 16 clean / 17 legacy): nullable column intentionally preserves historical NULL rows; INSERT/UPDATE triggers enforce the new policy for writes. This is an intentional transition design, not a mismatch requiring backfill.
+
+## Lineage mapping
+
+| Schema operation | Clean-install lineage | Historical-v9 continuation |
+|---|---:|---:|
+| Mapping/derived ALTERs | 2 | Pre-existing historical baseline; legacy continuation does not replay clean migration 2 |
+| Market Jalali columns | 5 | Pre-existing legacy schema |
+| FX Jalali columns | 6 | Pre-existing legacy schema |
+| FX + approval scope change | 10 | 11 |
+| Template catalog creation / template_version_id | 13 | 14 |
+| Template shared BANK scope rebuild | 17 | 18 |
+| Final Forecast-output removal | 18 | 19 |
+
+## Overall Package A conclusion
+
+The planned migration 10/13/17 comparisons are complete, including their historical-v9 version-offset equivalents. The source-level discrepancy register is consolidated above. The main confirmed structural divergence is P-A01; P-A03 is a server-default metadata divergence; P-A02 is a CHECK-DDL shape divergence with compensating trigger enforcement; P-A05 is aligned for declared/managed objects with a conditional external-object preservation limitation. Previously logged nullable CHECK candidates remain open for Package B rather than being silently treated as resolved.
+
+**No application code, migration source, model, or tests were modified. No tests or migrations were executed. No operational database was inspected.**
