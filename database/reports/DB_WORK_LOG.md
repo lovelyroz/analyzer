@@ -483,3 +483,23 @@
 - **Source blob identities:** `atomic.py` `2664a3e6219e469547c55bb2a9a210de907c361e`; `financial_numbers.py` `98086b7edbb9f7319fe7a2c7243c26710d112dea`; `idempotency.py` `2120e76af139c574eea128d111375709fda71c71`; `identity.py` `ba2c7118a22881188a4d7efe0f689515f9af0136`; `parsing.py` `f29bc58b0f2fc3074b221de65ef1f6c4b3e99148`; `run_tracker.py` `964397a8569ab7e7a24544fbc8f639cd7b554abb`; `sha256.py` `2e434dfd0a28580f7040f897072587c630a8a974`; `validation.py` `dc4ff368aeb3d98b6ceca3eafe113a1c1e387930`.
 - **Disposition:** Advances the explicit source classification and sharpens the ingestion transaction-boundary comparison; does not close G-002 or any Task 001 acceptance checkbox.
 - **Verification boundary:** GitHub source inspection only. No DB, script, migration or test was executed; no code/schema/data changed.
+
+
+## DB-WL-031 — Excel ingestion observation, matching and approval-gate boundary classification (2026-12-12)
+
+- **Task:** 001 / Batch A; explicit classification of 8 Excel ingestion modules fetched from `master`.
+- **Transient source/transform boundary (6):**
+  - `reader.py` — read-only XLSX literal observation; module explicitly rejects unsupported/formula cells and does not persist observations.
+  - `dto.py` — immutable transient source-observation DTOs; not ORM/persistence models.
+  - `canonical_input.py` — pure fail-closed construction of transient canonical input candidates from approved observations; no DB/session dependency observed.
+  - `period_assignment.py` — transient coordinate-to-period assignment using caller-supplied evidence; no DB/session dependency observed.
+  - `deterministic_matcher.py` — pure structural matching for explicitly versioned/approved templates; no DB/session dependency observed.
+  - `report_types.py` — controlled report-type constants shared with runtime layers and migration trigger/table contract; no DB/session dependency.
+- **Adapter orchestration (1):**
+  - `adapter.py` — connects Reader, approved-template matcher, candidate builder and optional admission callback; module states no persistence/logging. It accepts an injected template session/repository boundary and verifies repository/session identity, so its collaborators—not this adapter—own catalog reads or persistence.
+- **DB-bound approval read boundary (1):**
+  - `approval_gate.py` — injected SQLAlchemy session factory; opens a short session/transaction and calls `resolve_plan_approvals` to read the canonical approval catalog. It explicitly does not persist data and owns no long-lived session.
+- **Task 001 implications:** The Excel path separates observation/DTO/structural matching/transient candidate creation from approval lookup and later persistence. These files alone do not prove the complete path is production reachable or that a workbook has been accepted end-to-end. The approval gate is a DB read caller; the remaining seven modules are non-persisting runtime components/contracts.
+- **Source blob identities:** `adapter.py` `de2f4320484738855f4b61b27a198810594977f2`; `approval_gate.py` `0785f600eb4c798ff13c76cc7daeb52f8735f4a0`; `canonical_input.py` `431b3ad69415ce4ef397ec7ca46e5620ed87b9f1`; `deterministic_matcher.py` `96d6fc1a63471654116cf649256afcb83b5788b1`; `dto.py` `179243dcade1dc1693f63f9ad879e80da3801263`; `period_assignment.py` `74d53fae227e953e252dc9d98b4c1155584b0b34`; `reader.py` `25c5418050afec8e96492fea13c6d9f5120b7d26`; `report_types.py` `a1816359d0f482475d742f7357e65e63068d18c4`.
+- **Disposition:** Adds an explicit Excel source/transform/approval classification tranche; no Task status or acceptance checkbox changes.
+- **Verification boundary:** GitHub source inspection only. No workbook processed, DB opened, script/migration/test executed, or code/schema/data changed.
