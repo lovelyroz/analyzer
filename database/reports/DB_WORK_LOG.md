@@ -177,3 +177,14 @@
 - **Corrections:** Master Packet §9.220 now accurately states that zErrors.md is an error-only log and the owner cleared it; successful test output is recorded in chat and not required in zErrors.md.
 - **Official method:** outcome-first adoption is in Master Packet §2.1/§9.221; this entry and the redesign map do not change Task status.
 - **No code or DB change:** no code, ORM, schema, migration, operational DB or data changed; no tests run by assistant.
+
+## DB-WL-017 — Current ORM and migration source inventory (2026-12-12)
+
+- **Outcome increment:** Began Batch A / Task 001 with a read-only source inventory against master tree `4a301abef040149a54517b346daf8b805455be59`.
+- **Model inventory:** 44 mapped classes across 13 `src/models/` files; 42 active-Base tables and two isolated legacy Forecast tables (`forecast_versions`, `forecast_input_refs`) under `LegacyForecastBase`.
+- **Migration inventory:** clean lineage v1–v18; separate historical-v9 continuation v10–v19. Runner selects lineage by exact v9 migration name and rejects unknown/mixed histories.
+- **Important discrepancy:** historical Master Packet §4.3–§4.5 still describes 19 active tables and migrations 1–8; this is stale relative to current source and must be reconciled without treating source as proof of installed DB state.
+- **Initial route map:** legacy CODAL/Market/FX service; canonical admission/writer; Excel adapter/template repository; Market/FX/Share paths; Forecast/KPI/Valuation/Decision/Market consumers. Not yet a complete repository-wide caller map.
+- **Evidence blobs:** runner `aa22b39f6509f2e876cccca48c030fdfc4d2c217`; canonical models `08dc38c1d436a8314266f40de2134221936cac22`; normalized models `288c826ff960276d4127b129a30b806482a0e298`; template models `4b4dad9da98c772ee8f483c8565fbd326ef64c06`; canonical writer `37f5272b1e301823d9e2011880e40597af7570e7`; canonical admission `a1f2d02fcc296c7de83975e42f6b7348462febe2`.
+- **Disposition:** Task 001 remains PARTIAL. No acceptance checkbox closed. Remaining work: complete constraint/index/FK inventory, repository-wide caller/consumer mapping, migration-to-model reconciliation, and separate owner-provided installed-schema evidence.
+- **Safety/verification:** no DB files opened, no SQLite/SQL/ORM/migration operation, no code change, no tests run by assistant.
