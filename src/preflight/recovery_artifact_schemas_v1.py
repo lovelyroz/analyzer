@@ -1062,9 +1062,11 @@ def validate_artifact_structure(artifact: Mapping[str, Any]) -> str:
 def validate_artifact_bundle(raw_artifacts: Mapping[str, bytes | str]) -> str:
     """Parse and structurally bind one raw Manifest/Report/Authorization bundle.
 
-    This is the mandatory bounded-input entry point for the three-artifact
+    This is the supported bounded-input entry point for the three-artifact
     structural binding check. It enforces the G9 parser profile before envelope,
-    payload-shape, and cross-artifact checks. Its return value is deliberately
+    payload-shape, and cross-artifact checks. Callers that invoke lower-level
+    Mapping-based validators directly remain responsible for their own input
+    boundary. Its return value is deliberately
     limited to the existing structural-binding result; it never returns VALID
     or an authorization/Recovery decision.
     """
