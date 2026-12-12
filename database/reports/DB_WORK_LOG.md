@@ -79,3 +79,13 @@
 - **Change:** shared synthetic table fixture now includes the PRIMARY_KEY constraint corresponding to its existing primary_key_ordinal metadata; avoids internally inconsistent fixture inputs after the new cross-field check.
 - **Current test blob at the subsequent PK-order correction:** `4a6944545feb63e86992688100cb9efb4ec39448`.
 - **Verification:** no tests run by assistant; owner verification pending.
+
+
+## DB-WL-007 — Amendment 2 clause-to-code matrix (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2 primary, criteria 6/7/8 boundary mapping.
+- **Artifact:** `database/reports/DB_IMPL_002_AMENDMENT_2_CLAUSE_TO_CODE_MATRIX_V1.md`.
+- **Outcome:** Mapped DB-DES-039 Amendment 2 §§14.1–14.10 to implementation locations, exact regression names, and explicit registry/runtime boundaries. The matrix distinguishes structural shape support from G1–G7/G10 semantic/operational dependencies.
+- **Verified matrix blob:** `fdff13df409461a589b058e159fbbd915be4ff65`.
+- **Latest code/test blobs at matrix creation:** schema `ceb41ec292a501f8e81cca5d2d812b0879d93b3a`; schema tests `6eb1faf24f377de395fbe61c628d3e7d7e8d6f0d`.
+- **Verification:** matrix is a source-to-code traceability artifact, not owner test evidence. No tests run by assistant. Criteria 2/6/7 remain as previously reconciled pending test and boundary evidence.
