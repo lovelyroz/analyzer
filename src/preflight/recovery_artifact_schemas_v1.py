@@ -775,6 +775,7 @@ def _validate_report(payload: Any) -> None:
 
     # Validate closed-world result rows; semantic comparison remains registry-gated.
     object_pairs: list[tuple[str, str]] = []
+    object_result_statuses: list[str] = []
     for i, raw in enumerate(_array(p["object_results"], "payload.object_results")):
         path = f"payload.object_results[{i}]"
         item = _exact(raw, path, {
@@ -787,15 +788,38 @@ def _validate_report(payload: Any) -> None:
         for field in ("expected_definition_sha256", "observed_definition_sha256"):
             if item[field] is not None:
                 _sha(item[field], path + "." + field)
-        _enum(item["status"], path + ".status", {
+        object_result_statuses.append(_enum(item["status"], path + ".status", {
             "MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "MISSING", "UNEXPECTED", "UNSUPPORTED", "NOT_CHECKED",
-        })
+        }))
         _strings(item["variance_ids"], path + ".variance_ids")
         for field in ("diagnostic_code", "evidence_ref"):
             if item[field] is not None:
                 _str(item[field], path + "." + field)
     if len(object_pairs) != len(set(object_pairs)):
         _fail("payload.object_results", "duplicate object result pair")
+
+    limitations = _array(p["limitations"], "payload.limitations")
+    limitation_ids: set[str] = set()
+    for i, raw in enumerate(limitations):
+        path = f"payload.limitations[{i}]"
+        item = _exact(raw, path, {
+            "limitation_id", "severity", "check_id", "diagnostic_code", "description",
+        })
+        limitation_id = _str(item["limitation_id"], path + ".limitation_id")
+        if limitation_id in limitation_ids:
+            _fail(path + ".limitation_id", "must be unique within Report")
+        limitation_ids.add(limitation_id)
+        _enum(item["severity"], path + ".severity", {"INFO", "WARNING", "BLOCKING"})
+        _str(item["check_id"], path + ".check_id")
+        if item["diagnostic_code"] is not None:
+            _str(item["diagnostic_code"], path + ".diagnostic_code")
+        _str(item["description"], path + ".description")
+    if "NOT_CHECKED" in object_result_statuses and not limitations:
+        _fail(
+            "payload.object_results",
+            "NOT_CHECKED results require at least one corresponding Report limitation",
+        )
+
     data_results = _array(p["data_invariant_results"], "payload.data_invariant_results")
     data_result_ids: set[str] = set()
     data_result_statuses: list[str] = []
@@ -826,6 +850,7 @@ def _validate_report(payload: Any) -> None:
         unsupported.append("payload.data_invariant_results requires the approved query registry (G2)")
 
     integrity = _exact(p["integrity_results"], "payload.integrity_results", {"integrity_check", "foreign_key_check", "baseline_comparison"})
+    integrity_statuses: list[str] = []
     for check_name in ("integrity_check", "foreign_key_check"):
         check = _exact(integrity[check_name], "payload.integrity_results." + check_name, {
             "status", "rows", "diagnostic_code", "executed_capability_id",
@@ -835,6 +860,7 @@ def _validate_report(payload: Any) -> None:
             "payload.integrity_results." + check_name + ".status",
             {"PASS", "FAIL", "ERROR", "NOT_RUN"},
         )
+        integrity_statuses.append(check_status)
         rows = _array(check["rows"], "payload.integrity_results." + check_name + ".rows")
         if check_name == "integrity_check":
             for i, row in enumerate(rows):
@@ -857,7 +883,11 @@ def _validate_report(payload: Any) -> None:
             _str(check["diagnostic_code"], "payload.integrity_results." + check_name + ".diagnostic_code")
         if check["executed_capability_id"] is not None:
             _str(check["executed_capability_id"], "payload.integrity_results." + check_name + ".executed_capability_id")
-    _enum(integrity["baseline_comparison"], "payload.integrity_results.baseline_comparison", {"EXACT", "DIFFERENT", "UNAVAILABLE"})
+    baseline_comparison = _enum(
+        integrity["baseline_comparison"],
+        "payload.integrity_results.baseline_comparison",
+        {"EXACT", "DIFFERENT", "UNAVAILABLE"},
+    )
 
     _validate_history_observation(p["history_observation"])
 
@@ -866,12 +896,22 @@ def _validate_report(payload: Any) -> None:
         "payload.match_result",
         {"EXACT_MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "INDETERMINATE", "BLOCKED"},
     )
-    if match_result == "EXACT_MATCH" and any(
-        status in {"NOT_RUN", "UNSUPPORTED"} for status in data_result_statuses
+    if match_result == "EXACT_MATCH" and (
+        any(status in {"NOT_RUN", "UNSUPPORTED"} for status in data_result_statuses)
+        or any(status in {"ERROR", "NOT_RUN"} for status in integrity_statuses)
+        or baseline_comparison == "UNAVAILABLE"
     ):
         _fail(
             "payload.match_result",
-            "EXACT_MATCH is forbidden when a data invariant is NOT_RUN or UNSUPPORTED",
+            "EXACT_MATCH is forbidden when an invariant/integrity check is unavailable or not run",
+        )
+    if match_result in {"EXACT_MATCH", "EXPLAINED_VARIANCE"} and (
+        any(status == "FAIL" for status in integrity_statuses)
+        or baseline_comparison == "DIFFERENT"
+    ):
+        _fail(
+            "payload.match_result",
+            "integrity FAIL or a DIFFERENT baseline cannot produce a matching result",
         )
     rec = _exact(p["recommendation"], "payload.recommendation", {"action", "summary", "proposed_operation_ids"})
     _enum(rec["action"], "payload.recommendation.action", {"NO_ACTION", "REVIEW_REQUIRED", "STOP"})
