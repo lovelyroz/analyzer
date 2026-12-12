@@ -1235,3 +1235,16 @@
 - **Documentation:** Package A checklist marked complete in `DB_AUD_001_EXECUTION_PACKAGES_V1.md`; parity matrix created and committed. Package B is next. Official Task 001 status remains PARTIAL; no Master Packet status change is proposed in this package.
 - **Verification boundary:** Source inspection and documentation only. No tests/migrations/SQLite DDL were executed; no local or operational database was inspected; no code/model/migration/test files were modified.
 - **Baseline promotion:** Not proposed; findings and acceptance evidence move to Package B.
+
+
+## DB-WL-060 — Task 001 Package B test-coverage and integrity-risk assessment (2026-12-13)
+
+- **Task/package:** Task 001 / DB-AUD-001; Package B.
+- **Outcome:** Completed source review mapping every Package A discrepancy to exact test evidence or an explicit coverage absence. Consolidated matrix: `database/reports/DB_AUD_001_TEST_COVERAGE_RISK_MATRIX_V1.md`.
+- **Strong existing coverage:** clean-lineage direct-SQL Jalali INSERT/UPDATE triggers and date validity in `test_migration_12_constraints.py`; both derived-input partial-index branches and duplicate preflight; company ticker/CODAL uniqueness; template catalog repository/lifecycle behavior; synthetic historical-v9 continuation and template rebuild row/FK preservation.
+- **Major uncovered cases:** no pre-v2 missing-column fixture for migration-2 FK additions and orphan rejection; no exact direct-SQL negative tests for the five nullable CHECK/SQL-UNKNOWN candidates; no historical-v9 direct-SQL Jalali invalid-date matrix; no explicit migrated-vs-metadata server-default comparison for canonical_approvals; incomplete rebuild-specific assertions for every template-root constraint/index/trigger and FX attached-object replay; no full FK/index inventory comparison across both lineages.
+- **Risk prioritization:** P1/High — migration-2 FK gap, five nullable CHECK exact-NULL candidates, historical-v9 Jalali trigger parity. P2/Medium — P-A02 CHECK/trigger inventory and cross-lineage evidence, P-A03 server defaults, P-A05 template rebuild contract, post-migration direct-SQL partial-index parity. P3/Low–Medium — P-A04 ON DELETE action proof, unsupported external-object policy, full schema inventory. No Critical label assigned on source evidence alone.
+- **Acceptance specification:** The matrix defines ten grouped acceptance requirements, including pre-v2 ALTER lineage fixture + PRAGMA FK/orphan/delete tests; exact nullable CHECK NULL INSERT/UPDATE cases; historical-v9 direct-SQL Jalali guard tests; server-default comparison; full template-root rebuild checks; FX custom SQL index/trigger survival; and complete schema inventory.
+- **Documentation:** Package B checklist marked complete in `DB_AUD_001_EXECUTION_PACKAGES_V1.md`; Package C is next. Official Task 001 status remains PARTIAL.
+- **Verification boundary:** Repository test-source review only. No tests were executed and no pass result is claimed. No migrations or SQLite DDL were executed; no operational/local database was inspected; no code/model/migration/test files were modified.
+- **Baseline promotion:** Not proposed. Package C must reconcile these findings with Task 001's official acceptance criteria and decide which items require implementation, owner-run test evidence, or explicit deferral.
