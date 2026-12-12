@@ -7256,3 +7256,24 @@ The four groups are complete against the existing artifact-only Task acceptance 
 **موجودی شناسایی‌شده:** checklist شامل 34 شناسهٔ یکتا است؛ full-text review دو Task دیگر را نشان می‌دهد: 034 DONE و 035 PARTIAL. بنابراین 36 شناسهٔ قابل‌شناسایی داریم (12 DONE / 24 PARTIAL)، درحالی‌که dashboard فعلی 38 (12 DONE / 26 PARTIAL) گزارش می‌کند. دو Task باقیمانده هنوز در register جاری شناسایی نشده‌اند. این مغایرت باید پیش از بازنویسی نهایی همهٔ Taskها حل شود؛ هیچ Task مفقودی حدس زده نمی‌شود و dashboard فعلاً تغییر نمی‌کند.
 
 **گام بعدی:** تکمیل reconciliation هویت دو Task مفقود یا اثبات خطای شمارش داشبورد؛ سپس بازنویسی Outcome و acceptance هر Task PARTIAL با حفظ شناسه، دامنه و تصمیم‌های مصوب. تا آن زمان، نقشهٔ شش‌خوشه‌ای initial و غیرنهایی است. هیچ کد، ORM، schema، migration یا دادهٔ عملیاتی با این بازطراحی تغییر نکرده است.
+
+## 9.223 آغاز اجرای Outcome-first — ممیزی ایستای ORM و Migration در Task 001 (2026-12-12)
+
+**دامنهٔ این increment:** فقط inventory ایستای source در شاخهٔ master؛ بدون بازکردن فایل DB، اجرای migration، تغییر schema/data، اجرای تست یا تغییر کد.
+
+### شواهد مستقیم source
+- Tree بررسی‌شده: commit `4a301abef040149a54517b346daf8b805455be59`.
+- 13 فایل مدل در `src/models/` بررسی شدند؛ 44 کلاس دارای `__tablename__` یافت شد.
+- 42 جدول در مدل‌های فعال مبتنی بر Base تعریف شده‌اند؛ دو جدول `forecast_versions` و `forecast_input_refs` در `src/models/forecast.py` روی `LegacyForecastBase` جداگانه‌اند و عمداً وارد metadata فعال نمی‌شوند.
+- فایل‌های مدل شامل `audit.py`, `canonical.py`, `canonical_share.py`, `entity.py`, `fx.py`, `market.py`, `normalized.py`, `normalized_provenance.py`, `period.py`, `report.py`, `share_action.py`, `template_catalog.py` و فایل legacy یعنی `forecast.py` هستند.
+- مسیر نصب پاک در `src/migrations/runner.py::_migration_list()` دارای Migrationهای 1 تا 18 است؛ مسیر مستقل continuation برای تاریخچهٔ legacy v9 در `_legacy_v9_recovery_migration_list()` دارای Migrationهای 10 تا 19 است. این دو lineage قابل جایگزینی یا ادغام با هم نیستند.
+- `MigrationRunner.upgrade()` نام migration شمارهٔ 9 را بررسی می‌کند، فقط دو هویت شناخته‌شدهٔ `canonical_jalali_excel_writer` و `codal_excel_source_metadata` را می‌پذیرد، و در صورت lineage ناشناخته یا ناسازگاری migrationهای پس از v9 fail-closed می‌کند.
+- مسیرهای اصلی مشاهده‌شده در source شامل legacy ingestion در `src/ingestion/service.py`، canonical admission/writer در `src/ingestion/canonical_admission.py` و `src/ingestion/canonical_writer.py`، Excel adapter/repository، Market/FX/Share ingestion، و consumerهای Forecast/KPI/Valuation/Decision/Market هستند. این فهرست اولیه است و هنوز repository-wide caller inventory محسوب نمی‌شود.
+- sourceهای اصلی و blob SHAها در این increment بررسی شدند: `src/migrations/runner.py` `aa22b39f6509f2e876cccca48c030fdfc4d2c217`; `src/models/canonical.py` `08dc38c1d436a8314266f40de2134221936cac22`; `src/models/normalized.py` `288c826ff960276d4127b129a30b806482a0e298`; `src/models/template_catalog.py` `4b4dad9da98c772ee8f483c8565fbd326ef64c06`; `src/ingestion/canonical_writer.py` `37f5272b1e301823d9e2011880e40597af7570e7`; `src/ingestion/canonical_admission.py` `a1f2d02fcc296c7de83975e42f6b7348462febe2`.
+
+### نتیجه و مرز پذیرش
+- inventory تاریخی §4.3–§4.5 Master Packet که 19 جدول فعال و Migrationهای 1–8 را گزارش می‌کرد، برای source فعلی قدیمی است و نباید به‌عنوان inventory جاری تلقی شود.
+- وجود هم‌زمان مدل‌های legacy (`RawFinancialFact`, `NormalizedFinancialFact`, `DerivedFinancialFact` و Report/Period قدیمی) و مدل‌های canonical (`CanonicalFinancialFact`, `CanonicalReportVersion`, `CanonicalFinancialPeriod` و provenance) یک محور اصلی برای تکمیل read/write ownership و consumer mapping است؛ صرف وجود مدل، اثبات استفادهٔ production نیست.
+- این increment هیچ Taskی را DONE نمی‌کند و هیچ checkbox پذیرشی را بدون تکمیل ماتریس قیود/indexها و caller coverage نمی‌بندد. Task 001 همچنان PARTIAL است.
+- موارد باز بعدی: inventory دقیق تمام constraints/indexes و FKها؛ تعیین metadata فعال به‌صورت programmatic source cross-check (بدون DB runtime)؛ repository-wide read/write/import/caller map و consumer ownership؛ تطبیق migration-by-migration با مدل‌ها و baselineها؛ تفکیک source evidence از schema واقعی نصب‌شده.
+- تست اجرا نشد؛ هیچ DB/backup/WAL/SHM/SQLite/SQL/ORM mutation یا migration operation انجام نشد.
