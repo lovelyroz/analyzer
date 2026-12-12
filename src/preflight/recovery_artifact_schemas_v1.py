@@ -798,6 +798,7 @@ def _validate_report(payload: Any) -> None:
         _fail("payload.object_results", "duplicate object result pair")
     data_results = _array(p["data_invariant_results"], "payload.data_invariant_results")
     data_result_ids: set[str] = set()
+    data_result_statuses: list[str] = []
     for i, raw in enumerate(data_results):
         path = f"payload.data_invariant_results[{i}]"
         item = _exact(raw, path, {
@@ -810,7 +811,9 @@ def _validate_report(payload: Any) -> None:
         data_result_ids.add(invariant_id)
         for field in ("query_id", "query_version"):
             _str(item[field], path + "." + field)
-        _enum(item["status"], path + ".status", {"PASS", "FAIL", "ERROR", "NOT_RUN", "UNSUPPORTED"})
+        data_result_statuses.append(
+            _enum(item["status"], path + ".status", {"PASS", "FAIL", "ERROR", "NOT_RUN", "UNSUPPORTED"})
+        )
         for field in ("expected_result_sha256", "actual_result_sha256"):
             if item[field] is not None:
                 _sha(item[field], path + "." + field)
@@ -827,11 +830,20 @@ def _validate_report(payload: Any) -> None:
         check = _exact(integrity[check_name], "payload.integrity_results." + check_name, {
             "status", "rows", "diagnostic_code", "executed_capability_id",
         })
-        _enum(check["status"], "payload.integrity_results." + check_name + ".status", {"PASS", "FAIL", "ERROR", "NOT_RUN"})
+        check_status = _enum(
+            check["status"],
+            "payload.integrity_results." + check_name + ".status",
+            {"PASS", "FAIL", "ERROR", "NOT_RUN"},
+        )
         rows = _array(check["rows"], "payload.integrity_results." + check_name + ".rows")
         if check_name == "integrity_check":
             for i, row in enumerate(rows):
                 _str(row, f"payload.integrity_results.integrity_check.rows[{i}]", 0)
+            if check_status == "PASS" and rows != ["ok"]:
+                _fail(
+                    "payload.integrity_results.integrity_check.rows",
+                    'PASS requires the exact successful result ["ok"]',
+                )
         else:
             for i, row in enumerate(rows):
                 row_path = f"payload.integrity_results.foreign_key_check.rows[{i}]"
@@ -849,7 +861,18 @@ def _validate_report(payload: Any) -> None:
 
     _validate_history_observation(p["history_observation"])
 
-    _enum(p["match_result"], "payload.match_result", {"EXACT_MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "INDETERMINATE", "BLOCKED"})
+    match_result = _enum(
+        p["match_result"],
+        "payload.match_result",
+        {"EXACT_MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "INDETERMINATE", "BLOCKED"},
+    )
+    if match_result == "EXACT_MATCH" and any(
+        status in {"NOT_RUN", "UNSUPPORTED"} for status in data_result_statuses
+    ):
+        _fail(
+            "payload.match_result",
+            "EXACT_MATCH is forbidden when a data invariant is NOT_RUN or UNSUPPORTED",
+        )
     rec = _exact(p["recommendation"], "payload.recommendation", {"action", "summary", "proposed_operation_ids"})
     _enum(rec["action"], "payload.recommendation.action", {"NO_ACTION", "REVIEW_REQUIRED", "STOP"})
     _str(rec["summary"], "payload.recommendation.summary", 1, 2048)
