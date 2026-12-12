@@ -614,3 +614,13 @@ An `integrity_check` result marked FAIL must now preserve a nonempty row list th
 - Test blob: `db12c3e7c06e80efbb0c1559f677b7a3e32ca0ab`.
 - Matrix refresh commit: `ec7df2b40664dab3e733449b212add552c8a236c`.
 - No tests run by assistant.
+
+
+## 21. Canonical table test-fixture consistency and final Cycle 02 hashes (2026-12-12)
+
+After adding primary-key cross-checks, the table UNIQUE and FOREIGN_KEY regression fixtures were adjusted so their primary-key ordinal metadata and raw DDL strings no longer contradicted the constraint under test. The initially-deferred negative fixture was likewise made internally coherent except for the exact deferrable/initially-deferred contradiction it is designed to reject.
+
+- Latest schema blob: `9d2b331e4ad8a4826950c10767eecf174a7008c6`.
+- Latest schema-test blob: `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`.
+- Refreshed matrix commit: `dc611055154f9ce39d0236a2dcf995aa474a1c8a`.
+- No tests run by assistant; owner verification pending.
