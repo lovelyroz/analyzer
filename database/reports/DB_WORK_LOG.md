@@ -32,3 +32,14 @@
 - **Verification:** No tests run by assistant; owner-run focused suite pending. No criterion status or Master Packet dashboard change proposed yet.
 - **Remaining issue in this slice:** the contract requires a corresponding limitation for each NOT_CHECKED object result, but does not expose a direct limitation-reference field; current code enforces presence only. Keep criterion 2 PARTIAL until the association rule is resolved and broader clause-to-code reconciliation is complete.
 - **Baseline promotion:** Not proposed pending owner test result and review of remaining Amendment 2 clauses.
+
+
+## DB-WL-002 — Preserve unknown SQLite index-origin evidence (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2.
+- **Contract basis:** DB-DES-039 Amendment 2 §14.7; raw canonical definition evidence must not be coerced into an assumed supported form.
+- **Change:** index `origin` is now validated as a string and preserved verbatim; known `u`/`pk` origins still require `unique=true`. Unknown values are not normalized to known values.
+- **Regression:** `test_index_unknown_origin_is_preserved_without_coercion`.
+- **Verified blobs:** schema `e95a3d492291b682886895a5e279e9c36011d57b`; tests `a1312d1ac6346e5d47bbafe4d736f5e5d599a95a`.
+- **Verification:** no tests run by assistant; owner test result pending.
+- **Authority:** no Task 038 criterion status or Master Packet dashboard change.
