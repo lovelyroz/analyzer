@@ -523,3 +523,25 @@
 - **Source blob identities:** `codal/ingestion.py` `07c5f531e101c39e2423420f06c0f5b19fb155f5`; `codal/numbers.py` `9ed7d1cebdee3a4d8ea2606016d582d9058e3d9e`; `fx/adapter.py` `d22a1f0422a7ab820ab2d71fe32f0857f24cab75`; `fx/ingestion.py` `0d7511669900b7e61f960c9be8f82e168e5d0c0c`; `fx/validator.py` `795d09d533f47997d9d054f4b1a234519974710a`; `market/adapter.py` `ddb745ba13820017770fbe75a550dac01e1fc4c4`; `market/ingestion.py` `8bc88b4cf98b720743ce1f1fc9d67b9e5f17ce78`; `market/queries.py` `bc3d328dea070ec67f61f9e27822c858cf4e2d3c`.
 - **Disposition:** Adds eight feed modules to the explicit file classification; no Task status or acceptance checkbox changes.
 - **Verification boundary:** GitHub source inspection only. No feed artifact parsed, DB opened, migration/test/script executed, or code/schema/data changed.
+
+
+## DB-WL-033 — Desktop UI entrypoint, direct DB callers and preflight pure-logic classification (2026-12-12)
+
+- **Task:** 001 / Batch A; explicit classification of 8 UI/preflight modules.
+- **UI entrypoint and application shell (2):**
+  - `ui/__main__.py` — `python -m src.ui` entrypoint delegates to `src.ui.application.main`.
+  - `ui/application.py` — Tkinter shell registers Company Registration, Company Fiscal Calendar and Share History menu actions. Its docstring explicitly leaves DB lifecycle to operational responsibility and does not initialize/migrate/seed the DB.
+- **Direct UI DB callers (2 newly inspected; Share History caller previously mapped in DB-WL-026):**
+  - `ui/company_fiscal_calendar.py` — injects `SessionLocal` by default; performs Company/calendar reads and invokes fiscal-calendar service; explicitly commits or rolls back the caller transaction.
+  - `ui/company_registration.py` — injects `SessionLocal`; reads Industry choices and invokes company registration; explicitly commits or rolls back the transaction.
+  - `ui/share_history.py` — previously classified in DB-WL-026 as a direct SessionLocal caller for Company, CanonicalShareObservation and CompanySoftwareLifecycle reads/writes; this UI component is also registered by the now-confirmed application shell.
+- **Preflight/validation-only modules (4):**
+  - `preflight/market_fx.py` — validates Market/FX artifacts and composes the FX workbook parser; no DB/session access observed.
+  - `preflight/recovery_artifact_schemas_v1.py` — closed-world structural validation of recovery artifact schema; its module contract explicitly excludes SQLite inspection and recovery authorization.
+  - `preflight/recovery_artifacts.py` — deterministic, side-effect-free parsing primitives; module explicitly excludes paths, databases, backups, sockets, subprocesses and clock access.
+  - `preflight/__init__.py` — package marker for read-only artifact preflight; no DB behavior.
+- **Correction to DB-WL-028 G-006:** Source review now confirms an application shell exists at `src/ui/application.py`, its menu builder registers the Share History action, and `src/ui/__main__.py` exposes the shell entrypoint. Therefore the earlier statement that the module itself says no shell/navigation builder exists is not a valid current gap. G-006 is narrowed: **source-level registration is present**, but actual UI launch, user reachability and end-to-end workflow remain unverified because no application was run and no owner workflow evidence was supplied. This is a correction of evidence, not proof of production deployment.
+- **Task 001 implications:** The UI is not merely an isolated menu hook: a source-visible shell and entrypoint register three DB-backed screens. The UI itself owns some caller transactions, which resolves part of G-005 for these two screens; other flush-only service callers remain to be traced. Preflight recovery modules are pure validation logic, not live DB access.
+- **Source blob identities:** `ui/__main__.py` `d1b87db5cd0c350ecf234fdf01f5cf8026dfa6bd`; `ui/application.py` `ffba07b9e51c1474c99c5af343fdf9eb1634d9e6`; `ui/company_fiscal_calendar.py` `9fb4213957f426a63cbfeda1c72126fe7995c514`; `ui/company_registration.py` `5fdc14c1e7644115d34156b0c9ce04999b40d36f`; `preflight/market_fx.py` `d90ea22268428e99345d5a5193f195c06f905977`; `preflight/recovery_artifact_schemas_v1.py` `9d2b331e4ad8a4826950c10767eecf174a7008c6`; `preflight/recovery_artifacts.py` `8632d375890155bf6ca18f578d31a7d9084606b3`; `preflight/__init__.py` `275a19ca2197498540a4f6c81bee78812e00a28b`.
+- **Disposition:** Adds eight modules and corrects G-006 to reflect the actual source tree; Task 001 remains open because physical DB evidence, exhaustive caller inventory, full model/DDL crosswalk and owner acceptance evidence remain incomplete.
+- **Verification boundary:** GitHub source inspection only. No UI launched, DB opened, preflight executed, migration/test run, or code/schema/data changed.
