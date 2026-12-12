@@ -252,6 +252,50 @@ def test_table_foreign_key_child_columns_must_match_declared_columns_and_pairs()
         _validate_canonical_definition("table", definition, "synthetic")
 
 
+
+def test_table_primary_key_ordinals_must_be_contiguous_and_match_constraint():
+    definition = _table_canonical_definition()
+    definition["columns"][0]["primary_key_ordinal"] = 2
+    with pytest.raises(ArtifactInputError, match="unique and contiguous from one"):
+        _validate_canonical_definition("table", definition, "synthetic")
+
+    definition = _table_canonical_definition()
+    definition["columns"][0]["primary_key_ordinal"] = 1
+    definition["constraints"] = [{
+        "ordinal": 0, "kind": "PRIMARY_KEY", "raw_sql": "PRIMARY KEY(id)",
+        "columns": ["id"], "name": None,
+        "details": {
+            "conflict_clause": None,
+            "key_terms": [{
+                "ordinal": 0, "column_name": "id", "collation": None, "descending": False,
+            }],
+        },
+    }]
+    _validate_canonical_definition("table", definition, "synthetic")
+    definition["constraints"][0]["details"]["key_terms"][0]["column_name"] = "other"
+    definition["constraints"][0]["columns"] = ["other"]
+    with pytest.raises(ArtifactInputError, match="must reference only declared table columns"):
+        _validate_canonical_definition("table", definition, "synthetic")
+
+
+def test_table_initially_deferred_requires_deferrable_foreign_key():
+    definition = _table_canonical_definition()
+    definition["constraints"] = [{
+        "ordinal": 0, "kind": "FOREIGN_KEY", "raw_sql": "FOREIGN KEY(id) REFERENCES parent(id)",
+        "columns": ["id"], "name": None,
+        "details": {
+            "parent_table": "parent",
+            "column_pairs": [{
+                "ordinal": 0, "child_column": "id", "parent_column": "id",
+            }],
+            "on_update": "NO ACTION", "on_delete": "NO ACTION", "match_name": None,
+            "deferrable": False, "initially_deferred": True,
+        },
+    }]
+    with pytest.raises(ArtifactInputError, match="cannot be true when deferrable is false"):
+        _validate_canonical_definition("table", definition, "synthetic")
+
+
 @pytest.mark.parametrize("kind,definition", [
     ("view", {"raw_sql": "CREATE VIEW v AS SELECT 1", "select_sql": "SELECT 1"}),
     ("sequence", {"table_name": "synthetic", "sequence_value": 3}),
