@@ -1,9 +1,9 @@
 # Database Outcome-First Task Design — Controlled Experiment V1
 
-**Status:** EXPERIMENTAL — NOT AUTHORITATIVE  
+**Status:** ACCEPTED — OFFICIAL DATABASE TASK DESIGN STANDARD (2026-12-12)  
 **Scope:** Database Master Packet only  
 **Baseline:** `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` on `master`  
-**Rule:** The baseline Master Packet is not modified by this experiment. No official Task status, ID, acceptance result, or project progress figure is changed here.
+**Authority:** The official method is defined in DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md §2.1 and adoption is recorded in §9.221. This document is retained as the design rationale and pilot history; the Master Packet remains the sole authority for Task status and acceptance.
 
 ## 1. Purpose
 
@@ -118,8 +118,10 @@ A proposed change may be promoted into the baseline Master Packet only during a 
 The experimental document remains clearly marked experimental until the owner accepts the method. No automatic promotion is permitted.
 
 
-## 8. Pilot evaluation update — 2026-12-12
+## 8. Pilot evaluation and owner adoption — 2026-12-12
 
-Cycle 01 is now reconciled in the authoritative Master Packet §9.219. The pilot produced a useful outcome-first definition for Task 038, four acceptance groups, an evidence matrix, and a clear split between DONE, PARTIAL and blocked obligations. Current pilot result: group B complete; groups A, C and D partial; 5/8 formal criteria DONE, 3/8 PARTIAL; Task 038 remains OPEN.
+Task 038's final outcome-first acceptance is recorded in Master Packet §9.220: 4/4 outcome groups complete, 8/8 criteria DONE, and owner-reported focused verification **204 passed in 19.57s**. This supersedes the interim Cycle 01 snapshot in this document's earlier history; the interim 5/8 state is historical only.
 
-The method showed positive results in Task clarity, coherent batch sizing, acceptance traceability and keeping operational history out of the authority document. Prompt/token reduction was not measured, and repeatability across multiple Tasks has not been demonstrated. Therefore this remains a controlled experiment; do not promote it as the universal Database Task standard until a second materially different Task pilot is reconciled.
+The owner explicitly accepted the method for all remaining Database work after observing a coherent 56-file batch that previously would have taken approximately a week. This is qualitative evidence of reduced fragmentation and faster integrated delivery, not a measured benchmark. The method is now the official default under Master Packet §2.1 and §9.221. Prompt/token reduction remains unmeasured; that does not block adoption because the owner has explicitly approved the method and Task 038 has demonstrated successful outcome-based closure.
+
+The remaining work must be inventoried and redesigned as outcomes with acceptance groups, dependencies, constraints and evidence. Preserve existing Task IDs and approved scope. Do not split tasks into file operations or merge independent deliverables merely to reduce the task count.
