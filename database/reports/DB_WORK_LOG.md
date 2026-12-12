@@ -683,3 +683,34 @@
 - **Source blob identities:** `test_adapter_status_contract.py` `7af31da982bb91c1d94d9932d87c7c483ed6fd5e`; `test_application_shell.py` `8ece912adae85197d829201111dd4b48191ff3e2`; `test_approval_catalog.py` `a9bb378052cbfc4df09a6ae77798b2846badda00`; `test_approval_gate.py` `7da6dd7a06c7e44fcde88371069aae00c5ab54eb`; `test_canonical_ingestion_admission.py` `184a3055628d2246c1ba840034ea6b74244ac98e`; `test_canonical_queries.py` `cc5f485d1a4b1a040d29179301952e724cf74e6c`; `test_canonical_share_history.py` `81ae44cf1bcbc04af096bf22cf9be68ef1a5cf9b`; `test_canonical_stage5_adapter.py` `bacc78ba1d47359702be3e27e2de0386e4cd5c9c`; `test_canonical_stage6_adapter.py` `494dade8a04ebaf7e76aaab0b3fc0880ee329fce`; `test_canonical_writer.py` `2b288bf2aa9cdb018cbcbd087530ee1d3b109b0d`; `test_codal_digit_normalization.py` `3806052a39565178437da497d42c1dd1c2c3051c`; `test_codal_extraction.py` `783ccbdf6ea40984e1c38d9224aeaa04368fb457`; `test_company_fiscal_calendar.py` `eb9f8d9f115ad55c2693b30bd813b6fa101fd20b`; `test_company_fiscal_calendar_service.py` `5202f09cdab3f62e5fef6e62d882718eaa9924ba`; `test_company_fiscal_calendar_ui.py` `3c820d8d750760393e61a07e7e69a109fda5d89e`; `test_company_fiscal_year.py` `333f2eec8bc8078400d40193e01c57f6d3f0718c`.
 - **Disposition:** 16 of 70 test files explicitly classified; no test status/acceptance checkbox changed.
 - **Verification boundary:** GitHub source inspection only. No pytest command, test, DB migration or UI execution performed; no DB/schema/data/code changed.
+
+
+## DB-WL-039 — Company/Excel/Market-FX and migration test classification (16 modules) (2026-12-12)
+
+- **Task:** 001 / Batch A; classifies the next 16 files in the 70-file test inventory.
+- **UI-backed company registration (1):**
+  - `test_company_registration_ui.py` — fake menu plus in-memory SQLite/MigrationRunner UI workflow test; checks caller commit of Company, identity binding and fiscal calendar.
+- **Excel source/adapter/template tests (7):**
+  - `test_excel_adapter.py` — synthetic workbook adapter tests; creates only a narrow in-memory table subset for selected repository-boundary cases, not a full installed DB.
+  - `test_excel_canonical_ingestion_integration.py` — real in-process Reader/matcher/candidate/adapter/admission composition with injected approval lookup; explicitly stops at CANONICAL_PLAN_READY and does not call Writer or persist.
+  - `test_excel_canonical_input.py` — pure candidate validation tests over synthetic workbooks.
+  - `test_excel_observation_dto.py` — immutable DTO contract tests; docstring identifies owner-run validation and says assistant did not execute.
+  - `test_excel_source_reader.py` — pure literal-value workbook Reader tests; explicitly owner-run only.
+  - `test_excel_template_catalog.py` — pure template scope/lifecycle resolution.
+  - `test_excel_template_matching.py` — synthetic workbook structural matcher tests; no DB dependency.
+- **Pure numeric and calendar contracts (2):**
+  - `test_financial_numbers.py` — isolated Decimal/token parsing and provenance contract; explicitly no DB/workbook/session.
+  - `test_jalali_contract.py` — pure Jalali date parsing/validation and shared date-contract checks.
+- **Migration lineage/recovery (1):**
+  - `test_historical_v9_recovery_lineage.py` — disposable file-backed SQLite DBs and MigrationRunner; checks both known lineage continuation, idempotent upgrade and fail-closed unknown lineage. Docstring explicitly excludes configured application DB.
+- **Feed adapter and persistence tests (4):**
+  - `test_ingestion_fx.py` — in-memory SQLite, Base metadata and MigrationRunner; FX writer and XLSX adapter/persistence tests.
+  - `test_ingestion_ohlc.py` — in-memory SQLite, Base metadata, Market writer, Jalali query and replay/whole-batch rejection behavior.
+  - `test_market_fx_adapters.py` — temporary CSV/XLSX artifacts; Market/FX parser and preflight validation, no DB.
+  - `test_market_fx_atomic_ingestion.py` — temporary file-backed SQLite and Base metadata; Market/FX batch persistence, replay/conflict and injected commit-failure rollback/audit behavior.
+- **Preflight utility (1):**
+  - `test_market_fx_preflight.py` — temporary CSV/XLSX artifacts and a subprocess check for preflight CLI behavior; no DB.
+- **Test evidence interpretation:** SQLite fixtures are disposable in-memory or tmp_path databases. They are not evidence of a user-installed database schema or production migration result. Test code may assert MigrationRunner return values, but those assertions are not executed results in this review.
+- **Source blob identities:** `test_company_registration_ui.py` `79b0802da53b3a70f896fe6717dce82a1f279c1b`; `test_excel_adapter.py` `c1eb274fbeaf42ad168355aaef06e8ee1aaf0267`; `test_excel_canonical_ingestion_integration.py` `f4823d3df5e37e946675a5bf4833298a1eb84d90`; `test_excel_canonical_input.py` `b23adb72b307353069edba4da7a9e45140fb006a`; `test_excel_observation_dto.py` `72640a74c92531c2c2f27016b9e3f92a4f11a848`; `test_excel_source_reader.py` `faa3ab14ff84a6e65d070d554f53014fb153fe68`; `test_excel_template_catalog.py` `c446317833cd81c77cc3a85c3413f37d8defddeb`; `test_excel_template_matching.py` `b17444f409721a6e1d2b06e1256fd73f1cf9f98a`; `test_financial_numbers.py` `4f9437265348037cf79a7af46de90a97d30280ff`; `test_historical_v9_recovery_lineage.py` `ecb0ed6ca233492eb6962ef229e2e91d47a3d496`; `test_ingestion_fx.py` `1abd8fd2588ef016aefb7b08013b8abcf70e8e02`; `test_ingestion_ohlc.py` `fb719f1497f8a822dcb2c0585ba380e1c725664d`; `test_jalali_contract.py` `9bd6437b97a8b507d94e95f7d274f1705a0a2998`; `test_market_fx_adapters.py` `de25f0239b1c1cc016026dd1a2f36375fe612c9f`; `test_market_fx_atomic_ingestion.py` `8d1d8f9e3b00a00ade06669523ea133a6b9f8054`; `test_market_fx_preflight.py` `f43f70dbf8459ff115378643868c87b37f6ab967`.
+- **Disposition:** 32 of 70 test files explicitly classified across DB-WL-038/039; no test result or Task status is inferred.
+- **Verification boundary:** GitHub source inspection only. No pytest command, migration, DB operation, workbook test or subprocess test executed.
