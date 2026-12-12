@@ -25,7 +25,16 @@ def _table_canonical_definition():
             "default_sql": None, "primary_key_ordinal": 1, "hidden_code": 0,
             "collation": None, "generated_kind": "NONE",
         }],
-        "constraints": [],
+        "constraints": [{
+            "ordinal": 0, "kind": "PRIMARY_KEY", "raw_sql": "PRIMARY KEY(id)",
+            "columns": ["id"], "name": None,
+            "details": {
+                "conflict_clause": None,
+                "key_terms": [{
+                    "ordinal": 0, "column_name": "id", "collation": None, "descending": False,
+                }],
+            },
+        }],
         "without_rowid": False,
         "strict": False,
         "raw_sql": "CREATE TABLE synthetic(id INTEGER PRIMARY KEY)",
