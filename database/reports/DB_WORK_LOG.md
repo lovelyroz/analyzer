@@ -545,3 +545,34 @@
 - **Source blob identities:** `ui/__main__.py` `d1b87db5cd0c350ecf234fdf01f5cf8026dfa6bd`; `ui/application.py` `ffba07b9e51c1474c99c5af343fdf9eb1634d9e6`; `ui/company_fiscal_calendar.py` `9fb4213957f426a63cbfeda1c72126fe7995c514`; `ui/company_registration.py` `5fdc14c1e7644115d34156b0c9ce04999b40d36f`; `preflight/market_fx.py` `d90ea22268428e99345d5a5193f195c06f905977`; `preflight/recovery_artifact_schemas_v1.py` `9d2b331e4ad8a4826950c10767eecf174a7008c6`; `preflight/recovery_artifacts.py` `8632d375890155bf6ca18f578d31a7d9084606b3`; `preflight/__init__.py` `275a19ca2197498540a4f6c81bee78812e00a28b`.
 - **Disposition:** Adds eight modules and corrects G-006 to reflect the actual source tree; Task 001 remains open because physical DB evidence, exhaustive caller inventory, full model/DDL crosswalk and owner acceptance evidence remain incomplete.
 - **Verification boundary:** GitHub source inspection only. No UI launched, DB opened, preflight executed, migration/test run, or code/schema/data changed.
+
+
+## DB-WL-034 — Complete ingestion-package Python source classification (2026-12-12)
+
+- **Task:** 001 / Batch A; closes the source-file classification pass for the complete `src/ingestion/` subtree as enumerated by the recursive Git tree.
+- **Inventory reconciliation:** The subtree contains 39 Python files. The prior DB-WL-030/031/032 entries classified the common helpers, Excel reader/DTO/matcher/admission support, and CODAL/FX/Market feed adapters and query modules. This entry classifies the remaining 15 files; together the entries cover all 39 paths, including six package initializers.
+- **Canonical approval/admission/writer (3):**
+  - `approval_catalog.py` — Session-injected, read-only exact-scope lookup of `CanonicalApproval`; no mutation/commit observed.
+  - `canonical_admission.py` — explicitly pure, all-or-nothing admission and persistence-plan preparation; no SQLAlchemy/session dependency.
+  - `canonical_writer.py` — owns a session from injected `sessionmaker` and wraps the write in `with session.begin()`; rechecks approval/identity/catalog state in-transaction, writes canonical report/version/period/dimension/fact/provenance and ingestion audit state, and does not write legacy normalized tables. It is a separate transaction owner from the caller-session legacy service.
+- **Template catalog/lifecycle/repository (3):**
+  - `excel/template_catalog.py` — pure fail-closed runtime template-scope resolver; explicitly does not persist or approve catalog definitions.
+  - `excel/template_repository.py` — Session-injected SQLAlchemy repository for BANK template catalog; all writes participate in caller transaction and it never commits; performs explicit flushes.
+  - `excel/template_lifecycle.py` — Session-injected lifecycle service over the repository/approval boundary; updates template version lifecycle and flushes, leaving commit to caller.
+- **Legacy core service and Market validator (2):**
+  - `service.py` — caller-Session legacy CODAL and FX persistence plus Market facade. CODAL path creates/updates IngestionRun, Report, ReportVersion and RawFinancialFact with multiple explicit commit/rollback branches; FX path delegates to shared identity/audit helpers and commits staged records; this remains distinct from canonical writer semantics. Market function delegates to the Market-specific writer.
+  - `market/validator.py` — pure OHLC consistency validation; no DB/session dependency.
+- **Share-history writer (1):**
+  - `share_history.py` — Session-injected service for CanonicalShareObservation and CompanySoftwareLifecycle. It validates Company/lifecycle/Jalali identity, queries current/superseded observations, adds and flushes; caller owns commit. IntegrityError path explicitly rolls back and raises a stable conflict error. Software-use-start updates also flush without committing.
+- **Package initializers/public API surfaces (6):**
+  - `ingestion/__init__.py` — re-exports stable legacy ingestion DTOs and persistence entrypoints; not a separate persistence implementation.
+  - `codal/__init__.py` — re-exports CODAL persistence facade.
+  - `common/__init__.py` — re-exports parse/validation helpers and DB identity lookups.
+  - `excel/__init__.py` — re-exports transient Excel observation DTOs and Reader API.
+  - `fx/__init__.py` — re-exports FX adapter and persistence entrypoints.
+  - `market/__init__.py` — re-exports OHLC adapter, writer and Market read-query API.
+- **Cross-cutting transaction finding:** The ingestion subtree contains at least four distinct transaction ownership patterns: (1) legacy caller-Session services with internal commit/rollback branches; (2) canonical writer with an internally owned session and transaction context; (3) caller-owned repositories/services that flush but never commit (template repository/lifecycle and share history); and (4) common Market/FX audit helpers that independently commit STARTED/FAILED audit records. This is not yet a unified ingestion transaction contract and reinforces G-002. Caller boundaries differ by UI/service entrypoint and must be traced before making end-to-end atomicity claims.
+- **Task 001 implications:** The 39-file ingestion subtree is now explicitly source-classified, reducing the G-007 inventory gap for this subtree. It does not resolve legacy/canonical coexistence, transaction policy divergence, full 217-file classification, model-to-DDL reconciliation, installed-schema evidence or owner-run acceptance tests. No Task status or acceptance checkbox changes.
+- **Source blob identities:** `approval_catalog.py` `da550b02ff5743366c7e7360dc6c3a41c1ebffdb`; `canonical_admission.py` `a1f2d02fcc296c7de83975e42f6b7348462febe2`; `canonical_writer.py` `37f5272b1e301823d9e2011880e40597af7570e7`; `excel/template_catalog.py` `bf383f69387e911eb24ac0aeda5c25dbf3c50bf3`; `excel/template_lifecycle.py` `9722a858791cdb6d98c750f1a3cea7b985b7602a`; `excel/template_repository.py` `30159ccfb5931fadbbb09c8c6ac5f2df335863ba`; `market/validator.py` `0a14c757b688e36741a96aa38f5167d1d10b85d3`; `service.py` `1ad69b9ddaaffe37850b2975e214a74954ff8162`; `ingestion/__init__.py` `ec80c8801c38b6c5a954f4975689467b7975ac27`; `codal/__init__.py` `30b0b7b39819359bd7da822ead6afb0a4033d506`; `common/__init__.py` `82e806bf53cacec28650e0d8ac50412b5b71cf89`; `excel/__init__.py` `e5c8b5bc92fc2a9bccc4799910a186468e631182`; `fx/__init__.py` `859de010d2b27cfd310d3c2fcd154162ff4f0ae6`; `market/__init__.py` `78d4583308a4918629ac1c8645f0f99375123cb5`; `share_history.py` `9b6aa1b269118a4d8a8818091b0ff0de5a88911c`.
+- **Disposition:** Explicit classification of all 39 `src/ingestion/` Python files is complete across DB-WL-030/031/032/034. No Task status or acceptance checkbox changes.
+- **Verification boundary:** GitHub source inspection only. No DB opened, ingestion invoked, workbook processed, migration/test/UI executed, or code/schema/data changed.
