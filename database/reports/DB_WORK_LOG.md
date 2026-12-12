@@ -71,3 +71,11 @@
 - **Regression coverage:** noncontiguous PK ordinal, mismatched PK term projection, and invalid FK deferral combination.
 - **Verified blobs:** schema `ceb41ec292a501f8e81cca5d2d812b0879d93b3a`; tests `4a6944545feb63e86992688100cb9efb4ec39448`.
 - **Verification:** owner-run focused suite pending; no assistant tests.
+
+
+## DB-WL-006 — Align shared table fixture with PK metadata (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2 regression maintenance.
+- **Change:** shared synthetic table fixture now includes the PRIMARY_KEY constraint corresponding to its existing primary_key_ordinal metadata; avoids internally inconsistent fixture inputs after the new cross-field check.
+- **Current test blob at the subsequent PK-order correction:** `4a6944545feb63e86992688100cb9efb4ec39448`.
+- **Verification:** no tests run by assistant; owner verification pending.
