@@ -190,3 +190,12 @@
 - **Files:** Added the matrix only; no source code, test code, implementation note, or official Master Packet changed in this batch.
 - **Verification:** Fetched back the current source/test inventory and the new matrix was created successfully. No tests were run by the assistant. The 181-pass result is owner-reported and remains limited to the exact focused command.
 - **Baseline:** Task 038 remains OPEN, 0/8 formal criteria. No Master Packet status/progress update. No operational DB, backup/snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, Phase B, Final Authorization, or Recovery operation.
+
+
+### 2026-12-12 — DB-WORK-038-B12: Criterion 8 acceptance-boundary correction
+
+- **Review correction:** Re-read the exact formal wording of Task 038 criterion 8 in Master Packet §9.202. Its deliverables are negative/regression fixtures, implementation documentation, explicit limitations, and the exact owner test command. External supervisor deadline/memory enforcement and interruption telemetry are G9/supervisor obligations, notably criterion 6; they are not stated as criterion-8 deliverables.
+- **Disposition refined:** The B11 matrix's initial recommendation to retain criterion 8 PARTIAL solely pending supervisor evidence was too restrictive. With the current direct test-name mapping, implementation note, limitations, exact command, and owner-reported 181-pass run, criterion 8 is now **EVIDENCE-COMPLETE / RECOMMENDED FOR FORMAL CLOSURE** independently.
+- **V01/V02/V03 boundary:** V01 positive full-VALID remains correctly blocked by missing semantic registries, while its negative fail-closed behavior is tested and documented. V02/V03 are direct structural-binding fixtures only, consistent with Milestone A; neither is misrepresented as full semantic acceptance or authenticated authorization.
+- **Matrix revised:** `database/reports/DB_IMPL_002_CRITERION_8_CONTRACT_TO_TEST_MATRIX_V1.md` now recommends closing criterion 8 only, while retaining supervisor evidence under criterion 6 and all semantic/authorization limitations separately.
+- **Formal status:** No Master Packet update in this batch. Task 038 remains officially OPEN, 0/8 until the deliberate official reconciliation is performed. This entry is a technical recommendation, not a status change.
