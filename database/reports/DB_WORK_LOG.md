@@ -1106,3 +1106,26 @@
 - Source identities: canonical.py 08dc38c1d436a8314266f40de2134221936cac22; template_catalog.py 4b4dad9da98c772ee8f483c8565fbd326ef64c06; normalized.py 288c826ff960276d4127b129a30b806482a0e298; canonical_share.py 0bec9aa7fbfa161452fcb6f345857fdcec292501; market.py a9d180be71544146aabf3d32f6f1253a3be0f758; fx.py 28f30f952f1916ea0deb30d1a5acb7a4a1cabfc2; period.py 31991c414906e31a6d80d52aefaa20beb016606; normalized_provenance.py 105d665af9120d8f1587f4353cb06cd078debab0.
 - Disposition: records the full nullable-operand pass and explicit correction; no model, migration, plan, or task status changed. Task 001 remains PARTIAL.
 - Verification boundary: source-only GitHub inspection. No DB opened, no DDL executed, no migration or test run, and no installed-schema/production claim.
+
+
+## DB-WL-053 — DDL parity and trigger-compensation review for nullable CHECK candidates (Task 001 / Batch A) (2026-12-12)
+
+- Scope: traced all five candidate CHECK gaps from DB-WL-052 through the actual migration functions, including table creation/rebuild DDL, trigger guards, migration preflights, and both supported migration lineages.
+- Canonical table construction:
+  - `_apply_canonical_jalali_excel_schema` creates `canonical_financial_periods` and `canonical_financial_facts` from `Base.metadata`; it does not restate their CHECK expressions in raw SQL. The five canonical CHECK candidates (three distinct constraints: period month-length semantics, fact duration basis, and fact value state) therefore enter the clean-install path at migration 9 and the legacy-v9 continuation at migration 10.
+  - Later canonical trigger families do not close these cases. Migration 12's canonical-period triggers validate Jalali date validity and start/end ordering, not `months_length` semantics. Migration 16's fact triggers validate `value_conversion_policy` against Metric value type, not `duration_basis` or the `value_state/value_integer` matrix. No matching INSERT/UPDATE trigger was found for these nullable CHECK operands.
+- Template Catalog construction and guards:
+  - `_apply_company_report_template_catalog` creates `company_table_template` and `company_table_template_version` from model metadata. This is clean-install migration 13 and legacy-v9 continuation migration 14.
+  - The lifecycle transition trigger only restricts allowed status transitions; the immutability trigger freezes lifecycle fields after APPROVED/RETIRED; the approval guard validates approval reference/scope. None adds an explicit non-NULL check for `approved_by` when APPROVED or `retired_by` when RETIRED. Thus these triggers do not compensate for `chk_template_version_lifecycle_fields`.
+  - `_apply_shared_bank_template_scope` is clean-install migration 17 and legacy-v9 continuation migration 18. Its hand-written table-rebuild DDL repeats `(scope_type='INDUSTRY' AND company_id IS NULL AND industry_code='BANK')` without `industry_code IS NOT NULL`, preserving the nullable CHECK candidate for `chk_company_template_scope`.
+  - Additional preflight observation: the migration's existing-row validation uses `WHERE NOT (<scope expression>)`. Under SQLite three-valued logic, a NULL result makes `NOT(NULL)` remain NULL and does not select the row. Consequently, this preflight is not a reliable detector of an INDUSTRY row whose nullable `industry_code` is NULL; it is not a compensating guard for the CHECK gap. This is a source-level control-flow observation, not evidence that such a row exists.
+- Lineage crosswalk confirmed from `_migration_list` and `_legacy_v9_recovery_migration_list`: clean install v1–v18; legacy-v9 continuation v10–v19. The shared migration functions have shifted version numbers and distinct names; the two histories must not be combined as one execution path.
+- Candidate disposition after parity review:
+  1. `canonical_financial_periods.chk_canonical_period_month_length_semantics`: no migration trigger compensation found.
+  2. `canonical_financial_facts.chk_canonical_fact_basis`: no migration trigger compensation found.
+  3. `canonical_financial_facts.chk_canonical_fact_value_state`: no migration trigger compensation found; the precise nullable candidate remains ZERO_FALLBACK + NULL only, as corrected in DB-WL-052.
+  4. `company_table_template.chk_company_template_scope`: raw rebuild preserves the nullable comparison; no trigger compensation found; migration preflight has the same UNKNOWN blind spot.
+  5. `company_table_template_version.chk_template_version_lifecycle_fields`: lifecycle/approval triggers do not enforce the missing actor non-NULL predicates.
+- Source identity: MigrationRunner blob aa22b39f6509f2e876cccca48c030fdfc4d2c217; canonical.py blob 08dc38c1d436a8314266f40de2134221936cac22; template_catalog.py blob 4b4dad9da98c772ee8f483c8565fbd326ef64c06.
+- Disposition: completes the targeted migration DDL/trigger-compensation pass for the five nullable CHECK candidates. This does not prove all CHECK semantics or installed DDL. No model, migration, plan, or task-status change. Task 001 remains PARTIAL.
+- Verification boundary: GitHub source inspection only. No SQLite DB opened, no DDL executed, no PRAGMA/Inspector run, no migration/test executed, and no installed-schema or production-state claim.
