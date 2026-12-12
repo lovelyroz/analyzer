@@ -571,3 +571,16 @@ The validator now requires each `NOT_CHECKED` result to carry a non-null `diagno
 - Schema blob: `261e7485a38434d1a057669f82e462ebd8d44623`.
 - Test blob: `04a404e97c701951b350aabf070bd7e86160f0b6`.
 - Tests not run by assistant; owner verification pending.
+
+
+## 17. Amendment 2 table-level key/constraint consistency (2026-12-12)
+
+The table canonical-definition validator now cross-checks column-level `primary_key_ordinal` metadata against the ordered `PRIMARY_KEY.details.key_terms` projection. Primary-key ordinals must be unique and contiguous from one; no more than one PRIMARY_KEY constraint is allowed; and a nonempty primary-key ordinal projection must have exactly one matching PRIMARY_KEY constraint in the same key order. The check sorts by ordinal, not by table column order.
+
+The foreign-key shape now also rejects `initially_deferred=true` when `deferrable=false`.
+
+Synthetic regressions cover noncontiguous PK ordinals, PK term/column metadata disagreement, and invalid initially-deferred semantics. This is structural consistency only; no DDL parser or SQLite metadata reader was added.
+
+- Schema blob: `ceb41ec292a501f8e81cca5d2d812b0879d93b3a`.
+- Test blob: `4a6944545feb63e86992688100cb9efb4ec39448`.
+- No tests run by assistant; owner verification pending.
