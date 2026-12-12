@@ -7334,3 +7334,28 @@ The four groups are complete against the existing artifact-only Task acceptance 
 - این مرحله inventory شمارشی و طبقه‌بندی FK/Index را دقیق‌تر کرد؛ هنوز crosswalk کامل هر FK با ستون‌های مبدأ/مقصد و ondelete/onupdate، متن تک‌تک Check/Unique، predicate دقیق partial indexها، triggerهای dynamic و DDL هر migration تکمیل نشده است.
 - گام بعد: استخراج دقیق expressionها و local/referred columns، metadata compile ایزوله بدون اتصال به DB برنامه، و ماتریس تغییرات DDL برای هر دو lineage؛ سپس تکمیل caller/CRUD inventory و دریافت شواهد schema نصب‌شده از مالک.
 - Task 001 همچنان PARTIAL است؛ هیچ checkbox بسته نمی‌شود. هیچ DB، SQL یا migration اجرا نشد و تستی اجرا نشد.
+
+
+## 9.228 گسترش نقشهٔ ORM callerها و guardهای Migration — Task 001 (2026-12-12)
+
+### مسیرهای مستقیم ORM که در source ردیابی شدند
+- `src/companies/service.py` و `fiscal_calendar_service.py`: Company/Industry و Canonical Fiscal Calendar/Approval/Identity Binding.
+- `src/ingestion/service.py`: مسیر legacy برای IngestionRun، Report، ReportVersion، RawFinancialFact و FXRate؛ همچنین resolve کردن FinancialPeriod.
+- `src/ingestion/canonical_writer.py`: مسیر نوشتن canonical Report/Version/Period/Dimension/Fact/Provenance به‌همراه Identity/Approval/Fiscal Calendar و IngestionRun/CanonicalIngestionAudit.
+- `src/ingestion/share_history.py`: CanonicalShareObservation و CompanySoftwareLifecycle.
+- `src/ingestion/excel/template_repository.py`: resolve کردن Company/Industry و identity bindingها در مرز repository کاتالوگ Template.
+- `src/ingestion/market/ingestion.py` و `src/ingestion/market/queries.py`: نوشتن و خواندن MarketDaily؛ مسیر ingestion همچنین IngestionRun را مدیریت می‌کند.
+- `src/forecast/queries.py`: مصرف‌کنندهٔ legacy از NormalizedFinancialFact، FinancialPeriod، ReportVersion، ShareCountHistory و CorporateAction.
+- `src/forecast/canonical_queries.py` و `canonical_adapter.py`: خواندن canonical facts/report/version/period/provenance و share history و resolve کردن identity/fiscal calendar. `src/kpi/canonical_adapter.py` مرز canonical-to-KPI است، اما class-token scan برای آن callsite مستقیمی نشان نداد و باید جداگانه بررسی شود.
+
+این شواهد هم‌زیستی مسیر legacy و canonical را در consumerهای Forecast تأیید می‌کنند؛ وجود مسیر canonical به‌تنهایی به معنی انتقال تمام مصرف‌کنندگان نیست. این نقشه هنوز callgraph کامل تمام 220 فایل Python یا اثبات reachability در production نیست.
+
+### تکمیل بررسی source مربوط به Migration guardها
+- Indexهای صریح source شامل current ReportVersion، ticker و CODAL symbol شرکت، هویت Jalali در Market/FX، scope مجزای Company/Industry برای Template، و source-role برای derived inputs است.
+- Triggerهای SQLite در خانواده‌های تکمیل اجزای تاریخ Jalali، lifecycle و append-only/supersedes تاریخچهٔ سهام، integrity نوع گزارش canonical، هویت و چرخهٔ عمر/تأیید Template، parent/layout و inheritance header، حدود/هم‌پوشانی/اتصال extraction span، و guardهای canonical period/fact قرار دارند.
+- برخی triggerها در loop با نام وابسته به operation/table تولید می‌شوند؛ بنابراین تعداد matchهای متنی یا تعداد statementها، تعداد triggerهای نصب‌شده را اثبات نمی‌کند.
+
+### وضعیت پذیرش و گام‌های باز
+- Task 001 همچنان PARTIAL است؛ هیچ معیار یا checkbox رسمی بسته نمی‌شود.
+- باقی‌مانده: ماتریس exhaustive و دقیق FK مبدأ/مقصد و ondelete/onupdate، ستون‌های Unique و expression تک‌تک Checkها، Indexها و predicateها؛ crosswalk دقیق هر DDL با migration و هر دو lineage؛ caller inventory کامل‌تر شامل FX و entrypointها؛ و schema evidence نصب‌شده که باید از مالک دریافت شود.
+- فقط source خوانده شد؛ هیچ DB باز نشد، SQL/ORM/migration اجرا نشد، کد تغییر نکرد و تستی توسط assistant اجرا نشد. جزئیات blobها در DB-WL-022 ثبت شده است.
