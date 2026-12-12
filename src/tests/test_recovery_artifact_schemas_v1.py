@@ -669,6 +669,47 @@ def test_report_integrity_check_pass_requires_exact_ok_row():
         _validate_report(payload)
 
 
+def test_report_exact_match_rejects_unavailable_integrity_evidence():
+    payload = _report_payload()
+    payload["integrity_results"]["integrity_check"]["status"] = "NOT_RUN"
+    payload["match_result"] = "EXACT_MATCH"
+    with pytest.raises(ArtifactInputError, match="EXACT_MATCH is forbidden"):
+        _validate_report(payload)
+
+
+def test_report_matching_result_rejects_failed_integrity_or_different_baseline():
+    payload = _report_payload()
+    payload["integrity_results"]["integrity_check"]["status"] = "FAIL"
+    payload["integrity_results"]["integrity_check"]["rows"] = ["not ok"]
+    payload["match_result"] = "EXPLAINED_VARIANCE"
+    with pytest.raises(ArtifactInputError, match="cannot produce a matching result"):
+        _validate_report(payload)
+
+
+def test_report_not_checked_object_result_requires_limitation():
+    payload = _report_payload()
+    payload["object_results"][0]["status"] = "NOT_CHECKED"
+    with pytest.raises(ArtifactInputError, match="NOT_CHECKED results require"):
+        _validate_report(payload)
+
+
+def test_report_limitations_are_closed_world_and_unique():
+    payload = _report_payload()
+    limitation = {
+        "limitation_id": "limitation-1",
+        "severity": "BLOCKING",
+        "check_id": "CAPTURE_UNAVAILABLE",
+        "diagnostic_code": "CAPTURE_UNAVAILABLE",
+        "description": "Synthetic limitation",
+    }
+    payload["limitations"] = [limitation, dict(limitation)]
+    with pytest.raises(ArtifactInputError, match="must be unique"):
+        _validate_report(payload)
+    payload["limitations"] = [{**limitation, "unexpected": True}]
+    with pytest.raises(ArtifactInputError, match="unknown members"):
+        _validate_report(payload)
+
+
 def test_report_collects_later_structural_errors_after_unsupported_capture():
     payload = _report_payload()
     payload["match_result"] = "UNRECOGNIZED"
