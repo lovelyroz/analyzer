@@ -526,6 +526,8 @@ def _validate_manifest(payload: Any) -> None:
     if inv["unknown_object_policy"] != "REJECT_UNLESS_EXPLICITLY_LISTED":
         _fail("payload.expected_inventory.unknown_object_policy", "unsupported policy")
     seen_objects: list[tuple[str, str]] = []
+    attached_references: list[tuple[str, str, str]] = []
+    canonical_owner_references: list[tuple[str, str, str]] = []
     for i, raw in enumerate(_array(inv["objects"], "payload.expected_inventory.objects", 1)):
         path = f"payload.expected_inventory.objects[{i}]"
         item = _exact(raw, path, {
@@ -538,7 +540,8 @@ def _validate_manifest(payload: Any) -> None:
         name = _str(item["object_name"], path + ".object_name")
         seen_objects.append((kind, name))
         if kind in {"index", "trigger"}:
-            _str(item["attached_to"], path + ".attached_to")
+            attached_to = _str(item["attached_to"], path + ".attached_to")
+            attached_references.append((kind, name, attached_to))
         elif item["attached_to"] is not None:
             _fail(path + ".attached_to", "must be null for object types other than index or trigger")
         requiredness = _enum(item["requiredness"], path + ".requiredness", {"REQUIRED", "OPTIONAL", "FORBIDDEN"})
@@ -549,6 +552,10 @@ def _validate_manifest(payload: Any) -> None:
             if not isinstance(item["canonical_definition"], dict):
                 _fail(path + ".canonical_definition", "must be an object")
             _validate_canonical_definition(kind, item["canonical_definition"], path + ".canonical_definition")
+            if kind == "sequence":
+                canonical_owner_references.append((kind, name, item["canonical_definition"]["table_name"]))
+            elif kind == "shadow_table":
+                canonical_owner_references.append((kind, name, item["canonical_definition"]["owning_virtual_table"]))
             _sha(item["definition_sha256"], path + ".definition_sha256")
             # Shape is checked here; canonical parser identity and semantic equivalence remain registry-gated.
             unsupported.append(f"{path}.canonical_definition requires the approved versioned canonical parser profile (G4/G10)")
@@ -563,6 +570,24 @@ def _validate_manifest(payload: Any) -> None:
             unsupported.append(path + ".allowed_variances requires the approved versioned field-path allowlist (G4)")
     if seen_objects != sorted(set(seen_objects), key=lambda pair: (pair[0].encode("utf-8"), pair[1].encode("utf-8"))):
         _fail("payload.expected_inventory.objects", "descriptors must be unique and sorted by (object_type, object_name)")
+
+    object_types_by_name: dict[str, set[str]] = {}
+    for object_type, object_name in seen_objects:
+        object_types_by_name.setdefault(object_name, set()).add(object_type)
+    for source_type, source_name, target_name in attached_references:
+        allowed_targets = {"table"} if source_type == "index" else {"table", "view"}
+        if not object_types_by_name.get(target_name, set()).intersection(allowed_targets):
+            _fail(
+                f"payload.expected_inventory.{source_type}:{source_name}.attached_to",
+                "must reference an inventoried table (index) or table/view (trigger)",
+            )
+    for source_type, source_name, target_name in canonical_owner_references:
+        allowed_target = "table" if source_type == "sequence" else "virtual_table"
+        if allowed_target not in object_types_by_name.get(target_name, set()):
+            _fail(
+                f"payload.expected_inventory.{source_type}:{source_name}.canonical_definition",
+                f"must reference an inventoried {allowed_target}",
+            )
 
     # Validate the complete structural invariant contract before applying the G2 registry gate.
     invariant_ids: set[str] = set()
