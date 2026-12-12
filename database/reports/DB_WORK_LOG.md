@@ -115,3 +115,11 @@
 - **Change:** UNIQUE, FOREIGN_KEY and initially-deferred table fixtures now use matching PK ordinal metadata and raw DDL strings, isolating the intended assertion instead of relying on unrelated schema contradictions.
 - **Latest verified schema/test blobs:** `9d2b331e4ad8a4826950c10767eecf174a7008c6`; `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`.
 - **Verification:** no tests run by assistant; owner test run pending.
+
+
+## DB-WL-011 — Latest Amendment 2 matrix/hash reconciliation (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002.
+- **Outcome:** Matrix now points to the latest schema and test blobs after the rowid, variance-result, integrity FAIL and table fixture corrections.
+- **Verified blobs:** schema `9d2b331e4ad8a4826950c10767eecf174a7008c6`; tests `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`; matrix `bad5a96a1790a60c09948c4a366891a3f1123c8c`.
+- **Verification:** documentation/hash reconciliation only; owner test run pending.
