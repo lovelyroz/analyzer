@@ -43,3 +43,13 @@
 - **Verified blobs:** schema `e95a3d492291b682886895a5e279e9c36011d57b`; tests `a1312d1ac6346e5d47bbafe4d736f5e5d599a95a`.
 - **Verification:** no tests run by assistant; owner test result pending.
 - **Authority:** no Task 038 criterion status or Master Packet dashboard change.
+
+
+## DB-WL-003 — Amendment 2 Report result consistency gating (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2, with criterion 7 cross-artifact result consistency support.
+- **Outcome:** Prevent internally contradictory Report claims: EXACT_MATCH now requires all object results MATCH, all data-invariant and integrity checks PASS, and an EXACT baseline. EXPLAINED_VARIANCE has a similarly bounded permitted result set. foreign_key_check PASS/FAIL status must agree with preserved rows.
+- **Regression coverage:** five focused tests for object mismatch, failed data invariant, and foreign-key PASS/FAIL row consistency.
+- **Verified blobs:** schema `eab386475b6c8d9e5731092279eeaffb3e25e2bd`; tests `7c4a0962b6ebd4d273dca7c512006b83db2d7bf1`.
+- **Verification:** owner-run focused suite pending; no assistant test execution.
+- **Task status:** unchanged pending owner verification and full Amendment 2 clause reconciliation.
