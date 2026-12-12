@@ -604,3 +604,13 @@ Created `DB_IMPL_002_AMENDMENT_2_CLAUSE_TO_CODE_MATRIX_V1.md` mapping §§14.1�
 - Schema blob: `37a1ca5e6531f35a9b93173bbd3a1be82a2e6f57`.
 - Test blob: `68e79d33b9a8926065577a2aef9ee67f05b7fc93`.
 - Matrix refreshed; its new blob is reported after verification below. No tests run by assistant.
+
+
+## 20. Integrity-check FAIL result consistency (2026-12-12)
+
+An `integrity_check` result marked FAIL must now preserve a nonempty row list that is not the successful singleton `["ok"]`. This complements the existing PASS requirement and prevents an internally contradictory status/result pair. Regression: `test_report_integrity_check_fail_requires_non_ok_result_rows`.
+
+- Schema blob: `9d2b331e4ad8a4826950c10767eecf174a7008c6`.
+- Test blob: `db12c3e7c06e80efbb0c1559f677b7a3e32ca0ab`.
+- Matrix refresh commit: `ec7df2b40664dab3e733449b212add552c8a236c`.
+- No tests run by assistant.
