@@ -603,3 +603,32 @@
 - **Source blob identities:** `companies/fiscal_calendar_service.py` `4f73aa30ae91c82f6e1ac658318b56a3a2409c3e`; `companies/fiscal_year.py` `da88d04bfb2de9ba9eb42263c47a1522ee37f4f8`; `companies/service.py` `0596dcae26440d4320098670abff75161ea34cdd`; `core/database.py` `ef9cd838ffabb55195abc45158388d3da9d5dff5`; `core/financial_value_policy.py` `c5110076e69430b034e089a85e0826f8d0673ee2`; `core/jalali.py` `d9d88c9a000dbc4644f578d3b9bcd79995dea8be`; `core/point_in_time.py` `d41af8d76d485d644d04d5fbf6ebaa5db8383938`; `decision/__init__.py` `ae96300acadd1317f02a581cb840cb335d29db3f`; `decision/engine.py` `b15bb1ff0f030b0547b105893d500aac704ec688`; `decision/rules.py` `af7e3df2d0820828429ad47537f78cf03bf66738`; `decision/schema.py` `4aeade3e8c16218535e1dce7c00a818fcabb2b76`; `decision/service.py` `23bbe59760a9f84885224bef24200ef1252e4974`; `evaluation/__init__.py` `e0d5e03b8632449db8c15ef19ef9021d34de4caf`; `evaluation/aggregate.py` `0a4d4505f556e90ad7f7501e5aded9b68404750b`; `evaluation/artifact.py` `0d23e8231915fd4e1377675d6db557cf31c7923b`; `evaluation/metrics.py` `cc9b5c4cb8e523ac51ac3ed926fc7ae2088df46f`.
 - **Disposition:** Adds 16 modules to the explicit source classification. Task 001 remains open; no status or acceptance checkbox changes.
 - **Verification boundary:** GitHub source inspection only. No DB opened, UI launched, analytics executed, migration/test run, or code/schema/data changed.
+
+
+## DB-WL-036 — Evaluation pipeline and Forecast/KPI read-boundary classification (2026-12-12)
+
+- **Task:** 001 / Batch A; explicit classification of 16 modules across Evaluation, Forecast and KPI.
+- **Evaluation completion (4):**
+  - `evaluation/observation.py` — constructs immutable evaluation observation carriers and first-known-outcome/PIT-safe binding logic; no DB/session dependency.
+  - `evaluation/pipeline.py` — composes authorized observation, aggregation and reliability layers from caller-supplied data; no DB/session dependency observed.
+  - `evaluation/reliability.py` — fail-closed reliability/calibration governance and OOS boundary; no DB persistence.
+  - `evaluation/schema.py` — result/provenance dataclasses and selection contract; no DB dependency.
+- **Forecast package and computation (5):**
+  - `forecast/__init__.py` — re-exports Stage 5 schema, driver, engine and service API.
+  - `forecast/adapter.py` — pure Stage 4 TrendResult-to-Stage 5 context adapter; no DB dependency.
+  - `forecast/builder.py` — pure weighted-average share-count builder over supplied model-shaped records; no session ownership.
+  - `forecast/drivers.py` and `forecast/engine.py` — pure Stage 5 scenario/forecast computation and result construction; no DB/session dependency observed.
+- **Forecast DB reads and orchestration (4):**
+  - `forecast/canonical_adapter.py` — Session-injected canonical BANK bridge; reads approved metric/company identity, fiscal calendar, canonical share history and canonical facts, then builds forecast inputs; no writes/commit observed.
+  - `forecast/canonical_queries.py` — Session-injected Jalali-native PIT readers for canonical share history and canonical financial facts/period/dimension data; read-only.
+  - `forecast/queries.py` — Session-injected legacy Stage 1 readers for Company/Industry, FinancialMetric, NormalizedFinancialFact, FinancialPeriod, ReportVersion, ShareCountHistory and CorporateAction; read-only.
+  - `forecast/service.py` — caller-Session orchestration for both forecast path composition and computation; docstring explicitly says it returns results without persistence and caller owns transaction.
+- **Forecast contract (1):**
+  - `forecast/schema.py` — dataclass/result/input-reference contract; no DB dependency.
+- **KPI package and canonical bridge (2):**
+  - `kpi/__init__.py` — public exports of KPI engines/schema/helpers.
+  - `kpi/canonical_adapter.py` — Session-injected opt-in canonical BANK bridge; reads canonical forecast inputs/approved bindings and adapts them for KPI computation; no persistence observed.
+- **Task 001 implications:** Forecast still has parallel legacy and canonical read paths. The canonical adapter is opt-in and its presence does not prove that the legacy path has been de-authorized or that downstream callers have migrated. Forecast service owns no transaction and writes no forecast outputs. Evaluation is computation/governance, not persistence. These observations reinforce G-001 and reduce ambiguity in the Forecast downstream caller map.
+- **Source blob identities:** `evaluation/observation.py` `95b1441ab7648746b3e2aae639005fd4bdf33bae`; `evaluation/pipeline.py` `c18ab9a742c9a8ce0d8365e9bb7149de29304b18`; `evaluation/reliability.py` `29ba5ba9692d32ea27a32b53059f4401bdbf9144`; `evaluation/schema.py` `9991d5c1410de845b29a300f84e7611a8fdb748f`; `forecast/__init__.py` `7e11bbb784a5718fc7fccf94e02eafb19b3b5e7f`; `forecast/adapter.py` `1e2e80d85911435f86591434caa307497f2fd879`; `forecast/builder.py` `d2229fa0ab419fbb69b72aee3c64c005c07ee797`; `forecast/canonical_adapter.py` `b446dbc90e4af458d4a427398ef0f0709fe91aa3`; `forecast/canonical_queries.py` `b019b67f29ce674a652d0ae7fae10000642d70e3`; `forecast/drivers.py` `a95509c45046116bccb4c8d192d4855869e3bc8a`; `forecast/engine.py` `de14a46be640fb742deb4fba7829619ca97bf921`; `forecast/queries.py` `da90d76270bcac4aca516227b83c2ae8d7b58ae1`; `forecast/schema.py` `1b1d170e7da16417eb0dad63b22637a7f70948b6`; `forecast/service.py` `ef714e6f72264fe30e4d21de989bc1723225bf2b`; `kpi/__init__.py` `f1406378ed3197540137a4d5a8d9ee8e8ea3577e`; `kpi/canonical_adapter.py` `3a79c446cf93f75f479ebfe699f99c83985cc453`.
+- **Disposition:** Adds 16 modules to the explicit source classification. Task 001 remains open; no status or acceptance checkbox changes.
+- **Verification boundary:** GitHub source inspection only. No DB opened, forecast/evaluation/KPI computation executed, migration/test run, or code/schema/data changed.
