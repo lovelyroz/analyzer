@@ -545,3 +545,18 @@ The validator now requires `origin` to be a string and preserves its exact value
 - Test blob: `a1312d1ac6346e5d47bbafe4d736f5e5d599a95a`.
 - Tests were not run by the assistant; owner verification remains pending.
 - This is a structural evidence-preservation correction, not a change to SQLite runtime support or the seven-value object taxonomy.
+
+
+## 15. Amendment 2 Report result consistency — complete cross-field gating increment (2026-12-12)
+
+Further review of Amendment 2 §14.7 and the base Report match-result precedence exposed additional combinations that could otherwise be represented inconsistently:
+
+- `EXACT_MATCH` now requires every data invariant result to be PASS, every integrity check to be PASS, the baseline comparison to be EXACT, and every object result to be MATCH.
+- `EXPLAINED_VARIANCE` now requires passing data/integrity checks, an EXACT baseline, and object results limited to MATCH or EXPLAINED_VARIANCE.
+- A foreign-key integrity result marked PASS must have an empty ordered rows array; FAIL must preserve at least one violation row. Raw row values and order remain unchanged.
+- Regression tests cover object MISMATCH with EXACT_MATCH, failed data invariant with EXACT_MATCH, and inconsistent foreign_key_check PASS/FAIL row sets.
+
+The earlier DB-WL-001 note described only the first cross-field gating increment. This section supersedes that limited implementation description for the current schema revision. No tests were run by the assistant; owner execution remains required.
+- Schema blob: `eab386475b6c8d9e5731092279eeaffb3e25e2bd`.
+- Test blob: `7c4a0962b6ebd4d273dca7c512006b83db2d7bf1`.
+- Scope remains structural artifact validation; no semantic registry or Recovery authority is introduced.
