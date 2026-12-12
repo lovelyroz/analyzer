@@ -937,6 +937,11 @@ def _validate_report(payload: Any) -> None:
                     "payload.integrity_results.integrity_check.rows",
                     'PASS requires the exact successful result ["ok"]',
                 )
+            if check_status == "FAIL" and (not rows or rows == ["ok"]):
+                _fail(
+                    "payload.integrity_results.integrity_check.rows",
+                    "FAIL requires a nonempty preserved result other than [\"ok\"]",
+                )
         else:
             if check_status == "PASS" and rows:
                 _fail(
