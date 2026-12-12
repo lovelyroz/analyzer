@@ -774,3 +774,46 @@
 - **Source blob identities:** `test_stage8_market.py` `84e6c28b565cf9821b3e3e3ab6e55c2b4289e2dd`; `test_stage8_market_parameters.py` `3a4ed42bf7536941cb96076dbb33a70f1743e521`; `test_stage8_market_service.py` `b78085960d55ef68046f4698d2b8d0dd1fa6f8d5`; `test_stage9_decision.py` `6e352ecfa290d8bf9fac4d12487c6b4776319b6c`; `test_task017_model_constraints.py` `55de6cfa28f9b41b4d6b2043e9348d8e7d7d15c9`; `test_template_catalog_repository.py` `c884e76b89d558c2807df7218d1aa7e3f3de06e7`.
 - **Disposition:** 70/70 test files and 217/217 Python files under `src/` are classified at the source-file level. No Task status or acceptance checkbox changes.
 - **Verification boundary:** GitHub tree/source inspection only. No pytest command or test, migration, DB, UI, engine or CLI was executed; no installed DB/schema/data/code changed.
+
+
+## DB-WL-042 — Active ORM table inventory and model-to-migration lineage crosswalk (source-level) (2026-12-12)
+
+- Task: 001 / Batch A; second-pass reconciliation of all 13 src/models/*.py modules against the two MigrationRunner lineages.
+- Model inventory: the 13 model modules declare 44 mapped tables: 42 active tables on src.core.database.Base plus 2 historical Forecast tables on isolated LegacyForecastBase. The two legacy tables are forecast_versions and forecast_input_refs; they are intentionally not in active Base metadata and are created only by historical migration 7, then removed by migration 8 / final migration 18 or 19.
+- 42 active table names by module:
+  - audit.py (1): ingestion_runs.
+  - canonical.py (11): canonical_approvals, canonical_identity_bindings, canonical_company_fiscal_calendars, canonical_ingestion_audits, canonical_reports, canonical_report_versions, canonical_financial_periods, canonical_dimension_sets, canonical_dimension_members, canonical_financial_facts, canonical_fact_provenance.
+  - canonical_share.py (2): canonical_share_observations, company_software_lifecycle.
+  - entity.py (2): industries, companies.
+  - fx.py (2): fx_rates, fx_conversion_rules.
+  - market.py (1): market_daily.
+  - normalized.py (7): raw_financial_facts, financial_metrics, mapping_rules, mapping_decisions, normalized_financial_facts, derived_financial_facts, derived_financial_fact_inputs.
+  - normalized_provenance.py (1): normalized_financial_fact_inputs.
+  - period.py (1): financial_periods.
+  - report.py (2): reports, report_versions.
+  - share_action.py (2): share_count_history, corporate_actions.
+  - template_catalog.py (10): canonical_report_types, company_table_template, company_table_template_version, template_worksheet, template_layout_node, template_node_range, template_header_binding, template_header_cell, template_column_slot, template_extraction_span.
+  - forecast.py (2 legacy only): forecast_versions, forecast_input_refs on isolated metadata; not counted among 42 active tables.
+- Clean-install lineage (v1–v18) model/DDL mapping:
+  - v1 baseline_schema: Base.metadata.create_all for active non-canonical tables, explicitly excluding canonical, canonical-share and template-catalog tables.
+  - v2 mapping_and_derived_schema: adds legacy mapping/derived columns and creates mapping_rules, mapping_decisions, derived_financial_facts, derived_financial_fact_inputs from Base metadata.
+  - v3 normalized_fact_multi_source_provenance: creates normalized_financial_fact_inputs from Base metadata.
+  - v4 one_current_report_version: migration-only partial unique index uq_report_current_version on report_versions(report_id) where is_current_version=1.
+  - v5/v6: add Jalali component columns to market_daily and fx_rates; v6 also establishes the FX-side model/migration compatibility path.
+  - v7: creates only forecast_versions and forecast_input_refs from LegacyForecastBase; v8 drops both in child-first order.
+  - v9 canonical_jalali_excel_writer: creates canonical table set from active Base metadata, but creates canonical_approvals with explicit SQL; preflights duplicate Company ticker/CODAL symbols and adds migration-only Company unique indexes.
+  - v10 market_fx_approval_scope_schema: SQLite-only FX table rebuild for EXCHANGE_CENTER check compatibility; adds approval scope/provenance compatibility columns when missing; creates Jalali Market/FX partial unique indexes and INSERT/UPDATE completeness triggers.
+  - v11 canonical_share_history: creates canonical_share_observations and company_software_lifecycle from Base metadata; adds append-only, use-start immutability, effective-date and supersession triggers.
+  - v12 valid_jalali_and_derived_input_guards: SQLite-only preflight of existing dates/duplicates; adds two source-role partial unique indexes for derived_financial_fact_inputs and Jalali validity/order triggers for Market, FX, canonical periods, share observations and software lifecycle.
+  - v13 company_report_template_catalog: creates ten template/report-type tables from model metadata, seeds the two controlled ReportTypes, adds canonical_report_versions.template_version_id if missing, and installs report-type/template lifecycle/layout guards.
+  - v14/v15: SQLite-only template catalog trigger hardening and mutation guards; no new ORM table declaration is introduced.
+  - v16: adds canonical_financial_facts.value_conversion_policy if missing and INSERT/UPDATE triggers enforcing policy-to-Metric-type consistency.
+  - v17: SQLite-only company_table_template rebuild to add COMPANY/INDUSTRY scope, BANK shared template scope, associated partial unique indexes and guards; preserves prior FK violation set and restores FK PRAGMA.
+  - v18: final guarded removal of retired Forecast output tables after FK/view/trigger dependency inspection.
+- Legacy-v9 continuation lineage (v10–v19): reuses the same migration functions but renumbers and renames them: canonical schema at v10, Market/FX scope at v11, share history at v12, Jalali/derived guards at v13, template catalog at v14, hardening at v15/v16, conversion policy at v17, shared BANK scope at v18, final Forecast removal at v19. This is a separate history identity; the two lineages must not be collapsed into one version-number assertion.
+- Model declarations vs migration-only enforcement: model metadata expresses PK/FK, named UNIQUE/CHECK, partial indexes and selected SQLite predicates. Additional database behavior exists only in migration SQL: trigger-enforced append-only/lifecycle/approval/template immutability and cross-table rules, migration-only partial indexes, historical column ALTERs/rebuilds, report-type seed rows and Forecast output removal. Base.metadata.create_all alone is therefore not an equivalent substitute for MigrationRunner.
+- Known schema-compatibility seams: canonical_approvals.scope_json is explicitly added/ensured by v10 although the model declares it; canonical_report_versions.template_version_id is introduced/ensured by v13 after the template version table exists; v10 compatibility/rebuild logic is dialect-specific; v12/v13/v16/v17 explicitly reject non-SQLite. These are source-defined migration seams, not evidence of any installed database's current columns or constraints.
+- Constraint declaration inventory cross-reference: prior DB-WL-024 source counts remain the model-declaration baseline (42 PK declarations, 70 FK declarations, 38 named UniqueConstraint, 16 inline unique=True, 75 CheckConstraint, 9 explicit Index declarations). This entry maps table and migration ownership; it does not claim a live PRAGMA/Inspector inventory or exhaustive semantic review of every expression.
+- Source blob identities: audit.py 4d2c57bc95dc6ffeb0fcb9a12d3303da7030ffdb; canonical.py 08dc38c1d436a8314266f40de2134221936cac22; canonical_share.py 0bec9aa7fbfa161452fcb6f345857fdcec292501; entity.py d957b06725cbdfc85134a60bde2b5ae469a5c431; forecast.py c874c8083c3b51909651354f1c7897b50a25d92f; fx.py 28f30f952f1916ea0deb30d1a5acb7a4a1cabfc2; market.py a9d180be71544146aabf3d32f6f1253a3be0f758; normalized.py 288c826ff960276d4127b129a30b806482a0e298; normalized_provenance.py 105d665af9120d8f1587f4353cb06cd078debab0; period.py 31991c414906e31a6d80d52aefaa20beb0166069; report.py 7ce0bddf3deaa971d6746e3b57a42fea6ab9999e; share_action.py 8ce45fe0fa260788214db4985572810f2b218f15; template_catalog.py 4b4dad9da98c772ee8f483c8565fbd326ef64c06; MigrationRunner aa22b39f6509f2e876cccca48c030fdfc4d2c217.
+- Disposition: reconciles all 44 ORM table declarations and both migration lineages at source level. Does not close physical schema verification, Task 013, migration acceptance or Task 001. No Task status or acceptance checkbox changes.
+- Verification boundary: GitHub source inspection only. No DB opened, no MigrationRunner executed, no migration/test run, and no schema/data/code changed.
