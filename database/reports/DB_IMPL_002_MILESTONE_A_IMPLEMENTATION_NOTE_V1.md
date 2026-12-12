@@ -560,3 +560,14 @@ The earlier DB-WL-001 note described only the first cross-field gating increment
 - Schema blob: `eab386475b6c8d9e5731092279eeaffb3e25e2bd`.
 - Test blob: `7c4a0962b6ebd4d273dca7c512006b83db2d7bf1`.
 - Scope remains structural artifact validation; no semantic registry or Recovery authority is introduced.
+
+
+## 16. Exact NOT_CHECKED-to-limitation diagnostic linkage (2026-12-12)
+
+Amendment 2 §14.7 says each `NOT_CHECKED` object result is permitted only with a corresponding limitation. The previous implementation required a nonempty limitations array, which was too weak: an unrelated limitation could satisfy the check.
+
+The validator now requires each `NOT_CHECKED` result to carry a non-null `diagnostic_code` and consumes one Report limitation with the exact same `diagnostic_code`. The multiset/count behavior prevents one limitation from being reused to justify multiple NOT_CHECKED results. A regression verifies rejection without a limitation, rejection of a mismatched diagnostic, and acceptance of a matching diagnostic.
+
+- Schema blob: `261e7485a38434d1a057669f82e462ebd8d44623`.
+- Test blob: `04a404e97c701951b350aabf070bd7e86160f0b6`.
+- Tests not run by assistant; owner verification pending.
