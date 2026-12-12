@@ -860,3 +860,58 @@
 - Source blob identities: all 13 model modules as recorded in DB-WL-042; the active declaration pass re-fetched current blobs, including canonical.py 08dc38c1d436a8314266f40de2134221936cac22, canonical_share.py 0bec9aa7fbfa161452fcb6f345857fdcec292501, normalized.py 288c826ff960276d4127b129a30b806482a0e298, template_catalog.py 4b4dad9da98c772ee8f483c8565fbd326ef64c06 and forecast.py c874c8083c3b51909651354f1c7897b50a25d92f.
 - Disposition: declaration-count reconciliation complete; exact live DDL parity and Task 013 acceptance remain open. No Task status/acceptance checkbox changes.
 - Verification boundary: GitHub source inspection only. No DB opened, no Inspector/PRAGMA executed, no migration/test run, and no schema/data/code changed.
+
+
+## DB-WL-045 — Explicit 70-column active FK crosswalk and composite FK inventory (2026-12-12)
+
+- Task: 001 / Batch A; generated a field-to-target crosswalk from the current 13 ORM model sources. This is a static declaration map, not a live PRAGMA foreign_key_list result.
+- Active direct FK count: 70; composite ForeignKeyConstraint count: 3; isolated legacy Forecast direct FK count: 4. The 70 active direct references and 3 composite constraints are kept distinct to avoid conflating SQLAlchemy column-level and table-level FK declarations.
+- Active direct FK matrix (source column → target column; source line shown):
+- canonical_identity_bindings: approval_ref → canonical_approvals.approval_ref (L37)
+- canonical_company_fiscal_calendars: company_id → companies.company_id (L45); approval_ref → canonical_approvals.approval_ref (L48)
+- canonical_ingestion_audits: ingestion_id → ingestion_runs.ingestion_id (L54)
+- canonical_reports: company_id → companies.company_id (L68)
+- canonical_report_versions: canonical_report_id → canonical_reports.canonical_report_id (L77); scenario_approval_ref → canonical_approvals.approval_ref (L83); extraction_standard_approval_ref → canonical_approvals.approval_ref (L88); template_approval_ref → canonical_approvals.approval_ref (L92); template_version_id → company_table_template_version.template_version_id (L93); supersedes_version_id → canonical_report_versions.canonical_report_version_id (L95)
+- canonical_financial_periods: company_id → companies.company_id (L107)
+- canonical_dimension_members: dimension_set_id → canonical_dimension_sets.dimension_set_id (L136); dimension_approval_ref → canonical_approvals.approval_ref (L139); value_approval_ref → canonical_approvals.approval_ref (L140)
+- canonical_financial_facts: report_version_id → canonical_report_versions.canonical_report_version_id (L147); period_id → canonical_financial_periods.period_id (L148); metric_id → financial_metrics.metric_id (L149); dimension_set_id → canonical_dimension_sets.dimension_set_id (L150)
+- canonical_fact_provenance: fact_id → canonical_financial_facts.fact_id (L176)
+- canonical_share_observations: company_id → companies.company_id (L14); supersedes_observation_id → canonical_share_observations.share_observation_id (L23)
+- company_software_lifecycle: company_id → companies.company_id (L46)
+- industries: parent_industry_id → industries.industry_id (L17)
+- companies: industry_id → industries.industry_id (L27)
+- market_daily: company_id → companies.company_id (L9)
+- raw_financial_facts: company_id → companies.company_id (L27); report_version_id → report_versions.report_version_id (L28); period_id → financial_periods.period_id (L29)
+- financial_metrics: industry_id → industries.industry_id (L47); parent_metric_id → financial_metrics.metric_id (L49)
+- mapping_decisions: raw_fact_id → raw_financial_facts.raw_fact_id (L86); metric_id → financial_metrics.metric_id (L87); mapping_rule_id → mapping_rules.mapping_rule_id (L88)
+- normalized_financial_facts: company_id → companies.company_id (L122); period_id → financial_periods.period_id (L123); metric_id → financial_metrics.metric_id (L124); raw_fact_id → raw_financial_facts.raw_fact_id (L125); mapping_decision_id → mapping_decisions.mapping_decision_id (L126); source_report_version_id → report_versions.report_version_id (L128)
+- derived_financial_facts: company_id → companies.company_id (L148); period_id → financial_periods.period_id (L149); metric_id → financial_metrics.metric_id (L150); source_report_version_id → report_versions.report_version_id (L154)
+- derived_financial_fact_inputs: derived_fact_id → derived_financial_facts.derived_fact_id (L175); normalized_fact_id → normalized_financial_facts.fact_id (L176); derived_input_fact_id → derived_financial_facts.derived_fact_id (L177)
+- normalized_financial_fact_inputs: normalized_fact_id → normalized_financial_facts.fact_id (L14); raw_fact_id → raw_financial_facts.raw_fact_id (L19); mapping_decision_id → mapping_decisions.mapping_decision_id (L24)
+- financial_periods: company_id → companies.company_id (L19)
+- reports: company_id → companies.company_id (L26); financial_period_id → financial_periods.period_id (L30); original_report_id → reports.report_id (L32)
+- report_versions: report_id → reports.report_id (L41); supersedes_version_id → report_versions.report_version_id (L46)
+- share_count_history: company_id → companies.company_id (L9)
+- corporate_actions: company_id → companies.company_id (L24)
+- company_table_template: company_id → companies.company_id (L44); industry_code → industries.industry_code (L45); report_type_id → canonical_report_types.report_type_id (L47)
+- company_table_template_version: template_id → company_table_template.template_id (L70); approval_ref → canonical_approvals.approval_ref (L83)
+- template_worksheet: template_version_id → company_table_template_version.template_version_id (L141)
+- template_node_range: node_id → template_layout_node.node_id (L209)
+- template_header_binding: node_id → template_layout_node.node_id (L234); source_node_id → template_layout_node.node_id (L236)
+- template_header_cell: node_id → template_layout_node.node_id (L252)
+- template_column_slot: node_id → template_layout_node.node_id (L267)
+- template_extraction_span: node_id → template_layout_node.node_id (L286)
+- Composite FK constraints:
+- company_table_template_version: (supersedes_version_id, template_id) → (company_table_template_version.template_version_id, company_table_template_version.template_id) (src/models/template_catalog.py:L89)
+- template_layout_node: (worksheet_id, template_version_id) → (template_worksheet.worksheet_id, template_worksheet.template_version_id) (src/models/template_catalog.py:L178)
+- template_layout_node: (parent_node_id, worksheet_id) → (template_layout_node.node_id, template_layout_node.worksheet_id) (src/models/template_catalog.py:L183)
+- Isolated legacy Forecast references (excluded from active Base count):
+- forecast_versions.company_id → companies.company_id (src/models/forecast.py:L48)
+- forecast_versions.forecast_period_id → financial_periods.period_id (src/models/forecast.py:L49)
+- forecast_input_refs.forecast_version_id → forecast_versions.forecast_version_id (src/models/forecast.py:L108)
+- forecast_input_refs.report_version_id → report_versions.report_version_id (src/models/forecast.py:L114)
+- Interpretation: this closes the source-level field-to-target map for every inline FK in active models. Explicit ondelete actions remain as inventoried in DB-WL-044; omitted ondelete uses default behavior. Composite FK scope restrictions in Template Catalog are material: same-template supersession, same-worksheet/version ownership and same-worksheet parent-node ownership cannot be reduced to independent scalar FK references.
+- Remaining work: inspect all 38 active UniqueConstraint, 16 inline unique declarations, 75 CheckConstraint expressions and 9 Index declarations table-by-table against migration DDL and both lineages; then owner-provided physical schema inventory is still required for actual parity. This entry does not prove that the installed DB has these constraints.
+- Source identity: current 13 model module blobs listed in DB-WL-042; current MigrationRunner blob aa22b39f6509f2e876cccca48c030fdfc4d2c217.
+- Disposition: closes the active model FK source crosswalk only; Task 001 and Task 013 remain open. No Task status/acceptance checkbox changes.
+- Verification boundary: GitHub source inspection only. No DB opened, no SQLAlchemy Inspector/PRAGMA or MigrationRunner executed, no tests run, no schema/data/code changed.
