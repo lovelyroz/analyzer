@@ -166,3 +166,14 @@
 - **Inventory finding:** the dashboard reports 38 Tasks (12 DONE / 26 PARTIAL), while the currently extractable checklist snapshot contains 34 unique IDs (11 DONE / 23 PARTIAL). This three-task and DONE-count discrepancy must be reconciled before final redesign inventory; no missing IDs are invented and no dashboard count is silently changed.
 - **Next outcome:** complete the authoritative task inventory and dependency-based redesign of every remaining Database Task, preserving IDs and approved scope.
 - **No implementation change:** this entry records process/design decisions only; no code, ORM, schema, migration, operational data or tests were changed/run.
+
+
+## DB-WL-016 — Initial outcome-first redesign inventory and workstream map (2026-12-12)
+
+- **Artifact:** database/reports/DB_OUTCOME_FIRST_REMAINING_TASK_REDESIGN_V1.md.
+- **Outcome:** Initial six-cluster execution map created for all identified remaining Database work: current-state evidence; BANK semantic/feed standards; canonical temporal/ingestion contracts; safe physical schema/migrations; real ingestion/downstream acceptance; final exit certification.
+- **Identified partial IDs:** 001–005, 007–013, 016–017, 019–023, 025–027, 033, 035 (24 IDs). Task 034 is DONE; Task 038 is DONE.
+- **Inventory discrepancy:** current checklist extraction found 34 IDs (11 DONE / 23 PARTIAL); additional full-text sections establish Task 034 DONE and Task 035 PARTIAL, producing 36 identified IDs (12 DONE / 24 PARTIAL). Dashboard still states 38 (12 DONE / 26 PARTIAL). Two task identities remain unlocated; final task-by-task rewrite is intentionally gated on resolving this discrepancy.
+- **Corrections:** Master Packet §9.220 now accurately states that zErrors.md is an error-only log and the owner cleared it; successful test output is recorded in chat and not required in zErrors.md.
+- **Official method:** outcome-first adoption is in Master Packet §2.1/§9.221; this entry and the redesign map do not change Task status.
+- **No code or DB change:** no code, ORM, schema, migration, operational DB or data changed; no tests run by assistant.
