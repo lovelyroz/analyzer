@@ -272,9 +272,14 @@ def test_table_primary_key_ordinals_must_be_contiguous_and_match_constraint():
         },
     }]
     _validate_canonical_definition("table", definition, "synthetic")
+    second_column = dict(definition["columns"][0])
+    second_column["ordinal"] = 1
+    second_column["name"] = "other"
+    second_column["primary_key_ordinal"] = 0
+    definition["columns"].append(second_column)
     definition["constraints"][0]["details"]["key_terms"][0]["column_name"] = "other"
     definition["constraints"][0]["columns"] = ["other"]
-    with pytest.raises(ArtifactInputError, match="must reference only declared table columns"):
+    with pytest.raises(ArtifactInputError, match="PRIMARY_KEY key_terms must agree"):
         _validate_canonical_definition("table", definition, "synthetic")
 
 
