@@ -13,7 +13,7 @@ All supporting database-design documents, audit reports, working checklists, dic
 
 **ORM:** SQLAlchemy
 
-**Architecture reference schema version:** 8 (historical contract baseline; repository runner now defines migrations through version 10)
+**Repository source migration lineages (snapshot 2026-12-13):** clean install v1–v18; historical-v9 continuation v10–v19. These are source-defined paths only and do not establish the version or integrity of any installed database.
 
 This document is reopened for review. The decisions explicitly recorded as reviewed/approved below are the current working contract; sections not yet audited remain provisional. Earlier V1 / V1.1 / V1.2 references are historical context and do not override the decisions recorded here. The database stores selected canonical financial inputs and minimal provenance, not raw financial statement rows; backend services own runtime calculations and analytical outputs. This contract supports Stages 2–9 without persisting calculated analytical results.
 
@@ -521,8 +521,8 @@ OTHER_* is a controlled classification option for in-scope miscellaneous financi
 The canonical CODAL financial-input layer stores accepted source-reported inputs, not recalculated amounts. The numeric storage policy below applies to persisted numeric inputs across the V1 database; domain-specific unit handling is stated separately.
 
 - **Owner numeric-storage decision (2026-11-13):** SQLite3 is the V1 target and persisted numeric inputs use SQLite INTEGER. V1 does not require fractional precision. Parse source numeric text with decimal arithmetic (Decimal), never binary floating point, and apply decimal ROUND_HALF_UP once at ingestion (nearest integer; exact ties away from zero). This is an explicit precision reduction and supersedes the earlier requirement to preserve source fractional scale/precision. Reject values outside SQLite's signed 64-bit integer range; never wrap, truncate, or store an approximate substitute. SQLAlchemy mapping, boundary behavior, and round-trip tests are finalized under DB-MIG-001. This decision does not authorize rewriting existing values without a separately approved, safe migration plan.
-- For CODAL FinancialFact, preserve the source-reported financial meaning, sign, unit, currency, and measurement basis. No automatic Toman/Rial conversion, unit conversion, currency conversion, scaling, or sign change is authorized for CODAL facts. Any required conversion for a later calculation belongs to the relevant runtime calculation contract and must not alter the stored source input.
-- **FX-specific approved exception:** FX source rates are supplied in Toman, while the canonical stored and analytical rate is Rial. Convert Toman to Rial by multiplying the source Decimal value by exactly 10 before applying ROUND_HALF_UP once to the resulting Rial value. Do not round the Toman source value first and then multiply. Preserve the original source amount and source unit (Toman) in the FX provenance/metadata, while the canonical stored rate and its unit are Rial. This is the only V1 automatic input-unit conversion exception; it does not authorize conversion for market prices, trading volume/value, share counts, CODAL facts, or other inputs.
+- For CODAL FinancialFact, preserve source identity, meaning, sign, currency and measurement basis. Monetary statement amounts have the owner-approved source scale of million Rial and are converted to canonical Rial for persistence by multiplying the Decimal source amount by exactly 1,000,000, then applying ROUND_HALF_UP once and enforcing signed-int64 bounds. Preserve source amount/unit in provenance. No additional FX conversion is applied to amounts already stated as Rial-equivalent. This monetary scaling rule does not apply to EPS/per-share, percentages, share counts, transaction counts or other non-monetary values. No other unit/currency conversion or sign change is authorized for CODAL facts.
+- **FX-specific approved rule (owner-confirmed 2026-11-19):** `EXCHANGE_CENTER` source rates are Rial/USD and are stored without unit conversion. `FREE_MARKET` source rates are Toman/USD and are multiplied by exactly 10 to canonical Rial/USD. Preserve the original source amount and unit in provenance; use Decimal and apply ROUND_HALF_UP once at the canonical INTEGER boundary. Do not apply ×10 to EXCHANGE_CENTER. This rate-type-specific rule supersedes the earlier all-Toman FX wording.
 - A source-reported numeric zero is a genuine value and must remain distinguishable from any synthetic fallback.
 - A known blank or unusable source value is NULL/unknown; it must never be silently coerced to zero. If an expected-but-blank input is represented in the canonical contract, its state must explicitly identify it as missing and its value must remain NULL.
 - ZERO_FALLBACK is the only approved synthetic-value exception and is restricted to product sales amount under Master Packet Section 3.5. It resolves to numeric zero only under the exact approved conditions and must carry a distinct origin/state plus an ingestion warning. It must not be generalized to other metrics or input domains.
@@ -907,9 +907,15 @@ Production/schema evolution uses the versioned migration runner:
 | 8 | `remove_forecast_output_persistence` |
 | 9 | `canonical_jalali_excel_writer` |
 | 10 | `market_fx_approval_scope_schema` |
-| 11–18 | Subsequent clean-lineage migrations through canonical value conversion policy (see `src/migrations/runner.py`) |
+| 11 | `canonical_share_history_and_company_lifecycle` |
+| 12 | `jalali_date_guards_and_derived_input_uniqueness` |
+| 13 | `company_report_template_catalog` |
+| 14–15 | Template catalog structural/lifecycle hardening |
+| 16 | `canonical_value_conversion_policy` |
+| 17 | `shared_bank_template_scope` |
+| 18 | `protected_forecast_output_persistence_removal` |
 
-Migrations are ordered and lineage-specific. The clean lineage runs 1–18; the historical-v9 continuation runs 10–19 and is not interchangeable with the clean lineage. Migration names and lineage offsets are defined by the current runner. Existing source values must not be silently rewritten. This source snapshot does not prove which lineage, version, or constraints exist in any installed database. Migration 8's removal of forecast-output persistence is consistent with the runtime-only analytical-output policy.
+Migrations are ordered and lineage-specific. The clean lineage runs 1–18; the historical-v9 continuation runs 10–19 and is not interchangeable with the clean lineage. The historical continuation's version 10 corresponds to clean-lineage version 9, and its version 19 corresponds to clean-lineage version 18; its exact version/name ledger is defined by `src/migrations/runner.py` and the Master Packet's source-lineage inventory. Existing source values must not be silently rewritten. This source snapshot does not prove which lineage, version, or constraints exist in any installed database. Migration 8's removal of forecast-output persistence is consistent with the runtime-only analytical-output policy.
 
 ### DB-IMPL-001 — canonical BANK Excel persistence implementation (2026-11-21)
 
@@ -945,7 +951,7 @@ The owner's use of "text" refers to literal cell content, not Excel's string sto
 - Blank remains distinct from empty text and numeric zero.
 - Formula cells are prohibited. The reader must reject them deterministically and must never evaluate formulas or substitute cached formula results.
 - Boolean, date-typed, and Excel error cells remain unsupported unless a separate owner decision explicitly admits them.
-- Formula/cache DTO fields and the OOXML numeric-token sidecar remain outside V1. Numeric values are retained as exposed by the selected openpyxl profile; later numeric interpretation/validation handles financial parsing rules.
+- Formula-related DTO/cache fields are unnecessary in V1 because formula cells are rejected at structural reading. Numeric values are retained as exposed by the selected openpyxl profile; later numeric interpretation/validation handles financial parsing rules. The OOXML numeric-token sidecar remains outside V1.
 - The transient DTO distinguishes `PRESENT_TEXT` and `PRESENT_NUMBER`. Structural table detection treats both as populated literal cells, while header/title text fragments remain text-only.
 
 This section supersedes any earlier wording in this document or supporting reports that says all populated cells must be Excel string-typed or that numeric-typed cells violate the source contract. This is a clarification of the original owner intent, not a new relaxation of the requirement.
