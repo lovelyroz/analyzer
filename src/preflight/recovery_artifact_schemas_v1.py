@@ -242,10 +242,23 @@ def _validate_history_observation(history: Any) -> None:
     if parsed_ordinals != parseable_ordinals:
         _fail(p + ".parsed_rows", "must project every unambiguous raw row exactly once and in raw order")
     _enum(item["read_status"], p + ".read_status", {"READ", "ABSENT", "ERROR"})
-    _enum(item["classification"], p + ".classification", {
+    classification = _enum(item["classification"], p + ".classification", {
         "EMPTY_DATABASE", "KNOWN_CLEAN", "KNOWN_LEGACY_V9", "HISTORY_ABSENT_SCHEMA_PRESENT",
         "HISTORY_PARTIAL_OR_MALFORMED", "UNKNOWN_SCHEMA", "UNREADABLE_OR_UNSTABLE",
     })
+    parseable_versions = [
+        raw_rows[ordinal]["version_value"] for ordinal in parseable_ordinals
+    ]
+    has_duplicate_versions = len(parseable_versions) != len(set(parseable_versions))
+    has_malformed_rows = len(parseable_ordinals) != len(raw_rows)
+    if (
+        (has_duplicate_versions or has_malformed_rows)
+        and classification not in {"HISTORY_PARTIAL_OR_MALFORMED", "UNKNOWN_SCHEMA"}
+    ):
+        _fail(
+            p + ".classification",
+            "duplicate versions or malformed raw rows require HISTORY_PARTIAL_OR_MALFORMED or UNKNOWN_SCHEMA",
+        )
     _strings(item["legacy_prefix_evidence_ids"], p + ".legacy_prefix_evidence_ids")
     if item["diagnostic_code"] is not None:
         _str(item["diagnostic_code"], p + ".diagnostic_code")
