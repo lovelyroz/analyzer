@@ -313,6 +313,15 @@ def test_table_initially_deferred_requires_deferrable_foreign_key():
 @pytest.mark.parametrize("kind,definition", [
     ("view", {"raw_sql": "CREATE VIEW v AS SELECT 1", "select_sql": "SELECT 1"}),
     ("sequence", {"table_name": "synthetic", "sequence_value": 3}),
+    ("trigger", {
+        "attached_table": "synthetic",
+        "timing": "AFTER",
+        "event": "UPDATE",
+        "update_of_columns": ["value", "status"],
+        "when_sql": "NEW.value > 0",
+        "body_sql": "UPDATE audit SET changed = 1",
+        "raw_sql": "CREATE TRIGGER synthetic_trigger AFTER UPDATE ON synthetic",
+    }),
     ("virtual_table", {
         "module_name": "synthetic_module", "module_arguments_raw": "arg",
         "create_sql_raw": "CREATE VIRTUAL TABLE v USING synthetic_module(arg)",
