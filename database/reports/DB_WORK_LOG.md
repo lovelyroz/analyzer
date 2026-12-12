@@ -576,3 +576,30 @@
 - **Source blob identities:** `approval_catalog.py` `da550b02ff5743366c7e7360dc6c3a41c1ebffdb`; `canonical_admission.py` `a1f2d02fcc296c7de83975e42f6b7348462febe2`; `canonical_writer.py` `37f5272b1e301823d9e2011880e40597af7570e7`; `excel/template_catalog.py` `bf383f69387e911eb24ac0aeda5c25dbf3c50bf3`; `excel/template_lifecycle.py` `9722a858791cdb6d98c750f1a3cea7b985b7602a`; `excel/template_repository.py` `30159ccfb5931fadbbb09c8c6ac5f2df335863ba`; `market/validator.py` `0a14c757b688e36741a96aa38f5167d1d10b85d3`; `service.py` `1ad69b9ddaaffe37850b2975e214a74954ff8162`; `ingestion/__init__.py` `ec80c8801c38b6c5a954f4975689467b7975ac27`; `codal/__init__.py` `30b0b7b39819359bd7da822ead6afb0a4033d506`; `common/__init__.py` `82e806bf53cacec28650e0d8ac50412b5b71cf89`; `excel/__init__.py` `e5c8b5bc92fc2a9bccc4799910a186468e631182`; `fx/__init__.py` `859de010d2b27cfd310d3c2fcd154162ff4f0ae6`; `market/__init__.py` `78d4583308a4918629ac1c8645f0f99375123cb5`; `share_history.py` `9b6aa1b269118a4d8a8818091b0ff0de5a88911c`.
 - **Disposition:** Explicit classification of all 39 `src/ingestion/` Python files is complete across DB-WL-030/031/032/034. No Task status or acceptance checkbox changes.
 - **Verification boundary:** GitHub source inspection only. No DB opened, ingestion invoked, workbook processed, migration/test/UI executed, or code/schema/data changed.
+
+
+## DB-WL-035 — Company/core/decision/evaluation service-boundary classification (2026-12-12)
+
+- **Task:** 001 / Batch A; explicit classification of 16 Python modules outside ingestion.
+- **Company configuration (3):**
+  - `companies/fiscal_calendar_service.py` — Session-injected DB service; reads Company/Industry/identity/approval state, creates or updates canonical fiscal-calendar/approval records and flushes. Explicitly caller-transaction-owned; no commit.
+  - `companies/service.py` — Session-injected onboarding service; creates Company, identity binding and approval records and delegates fiscal-calendar configuration; flushes but leaves commit to caller.
+  - `companies/fiscal_year.py` — pure deterministic Jalali fiscal-year interval calculation; no DB dependency.
+- **Core infrastructure/policy (4):**
+  - `core/database.py` — declares SQLite engine URL, connect-time foreign-key PRAGMA, declarative Base and SessionLocal. This is configuration source only; it does not establish that a DB file exists or any schema is installed.
+  - `core/financial_value_policy.py` — pure versioned value-type/conversion-policy mapping.
+  - `core/jalali.py` — shared Jalali date validation/arithmetic and UTC/timezone helpers; no DB dependency.
+  - `core/point_in_time.py` — Session-injected read helper selecting ReportVersion by publication/availability cutoff; no persistence observed.
+- **Decision layer (5):**
+  - `decision/__init__.py` — package re-exports schemas, rules, engine and service.
+  - `decision/engine.py`, `decision/rules.py`, `decision/schema.py` — pure analytical decision integration, classification rules and result contract; no SQLAlchemy/session access.
+  - `decision/service.py` — Session-injected orchestration that composes upstream Forecast, Fundamental Score, Market Signal and Valuation inputs into Stage 9; no direct DB write/commit observed.
+- **Evaluation layer (4):**
+  - `evaluation/__init__.py` — deliberately exports no legacy evaluation API; documents authorized P18–P21 modules.
+  - `evaluation/aggregate.py` — computes evaluation metrics and baseline comparisons from caller-supplied observations/values; no DB dependency observed.
+  - `evaluation/artifact.py` — constructs versioned evaluation artifact identity/provenance carriers; no DB persistence observed.
+  - `evaluation/metrics.py` — pure statistical metric/regime helpers; no DB dependency observed.
+- **Task 001 implications:** This tranche identifies the company setup transaction owner as the UI/caller, consistent with DB-WL-033; the core DB module defines SQLite configuration but is not runtime-state evidence. Decision and evaluation code are consumers/computational layers, not persistence owners. The PIT helper is a direct DB read boundary. This reduces ambiguity in the non-ingestion source inventory but does not establish downstream end-to-end behavior.
+- **Source blob identities:** `companies/fiscal_calendar_service.py` `4f73aa30ae91c82f6e1ac658318b56a3a2409c3e`; `companies/fiscal_year.py` `da88d04bfb2de9ba9eb42263c47a1522ee37f4f8`; `companies/service.py` `0596dcae26440d4320098670abff75161ea34cdd`; `core/database.py` `ef9cd838ffabb55195abc45158388d3da9d5dff5`; `core/financial_value_policy.py` `c5110076e69430b034e089a85e0826f8d0673ee2`; `core/jalali.py` `d9d88c9a000dbc4644f578d3b9bcd79995dea8be`; `core/point_in_time.py` `d41af8d76d485d644d04d5fbf6ebaa5db8383938`; `decision/__init__.py` `ae96300acadd1317f02a581cb840cb335d29db3f`; `decision/engine.py` `b15bb1ff0f030b0547b105893d500aac704ec688`; `decision/rules.py` `af7e3df2d0820828429ad47537f78cf03bf66738`; `decision/schema.py` `4aeade3e8c16218535e1dce7c00a818fcabb2b76`; `decision/service.py` `23bbe59760a9f84885224bef24200ef1252e4974`; `evaluation/__init__.py` `e0d5e03b8632449db8c15ef19ef9021d34de4caf`; `evaluation/aggregate.py` `0a4d4505f556e90ad7f7501e5aded9b68404750b`; `evaluation/artifact.py` `0d23e8231915fd4e1377675d6db557cf31c7923b`; `evaluation/metrics.py` `cc9b5c4cb8e523ac51ac3ed926fc7ae2088df46f`.
+- **Disposition:** Adds 16 modules to the explicit source classification. Task 001 remains open; no status or acceptance checkbox changes.
+- **Verification boundary:** GitHub source inspection only. No DB opened, UI launched, analytics executed, migration/test run, or code/schema/data changed.
