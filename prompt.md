@@ -11,6 +11,8 @@
 - `src/valuation/parameters.py`
 - `src/valuation/engine.py`
 - `src/tests/test_stage7_valuation.py`
+- `STAGE7_TASK_REDESIGN_EXPERIMENT_V1.md`
+- `STAGE7_WORK_LOG.md`
 
 ایجنت فقط در محدودهٔ Stage 7 کار می‌کند. کد و تست‌های مرتبط را بررسی و در صورت وجود راه‌حل مجاز اصلاح می‌کند؛ نتیجهٔ هر عملیات معنادار را در گزارش موقت Stage 7 ثبت می‌کند؛ تست اجرا نمی‌کند و وضعیت رسمی Taskها را تغییر نمی‌دهد. پس از تحویل، مالک تست‌ها را اجرا می‌کند و گزارش را برای بازبینی به ChatGPT می‌دهد.
 
@@ -38,7 +40,11 @@ The current known safety condition is that `resolve_parameter_set_as_of` rejects
 
 ### 2. Required outcome
 
-Deliver a Stage 7 parameter/valuation implementation and test suite that are internally consistent with the approved contracts, without manufacturing historical validity.
+This is the first live pilot of the outcome-first task and rolling work-log method described in `STAGE7_TASK_REDESIGN_EXPERIMENT_V1.md`. Keep the official Task 029 identity and status unchanged. Treat the agent batch as one bounded deliverable:
+
+**Deliver a Stage 7 parameter/valuation test boundary that accurately enforces the current approved fail-closed effective-date policy while preserving meaningful independent calculation, parameter-consumption, snapshot, determinism, and immutability coverage.**
+
+The work must produce a useful implementation/test result where the existing contracts permit it, or a precise evidence-backed blocker where they do not. It must not attempt to complete every remaining Task 029 evidence obligation in one batch.
 
 The work is complete only to the extent that all of the following are evidenced:
 
