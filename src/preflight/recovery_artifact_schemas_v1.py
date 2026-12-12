@@ -398,7 +398,7 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
     elif kind == "index":
         obj = _exact(value, path, {"unique", "origin", "partial", "key_terms", "auxiliary_terms", "where_sql", "raw_sql"})
         _bool(obj["unique"], path + ".unique")
-        _enum(obj["origin"], path + ".origin", {"c", "u", "pk"})
+        origin = _str(obj["origin"], path + ".origin")
         _bool(obj["partial"], path + ".partial")
         all_seqnos: list[int] = []
         for field, expected_key in (("key_terms", True), ("auxiliary_terms", False)):
@@ -437,8 +437,10 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
             _str(obj["where_sql"], path + ".where_sql", 1)
         if obj["partial"] is not (obj["where_sql"] is not None):
             _fail(path + ".partial", "must agree with presence of where_sql")
-        if obj["origin"] in {"u", "pk"} and not obj["unique"]:
+        if origin in {"u", "pk"} and not obj["unique"]:
             _fail(path + ".unique", "constraint-origin indexes must be unique")
+        # Unknown raw origin values are preserved, never coerced to c/u/pk.
+        # The enclosing canonical-parser gate keeps the Artifact unsupported.
         _str(obj["raw_sql"], path + ".raw_sql", 0)
     elif kind == "trigger":
         obj = _exact(value, path, {"attached_table", "timing", "event", "update_of_columns", "when_sql", "body_sql", "raw_sql"})
