@@ -89,3 +89,12 @@
 - **Verified matrix blob:** `fdff13df409461a589b058e159fbbd915be4ff65`.
 - **Latest code/test blobs at matrix creation:** schema `ceb41ec292a501f8e81cca5d2d812b0879d93b3a`; schema tests `6eb1faf24f377de395fbe61c628d3e7d7e8d6f0d`.
 - **Verification:** matrix is a source-to-code traceability artifact, not owner test evidence. No tests run by assistant. Criteria 2/6/7 remain as previously reconciled pending test and boundary evidence.
+
+
+## DB-WL-008 — Index rowid and Report variance-result consistency (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2 and criterion 7.
+- **Change:** require null index-term name for SQLite rowid marker cid=-1; require object EXPLAINED_VARIANCE to carry variance IDs and Report EXPLAINED_VARIANCE to have at least one such object result with passing checks/exact baseline.
+- **Regression:** `test_index_rowid_marker_requires_null_name`; `test_report_explained_variance_requires_matching_variance_evidence`.
+- **Verified code/test blobs:** `37a1ca5e6531f35a9b93173bbd3a1be82a2e6f57`; `68e79d33b9a8926065577a2aef9ee67f05b7fc93`.
+- **Verification:** owner test run pending; no assistant tests.
