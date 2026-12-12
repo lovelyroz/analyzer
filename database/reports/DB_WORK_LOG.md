@@ -132,3 +132,12 @@
 - **Outcome:** Compared exact Task acceptance wording with approved artifact-only scope. External deployment supervisor/telemetry and full semantic VALID are not explicit Task 038 acceptance requirements; the core interruption and structural-binding requirements are the actual gates.
 - **Verified review blob:** `bebb6c4a9cc2e1fbaf31aae33fc67da1efc04e6a`.
 - **Proposed only:** criteria 6 and 7 may close after the current owner-run focused suite passes and traceability review is confirmed. No formal status changed.
+
+## DB-WL-013 — Task 038 regression-fixture and expectation alignment (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criteria 2 and 7 regression evidence.
+- **Trigger:** Owner-reported focused suite: 8 failed, 196 passed. All eight failures were in `test_recovery_artifact_schemas_v1.py`; parser and resource-boundary tests passed.
+- **Changes:** Updated tests to distinguish structural invalidity from the separate `_UnsupportedComponent` registry gate; aligned Report assertions with the consolidated fail-closed match-result diagnostics; made the positive EXPLAINED_VARIANCE fixture satisfy its own integrity/baseline prerequisites before asserting the unavailable registry gate; made NOT_CHECKED linkage assert the registry gate only after the linkage checks pass; and repaired Authorization test Reports so they satisfy the Report structural prerequisites before testing the intended Authorization binding outcomes.
+- **Implementation policy:** No production validator behavior was weakened or changed. No registry, trust, semantic execution, authorization, or Recovery capability was introduced.
+- **Latest test blob:** `src/tests/test_recovery_artifact_schemas_v1.py` — `c0c840946a415f0c784c642c81480f38c0a05aea`.
+- **Verification:** Assistant did not run tests. The owner must rerun the focused suite after Sync/Pull; this entry is not acceptance evidence and no Task criterion status is changed.
