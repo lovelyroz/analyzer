@@ -19,6 +19,9 @@ This document is reopened for review. The decisions explicitly recorded as revie
 
 **Global source-data fidelity rule — applies to every input domain:** Preserve source identity, economic meaning, sign, unit, currency, quote/measurement basis, calendar representation, and publication/observation metadata. Owner numeric-storage decision (2026-11-13) is the sole V1 precision exception: all persisted numeric inputs are stored as SQLite INTEGER after parsing the source numeric text with decimal arithmetic and applying ROUND_HALF_UP to the nearest integer (ties away from zero). Do not use binary floating point. This deliberate loss of fractional precision applies consistently to financial statements, market prices, FX rates, share counts, and corporate-action numeric terms. No other conversion is authorized: except for the explicitly approved FX source conversion from Toman to Rial, do not convert units/currencies, rescale source units, change sign, recalculate, interpolate, replace, or adjust source values. Keep source unit/basis metadata explicit; NULL, genuine zero, and ZERO_FALLBACK remain distinct.
 
+**Superseding CODAL monetary-scale decision (owner-confirmed 2026-12-06; replaces the older no-rescaling wording for monetary financial-statement facts only):** source-reported monetary amounts in CODAL financial reports are expressed in million Rial. Preserve that source unit and source token in provenance, but convert the numeric amount to canonical Rial for persistence: parse as Decimal, multiply exactly by 1,000,000, apply ROUND_HALF_UP once to the resulting Rial integer, and enforce SQLite signed-int64 bounds. If the report already states a foreign-currency amount as Rial-equivalent, do not apply any additional FX conversion. This rule does not apply to EPS/per-share values, percentages, share counts, transaction counts, or other non-monetary quantities. The ×10 FREE_MARKET FX conversion remains a separate, independent rule; EXCHANGE_CENTER requires no unit conversion.
+
+
 ---
 
 ## 1. Purpose
@@ -43,7 +46,7 @@ It is not a replacement for KPI, scoring, trend, forecast, evaluation, valuation
 External Sources
   ├─ CODAL financial reports (Excel — target input format)
   ├─ Daily market data (CSV / XLSX / …)
-  └─ Daily USD FX data — FREE_MARKET & EXCHANGE_CENTER (Toman; CSV / XLSX / …)
+  └─ Daily USD FX data — FREE_MARKET (Toman) & EXCHANGE_CENTER (Rial); CSV / XLSX / …
           ↓
 Format-specific acquisition / extraction adapters
   ├─ CODAL Excel adapter (target adapter; emits the common DTO contract)
@@ -768,7 +771,7 @@ This is an owner-approved logical input contract only. It does not authorize cha
 
 ### FX V1 owner decision record (2026-11-14)
 
-The V1 FX source contract was confirmed by the owner on 2026-11-14: daily USD rates, two types only (`FREE_MARKET` and `EXCHANGE_CENTER`), one value per date/type (no separate buy/sell values), source quote in Toman per USD, and Jalali observation dates. The owner further confirmed on 2026-11-14 that ingestion must automatically convert this FX quote to Rial using the exact factor ×10. The canonical persisted/analytical rate is in Rial; the original Toman source amount and unit must remain in provenance for auditability. This is the sole authorized automatic unit conversion in the current V1 input scope. This decision narrows the older generic FX taxonomy above for V1. Legacy implementation compatibility is not implied; any required model/schema/migration alignment must be reviewed explicitly in DB-DES-004 / DB-MIG-001. Documentation-only decision; no code, ORM, schema, migration, data, or test changes.
+**Superseding owner decision (2026-11-19; controls over the older 2026-11-14 all-Toman rule):** daily USD rates have two types only, one canonical selling-rate value per Jalali date/type (no separate buy/sell fields). `EXCHANGE_CENTER` source unit is Rial/USD and is stored as Rial/USD without conversion. `FREE_MARKET` source unit is Toman/USD and is converted exactly ×10 to canonical Rial/USD. Preserve the original source amount and unit in provenance. Apply Decimal arithmetic and one ROUND_HALF_UP operation at the canonical integer-storage boundary. This is the only FX source-unit conversion; never apply the ×10 factor to EXCHANGE_CENTER. Any required model/schema/migration alignment must be reviewed explicitly in DB-DES-004 / DB-MIG-001. Documentation-only decision; no code, ORM, schema, migration, data, or test changes.
 
 ## 14. Market / FX / Share / CorporateAction — DB-DES-004 (logical contract)
 
@@ -776,7 +779,7 @@ The detailed contract is maintained in [DB_DES_004_MARKET_FX_SHARE_CONTRACT.md](
 
 - MarketDaily, FXRate, ShareCountHistory and CorporateAction are separate input domains, not FinancialFact. All remain in the shared SQLite database.
 - MarketDaily represents one source-reported observation per company and Jalali trading date. Its logical identity is company plus Jalali year/month/day. OHLC, raw close, source-adjusted close, volume and traded value retain their source meaning, units and basis. Raw and adjusted close are separate source inputs; the application never recalculates adjusted prices or applies corporate-action adjustments.
-- FXRate accepts only daily USD rates of type FREE_MARKET or EXCHANGE_CENTER, one value per Jalali date/type. Its logical identity is Jalali date plus rate type. Source values are Toman/USD; canonical values are Rial/USD, computed by multiplying the source Decimal by exactly 10 and then applying ROUND_HALF_UP once. Original Toman amount/unit remain in provenance. No other domain receives automatic unit conversion.
+- FXRate accepts only daily USD selling rates of type FREE_MARKET or EXCHANGE_CENTER, one value per Jalali date/type. Its logical identity is Jalali date plus rate type. `EXCHANGE_CENTER` source values are Rial/USD and require no unit conversion; `FREE_MARKET` source values are Toman/USD and are multiplied by exactly 10 to obtain canonical Rial/USD. Preserve each original source amount/unit in provenance. Parse with Decimal and apply ROUND_HALF_UP once at the canonical INTEGER boundary. No other domain receives automatic unit conversion.
 - ShareCountHistory is a source-reported share-count observation with its own effective/as-of Jalali date, source basis and provenance. CorporateAction is a separately sourced event with distinct announcement/approval/effective dates where supplied. Neither domain is synthesized from the other.
 - All persisted numeric inputs use SQLite INTEGER, Decimal parsing and one ROUND_HALF_UP operation; NULL, source zero and missing values remain distinct. No interpolation, synthetic observations, implicit unit conversion, or silent fallback is permitted.
 - Duplicate re-imports are idempotent. Conflicting values for the same logical identity are rejected unless an explicit, versioned source/revision rule resolves them. No last-write-wins. Source revisions must remain traceable; ingestion time is not a substitute for source publication/availability time.
@@ -814,7 +817,7 @@ The intended direction is to replace CODAL PDF acquisition/extraction with Excel
 - Excel workbooks are heterogeneous. Do not assume fixed worksheet names, row numbers, column numbers, or identical layouts across companies or report types.
 - Use original source labels, worksheet structure, and raw numeric values transiently during extraction and mapping. Do not archive the workbook or persist a general archive of raw rows/labels. Persist only the resolved canonical metric/bucket value and the minimum provenance defined by owner decision 3.11: company, report type/version, actual period, canonical metric, and extraction-standard version. Exact workbook/sheet/row/cell coordinates may assist extraction and debugging but are not mandatory persisted per-fact fields.
 - Do not guess mappings, units, period boundaries, company identity, report type, or source attribution. Unresolved required metadata is an admission failure or must remain outside the analytical database until resolved.
-- Read cached formula results from the workbook; do not evaluate spreadsheet formulas in the extraction adapter. If a formula cell has no usable cached result, emit an explicit warning/rejection/unknown state; never fabricate a value.
+- Excel formula cells are prohibited input. Reject a workbook containing formula cells deterministically; neither evaluate formulas nor read/substitute cached formula results. Only populated literal text and literal numeric cells are eligible under the Excel literal-value contract in Section 15.
 - Classify each source row during ingestion as a canonical metric, an OTHER_* bucket item, or discard/reject. Do not persist the original row merely because it exists in the workbook. Reproducible aggregates are calculated at runtime; miscellaneous amounts that matter only as broad totals are mapped into the relevant OTHER_* bucket. Application-generated calculations remain runtime-only.
 - Blank/unusable source input cells remain NULL/unknown, not zero. A valid source-reported product sales amount is stored as an integer using ROUND_HALF_UP. If that amount is blank and quantity plus selling rate are valid and compatible, their product is runtime-only and is not persisted. Only when the product sales amount is blank/unusable and quantity or rate is missing, invalid, or incompatible may the narrowly approved ZERO_FALLBACK be persisted as integer zero with a distinct origin/state and ingestion warning, strictly under Master Packet Section 3.5. No other metric may use a synthetic fallback.
 - Quarterly CODAL filings commonly report cumulative year-to-date values. Q1/Q2/Q3/Q4 source periods must follow the FinancialPeriod contract in Section 3. Standalone-quarter values are derived at runtime, using compatible report versions; they are not source facts to persist.
@@ -876,7 +879,7 @@ The detailed logical contract is maintained in `database/reports/DB_DES_005_INGE
 - خروجی Excel adapter یک envelope مشاهدهٔ workbook است که worksheet، table، row، column، header hierarchy و cell observations را بدون flatten کردن ساختار حفظ می‌کند.
 - Source Header، row label، column header، مقدار سلول و context زمانی هر candidate جدا باقی می‌مانند؛ یک workbook ممکن است چند جدول و چند FinancialPeriod داشته باشد.
 - هر candidate مقدار، context زمانی و presentation خودش را دارد. تخصیص period در سطح workbook یا فرض یک period_id برای کل فایل مجاز نیست.
-- DTO وضعیت blank، explicit numeric zero، formula cached result، formula without cache، text و error cell را از هم تفکیک می‌کند. Adapter فرمول را اجرا نمی‌کند و فقط cached result را در صورت وجود مشاهده می‌کند.
+- DTO وضعیت blank، explicit numeric zero، literal text، literal numeric و unsupported/error cell را تفکیک می‌کند. وجود هر formula cell موجب رد قطعی workbook می‌شود؛ cached formula result هیچ‌گاه منبع مقدار معتبر نیست.
 - Adapter هیچ Metric، Dimension، واحد canonical، ReportType، FinancialPeriod یا scope نهایی را حدس نمی‌زند؛ این موارد در لایهٔ interpretation با استاندارد نسخه‌دار resolve می‌شوند.
 - source observations و cell coordinates فقط موقت/تشخیصی‌اند و archive دائمی raw rows یا locator اجباری per-fact ایجاد نمی‌کنند.
 - این قرارداد logical است و کتابخانهٔ Excel، Python DTO class، الگوریتم table detection، ORM، schema یا migration را تعیین نمی‌کند.
@@ -890,7 +893,7 @@ Production/schema evolution uses the versioned migration runner:
 
 `python -m src.scripts.migrate_db`
 
-The repository migration runner currently reaches schema version **9**. Migration 9 adds the canonical BANK Excel persistence boundary; historical installations that already recorded a different migration 9 are rejected for explicit reconciliation.
+**Source-code migration lineage snapshot (reviewed 2026-12-13; not evidence of any installed database version):** the clean-install lineage is versions 1–18. The historical-v9 continuation lineage is versions 10–19 because its version 9 was already occupied by a different legacy migration. These are two source-defined paths, not a single linear 1–19 history. Installed schema version and integrity must be established separately from the actual database and migration ledger; this document makes no claim about an installed/operational database.
 
 | Version | Name |
 |---|---|
@@ -904,8 +907,9 @@ The repository migration runner currently reaches schema version **9**. Migratio
 | 8 | `remove_forecast_output_persistence` |
 | 9 | `canonical_jalali_excel_writer` |
 | 10 | `market_fx_approval_scope_schema` |
+| 11–18 | Subsequent clean-lineage migrations through canonical value conversion policy (see `src/migrations/runner.py`) |
 
-Migrations are ordered and idempotent. Existing source values must not be silently rewritten. Migration 9 is additive and preserves legacy Gregorian period/fact tables; Migration 10 adds scoped canonical approvals, original source-token provenance, EXCHANGE_CENTER constraint support, and partial Jalali natural-key uniqueness after duplicate preflight; it adds a separate Jalali-native canonical store, approval/binding registries, and an explicit company fiscal-calendar table. Its runner refuses a conflicting historical v9 ledger name. It has not been applied to any real database, and the historical `codal_excel_source_metadata` lineage remains unresolved. Migration 8's removal of forecast-output persistence is consistent with the runtime-only analytical-output policy.
+Migrations are ordered and lineage-specific. The clean lineage runs 1–18; the historical-v9 continuation runs 10–19 and is not interchangeable with the clean lineage. Migration names and lineage offsets are defined by the current runner. Existing source values must not be silently rewritten. This source snapshot does not prove which lineage, version, or constraints exist in any installed database. Migration 8's removal of forecast-output persistence is consistent with the runtime-only analytical-output policy.
 
 ### DB-IMPL-001 — canonical BANK Excel persistence implementation (2026-11-21)
 
@@ -934,7 +938,7 @@ Approved/reviewed decisions recorded in this revision: company/industry admissio
 
 ## 15. CODAL Excel literal-value input contract — owner clarification (2026-11-15)
 
-The owner's use of "text" refers to literal cell content, not Excel's string storage type. The normative V1 requirement is that populated cells contain direct literal values and **must not contain formulas**.
+The owner's use of "text" refers to literal cell content, not Excel's string storage type. The normative V1 requirement is that populated cells contain direct literal values and **must not contain formulas**. This prohibition includes formula cells with cached results; cached values do not make a formula cell admissible.
 
 - Literal text is accepted and preserved exactly.
 - Literal numeric values (including positive, negative, decimal, integer, and zero) are accepted as native numeric observations. The structural reader must not stringify, parse, round, normalize, or infer financial meaning.
