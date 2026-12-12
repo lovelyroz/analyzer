@@ -898,6 +898,16 @@ def _validate_report(payload: Any) -> None:
                     'PASS requires the exact successful result ["ok"]',
                 )
         else:
+            if check_status == "PASS" and rows:
+                _fail(
+                    "payload.integrity_results.foreign_key_check.rows",
+                    "PASS requires an empty foreign_key_check result",
+                )
+            if check_status == "FAIL" and not rows:
+                _fail(
+                    "payload.integrity_results.foreign_key_check.rows",
+                    "FAIL requires at least one preserved foreign-key violation row",
+                )
             for i, row in enumerate(rows):
                 row_path = f"payload.integrity_results.foreign_key_check.rows[{i}]"
                 typed_row = _exact(row, row_path, {"table", "rowid", "parent", "fkid"})
@@ -924,13 +934,24 @@ def _validate_report(payload: Any) -> None:
         {"EXACT_MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "INDETERMINATE", "BLOCKED"},
     )
     if match_result == "EXACT_MATCH" and (
-        any(status in {"NOT_RUN", "UNSUPPORTED"} for status in data_result_statuses)
-        or any(status in {"ERROR", "NOT_RUN"} for status in integrity_statuses)
-        or baseline_comparison == "UNAVAILABLE"
+        any(status != "PASS" for status in data_result_statuses)
+        or any(status != "PASS" for status in integrity_statuses)
+        or baseline_comparison != "EXACT"
+        or any(status != "MATCH" for status in object_result_statuses)
     ):
         _fail(
             "payload.match_result",
-            "EXACT_MATCH is forbidden when an invariant/integrity check is unavailable or not run",
+            "EXACT_MATCH requires all invariant/integrity checks and object results to PASS/MATCH and an EXACT baseline",
+        )
+    if match_result == "EXPLAINED_VARIANCE" and (
+        any(status != "PASS" for status in data_result_statuses)
+        or any(status != "PASS" for status in integrity_statuses)
+        or baseline_comparison != "EXACT"
+        or any(status not in {"MATCH", "EXPLAINED_VARIANCE"} for status in object_result_statuses)
+    ):
+        _fail(
+            "payload.match_result",
+            "EXPLAINED_VARIANCE requires passing invariant/integrity checks, an EXACT baseline, and only MATCH/EXPLAINED_VARIANCE object results",
         )
     if match_result in {"EXACT_MATCH", "EXPLAINED_VARIANCE"} and (
         any(status == "FAIL" for status in integrity_statuses)
