@@ -624,3 +624,13 @@ After adding primary-key cross-checks, the table UNIQUE and FOREIGN_KEY regressi
 - Latest schema-test blob: `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`.
 - Refreshed matrix commit: `dc611055154f9ce39d0236a2dcf995aa474a1c8a`.
 - No tests run by assistant; owner verification pending.
+
+
+## 22. Latest Amendment 2 matrix and regression blob reconciliation (2026-12-12)
+
+The clause-to-code matrix was refreshed after the final Cycle 02 Report/index consistency changes and table-fixture corrections. Current verified references:
+- schema: `9d2b331e4ad8a4826950c10767eecf174a7008c6`
+- schema tests: `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`
+- matrix: `bad5a96a1790a60c09948c4a366891a3f1123c8c`
+
+This reconciliation updates evidence pointers only. Owner-run tests remain pending.
