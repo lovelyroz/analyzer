@@ -594,3 +594,13 @@ The shared synthetic table fixture was aligned with the new cross-field rule: it
 ## 18. Amendment 2 clause-to-code matrix (2026-12-12)
 
 Created `DB_IMPL_002_AMENDMENT_2_CLAUSE_TO_CODE_MATRIX_V1.md` mapping §§14.1–14.10 to validator functions, regression test names and intentional fail-closed boundaries. It explicitly separates structural schema acceptance from unavailable G1–G7/G10 registries, DDL parser semantics, runtime SQLite capture, backup-method trust and Authorization authority. The matrix is non-authoritative and does not change Task 038 status. The latest matrix SHA is `fdff13df409461a589b058e159fbbd915be4ff65`. Owner-run tests remain pending.
+
+
+## 19. Index rowid and Report variance-result consistency (2026-12-12)
+
+- Index term metadata now enforces SQLite's rowid marker rule: `cid=-1` must retain a null `name`, rather than accepting a fabricated ordinary column name.
+- An object result marked `EXPLAINED_VARIANCE` must contain at least one variance ID. A Report-level `EXPLAINED_VARIANCE` must contain at least one such object result and may not coexist with non-matching object statuses, failed data/integrity checks, or a non-EXACT baseline.
+- Regressions: `test_index_rowid_marker_requires_null_name` and `test_report_explained_variance_requires_matching_variance_evidence`.
+- Schema blob: `37a1ca5e6531f35a9b93173bbd3a1be82a2e6f57`.
+- Test blob: `68e79d33b9a8926065577a2aef9ee67f05b7fc93`.
+- Matrix refreshed; its new blob is reported after verification below. No tests run by assistant.
