@@ -27,3 +27,17 @@
 - **Test evidence:** Owner reported `136 passed in 6.23s` for the focused Parser/Schema/Resource-Boundary suite in the conversation. This is owner-reported evidence only; the assistant did not run tests. The result does not close any of Task 038's eight formal criteria.
 - **Unresolved:** The pilot format has not yet been exercised through multiple implementation cycles. Need to evaluate prompt size, work-batch size, reporting overhead, and acceptance traceability before promoting the method.
 - **Promotion:** Not proposed yet; experimental only.
+
+### 2026-12-12 — DB-IMPL-002 / Task 038: Supervisor-interruption propagation regression
+
+- **Batch:** DB-WORK-038-B02.
+- **Outcome:** Ensure interruption at the parser boundary propagates to the supervising process and is never translated into an Artifact validation result.
+- **Files inspected:** `src/preflight/recovery_artifacts.py` (parser exception boundaries), `src/tests/test_recovery_artifact_parser.py` (existing parser and resource tests), Task 038 G9 acceptance notes and §9.202 resource-profile decisions.
+- **Finding:** The parser catches expected JSON/input exceptions but does not catch `BaseException`; therefore `KeyboardInterrupt` and `SystemExit` naturally propagate. This behavior was not explicitly protected by a regression test in the parser suite.
+- **Change:** Added a parameterized synthetic regression that injects `KeyboardInterrupt` and `SystemExit` at `json.loads`, then verifies both single-artifact and bundle parser entry points propagate the interruption rather than returning a value or converting it to `ArtifactInputError`. No production code or G9 limit changed.
+- **File changed:** `src/tests/test_recovery_artifact_parser.py` (commit `891d633337692007634676f73b29cc2082f57368`).
+- **Tests:** Not run by the assistant. Owner should run the focused Parser/Schema/Resource-Boundary command after syncing.
+- **Owner-reported baseline clarification:** The conversation's latest owner result is `136 passed in 6.23s`, after the §9.218 correction. The official Master Packet still cites the earlier `134 passed in 6.25s` (§9.216), so this discrepancy is not yet reconciled into the authoritative packet. The new interruption regression is not included in either reported result.
+- **Unresolved:** This test proves Python-level interruption propagation at the parser boundary; it does not implement or prove an external process supervisor's timeout/memory enforcement. Those controls remain outside this module as specified by G9. Criterion 6 cannot be closed from this test alone.
+- **Promotion:** No Master Packet change proposed in this operation. Task 038 remains OPEN, 0/8 formal criteria; no official status or progress changed.
+
