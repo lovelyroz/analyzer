@@ -108,3 +108,11 @@
 - **Remaining limitations:** The lower-level Mapping validators remain callable and are intentionally retained for focused tests/internal use; the new function is the supported raw-input route, not a language-enforced prohibition on bypass. Semantic registries remain unavailable and fail-closed. The new integration tests do not replace the full V01–V14 traceability review or external supervisor evidence.
 - **Promotion:** No Master Packet update proposed before owner verification. Task 038 remains OPEN, 0/8 formal criteria; no official status or progress changed.
 
+### 2026-12-12 — Owner verification: raw bundle orchestration
+
+- **Batch:** DB-WORK-038-B06 verification.
+- **Owner-reported command:** `python -m pytest -q src/tests/test_recovery_artifact_parser.py src/tests/test_recovery_artifact_schemas_v1.py src/tests/test_recovery_artifact_resource_boundaries_v1.py` (owner reports running the focused three-suite command after syncing).
+- **Owner-reported result:** **174 passed in 19.71s**.
+- **Interpretation:** This verifies the current Parser/Schema/Resource-Boundary suite, including the four newly added raw-bundle orchestration tests, in the owner's synced working copy. The assistant did not run the tests. The result is not, by itself, sufficient to close any of the eight end-to-end Task 038 criteria.
+- **Promotion:** No Master Packet update yet. Task 038 remains OPEN, 0/8 formal criteria pending criterion-by-criterion evidence reconciliation.
+
