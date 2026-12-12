@@ -502,3 +502,34 @@ This increment supplies production-size core boundary vectors, but it does not i
 
 Task 038 remains OPEN, 0/8 formal acceptance criteria. No Master Packet status or progress was changed. No operational database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, Phase B, or Recovery operation was performed.
 \n\n## 21. Current reconciliation status (2026-12-12)\n\nThe latest owner-reported focused Parser / Schema / Resource-Boundary result is **181 passed in 20.54s**. The current criterion dispositions are maintained only in Database Master Packet §9.219: criteria 1, 3, 4, 5 and 8 DONE; criteria 2, 6 and 7 PARTIAL; Task 038 remains OPEN. Criterion 8's exact evidence index is `DB_IMPL_002_CRITERION_8_CONTRACT_TO_TEST_MATRIX_V1.md`. This implementation note preserves the technical history and limitations; it does not independently set formal Task status. External supervisor enforcement/telemetry, semantic registries and trusted Authorization semantics remain outside the claims made here.\n
+
+## 13. Amendment 2 cross-field schema enforcement — history and Report semantics (2026-12-12)
+
+### Implemented
+
+A direct source-to-code comparison against DB-DES-039 Amendment 2 §§14.7–14.8 and the base Report schema in §§4.7–4.9 identified cross-field invariants that were previously typed but not enforced. The implementation now adds:
+
+- **History classification (§14.8):** if raw history contains duplicate parsed version numbers or any row that cannot be represented by the approved integer-version/string-migration projection, `classification` must be `HISTORY_PARTIAL_OR_MALFORMED` or `UNKNOWN_SCHEMA`. Raw rows and duplicate observations remain preserved; no sorting or deduplication was introduced.
+- **Report limitations (§4.9):** `limitations[]` now has exact member validation for `limitation_id`, `severity`, `check_id`, `diagnostic_code`, and `description`; limitation IDs must be unique and severity is constrained to INFO/WARNING/BLOCKING.
+- **Object-result limitations (§14.7):** a `NOT_CHECKED` object result is rejected when the Report has no limitation entries. The current contract does not define a direct limitation-reference field on each object result, so this check proves the required limitation presence but does not yet prove one-to-one limitation-to-result correspondence.
+- **Data-invariant result gating (§14.7):** `EXACT_MATCH` is rejected when any data-invariant result is `NOT_RUN` or `UNSUPPORTED`.
+- **Integrity-result gating (§14.7):** an integrity-check status of PASS requires the exact ordered rows value `["ok"]`; `EXACT_MATCH` is rejected for ERROR/NOT_RUN integrity checks or an UNAVAILABLE baseline; FAIL or a DIFFERENT baseline cannot produce EXACT_MATCH or EXPLAINED_VARIANCE (BLOCKED/INDETERMINATE precedence remains possible).
+
+### Regression coverage added
+
+New synthetic regressions cover:
+- duplicate/malformed history with an invalid clean/legacy classification;
+- a valid unique, well-formed history classified KNOWN_CLEAN;
+- NOT_RUN data invariant with EXACT_MATCH;
+- PASS integrity_check without the exact `["ok"]` row;
+- unavailable integrity evidence with EXACT_MATCH;
+- integrity FAIL with a matching result;
+- NOT_CHECKED object result without limitations;
+- closed-world limitation fields and unique limitation IDs.
+
+### Verification and boundaries
+
+No tests were run by the assistant. The owner must run the focused parser/schema/resource suite after syncing these changes. The new tests are not yet verified by an owner result.
+
+The schema remains structural only. This increment does not add G1–G7/G10 registries, DDL parsing, SQLite inspection, backup qualification, trusted identity/time, semantic object comparison, or Recovery authority. The exact limitation-to-object-result association remains a traceability gap because the current source schema does not provide an explicit reference key.
+
