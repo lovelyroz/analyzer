@@ -445,8 +445,16 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                 if cid == -2:
                     if term_kind != "EXPRESSION" or term["name"] is not None or term["expression_sql"] is None:
                         _fail(p, "cid=-2 expression marker requires EXPRESSION kind, null name, and expression_sql")
-                elif term_kind != "COLUMN" or term["expression_sql"] is not None or (cid >= 0 and term["name"] is None):
-                    _fail(p, "column/rowid cid metadata must agree with COLUMN kind and name/expression fields")
+                elif (
+                    term_kind != "COLUMN"
+                    or term["expression_sql"] is not None
+                    or (cid >= 0 and term["name"] is None)
+                    or (cid == -1 and term["name"] is not None)
+                ):
+                    _fail(
+                        p,
+                        "column/rowid cid metadata must agree with COLUMN kind and name/expression fields",
+                    )
                 if _bool(term["descending"], p + ".descending") is not _bool(term["desc"], p + ".desc"):
                     _fail(p, "descending must preserve raw desc metadata")
                 if _bool(term["is_key"], p + ".is_key") is not expected_key or _bool(term["key"], p + ".key") is not expected_key:
@@ -836,10 +844,13 @@ def _validate_report(payload: Any) -> None:
         for field in ("expected_definition_sha256", "observed_definition_sha256"):
             if item[field] is not None:
                 _sha(item[field], path + "." + field)
-        object_result_statuses.append(_enum(item["status"], path + ".status", {
+        object_status = _enum(item["status"], path + ".status", {
             "MATCH", "EXPLAINED_VARIANCE", "MISMATCH", "MISSING", "UNEXPECTED", "UNSUPPORTED", "NOT_CHECKED",
-        }))
-        _strings(item["variance_ids"], path + ".variance_ids")
+        })
+        object_result_statuses.append(object_status)
+        variance_ids = _strings(item["variance_ids"], path + ".variance_ids")
+        if object_status == "EXPLAINED_VARIANCE" and not variance_ids:
+            _fail(path + ".variance_ids", "EXPLAINED_VARIANCE requires at least one variance_id")
         for field in ("diagnostic_code", "evidence_ref"):
             if item[field] is not None:
                 _str(item[field], path + "." + field)
@@ -973,14 +984,15 @@ def _validate_report(payload: Any) -> None:
             "EXACT_MATCH requires all invariant/integrity checks and object results to PASS/MATCH and an EXACT baseline",
         )
     if match_result == "EXPLAINED_VARIANCE" and (
-        any(status != "PASS" for status in data_result_statuses)
+        not any(status == "EXPLAINED_VARIANCE" for status in object_result_statuses)
+        or any(status != "PASS" for status in data_result_statuses)
         or any(status != "PASS" for status in integrity_statuses)
         or baseline_comparison != "EXACT"
         or any(status not in {"MATCH", "EXPLAINED_VARIANCE"} for status in object_result_statuses)
     ):
         _fail(
             "payload.match_result",
-            "EXPLAINED_VARIANCE requires passing invariant/integrity checks, an EXACT baseline, and only MATCH/EXPLAINED_VARIANCE object results",
+            "EXPLAINED_VARIANCE requires at least one variance result, passing invariant/integrity checks, an EXACT baseline, and only MATCH/EXPLAINED_VARIANCE object results",
         )
     if match_result in {"EXACT_MATCH", "EXPLAINED_VARIANCE"} and (
         any(status == "FAIL" for status in integrity_statuses)
