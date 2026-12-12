@@ -7174,7 +7174,7 @@ The pilot provides the following evidence about the new model:
 
 **نتیجهٔ گزارش‌شده: 204 passed in 19.57s.**
 
-این نتیجه مربوط به همان سه مجموعهٔ متمرکز Parser، Schema و Resource Boundary است؛ full-project suite یا تست deployment supervisor اجراشده تلقی نمی‌شود. فایل `zErrors.md` در زمان این reconciliation هنوز خروجی قبلی 8 failed / 196 passed را نشان می‌داد؛ بنابراین آن فایل stale است و نتیجهٔ جدید صرفاً بر اساس گزارش صریح مالک در همین گفتگو ثبت می‌شود. نتیجهٔ قبلی جایگزین نتیجهٔ جدید نیست.
+این نتیجه مربوط به همان سه مجموعهٔ متمرکز Parser، Schema و Resource Boundary است؛ full-project suite یا تست deployment supervisor اجراشده تلقی نمی‌شود. فایل `zErrors.md` صرفاً دفتر ثبت خطاهاست و مالک پس از رفع خطا آن را خالی کرده است؛ نتیجهٔ موفق 204 passed در همین گفتگو توسط مالک گزارش شد و لازم نیست در فایل خطا ثبت شود.
 
 ### 2. Final disposition of all eight criteria
 
