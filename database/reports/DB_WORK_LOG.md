@@ -632,3 +632,26 @@
 - **Source blob identities:** `evaluation/observation.py` `95b1441ab7648746b3e2aae639005fd4bdf33bae`; `evaluation/pipeline.py` `c18ab9a742c9a8ce0d8365e9bb7149de29304b18`; `evaluation/reliability.py` `29ba5ba9692d32ea27a32b53059f4401bdbf9144`; `evaluation/schema.py` `9991d5c1410de845b29a300f84e7611a8fdb748f`; `forecast/__init__.py` `7e11bbb784a5718fc7fccf94e02eafb19b3b5e7f`; `forecast/adapter.py` `1e2e80d85911435f86591434caa307497f2fd879`; `forecast/builder.py` `d2229fa0ab419fbb69b72aee3c64c005c07ee797`; `forecast/canonical_adapter.py` `b446dbc90e4af458d4a427398ef0f0709fe91aa3`; `forecast/canonical_queries.py` `b019b67f29ce674a652d0ae7fae10000642d70e3`; `forecast/drivers.py` `a95509c45046116bccb4c8d192d4855869e3bc8a`; `forecast/engine.py` `de14a46be640fb742deb4fba7829619ca97bf921`; `forecast/queries.py` `da90d76270bcac4aca516227b83c2ae8d7b58ae1`; `forecast/schema.py` `1b1d170e7da16417eb0dad63b22637a7f70948b6`; `forecast/service.py` `ef714e6f72264fe30e4d21de989bc1723225bf2b`; `kpi/__init__.py` `f1406378ed3197540137a4d5a8d9ee8e8ea3577e`; `kpi/canonical_adapter.py` `3a79c446cf93f75f479ebfe699f99c83985cc453`.
 - **Disposition:** Adds 16 modules to the explicit source classification. Task 001 remains open; no status or acceptance checkbox changes.
 - **Verification boundary:** GitHub source inspection only. No DB opened, forecast/evaluation/KPI computation executed, migration/test run, or code/schema/data changed.
+
+
+## DB-WL-037 — Valuation, migration-source and Share History UI classification (2026-12-12)
+
+- **Task:** 001 / Batch A; explicit classification of 8 modules, including current-blob recheck of Share History UI.
+- **Valuation computation/contract (5):**
+  - `valuation/__init__.py` — public re-exports of valuation schema, parameters, pure model functions, engine and service.
+  - `valuation/engine.py` — pure Stage 7 scenario/fair-value computation from caller-supplied forecast/benchmark evidence; no DB/session dependency observed.
+  - `valuation/models.py` — pure forward P/E, fair-value, margin-of-safety and peer-median calculations.
+  - `valuation/parameters.py` — versioned parameter/benchmark hierarchy and validation structures; no DB persistence.
+  - `valuation/schema.py` — valuation result dataclasses; no DB dependency.
+- **Valuation DB read boundary (1):**
+  - `valuation/service.py` — Session-injected service reads a Jalali as-of MarketDaily price through `select_market_price_as_of`, then invokes the engine; no writes/commit observed.
+- **Migration source (1):**
+  - `migrations/__init__.py` — exports MigrationRunner.
+  - `migrations/historical_v1_v8_schema.py` — frozen DDL snapshot tied to a historical commit; source artifact, not an executable migration or live-schema observation.
+  - `migrations/runner.py` — SQLite-specific migration engine and ordered migration definitions; performs connection-level DDL/data transformations, preflights, triggers, lineage identity checks and upgrade orchestration. It is the migration implementation source, not proof any migration ran. The two migration lineages remain distinct as recorded in DB-WL-025.
+- **Share History UI current-source recheck (1):**
+  - `ui/share_history.py` — current branch blob `15d972ee793761e9d6a626fd01c8fe50494c8282` (the earlier DB-WL-026/033 inventory cited a prior blob). It injects SessionLocal by default, reads Company/lifecycle/CanonicalShareObservation, invokes caller-Session share-history service and explicitly commits each UI action or rolls back on failure. It is registered by `ui/application.py` per DB-WL-033. This confirms source-level UI transaction ownership for these actions; no UI execution/reachability is asserted.
+- **Task 001 implications:** The Stage 7 valuation service is a read-only downstream consumer of MarketDaily, while the engine/parameter layers are computational. MigrationRunner is explicitly SQLite-only and remains a major portability/acceptance consideration. The Share History UI's current source owns commit/rollback around flush-only service calls, narrowing the transaction-owner gap for this caller.
+- **Source blob identities:** `valuation/__init__.py` `9f3239b7519eadad6474efde590ec453f6a87b2b`; `valuation/engine.py` `f92c4b9a47af6e4f1b611835763223d08b4a698e`; `valuation/models.py` `b12e73d7ff6b84e35774f0f0cb51c5cf9f2f8faa`; `valuation/parameters.py` `4f96928a20d5a67cc0608b426c1eaff40efa81d6`; `valuation/schema.py` `5f2ca9166aa57b1e997f3af47875ab3ca9ba7bbb`; `valuation/service.py` `b39adb3410a194d03a7dbd713a0a91d38606d243`; `migrations/__init__.py` `25849fdad07a9931ce5796b75d37062011a69b1b`; `migrations/historical_v1_v8_schema.py` `05769654e11cf468768310bc6647323c623f29f9`; `migrations/runner.py` `aa22b39f6509f2e876cccca48c030fdfc4d2c217`; `ui/share_history.py` `15d972ee793761e9d6a626fd01c8fe50494c8282`.
+- **Disposition:** Adds the listed modules to source classification; Task 001 remains open. No acceptance checkbox or Task status changes.
+- **Verification boundary:** GitHub source inspection only. No migration, UI, DB, valuation computation or test executed; no schema/data/code changed.
