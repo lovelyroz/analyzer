@@ -41,7 +41,7 @@ The following corrections were made after the earlier B08 traceability snapshot:
 
 Latest remote blobs at matrix creation:
 - `src/preflight/recovery_artifact_schemas_v1.py`: `9d2b331e4ad8a4826950c10767eecf174a7008c6`
-- `src/tests/test_recovery_artifact_schemas_v1.py`: `db12c3e7c06e80efbb0c1559f677b7a3e32ca0ab`
+- `src/tests/test_recovery_artifact_schemas_v1.py`: `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`
 
 ## 4. Verification gate
 
