@@ -9,7 +9,7 @@ import hashlib
 import re
 from typing import Any, Mapping
 
-from .recovery_artifacts import SAFE_INTEGER_MIN, ArtifactInputError, canonical_json_bytes, composite_digest, validate_artifact_envelope
+from .recovery_artifacts import SAFE_INTEGER_MIN, ArtifactInputError, canonical_json_bytes, composite_digest, parse_artifact_bundle, validate_artifact_envelope
 
 
 class _UnsupportedComponent(Exception):
@@ -1058,3 +1058,45 @@ def validate_artifact_structure(artifact: Mapping[str, Any]) -> str:
             "UNSUPPORTED_SCHEMA_COMPONENT", str(exc)
         ) from None
     return "VALID"
+
+def validate_artifact_bundle(raw_artifacts: Mapping[str, bytes | str]) -> str:
+    """Parse and structurally bind one raw Manifest/Report/Authorization bundle.
+
+    This is the mandatory bounded-input entry point for the three-artifact
+    structural binding check. It enforces the G9 parser profile before envelope,
+    payload-shape, and cross-artifact checks. Its return value is deliberately
+    limited to the existing structural-binding result; it never returns VALID
+    or an authorization/Recovery decision.
+    """
+    parsed = parse_artifact_bundle(raw_artifacts)
+    expected_types = {
+        "recovery_manifest",
+        "preflight_report",
+        "recovery_authorization",
+    }
+    by_type: dict[str, Mapping[str, Any]] = {}
+    for item in parsed:
+        artifact = item.value
+        if not isinstance(artifact, dict):
+            _fail("bundle", "each artifact root must be an object", "INVALID_BUNDLE")
+        artifact_type = artifact.get("artifact_type")
+        if not isinstance(artifact_type, str) or artifact_type not in expected_types:
+            _fail("bundle", "bundle contains an unsupported artifact_type", "UNSUPPORTED_ARTIFACT_TYPE")
+        if artifact_type in by_type:
+            _fail("bundle", "bundle contains more than one artifact of the same type", "INVALID_BUNDLE")
+        by_type[artifact_type] = artifact
+
+    missing = expected_types - set(by_type)
+    if missing:
+        _fail(
+            "bundle",
+            "bundle is missing required artifact types: " + ",".join(sorted(missing)),
+            "INVALID_BUNDLE",
+        )
+
+    return validate_authorization_artifact_binding(
+        by_type["recovery_authorization"],
+        by_type["preflight_report"],
+        by_type["recovery_manifest"],
+    )
+
