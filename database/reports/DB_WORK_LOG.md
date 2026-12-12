@@ -126,3 +126,12 @@
 - **Verification:** Both changed files were fetched back and the new test definitions inspected. No tests were run by the assistant. Owner verification is pending.
 - **Important boundary:** This is targeted traceability improvement, not completion of V01–V14 as a whole. V01 positive full-valid acceptance, expiry semantics, complete nested-schema support, external supervisor evidence, and any V12 fields not explicitly typed by the adopted source remain blocked/unsupported. No generic sorting was introduced; only the exact source-defined expected-inventory sort key is tested.
 - **Promotion:** No Master Packet status/progress change. Task 038 remains OPEN, 0/8 formal criteria pending full traceability and owner verification.
+
+
+### 2026-12-12 — Owner verification: V07/V10/V14 targeted traceability regressions
+
+- **Batch:** DB-WORK-038-B07 verification.
+- **Owner-reported result:** **178 passed in 20.58s** for the focused Parser/Schema/Resource-Boundary suite after syncing the B07 additions.
+- **Interpretation:** The result verifies the current focused test collection, including the two V07 parameter cases, the V10 wrong-domain-prefix regression, and the V14 expected-inventory ordering regression, subject to the owner's stated command. The assistant did not run tests.
+- **Scope limitation:** Passing targeted vectors strengthens V07/V10/V14 traceability but does not establish complete V01–V14 acceptance. V01 full-VALID positive acceptance remains blocked by unavailable semantic registries; V02/V03 remain structural rather than full authorization acceptance; external supervisor deadline/memory evidence and other unsupported semantics remain open.
+- **Promotion:** Preserve as owner-reported evidence for later reconciliation. No Master Packet change and no formal criterion closure proposed. Task 038 remains OPEN, 0/8; official progress unchanged.
