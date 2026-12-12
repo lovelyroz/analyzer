@@ -989,15 +989,15 @@
 - template_column_slot: chk_template_column_slot_positive@277, chk_template_column_role@278
 - template_extraction_span: chk_template_extraction_span_bounds@295, chk_template_extraction_span_policy@296, chk_template_extraction_span_order_positive@297
 - Active explicit Index declarations (9):
-- undefined [company_id, effective_jalali_year, effective_jalali_month, effective_jalali_day, supersedes_observation_id IS NULL] @L33
-- undefined [jalali_year, jalali_month, jalali_day, currency_from, currency_to, rate_type, jalali_year IS NOT NULL AND jalali_month IS NOT NULL AND jalali_day IS NOT NULL] @L40
-- undefined [company_id, jalali_year, jalali_month, jalali_day, jalali_year IS NOT NULL AND jalali_month IS NOT NULL AND jalali_day IS NOT NULL] @L40
-- undefined [report_id] @L51
-- undefined [company_id, report_type_id, scope_type = ] @L52
-- undefined [industry_code, report_type_id, scope_type = ] @L54
-- undefined [template_id, status = ] @L126
-- undefined [template_id, status, version_number] @L132
-- undefined [node_id, source_column_index, start_row] @L298
+- uq_share_observation_root_identity [company_id, effective_jalali_year, effective_jalali_month, effective_jalali_day] WHERE supersedes_observation_id IS NULL (unique) @L33
+- uq_fx_jalali_identity [jalali_year, jalali_month, jalali_day, currency_from, currency_to, rate_type] WHERE Jalali tuple is complete (unique) @L40
+- uq_market_daily_jalali_identity [company_id, jalali_year, jalali_month, jalali_day] WHERE Jalali tuple is complete (unique) @L40
+- uq_report_current_version [report_id] WHERE is_current_version IS TRUE (unique) @L51
+- uq_company_template_report_type [company_id, report_type_id] WHERE scope_type = 'COMPANY' (unique) @L52
+- uq_industry_template_report_type [industry_code, report_type_id] WHERE scope_type = 'INDUSTRY' (unique) @L54
+- uq_company_template_one_approved [template_id] WHERE status = 'APPROVED' (unique) @L126
+- ix_company_template_version_status [template_id, status, version_number] (non-unique) @L132
+- ix_template_extraction_span_column_row [node_id, source_column_index, start_row] (non-unique) @L298
 - Source-level check names and counts reconcile to 75 CheckConstraint declarations, 38 UniqueConstraint declarations and 9 explicit Index declarations. This is a declaration inventory; it does not evaluate every CHECK predicate's semantic correctness or prove migration parity.
 - Corrections required when reusing earlier summaries: replace “16 inline unique=True” with “9 Column(unique=True) declarations; seven additional unique=True occurrences belong to Index declarations.” The total number of unique indexes remains seven across the nine explicit Index declarations.
 - Remaining exact review: compare each CHECK expression and each named UNIQUE/index column set and partial predicate against the DDL in clean-install v1–v18 and legacy-v9 v10–v19; include migration-only indexes/triggers and owner-provided physical schema. No physical-schema inference is permitted.
