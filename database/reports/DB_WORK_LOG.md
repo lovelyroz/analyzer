@@ -49,3 +49,18 @@
 - **Interpretation:** The focused Parser/Schema/Resource-Boundary suite passed with the two parameterized interruption cases included. The increase from the previously reported 136 to 138 is consistent with the two new parameter cases; this does not independently prove which exact test collection was run beyond the owner's stated result.
 - **Unresolved:** External supervisor deadline/memory enforcement remains unproven by the parser regression. Other Task 038 acceptance groups and semantic registry dependencies remain open. This result alone does not close any formal criterion or justify changing Task 038's status.
 - **Promotion:** No Master Packet update proposed in this entry; retain the owner result for the next evidence reconciliation.
+
+### 2026-12-12 — DB-IMPL-002 / Task 038: Production G9 resource-boundary matrix
+
+- **Batch:** DB-WORK-038-B03.
+- **Outcome:** Replace the remaining reliance on reduced-profile boundary tests with synthetic tests at the adopted production G9 constants.
+- **Contract reviewed:** DB-DES-048 §§3.2–3.4 and the adopted G9 decision in §9; implementation note §20 now records the new evidence boundary.
+- **Finding:** Existing tests exercised most enforcement branches by monkeypatching smaller profile values. The implementation note explicitly identified the absence of a complete production-limit max−1/max/max+1 matrix. The exact G9 dimensions are per-artifact bytes, aggregate bundle bytes, per-artifact canonical bytes, depth, per-artifact and bundle nodes, direct/aggregate array items, direct/aggregate object members, and UTF-8 string bytes.
+- **Changes:** Added production-sized synthetic boundary tests for all listed dimensions. The aggregate bundle byte test uses three individually compliant artifacts for the bundle max+1 case. The bundle node test now checks exact aggregate totals 499,999 / 500,000 / 500,001. Canonical-output cases are constructed from bounded 1 MiB keys to reach the 20 MiB boundary without breaching other profile constraints. Every rejection asserts the relevant stable diagnostic ID.
+- **Files changed:**
+  - `src/tests/test_recovery_artifact_resource_boundaries_v1.py` — commits `3dac8d510ecbd1fcdb52e4e2ddebce049cd09fdf` and `6be51c3d38be1cf95034a6a78560e4a6334602d7`.
+  - `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — commit `a57663e93e3fdadb9f725997c4d9d0ad36389032`, §20.
+- **Tests:** Not run by the assistant. The owner's prior `138 passed in 6.89s` predates these additions and does not verify them. The focused Parser/Schema/Resource-Boundary command is recorded in implementation note §20.
+- **Operational impact:** No production code or resource limit changed; all fixtures are synthetic/in-memory. No operational DB, backup, snapshot, filesystem, SQL, ORM, migration, Runner, Phase B, or Recovery action was performed.
+- **Unresolved:** Owner execution is required. External supervisor deadline/memory-ceiling enforcement and telemetry remain outside this deterministic core and unproven. Passing this matrix alone cannot close G9 or Task 038.
+- **Promotion:** No Master Packet update or formal criterion closure proposed before owner verification.
