@@ -179,3 +179,14 @@
 - **Next outcome:** Build a consolidated criterion-8 contract-to-test index: map each applicable mandatory structural requirement and V01–V14 scenario to exact test names, distinguish directly exercised behavior from indirect/code-only coverage, and list blocked/unimplemented semantics explicitly. Use that index to assess whether criterion 8 can be closed independently; do not infer closure from the aggregate pass count.
 - **Baseline impact:** No Master Packet update or formal criterion closure in this entry. Task 038 remains OPEN, 0/8; official status and progress remain unchanged.
 - **Promotion:** Retain this owner-reported result for the next deliberate evidence reconciliation.
+
+
+### 2026-12-12 — DB-WORK-038-B11: Criterion 8 contract-to-test traceability matrix
+
+- **Outcome:** Created `database/reports/DB_IMPL_002_CRITERION_8_CONTRACT_TO_TEST_MATRIX_V1.md`, a non-authoritative evidence index mapping mandatory parser/envelope, G8, G9, schema/binding requirements and all V01–V14 scenarios to exact current test function names.
+- **Coverage classification:** Each row distinguishes direct coverage, indirect coverage, blocked positive acceptance, and requirements for which no acceptable fixture was identified. The matrix separately lists the three focused test modules, implementation note, exact owner command, and the latest owner-reported **181 passed in 20.54s** result.
+- **Key findings:** Direct regressions exist for V04–V14 in the applicable structural/parser scope; V01 positive full-VALID acceptance remains intentionally blocked by missing semantic registries; V02/V03 are structural-only; G9 core boundaries have production-size vectors, while external supervisor deadline/memory enforcement and telemetry are not evidenced by the focused modules. The interruption test verifies propagation, not supervisor integration.
+- **Criterion 8 disposition:** Retain PARTIAL / not formally accepted pending an explicit decision whether supervisor integration evidence is a mandatory criterion-8 fixture or a separate G9 dependency, plus final criterion-level reconciliation. The matrix does not certify exhaustive Amendment 2 clause-to-code conformance.
+- **Files:** Added the matrix only; no source code, test code, implementation note, or official Master Packet changed in this batch.
+- **Verification:** Fetched back the current source/test inventory and the new matrix was created successfully. No tests were run by the assistant. The 181-pass result is owner-reported and remains limited to the exact focused command.
+- **Baseline:** Task 038 remains OPEN, 0/8 formal criteria. No Master Packet status/progress update. No operational DB, backup/snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, Phase B, Final Authorization, or Recovery operation.
