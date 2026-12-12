@@ -154,6 +154,20 @@ def test_manifest_complete_synthetic_structure_fails_closed_without_gate_registr
     assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
 
 
+def test_v14_expected_inventory_objects_must_follow_the_explicit_source_sort_key():
+    artifact = _manifest_artifact()
+    first = artifact["payload"]["expected_inventory"]["objects"][0]
+    second = dict(first)
+    second["object_name"] = "aaa_synthetic_object"
+    artifact["payload"]["expected_inventory"]["objects"] = [first, second]
+
+    with pytest.raises(ArtifactInputError) as caught:
+        _validate_manifest(artifact["payload"])
+
+    assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
+    assert "sorted by (object_type, object_name)" in caught.value.detail
+
+
 def test_manifest_payload_rejects_unknown_security_critical_member():
     artifact = _manifest_artifact()
     artifact["payload"]["unreviewed_extension"] = True
