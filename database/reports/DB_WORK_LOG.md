@@ -270,3 +270,52 @@
 - **Evidence blobs:** FX adapter `d22a1f0422a7ab820ab2d71fe32f0857f24cab75`; FX facade `0d7511669900b7e61f960c9be8f82e168e5d0c0c`; core ingestion `1ad69b9ddaaffe37850b2975e214a74954ff8162`; Market ingestion `8bc88b4cf98b720743ce1f1fc9d67b9e5f17ce78`; Market queries `bc3d328dea070ec67f61f9e27822c858cf4e2d3c`; KPI adapter `3a79c446cf93f75f479ebfe699f99c83985cc453`; FX model `28f30f952f1916ea0deb30d1a5acb7a4a1cabfc2`; Market model `a9d180be71544146aabf3d32f6f1253a3be0f758`.
 - **Disposition:** This closes the specifically named FX exact-caller and KPI implementation verification gaps from DB-WL-022, but does not close Task 001. Repository-wide import/callgraph and complete per-table constraint/migration DDL reconciliation remain open; source review does not establish installed-schema state. No Task acceptance checkbox or official status changed.
 - **Safety/verification:** GitHub source files only; no DB opened, no SQL/ORM/migration executed, no code or schema changed, and no tests run by assistant.
+
+
+## DB-WL-024 — Active ORM model constraint and relationship inventory expansion (2026-12-12)
+
+- **Task:** 001 / Batch A; model-side schema evidence.
+- **Scope:** Reviewed the 11 model modules below at the current `master` tree. This is a source-declaration inventory, not a claim about database-installed metadata.
+- **Model modules and blob identities:**
+  - `src/models/entity.py` — `d957b06725cbdfc85134a60bde2b5ae469a5c431`
+  - `src/models/period.py` — `31991c414906e31a6d80d52aefaa20beb0166069`
+  - `src/models/report.py` — `7ce0bddf3deaa971d6746e3b57a42fea6ab9999e`
+  - `src/models/normalized.py` — `288c826ff960276d4127b129a30b806482a0e298`
+  - `src/models/normalized_provenance.py` — `105d665af9120d8f1587f4353cb06cd078debab0`
+  - `src/models/canonical.py` — `08dc38c1d436a8314266f40de2134221936cac22`
+  - `src/models/canonical_share.py` — `0bec9aa7fbfa161452fcb6f345857fdcec292501`
+  - `src/models/share_action.py` — `8ce45fe0fa260788214db4985572810f2b218f15`
+  - `src/models/template_catalog.py` — `4b4dad9da98c772ee8f483c8565fbd326ef64c06`
+  - `src/models/forecast.py` — `c874c8083c3b51909651354f1c7897b50a25d92f`
+  - `src/models/audit.py` — `4d2c57bc95dc6ffeb0fcb9a12d3303da7030ffdb`
+- **Entity and period declarations:**
+  - `Industry`: unique non-null industry_code; nullable self-parent FK uses `ON DELETE SET NULL`.
+  - `Company`: nullable unique national_id; non-null ticker/name/industry_id; Industry FK has no explicit ondelete in the model declaration. No model-level ticker uniqueness declaration was found in the inspected lines; ticker uniqueness is separately enforced in migration-runner DDL according to DB-WL-022.
+  - `FinancialPeriod`: Company FK; non-null period type, Gregorian start/end, fiscal year and months_length; CHECK end >= start plus a months_length/period consistency CHECK; unique key (company_id, fiscal_year, period_type, end_date).
+- **Legacy Report and normalized facts:**
+  - `Report`: Company and FinancialPeriod FKs; nullable unique CODAL tracking ID; optional self-reference original_report_id; correction flag.
+  - `ReportVersion`: Report FK and optional self-supersedes FK; unique (report_id, version_number); a named partial unique current-version index is declared in the model. Publication timestamp and current/restated flags are non-null.
+  - `RawFinancialFact`: Company, ReportVersion and FinancialPeriod FKs.
+  - `FinancialMetric`: unique metric_code; optional Industry and self-parent FKs both use SET NULL; flow/stock and value/sign policy CHECK declarations.
+  - `MappingRule`: unique (rule_code, rule_version). `MappingDecision`: RawFact, optional Metric and MappingRule FKs, multiple CHECKs on mapping method/review semantics.
+  - `NormalizedFinancialFact`: Company/Period/Metric and source ReportVersion FKs; optional RawFact and MappingDecision FKs; unique fact identity plus quality/value consistency CHECK.
+  - `DerivedFinancialFact` and `DerivedFinancialFactInput`: source-version and fact-reference FKs; CHECKs enforce input-reference shape; unique formula identity and derived-input role identity are declared.
+  - `NormalizedFinancialFactInput`: Fact/RawFact/MappingDecision FKs, role CHECK and unique input identity in the separate provenance module.
+- **Canonical model declarations:**
+  - Approval refs are unique; identity bindings have unique (identity_kind, external_identity) and FK to approval_ref.
+  - Company fiscal calendar is a Company-PK/FK with CASCADE and month 1–12 CHECK. Canonical audit is an IngestionRun-PK/FK with CASCADE and nonnegative count CHECK.
+  - Canonical Report has unique external_report_id and Company FK. Canonical ReportVersion has unique external_version_id, unique (report, version_number), unique (report, source_identity, revision_identity), approval FKs, optional template-version FK with RESTRICT, and self-supersedes FK.
+  - Canonical FinancialPeriod has unique full company/temporal/start/end identity; CHECKs cover temporal type, component ranges, ordering, INSTANT/DURATION range semantics and months_length semantics.
+  - Dimension set canonical_key is unique; DimensionMember has CASCADE FK to set, two approval FKs and unique (dimension_set_id, dimension_id).
+  - CanonicalFinancialFact has ReportVersion/Period/Metric/DimensionSet FKs, unique four-part fact identity, and CHECKs for value state/origin, temporal type/basis and scenario. Fact provenance has unique Fact FK with CASCADE.
+- **Share, corporate-action and forecast declarations:**
+  - CanonicalShareObservation has Company FK with CASCADE, nonnegative share count and Jalali component CHECKs, unique successor reference, and partial unique root identity index. CompanySoftwareLifecycle uses Company as CASCADE PK/FK and Jalali start component CHECKs.
+  - Legacy ShareCountHistory has Company FK and unique (company_id, effective_date). CorporateAction has Company FK and unique (company_id, effective_date, action_type).
+  - ForecastVersion and ForecastInputRefModel belong to `LegacyForecastBase`, not active Base. Forecast has Company/FinancialPeriod FKs and declared series uniqueness/checks; input refs use CASCADE to ForecastVersion and SET NULL to ReportVersion.
+- **Template catalog declarations:**
+  - CompanyTableTemplate uses Company/Industry/CanonicalReportType FKs with RESTRICT and two mutually scoped partial unique indexes (company/report type; industry/report type); CHECKs constrain scope and non-empty template ID.
+  - TemplateVersion has RESTRICT FK to parent template and optional RESTRICT approval FK; composite FK binds template/version scope; unique version number/label/scope/successor declarations; CHECKs constrain positive version, status, schema version and lifecycle/supersedes semantics; partial unique approved-version index and status lookup index.
+  - Worksheet, LayoutNode, NodeRange, HeaderBinding, HeaderCell, ColumnSlot and ExtractionSpan declare scoped composite uniqueness, parent/same-worksheet FKs and CHECKs for ordinal, role, range bounds, binding mode, header level, column role and extraction policy. Several TemplateLayoutNode links are composite ForeignKeyConstraint declarations with RESTRICT.
+- **Important interpretation:** This review records only explicitly visible ORM declarations. Missing ondelete in a ForeignKey declaration is not rewritten as a specific database action here; dialect defaults and migration DDL must be compared separately. SQLite trigger enforcement, migration-created indexes, partial-index predicates, exact CHECK SQL and FK onupdate behavior require the dedicated model↔migration crosswalk. The two LegacyForecastBase tables remain excluded from the 42 active Base-table count.
+- **Remaining Task 001 work:** (1) extract every declaration's exact expression and column list into a normalized per-table matrix; (2) compare all declarations against clean-install migrations v1–v18 and legacy-v9 continuation v10–v19 without merging lineages; (3) inventory all 217 src Python files' actual DB imports/callers/consumers and dynamic paths; (4) register each current-vs-target gap with severity/dependency/evidence. This entry advances the ORM evidence but does not mark Task 001 complete.
+- **Verification boundary:** GitHub source only. No database connection, SQL/ORM/migration execution, schema mutation or test execution was performed.
