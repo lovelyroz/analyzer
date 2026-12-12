@@ -9,9 +9,9 @@
 
 | Order | Package | Intended result | Status |
 |---|---|---|---|
-| A | Complete ORM ↔ migration DDL parity audit | One consolidated, evidence-backed discrepancy register across supported migration lineages | IN PROGRESS |
-| B | Test-coverage and integrity-risk assessment | One gap/risk/acceptance matrix tied to Package A findings | NOT STARTED |
-| C | Consolidation and Task 001 closure decision | Final report, completed checklist, and justified Master Packet reconciliation proposal | NOT STARTED |
+| A | Complete ORM ↔ migration DDL parity audit | One consolidated, evidence-backed discrepancy register across supported migration lineages | COMPLETE |
+| B | Test-coverage and integrity-risk assessment | One gap/risk/acceptance matrix tied to Package A findings | COMPLETE |
+| C | Consolidation and Task 001 closure decision | Final report, completed checklist, and justified Master Packet reconciliation proposal | COMPLETE — Task 001 remains PARTIAL |
 
 Do not start a new package merely to report a small intermediate finding. Continue within the current package until its exit criteria are met.
 
@@ -67,16 +67,16 @@ Do not start a new package merely to report a small intermediate finding. Contin
 
 ### Checklist
 
-- [ ] Merge Package A parity findings and Package B test-gap/risk findings into one deduplicated final register.
-- [ ] Separate confirmed defects from conditional lineage differences, intentional design choices, and items requiring owner/runtime evidence.
-- [ ] For each confirmed defect, state affected schema path, consequence, severity, and required remediation/acceptance evidence.
-- [ ] For each unresolved runtime-dependent claim, state the exact owner-supplied evidence needed; do not substitute assumptions.
-- [ ] Reconcile all findings against Task 001's official scope and acceptance criteria in the Master Packet.
-- [ ] Prepare a concise final outcome report with evidence references and explicit limitations.
-- [ ] Complete this file's checklist and record package outcomes in `DB_WORK_LOG.md` as a consolidated entry or small number of outcome-level entries.
-- [ ] Update the Master Packet only where the evidence justifies a formal progress/status/acceptance change; preserve Task ID and approval boundaries.
-- [ ] Verify any documentation updates by fetching the committed files again.
-- [ ] Make an explicit closure recommendation: DONE only if every official acceptance criterion is evidenced; otherwise PARTIAL with a finite, precisely stated blocker list.
+- [x] Merge Package A parity findings and Package B test-gap/risk findings into one deduplicated final register.
+- [x] Separate confirmed defects from conditional lineage differences, intentional design choices, and items requiring owner/runtime evidence.
+- [x] For each confirmed defect, state affected schema path, consequence, severity, and required remediation/acceptance evidence.
+- [x] For each unresolved runtime-dependent claim, state the exact owner-supplied evidence needed; do not substitute assumptions.
+- [x] Reconcile all findings against Task 001's official scope and acceptance criteria in the Master Packet.
+- [x] Prepare a concise final outcome report with evidence references and explicit limitations.
+- [x] Complete this file's checklist and record package outcomes in `DB_WORK_LOG.md` as a consolidated entry or small number of outcome-level entries.
+- [x] Update the Master Packet only where the evidence justifies a formal progress/status/acceptance change; preserve Task ID and approval boundaries.
+- [x] Verify any documentation updates by fetching the committed files again.
+- [x] Make an explicit closure recommendation: DONE only if every official acceptance criterion is evidenced; otherwise PARTIAL with a finite, precisely stated blocker list.
 
 **Package C exit artifact:** Final Task 001 decision report, reconciled Master Packet (if justified), and a verified record of remaining blockers or closure evidence.
 
