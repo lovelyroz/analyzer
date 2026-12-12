@@ -399,6 +399,21 @@ def test_manifest_validates_variance_scalar_types_before_g4_registry_gate():
     assert "field-path allowlist" in str(caught.value)
 
 
+def test_manifest_rejects_variance_field_path_that_is_not_dot_separated_identifiers():
+    artifact = _manifest_artifact()
+    descriptor = artifact["payload"]["expected_inventory"]["objects"][0]
+    descriptor["variance_policy"] = "ALLOWLISTED_VARIANCE"
+    descriptor["allowed_variances"] = [{
+        "variance_id": "variance-1", "field_path": "columns[0].not_null",
+        "value_type": "BOOLEAN", "expected_value": True, "allowed_values": [False],
+        "rationale": "Synthetic malformed fixture",
+    }]
+    with pytest.raises(ArtifactInputError) as caught:
+        _validate_manifest(artifact["payload"])
+    assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
+    assert "dot-separated identifier" in caught.value.detail
+
+
 def test_manifest_rejects_variance_value_type_mismatch():
     artifact = _manifest_artifact()
     descriptor = artifact["payload"]["expected_inventory"]["objects"][0]
@@ -496,7 +511,7 @@ def _report_payload():
         "observed_inventory": {
             "raw_capture": {
                 "encoding": "UTF-8", "media_type": "application/json", "canonical_json": {},
-                "raw_capture_sha256": "2" * 64, "capture_complete": True,
+                "raw_capture_sha256": hashlib.sha256(canonical_json_bytes({})).hexdigest(), "capture_complete": True,
                 "capture_method_id": "unregistered-capture",
             },
             "canonical_objects": [],
@@ -507,7 +522,11 @@ def _report_payload():
             "canonicalizer_version": "1", "object_count": 0, "root_sha256": "3" * 64,
             "complete": False,
         },
-        "object_results": [],
+        "object_results": [{
+            "object_type": "table", "object_name": "synthetic_forbidden_table",
+            "expected_definition_sha256": None, "observed_definition_sha256": None,
+            "status": "MATCH", "variance_ids": [], "diagnostic_code": None, "evidence_ref": None,
+        }],
         "data_invariant_results": [],
         "integrity_results": {
             "integrity_check": {"status": "NOT_RUN", "rows": [], "diagnostic_code": None, "executed_capability_id": None},
@@ -585,6 +604,14 @@ def test_manifest_collects_structural_errors_before_unsupported_components():
     with pytest.raises(ArtifactInputError) as caught:
         _validate_manifest(artifact["payload"])
     assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
+
+
+def test_report_raw_capture_digest_must_match_canonical_json_jcs_bytes():
+    payload = _report_payload()
+    payload["observed_inventory"]["raw_capture"]["raw_capture_sha256"] = "0" * 64
+    with pytest.raises(ArtifactInputError) as caught:
+        _validate_report(payload)
+    assert caught.value.check_id == "DIGEST_MISMATCH"
 
 
 def test_report_collects_later_structural_errors_after_unsupported_capture():
@@ -772,6 +799,17 @@ def test_authorization_structural_bindings_match_supplied_report_and_manifest():
     assert validate_authorization_artifact_binding(
         authorization, report, manifest
     ) == "STRUCTURAL_AUTHORIZATION_BINDING_MATCH"
+
+
+def test_authorization_binding_rejects_missing_expected_object_result():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    report["payload"]["object_results"] = []
+    report["integrity"]["digest"] = envelope_digest(report)
+    authorization = _authorization_artifact_for(report, manifest)
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_authorization_artifact_binding(authorization, report, manifest)
+    assert caught.value.check_id == "ARTIFACT_BINDING_MISMATCH"
 
 
 @pytest.mark.parametrize("missing_field", ["snapshot_id", "backup_set_id"])

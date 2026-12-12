@@ -126,3 +126,44 @@
 - **Verification:** Both changed files were fetched back and the new test definitions inspected. No tests were run by the assistant. Owner verification is pending.
 - **Important boundary:** This is targeted traceability improvement, not completion of V01–V14 as a whole. V01 positive full-valid acceptance, expiry semantics, complete nested-schema support, external supervisor evidence, and any V12 fields not explicitly typed by the adopted source remain blocked/unsupported. No generic sorting was introduced; only the exact source-defined expected-inventory sort key is tested.
 - **Promotion:** No Master Packet status/progress change. Task 038 remains OPEN, 0/8 formal criteria pending full traceability and owner verification.
+
+
+### 2026-12-12 — Owner verification: V07/V10/V14 targeted traceability regressions
+
+- **Batch:** DB-WORK-038-B07 verification.
+- **Owner-reported result:** **178 passed in 20.58s** for the focused Parser/Schema/Resource-Boundary suite after syncing the B07 additions.
+- **Interpretation:** The result verifies the current focused test collection, including the two V07 parameter cases, the V10 wrong-domain-prefix regression, and the V14 expected-inventory ordering regression, subject to the owner's stated command. The assistant did not run tests.
+- **Scope limitation:** Passing targeted vectors strengthens V07/V10/V14 traceability but does not establish complete V01–V14 acceptance. V01 full-VALID positive acceptance remains blocked by unavailable semantic registries; V02/V03 remain structural rather than full authorization acceptance; external supervisor deadline/memory evidence and other unsupported semantics remain open.
+- **Promotion:** Preserve as owner-reported evidence for later reconciliation. No Master Packet change and no formal criterion closure proposed. Task 038 remains OPEN, 0/8; official progress unchanged.
+
+
+### 2026-12-12 — DB-IMPL-002 criteria 2/7/8 traceability review
+
+- **Batch:** DB-WORK-038-B08.
+- **Owner-reported verification:** Owner reported **178 passed in 20.58s** for the focused Parser/Schema/Resource-Boundary suites after syncing the B07 V07/V10/V14 additions. This is owner-reported; the assistant did not run tests.
+- **Review objective:** Consolidate the current evidence for formal Task 038 criteria 2 (closed-world typed schemas), 7 (cross-artifact binding/fail-closed/V01–V14), and 8 (negative/regression fixtures and implementation documentation).
+- **Sources inspected:** Official Master Packet §9.202 Task 038 criteria; experimental outcome-first Task 038 definition (non-authoritative); src/preflight/recovery_artifact_schemas_v1.py; focused schema test inventory; implementation note; prior B07 V01–V14 review and current work-log evidence.
+- **Findings — criterion 2:** Exact-member helpers and dedicated Manifest/Report/Authorization validators implement substantial closed-world structural checks; nested canonical object definitions and typed JSON values are shape-checked. Unknown/missing member regressions exist. However, this pass did not independently retrieve and line-compare the complete authoritative DB-DES-039 Amendment 2 text against every validator branch. Registry-dependent canonicalization, invariants, variance allowlists, identity and capability membership remain unsupported and fail closed. Criterion 2 remains PARTIAL/open.
+- **Findings — criterion 7:** Report→Manifest binding, Authorization→Report/Manifest binding and the raw bounded-bundle entry point are present. Success is limited to STRUCTURAL_AUTHORIZATION_BINDING_MATCH, never VALID or authorization. V01 full-VALID remains blocked by unavailable registries; V02/V03 are structural only; trusted identity/expiry and unsupported variance semantics remain blocked. V07/V10/V14 direct negative regressions have now been owner-run in the 178-pass suite. Criterion 7 remains PARTIAL/open.
+- **Findings — criterion 8:** Implementation note, owner command and synthetic parser/schema/resource/binding tests are documented. The 178-pass owner result verifies the focused collection as reported, but does not prove every mandatory contract fixture, external supervisor enforcement/telemetry, or full V01–V14 acceptance. Criterion 8 remains PARTIAL/open.
+- **Artifact created:** database/reports/DB_IMPL_002_CRITERIA_2_7_8_TRACEABILITY_REVIEW_V1.md (commit ab5773184cd821a56254af7cd4c4d986cc648b69).
+- **Baseline impact:** None. No Master Packet status/progress/acceptance changed. Task 038 remains OPEN, 0/8. The experimental task-design document remains non-authoritative.
+- **Next bounded outcome:** Retrieve and compare the authoritative DB-DES-039 Amendment 2 source clause-by-clause against the three payload validators, then produce one consolidated correction/regression batch for actual mismatches and a complete criterion-8 fixture index. Do not weaken fail-closed behavior to create artificial positive acceptance.
+- **Safety boundary:** No operational DB, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, Phase B, Final Authorization or Recovery operation was performed.
+- **Promotion:** No Master Packet update proposed in this pass; retain this evidence for deliberate reconciliation only.
+
+
+### 2026-12-12 — DB-WORK-038-B09: Amendment 2 structural gap correction batch
+
+- **Source reconciliation:** Retrieved the authoritative current DB-DES-039 supplement (`database/reports/DB_DES_039_RECOVERY_ARTIFACT_V1_SCHEMA_SUPPLEMENT.md`, blob SHA `030ec07d010cad9acac2cb3889dcbc0509b48efd`) and reviewed Amendment 2 §§14.1–14.10 against the current validator and the Master Packet's prior implementation evidence §§9.205–9.214. This corrected the B08 review's overly broad statement that the complete Amendment 2 comparison had not previously been carried out: the packet records earlier direct comparison and several subsequent implementation batches.
+- **Confirmed prior implementation:** Backup-set validation, raw/parsed history invariants, structural error accumulation, canonical object-type shapes, table-constraint cross references, index raw metadata consistency, Report→Manifest binding and Authorization→Report/Manifest binding are already present. These were not redundantly reimplemented.
+- **Gap 1 fixed:** Variance `field_path` now must consist of dot-separated identifier segments before the separate G4 allowlist gate. No array index, wildcard, pointer or dynamic path grammar was introduced.
+- **Gap 2 fixed:** `observed_inventory.raw_capture.raw_capture_sha256` is now recomputed against RFC8785/JCS bytes of `canonical_json`; mismatch returns `DIGEST_MISMATCH`. The nested and outer capture-complete flags must agree.
+- **Gap 3 fixed:** Manifest `data_invariants[]` now receives exact closed-world field/type validation, unique invariant IDs, read_only=true, typed parameters/expected result, comparator and tolerance constraints before the G2 registry gate. Report data result IDs are unique. Cross-artifact binding now requires Report object result pairs to cover exactly the union of Manifest expected descriptors and Report observed objects, and requires Report data-invariant results to bind one-to-one to Manifest invariant IDs and query identity/version.
+- **Additional correction:** Report object-result `object_type` now uses the defined seven-value SQLite taxonomy rather than accepting any non-empty string.
+- **Code:** `src/preflight/recovery_artifact_schemas_v1.py`, commit `5db5852fbeebfb63ec139a2826f32611690f642f`, verified blob SHA `2e78a867b401f79e4fa20d64ebcf559316511a43`.
+- **Tests:** `src/tests/test_recovery_artifact_schemas_v1.py`, commit `43e5f5811b322b2a012e9e867007560716cf31c0`, verified blob SHA `ccf8e2577b0dfb59c88c7b9c09f11fc6d3015887`. Added 3 pytest cases: invalid variance field-path grammar, raw-capture JCS digest mismatch, and missing expected object result. Existing synthetic Report fixture now computes its actual raw-capture digest.
+- **Expected owner test delta:** The previously reported 178-case focused suite should gain 3 cases, yielding 181 if all pass. This is a prediction only; the new code/tests have not been run by the assistant or owner yet.
+- **Remaining limitations:** G1/G2/G3/G4/G5/G6/G7/G10 registries/trust/time semantics remain unavailable; schema structural validation does not authorize or return VALID. G8/G9 constraints and external supervisor evidence remain separate criteria. No positive semantic acceptance was manufactured.
+- **Baseline impact:** Master Packet untouched; Task 038 remains OPEN, 0/8. This log is informational evidence only.
+- **Safety boundary:** Synthetic in-memory fixtures only. No operational DB, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, Phase B, Final Authorization or Recovery operation.

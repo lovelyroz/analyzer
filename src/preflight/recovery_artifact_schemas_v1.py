@@ -264,7 +264,9 @@ def _validate_variances(items: Any, path: str) -> None:
         if variance_id in seen:
             _fail(item_path + ".variance_id", "must be unique within the descriptor")
         seen.add(variance_id)
-        _str(item["field_path"], item_path + ".field_path")
+        field_path = _str(item["field_path"], item_path + ".field_path")
+        if any(not segment.isidentifier() for segment in field_path.split(".")):
+            _fail(item_path + ".field_path", "must be dot-separated identifier segments")
         value_type = _enum(item["value_type"], item_path + ".value_type", {"NULL", "BOOLEAN", "INTEGER", "STRING"})
         expected = item["expected_value"]
         _typed_value(expected, item_path + ".expected_value")
@@ -547,9 +549,33 @@ def _validate_manifest(payload: Any) -> None:
     if seen_objects != sorted(set(seen_objects), key=lambda pair: (pair[0].encode("utf-8"), pair[1].encode("utf-8"))):
         _fail("payload.expected_inventory.objects", "descriptors must be unique and sorted by (object_type, object_name)")
 
-    # G2 is intentionally unavailable: only an empty invariant list is structurally admissible now.
-    if _array(p["data_invariants"], "payload.data_invariants"):
-        unsupported.append("payload.data_invariants requires the approved query registry (G2)")
+    # Validate the complete structural invariant contract before applying the G2 registry gate.
+    invariant_ids: set[str] = set()
+    for i, raw in enumerate(_array(p["data_invariants"], "payload.data_invariants")):
+        path = f"payload.data_invariants[{i}]"
+        item = _exact(raw, path, {
+            "invariant_id", "query_id", "query_version", "read_only", "parameters",
+            "expected_result", "comparator", "tolerance", "description",
+        })
+        invariant_id = _str(item["invariant_id"], path + ".invariant_id")
+        if invariant_id in invariant_ids:
+            _fail(path + ".invariant_id", "must be unique within Manifest")
+        invariant_ids.add(invariant_id)
+        _str(item["query_id"], path + ".query_id")
+        _str(item["query_version"], path + ".query_version")
+        if item["read_only"] is not True:
+            _fail(path + ".read_only", "must be exactly true")
+        for field in ("parameters", "expected_result"):
+            if not isinstance(item[field], dict):
+                _fail(path + "." + field, "must be a typed JSON object")
+            _typed_value(item[field], path + "." + field)
+        comparator = _enum(item["comparator"], path + ".comparator", {"EXACT", "EQUALS", "COUNT_EQUALS", "SET_EQUALS"})
+        if item["tolerance"] is not None:
+            _int(item["tolerance"], path + ".tolerance")
+        if comparator == "EXACT" and item["tolerance"] is not None:
+            _fail(path + ".tolerance", "must be null for EXACT comparator")
+        _str(item["description"], path + ".description", 1, 1024)
+        unsupported.append(path + " requires the approved query registry (G2)")
 
     base = _exact(p["integrity_baseline"], "payload.integrity_baseline", {
         "integrity_check_expected", "foreign_key_check_expected", "comparison_policy", "baseline_id",
@@ -698,10 +724,15 @@ def _validate_report(payload: Any) -> None:
     if not isinstance(raw_capture["canonical_json"], dict):
         _fail("payload.observed_inventory.raw_capture.canonical_json", "must be a typed JSON object")
     _typed_value(raw_capture["canonical_json"], "payload.observed_inventory.raw_capture.canonical_json")
-    _sha(raw_capture["raw_capture_sha256"], "payload.observed_inventory.raw_capture.raw_capture_sha256")
+    declared_capture_digest = _sha(raw_capture["raw_capture_sha256"], "payload.observed_inventory.raw_capture.raw_capture_sha256")
+    actual_capture_digest = hashlib.sha256(canonical_json_bytes(raw_capture["canonical_json"])).hexdigest()
+    if declared_capture_digest != actual_capture_digest:
+        _fail("payload.observed_inventory.raw_capture.raw_capture_sha256", "does not match JCS bytes of canonical_json", "DIGEST_MISMATCH")
     _bool(raw_capture["capture_complete"], "payload.observed_inventory.raw_capture.capture_complete")
     _str(raw_capture["capture_method_id"], "payload.observed_inventory.raw_capture.capture_method_id")
     _bool(inv["capture_complete"], "payload.observed_inventory.capture_complete")
+    if raw_capture["capture_complete"] is not inv["capture_complete"]:
+        _fail("payload.observed_inventory.capture_complete", "must match raw_capture.capture_complete")
     unsupported.append("payload.observed_inventory.raw_capture requires the approved capture-method registry (G5)")
     canonical_keys: list[tuple[str, str]] = []
     for i, raw in enumerate(_array(inv["canonical_objects"], "payload.observed_inventory.canonical_objects")):
@@ -737,7 +768,7 @@ def _validate_report(payload: Any) -> None:
             "object_type", "object_name", "expected_definition_sha256", "observed_definition_sha256",
             "status", "variance_ids", "diagnostic_code", "evidence_ref",
         })
-        kind = _str(item["object_type"], path + ".object_type")
+        kind = _enum(item["object_type"], path + ".object_type", {"table", "index", "trigger", "view", "sequence", "virtual_table", "shadow_table"})
         name = _str(item["object_name"], path + ".object_name")
         object_pairs.append((kind, name))
         for field in ("expected_definition_sha256", "observed_definition_sha256"):
@@ -753,13 +784,18 @@ def _validate_report(payload: Any) -> None:
     if len(object_pairs) != len(set(object_pairs)):
         _fail("payload.object_results", "duplicate object result pair")
     data_results = _array(p["data_invariant_results"], "payload.data_invariant_results")
+    data_result_ids: set[str] = set()
     for i, raw in enumerate(data_results):
         path = f"payload.data_invariant_results[{i}]"
         item = _exact(raw, path, {
             "invariant_id", "query_id", "query_version", "status", "expected_result_sha256",
             "actual_result_sha256", "row_count", "diagnostic_code", "evidence_ref",
         })
-        for field in ("invariant_id", "query_id", "query_version"):
+        invariant_id = _str(item["invariant_id"], path + ".invariant_id")
+        if invariant_id in data_result_ids:
+            _fail(path + ".invariant_id", "must be unique within Report")
+        data_result_ids.add(invariant_id)
+        for field in ("query_id", "query_version"):
             _str(item[field], path + "." + field)
         _enum(item["status"], path + ".status", {"PASS", "FAIL", "ERROR", "NOT_RUN", "UNSUPPORTED"})
         for field in ("expected_result_sha256", "actual_result_sha256"):
@@ -999,6 +1035,41 @@ def validate_authorization_artifact_binding(
         _fail(
             "authorization.payload.approved_variance_ids",
             "EXACT_MATCH approval cannot include variance IDs",
+            "ARTIFACT_BINDING_MISMATCH",
+        )
+
+    # Report result rows must cover exactly the expected and observed inventory
+    # identities, and invariant rows must bind one-to-one to Manifest invariants.
+    expected_pairs = {
+        (item["object_type"], item["object_name"])
+        for item in manifest["expected_inventory"]["objects"]
+    }
+    observed_pairs = {
+        (item["object_type"], item["object_name"])
+        for item in report["observed_inventory"]["canonical_objects"]
+    }
+    result_pairs = {
+        (item["object_type"], item["object_name"])
+        for item in report["object_results"]
+    }
+    if result_pairs != expected_pairs | observed_pairs:
+        _fail(
+            "report.payload.object_results",
+            "must contain exactly one result for every expected descriptor and observed object",
+            "ARTIFACT_BINDING_MISMATCH",
+        )
+    manifest_invariants = {
+        item["invariant_id"]: (item["query_id"], item["query_version"])
+        for item in manifest["data_invariants"]
+    }
+    report_invariants = {
+        item["invariant_id"]: (item["query_id"], item["query_version"])
+        for item in report["data_invariant_results"]
+    }
+    if report_invariants != manifest_invariants:
+        _fail(
+            "report.payload.data_invariant_results",
+            "must bind exactly once to each Manifest invariant and match its query identity/version",
             "ARTIFACT_BINDING_MISMATCH",
         )
 
