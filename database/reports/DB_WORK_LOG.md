@@ -1129,3 +1129,31 @@
 - Source identity: MigrationRunner blob aa22b39f6509f2e876cccca48c030fdfc4d2c217; canonical.py blob 08dc38c1d436a8314266f40de2134221936cac22; template_catalog.py blob 4b4dad9da98c772ee8f483c8565fbd326ef64c06.
 - Disposition: completes the targeted migration DDL/trigger-compensation pass for the five nullable CHECK candidates. This does not prove all CHECK semantics or installed DDL. No model, migration, plan, or task-status change. Task 001 remains PARTIAL.
 - Verification boundary: GitHub source inspection only. No SQLite DB opened, no DDL executed, no PRAGMA/Inspector run, no migration/test executed, and no installed-schema or production-state claim.
+
+
+## DB-WL-054 — Migration-only trigger/index inventory and lineage crosswalk (Task 001 / Batch A) (2026-12-12)
+
+- Scope: inventoried literal and dynamically generated trigger/index DDL in `src/migrations/runner.py`; grouped enforcement by migration function and checked rebuild preservation/recreation behavior. Source blob: `aa22b39f6509f2e876cccca48c030fdfc4d2c217`.
+- Migration-only explicit index DDL: 9 unique indexes found in the runner (no non-unique CREATE INDEX statement in this file):
+  - v4: `uq_report_current_version` (partial; one current ReportVersion per report).
+  - v9: `uq_company_ticker`, `uq_company_codal_symbol` (partial on non-NULL CODAL symbol).
+  - v10: `uq_market_daily_jalali_identity`, `uq_fx_jalali_identity` (partial on complete Jalali tuples).
+  - v12: `uq_derived_input_normalized_source_role`, `uq_derived_input_derived_source_role` (partial on non-NULL source FK).
+  - v17: `uq_company_template_report_type`, `uq_industry_template_report_type` (partial by COMPANY / INDUSTRY scope).
+  - The two template indexes are created again by the shared-scope table rebuild function; in the legacy-v9 continuation that function runs at v18 rather than v17. Metadata-declared indexes/unique constraints are outside this migration-only explicit-index count.
+- Migration-only trigger families (dynamic INSERT/UPDATE/DELETE variants are listed by family, not counted as a single trigger):
+  - v10 / legacy continuation v11: Market/FX Jalali identity completeness guards (`trg_market_jalali_identity_{insert,update}_complete`, `trg_fx_jalali_identity_{insert,update}_complete`).
+  - v11 / legacy continuation v12: Company software-use-start immutability/no-delete; canonical share observations append-only UPDATE/DELETE guards; share-observation insert effective-date and supersession-identity guards.
+  - v12 / legacy continuation v13: Jalali-valid INSERT/UPDATE guards for Market, FX, canonical period start/end, canonical share effective date, and company software-use-start date; canonical-period start/end ordering INSERT/UPDATE guards.
+  - v13 / legacy continuation v14: canonical report-type INSERT/UPDATE support guards; template root identity UPDATE/DELETE guards; report-type catalog UPDATE/DELETE guards; template-version DELETE, immutable-field, lifecycle-transition, approval-scope, and supersession INSERT guards; template-node parent INSERT/UPDATE and inherited-header binding INSERT/UPDATE guards; local-header-range/column-slot prohibition under inherited bindings; DRAFT-only INSERT/UPDATE/DELETE guards for worksheet, layout node, node range, header binding, header cell, column slot, and extraction span.
+  - v14 / legacy continuation v15: replaces template-version immutability guard; reasserts parent-node and inherited-header guards; adds parent-bounds UPDATE guard, extraction-span same-node overlap INSERT/UPDATE guards, extraction-span body-range and slot-binding INSERT/UPDATE guards.
+  - v15 / legacy continuation v16: extraction-span cross-node overlap INSERT/UPDATE guards; body-range UPDATE/DELETE guards; column-slot UPDATE/DELETE guards; header-binding UPDATE/DELETE guards protecting persisted spans.
+  - v16 / legacy continuation v17: canonical-fact conversion-policy INSERT/UPDATE guards. These are not guards for the other fact CHECK candidates identified in DB-WL-052.
+  - v17 / legacy continuation v18: shared-scope rebuild recreates template-root identity UPDATE/DELETE guards and approval-scope UPDATE guard after replacing the root table.
+- Rebuild behavior:
+  - The FX table rebuild helper used by v10 captures existing SQL-backed indexes and triggers attached to each rebuilt FX table from `sqlite_master`, then replays those objects after table replacement. This is broader than only recreating migration-owned objects, but it is limited to the rebuilt table's SQL-backed objects.
+  - The shared template-root rebuild does not generically snapshot/replay all attached indexes/triggers. It explicitly drops the approval guard before the rebuild, recreates the two scope-specific partial unique indexes, recreates the root identity UPDATE/DELETE guards, and recreates the approval guard. No evidence in source that arbitrary caller-created root-table triggers/indexes are preserved by this rebuild; do not assume preservation.
+  - The final Forecast-output removal migration checks FK/view/trigger dependencies before dropping the two retired Forecast tables; it is a destructive-operation safety preflight, not a trigger/index inventory or recreation mechanism.
+- Lineage: clean-install migration versions v1–v18; legacy-v9 continuation v10–v19. Function-level controls above are reused with shifted version numbers as shown; do not treat both sequences as one database history.
+- Disposition: migration-only explicit index inventory and principal trigger-family crosswalk recorded. This is not a live `sqlite_master` inventory and does not establish which objects exist in any installed DB. No model/migration/plan/task-status change; Task 001 remains PARTIAL.
+- Verification boundary: GitHub source inspection only. No database opened, no PRAGMA/index/trigger introspection against an installed file, no migration or tests run.
