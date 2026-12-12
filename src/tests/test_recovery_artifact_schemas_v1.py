@@ -394,6 +394,21 @@ def test_index_expression_marker_requires_expression_semantics():
     _validate_canonical_definition("index", definition, "synthetic")
 
 
+
+def test_index_rowid_marker_requires_null_name():
+    definition = {
+        "unique": False, "origin": "c", "partial": False,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": -1, "term_kind": "COLUMN",
+            "name": "rowid", "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [], "where_sql": None, "raw_sql": "CREATE INDEX ix ON t(id)",
+    }
+    with pytest.raises(ArtifactInputError, match="column/rowid cid metadata"):
+        _validate_canonical_definition("index", definition, "synthetic")
+
+
 def test_index_partial_flag_and_predicate_presence_must_agree():
     definition = {
         "unique": False, "origin": "c", "partial": True,
@@ -802,6 +817,21 @@ def test_report_exact_match_requires_every_object_result_to_match():
     payload["match_result"] = "EXACT_MATCH"
     with pytest.raises(ArtifactInputError, match="EXACT_MATCH requires all"):
         _validate_report(payload)
+
+
+
+def test_report_explained_variance_requires_matching_variance_evidence():
+    payload = _report_payload()
+    payload["match_result"] = "EXPLAINED_VARIANCE"
+    with pytest.raises(ArtifactInputError, match="at least one variance result"):
+        _validate_report(payload)
+
+    payload["object_results"][0]["status"] = "EXPLAINED_VARIANCE"
+    with pytest.raises(ArtifactInputError, match="requires at least one variance_id"):
+        _validate_report(payload)
+
+    payload["object_results"][0]["variance_ids"] = ["variance-1"]
+    _validate_report(payload)
 
 
 def test_report_exact_match_rejects_failed_data_invariant():
