@@ -225,6 +225,7 @@ def test_table_canonical_definition_rejects_duplicate_declared_column_names():
 
 def test_table_unique_constraint_columns_must_match_ordered_key_terms():
     definition = _table_canonical_definition()
+    definition["columns"][0]["primary_key_ordinal"] = 0
     definition["constraints"] = [{
         "ordinal": 0, "kind": "UNIQUE", "raw_sql": "UNIQUE(id)",
         "columns": ["id"], "name": None,
@@ -243,6 +244,7 @@ def test_table_unique_constraint_columns_must_match_ordered_key_terms():
 
 def test_table_foreign_key_child_columns_must_match_declared_columns_and_pairs():
     definition = _table_canonical_definition()
+    definition["columns"][0]["primary_key_ordinal"] = 0
     definition["constraints"] = [{
         "ordinal": 0, "kind": "FOREIGN_KEY", "raw_sql": "FOREIGN KEY(id) REFERENCES parent(id)",
         "columns": ["id"], "name": None,
