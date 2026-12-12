@@ -141,3 +141,17 @@
 - **Implementation policy:** No production validator behavior was weakened or changed. No registry, trust, semantic execution, authorization, or Recovery capability was introduced.
 - **Latest test blob:** `src/tests/test_recovery_artifact_schemas_v1.py` — `c0c840946a415f0c784c642c81480f38c0a05aea`.
 - **Verification:** Assistant did not run tests. The owner must rerun the focused suite after Sync/Pull; this entry is not acceptance evidence and no Task criterion status is changed.
+
+
+## DB-WL-014 — Owner verification and formal closure of Task 038 (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; all four outcome groups and eight formal criteria.
+- **Owner-reported verification:** exact focused command returned **204 passed in 19.57s**:
+  `\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py`.
+- **Evidence interpretation:** this verifies the current three-module Parser/Schema/Resource-Boundary collection only; it is not a full-project test run or deployment-supervisor test.
+- **Criterion disposition:** criteria 2, 6 and 7 were closed after reviewing the exact §9.202 acceptance wording, the Amendment 2 §§14.1–14.10 clause-to-code matrix, the G9 production boundary/interruption coverage, the structural cross-artifact path and V01–V14 mapping. Criteria 1, 3, 4, 5 and 8 were already DONE. All eight are now DONE under the artifact-only Milestone A scope.
+- **Official authority:** Master Packet §9.220 records Task 038 DONE (8/8), updates the task checklist and dashboard, and retains explicit limits. The overall Database dashboard is 12 DONE / 26 PARTIAL / 0 OPEN (38 Tasks), status-weighted 65.79% ≈ 66%.
+- **Documentation reconciled:** Amendment 2 clause-to-code matrix now records the owner verification; criteria 6/7 reassessment is finalized as a non-authoritative technical note; implementation note records the final acceptance; Master Packet remains the only formal authority.
+- **Stale evidence warning:** at reconciliation time, zErrors.md still contained the previous 8 failed / 196 passed output. The new 204-pass result is recorded from the owner's explicit chat report; the stale file was not overwritten.
+- **Boundaries:** no G1–G7/G10 semantic registry, trusted identity/signature/expiry, external supervisor, full semantic VALID, Phase B, Final Authorization acceptance, or Operational Recovery capability is claimed. No tests were run by the assistant and no operational database/backup/snapshot/WAL/SHM/SQLite/SQL/ORM/migration/Runner/dispatch operation was performed.
+- **Cycle status:** Cycle 02 remains open; do not archive/reset the rolling work log until the next deliberate reconciliation.
