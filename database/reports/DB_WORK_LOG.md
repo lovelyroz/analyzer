@@ -655,3 +655,31 @@
 - **Source blob identities:** `valuation/__init__.py` `9f3239b7519eadad6474efde590ec453f6a87b2b`; `valuation/engine.py` `f92c4b9a47af6e4f1b611835763223d08b4a698e`; `valuation/models.py` `b12e73d7ff6b84e35774f0f0cb51c5cf9f2f8faa`; `valuation/parameters.py` `4f96928a20d5a67cc0608b426c1eaff40efa81d6`; `valuation/schema.py` `5f2ca9166aa57b1e997f3af47875ab3ca9ba7bbb`; `valuation/service.py` `b39adb3410a194d03a7dbd713a0a91d38606d243`; `migrations/__init__.py` `25849fdad07a9931ce5796b75d37062011a69b1b`; `migrations/historical_v1_v8_schema.py` `05769654e11cf468768310bc6647323c623f29f9`; `migrations/runner.py` `aa22b39f6509f2e876cccca48c030fdfc4d2c217`; `ui/share_history.py` `15d972ee793761e9d6a626fd01c8fe50494c8282`.
 - **Disposition:** Adds the listed modules to source classification; Task 001 remains open. No acceptance checkbox or Task status changes.
 - **Verification boundary:** GitHub source inspection only. No migration, UI, DB, valuation computation or test executed; no schema/data/code changed.
+
+
+## DB-WL-038 — Test-suite inventory and first 16 test modules classified (2026-12-12)
+
+- **Task:** 001 / Batch A; begins explicit classification of the 70 Python test files under `src/tests/`.
+- **Inventory basis:** Current recursive Git tree contains 217 Python files under `src/`: 147 non-test source files and 70 test files. The 147 non-test files have been covered by the prior source-classification tranches and earlier model/migration inventories; this entry starts the separate test evidence inventory. No test is executed as part of this source review.
+- **Pure contract/unit tests (7):**
+  - `test_adapter_status_contract.py` — pure adapter status vocabulary/derivation.
+  - `test_canonical_ingestion_admission.py` — synthetic pure admission/DTO validation; includes a sentinel object to assert commit is not invoked.
+  - `test_canonical_queries.py` — pure canonical fact carrier and standalone-quarter derivation.
+  - `test_canonical_stage5_adapter.py` — pure canonical Stage 5 mapping/temporal/unit validation and mocked opt-in orchestration checks.
+  - `test_canonical_stage6_adapter.py` — pure canonical Stage 6 input mapping and mocked BANK-only loader checks.
+  - `test_codal_digit_normalization.py` — pure Persian/Arabic-Indic digit normalization.
+  - `test_company_fiscal_year.py` — pure Jalali fiscal-year boundary calculations.
+- **SQLite-backed DB/model/service tests (5):**
+  - `test_approval_catalog.py` — in-memory SQLite with a narrowly created CanonicalApproval table; tests exact-scope approval lookup and fail-closed states.
+  - `test_canonical_share_history.py` — in-memory SQLite, full MigrationRunner upgrade, FK/trigger/append-only behavior, share history writes and canonical downstream reads; also constructs a v17 DB for a legacy-lineage case.
+  - `test_codal_extraction.py` — in-memory SQLite, metadata create_all plus MigrationRunner, caller-session legacy CODAL persistence/PIT reads and commit-failure audit behavior.
+  - `test_company_fiscal_calendar.py` — in-memory SQLite and selected canonical tables; tests company onboarding, identity/approval/calendar invariants.
+  - `test_company_fiscal_calendar_service.py` — temporary file-backed SQLite, selected table creation and FK PRAGMA; tests caller-owned fiscal-calendar service transaction behavior.
+- **UI contract/integration tests with fakes or temporary SQLite (3):**
+  - `test_application_shell.py` — fake Tk widgets/menus; verifies shell composition and menu registration without launching desktop UI.
+  - `test_approval_gate.py` — fake session factory/writer stub; verifies one read transaction, no persistence, error propagation and close behavior. File explicitly says owner-run only and no DB/migration.
+  - `test_company_fiscal_calendar_ui.py` — menu fake plus temporary in-memory SQLite/MigrationRunner for the UI read/update path; tests explicit selection/update behavior.
+- **Test evidence interpretation:** These files define test cases and fixtures only. Their presence is not a test result; no pytest command or test body was executed in this review. In particular, the owner-run labels in test modules remain operative and no execution authorization is inferred.
+- **Source blob identities:** `test_adapter_status_contract.py` `7af31da982bb91c1d94d9932d87c7c483ed6fd5e`; `test_application_shell.py` `8ece912adae85197d829201111dd4b48191ff3e2`; `test_approval_catalog.py` `a9bb378052cbfc4df09a6ae77798b2846badda00`; `test_approval_gate.py` `7da6dd7a06c7e44fcde88371069aae00c5ab54eb`; `test_canonical_ingestion_admission.py` `184a3055628d2246c1ba840034ea6b74244ac98e`; `test_canonical_queries.py` `cc5f485d1a4b1a040d29179301952e724cf74e6c`; `test_canonical_share_history.py` `81ae44cf1bcbc04af096bf22cf9be68ef1a5cf9b`; `test_canonical_stage5_adapter.py` `bacc78ba1d47359702be3e27e2de0386e4cd5c9c`; `test_canonical_stage6_adapter.py` `494dade8a04ebaf7e76aaab0b3fc0880ee329fce`; `test_canonical_writer.py` `2b288bf2aa9cdb018cbcbd087530ee1d3b109b0d`; `test_codal_digit_normalization.py` `3806052a39565178437da497d42c1dd1c2c3051c`; `test_codal_extraction.py` `783ccbdf6ea40984e1c38d9224aeaa04368fb457`; `test_company_fiscal_calendar.py` `eb9f8d9f115ad55c2693b30bd813b6fa101fd20b`; `test_company_fiscal_calendar_service.py` `5202f09cdab3f62e5fef6e62d882718eaa9924ba`; `test_company_fiscal_calendar_ui.py` `3c820d8d750760393e61a07e7e69a109fda5d89e`; `test_company_fiscal_year.py` `333f2eec8bc8078400d40193e01c57f6d3f0718c`.
+- **Disposition:** 16 of 70 test files explicitly classified; no test status/acceptance checkbox changed.
+- **Verification boundary:** GitHub source inspection only. No pytest command, test, DB migration or UI execution performed; no DB/schema/data/code changed.
