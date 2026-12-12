@@ -107,3 +107,11 @@
 - **Regression:** `test_report_integrity_check_fail_requires_non_ok_result_rows`.
 - **Verified blobs:** schema `9d2b331e4ad8a4826950c10767eecf174a7008c6`; tests `db12c3e7c06e80efbb0c1559f677b7a3e32ca0ab`.
 - **Verification:** owner test run pending.
+
+
+## DB-WL-010 — Canonical table fixture consistency follow-up (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2.
+- **Change:** UNIQUE, FOREIGN_KEY and initially-deferred table fixtures now use matching PK ordinal metadata and raw DDL strings, isolating the intended assertion instead of relying on unrelated schema contradictions.
+- **Latest verified schema/test blobs:** `9d2b331e4ad8a4826950c10767eecf174a7008c6`; `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`.
+- **Verification:** no tests run by assistant; owner test run pending.
