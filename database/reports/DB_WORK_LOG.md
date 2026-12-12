@@ -155,3 +155,14 @@
 - **Stale evidence warning:** at reconciliation time, zErrors.md still contained the previous 8 failed / 196 passed output. The new 204-pass result is recorded from the owner's explicit chat report; the stale file was not overwritten.
 - **Boundaries:** no G1–G7/G10 semantic registry, trusted identity/signature/expiry, external supervisor, full semantic VALID, Phase B, Final Authorization acceptance, or Operational Recovery capability is claimed. No tests were run by the assistant and no operational database/backup/snapshot/WAL/SHM/SQLite/SQL/ORM/migration/Runner/dispatch operation was performed.
 - **Cycle status:** Cycle 02 remains open; do not archive/reset the rolling work log until the next deliberate reconciliation.
+
+
+## DB-WL-015 — Owner approval and promotion of outcome-first Database task design (2026-12-12)
+
+- **Decision:** Owner explicitly approved redesigning all remaining Database work using the outcome-first method after Task 038 closure.
+- **Official promotion:** Master Packet §2.1 now defines the required Task shape (Outcome, acceptance groups/criteria, dependencies, constraints, evidence/exit), batching and split/merge rules, preservation of IDs, and authority boundaries. §9.221 records adoption.
+- **Pilot evidence:** Task 038 closed at 8/8 with owner-reported 204 passed in 19.57s. Owner also reported a coherent batch that changed 56 files and represented work previously taking about a week. This is qualitative productivity evidence, not a benchmark or quality proof by itself.
+- **Experiment status:** DB_TASK_REDESIGN_EXPERIMENT_V1.md is now an accepted rationale/pilot-history document, not a competing authority.
+- **Inventory finding:** the dashboard reports 38 Tasks (12 DONE / 26 PARTIAL), while the currently extractable checklist snapshot contains 34 unique IDs (11 DONE / 23 PARTIAL). This three-task and DONE-count discrepancy must be reconciled before final redesign inventory; no missing IDs are invented and no dashboard count is silently changed.
+- **Next outcome:** complete the authoritative task inventory and dependency-based redesign of every remaining Database Task, preserving IDs and approved scope.
+- **No implementation change:** this entry records process/design decisions only; no code, ORM, schema, migration, operational data or tests were changed/run.
