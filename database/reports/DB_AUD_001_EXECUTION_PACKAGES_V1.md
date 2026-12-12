@@ -47,17 +47,17 @@ Do not start a new package merely to report a small intermediate finding. Contin
 
 ### Checklist
 
-- [ ] Map every confirmed/conditional Package A finding to exact existing test file and test name, or mark coverage absent.
-- [ ] Determine whether each relevant test exercises clean installation, historical-v9 continuation, both, or only `Base.metadata.create_all()`.
-- [ ] Assess explicit negative coverage for FK references, ON DELETE behavior, orphan rejection and path-dependent ALTER-added columns.
-- [ ] Assess direct-SQL CHECK rejection, including each nullable operand/SQL-UNKNOWN candidate identified in DB-WL-052/053/057.
-- [ ] Assess unique/partial-index enforcement and index-definition parity, not merely service-level duplicate handling.
-- [ ] Assess trigger behavior and trigger/index survival across FX and template-root rebuilds.
-- [ ] Identify missing migration-lineage regression cases, including legacy schemas that predate columns later added by ALTER TABLE.
-- [ ] Build one gap matrix: finding → invariant → current test evidence → uncovered condition → required acceptance test → severity.
-- [ ] Prioritize by data-integrity and cross-lineage risk; separate release-blocking defects from hardening and documentation gaps.
-- [ ] Define exact acceptance criteria for every high/critical gap; do not claim tests passed unless owner-run results are supplied.
-- [ ] Package B exit review: every Package A finding has an explicit test-coverage disposition and evidence requirement.
+- [x] Map every confirmed/conditional Package A finding to exact existing test file and test name, or mark coverage absent.
+- [x] Determine whether each relevant test exercises clean installation, historical-v9 continuation, both, or only `Base.metadata.create_all()`.
+- [x] Assess explicit negative coverage for FK references, ON DELETE behavior, orphan rejection and path-dependent ALTER-added columns.
+- [x] Assess direct-SQL CHECK rejection, including each nullable operand/SQL-UNKNOWN candidate identified in DB-WL-052/053/057.
+- [x] Assess unique/partial-index enforcement and index-definition parity, not merely service-level duplicate handling.
+- [x] Assess trigger behavior and trigger/index survival across FX and template-root rebuilds.
+- [x] Identify missing migration-lineage regression cases, including legacy schemas that predate columns later added by ALTER TABLE.
+- [x] Build one gap matrix: finding → invariant → current test evidence → uncovered condition → required acceptance test → severity.
+- [x] Prioritize by data-integrity and cross-lineage risk; separate release-blocking defects from hardening and documentation gaps.
+- [x] Define exact acceptance criteria for every high/critical gap; do not claim tests passed unless owner-run results are supplied.
+- [x] Package B exit review: every Package A finding has an explicit test-coverage disposition and evidence requirement.
 
 **Package B exit artifact:** One consolidated test-gap/risk matrix and a prioritized acceptance-test specification. No test execution is implied by preparing this artifact.
 
@@ -87,8 +87,8 @@ Do not start a new package merely to report a small intermediate finding. Contin
 | Package | Current state | Exit condition |
 |---|---|---|
 | A | COMPLETE — source-level parity pass and consolidated matrix committed; runtime verification remains outside this package | All in-scope migration DDL/rebuild paths compared and findings consolidated |
-| B | NEXT — ready to start | Every A finding mapped to test evidence, gap, risk and acceptance criterion |
-| C | NOT STARTED | Final evidence-backed closure decision and documentation reconciliation verified |
+| B | COMPLETE — coverage dispositions, cross-lineage gaps, severity and acceptance tests consolidated | Every A finding mapped to test evidence, gap, risk and acceptance criterion |
+| C | NEXT — ready to start | Final evidence-backed closure decision and documentation reconciliation verified |
 
 ## Update protocol
 
