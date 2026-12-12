@@ -1,3 +1,5 @@
+> **Historical snapshot notice (2026-12-12):** This review records the earlier B08 state. The latest authoritative disposition is Database Master Packet §9.219: criterion 8 is DONE; criteria 2, 6 and 7 remain PARTIAL; Task 038 remains OPEN at 5/8 DONE. The later criterion-8 matrix and §9.219 supersede earlier statements in this file that criterion 8 remained open.
+
 # DB-IMPL-002 — Criteria 2, 7 and 8 Traceability Review V1
 
 **Date:** 2026-12-12  
