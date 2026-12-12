@@ -116,3 +116,10 @@ A proposed change may be promoted into the baseline Master Packet only during a 
 - archive the reconciled work-log entries, then start a fresh work-log cycle.
 
 The experimental document remains clearly marked experimental until the owner accepts the method. No automatic promotion is permitted.
+
+
+## 8. Pilot evaluation update — 2026-12-12
+
+Cycle 01 is now reconciled in the authoritative Master Packet §9.219. The pilot produced a useful outcome-first definition for Task 038, four acceptance groups, an evidence matrix, and a clear split between DONE, PARTIAL and blocked obligations. Current pilot result: group B complete; groups A, C and D partial; 5/8 formal criteria DONE, 3/8 PARTIAL; Task 038 remains OPEN.
+
+The method showed positive results in Task clarity, coherent batch sizing, acceptance traceability and keeping operational history out of the authority document. Prompt/token reduction was not measured, and repeatability across multiple Tasks has not been demonstrated. Therefore this remains a controlled experiment; do not promote it as the universal Database Task standard until a second materially different Task pilot is reconciled.
