@@ -62,3 +62,12 @@
 - **Regression:** matching, missing and mismatched diagnostic association cases.
 - **Verified blobs:** schema `261e7485a38434d1a057669f82e462ebd8d44623`; tests `04a404e97c701951b350aabf070bd7e86160f0b6`.
 - **Verification:** owner-run focused suite pending; no assistant test execution.
+
+
+## DB-WL-005 — Table primary-key and FK deferral consistency (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2.
+- **Change:** cross-validate primary_key_ordinal against the ordered PRIMARY_KEY key_terms projection; require unique contiguous one-based ordinals, at most one PRIMARY_KEY constraint, and reject initially_deferred without deferrable.
+- **Regression coverage:** noncontiguous PK ordinal, mismatched PK term projection, and invalid FK deferral combination.
+- **Verified blobs:** schema `ceb41ec292a501f8e81cca5d2d812b0879d93b3a`; tests `4a6944545feb63e86992688100cb9efb4ec39448`.
+- **Verification:** owner-run focused suite pending; no assistant tests.
