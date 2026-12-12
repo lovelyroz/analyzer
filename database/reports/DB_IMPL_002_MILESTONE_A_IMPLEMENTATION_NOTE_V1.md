@@ -584,3 +584,8 @@ Synthetic regressions cover noncontiguous PK ordinals, PK term/column metadata d
 - Schema blob: `ceb41ec292a501f8e81cca5d2d812b0879d93b3a`.
 - Test blob: `4a6944545feb63e86992688100cb9efb4ec39448`.
 - No tests run by assistant; owner verification pending.
+
+
+### Fixture alignment follow-up — 2026-12-12
+
+The shared synthetic table fixture was aligned with the new cross-field rule: its declared `primary_key_ordinal=1` now has a matching ordered PRIMARY_KEY constraint in the fixture itself. This avoids tests relying on an internally contradictory canonical definition. The fixture update is included in test blob `766324049f4e317387e014439e7b952d3c46059f` before the later PK regression update; the current test blob after the PK-order correction is `4a6944545feb63e86992688100cb9efb4ec39448`. The owner must run the suite to detect any additional fixture assumptions.
