@@ -19,4 +19,16 @@
 
 ## Current cycle
 
-_No entries yet._
+
+
+## DB-WL-001 — Task 038 Amendment 2 cross-field enforcement batch (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2 primary, criterion 7/8 regression support.
+- **Outcome:** Closed three concrete structural enforcement gaps in the current Amendment 2 implementation: history classification consistency (§14.8); Report limitation/result and integrity/data-invariant cross-field rules (§14.7, base §§4.7–4.9).
+- **Implementation:** `src/preflight/recovery_artifact_schemas_v1.py` updated. History duplicate/malformed rows now force a partial/unknown classification; Report limitations have a closed-world typed schema and unique IDs; NOT_CHECKED requires limitation presence; NOT_RUN/UNSUPPORTED invariants and unavailable integrity evidence cannot yield EXACT_MATCH; integrity PASS requires exact `["ok"]`; integrity FAIL or DIFFERENT baseline cannot yield a matching result.
+- **Regression files:** `src/tests/test_recovery_artifact_schemas_v1.py` extended with targeted positive/negative cases.
+- **Current verified remote blobs:** schema `cab716c6c9b7414e75ab938195780fc363cc80ff`; tests `9f768aed16ebaf18ca1bc1677aa517b77cd104a1`.
+- **Contract source:** `database/reports/DB_DES_039_RECOVERY_ARTIFACT_V1_SCHEMA_SUPPLEMENT.md` §§4.7–4.9 and Amendment 2 §§14.7–14.8.
+- **Verification:** No tests run by assistant; owner-run focused suite pending. No criterion status or Master Packet dashboard change proposed yet.
+- **Remaining issue in this slice:** the contract requires a corresponding limitation for each NOT_CHECKED object result, but does not expose a direct limitation-reference field; current code enforces presence only. Keep criterion 2 PARTIAL until the association rule is resolved and broader clause-to-code reconciliation is complete.
+- **Baseline promotion:** Not proposed pending owner test result and review of remaining Amendment 2 clauses.
