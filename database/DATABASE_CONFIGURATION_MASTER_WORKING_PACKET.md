@@ -7150,6 +7150,10 @@ The pilot provides the following evidence about the new model:
 
 **Pilot conclusion:** the outcome-first structure is useful and should continue to be used for the next Database Task as a controlled extension, but it is not yet promoted as a universally proven replacement for every existing Task definition. Keep `DB_TASK_REDESIGN_EXPERIMENT_V1.md` marked EXPERIMENTAL pending a second pilot.
 
+**Historical-status note:** این جمع‌بندی، تصمیم موقت زمان ثبت §9.219 بود. تصمیم نهایی بعدی در §9.221 روش Outcome-first را رسماً برای Taskهای Database تصویب کرد؛ بنابراین وضعیت جاری سند آزمایش، توضیح rationale/pilot است و روش رسمی در §2.1 و §9.221 تعریف شده است.
+
+**Historical-status note:** این جمع‌بندی، تصمیم موقت زمان ثبت §9.219 بود. تصمیم نهایی بعدی در §9.221 روش Outcome-first را رسماً برای Taskهای Database تصویب کرد؛ بنابراین وضعیت جاری سند آزمایش، توضیح rationale/pilot است و روش رسمی در §2.1 و §9.221 تعریف شده است.
+
 ### 7. Official dashboard and unchanged boundaries
 
 - Task 038: **OPEN, 5/8 DONE, 3/8 PARTIAL**.
@@ -7254,7 +7258,7 @@ The four groups are complete against the existing artifact-only Task acceptance 
 
 ## §9.222 — نقشهٔ اولیهٔ بازطراحی Outcome-first تمام کارهای باقی‌مانده (2026-12-12)
 
-نقشهٔ اجرایی اولیه در `database/reports/DB_OUTCOME_FIRST_REMAINING_TASK_REDESIGN_V1.md` ثبت شد. این سند شش خوشهٔ Outcome را برای work batching پیشنهاد می‌کند: (A) شواهد وضع موجود؛ (B) استانداردهای معنایی BANK و Feedها؛ (C) قرارداد canonical/temporal/ingestion؛ (D) schema و migration ایمن؛ (E) پذیرش واقعی ingestion و downstream؛ (F) خروج Database. این خوشه‌ها Task ID جدید نیستند و وضعیت یا معیار رسمی Taskها را تغییر نمی‌دهند.
+نقشهٔ اولیهٔ شش‌خوشه‌ای Outcome در زمان تدوین در یک blueprint موقت ثبت شده بود. آن blueprint در سامان‌دهی مستندات 2026-12-13 به‌عنوان سند کنترلی منسوخ حذف شد؛ خلاصهٔ وضعیت جاری در `database/DATABASE_CURRENT_STATE.md` قرار دارد. خوشه‌های پیشنهادی تاریخی Task ID جدید نبودند و هیچ وضعیت یا معیار رسمی را تغییر ندادند. هیچ برنامهٔ اجرایی موازی جایگزین Master Packet نیست.
 
 **موجودی شناسایی‌شده:** checklist شامل 34 شناسهٔ یکتا است؛ full-text review دو Task دیگر را نشان می‌دهد: 034 DONE و 035 PARTIAL. بنابراین 36 شناسهٔ قابل‌شناسایی داریم (12 DONE / 24 PARTIAL)، درحالی‌که dashboard فعلی 38 (12 DONE / 26 PARTIAL) گزارش می‌کند. دو Task باقیمانده هنوز در register جاری شناسایی نشده‌اند. این مغایرت باید پیش از بازنویسی نهایی همهٔ Taskها حل شود؛ هیچ Task مفقودی حدس زده نمی‌شود و dashboard فعلاً تغییر نمی‌کند.
 
