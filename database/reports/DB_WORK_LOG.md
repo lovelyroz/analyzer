@@ -1034,3 +1034,36 @@
 - Source identities inspected: canonical.py blob 08dc38c1d436a8314266f40de2134221936cac22; template_catalog.py blob 4b4dad9da98c772ee8f483c8565fbd326ef64c06; MigrationRunner blob aa22b39f6509f2e876cccca48c030fdfc4d2c217.
 - Disposition: records four candidate CHECK NULL-semantics gaps for owner review; no migration, model, plan, or task-status change. Task 001 remains PARTIAL.
 - Verification boundary: GitHub source inspection only. No SQLite database opened, no DDL executed, no PRAGMA/Inspector run, no tests run, and no production or installed-schema state claimed.
+
+
+## DB-WL-049 — Migration-only index and trigger inventory crosswalk (Task 001 / Batch A) (2026-12-12)
+
+- Scope: enumerated explicit index and trigger DDL in MigrationRunner and mapped it to the clean-install v1–v18 sequence and the separate legacy-v9 v10–v19 continuation. This is a source-code inventory, not an installed-object count.
+- Explicit migration-created indexes not represented as same-name explicit model Index declarations:
+  - `uq_company_ticker` on `companies(ticker)` (unique; preflight rejects duplicate ticker values).
+  - `uq_company_codal_symbol` on `companies(codal_symbol)` WHERE `codal_symbol IS NOT NULL` (unique partial; preflight rejects duplicate non-NULL values).
+  - `uq_derived_input_normalized_source_role` on `derived_financial_fact_inputs(derived_fact_id, normalized_fact_id, input_role)` WHERE `normalized_fact_id IS NOT NULL`.
+  - `uq_derived_input_derived_source_role` on `derived_financial_fact_inputs(derived_fact_id, derived_input_fact_id, input_role)` WHERE `derived_input_fact_id IS NOT NULL`.
+- Migration-created indexes that do have model counterparts and must be compared by exact predicate/columns rather than counted as additional independent indexes:
+  - `uq_report_current_version` (v4; partial current-version unique index).
+  - `uq_market_daily_jalali_identity` and `uq_fx_jalali_identity` (v10; partial Jalali identity unique indexes).
+  - `uq_company_template_report_type` and `uq_industry_template_report_type` (v13 metadata declarations and v17 explicit recreation after table rebuild).
+  - Template Catalog's `uq_company_template_one_approved` and non-unique status/extraction-span indexes are declared in model metadata at catalog creation; they are not extra v17 indexes.
+- Trigger families found in source:
+  - v10: Market/FX Jalali tuple-completeness INSERT/UPDATE guards (4 triggers).
+  - v11: Company software-use-start immutability and no-delete guards; share-observation append-only UPDATE/DELETE guards; share-observation insertion chronology and supersession identity guards (6 triggers).
+  - v12: valid Jalali date INSERT/UPDATE guards for Market, FX, canonical-period start/end, share-observation effective date and software-use start (12 triggers); canonical-period date-order INSERT/UPDATE guards (2). These are additional calendar-validity checks beyond the simpler ORM month/day bounds.
+  - v13: canonical report-type INSERT/UPDATE guards; template identity UPDATE/DELETE guards; report-type DELETE/UPDATE guards; template-version DELETE/immutability/lifecycle/approval/supersession guards; node-parent and header-binding INSERT/UPDATE guards; inherited-header local-range/slot guards; and DRAFT-only INSERT/UPDATE/DELETE guards across seven Template Catalog child tables. The DRAFT-only loop generates 21 triggers; the full v13 family generates 40 named trigger instances.
+  - v14: replaces template-version immutability trigger and adds/recreates node-parent, header-binding and inherited-header guards, parent-bounds update guard, extraction-span overlap INSERT/UPDATE guards, span BODY-range INSERT/UPDATE guards and span-to-slot INSERT/UPDATE guards (16 trigger instances in this migration body).
+  - v15: cross-node span ownership INSERT/UPDATE guards; BODY-range UPDATE/DELETE guards; slot-span UPDATE/DELETE guards; header-binding UPDATE/DELETE guards (8 trigger instances).
+  - v16: canonical fact conversion-policy INSERT/UPDATE guards (2 triggers).
+  - v17: drops/recreates the template identity UPDATE/DELETE guards and template-version approval guard after the shared-scope root-table rebuild (3 trigger instances; names overlap v13 and are replacements, not additional final names).
+- Distinct lineages: clean install uses v1–v18; a legacy database whose v9 was source metadata uses v10–v19. The same migration functions are reused with shifted versions/names. Do not sum both paths as though one database executes both.
+- Crosswalk caveats:
+  - v10 rate-table rebuild preserves pre-existing table indexes/triggers by extracting and replaying their SQL; that is preservation logic, not a fixed list of repository-created objects.
+  - Migration 12 and template migrations 10/13–17 explicitly reject non-SQLite dialects. Their trigger DDL is therefore conditional on the migration path/dialect and cannot be generalized to every DBMS.
+  - Migration 18 removes retired Forecast output tables and does not add schema enforcement objects.
+  - The source trigger count is not evidence of the installed trigger count; only an owner-provided DB catalog inventory can establish physical state.
+- Source identity: MigrationRunner blob aa22b39f6509f2e876cccca48c030fdfc4d2c217; entity.py blob d957b06725cbdfc85134a60bde2b5ae469a5c431; model Index inventory as DB-WL-046.
+- Disposition: completes a first source-level migration-only index/trigger family crosswalk. Exact DDL parity and final physical inventory remain open. Task 001 remains PARTIAL; no task status or migration code changed.
+- Verification boundary: GitHub source inspection only. No DB opened, no migration run, no PRAGMA/Inspector executed, no tests run, and no installed-schema claim made.
