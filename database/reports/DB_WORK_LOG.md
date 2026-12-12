@@ -636,7 +636,7 @@
 
 ## DB-WL-037 — Valuation, migration-source and Share History UI classification (2026-12-12)
 
-- **Task:** 001 / Batch A; explicit classification of 8 modules, including current-blob recheck of Share History UI.
+- **Task:** 001 / Batch A; explicit classification of 10 modules (6 Valuation, 3 Migration, 1 Share History UI), including current-blob recheck of Share History UI.
 - **Valuation computation/contract (5):**
   - `valuation/__init__.py` — public re-exports of valuation schema, parameters, pure model functions, engine and service.
   - `valuation/engine.py` — pure Stage 7 scenario/fair-value computation from caller-supplied forecast/benchmark evidence; no DB/session dependency observed.
