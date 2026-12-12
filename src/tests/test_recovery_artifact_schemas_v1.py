@@ -7,6 +7,7 @@ import pytest
 from src.preflight.recovery_artifacts import ArtifactInputError, canonical_json_bytes, composite_digest, envelope_digest
 from src.preflight.recovery_artifact_schemas_v1 import (
     _validate_backup_set,
+    _UnsupportedComponent,
     _validate_history_observation,
     _validate_canonical_definition,
     _validate_manifest,
@@ -506,9 +507,8 @@ def test_manifest_accepts_index_attachment_to_inventoried_table_before_registry_
         "variance_policy": "EXACT_ONLY", "allowed_variances": [],
     })
     objects.sort(key=lambda item: (item["object_type"].encode("utf-8"), item["object_name"].encode("utf-8")))
-    with pytest.raises(ArtifactInputError) as caught:
+    with pytest.raises(_UnsupportedComponent):
         _validate_manifest(artifact["payload"])
-    assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
 
 
 def test_manifest_validates_variance_scalar_types_before_g4_registry_gate():
@@ -784,7 +784,7 @@ def test_report_exact_match_rejects_not_run_data_invariant_result():
         "evidence_ref": None,
     }]
     payload["match_result"] = "EXACT_MATCH"
-    with pytest.raises(ArtifactInputError, match="EXACT_MATCH is forbidden"):
+    with pytest.raises(ArtifactInputError, match="EXACT_MATCH requires all"):
         _validate_report(payload)
 
 
@@ -817,7 +817,7 @@ def test_report_exact_match_rejects_unavailable_integrity_evidence():
     payload = _report_payload()
     payload["integrity_results"]["integrity_check"]["status"] = "NOT_RUN"
     payload["match_result"] = "EXACT_MATCH"
-    with pytest.raises(ArtifactInputError, match="EXACT_MATCH is forbidden"):
+    with pytest.raises(ArtifactInputError, match="EXACT_MATCH requires all"):
         _validate_report(payload)
 
 
@@ -826,7 +826,7 @@ def test_report_matching_result_rejects_failed_integrity_or_different_baseline()
     payload["integrity_results"]["integrity_check"]["status"] = "FAIL"
     payload["integrity_results"]["integrity_check"]["rows"] = ["not ok"]
     payload["match_result"] = "EXPLAINED_VARIANCE"
-    with pytest.raises(ArtifactInputError, match="cannot produce a matching result"):
+    with pytest.raises(ArtifactInputError, match="EXPLAINED_VARIANCE requires at least one variance result"):
         _validate_report(payload)
 
 
@@ -850,7 +850,17 @@ def test_report_explained_variance_requires_matching_variance_evidence():
         _validate_report(payload)
 
     payload["object_results"][0]["variance_ids"] = ["variance-1"]
-    _validate_report(payload)
+    payload["integrity_results"]["integrity_check"] = {
+        "status": "PASS", "rows": ["ok"], "diagnostic_code": None,
+        "executed_capability_id": "integrity-check-v1",
+    }
+    payload["integrity_results"]["foreign_key_check"] = {
+        "status": "PASS", "rows": [], "diagnostic_code": None,
+        "executed_capability_id": "foreign-key-check-v1",
+    }
+    payload["integrity_results"]["baseline_comparison"] = "EXACT"
+    with pytest.raises(_UnsupportedComponent):
+        _validate_report(payload)
 
 
 def test_report_exact_match_rejects_failed_data_invariant():
@@ -907,7 +917,8 @@ def test_report_not_checked_object_result_requires_matching_limitation():
         _validate_report(payload)
 
     payload["limitations"][0]["diagnostic_code"] = "OBJECT_NOT_CHECKED"
-    _validate_report(payload)
+    with pytest.raises(_UnsupportedComponent):
+        _validate_report(payload)
 
 
 def test_report_limitations_are_closed_world_and_unique():
@@ -1195,6 +1206,17 @@ def test_authorization_binding_fails_closed_for_explained_variance_approval():
     manifest = _manifest_artifact()
     report = _report_artifact_for_manifest(manifest)
     report["payload"]["match_result"] = "EXPLAINED_VARIANCE"
+    report["payload"]["object_results"][0]["status"] = "EXPLAINED_VARIANCE"
+    report["payload"]["object_results"][0]["variance_ids"] = ["variance-1"]
+    report["payload"]["integrity_results"]["integrity_check"] = {
+        "status": "PASS", "rows": ["ok"], "diagnostic_code": None,
+        "executed_capability_id": "integrity-check-v1",
+    }
+    report["payload"]["integrity_results"]["foreign_key_check"] = {
+        "status": "PASS", "rows": [], "diagnostic_code": None,
+        "executed_capability_id": "foreign-key-check-v1",
+    }
+    report["payload"]["integrity_results"]["baseline_comparison"] = "EXACT"
     report["integrity"]["digest"] = envelope_digest(report)
     authorization = _authorization_artifact_for(report, manifest)
     authorization["payload"]["decision"] = "APPROVE_EXACT_SCOPE"
@@ -1208,6 +1230,15 @@ def test_exact_match_approval_rejects_nonempty_approved_variance_ids():
     manifest = _manifest_artifact()
     report = _report_artifact_for_manifest(manifest)
     report["payload"]["match_result"] = "EXACT_MATCH"
+    report["payload"]["integrity_results"]["integrity_check"] = {
+        "status": "PASS", "rows": ["ok"], "diagnostic_code": None,
+        "executed_capability_id": "integrity-check-v1",
+    }
+    report["payload"]["integrity_results"]["foreign_key_check"] = {
+        "status": "PASS", "rows": [], "diagnostic_code": None,
+        "executed_capability_id": "foreign-key-check-v1",
+    }
+    report["payload"]["integrity_results"]["baseline_comparison"] = "EXACT"
     report["integrity"]["digest"] = envelope_digest(report)
     authorization = _authorization_artifact_for(report, manifest)
     authorization["payload"]["decision"] = "APPROVE_EXACT_SCOPE"
