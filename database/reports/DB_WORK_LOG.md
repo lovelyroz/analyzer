@@ -915,3 +915,92 @@
 - Source identity: current 13 model module blobs listed in DB-WL-042; current MigrationRunner blob aa22b39f6509f2e876cccca48c030fdfc4d2c217.
 - Disposition: closes the active model FK source crosswalk only; Task 001 and Task 013 remain open. No Task status/acceptance checkbox changes.
 - Verification boundary: GitHub source inspection only. No DB opened, no SQLAlchemy Inspector/PRAGMA or MigrationRunner executed, no tests run, no schema/data/code changed.
+
+
+## DB-WL-046 — Named UNIQUE/CHECK/INDEX crosswalk and unique-declaration count correction (2026-12-12)
+
+- Task: 001 / Batch A; table-level inventory of named model constraints and explicit indexes, with a correction to the shorthand count in DB-WL-024/042/044.
+- Correct count interpretation: active models contain **9 Column(unique=True)** declarations, not 16. A raw search for unique=True returns 16 because it also counts the seven unique=True arguments inside Index declarations. The 9 explicit Index declarations comprise 7 unique indexes and 2 non-unique indexes. The active model total remains 38 UniqueConstraint + 9 Column unique + 9 explicit Index; do not double-count Index(unique=True) as inline column uniqueness.
+- Active named UniqueConstraint declarations (38):
+- uq_canonical_approval_identity [approval_kind, external_identity, approval_ref] @L28
+- uq_canonical_binding_external [identity_kind, external_identity] @L39
+- uq_canonical_report_version_number [canonical_report_id, version_number] @L98
+- uq_canonical_source_revision [canonical_report_id, source_identity, revision_identity] @L99
+- uq_canonical_period_identity [company_id, temporal_type, start_year, start_month, start_day, end_year, end_month, end_day] @L117
+- uq_canonical_dimension_member [dimension_set_id, dimension_id] @L141
+- uq_canonical_fact_identity [report_version_id, period_id, metric_id, dimension_set_id] @L163
+- uq_share_observation_successor [supersedes_observation_id] @L32
+- uq_fx_rate [rate_date, currency_from, currency_to, rate_type] @L22
+- uq_company_trade_date [company_id, trade_date] @L26
+- uq_mapping_rule_version [rule_code, rule_version] @L78
+- uq_normalized_fact [company_id, period_id, metric_id, source_report_version_id] @L133
+- uq_derived_financial_fact [company_id, period_id, metric_id, formula_code, formula_version, source_report_version_id] @L160
+- uq_derived_fact_input [derived_fact_id, normalized_fact_id, derived_input_fact_id, input_role] @L186
+- uq_normalized_fact_input [normalized_fact_id, raw_fact_id, mapping_decision_id] @L34
+- uq_company_period [company_id, fiscal_year, period_type, end_date] @L34
+- uq_report_version [report_id, version_number] @L50
+- uq_company_share_date [company_id, effective_date] @L16
+- uq_company_action_date_type [company_id, effective_date, action_type] @L34
+- uq_template_version_number [template_id, version_number] @L96
+- uq_template_version_label [template_id, version_label] @L97
+- uq_template_version_exact_identity [template_version_id, template_id, version_label, template_sha256] @L98
+- uq_template_version_scope_identity [template_version_id, template_id] @L102
+- uq_template_version_successor [template_id, supersedes_version_id] @L103
+- uq_template_worksheet_ordinal [template_version_id, sample_ordinal] @L148
+- uq_template_worksheet_name [template_version_id, sample_name] @L149
+- uq_template_worksheet_scope [worksheet_id, template_version_id] @L150
+- uq_template_node_code [worksheet_id, node_code] @L188
+- uq_template_node_order [worksheet_id, order_index] @L189
+- uq_template_node_worksheet_identity [node_id, worksheet_id] @L190
+- uq_template_node_range_order [node_id, range_role, range_order] @L219
+- uq_template_header_cell_order [node_id, ordinal] @L257
+- uq_template_header_cell_coordinate [node_id, cell_coordinate] @L258
+- uq_template_column_slot_code [node_id, slot_code] @L274
+- uq_template_column_slot_order [node_id, ordinal] @L275
+- uq_template_column_slot_source [node_id, source_column_index] @L276
+- uq_template_extraction_span [node_id, source_column_index, start_row, end_row] @L293
+- uq_template_extraction_span_order [node_id, span_order] @L294
+- Active CheckConstraint declarations (75), grouped by table:
+- canonical_company_fiscal_calendars: chk_canonical_fiscal_start_month@49
+- canonical_ingestion_audits: chk_canonical_audit_counts@60
+- canonical_report_versions: chk_canonical_version_positive@100
+- canonical_financial_periods: chk_canonical_period_temporal@118, chk_canonical_period_components@119, chk_canonical_period_order@120, chk_canonical_period_range@121, chk_canonical_period_months@122, chk_canonical_period_month_length_semantics@123
+- canonical_financial_facts: chk_canonical_fact_value_state@164, chk_canonical_fact_origin_state@165, chk_canonical_fact_temporal@166, chk_canonical_fact_basis@167, chk_canonical_fact_origin@168, chk_canonical_fact_scenario@169
+- canonical_share_observations: chk_share_observation_nonnegative@28, chk_share_observation_year@29, chk_share_observation_month@30, chk_share_observation_day@31
+- company_software_lifecycle: chk_software_start_year@52, chk_software_start_month@53, chk_software_start_day@54
+- fx_rates: chk_fx_rate_type@23, chk_fx_jalali_month@27, chk_fx_jalali_day@31, chk_fx_jalali_identity_complete@35
+- fx_conversion_rules: chk_fx_metric_type@56, chk_fx_rule_rate_type@60
+- market_daily: chk_jalali_month@27, chk_jalali_day@31, chk_market_jalali_identity_complete@35
+- financial_metrics: chk_metric_flow_stock@56, chk_metric_statement_type@57, chk_metric_sign_convention@61
+- mapping_decisions: chk_mapping_method@99, chk_mapping_review_status@103, chk_mapping_composition_role@107, chk_mapping_confidence@111
+- normalized_financial_facts: chk_normalized_quality_status@137
+- derived_financial_facts: chk_derived_quality_status@164
+- derived_financial_fact_inputs: chk_derived_input_source@181
+- normalized_financial_fact_inputs: chk_normalized_input_role@30
+- financial_periods: chk_period_dates@29, chk_period_type@30
+- canonical_report_types: chk_canonical_report_type_code@32
+- company_table_template: chk_company_template_scope@56, chk_template_id_nonempty@61
+- company_table_template_version: chk_template_version_positive@104, chk_template_version_label_nonempty@105, chk_template_version_status@106, chk_template_schema_version_positive@107, chk_template_source_sha256@108, chk_template_sha256@112, chk_template_version_lifecycle_fields@116, chk_template_version_not_self_superseding@122
+- template_worksheet: chk_template_worksheet_ordinal_positive@151, chk_template_worksheet_identity_strategy@152
+- template_layout_node: chk_template_node_kind@191, chk_template_node_order_positive@192, chk_template_node_bounds@193, chk_template_node_parent_title_marker@197
+- template_node_range: chk_template_range_role@220, chk_template_range_order_positive@221, chk_template_range_bounds@222, chk_template_header_level@226, chk_template_header_range_level@227
+- template_header_binding: chk_template_header_binding_mode@239, chk_template_header_binding_source@240, chk_template_header_definition_version@244
+- template_header_cell: chk_template_header_cell_order_positive@259
+- template_column_slot: chk_template_column_slot_positive@277, chk_template_column_role@278
+- template_extraction_span: chk_template_extraction_span_bounds@295, chk_template_extraction_span_policy@296, chk_template_extraction_span_order_positive@297
+- Active explicit Index declarations (9):
+- undefined [company_id, effective_jalali_year, effective_jalali_month, effective_jalali_day, supersedes_observation_id IS NULL] @L33
+- undefined [jalali_year, jalali_month, jalali_day, currency_from, currency_to, rate_type, jalali_year IS NOT NULL AND jalali_month IS NOT NULL AND jalali_day IS NOT NULL] @L40
+- undefined [company_id, jalali_year, jalali_month, jalali_day, jalali_year IS NOT NULL AND jalali_month IS NOT NULL AND jalali_day IS NOT NULL] @L40
+- undefined [report_id] @L51
+- undefined [company_id, report_type_id, scope_type = ] @L52
+- undefined [industry_code, report_type_id, scope_type = ] @L54
+- undefined [template_id, status = ] @L126
+- undefined [template_id, status, version_number] @L132
+- undefined [node_id, source_column_index, start_row] @L298
+- Source-level check names and counts reconcile to 75 CheckConstraint declarations, 38 UniqueConstraint declarations and 9 explicit Index declarations. This is a declaration inventory; it does not evaluate every CHECK predicate's semantic correctness or prove migration parity.
+- Corrections required when reusing earlier summaries: replace “16 inline unique=True” with “9 Column(unique=True) declarations; seven additional unique=True occurrences belong to Index declarations.” The total number of unique indexes remains seven across the nine explicit Index declarations.
+- Remaining exact review: compare each CHECK expression and each named UNIQUE/index column set and partial predicate against the DDL in clean-install v1–v18 and legacy-v9 v10–v19; include migration-only indexes/triggers and owner-provided physical schema. No physical-schema inference is permitted.
+- Source identity: current 13 model blobs as recorded in DB-WL-042; current MigrationRunner blob aa22b39f6509f2e876cccca48c030fdfc4d2c217.
+- Disposition: corrects declaration terminology and completes named model UNIQUE/CHECK/INDEX source listing. Task 001 and Task 013 remain open; no Task status/acceptance checkbox changes.
+- Verification boundary: GitHub source inspection only. No DB opened, no Inspector/PRAGMA, migration or test executed; no schema/data/code changed.
