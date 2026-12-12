@@ -503,3 +503,23 @@
 - **Source blob identities:** `adapter.py` `de2f4320484738855f4b61b27a198810594977f2`; `approval_gate.py` `0785f600eb4c798ff13c76cc7daeb52f8735f4a0`; `canonical_input.py` `431b3ad69415ce4ef397ec7ca46e5620ed87b9f1`; `deterministic_matcher.py` `96d6fc1a63471654116cf649256afcb83b5788b1`; `dto.py` `179243dcade1dc1693f63f9ad879e80da3801263`; `period_assignment.py` `74d53fae227e953e252dc9d98b4c1155584b0b34`; `reader.py` `25c5418050afec8e96492fea13c6d9f5120b7d26`; `report_types.py` `a1816359d0f482475d742f7357e65e63068d18c4`.
 - **Disposition:** Adds an explicit Excel source/transform/approval classification tranche; no Task status or acceptance checkbox changes.
 - **Verification boundary:** GitHub source inspection only. No workbook processed, DB opened, script/migration/test executed, or code/schema/data changed.
+
+
+## DB-WL-032 — CODAL, FX and Market adapter/query/persistence classification (2026-12-12)
+
+- **Task:** 001 / Batch A; explicit classification of 8 feed modules.
+- **Persistence entrypoints / writers (3):**
+  - `codal/ingestion.py` — Session-accepting, format-neutral facade that delegates to `src.ingestion.service.ingest_codal_report`; persistence therefore occurs in the legacy core service, not in the facade itself.
+  - `fx/ingestion.py` — Session-accepting XLSX facade; invokes the FX adapter/parser and passes resulting inputs to `ingest_fx_rates` in the core service. Parser failure may precede the core audited ingestion boundary; do not assume every parser error creates an IngestionRun.
+  - `market/ingestion.py` — DB-owning MarketDaily writer. Resolves Company identities, creates audit run through `common.atomic`, queries existing MarketDaily identity, stages rows, and has explicit rollback/FAILED handling and final flush/commit.
+- **DB read/query helper (1):**
+  - `market/queries.py` — SQLAlchemy Session read-side selection for MarketDaily; iterates selected rows, no persistence/commit observed.
+- **Non-persisting feed adapters/validators (4):**
+  - `fx/adapter.py` — read-only workbook parser producing FX input DTOs with Jalali/source-cell metadata; no Session or persistence.
+  - `fx/validator.py` — pure FX input validation; no Session or persistence.
+  - `market/adapter.py` — CSV/OHLC parser producing typed observations; no Session or persistence.
+  - `codal/numbers.py` — Persian/Arabic-Indic digit normalization; no DB dependency.
+- **Task 001 implications:** The feed boundary has distinct orchestration layers: adapters parse, facades route to a core service, and only the core writer owns DB persistence. FX parser invocation occurs before core writer entry in the XLSX facade, so the audited failure contract needs explicit parser-failure coverage. Market writer is a DB-owning caller and uses the separate atomic audit helper documented in DB-WL-030. This supports G-001/G-002/G-007 but does not prove actual feed acceptance or runtime reachability.
+- **Source blob identities:** `codal/ingestion.py` `07c5f531e101c39e2423420f06c0f5b19fb155f5`; `codal/numbers.py` `9ed7d1cebdee3a4d8ea2606016d582d9058e3d9e`; `fx/adapter.py` `d22a1f0422a7ab820ab2d71fe32f0857f24cab75`; `fx/ingestion.py` `0d7511669900b7e61f960c9be8f82e168e5d0c0c`; `fx/validator.py` `795d09d533f47997d9d054f4b1a234519974710a`; `market/adapter.py` `ddb745ba13820017770fbe75a550dac01e1fc4c4`; `market/ingestion.py` `8bc88b4cf98b720743ce1f1fc9d67b9e5f17ce78`; `market/queries.py` `bc3d328dea070ec67f61f9e27822c858cf4e2d3c`.
+- **Disposition:** Adds eight feed modules to the explicit file classification; no Task status or acceptance checkbox changes.
+- **Verification boundary:** GitHub source inspection only. No feed artifact parsed, DB opened, migration/test/script executed, or code/schema/data changed.
