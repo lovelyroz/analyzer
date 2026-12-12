@@ -1248,3 +1248,16 @@
 - **Documentation:** Package B checklist marked complete in `DB_AUD_001_EXECUTION_PACKAGES_V1.md`; Package C is next. Official Task 001 status remains PARTIAL.
 - **Verification boundary:** Repository test-source review only. No tests were executed and no pass result is claimed. No migrations or SQLite DDL were executed; no operational/local database was inspected; no code/model/migration/test files were modified.
 - **Baseline promotion:** Not proposed. Package C must reconcile these findings with Task 001's official acceptance criteria and decide which items require implementation, owner-run test evidence, or explicit deferral.
+
+
+## DB-WL-061 — Task 001 Package C final consolidation and closure decision (2026-12-13)
+
+- **Task/package:** Task 001 / DB-AUD-001; Package C.
+- **Outcome:** Completed the consolidated decision report: `database/reports/DB_AUD_001_FINAL_CONSOLIDATION_AND_CLOSURE_DECISION_V1.md`.
+- **Decision:** Packages A, B and C are complete as source-audit/documentation packages. Official Task 001 remains **PARTIAL**; no Master Packet status or acceptance checkbox was changed.
+- **Reconciliation:** Compared Package A/B with the official Task 001 acceptance criteria in the Master Packet and outcome-first checklist. The bounded parity and test crosswalk advance the schema/migration evidence, but do not complete exhaustive metadata/migration inventory, repository-wide read/write/caller/downstream consumer mapping, or owner-supplied installed-schema/environment evidence.
+- **Deduplicated dispositions:** (1) Migration-2 legacy ALTER path omits three ORM-declared FKs — confirmed source-level, lineage-dependent defect; (2) five nullable CHECK/SQL-UNKNOWN combinations — confirmed expression-level integrity weaknesses requiring database-boundary rejection/compensating-guard proof; (3) `canonical_approvals` server-default mismatch — confirmed metadata-vs-migration contract mismatch; (4) Market/FX Jalali CHECK DDL difference — source mismatch with compensating Migration-12 triggers, not established as an unmitigated hole; (5) template-root rebuild external-object behavior — conditional on whether arbitrary external objects are supported; (6) `canonical_report_versions.template_version_id` FK — aligned, not a defect.
+- **Remaining outcome workstreams:** integrity-semantics/remediation decisions; one consolidated clean + historical-v9 migration acceptance suite (including a true pre-v2 fixture); completion of exhaustive schema and repository-wide caller/consumer inventory plus any required owner-supplied installed-schema evidence.
+- **Master Packet decision:** no formal update made because no official acceptance criterion is fully closed and no status change is justified. The Master Packet remains authoritative and Task 001 remains PARTIAL.
+- **Plan:** Package C checklist and A/B/C package status updated in `DB_AUD_001_EXECUTION_PACKAGES_V1.md`.
+- **Verification boundary:** GitHub source/document inspection only. No tests, migrations, SQLite, PRAGMA, local/operational DB or runtime environment were inspected; no source/model/migration/test files changed.
