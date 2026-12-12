@@ -53,3 +53,12 @@
 - **Verified blobs:** schema `eab386475b6c8d9e5731092279eeaffb3e25e2bd`; tests `7c4a0962b6ebd4d273dca7c512006b83db2d7bf1`.
 - **Verification:** owner-run focused suite pending; no assistant test execution.
 - **Task status:** unchanged pending owner verification and full Amendment 2 clause reconciliation.
+
+
+## DB-WL-004 — Exact NOT_CHECKED limitation linkage (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2 and criterion 7.
+- **Change:** each NOT_CHECKED object result must provide a diagnostic_code and match a distinct Report limitation with the same diagnostic_code; a generic unrelated limitation no longer satisfies the contract.
+- **Regression:** matching, missing and mismatched diagnostic association cases.
+- **Verified blobs:** schema `261e7485a38434d1a057669f82e462ebd8d44623`; tests `04a404e97c701951b350aabf070bd7e86160f0b6`.
+- **Verification:** owner-run focused suite pending; no assistant test execution.
