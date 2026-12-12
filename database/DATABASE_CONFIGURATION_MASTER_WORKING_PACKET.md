@@ -7286,3 +7286,25 @@ The four groups are complete against the existing artifact-only Task acceptance 
 - دو جدول Forecast legacy خارج از شمارش فعال‌اند: `forecast_versions` و `forecast_input_refs`.
 - این شمارش به‌تنهایی ماتریس کامل constraint/index/FK نیست؛ هنوز باید هر مورد به ستون‌ها، مقصد FK، ondelete، uniqueness scope، dialect/partial condition و migration سازنده/تغییردهنده crosswalk شود.
 - Task 001 همچنان PARTIAL؛ هیچ checkbox پذیرشی بسته نشد و وضعیت رسمی تغییر نکرد.
+
+
+## 9.225 تکمیل increment دوم در ممیزی ORM و مسیرهای داده — Task 001 (2026-12-12)
+
+### روابط و قیود مشاهده‌شده در source
+- روابط مدل‌ها در خانواده‌های Company/Industry؛ legacy Report/ReportVersion/FinancialPeriod و Raw/Normalized/Derived facts؛ canonical Report/ReportVersion/FinancialPeriod/Dimension/Fact/Provenance؛ Template تا Version/Worksheet/LayoutNode/Range/Header/Column/ExtractionSpan؛ و خانواده‌های Market/FX/Share قرار می‌گیرند.
+- Canonical Fact به canonical report version، period، FinancialMetric و dimension set متصل است و قیود هویت یکتا و سازگاری value-state/origin/scenario/temporal دارد. Canonical Report Version قیود یکتایی شماره نسخه و source/revision identity دارد. Canonical Period قیود هویت شرکت/اجزای تاریخ و سازگاری temporal/date-order/month-length دارد.
+- Share Observation قیود nonnegative shares، اجزای تاریخ جلالی و successor یکتا دارد. Template Catalog از unique indexهای scope-specific و قیود چندلایه برای version، layout، range، header و slot استفاده می‌کند. Market و FX نیز قیود هویت تجاری و index/guardهای Jalali دارند.
+- این طبقه‌بندی هنوز ماتریس کامل نیست؛ inline unique/index، قیود بدون نام، partial-index predicate، ondelete و crosswalk با migrationها باید تکمیل شوند.
+
+### مالکیت نوشتن و خواندن مشاهده‌شده
+- مسیر legacy در src/ingestion/service.py، Report، ReportVersion، RawFinancialFact و IngestionRun را می‌نویسد.
+- src/ingestion/canonical_writer.py، canonical report/version/period/dimension/fact/provenance و audit/run را تراکنشی می‌نویسد و صریحاً مقصد نوشتن جداول legacy normalized نیست.
+- src/ingestion/share_history.py، Canonical Share Observation و Company Software Lifecycle را می‌نویسد؛ سرویس‌های Company نیز Company و رکوردهای canonical fiscal-calendar/identity/approval را مدیریت می‌کنند.
+- مسیر قدیمی Forecast در src/forecast/queries.py از NormalizedFinancialFact، FinancialPeriod، ReportVersion، ShareCountHistory و CorporateAction می‌خواند. مسیر opt-in canonical در src/forecast/canonical_queries.py و canonical_adapter.py از canonical facts/share history می‌خواند. src/kpi/canonical_adapter.py نیز canonical facts را به ورودی Stage 6 تبدیل می‌کند.
+- مشاهدهٔ adapterهای canonical اثبات مهاجرت تمام downstream callerها نیست؛ مسیرهای legacy و canonical همچنان هم‌زیست‌اند. در فایل‌های Trend/Scoring/Valuation/Decision بررسی‌شده، مصرف عمدتاً از طریق DTO/result بود و دسترسی مستقیم ORM مشاهده نشد.
+
+### نتیجه و مرز پذیرش
+- این increment یک crosswalk طبقه‌بندی‌شده از روابط و مسیرهای اصلی نوشتن/خواندن فراهم می‌کند، اما هنوز repository-wide caller inventory یا reconciliation کامل migration نیست.
+- Task 001 همچنان PARTIAL است و هیچ checkbox رسمی بسته نمی‌شود.
+- گام‌های باز: ماتریس exhaustive قیود/FK/index؛ cross-check metadata فعال بدون DB runtime؛ جست‌وجوی کامل call-siteها و entry pointها؛ تطبیق هر migration با جدول/ستون/قید؛ و تفکیک شواهد source از schema نصب‌شده که باید از مالک دریافت شود.
+- شواهد blob مدل‌ها در DB-WL-019 ثبت شده است. هیچ DB باز نشد، SQL/ORM/migration اجرا نشد، کد یا schema تغییر نکرد و تستی توسط assistant اجرا نشد.
