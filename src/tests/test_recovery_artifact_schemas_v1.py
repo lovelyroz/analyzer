@@ -226,6 +226,7 @@ def test_table_canonical_definition_rejects_duplicate_declared_column_names():
 def test_table_unique_constraint_columns_must_match_ordered_key_terms():
     definition = _table_canonical_definition()
     definition["columns"][0]["primary_key_ordinal"] = 0
+    definition["raw_sql"] = "CREATE TABLE synthetic(id INTEGER, UNIQUE(id))"
     definition["constraints"] = [{
         "ordinal": 0, "kind": "UNIQUE", "raw_sql": "UNIQUE(id)",
         "columns": ["id"], "name": None,
@@ -245,6 +246,7 @@ def test_table_unique_constraint_columns_must_match_ordered_key_terms():
 def test_table_foreign_key_child_columns_must_match_declared_columns_and_pairs():
     definition = _table_canonical_definition()
     definition["columns"][0]["primary_key_ordinal"] = 0
+    definition["raw_sql"] = "CREATE TABLE synthetic(id INTEGER, FOREIGN KEY(id) REFERENCES parent(id))"
     definition["constraints"] = [{
         "ordinal": 0, "kind": "FOREIGN_KEY", "raw_sql": "FOREIGN KEY(id) REFERENCES parent(id)",
         "columns": ["id"], "name": None,
@@ -296,8 +298,10 @@ def test_table_primary_key_ordinals_must_be_contiguous_and_match_constraint():
 
 def test_table_initially_deferred_requires_deferrable_foreign_key():
     definition = _table_canonical_definition()
+    definition["columns"][0]["primary_key_ordinal"] = 0
+    definition["raw_sql"] = "CREATE TABLE synthetic(id INTEGER, FOREIGN KEY(id) REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED)"
     definition["constraints"] = [{
-        "ordinal": 0, "kind": "FOREIGN_KEY", "raw_sql": "FOREIGN KEY(id) REFERENCES parent(id)",
+        "ordinal": 0, "kind": "FOREIGN_KEY", "raw_sql": "FOREIGN KEY(id) REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED",
         "columns": ["id"], "name": None,
         "details": {
             "parent_table": "parent",
