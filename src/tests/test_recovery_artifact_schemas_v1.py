@@ -1,5 +1,6 @@
 """Closed-world payload-schema tests for Recovery Artifact V1 (synthetic only)."""
 import hashlib
+import json
 
 import pytest
 
@@ -13,6 +14,7 @@ from src.preflight.recovery_artifact_schemas_v1 import (
     validate_artifact_structure,
     validate_report_manifest_binding,
     validate_authorization_artifact_binding,
+    validate_artifact_bundle,
 )
 
 
@@ -849,3 +851,64 @@ def test_exact_match_approval_rejects_nonempty_approved_variance_ids():
     with pytest.raises(ArtifactInputError) as caught:
         validate_authorization_artifact_binding(authorization, report, manifest)
     assert caught.value.check_id == "ARTIFACT_BINDING_MISMATCH"
+
+def _raw_bundle(manifest, report, authorization):
+    return {
+        "manifest-input": json.dumps(manifest, ensure_ascii=False, separators=(",", ":")),
+        "report-input": json.dumps(report, ensure_ascii=False, separators=(",", ":")),
+        "authorization-input": json.dumps(authorization, ensure_ascii=False, separators=(",", ":")),
+    }
+
+
+def test_raw_bundle_entrypoint_enforces_parse_then_structural_cross_artifact_binding():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    authorization = _authorization_artifact_for(report, manifest)
+
+    assert validate_artifact_bundle(
+        _raw_bundle(manifest, report, authorization)
+    ) == "STRUCTURAL_AUTHORIZATION_BINDING_MATCH"
+
+
+def test_raw_bundle_entrypoint_rejects_envelope_digest_mutation_before_binding():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    authorization = _authorization_artifact_for(report, manifest)
+    manifest["payload"]["manifest_id"] = "mutated-without-redigest"
+
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_artifact_bundle(_raw_bundle(manifest, report, authorization))
+
+    assert caught.value.check_id == "DIGEST_MISMATCH"
+
+
+def test_raw_bundle_entrypoint_requires_exactly_one_of_each_artifact_type():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_artifact_bundle({
+            "manifest-input": json.dumps(manifest),
+            "report-input": json.dumps(report),
+        })
+
+    assert caught.value.check_id == "INVALID_BUNDLE"
+    assert "recovery_authorization" in caught.value.detail
+
+
+def test_raw_bundle_entrypoint_rejects_duplicate_artifact_types():
+    manifest = _manifest_artifact()
+    report = _report_artifact_for_manifest(manifest)
+    duplicate_manifest = dict(manifest)
+    duplicate_manifest["artifact_id"] = "second-manifest-artifact"
+    duplicate_manifest["integrity"] = dict(manifest["integrity"])
+    duplicate_manifest["integrity"]["digest"] = envelope_digest(duplicate_manifest)
+
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_artifact_bundle(_raw_bundle(
+            manifest, report, _authorization_artifact_for(report, manifest)
+        ) | {"duplicate-manifest": json.dumps(duplicate_manifest)})
+
+    assert caught.value.check_id == "INVALID_BUNDLE"
+    assert "more than one" in caught.value.detail
+
