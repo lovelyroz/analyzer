@@ -29,13 +29,13 @@ Do not start a new package merely to report a small intermediate finding. Contin
 - [x] Review nullable CHECK operands and record the five candidate SQL-NULL gaps for later test-coverage assessment.
 - [x] Cross-reference existing tests for index/constraint coverage at a high level.
 - [x] Identify the migration-2 legacy ALTER TABLE FK parity gap: three ORM FK-bearing columns are added without REFERENCES in that legacy upgrade path.
-- [ ] Complete migration-10 FX rebuild comparison against `src/models/fx.py`: columns, PK/FK, ON DELETE, UNIQUE/CHECK, defaults/nullability, and preserved SQL-backed indexes/triggers.
-- [ ] Complete migration-13 canonical/template compatibility comparison: especially `canonical_report_versions.template_version_id`, `canonical_approvals` raw-SQL table/added columns, and ORM relationship/constraint parity.
-- [ ] Complete migration-17 `company_table_template` rebuild comparison against `src/models/template_catalog.py`: every column, PK/FK, ON DELETE, UNIQUE/CHECK, defaults/nullability, indexes and recreated triggers.
-- [ ] Recheck other rebuild/ALTER operations encountered in the same lineage pass for schema-object loss or path-dependent definitions.
-- [ ] Classify every finding as confirmed source-level mismatch, conditional/lineage-dependent mismatch, intentional design difference, or unresolved pending runtime evidence.
-- [ ] Produce one consolidated parity matrix with source locations, affected lineage, impact, evidence strength and proposed acceptance evidence.
-- [ ] Package A exit review: no remaining unreviewed active migration DDL/rebuild path within Task 001's approved scope.
+- [x] Complete migration-10 FX rebuild comparison against `src/models/fx.py`: columns, PK/FK, ON DELETE, UNIQUE/CHECK, defaults/nullability, and preserved SQL-backed indexes/triggers.
+- [x] Complete migration-13 canonical/template compatibility comparison: especially `canonical_report_versions.template_version_id`, `canonical_approvals` raw-SQL table/added columns, and ORM relationship/constraint parity.
+- [x] Complete migration-17 `company_table_template` rebuild comparison against `src/models/template_catalog.py`: every column, PK/FK, ON DELETE, UNIQUE/CHECK, defaults/nullability, indexes and recreated triggers.
+- [x] Recheck other rebuild/ALTER operations encountered in the same lineage pass for schema-object loss or path-dependent definitions.
+- [x] Classify every finding as confirmed source-level mismatch, conditional/lineage-dependent mismatch, intentional design difference, or unresolved pending runtime evidence.
+- [x] Produce one consolidated parity matrix with source locations, affected lineage, impact, evidence strength and proposed acceptance evidence.
+- [x] Package A exit review: no remaining unreviewed active migration DDL/rebuild path within Task 001's approved scope.
 
 **Known work already completed:** Prior source audit recorded in `DB_WORK_LOG.md` through DB-WL-058. In particular, DB-WL-058 documents the migration-2 FK gap. The remaining unchecked migration-10/13/17 comparisons are a single consolidated audit pass, not separate package deliverables.
 
@@ -86,8 +86,8 @@ Do not start a new package merely to report a small intermediate finding. Contin
 
 | Package | Current state | Exit condition |
 |---|---|---|
-| A | IN PROGRESS — foundational inventory and several cross-cutting audits complete; migration 10/13/17 parity and consolidated matrix remain | All in-scope migration DDL/rebuild paths compared and findings consolidated |
-| B | NOT STARTED | Every A finding mapped to test evidence, gap, risk and acceptance criterion |
+| A | COMPLETE — source-level parity pass and consolidated matrix committed; runtime verification remains outside this package | All in-scope migration DDL/rebuild paths compared and findings consolidated |
+| B | NEXT — ready to start | Every A finding mapped to test evidence, gap, risk and acceptance criterion |
 | C | NOT STARTED | Final evidence-backed closure decision and documentation reconciliation verified |
 
 ## Update protocol
