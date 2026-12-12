@@ -1271,3 +1271,12 @@
 - **Preserved:** Technical audit reports, source evidence, candidate artifacts, the accepted Task Design experiment/rationale, the historical Work Log archive and the old architecture archive. They remain supporting evidence, not parallel status authorities.
 - **Important unresolved issue retained:** Master Packet's official dashboard says 38 Tasks (12 DONE / 26 PARTIAL), while the prior outcome-first extraction identified only 36 IDs and could not identify 036/037. This was not silently reconciled or altered; it remains an explicit register-reconciliation item.
 - **No technical state changed:** No application source, model, migration, test, database, SQLite file or operational data was modified. No tests or migrations were run. Task statuses were not changed.
+
+
+## DB-WL-063 — Architecture ↔ Master Packet alignment review (2026-12-13)
+
+- **Outcome:** Compared the normative Database Architecture document with the official Master Working Packet and recorded the role hierarchy, aligned contracts, material conflicts, internal stale wording, version/migration snapshot drift, and a safe reconciliation sequence.
+- **Review artifact:** `database/reports/DB_REFERENCE_ALIGNMENT_REVIEW_V1.md`.
+- **Material conflicts identified:** FX unit/conversion differs by rate_type in later owner decisions versus Architecture's older all-Toman rule; CODAL monetary scale has a later million-Rial-to-Rial persistence decision not reflected in Architecture's no-rescale rule; Excel formula/cache wording is stale in both documents; Company master attributes conflict inside Master §3.1 versus §3.12; Architecture migration/version metadata is outdated against later source-lineage evidence.
+- **Authority interpretation:** Architecture is the normative architecture contract; Master Packet is the official Task/acceptance/progress tracker; Work Log and specialized reports are supporting history/evidence.
+- **No reference contract changed:** Neither Architecture nor Master Packet was modified by this review. No code, model, migration, test, database or operational data was changed. No tests or migrations were run.
