@@ -834,3 +834,29 @@
 - Source blob identities: service.py 1ad69b9ddaaffe37850b2975e214a74954ff8162; common/atomic.py 2664a3e6219e469547c55bb2a9a210de907c361e; market/ingestion.py 8bc88b4cf98b720743ce1f1fc9d67b9e5f17ce78; canonical_writer.py 37f5272b1e301823d9e2011880e40597af7570e7; fx/ingestion.py 0d7511669900b7e61f960c9be8f82e168e5d0c0c; share_history.py current UI caller blob 15d972ee793761e9d6a626fd01c8fe50494c8282.
 - Disposition: sharpens G-002 and narrows G-005 only for inspected UI callers. No implementation changed, no Task status/acceptance checkbox changed.
 - Verification boundary: GitHub source inspection only. No DB, writer, migration, test or UI executed; no code/schema/data changed.
+
+
+## DB-WL-044 — ORM FK/UNIQUE/CHECK/INDEX declaration reconciliation (source-level counts) (2026-12-12)
+
+- Task: 001 / Batch A; second-pass declaration count reconciliation across all 13 model modules. Counts are source declarations, not live database metadata.
+- Active model declaration totals reconcile as follows: 42 primary-key declarations; 70 inline ForeignKey declarations plus 3 composite ForeignKeyConstraint declarations; 38 explicit UniqueConstraint declarations; 16 inline unique=True declarations; 75 CheckConstraint declarations; and 9 explicit Index declarations. The isolated LegacyForecastBase contributes an additional 4 inline ForeignKey, 2 UniqueConstraint, 3 CheckConstraint and 2 Index declarations for its two historical tables. It does not contribute to active Base totals.
+- Per-module active declaration counts (inline FK / composite FKConstraint / UniqueConstraint / CheckConstraint / explicit Index / inline unique=True):
+  - audit.py: 0 / 0 / 0 / 0 / 0 / 0.
+  - canonical.py: 20 / 0 / 7 / 15 / 0 / 5.
+  - canonical_share.py: 3 / 0 / 1 / 7 / 1 / 1.
+  - entity.py: 2 / 0 / 0 / 0 / 0 / 2.
+  - fx.py: 0 / 0 / 1 / 6 / 1 / 1.
+  - market.py: 1 / 0 / 1 / 3 / 1 / 1.
+  - normalized.py: 21 / 0 / 4 / 10 / 0 / 1.
+  - normalized_provenance.py: 3 / 0 / 1 / 1 / 0 / 0.
+  - period.py: 1 / 0 / 1 / 2 / 0 / 0.
+  - report.py: 5 / 0 / 1 / 0 / 1 / 2.
+  - share_action.py: 2 / 0 / 2 / 0 / 0 / 0.
+  - template_catalog.py: 12 / 3 / 19 / 31 / 5 / 3.
+  - forecast.py (isolated legacy only): 4 / 0 / 2 / 3 / 2 / 0.
+- Explicit ondelete policy is not uniform. Active source explicitly declares CASCADE for canonical fiscal calendar/company, canonical ingestion audit/run, canonical dimension member/dimension set, canonical provenance/fact, share observation/company and software lifecycle/company; SET NULL for Industry parent and FinancialMetric industry/parent metric; RESTRICT for canonical report-version/template-version and the Template Catalog ownership/version/layout references. Most other inline FKs omit ondelete and therefore use database/SQLAlchemy default behavior. Legacy Forecast input refs separately declare CASCADE to ForecastVersion and SET NULL to ReportVersion.
+- Important structural details: CanonicalShareObservation uses a self-FK for supersession plus a unique successor constraint and a partial unique root-identity index; Template Catalog contains three composite ForeignKeyConstraint declarations for same-template supersession and same-worksheet/same-version node ownership; these are not counted in the 70 inline ForeignKey declarations. Migration SQL adds additional cross-row/cross-table guards not represented by ordinary FK declarations.
+- Crosswalk caveat: the counts confirm the prior DB-WL-024 inventory but do not prove the same constraints exist in a particular installed database. SQLite partial-index predicates and triggers are dialect-specific, and MigrationRunner may add or rebuild physical objects beyond model declarations. Exact per-column target/ondelete and per-constraint SQL-expression review remains a separate table-by-table deliverable.
+- Source blob identities: all 13 model modules as recorded in DB-WL-042; the active declaration pass re-fetched current blobs, including canonical.py 08dc38c1d436a8314266f40de2134221936cac22, canonical_share.py 0bec9aa7fbfa161452fcb6f345857fdcec292501, normalized.py 288c826ff960276d4127b129a30b806482a0e298, template_catalog.py 4b4dad9da98c772ee8f483c8565fbd326ef64c06 and forecast.py c874c8083c3b51909651354f1c7897b50a25d92f.
+- Disposition: declaration-count reconciliation complete; exact live DDL parity and Task 013 acceptance remain open. No Task status/acceptance checkbox changes.
+- Verification boundary: GitHub source inspection only. No DB opened, no Inspector/PRAGMA executed, no migration/test run, and no schema/data/code changed.
