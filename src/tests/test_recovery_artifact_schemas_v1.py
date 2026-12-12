@@ -394,6 +394,35 @@ def test_manifest_rejects_attachment_for_non_index_or_trigger_object():
     assert caught.value.check_id == "INVALID_ARTIFACT_SCHEMA"
 
 
+def test_manifest_index_attachment_must_resolve_to_an_inventoried_table():
+    artifact = _manifest_artifact()
+    objects = artifact["payload"]["expected_inventory"]["objects"]
+    objects.append({
+        "object_type": "index", "object_name": "synthetic_index",
+        "attached_to": "missing_table", "requiredness": "FORBIDDEN",
+        "canonical_definition": None, "definition_sha256": None,
+        "variance_policy": "EXACT_ONLY", "allowed_variances": [],
+    })
+    objects.sort(key=lambda item: (item["object_type"].encode("utf-8"), item["object_name"].encode("utf-8")))
+    with pytest.raises(ArtifactInputError, match="must reference an inventoried table"):
+        _validate_manifest(artifact["payload"])
+
+
+def test_manifest_accepts_index_attachment_to_inventoried_table_before_registry_gate():
+    artifact = _manifest_artifact()
+    objects = artifact["payload"]["expected_inventory"]["objects"]
+    objects.append({
+        "object_type": "index", "object_name": "synthetic_index",
+        "attached_to": "synthetic_forbidden_table", "requiredness": "FORBIDDEN",
+        "canonical_definition": None, "definition_sha256": None,
+        "variance_policy": "EXACT_ONLY", "allowed_variances": [],
+    })
+    objects.sort(key=lambda item: (item["object_type"].encode("utf-8"), item["object_name"].encode("utf-8")))
+    with pytest.raises(ArtifactInputError) as caught:
+        _validate_manifest(artifact["payload"])
+    assert caught.value.check_id == "UNSUPPORTED_SCHEMA_COMPONENT"
+
+
 def test_manifest_validates_variance_scalar_types_before_g4_registry_gate():
     artifact = _manifest_artifact()
     descriptor = artifact["payload"]["expected_inventory"]["objects"][0]
