@@ -1261,3 +1261,13 @@
 - **Master Packet decision:** no formal update made because no official acceptance criterion is fully closed and no status change is justified. The Master Packet remains authoritative and Task 001 remains PARTIAL.
 - **Plan:** Package C checklist and A/B/C package status updated in `DB_AUD_001_EXECUTION_PACKAGES_V1.md`.
 - **Verification boundary:** GitHub source/document inspection only. No tests, migrations, SQLite, PRAGMA, local/operational DB or runtime environment were inspected; no source/model/migration/test files changed.
+
+
+## DB-WL-062 — Consolidate Database documentation and current-state guide (2026-12-13)
+
+- **Outcome:** Created `database/DATABASE_CURRENT_STATE.md` as the concise entry point for the database project. It summarizes the official status dashboard, verified completed outcomes, major remaining work, technical boundaries, source-of-truth hierarchy, and next starting point.
+- **Authority preserved:** `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` remains the only official Task status/acceptance register; `12_Database_Architecture_V1.1.md` remains the architecture contract; `DB_WORK_LOG.md` remains execution history. Added a navigation link from the Master Packet and simplified `database/README.md`.
+- **Documentation reconciliation:** The previous outcome-first redesign blueprint and Task 001 A/B/C execution-checklist file were control documents that duplicated or confused the authority/sequence. Their valid evidence remains in the parity matrix, coverage/risk matrix, final closure report, Master Packet and Work Log. The two superseded control files are removed after this consolidation.
+- **Preserved:** Technical audit reports, source evidence, candidate artifacts, the accepted Task Design experiment/rationale, the historical Work Log archive and the old architecture archive. They remain supporting evidence, not parallel status authorities.
+- **Important unresolved issue retained:** Master Packet's official dashboard says 38 Tasks (12 DONE / 26 PARTIAL), while the prior outcome-first extraction identified only 36 IDs and could not identify 036/037. This was not silently reconciled or altered; it remains an explicit register-reconciliation item.
+- **No technical state changed:** No application source, model, migration, test, database, SQLite file or operational data was modified. No tests or migrations were run. Task statuses were not changed.
