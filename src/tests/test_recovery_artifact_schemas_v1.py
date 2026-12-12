@@ -794,6 +794,19 @@ def test_report_integrity_check_pass_requires_exact_ok_row():
         _validate_report(payload)
 
 
+
+def test_report_integrity_check_fail_requires_non_ok_result_rows():
+    payload = _report_payload()
+    payload["integrity_results"]["integrity_check"] = {
+        "status": "FAIL",
+        "rows": ["ok"],
+        "diagnostic_code": "INTEGRITY_FAILURE",
+        "executed_capability_id": "integrity-check-v1",
+    }
+    with pytest.raises(ArtifactInputError, match="FAIL requires a nonempty preserved result"):
+        _validate_report(payload)
+
+
 def test_report_exact_match_rejects_unavailable_integrity_evidence():
     payload = _report_payload()
     payload["integrity_results"]["integrity_check"]["status"] = "NOT_RUN"
