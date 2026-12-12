@@ -92,7 +92,7 @@ No formal criterion is closed by this review. Task 038 remains OPEN, 0/8. This d
 .\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
 ```
 
-The 178-pass result is owner-reported evidence for the focused suites, not proof of every criterion or full V01–V14 acceptance.
+Historical note: the 178-pass result was the owner-reported run available when this review was written. It was superseded by the 181-pass owner-reported run and the criterion-8 matrix; see Master Packet §9.219 for the formal disposition.
 
 ### Remaining gaps
 
@@ -113,3 +113,4 @@ Do not add more isolated tests without first closing the source-to-code uncertai
 4. Keep supervisor deployment evidence separate from parser unit-test claims.
 
 No Master Packet status or acceptance changes are proposed by this review.
+\n\n## 5. Reconciliation update — 2026-12-12\n\nCriterion 8 was subsequently mapped to exact test names in `DB_IMPL_002_CRITERION_8_CONTRACT_TO_TEST_MATRIX_V1.md` and formally closed in Database Master Packet §9.219 after the owner-reported 181-pass focused run. This earlier review remains a historical record of the B08 state. Criteria 2 and 7 remain PARTIAL under the latest reconciliation; criterion 6 is also PARTIAL because external supervisor enforcement/telemetry is not evidenced. Task 038 remains OPEN at 5/8 DONE and 3/8 PARTIAL.\n
