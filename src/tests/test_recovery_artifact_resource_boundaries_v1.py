@@ -409,15 +409,17 @@ def _production_bundle_node_artifact():
     return _production_node_document(250_000)
 
 
-@pytest.mark.parametrize("artifact_count, expected_error", [
-    (1, None),
-    (2, None),
-    (3, "LIMIT_JSON_NODES"),
+@pytest.mark.parametrize("node_counts, expected_error", [
+    ((249_999, 250_000), None),                 # 500,000 - 1
+    ((250_000, 250_000), None),                 # exact aggregate maximum
+    ((250_000, 250_000, 1), "LIMIT_JSON_NODES"),  # 500,000 + 1
 ])
-def test_production_aggregate_bundle_node_boundary(artifact_count, expected_error):
+def test_production_aggregate_bundle_node_boundary(node_counts, expected_error):
     bundle = {
-        f"artifact_{index}": _production_bundle_node_artifact()
-        for index in range(artifact_count)
+        f"artifact_{index}": (
+            _production_node_document(count) if count > 1 else b"null"
+        )
+        for index, count in enumerate(node_counts)
     }
     if expected_error:
         with pytest.raises(artifacts.ArtifactInputError) as caught:
@@ -425,4 +427,4 @@ def test_production_aggregate_bundle_node_boundary(artifact_count, expected_erro
         assert caught.value.check_id == expected_error
         assert caught.value.artifact_key == "artifact_2"
     else:
-        assert len(artifacts.parse_artifact_bundle(bundle)) == artifact_count
+        assert len(artifacts.parse_artifact_bundle(bundle)) == len(node_counts)
