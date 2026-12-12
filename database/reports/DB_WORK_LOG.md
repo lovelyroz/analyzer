@@ -98,3 +98,12 @@
 - **Regression:** `test_index_rowid_marker_requires_null_name`; `test_report_explained_variance_requires_matching_variance_evidence`.
 - **Verified code/test blobs:** `37a1ca5e6531f35a9b93173bbd3a1be82a2e6f57`; `68e79d33b9a8926065577a2aef9ee67f05b7fc93`.
 - **Verification:** owner test run pending; no assistant tests.
+
+
+## DB-WL-009 — Integrity-check FAIL row consistency (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002; criterion 2/7.
+- **Change:** integrity_check FAIL now requires a nonempty preserved result other than the success singleton ["ok"]; PASS already required exact ["ok"].
+- **Regression:** `test_report_integrity_check_fail_requires_non_ok_result_rows`.
+- **Verified blobs:** schema `9d2b331e4ad8a4826950c10767eecf174a7008c6`; tests `db12c3e7c06e80efbb0c1559f677b7a3e32ca0ab`.
+- **Verification:** owner test run pending.
