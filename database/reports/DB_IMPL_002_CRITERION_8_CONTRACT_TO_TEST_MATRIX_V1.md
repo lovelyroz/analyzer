@@ -19,7 +19,7 @@ That is meaningful evidence, but this matrix does **not** certify criterion 8 as
 - V02/V03 are structural binding tests, not full semantic acceptance or authenticated authorization;
 - this index does not establish that every clause of every accepted design document has been independently re-audited against every production branch.
 
-**Disposition: Criterion 8 remains PARTIAL / not formally accepted. Task 038 remains OPEN, 0/8.** No Master Packet status or progress is changed by this report.
+**Disposition: Criterion 8 is EVIDENCE-COMPLETE / RECOMMENDED FOR FORMAL CLOSURE, subject to the official Master Packet reconciliation.** The owner-run focused suite, exact test-name index, implementation note, explicit limitations, and owner command satisfy the stated criterion-8 deliverables. V01's positive full-VALID fixture is not required to manufacture a pass: its negative fail-closed fixture and semantic-registry blocker are documented. V02/V03 are intentionally structural-only within Milestone A. Task 038 remains OPEN, 0/8 until the official packet is deliberately reconciled; no formal status is changed by this report.
 
 ## 2. Evidence inventory and exact owner command
 
@@ -191,7 +191,7 @@ Criterion 8 has the following evidence components:
 4. **Exact owner command:** recorded above and in the Master Packet.
 5. **Owner execution:** 181 passed in 20.54s is recorded as owner-reported evidence for the focused three-module command.
 
-**Why not close criterion 8 now:** the focused tests do not supply external supervisor enforcement/telemetry evidence; positive V01 remains blocked; V02/V03 are intentionally structural-only; the index does not certify exhaustive clause-by-clause implementation conformance; and aggregate passing count alone cannot prove each acceptance obligation. If the formal interpretation of criterion 8 is strictly limited to applicable synthetic negative/regression fixtures plus implementation note/limitations/owner command, the current evidence is strong, but the remaining supervisor-related proof and the precise acceptance boundary still require deliberate criterion-level reconciliation. This report therefore recommends **retain PARTIAL**, not close.
+**Closure recommendation:** Criterion 8's literal acceptance wording is limited to negative/regression fixtures, implementation documentation, explicit limitations, and the exact owner test command. The current repository now has all four: direct named negative/regression fixtures mapped in §§4–5; the implementation note and this exact index; explicit fail-closed and out-of-scope limitations; and the exact three-module command with owner-reported 181-pass execution. V01 positive full-VALID remains blocked, but a positive full-VALID fixture is not a negative/regression fixture and must not be fabricated; the direct V01 fail-closed regression documents the applicable behavior. V02/V03 structural-only coverage matches the artifact-only Milestone A boundary. External supervisor deadline/memory enforcement and telemetry belong to the separate G9/supervisor acceptance obligations (notably criterion 6), and should not be used to hold criterion 8 open unless the official criterion wording is amended. The matrix is not a complete Amendment 2 clause-to-code certification, but criterion 8 does not state that as its acceptance deliverable. Therefore **recommend close criterion 8 independently**, while keeping the other seven criteria and Task 038 status unchanged pending the formal Master Packet reconciliation.
 
 ## 8. Recommended next action
 
