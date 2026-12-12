@@ -1276,7 +1276,16 @@
 ## DB-WL-063 — Architecture ↔ Master Packet alignment review (2026-12-13)
 
 - **Outcome:** Compared the normative Database Architecture document with the official Master Working Packet and recorded the role hierarchy, aligned contracts, material conflicts, internal stale wording, version/migration snapshot drift, and a safe reconciliation sequence.
-- **Review artifact:** `database/reports/DB_REFERENCE_ALIGNMENT_REVIEW_V1.md`.
+- **Temporary review artifact:** `database/reports/DB_REFERENCE_ALIGNMENT_REVIEW_V1.md` (deleted after its findings were applied directly to the existing Architecture and Master Packet; no parallel review document is retained).
 - **Material conflicts identified:** FX unit/conversion differs by rate_type in later owner decisions versus Architecture's older all-Toman rule; CODAL monetary scale has a later million-Rial-to-Rial persistence decision not reflected in Architecture's no-rescale rule; Excel formula/cache wording is stale in both documents; Company master attributes conflict inside Master §3.1 versus §3.12; Architecture migration/version metadata is outdated against later source-lineage evidence.
 - **Authority interpretation:** Architecture is the normative architecture contract; Master Packet is the official Task/acceptance/progress tracker; Work Log and specialized reports are supporting history/evidence.
 - **No reference contract changed:** Neither Architecture nor Master Packet was modified by this review. No code, model, migration, test, database or operational data was changed. No tests or migrations were run.
+
+
+## DB-WL-064 — Apply newer owner decisions to normative references and retire temporary review (2026-12-13)
+
+- **Outcome:** Reconciled the existing Architecture and Master Packet in place; no new document was created.
+- **Architecture updates:** superseded the 2026-11-14 all-Toman FX wording with the 2026-11-19 type-specific rule (`EXCHANGE_CENTER` Rial/no conversion; `FREE_MARKET` Toman ×10); added the 2026-12-06 CODAL million-Rial-to-Rial canonical persistence rule; replaced cached-formula acceptance with formula-cell rejection; updated source migration lineage to clean v1–v18 and historical-v9 continuation v10–v19, explicitly separating source lineage from installed database evidence.
+- **Master Packet updates:** replaced stale cached-formula acceptance; corrected §3.12 Company master fields to the exact four-field contract; added the newer CODAL monetary-scale rule next to the older integer precision policy.
+- **Retirement:** removed the temporary alignment review file and its README navigation link. DB-WL-063 remains as historical record that the review occurred; its artifact reference now states that the file was retired after incorporation.
+- **Boundaries:** no code, ORM, migration, tests, SQLite database, or operational data changed; no tests or migrations were run. Task statuses and dashboard counts were not changed.
