@@ -195,7 +195,6 @@ Criterion 8 has the following evidence components:
 
 ## 8. Recommended next action
 
-Do not add more tests merely to increase the count. The next useful outcome is a **criterion-8 acceptance decision against its exact wording**: determine whether external supervisor evidence is a mandatory criterion-8 fixture or a separately tracked G9 dependency, then either (a) define and implement the smallest approved supervisor contract/test boundary, or (b) explicitly record that criterion 8 accepts core interruption-propagation evidence while supervisor integration remains a separate blocked dependency. Do not change Task 038's 0/8 status until that decision and the remaining criterion evidence are reconciled in the official Master Packet.
-
+Do not add tests merely to increase the count. The next useful outcome is a **narrow official Master Packet reconciliation**: close criterion 8 only, using this matrix and the owner-reported 181-pass run as evidence; leave criteria 1–7 unchanged, especially G9 supervisor enforcement/interruption evidence under criterion 6, semantic registry blockers, and the structural-only boundary of V02/V03. Task 038 must remain OPEN and its score become 1/8 only if the Master Packet's formal acceptance register is updated consistently. Do not infer any broader Task completion or authorization.
 ---
 **Authority reminder:** This file is an evidence index only. It does not change the Database Master Packet, Task 038's formal status, the eight-criterion score, or any authorization boundary.
