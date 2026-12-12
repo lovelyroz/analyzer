@@ -12,12 +12,12 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-11 — owner reported **134 passed in 6.25s** for the focused Parser/Schema/Resource-Boundary suite after syncing the latest Database changes and installing requirements; this verifies the §9.213–§9.215 increments within those suites, including the pinned JCS oracle and new G9/binding regressions. §9.216 records the run. Task 038 remains OPEN at 0/8 formal criteria; no criterion or Task status is closed by this test count alone. Phase B, SQLite, migrations, and Recovery remain unauthorized. Task 016 remains 4/7 and Task 033 remains 6/8.
+Latest review: 2026-12-12 — owner reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220. The result verifies the current parser, Amendment 2 schema, G8/G9, structural-binding and regression revisions in the three named test modules. Formal acceptance was reconciled criterion by criterion in §9.220; Task 038 is now DONE at 8/8. This is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. Task 016 remains 4/7 and Task 033 remains 6/8.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-11** — the formal status register is 11 DONE / 26 PARTIAL / 1 OPEN across 38 Tasks, giving a status-weighted score of **63.16%** (rounded from 63%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
+**Latest calculation: 2026-12-12** — the formal status register is 12 DONE / 26 PARTIAL / 0 OPEN across 38 Tasks, giving a status-weighted score of **65.79%** (rounded to 66%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
 | بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -27,8 +27,8 @@ Latest review: 2026-12-11 — owner reported **134 passed in 6.25s** for the foc
 | Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
 | Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
-| Recovery Artifact Validation (DB-IMPL) | **0%** | 0 | 0 | 1 | 0 |
-| **Total (38 Tasks)** | **63%** | **11** | **26** | **1** | **0** |
+| Recovery Artifact Validation (DB-IMPL) | **100%** | 1 | 0 | 0 | 0 |
+| **Total (38 Tasks)** | **66%** | **12** | **26** | **0** | **0** |
 
 **روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند؛ DB-IMPL-001 فقط یک بار در ردیف Migration/physical implementation محاسبه شده است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
 
@@ -40,9 +40,9 @@ Latest review: 2026-12-11 — owner reported **134 passed in 6.25s** for the foc
 |---|---:|---:|---:|---|
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
 | 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
-| 038 · DB-IMPL-002 | 0 | 8 | **0%** | parser و duplicate-key rejection؛ schemaهای closed-world؛ JCS و digestها و سه G8 vector با oracle مستقلِ pinشده (منتظر اجرای مالک)؛ تکمیل boundary/supervisor evidence؛ cross-artifact binding کامل؛ negative tests و V01–V14 traceability |
+| 038 · DB-IMPL-002 | 8 | 8 | **100%** | Milestone A artifact-only validator؛ هر هشت معیار رسمی بسته شد. مرزهای semantic registry، trusted Authorization و Recovery همچنان خارج از دامنه‌اند؛ جزئیات و شواهد در §9.220 |
 
-**یادداشت اجرای Task 038 (2026-12-11):** علاوه بر parser سخت‌گیرانه، G9 resource profile، canonicalization و envelope digest، ماژول recovery_artifact_schemas_v1.py برای closed-world payload shape و typed checks سه نوع Artifact اضافه شد. تست مالک برای parser برابر 26 passed در 0.18s گزارش شده؛ تست‌های جدید schema هنوز اجرا نشده‌اند. به علت registryهای مستقل و nested canonical definitions پشتیبانی‌نشده، validator برای موارد وابسته fail-closed می‌ماند. هیچ‌یک از هشت معیار کامل نشده است؛ شمارنده 0/8 و وضعیت OPEN تغییر نمی‌کند. جزئیات در DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md ثبت شده است.
+**یادداشت نهایی Task 038 (2026-12-12):** پس از تکمیل closed-world structural schemas، clause-to-code mapping برای DB-DES-039 Amendment 2 §§14.1–14.10، G8/G9، raw bundle orchestration، cross-artifact binding و V01–V14 traceability، مالک نتیجهٔ 204 passed در 19.57s را گزارش کرد. هر هشت معیار رسمی بر اساس دامنهٔ لفظی Task و شواهد متناظر بسته شدند؛ Task DONE است. عدم وجود G1–G7/G10 semantic registries، trusted identity/time، اجرای supervisor بیرونی، Phase B و Recovery همچنان صریح و خارج از این Task باقی می‌ماند؛ این محدودیت‌ها به‌معنی نقص در معیارهای artifact-only نیستند.
 
 **مبنای 016:** (1) زنجیرهٔ Reader→Matcher→Candidate→Admission و کنترل scope؛ (2) اتصال persistent shared-BANK Catalog/lifecycle و FK نسخهٔ Template در Writer؛ (3) گروه‌بندی صریح دوره روی مختصات مالکیت‌یافتهٔ Template با حفظ evidence در خروجی Adapter؛ (4) regression مالک، شامل 101 تست گزارش‌شده در §9.146 و full suite برابر 2287 تست در §9.105. سه معیار باقی‌مانده در گزارش DB-ING-003 و §9.147 مشخص‌اند.
 
@@ -752,7 +752,7 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 - [x] **018 / DB-TEST-002 - Ingestion and PIT tests:** isolated regression coverage now exercises multi-period Excel interpretation/admission, report-version PIT selection, replay/conflict, canonical Writer persistence/readback, approval resolution, and transaction rollback. Owner-run evidence includes 135 passing tests (§9.78), 23 passing Writer tests (§9.79), and the later 420-pass focused regression (§9.90/§9.96). Task test scope is closed; production template/mapping acceptance, operational migration and Stage 5 consumer integration remain separate tasks.
 - [~] **019 · DB-TEST-003 — تست یکپارچهٔ Excel و downstream contracts:** adapter و مسیر Excel صورت‌های مالی به ورودی canonical مصوب برسند و مصرف‌کنندگان downstream بدون تغییر معنای دوره/مقدار کار کنند. این Task شامل تست PDF نیست.
 - [~] **020 · DB-EXIT-001 — تأیید نهایی Database Configuration:** تمام معیارهای خروج این Packet با PASS/BLOCKED/OPEN و شواهد واقعی ارزیابی شوند. تکمیل این مسیر فقط با بسته‌شدن معیارهای حیاتی اعلام می‌شود.
-- [ ] **038 · DB-IMPL-002 — Recovery Artifact V1 Milestone A (Artifact-only Validator):** پیاده‌سازی مستقل و بستهٔ validator برای Manifest/Report/Authorization با strict UTF-8/JSON و duplicate-key rejection، closed-world schemas بر مبنای DB-DES-039 Amendment 2، RFC 8785 JCS، envelope و G8 composite digest verification، پروفایل immutable و versioned منابع طبق تصمیم §9.202، cross-artifact structural binding، diagnostic IDs و synthetic boundary/negative fixtures. هشت معیار پذیرش در جدول معیارمحور §1.1 تعریف شده‌اند. **مرز سخت:** فقط bytes/artifactهای synthetic یا دادهٔ ورودی مستقیم تست؛ بدون SQLite، filesystem discovery، backup/snapshot، SQL، module loading، clock/trusted-time، approver authentication، ORM، migration، database writes، Runner یا dispatch. G1–G7/G10 و Phase B/Recovery خارج از دامنه‌اند. Task با ثبت تصمیم فنی OPEN است؛ هیچ تستی هنوز اجرا نشده است.
+- [x] **038 · DB-IMPL-002 — Recovery Artifact V1 Milestone A (Artifact-only Validator):** پیاده‌سازی مستقل و بستهٔ validator برای Manifest/Report/Authorization با strict UTF-8/JSON و duplicate-key rejection، closed-world schemas بر مبنای DB-DES-039 Amendment 2، RFC 8785 JCS، envelope و G8 composite digest verification، پروفایل immutable و versioned منابع طبق تصمیم §9.202، cross-artifact structural binding، diagnostic IDs و synthetic boundary/negative fixtures. هشت معیار پذیرش در جدول معیارمحور §1.1 تعریف شده‌اند. **مرز سخت:** فقط bytes/artifactهای synthetic یا دادهٔ ورودی مستقیم تست؛ بدون SQLite، filesystem discovery، backup/snapshot، SQL، module loading، clock/trusted-time، approver authentication، ORM، migration، database writes، Runner یا dispatch. G1–G7/G10 و Phase B/Recovery خارج از دامنه‌اند. Task با نتیجهٔ رسمی DONE و 8/8 معیار پذیرش بسته شده است؛ محدودهٔ مجاز و exclusions فوق بدون تغییر باقی می‌مانند.
 
 ## 6. معیارهای خروج کلی
 
@@ -7140,3 +7140,61 @@ The pilot provides the following evidence about the new model:
 - Full Cycle 01 archived verbatim: `database/reports/DB_WORK_LOG_ARCHIVE_2026-12-12_CYCLE_01.md`.
 - Rolling `database/reports/DB_WORK_LOG.md` reset to a fresh cycle after this reconciliation.
 - The archive is retained for audit history; future work is logged only in the new rolling cycle and reconciled into this Master Packet at the next deliberate close.
+
+
+## §9.220 — Task 038: Final acceptance reconciliation after owner verification (2026-12-12)
+
+### 1. Owner verification
+
+مالک پس از Sync نسخهٔ جاری، اجرای دقیق فرمان زیر را گزارش کرد:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+**نتیجهٔ گزارش‌شده: 204 passed in 19.57s.**
+
+این نتیجه مربوط به همان سه مجموعهٔ متمرکز Parser، Schema و Resource Boundary است؛ full-project suite یا تست deployment supervisor اجراشده تلقی نمی‌شود. فایل `zErrors.md` در زمان این reconciliation هنوز خروجی قبلی 8 failed / 196 passed را نشان می‌داد؛ بنابراین آن فایل stale است و نتیجهٔ جدید صرفاً بر اساس گزارش صریح مالک در همین گفتگو ثبت می‌شود. نتیجهٔ قبلی جایگزین نتیجهٔ جدید نیست.
+
+### 2. Final disposition of all eight criteria
+
+| Criterion | Final status | Acceptance basis |
+|---|---|---|
+| 1 — Strict UTF-8/JSON admission and pre-parse limits | **DONE** | Strict UTF-8/BOM, duplicate-key and prohibited-number handling, bounded raw-input admission and production G9 input boundaries; included in the owner-run 204-pass focused suite. |
+| 2 — Closed-world typed schemas under Amendment 2 precedence | **DONE** | The current clause-to-code matrix maps Amendment 2 §§14.1–14.10 to exact validator branches and regression names. Closed-world object/member/type checks, structural cross-field invariants, raw evidence preservation and explicit fail-closed handling are implemented. The successful current owner run verifies the mapped regression collection. Missing semantic registries remain unsupported rather than being represented as successful schema/semantic validation. |
+| 3 — Pinned JCS implementation and DB-DES-035 envelope digest | **DONE** | Pinned `rfc8785==0.1.4`, independent canonical-byte/digest oracle and envelope-digest regressions are in the focused suite. |
+| 4 — Three exact G8 composite digests and mutation/order vectors | **DONE** | Fixed vectors for the complete ordered operations array, complete ordered postconditions array and complete `backup_restore` object; exact domain prefixes, canonical bytes/digests and mutation/order negatives are covered. |
+| 5 — Immutable/versioned G9 profile and stable diagnostics | **DONE** | Frozen/versioned profile, bounded counters and stable core diagnostic IDs are implemented and covered. |
+| 6 — Production boundary vectors, override resistance, aggregate exhaustion and interruption behavior | **DONE** | All four literal Task requirements are covered: production max−1/max/max+1 vectors; caller/Artifact override resistance; aggregate exhaustion; and interruption propagation without fabricated validation results. Deployment supervisor implementation, OS memory enforcement and telemetry are not requirements of Task 038's artifact-only scope and remain external integration concerns. |
+| 7 — Structural cross-artifact binding, fail-closed behavior and V01–V14 traceability | **DONE** | Raw bounded bundle parsing, exact artifact cardinality, Report→Manifest and Authorization→Report/Manifest structural binding, fail-closed unsupported-component behavior, and V01–V14 mapping/targeted regressions are present. The approved Milestone A target is structural acceptance, not full semantic VALID, trusted approver authentication, expiry evaluation or Recovery authorization. |
+| 8 — Negative/regression fixtures, implementation documentation, limitations and exact owner command | **DONE** | Exact test-name/contract matrix, implementation note, explicit exclusions and exact owner command are recorded; the current focused owner-run result is 204 passed. |
+
+**Final formal result: 8/8 criteria DONE. Task 038 / DB-IMPL-002 is DONE.** This closes only Recovery Artifact V1 Milestone A as defined in §9.202. It does not close G1–G7/G10, semantic SQLite verification, trusted Authorization, Phase B, Final Authorization acceptance, or Operational Recovery.
+
+### 3. Outcome-group closure
+
+| Outcome group | Criteria | Result |
+|---|---|---|
+| A — Input and schema integrity | 1, 2 | **COMPLETE** |
+| B — Canonicalization and cryptographic integrity | 3, 4 | **COMPLETE** |
+| C — Resource-bounded validation | 5, 6 | **COMPLETE** |
+| D — Cross-artifact consistency and evidence | 7, 8 | **COMPLETE** |
+
+The four groups are complete against the existing artifact-only Task acceptance wording. No new acceptance requirement was introduced for external supervisor deployment, semantic registry implementation or trusted Recovery authorization.
+
+### 4. Dashboard and task register
+
+- Task 038 changes from OPEN (5/8 DONE, 3/8 PARTIAL) to **DONE (8/8)**.
+- Overall Database register changes from 11 DONE / 26 PARTIAL / 1 OPEN to **12 DONE / 26 PARTIAL / 0 OPEN** across 38 Tasks.
+- Status-weighted progress is `(12 + 0.5 × 26) / 38 × 100 = 65.79%`, rounded to **66%**.
+- Task 016 remains 4/7; Task 033 remains 6/8.
+- The official checklist and criterion-progress dashboard above are updated in this same reconciliation.
+
+### 5. Evidence and limitations
+
+- Amendment 2 clause-to-code matrix: `DB_IMPL_002_AMENDMENT_2_CLAUSE_TO_CODE_MATRIX_V1.md`.
+- Criteria 6/7 scope reassessment: `DB_IMPL_002_CRITERIA_6_7_SCOPE_REASSESSMENT_V1.md`.
+- Implementation history and owner command: `DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md`.
+- V01–V14 historical traceability review remains a historical B08 snapshot; the later matrix and current code/test revisions supersede its earlier open-status statements.
+- The owner, not the assistant, ran the tests. The assistant did not run tests, connect to SQLite, inspect or alter operational databases/backups/snapshots/WAL/SHM, perform filesystem discovery, SQL, ORM, migration, Runner, operation dispatch or Recovery.
+- Phase B, Final Authorization acceptance and Operational Recovery remain **NOT AUTHORIZED**.
