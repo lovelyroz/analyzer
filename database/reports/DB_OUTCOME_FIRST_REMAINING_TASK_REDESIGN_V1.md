@@ -170,3 +170,188 @@ The clusters intentionally overlap Task IDs where one Task has dependencies in m
 
 Resolve the 38-vs-36 inventory discrepancy. Search Master Packet history and task register sources for the two missing Task identities or correct the dashboard if the history proves 36 is the true total. Only then produce the final per-Task outcome/acceptance rewrite and promote it to the Master Packet.
 
+## 8. چک‌لیست مستقل پذیرش برای هر Task باقی‌مانده
+
+هر checkbox یک شرط پذیرش است، نه یک عملیات اجرایی. فقط با شاهد قابل بازبینی بسته می‌شود. تکمیل Batch یا درصد پیشرفت، وضعیت رسمی Task را خودکار تغییر نمی‌دهد.
+
+### Batch A — شواهد وضع موجود
+
+#### [ ] Task 001 — DB-AUD-001
+- [ ] Inventory schema، مدل‌ها، migrationها، constraintها و indexها با ارجاع فایل/خط کامل است.
+- [ ] تمام مسیرهای read/write و مصرف‌کنندگان downstream به موجودیت‌های DB نگاشت شده‌اند.
+- [ ] اختلاف وضع موجود و قرارداد هدف با اثر، شدت، dependency و شاهد ثبت شده است.
+- [ ] محدودیت کشف ایستا و مسیرهای پویا صریح‌اند؛ هیچ gapی با فرض نبودن حذف نشده است.
+
+#### [ ] Task 002 — DB-AUD-002
+- [ ] تمام callerها و consumerهای FinancialPeriod و مسیر Excel/CODAL بررسی شده‌اند.
+- [ ] نمونه‌های واقعی چنددوره‌ای، comparative، INSTANT/DURATION و دوره‌های نامنظم به شواهد مشخص متصل‌اند.
+- [ ] اثر یک-period-per-Report در برابر دورهٔ مستقل Fact بر reader/writer/downstream روشن است.
+- [ ] هیچ period assignment یا Golden value حدسی وجود ندارد و کمبود نمونه به‌عنوان blocker ثبت شده است.
+
+#### [ ] Task 003 — DB-AUD-003
+- [ ] Company/Industry مدل و schema جاری با هویت V1 مصوب تطبیق داده شده‌اند.
+- [ ] انحراف از چهار فیلد هویتی Company و قاعدهٔ دقیقاً یک Industry فهرست شده است.
+- [ ] تمام مسیرهای ایجاد و resolve شرکت/صنعت، از جمله CODAL، بررسی شده‌اند.
+- [ ] اثر سازگاری داده و migration برای هر gap مشخص است؛ تغییر داده مجوزدهی نشده انجام نمی‌شود.
+
+#### [ ] Task 004 — DB-AUD-004
+- [ ] هویت Report/ReportVersion، ترتیب نسخه، amendment/restatement و current-version با کد/schema تطبیق دارند.
+- [ ] قواعد انتخاب نسخهٔ audited/unaudited، amended، restated و latest publication به callerها نگاشت شده‌اند.
+- [ ] اثر versioning بر PIT، late arrival، publication/availability و downstream مستند است.
+- [ ] رفتار مبهم یا ناسازگار با شاهد مشخص شده و انتخاب نسخهٔ حدسی پذیرفته نیست.
+
+#### [ ] Task 005 — DB-AUD-005
+- [ ] مالک inventory فقط‌خواندنی فایل‌ها و محیط‌های DB را با path، size، hash و زمان snapshot ارائه کرده است.
+- [ ] schema version، migration history، integrity و foreign-key state هر محیط مجاز ثبت شده‌اند.
+- [ ] تفاوت محیط‌ها و ریسک backup/WAL/SHM و مسیر اتصال مشخص است.
+- [ ] شواهد به محیط و زمان مشخص مقیدند؛ دستیار DB عملیاتی را باز یا تغییر نمی‌دهد.
+
+#### [ ] Task 027 — DB-AUD-006
+- [ ] مسیر CODAL از Excel reader تا Adapter، Candidate، Admission، Writer و canonical consumer ترسیم شده است.
+- [ ] transaction boundary، partial acceptance، retry و failure audit در CODAL/Market/FX مقایسه شده‌اند.
+- [ ] مسیرهای legacy/PDF/RawFact از مسیر جاری Excel/CSV تفکیک شده‌اند.
+- [ ] gapها به Task مالک و dependency مشخص متصل‌اند؛ readiness با پذیرش واقعی اشتباه نشده است.
+
+### Batch B — استانداردهای معنایی BANK و Feed
+
+#### [ ] Task 007 — DB-DES-002
+- [ ] Metric از Raw Header، Standard Header، Label/Category و Mapping Rule مستقل تعریف شده است.
+- [ ] هر Metric بانکی به Header/Dimension و scope گزارش با شواهد منبع متصل است.
+- [ ] ابهام نام، علامت، واحد، صفر/NULL، تکرار و تعارض تعیین تکلیف یا fail-closed شده است.
+- [ ] mapping نسخه‌دار و نیازمند approval صریح است؛ Header ساختاری به‌تنهایی مجوز معنایی نیست.
+
+#### [ ] Task 021 — DB-STD-001
+- [ ] انواع ورودی پایه، دو ReportType CODAL و Feedهای Market/FX/Share/CorporateAction فهرست شده‌اند.
+- [ ] برای هر ورودی منبع، فرمت، هویت، تقویم، واحد، publication/availability و اصلاح تعریف شده است.
+- [ ] ورودی خارج از دامنه یا فاقد نمونه معتبر صریحاً رد/BLOCKED است؛ نوعی حدس زده نشده است.
+- [ ] قرارداد مشترک و اختصاصی feedها تفکیک و به Task تخصصی متصل شده است.
+
+#### [ ] Task 022 — DB-STD-002
+- [ ] Taxonomy شش‌گانهٔ ماهانه و Metric/Dimensionهای پذیرفته‌شده با تعریف، واحد و scope ثبت شده‌اند.
+- [ ] نگاشت نمونه‌های واقعی به Metric قابل ردیابی است؛ عنوان یا ردیف مبهم fail-closed می‌شود.
+- [ ] انتخاب مقدار اصلی/اصلاحی، audited status، sign، zero/NULL و تکرار تعریف شده‌اند.
+- [ ] Candidate از Approved جداست و هیچ mapping کاندید خودکار production-approved نیست.
+
+#### [ ] Task 023 — DB-STD-003
+- [ ] استاندارد periodic از Taxonomy ماهانه جدا و ۱۷ Standard Header بانکی crosswalk شده‌اند.
+- [ ] ساختار جدول/زیرجدول و header چندسطحی با نمونه‌های معتبر پوشش داده شده است.
+- [ ] YTD، INSTANT/DURATION، comparative، اصلاح نسخه و انتخاب نسخه مستند و آزمون‌پذیرند.
+- [ ] ابهام بخش/جدول طبق قرارداد به رد کامل منتهی می‌شود؛ استخراج معکوس فقط با شواهد کافی است.
+- [ ] نمونه‌های سالم و مستقل برای تنوع بانک‌ها موجودند؛ workbook خراب مبنای پذیرش نیست.
+
+#### [ ] Task 025 — DB-STD-005
+- [ ] پروفایل مستقل MarketDaily، FXRate، ShareCountHistory و CorporateAction تکمیل شده است.
+- [ ] هویت، تقویم، واحد، زمان انتشار، correction/revision و duplicate/conflict هر feed تعریف شده‌اند.
+- [ ] تبدیل FX فقط طبق قرارداد مصوب و با حفظ مقدار گزارش‌شده و provenance انجام می‌شود.
+- [ ] Share history به کل سهام شرکت و مرز زمانی مصوب محدود است؛ فیلد فروش برای بانک تعریف نشده است.
+- [ ] feed فاقد نمونه یا تصمیم مالک، پذیرفته‌شده علامت نخورده است.
+
+#### [ ] Task 033 — DB-ING-006
+- [ ] fingerprint و نسخهٔ Template با workbook مرجع قابل بازتولید است.
+- [ ] ۱۷ جدول، ۱۵ زیرجدول، Header anchorها و spanها با شواهد سلولی ثبت شده‌اند.
+- [ ] قواعد رنگ/استخراج، merged/header/subtable و جلوگیری از over-extraction اثبات شده‌اند.
+- [ ] Semantic mapping و approval به نسخهٔ مشخص Template متصل‌اند.
+- [ ] workbook مستقل از دورهٔ مرجع از matcher تا پذیرش کامل عبور می‌کند یا drift آن درست رد می‌شود.
+
+### Batch C — قرارداد canonical، temporal و ingestion
+
+#### [ ] Task 008 — DB-DES-003
+- [ ] تقویم جلالی، INSTANT/DURATION، fiscal year و months_length با قواعد مصوب سازگارند.
+- [ ] primary-period گزارش از دورهٔ اختصاصی هر Fact تفکیک شده است.
+- [ ] YTD/STANDALONE، comparative، اصلاح نسخه، late arrival و PIT در سطح درست تعریف شده‌اند.
+- [ ] انتخاب ReportVersion و سازگاری زنجیرهٔ دوره برای محاسبات runtime مشخص است؛ خروجی مشتق‌شده ذخیره نمی‌شود.
+- [ ] قرارداد به مدل، DTO، Writer و downstream نگاشت شده و ابهام‌ها fail-closed هستند.
+
+#### [ ] Task 009 — DB-DES-004
+- [ ] هویت منطقی و unique key چهار feed غیرمالی تعریف شده است.
+- [ ] واحد منبع و تبدیل FX با حفظ مقدار گزارش‌شده و provenance روشن است.
+- [ ] correction، duplicate/conflict، late arrival و publication/availability هر feed تعریف شده‌اند.
+- [ ] قواعد کل سهام شرکت، تاریخچه پس از شروع نرم‌افزار و ورود دستی رعایت می‌شوند.
+- [ ] قراردادها با Task 025، schema و Adapter/Writer هم‌راستا هستند.
+
+#### [ ] Task 010 — DB-DES-005
+- [ ] واحد اتمیک ingestion و چرخهٔ STARTED/COMPLETED/FAILED دقیقاً تعریف شده‌اند.
+- [ ] اعتبارسنجی کامل پیش از commit و rollback کل واحد در failure تضمین می‌شود.
+- [ ] idempotency، duplicate/conflict، retry و concurrency با هویت پایدار تعریف شده‌اند.
+- [ ] IngestionRun و failure audit بدون پذیرش partial ممنوع پیاده‌سازی شده‌اند.
+- [ ] تست مالک success/failure/rollback/replay/concurrency را اثبات می‌کند.
+
+#### [ ] Task 026 — DB-DES-006
+- [ ] زنجیرهٔ Excel/CSV تا FinancialFact شامل source/company/industry/report-type resolution تعریف شده است.
+- [ ] اتصال row/column/header/period به Metric/Dimension و temporal semantics قطعی است.
+- [ ] Template، mapping، approval و provenance نسخه‌دار به ReportVersion متصل‌اند.
+- [ ] گزارش مبهم پیش از persistence fail-closed است و مقدار/دوره/Metric حدسی تولید نمی‌شود.
+- [ ] pipeline با ORM/Writer و downstream reader قرارداد مشترک و fixture مستقل دارد.
+
+### Batch D — schema، migration و regression
+
+#### [ ] Task 011 — DB-MIG-001
+- [ ] schema delta از inventory واقعی و قرارداد مصوب استخراج شده و به gap مشخص متصل است.
+- [ ] سازگاری داده، nullability، uniqueness، FK order، index و نسخه‌های تاریخی بررسی شده‌اند.
+- [ ] backup، rollback/recovery، stop condition، preflight و post-migration verification تعریف شده‌اند.
+- [ ] رکورد مبهم جدا گزارش شده و تبدیل حدسی/حذف برای آن تعریف نشده است.
+- [ ] طرح owner-reviewable است؛ هر اقدام مخرب مجوز صریح مستقل می‌خواهد.
+
+#### [ ] Task 012 — DB-MIG-002
+- [ ] فقط migrationهای صریحاً تصویب‌شده و در محدودهٔ مجوز اجرا شده‌اند.
+- [ ] upgrade از تمام baselineهای پشتیبانی‌شده با ترتیب FK و schema version ثبت شده است.
+- [ ] داده و تاریخچهٔ ReportVersion/Fact حفظ شده و حذف/بازنویسی ناخواسته رخ نداده است.
+- [ ] integrity، FK، uniqueness، constraints و rollback/recovery با شواهد مالک تأیید شده‌اند.
+- [ ] نتیجهٔ هر محیط مستقل است؛ موفقیت candidate به محیط عملیاتی تعمیم داده نشده است.
+
+#### [ ] Task 013 — DB-MIG-003
+- [ ] ORM metadata با schema فیزیکی واقعی و قرارداد هدف تطبیق کامل دارد.
+- [ ] FK، relationship، nullability، CHECK/UNIQUE و indexها مطابق قراردادند.
+- [ ] persistence legacy ممنوع از مسیر production حذف یا enforceably غیرقابل‌استفاده شده است.
+- [ ] migration head و model metadata در محیط‌های پشتیبانی‌شده هم‌خوان‌اند.
+- [ ] تست مالک insert/read/update/delete مجاز، FK، uniqueness و constraint failure را اثبات می‌کند.
+
+#### [ ] Task 017 — DB-TEST-001
+- [ ] ماتریس پوشش مدل، constraint، migration و رابطه با قرارداد مصوب کامل است.
+- [ ] تست مثبت/منفی FK، uniqueness، CHECK، Jalali key، versioning و temporal semantics وجود دارد.
+- [ ] migration upgrade از baselineهای پشتیبانی‌شده و integrity پس از upgrade اثبات شده است.
+- [ ] concurrency/race برای کلیدهای حساس و ingestion identity پوشش داده شده است.
+- [ ] مالک فرمان تجمیعی و خروجی دقیق را گزارش کرده است؛ دستیار ادعای اجرای تست ندارد.
+
+### Batch E — ingestion واقعی و downstream
+
+#### [ ] Task 016 — DB-ING-003
+- [ ] Template مشترک BANK در Catalog پایدار با lifecycle/version و FK معتبر ثبت و تأیید شده است.
+- [ ] Semantic/Temporal mapping و approval به نسخهٔ مشخص Template متصل است.
+- [ ] قرارداد مالی CSV و تطبیق آن با مسیر canonical/provenance تعیین تکلیف شده است.
+- [ ] workbook مستقل از نمونهٔ تعریف Template از Reader→Matcher→Candidate→Admission→Writer عبور می‌کند.
+- [ ] دادهٔ persisted و downstream با source value، دوره، واحد، version و provenance تطبیق دارد.
+
+#### [ ] Task 019 — DB-TEST-003
+- [ ] workbook واقعی از ورودی تا canonical persistence به‌صورت یکپارچه آزموده شده است.
+- [ ] Market/FX از Adapter/Writer با correction، duplicate و atomicity آزموده شده‌اند.
+- [ ] downstream، Fact-level period، PIT، YTD/INSTANT/DURATION، unit و provenance را حفظ می‌کند.
+- [ ] رد گزارش مبهم، failure/rollback، retry و replay در سطح end-to-end پوشش داده شده‌اند.
+- [ ] مالک خروجی تست و هویت fixture/source را ثبت کرده است.
+
+#### [ ] Task 035 — DB-ING-008
+- [ ] CheckConstraint لازم در schema با migration سازگار و تست مثبت/منفی پیاده‌سازی شده است.
+- [ ] یکتایی concurrency-safe برای Jalali key در DB enforce و race test شده است.
+- [ ] Market/FX persistence در یک transaction unit اتمیک است و failure هیچ partial commit ندارد.
+- [ ] idempotency، duplicate/conflict، correction و retry deterministic هستند.
+- [ ] تست مالک از ORM و DB واقعی پشتیبانی‌شده رفتار را اثبات می‌کند، نه صرفاً mock/helper.
+
+### Batch F — گواهی خروج
+
+#### [ ] Task 020 — DB-EXIT-001
+- [ ] تمام معیارهای حیاتی Taskها به شواهد مستقیم کد/schema/migration/test/تأیید مالک متصل‌اند.
+- [ ] هر معیار PASS، BLOCKED یا OPEN دارد و استثنای پنهان یا معیار حذف‌شده وجود ندارد.
+- [ ] فرمان و خروجی owner-run، نسخهٔ کد و محیط آزمون قابل ردیابی‌اند.
+- [ ] هر blocker مالک، اثر، تصمیم و شرط رفع دارد.
+- [ ] داشبورد، checklist و register از نظر تعداد، شناسه و وضعیت reconciliation شده‌اند.
+- [ ] هیچ نتیجه‌ای مجوز Phase B، Final Authorization، Recovery یا عملیات DB خارج از مجوز القا نمی‌کند.
+
+## 9. قواعد تیک‌زدن و پوشش inventory
+
+- هر Task مستقل است؛ معیار Task دیگر جای معیار آن را نمی‌گیرد، حتی در Batch مشترک.
+- `[x]` فقط با ثبت evidence path/link یا نام تست و نتیجهٔ مالک مجاز است؛ در غیر این صورت checkbox باز می‌ماند.
+- موارد منتظر نمونه یا تصمیم مالک با `[!]` و شرح blocker مشخص می‌شوند؛ این علامت به‌تنهایی وضعیت رسمی را عوض نمی‌کند.
+- Task فقط با بسته‌شدن تمام معیارهای الزامی خودش DONE می‌شود؛ درصد چک‌لیست یا تکمیل Batch کافی نیست.
+- Taskهای 034 و 038 که DONE هستند عمداً در فهرست باقی‌مانده نیستند.
+- دو Task ناشناختهٔ اختلاف داشبورد تا شناسایی در این سند checklist ساختگی ندارند؛ شمارش رسمی Master Packet نیز فعلاً تغییر نمی‌کند.
+- این 24 چک‌لیست پیش‌نویس پذیرش Task-level هستند و پیش از انتقال رسمی باید با تعریف کامل هر Task و شواهد تاریخی در Master Packet نهایی تطبیق داده شوند.
