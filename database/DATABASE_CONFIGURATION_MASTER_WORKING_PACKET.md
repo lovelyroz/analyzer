@@ -7247,3 +7247,12 @@ The four groups are complete against the existing artifact-only Task acceptance 
 5. تطبیق نهایی با قراردادها و تصمیمات مصوب؛ سپس ثبت بازطراحی در Master Packet و آغاز batch اول.
 
 این بخش مجوز تغییر کد، schema، migration، دادهٔ عملیاتی، اجرای تست توسط دستیار یا تغییر مرزهای Recovery نیست. Task status فقط پس از تحویل و شواهد پذیرش واقعی تغییر می‌کند.
+
+
+## §9.222 — نقشهٔ اولیهٔ بازطراحی Outcome-first تمام کارهای باقی‌مانده (2026-12-12)
+
+نقشهٔ اجرایی اولیه در `database/reports/DB_OUTCOME_FIRST_REMAINING_TASK_REDESIGN_V1.md` ثبت شد. این سند شش خوشهٔ Outcome را برای work batching پیشنهاد می‌کند: (A) شواهد وضع موجود؛ (B) استانداردهای معنایی BANK و Feedها؛ (C) قرارداد canonical/temporal/ingestion؛ (D) schema و migration ایمن؛ (E) پذیرش واقعی ingestion و downstream؛ (F) خروج Database. این خوشه‌ها Task ID جدید نیستند و وضعیت یا معیار رسمی Taskها را تغییر نمی‌دهند.
+
+**موجودی شناسایی‌شده:** checklist شامل 34 شناسهٔ یکتا است؛ full-text review دو Task دیگر را نشان می‌دهد: 034 DONE و 035 PARTIAL. بنابراین 36 شناسهٔ قابل‌شناسایی داریم (12 DONE / 24 PARTIAL)، درحالی‌که dashboard فعلی 38 (12 DONE / 26 PARTIAL) گزارش می‌کند. دو Task باقیمانده هنوز در register جاری شناسایی نشده‌اند. این مغایرت باید پیش از بازنویسی نهایی همهٔ Taskها حل شود؛ هیچ Task مفقودی حدس زده نمی‌شود و dashboard فعلاً تغییر نمی‌کند.
+
+**گام بعدی:** تکمیل reconciliation هویت دو Task مفقود یا اثبات خطای شمارش داشبورد؛ سپس بازنویسی Outcome و acceptance هر Task PARTIAL با حفظ شناسه، دامنه و تصمیم‌های مصوب. تا آن زمان، نقشهٔ شش‌خوشه‌ای initial و غیرنهایی است. هیچ کد، ORM، schema، migration یا دادهٔ عملیاتی با این بازطراحی تغییر نکرده است.
