@@ -316,6 +316,7 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
         _str(obj["raw_sql"], path + ".raw_sql")
         columns = _array(obj["columns"], path + ".columns", 1)
         declared_column_names: list[str] = []
+        primary_key_columns: list[tuple[int, str]] = []
         for i, raw in enumerate(columns):
             p = f"{path}.columns[{i}]"
             col = _exact(raw, p, {"ordinal", "name", "declared_type", "not_null", "default_sql", "primary_key_ordinal", "hidden_code", "collation", "generated_kind"})
@@ -328,14 +329,19 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
             _bool(col["not_null"], p + ".not_null")
             if col["default_sql"] is not None:
                 _str(col["default_sql"], p + ".default_sql", 0)
-            _int(col["primary_key_ordinal"], p + ".primary_key_ordinal")
+            primary_key_ordinal = _int(col["primary_key_ordinal"], p + ".primary_key_ordinal")
+            if primary_key_ordinal:
+                primary_key_columns.append((primary_key_ordinal, column_name))
             _int(col["hidden_code"], p + ".hidden_code")
             if col["collation"] is not None:
                 _str(col["collation"], p + ".collation")
             _enum(col["generated_kind"], p + ".generated_kind", {"NONE", "VIRTUAL", "STORED"})
             if col["ordinal"] != i:
                 _fail(p + ".ordinal", "must be contiguous and zero-based")
+        if [ordinal for ordinal, _ in primary_key_columns] != list(range(1, len(primary_key_columns) + 1)):
+            _fail(path + ".columns", "primary_key_ordinal values must be unique and contiguous from one")
         constraints = _array(obj["constraints"], path + ".constraints")
+        primary_key_constraints: list[list[str]] = []
         for i, raw in enumerate(constraints):
             p = f"{path}.constraints[{i}]"
             con = _exact(raw, p, {"ordinal", "kind", "raw_sql", "columns", "details", "name"})
@@ -372,6 +378,8 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                     _bool(term["descending"], tp + ".descending")
                 if constraint_columns != [term["column_name"] for term in terms]:
                     _fail(p + ".columns", "must preserve the ordered key_terms column projection")
+                if ckind == "PRIMARY_KEY":
+                    primary_key_constraints.append([term["column_name"] for term in terms])
             else:
                 d = _exact(details, p + ".details", {"parent_table", "column_pairs", "on_update", "on_delete", "match_name", "deferrable", "initially_deferred"})
                 _str(d["parent_table"], p + ".details.parent_table")
@@ -393,8 +401,20 @@ def _validate_canonical_definition(kind: str, value: Any, path: str) -> None:
                 _enum(d["on_delete"], p + ".details.on_delete", actions)
                 if d["match_name"] is not None:
                     _str(d["match_name"], p + ".details.match_name")
-                _bool(d["deferrable"], p + ".details.deferrable")
-                _bool(d["initially_deferred"], p + ".details.initially_deferred")
+                deferrable = _bool(d["deferrable"], p + ".details.deferrable")
+                initially_deferred = _bool(d["initially_deferred"], p + ".details.initially_deferred")
+                if initially_deferred and not deferrable:
+                    _fail(p + ".details.initially_deferred", "cannot be true when deferrable is false")
+        if len(primary_key_constraints) > 1:
+            _fail(path + ".constraints", "a table may contain only one PRIMARY_KEY constraint")
+        expected_primary_key_columns = [
+            name for _, name in sorted(primary_key_columns, key=lambda item: item[0])
+        ]
+        if primary_key_constraints:
+            if primary_key_constraints[0] != expected_primary_key_columns:
+                _fail(path + ".constraints", "PRIMARY_KEY key_terms must agree with column primary_key_ordinal metadata")
+        elif expected_primary_key_columns:
+            _fail(path + ".columns", "primary_key_ordinal metadata requires a matching PRIMARY_KEY constraint")
     elif kind == "index":
         obj = _exact(value, path, {"unique", "origin", "partial", "key_terms", "auxiliary_terms", "where_sql", "raw_sql"})
         _bool(obj["unique"], path + ".unique")
