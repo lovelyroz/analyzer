@@ -773,11 +773,25 @@ def test_report_foreign_key_fail_requires_preserved_violation_row():
         _validate_report(payload)
 
 
-def test_report_not_checked_object_result_requires_limitation():
+def test_report_not_checked_object_result_requires_matching_limitation():
     payload = _report_payload()
     payload["object_results"][0]["status"] = "NOT_CHECKED"
-    with pytest.raises(ArtifactInputError, match="NOT_CHECKED results require"):
+    payload["object_results"][0]["diagnostic_code"] = "OBJECT_NOT_CHECKED"
+    with pytest.raises(ArtifactInputError, match="each NOT_CHECKED result requires"):
         _validate_report(payload)
+
+    payload["limitations"] = [{
+        "limitation_id": "limitation-1",
+        "severity": "WARNING",
+        "check_id": "OBJECT_CAPTURE",
+        "diagnostic_code": "DIFFERENT_DIAGNOSTIC",
+        "description": "Does not correspond to the object result",
+    }]
+    with pytest.raises(ArtifactInputError, match="same diagnostic_code"):
+        _validate_report(payload)
+
+    payload["limitations"][0]["diagnostic_code"] = "OBJECT_NOT_CHECKED"
+    _validate_report(payload)
 
 
 def test_report_limitations_are_closed_world_and_unique():
