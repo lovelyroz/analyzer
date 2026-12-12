@@ -1,7 +1,7 @@
 # DB-IMPL-002 — Criteria 6 and 7 Scope Reassessment V1
 
 **Date:** 2026-12-12  
-**Status:** Non-authoritative technical reassessment; owner verification of the latest code revision is pending  
+**Status:** Non-authoritative technical reassessment; owner verification completed 2026-12-12 (204 passed)  
 **Authority:** Database Master Packet controls formal Task 038 status. This note proposes a scope-correct reading; it does not independently close criteria.
 
 ## 1. Purpose
@@ -35,7 +35,7 @@ DB-DES-048 §3.1–§3.4 keeps the deterministic core free of clock/process/envi
 
 External supervisor implementation and EXECUTION_GUARD_TERMINATED telemetry are deployment integration work, not Task 038 acceptance requirements. Their absence must remain documented, but should not by itself keep criterion 6 PARTIAL if the current owner-run tests pass and all four explicit acceptance bullets remain covered.
 
-**Proposed disposition after current owner verification: DONE.** If the owner requires a production supervisor, track it as a separate deployment task rather than silently expanding Task 038's artifact-only scope.
+**Final technical recommendation: DONE; formally accepted in Master Packet §9.220.** If production supervisor integration is required, track it as a separate deployment task rather than silently expanding Task 038's artifact-only scope.
 
 ## 3. Criterion 7 — Structural cross-artifact binding and fail-closed behavior
 
@@ -62,19 +62,12 @@ DB-DES-038 §9 requires V01–V14 as synthetic tests. Its V03 clarification expl
 
 Criterion 7 does not require a full semantic-registry-backed VALID result, trusted approver authentication, expiry evaluation, or Recovery authorization. Those are expressly outside Milestone A. The positive acceptance target is the structural binding result; the negative acceptance target is fail-closed behavior when unsupported components are present.
 
-**Proposed disposition after current owner verification: DONE**, provided the V01–V14 map remains complete and the current owner-run suite passes. Keep all semantic registry, trusted identity/time, and Recovery limitations explicit.
+**Final technical recommendation: DONE; formally accepted in Master Packet §9.220.** The V01–V14 map and current owner-run focused suite satisfy the artifact-only criterion. Keep all semantic registry, trusted identity/time, and Recovery limitations explicit.
 
-## 4. Remaining criterion and closure path
+## 4. Criterion 2 — Amendment 2 schema conformance
 
-Criterion 2 remains the only material schema-conformance candidate for PARTIAL status. The Cycle 02 Amendment 2 clause-to-code matrix maps §§14.1–14.10 to implementation branches, regressions and explicit unsupported dependencies. The latest owner run must validate the current code/test blobs. Any failures are repaired as a coherent batch; no registry placeholders or permissive positive fixtures are allowed.
+The Cycle 02 Amendment 2 clause-to-code matrix maps §§14.1–14.10 to implementation branches, exact regression names and explicit unsupported dependencies. The current owner-run 204-pass result verifies the current mapped test collection. Closed-world structural conformance is accepted; absent semantic registries remain fail-closed and are not silently treated as schema-valid semantic capabilities. Criterion 2 is formally DONE in Master Packet §9.220.
 
-## 5. Formal status guard
+## 5. Final formal status and limits
 
-This reassessment does not change the current official state:
-- criterion 2: PARTIAL;
-- criterion 6: PARTIAL pending formal reconciliation;
-- criterion 7: PARTIAL pending formal reconciliation;
-- criterion 8: DONE;
-- Task 038: OPEN, 5/8 DONE, 3/8 PARTIAL.
-
-Only after the owner reports the current exact focused command and its output should ChatGPT update the Master Packet. No external supervisor or semantic Recovery capability is claimed.
+The owner reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command. Master Packet §9.220 records criteria 2, 6 and 7 as DONE, joins the previously closed criteria 1, 3, 4, 5 and 8, and closes Task 038 at **8/8 DONE**. This note remains non-authoritative. No external supervisor, semantic registry, trusted Authorization or Recovery capability is claimed.
