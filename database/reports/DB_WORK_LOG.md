@@ -123,3 +123,12 @@
 - **Outcome:** Matrix now points to the latest schema and test blobs after the rowid, variance-result, integrity FAIL and table fixture corrections.
 - **Verified blobs:** schema `9d2b331e4ad8a4826950c10767eecf174a7008c6`; tests `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`; matrix `bad5a96a1790a60c09948c4a366891a3f1123c8c`.
 - **Verification:** documentation/hash reconciliation only; owner test run pending.
+
+
+## DB-WL-012 — Scope reassessment for criteria 6 and 7 (2026-12-12)
+
+- **Task:** 038 / DB-IMPL-002.
+- **Artifact:** `DB_IMPL_002_CRITERIA_6_7_SCOPE_REASSESSMENT_V1.md`.
+- **Outcome:** Compared exact Task acceptance wording with approved artifact-only scope. External deployment supervisor/telemetry and full semantic VALID are not explicit Task 038 acceptance requirements; the core interruption and structural-binding requirements are the actual gates.
+- **Verified review blob:** `bebb6c4a9cc2e1fbaf31aae33fc67da1efc04e6a`.
+- **Proposed only:** criteria 6 and 7 may close after the current owner-run focused suite passes and traceability review is confirmed. No formal status changed.
