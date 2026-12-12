@@ -7318,3 +7318,19 @@ The four groups are complete against the existing artifact-only Task acceptance 
 - نکات مهم: جدول‌های Forecast در v7 زیر LegacyForecastBase ساخته و در v8 حذف می‌شوند؛ v18 منطق حذف نهایی محافظت‌شده را برای موارد باقی‌مانده تکرار می‌کند. v14/v15 عمدتاً triggerهای SQLite را اضافه می‌کنند و لزوماً جدول ORM جدیدی نمی‌سازند. v5/v6 تغییر ستون additive و v4 یک partial unique index با preflight دادهٔ تکراری است.
 - این crosswalk فعلاً purpose/order سطح source است، نه delta matrix کامل برای هر جدول/ستون/قید. توابع metadata-driven create_all، helperهای افزودن ستون و triggerهای پویا باید در مرحلهٔ بعد به اثر دقیق DDL باز شوند. هیچ migration اجرا و هیچ schema نصب‌شده‌ای بررسی نشد.
 - مرجع source: src/migrations/runner.py با blob aa22b39f6509f2e876cccca48c030fdfc4d2c217. Task 001 همچنان PARTIAL است و هیچ checkbox بسته نمی‌شود.
+
+
+## 9.227 موجودی دقیق‌تر قیود ORM و Foreign Keyها — Task 001 (2026-12-12)
+
+### شمارش static در 12 ماژول فعال مدل
+- 42 جدول فعال (`__tablename__`) و 42 ستون کلید اصلی صریح؛ 70 اعلان ForeignKey؛ 38 اعلان UniqueConstraint؛ 16 اعلان inline با `unique=True`؛ 75 اعلان CheckConstraint؛ 9 اعلان Index صریح؛ و هیچ `index=True` در بلوک‌های مدل فعال مشاهده نشد.
+- این اعداد شمارش اعلان‌های source هستند، نه خروجی compiled SQLAlchemy MetaData یا شمارش schema نصب‌شده. inline unique ممکن است به قید unique بدون نام تبدیل شود؛ بنابراین نباید شمارش‌ها را بدون لحاظ نحوهٔ compile با هم جمع کرد.
+- خانواده‌های FK شامل self-reference صنعت و Company→Industry؛ گراف legacy مربوط به Report/Version/Period/Raw/Normalized/Mapping/Derived/Provenance؛ گراف canonical مربوط به approval/identity/report/version/period/dimension/fact/provenance؛ گراف Template version/layout/range/header/slot؛ و خانواده‌های FX/Market/Share/Audit است. ondeleteهای صریح CASCADE، SET NULL و RESTRICT هستند؛ موارد بدون ondelete به رفتار پیش‌فرض dialect/database واگذار شده‌اند.
+- Partial unique indexهای مهم: ریشهٔ Share Observation، هویت Jalali در FX و Market، نسخهٔ جاری ReportVersion، scope شرکت/صنعت Template و نسخهٔ Approved Template. predicateهای sqlite_where بخشی از قرارداد معنایی‌اند و باید با DDL migration و پشتیبانی dialect تطبیق داده شوند.
+- Migrationها علاوه بر Indexهای مدل، indexهایی برای ticker/CODAL symbol و derived-input source-role می‌سازند. triggerهای Template/Share/Date به‌صورت ایستا و پویا ساخته می‌شوند؛ شمارش خام regex به دلیل نام‌های dynamic و DROP statement تعداد واقعی triggerهای نصب‌شده را ثابت نمی‌کند و عددی برای آن اعلام نمی‌شود.
+- دو جدول Forecast در forecast.py زیر LegacyForecastBase جدا از 42 جدول Base فعال‌اند؛ Migrationهای 7/8/18 چرخهٔ ساخت/حذف آن‌ها را مدیریت می‌کنند و نباید در شمارش Base ادغام شوند.
+
+### وضعیت و موارد باز
+- این مرحله inventory شمارشی و طبقه‌بندی FK/Index را دقیق‌تر کرد؛ هنوز crosswalk کامل هر FK با ستون‌های مبدأ/مقصد و ondelete/onupdate، متن تک‌تک Check/Unique، predicate دقیق partial indexها، triggerهای dynamic و DDL هر migration تکمیل نشده است.
+- گام بعد: استخراج دقیق expressionها و local/referred columns، metadata compile ایزوله بدون اتصال به DB برنامه، و ماتریس تغییرات DDL برای هر دو lineage؛ سپس تکمیل caller/CRUD inventory و دریافت شواهد schema نصب‌شده از مالک.
+- Task 001 همچنان PARTIAL است؛ هیچ checkbox بسته نمی‌شود. هیچ DB، SQL یا migration اجرا نشد و تستی اجرا نشد.
