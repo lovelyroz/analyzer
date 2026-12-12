@@ -589,3 +589,8 @@ Synthetic regressions cover noncontiguous PK ordinals, PK term/column metadata d
 ### Fixture alignment follow-up — 2026-12-12
 
 The shared synthetic table fixture was aligned with the new cross-field rule: its declared `primary_key_ordinal=1` now has a matching ordered PRIMARY_KEY constraint in the fixture itself. This avoids tests relying on an internally contradictory canonical definition. The fixture update is included in test blob `766324049f4e317387e014439e7b952d3c46059f` before the later PK regression update; the current test blob after the PK-order correction is `4a6944545feb63e86992688100cb9efb4ec39448`. The owner must run the suite to detect any additional fixture assumptions.
+
+
+## 18. Amendment 2 clause-to-code matrix (2026-12-12)
+
+Created `DB_IMPL_002_AMENDMENT_2_CLAUSE_TO_CODE_MATRIX_V1.md` mapping §§14.1–14.10 to validator functions, regression test names and intentional fail-closed boundaries. It explicitly separates structural schema acceptance from unavailable G1–G7/G10 registries, DDL parser semantics, runtime SQLite capture, backup-method trust and Authorization authority. The matrix is non-authoritative and does not change Task 038 status. The latest matrix SHA is `fdff13df409461a589b058e159fbbd915be4ff65`. Owner-run tests remain pending.
