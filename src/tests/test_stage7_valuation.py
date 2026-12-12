@@ -1865,18 +1865,18 @@ def _p33_synthetic_registry():
 
 
 def test_p33_as_of_selection_mechanics():
-    from src.valuation.parameters import resolve_parameter_set_as_of
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError, resolve_parameter_set_as_of
 
     registry = _p33_synthetic_registry()
-    assert resolve_parameter_set_as_of(datetime(2026, 1, 1), registry).version_key == "TEST/V2"
-    assert resolve_parameter_set_as_of(datetime(2025, 6, 1), registry).version_key == "TEST/V1"
-    assert resolve_parameter_set_as_of(datetime(2025, 12, 31), registry).version_key == "TEST/V1"
-    with pytest.raises(LookupError):
-        resolve_parameter_set_as_of(datetime(2024, 1, 1), registry)
+    # Synthetic effective_from dates have no approved evidence; every as-of
+    # request must fail closed regardless of the requested boundary.
+    for as_of in (datetime(2026, 1, 1), datetime(2025, 6, 1), datetime(2025, 12, 31), datetime(2024, 1, 1)):
+        with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+            resolve_parameter_set_as_of(as_of, registry)
 
 
 def test_p33_as_of_overlap_raises_ambiguity():
-    from src.valuation.parameters import ParameterRegistry, ParameterSetVersion, resolve_parameter_set_as_of
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError, ParameterRegistry, ParameterSetVersion, resolve_parameter_set_as_of
 
     dup = ParameterRegistry(
         versions=(
@@ -1884,7 +1884,8 @@ def test_p33_as_of_overlap_raises_ambiguity():
             ParameterSetVersion(model_version="M", version_key="TEST/B", effective_from=datetime(2025, 1, 1), records=()),
         )
     )
-    with pytest.raises(LookupError, match="Ambiguous"):
+    # The resolver cannot make an ambiguity claim from unsupported dates.
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
         resolve_parameter_set_as_of(datetime(2025, 6, 1), dup)
 
 
@@ -2046,6 +2047,7 @@ def test_p35_selected_set_governs_alerts_and_scenario_weights(monkeypatch):
 
 def test_p35_missing_or_ambiguous_as_of_selection_fails_closed():
     from datetime import datetime as dt
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
 
     v1 = _p35_version("TEST/V1", dt(2025, 1, 1))
     # cutoff before every dated version
@@ -2064,7 +2066,8 @@ def test_p35_missing_or_ambiguous_as_of_selection_fails_closed():
         _p35_call(parameter_as_of=dt(2026, 1, 1))
     # ambiguous effective dates
     dup = _p35_registry(_p35_version("TEST/A", dt(2025, 1, 1)), _p35_version("TEST/B", dt(2025, 1, 1)))
-    with pytest.raises(LookupError, match="Ambiguous"):
+    # Unsupported dates cannot establish ambiguity or a historical winner.
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
         _p35_call(parameter_registry=dup, data_cutoff_datetime=dt(2025, 6, 1))
 
 
@@ -2166,52 +2169,51 @@ def _d9_registry():
 
 
 def test_d9_effective_cutoff_governs_selection_not_valuation_date(monkeypatch):
-    _install_test_only_target_pe(monkeypatch)
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
+
     registry = _d9_registry()
-    # Explicit cutoff 2025-06 selects V1 even though valuation_date is later.
-    early = _p35_call(
-        parameter_registry=registry,
-        data_cutoff_datetime=datetime(2025, 6, 1),
-        valuation_date=datetime(2026, 6, 1),
-    )
-    selection = early.metadata["parameter_selection"]
-    assert early.metadata["parameter_set_version"] == "TEST/V1"
-    assert early.valuation_status == "EXPENSIVE"
-    assert selection["as_of_requested"] == "2025-06-01T00:00:00+00:00"
-    assert selection["as_of_source"] == "EFFECTIVE_DATA_CUTOFF"
-    assert selection["data_cutoff_used_for_parameter_selection"] is True
-    # Cutoff inherited from the forecast (2026-01-01) selects V2 even though
-    # valuation_date is earlier: valuation_date is never a substitute.
-    inherited = _p35_call(parameter_registry=registry, valuation_date=datetime(2025, 6, 1))
-    inherited_selection = inherited.metadata["parameter_selection"]
-    assert inherited.metadata["parameter_set_version"] == "TEST/V2"
-    assert inherited.valuation_status == "FAIR"
-    assert inherited_selection["as_of_requested"] == "2026-01-01T00:00:00+00:00"
-    assert inherited_selection["data_cutoff_used_for_parameter_selection"] is True
-    assert inherited.valuation_date == datetime(2025, 6, 1, tzinfo=timezone.utc)
+    cutoff = datetime(2025, 6, 1)
+    governing, source = ValuationEngine._resolve_parameter_governing_timestamp(registry, None, cutoff)
+    assert governing == datetime(2025, 6, 1)
+    assert source == "EFFECTIVE_DATA_CUTOFF"
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        _p35_call(parameter_registry=registry, data_cutoff_datetime=cutoff, valuation_date=datetime(2026, 6, 1))
+
+    # valuation_date does not become the cutoff or a substitute as-of instant.
+    unresolved, unresolved_source = ValuationEngine._resolve_parameter_governing_timestamp(registry, None, None)
+    assert unresolved is None
+    assert unresolved_source is None
+    with pytest.raises(LookupError, match="as-of instant"):
+        _p35_call(parameter_registry=registry, forecast_result=_d9_forecast_without_cutoff(), valuation_date=cutoff)
 
 
-def test_d9_exact_effective_from_boundary_is_accepted():
+def test_d9_unverified_effective_date_fails_closed_at_and_around_boundary():
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
+
     registry = _d9_registry()
-    at_boundary = _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2026, 1, 1))
-    assert at_boundary.metadata["parameter_set_version"] == "TEST/V2"
-    just_before = _p35_call(
-        parameter_registry=registry, data_cutoff_datetime=datetime(2025, 12, 31, 23, 59, 59)
-    )
-    assert just_before.metadata["parameter_set_version"] == "TEST/V1"
+    for cutoff in (
+        datetime(2026, 1, 1),
+        datetime(2025, 12, 31, 23, 59, 59),
+        datetime(2026, 1, 1, 0, 0, 1),
+    ):
+        with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+            _p35_call(parameter_registry=registry, data_cutoff_datetime=cutoff)
 
 
 def test_d9_future_effective_version_is_rejected():
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
+
     future_only = _p35_registry(_p35_version("TEST/FUTURE", datetime(2026, 1, 1)))
-    with pytest.raises(LookupError):
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
         _p35_call(parameter_registry=future_only, data_cutoff_datetime=datetime(2025, 12, 31, 23, 59, 59))
-    # A later-effective version never displaces an eligible earlier one.
+    # The resolver also refuses a dated registry containing an older version;
+    # ordering/effective_from cannot establish a valid historical winner.
     registry = _p35_registry(
         _p35_version("TEST/V1", datetime(2025, 1, 1)),
         _p35_version("TEST/FAR_FUTURE", datetime(2027, 1, 1)),
     )
-    result = _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2026, 6, 1))
-    assert result.metadata["parameter_set_version"] == "TEST/V1"
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2026, 6, 1))
 
 
 def test_d9_missing_eligible_dated_version_fails_closed_without_genesis_fallback():
@@ -2230,21 +2232,24 @@ def test_d9_missing_eligible_dated_version_fails_closed_without_genesis_fallback
 
 
 def test_d9_overlapping_eligible_versions_are_deterministic():
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
+
     dup = _p35_registry(
         _p35_version("TEST/A", datetime(2025, 1, 1)),
         _p35_version("TEST/B", datetime(2025, 1, 1)),
     )
-    with pytest.raises(LookupError, match="Ambiguous"):
-        _p35_call(parameter_registry=dup, data_cutoff_datetime=datetime(2025, 6, 1))
-    # Differently dated eligible versions: the newest eligible one wins, in any order.
+    # Test dates cannot establish whether either version is valid or overlapping.
     older = _p35_version("TEST/OLD", datetime(2025, 1, 1))
     newer = _p35_version("TEST/NEW", datetime(2025, 6, 1))
-    for versions in ((older, newer), (newer, older)):
-        result = _p35_call(parameter_registry=_p35_registry(*versions), data_cutoff_datetime=datetime(2025, 9, 1))
-        assert result.metadata["parameter_set_version"] == "TEST/NEW"
+    for versions in ((dup.versions[0], dup.versions[1]), (dup.versions[1], dup.versions[0]),
+                     (older, newer), (newer, older)):
+        with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+            _p35_call(parameter_registry=_p35_registry(*versions), data_cutoff_datetime=datetime(2025, 9, 1))
 
 
 def test_d9_conflicting_parameter_as_of_is_rejected():
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
+
     registry = _d9_registry()
     with pytest.raises(ValueError, match="conflicts with the effective data cutoff"):
         _p35_call(
@@ -2259,50 +2264,49 @@ def test_d9_conflicting_parameter_as_of_is_rejected():
     with pytest.raises(ValueError, match="conflicts with the effective data cutoff"):
         _p35_call(parameter_as_of=datetime(2025, 6, 1))
     # An identical instant (naive vs UTC-aware) is not a conflict.
-    result = _p35_call(
-        parameter_registry=registry,
-        parameter_as_of=datetime(2026, 1, 1, tzinfo=timezone.utc),
-        data_cutoff_datetime=datetime(2026, 1, 1),
+    governing, source = ValuationEngine._resolve_parameter_governing_timestamp(
+        registry, datetime(2026, 1, 1, tzinfo=timezone.utc), datetime(2026, 1, 1, tzinfo=timezone.utc)
     )
-    selection = result.metadata["parameter_selection"]
-    assert result.metadata["parameter_set_version"] == "TEST/V2"
-    assert selection["as_of_source"] == "EFFECTIVE_DATA_CUTOFF"
-    assert selection["parameter_as_of_supplied"] == "2026-01-01T00:00:00+00:00"
-    assert selection["data_cutoff_used_for_parameter_selection"] is True
+    assert governing == datetime(2026, 1, 1, tzinfo=timezone.utc)
+    assert source == "EFFECTIVE_DATA_CUTOFF"
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        _p35_call(
+            parameter_registry=registry,
+            parameter_as_of=datetime(2026, 1, 1, tzinfo=timezone.utc),
+            data_cutoff_datetime=datetime(2026, 1, 1),
+        )
 
 
 def test_d9_without_any_cutoff_caller_supplied_as_of_is_labelled_truthfully():
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
+
     registry = _d9_registry()
-    result = _p35_call(
-        parameter_registry=registry,
-        forecast_result=_d9_forecast_without_cutoff(),
-        parameter_as_of=datetime(2025, 6, 1),
-        valuation_date=datetime(2026, 6, 1),
-    )
-    selection = result.metadata["parameter_selection"]
-    assert result.metadata["parameter_set_version"] == "TEST/V1"
-    assert selection["mode"] == "AS_OF_EFFECTIVE_DATED"
-    assert selection["as_of_source"] == "CALLER_SUPPLIED"
-    assert selection["data_cutoff_datetime"] is None
-    assert selection["data_cutoff_used_for_parameter_selection"] is False
+    caller_as_of = datetime(2025, 6, 1)
+    governing, source = ValuationEngine._resolve_parameter_governing_timestamp(registry, caller_as_of, None)
+    assert governing == datetime(2025, 6, 1)
+    assert source == "CALLER_SUPPLIED"
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        _p35_call(
+            parameter_registry=registry,
+            forecast_result=_d9_forecast_without_cutoff(),
+            parameter_as_of=caller_as_of,
+            valuation_date=datetime(2026, 6, 1),
+        )
 
 
 def test_d9_metadata_distinguishes_dated_selection_from_legacy_genesis():
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
+
     legacy = _p35_call()
-    dated = _p35_call(parameter_registry=_d9_registry(), data_cutoff_datetime=datetime(2025, 6, 1))
     legacy_sel = legacy.metadata["parameter_selection"]
-    dated_sel = dated.metadata["parameter_selection"]
     assert legacy_sel["mode"] == "FIXED_GENESIS_LEGACY"
     assert legacy_sel["point_in_time_selection_applied"] is False
     assert legacy_sel["historical_parameter_verification"] == "UNVERIFIED_LEGACY_GENESIS"
     assert legacy_sel["as_of_source"] is None
     assert legacy_sel["effective_from"] is None
     assert legacy_sel["data_cutoff_used_for_parameter_selection"] is False
-    assert dated_sel["mode"] == "AS_OF_EFFECTIVE_DATED"
-    assert dated_sel["point_in_time_selection_applied"] is True
-    assert dated_sel["historical_parameter_verification"] == "DATED_VERSION_SELECTED"
-    assert dated_sel["effective_from"] == "2025-01-01T00:00:00+00:00"
-    assert dated_sel["data_cutoff_used_for_parameter_selection"] is True
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        _p35_call(parameter_registry=_d9_registry(), data_cutoff_datetime=datetime(2025, 6, 1))
 
 
 def test_d9_legacy_path_stays_backward_compatible_and_never_claims_pit(monkeypatch):
@@ -2327,19 +2331,15 @@ def test_d9_legacy_path_stays_backward_compatible_and_never_claims_pit(monkeypat
 
 def test_d9_cutoff_governed_selection_is_deterministic_on_repeat():
     import dataclasses
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
 
     registry = _d9_registry()
-    payloads = []
+    failures = []
     for _ in range(3):
-        result = _p35_call(
-            parameter_registry=registry,
-            data_cutoff_datetime=datetime(2025, 6, 1),
-            valuation_date=datetime(2026, 6, 1),
-        )
-        payload = dataclasses.asdict(result)
-        payload.pop("calculation_timestamp")
-        payloads.append(payload)
-    assert payloads[0] == payloads[1] == payloads[2]
+        with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable") as excinfo:
+            _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2025, 6, 1), valuation_date=datetime(2026, 6, 1))
+        failures.append((type(excinfo.value), str(excinfo.value)))
+    assert failures[0] == failures[1] == failures[2]
     # Failures are deterministic too.
     for _ in range(2):
         with pytest.raises(ValueError, match="conflicts with the effective data cutoff"):
@@ -2399,6 +2399,7 @@ def test_t4_1_duplicate_version_key_is_rejected_at_construction():
 def test_t4_1_unique_version_keys_still_resolve_exactly():
     from src.valuation.parameters import (
         DEFAULT_REGISTRY,
+        ParameterEffectiveDateEvidenceError,
         ParameterRegistry,
         resolve_parameter_set,
         resolve_parameter_set_as_of,
@@ -2421,7 +2422,8 @@ def test_t4_1_unique_version_keys_still_resolve_exactly():
     # Default and empty registries remain constructible.
     assert [v.version_key for v in DEFAULT_REGISTRY.versions] == ["STAGE7_V1/GENESIS"]
     assert ParameterRegistry(versions=()).versions == ()
-    assert resolve_parameter_set_as_of(datetime(2025, 6, 1), registry).version_key == "TEST/V1"
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        resolve_parameter_set_as_of(datetime(2025, 6, 1), registry)
 
 
 def test_t4_1_registry_versions_are_normalised_to_a_tuple_and_detached_from_caller_list():
@@ -2632,42 +2634,42 @@ def test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calcula
 def test_t4_3_as_of_resolution_is_independent_of_tuple_order_for_every_permutation():
     import itertools
 
-    from src.valuation.parameters import ParameterRegistry, resolve_parameter_set_as_of
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError, ParameterRegistry, resolve_parameter_set_as_of
 
     old = _p35_version("TEST/OLD", datetime(2025, 1, 1))
     mid = _p35_version("TEST/MID", datetime(2025, 6, 1))
     new = _p35_version("TEST/NEW", datetime(2026, 1, 1))
     undated = _p35_version("TEST/UNDATED", None)
-    expectations = {
-        datetime(2025, 3, 1): "TEST/OLD",
-        datetime(2025, 6, 1): "TEST/MID",
-        datetime(2025, 12, 31): "TEST/MID",
-        datetime(2026, 1, 1): "TEST/NEW",
-        datetime(2030, 1, 1): "TEST/NEW",
-    }
+    as_of_instants = (
+        datetime(2025, 3, 1), datetime(2025, 6, 1), datetime(2025, 12, 31),
+        datetime(2026, 1, 1), datetime(2030, 1, 1), datetime(2024, 1, 1),
+    )
     for ordering in itertools.permutations((old, mid, new, undated)):
         registry = ParameterRegistry(versions=ordering)
-        for as_of, key in expectations.items():
-            assert resolve_parameter_set_as_of(as_of, registry).version_key == key
-        with pytest.raises(LookupError):
-            resolve_parameter_set_as_of(datetime(2024, 1, 1), registry)
+        failures = []
+        for as_of in as_of_instants:
+            with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable") as excinfo:
+                resolve_parameter_set_as_of(as_of, registry)
+            failures.append((type(excinfo.value), str(excinfo.value)))
+        assert len(set(failures)) == 1
 
 
-def test_t4_3_distinct_keys_with_identical_effective_dates_remain_ambiguous_in_every_order():
+def test_t4_3_unverified_effective_dates_fail_closed_in_every_registry_order():
     import itertools
 
-    from src.valuation.parameters import ParameterRegistry, resolve_parameter_set_as_of
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError, ParameterRegistry, resolve_parameter_set_as_of
 
     older = _p35_version("TEST/OLDER", datetime(2024, 1, 1))
     tie_a = _p35_version("TEST/TIE_A", datetime(2025, 1, 1))
     tie_b = _p35_version("TEST/TIE_B", datetime(2025, 1, 1))
-    # Construction succeeds (keys are unique); ambiguity is still raised at resolution.
+    # Construction accepts unique keys, but dates alone cannot establish
+    # historical eligibility or justify an ambiguity determination.
     for ordering in itertools.permutations((older, tie_a, tie_b)):
         registry = ParameterRegistry(versions=ordering)
-        with pytest.raises(LookupError, match="Ambiguous"):
+        with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
             resolve_parameter_set_as_of(datetime(2025, 6, 1), registry)
-        # Before the tied date the unambiguous older version is selected.
-        assert resolve_parameter_set_as_of(datetime(2024, 6, 1), registry).version_key == "TEST/OLDER"
+        with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+            resolve_parameter_set_as_of(datetime(2024, 6, 1), registry)
 
 
 def test_t4_3_legacy_genesis_path_is_unchanged_by_immutability_and_uniqueness_changes():
@@ -2685,15 +2687,23 @@ def test_t4_3_legacy_genesis_path_is_unchanged_by_immutability_and_uniqueness_ch
 
 
 def test_t4_3_timestamp_governance_unchanged_with_deeply_immutable_versions():
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
+
     registry = _p35_registry(
         _t4_nested_version("TEST/V1", datetime(2025, 1, 1)),
         _t4_nested_version("TEST/V2", datetime(2026, 1, 1)),
     )
-    early = _p35_call(
-        parameter_registry=registry, data_cutoff_datetime=datetime(2025, 6, 1), valuation_date=datetime(2026, 6, 1)
+    governing, source = ValuationEngine._resolve_parameter_governing_timestamp(
+        registry, None, datetime(2025, 6, 1)
     )
-    assert early.metadata["parameter_set_version"] == "TEST/V1"
-    assert early.metadata["parameter_selection"]["as_of_source"] == "EFFECTIVE_DATA_CUTOFF"
+    # Timestamp governance preserves the caller's representation; normalization
+    # is applied at the comparison/selection boundary, not by this helper.
+    assert governing == datetime(2025, 6, 1)
+    assert source == "EFFECTIVE_DATA_CUTOFF"
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        _p35_call(
+            parameter_registry=registry, data_cutoff_datetime=datetime(2025, 6, 1), valuation_date=datetime(2026, 6, 1)
+        )
     with pytest.raises(ValueError, match="conflicts with the effective data cutoff"):
         _p35_call(
             parameter_registry=registry,
@@ -2711,7 +2721,7 @@ def test_t4_3_timestamp_governance_unchanged_with_deeply_immutable_versions():
 def test_t4_3_as_of_selection_normalizes_equivalent_timezone_instants():
     from datetime import timedelta
 
-    from src.valuation.parameters import normalize_datetime, resolve_parameter_set_as_of
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError, normalize_datetime, resolve_parameter_set_as_of
 
     # Synthetic TEST/* instant only; this does not assert a real parameter vintage.
     effective_from = datetime(2025, 1, 1, 3, tzinfo=timezone(timedelta(hours=3)))
@@ -2719,7 +2729,9 @@ def test_t4_3_as_of_selection_normalizes_equivalent_timezone_instants():
     version = _p35_version("TEST/TZ_EQUIVALENT", effective_from)
 
     assert normalize_datetime(effective_from) == normalize_datetime(as_of)
-    assert resolve_parameter_set_as_of(as_of, _p35_registry(version)) is version
+    for equivalent_instant in (effective_from, as_of):
+        with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+            resolve_parameter_set_as_of(equivalent_instant, _p35_registry(version))
 
 
 def test_t4_4_parameter_effective_from_rejects_values_outside_datetime_contract():
