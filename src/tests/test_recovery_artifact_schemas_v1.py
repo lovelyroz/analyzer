@@ -639,6 +639,36 @@ def test_report_raw_capture_digest_must_match_canonical_json_jcs_bytes():
     assert caught.value.check_id == "DIGEST_MISMATCH"
 
 
+def test_report_exact_match_rejects_not_run_data_invariant_result():
+    payload = _report_payload()
+    payload["data_invariant_results"] = [{
+        "invariant_id": "invariant-1",
+        "query_id": "query-1",
+        "query_version": "1",
+        "status": "NOT_RUN",
+        "expected_result_sha256": None,
+        "actual_result_sha256": None,
+        "row_count": None,
+        "diagnostic_code": "NOT_EXECUTED",
+        "evidence_ref": None,
+    }]
+    payload["match_result"] = "EXACT_MATCH"
+    with pytest.raises(ArtifactInputError, match="EXACT_MATCH is forbidden"):
+        _validate_report(payload)
+
+
+def test_report_integrity_check_pass_requires_exact_ok_row():
+    payload = _report_payload()
+    payload["integrity_results"]["integrity_check"] = {
+        "status": "PASS",
+        "rows": [],
+        "diagnostic_code": None,
+        "executed_capability_id": "integrity-check-v1",
+    }
+    with pytest.raises(ArtifactInputError, match='exact successful result'):
+        _validate_report(payload)
+
+
 def test_report_collects_later_structural_errors_after_unsupported_capture():
     payload = _report_payload()
     payload["match_result"] = "UNRECOGNIZED"
