@@ -2,6 +2,9 @@
 
 # Database Configuration — Master Working Packet
 
+> **راهنمای وضعیت:** برای خلاصهٔ اجراییِ کارهای انجام‌شده و باقی‌مانده، ابتدا [DATABASE_CURRENT_STATE.md](DATABASE_CURRENT_STATE.md) را ببینید. این خلاصه مرجع مستقل وضعیت یا پذیرش نیست؛ همین Master Packet همچنان مرجع رسمی Taskهاست.
+
+
 ## 1. Purpose and authority
 
 این فایل **تنها مرجع اجرایی مسیر بازبینی، اصلاح و تکمیل پیکربندی دیتابیس** در مخزن `lovelyroz/analyzer` است.
