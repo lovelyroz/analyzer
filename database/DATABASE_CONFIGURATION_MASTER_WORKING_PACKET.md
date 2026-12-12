@@ -7277,3 +7277,12 @@ The four groups are complete against the existing artifact-only Task acceptance 
 - این increment هیچ Taskی را DONE نمی‌کند و هیچ checkbox پذیرشی را بدون تکمیل ماتریس قیود/indexها و caller coverage نمی‌بندد. Task 001 همچنان PARTIAL است.
 - موارد باز بعدی: inventory دقیق تمام constraints/indexes و FKها؛ تعیین metadata فعال به‌صورت programmatic source cross-check (بدون DB runtime)؛ repository-wide read/write/import/caller map و consumer ownership؛ تطبیق migration-by-migration با مدل‌ها و baselineها؛ تفکیک source evidence از schema واقعی نصب‌شده.
 - تست اجرا نشد؛ هیچ DB/backup/WAL/SHM/SQLite/SQL/ORM mutation یا migration operation انجام نشد.
+
+## 9.224 تکمیل شمارش ایستای مدل‌های فعال — Task 001 (2026-12-12)
+
+بازبینی مستقیم 12 فایل مدل فعال (بدون فایل LegacyForecastBase) شمارش source-level زیر را به‌دست داد:
+- 42 جدول فعال؛ 355 تعریف ستون با الگوی `Column(...)`؛ 70 اعلان `ForeignKey(...)`؛ 116 constraint/index نام‌گذاری‌شده با آرگومان `name=`؛ و 9 اعلان صریح `Index(...)`.
+- این اعداد شمارش declarationهای source هستند، نه خروجی نهایی SQLAlchemy metadata یا schema نصب‌شده. موارد inline مانند `unique=True`، `index=True`، قیود بدون نام، و اثر dialect باید در مرحلهٔ metadata cross-check جداگانه شمرده شوند.
+- دو جدول Forecast legacy خارج از شمارش فعال‌اند: `forecast_versions` و `forecast_input_refs`.
+- این شمارش به‌تنهایی ماتریس کامل constraint/index/FK نیست؛ هنوز باید هر مورد به ستون‌ها، مقصد FK، ondelete، uniqueness scope، dialect/partial condition و migration سازنده/تغییردهنده crosswalk شود.
+- Task 001 همچنان PARTIAL؛ هیچ checkbox پذیرشی بسته نشد و وضعیت رسمی تغییر نکرد.
