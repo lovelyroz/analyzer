@@ -7308,3 +7308,13 @@ The four groups are complete against the existing artifact-only Task acceptance 
 - Task 001 همچنان PARTIAL است و هیچ checkbox رسمی بسته نمی‌شود.
 - گام‌های باز: ماتریس exhaustive قیود/FK/index؛ cross-check metadata فعال بدون DB runtime؛ جست‌وجوی کامل call-siteها و entry pointها؛ تطبیق هر migration با جدول/ستون/قید؛ و تفکیک شواهد source از schema نصب‌شده که باید از مالک دریافت شود.
 - شواهد blob مدل‌ها در DB-WL-019 ثبت شده است. هیچ DB باز نشد، SQL/ORM/migration اجرا نشد، کد یا schema تغییر نکرد و تستی توسط assistant اجرا نشد.
+
+
+## 9.226 تطبیق اولیهٔ lineage مهاجرت‌ها با مدل‌ها — Task 001 (2026-12-12)
+
+- در lineage پاک v1–v18، Migration 1 baseline ثابت‌شده است: جدول‌های فعال غیرcanonical را از Base metadata می‌سازد و canonical/template tables را صریحاً کنار می‌گذارد. Migration 2 ستون‌ها و schema مربوط به mapping/derived را اضافه می‌کند؛ Migration 3 provenance چندمنبعی normalized را می‌سازد؛ Migration 4 partial unique index برای یک current ReportVersion ایجاد می‌کند؛ Migrationهای 5 و 6 اجزای تاریخ جلالی را به Market و FX اضافه می‌کنند؛ Migration 7 دو جدول Forecast را با LegacyForecastBase می‌سازد؛ Migration 8 آن دو جدول خروجی Forecast را حذف می‌کند.
+- Migration 9، canonical Jalali/Excel schema را ایجاد می‌کند؛ 10 محدودهٔ approval در Market/FX؛ 11 تاریخچهٔ canonical Share و lifecycle استفاده از نرم‌افزار؛ 12 guardهای اعتبار تاریخ جلالی و یکتایی derived input؛ 13 کاتالوگ template شرکت/گزارش؛ 14 و 15 hardening ساختاری و mutation کاتالوگ با triggerهای SQLite؛ 16 سیاست تبدیل مقدار canonical؛ 17 تغییر scope برای template مشترک BANK؛ و 18 حذف نهایی و محافظت‌شدهٔ persistence خروجی Forecast را اعمال می‌کنند.
+- lineage تاریخی v9 مسیر جداگانه و forward-only است: شماره‌های v10–v19 آن با کارکرد v9–v18 lineage پاک متناظرند، چون v9 تاریخی با نام codal_excel_source_metadata بوده، نه canonical_jalali_excel_writer. Runner هویت دقیق v9 را بررسی و تاریخچهٔ ناشناخته یا ترکیبی پس از v9 را رد می‌کند.
+- نکات مهم: جدول‌های Forecast در v7 زیر LegacyForecastBase ساخته و در v8 حذف می‌شوند؛ v18 منطق حذف نهایی محافظت‌شده را برای موارد باقی‌مانده تکرار می‌کند. v14/v15 عمدتاً triggerهای SQLite را اضافه می‌کنند و لزوماً جدول ORM جدیدی نمی‌سازند. v5/v6 تغییر ستون additive و v4 یک partial unique index با preflight دادهٔ تکراری است.
+- این crosswalk فعلاً purpose/order سطح source است، نه delta matrix کامل برای هر جدول/ستون/قید. توابع metadata-driven create_all، helperهای افزودن ستون و triggerهای پویا باید در مرحلهٔ بعد به اثر دقیق DDL باز شوند. هیچ migration اجرا و هیچ schema نصب‌شده‌ای بررسی نشد.
+- مرجع source: src/migrations/runner.py با blob aa22b39f6509f2e876cccca48c030fdfc4d2c217. Task 001 همچنان PARTIAL است و هیچ checkbox بسته نمی‌شود.
