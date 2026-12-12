@@ -188,3 +188,10 @@
 - **Evidence blobs:** runner `aa22b39f6509f2e876cccca48c030fdfc4d2c217`; canonical models `08dc38c1d436a8314266f40de2134221936cac22`; normalized models `288c826ff960276d4127b129a30b806482a0e298`; template models `4b4dad9da98c772ee8f483c8565fbd326ef64c06`; canonical writer `37f5272b1e301823d9e2011880e40597af7570e7`; canonical admission `a1f2d02fcc296c7de83975e42f6b7348462febe2`.
 - **Disposition:** Task 001 remains PARTIAL. No acceptance checkbox closed. Remaining work: complete constraint/index/FK inventory, repository-wide caller/consumer mapping, migration-to-model reconciliation, and separate owner-provided installed-schema evidence.
 - **Safety/verification:** no DB files opened, no SQLite/SQL/ORM/migration operation, no code change, no tests run by assistant.
+
+## DB-WL-018 — Static ORM declaration counts (2026-12-12)
+
+- Reviewed all 12 active ORM model files, excluding isolated `LegacyForecastBase` Forecast models.
+- Source declaration counts: 42 active tables, 355 `Column(...)` declarations, 70 `ForeignKey(...)` declarations, 116 named constraints/index declarations (`name=`), and 9 explicit `Index(...)` declarations.
+- Counts are syntactic source counts, not SQLAlchemy metadata output or installed-schema evidence. Inline `unique=True`/`index=True`, unnamed declarations and dialect-specific compilation still require a separate cross-check.
+- Task 001 remains PARTIAL; no checklist item closed. No tests, DB access, migration, code, schema or data changes.
