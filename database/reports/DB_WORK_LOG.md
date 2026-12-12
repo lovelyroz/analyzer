@@ -425,3 +425,42 @@
 - **Disposition:** The gap register now records impact, severity and closure dependency for the source-evidenced Task 001 findings. It is not a waiver of any open acceptance criterion and does not change official Task status.
 - **Remaining Task 001 closure sequence:** (1) exhaustive 217-file classification and callsite graph; (2) exact per-table model declaration matrix; (3) full two-lineage migration DDL/trigger crosswalk; (4) owner-provided per-environment schema inventory if required; (5) reconcile 38-vs-36 task IDs; (6) only then assess each of the four Task 001 acceptance bullets independently.
 - **Verification boundary:** GitHub source and plan/log documents only. No installed DB was opened, no migration/query/test executed, no operational data accessed and no code/schema changed.
+
+
+## DB-WL-029 — Explicit Python script-path classification: database audits, migration/recovery utilities and seed/preflight (2026-12-12)
+
+- **Task:** 001 / Batch A; first bounded tranche of the 217-file `src/**/*.py` source inventory. This entry classifies all 23 files under `src/scripts/` by their source-visible role; it does not claim the remaining 194 files have been reviewed.
+- **Inventory basis:** Recursive Git tree for `master` returned 217 Python blobs under `src/` (tree response was not truncated). Each of the 23 script files below was fetched from the repository and inspected for imports, entrypoint, database connection mode, mutation calls and stated purpose.
+- **Read-only DB audit utilities (8):**
+  - `audit_historical_v9_recovery_candidate.py` — standalone SQLite read-only audit; inspects schema objects, indexes, triggers and integrity.
+  - `audit_legacy_numeric_storage.py` — SQLite read-only numeric-column/raw-fact inspection.
+  - `audit_legacy_raw_fact_links.py` — SQLite read-only raw-fact linkage audit.
+  - `audit_legacy_raw_fact_provenance.py` — SQLite read-only provenance audit.
+  - `audit_migration_9_column_usage.py` — SQLite read-only column-use inspection.
+  - `audit_migration_9_database_state.py` — SQLite read-only migration/schema state audit; imports a model for source metadata but uses sqlite3 for inspection.
+  - `audit_normalized_derived_fact_links.py` — SQLite read-only normalized/derived linkage audit.
+  - `inspect_legacy_fractional_fact_semantics.py` — SQLite read-only semantic inspection of selected legacy facts.
+- **Read-only configured-schema / source probes (3):**
+  - `inspect_database_migration_state.py` — statically reads configured SQLite URL and opens an existing file read-only; does not import the application or MigrationRunner.
+  - `compare_database_schema_v1_v8.py` — reads configured SQLite DB read-only and compares against frozen historical schema; builds expected schema in memory.
+  - `audit_migration_9_source.py` — Git/subprocess source-history inspection; no database connection observed.
+- **Non-DB input/preflight utilities (3):**
+  - `audit_codal_fiscal_year_metadata.py` — CODAL HTTP metadata probe; docstring explicitly says no DB access.
+  - `excel_reader_feature_spike.py` — synthetic workbook/library capability spike; temporary workbook and stdout report, not a pytest module or runtime ingestion path.
+  - `excel_template_annotation_audit.py` — template-authoring workbook audit through Excel Reader; not runtime report extraction.
+  - `market_fx_preflight.py` — Market/FX artifact preflight; CLI explicitly documents no DB access.
+- **Schema/migration bootstrap and execution (2):**
+  - `init_db.py` — imports model modules and calls `Base.metadata.create_all(bind=engine)`; this is a schema-creation entrypoint, not proof that it has been run against any installed DB.
+  - `migrate_db.py` — calls `MigrationRunner(engine).upgrade()`; explicit migration execution entrypoint, not proof of migration success or current schema state.
+- **Recovery, cleanup and staging mutation utilities (5):**
+  - `cleanup_incomplete_migration_9.py` — dry-run by default; `--apply` creates a backup, then transactionally drops two columns and deletes the version-9 ledger row after fail-closed preconditions. Destructive-capable utility; not executed in this review.
+  - `recover_historical_v9_database.py` — preflight-only by default; `--apply` copies a protected working DB to an external candidate and applies migrations 10–13 to that candidate, with source/backup immutability checks. Not executed.
+  - `restore_audited_recovery_candidate.py` — promotes a hash-pinned candidate over the main DB using a staged atomic replacement, with safety copy and rollback logic. This is a destructive-capable operational restore script; not executed.
+  - `run_staging_migrations_9_11.py` and `run_staging_migrations_9_12.py` — owner-run rehearsals that apply migrations to a new staging copy and verify source/backup hashes and retained data. They are staging mutation tools, not runtime callers; not executed here.
+- **Seed/data utility (1):**
+  - `seed_data.py` — opens `SessionLocal`, inserts/ensures Industry and FinancialMetric seed records, and has explicit commit/rollback; script path, not evidence of production invocation.
+- **Classification totals for this tranche:** 8 read-only DB audits; 3 read-only schema/source probes; 4 non-DB probes/preflights (including CODAL, Excel spike, template annotation and Market/FX); 2 schema/migration entrypoints; 5 recovery/cleanup/staging mutation utilities; 1 seed utility. The groups total 23 files. The script paths therefore include DB readers and owner-invoked mutation tools, but are not to be counted as ordinary application service callers.
+- **Task 001 implications:** This tranche sharpens G-007 by separating script/operational access from application runtime. It also identifies explicit high-impact mutation entrypoints that must remain owner-controlled. It does not establish whether any script has been invoked in a target environment, nor does it establish installed schema state.
+- **Source blob identities:** `audit_codal_fiscal_year_metadata.py` `5d27d65da100880e54acfb1779be4b3e66a84cac`; `audit_historical_v9_recovery_candidate.py` `36315cbb347158d25dab48bed13bb2121145a780`; `audit_legacy_numeric_storage.py` `7b7cd446fbe37a2142768c543904dbe833730573`; `audit_legacy_raw_fact_links.py` `3506e3913eda82a9b45c63aa38cd4db6d526aa2d`; `audit_legacy_raw_fact_provenance.py` `f1fe1c20e0a3689cd3f308b3bad81cb97c026488`; `audit_migration_9_column_usage.py` `6623b27d2a6f216bec00f05c2d48b0524f8cebd0`; `audit_migration_9_database_state.py` `6200a0adba0684daf54abf56292145947f96c20c`; `audit_migration_9_source.py` `ce8e34b108c67cbc569a0f2ac71b85f83a7cffec`; `audit_normalized_derived_fact_links.py` `9c4fcc0bb91b5e740afbff9ad947065988a1a062`; `cleanup_incomplete_migration_9.py` `9931c924ccd6a3dd4dff62e1971a4bb784454f28`; `compare_database_schema_v1_v8.py` `5de1a4ccfc61542f9f95ed09eb97ab5ddb80c66c`; `excel_reader_feature_spike.py` `d7411e6fb0ae671779bbca223e38f16ba75d26bf`; `excel_template_annotation_audit.py` `19b553724001e3f3b2d66bb0d4ee6d62497cd54d`; `init_db.py` `60786c1f2059e005089ca42e112f070f47ff4d94`; `inspect_database_migration_state.py` `c6cc0ff6d2a45e46174c104a9dc797d52a7cb3f8`; `inspect_legacy_fractional_fact_semantics.py` `1a763283175fe71e76a34a5a250dfe7b55f9676a`; `market_fx_preflight.py` `c49f834b7ce82adc2573c46dc8698c3e11940cda`; `migrate_db.py` `563aa7ab9b40d9beae7ae452bd63b6a0d9ec4524`; `recover_historical_v9_database.py` `6544d2f9ea159f5a0f7ab049e8170c1225030757`; `restore_audited_recovery_candidate.py` `5fa272c1d22ae98284af93bdf00f4b6e28ebcc61`; `run_staging_migrations_9_11.py` `0e8f6a1dbb9f85d56948b740b22a6260824b3bc7`; `run_staging_migrations_9_12.py` `62f1fc580649379ae130fa237426005a76757cf3`; `seed_data.py` `4d9275be8acb38f2dbb81f4b1921160bb5c6e895`.
+- **Disposition:** Adds an explicit 23-file script classification tranche to Task 001 evidence; no Task status or acceptance checkbox is changed.
+- **Verification boundary:** GitHub source inspection only. No local/installed DB opened, no script or migration executed, no test run, and no schema/data changed by this review.
