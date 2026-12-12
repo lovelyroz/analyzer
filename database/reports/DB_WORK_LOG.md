@@ -167,3 +167,15 @@
 - **Remaining limitations:** G1/G2/G3/G4/G5/G6/G7/G10 registries/trust/time semantics remain unavailable; schema structural validation does not authorize or return VALID. G8/G9 constraints and external supervisor evidence remain separate criteria. No positive semantic acceptance was manufactured.
 - **Baseline impact:** Master Packet untouched; Task 038 remains OPEN, 0/8. This log is informational evidence only.
 - **Safety boundary:** Synthetic in-memory fixtures only. No operational DB, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, Phase B, Final Authorization or Recovery operation.
+
+
+### 2026-12-12 — Owner verification: Amendment 2 structural gap corrections
+
+- **Batch:** DB-WORK-038-B09 verification.
+- **Owner-reported command:** Focused Parser/Schema/Resource-Boundary suite (the same three-suite command recorded in the preceding verification entries).
+- **Owner-reported result:** **181 passed in 20.54s**.
+- **Interpretation:** The owner reports a clean pass after syncing B09. The increase from 178 to 181 matches the three added regression cases for variance field-path grammar, raw-capture JCS digest mismatch, and missing expected object-result coverage. This is owner-reported evidence; the assistant did not run the tests.
+- **Evidence boundary:** This pass verifies the focused collection as reported. It does not, by itself, establish full Amendment 2 acceptance, semantic Registry closure, external supervisor deadline/memory enforcement or telemetry, full V01–V14 acceptance, or completion of any formal Task 038 criterion.
+- **Next outcome:** Build a consolidated criterion-8 contract-to-test index: map each applicable mandatory structural requirement and V01–V14 scenario to exact test names, distinguish directly exercised behavior from indirect/code-only coverage, and list blocked/unimplemented semantics explicitly. Use that index to assess whether criterion 8 can be closed independently; do not infer closure from the aggregate pass count.
+- **Baseline impact:** No Master Packet update or formal criterion closure in this entry. Task 038 remains OPEN, 0/8; official status and progress remain unchanged.
+- **Promotion:** Retain this owner-reported result for the next deliberate evidence reconciliation.
