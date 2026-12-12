@@ -78,7 +78,7 @@ Do not start a new package merely to report a small intermediate finding. Contin
 - [x] Verify any documentation updates by fetching the committed files again.
 - [x] Make an explicit closure recommendation: DONE only if every official acceptance criterion is evidenced; otherwise PARTIAL with a finite, precisely stated blocker list.
 
-**Package C exit artifact:** Final Task 001 decision report, reconciled Master Packet (if justified), and a verified record of remaining blockers or closure evidence.
+**Package C exit artifact:** `DB_AUD_001_FINAL_CONSOLIDATION_AND_CLOSURE_DECISION_V1.md`, this verified package checklist, and DB-WL-061. The Master Packet was intentionally left unchanged because no official acceptance criterion or Task status could be advanced from this source-only review.
 
 ---
 
@@ -88,7 +88,7 @@ Do not start a new package merely to report a small intermediate finding. Contin
 |---|---|---|
 | A | COMPLETE — source-level parity pass and consolidated matrix committed; runtime verification remains outside this package | All in-scope migration DDL/rebuild paths compared and findings consolidated |
 | B | COMPLETE — coverage dispositions, cross-lineage gaps, severity and acceptance tests consolidated | Every A finding mapped to test evidence, gap, risk and acceptance criterion |
-| C | NEXT — ready to start | Final evidence-backed closure decision and documentation reconciliation verified |
+| C | COMPLETE — final decision report and documentation reconciliation verified; Task 001 remains PARTIAL | Final evidence-backed closure decision and finite blocker register committed |
 
 ## Update protocol
 
