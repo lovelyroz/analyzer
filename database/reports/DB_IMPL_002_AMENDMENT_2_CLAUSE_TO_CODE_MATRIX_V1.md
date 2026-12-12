@@ -1,7 +1,7 @@
 # DB-IMPL-002 — DB-DES-039 Amendment 2 Clause-to-Code Matrix V1
 
 **Date:** 2026-12-12  
-**Status:** Non-authoritative evidence matrix; owner test verification pending  
+**Status:** Non-authoritative evidence matrix; current owner verification recorded 2026-12-12 (204 passed)  
 **Authority:** Database Master Packet is the sole authority for Task 038 criterion status.  
 **Scope:** Amendment 2 §§14.1–14.10 structural contract mapping for Task 038 / DB-IMPL-002. This matrix does not claim G1–G7/G10 registry closure, semantic SQLite verification, authorization, or Recovery.
 
@@ -43,17 +43,14 @@ Latest remote blobs at matrix creation:
 - `src/preflight/recovery_artifact_schemas_v1.py`: `9d2b331e4ad8a4826950c10767eecf174a7008c6`
 - `src/tests/test_recovery_artifact_schemas_v1.py`: `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`
 
-## 4. Verification gate
+## 4. Owner verification and disposition
 
-No tests were run by the assistant. All Cycle 02 code and regression changes require owner execution after GitHub Desktop Sync/Pull. The exact focused command remains:
+The owner reported **204 passed in 19.57s** for the exact focused command below after syncing the current code and test revisions. The assistant did not run tests. This verifies the mapped Parser/Schema/Resource-Boundary regression collection, not the full project or deployment supervisor integration.
+
+Exact owner command:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
 ```
 
-Until that run is reported and reviewed:
-- Criterion 2 remains PARTIAL.
-- Criterion 7 remains PARTIAL.
-- Criterion 6 remains PARTIAL because external deployment supervisor deadline/memory enforcement and `EXECUTION_GUARD_TERMINATED` telemetry are not implemented or evidenced in this repository scope.
-- Criterion 8 remains DONE per Master Packet §9.219.
-- Task 038 remains OPEN; no dashboard status is changed by this matrix.
+Following that owner run and the scope review in `DB_IMPL_002_CRITERIA_6_7_SCOPE_REASSESSMENT_V1.md`, criteria 2, 6 and 7 are accepted as DONE under the literal artifact-only Task 038 criteria. Criterion 8 was already DONE under Master Packet §9.219. Master Packet §9.220 is the sole formal authority and records Task 038 as DONE, 8/8. External supervisor deployment, semantic registries, trusted Authorization and Recovery remain outside Task 038 and are not claimed.
