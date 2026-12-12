@@ -319,3 +319,36 @@
 - **Important interpretation:** This review records only explicitly visible ORM declarations. Missing ondelete in a ForeignKey declaration is not rewritten as a specific database action here; dialect defaults and migration DDL must be compared separately. SQLite trigger enforcement, migration-created indexes, partial-index predicates, exact CHECK SQL and FK onupdate behavior require the dedicated model↔migration crosswalk. The two LegacyForecastBase tables remain excluded from the 42 active Base-table count.
 - **Remaining Task 001 work:** (1) extract every declaration's exact expression and column list into a normalized per-table matrix; (2) compare all declarations against clean-install migrations v1–v18 and legacy-v9 continuation v10–v19 without merging lineages; (3) inventory all 217 src Python files' actual DB imports/callers/consumers and dynamic paths; (4) register each current-vs-target gap with severity/dependency/evidence. This entry advances the ORM evidence but does not mark Task 001 complete.
 - **Verification boundary:** GitHub source only. No database connection, SQL/ORM/migration execution, schema mutation or test execution was performed.
+
+
+## DB-WL-025 — Migration lineage and model-to-DDL reconciliation map (source-level) (2026-12-12)
+
+- **Task:** 001 / Batch A; migration crosswalk increment.
+- **Migration source:** `src/migrations/runner.py`, blob `aa22b39f6509f2e876cccca48c030fdfc4d2c217` (1,400 lines).
+- **Lineage identity is explicit in code:**
+  - Clean-install `_migration_list()` at lines 1291–1311 is exactly v1–v18.
+  - Historical-v9 continuation `_legacy_v9_recovery_migration_list()` at lines 1314–1327 is exactly v10–v19, with different migration identities and shared implementation functions for the post-v9 work.
+  - `MigrationRunner.upgrade()` at line 1343 begins by checking schema migration history; the previously recorded guard in DB-WL-022 recognizes only the two documented v9 identities. The lineages must remain separate.
+- **Clean-install mapping and effects:**
+  - v1 `baseline_schema` → `_apply_baseline` (line 78): `Base.metadata.create_all` for sorted Base tables except the canonical and template table set; this is model-metadata-driven rather than a fully literal DDL snapshot.
+  - v2 `mapping_and_derived_schema` → line 110: additive columns to FinancialMetric/NormalizedFinancialFact, then creates MappingRule, MappingDecision, DerivedFinancialFact and DerivedFinancialFactInput from Base metadata.
+  - v3 `normalized_fact_multi_source_provenance` → line 126: creates NormalizedFinancialFactInput from Base metadata.
+  - v4 `one_current_report_version` → line 132: preflights duplicate current versions and fails before creating partial unique index `uq_report_current_version` on report_id where is_current_version=1.
+  - v5/v6 → lines 154/164: add nullable Jalali components to MarketDaily and FXRate respectively; rate_date remains Gregorian and Jalali-origin FX can leave it NULL.
+  - v7/v8 → lines 175/183 and 313: create then remove legacy Forecast output persistence; v18 later repeats final removal as an explicit final-state guard.
+  - v9 `canonical_jalali_excel_writer` → line 378: preflights duplicate Company ticker/CODAL symbols, creates corresponding unique indexes, then creates canonical approval/identity/report/version/period/dimension/fact/provenance tables. It deliberately does not create the v11 Share tables or v13 Template catalog.
+  - v10 `market_fx_approval_scope_schema` → line 474: SQLite-only; requires v9 canonical/Market/FX tables; preflights duplicate Jalali natural keys and incomplete optional Jalali tuples; rebuilds FX rate_type CHECK when needed; adds approval scope/provenance source_token columns; creates partial unique Jalali natural-key indexes and completeness triggers.
+  - v11 `canonical_share_history` → line 536: creates CanonicalShareObservation and CompanySoftwareLifecycle, then adds immutability, append-only, effective-date and supersedes guards.
+  - v12 `valid_jalali_and_derived_input_guards` → line 1120: SQLite-only; validates required tables/columns and existing data before adding two partial unique derived-input source-role indexes; installs valid-Jalali INSERT/UPDATE guards and canonical-period order triggers.
+  - v13 `company_report_template_catalog` → line 592: SQLite-only; creates Template catalog model tables within an explicit immediate transaction, seeds two canonical report types, adds canonical ReportVersion template-version FK and report-type/template identity guards.
+  - v14/v15 → lines 762/860: harden Template catalog lifecycle and mutation guards; trigger definitions are extensive and operation-specific.
+  - v16 `canonical_value_conversion_policy` → line 1256: SQLite-only; adds nullable policy column and triggers requiring policy/value_type agreement for new or updated canonical facts. Historical NULL values are intentionally not inferred or rewritten; canonical Forecast reader rejects them until re-ingested.
+  - v17 `shared_bank_template_scope` → line 948: rebuilds template scope from company-only to COMPANY/INDUSTRY BANK scope, preflights invalid rows, creates two partial unique scope indexes, restores guards, and checks FK violations before commit.
+  - v18 `forecast_output_persistence_removed_final` → line 313: final removal/guard for Forecast persistence.
+- **Crosswalk conclusions and open details:**
+  - Model metadata is a first-class DDL input in v1–v3, v9, v11 and v13; source comparison must therefore pair each migration's selected table set with the exact model blob at that commit, not just scan raw SQL.
+  - Migration-only physical objects include partial unique indexes, SQLite triggers, selected ALTER TABLE additions, and the v17 template table rebuild. These cannot be inferred from ORM model declarations alone.
+  - SQLite-only migration guards at v10, v12, v13 and v16 establish an explicit dialect boundary; support for another dialect must not be assumed from SQLAlchemy models.
+  - v4/v9/v10/v12/v13/v17 contain explicit data preflights/stop conditions; these are compatibility controls, not evidence that a particular database passed them.
+  - Exact exhaustive per-table column/nullability/FK/action/constraint/index reconciliation remains open, as does the full trigger-by-trigger inventory for v13–v17. This entry establishes lineage and implementation ownership, not a PASS for physical schema parity.
+- **Verification boundary:** static review of GitHub source only; no migration was run and no database was opened or changed.
