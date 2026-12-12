@@ -1,148 +1,234 @@
-# Stage 7 — Root-Cause Repair and Outcome-Based Work Cycle
+# Stage 7 — P35/T4 Regression Repair Without Weakening Historical Evidence Controls
 
-## User block (فارسی)
+## 1. Mission
 
-**فایل‌های لازم برای ایجنت**
+Continue the existing Stage 7 work in `lovelyroz/analyzer`.
+
+Your task is to resolve the six remaining failures in `src/tests/test_stage7_valuation.py` while preserving:
+
+- fail-closed historical parameter selection;
+- meaningful end-to-end valuation coverage;
+- parameter-consumption correctness;
+- snapshot independence;
+- determinism and immutability;
+- existing financial calculation semantics.
+
+This is an implementation task, not another general audit. Make the largest coherent, contract-supported change possible. Do not stop after merely describing the failures.
+
+## 2. Current verified starting point
+
+The latest owner-reported result in `zErrors.md` is:
+
+**6 failed, 125 passed in 2.69s**
+
+The six failures are:
+
+1. `test_p35_as_of_selection_governs_calculation_and_snapshot_matches`
+2. `test_p35_selected_set_governs_alerts_and_scenario_weights`
+3. `test_p35_invalid_parameter_set_raises_without_fallback_to_constants`
+4. `test_p35_isolation_from_global_mutation_and_snapshot_aliasing`
+5. `test_p35_repeated_as_of_calculations_are_deterministic`
+6. `test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged`
+
+The failures share a known cause: the tests construct synthetic dated Registry entries (`TEST/*`) and expect successful historical selection. `resolve_parameter_set_as_of` rejects dated candidates because no approved Effective-Date Evidence contract is available.
+
+The owner ran the tests. You MUST NOT run them.
+
+The latest `reply.md` and `zErrors.md` have been inspected. Earlier 7/124, 20/111 and 22/109 results are historical, not the current baseline.
+
+## 3. Non-negotiable technical policy
+
+Preserve the current production rule:
+
+**A Registry `effective_from` value, caller-supplied date, fixture date, or Registry ordering is not historical-validity evidence by itself.**
+
+Unless an authoritative approved Effective-Date Evidence contract is found, do not:
+
+- enable successful historical selection;
+- introduce a test-only selector or monkeypatch;
+- inject a fake resolver into Engine;
+- fabricate evidence, timestamps, historical vintages, or source authorities;
+- choose the first/latest Registry candidate as a fallback;
+- weaken production validation to satisfy tests.
+
+Do not invent a schema, evidence fields, publication/availability semantics, anti-backdating rules, or validity policy.
+
+## 4. Required engineering approach
+
+Do not replace the six failing tests with generic exceptions, `INSUFFICIENT_DATA`, skips, xfails, or weaker assertions.
+
+Instead, inspect each test and identify its independent behavioral obligations.
+
+For each of the six tests, prepare a small internal coverage decomposition:
+
+| Behavior | Requires historical selection? | Can be tested independently under current contracts? |
+|---|---|---|
+| Historical version selection and precedence | Yes | No, absent approved evidence |
+| Parameter payload validation | Not necessarily | Determine from existing API |
+| Parameter consumption by calculation | Depends on existing API | Investigate |
+| Alert/scenario-weight consumption | Depends on existing API | Investigate |
+| Snapshot construction and deep independence | Not necessarily | Determine from existing API |
+| Nested-value copying/alias protection | Not necessarily | Determine from existing API |
+| Deterministic calculation with a fixed, already-authorized parameter set | Not necessarily | Determine from existing API |
+| Invalid parameter rejection | Not necessarily | Determine from existing validation API |
+
+Use only existing production contracts and legitimate public APIs.
+
+### Preferred repair
+
+Where an independent behavior can be exercised without claiming historical validity:
+
+1. Preserve the original substantive assertion.
+2. Move only the independent behavior under test to the narrowest existing production-level API that legitimately supports it.
+3. Keep at least one end-to-end Engine regression for behaviors that can genuinely be exercised under the approved current policy.
+4. Keep historical-selection assertions explicitly blocked/fail-closed.
+5. Ensure invalid parameter tests actually reach the relevant validation path rather than being accidentally pre-empted by an unrelated historical-selection guard.
+6. Do not introduce test-only production branches or bypasses.
+
+If the existing architecture provides no legitimate way to preserve a particular independent behavior, do not manufacture one. Document the precise missing production contract and stop that part.
+
+### Important distinction
+
+A test that verifies snapshot deep-copy behavior is not necessarily a historical-selection test.
+
+A test that verifies invalid parameter rejection is not necessarily a historical-selection test.
+
+A test that verifies deterministic consumption of an already-authorized parameter set is not necessarily a historical-selection test.
+
+Investigate these distinctions rather than treating all six failures as one indivisible problem.
+
+## 5. Investigation and file scope
+
+Begin with:
+
 - `prompt.md`
 - `WORKFLOW_RULES.md`
 - `reply.md`
 - `zErrors.md`
-- `STAGE7_MASTER_WORKING_PACKET.md`
+- `STAGE7_WORKING_LOG.md` (if present; otherwise use `STAGE7_WORK_LOG.md`)
+- `STAGE7_MASTER_WORKING_PACKET.md` (read-only)
 - `src/valuation/parameters.py`
 - `src/valuation/engine.py`
 - `src/tests/test_stage7_valuation.py`
-- `STAGE7_TASK_REDESIGN_EXPERIMENT_V1.md`
-- `STAGE7_WORK_LOG.md`
 
-ایجنت فقط در محدودهٔ Stage 7 کار می‌کند. کد و تست‌های مرتبط را بررسی و در صورت وجود راه‌حل مجاز اصلاح می‌کند؛ نتیجهٔ هر عملیات معنادار را در گزارش موقت Stage 7 ثبت می‌کند؛ تست اجرا نمی‌کند و وضعیت رسمی Taskها را تغییر نمی‌دهد. پس از تحویل، مالک تست‌ها را اجرا می‌کند و گزارش را برای بازبینی به ChatGPT می‌دهد.
+The actual rolling log currently identified in the repository is `STAGE7_WORK_LOG.md`. Do not create a second similarly named log.
 
-**وظایف**
-1. علت‌یابی و اصلاح خطاهای جاری Valuation/Parameter Registry با حفظ fail-closed.
-2. حفظ آزمون‌های مستقل و اصلاح ناسازگاری‌های آزمون فقط در چارچوب قراردادهای مصوب.
-3. ثبت عملیات، شواهد، موانع و فرمان‌های تست در گزارش موقت.
-4. ارائهٔ تحویل دقیق؛ بدون تغییر وضعیت رسمی Taskها.
-
-## Agent block
-
-### 1. Mission and current evidence
-
-This is a Stage 7 implementation task, not a read-only audit. Investigate and repair only defects that can be resolved under existing approved requirements and evidence.
-
-The latest owner-reported result at the end of `zErrors.md` is **7 failed, 124 passed** for:
-
-```powershell
-python -m pytest src/tests/test_stage7_valuation.py -q
-```
-
-The 22 failed / 109 passed and 20 failed / 111 passed results elsewhere in the reports are historical and must not be treated as the current baseline. The latest `reply.md` and `zErrors.md` are not fully reconciled; identify and report the discrepancy. Do not claim to have reproduced any result: you are not authorized to run tests.
-
-The current known safety condition is that `resolve_parameter_set_as_of` rejects dated Registry candidates when no approved Effective-Date Evidence contract exists. Preserve that fail-closed behavior unless you locate an authoritative, approved contract that explicitly permits a different implementation.
-
-### 2. Required outcome
-
-This is the first live pilot of the outcome-first task and rolling work-log method described in `STAGE7_TASK_REDESIGN_EXPERIMENT_V1.md`. Keep the official Task 029 identity and status unchanged. Treat the agent batch as one bounded deliverable:
-
-**Deliver a Stage 7 parameter/valuation test boundary that accurately enforces the current approved fail-closed effective-date policy while preserving meaningful independent calculation, parameter-consumption, snapshot, determinism, and immutability coverage.**
-
-The work must produce a useful implementation/test result where the existing contracts permit it, or a precise evidence-backed blocker where they do not. It must not attempt to complete every remaining Task 029 evidence obligation in one batch.
-
-The work is complete only to the extent that all of the following are evidenced:
-
-1. Parameter Registry identity, validation, immutability, and exact-key behavior remain correct.
-2. Historical as-of selection remains fail-closed when approved effective-date evidence is absent.
-3. No date supplied by a fixture, Registry record, or caller is treated as evidence of historical validity by itself.
-4. Independent valuation, parameter-consumption, snapshot, determinism, and immutability behaviors remain meaningfully tested without a synthetic historical-validity bypass.
-5. Tests do not assert unsupported successful historical selection. Any test change must preserve the underlying independent behavior it was intended to verify; do not simply replace substantive assertions with generic exceptions or `INSUFFICIENT_DATA`.
-6. Remaining blocked behavior is precisely identified, linked to the missing approval/contract, and not represented as implemented.
-
-Do not force all six conditions into a single code change. Work in coherent batches and stop when the next safe change requires an owner decision or a missing authoritative contract.
-
-### 3. Investigation and implementation scope
-
-Start with the exact files listed in the User block. Review the latest report entries and the active Task acceptance criteria before changing code.
-
-Investigate:
-- `ParameterRegistry`, `ParameterRecord`, and `ParameterSetVersion`;
-- `resolve_parameter_set_as_of` and all relevant callers;
-- parameter selection order relative to valuation calculations;
-- the seven current failures listed in `zErrors.md`;
-- P35, D9, and T4 test intent, separating historical-selection assertions from independent calculation/snapshot/immutability assertions;
-- approved dependencies and blockers for Tasks 023, 024, 029, 030, and 052 only where they directly affect this repair.
-
-Before opening any additional file, append its exact repository path and a concise technical reason to `reply.md`. This notice authorizes reading that file only; it does not expand the edit scope. Avoid repository-wide searches.
+Before opening any additional file, add its exact path and a short technical reason to `reply.md`. Keep investigation bounded; do not perform repository-wide searches.
 
 You may modify only:
-- Stage 7 source files directly required for this repair;
+
+- Stage 7 source files directly required for a justified repair;
 - Stage 7 tests directly required for regression coverage;
-- `reply.md` and `zErrors.md` to record accurate findings and owner-provided results;
-- `STAGE7_WORK_LOG.md` as the rolling operational report (create it if absent).
+- `prompt.md` to correct the stale baseline;
+- `reply.md`;
+- `zErrors.md`;
+- `STAGE7_WORK_LOG.md`.
 
-Do not edit `STAGE7_MASTER_WORKING_PACKET.md`; ChatGPT alone owns formal task statuses, criterion percentages, dashboard, and packet reconciliation. Do not edit `WORKFLOW_RULES.md`.
+Do not modify:
 
-### 4. Hard constraints
+- `STAGE7_MASTER_WORKING_PACKET.md`;
+- `WORKFLOW_RULES.md`;
+- Database files, migrations, or operational data;
+- unrelated stages or modules.
 
-- Preserve fail-closed behavior without an approved effective-date evidence contract.
-- Do not invent source authorities, evidence fields, publication/availability semantics, validity rules, anti-backdating rules, EPS mappings, or historical vintages.
-- Do not trust `effective_from`, Registry order, a caller date, or synthetic fixture dates as historical evidence.
-- Do not add a test-only selector, monkeypatch seam, fabricated benchmark, fake evidence, or alternate route that bypasses production validation.
-- Do not weaken, delete, skip, xfail, or replace meaningful assertions merely to make the suite green.
-- Do not introduce permissive fallback selection or silently choose first/latest Registry entries.
-- Preserve deterministic behavior, immutability, exact-key semantics, and existing financial calculation contracts.
-- No Database work, Database files, migrations, operational DB access, Recovery, Runner dispatch, Phase B, or unrelated stages.
-- No Git commands, commits, pushes, or remote operations.
-- Do not modify formal Task status, progress, or the Stage 7 Master Packet.
+No Git commands, commits, pushes, or remote operations.
 
-### 5. Test policy
+## 6. Correct the stale prompt baseline
 
-You MUST NOT run tests, start test loops, or claim test success. The owner runs all tests.
+The current owner-reported baseline, as recorded in `zErrors.md` on 2026-12-12, is **6 failed / 125 passed**. Earlier 7/124, 20/111, and 22/109 outputs are historical only.
 
-You must:
-1. Inspect test source and the supplied failure output.
-2. Make the smallest coherent implementation/test changes supported by approved requirements.
-3. Provide exact PowerShell commands for the owner, in dependency order.
-4. Explain what each command covers and which remaining failures, if any, are expected or unresolved.
-5. Never describe an owner-reported test result as independently reproduced.
+Update it to identify:
 
-Suggested focused command, to be updated if the final changed scope requires it:
+- current owner-reported baseline: 6 failed / 125 passed;
+- date: 2026-12-12;
+- exact six failing test names listed above;
+- the earlier results as historical only.
+
+Do not modify the official Master Packet.
+
+## 7. Required implementation outcome
+
+Make a coherent implementation/test repair wherever existing approved contracts permit it.
+
+At minimum, deliver:
+
+1. A documented disposition for each of the six failures.
+2. Preserved fail-closed historical-selection behavior.
+3. Preserved substantive assertions for independent calculation, validation, snapshot, determinism, and immutability behaviors wherever existing production APIs support them.
+4. No fake evidence, selector bypass, or test-only production path.
+5. Regression tests that accurately distinguish supported behavior from blocked historical behavior.
+
+A test suite becoming green is not, by itself, proof of a correct repair.
+
+If some assertions genuinely cannot be preserved without the missing evidence contract, leave them unresolved and explain exactly why. Do not claim completion.
+
+## 8. Work log and report requirements
+
+For every meaningful operation, append an entry to `STAGE7_WORK_LOG.md`.
+
+Record:
+
+- date and batch identifier;
+- Task 029 / S7-T007 linkage;
+- intended outcome;
+- files inspected and reasons;
+- files changed and purpose;
+- root cause and technical resolution;
+- exact tests added/modified and the behavior each protects;
+- tests not run (the owner runs them);
+- remaining blockers;
+- proposed evidence for later Master Packet reconciliation.
+
+Update `reply.md` and `zErrors.md` consistently.
+
+In `zErrors.md`, preserve historical output but clearly identify the latest owner-reported result as 6/125 until the owner provides a newer run.
+
+Do not invent a new test result.
+
+## 9. Test policy
+
+You MUST NOT run tests, start test loops, or claim test success.
+
+Provide exact owner-run PowerShell commands after the final changes.
+
+At minimum, unless the changed scope justifies a different order:
 
 ```powershell
 python -m pytest src/tests/test_stage7_valuation.py -q
 ```
 
-### 6. Rolling work log
+If you modify additional Stage 7 test modules, provide the exact additional commands in dependency order.
 
-Use `STAGE7_WORK_LOG.md` as an informational rolling report, not as an authority competing with the Master Packet.
+Explain which failures should be resolved, which behaviors remain intentionally fail-closed, and what the owner should expect from the next run.
 
-For every meaningful operation, record:
-- date;
-- prompt/batch identifier and relevant Task IDs;
-- intended outcome;
-- files inspected, with reason where applicable;
-- files changed;
-- concrete result and evidence;
-- tests not run (state that the owner runs them);
-- unresolved blockers and owner decisions;
-- whether any evidence is proposed for later Master Packet reconciliation.
+## 10. Final handoff format
 
-Do not record speculative completion percentages or change official Task status. Distinguish agent actions from owner-reported test results. Do not delete or overwrite unreconciled entries. After a coherent batch, provide a concise reconciliation proposal; ChatGPT will decide whether to update the Master Packet and archive/reset the log.
+Use these exact sections:
 
-### 7. Reporting and handoff
+1. **Outcome achieved**
+2. **Root causes**
+3. **Disposition of the six failures** — one row per test, with original intent, final treatment, and remaining limitation.
+4. **Files changed**
+5. **Regression coverage preserved**
+6. **Owner test commands** — explicitly state that you did not run them.
+7. **Remaining blockers**
+8. **Task traceability**
+9. **Work-log entry**
+10. **Scope confirmation**
 
-Update `reply.md`, `zErrors.md`, and `STAGE7_WORK_LOG.md` consistently:
-- `reply.md`: concise handoff and any pre-inspection notices;
-- `zErrors.md`: current owner-reported test failures/results only, retaining historical entries clearly labeled;
-- `STAGE7_WORK_LOG.md`: chronological operation log.
+Task 029 / S7-T007 remains PARTIAL unless ChatGPT later reviews sufficient evidence and formally reconciles the Master Packet.
 
-The final report must use these numbered sections:
+Do not change official task status, criterion count, dashboard, or progress.
 
-1. **Outcome achieved** — observable deliverable, not a list of operations.
-2. **Root causes** — confirmed causes, with file/function/test references.
-3. **Files changed** — exact paths and change purpose.
-4. **Regression coverage** — what behavior each changed test protects.
-5. **Owner test commands** — exact commands and coverage; state explicitly that you did not run them.
-6. **Remaining blockers** — missing contract/decision and exact impact.
-7. **Task traceability** — Task IDs and acceptance criteria supported by evidence, without changing official status.
-8. **Work-log entry** — where the operations were recorded.
-9. **Scope confirmation** — confirm no Master Packet, Workflow Rules, Database, Git, or unauthorized subsystem changes.
+## 11. Stop conditions
 
-Do not stop at an audit if a safe, contract-supported implementation change is available. Equally, do not invent a repair where the missing owner-approved contract is the actual blocker.
+Stop only the affected portion of work if:
+
+- a required behavior needs an unapproved historical-evidence contract;
+- the only proposed fix would weaken a substantive assertion;
+- the only way to preserve a test is to bypass production validation;
+- an existing API does not legitimately support the proposed independent test.
+
+In that case, finish all other safe, useful work and document the exact blocker. Do not stop the entire batch merely because historical selection remains blocked.
+
+**Priority:** preserve correctness and meaningful coverage first; reduce test failures only where the approved architecture supports it.
