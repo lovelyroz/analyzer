@@ -7,6 +7,7 @@ import rfc8785
 
 from src.preflight.recovery_artifacts import (
     ArtifactInputError,
+    ENVELOPE_DOMAIN_PREFIXES_V1,
     RESOURCE_PROFILE_V1,
     canonical_json_bytes,
     composite_digest,
@@ -131,6 +132,33 @@ def _synthetic_envelope():
 def test_closed_world_envelope_and_db_des_035_digest():
     artifact = _synthetic_envelope()
     assert validate_artifact_envelope(artifact) == artifact["integrity"]["digest"]
+
+
+@pytest.mark.parametrize(
+    ("field", "replacement", "expected_check"),
+    [
+        ("artifact_type", "unknown_artifact", "UNSUPPORTED_ARTIFACT_TYPE"),
+        ("schema_version", "9.9.9", "UNSUPPORTED_SCHEMA_VERSION"),
+    ],
+)
+def test_v07_rejects_unknown_artifact_type_and_schema_version(field, replacement, expected_check):
+    artifact = _synthetic_envelope()
+    artifact[field] = replacement
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_artifact_envelope(artifact)
+    assert caught.value.check_id == expected_check
+
+
+def test_v10_rejects_envelope_digest_created_with_another_artifact_domain_prefix():
+    artifact = _synthetic_envelope()
+    digest_input = {key: value for key, value in artifact.items() if key != "integrity"}
+    wrong_prefix = ENVELOPE_DOMAIN_PREFIXES_V1["preflight_report"]
+    artifact["integrity"]["digest"] = domain_digest(
+        wrong_prefix, canonical_json_bytes(digest_input)
+    )
+    with pytest.raises(ArtifactInputError) as caught:
+        validate_artifact_envelope(artifact)
+    assert caught.value.check_id == "DIGEST_MISMATCH"
 
 
 def test_envelope_payload_mutation_invalidates_digest():
