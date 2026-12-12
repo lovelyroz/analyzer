@@ -803,6 +803,7 @@ def _validate_report(payload: Any) -> None:
     # Validate closed-world result rows; semantic comparison remains registry-gated.
     object_pairs: list[tuple[str, str]] = []
     object_result_statuses: list[str] = []
+    not_checked_diagnostics: list[str] = []
     for i, raw in enumerate(_array(p["object_results"], "payload.object_results")):
         path = f"payload.object_results[{i}]"
         item = _exact(raw, path, {
@@ -822,11 +823,16 @@ def _validate_report(payload: Any) -> None:
         for field in ("diagnostic_code", "evidence_ref"):
             if item[field] is not None:
                 _str(item[field], path + "." + field)
+        if object_result_statuses[-1] == "NOT_CHECKED":
+            if item["diagnostic_code"] is None:
+                _fail(path + ".diagnostic_code", "NOT_CHECKED requires a diagnostic code linked to a Report limitation")
+            not_checked_diagnostics.append(item["diagnostic_code"])
     if len(object_pairs) != len(set(object_pairs)):
         _fail("payload.object_results", "duplicate object result pair")
 
     limitations = _array(p["limitations"], "payload.limitations")
     limitation_ids: set[str] = set()
+    limitation_diagnostics: list[str] = []
     for i, raw in enumerate(limitations):
         path = f"payload.limitations[{i}]"
         item = _exact(raw, path, {
@@ -839,13 +845,16 @@ def _validate_report(payload: Any) -> None:
         _enum(item["severity"], path + ".severity", {"INFO", "WARNING", "BLOCKING"})
         _str(item["check_id"], path + ".check_id")
         if item["diagnostic_code"] is not None:
-            _str(item["diagnostic_code"], path + ".diagnostic_code")
+            limitation_diagnostics.append(_str(item["diagnostic_code"], path + ".diagnostic_code"))
         _str(item["description"], path + ".description")
-    if "NOT_CHECKED" in object_result_statuses and not limitations:
-        _fail(
-            "payload.object_results",
-            "NOT_CHECKED results require at least one corresponding Report limitation",
-        )
+    remaining_limitation_diagnostics = list(limitation_diagnostics)
+    for diagnostic in not_checked_diagnostics:
+        if diagnostic not in remaining_limitation_diagnostics:
+            _fail(
+                "payload.object_results",
+                "each NOT_CHECKED result requires a Report limitation with the same diagnostic_code",
+            )
+        remaining_limitation_diagnostics.remove(diagnostic)
 
     data_results = _array(p["data_invariant_results"], "payload.data_invariant_results")
     data_result_ids: set[str] = set()
