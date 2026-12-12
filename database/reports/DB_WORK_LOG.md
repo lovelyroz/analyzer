@@ -1223,3 +1223,15 @@
 - Acceptance evidence needed: build a minimal pre-v2 legacy schema with the affected columns absent, run the migration path, then assert `PRAGMA foreign_key_list(financial_metrics)` and `PRAGMA foreign_key_list(normalized_financial_facts)` contain the three expected references and delete actions. Also test orphan insert rejection for each FK. This is a source-level recommendation only; no migration or test change was made.
 - Disposition: confirmed source-level migration/model FK mismatch on the additive legacy path. Do not generalize to clean installs or all historical databases without physical inventory. Task 001 remains PARTIAL.
 - Verification boundary: GitHub source and test-definition inspection only. No database, migration, pytest, PRAGMA, or installed-schema execution was performed.
+
+
+## DB-WL-059 — Task 001 Package A ORM/migration parity closeout (2026-12-13)
+
+- **Task/package:** Task 001 / DB-AUD-001; Package A.
+- **Outcome:** Completed the planned source-level ORM ↔ migration comparison for clean-install migrations 10/13/17 and the historical-v9 continuation equivalents 11/14/18. Consolidated matrix: `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`.
+- **Confirmed / conditional findings:** (1) migration-2 ALTER-added legacy FK omission on three columns, previously recorded in DB-WL-058; (2) Market/FX Jalali CHECK clauses declared by ORM are not added by migrations 5/6 ALTER statements, with migration-12 INSERT/UPDATE triggers providing compensating and stronger date validation; (3) migration-created `canonical_approvals` has server defaults for `is_active` and `scope_json` that ORM metadata does not declare; (4) migration-13 `canonical_report_versions.template_version_id` FK and ON DELETE action match ORM; (5) migration-17 template-root rebuild matches declared columns/FKs/CHECKs/partial unique indexes and recreates managed triggers, but does not generically preserve arbitrary external root indexes/triggers. Existing nullable CHECK / SQL-NULL candidates remain open for Package B.
+- **Lineage:** Clean install 1–18; historical-v9 continuation 10–19 with the relevant function offsets documented in the matrix.
+- **Source evidence:** `src/migrations/runner.py` functions `_apply_mapping_and_derived_schema`, `_apply_market_fx_approval_scope_schema`, `_apply_company_report_template_catalog`, `_apply_shared_bank_template_scope`, and `_apply_canonical_value_conversion_policy`; models `src/models/fx.py`, `src/models/market.py`, `src/models/canonical.py`, `src/models/template_catalog.py`.
+- **Documentation:** Package A checklist marked complete in `DB_AUD_001_EXECUTION_PACKAGES_V1.md`; parity matrix created and committed. Package B is next. Official Task 001 status remains PARTIAL; no Master Packet status change is proposed in this package.
+- **Verification boundary:** Source inspection and documentation only. No tests/migrations/SQLite DDL were executed; no local or operational database was inspected; no code/model/migration/test files were modified.
+- **Baseline promotion:** Not proposed; findings and acceptance evidence move to Package B.
