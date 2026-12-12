@@ -634,3 +634,11 @@ The clause-to-code matrix was refreshed after the final Cycle 02 Report/index co
 - matrix: `bad5a96a1790a60c09948c4a366891a3f1123c8c`
 
 This reconciliation updates evidence pointers only. Owner-run tests remain pending.
+
+
+## 23. Scope reassessment of Task 038 criteria 6 and 7 (2026-12-12)
+
+Created `DB_IMPL_002_CRITERIA_6_7_SCOPE_REASSESSMENT_V1.md` after comparing the exact Task §9.202 acceptance wording with DB-DES-038 and DB-DES-048. The review concludes that external deployment supervisor implementation/telemetry and full semantic-registry-backed VALID are outside Task 038's artifact-only acceptance scope. It proposes criteria 6 and 7 as DONE only after the owner verifies the current code/test revision; it does not change the current official Master Packet status.
+
+- Reassessment SHA: `bebb6c4a9cc2e1fbaf31aae33fc67da1efc04e6a`.
+- Current official status remains criteria 2/6/7 PARTIAL; criterion 8 DONE; Task 038 OPEN at 5/8 DONE.
