@@ -466,3 +466,38 @@ Files:
 - `src/tests/test_recovery_artifact_schemas_v1.py` — `fd7c4854f17fdd4ab5fff6e1c3bedaa293147f18`.
 
 The 2-failed/134-passed result predates this correction. No tests were run during this correction pass. Owner must sync and rerun the focused command in §9.216. Task 038 remains OPEN, 0/8 formal acceptance criteria. No operational database or Recovery action was performed.
+
+## 20. Production G9 resource-boundary vectors authored (2026-12-12)
+
+### Scope and implementation
+
+Added production-profile boundary tests to src/tests/test_recovery_artifact_resource_boundaries_v1.py. Unlike the earlier fast tests that substitute smaller profile values, this increment constructs synthetic inputs at the adopted V1 constants and exercises maximum−1, maximum, and maximum+1 where meaningful.
+
+Coverage now includes:
+- 16 MiB per-artifact raw input;
+- 32 MiB aggregate raw bundle input, including a three-artifact maximum+1 case that keeps every individual artifact within its own cap;
+- 20 MiB canonical UTF-8 output, constructed with bounded 1 MiB object keys so the canonical-output ceiling is reachable without violating the other profile limits;
+- depth 64 (root depth 1);
+- 250,000 value nodes per artifact;
+- 500,000 aggregate value nodes across a bundle, with exact 499,999 / 500,000 / 500,001 cases;
+- 100,000 direct array items and 200,000 aggregate array items per artifact;
+- 100,000 direct object members and 200,000 aggregate object members per artifact;
+- 1 MiB UTF-8 bytes per decoded string.
+
+Each exceeded boundary asserts its stable G9 diagnostic ID. All fixtures are synthetic and in-memory. No production profile value, parser behavior, schema, or authorization behavior was changed.
+
+### Verification boundary
+
+The tests were authored but **have not been run by the assistant**. The prior owner-reported 138 passed in 6.89s predates this increment and does not verify these new production-sized vectors. Owner-run command:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_recovery_artifact_parser.py src\\tests\\test_recovery_artifact_schemas_v1.py src\\tests\\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+The test suite may take longer and use more memory than the previous run because it now constructs synthetic inputs near the adopted production limits.
+
+### Remaining G9 boundary
+
+This increment supplies production-size core boundary vectors, but it does not implement or prove deployment-level supervisor deadline/memory-ceiling enforcement or external EXECUTION_GUARD_TERMINATED telemetry. Those remain outside the deterministic parser core and require separately scoped supervisor evidence. Do not close G9 or Task 038 solely on the basis of authored tests; owner execution and the remaining Task 038 acceptance evidence are still required.
+
+Task 038 remains OPEN, 0/8 formal acceptance criteria. No Master Packet status or progress was changed. No operational database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, Phase B, or Recovery operation was performed.
