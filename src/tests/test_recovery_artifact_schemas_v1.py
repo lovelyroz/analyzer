@@ -729,6 +729,50 @@ def test_report_matching_result_rejects_failed_integrity_or_different_baseline()
         _validate_report(payload)
 
 
+def test_report_exact_match_requires_every_object_result_to_match():
+    payload = _report_payload()
+    payload["object_results"][0]["status"] = "MISMATCH"
+    payload["match_result"] = "EXACT_MATCH"
+    with pytest.raises(ArtifactInputError, match="EXACT_MATCH requires all"):
+        _validate_report(payload)
+
+
+def test_report_exact_match_rejects_failed_data_invariant():
+    payload = _report_payload()
+    payload["data_invariant_results"] = [{
+        "invariant_id": "invariant-1",
+        "query_id": "query-1",
+        "query_version": "1",
+        "status": "FAIL",
+        "expected_result_sha256": "1" * 64,
+        "actual_result_sha256": "2" * 64,
+        "row_count": 1,
+        "diagnostic_code": "INVARIANT_MISMATCH",
+        "evidence_ref": "evidence-1",
+    }]
+    payload["match_result"] = "EXACT_MATCH"
+    with pytest.raises(ArtifactInputError, match="EXACT_MATCH requires all"):
+        _validate_report(payload)
+
+
+def test_report_foreign_key_pass_requires_empty_rows():
+    payload = _report_payload()
+    payload["integrity_results"]["foreign_key_check"]["status"] = "PASS"
+    payload["integrity_results"]["foreign_key_check"]["rows"] = [{
+        "table": "child", "rowid": 1, "parent": "parent", "fkid": 0,
+    }]
+    with pytest.raises(ArtifactInputError, match="PASS requires an empty foreign_key_check"):
+        _validate_report(payload)
+
+
+def test_report_foreign_key_fail_requires_preserved_violation_row():
+    payload = _report_payload()
+    payload["integrity_results"]["foreign_key_check"]["status"] = "FAIL"
+    payload["integrity_results"]["foreign_key_check"]["rows"] = []
+    with pytest.raises(ArtifactInputError, match="FAIL requires at least one"):
+        _validate_report(payload)
+
+
 def test_report_not_checked_object_result_requires_limitation():
     payload = _report_payload()
     payload["object_results"][0]["status"] = "NOT_CHECKED"
