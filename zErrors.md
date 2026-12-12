@@ -1,17 +1,11 @@
-(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py
-=============================================== test session starts ================================================
-platform win32 -- Python 3.12.9, pytest-9.1.1, pluggy-1.6.0
-rootdir: D:\winprojects\analyzer
-configfile: pytest.ini
-collected 131 items
-
-src\tests\test_stage7_valuation.py .......................................................................... [ 56%]
-...................FF.FFF......F.............F...........                                                     [100%]
-
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py -q
+>>
+.............................................................................................FF.FFF.......... [ 83%]
+..........F...........                                                                                        [100%]
 ===================================================== FAILURES =====================================================
 ________________________ test_p35_as_of_selection_governs_calculation_and_snapshot_matches _________________________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001DDA674E690>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019F1D58D760>
 
     def test_p35_as_of_selection_governs_calculation_and_snapshot_matches(monkeypatch):
         _install_test_only_target_pe(monkeypatch)
@@ -70,7 +64,7 @@ E           src.valuation.parameters.ParameterEffectiveDateEvidenceError: Histor
 src\valuation\parameters.py:447: ParameterEffectiveDateEvidenceError
 ____________________________ test_p35_selected_set_governs_alerts_and_scenario_weights _____________________________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001DDA671A600>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019F1D9F2450>
 
     def test_p35_selected_set_governs_alerts_and_scenario_weights(monkeypatch):
         _install_test_only_target_pe(monkeypatch)
@@ -198,7 +192,7 @@ E           src.valuation.parameters.ParameterEffectiveDateEvidenceError: Histor
 src\valuation\parameters.py:447: ParameterEffectiveDateEvidenceError
 __________________________ test_p35_isolation_from_global_mutation_and_snapshot_aliasing ___________________________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001DDA68A32F0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x0000019F1D967B60>
 
     def test_p35_isolation_from_global_mutation_and_snapshot_aliasing(monkeypatch):
         _install_test_only_target_pe(monkeypatch)
@@ -309,19 +303,6 @@ registry = ParameterRegistry(versions=(ParameterSetVersion(model_version='STAGE7
 E           src.valuation.parameters.ParameterEffectiveDateEvidenceError: Historical parameter selection is disabled: no approved, traceable effective-date evidence contract is available; effective_from alone cannot establish historical validity.
 
 src\valuation\parameters.py:447: ParameterEffectiveDateEvidenceError
-_____________________ test_d9_without_any_cutoff_caller_supplied_as_of_is_labelled_truthfully ______________________
-
-    def test_d9_without_any_cutoff_caller_supplied_as_of_is_labelled_truthfully():
-        from src.valuation.parameters import ParameterEffectiveDateEvidenceError
-
-        registry = _d9_registry()
-        caller_as_of = datetime(2025, 6, 1)
-        governing, source = ValuationEngine._resolve_parameter_governing_timestamp(registry, caller_as_of, None)
->       assert governing == datetime(2025, 6, 1)
-E       assert datetime.datetime(2025, 6, 1, 0, 0, tzinfo=datetime.timezone.utc) == datetime.datetime(2025, 6, 1, 0, 0)
-E        +  where datetime.datetime(2025, 6, 1, 0, 0) = datetime(2025, 6, 1)
-
-src\tests\test_stage7_valuation.py:2286: AssertionError
 ____________ test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged ____________
 
     def test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged():
@@ -380,12 +361,5 @@ FAILED src/tests/test_stage7_valuation.py::test_p35_selected_set_governs_alerts_
 FAILED src/tests/test_stage7_valuation.py::test_p35_invalid_parameter_set_raises_without_fallback_to_constants - src.valuation.parameters.ParameterEffectiveDateEvidenceError: Historical parameter selection is disabled: no app...
 FAILED src/tests/test_stage7_valuation.py::test_p35_isolation_from_global_mutation_and_snapshot_aliasing - src.valuation.parameters.ParameterEffectiveDateEvidenceError: Historical parameter selection is disabled: no app...
 FAILED src/tests/test_stage7_valuation.py::test_p35_repeated_as_of_calculations_are_deterministic - src.valuation.parameters.ParameterEffectiveDateEvidenceError: Historical parameter selection is disabled: no app...
-FAILED src/tests/test_stage7_valuation.py::test_d9_without_any_cutoff_caller_supplied_as_of_is_labelled_truthfully - assert datetime.datetime(2025, 6, 1, 0, 0, tzinfo=datetime.timezone.utc) == datetime.datetime(2025, 6, 1, 0, 0)
 FAILED src/tests/test_stage7_valuation.py::test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged - src.valuation.parameters.ParameterEffectiveDateEvidenceError: Historical parameter selection is disabled: no app...
-========================================== 7 failed, 124 passed in 3.02s ===
-
-## نتیجهٔ بررسی — 2026-12-12
-
-این خروجی تازهٔ مالک جایگزین اجرای پیشین 22/109 است. دو آزمون P33 اصلاح شده‌اند؛ 20 شکست باقی‌مانده در P35، D9 و T4 هنوز از فرض انتخاب موفق، تقدم/ابهام یا مرز تاریخی بر اساس effective dateهای ساختگی ناشی می‌شوند. guard عمداً پیش از چنین انتخابی `ParameterEffectiveDateEvidenceError` می‌دهد، چون قرارداد مصوب و قابل‌ردیابی برای اثبات تاریخ وجود ندارد.
-
-قرارداد فعلی اجازه نمی‌دهد resolver برای سبزکردن این آزمون‌ها permissive شود یا به ورودی caller اعتماد کند. مسیر صحیح، اصلاح expectationهای فاقد پشتوانه به fail-closed و نگه‌داشتن آزمون‌های مستقل مصرف پارامتر، محاسبه، snapshot و immutability است. نتیجهٔ فعلی هنوز شکست‌دار است؛ پس از اصلاح و اجرای مجدد مالک، این بخش باید با خروجی واقعی جایگزین شود. فرمان هدفمند: `python -m pytest src/tests/test_stage7_valuation.py -q`.
+6 failed, 125 passed in 2.69s

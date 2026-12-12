@@ -2283,7 +2283,7 @@ def test_d9_without_any_cutoff_caller_supplied_as_of_is_labelled_truthfully():
     registry = _d9_registry()
     caller_as_of = datetime(2025, 6, 1)
     governing, source = ValuationEngine._resolve_parameter_governing_timestamp(registry, caller_as_of, None)
-    assert governing == datetime(2025, 6, 1)
+    assert governing == datetime(2025, 6, 1, tzinfo=timezone.utc)
     assert source == "CALLER_SUPPLIED"
     with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
         _p35_call(
