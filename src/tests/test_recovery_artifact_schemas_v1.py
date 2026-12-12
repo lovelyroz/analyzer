@@ -357,6 +357,20 @@ def test_index_constraint_origin_requires_unique_flag():
         _validate_canonical_definition("index", definition, "synthetic")
 
 
+def test_index_unknown_origin_is_preserved_without_coercion():
+    definition = {
+        "unique": False, "origin": "future-origin", "partial": False,
+        "key_terms": [{
+            "ordinal": 0, "seqno": 0, "cid": 0, "term_kind": "COLUMN",
+            "name": "id", "expression_sql": None, "collation": "BINARY",
+            "descending": False, "is_key": True, "desc": False, "key": True,
+        }],
+        "auxiliary_terms": [], "where_sql": None, "raw_sql": "CREATE INDEX ix ON t(id)",
+    }
+    _validate_canonical_definition("index", definition, "synthetic")
+    assert definition["origin"] == "future-origin"
+
+
 def test_virtual_table_module_identity_must_match_declared_module():
     definition = {
         "module_name": "synthetic_module", "module_arguments_raw": "",
