@@ -67,6 +67,23 @@ def test_domain_digest_requires_one_terminal_lf():
         domain_digest("TEST-V1\n\n", b"{}")
 
 
+@pytest.mark.parametrize("interrupt", [KeyboardInterrupt, SystemExit])
+def test_supervisor_interruptions_propagate_without_artifact_diagnostic(monkeypatch, interrupt):
+    import src.preflight.recovery_artifacts as artifacts
+
+    def interrupt_json_loads(*args, **kwargs):
+        raise interrupt()
+
+    monkeypatch.setattr(artifacts.json, "loads", interrupt_json_loads)
+
+    # Neither the single-artifact parser nor the bundle parser may translate an
+    # external interruption into VALID, ARTIFACT_INVALID, or ArtifactInputError.
+    with pytest.raises(interrupt):
+        parse_artifact_bytes(b"{}")
+    with pytest.raises(interrupt):
+        parse_artifact_bundle({"manifest": b"{}"})
+
+
 def test_bundle_parser_accepts_named_in_memory_artifacts():
     parsed = parse_artifact_bundle({"manifest": b'{"ok":true}', "report": b'{"ok":false}'})
     assert [item.artifact_key for item in parsed] == ["manifest", "report"]
