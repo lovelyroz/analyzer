@@ -194,17 +194,19 @@
 
 ### Task 019 — DB-TEST-003 — Excel integration and downstream contracts
 **Formal status:** PARTIAL · **Wave:** W8
-- [ ] Verify Excel adapter and financial-statement path produce the approved canonical input.
-- [ ] Verify downstream consumers preserve period and value semantics.
-- [ ] Verify all original integration/PIT/downstream ACs with owner-run evidence.
-- [ ] Explicitly exclude retired PDF test scope.
+- [x] Canonical Excel adapter→admission→writer→readback path exists and has owner-run synthetic regression evidence; final ForecastEngine boundary in DB→query→adapter integration is stubbed.
+- [x] G1 monetary conversion policy and marker are implemented and owner-tested at code level; G6 explicit Jalali weighted-share target range is implemented and owner-tested.
+- [x] G2 fail-closed BANK Stage5 guard is implemented and owner-tested (420 passed), but semantic Metric/Dimension mapping and approval remain open.
+- [ ] Apply/verify clean Migration16 / historical-v9 Migration17 on installed targets; old facts remain NULL-marker.
+- [ ] Complete BANK Stage5 semantic mapping/approval and real production workbook/template acceptance.
+- [x] Explicitly exclude retired PDF test scope.
 
 ### Task 020 — DB-EXIT-001 — Final Database Configuration exit assessment
 **Formal status:** PARTIAL · **Wave:** W8
-- [ ] Evaluate every global exit criterion as PASS / BLOCKED / OPEN with evidence.
-- [ ] Confirm all critical architecture, ORM/schema, period, PIT, provenance, market/FX, migration, atomicity and integration boundaries.
-- [ ] Confirm owner-run focused/integration test evidence and explicitly retain limitations.
-- [ ] Close only when all critical exit criteria are evidenced.
+- [x] Evaluate all ten global exit criteria as PARTIAL with current evidence and explicit blockers in DB_EXIT_001_FINAL_ASSESSMENT.md (2026-12-13).
+- [x] Reconcile architecture, ORM/schema, period, PIT, provenance, market/FX, migration, atomicity and integration boundaries against W0–W7 reports.
+- [x] Record owner-run focused/integration test evidence and retain fixture/installed-DB limitations.
+- [ ] Close only when all critical exit criteria are evidenced; all ten remain PARTIAL.
 
 ### Task 021 — DB-STD-001 — Input type inventory
 **Formal status:** PARTIAL · **Wave:** W7
@@ -261,7 +263,9 @@
 ### Task 026 — DB-DES-006 — CODAL to canonical FinancialFact pipeline
 **Formal status:** PARTIAL · **Wave:** W8
 - [x] Target Excel adapter-to-canonical path and validation/admission stages documented.
-- [ ] Complete call-site and installed schema/data audit.
+- [x] Current canonical Excel writer orchestration and synthetic writer/readback path verified in source/tests; generic canonical Excel persistence exists.
+- [x] Distinguished generic Excel writer from legacy CODAL acquisition/caller, which still writes RawFinancialFact and retains replay/late-arrival/single-period gaps.
+- [ ] Complete CODAL-specific call-site and installed schema/data audit.
 - [ ] Resolve safe disposition of Raw/Normalized/Derived legacy models and consumers.
 - [ ] Determine real workbook fingerprint/revision and approved mappings.
 - [ ] Complete physical design and non-destructive migration plan; no unapproved deletion/rewrite.
