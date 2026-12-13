@@ -326,5 +326,5 @@
 | W7 | 009, 021, 025 | Market/FX/Share contracts and input standards |
 | W8 | 026, 019, 020 | Canonical end-to-end integration, downstream contracts and final exit |
 
-**Wave assignment is provisional** until W0 verifies all IDs, original ACs, dependencies and mutable-resource conflicts. Completed Tasks are intentionally not scheduled for rework. Task 035 is in W0 for reconciliation only; its known schema decisions remain owner-gated.
+**Wave assignment remains provisional** until the unresolved 38-vs-36 inventory slots receive owner disposition and each execution Wave verifies original ACs, dependencies and mutable-resource conflicts. Completed Tasks are not scheduled for rework. Task 035 is assigned to W7 for delivery; W0 performs inventory/status preflight only. Its schema and Jalali-concurrency residuals remain owner-gated.
 
