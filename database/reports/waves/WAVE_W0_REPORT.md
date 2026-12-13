@@ -20,8 +20,8 @@
 
 - [x] Verified Task 035 title: Atomic Market/FX ingestion.
 - [x] Verified formal status: PARTIAL (Master Packet §9.33).
-- [x] Verified existing owner-run focused acceptance: 13 passed; this does not close the remaining schema/concurrency gaps.
-- [x] Confirmed delivery assignment: W7, alongside Tasks 009, 021 and 025.
+- [x] Verified existing owner-run focused acceptance: 13 passed on 2026-11-20; this predates Migration10/11 and does not close post-migration owner regression/concurrency or all-environment schema verification.
+- [x] Confirmed delivery assignment: W7, alongside Tasks 009, 021, 025 and 037.
 - [x] Revalidated the historical residuals against current source: clean Migration 10 / historical-v9 Migration 11 and current models now support `EXCHANGE_CENTER` and unique partial Jalali indexes for MarketDaily/FXRate. Owner §9.59 restore through historical-v9 v13 includes that migration by lineage.
 - [x] Recorded the remaining current gaps: generic `ingest_fx_rates` accepts rate types beyond the owner-approved V1 pair; post-Migration-10 Task035 owner regression/concurrency output and all-environment installed-schema inventory are still required. Task 035 remains PARTIAL.
 - [x] W0 is preflight only; no Task 035 implementation or schema work is performed here.
@@ -66,10 +66,11 @@
 | Task 035 residuals | Owner-run post-Migration-10 regression/concurrency evidence and read-only schema inventory across all environments; confirm generic FX service V1 rate-type scope. The earlier missing-EXCHANGE_CENTER/Jalali-index source residuals are superseded by Migration 10/11. | Remains PARTIAL in W7; no additional schema work is inferred or authorized by W0. | Owner evidence required |
 
 ## Evidence
-- Master Packet blob SHA: `ccca33525f1ab75f185d6503e6b5eaecc8ee5e98`
+- Initial Master Packet baseline blob SHA: `ccca33525f1ab75f185d6503e6b5eaecc8ee5e98`
 - Master Packet §5: Task IDs 001–027 and their Outcomes/status descriptions.
 - Master Packet §9.33: Task 035 / DB-ING-008 status and residual boundaries.
 - Master Packet §9.220: Task 038 DONE evidence.
+- Current Master Packet blob SHA: `bd7dd4416b15d06df8a812148fcd73b742e9ea0f`.
 - Master Packet §§9.45–§9.49 and `reports/DB_IMPL_001_CANONICAL_DATABASE_AND_EXCEL_WRITER.md` — Task 036 source contract/status/evidence.
 - Master Packet §9.50 and `reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md` — Task 037 source contract/status/evidence.
 - `database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md` and `DB_DES_037_SQLITE_READ_ONLY_VERIFIER_COMPATIBILITY_REVIEW.md` remain design docs only; neither was assigned as a Task.
