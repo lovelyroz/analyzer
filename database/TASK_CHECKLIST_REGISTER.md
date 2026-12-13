@@ -103,6 +103,7 @@
 **Formal status:** PARTIAL · **Wave:** W7
 - [x] Logical MarketDaily, FXRate, ShareCountHistory, CorporateAction and FX conversion contract documented.
 - [x] Owner-approved MarketDaily field/unit and FX conversion rules recorded.
+- [x] Revalidated current source: Migration10/11 and models provide EXCHANGE_CENTER plus unique partial Jalali indexes; current Market/FX adapters enforce the approved V1 fields/types.
 - [ ] Resolve publication/availability and revision/correction contracts.
 - [ ] Obtain FREE_MARKET sample and close calendar/provenance evidence.
 - [ ] Define ShareCountHistory/CorporateAction entry and effective/publication semantics.
@@ -210,6 +211,7 @@
 - [x] Shared base information and two CODAL ReportTypes fixed.
 - [x] DB-STD-004 input selection contract completed.
 - [x] MarketDaily sample field meanings/units and CODAL/script/Jalali date facts recorded.
+- [x] Revalidated the V1 input boundary: Market adapter uses J-Date/Ticker/Close/Volume/No/Value; FX XLSX adapter permits only FREE_MARKET/EXCHANGE_CENTER.
 - [ ] Resolve MarketDaily publication/availability and revision/correction.
 - [ ] Resolve FX calendar/provenance and FREE_MARKET sample.
 - [ ] Determine ShareCountHistory/CorporateAction intake method.
@@ -248,6 +250,8 @@
 **Formal status:** PARTIAL · **Wave:** W7
 - [x] MarketDaily, FXRate, ShareCountHistory and CorporateAction domain contract recorded.
 - [x] MarketDaily field/unit decisions and EXCHANGE_CENTER/FREE_MARKET conversion semantics recorded.
+- [x] Current adapter crosswalk matches the approved MarketDaily fields; current FX XLSX adapter matches the two approved V1 types and sell-only/×10 rules.
+- [x] Identified generic ingest_fx_rates scope leak: VALID_FX_RATE_TYPES also accepts OPERATIONAL/OFFICIAL/ESTIMATED/MANUAL_OPERATOR beyond V1.
 - [ ] Resolve MarketDaily publication/availability and revision/correction.
 - [ ] Obtain FREE_MARKET sample and close FX calendar/provenance.
 - [ ] Determine ShareCountHistory/CorporateAction intake method.
@@ -320,10 +324,12 @@
 ### Task 035 — DB-ING-008 — Atomic Market/FX ingestion
 **Formal status:** PARTIAL · **Wave:** W7
 - [x] Application-level fail-closed batch validation and atomic transaction/audit behavior implemented.
-- [x] Owner-run focused acceptance evidence recorded (13 passed).
-- [ ] Resolve EXCHANGE_CENTER persistence support only through separately authorized schema/migration decision.
-- [ ] Resolve physical Jalali-key concurrency uniqueness through separately authorized schema decision.
-- [ ] Keep sequential preflight guarantees distinct from database-enforced concurrent uniqueness.
+- [x] Owner-run focused acceptance evidence recorded (13 passed; 2026-11-20).
+- [x] Revalidated current source: clean Migration10 / historical-v9 Migration11 and current models support EXCHANGE_CENTER and unique partial Jalali indexes; owner §9.59 restore through v13 includes that migration by lineage.
+- [x] Current MarketDaily adapter allowlist and FX XLSX two-type boundary match the owner-approved V1 input contract.
+- [ ] Obtain post-Migration10 owner regression/concurrency output and full installed-schema inventory across environments; the 13-pass run predates the migration.
+- [ ] Restrict generic ingest_fx_rates to V1 types or obtain explicit owner disposition for non-V1 direct callers.
+- [ ] Keep source-defined indexes distinct from proof of installed schema in every environment.
 
 ### Task 036 — UNRESOLVED
 **Formal status:** UNRESOLVED inventory placeholder — the dashboard has two more Task slots than the 36 locatable Task identities. No Task 036 contract is present in the Master Packet. DB-DES-036 is a design-document ID, not proof of a Task 036 definition.
@@ -356,5 +362,5 @@
 | W7 | 009, 021, 025 | Market/FX/Share contracts and input standards |
 | W8 | 026, 019, 020 | Canonical end-to-end integration, downstream contracts and final exit |
 
-**Wave assignment remains provisional** until the unresolved 38-vs-36 inventory slots receive owner disposition and each execution Wave verifies original ACs, dependencies and mutable-resource conflicts. Completed Tasks are not scheduled for rework. Task 035 is assigned to W7 for delivery; W0 performs inventory/status preflight only. Its schema and Jalali-concurrency residuals remain owner-gated.
+**Wave assignment remains provisional** until the unresolved 38-vs-36 inventory slots receive owner disposition and each execution Wave verifies original ACs, dependencies and mutable-resource conflicts. Completed Tasks are not scheduled for rework. Task 035 is assigned to W7 for delivery; W0 performs inventory/status preflight only. Its historical EXCHANGE_CENTER/Jalali-index source residuals are superseded by Migration10/11; W7 still requires post-migration owner verification, all-environment schema inventory and generic FX service V1-scope reconciliation.
 
