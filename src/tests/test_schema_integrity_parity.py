@@ -255,3 +255,148 @@ def test_jalali_guards_reject_invalid_direct_sql_insert_and_update(
         with pytest.raises(DBAPIError):
             connection.exec_driver_sql(partial_insert_sql)
     engine.dispose()
+
+
+def _upgrade_historical_v9_for_f02(engine, monkeypatch):
+    migrations = tuple(migration_runner._migration_list())
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:8])
+    assert MigrationRunner(engine).upgrade() == 8
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE raw_financial_facts ADD COLUMN source_sheet VARCHAR(200)"
+        )
+        connection.exec_driver_sql(
+            "ALTER TABLE raw_financial_facts ADD COLUMN source_column_header VARCHAR(200)"
+        )
+        connection.execute(text(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
+        ))
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
+    assert MigrationRunner(engine).upgrade() == 20
+
+
+@pytest.fixture(params=("metadata", "clean", "historical_v9"))
+def f02_lineage_engine(request, tmp_path, monkeypatch):
+    from src.core.database import Base
+
+    engine = create_engine(f"sqlite:///{tmp_path / f'f02_{request.param}.sqlite'}")
+    if request.param == "metadata":
+        Base.metadata.create_all(engine)
+        migration_runner._apply_nullable_integrity_guards(engine)
+    elif request.param == "clean":
+        assert MigrationRunner(engine).upgrade() == 19
+    else:
+        _upgrade_historical_v9_for_f02(engine, monkeypatch)
+    yield engine
+    engine.dispose()
+
+
+F02_BEHAVIOR_CASES = (
+    (
+        "instant-months",
+        "trg_f02_instant_months_length",
+        "INSERT INTO canonical_financial_periods "
+        "(period_id,company_id,temporal_type,start_year,start_month,start_day,"
+        "end_year,end_month,end_day,months_length) "
+        "VALUES (1,1,'INSTANT',1404,1,1,1404,1,1,0)",
+        "UPDATE canonical_financial_periods SET months_length=NULL WHERE period_id=1",
+        "INSERT INTO canonical_financial_periods "
+        "(period_id,company_id,temporal_type,start_year,start_month,start_day,"
+        "end_year,end_month,end_day,months_length) "
+        "VALUES (2,1,'INSTANT',1404,1,2,1404,1,2,NULL)",
+    ),
+    (
+        "duration-basis",
+        "trg_f02_duration_basis",
+        "INSERT INTO canonical_financial_facts "
+        "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
+        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
+        "VALUES (1,1,1,1,1,'DURATION','YTD',5,'REPORTED_VALUE','SOURCE_REPORTED','UNIT','IRR','1')",
+        "UPDATE canonical_financial_facts SET duration_basis=NULL WHERE fact_id=1",
+        "INSERT INTO canonical_financial_facts "
+        "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
+        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
+        "VALUES (2,2,2,2,2,'DURATION',NULL,5,'REPORTED_VALUE','SOURCE_REPORTED','UNIT','IRR','1')",
+    ),
+    (
+        "zero-fallback-value",
+        "trg_f02_zero_fallback_value",
+        "INSERT INTO canonical_financial_facts "
+        "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
+        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
+        "VALUES (1,1,1,1,1,'INSTANT',NULL,0,'ZERO_FALLBACK','ZERO_FALLBACK','UNIT','IRR','1')",
+        "UPDATE canonical_financial_facts SET value_integer=NULL WHERE fact_id=1",
+        "INSERT INTO canonical_financial_facts "
+        "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
+        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
+        "VALUES (2,2,2,2,2,'INSTANT',NULL,NULL,'ZERO_FALLBACK','ZERO_FALLBACK','UNIT','IRR','1')",
+    ),
+    (
+        "industry-code",
+        "trg_f02_industry_scope_code",
+        "INSERT INTO company_table_template "
+        "(template_id,scope_type,company_id,industry_code,report_type_id,created_at,created_by) "
+        "VALUES ('seed','COMPANY',1,NULL,'R',CURRENT_TIMESTAMP,'test')",
+        "UPDATE company_table_template SET scope_type='INDUSTRY' WHERE template_id='seed'",
+        "INSERT INTO company_table_template "
+        "(template_id,scope_type,company_id,industry_code,report_type_id,created_at,created_by) "
+        "VALUES ('bad','INDUSTRY',NULL,NULL,'R',CURRENT_TIMESTAMP,'test')",
+    ),
+    (
+        "approved-actor",
+        "trg_f02_approved_actor",
+        "INSERT INTO company_table_template_version "
+        "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
+        "template_sha256,template_schema_version,created_at,created_by) "
+        f"VALUES (1,'T',1,'v1','DRAFT','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test')",
+        "UPDATE company_table_template_version SET status='APPROVED',approved_at=CURRENT_TIMESTAMP,"
+        "approval_ref='approval',approved_by=NULL WHERE template_version_id=1",
+        "INSERT INTO company_table_template_version "
+        "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
+        "template_sha256,template_schema_version,created_at,created_by,approved_at,approval_ref,approved_by) "
+        f"VALUES (2,'T2',1,'v1','APPROVED','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test',"
+        "CURRENT_TIMESTAMP,'approval',NULL)",
+    ),
+    (
+        "retired-actor",
+        "trg_f02_retired_actor",
+        "INSERT INTO company_table_template_version "
+        "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
+        "template_sha256,template_schema_version,created_at,created_by) "
+        f"VALUES (1,'T',1,'v1','DRAFT','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test')",
+        "UPDATE company_table_template_version SET status='RETIRED',retired_at=CURRENT_TIMESTAMP,"
+        "retired_by=NULL WHERE template_version_id=1",
+        "INSERT INTO company_table_template_version "
+        "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
+        "template_sha256,template_schema_version,created_at,created_by,retired_at,retired_by) "
+        f"VALUES (2,'T2',1,'v1','RETIRED','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test',"
+        "CURRENT_TIMESTAMP,NULL)",
+    ),
+)
+
+
+@pytest.mark.parametrize(
+    "case,trigger_name,seed_sql,update_sql,insert_sql",
+    F02_BEHAVIOR_CASES,
+    ids=[case[0] for case in F02_BEHAVIOR_CASES],
+)
+def test_f02_null_variants_are_rejected_on_full_supported_schemas(
+    f02_lineage_engine, case, trigger_name, seed_sql, update_sql, insert_sql
+):
+    with f02_lineage_engine.connect() as connection:
+        trigger_exists = connection.execute(text(
+            "SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=:name"
+        ), {"name": trigger_name}).first()
+    assert trigger_exists is not None
+
+    with f02_lineage_engine.begin() as connection:
+        connection.exec_driver_sql(seed_sql)
+
+    with pytest.raises(DBAPIError, match=f"F02_.*_REQUIRED"):
+        with f02_lineage_engine.begin() as connection:
+            connection.exec_driver_sql(update_sql)
+
+    with pytest.raises(DBAPIError, match=f"F02_.*_REQUIRED"):
+        with f02_lineage_engine.begin() as connection:
+            connection.exec_driver_sql(insert_sql)
