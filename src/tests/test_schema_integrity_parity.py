@@ -420,11 +420,39 @@ def test_f02_null_variants_are_rejected_on_full_supported_schemas(
     with f02_lineage_engine.begin() as connection:
         connection.exec_driver_sql(seed_sql)
 
-    with pytest.raises(DBAPIError):
+    # Remove only unrelated lifecycle/identity guards in this disposable
+    # fixture so the UPDATE rejection is attributable to the F-02 trigger.
+    unrelated_guards = {
+        "industry-code": ("trg_template_identity_immutable",),
+        "approved-actor": (
+            "trg_template_version_immutable",
+            "trg_template_version_lifecycle_transition",
+            "trg_template_version_approval_guard",
+        ),
+        "retired-actor": (
+            "trg_template_version_immutable",
+            "trg_template_version_lifecycle_transition",
+            "trg_template_version_approval_guard",
+        ),
+    }.get(case, ())
+    if unrelated_guards:
+        with f02_lineage_engine.begin() as connection:
+            for trigger in unrelated_guards:
+                connection.exec_driver_sql(f'DROP TRIGGER IF EXISTS "{trigger}"')
+
+    expected_error = {
+        "instant-months": "F02_INSTANT_MONTHS_LENGTH_REQUIRED",
+        "duration-basis": "F02_DURATION_BASIS_REQUIRED",
+        "zero-fallback-value": "F02_ZERO_FALLBACK_VALUE_REQUIRED",
+        "industry-code": "F02_INDUSTRY_SCOPE_CODE_REQUIRED",
+        "approved-actor": "F02_APPROVED_ACTOR_REQUIRED",
+        "retired-actor": "F02_RETIRED_ACTOR_REQUIRED",
+    }[case]
+    with pytest.raises(DBAPIError, match=expected_error):
         with f02_lineage_engine.begin() as connection:
             connection.exec_driver_sql(update_sql)
 
-    with pytest.raises(DBAPIError):
+    with pytest.raises(DBAPIError, match=expected_error):
         with f02_lineage_engine.begin() as connection:
             connection.exec_driver_sql(insert_sql)
 
