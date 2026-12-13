@@ -1,6 +1,6 @@
 # W2 — Schema/entity inventory and CODAL readiness
 
-**State:** PROPOSED / NOT STARTED  
+**State:** DISCOVERY COMPLETE WITH OWNER-EVIDENCE BLOCKERS — DELIVERY NOT STARTED  
 **Member Tasks:** 001, 003, 027  
 **Purpose:** Complete schema, entity/catalog, caller and CODAL readiness inventories with owner-supplied environment evidence.
 
@@ -9,10 +9,10 @@
 | Measure | Current |
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
-| Discovery checklist | 0 / 6 |
+| Discovery checklist | 6 / 6 |
 | Delivery checklist | 0 / 6 |
 | Reconcile checklist | 0 / 5 |
-| Task AC inventory | Pending Wave Discovery |
+| Task AC inventory | Task 001: narrative acceptance/closure gates in supporting decision report; Tasks 003 and 027: no numbered AC set in current authoritative records |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
 
@@ -20,17 +20,17 @@
 
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
-| 001 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
-| 003 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
-| 027 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
+| 001 | PARTIAL | NOT BASELINED | No formal numbered denominator in Master Packet | Prior source inventories and Packages A/B exist; final consolidation retains four acceptance areas/eight closure gates as supporting closure controls. Remaining: exhaustive per-object ORM/DDL/lineage crosswalk, complete callers, compiled metadata comparison and owner-supplied installed-schema evidence. |
+| 003 | PARTIAL | NOT BASELINED | No formal numbered denominator in current records | Owner decisions from 2026-11-19 are recorded. Current source still has target-contract gaps: globally unique ticker is not enforced; extra legacy Company fields and Industry parent FK remain; seed is insert-if-missing, unversioned and does not detect drift/fail visibly. Full readers/writers/API/DTO and real catalog state remain open. |
+| 027 | PARTIAL | NOT BASELINED | No formal numbered denominator in current records | PDF retirement and Excel/CSV-only boundary are implemented. Excel adapter/admission produces a plan, and canonical writer exists separately; current integration test explicitly stops before Writer. Production call path, full callers, actual schema/data and representative source/revision evidence remain open. |
 
 ## DISCOVERY checklist — read-only
-- [ ] Verify each Task ID, title and formal status in the current Master Packet.
-- [ ] Extract every existing Outcome and AC verbatim; reconcile with Task Checklist Register.
-- [ ] Verify dependency graph, concurrent-wave conflicts and shared mutable resources.
-- [ ] Identify source artifacts, exact evidence, owner-run tests and owner-only inputs.
-- [ ] Classify all findings as AC-blocking (exact AC + evidence) or backlog/out-of-scope.
-- [ ] Freeze one Wave Contract and consolidate Owner Request Package.
+- [x] Verify Task IDs, titles and formal PARTIAL statuses against the Master Packet and Task Checklist Register.
+- [x] Reconcile available task descriptions and acceptance sources: Task 001 §§4.3–4.5/9.223–9.228 plus final consolidation; Task 003 Phase A entry and DB-AUD-003/004 audit; Task 027 Phase A entry and DB-AUD-006 audit. No numbered AC denominator is fabricated where absent.
+- [x] Verify dependency graph and shared source areas: Task 027 depends on DB-DES-001–006/DB-DES-005 and uses Task 001/003 evidence; the three Tasks can share read-only review, with no shared mutable-resource conflict in Discovery.
+- [x] Identify source artifacts, prior evidence, owner-run tests and owner-only inputs; distinguish stale/superseded PDF-era findings from current Excel/CSV source.
+- [x] Classify findings: target-contract gaps versus evidence/inventory gaps; no schema or migration action inferred.
+- [x] Freeze the read-only Wave Contract and consolidate the Owner Request Package.
 
 ## DELIVERY checklist
 - [ ] Execute the complete frozen Wave Contract as one coordinated batch.
@@ -48,16 +48,26 @@
 - [ ] Reconcile formal status/AC in Master Packet only when justified; append one Work Log entry.
 
 ## Blockers and Owner Request Package
-| ID | Required owner input / decision | Blocks AC | State |
+
+| ID | Required owner input / decision | Blocks | State |
 |---|---|---|---|
-| — | To be identified during Discovery | — | Not assessed |
+| 001 | For each relevant environment, provide owner-run read-only evidence: resolved DB path identifier, `schema_migrations` ledger, table/column/constraint/index inventory and non-sensitive row counts. Do not upload operational DB files or sensitive rows. | Installed-schema/environment acceptance and final Task 001 closure. | Owner evidence required |
+| 003 | Provide a sanitized/current Company/Industry catalog inventory: seven approved codes and names, counts of blank/duplicate ticker values, and whether legacy Company fields are populated/consumed. Existing 2026-11-19 decisions are not being re-asked. | Catalog/data-state assessment and safe migration/constraint planning. | Owner evidence required |
+| 027 | Provide a sanitized representative supported Excel/CSV source and its source/revision identity metadata, plus owner-run output for the agreed focused integration path. | Evidence of production-ready canonical ingestion and source-specific acceptance. | Owner evidence required |
+| 027 / Task 001 | No migration, table removal, legacy backfill, or Raw/Normalized/Derived disposition is authorized by these audit Tasks. Any such implementation requires its own approved design and owner authorization. | Any schema/data implementation beyond read-only audit. | Explicit scope boundary |
 
 ## Evidence and changed files
-- **Evidence:** None recorded for this Wave under this protocol yet.
-- **Changed files:** None.
-- **Verification boundary:** No tests, migrations or operational database actions are authorized by this report.
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` §§4.3–4.5, Phase A Task 001/003/027 entries, §§9.223–9.228 and §9.86 (the §9.86 Task 027 reference is Canonical Forecast work and is not conflated with DB-AUD-006).
+- `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md` and `DB_AUD_001_TEST_COVERAGE_RISK_MATRIX_V1.md` — existing Packages A/B; not re-executed.
+- `database/reports/DB_AUD_001_FINAL_CONSOLIDATION_AND_CLOSURE_DECISION_V1.md` — existing decision to retain Task 001 PARTIAL.
+- `database/reports/DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md` — Task 003 owner decisions and residuals.
+- `database/reports/DB_AUD_006_CODAL_PIPELINE_IMPLEMENTATION_READINESS_AUDIT.md` plus `DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md` — historical audit and current PDF-retirement boundary.
+- Current source reviewed: entity model, Company onboarding/fiscal-calendar services, Industry seed script, CODAL raw persistence facade, Excel adapter/reader/admission, canonical writer, UI shell and Excel canonical integration test.
+- **Changed files:** W2 report only (Discovery record); no source, tests, Master Packet, schema, migration or data changed.
+- **Verification boundary:** Static GitHub source/document review only. No tests, migrations, SQLite/PRAGMA or operational/persistent/backup/staging/recovery database operations were run.
 
 ## Reconciliation history
 | Date | Change | Evidence | Wave % after update |
 |---|---|---|---|
 | 2026-12-13 | Initial report skeleton created; progress intentionally left NOT BASELINED. | Current Master Packet inventory; Wave plan remains provisional pending W0. | NOT BASELINED |
+| 2026-12-13 | Completed read-only Discovery for Tasks 001, 003 and 027. Reused existing Task 001 Packages A/B and closure decision; reconciled Task 003's 2026-11-19 owner decisions; revalidated Task 027 against the current Excel/CSV-only source after PDF retirement. Identified target-contract and owner-evidence gaps without inferring implementation authorization. | Master Packet §§4.3–4.5, Phase A entries, §§9.223–9.228; Task 001/003/027 reports; current model/service/seed/adapter/writer/UI/test sources. | NOT BASELINED — no formal numbered AC denominator for all members |
