@@ -54,7 +54,7 @@
 
 | ID | Required owner input / decision | Blocks | State |
 |---|---|---|---|
-| W0 | Resolve 38 dashboard slots vs 36 identifiable Task contracts: identify missing authoritative Task records or authorize dashboard correction. | Final inventory and Wave closure. | Owner decision pending |
+| W0 | CLOSED: all 38 Task identities are reconciled (12 DONE / 26 PARTIAL / 0 OPEN); Task 036 = DB-IMPL-001 and Task 037 = DB-IMPL-003 are registered and assigned to W8/W7. | No remaining W0 inventory blocker. | CLOSED |
 | W4 | Provide full read-only inventory per installed environment and explicit data disposition for forecast_versions/forecast_input_refs before Migration 18/19; target-specific Migration 17/18 rebuild evidence. | Physical schema/migration acceptance. | Owner evidence/decision pending |
 | W5/W6 | Approve BANK Metric/Dimension semantics, common Template revision/geometry, independent later-period workbook and CSV scope; do not infer candidate approvals. | Canonical production ingestion and downstream integration. | Owner approval pending |
 | W7 | Provide authenticated FREE_MARKET source, EXCHANGE_CENTER provenance/timestamps, MarketDaily revision/availability and Share/CorporateAction input contract; resolve generic FX V1 rate-type boundary. | Non-financial Feed acceptance. | Owner evidence/decision pending |
