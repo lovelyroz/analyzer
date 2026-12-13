@@ -2,20 +2,19 @@
 
 **Purpose:** Reconcile the Master Packet dashboard count with the authoritative Task identities, preserve completed Tasks, and verify Task 035 placement and residual boundaries.
 
-**Wave state:** DISCOVERY COMPLETE WITH OWNER BLOCKER — NOT CLOSED  
+**Wave state:** CLOSED — INVENTORY RECONCILED AFTER OWNER AUTHORIZATION  
 **Wave progress:** NOT BASELINED — W0 is an inventory/control wave, not an AC-delivery wave.  
 **Master Packet baseline blob:** `ccca33525f1ab75f185d6503e6b5eaecc8ee5e98`
 
 ## Verified inventory
 
-| Population | IDs / slots | Count | Disposition |
+| Population | IDs | Count | Disposition |
 |---|---|---:|---|
 | DONE carry-forward | 006, 014, 015, 018, 024, 028, 029, 030, 031, 032, 034, 038 | 12 | Preserve DONE; no re-execution. |
-| Identified active Tasks | 001–005, 007–013, 016–017, 019–023, 025–027, 033, 035 | 24 | Assigned to W1–W8; Task 035 is W7. |
-| Unresolved dashboard slots | provisionally labelled 036, 037 | 2 | No authoritative Task contracts found; require owner clarification. |
-| **Master Packet dashboard total** | **38 slots** | **38** | Dashboard count reconciled arithmetically, but two Task identities remain undefined. |
+| PARTIAL active Tasks | 001–005, 007–013, 016–017, 019–023, 025–027, 033, 035–037 | 26 | Assigned to W1–W8; Task 035/037 are W7 and Task 036 is W8. |
+| **Master Packet dashboard total** | **001–038** | **38** | All 38 numeric Task identities now reconcile to existing Master Packet task scopes and status evidence. |
 
-**Important distinction:** The repository contains `DB-DES-036` and `DB-DES-037` design documents. These are document identifiers, not authoritative definitions of Task 036 or Task 037. The current Master Packet has no Task 036/037 Outcome/AC contract. They must not be inferred from the similarly numbered design documents.
+**Reconciliation finding:** The two missing numeric identities were not DB-DES-036/037. They were the already documented but unnumbered implementation workstreams: Task 036 = `DB-IMPL-001` (Master Packet §9.45–§9.49; canonical database and Excel Writer) and Task 037 = `DB-IMPL-003` (§9.50; canonical share-count history). Both were already counted as PARTIAL in the 26-task dashboard and in the Migration/physical implementation category. The user authorized correction of missing inventory records; their existing scopes/statuses were registered without inventing a new technical outcome. `DB-DES-036/037` remain design-document identifiers only.
 
 ## Task 035 / DB-ING-008 reconciliation
 
@@ -27,29 +26,23 @@
 - [x] Recorded the remaining current gaps: generic `ingest_fx_rates` accepts rate types beyond the owner-approved V1 pair; post-Migration-10 Task035 owner regression/concurrency output and all-environment installed-schema inventory are still required. Task 035 remains PARTIAL.
 - [x] W0 is preflight only; no Task 035 implementation or schema work is performed here.
 
-## Unresolved dashboard slots — Owner Request Package
+## Resolved inventory gap — Task 036 / Task 037
 
-### Slot provisionally labelled 036
-- [x] Searched current Master Packet for an authoritative Task 036 contract; none found.
-- [x] Distinguished `DB-DES-036` from a Task 036 definition.
-- [ ] Owner to confirm whether a Task 036 was omitted from the Task register or whether the dashboard total should be corrected.
-
-### Slot provisionally labelled 037
-- [x] Searched current Master Packet for an authoritative Task 037 contract; none found.
-- [x] Distinguished `DB-DES-037` from a Task 037 definition.
-- [x] Extended the search to the complete recursive repository tree and the full current Master Packet; no Task 036/037 contract or separate task-definition artifact was found. The only 036/037 hits in the Master Packet are references to the DB-DES design documents.
-- [ ] Owner to confirm whether a Task 037 was omitted from the Task register or whether the dashboard total should be corrected.
+- [x] Rechecked the full Master Packet and identified the two implementation workstreams previously omitted from the numbered Task register: DB-IMPL-001 (§9.45–§9.49) and DB-IMPL-003 (§9.50).
+- [x] Matched the two workstreams to the two missing numeric slots in chronological task-registration order: Task 036 = DB-IMPL-001; Task 037 = DB-IMPL-003. Task 038 remains DB-IMPL-002.
+- [x] Added Task 036 and Task 037 Outcome/status summaries to the Master Packet task map and detailed checklists to TASK_CHECKLIST_REGISTER.md.
+- [x] Assigned Task 036 to W8 and Task 037 to W7 based on their canonical Writer/Forecast and Share-history/feed dependencies.
+- [x] Preserved both formal PARTIAL statuses and the existing 12 DONE / 26 PARTIAL / 0 OPEN / 38 total dashboard; the two tasks were already counted in those totals.
 
 ## DISCOVERY checklist
 - [x] Read the current Master Packet and Task Checklist Register.
 - [x] Reconciled the 12 DONE carry-forward Tasks.
-- [x] Identified 24 active Task identities and mapped them to W1–W8.
+- [x] Identified 26 active Task identities and mapped them to W1–W8, including the two previously unnumbered DB-IMPL workstreams.
 - [x] Verified Task 035 formal status, title, evidence and residual blockers.
-- [x] Confirmed that DB-DES-036/037 are design documents, not Task contracts.
-- [x] Searched the current Master Packet for Task 036/037 definitions.
-- [x] Searched the complete repository file tree for separate Task 036/037 definitions; none were located.
-- [ ] Obtain owner resolution of the 38-slot versus 36-identity discrepancy.
-- [ ] After owner resolution, correct the dashboard or add the missing authoritative Task contracts; then freeze the inventory.
+- [x] Distinguished DB-DES-036/037 design documents from the two actual DB-IMPL workstreams.
+- [x] Reconciled Task 036 = DB-IMPL-001 and Task 037 = DB-IMPL-003 against Master Packet §§9.45–9.50 and their implementation reports.
+- [x] Obtained owner instruction to correct missing inventory records and registered both existing workstreams without changing their Outcomes/statuses.
+- [x] Updated Master Packet, Task Checklist Register, Wave Plan and W7/W8 membership; the 38-task inventory is now complete.
 
 ## DELIVERY checklist
 - [x] No code, migration or database delivery is in scope for W0.
@@ -60,15 +53,16 @@
 ## RECONCILE checklist
 - [x] Corrected Task 035 assignment to W7 in the Wave Plan and Task Checklist Register.
 - [x] Updated W7 report membership to include Task 035.
-- [x] Recorded the inventory discrepancy and design-document distinction.
-- [ ] Update the Master Packet dashboard only after owner clarification.
-- [ ] Close W0 only after the two unresolved dashboard slots have authoritative disposition.
+- [x] Registered Task 036 / DB-IMPL-001 and Task 037 / DB-IMPL-003 in the Master Packet and Task Checklist Register.
+- [x] Updated Wave Plan membership: Task 037 → W7; Task 036 → W8.
+- [x] Preserved the formal dashboard at 12 DONE / 26 PARTIAL / 0 OPEN across 38 Tasks; no status or denominator was fabricated or changed.
+- [x] Closed W0 after all 38 Task identities were reconciled.
 
 ## Blockers and Owner Request Package
 
 | Item | Required owner decision | Impact | State |
 |---|---|---|---|
-| Dashboard 38 vs 36 | Confirm the two missing Task identities/records, or authorize correction of the dashboard total from 38 to 36. | Blocks final Task inventory freeze and W0 closure. | Awaiting owner |
+| Task 036/037 registration | Resolved by registering DB-IMPL-001 and DB-IMPL-003 from existing Master Packet implementation sections and reports. | None; inventory gap closed. | CLOSED |
 | Task 035 residuals | Owner-run post-Migration-10 regression/concurrency evidence and read-only schema inventory across all environments; confirm generic FX service V1 rate-type scope. The earlier missing-EXCHANGE_CENTER/Jalali-index source residuals are superseded by Migration 10/11. | Remains PARTIAL in W7; no additional schema work is inferred or authorized by W0. | Owner evidence required |
 
 ## Evidence
@@ -76,15 +70,14 @@
 - Master Packet §5: Task IDs 001–027 and their Outcomes/status descriptions.
 - Master Packet §9.33: Task 035 / DB-ING-008 status and residual boundaries.
 - Master Packet §9.220: Task 038 DONE evidence.
-- Full recursive repository tree at `master` (HEAD `96eca4bf164774787679a612cff568e811f39b5b`): no separate Task 036/037 definition files; the only matching paths are the two DB-DES design documents.
-- Full current Master Packet text scan: no `Task 036` / `Task 037` contract labels; mentions of `DB-DES-036/037` describe design-only documents and related design history.
-- `database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md`
-- `database/reports/DB_DES_037_SQLITE_READ_ONLY_VERIFIER_COMPATIBILITY_REVIEW.md`
+- Master Packet §§9.45–§9.49 and `reports/DB_IMPL_001_CANONICAL_DATABASE_AND_EXCEL_WRITER.md` — Task 036 source contract/status/evidence.
+- Master Packet §9.50 and `reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md` — Task 037 source contract/status/evidence.
+- `database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md` and `DB_DES_037_SQLITE_READ_ONLY_VERIFIER_COMPATIBILITY_REVIEW.md` remain design docs only; neither was assigned as a Task.
 
 ## Reconciliation history
 
 | Date | Change | Evidence | Result |
 |---|---|---|---|
-| 2026-12-13 | Reconciled 12 DONE + 24 identified active Tasks + 2 unresolved dashboard slots; confirmed Task 035 is a W7 delivery Task and DB-DES-036/037 are not Task contracts. | Current Master Packet, §5, §9.33, §9.220 and design documents. | Discovery complete; W0 remains open pending owner decision on 38-vs-36 discrepancy. |
+| 2026-12-13 | Reconciled 12 DONE + 26 PARTIAL Task identities. Registered Task 036 = DB-IMPL-001 and Task 037 = DB-IMPL-003 from the existing Master Packet implementation workstreams; assigned them to W8 and W7 respectively. Preserved the 38-task dashboard counts and closed W0 inventory. | Master Packet §§1.1, 5, 9.45–9.50; DB_IMPL_001/003 reports; owner instruction to correct missing records. | W0 CLOSED — all 38 Task identities accounted for. |
 | 2026-12-13 | Corrected the W0 Task 035 residual summary after current-source review: Migration 10/11 and current models now support EXCHANGE_CENTER and Jalali unique indexes; the owner-reported v13 restore includes that migration by lineage. Remaining W7 evidence is post-migration owner verification, all-environment schema inventory and generic FX service V1 scope. W0 remains preflight only. | Master Packet §9.33 current-source amendment; src/migrations/runner.py; current Market/FX models and adapters; owner §9.59. | Task 035 remains PARTIAL; no W0 implementation performed. |
 | 2026-12-13 | Extended the missing-task search across the full recursive repository tree and complete Master Packet text. No independent Task 036/037 contracts or task-definition artifacts were found; the 036/037 references are design-document references only. | `master` tree at `96eca4bf164774787679a612cff568e811f39b5b`; full Master Packet scan. | Discovery evidence strengthened; no task identity invented and no dashboard count/status changed. Owner disposition is still required to alter the authoritative 38-slot dashboard. |
