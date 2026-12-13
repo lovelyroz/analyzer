@@ -8,7 +8,7 @@
 
 | Measure | Current |
 |---|---:|
-| Wave acceptance progress | **NOT BASELINED** |
+| Wave acceptance progress | **66.7% — 10 / 15 ACs met** |
 | Discovery checklist | 6 / 6 |
 | Delivery checklist | 0 / 6 |
 | Reconcile checklist | 0 / 5 |
