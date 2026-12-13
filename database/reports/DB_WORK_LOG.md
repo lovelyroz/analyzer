@@ -1300,3 +1300,12 @@
 - **Official status:** Task 013 remains PARTIAL. No acceptance criterion or dashboard count was advanced by this design/documentation update.
 - **Verification boundary:** Static GitHub source/document review and edits only. No pytest, migration, SQLite DDL, local/operational/backup/staging/recovery database access, or data operation. Owner test execution remains pending; src/tests/test_schema_integrity_parity.py was not created in this phase.
 - **Next:** Implement/review consolidated F-02–F-04 parity tests and source corrections justified by them; keep F-01 gated until a separate owner decision is recorded.
+
+
+## DB-WL-066 — Task 013 parity test implementation (2026-12-13)
+
+- **Task:** 013 / DB-MIG-003.
+- **Outcome:** Added `src/tests/test_schema_integrity_parity.py` with disposable-SQLite direct-SQL coverage for all six F-02 NULL cases (INSERT and UPDATE), valid controls, idempotent trigger installation and preflight fail-closed behavior; F-03 raw-SQL server-default comparison between ORM metadata and clean migration schema; and F-04 invalid/valid Jalali date behavior for `market_daily` and `fx_rates` on both clean v1–v19 and historical-v9 v10–v20 lineages.
+- **Implementation boundary:** No production model or migration source change was justified by static review at this stage. F-01 remains blocked pending a separate owner decision.
+- **Verification boundary:** Test source was authored by static inspection only. No pytest, migration, SQLite execution, or operational/persistent database access occurred. Owner execution and any resulting fixes remain pending.
+- **Status:** Task 013 remains PARTIAL; no acceptance criterion was closed by test authoring alone.

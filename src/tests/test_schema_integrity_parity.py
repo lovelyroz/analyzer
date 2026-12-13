@@ -1,0 +1,239 @@
+"""Task 013 direct-SQL integrity parity tests.
+
+Every database is a disposable SQLite file under tmp_path. No application database is opened.
+"""
+import pytest
+from sqlalchemy import create_engine, text
+from sqlalchemy.exc import DBAPIError
+
+from src.migrations import runner as migration_runner
+from src.migrations.runner import MigrationRunner
+from src.models.canonical import CanonicalApproval
+
+
+@pytest.fixture
+def nullable_guard_db(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'nullable_guards.sqlite'}")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE canonical_financial_periods "
+            "(id INTEGER PRIMARY KEY, temporal_type TEXT, months_length INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE canonical_financial_facts "
+            "(id INTEGER PRIMARY KEY, temporal_type TEXT, duration_basis TEXT, "
+            "value_state TEXT, value_integer INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE company_table_template "
+            "(template_id TEXT PRIMARY KEY, scope_type TEXT, industry_code TEXT)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE company_table_template_version "
+            "(id INTEGER PRIMARY KEY, status TEXT, approved_by TEXT, retired_by TEXT)"
+        )
+    migration_runner._apply_nullable_integrity_guards(engine)
+    yield engine
+    engine.dispose()
+
+
+NULL_CASES = (
+    ("instant-months",
+     "INSERT INTO canonical_financial_periods VALUES (1,'INSTANT',0)",
+     "UPDATE canonical_financial_periods SET months_length=NULL WHERE id=1",
+     "INSERT INTO canonical_financial_periods VALUES (2,'INSTANT',NULL)"),
+    ("duration-basis",
+     "INSERT INTO canonical_financial_facts VALUES (1,'DURATION','YTD','REPORTED_VALUE',5)",
+     "UPDATE canonical_financial_facts SET duration_basis=NULL WHERE id=1",
+     "INSERT INTO canonical_financial_facts VALUES (2,'DURATION',NULL,'REPORTED_VALUE',5)"),
+    ("zero-fallback-value",
+     "INSERT INTO canonical_financial_facts VALUES (1,'INSTANT',NULL,'REPORTED_VALUE',5)",
+     "UPDATE canonical_financial_facts SET value_state='ZERO_FALLBACK',value_integer=NULL WHERE id=1",
+     "INSERT INTO canonical_financial_facts VALUES (2,'INSTANT',NULL,'ZERO_FALLBACK',NULL)"),
+    ("industry-code",
+     "INSERT INTO company_table_template VALUES ('one','COMPANY',NULL)",
+     "UPDATE company_table_template SET scope_type='INDUSTRY',industry_code=NULL WHERE template_id='one'",
+     "INSERT INTO company_table_template VALUES ('two','INDUSTRY',NULL)"),
+    ("approved-actor",
+     "INSERT INTO company_table_template_version VALUES (1,'DRAFT',NULL,NULL)",
+     "UPDATE company_table_template_version SET status='APPROVED',approved_by=NULL WHERE id=1",
+     "INSERT INTO company_table_template_version VALUES (2,'APPROVED',NULL,NULL)"),
+    ("retired-actor",
+     "INSERT INTO company_table_template_version VALUES (1,'DRAFT',NULL,NULL)",
+     "UPDATE company_table_template_version SET status='RETIRED',retired_by=NULL WHERE id=1",
+     "INSERT INTO company_table_template_version VALUES (2,'RETIRED',NULL,NULL)"),
+)
+
+
+@pytest.mark.parametrize("case,seed_sql,update_sql,insert_sql", NULL_CASES,
+                         ids=[case[0] for case in NULL_CASES])
+def test_nullable_integrity_guards_reject_direct_sql_insert_and_update(
+    nullable_guard_db, case, seed_sql, update_sql, insert_sql
+):
+    with nullable_guard_db.begin() as connection:
+        connection.exec_driver_sql(seed_sql)
+        with pytest.raises(DBAPIError):
+            connection.exec_driver_sql(update_sql)
+        with pytest.raises(DBAPIError):
+            connection.exec_driver_sql(insert_sql)
+
+
+def test_nullable_integrity_guards_are_idempotent_and_allow_valid_rows(nullable_guard_db):
+    migration_runner._apply_nullable_integrity_guards(nullable_guard_db)
+    with nullable_guard_db.begin() as connection:
+        connection.exec_driver_sql(
+            "INSERT INTO canonical_financial_periods VALUES (10,'INSTANT',0)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO canonical_financial_facts VALUES (10,'DURATION','YTD','REPORTED_VALUE',10)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO company_table_template VALUES ('company','COMPANY',NULL)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO company_table_template_version VALUES (10,'DRAFT',NULL,NULL)"
+        )
+    with nullable_guard_db.connect() as connection:
+        count = connection.execute(text(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'trg_f02_%'"
+        )).scalar_one()
+    assert count == 12
+
+
+def test_nullable_integrity_preflight_installs_no_partial_guards(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'preflight.sqlite'}")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE canonical_financial_periods "
+            "(id INTEGER PRIMARY KEY, temporal_type TEXT, months_length INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE canonical_financial_facts "
+            "(id INTEGER PRIMARY KEY, temporal_type TEXT, duration_basis TEXT, "
+            "value_state TEXT, value_integer INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE company_table_template "
+            "(template_id TEXT PRIMARY KEY, scope_type TEXT, industry_code TEXT)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE company_table_template_version "
+            "(id INTEGER PRIMARY KEY, status TEXT, approved_by TEXT, retired_by TEXT)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO canonical_financial_periods VALUES (1,'INSTANT',NULL)"
+        )
+    with pytest.raises(RuntimeError, match="existing INSTANT_MONTHS_LENGTH violation"):
+        migration_runner._apply_nullable_integrity_guards(engine)
+    with engine.connect() as connection:
+        count = connection.execute(text(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name LIKE 'trg_f02_%'"
+        )).scalar_one()
+    assert count == 0
+    engine.dispose()
+
+
+def test_canonical_approval_database_defaults_match_metadata_and_migrations(tmp_path):
+    metadata_engine = create_engine(f"sqlite:///{tmp_path / 'metadata.sqlite'}")
+    CanonicalApproval.__table__.create(metadata_engine)
+    migration_engine = create_engine(f"sqlite:///{tmp_path / 'migrated.sqlite'}")
+    assert MigrationRunner(migration_engine).upgrade() == 19
+    statement = (
+        "INSERT INTO canonical_approvals "
+        "(approval_ref,approval_kind,external_identity) "
+        "VALUES ('default-parity','template','template:1')"
+    )
+    for engine in (metadata_engine, migration_engine):
+        with engine.begin() as connection:
+            connection.exec_driver_sql(statement)
+    observed = []
+    for engine in (metadata_engine, migration_engine):
+        with engine.connect() as connection:
+            observed.append(tuple(connection.execute(text(
+                "SELECT is_active,scope_json FROM canonical_approvals "
+                "WHERE approval_ref='default-parity'"
+            )).one()))
+    assert observed == [(1, "{}"), (1, "{}")]
+    metadata_engine.dispose()
+    migration_engine.dispose()
+
+
+def _upgrade_historical_v9(engine, monkeypatch):
+    migrations = tuple(migration_runner._migration_list())
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:8])
+    assert MigrationRunner(engine).upgrade() == 8
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE raw_financial_facts ADD COLUMN source_sheet VARCHAR(200)"
+        )
+        connection.exec_driver_sql(
+            "ALTER TABLE raw_financial_facts ADD COLUMN source_column_header VARCHAR(200)"
+        )
+        connection.execute(text(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
+        ))
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
+    assert MigrationRunner(engine).upgrade() == 20
+
+
+@pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
+@pytest.mark.parametrize("table", ["market_daily", "fx_rates"])
+def test_jalali_guards_reject_invalid_direct_sql_insert_and_update(
+    tmp_path, monkeypatch, lineage, table
+):
+    engine = create_engine(f"sqlite:///{tmp_path / f'{lineage}_{table}.sqlite'}")
+    if lineage == "clean":
+        assert MigrationRunner(engine).upgrade() == 19
+    else:
+        _upgrade_historical_v9(engine, monkeypatch)
+
+    with engine.begin() as connection:
+        if table == "market_daily":
+            connection.exec_driver_sql(
+                "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) "
+                "VALUES (8001,1404,1,1)"
+            )
+            update_sql = (
+                "UPDATE market_daily SET jalali_month=7,jalali_day=31 WHERE company_id=8001"
+            )
+            insert_sql = (
+                "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) "
+                "VALUES (8002,1404,7,31)"
+            )
+            valid_sql = (
+                "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) "
+                "VALUES (8003,1403,12,30)"
+            )
+            impossible_sql = (
+                "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) "
+                "VALUES (8004,1404,12,30)"
+            )
+        else:
+            connection.exec_driver_sql(
+                "INSERT INTO fx_rates(jalali_year,jalali_month,jalali_day,currency_from,currency_to,rate,rate_type) "
+                "VALUES (1404,1,1,'USD','IRR',1,'FREE_MARKET')"
+            )
+            update_sql = (
+                "UPDATE fx_rates SET jalali_month=7,jalali_day=31 WHERE fx_rate_id=1"
+            )
+            insert_sql = (
+                "INSERT INTO fx_rates(jalali_year,jalali_month,jalali_day,currency_from,currency_to,rate,rate_type) "
+                "VALUES (1404,7,31,'USD','IRR',1,'FREE_MARKET')"
+            )
+            valid_sql = (
+                "INSERT INTO fx_rates(jalali_year,jalali_month,jalali_day,currency_from,currency_to,rate,rate_type) "
+                "VALUES (1403,12,30,'EUR','IRR',1,'FREE_MARKET')"
+            )
+            impossible_sql = (
+                "INSERT INTO fx_rates(jalali_year,jalali_month,jalali_day,currency_from,currency_to,rate,rate_type) "
+                "VALUES (1404,12,30,'EUR','USD',1,'FREE_MARKET')"
+            )
+        with pytest.raises(DBAPIError):
+            connection.exec_driver_sql(update_sql)
+        with pytest.raises(DBAPIError):
+            connection.exec_driver_sql(insert_sql)
+        connection.exec_driver_sql(valid_sql)
+        with pytest.raises(DBAPIError):
+            connection.exec_driver_sql(impossible_sql)
+    engine.dispose()
