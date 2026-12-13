@@ -23,9 +23,8 @@
 - [x] Verified formal status: PARTIAL (Master Packet §9.33).
 - [x] Verified existing owner-run focused acceptance: 13 passed; this does not close the remaining schema/concurrency gaps.
 - [x] Confirmed delivery assignment: W7, alongside Tasks 009, 021 and 025.
-- [x] Confirmed known residuals:
-  - `FXRate.rate_type` / `VALID_FX_RATE_TYPES` do not support `EXCHANGE_CENTER`; changing this requires separately authorized schema/migration work.
-  - Jalali-key concurrency uniqueness is not guaranteed physically without schema work.
+- [x] Revalidated the historical residuals against current source: clean Migration 10 / historical-v9 Migration 11 and current models now support `EXCHANGE_CENTER` and unique partial Jalali indexes for MarketDaily/FXRate. Owner §9.59 restore through historical-v9 v13 includes that migration by lineage.
+- [x] Recorded the remaining current gaps: generic `ingest_fx_rates` accepts rate types beyond the owner-approved V1 pair; post-Migration-10 Task035 owner regression/concurrency output and all-environment installed-schema inventory are still required. Task 035 remains PARTIAL.
 - [x] W0 is preflight only; no Task 035 implementation or schema work is performed here.
 
 ## Unresolved dashboard slots — Owner Request Package
@@ -70,7 +69,7 @@
 | Item | Required owner decision | Impact | State |
 |---|---|---|---|
 | Dashboard 38 vs 36 | Confirm the two missing Task identities/records, or authorize correction of the dashboard total from 38 to 36. | Blocks final Task inventory freeze and W0 closure. | Awaiting owner |
-| Task 035 residuals | Separate authorization for schema/migration work if the owner wants EXCHANGE_CENTER persistence and DB-enforced Jalali concurrency uniqueness. | Remains PARTIAL in W7; no current implementation authorization inferred. | Owner-gated |
+| Task 035 residuals | Owner-run post-Migration-10 regression/concurrency evidence and read-only schema inventory across all environments; confirm generic FX service V1 rate-type scope. The earlier missing-EXCHANGE_CENTER/Jalali-index source residuals are superseded by Migration 10/11. | Remains PARTIAL in W7; no additional schema work is inferred or authorized by W0. | Owner evidence required |
 
 ## Evidence
 - Master Packet blob SHA: `ccca33525f1ab75f185d6503e6b5eaecc8ee5e98`
@@ -87,4 +86,5 @@
 | Date | Change | Evidence | Result |
 |---|---|---|---|
 | 2026-12-13 | Reconciled 12 DONE + 24 identified active Tasks + 2 unresolved dashboard slots; confirmed Task 035 is a W7 delivery Task and DB-DES-036/037 are not Task contracts. | Current Master Packet, §5, §9.33, §9.220 and design documents. | Discovery complete; W0 remains open pending owner decision on 38-vs-36 discrepancy. |
+| 2026-12-13 | Corrected the W0 Task 035 residual summary after current-source review: Migration 10/11 and current models now support EXCHANGE_CENTER and Jalali unique indexes; the owner-reported v13 restore includes that migration by lineage. Remaining W7 evidence is post-migration owner verification, all-environment schema inventory and generic FX service V1 scope. W0 remains preflight only. | Master Packet §9.33 current-source amendment; src/migrations/runner.py; current Market/FX models and adapters; owner §9.59. | Task 035 remains PARTIAL; no W0 implementation performed. |
 | 2026-12-13 | Extended the missing-task search across the full recursive repository tree and complete Master Packet text. No independent Task 036/037 contracts or task-definition artifacts were found; the 036/037 references are design-document references only. | `master` tree at `96eca4bf164774787679a612cff568e811f39b5b`; full Master Packet scan. | Discovery evidence strengthened; no task identity invented and no dashboard count/status changed. Owner disposition is still required to alter the authoritative 38-slot dashboard. |
