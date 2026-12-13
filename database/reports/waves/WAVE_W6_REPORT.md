@@ -20,8 +20,8 @@
 
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
-| 016 | PARTIAL | 4 / 7 (57.1%) | Master Packet §1.3 | Reader→Matcher→Candidate→Admission; scoped shared-BANK catalog/lifecycle and Writer FK; explicit evidence-backed period groups; owner-run regression evidence. Remaining: owner-approved real shared template, complete semantic/temporal mapping plus financial CSV contract, independent later-period workbook acceptance. |
-| 033 | PARTIAL | 6 / 8 (75.0%) | Master Packet §1.3 | 17 tables/15 subtables/94 anchors/60 spans, 17-header crosswalk, shared catalog mapping, merged-range fingerprint matching, exact 60-span DRAFT batch and owner-run tests. Remaining: semantic mapping/approval and independent later-period workbook acceptance. |
+| 016 | PARTIAL | 4 / 7 (57.1%) | Master Packet §1.3 | Reader→Matcher→Candidate→Admission; scoped shared-BANK catalog/lifecycle and Writer FK; explicit evidence-backed period groups; owner-run regression evidence. Remaining: owner-approved real shared template, complete semantic/temporal mapping and approval, independent later-period workbook acceptance. Financial-statement CSV is excluded from canonical financial ingestion V1 by delegated decision D2; if an authoritative AC requires it, it remains unaccepted until formal Master Packet reconciliation. |
+| 033 | PARTIAL | 6 / 8 (75.0%) | Master Packet §1.3 | 17 tables/15 subtables/94 anchors/60 spans, 17-header crosswalk, shared catalog mapping, merged-range fingerprint matching, exact 60-span DRAFT batch and owner-run tests. Remaining: semantic mapping/approval and independent later-period workbook acceptance. Financial-statement CSV is excluded from canonical financial ingestion V1; this does not close an AC that may explicitly require CSV. |
 
 ## DISCOVERY checklist — read-only
 - [x] Verify Task IDs, titles, formal PARTIAL statuses and the 7/8 AC denominators in Master Packet §1.3.
@@ -53,10 +53,10 @@
 | 016 / 033 | Confirm the exact owner-approved common BANK workbook/template revision. Current candidate hash is 552667…; other historical annotation artifacts record 95f94… and 69186…. Confirm whether those are superseded revisions or distinct source packages; do not choose by preference. | Real shared Template registration and approval. | Owner decision required |
 | 016 / 033 | Approve the exact 17 table bounds, 15 partitions, 94 header anchors, 60 extraction spans and merged-range fingerprint contract for the authenticated source revision. | Production TemplateVersion / Matcher acceptance. | Owner approval required |
 | 007 / 022 / 023 → 016 / 033 | Resolve semantic Metric/Dimension, unit, currency, scale, period, duration_basis and reconciliation mapping; DB-ING-010/011 still has zero Metric IDs and the JSON update remains blocked. | Semantic/temporal mapping and canonical ingestion. | W5 owner gate |
-| 016 | Decide whether canonical financial CSV input is in scope and, if yes, provide an explicit source row/period/provenance contract. Market OHLC CSV is not a financial CSV contract. | Task 016 CSV criterion. | Owner decision required |
+| 016 | Financial-statement CSV is excluded from canonical financial ingestion V1. Market/FX CSV remains a separate input domain. If the authoritative Task 016 AC explicitly requires financial CSV, keep that criterion unaccepted/deferred until the Master Packet is explicitly reconciled; do not invent a CSV contract. | Task 016 CSV criterion, if present in its authoritative AC. | Technical scope decision recorded; no AC closed |
 | 016 / 033 | Provide an authenticated independent later-period BANK workbook and source/revision metadata for drift and end-to-end adapter→writer acceptance. | Final two criteria across both Tasks. | Owner evidence required |
 
-## Existing owner-run verification evidence
+## Delegated technical decisions (2026-12-13)\n\nSee [W6 delegated technical decisions](W6_DELEGATED_TECHNICAL_DECISIONS_2026-12-13.md) for the full decision record. In summary: the current candidate hash is the structural review baseline only (not production approval); financial-statement CSV is out of canonical financial ingestion V1; semantic/temporal mapping remains evidence-driven and fail-closed; approved mappings remain versioned/immutable; protected candidate JSON is not rewritten; and independent later-period workbook evidence remains mandatory. None of these decisions increases accepted ACs.\n\n## Existing owner-run verification evidence
 
 - Task 016: owner-reported focused adapter/catalog tests and full project suite (2287 passed in 51.32s, 2026-12-07; Master Packet §9.105/§9.146). These are fixture regression evidence, not real workbook acceptance.
 - Task 033: owner-reported merged-range matcher suite (59 passed, §9.150) and exact 60-span DRAFT batch registration suite (60 passed, §9.152). These use isolated test DB fixtures and do not create an operational DRAFT or approval.
@@ -64,7 +64,7 @@
 
 ## Evidence and changed files
 - **Evidence:** Master Packet §1.3 and §§9.105, 9.146–9.152; DB-ING-003/006; DB-ING-004/005/009/010/011; current shared-BANK catalog, matcher, adapter, lifecycle and canonical writer source.
-- **Changed files:** W6 report and Task Checklist Register only; no source, workbook, candidate JSON, template catalog, schema, migration or database changed.
+- **Changed files in this documentation batch:** W6 report, delegated decision record, and DB Work Log. No Task Checklist Register, Master Packet, source, workbook, candidate JSON, template catalog, schema, migration or database changed.
 - **Verification boundary:** Static document/source review only. No XLSX/CSV workbook was opened by the agent, no tests were run, and no operational database was accessed.
 
 ## Reconciliation history
@@ -72,3 +72,4 @@
 |---|---|---|---|
 | 2026-12-13 | Initial report skeleton created; progress intentionally left NOT BASELINED. | Current Master Packet inventory; Wave plan remains provisional pending W0. | NOT BASELINED |
 | 2026-12-13 | Completed W6 Discovery and baselined authoritative acceptance: Task 016 4/7, Task 033 6/8, pooled 10/15 = 66.7%. Delivery remains blocked by owner-approved template identity/geometry, W5 semantic approval, CSV scope decision and independent later-period workbook. | Master Packet §1.3; DB-ING-003/006 and current candidate evidence. | 66.7% acceptance; Discovery 6/6; Delivery not started |
+\n| 2026-12-13 | Recorded delegated technical decisions: structural candidate baseline only; financial-statement CSV excluded from canonical financial V1; semantic/temporal mapping remains fail-closed and versioned; protected candidate JSON preserved; independent later-period workbook remains required. W6 progress unchanged. | W6 delegated decision record; architecture and DB-DES/DB-ING evidence listed therein. | 66.7% acceptance; no AC closed |\n
