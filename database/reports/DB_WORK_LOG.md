@@ -1477,3 +1477,13 @@
 - **W8 report:** consolidated duplicate owner verification sections into one command; clarified the ten DB_EXIT_001 criteria versus the seven higher-level exit conditions in Master Packet §6; updated historical reconciliation text to distinguish the completed documentation Delivery from still-pending owner/production acceptance.
 - **Progress:** W8 Discovery 6/6; Delivery 5/5; Reconcile 4/6. Acceptance remains NOT BASELINED: Task 019's eight-gap subscore, Task 020's ten global criteria and Task 026's logical clauses are not a common authoritative Task AC denominator.
 - **Verification boundary:** Static source/document review only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database actions were run. No source, ORM, schema, migration definition, database or data changed; no push/merge performed.
+## DB-WL-077 — W2 Task001 package and integrity-test cross-reconciliation (2026-12-13)
+
+- **Wave / Task:** W2; Task 001 / DB-AUD-001 remains PARTIAL.
+- **Package A:** Updated ORM/migration parity matrix to clean v1–v19 and historical-v9 v10–v20. Corrected Jalali enforcement attribution: Migration10/11 adds EXCHANGE_CENTER, unique partial Jalali identity indexes and incomplete-tuple guards; Migration12/13 adds full date-validity triggers. Added current migration16/17, 17/18, 18/19 and 19/20 operations.
+- **Package B:** Added current source crosswalk for `test_schema_integrity_parity.py`: F-02 six NULL/UNKNOWN cases across metadata-created/clean/historical schemas, F-03 default parity across those paths, and F-04 Jalali direct-SQL invalid/incomplete matrix across both lineages. New test source is not owner-run yet.
+- **F-01:** Still no pre-v2 fixture with the three FK columns absent before Migration2; remains a confirmed source-level historical FK gap and owner decision gate.
+- **Final consolidation / Master Packet:** Current Task001 status remains PARTIAL. The report and Master Packet now distinguish source test coverage from owner-run acceptance; complete active schema/caller inventory and installed-schema evidence remain open.
+- **W2 report/checklist:** Updated to reflect current Package A/B lineages and test matrix. No formal status or Task AC denominator changed.
+- **Progress:** W2 Discovery 6/6; Delivery 6/6; Reconcile 4/6; acceptance NOT BASELINED because no complete numbered AC denominator exists for all W2 Tasks.
+- **Safety boundary:** Static source/document review only. No pytest, migration, SQLite/PRAGMA or operational database operation was run. No source code, ORM, migration or database changed.
