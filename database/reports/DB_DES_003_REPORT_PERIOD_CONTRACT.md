@@ -183,3 +183,25 @@ FinancialPeriod باید دو ماهیت زمانی را از هم متمایز 
 تطبیق با شواهد BANK، قراردادهای مصوب YTD/INSTANT، comparative و PIT را از نظر منطقی پشتیبانی می‌کند؛ اما auditهای موجود بعضی ستون‌های Parsian را فقط بر مبنای ساختار Markdown یا annotation تفسیر می‌کنند و workbook در checkout فعلی موجود نیست. نگاشت خاصِ ستون‌های مبهم به دوره یا basis تصویب نمی‌شود.
 
 **وضعیت DB-DES-003:** PARTIAL. منطق temporal نقش‌محور و چنددوره‌ای روشن است؛ remaining gateهای §12 (به‌خصوص کاربردکنندگان و قیود اجرایی، تقویم مالی، metadata ناقص، selector و آزمون پذیرش) همچنان لازم‌اند. این تکمیل هیچ ORM، schema، migration، کد، داده یا تستی را تغییر نمی‌دهد.
+
+## 14. Current-source and physical-parity revalidation — 2026-12-13
+
+The following crosswalk distinguishes the retained legacy period path from the newer canonical Excel path. It does not authorize legacy schema retirement.
+
+### Period identity and assignment
+
+- Legacy FinancialPeriod in src/models/period.py remains Gregorian-date based and is consumed by the legacy normalized-fact/Stage 5 reader in src/forecast/queries.py.
+- Legacy Report.financial_period_id remains non-nullable. src/ingestion/service.py::ingest_codal_report accepts one period_id and assigns it to every RawFinancialFact in that call. This is still inconsistent with the approved per-Fact period contract for multi-period reports.
+- The canonical path is separate: CanonicalReport / CanonicalReportVersion do not impose a single period on the report; each CanonicalFinancialFact has its own period_id, and the writer resolves/creates the corresponding CanonicalFinancialPeriod.
+- src/ingestion/excel/period_assignment.py requires explicit Jalali period groups, evidence references, exact coverage of owned coordinates, and rejects overlap, omissions and out-of-scope coordinates. It does not infer a period from a worksheet title or column position.
+- src/ingestion/canonical_writer.py::_get_or_create_period validates Jalali components and company fiscal-calendar alignment before persistence. src/forecast/canonical_queries.py reads the canonical Jalali period identity.
+
+### Remaining physical integrity gap
+
+CanonicalFinancialPeriod has a unique company/temporal-type/exact-Jalali-start/end identity and basic component/order/month-length CHECK constraints. The CHECK constraints only bound month to 1–12 and day to 1–31; they do not independently enforce month-specific day limits or Jalali leap-year validity for direct SQL writes. The canonical writer validates these components in application code, but direct-SQL schema enforcement is not established by that validation alone. DURATION rows may also have NULL months_length under the current CHECK expression. The physical contract and direct-SQL acceptance need an explicit crosswalk before Task 008 can close.
+
+### PIT and evidence boundary
+
+The current canonical query path applies publication cutoff before quality ranking and fails closed on an equal rank/time tie; the legacy ReportVersion/forecast readers retain older selection behavior and are covered separately in the current DB-AUD-004 addendum. The existing DB-AUD-002 workbook audit is dated 2026-11-08 and records four workbooks; no workbook was opened or reinterpreted for this addendum.
+
+**Status:** Task 008 / DB-DES-003 remains PARTIAL. Logical per-Fact period semantics and a canonical application path are present, but legacy coexistence, direct-SQL Jalali constraints, fiscal-calendar evidence, PIT consumer parity and owner-run acceptance remain open. Static source review only; no code, ORM, schema, migration, database or test was changed or run.
