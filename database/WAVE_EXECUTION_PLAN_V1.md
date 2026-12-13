@@ -28,7 +28,7 @@
 6. Dependency order and shared mutable resource conflicts must be verified in each Wave Discovery. If evidence shows an unsafe dependency, adjust sequencing/membership through documented reconciliation without changing Task Outcomes/ACs.
 7. Wave progress remains NOT BASELINED until every active member Task's complete authoritative AC inventory is reconciled. W0 uses a coverage checklist, not a fabricated AC percentage.
 8. Task status and Wave completion are independent. BLOCKED/PARTIAL criteria remain visible and in progress denominators.
-9. This plan covers the Database Configuration Task inventory represented by the Master Packet's 38-slot dashboard; 36 Task identities are currently locatable and two slots remain unresolved. Other project task registers retain their own authorities and require a separate wave plan.
+9. This plan covers the Database Configuration Task inventory represented by the Master Packet's 38-Task dashboard; all 38 numeric Task identities are now reconciled, including Task 036/DB-IMPL-001 and Task 037/DB-IMPL-003. Other project task registers retain their own authorities and require a separate wave plan.
 
 ## Execution order
 
