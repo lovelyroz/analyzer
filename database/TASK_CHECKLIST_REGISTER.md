@@ -82,6 +82,8 @@
 **Formal status:** PARTIAL · **Wave:** W5
 - [x] Metric identity and separation of Raw Header, Standard Header, Label/Category, Metric and Mapping Rule documented.
 - [x] BANK periodic structural dictionary and sample crosswalk evidence recorded.
+- [x] Revalidated current FinancialMetric/MappingRule/MappingDecision and canonical approval/binding model; writer requires caller-supplied metric/dimension selections and scoped approval.
+- [x] Confirmed DB-ING-010/011 assigns zero canonical Metric IDs; all BANK Metric/Dimension candidates remain non-executable.
 - [ ] Complete semantic row/column mapping and dimension identity/reconciliation.
 - [ ] Obtain valid workbook/hash-linked structural evidence where required.
 - [ ] Resolve ambiguous mappings only through approved owner decisions; preserve fail-closed behavior.
@@ -217,6 +219,8 @@
 **Formal status:** PARTIAL · **Wave:** W5
 - [x] Six-category parent taxonomy and three BANK samples reviewed.
 - [x] Candidate Metric/Dimension register and key NULL/zero/sign/ambiguity rules recorded.
+- [x] Reconciled the 18 Metric / 7 Dimension register as draft-only; six-category taxonomy applies to monthly BANK reports only.
+- [x] Reconfirmed the open semantic set: A28/A29, finance-cost classification, profit/loss sign and dual nature, FX versus net open position, net change versus gross movement, and implicit adjustments.
 - [ ] Resolve ambiguous/dual-nature metrics, sign semantics, A28/A29, finance-cost classification, FX, net change and implicit adjustments.
 - [ ] Complete Metric/Dimension approval and reconciliation.
 - [ ] Expand/close remaining sample coverage; absence of a row is not zero.
@@ -226,6 +230,8 @@
 **Formal status:** PARTIAL · **Wave:** W5
 - [x] 3/6/9/12-month family and BANK dictionary v1.1 with 17 Standard Headers fixed.
 - [x] Parsian title-to-header structural mapping and temporal crosswalk documented.
+- [x] Reconciled DB-ING-010 459-cell candidate: 227 fully classified only across measure/row/temporal roles, 232 candidate/unresolved, zero canonical Metric IDs.
+- [x] Recorded DB-ING-011 report-only review and Farvardin/YTD supplement; machine JSON remains unchanged due approval block and D211 correction is not persisted.
 - [ ] Complete restatement bridge.
 - [ ] Resolve supplementary/multilevel table structures and comprehensive income output defect.
 - [ ] Validate independent 3- and 9-month samples and annual behavior.
