@@ -13,7 +13,7 @@ All supporting database-design documents, audit reports, working checklists, dic
 
 **ORM:** SQLAlchemy
 
-**Repository source migration lineages (snapshot 2026-12-13):** clean install v1–v18; historical-v9 continuation v10–v19. These are source-defined paths only and do not establish the version or integrity of any installed database.
+**Repository source migration lineages (snapshot 2026-12-13):** clean install v1–v19; historical-v9 continuation v10–v20. These are source-defined paths only and do not establish the version or integrity of any installed database. These are source-defined paths only and do not establish the version or integrity of any installed database.
 
 This document is reopened for review. The decisions explicitly recorded as reviewed/approved below are the current working contract; sections not yet audited remain provisional. Earlier V1 / V1.1 / V1.2 references are historical context and do not override the decisions recorded here. The database stores selected canonical financial inputs and minimal provenance, not raw financial statement rows; backend services own runtime calculations and analytical outputs. This contract supports Stages 2–9 without persisting calculated analytical results.
 
