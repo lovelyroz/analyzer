@@ -15,7 +15,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-13 — owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to the current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The consolidated W1 owner test command was supplied in chat on 2026-12-13; owner execution is in progress and no new result has yet been received.
+Latest review: 2026-12-13 — owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to the current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The owner supplied the consolidated W1 result on 2026-12-13: 166 passed / 13 failed / 179 total (2876.79s). All failures were traced to test-fixture setup; test-only corrections are committed on master and the corrected revision requires a fresh owner rerun.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -53,7 +53,7 @@ Latest review: 2026-12-13 — owner-reported **204 passed in 19.57s** for the ex
 
 **تفسیر درصدها:** تنها W6 در حال حاضر مخرج رسمی کامل دارد: Task 016 برابر 4/7 و Task 033 برابر 6/8؛ در مجموع 10/15 = 66.7%. برای W1–W5 و W7–W8، گزارش‌ها صریحاً نبود مخرج رسمی کامل را اعلام می‌کنند؛ بنابراین درصد ساختگی یا میانگین بین موج‌ها ارائه نمی‌شود. W0 نیز موج inventory/control است و درصد پذیرش ندارد.
 
-**وضعیت تست W1 در تاریخ 2026-12-13:** فرمان تجمیعی PowerShell برای Taskهای 013 و 017 در گفتگو به مالک تحویل داده شده است؛ اجرای مالک در جریان است و خروجی هنوز دریافت/بازبینی نشده. نتایج تاریخی 13 passed و 23 passed جایگزین نتیجهٔ اجرای نسخهٔ فعلی نیستند. هیچ نتیجهٔ تست جدیدی در این داشبورد منظور نشده است.
+**وضعیت تست W1 در تاریخ 2026-12-13:** مالک فرمان تجمیعی را اجرا و خروجی **166 passed / 13 failed / 179 total** (2876.79s) را در zErrors.md ارائه کرد. 12 شکست مربوط به پیش‌نیازهای Fixtureهای F-02 و یک شکست مربوط به نام Migration شمارهٔ 19 در Fixture تاریخی v9 بود. هر دو مورد فقط در تست‌ها اصلاح شده‌اند؛ اجرای مجدد نسخهٔ اصلاح‌شده هنوز لازم است. این خروجی هنوز مبنای پذیرش AC یا تغییر درصد W1 نیست.
 
 **جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه همچنان **65.79%** (12 DONE، 26 PARTIAL، صفر OPEN از 38 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
 
