@@ -1,6 +1,6 @@
 # W1 — Integrity parity and model/migration tests
 
-**State:** DISCOVERY IN PROGRESS — delivery not started
+**State:** DELIVERY COMPLETE — OWNER VERIFICATION PENDING
 **Member Tasks:** 013, 017
 **Purpose:** Reconcile integrity semantics, both migration lineages and focused test acceptance evidence.
 
@@ -10,8 +10,8 @@
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | **7 / 7 complete** |
-| Delivery checklist | **3 / 6 complete** |
-| Reconcile checklist | **0 / 6 complete** |
+| Delivery checklist | **6 / 6 complete** |
+| Reconcile checklist | **4 / 6 complete** |
 | Task AC inventory | Task 013: 6 ACs identified; Task 017: authoritative legacy scope located but no numbered AC set exists in current records |
 
 **Calculation rule:** Numeric Wave acceptance progress is withheld because Task 017's authoritative legacy scope is narrative and has no numbered AC denominator. Administrative checklist completion is reported separately and is not an acceptance percentage.
@@ -26,7 +26,7 @@
 | AC | Current evidence/disposition | State |
 |---|---|---|
 | AC1 / F-01 — Actual FK parity or explicit owner-blocked disposition | Three legacy ORM FK declarations are not enforced on the historical ALTER path. Migration 2 is immutable; no rebuild/repair is authorized. Owner decision for a forward-only retrofit is still absent. | BLOCKED — owner decision |
-| AC2 / F-02 — Six NULL/SQL-UNKNOWN variants rejected on INSERT/UPDATE with valid controls across required schema paths | Added a full-schema behavioral matrix for all six invalid variants across metadata-created, clean v1–19 and historical-v9 v10–20 schemas. It asserts both INSERT/UPDATE trigger identities and rejection diagnostics, adds six valid controls, and reapplies the guard helper to exercise idempotency. Existing fail-closed preflight coverage remains in the focused module. Owner execution on this expanded revision is pending. | PARTIAL — expanded test authored; owner verification pending |
+| AC2 / F-02 — Six NULL/SQL-UNKNOWN variants rejected on INSERT/UPDATE with valid controls across required schema paths | Added a full-schema behavioral matrix for all six invalid variants across metadata-created, clean v1–19 and historical-v9 v10–20 schemas. It asserts the INSERT and UPDATE guard triggers exist and both operations reject invalid rows, adds six valid controls, and reapplies the guard helper to exercise idempotency. Existing fail-closed preflight coverage remains in the focused module. Owner execution on this expanded revision is pending. | PARTIAL — expanded test authored; owner verification pending |
 | AC3 / F-03 — CanonicalApproval server-default parity | Expanded raw-SQL omitted-column comparison and ORM client-default regression now cover metadata-created, clean v1–19 and historical-v9 v10–20 schemas. Owner execution on this expanded revision is pending. | PARTIAL — expanded test authored; owner verification pending |
 | AC4 / F-04 — Jalali parity across both lineages | Direct-SQL invalid/incomplete tuple INSERT/UPDATE and valid/impossible leap-boundary cases cover `market_daily` and `fx_rates` on clean v1–19 and historical-v9 v10–20. Earlier owner run reported 13 passed before the current F-02/F-03 expansion; rerun is required for this revision. | PARTIAL — source/test matrix reviewed; current revision unverified |
 | AC5 — Both lineage ledgers/names/endpoints/docs align | Static crosswalk confirms clean runner v1–19 ending `nullable_check_integrity_guards`; historical continuation v10–20 ending `nullable_check_integrity_guards_after_legacy_v9`; tests assert clean sequential versions and exact historical v10–20 names; Architecture §15 matches both endpoints. | Static crosswalk complete; owner-run verification pending |
@@ -68,28 +68,38 @@
 - [x] Complete static crosswalk of Task 013 AC2–AC5 against source, both migration lineages and test assertions; freeze the executable scope while retaining Task 017's non-numbered denominator limitation.
 
 ## DELIVERY checklist
-- [ ] Review the full Task 013 and Task 017 source/test diffs as one coordinated batch.
-- [ ] Add the missing F-02 behavioral matrix for metadata-created, clean v1–19 and historical-v9 v10–v20 schemas, without touching operational databases or immutable migrations.
-- [ ] Correct only evidence-backed source/test/documentation gaps within existing authorization.
-- [ ] Keep F-01 owner-gated; no schema retrofit or migration without explicit decision.
+- [x] Review the Task 013 and Task 017 source/test modules and relevant runner/model/lineage definitions as one coordinated batch.
+- [x] Add the F-02 behavioral matrix for metadata-created, clean v1–19 and historical-v9 v10–20 schemas, including valid controls and repeat-install idempotency, without touching operational databases or immutable migrations.
+- [x] Extend F-03 raw-SQL server-default and ORM client-default checks to historical-v9 continuation; no production source correction was justified.
+- [x] Keep F-01 owner-gated; no schema retrofit or migration was attempted without a separate owner decision.
 - [x] Prepare one consolidated owner-run command covering both Tasks' focused suites.
-- [ ] Perform final static diff/safety review; agent must not run pytest or migrations.
+- [x] Perform final static review of the changed test source and scope boundaries; agent did not run pytest or migrations.
 
 ## RECONCILE checklist
 - [x] Record per-AC evidence and dispositions for Task 013; AC2–AC4 remain pending owner verification, AC1 remains owner-blocked.
 - [x] Document Task 017's authoritative scope source (§9.39) and the absence of a numbered Outcome/AC denominator.
 - [ ] Calculate Task/Wave percentages only after both denominators are complete.
 - [ ] Record exact owner-run command/output and revision when supplied.
-- [ ] Preserve Task 013 and Task 017 formal status as PARTIAL until their criteria justify a change.
-- [ ] Append one consolidated Work Log entry after Wave delivery/reconciliation.
+- [x] Preserve Task 013 and Task 017 formal status as PARTIAL; no formal status change is justified.
+- [x] Append one consolidated Work Log entry after the delivery batch.
 
 ## Blockers and Owner Request Package
 
 | ID | Required owner input / decision | Blocks | State |
 |---|---|---|---|
 | 013 / AC1 | Decide whether to authorize a forward-only SQLite FK retrofit/rebuild design, including orphan handling and preservation requirements. | AC1 only; F-02–F-04 may continue independently. | BLOCKED |
-| 013 / AC2 | No owner decision; test coverage gap identified by static review. | Full metadata + clean + historical-v9 behavioral acceptance. | Delivery required |
+| 013 / AC2–AC4 | No owner decision; expanded full-lineage tests are authored but unverified. | Owner-run focused verification and review of any failures. | Owner verification pending |
 | 017 | No numbered Outcome/AC denominator exists in the currently authoritative §9.39, task report or checklist records. Owner may supply an original external/historical contract if one exists. | W1 numeric acceptance baseline only; executable legacy scope is documented and can proceed. | Source limitation / denominator not baselined |
+
+## Consolidated owner verification request
+
+Run once from the repository root in PowerShell after syncing the current `master` revision:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q --basetemp .pytest_wave_w1 src\\tests\\test_schema_integrity_parity.py src\\tests\\test_migration_12_constraints.py src\\tests\\test_historical_v9_recovery_lineage.py src\\tests\\test_stage1_database_integrity.py src\\tests\\test_task017_model_constraints.py src\\tests\\test_canonical_writer.py src\\tests\\test_template_catalog_repository.py
+```
+
+This single command covers the expanded Task 013 parity matrix, both lineage suites, Stage 1 integrity, Task 017 model/migration tests and adjacent canonical/template regressions. The agent did not run this command. The prior 13-pass and 23-pass results predate the current combined revision and are not evidence for this new test source.
 
 ## Evidence and changed files
 - `database/DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md` — Task 013 Outcome, AC1–AC6, dependencies and safety.
@@ -98,7 +108,7 @@
 - `database/reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md` — Task 017 scope, limits and owner command.
 - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` §§5, 9.39, 9.33 and current Task 013 records.
 - `src/tests/test_schema_integrity_parity.py` — expanded full-schema F-02 matrix and F-03 metadata/clean/historical parity.
-- **Test source changed; no tests/migrations/database operations were run by agent.**
+- **Test source changed; no tests/migrations/database operations were run by agent.** No production source, migration, ORM model or database file changed.
 
 ## Reconciliation history
 
