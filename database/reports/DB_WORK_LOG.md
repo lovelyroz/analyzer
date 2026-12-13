@@ -1341,3 +1341,15 @@
 - No tests, migrations, operational databases or persistent databases were run/opened/modified. No push or merge performed.
 - Baseline Master Packet commit inspected: `cfb551e17b0f44b5a5c34e1b467077ae6cf09819`.
 - Plan commit: `5afe898d5fda4524a7d5aa69e46d11c5d9503332`; final documentation commit in this update: `546edc8ed8caf1ef43c3d7f961a2949d810e8089`.
+
+## 2026-12-13 — W0 inventory reconciliation and Task 035 placement
+
+- Re-read the current Master Packet and its task map/status evidence.
+- Confirmed 12 DONE carry-forward Tasks and 24 identified active Task identities (including Task 035); the dashboard still declares 38 total / 12 DONE / 26 PARTIAL, leaving two undefined slots.
+- Confirmed no authoritative Task 036 or Task 037 Outcome/AC contract in the Master Packet. Repository artifacts DB-DES-036 and DB-DES-037 are design documents, not proof of Task definitions.
+- Searched the Master Packet's task map and current repository task artifacts; the 38-vs-36 identity discrepancy remains unresolved and requires owner clarification. No Task definitions or dashboard correction were fabricated.
+- Verified Task 035 / DB-ING-008 is PARTIAL in Master Packet §9.33, has owner-run focused evidence of 13 passed, and retains two residual boundaries: EXCHANGE_CENTER schema support and physical Jalali-key concurrency uniqueness.
+- Corrected Task 035 delivery membership to W7 (009, 021, 025, 035); W0 performs preflight reconciliation only.
+- Updated Wave Plan, Task Checklist Register, W0 report, W7 report and Wave Reports README.
+- W0 Discovery is complete, but W0 is NOT CLOSED pending owner disposition of the two undefined dashboard slots. Wave progress remains NOT BASELINED.
+- No Master Packet status/dashboard value changed; no code, tests, migrations, operational/persistent databases or data were touched.
