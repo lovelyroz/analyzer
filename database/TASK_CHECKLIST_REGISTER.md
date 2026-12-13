@@ -2,7 +2,7 @@
 
 **Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
 
-**Baseline:** Master Packet snapshot at `cfb551e17b0f44b5a5c34e1b467077ae6cf09819` (2026-12-13). It declares 38 Tasks: 12 DONE / 26 PARTIAL. The task map identifies 36 IDs; 036 and 037 remain unresolved and are not fabricated. All 38 IDs are accounted for in the Wave Plan; W0 carries forward the 12 DONE Tasks without reopening them.
+**Baseline:** Master Packet reconciled on 2026-12-13. It declares 38 Tasks: 12 DONE / 26 PARTIAL. All 38 numeric identities are now accounted for: Task 036 = DB-IMPL-001 (canonical database and Excel Writer; Master Packet §9.45–§9.49) and Task 037 = DB-IMPL-003 (canonical share history; §9.50). These two PARTIAL workstreams were already included in the 26 PARTIAL dashboard count; registering their missing numeric identities does not change the denominator or status score. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
 
 ## Common control checklist — applies to every Task
 
@@ -338,16 +338,26 @@
 - [ ] Restrict generic ingest_fx_rates to V1 types or obtain explicit owner disposition for non-V1 direct callers.
 - [ ] Keep source-defined indexes distinct from proof of installed schema in every environment.
 
-### Task 036 — UNRESOLVED
-**Formal status:** UNRESOLVED inventory placeholder — the dashboard has two more Task slots than the 36 locatable Task identities. No Task 036 contract is present in the Master Packet. DB-DES-036 is a design-document ID, not proof of a Task 036 definition.
-- [ ] Reconcile ID against historical Master Packet entries, owner decisions and task creation history.
-- [ ] Do not invent or execute a Task Contract until the owner-authoritative record is found.
+### Task 036 — DB-IMPL-001 — Canonical database and Excel writer implementation
+**Formal status:** PARTIAL · **Wave:** W8
+- [x] Reconciled identity to Master Packet §9.45–§9.49 and `reports/DB_IMPL_001_CANONICAL_DATABASE_AND_EXCEL_WRITER.md`; this was one of the two implementation workstreams included in the dashboard but omitted from the numbered Task register.
+- [x] Canonical Jalali ORM/schema and additive Migration 9 source exist; legacy tables/rows are preserved and historical alternate-v9 ledger names fail closed.
+- [x] Canonical Excel Writer implements explicit bindings/approvals, report/version/period/fact/provenance persistence, durable STARTED, atomic completion, rollback/FAILED audit, replay/conflict/correction behavior and canonical PIT query.
+- [x] Owner-run focused evidence in the implementation report: 94 successful tests; later owner evidence for conversion and Stage5/6 integration is separately recorded in Master Packet §§9.86, 9.89–9.96.
+- [ ] Reconcile historical `codal_excel_source_metadata` Migration 9 lineage and obtain owner-run read-only inventory for each installed target.
+- [ ] Obtain explicit owner approval and controlled target verification for the clean/historical migration lineage; no agent migration is authorized.
+- [ ] Obtain production workbook, Template, Metric/Dimension, temporal/unit approvals and complete real caller integration.
+- [ ] Reconcile original acceptance scope; no numbered Task AC denominator is registered, so Task/Wave percentages remain NOT BASELINED.
 
-### Task 037 — UNRESOLVED
-**Formal status:** UNRESOLVED inventory placeholder — the dashboard has two more Task slots than the 36 locatable Task identities. No Task 037 contract is present in the Master Packet. DB-DES-037 is a design-document ID, not proof of a Task 037 definition.
-- [ ] Reconcile ID against historical Master Packet entries, owner decisions and task creation history.
-- [ ] Do not invent or execute a Task Contract until the owner-authoritative record is found.
-
+### Task 037 — DB-IMPL-003 — Canonical share-count history implementation
+**Formal status:** PARTIAL · **Wave:** W7
+- [x] Reconciled identity to Master Packet §9.50 and `reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md`; this was the second implementation workstream included in the dashboard but omitted from the numbered Task register.
+- [x] Owner-approved V1 scope preserved: manual total company shares only, effective Jalali date, no historical backfill before software-use start, no share-class split and no CorporateAction/CODAL feed.
+- [x] Append-only canonical observation and software lifecycle models, Migration 11 guards, transactional recording service, UTC recorded-at PIT visibility, explicit correction/supersession chain and canonical history query implemented.
+- [x] Canonical Stage5 weighted-share adapter uses explicit target Jalali range and full-window coverage; no fallback to legacy ShareCountHistory/CorporateAction. Owner-run regression: 405 passed in 712.59s on 2026-11-29.
+- [ ] Integrate `register_share_history_menu_action()` with an actual application host/navigation entrypoint; none is present in the current repository checkout.
+- [ ] Obtain owner-run installed-schema inventory and controlled verification of Migration 11 on each supported target; no agent migration is authorized.
+- [ ] Complete UI/application-host acceptance and reconcile original acceptance scope; no numbered Task AC denominator is registered, so Task/Wave percentages remain NOT BASELINED.
 ### Task 038 — DB-IMPL-002 — Recovery Artifact V1 Milestone A
 **Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution) (8/8)
 - [x] Artifact-only validator for Manifest/Report/Authorization with strict parsing and closed-world schemas.
