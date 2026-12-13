@@ -1309,3 +1309,12 @@
 - **Implementation boundary:** No production model or migration source change was justified by static review at this stage. F-01 remains blocked pending a separate owner decision.
 - **Verification boundary:** Test source was authored by static inspection only. No pytest, migration, SQLite execution, or operational/persistent database access occurred. Owner execution and any resulting fixes remain pending.
 - **Status:** Task 013 remains PARTIAL; no acceptance criterion was closed by test authoring alone.
+
+
+## DB-WL-067 — Task 013 static review: incomplete Jalali tuple coverage (2026-12-13)
+
+- **Task:** 013 / DB-MIG-003.
+- **Review:** Cross-checked the focused test module against the current migration runner and ORM definitions. Confirmed F-02 preflight/trigger names and six predicates; confirmed F-03 `scope_json` is added by migration 10 and both it and `is_active` have server defaults in the respective schema paths; confirmed clean v1–v19 and historical-v9 v10–v20 migration endpoints.
+- **Test refinement:** Extended F-04 direct-SQL coverage to assert that partial Jalali tuples are rejected on both INSERT and UPDATE for both `market_daily` and `fx_rates`, in both migration lineages. This covers the explicit incomplete-tuple contract in addition to impossible dates and leap-year controls.
+- **Verification boundary:** Static source review only. No pytest, migration, SQLite execution, or operational/persistent database access. No production model/migration change was made.
+- **Status:** Task 013 remains PARTIAL; owner-run test results and F-01 owner decision remain outstanding.
