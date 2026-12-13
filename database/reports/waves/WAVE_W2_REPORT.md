@@ -1,6 +1,6 @@
 # W2 — Schema/entity inventory and CODAL readiness
 
-**State:** DISCOVERY COMPLETE WITH OWNER-EVIDENCE BLOCKERS — DELIVERY NOT STARTED  
+**State:** DELIVERY COMPLETE — OWNER EVIDENCE / VERIFICATION PENDING  
 **Member Tasks:** 001, 003, 027  
 **Purpose:** Complete schema, entity/catalog, caller and CODAL readiness inventories with owner-supplied environment evidence.
 
@@ -10,8 +10,8 @@
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
-| Delivery checklist | 0 / 6 |
-| Reconcile checklist | 0 / 5 |
+| Delivery checklist | 5 / 5 |
+| Reconcile checklist | 4 / 6 |
 | Task AC inventory | Task 001: narrative acceptance/closure gates in supporting decision report; Tasks 003 and 027: no numbered AC set in current authoritative records |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
@@ -33,19 +33,19 @@
 - [x] Freeze the read-only Wave Contract and consolidate the Owner Request Package.
 
 ## DELIVERY checklist
-- [ ] Execute the complete frozen Wave Contract as one coordinated batch.
-- [ ] Verify each finding against current source before changing anything.
-- [ ] Complete all independently executable in-scope outcomes together.
-- [ ] Review full diff, scope boundaries and regression risks.
-- [ ] Provide exact owner-run test commands; do not run owner-reserved tests.
+- [x] Execute the frozen static-review contract as one coordinated batch across Tasks 001, 003 and 027.
+- [x] Verify each finding against current source before changing anything; stale audit claims were separated from current implementation.
+- [x] Complete independently executable source crosswalks and current-source revalidation; owner-only schema/catalog/source evidence remains explicitly gated.
+- [x] Review documentation diff, scope boundaries, dependency conflicts and regression risks; no source/schema/migration change was warranted in these audit Tasks.
+- [x] Provide one consolidated owner-run test command; do not run owner-reserved tests.
 
 ## RECONCILE checklist
-- [ ] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
-- [ ] Update Task % only from complete, authoritative AC denominators and verified evidence.
-- [ ] Recalculate Wave % using the documented pooled-AC formula.
-- [ ] Record exact owner test command/output and verification date, if supplied.
-- [ ] Record residual blockers, owner decisions and out-of-scope backlog.
-- [ ] Reconcile formal status/AC in Master Packet only when justified; append one Work Log entry.
+- [x] Update each Task's checklist state and current evidence in TASK_CHECKLIST_REGISTER.md.
+- [x] Leave Task percentages unchanged because no complete formal numbered AC denominator exists for all three members.
+- [ ] Recalculate Wave % using the documented pooled-AC formula after denominator reconciliation and owner evidence.
+- [ ] Record exact owner test output and verification date when supplied; command is prepared below.
+- [x] Record residual blockers, previously settled owner decisions and out-of-scope backlog.
+- [x] Preserve formal PARTIAL statuses; no Master Packet status change is justified at this stage, and append the coordinated Work Log entry.
 
 ## Blockers and Owner Request Package
 
@@ -56,6 +56,16 @@
 | 027 | Provide a sanitized representative supported Excel/CSV source and its source/revision identity metadata, plus owner-run output for the agreed focused integration path. | Evidence of production-ready canonical ingestion and source-specific acceptance. | Owner evidence required |
 | 027 / Task 001 | No migration, table removal, legacy backfill, or Raw/Normalized/Derived disposition is authorized by these audit Tasks. Any such implementation requires its own approved design and owner authorization. | Any schema/data implementation beyond read-only audit. | Explicit scope boundary |
 
+## Consolidated owner verification request
+
+Run once from the repository root in PowerShell after syncing the current `master` revision:
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q --basetemp .pytest_wave_w2 src\\tests\\test_task017_model_constraints.py src\\tests\\test_stage1_database_integrity.py src\\tests\\test_historical_v9_recovery_lineage.py src\\tests\\test_migration_12_constraints.py src\\tests\\test_schema_integrity_parity.py src\\tests\\test_company_registration_ui.py src\\tests\\test_company_fiscal_calendar_service.py src\\tests\\test_company_fiscal_calendar.py src\\tests\\test_company_fiscal_year.py src\\tests\\test_canonical_writer.py src\\tests\\test_excel_adapter.py src\\tests\\test_excel_canonical_ingestion_integration.py src\\tests\\test_excel_canonical_input.py src\\tests\\test_excel_source_reader.py src\\tests\\test_excel_template_catalog.py src\\tests\\test_excel_template_matching.py src\\tests\\test_canonical_ingestion_admission.py src\\tests\\test_template_catalog_repository.py src\\tests\\test_stage1_database_architecture.py
+```
+
+This combined command covers the current Company/Industry onboarding and fiscal-calendar behavior, canonical Excel reader/admission/writer/readback, template/approval integration, and the Task 001 schema/lineage regression modules reused from W1. It does not supply owner-only installed-schema or catalog-data evidence. The agent did not run this command.
+
 ## Evidence and changed files
 - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` §§4.3–4.5, Phase A Task 001/003/027 entries, §§9.223–9.228 and §9.86 (the §9.86 Task 027 reference is Canonical Forecast work and is not conflated with DB-AUD-006).
 - `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md` and `DB_AUD_001_TEST_COVERAGE_RISK_MATRIX_V1.md` — existing Packages A/B; not re-executed.
@@ -63,7 +73,7 @@
 - `database/reports/DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md` — Task 003 owner decisions and residuals.
 - `database/reports/DB_AUD_006_CODAL_PIPELINE_IMPLEMENTATION_READINESS_AUDIT.md`, `DB_AUD_013_EXCEL_CANONICAL_PERSISTENCE_READINESS.md`, `DB_AUD_014_NORMALIZED_DERIVED_FACT_CONSUMER_AUDIT.md` and `DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md` — earlier audits and retirement boundary; their pre-writer statements are superseded by the current `ingest_excel_source()` / `write_canonical_plan()` implementation and current test source.
 - Current source reviewed: entity model, Company onboarding/fiscal-calendar services, Industry seed script, CODAL raw persistence facade, Excel adapter/reader/admission, `ingest_excel_source()` / `write_canonical_plan()` orchestration, canonical writer, UI shell, adapter-boundary integration test and full synthetic writer/readback test.
-- **Changed files:** W2 report only (Discovery record); no source, tests, Master Packet, schema, migration or data changed.
+- **Changed files:** `database/reports/waves/WAVE_W2_REPORT.md`; `database/reports/DB_AUD_013_EXCEL_CANONICAL_PERSISTENCE_READINESS.md` (current-source addendum); `database/TASK_CHECKLIST_REGISTER.md`; and the coordinated Work Log entry. No source, tests, Master Packet status, schema, migration or data changed.
 - **Verification boundary:** Static GitHub source/document review only. No tests, migrations, SQLite/PRAGMA or operational/persistent/backup/staging/recovery database operations were run.
 
 ## Reconciliation history
