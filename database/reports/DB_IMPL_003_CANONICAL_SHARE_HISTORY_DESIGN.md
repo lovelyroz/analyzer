@@ -168,3 +168,12 @@ Added Jalali ordinal/day-span functions and aware-UTC-to-`Asia/Tehran` cutoff co
 | Reachable application action | No current host calls the hook. Contract is: future shell supplies its existing `tk.Menu` and live `tk.Misc` parent and calls `register_share_history_menu_action(menu, parent)` during initialization; shell owns root/event loop/lifecycle/database. |
 
 No host could be integrated because none exists in this checkout. The UI correction changes no schema, service contract or stored data. No test, migration, real DB access, use-start entry or production observation was performed by the agent. Owner-reported 405-pass result remains the latest recorded regression. DB-IMPL-003 remains **PARTIAL** pending an actual host/navigation integration.
+
+## Current migration-lineage and installed-target reconciliation — 2026-12-13
+
+- Current source lineage maps this implementation to clean Migration11 `canonical_share_history` and historical-v9 Migration12 `canonical_share_history_after_legacy_v9`.
+- The owner-reported restored target inventory in Master Packet §9.59 reaches historical-v9 v13 but explicitly reports all current canonical share-history tables absent. Therefore that restore does not establish that this Task's historical Migration12 was applied; do not infer installation from the version number alone.
+- The owner 405-pass regression is fixture/test evidence for service, PIT, Stage5 weighted-share and menu-hook behavior. It is not installed-schema evidence and does not create production observations.
+- The application checkout still has no root/navigation host; `register_share_history_menu_action()` remains a registration hook awaiting an actual host.
+
+**Status remains PARTIAL.** Any deployment of clean Migration11 / historical-v9 Migration12 requires target-specific read-only inventory, verified backup/preservation review and explicit owner authorization. No migration or database was run/accessed by the agent.
