@@ -1,4 +1,4 @@
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -x  --basetemp .pytest_wave_w1_diag -k "duration-basis or zero-fallback-value or duration-control or zero-fallback-control" src\tests\test_schema_integrity_parity.py
+(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -x --basetemp .pytest_wave_w1_diag -k "duration-basis or zero-fallback-value or duration-control or zero-fallback-control" src\tests\test_schema_integrity_parity.py
 =============================================== test session starts ================================================
 platform win32 -- Python 3.12.9, pytest-9.1.1, pluggy-1.6.0
 rootdir: D:\winprojects\analyzer
@@ -10,10 +10,10 @@ src\tests\test_schema_integrity_parity.py ..E
 ====================================================== ERRORS ======================================================
 _____ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[metadata-duration-basis] _____
 
-self = <sqlalchemy.engine.base.Connection object at 0x000002BDB9A97CB0>
-dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002BDB9A54A40>
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002BDB9A177A0>
-statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002BDB9A17890>
+self = <sqlalchemy.engine.base.Connection object at 0x000002359BEA7140>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000235A0134D70>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000235A01B0950>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x00000235A01B12E0>
 parameters = [(1, 'F02_TEST_1', 'F02 test 1')]
 
     def _exec_single_context(
@@ -140,15 +140,15 @@ parameters = [(1, 'F02_TEST_1', 'F02 test 1')]
 .venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002BDB9A54A40>
-cursor = <sqlite3.Cursor object at 0x000002BDBAA93C40>
-statement = "INSERT INTO financial_metrics (metric_id,metric_code,metric_name,category,value_type,flow_or_stock) VALUES (?,?,?,'TEST','CURRENCY_IRR','FLOW')"
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000235A0134D70>
+cursor = <sqlite3.Cursor object at 0x000002359EE8D840>
+statement = "INSERT INTO financial_metrics (metric_id,metric_code,metric_name,category,value_type,flow_or_stock,sign_convention) VALUES (?,?,?,'TEST','CURRENCY_IRR','FLOW','NATURAL')"
 parameters = (1, 'F02_TEST_1', 'F02 test 1')
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002BDB9A177A0>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000235A01B0950>
 
     def do_execute(self, cursor, statement, parameters, context=None):
 >       cursor.execute(statement, parameters)
-E       sqlite3.IntegrityError: NOT NULL constraint failed: financial_metrics.sign_convention
+E       sqlite3.IntegrityError: NOT NULL constraint failed: financial_metrics.is_derived
 
 .venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
 
@@ -156,7 +156,7 @@ The above exception was the direct cause of the following exception:
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[metadata-duration-basis]>>
 tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_wave_w1_diag/test_f02_null_variants_are_rej0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002BDB9A55010>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000235A01343E0>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -178,8 +178,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002BDB9A55010>
             for metric_id in range(1, 5):
 >               connection.execute(text(
                     "INSERT INTO financial_metrics "
-                    "(metric_id,metric_code,metric_name,category,value_type,flow_or_stock) "
-                    "VALUES (:id,:code,:name,'TEST','CURRENCY_IRR','FLOW')"
+                    "(metric_id,metric_code,metric_name,category,value_type,flow_or_stock,sign_convention) "
+                    "VALUES (:id,:code,:name,'TEST','CURRENCY_IRR','FLOW','NATURAL')"
                 ), {
                     "id": metric_id,
                     "code": f"F02_TEST_{metric_id}",
@@ -204,21 +204,21 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
     self.dialect.do_execute(
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002BDB9A54A40>
-cursor = <sqlite3.Cursor object at 0x000002BDBAA93C40>
-statement = "INSERT INTO financial_metrics (metric_id,metric_code,metric_name,category,value_type,flow_or_stock) VALUES (?,?,?,'TEST','CURRENCY_IRR','FLOW')"
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x00000235A0134D70>
+cursor = <sqlite3.Cursor object at 0x000002359EE8D840>
+statement = "INSERT INTO financial_metrics (metric_id,metric_code,metric_name,category,value_type,flow_or_stock,sign_convention) VALUES (?,?,?,'TEST','CURRENCY_IRR','FLOW','NATURAL')"
 parameters = (1, 'F02_TEST_1', 'F02 test 1')
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002BDB9A177A0>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x00000235A01B0950>
 
     def do_execute(self, cursor, statement, parameters, context=None):
 >       cursor.execute(statement, parameters)
-E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) NOT NULL constraint failed: financial_metrics.sign_convention
-E       [SQL: INSERT INTO financial_metrics (metric_id,metric_code,metric_name,category,value_type,flow_or_stock) VALUES (?,?,?,'TEST','CURRENCY_IRR','FLOW')]
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) NOT NULL constraint failed: financial_metrics.is_derived
+E       [SQL: INSERT INTO financial_metrics (metric_id,metric_code,metric_name,category,value_type,flow_or_stock,sign_convention) VALUES (?,?,?,'TEST','CURRENCY_IRR','FLOW','NATURAL')]
 E       [parameters: (1, 'F02_TEST_1', 'F02 test 1')]
 E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
 
 .venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
 ============================================= short test summary info ==============================================
-ERROR src/tests/test_schema_integrity_parity.py::test_f02_null_variants_are_rejected_on_full_supported_schemas[metadata-duration-basis] - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) NOT NULL constraint failed: financial_metrics.sign_conve...
+ERROR src/tests/test_schema_integrity_parity.py::test_f02_null_variants_are_rejected_on_full_supported_schemas[metadata-duration-basis] - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) NOT NULL constraint failed: financial_metrics.is_derived
 !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!
-==================================== 2 passed, 35 deselected, 1 error in 13.05s ==
+==================================== 2 passed, 35 deselected, 1 error in 14.62s =
