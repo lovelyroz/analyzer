@@ -21,6 +21,8 @@
 ### Task 001 — DB-AUD-001 — Schema and database-path inventory
 **Formal status:** PARTIAL · **Wave:** W2
 - [x] Initial ORM/schema and migration inventory; selected downstream consumer review recorded.
+- [x] Reused existing Packages A/B and final consolidation decision; retained formal PARTIAL status.
+- [x] Identified that Package A's clean v1–18 / historical-v9 v10–19 endpoints predate the current v19/v20 lineage; Task 013 W1 crosswalk is reusable as a delta after owner verification.
 - [ ] Complete exhaustive FK/unique/check/index inventory and exact ORM ↔ DDL crosswalk for both lineages.
 - [ ] Complete read/write/import/caller/downstream inventory, including remaining FX and dynamic references.
 - [ ] Obtain owner-supplied read-only installed-schema evidence for each relevant environment.
@@ -37,9 +39,11 @@
 ### Task 003 — DB-AUD-003 — Entity/Industry audit
 **Formal status:** PARTIAL · **Wave:** W2
 - [x] Initial read-only review of Entity/Industry models, migration runner and CODAL resolution recorded.
+- [x] Revalidated the 2026-11-19 owner decisions: Company V1 field boundary, seven Industry codes, versioned/idempotent seed, and global ticker uniqueness. No decisions are re-asked.
+- [x] Confirmed current-source gaps: ticker UNIQUE absent; legacy Company fields and Industry parent FK remain; seed is unversioned, does not detect drift and suppresses exceptions.
 - [ ] Inventory all readers/writers, API/DTO paths and catalog lifecycle.
 - [ ] Obtain evidence of actual catalog/data state from the owner.
-- [ ] Resolve legacy-field retention and lifecycle questions through explicit owner decisions.
+- [x] Resolve legacy-field retention and lifecycle questions through explicit owner decisions; any physical removal/change still requires a separate approved migration plan.
 - [ ] Reconcile all original ACs.
 
 ### Task 004 — DB-AUD-004 — Report/ReportVersion/PIT audit
@@ -241,6 +245,8 @@
 ### Task 027 — DB-AUD-006 — CODAL canonical implementation readiness audit
 **Formal status:** PARTIAL · **Wave:** W2
 - [x] Current CODAL adapter/pipeline, DTO, writer, ReportVersion/Period and mapping evidence reviewed.
+- [x] Revalidated PDF retirement and the current `ingest_excel_source()` → `write_canonical_plan()` orchestration; synthetic writer/readback integration test exists. Older DB-AUD-006/013 statements that no canonical writer exists are superseded by current source.
+- [x] Confirmed the desktop UI shell has no ingestion entrypoint in the inspected tree; do not claim a complete production caller inventory from this limited finding.
 - [ ] Complete call-site/dynamic-reference inventory.
 - [ ] Obtain schema/data and source-revision evidence from authorized owner-run sources.
 - [ ] Reconcile migration/legacy boundaries before any removal or schema change.
