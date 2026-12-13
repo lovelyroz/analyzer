@@ -33,6 +33,16 @@ def nullable_guard_db(tmp_path):
             "CREATE TABLE company_table_template_version "
             "(id INTEGER PRIMARY KEY, status TEXT, approved_by TEXT, retired_by TEXT)"
         )
+    # Seed valid Metric identities for direct-SQL fact fixtures. The full
+    # clean and historical lineages enforce conversion-policy parity through
+    # Migration 17; metadata-only schemas do not install that policy trigger.
+    with engine.begin() as connection:
+        for metric_id in range(1, 5):
+            connection.execute(text(
+                "INSERT INTO financial_metrics "
+                "(metric_id,metric_code,metric_name,category,value_type,flow_or_stock) "
+                "VALUES (:id,:code,:name,'TEST','CURRENCY_IRR','FLOW')"
+            ), {"id": metric_id, "code": f"F02_TEST_{metric_id}", "name": f"F02 test {metric_id}"})
     migration_runner._apply_nullable_integrity_guards(engine)
     yield engine
     engine.dispose()
@@ -333,26 +343,34 @@ F02_BEHAVIOR_CASES = (
         "trg_f02_duration_basis_insert",
         "INSERT INTO canonical_financial_facts "
         "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
-        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
-        "VALUES (1,1,1,1,1,'DURATION','YTD',5,'REPORTED_VALUE','SOURCE_REPORTED','UNIT','IRR','1')",
+        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale,"
+        "scenario,value_conversion_policy) "
+        "VALUES (1,1,1,1,1,'DURATION','YTD',5,'REPORTED_VALUE','SOURCE_REPORTED','UNIT','IRR','1',"
+        "'BASE','BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1')",
         "UPDATE canonical_financial_facts SET duration_basis=NULL WHERE fact_id=1",
         "INSERT INTO canonical_financial_facts "
         "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
-        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
-        "VALUES (2,2,2,2,2,'DURATION',NULL,5,'REPORTED_VALUE','SOURCE_REPORTED','UNIT','IRR','1')",
+        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale,"
+        "scenario,value_conversion_policy) "
+        "VALUES (2,2,2,2,2,'DURATION',NULL,5,'REPORTED_VALUE','SOURCE_REPORTED','UNIT','IRR','1',"
+        "'BASE','BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1')",
     ),
     (
         "zero-fallback-value",
         "trg_f02_zero_fallback_value_insert",
         "INSERT INTO canonical_financial_facts "
         "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
-        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
-        "VALUES (1,1,1,1,1,'INSTANT',NULL,0,'ZERO_FALLBACK','ZERO_FALLBACK','UNIT','IRR','1')",
+        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale,"
+        "scenario,value_conversion_policy) "
+        "VALUES (1,1,1,1,1,'INSTANT',NULL,0,'ZERO_FALLBACK','ZERO_FALLBACK','UNIT','IRR','1',"
+        "'BASE','BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1')",
         "UPDATE canonical_financial_facts SET value_integer=NULL WHERE fact_id=1",
         "INSERT INTO canonical_financial_facts "
         "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
-        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
-        "VALUES (2,2,2,2,2,'INSTANT',NULL,NULL,'ZERO_FALLBACK','ZERO_FALLBACK','UNIT','IRR','1')",
+        "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale,"
+        "scenario,value_conversion_policy) "
+        "VALUES (2,2,2,2,2,'INSTANT',NULL,NULL,'ZERO_FALLBACK','ZERO_FALLBACK','UNIT','IRR','1',"
+        "'BASE','BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1')",
     ),
     (
         "industry-code",
@@ -464,12 +482,16 @@ F02_VALID_CONTROL_SQL = (
     "VALUES (3,1,'INSTANT',1404,1,3,1404,1,3,0)",
     "INSERT INTO canonical_financial_facts "
     "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
-    "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
-    "VALUES (3,3,3,3,3,'DURATION','YTD',5,'REPORTED_VALUE','SOURCE_REPORTED','UNIT','IRR','1')",
+    "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale,"
+    "scenario,value_conversion_policy) "
+    "VALUES (3,3,3,3,3,'DURATION','YTD',5,'REPORTED_VALUE','SOURCE_REPORTED','UNIT','IRR','1',"
+    "'BASE','BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1')",
     "INSERT INTO canonical_financial_facts "
     "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
-    "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
-    "VALUES (4,4,4,4,4,'INSTANT',NULL,0,'ZERO_FALLBACK','ZERO_FALLBACK','UNIT','IRR','1')",
+    "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale,"
+    "scenario,value_conversion_policy) "
+    "VALUES (4,4,4,4,4,'INSTANT',NULL,0,'ZERO_FALLBACK','ZERO_FALLBACK','UNIT','IRR','1',"
+    "'BASE','BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1')",
     "INSERT INTO company_table_template "
     "(template_id,scope_type,company_id,industry_code,report_type_id,created_at,created_by) "
     "VALUES ('valid-industry','INDUSTRY',NULL,'BANK','R',CURRENT_TIMESTAMP,'test')",
