@@ -96,7 +96,7 @@
 Run once from the repository root in PowerShell after syncing the current `master` revision:
 
 ```powershell
-.\\.venv\\Scripts\\python.exe -m pytest -q --basetemp .pytest_wave_w1 src\\tests\\test_schema_integrity_parity.py src\\tests\\test_migration_12_constraints.py src\\tests\\test_historical_v9_recovery_lineage.py src\\tests\\test_stage1_database_integrity.py src\\tests\\test_task017_model_constraints.py src\\tests\\test_canonical_writer.py src\\tests\\test_template_catalog_repository.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w1 src\tests\test_schema_integrity_parity.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_stage1_database_integrity.py src\tests\test_task017_model_constraints.py src\tests\test_canonical_writer.py src\tests\test_template_catalog_repository.py
 ```
 
 This single command covers the expanded Task 013 parity matrix, both lineage suites, Stage 1 integrity, Task 017 model/migration tests and adjacent canonical/template regressions. The agent did not run this command. The prior 13-pass and 23-pass results predate the current combined revision and are not evidence for this new test source.
