@@ -410,6 +410,11 @@ def test_f02_null_variants_are_rejected_on_full_supported_schemas(
             "SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=:name"
         ), {"name": trigger_name}).first()
     assert trigger_exists is not None
+    update_trigger = trigger_name.replace("_insert", "_update")
+    with f02_lineage_engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT 1 FROM sqlite_master WHERE type='trigger' AND name=:name"
+        ), {"name": update_trigger}).first() is not None
 
     with f02_lineage_engine.begin() as connection:
         connection.exec_driver_sql(seed_sql)
@@ -441,12 +446,14 @@ F02_VALID_CONTROL_SQL = (
     "VALUES ('valid-industry','INDUSTRY',NULL,'BANK','R',CURRENT_TIMESTAMP,'test')",
     "INSERT INTO company_table_template_version "
     "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
-    "template_sha256,template_schema_version,created_at,created_by) "
-    f"VALUES (3,'T3',1,'v1','DRAFT','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test')",
+    "template_sha256,template_schema_version,created_at,created_by,approved_at,approved_by,approval_ref) "
+    f"VALUES (3,'T3',1,'v1','APPROVED','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test',"
+    "CURRENT_TIMESTAMP,'owner','approval')",
     "INSERT INTO company_table_template_version "
     "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
-    "template_sha256,template_schema_version,created_at,created_by) "
-    f"VALUES (4,'T4',1,'v1','DRAFT','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test')",
+    "template_sha256,template_schema_version,created_at,created_by,retired_at,retired_by) "
+    f"VALUES (4,'T4',1,'v1','RETIRED','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test',"
+    "CURRENT_TIMESTAMP,'owner')",
 )
 
 
