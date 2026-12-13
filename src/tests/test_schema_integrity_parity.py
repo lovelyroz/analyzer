@@ -209,6 +209,13 @@ def test_jalali_guards_reject_invalid_direct_sql_insert_and_update(
                 "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) "
                 "VALUES (8004,1404,12,30)"
             )
+            partial_update_sql = (
+                "UPDATE market_daily SET jalali_month=NULL WHERE company_id=8001"
+            )
+            partial_insert_sql = (
+                "INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) "
+                "VALUES (8005,1404,1,NULL)"
+            )
         else:
             connection.exec_driver_sql(
                 "INSERT INTO fx_rates(jalali_year,jalali_month,jalali_day,currency_from,currency_to,rate,rate_type) "
@@ -229,6 +236,13 @@ def test_jalali_guards_reject_invalid_direct_sql_insert_and_update(
                 "INSERT INTO fx_rates(jalali_year,jalali_month,jalali_day,currency_from,currency_to,rate,rate_type) "
                 "VALUES (1404,12,30,'EUR','USD',1,'FREE_MARKET')"
             )
+            partial_update_sql = (
+                "UPDATE fx_rates SET jalali_month=NULL WHERE fx_rate_id=1"
+            )
+            partial_insert_sql = (
+                "INSERT INTO fx_rates(jalali_year,jalali_month,jalali_day,currency_from,currency_to,rate,rate_type) "
+                "VALUES (1404,1,NULL,'EUR','USD',1,'FREE_MARKET')"
+            )
         with pytest.raises(DBAPIError):
             connection.exec_driver_sql(update_sql)
         with pytest.raises(DBAPIError):
@@ -236,4 +250,8 @@ def test_jalali_guards_reject_invalid_direct_sql_insert_and_update(
         connection.exec_driver_sql(valid_sql)
         with pytest.raises(DBAPIError):
             connection.exec_driver_sql(impossible_sql)
+        with pytest.raises(DBAPIError):
+            connection.exec_driver_sql(partial_update_sql)
+        with pytest.raises(DBAPIError):
+            connection.exec_driver_sql(partial_insert_sql)
     engine.dispose()
