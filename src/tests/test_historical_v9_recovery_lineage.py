@@ -56,6 +56,8 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (16, "template_catalog_mutation_hardening_after_legacy_v9"),
         (17, "canonical_value_conversion_policy_after_legacy_v9"),
         (18, "shared_bank_template_scope_after_legacy_v9"),
+        (19, "forecast_output_persistence_removed_final_after_legacy_v9"),
+        (20, "nullable_check_integrity_guards_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {

@@ -1,0 +1,133 @@
+# DB-MIG-003 — Task Architecture and Execution Contract V1
+
+**Date:** 2026-12-13  
+**Status:** Design baseline recorded; Task 013 remains PARTIAL.
+
+## 1. Outcome
+
+Deliver Database Integrity Parity: ORM metadata, clean-install migrations, historical-v9 continuation, and database-enforced direct-SQL behavior must agree for the approved integrity scope. Any incompatibility that cannot safely be resolved under current migration policy must remain an explicit owner decision, not be hidden by a workaround. Source edits, migration version changes, or test authoring alone do not constitute acceptance.
+
+## 2. Authority
+
+1. Owner-approved decisions and normative Database Architecture.
+2. This Task Architecture for Task 013 scope and acceptance.
+3. DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md for official status.
+4. DATABASE_CURRENT_STATE.md for navigation.
+5. Audit reports and reply_db.md as supporting evidence.
+6. DB_WORK_LOG.md as execution history.
+
+Conflicts stop only the affected workstream until the owner resolves them. Audit observations do not create new contracts.
+
+## 3. Scope
+
+### F-01 — Migration-2 foreign keys (decision-gated)
+
+Three legacy columns are declared as ORM foreign keys but Migration 2's legacy ALTER path does not establish actual FK metadata/enforcement:
+
+- financial_metrics.parent_metric_id → financial_metrics.metric_id, ON DELETE SET NULL
+- normalized_financial_facts.raw_fact_id → raw_financial_facts.raw_fact_id
+- normalized_financial_facts.mapping_decision_id → mapping_decisions.mapping_decision_id
+
+Migration 2 is immutable. Under current authorization, no table rebuild, data rewrite/deletion, or silent orphan repair is allowed. Triggers are not equivalent to actual SQLite FK metadata/enforcement. F-01 is BLOCKED pending a separate owner decision approving a forward-only retrofit design covering rebuild policy, preservation of data/indexes/triggers, orphan handling, FK actions, and both lineages. Do not implement a speculative retrofit. This block does not stop F-02–F-04.
+
+### F-02 — NULL / SQL-UNKNOWN integrity
+
+Prove direct-SQL INSERT and UPDATE rejection for all six invalid combinations:
+1. INSTANT with months_length=NULL.
+2. DURATION with duration_basis=NULL.
+3. ZERO_FALLBACK with value_integer=NULL.
+4. INDUSTRY scope with industry_code=NULL.
+5. APPROVED with approved_by=NULL.
+6. RETIRED with retired_by=NULL.
+
+Cover valid controls and metadata-created, clean-migration, and historical-v9-migration schemas. If existing CHECK constraints cannot safely be amended, use forward-only guards consistent with established patterns. Preflight must fail before guard installation if existing rows violate the invariant. No row rewriting/deletion/normalization. Replays must be idempotent.
+
+### F-03 — CanonicalApproval server-default parity
+
+Metadata and migration schema must agree on server defaults: is_active=1 and scope_json='{}'. Preserve ORM client-side defaults and existing migration behavior. Compare raw SQL inserts omitting both fields across metadata-created and migration-created schemas; verify values and ordinary ORM writes. Add no migration if migration schema is already correct.
+
+### F-04 — Jalali parity
+
+Do not presume a defect. Inspect Migration 12 and its historical-v9 counterpart and resulting triggers. Add direct-SQL behavioral tests for market_daily and fx_rates in both final lineages: incomplete tuple, impossible date, leap-year boundary, invalid INSERT and invalid UPDATE. Compare behavior. Add a migration only if tests/source demonstrate a real gap.
+
+### Lineage contract
+
+- Clean lineage: 1–19; v19 nullable_check_integrity_guards.
+- Historical-v9 continuation: 10–20; v19 forecast_output_persistence_removed_final_after_legacy_v9; v20 nullable_check_integrity_guards_after_legacy_v9.
+
+These are distinct source-defined paths and do not prove any installed database version. Keep migration names, ledger assertions, and documentation aligned.
+
+## 4. Acceptance criteria
+
+| ID | Acceptance | Evidence |
+|---|---|---|
+| AC1 / F-01 | Actual FK parity implemented only under separately approved retrofit, or explicitly BLOCKED by owner decision. | Owner decision; if approved, migration design and PRAGMA/FK/orphan/delete tests. |
+| AC2 / F-02 | All six NULL variants rejected on INSERT/UPDATE; valid controls accepted. | Direct-SQL matrix for metadata and both final lineages; preflight/idempotency tests. |
+| AC3 / F-03 | Server defaults match between ORM metadata and migration schema. | Omitted-column SQL insert comparison and ORM regression. |
+| AC4 / F-04 | Jalali behavior equivalent across both lineages. | Direct-SQL invalid/valid INSERT/UPDATE and leap-year boundary tests. |
+| AC5 | Both ledgers, names, endpoints and docs align. | Exact ledger assertions and Architecture §15. |
+| AC6 | Evidence and owner-run verification are accurately reported. | Focused owner test result and criterion reconciliation; no unsupported PASS. |
+
+"Implemented" is not "tested"; "test authored" is not "test passed". PASS requires reviewed evidence. F-01 may remain BLOCKED without blocking independent criteria.
+
+## 5. Dependencies and constraints
+
+- F-01 requires a separate explicit owner decision before retrofit/rebuild implementation.
+- F-02–F-04 proceed independently.
+- New migrations must be justified by a demonstrated gap, forward-only, lineage-specific, preflighted, idempotent, and at most one additional version per affected lineage unless owner approves a revised design.
+- Never edit immutable historical migrations.
+- No operational/local persistent/backup/staging/recovery DB access; no tehran_stock.db access; no operational migration or database operation.
+- Disposable SQLite test fixtures only. Agent does not run pytest or migrations; owner runs tests.
+- No destructive rebuild, data rewrite/deletion, silent orphan repair, weakened assertions, or unrelated edits.
+- Preserve user changes; inspect branch/HEAD/worktree before local implementation.
+- No push/merge. Repository edits/commits require explicit owner authorization. This authorization does not authorize database operations or test execution.
+- Do not edit/clear zErrors.md unless a new current unresolved error warrants it.
+
+## 6. Execution sequence
+
+1. Inspect branch, HEAD, worktree, authority docs and current source; preserve user changes.
+2. Reconcile each F-01–F-04 finding; distinguish defects from coverage gaps.
+3. Keep F-01 gated; complete independent safe work.
+4. Create src/tests/test_schema_integrity_parity.py with the complete F-02–F-04 matrix.
+5. Align all affected ledger/version assertions and architecture references.
+6. Review preflight atomicity, idempotency, valid controls and both lineages.
+7. Agent performs source review only; does not run pytest or migrations.
+8. Give owner one exact focused command and explicitly state tests were not run by agent.
+9. After owner returns results, reconcile AC1–AC6 in Master Packet/Work Log. Task stays PARTIAL while any criterion is unverified or blocked.
+
+## 7. Owner verification command
+
+Use only after the named module exists:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task013_integrity src\tests\test_schema_integrity_parity.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_stage1_database_integrity.py src\tests\test_task017_model_constraints.py src\tests\test_canonical_writer.py src\tests\test_template_catalog_repository.py
+```
+
+This is a proposed focused command, not evidence of execution or success.
+
+## 8. Reusable execution-prompt contract
+
+Every Task 013 execution prompt must include, without weakening:
+- Mission: deliver Database Integrity Parity; continue independent actionable work, not audit-only.
+- Authority: read this document, Architecture §15, Master Packet Task 013, Current State and relevant audit reports.
+- Initial state: inspect branch/HEAD/worktree; preserve all existing changes; identify files before editing.
+- F-01 gate: no Migration 2 edits, rebuild, trigger-as-FK substitute, or retrofit without separate owner approval.
+- F-02: six exact NULL cases; direct SQL INSERT/UPDATE; valid controls; preflight; no data rewrite.
+- F-03: metadata/migration server-default parity.
+- F-04: behavioral Jalali parity in both lineages; no migration absent demonstrated gap.
+- Lineages: clean 1–19 and historical-v9 10–20; preserve names and ledger; do not infer installed DB state.
+- Tests: author consolidated parity module; do not weaken assertions; agent runs no pytest/migration; owner receives exact command.
+- Safety: no operational or persistent DB access; disposable fixtures only; no push/merge; no destructive/unrelated changes.
+- Documentation: keep source lineage references aligned; never advance official criteria/status without evidence.
+- Final report: changed files; AC1–AC6 as PASS/PARTIAL/BLOCKED/NOT VERIFIED with evidence; migration changes; tests written vs run; owner decisions; exact command; state "Tests were not run by the agent. Owner execution is pending." when applicable.
+
+## 9. Baseline at approval
+
+- F-01 BLOCKED; owner decision required.
+- F-02 initial source implementation exists; consolidated direct-SQL proof incomplete.
+- F-03 server-default metadata change exists; parity test evidence absent.
+- F-04 shared Jalali helper exists; historical-v9 behavioral coverage incomplete.
+- AC5 source endpoints are clean v19 / historical-v9 v20; the stale historical ledger assertion and Architecture §15 snapshot are corrected alongside this spec.
+- AC6 owner execution pending; test_schema_integrity_parity.py absent at review time.
+
+**Task 013 remains PARTIAL.** This specification accepts no technical criterion. No pytest, migration, SQLite or operational database was run/opened during this design update.

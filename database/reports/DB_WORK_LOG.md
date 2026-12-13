@@ -1289,3 +1289,14 @@
 - **Master Packet updates:** replaced stale cached-formula acceptance; corrected §3.12 Company master fields to the exact four-field contract; added the newer CODAL monetary-scale rule next to the older integer precision policy.
 - **Retirement:** removed the temporary alignment review file and its README navigation link. DB-WL-063 remains as historical record that the review occurred; its artifact reference now states that the file was retired after incorporation.
 - **Boundaries:** no code, ORM, migration, tests, SQLite database, or operational data changed; no tests or migrations were run. Task statuses and dashboard counts were not changed.
+
+
+## DB-WL-065 — Task 013 architecture and execution-prompt redesign (2026-12-13)
+
+- **Task:** 013 / DB-MIG-003.
+- **Outcome:** Created DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md as the single task-specific design reference, consolidating Outcome, authority, F-01 decision gate, F-02 NULL matrix, F-03 server-default parity, F-04 Jalali parity, AC1–AC6, dependencies, safety, execution sequence, owner command and reusable prompt contract.
+- **Architecture decision:** F-01 remains BLOCKED pending an explicit owner decision for any actual SQLite FK retrofit/rebuild. F-02–F-04 remain independently actionable. A trigger is not accepted as an actual FK substitute.
+- **Lineage reconciliation:** source-defined clean endpoint is v19; historical-v9 endpoint is v20. The historical-v9 ledger assertion now includes v19 forecast_output_persistence_removed_final_after_legacy_v9 and v20 nullable_check_integrity_guards_after_legacy_v9. Architecture §15 now states clean 1–19 and historical-v9 10–20.
+- **Official status:** Task 013 remains PARTIAL. No acceptance criterion or dashboard count was advanced by this design/documentation update.
+- **Verification boundary:** Static GitHub source/document review and edits only. No pytest, migration, SQLite DDL, local/operational/backup/staging/recovery database access, or data operation. Owner test execution remains pending; src/tests/test_schema_integrity_parity.py was not created in this phase.
+- **Next:** Implement/review consolidated F-02–F-04 parity tests and source corrections justified by them; keep F-01 gated until a separate owner decision is recorded.
