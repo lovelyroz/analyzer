@@ -1513,3 +1513,12 @@
 - **Remaining gates:** Historical `codal_excel_source_metadata` Migration9 lineage remains unrecovered; owner target inventory and controlled deployment are pending. Production Template/Metric/Dimension/temporal approvals, real workbook acceptance and CODAL-specific caller integration are not proven. Generic `ingest_excel_source()` is not evidence that legacy `ingest_codal_report()` is wired to the canonical Writer.
 - **W8 progress:** Discovery 7/7; Delivery 6/6; Reconcile 4/6; acceptance NOT BASELINED because Task 019 gap score, Task 020 global exit criteria and Task 036 implementation clauses are not a common formal AC denominator.
 - **Safety:** No tests, migrations, SQLite/PRAGMA or database operations were run by the agent. No source, schema or data changed.
+## DB-WL-015 — W6 delegated technical decisions and report reconciliation (2026-12-13)
+
+- **Tasks:** 016 / DB-ING-003 and 033 / DB-ING-006.
+- **Outcome:** Recorded delegated technical decisions in `database/reports/waves/W6_DELEGATED_TECHNICAL_DECISIONS_2026-12-13.md` and reconciled the living W6 report.
+- **Decisions:** Current Parsian candidate hash is a structural review baseline only, not production approval; financial-statement CSV is excluded from canonical financial ingestion V1 (Market/FX CSV is unaffected); semantic/temporal mapping remains evidence-driven and fail-closed; approved mappings remain scoped/versioned/immutable; protected candidate JSON is not rewritten; independent later-period workbook evidence remains mandatory.
+- **Acceptance:** W6 remains 10/15 (66.7%); Task 016 remains 4/7 PARTIAL and Task 033 remains 6/8 PARTIAL. No AC was closed, removed, or weakened. If Task 016's authoritative AC explicitly requires financial CSV, it remains unaccepted until the Master Packet is explicitly reconciled.
+- **Verification boundary:** Documentation-only. No source, ORM, schema, migration, seed, candidate JSON, workbook, database, or production catalog changed or was accessed. No tests or migrations were run.
+- **Changed files:** delegated decision record, `WAVE_W6_REPORT.md`, and this Work Log.
+- **Baseline promotion:** Not proposed. No Master Packet status/progress change; no merge to `master`.
