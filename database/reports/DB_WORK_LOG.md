@@ -1435,3 +1435,13 @@
 - **Progress:** W5 Discovery 6/6; Delivery 5/5; Reconcile 4/6. Acceptance percentage remains NOT BASELINED because no complete formal numbered AC denominator exists for the three Tasks.
 - **Changed artifacts:** WAVE_W5_REPORT.md; DB_STD_002_003_CROSS_TASK_RECONCILIATION_2026-11-19.md addendum; Master Packet descriptions for Tasks 007/022/023; TASK_CHECKLIST_REGISTER.md; this Work Log.
 - **Safety boundary:** No workbook, candidate JSON, source, ORM, test, schema, migration, database or data changed. No tests, migrations or database operations were run. No push/merge performed.
+## DB-WL-074 — W6 shared BANK Template and Excel Adapter discovery (2026-12-13)
+
+- **Wave / Tasks:** W6; Task 016 / DB-ING-003 and Task 033 / DB-ING-006. Both formal statuses remain PARTIAL.
+- **Authoritative acceptance baseline:** Master Packet §1.3 gives Task 016 = 4/7 and Task 033 = 6/8. The W6 pooled denominator is 15 ACs, with 10 met: 10/15 = 66.7%. Administrative Discovery/Delivery/Reconcile checklists are tracked separately.
+- **Task 016:** Existing Reader→Matcher→Candidate→Admission, persistent shared-BANK Catalog/lifecycle, Writer FK, explicit evidence-backed period groups and owner-run regression are accepted. Remaining: owner-approved real shared Template, semantic/temporal mapping plus financial CSV contract, independent later-period workbook acceptance.
+- **Task 033:** Candidate definition records 17 tables, 15 subtables, 94 header anchors and 60 exact spans; 17 title crosswalk, shared-BANK catalog mapping, merged-range fingerprints and exact 60-span DRAFT batch have owner-run fixture evidence (59 and 60 passes respectively). Remaining: semantic mapping/approval and independent later-period workbook acceptance.
+- **Provenance gate:** Current candidate workbook hash 552667… is not owner-approved; historical annotation artifacts contain different hashes 95f94… and 69186…. No hash was selected by preference. Candidate JSON/Template remains CANDIDATE_ONLY_NOT_APPROVED; no operational DRAFT or approval was created.
+- **Dependencies:** W5 Tasks 007/022/023 semantic catalog and mapping approval are hard prerequisites for W6 semantic delivery. Owner confirmation of the exact common BANK workbook/template, CSV scope and independent later-period source is also required.
+- **Progress:** W6 Discovery 6/6; Delivery 0/5; Reconcile 0/6; acceptance 10/15 = 66.7%.
+- **Safety boundary:** Read-only report/source review only. No XLSX/CSV workbook was opened, no candidate JSON or source was changed, no tests/migrations/database operations were run. No push/merge performed.
