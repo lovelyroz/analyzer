@@ -401,3 +401,28 @@ Counts نهایی باید با نتیجهٔ commit سازگار باشند. د�
 - کلیدهای اقتصادی مستند: MarketDaily برابر Company + تاریخ جلالی؛ FX برابر تاریخ جلالی + جفت ارز + rate_type. payload متفاوت روی کلید موجود بدون evidence revision معتبر conflict/review می‌ماند؛ overwrite و last-arrival-wins مجاز نیست. fingerprint scope، revision ranking و conflict winner نهایی تصویب نشده‌اند.
 
 برای ماتریس و closure register نهایی به DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md §19 و خلاصهٔ Master Working Packet §9.30 مراجعه شود. §13.8 همچنان test plan پیشنهادی است، نه ادعای اجرای تست یا سیاست implementation نهایی؛ acceptance criteria §11 نیز به‌تنهایی evidence اجرای کد نیست. DB-DES-005 همچنان PARTIAL است و هیچ feed با این note production-ready اعلام نمی‌شود. این یادداشت مستنداتی است؛ کد، ORM، schema، migration، database و داده تغییر نکرده و تستی اجرا نشده است.
+
+## 14. Current service crosswalk — 2026-12-13
+
+This addendum supersedes the older §13 observations that Market and FX validation errors were partially committed. Current source and test assertions were re-reviewed; no tests were executed for this addendum.
+
+### Current Market and FX behavior
+
+- src/ingestion/common/atomic.py::create_started_run refuses a Session with pending caller changes, commits STARTED independently, and returns a durable run ID. If STARTED cannot be persisted, it attempts a separate FAILED audit and refuses ingestion.
+- src/ingestion/market/ingestion.py::ingest_ohlc_csv collects parser, identity, duplicate/conflict and value errors before persistence. Any hard error rolls back the complete batch and records FAILED using the same Run; only a clean batch commits MarketDaily rows and COMPLETED together.
+- src/ingestion/service.py::ingest_fx_rates uses the same durable STARTED / whole-batch validation / rollback / FAILED pattern. FX XLSX adapters delegate to this service.
+- src/tests/test_market_fx_atomic_ingestion.py includes invalid-row whole-batch rejection, duplicate/replay/conflict behavior, commit-failure rollback, sanitized failure audit and STARTED-audit failure. These current-source behaviors supersede the older partial-acceptance findings in §§13.2–13.4.
+
+### Current Excel canonical behavior
+
+- src/ingestion/canonical_writer.py::ingest_excel_source commits a durable STARTED IngestionRun before adapter/admission work, then invokes the template repository, approval gate, adapter/admission and write_canonical_plan.
+- write_canonical_plan persists the report version and all canonical facts/provenance in one transaction and marks the same Run COMPLETED within that transaction. On failure, canonical writes roll back and the Run is marked FAILED separately.
+- src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback covers the synthetic reader→matcher→admission→writer→readback path. Owner-run results for this module are recorded in DB_TEST_002; they are temporary SQLite fixture evidence, not production database acceptance.
+
+### Remaining CODAL and manual-entry gaps
+
+- Legacy src/ingestion/service.py::ingest_codal_report still creates STARTED in the caller transaction rather than committing it independently. On failure it rolls back that STARTED row and creates a new FAILED row, rather than transitioning the same durable Run. It accepts missing codal_tracking_id, does not compare content fingerprint on replay, marks the newest-ingested version current without publication chronology, and assigns one period_id to all RawFinancialFact rows.
+- src/ingestion/share_history.py::record_share_observation is a caller-owned manual transaction and does not create an IngestionRun. Its treatment as a manual audited action versus an ingestion unit still needs explicit reconciliation; no CorporateAction batch writer was established in this review.
+- IngestionRun stores records_found/inserted/updated/failed and error_log. Duplicate/invalid counts are currently serialized in error_log summaries and returned in service result objects, not dedicated structured columns. Whether this satisfies the contract's cross-feed audit requirement remains a design/reconciliation item.
+
+**Status:** DB-DES-005 / Task 010 remains PARTIAL. Current Market/FX and Excel canonical paths materially satisfy whole-batch atomicity in source and focused tests, but CODAL durable-run/replay/chronology behavior, Share/CorporateAction boundaries, audit count schema and complete caller/test inventory remain open. Static review only; no tests, migration or database operation was run.
