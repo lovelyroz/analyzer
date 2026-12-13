@@ -1,6 +1,6 @@
 # W7 — Market/FX/Share standards
 
-**State:** DISCOVERY COMPLETE — DELIVERY EVIDENCE PENDING  
+**State:** DELIVERY COMPLETE — OWNER EVIDENCE / VERIFICATION PENDING  
 **Member Tasks:** 009, 021, 025, 035  
 **Purpose:** Close Market/FX/Share feed semantics, publication/revision, calendar/provenance and intake contracts.
 
@@ -10,8 +10,8 @@
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
-| Delivery checklist | 0 / 6 |
-| Reconcile checklist | 0 / 5 |
+| Delivery checklist | 5 / 5 |
+| Reconcile checklist | 4 / 6 |
 | Task AC inventory | Tasks 009/021/025/035: narrative task scopes; no complete numbered Master Packet AC denominator |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The four member Tasks are reported separately. Task 035 remains PARTIAL; its known schema and concurrency residuals must not be treated as authorized implementation work. The three stage checklists are reported separately.
@@ -20,10 +20,10 @@
 
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
-| 009 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
-| 021 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
-| 025 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
-| 035 | PARTIAL | NOT BASELINED | TBD | Application-level atomic ingestion accepted by focused owner test (13 passed); residuals: EXCHANGE_CENTER schema support and physical Jalali concurrency uniqueness remain owner-gated. [ ] Extract exact authoritative ACs; [ ] map each residual to AC; [ ] dependency/evidence review |
+| 009 | PARTIAL | NOT BASELINED | Narrative logical contract | Current source/migration10 provides EXCHANGE_CENTER and Jalali unique indexes; owner v13 restore includes migration10 by lineage. Feed publication/availability/revision and Share/CorporateAction boundaries remain open. |
+| 021 | PARTIAL | NOT BASELINED | Narrative input-type inventory | MarketDaily field semantics and two FX types are owner-approved; FREE_MARKET sample/provenance, Market publication/revision and Share/CorporateAction input methods remain open. |
+| 025 | PARTIAL | NOT BASELINED | Narrative non-financial Feed standards | MarketDaily adapter matches approved Close/Volume/No/Value allowlist; FX XLSX adapter restricts to FREE_MARKET/EXCHANGE_CENTER. Generic FX service still accepts extra types beyond V1; no Feed profile is activated. |
+| 035 | PARTIAL | NOT BASELINED | Narrative atomic-ingestion task; no numbered Master Packet AC set | Historical EXCHANGE_CENTER/Jalali-index residuals are superseded by Migration10/11. Owner 13-pass test predates migration10; post-migration regression/concurrency and all-environment schema evidence remain. |
 
 ## DISCOVERY checklist — read-only
 - [x] Verify Task IDs, titles and formal PARTIAL statuses against Master Packet and Task Checklist Register.
@@ -49,11 +49,13 @@
 - [x] Update Master Packet/W0 descriptive evidence while preserving all formal PARTIAL statuses; append one Work Log entry.
 
 ## Blockers and Owner Request Package
-| ID | Required owner input / decision | Blocks AC | State |
+
+| ID | Required owner input / decision | Blocks | State |
 |---|---|---|---|
-| 035-A | EXCHANGE_CENTER persistence support requires explicit schema/migration authorization. | Relevant Task 035 AC | Owner-gated |
-| 035-B | DB-enforced Jalali-key concurrency uniqueness requires explicit schema decision. | Relevant Task 035 AC | Owner-gated |
-| — | Additional owner input to be identified during Discovery | — | Not assessed |
+| 009 / 021 / 025 | Provide MarketDaily source publication/availability and revision/correction evidence, source script identity, EXCHANGE_CENTER artifact/profile linkage and timestamps, and an authenticated FREE_MARKET sample with unit/calendar/provenance. | Feed activation and PIT/revision acceptance. | Owner evidence required |
+| 021 / 025 | Decide V1 intake method, effective/announcement date semantics, source identity and correction policy for ShareCountHistory and CorporateAction. | Share/CorporateAction standard and ingestion boundary. | Owner decision required |
+| 035 / FX | Confirm generic FX service must be restricted to FREE_MARKET and EXCHANGE_CENTER for V1, or document intended non-V1 direct callers and separate authorization. | V1 Feed scope and fail-closed API boundary. | Owner decision required |
+| 035 / migration10 | Provide owner-run post-Migration10 regression/concurrency output and full installed-schema inventory for every environment; the prior 13-pass run predates migration10. | Physical uniqueness and EXCHANGE_CENTER acceptance. | Owner evidence required |
 
 ## Consolidated owner verification request
 
@@ -73,3 +75,4 @@ This command covers the current Market/FX adapter, whole-batch atomicity, Jalali
 | Date | Change | Evidence | Wave % after update |
 |---|---|---|---|
 | 2026-12-13 | Added Task 035 as a W7 delivery member after W0 verified its formal PARTIAL status and residual boundaries. | Master Packet §9.33; W0 reconciliation. | NOT BASELINED |
+| 2026-12-13 | Completed W7 current-source reconciliation: Migration10/11 supersedes old EXCHANGE_CENTER/Jalali-index gaps; current adapters match approved fields/types; generic FX service extra-type scope and Feed provenance/Share/CorporateAction remain open. | DB-DES-004/DB-STD-005/DB-ING-008 addenda; Master Packet §9.33; current models/adapters. | NOT BASELINED |
