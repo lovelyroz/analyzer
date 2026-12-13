@@ -2,7 +2,7 @@
 
 ## Status
 
-Task 017 is **PARTIAL**. Focused SQLite coverage for declared model constraints and Migration Runner behavior has been added. The owner has not run the new tests. The full Jalali-period contract, supported legacy schema matrix, and production-database behavior remain unproven.
+Task 017 remains **PARTIAL**. Focused SQLite coverage for declared model constraints and Migration Runner behavior has been added. The Master Packet records the owner's execution of the focused command with **23 passed in 76.32s**. This supersedes the earlier statement that owner execution was pending. The full Jalali-period contract, supported legacy schema matrix, and production-database behavior remain unproven.
 
 ## Coverage added
 
@@ -42,6 +42,6 @@ Owner reported **51 passed in 1.59s**. Task 016 remains PARTIAL because approved
 - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
 - `reply.md`
 
-## PROMPT 5 persistent template lifecycle tests — 2026-12-03
+## PROMPT 5 persistent template lifecycle tests â€” 2026-12-03
 
 Added owner-run repository/lifecycle tests for persistent resolution, draft rejection, prior-version retirement, company/report uniqueness, clean and historical migration lineage, and preflight failure preservation. Per PROMPT 5 these tests were authored but not executed. Suggested owner commands are listed in the handoff report and use unique `--basetemp` directories.
