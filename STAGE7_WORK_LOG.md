@@ -62,4 +62,54 @@
 - Task 029-A and 029-C remain blocked by missing approved effective-date evidence contract/authentic vintages; 029-D and 029-E require their own approved methodology/source evidence.
 - No agent batch has yet run under this workflow.
 
+### ST7-WL-003 — P35/T4 six-failure review
+
+**Date / batch:** 2026-12-13 / current `prompt.md` batch.  
+**Task linkage:** 029 · S7-T007 (context only; remains PARTIAL).
+
+**Intended outcome:** Resolve the six owner-reported failures while preserving historical fail-closed behavior and meaningful Engine coverage.
+
+**Files inspected and reason:** `prompt.md` (scope, baseline, and stop rules); `WORKFLOW_RULES.md` (ownership and test policy); `reply.md`, `zErrors.md`, `STAGE7_WORK_LOG.md` (prior evidence and report state); `STAGE7_MASTER_WORKING_PACKET.md` (read-only task traceability); `src/valuation/parameters.py` (selection, validation, consumption, snapshot APIs); `src/valuation/engine.py` (selection order); `src/tests/test_stage7_valuation.py` (the six named tests and their expectations).
+
+**Actions and evidence:**
+- Confirmed the prompt reports the owner's 2026-12-12 result as 6 failed / 125 passed. The D9 timestamp failure is not among the six current names.
+- Inspected each named test. Five tests (four P35 and one T4) invoke Engine with synthetic dated `TEST/*` registries and expect successful results. The remaining invalid-payload test expects Engine to reach payload validation, but the date-evidence guard runs first.
+- Confirmed the existing `consume_parameter_set` API can test invalid payloads and snapshots independently. It does not preserve the original Engine-level assertions that custom thresholds affect alerts and scenario weights.
+- Two proposed test rewrites were rejected by automatic review because they replaced those Engine-level assertions with consumer-level checks. No rejected change was applied. Re-read the named test definitions afterward and confirmed they remain unchanged.
+- Updated the stale baseline in `prompt.md`, added the owner-reported baseline and analysis to `zErrors.md` (which was empty at inspection), and appended this outcome to `reply.md` and this work log.
+
+**Files changed:** `prompt.md`, `reply.md`, `zErrors.md`, `STAGE7_WORK_LOG.md`. No source or test code changed.
+
+**Tests:** None run by the agent, as required. Owner command: `python -m pytest src/tests/test_stage7_valuation.py -q`.
+
+**Unresolved blocker:** Current contracts provide no approved way to select a custom parameter version for Engine calculations while accurately stating PIT limitations. Historical selection remains fail-closed. The six failures are therefore unresolved; the owner-reported count is not independently reproduced.
+
+**Proposed Master Packet reconciliation:** None. Keep Task 029 / S7-T007 PARTIAL. Reconcile only after an approved Engine-level version-selection contract and fresh owner-run test evidence are available.
+
 **Proposed Master Packet reconciliation:** None. Experimental proposal only; no official Task criterion, status, dependency, or dashboard changed.
+
+### ST7-WL-004 — Explicit-key Engine selection with no PIT claim
+
+**Date / batch:** 2026-12-13 / continuation of current `prompt.md` batch.  
+**Task linkage:** 029 · S7-T007 (context only; remains PARTIAL).
+
+**Intended outcome:** Preserve Engine-level regression assertions for custom parameter payloads while keeping date-based historical selection fail-closed.
+
+**Files inspected and reason:** `src/valuation/engine.py` (selection order, governing timestamp, output metadata); `src/valuation/parameters.py` (existing exact-key resolver and selector); `src/tests/test_stage7_valuation.py` (six failing tests and call arguments). These paths were already listed in `reply.md` before inspection.
+
+**Implementation:**
+- Added optional `parameter_version_key` to the valuation Engine and parameter selector. It resolves the exact key using the existing `resolve_parameter_set` API and errors for unknown keys; it does not compare or infer historical eligibility from `effective_from`.
+- Explicit-key provenance reports `mode=EXPLICIT_VERSION_KEY`, `point_in_time_selection_applied=false`, and `historical_parameter_verification=NOT_VERIFIED_EXPLICIT_VERSION`. It states temporal validity/PIT eligibility were not verified. Combining `parameter_version_key` with `parameter_as_of` raises `ValueError`.
+- Kept the date-based path and its fail-closed behavior unchanged.
+- Updated the five successful-result Engine tests to select their synthetic test payload by exact key; changed the invalid-payload test to reach production validation by exact key. The calculation, alert/scenario-weight, snapshot, isolation, and determinism assertions remain on Engine. Added checks for unverified provenance, date-based fail-closed behavior, conflicting inputs, and an unknown key. Renamed two tests so they no longer claim as-of behavior.
+- Updated `prompt.md`, `reply.md`, and `zErrors.md` to distinguish the pre-repair owner baseline from the current unverified code state.
+
+**Files changed:** `src/valuation/parameters.py`, `src/valuation/engine.py`, `src/tests/test_stage7_valuation.py`, `prompt.md`, `reply.md`, `zErrors.md`, `STAGE7_WORK_LOG.md`.
+
+**Tests:** Not run by the agent, per `prompt.md`. The 6 failed / 125 passed result is the owner's pre-change baseline and does not verify this implementation. Owner command: `python -m pytest src/tests/test_stage7_valuation.py -q`.
+
+**Static validation:** Parsed the three changed Python files with Python's `ast` module; all parsed successfully. No application code or tests were executed.
+
+**Remaining risks/blockers:** The behavior is not test-verified until the owner reruns the suite. Exact-key selection intentionally says nothing about historical validity; callers must not interpret `effective_from` as proof. Task 029 / S7-T007 remains PARTIAL pending test evidence and official review.
+
+**Proposed Master Packet reconciliation:** None in this work log. Do not change official status until the owner supplies the new run and ChatGPT reviews it.

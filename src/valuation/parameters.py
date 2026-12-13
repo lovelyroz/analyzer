@@ -655,10 +655,14 @@ def consume_parameter_set(version: ParameterSetVersion) -> ConsumedParameters:
 def select_parameter_set_for_valuation(
     parameter_registry: Optional[ParameterRegistry] = None,
     parameter_as_of: Optional[datetime] = None,
+    parameter_version_key: Optional[str] = None,
 ) -> Tuple[ParameterSetVersion, Dict[str, object]]:
     """Choose the parameter set for one valuation, with truthful provenance.
 
-    * Neither argument supplied (legacy): fixed Genesis snapshot, labelled
+    * ``parameter_version_key`` supplied: resolve that exact key from the
+      selected registry. This is explicit version selection only; it does not
+      verify effective-date evidence or claim point-in-time validity.
+    * Neither registry nor as-of argument supplied (legacy): fixed Genesis snapshot, labelled
       ``FIXED_GENESIS_LEGACY`` and ``point_in_time_selection_applied=False``.
       This never claims historical validity.
     * Either argument supplied: explicit effective-dated selection through
@@ -670,6 +674,27 @@ def select_parameter_set_for_valuation(
     unresolved R8/D9 decision, so the as-of instant is never inferred here; the
     caller supplies it and provenance records it as caller-supplied.
     """
+    if parameter_version_key is not None:
+        if not isinstance(parameter_version_key, str) or not parameter_version_key.strip():
+            raise ValueError("parameter_version_key must be a non-empty string.")
+        if parameter_as_of is not None:
+            raise ValueError(
+                "parameter_version_key cannot be combined with parameter_as_of; "
+                "explicit version selection does not perform PIT selection."
+            )
+        registry = DEFAULT_REGISTRY if parameter_registry is None else parameter_registry
+        version = resolve_parameter_set(parameter_version_key, registry)
+        return version, {
+            "mode": "EXPLICIT_VERSION_KEY",
+            "point_in_time_selection_applied": False,
+            "as_of_requested": None,
+            "as_of_source": None,
+            "module_constants_modified_since_import": None,
+            "caveat": (
+                "The caller selected this exact version_key. Effective-date validity "
+                "and point-in-time eligibility were NOT verified."
+            ),
+        }
     if parameter_registry is None and parameter_as_of is None:
         live_values = {r.parameter_name: r.parameter_value for r in _genesis_records()}
         import_values = {r.parameter_name: r.parameter_value for r in GENESIS_VERSION.records}

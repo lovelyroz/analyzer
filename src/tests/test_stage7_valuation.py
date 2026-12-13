@@ -1890,7 +1890,7 @@ def test_p33_as_of_overlap_raises_ambiguity():
 
 
 # ---------------------------------------------------------------------------
-# Final P35 — parameter consumption, explicit as-of selection, provenance.
+# Final P35 — parameter consumption, explicit version-key selection, provenance.
 # All tests go through the public ValuationEngine.calculate_valuation entry
 # point. Synthetic versions are clearly labelled TEST/* and are never registered
 # in DEFAULT_REGISTRY.
@@ -1985,7 +1985,7 @@ def test_p35_default_genesis_is_stable_after_scalar_and_nested_constant_mutation
     assert result.metadata["parameter_selection"]["module_constants_modified_since_import"] is True
 
 
-def test_p35_as_of_selection_governs_calculation_and_snapshot_matches(monkeypatch):
+def test_p35_explicit_version_key_governs_calculation_without_pit_claim(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     v1 = _p35_version("TEST/V1", datetime(2025, 1, 1))
     v2 = _p35_version(
@@ -1993,28 +1993,40 @@ def test_p35_as_of_selection_governs_calculation_and_snapshot_matches(monkeypatc
         overrides={"VALUATION_THRESHOLDS.expensive_base_upside": -50.0, "MODEL_VERSION": "TEST_MODEL_V2"},
     )
     registry = _p35_registry(v1, v2)
-    # D9: the effective data cutoff (not a separate as-of) governs selection.
-    historical = _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2025, 6, 1))
-    current = _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2026, 6, 1))
+    v1_result = _p35_call(parameter_registry=registry, parameter_version_key="TEST/V1")
+    v2_result = _p35_call(parameter_registry=registry, parameter_version_key="TEST/V2")
     # The selected set changes the classification (parameter genuinely consumed).
-    assert historical.valuation_status == "EXPENSIVE"
-    assert current.valuation_status == "FAIR"
-    assert historical.metadata["parameter_set_version"] == "TEST/V1"
-    assert current.metadata["parameter_set_version"] == "TEST/V2"
-    # Future-effective V2 never leaks into the historical valuation.
-    assert historical.metadata["parameter_snapshot"]["VALUATION_THRESHOLDS.expensive_base_upside"] == 0.0
-    assert historical.model_version == "STAGE7_V1"
+    assert v1_result.valuation_status == "EXPENSIVE"
+    assert v2_result.valuation_status == "FAIR"
+    assert v1_result.metadata["parameter_set_version"] == "TEST/V1"
+    assert v2_result.metadata["parameter_set_version"] == "TEST/V2"
+    # The explicitly requested V1 is used; no historical eligibility is inferred.
+    assert v1_result.metadata["parameter_snapshot"]["VALUATION_THRESHOLDS.expensive_base_upside"] == 0.0
+    assert v1_result.model_version == "STAGE7_V1"
     # Snapshot agrees with the consumed value and identity of the selected set.
-    assert current.metadata["parameter_snapshot"]["VALUATION_THRESHOLDS.expensive_base_upside"] == -50.0
-    assert current.model_version == "TEST_MODEL_V2"
-    selection = current.metadata["parameter_selection"]
-    assert selection["mode"] == "AS_OF_EFFECTIVE_DATED"
-    assert selection["point_in_time_selection_applied"] is True
-    assert selection["as_of_requested"] == "2026-06-01T00:00:00+00:00"
-    assert selection["as_of_source"] == "EFFECTIVE_DATA_CUTOFF"
+    assert v2_result.metadata["parameter_snapshot"]["VALUATION_THRESHOLDS.expensive_base_upside"] == -50.0
+    assert v2_result.model_version == "TEST_MODEL_V2"
+    selection = v2_result.metadata["parameter_selection"]
+    assert selection["mode"] == "EXPLICIT_VERSION_KEY"
+    assert selection["point_in_time_selection_applied"] is False
+    assert selection["as_of_requested"] is None
+    assert selection["as_of_source"] is None
     assert selection["effective_from"] == "2026-01-01T00:00:00+00:00"
-    assert selection["data_cutoff_used_for_parameter_selection"] is True
+    assert selection["data_cutoff_used_for_parameter_selection"] is False
+    assert selection["historical_parameter_verification"] == "NOT_VERIFIED_EXPLICIT_VERSION"
+    assert "NOT verified" in selection["caveat"]
     assert selection["module_constants_modified_since_import"] is None
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2026, 6, 1))
+    with pytest.raises(ValueError, match="cannot be combined"):
+        _p35_call(
+            parameter_registry=registry,
+            parameter_version_key="TEST/V2",
+            parameter_as_of=datetime(2026, 6, 1),
+        )
+    with pytest.raises(KeyError, match="Unknown Stage 7 parameter version"):
+        _p35_call(parameter_registry=registry, parameter_version_key="TEST/UNKNOWN")
 
 
 def test_p35_selected_set_governs_alerts_and_scenario_weights(monkeypatch):
@@ -2035,7 +2047,9 @@ def test_p35_selected_set_governs_alerts_and_scenario_weights(monkeypatch):
             "SCENARIO_WEIGHTS.bear": 0.5, "SCENARIO_WEIGHTS.base": 0.3, "SCENARIO_WEIGHTS.bull": 0.2,
         },
     )
-    selected = _p35_call(parameter_registry=_p35_registry(v2), data_cutoff_datetime=dt(2026, 6, 1), **kwargs)
+    selected = _p35_call(
+        parameter_registry=_p35_registry(v2), parameter_version_key="TEST/V2", **kwargs
+    )
     assert selected.target_pe_source == "TEST_ONLY_TARGET_PE"
     assert "LOW_FORECAST_RELIABILITY" in selected.valuation_risk_flags
     assert [round(selected.scenarios[n].probability, 9) for n in ("bear", "base", "bull")] == [0.5, 0.3, 0.2]
@@ -2043,6 +2057,8 @@ def test_p35_selected_set_governs_alerts_and_scenario_weights(monkeypatch):
     assert selected.metadata["industry_benchmark_fields_are_legacy_informational"] is True
     assert selected.industry_peer_count == 0
     assert selected.industry_forward_pe_median is None
+    assert selected.metadata["parameter_selection"]["mode"] == "EXPLICIT_VERSION_KEY"
+    assert selected.metadata["parameter_selection"]["point_in_time_selection_applied"] is False
 
 
 def test_p35_missing_or_ambiguous_as_of_selection_fails_closed():
@@ -2075,7 +2091,6 @@ def test_p35_invalid_parameter_set_raises_without_fallback_to_constants():
     from datetime import datetime as dt
     from src.valuation.parameters import ParameterSetInvalidError
 
-    when = dt(2026, 6, 1)
     cases = (
         _p35_version("TEST/MISSING", dt(2026, 1, 1), drop=("MIN_INDUSTRY_PEERS",)),
         _p35_version("TEST/NAN", dt(2026, 1, 1), overrides={"RISK_THRESHOLDS.high_bear_downside": float("nan")}),
@@ -2084,9 +2099,9 @@ def test_p35_invalid_parameter_set_raises_without_fallback_to_constants():
     )
     for version in cases:
         with pytest.raises(ParameterSetInvalidError):
-            _p35_call(parameter_registry=_p35_registry(version), data_cutoff_datetime=when)
+            _p35_call(parameter_registry=_p35_registry(version), parameter_version_key=version.version_key)
     with pytest.raises(ParameterSetInvalidError, match="MIN_INDUSTRY_PEERS"):
-        _p35_call(parameter_registry=_p35_registry(cases[0]), data_cutoff_datetime=when)
+        _p35_call(parameter_registry=_p35_registry(cases[0]), parameter_version_key=cases[0].version_key)
 
 
 def test_p35_isolation_from_global_mutation_and_snapshot_aliasing(monkeypatch):
@@ -2097,7 +2112,7 @@ def test_p35_isolation_from_global_mutation_and_snapshot_aliasing(monkeypatch):
     from src.valuation.parameters import consume_parameter_set, live_genesis_parameter_set
 
     v2 = _p35_version("TEST/V2", datetime(2026, 1, 1))
-    kwargs = dict(parameter_registry=_p35_registry(v2), data_cutoff_datetime=datetime(2026, 6, 1))
+    kwargs = dict(parameter_registry=_p35_registry(v2), parameter_version_key="TEST/V2")
     before = _p35_call(**kwargs)
     original = params.VALUATION_THRESHOLDS["expensive_base_upside"]
     try:
@@ -2105,7 +2120,7 @@ def test_p35_isolation_from_global_mutation_and_snapshot_aliasing(monkeypatch):
         after = _p35_call(**kwargs)
     finally:
         params.VALUATION_THRESHOLDS["expensive_base_upside"] = original
-    # as-of mode reads only the selected set: global mutation cannot leak in.
+    # Explicit-key mode reads only the selected set: global mutation cannot leak in.
     assert after.valuation_status == before.valuation_status == "EXPENSIVE"
     # Mutating a returned snapshot cannot alter later results or module state.
     before.metadata["parameter_snapshot"]["INDUSTRY_TARGET_PE"]["LEAK"] = 1.0
@@ -2126,13 +2141,13 @@ def test_p35_isolation_from_global_mutation_and_snapshot_aliasing(monkeypatch):
         consumed.min_industry_peers = 1
 
 
-def test_p35_repeated_as_of_calculations_are_deterministic():
+def test_p35_repeated_explicit_version_calculations_are_deterministic():
     import dataclasses
 
     registry = _p35_registry(_p35_version("TEST/V1", datetime(2025, 1, 1)))
     runs = []
     for _ in range(3):
-        result = _p35_call(parameter_registry=registry, data_cutoff_datetime=datetime(2025, 6, 1))
+        result = _p35_call(parameter_registry=registry, parameter_version_key="TEST/V1")
         payload = dataclasses.asdict(result)
         payload.pop("calculation_timestamp")
         runs.append(payload)
@@ -2608,13 +2623,12 @@ def test_t4_2_frozen_values_survive_deepcopy_and_stay_immutable():
 
 
 def test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged():
-    cutoff = datetime(2026, 6, 1)
     baseline = _p35_call(
         parameter_registry=_p35_registry(_p35_version("TEST/BASE", datetime(2026, 1, 1))),
-        data_cutoff_datetime=cutoff,
+        parameter_version_key="TEST/BASE",
     )
     registry = _p35_registry(_t4_nested_version())
-    result = _p35_call(parameter_registry=registry, data_cutoff_datetime=cutoff)
+    result = _p35_call(parameter_registry=registry, parameter_version_key="TEST/NESTED")
     snapshot = result.metadata["parameter_snapshot"]
     assert snapshot["INDUSTRY_TARGET_PE"] == _t4_nested_value()
     assert type(snapshot["INDUSTRY_TARGET_PE"]) is dict
@@ -2626,7 +2640,7 @@ def test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calcula
     # Mutating the returned audit payload cannot affect a later run or the registry.
     snapshot["INDUSTRY_TARGET_PE"]["K"]["x"].append("LEAK")
     snapshot["INDUSTRY_TARGET_PE"]["LEAK"] = 1.0
-    again = _p35_call(parameter_registry=registry, data_cutoff_datetime=cutoff)
+    again = _p35_call(parameter_registry=registry, parameter_version_key="TEST/NESTED")
     assert again.metadata["parameter_snapshot"]["INDUSTRY_TARGET_PE"] == _t4_nested_value()
 
 

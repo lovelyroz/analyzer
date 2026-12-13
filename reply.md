@@ -579,3 +579,36 @@ Task 029 / S7-T007 بدون تغییر وضعیت باقی می‌ماند. شو
 ۹. **تأیید محدوده**
 
 `STAGE7_MASTER_WORKING_PACKET.md` و `WORKFLOW_RULES.md` تغییر نکردند. هیچ کار Database، migration، Git یا دادهٔ عملیاتی انجام نشد.
+
+## پیگیری baseline شش شکست — 2026-12-13
+
+- آخرین خروجی مالک در `zErrors.md` برابر ۶ شکست و ۱۲۵ موفق است؛ شکست D9 در این اجرای گزارش‌شده دیگر دیده نمی‌شود.
+- پنج آزمون (چهار P35 و یک T4) از Engine با Registry تاریخ‌دار `TEST/*` نتیجهٔ موفق می‌خواهند؛ resolver به‌دلیل نبود قرارداد مصوب Effective-Date Evidence، پیش از محاسبه آن را fail-closed می‌کند. آزمون ششم ورودی نامعتبر را از Engine می‌فرستد و انتظار دارد به اعتبارسنجی payload برسد، اما همان guard زودتر خطا می‌دهد.
+- مسیر موجود `consume_parameter_set` برای آزمون مستقل اعتبارسنجی payload در دسترس است، ولی به‌تنهایی assertion سرتاسری اثر نسخهٔ سفارشی بر Engine را پوشش نمی‌دهد.
+- دو patch پیشنهادی برای بازطراحی تست‌ها توسط بازبینی خودکار رد شدند، چون assertion سرتاسری اثر threshold سفارشی بر alert و scenario weights را به assertion سطح مصرف پارامتر تقلیل می‌دادند. این رد دور زده نشد و هیچ کد یا تستی در این batch تغییر نکرد.
+- برای حفظ پوشش Engine و fail-closed هم‌زمان، به قرارداد مجاز انتخاب صریح نسخه نیاز است که نحوهٔ انتقال نسخه به Engine و محدودیت PIT را مشخص کند. قرارداد فعلی چنین مسیری تعریف نکرده است؛ تا آن زمان ادعای اثر سرتاسری نسخهٔ سفارشی قابل اثبات نیست.
+- `prompt.md` baseline را به ۶/۱۲۵ و شش نام آزمون جاری اصلاح کرده است. Task 029 / S7-T007 همچنان PARTIAL است. Master Packet تغییر نکرد.
+- هیچ تستی اجرا نشد. فرمان مالک: `python -m pytest src/tests/test_stage7_valuation.py -q`.
+
+## ادامهٔ اصلاح — 2026-12-13
+
+انتخاب دقیق نسخه با کلید صریح پیاده شد تا Engine بتواند همان پارامترها را واقعاً در محاسبه به‌کار ببرد، بدون اینکه تاریخ مؤثر را مدرک PIT جا بزند. metadata این مسیر می‌گوید PIT اعمال نشده و اعتبار تاریخی نسخه بررسی نشده است؛ `parameter_as_of` همراه کلید صریح رد می‌شود و resolver تاریخ‌محور همچنان fail-closed می‌ماند.
+
+پنج آزمونی که قبلاً محاسبهٔ موفق با Registry تاریخ‌دار می‌خواستند، اکنون نسخه را با کلید صریح انتخاب می‌کنند تا assertionهای Engine حفظ شوند. آزمون ورودی نامعتبر هم با کلید صریح به اعتبارسنجی واقعی می‌رسد. آزمون اول یک فراخوانی تاریخی fail-closed نیز دارد. T4 همچنان خروجی snapshot Engine را بررسی می‌کند.
+
+نام شش آزمون در working tree پس از این اصلاح:
+
+1. `test_p35_explicit_version_key_governs_calculation_without_pit_claim`
+2. `test_p35_selected_set_governs_alerts_and_scenario_weights`
+3. `test_p35_invalid_parameter_set_raises_without_fallback_to_constants`
+4. `test_p35_isolation_from_global_mutation_and_snapshot_aliasing`
+5. `test_p35_repeated_explicit_version_calculations_are_deterministic`
+6. `test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged`
+
+**فایل‌های تغییرکرده در batch:** `src/valuation/parameters.py`، `src/valuation/engine.py`، `src/tests/test_stage7_valuation.py`، `prompt.md`، `reply.md`، `zErrors.md` و `STAGE7_WORK_LOG.md`. آزمون اجرا نشد؛ baseline 6/125 پیش از این اصلاح است و نتیجهٔ تازه لازم است.
+
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py -q
+>>
+............................................................................................................. [ 83%]
+......................                                                                                        [100%]
+131 passed in 3.32s

@@ -21,7 +21,7 @@ The latest owner-reported result in `zErrors.md` is:
 
 **6 failed, 125 passed in 2.69s**
 
-The six failures are:
+The six failures in the owner's pre-repair run were:
 
 1. `test_p35_as_of_selection_governs_calculation_and_snapshot_matches`
 2. `test_p35_selected_set_governs_alerts_and_scenario_weights`
@@ -30,9 +30,11 @@ The six failures are:
 5. `test_p35_repeated_as_of_calculations_are_deterministic`
 6. `test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged`
 
-The failures share a known cause: the tests construct synthetic dated Registry entries (`TEST/*`) and expect successful historical selection. `resolve_parameter_set_as_of` rejects dated candidates because no approved Effective-Date Evidence contract is available.
+Five of the six tests (four P35 and one T4) construct synthetic dated Registry entries (`TEST/*`) and expect successful Engine results. `resolve_parameter_set_as_of` rejects dated candidates because no approved Effective-Date Evidence contract is available. The sixth test expects invalid payloads to reach parameter validation through Engine, but the historical-evidence guard runs first and preempts that validation. Repaired tests may use an exact-key selection contract if it preserves Engine-level assertions and explicitly disclaims historical/PIT validity.
 
 The owner ran the tests. You MUST NOT run them.
+
+The current working tree may rename repaired tests to state the exact-key contract accurately. Report those names separately; do not rewrite the historical owner-reported failure names above.
 
 The latest `reply.md` and `zErrors.md` have been inspected. Earlier 7/124, 20/111 and 22/109 results are historical, not the current baseline.
 
@@ -52,6 +54,8 @@ Unless an authoritative approved Effective-Date Evidence contract is found, do n
 - weaken production validation to satisfy tests.
 
 Do not invent a schema, evidence fields, publication/availability semantics, anti-backdating rules, or validity policy.
+
+An exact `parameter_version_key` is explicit version selection, not historical selection. It may select that exact registered version for calculation only when metadata clearly states that effective-date validity and PIT eligibility were not verified. It must not infer eligibility from `effective_from`, and combining it with `parameter_as_of` must fail explicitly.
 
 ## 4. Required engineering approach
 
@@ -84,6 +88,8 @@ Where an independent behavior can be exercised without claiming historical valid
 4. Keep historical-selection assertions explicitly blocked/fail-closed.
 5. Ensure invalid parameter tests actually reach the relevant validation path rather than being accidentally pre-empted by an unrelated historical-selection guard.
 6. Do not introduce test-only production branches or bypasses.
+
+If the existing exact-key resolver is available, a production Engine entry point may expose exact-key selection while retaining end-to-end calculation assertions. The date-based resolver must remain fail-closed.
 
 If the existing architecture provides no legitimate way to preserve a particular independent behavior, do not manufacture one. Document the precise missing production contract and stop that part.
 

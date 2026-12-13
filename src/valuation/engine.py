@@ -71,6 +71,7 @@ class ValuationEngine:
         forecast_input_refs: Optional[Sequence[ForecastInputRef]] = None,
         parameter_registry: Optional[ParameterRegistry] = None,
         parameter_as_of: Optional[datetime] = None,
+        parameter_version_key: Optional[str] = None,
     ) -> ValuationResult:
         if forecast_result.company_id != company_id:
             raise ValueError("forecast company_id does not match valuation company_id")
@@ -91,14 +92,23 @@ class ValuationEngine:
             forecast_result.assumptions.get("data_cutoff_source") or
             ("FORECAST_RESULT_CUTOFF" if data_cutoff_datetime is not None else "NOT_PROVIDED")
         )
-        governing_as_of, as_of_source = self._resolve_parameter_governing_timestamp(
-            parameter_registry, parameter_as_of, data_cutoff_datetime
-        )
+        if parameter_version_key is None:
+            governing_as_of, as_of_source = self._resolve_parameter_governing_timestamp(
+                parameter_registry, parameter_as_of, data_cutoff_datetime
+            )
+        else:
+            if parameter_as_of is not None:
+                raise ValueError(
+                    "parameter_version_key cannot be combined with parameter_as_of; "
+                    "explicit version selection does not perform PIT selection."
+                )
+            # Exact-key selection is explicit, but carries no temporal claim.
+            governing_as_of, as_of_source = None, None
 
         # Parameters are selected and validated first, so an unavailable or
         # ambiguous set fails closed before any financial output is produced.
         selected_version, selection_meta = select_parameter_set_for_valuation(
-            parameter_registry, governing_as_of
+            parameter_registry, governing_as_of, parameter_version_key
         )
         params = consume_parameter_set(selected_version)
         if probability_confidence is None:
@@ -274,7 +284,9 @@ class ValuationEngine:
                 else normalize_datetime(parameter_as_of).isoformat()
             ),
             "historical_parameter_verification": (
-                "DATED_VERSION_SELECTED" if dated_selection else "UNVERIFIED_LEGACY_GENESIS"
+                "DATED_VERSION_SELECTED" if dated_selection else
+                "NOT_VERIFIED_EXPLICIT_VERSION" if selection_meta.get("mode") == "EXPLICIT_VERSION_KEY" else
+                "UNVERIFIED_LEGACY_GENESIS"
             ),
             "version_key": params.version_key,
             "set_model_version": params.set_model_version,
