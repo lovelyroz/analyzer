@@ -160,6 +160,7 @@ def test_canonical_approval_database_defaults_match_metadata_and_both_migrations
                 external_identity="template:orm",
             ))
             session.flush()
+            session.commit()
 
     observed = []
     for engine in engines:
