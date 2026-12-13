@@ -43,7 +43,7 @@ Master Packet در آخرین داشبورد خود اعلام می‌کند:
 - DTO مشاهدهٔ Excel و Reader مبتنی بر openpyxl پیاده‌سازی شده‌اند؛ متن literal و مقدار عددی native حفظ می‌شوند و formula رد می‌شود.
 - مرز Candidate، parsing، کنترل period و approval/catalog در مسیرهای مرتبط پیاده‌سازی شده‌اند.
 - canonical ORM و Writer تراکنشی، persistence نسخه/دوره/fact/provenance و rollback/audit مسیر canonical پیاده‌سازی شده‌اند.
-- مسیرهای migration در source شامل lineage نصب پاک 1–18 و continuation تاریخی v9 با migrationهای 10–19 هستند؛ این دو lineage یکسان یا قابل ادغام فرض نمی‌شوند.
+- مسیرهای migration فعلی در source شامل lineage نصب پاک v1–v19 و continuation تاریخی با حفظ v9 و migrationهای v10–v20 هستند؛ این دو lineage یکسان یا قابل ادغام فرض نمی‌شوند. شواهد owner-run recovery/restore در §9.59 فقط تا historical-v9 v13 را اثبات می‌کند؛ وضعیت نصب‌شدهٔ فعلی و اعمال v14–v20 هنوز با inventory کامل مالک تأیید نشده است.
 - کاتالوگ پایدار Template مشترک BANK و ساختار candidate پارسیان پیاده‌سازی/بررسی شده‌اند؛ candidate ساختاری هنوز به معنی approval معنایی یا پذیرش workbook مستقل نیست.
 - Task 038 (Recovery Artifact V1 Milestone A، فقط artifact validator) با 8/8 معیار DONE شده است؛ این نتیجه مجوز SQLite، Recovery یا Phase B نیست.
 
@@ -108,7 +108,7 @@ Master Packet در آخرین داشبورد خود اعلام می‌کند:
 4. گزارش‌ها فقط در صورت داشتن نتیجه یا شاهد جدید به‌روزرسانی شوند؛ فایل موازی برای وضعیت Task ایجاد نشود.
 5. پس از هر بستهٔ بزرگ، Master Packet و Work Log در یک reconciliation واحد به‌روز شوند.
 
-**نقطهٔ شروع بعدی:** سامان‌دهی و بازطراحی Task 001 بر مبنای معیارهای رسمی Master Packet؛ پیش از اجرای اصلاحات فنی جدید.
+**نقطهٔ شروع اجرایی فعلی:** W0 هنوز برای اختلاف 38 در برابر 36 شناسهٔ قابل‌ردیابی به تعیین تکلیف مالک نیاز دارد. تحویل ایستای W1 تا W3 انجام شده، اما owner-run verification و شواهد محیط نصب‌شده باقی است. W4 روی Taskهای 005/011/012 در حال تطبیق migration plan و evidence محیط است. هیچ migration یا دسترسی به دیتابیس عملیاتی توسط agent انجام نمی‌شود؛ قبل از هر rollout، inventory read-only مالک و تصمیم صریح دربارهٔ داده/جدول‌های حذف‌شونده لازم است.
 
 ## 8. کنترل سراسری اجرا با Wave و Task Checklist
 
