@@ -767,3 +767,13 @@ VERIFIED فقط برای چیزی به‌کار می‌رود که مستقلا�
 | A10 | Feed activation | BLOCKED / not production-ready | mappingهای معنایی مصوب و دو artifact hash-verified؛ به‌تنهایی activation نیستند | CODAL provenance/revision؛ FX linkage/time/revision؛ FREE_MARKET sample/profile؛ implementation alignment | بستن gateهای Feed و مجوز activation؛ تا آن زمان فعال اعلام نشود |
 
 این رجیستر پیاده‌سازی یا پذیرش Feed را تأیید نمی‌کند. DB-DES-005، DB-STD-005 و بخش مربوط DB-AUD-001 همچنان PARTIAL هستند. هیچ کد، ORM، schema، migration، دیتابیس یا داده‌ای تغییر نکرد و تستی اجرا نشد.
+
+## 20. Current Feed implementation crosswalk — 2026-12-13
+
+- MarketDaily source mapping is now reflected in the current adapter: only J-Date, Ticker, Close, Volume, No and Value are parsed; Open/High/Low/Final are excluded. Close, Volume, No and Value retain their owner-approved meanings/units; Value remains an independent source value and is not reconstructed from Close × Volume.
+- MarketDaily and FXRate Jalali unique partial indexes and EXCHANGE_CENTER schema support are present in current models and clean Migration 10 / historical-v9 Migration 11. Owner §9.59 restoration through historical-v9 v13 includes that migration by lineage; the agent did not inspect the database and other environments remain unverified.
+- FX XLSX adapter is limited to FREE_MARKET and EXCHANGE_CENTER, selects the sell column, applies ×10 only to FREE_MARKET and keeps source value/unit. The generic ingest_fx_rates service still accepts OPERATIONAL, OFFICIAL, ESTIMATED and MANUAL_OPERATOR through VALID_FX_RATE_TYPES, which exceeds the owner-approved V1 input list. This direct service path requires an explicit Feed-profile guard or a documented owner decision.
+- Existing source evidence remains incomplete: MarketDaily publication/availability and revision/correction metadata; source-to-profile linkage and source timestamps for the EXCHANGE_CENTER workbook; authenticated FREE_MARKET artifact/profile; and ShareCountHistory/CorporateAction entry method, effective/announcement dates and provenance.
+- The observed EXCHANGE_CENTER workbook hash and owner-approved mapping do not prove publication/availability or revision identity. FREE_MARKET sample remains absent. No Feed is declared VERIFIED or active by this crosswalk.
+
+**Status:** Task 021 / DB-STD-001 and Task 025 / DB-STD-005 remain PARTIAL. This addendum updates implementation evidence only; no Feed activation, code, ORM, schema, migration, database or data change is authorized or performed. No workbook was opened and no tests were run.
