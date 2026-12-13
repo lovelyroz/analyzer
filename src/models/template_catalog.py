@@ -55,7 +55,7 @@ class CompanyTableTemplate(Base):
               sqlite_where=text("scope_type = 'INDUSTRY'")),
         CheckConstraint(
             "(scope_type = 'COMPANY' AND company_id IS NOT NULL AND industry_code IS NULL) OR "
-            "(scope_type = 'INDUSTRY' AND company_id IS NULL AND industry_code = 'BANK')",
+            "(scope_type = 'INDUSTRY' AND company_id IS NULL AND industry_code IS NOT NULL AND industry_code = 'BANK')",
             name="chk_company_template_scope",
         ),
         CheckConstraint("length(trim(template_id)) > 0", name="chk_template_id_nonempty"),
@@ -115,8 +115,8 @@ class CompanyTableTemplateVersion(Base):
         ),
         CheckConstraint(
             "(status = 'DRAFT' AND approved_at IS NULL AND approved_by IS NULL AND approval_ref IS NULL AND retired_at IS NULL AND retired_by IS NULL) OR "
-            "(status = 'APPROVED' AND approved_at IS NOT NULL AND length(trim(approved_by)) > 0 AND approval_ref IS NOT NULL AND retired_at IS NULL AND retired_by IS NULL) OR "
-            "(status = 'RETIRED' AND retired_at IS NOT NULL AND length(trim(retired_by)) > 0 AND ((approved_at IS NULL AND approved_by IS NULL AND approval_ref IS NULL) OR (approved_at IS NOT NULL AND length(trim(approved_by)) > 0 AND approval_ref IS NOT NULL)))",
+            "(status = 'APPROVED' AND approved_at IS NOT NULL AND approved_by IS NOT NULL AND length(trim(approved_by)) > 0 AND approval_ref IS NOT NULL AND retired_at IS NULL AND retired_by IS NULL) OR "
+            "(status = 'RETIRED' AND retired_at IS NOT NULL AND retired_by IS NOT NULL AND length(trim(retired_by)) > 0 AND ((approved_at IS NULL AND approved_by IS NULL AND approval_ref IS NULL) OR (approved_at IS NOT NULL AND approved_by IS NOT NULL AND length(trim(approved_by)) > 0 AND approval_ref IS NOT NULL)))",
             name="chk_template_version_lifecycle_fields",
         ),
         CheckConstraint(

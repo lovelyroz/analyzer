@@ -1288,6 +1288,67 @@ def _apply_canonical_value_conversion_policy(engine: Engine) -> None:
             )
 
 
+def _apply_nullable_integrity_guards(engine: Engine) -> None:
+    """Reject the six nullable CHECK combinations that SQLite treats as UNKNOWN."""
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError("Migration nullable_integrity_guards currently supports SQLite only.")
+    violations = (
+        ("canonical_financial_periods", "temporal_type='INSTANT' AND months_length IS NULL", "INSTANT_MONTHS_LENGTH"),
+        ("canonical_financial_facts", "temporal_type='DURATION' AND duration_basis IS NULL", "DURATION_BASIS"),
+        ("canonical_financial_facts", "value_state='ZERO_FALLBACK' AND value_integer IS NULL", "ZERO_FALLBACK_VALUE"),
+        ("company_table_template", "scope_type='INDUSTRY' AND industry_code IS NULL", "INDUSTRY_SCOPE_CODE"),
+        ("company_table_template_version", "status='APPROVED' AND approved_by IS NULL", "APPROVED_ACTOR"),
+        ("company_table_template_version", "status='RETIRED' AND retired_by IS NULL", "RETIRED_ACTOR"),
+    )
+    required = {table for table, _predicate, _code in violations}
+    inspector = inspect(engine)
+    tables = set(inspector.get_table_names())
+    missing = required - tables
+    if missing:
+        raise RuntimeError(
+            "NULL integrity migration requires tables: " + ", ".join(sorted(missing))
+        )
+    for table in required:
+        columns = {column["name"] for column in inspector.get_columns(table)}
+        expected = {
+            "canonical_financial_periods": {"temporal_type", "months_length"},
+            "canonical_financial_facts": {"temporal_type", "duration_basis", "value_state", "value_integer"},
+            "company_table_template": {"scope_type", "industry_code"},
+            "company_table_template_version": {"status", "approved_by", "retired_by"},
+        }[table]
+        if not expected.issubset(columns):
+            raise RuntimeError(
+                f"NULL integrity migration found incompatible {table} columns; "
+                "no guards were installed."
+            )
+
+    with engine.begin() as connection:
+        for table, predicate, code in violations:
+            if connection.execute(
+                text(f'SELECT 1 FROM "{table}" WHERE {predicate} LIMIT 1')
+            ).first():
+                raise RuntimeError(
+                    f"NULL integrity migration found existing {code} violation in {table}; "
+                    "resolve it explicitly; no rows were changed or guards installed."
+                )
+
+        for table, column_predicates, code in (
+            ("canonical_financial_periods", ("NEW.temporal_type='INSTANT'", "NEW.months_length IS NULL"), "INSTANT_MONTHS_LENGTH"),
+            ("canonical_financial_facts", ("NEW.temporal_type='DURATION'", "NEW.duration_basis IS NULL"), "DURATION_BASIS"),
+            ("canonical_financial_facts", ("NEW.value_state='ZERO_FALLBACK'", "NEW.value_integer IS NULL"), "ZERO_FALLBACK_VALUE"),
+            ("company_table_template", ("NEW.scope_type='INDUSTRY'", "NEW.industry_code IS NULL"), "INDUSTRY_SCOPE_CODE"),
+            ("company_table_template_version", ("NEW.status='APPROVED'", "NEW.approved_by IS NULL"), "APPROVED_ACTOR"),
+            ("company_table_template_version", ("NEW.status='RETIRED'", "NEW.retired_by IS NULL"), "RETIRED_ACTOR"),
+        ):
+            when = " AND ".join(column_predicates)
+            for operation in ("INSERT", "UPDATE"):
+                trigger = f"trg_f02_{code.lower()}_{operation.lower()}"
+                connection.exec_driver_sql(
+                    f'CREATE TRIGGER IF NOT EXISTS "{trigger}" BEFORE {operation} ON "{table}" '
+                    f"WHEN {when} BEGIN SELECT RAISE(ABORT, 'F02_{code}_REQUIRED'); END"
+                )
+
+
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
@@ -1309,6 +1370,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(16, "canonical_value_conversion_policy", _apply_canonical_value_conversion_policy),
         Migration(17, "shared_bank_template_scope", _apply_shared_bank_template_scope),
         Migration(18, "forecast_output_persistence_removed_final", _apply_remove_forecast_output_persistence_final),
+        Migration(19, "nullable_check_integrity_guards", _apply_nullable_integrity_guards),
     )
 
 
@@ -1325,6 +1387,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(17, "canonical_value_conversion_policy_after_legacy_v9", _apply_canonical_value_conversion_policy),
         Migration(18, "shared_bank_template_scope_after_legacy_v9", _apply_shared_bank_template_scope),
         Migration(19, "forecast_output_persistence_removed_final_after_legacy_v9", _apply_remove_forecast_output_persistence_final),
+        Migration(20, "nullable_check_integrity_guards_after_legacy_v9", _apply_nullable_integrity_guards),
     )
 
 

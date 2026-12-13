@@ -7,7 +7,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy import (
     BigInteger, Boolean, CheckConstraint, Column, DateTime, ForeignKey,
-    Integer, String, Text, UniqueConstraint,
+    Integer, String, Text, UniqueConstraint, text,
 )
 
 from src.core.database import Base
@@ -23,8 +23,8 @@ class CanonicalApproval(Base):
     approval_ref = Column(String(200), nullable=False, unique=True)
     approval_kind = Column(String(40), nullable=False)
     external_identity = Column(String(200), nullable=False)
-    scope_json = Column(Text, nullable=False, default="{}")
-    is_active = Column(Boolean, nullable=False, default=True)
+    scope_json = Column(Text, nullable=False, default="{}", server_default=text("'{}'"))
+    is_active = Column(Boolean, nullable=False, default=True, server_default=text("1"))
     __table_args__ = (UniqueConstraint("approval_kind", "external_identity", "approval_ref", name="uq_canonical_approval_identity"),)
 
 
@@ -120,7 +120,7 @@ class CanonicalFinancialPeriod(Base):
         CheckConstraint("start_year < end_year OR (start_year = end_year AND (start_month < end_month OR (start_month = end_month AND start_day <= end_day)))", name="chk_canonical_period_order"),
         CheckConstraint("(temporal_type = 'INSTANT' AND start_year = end_year AND start_month = end_month AND start_day = end_day) OR (temporal_type = 'DURATION' AND (start_year < end_year OR start_month < end_month OR start_day < end_day))", name="chk_canonical_period_range"),
         CheckConstraint("months_length IS NULL OR months_length >= 0", name="chk_canonical_period_months"),
-        CheckConstraint("(temporal_type = 'INSTANT' AND months_length = 0) OR (temporal_type = 'DURATION' AND (months_length IS NULL OR months_length > 0))", name="chk_canonical_period_month_length_semantics"),
+        CheckConstraint("(temporal_type = 'INSTANT' AND months_length IS NOT NULL AND months_length = 0) OR (temporal_type = 'DURATION' AND (months_length IS NULL OR months_length > 0))", name="chk_canonical_period_month_length_semantics"),
     )
 
 
@@ -161,10 +161,10 @@ class CanonicalFinancialFact(Base):
     scenario = Column(String(12), nullable=False, default="ACTUAL")
     __table_args__ = (
         UniqueConstraint("report_version_id", "period_id", "metric_id", "dimension_set_id", name="uq_canonical_fact_identity"),
-        CheckConstraint("(value_state = 'REPORTED_VALUE' AND value_integer IS NOT NULL) OR (value_state = 'ZERO_FALLBACK' AND value_integer = 0) OR (value_state = 'REPORTED_NULL' AND value_integer IS NULL)", name="chk_canonical_fact_value_state"),
+        CheckConstraint("(value_state = 'REPORTED_VALUE' AND value_integer IS NOT NULL) OR (value_state = 'ZERO_FALLBACK' AND value_integer IS NOT NULL AND value_integer = 0) OR (value_state = 'REPORTED_NULL' AND value_integer IS NULL)", name="chk_canonical_fact_value_state"),
         CheckConstraint("(value_state = 'ZERO_FALLBACK' AND value_origin = 'ZERO_FALLBACK') OR (value_state IN ('REPORTED_VALUE','REPORTED_NULL') AND value_origin = 'SOURCE_REPORTED')", name="chk_canonical_fact_origin_state"),
         CheckConstraint("temporal_type IN ('INSTANT','DURATION')", name="chk_canonical_fact_temporal"),
-        CheckConstraint("(temporal_type = 'INSTANT' AND duration_basis IS NULL) OR (temporal_type = 'DURATION' AND duration_basis IN ('YTD','STANDALONE'))", name="chk_canonical_fact_basis"),
+        CheckConstraint("(temporal_type = 'INSTANT' AND duration_basis IS NULL) OR (temporal_type = 'DURATION' AND duration_basis IS NOT NULL AND duration_basis IN ('YTD','STANDALONE'))", name="chk_canonical_fact_basis"),
         CheckConstraint("value_origin IN ('SOURCE_REPORTED','ZERO_FALLBACK')", name="chk_canonical_fact_origin"),
         CheckConstraint("scenario IN ('ACTUAL','FORECAST','PLAN')", name="chk_canonical_fact_scenario"),
     )
