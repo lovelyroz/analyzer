@@ -124,7 +124,7 @@
 - [x] F-02 six NULL/SQL-UNKNOWN cases, valid controls, idempotency and preflight coverage authored.
 - [x] F-03 raw-SQL server-default parity coverage authored.
 - [x] F-04 Jalali validity/incomplete-tuple coverage authored for clean and historical-v9 lineages.
-- [ ] Record and verify owner-run test output for the exact focused module.
+- [x] Owner-run focused module result recorded: `pytest src/tests/test_schema_integrity_parity.py -q` — 13 passed in 4.66s (reported by owner in conversation; not run by agent).
 - [ ] Keep F-01 blocked until explicit owner decision on actual SQLite FK retrofit/rebuild; no trigger substitute.
 - [ ] Reconcile all AC1–AC6 without treating test authoring as acceptance.
 
@@ -316,7 +316,7 @@
 
 | Wave | Tasks | Purpose |
 |---|---|---|
-| W0 | 035, 036, 037 + full inventory reconciliation | Reconcile official Task count, IDs, status and Task 035 residual boundaries; no technical implementation |
+| W0 | 12 DONE carry-forwards + two unresolved dashboard slots | Reconcile 38-slot dashboard against 36 identified Task identities; preserve DONE evidence; obtain owner disposition for undefined slots. Task 035 preflight only; delivery is W7. |
 | W1 | 013, 017 | Integrity parity and model/migration test evidence |
 | W2 | 001, 003, 027 | Schema/entity inventory and CODAL readiness audit |
 | W3 | 002, 004, 008, 010 | Report/Period/PIT/atomicity contracts and audits |
