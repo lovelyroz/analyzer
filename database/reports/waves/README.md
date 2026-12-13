@@ -2,8 +2,12 @@
 
 Each Wave has one living report file. The report is the operational source for that Wave's progress percentage, stage checklists, Task checklist state, evidence and blockers. Formal Task status/AC authority remains the Master Packet.
 
+## Approved allocation
+
+See [Database Configuration Wave Execution Plan V1](../../WAVE_EXECUTION_PLAN_V1.md) for the full 38-ID allocation, DONE carry-forward rules, Task 035 placement and unresolved 036/037 handling.
+
 ## Reports
-- [W0 — inventory and Task 035 reconciliation](WAVE_W0_REPORT.md)
+- [W0 — inventory and baseline reconciliation](WAVE_W0_REPORT.md)
 - [W1 — integrity parity and model/migration tests](WAVE_W1_REPORT.md)
 - [W2 — schema/entity inventory and CODAL readiness](WAVE_W2_REPORT.md)
 - [W3 — Report/Period/PIT/atomicity](WAVE_W3_REPORT.md)
