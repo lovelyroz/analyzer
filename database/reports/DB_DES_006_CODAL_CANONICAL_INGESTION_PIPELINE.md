@@ -245,3 +245,23 @@ DB-DES-006 در سطح منطقی اولیه PARTIAL است؛ زیرا هنوز 
 گام بعدی پیشنهادی، **DB-AUD-006 / implementation-readiness audit** است: inventory دقیق call-siteهای CODAL و مدل/readerهای مرتبط، تعیین منبع واقعی هر فیلد و transaction، بررسی schema و دادهٔ موجود (با دسترسی مجاز)، سپس ارائهٔ گزینهٔ migration غیرمخرب از Raw/Normalized legacy به canonical target. تا پیش از آن، هیچ مدل یا جدول legacy حذف و هیچ داده‌ای بازنویسی نشود.
 
 **تست اجرا نشد.** این Task مستندسازی/طراحی است؛ تست‌ها را کاربر اجرا می‌کند و این سند به‌تنهایی شواهد انطباق اجرایی فراهم نمی‌کند.
+
+## 11. Current-source implementation crosswalk — 2026-12-13
+
+The 2026-11-21 format-decision banner and the historical sections above correctly record that the PDF retirement decision itself did not add an Excel ORM writer. A later implementation now exists in a separate additive canonical Excel path; the earlier statements that no canonical writer exists are historical and must not be used as a current-source description.
+
+### Canonical Excel path now present
+
+- src/ingestion/canonical_writer.py::ingest_excel_source orchestrates durable STARTED audit, Excel reader/adapter, shared template repository, approval/admission and write_canonical_plan.
+- write_canonical_plan persists CanonicalReport/CanonicalReportVersion, per-Fact CanonicalFinancialPeriod, CanonicalFinancialFact and minimum provenance in one transaction; COMPLETED commits with the accepted facts and failure rolls back writes before a separate FAILED audit update.
+- The synthetic test test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback exercises reader→matcher→admission→writer→readback. Task 026 also added a temporary-DB query→canonical adapter→Forecast service integration test; only the final ForecastEngine boundary is stubbed.
+- Canonical PIT reads, value-state/origin, version tie rejection, unit-conversion marker, weighted-share Jalali target range and the BANK fail-closed Stage5 guard are now present in source; see DB_TEST_003 current reconciliation and Master Packet §§9.86–9.96.
+
+### CODAL-specific integration remains incomplete
+
+- The generic canonical Excel writer is not proof that the legacy CODAL acquisition/caller has been wired to it. src/ingestion/service.py::ingest_codal_report still writes legacy Report/ReportVersion/RawFinancialFact and retains stable tracking-ID, payload fingerprint, late-arrival chronology, single-period-per-report and durable-STARTED gaps.
+- The current shell inspection did not find an ingestion screen/caller. This is a bounded static observation, not proof that no external/dynamic caller exists.
+- The 18 Metric / 7 Dimension monthly register and periodic 459-cell matrix remain candidate-only; DB-ING-010/011 has zero approved Canonical Metric IDs and the JSON update is still blocked. The shared BANK Template remains CANDIDATE_ONLY_NOT_APPROVED pending owner source-hash and independent-period approval.
+- The canonical writer is opt-in and requires explicit source/revision identity, template version, metric/dimension bindings and scoped approvals. It must not be represented as a fully approved production CODAL Feed.
+
+**Status:** Task 026 / DB-DES-006 remains PARTIAL. The canonical Excel persistence path closes a major implementation gap, but CODAL-specific caller/acquisition, real workbook and template approval, semantic/temporal mappings, complete production call-site inventory, legacy data/schema reconciliation and owner-run end-to-end acceptance remain open. No legacy model/table is retired. Static source/document review only; no tests, migration or database operation was run.
