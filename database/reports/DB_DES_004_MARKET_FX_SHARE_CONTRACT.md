@@ -434,3 +434,16 @@ WHERE (jalali_year IS NOT NULL AND jalali_year <= 0)
 ```
 
 `PARTIAL_OR_MIXED` هر حالت ترکیبی ناقص را شامل می‌شود؛ برای هر ردیف این دسته، queryهای §15 برای نمایش شناسه و اجزای تاریخ استفاده شوند. مقدار سال فقط از نظر مثبت‌بودن بررسی شده است؛ دامنهٔ مجاز سال باید با قرارداد تقویم/دادهٔ پروژه تطبیق داده شود. هیچ‌یک از این queryها روز معتبر ماه یا leap-year جلالی را اثبات نمی‌کنند.
+
+## 16. Current physical/source crosswalk — 2026-12-13
+
+This addendum supersedes earlier source statements in this report that EXCHANGE_CENTER persistence and Jalali unique keys were absent from the implementation. It does not claim that every installed environment has the same schema.
+
+- Clean Migration 10 / historical-v9 Migration 11 (market_fx_approval_scope_schema) rebuilds the FX tables with EXCHANGE_CENTER in the CheckConstraint, preflights duplicate/incomplete Jalali identities, adds unique partial Jalali indexes for MarketDaily and FXRate, and installs guards against incomplete Jalali tuples. Current models src/models/market.py and src/models/fx.py expose the same unique Jalali indexes and rate-type constraint.
+- Owner-reported restore to historical-v9 v13 in Master Packet §9.59 is beyond historical Migration 11, so that one restored target's recorded lineage includes this schema change. The agent did not inspect the target database; other environments remain unverified until owner-run inventory.
+- Current src/ingestion/market/adapter.py has a narrow allowlist for J-Date, Ticker, Close, Volume, No and Value; Open/High/Low/Final are ignored and the DTO sets those fields to NULL. This matches the approved V1 MarketDaily mapping. Market ingestion validates full Jalali components and rejects the whole batch on invalid/conflicting rows.
+- Current src/ingestion/fx/adapter.py accepts only FREE_MARKET and EXCHANGE_CENTER, selects the sell column only, applies ×10 only for FREE_MARKET and preserves source/canonical values separately.
+- A remaining API-scope mismatch exists: src/ingestion/service.py::ingest_fx_rates validates against VALID_FX_RATE_TYPES, which also includes OPERATIONAL, OFFICIAL, ESTIMATED and MANUAL_OPERATOR. The owner-approved V1 file/feed contract lists only FREE_MARKET and EXCHANGE_CENTER. Direct FxRateInput callers can therefore bypass the narrower XLSX adapter unless a Feed-profile boundary is enforced. No code change was made here.
+- MarketDaily/FX physical Jalali uniqueness is now represented in source and Migration 10; the earlier 'no Jalali unique index' statement is historical. The exact installed schema and concurrent-session behavior still require owner-run target inventory/rehearsal.
+
+**Status:** Task 009 / DB-DES-004 remains PARTIAL because Market/FX source publication/availability and revision/correction evidence, FREE_MARKET sample/profile, full Feed/caller crosswalk, and ShareCountHistory/CorporateAction input and provenance remain open. Static source/document review only; no tests, migration, SQLite/PRAGMA or database operation was run.
