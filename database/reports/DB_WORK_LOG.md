@@ -1328,3 +1328,16 @@
 - **Inventory boundary:** The Master Packet declares 38 Tasks; 36 IDs are identifiable in the current inventory. Tasks 036 and 037 remain unresolved and no title, Outcome, AC or status has been invented. Task 035 is assigned to W0 for reconciliation only; its known schema/Jalali blockers remain owner-gated.
 - **Wave plan:** W0–W8 assignment is provisional until W0 verifies IDs, original ACs, dependencies and shared-resource conflicts. Completed Tasks are not reopened by this plan.
 - **Verification boundary:** Documentation-only changes. No tests, migrations, SQLite/operational DB access, data operations or production source changes were performed.
+
+## 2026-12-13 — Database Configuration Wave allocation baseline
+
+- Established `database/WAVE_EXECUTION_PLAN_V1.md` as the consolidated allocation map for all 38 official Database Configuration Task IDs.
+- Allocation: W0 inventory/reconciliation; W1 (013, 017); W2 (001, 003, 027); W3 (002, 004, 008, 010); W4 (005, 011, 012); W5 (007, 022, 023); W6 (016, 033); W7 (009, 021, 025, 035); W8 (019, 020, 026).
+- The 12 DONE Tasks are carried in W0 for coverage only and are not reopened or re-executed.
+- Task 035 is retained as a W7 delivery Task; W0 performs placement/status preflight only.
+- Task IDs 036 and 037 remain UNRESOLVED; no title, Outcome, AC or status was invented.
+- Updated Task Checklist Register to assign all 12 DONE carry-forward Tasks to W0; updated W0 report and Wave Reports README.
+- Wave AC percentages remain NOT BASELINED until each active Wave completes authoritative Outcome/AC reconciliation. No Task formal status or AC was changed.
+- No tests, migrations, operational databases or persistent databases were run/opened/modified. No push or merge performed.
+- Baseline Master Packet commit inspected: `cfb551e17b0f44b5a5c34e1b467077ae6cf09819`.
+- Plan commit: `5afe898d5fda4524a7d5aa69e46d11c5d9503332`; final documentation commit in this update: `546edc8ed8caf1ef43c3d7f961a2949d810e8089`.
