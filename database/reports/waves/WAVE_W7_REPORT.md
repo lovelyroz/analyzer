@@ -14,7 +14,7 @@
 | Reconcile checklist | 4 / 6 |
 | Task AC inventory | Tasks 009/021/025/035: narrative task scopes; no complete numbered Master Packet AC denominator |
 
-**Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The four member Tasks are reported separately. Task 035 remains PARTIAL; its known schema and concurrency residuals must not be treated as authorized implementation work. The three stage checklists are reported separately.
+**Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The four member Tasks are reported separately. Task 035 remains PARTIAL; the former EXCHANGE_CENTER/Jalali-index source gaps are superseded by Migration10/11, while post-migration owner verification, installed-schema inventory and generic FX V1 type scope remain open. The three stage checklists are reported separately.
 
 ## Task progress and checklist
 
