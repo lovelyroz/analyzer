@@ -153,3 +153,25 @@ The owner ran the following modules together and reported **345 passed in 9.50s*
 `src/tests/test_canonical_writer.py`, `src/tests/test_canonical_stage5_adapter.py`, and `src/tests/test_stage5_forecast.py`.
 
 This is focused regression acceptance for the changes above, not full Task 019 acceptance. Remaining gaps include approved BANK metric-key mappings, source unit/currency/scale conversion to IRR, the canonical weighted-share target-period dependency on legacy `FinancialPeriod`, and a database-backed end-to-end canonical query → adapter → Forecast service test. Task 019 remains **PARTIAL**. No operational database, migration, or production mapping approval is claimed. Tests were run by the owner, not by ChatGPT or the Agent.
+
+## Current-source reconciliation — 2026-12-13 (W8 Discovery)
+
+This addendum supersedes stale statements in earlier sections that say the canonical Stage 5/6 read bridge is absent, that canonical weighted shares still require a legacy FinancialPeriod lookup, or that canonical version ranking still uses a surrogate-ID tie-break. Those statements describe earlier source snapshots.
+
+### Current executable source boundary
+
+- `src/ingestion/excel/reader.py` → deterministic template matcher / adapter → canonical admission and approval gate → `src/ingestion/canonical_writer.py::ingest_excel_source()` now provides the canonical Excel persistence path. The writer persists canonical report versions, Jalali periods, integer facts, provenance and ingestion audit; it does not write legacy `NormalizedFinancialFact` or `FinancialPeriod` rows.
+- `src/forecast/service.py::generate_forecast()` preserves legacy behavior when `canonical_metric_bindings` is omitted and explicitly selects `src/forecast/canonical_adapter.py::load_stage5_input()` when bindings are supplied. Canonical mode rejects legacy financial overrides and does not silently fall back.
+- Stage 5 canonical reads use `src/forecast/canonical_queries.py::load_canonical_financial_facts()`. The query applies publication-time cutoff before ranking, uses audited/restated/publication priority and raises on unresolved priority ties rather than choosing a surrogate ID. The returned DTO carries both `value_state` and `value_origin`; `ZERO_FALLBACK` is rejected by the Stage 5 adapter pending policy approval.
+- Canonical Stage 5 weighted-share calculation now accepts an explicit Jalali target start/end and reads canonical share observations; it no longer requires a legacy `FinancialPeriod` target row. The target range and coverage must be supplied/validated; unavailable coverage remains unavailable rather than inferred.
+- Stage 6 has an opt-in canonical adapter in `src/kpi/canonical_adapter.py` with exactly five supported input keys (`nii`, `nim`, `loan_growth`, `deposit_growth`, `npl`). It validates BANK scope, selected metric approvals, explicit temporal/unit/dimension/period bindings and invokes existing KPI formulas unchanged. It does not create a production binding catalog or caller workflow.
+
+### Current owner evidence and remaining acceptance gaps
+
+- The owner-reported six-suite Stage 5/6/query/writer regression run is 370 passed (DB-IMPL-002 report; duration was truncated in the recorded output). The owner-reported follow-up run of writer + Stage 5 adapter + Stage 5 Forecast suites is 345 passed in 9.50s. These are fixture regression results, not production semantic approval.
+- The eight-gap Stage 5/6 code/test subscore in the current gap-closure report is 7/8 (87.5%); it is not Task 019's overall acceptance percentage. The remaining G2 gate is the approved BANK Stage 5 metric meaning/binding package. The same report records that G1 conversion implementation is closed at code/test level, but clean Migration 16 / historical-v9 Migration 17 and installation of the policy marker remain operational gates.
+- The canonical path remains opt-in. The current source audit reports no in-repository production caller supplying the Stage 5 bindings and no application-shell caller for the Stage 6 canonical adapter. External callers cannot be ruled out from this checkout.
+- Production workbook/template identity, authenticated semantic/temporal approvals and independent later-period acceptance remain open. W5/W6 owner decisions are prerequisites; synthetic XLSX fixtures do not satisfy them.
+- No complete database-backed query → adapter → Forecast service acceptance against an installed target is recorded here. The historical Migration 9 conflict and current installed DB lineage remain unresolved.
+
+**Disposition:** Task 019 remains PARTIAL. No metric ID, financial meaning, unit conversion, company binding, approval or production workflow is inferred. No source code, tests, ORM, schema, migration, database or workbook was changed by this reconciliation; no tests were run by the agent.
