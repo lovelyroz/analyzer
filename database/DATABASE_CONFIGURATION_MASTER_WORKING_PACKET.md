@@ -2570,6 +2570,18 @@ Automated evidence: `.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_
 
 **Owner acceptance update — Task 035 / DB-ING-008:** owner-run acceptance is recorded as `13 passed in 1.67s` using `.\.venv\Scripts\python.exe -m pytest -q src/tests/test_market_fx_atomic_ingestion.py`. This confirms the isolated execution suite only. Task 035 remains **PARTIAL**: EXCHANGE_CENTER remains blocked by the existing CheckConstraint, and Jalali-key concurrency uniqueness remains unguaranteed without schema work.
 
+
+### Current-source and migration revalidation — 2026-12-13 (supersedes the two historical schema residuals above)
+
+Current source no longer has the two schema gaps recorded in the original 2026-11-20 snapshot:
+- Clean Migration 10 / historical-v9 Migration 11 adds EXCHANGE_CENTER to FXRate/FXConversionRule constraints, preflights duplicate and incomplete Jalali identities, creates unique partial Jalali indexes for MarketDaily and FXRate, and installs incomplete-tuple guards. Current ORM models and validators contain the same support.
+- The owner-reported restore through historical-v9 v13 in §9.59 is beyond Migration 11, so the recorded restored target lineage includes EXCHANGE_CENTER and Jalali unique-index migration. This does not prove other installed environments or replace owner-run schema inventory.
+- Current Market adapter accepts only J-Date, Ticker, Close, Volume, No and Value; Open/High/Low/Final are not parsed/persisted. Current FX XLSX adapter accepts only FREE_MARKET/EXCHANGE_CENTER, uses sell-only input and converts only FREE_MARKET ×10.
+- The generic ingest_fx_rates service still accepts OPERATIONAL, OFFICIAL, ESTIMATED and MANUAL_OPERATOR via VALID_FX_RATE_TYPES, although the owner-approved V1 input list is only FREE_MARKET and EXCHANGE_CENTER. This direct service boundary needs a Feed-profile guard or explicit owner disposition.
+- The owner-reported 13-pass Task 035 test is dated 2026-11-20 and predates Migration 10/11. It does not verify post-migration EXCHANGE_CENTER persistence or concurrent Jalali uniqueness. A current owner-run regression/concurrency result and all-environment installed-schema inventory remain required.
+
+**Updated Task 035 residuals:** the former missing-EXCHANGE_CENTER and missing-Jalali-index source gaps are superseded. Task 035 remains PARTIAL for current post-migration owner verification, all-environment schema confirmation, generic FX service V1 scope, and the independent Feed provenance/revision gates in Tasks 021/025. No code/schema/migration/data change or migration execution was performed for this update.
+
 ## 9.34 Task 033 / DB-ING-006 — current Parsian audit and deterministic matcher progress
 
 The final workbook `excel/parsian_periodic.xlsx` was re-read without modification. SHA-256 is `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`; Reader accepted it as one visible `Recovered_Sheet1`, used range `A1:L411`, 101 merged ranges, RTL. The completed annotation audit and machine-readable candidate review are in `database/reports/template_annotation_audit_parsian_current.txt` and `database/reports/parsian_template_candidate_audit_current.json`.
