@@ -21,8 +21,8 @@
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
 | 026 | PARTIAL | NOT BASELINED | DB-DES-006 logical acceptance clauses; no numbered Master Packet AC set | Generic canonical Excel writer and DB→query→adapter→Forecast test exist; legacy CODAL caller still writes RawFinancialFact and is not proven wired to canonical Writer. Production workbook/Metric/Dimension/Template approvals remain open. |
-| 019 | PARTIAL | NOT BASELINED | DB-TEST-003 tracked gap register: 8 items, not Task ACs | G1 code/test closed; G6 closed; G2 fail-closed guard tested but semantic BANK Stage5 mapping/approval remains open. 7/8 (87.5%) is only the code/test gap subscore. Migration 16/17 are not applied to installed DBs. |
-| 020 | PARTIAL | NOT BASELINED | 10 global exit criteria in Master Packet §6, not Task 020 AC denominator | Assessment is complete, but all ten global exit criteria remain PARTIAL; final Database Configuration exit is not met. |
+| 019 | PARTIAL | NOT BASELINED | DB-TEST-003 tracked gap register: 8 items, not Task ACs | G1 code/test closed (owner 420-pass guard/conversion regression); G6 closed (owner 366-pass canonical share/Stage5 integration); G2 fail-closed guard tested but semantic BANK Stage5 mapping/approval remains open. 7/8 (87.5%) is only the code/test gap subscore. Migration 16/17 are not applied to installed DBs. |
+| 020 | PARTIAL | NOT BASELINED | 10 exit criteria in DB_EXIT_001; Master Packet §6 separately lists 7 high-level project exit conditions | Assessment is complete, but all ten global exit criteria remain PARTIAL; final Database Configuration exit is not met. |
 
 ## DISCOVERY checklist — read-only
 - [x] Verify Task IDs, titles and formal PARTIAL statuses against Master Packet and Task Checklist Register.
@@ -61,22 +61,13 @@
 
 ## Consolidated owner verification request
 
-Run once from the repository root in PowerShell after syncing the current master revision:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w8 src\tests\test_canonical_writer.py src\tests\test_canonical_stage5_adapter.py src\tests\test_canonical_share_history.py src\tests\test_stage5_forecast.py src\tests\test_canonical_stage6_adapter.py src\tests\test_canonical_queries.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_schema_integrity_parity.py src\tests\test_excel_template_catalog.py src\tests\test_excel_template_matching.py src\tests\test_canonical_ingestion_admission.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_ingestion_fx.py src\tests\test_ingestion_ohlc.py src\tests\test_share_history_ui.py
-```
-
-This consolidated command covers Canonical writer/PIT/Forecast, BANK fail-closed guard, migration lineage and integrity, Template/Admission, Market/FX atomicity and Share-history regression. It does not approve mappings/templates or prove installed database state. The agent did not run this command.
-## Consolidated owner verification request
-
 After syncing the current `master`, run once from the repository root in PowerShell:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w8 src\tests\test_canonical_writer.py src\tests\test_canonical_queries.py src\tests\test_canonical_stage5_adapter.py src\tests\test_canonical_stage6_adapter.py src\tests\test_stage5_forecast.py src\tests\test_stage2_kpis.py src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_adapter.py src\tests\test_excel_template_matching.py src\tests\test_excel_source_reader.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w8 src\tests\test_canonical_writer.py src\tests\test_canonical_queries.py src\tests\test_canonical_stage5_adapter.py src\tests\test_canonical_stage6_adapter.py src\tests\test_canonical_share_history.py src\tests\test_stage5_forecast.py src\tests\test_stage2_kpis.py src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_adapter.py src\tests\test_excel_template_matching.py src\tests\test_excel_source_reader.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_schema_integrity_parity.py src\tests\test_excel_template_catalog.py src\tests\test_canonical_ingestion_admission.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_ingestion_fx.py src\tests\test_ingestion_ohlc.py src\tests\test_share_history_ui.py
 ```
 
-This is a fixture regression command only. It cannot create production approvals, prove a real workbook, establish an installed DB's migration lineage, or replace owner read-only environment inventory. No test or migration was run by the agent.
+This single consolidated command covers canonical Writer/PIT/Stage5/Stage6/share, Excel adapter and template integration, migration lineage/integrity, and Market/FX/Share regressions. It is fixture regression only: it cannot approve production mappings/templates, prove a real workbook or establish any installed DB's migration lineage. Separate owner-run read-only inventory and owner decisions remain mandatory. The agent did not run this command.
 
 ## Evidence and changed files
 - **Evidence:** Master Packet §§9.83–9.96; DB_TEST_003 gap plan and DB_DES_011 BANK Stage5 draft; DB_DES_006; DB_EXIT_001; W0–W7 reports and current source/owner-run evidence.
@@ -87,5 +78,5 @@ This is a fixture regression command only. It cannot create production approvals
 | Date | Change | Evidence | Wave % after update |
 |---|---|---|---|
 | 2026-12-13 | Initial report skeleton created; progress intentionally left NOT BASELINED. | Current Master Packet inventory; Wave plan remains provisional pending W0. | NOT BASELINED |
-| 2026-12-13 | Completed W8 Discovery and current-source crosswalk for Tasks 026/019/020. Reconciled canonical Excel writer and opt-in Stage5/6 bridges, corrected stale report statements, retained 370/345 owner test evidence as fixture-only, reassessed all ten exit criteria as PARTIAL, and consolidated W5/W6/migration/caller/legacy owner gates. Delivery not started because production semantic/template approvals and installed-target evidence are absent. | Current source and tests; DB_TEST_003, DB_DES_006, DB_IMPL_002, DB_EXIT_001; W4/W5/W6/W7 reports; Master Packet. | NOT BASELINED — compatible authoritative AC denominator unavailable |
+| 2026-12-13 | Completed W8 Discovery and current-source crosswalk for Tasks 026/019/020. Reconciled canonical Excel writer and opt-in Stage5/6 bridges, corrected stale report statements, recorded 420/366 owner test evidence as fixture-only, reassessed all ten exit criteria as PARTIAL, and consolidated W5/W6/migration/caller/legacy owner gates. Documentation/source crosswalk Delivery was completed; production semantic/template approvals and installed-target evidence remain absent. | Current source and tests; DB_TEST_003, DB_DES_006, DB_IMPL_002, DB_EXIT_001; W4/W5/W6/W7 reports; Master Packet. | NOT BASELINED — compatible authoritative AC denominator unavailable |
 | 2026-12-13 | Completed W8 current-source reconciliation: G1 code/test and G6 closed; G2 semantic BANK Stage5 mapping remains open behind fail-closed guard; tracked gap subscore updated to 7/8 code/test only. Canonical Excel writer is present but CODAL-specific caller integration remains unproven. All ten global exit criteria remain PARTIAL. | Master Packet §§9.89–9.96; DB_TEST_003/DB_DES_006/DB_EXIT_001 addenda. | NOT BASELINED — no formal numbered Task AC denominator |
