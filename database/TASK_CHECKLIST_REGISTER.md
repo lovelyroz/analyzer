@@ -369,7 +369,7 @@
 
 | Wave | Tasks | Purpose |
 |---|---|---|
-| W0 | 12 DONE carry-forwards + two unresolved dashboard slots | Reconcile 38-slot dashboard against 36 identified Task identities; preserve DONE evidence; obtain owner disposition for undefined slots. Task 035 preflight only; delivery is W7. |
+| W0 | 12 DONE carry-forwards; inventory reconciliation now CLOSED | Preserve DONE evidence; register Task 036/DB-IMPL-001 and Task 037/DB-IMPL-003 from existing Master Packet workstreams. Task 035 preflight only; delivery is W7. |
 | W1 | 013, 017 | Integrity parity and model/migration test evidence |
 | W2 | 001, 003, 027 | Schema/entity inventory and CODAL readiness audit |
 | W3 | 002, 004, 008, 010 | Report/Period/PIT/atomicity contracts and audits |
@@ -379,5 +379,5 @@
 | W7 | 009, 021, 025 | Market/FX/Share contracts and input standards |
 | W8 | 026, 019, 020 | Canonical end-to-end integration, downstream contracts and final exit |
 
-**Wave assignment remains provisional** until the unresolved 38-vs-36 inventory slots receive owner disposition and each execution Wave verifies original ACs, dependencies and mutable-resource conflicts. Completed Tasks are not scheduled for rework. Task 035 is assigned to W7 for delivery; W0 performs inventory/status preflight only. Its historical EXCHANGE_CENTER/Jalali-index source residuals are superseded by Migration10/11; W7 still requires post-migration owner verification, all-environment schema inventory and generic FX service V1-scope reconciliation.
+**Wave assignment is reconciled and W0 is CLOSED.** All 38 numeric Task identities are now accounted for, including Task 036/DB-IMPL-001 in W8 and Task 037/DB-IMPL-003 in W7. Each execution Wave still verifies original Outcomes/ACs, dependencies and mutable-resource conflicts before Delivery. Completed Tasks are not scheduled for rework. Task 035 is assigned to W7 for delivery; W0 performed inventory/status preflight only. Its historical EXCHANGE_CENTER/Jalali-index source residuals are superseded by Migration10/11; W7 still requires post-migration owner verification, all-environment schema inventory and generic FX service V1-scope reconciliation.
 
