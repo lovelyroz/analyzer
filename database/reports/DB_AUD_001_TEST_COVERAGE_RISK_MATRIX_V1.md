@@ -145,3 +145,22 @@ No finding is labelled Critical based on source evidence alone. Whether a High i
 Every Package A finding now has an explicit coverage disposition. The strongest existing tests are the clean migration Jalali trigger tests, the two-branch derived-input partial-index tests, template repository/lifecycle tests, and the synthetic historical-v9 continuation tests. The largest uncovered areas are the pre-v2 missing-column FK path, the five exact nullable CHECK/NULL cases, and equivalent direct-SQL constraint tests on historical-v9 lineage.
 
 **Package B source review is complete.** No tests were executed. No code, model, migration or test files were modified. Package C should use this matrix plus the Package A parity matrix to decide which defects require implementation, which require acceptance tests, and what evidence is still needed before Task 001 can be closed.
+
+## Current test-source reconciliation — 2026-12-13
+
+The historical coverage statements above predate the Task 013 integrity-parity test expansion. Current source now includes the following exact regression tests in `src/tests/test_schema_integrity_parity.py`:
+
+- **F-02 / nullable CHECK SQL-UNKNOWN cases:** six parameterized cases (INSTANT/months_length NULL, DURATION/duration_basis NULL, ZERO_FALLBACK/value_integer NULL, INDUSTRY/industry_code NULL, APPROVED/approved_by NULL, RETIRED/retired_by NULL), each with direct-SQL UPDATE and INSERT rejection. `f02_lineage_engine` covers metadata-created, clean MigrationRunner v1–v19 and historical-v9 continuation v10–v20 fixtures. Valid controls, guard idempotency and preflight fail-closed behavior are also represented.
+- **F-03 / CanonicalApproval defaults:** `test_canonical_approval_database_defaults_match_metadata_and_both_migrations` compares omitted-field direct-SQL defaults and ORM inserts across metadata-created, clean and historical-v9 schemas.
+- **F-04 / Jalali physical guards:** `test_jalali_guards_reject_invalid_direct_sql_insert_and_update` exercises MarketDaily and FXRate direct-SQL incomplete tuples, impossible dates and invalid updates on both clean and historical-v9 migrated fixtures, with valid leap-year controls.
+- **P-A02 migration attribution:** Migration10/11 creates unique partial Jalali identity indexes and incomplete-tuple guards; Migration12/13 adds full date-validity triggers. The ORM CHECK vs migration DDL-shape difference remains, with source-level compensating enforcement.
+
+### Remaining test-source gaps
+
+- **F-01 / P-A01 remains absent:** no fixture starts from a pre-v2 legacy database with all three FK columns absent, applies migration 2, and proves FK-list, orphan rejection and ON DELETE SET NULL behavior.
+- Full physical schema inventory across every active table/index/FK/CHECK/trigger and all supported historical database variants remains incomplete.
+- Template-root rebuild complete contract and external-object preservation policy remain partial; the new Task 013 matrix does not close those Package A items.
+
+### Execution status
+
+The previously recorded owner-run `13 passed` result predates the expanded matrix. No owner-run output for the new tests is recorded in this addendum. The source tests were inspected only; the agent did not run pytest, migration, SQLite or PRAGMA. Task 001 remains PARTIAL.
