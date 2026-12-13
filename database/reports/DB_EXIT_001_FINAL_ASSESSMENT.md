@@ -69,3 +69,28 @@ Market/FX follow-up (EXCHANGE_CENTER schema support and Jalali concurrent unique
 The implementation now includes Migration 10 for FX `EXCHANGE_CENTER`, Jalali physical uniqueness, complete Jalali identities and canonical approval/source-token columns; a shared exact-scope approval resolver; a strict Decimal parser integrated with Excel/CSV canonical input; and runtime-only standalone-quarter derivation for compatible BANK periodic YTD facts. Market CSV resolution now checks the approved `codal_symbol` identity and rejects conflicts. Details and tests are in `DB_CONSOLIDATION_002_IMPLEMENTATION.md`.
 
 The owner-accepted DB-IMPL-001 evidence is 94 successful focused tests (93 in the full run, plus the corrected isolated case, 1 passed in 1.11s). This does not cover the newly added consolidation tests, which were not run. Exit remains PARTIAL: production approvals and verified workbook evidence are absent, historical Migration 9 lineage remains unrecovered, and Stage 5/6 are not integrated with Jalali canonical reads. `excel/parsian_periodic.xlsx` is absent from this checkout. Dashboard remains 36 tasks, 8 DONE / 25 PARTIAL / 3 OPEN = 57%; DB-TEST/DB-EXIT remains 0 DONE / 4 PARTIAL / 0 OPEN = 50%. No real database was opened or migrated.
+
+## Current-source exit reassessment — 2026-12-13
+
+This dated update supersedes stale implementation descriptions in the 2026-11-21 assessment where later source and owner evidence exists. It does not change the ten global exit criteria or imply that any installed database is current.
+
+| # | Current disposition | Updated evidence / remaining gate |
+|---|---|---|
+| 1 | PARTIAL | Architecture and cross-wave contracts are current through v19/v20 lineage and W1–W7 crosswalks. W0 still has the 38-slot vs 36-identity owner blocker; BANK semantic and template approvals remain open. |
+| 2 | PARTIAL | Canonical schema and clean v1–v19 / historical-v9 v10–v20 source lineages exist. Owner restore evidence reaches v13 only; full installed-schema inventory is missing. Migration 18 clean / 19 historical drops forecast tables without populated-row preflight; Migration 17/18 rebuilds company_table_template. |
+| 3 | PARTIAL | Canonical per-Fact Jalali periods, explicit period assignment and writer validation exist. Legacy FinancialPeriod remains Gregorian; CanonicalFinancialPeriod direct-SQL CHECKs do not enforce month-specific Jalali day/leap validity. Production fiscal calendars and full consumer parity remain open. |
+| 4 | PARTIAL | Canonical PIT cutoff/ranking/tie rejection and owner-run regressions exist. Legacy ReportVersion/Forecast readers still do not uniformly apply the approved audit/restatement rank; real source availability/unknown metadata and full production reader parity remain open. |
+| 5 | PARTIAL | Canonical Excel writer stores accepted canonical facts and minimum provenance transactionally. Legacy CODAL still writes RawFinancialFact; no approved legacy retirement or installed-data disposition exists. |
+| 6 | PARTIAL | Company/Industry admission and conversion-policy controls exist. BANK Stage5 G2 semantic inputs/approvals remain open; monthly 18/7 and periodic 459-cell Metric/Dimension candidates are not approved; template candidate remains unapproved. |
+| 7 | PARTIAL | Migration 10/11 and current models support EXCHANGE_CENTER and unique partial Jalali keys; current Market/FX adapters match V1 allowlists. Generic FX service accepts extra non-V1 types; Market/FX source provenance/revision, FREE_MARKET sample and ShareCountHistory/CorporateAction remain incomplete. |
+| 8 | PARTIAL | Current source paths are clean v1–v19 and historical-v9 v10–v20. Owner-run restore through v13 does not prove later versions on installed targets. Migration 18/19 destructive drop and Migration 17/18 rebuild require target row counts, preservation evidence and explicit owner disposition. |
+| 9 | PARTIAL | Market/FX and canonical Excel paths use durable STARTED and whole-unit transactions. Legacy CODAL still has durable-STARTED/replay/chronology gaps; canonical Excel is not proof of CODAL-specific production caller wiring. |
+| 10 | PARTIAL | Owner-run results include Task 019 G1/G2 regression (420 passed), G6 weighted-share suite (366 passed), W2/W3/W4/W5/W7 focused suites and Task 016/033 evidence. These are bounded module/fixture results; production workbook, installed DB, semantic approval and cross-environment acceptance remain open. No tests were run by the agent. |
+
+### Current Task 019 note
+
+Task 019 / DB-TEST-003 remains PARTIAL. G1 unit-conversion policy is implemented and owner-tested at code level (419/420-pass reports); clean Migration 16 / historical-v9 Migration 17 have not been applied to installed databases. G6 weighted-share target range is implemented and owner-tested. G2 BANK Stage5 semantic input mapping remains open; a fail-closed guard prevents incomplete BANK Forecast output. The tracked eight-gap code/test subscore is 7/8 (87.5%) only; it is not Task 019 overall completion or project progress.
+
+### Current exit decision
+
+All ten global exit criteria remain PARTIAL. The assessment document itself is complete, but Database Configuration is not ready for final exit. W8 cannot close until owner evidence/decisions for W0 inventory, installed database lineages, migration preservation, BANK Metric/Dimension and Template approval, Feed provenance, CODAL caller integration and final owner-run acceptance are reconciled. No migration, test, SQLite/PRAGMA or operational database operation was performed for this update.
