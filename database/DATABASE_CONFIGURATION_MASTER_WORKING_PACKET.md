@@ -2782,6 +2782,13 @@ There is no application entry point or navigation builder in this checkout: `src
 
 The owner executed the full DB-IMPL-003 regression command with the project virtual-environment interpreter and reported **405 passed in 712.59s (0:11:52), 0 failed** on 2026-11-29. This supersedes the earlier global-interpreter run (397 passed, 8 failed); the successful run used the installed `tzdata` dependency and verifies the timezone and provenance-order fixes across all eight listed regression suites. The exact command and output are recorded in `zErrors.md`. The owner regression gate is now **PASS**. No real/user database migration was executed, and no production observations were seeded. Dashboard remains 37 tasks: 8 DONE / 27 PARTIAL / 2 OPEN = 58%; DB-MIG/DB-IMPL remains 0 DONE / 3 PARTIAL / 2 OPEN = 30%. DB-IMPL-002 remains PARTIAL pending its separate production BANK mapping/approval gate.
 
+
+### Current installed-target lineage reconciliation — 2026-12-13
+
+Current runner source maps DB-IMPL-003 to clean Migration11 `canonical_share_history` and historical-v9 Migration12 `canonical_share_history_after_legacy_v9`. The owner-reported historical-v9 v13 target inventory in §9.59 explicitly reports all current canonical share-history tables absent; therefore that target's v13 label does not prove this Task's historical Migration12 is installed. The owner 405-pass suite remains fixture regression evidence only. `register_share_history_menu_action()` is still not connected to an application host because none exists in this checkout.
+
+Task 037 remains PARTIAL. Any deployment requires target-specific read-only inventory, verified backup/preservation review and explicit owner authorization; no migration or production observation is inferred or performed.
+
 ## 9.51 DB-MIG-001 — Forward Migration and Data Compatibility Plan — 2026-11-29
 
 **Status: PARTIAL — repository-level plan complete; target-specific approval blocked on owner evidence.** The actionable plan is `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md`. It reconciles current runner versions 1–11 with historical DB-AUD-009/010 snapshots, DB-DES-009/010 proposals, and DB-IMPL-001/002/003 implementation. It specifies target identification and verified backup gates, the per-version sequence and dependencies, data-retention rules, v8 forecast persistence drop risk, v9 lineage stop condition, v10 FX rebuild checks, v11 share-history retention, future physical-model reconciliation before v12+, recovery/idempotency limits, and post-migration verification.
