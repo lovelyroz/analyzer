@@ -1477,7 +1477,7 @@
 - **W8 report:** consolidated duplicate owner verification sections into one command; clarified the ten DB_EXIT_001 criteria versus the seven higher-level exit conditions in Master Packet §6; updated historical reconciliation text to distinguish the completed documentation Delivery from still-pending owner/production acceptance.
 - **Progress:** W8 Discovery 6/6; Delivery 5/5; Reconcile 4/6. Acceptance remains NOT BASELINED: Task 019's eight-gap subscore, Task 020's ten global criteria and Task 026's logical clauses are not a common authoritative Task AC denominator.
 - **Verification boundary:** Static source/document review only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database actions were run. No source, ORM, schema, migration definition, database or data changed; no push/merge performed.
-## DB-WL-077 — W2 Task001 package and integrity-test cross-reconciliation (2026-12-13)
+## DB-WL-079 — W2 Task001 package and integrity-test cross-reconciliation (2026-12-13)
 
 - **Wave / Task:** W2; Task 001 / DB-AUD-001 remains PARTIAL.
 - **Package A:** Updated ORM/migration parity matrix to clean v1–v19 and historical-v9 v10–v20. Corrected Jalali enforcement attribution: Migration10/11 adds EXCHANGE_CENTER, unique partial Jalali identity indexes and incomplete-tuple guards; Migration12/13 adds full date-validity triggers. Added current migration16/17, 17/18, 18/19 and 19/20 operations.
@@ -1497,3 +1497,19 @@
 - **Inventory/dashboard:** W0 closed. All 38 Task identities now reconcile: 12 DONE + 26 PARTIAL + 0 OPEN. The two workstreams were already included in the 26 PARTIAL and in the Migration/physical implementation category; dashboard denominator and 65.79% status-weighted score do not change.
 - **Updated artifacts:** Master Packet §1.1 and §5; TASK_CHECKLIST_REGISTER.md; WAVE_EXECUTION_PLAN_V1.md; WAVE_W0_REPORT.md; WAVE_W7_REPORT.md; WAVE_W8_REPORT.md; waves/README.md; DATABASE_CURRENT_STATE.md; this Work Log.
 - **Verification boundary:** Static document/source review only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database actions were run. No source, ORM, schema, migration definition, database or data changed; no push/merge performed.
+## DB-WL-080 — W7 Task 037 canonical share-history wave registration (2026-12-13)
+
+- **Wave / Task:** W7 now has five members: 009, 021, 025, 035 and 037. Task 037 / DB-IMPL-003 remains PARTIAL.
+- **Implementation evidence:** Owner-approved manual total-share-only model, clean Migration11 / historical-v9 Migration12, append-only observation and software-use lifecycle, service, UTC recorded-at PIT query, explicit correction/supersession, Stage5 weighted-share adapter and explicit Jalali target range. Owner-run regression: 405 passed in 712.59s (2026-11-29).
+- **Installed-target boundary:** Master Packet §9.59 owner inventory through historical-v9 v13 reports canonical share-history tables absent. The owner 405-pass suite is fixture regression, not proof that Migration12 is installed. No target migration was run or inferred.
+- **UI boundary:** No application root/navigation host exists in this checkout. `register_share_history_menu_action()` is the host hook; real navigation remains unimplemented until a host is available.
+- **W7 progress:** Discovery 6/6; Delivery 6/6; Reconcile 4/6; acceptance NOT BASELINED because no common numbered Task AC denominator exists.
+- **Safety:** No tests, migrations, SQLite/PRAGMA or database operations were run by the agent. No source, schema or data changed.
+
+## DB-WL-081 — W8 Task 036 canonical database and Excel Writer wave registration (2026-12-13)
+
+- **Wave / Task:** W8 now has four members: 019, 020, 026 and 036. Task 036 / DB-IMPL-001 remains PARTIAL.
+- **Implementation evidence:** Canonical Jalali schema and Migration9 source, explicit approvals/bindings, transactional Excel writer, replay/conflict behavior, per-Fact periods, provenance and canonical PIT query are implemented. Owner-run focused regression is recorded in DB_IMPL_001; later G1/G2/G6 owner suites are separately documented in Master Packet §§9.86–9.96.
+- **Remaining gates:** Historical `codal_excel_source_metadata` Migration9 lineage remains unrecovered; owner target inventory and controlled deployment are pending. Production Template/Metric/Dimension/temporal approvals, real workbook acceptance and CODAL-specific caller integration are not proven. Generic `ingest_excel_source()` is not evidence that legacy `ingest_codal_report()` is wired to the canonical Writer.
+- **W8 progress:** Discovery 7/7; Delivery 6/6; Reconcile 4/6; acceptance NOT BASELINED because Task 019 gap score, Task 020 global exit criteria and Task 036 implementation clauses are not a common formal AC denominator.
+- **Safety:** No tests, migrations, SQLite/PRAGMA or database operations were run by the agent. No source, schema or data changed.
