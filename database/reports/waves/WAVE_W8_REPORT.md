@@ -1,6 +1,6 @@
 # W8 — Canonical end-to-end and exit assessment
 
-**State:** PROPOSED / NOT STARTED  
+**State:** DELIVERY COMPLETE — FINAL EXIT / OWNER EVIDENCE PENDING  
 **Member Tasks:** 026, 019, 020  
 **Purpose:** Prove canonical ingestion, downstream semantic preservation and final Database Configuration exit criteria.
 
@@ -9,10 +9,10 @@
 | Measure | Current |
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
-| Discovery checklist | 0 / 6 |
+| Discovery checklist | 6 / 6 |
 | Delivery checklist | 0 / 6 |
 | Reconcile checklist | 0 / 5 |
-| Task AC inventory | Pending Wave Discovery |
+| Task AC inventory | Tasks 019/020/026: Task 019 has an 8-gap subscore, Task 020 has 10 global exit criteria, Task 026 has logical acceptance clauses; no shared formal numbered Task AC denominator |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
 
@@ -25,39 +25,56 @@
 | 020 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
 
 ## DISCOVERY checklist — read-only
-- [ ] Verify each Task ID, title and formal status in the current Master Packet.
-- [ ] Extract every existing Outcome and AC verbatim; reconcile with Task Checklist Register.
-- [ ] Verify dependency graph, concurrent-wave conflicts and shared mutable resources.
-- [ ] Identify source artifacts, exact evidence, owner-run tests and owner-only inputs.
-- [ ] Classify all findings as AC-blocking (exact AC + evidence) or backlog/out-of-scope.
-- [ ] Freeze one Wave Contract and consolidate Owner Request Package.
+- [x] Verify Task IDs, titles and formal PARTIAL statuses against Master Packet and Task Checklist Register.
+- [x] Reconcile Task 019's 8 tracked Canonical Forecast gaps separately from formal Task ACs; G1 code/test and G6 are closed, G2 remains semantically open.
+- [x] Reconcile Task 020's ten global exit criteria; the assessment is complete but all ten criteria remain PARTIAL.
+- [x] Reconcile Task 026 logical pipeline contract with current canonical Excel writer and legacy CODAL service; distinguish generic Excel path from CODAL-specific caller wiring.
+- [x] Map upstream dependencies W0–W7: inventory, migration/installed schema, period/PIT, semantic catalog, Template approval and Feed provenance all gate final exit.
+- [x] Freeze W8 Wave Contract and consolidated final Owner Request Package.
 
 ## DELIVERY checklist
-- [ ] Execute the complete frozen Wave Contract as one coordinated batch.
-- [ ] Verify each finding against current source before changing anything.
-- [ ] Complete all independently executable in-scope outcomes together.
-- [ ] Review full diff, scope boundaries and regression risks.
-- [ ] Provide exact owner-run test commands; do not run owner-reserved tests.
+- [x] Reconcile current Canonical Forecast G1/G2/G6 implementation and owner-run test evidence.
+- [x] Update DB_TEST_003 gap-closure summary to distinguish 7/8 code/test gap subscore from Task 019 status and installed DB acceptance.
+- [x] Update DB_DES_006 to record the canonical Excel writer while retaining CODAL-specific integration gaps.
+- [x] Refresh DB_EXIT_001 and Master Packet current-source descriptions; preserve Task 019/020/026 PARTIAL statuses and global exit criteria.
+- [x] Prepare one consolidated owner verification package; do not run tests, migrations or database operations.
 
 ## RECONCILE checklist
-- [ ] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
-- [ ] Update Task % only from complete, authoritative AC denominators and verified evidence.
-- [ ] Recalculate Wave % using the documented pooled-AC formula.
-- [ ] Record exact owner test command/output and verification date, if supplied.
-- [ ] Record residual blockers, owner decisions and out-of-scope backlog.
-- [ ] Reconcile formal status/AC in Master Packet only when justified; append one Work Log entry.
+- [x] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
+- [x] Leave Task percentages unchanged; no complete formal numbered AC denominator exists for all three members.
+- [ ] Recalculate Wave % only if/when authoritative Task AC denominators are reconciled.
+- [ ] Record new owner-run output and verification date when supplied; existing 366/419/420 results are bounded to named modules.
+- [x] Record all upstream owner gates and ten global exit criteria as still PARTIAL.
+- [x] Update Master Packet current-source facts without changing formal statuses/dashboard; append one Work Log entry.
 
 ## Blockers and Owner Request Package
-| ID | Required owner input / decision | Blocks AC | State |
-|---|---|---|---|
-| — | To be identified during Discovery | — | Not assessed |
 
+| ID | Required owner input / decision | Blocks | State |
+|---|---|---|---|
+| W0 | Resolve 38 dashboard slots vs 36 identifiable Task contracts: identify missing authoritative Task records or authorize dashboard correction. | Final inventory and Wave closure. | Owner decision pending |
+| W4 | Provide full read-only inventory per installed environment and explicit data disposition for forecast_versions/forecast_input_refs before Migration 18/19; target-specific Migration 17/18 rebuild evidence. | Physical schema/migration acceptance. | Owner evidence/decision pending |
+| W5/W6 | Approve BANK Metric/Dimension semantics, common Template revision/geometry, independent later-period workbook and CSV scope; do not infer candidate approvals. | Canonical production ingestion and downstream integration. | Owner approval pending |
+| W7 | Provide authenticated FREE_MARKET source, EXCHANGE_CENTER provenance/timestamps, MarketDaily revision/availability and Share/CorporateAction input contract; resolve generic FX V1 rate-type boundary. | Non-financial Feed acceptance. | Owner evidence/decision pending |
+| 019 | Approve full BANK Stage5 input contract for NII/NIM/loan/deposit/NPL/attributable profit/equity and explicit mappings/approvals; retain fail-closed guard until then. | G2 and Canonical BANK Forecast. | Owner approval pending |
+| 019/012 | Migration16 clean / 17 historical-v9 and all later source migrations need controlled owner deployment/reconciliation; no installed DB version is inferred from source. | Installed DB conversion-policy acceptance. | Owner deployment gate |
+| 020 | Reassess all ten global exit criteria only after upstream evidence and owner-run integrated verification are complete. | Final exit. | Not met |
+
+## Consolidated owner verification request
+
+Run once from the repository root in PowerShell after syncing the current master revision:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w8 src\tests\test_canonical_writer.py src\tests\test_canonical_stage5_adapter.py src\tests\test_canonical_share_history.py src\tests\test_stage5_forecast.py src\tests\test_canonical_stage6_adapter.py src\tests\test_canonical_queries.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_schema_integrity_parity.py src\tests\test_excel_template_catalog.py src\tests\test_excel_template_matching.py src\tests\test_canonical_ingestion_admission.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_ingestion_fx.py src\tests\test_ingestion_ohlc.py src\tests\test_share_history_ui.py
+```
+
+This consolidated command covers Canonical writer/PIT/Forecast, BANK fail-closed guard, migration lineage and integrity, Template/Admission, Market/FX atomicity and Share-history regression. It does not approve mappings/templates or prove installed database state. The agent did not run this command.
 ## Evidence and changed files
-- **Evidence:** None recorded for this Wave under this protocol yet.
-- **Changed files:** None.
-- **Verification boundary:** No tests, migrations or operational database actions are authorized by this report.
+- **Evidence:** Master Packet §§9.83–9.96; DB_TEST_003 gap plan and DB_DES_011 BANK Stage5 draft; DB_DES_006; DB_EXIT_001; W0–W7 reports and current source/owner-run evidence.
+- **Changed files:** W8 report; DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md; DB_DES_006_CODAL_CANONICAL_INGESTION_PIPELINE.md; DB_EXIT_001_FINAL_ASSESSMENT.md; Master Packet Task026/Task019/Task020 descriptions; TASK_CHECKLIST_REGISTER; Work Log.
+- **Verification boundary:** Static source/document reconciliation only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database actions were run.
 
 ## Reconciliation history
 | Date | Change | Evidence | Wave % after update |
 |---|---|---|---|
 | 2026-12-13 | Initial report skeleton created; progress intentionally left NOT BASELINED. | Current Master Packet inventory; Wave plan remains provisional pending W0. | NOT BASELINED |
+| 2026-12-13 | Completed W8 current-source reconciliation: G1 code/test and G6 closed; G2 semantic BANK Stage5 mapping remains open behind fail-closed guard; tracked gap subscore updated to 7/8 code/test only. Canonical Excel writer is present but CODAL-specific caller integration remains unproven. All ten global exit criteria remain PARTIAL. | Master Packet §§9.89–9.96; DB_TEST_003/DB_DES_006/DB_EXIT_001 addenda. | NOT BASELINED — no formal numbered Task AC denominator |
