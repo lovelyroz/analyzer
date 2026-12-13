@@ -5,6 +5,7 @@ Every database is a disposable SQLite file under tmp_path. No application databa
 import pytest
 from sqlalchemy import create_engine, text
 from sqlalchemy.exc import DBAPIError
+from sqlalchemy.orm import Session
 
 from src.migrations import runner as migration_runner
 from src.migrations.runner import MigrationRunner
@@ -133,29 +134,48 @@ def test_nullable_integrity_preflight_installs_no_partial_guards(tmp_path):
     engine.dispose()
 
 
-def test_canonical_approval_database_defaults_match_metadata_and_migrations(tmp_path):
+def test_canonical_approval_database_defaults_match_metadata_and_both_migrations(
+    tmp_path, monkeypatch
+):
     metadata_engine = create_engine(f"sqlite:///{tmp_path / 'metadata.sqlite'}")
     CanonicalApproval.__table__.create(metadata_engine)
-    migration_engine = create_engine(f"sqlite:///{tmp_path / 'migrated.sqlite'}")
-    assert MigrationRunner(migration_engine).upgrade() == 19
+    clean_engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
+    assert MigrationRunner(clean_engine).upgrade() == 19
+    historical_engine = create_engine(f"sqlite:///{tmp_path / 'historical.sqlite'}")
+    _upgrade_historical_v9_for_f02(historical_engine, monkeypatch)
+
+    engines = (metadata_engine, clean_engine, historical_engine)
     statement = (
         "INSERT INTO canonical_approvals "
         "(approval_ref,approval_kind,external_identity) "
         "VALUES ('default-parity','template','template:1')"
     )
-    for engine in (metadata_engine, migration_engine):
+    for engine in engines:
         with engine.begin() as connection:
             connection.exec_driver_sql(statement)
+        with Session(engine) as session:
+            session.add(CanonicalApproval(
+                approval_ref="orm-default-parity",
+                approval_kind="template",
+                external_identity="template:orm",
+            ))
+            session.flush()
+
     observed = []
-    for engine in (metadata_engine, migration_engine):
+    for engine in engines:
         with engine.connect() as connection:
             observed.append(tuple(connection.execute(text(
                 "SELECT is_active,scope_json FROM canonical_approvals "
                 "WHERE approval_ref='default-parity'"
             )).one()))
-    assert observed == [(1, "{}"), (1, "{}")]
-    metadata_engine.dispose()
-    migration_engine.dispose()
+            assert tuple(connection.execute(text(
+                "SELECT is_active,scope_json FROM canonical_approvals "
+                "WHERE approval_ref='orm-default-parity'"
+            )).one()) == (1, "{}")
+    assert observed == [(1, "{}"), (1, "{}"), (1, "{}")]
+
+    for engine in engines:
+        engine.dispose()
 
 
 def _upgrade_historical_v9(engine, monkeypatch):
@@ -288,6 +308,7 @@ def f02_lineage_engine(request, tmp_path, monkeypatch):
         assert MigrationRunner(engine).upgrade() == 19
     else:
         _upgrade_historical_v9_for_f02(engine, monkeypatch)
+    migration_runner._apply_nullable_integrity_guards(engine)
     yield engine
     engine.dispose()
 
@@ -400,3 +421,41 @@ def test_f02_null_variants_are_rejected_on_full_supported_schemas(
     with pytest.raises(DBAPIError, match=f"F02_.*_REQUIRED"):
         with f02_lineage_engine.begin() as connection:
             connection.exec_driver_sql(insert_sql)
+
+
+F02_VALID_CONTROL_SQL = (
+    "INSERT INTO canonical_financial_periods "
+    "(period_id,company_id,temporal_type,start_year,start_month,start_day,"
+    "end_year,end_month,end_day,months_length) "
+    "VALUES (3,1,'INSTANT',1404,1,3,1404,1,3,0)",
+    "INSERT INTO canonical_financial_facts "
+    "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
+    "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
+    "VALUES (3,3,3,3,3,'DURATION','YTD',5,'REPORTED_VALUE','SOURCE_REPORTED','UNIT','IRR','1')",
+    "INSERT INTO canonical_financial_facts "
+    "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
+    "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
+    "VALUES (4,4,4,4,4,'INSTANT',NULL,0,'ZERO_FALLBACK','ZERO_FALLBACK','UNIT','IRR','1')",
+    "INSERT INTO company_table_template "
+    "(template_id,scope_type,company_id,industry_code,report_type_id,created_at,created_by) "
+    "VALUES ('valid-industry','INDUSTRY',NULL,'BANK','R',CURRENT_TIMESTAMP,'test')",
+    "INSERT INTO company_table_template_version "
+    "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
+    "template_sha256,template_schema_version,created_at,created_by) "
+    f"VALUES (3,'T3',1,'v1','DRAFT','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test')",
+    "INSERT INTO company_table_template_version "
+    "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
+    "template_sha256,template_schema_version,created_at,created_by) "
+    f"VALUES (4,'T4',1,'v1','DRAFT','{'a' * 64}','{'b' * 64}',1,CURRENT_TIMESTAMP,'test')",
+)
+
+
+@pytest.mark.parametrize("valid_sql", F02_VALID_CONTROL_SQL, ids=(
+    "instant-control", "duration-control", "zero-fallback-control",
+    "industry-control", "approved-control", "retired-control",
+))
+def test_f02_valid_controls_are_accepted_on_full_supported_schemas(
+    f02_lineage_engine, valid_sql
+):
+    with f02_lineage_engine.begin() as connection:
+        connection.exec_driver_sql(valid_sql)
