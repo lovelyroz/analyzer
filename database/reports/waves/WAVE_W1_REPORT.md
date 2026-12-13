@@ -9,7 +9,7 @@
 | Measure | Current |
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
-| Discovery checklist | **4 / 6 complete** |
+| Discovery checklist | **5 / 7 complete** |
 | Delivery checklist | **0 / 5 complete** |
 | Reconcile checklist | **0 / 6 complete** |
 | Task AC inventory | Task 013: 6 ACs identified; Task 017: no explicit numbered AC set located |
