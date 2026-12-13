@@ -70,7 +70,7 @@
 - Master Packet §5: Task IDs 001–027 and their Outcomes/status descriptions.
 - Master Packet §9.33: Task 035 / DB-ING-008 status and residual boundaries.
 - Master Packet §9.220: Task 038 DONE evidence.
-- Current Master Packet blob SHA: `bd7dd4416b15d06df8a812148fcd73b742e9ea0f`.
+- Current Master Packet blob SHA: `8f9a8959a7769e569b9cba73de715ee218bacbb6`.
 - Master Packet §§9.45–§9.49 and `reports/DB_IMPL_001_CANONICAL_DATABASE_AND_EXCEL_WRITER.md` — Task 036 source contract/status/evidence.
 - Master Packet §9.50 and `reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md` — Task 037 source contract/status/evidence.
 - `database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md` and `DB_DES_037_SQLITE_READ_ONLY_VERIFIER_COMPATIBILITY_REVIEW.md` remain design docs only; neither was assigned as a Task.
