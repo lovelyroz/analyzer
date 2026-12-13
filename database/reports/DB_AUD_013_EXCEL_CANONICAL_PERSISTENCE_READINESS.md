@@ -185,3 +185,30 @@ NormalizedFinancialFactInput فعلی برای هر ورودی به raw_fact_id 
 - migration compatibility با مدل‌های موجود، بدون اجرای migration.
 
 **وضعیت:** ممیزی آمادگی COMPLETE؛ مسیر Excel persistence هنوز NOT ESTABLISHED؛ هیچ کد، ORM، Migration، داده یا تست تغییر نکرده است.
+
+
+## 8. Current-source revalidation addendum — 2026-12-13
+
+This addendum supersedes the earlier statement in this report that no Excel-to-canonical writer existed. The report's original findings remain a historical assessment of the earlier source revision; the following current source was inspected for W2 Discovery.
+
+### Current implemented path
+
+- `src/ingestion/excel/reader.py` reads XLSX into literal-value observations and DTOs; it does not infer financial semantics or persist.
+- `src/ingestion/excel/adapter.py::adapt_excel_source` performs template resolution/matching, candidate construction, period assignment and optional admission.
+- `src/ingestion/canonical_writer.py::ingest_excel_source` now orchestrates the complete in-process path: durable `IngestionRun(STARTED)`, template repository, approval gate, Excel adapter/admission, then transactional persistence through `write_canonical_plan`.
+- `write_canonical_plan` / `_write_in_transaction` persist canonical Report/ReportVersion, per-fact CanonicalFinancialPeriod, dimensions, INTEGER CanonicalFinancialFact, provenance, and completion/failure audit within the defined transaction boundaries.
+- The synthetic integration test `src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` exercises reader → matcher → admission → writer → readback. The separate `test_excel_canonical_ingestion_integration.py` deliberately stops at `CANONICAL_PLAN_READY`; it is adapter-boundary coverage, not the only integration evidence.
+
+### Remaining readiness boundary
+
+- The desktop shell `src/ui/application.py` currently registers Company, fiscal-calendar and Share-history screens; no ingestion screen or UI caller of `ingest_excel_source` was found in the inspected shell.
+- The presence of a callable orchestration function and synthetic integration test proves an implemented in-process path, but does not by itself prove deployment wiring, production caller reachability, operational catalog completeness, or acceptance against a real owner-approved workbook/revision.
+- The legacy CODAL facade remains format-neutral parsed-row persistence to `RawFinancialFact`; it is distinct from the Excel canonical path and is not evidence that the new writer writes legacy NormalizedFinancialFact tables.
+- `DB_AUD_014_NORMALIZED_DERIVED_FACT_CONSUMER_AUDIT.md` discusses legacy Normalized/Derived consumers and must not be interpreted as a statement that the separate `CanonicalFinancialFact` writer is absent.
+- The earlier DB-AUD-006/DB-AUD-013 statements that there was no Excel canonical writer are superseded by the current source above. PDF remains retired; no PDF path is restored.
+
+### Status and safety
+
+Task 027 / DB-AUD-006 remains **PARTIAL**. Remaining evidence includes complete repository/dynamic caller inventory, owner-supplied installed schema/catalog/data state, representative approved Excel/CSV source and revision identity, and Task-specific owner-run acceptance. This addendum does not authorize schema changes, legacy-table removal, backfill, migration, or operational database access.
+
+Static source/document review only. No tests, migrations, SQLite/PRAGMA or database operations were run for this addendum; no production code, ORM, schema, migration or data was changed.
