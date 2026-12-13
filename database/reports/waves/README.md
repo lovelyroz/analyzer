@@ -4,11 +4,11 @@ Each Wave has one living report file. The report is the operational source for t
 
 ## Approved allocation
 
-See [Database Configuration Wave Execution Plan V1](../../WAVE_EXECUTION_PLAN_V1.md) for the full 38-ID allocation, DONE carry-forward rules, Task 035 placement and unresolved 036/037 handling.
+See [Database Configuration Wave Execution Plan V1](../../WAVE_EXECUTION_PLAN_V1.md) for the reconciled 38-ID allocation, DONE carry-forward rules, Task 035 placement, Task 036/037 registration and W7/W8 assignments.
 
 ## Allocation note
 
-W0 reconciles the Master Packet dashboard discrepancy: 12 DONE carry-forwards + 24 identified active Tasks + two unresolved dashboard slots. Task 035 is a W7 delivery member (W0 preflight only). DB-DES-036/037 are design-document IDs, not Task 036/037 contracts.
+W0 is CLOSED after reconciling all 38 Task identities: 12 DONE carry-forwards + 26 PARTIAL Tasks. The two previously unnumbered workstreams are registered as Task 036 / DB-IMPL-001 (W8) and Task 037 / DB-IMPL-003 (W7); both were already included in the 26 PARTIAL count. Task 035 remains a W7 delivery member (W0 preflight only). DB-DES-036/037 remain design-document IDs, not task identities.
 
 ## Reports
 - [W0 — inventory and baseline reconciliation](WAVE_W0_REPORT.md)
