@@ -71,7 +71,7 @@ Run once from the repository root in PowerShell after syncing the current master
 This command covers the current Market/FX adapter, whole-batch atomicity, Jalali key and Share-history fixture regressions. It does not prove installed schema across environments or activate any Feed. The agent did not run this command.
 ## Evidence and changed files
 - **Evidence:** DB-DES-004, DB-STD-005, DB-ING-008, DB-IMPL-003; Master Packet §§9.28–9.33, §9.50 and §9.59; current Market/FX models/adapters/migration10/11; canonical share-history clean Migration11 / historical-v9 Migration12; owner-run test and target inventory records.
-- **Changed files:** W7 report; DB_DES_004_MARKET_FX_SHARE_CONTRACT.md addendum; DB_ING_008_MARKET_FX_ATOMIC_INGESTION.md addendum; DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md addendum; Master Packet §9.33 current-source amendment; W0 report; TASK_CHECKLIST_REGISTER; Work Log.
+- **Changed files:** W7 report; DB_DES_004_MARKET_FX_SHARE_CONTRACT.md addendum; DB_ING_008_MARKET_FX_ATOMIC_INGESTION.md addendum; DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md addendum; Master Packet §§9.33 and 9.50 current-source amendments; DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md current lineage/target addendum; W0 report; TASK_CHECKLIST_REGISTER; Work Log.
 - **Verification boundary:** Static source/document review only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database operations were run.
 
 ## Reconciliation history
