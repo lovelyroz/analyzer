@@ -115,3 +115,15 @@ Task 001 may be promoted to DONE only when all of the following are evidenced:
 - No migration, SQLite DDL, PRAGMA, live database, local database, backup, WAL/SHM file, or operational environment was inspected.
 - No code, model, migration, or test source was changed.
 - This report does not authorize schema changes, migration execution, data repair, or production operations.
+
+## 8. Current-source and test-matrix reconciliation — 2026-12-13
+
+This addendum supersedes the Package A/B source snapshots above where later migration/test source exists. It does not close any official Task 001 acceptance area or claim a test pass.
+
+- Package A is updated to current source lineages: clean v1–v19 and historical-v9 v10–v20. P-A02 attribution is corrected: Migration10/11 creates unique partial Jalali identity indexes and incomplete-tuple guards; Migration12/13 adds full Jalali date-validity triggers. Migration16/17 conversion-policy, Migration17/18 template-root rebuild, Migration18/19 forecast-output removal and Migration19/20 nullable guards are included.
+- Package B is updated for current `src/tests/test_schema_integrity_parity.py`: F-02 six NULL/UNKNOWN cases with direct-SQL INSERT/UPDATE coverage across metadata-created, clean and historical-v9 fixtures; F-03 default parity across those three paths; and F-04 Jalali direct-SQL invalid/incomplete date matrix across clean and historical-v9 paths.
+- These expanded tests have not yet received a new owner-run result. The historical 13-pass result predates the expansion and cannot be used as evidence that the new matrix passes.
+- F-01 / P-A01 remains open: no pre-v2 fixture currently demonstrates the three ALTER-added columns absent before Migration 2, then proves FK list, orphan rejection and ON DELETE SET NULL after upgrade.
+- Full active metadata/schema inventory, complete FK/index/CHECK/trigger parity, dynamic read/write/caller coverage and installed-schema evidence remain incomplete. Template-root rebuild external-object policy remains conditional and not closed by the new F-02 tests.
+
+**Current decision remains KEEP PARTIAL.** Packages A/B are current as source-audit artifacts, but Task 001 is not complete. Owner must run the consolidated new regression suite and provide required installed-schema evidence; no test or migration was run by the agent.
