@@ -38,6 +38,7 @@
 ### Slot provisionally labelled 037
 - [x] Searched current Master Packet for an authoritative Task 037 contract; none found.
 - [x] Distinguished `DB-DES-037` from a Task 037 definition.
+- [x] Extended the search to the complete recursive repository tree and the full current Master Packet; no Task 036/037 contract or separate task-definition artifact was found. The only 036/037 hits in the Master Packet are references to the DB-DES design documents.
 - [ ] Owner to confirm whether a Task 037 was omitted from the Task register or whether the dashboard total should be corrected.
 
 ## DISCOVERY checklist
@@ -47,6 +48,7 @@
 - [x] Verified Task 035 formal status, title, evidence and residual blockers.
 - [x] Confirmed that DB-DES-036/037 are design documents, not Task contracts.
 - [x] Searched the current Master Packet for Task 036/037 definitions.
+- [x] Searched the complete repository file tree for separate Task 036/037 definitions; none were located.
 - [ ] Obtain owner resolution of the 38-slot versus 36-identity discrepancy.
 - [ ] After owner resolution, correct the dashboard or add the missing authoritative Task contracts; then freeze the inventory.
 
@@ -75,6 +77,8 @@
 - Master Packet §5: Task IDs 001–027 and their Outcomes/status descriptions.
 - Master Packet §9.33: Task 035 / DB-ING-008 status and residual boundaries.
 - Master Packet §9.220: Task 038 DONE evidence.
+- Full recursive repository tree at `master` (HEAD `96eca4bf164774787679a612cff568e811f39b5b`): no separate Task 036/037 definition files; the only matching paths are the two DB-DES design documents.
+- Full current Master Packet text scan: no `Task 036` / `Task 037` contract labels; mentions of `DB-DES-036/037` describe design-only documents and related design history.
 - `database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md`
 - `database/reports/DB_DES_037_SQLITE_READ_ONLY_VERIFIER_COMPATIBILITY_REVIEW.md`
 
@@ -83,3 +87,4 @@
 | Date | Change | Evidence | Result |
 |---|---|---|---|
 | 2026-12-13 | Reconciled 12 DONE + 24 identified active Tasks + 2 unresolved dashboard slots; confirmed Task 035 is a W7 delivery Task and DB-DES-036/037 are not Task contracts. | Current Master Packet, §5, §9.33, §9.220 and design documents. | Discovery complete; W0 remains open pending owner decision on 38-vs-36 discrepancy. |
+| 2026-12-13 | Extended the missing-task search across the full recursive repository tree and complete Master Packet text. No independent Task 036/037 contracts or task-definition artifacts were found; the 036/037 references are design-document references only. | `master` tree at `96eca4bf164774787679a612cff568e811f39b5b`; full Master Packet scan. | Discovery evidence strengthened; no task identity invented and no dashboard count/status changed. Owner disposition is still required to alter the authoritative 38-slot dashboard. |
