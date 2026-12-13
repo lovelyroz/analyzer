@@ -1374,3 +1374,17 @@
 - Reconciled `DB_TEST_001_MODEL_MIGRATION_TESTS.md` with the later owner-run result in Master Packet §9.39 (23 passed in 76.32s); removed the stale statement that the owner had not run the tests.
 - Task 013 remains PARTIAL with F-01 blocked and AC2 coverage incomplete. Task 017 remains PARTIAL. W1 acceptance remains NOT BASELINED because Task 017's complete authoritative AC denominator is not found.
 - No tests/migrations were run by agent; no operational/persistent/backup/staging/recovery database was accessed or modified.
+
+
+## DB-WL-069 — W1 coordinated integrity parity delivery and source reconciliation (2026-12-13)
+
+- **Wave / Tasks:** W1; Task 013 / DB-MIG-003 and Task 017 / DB-TEST-001. Formal Task statuses remain PARTIAL.
+- **Discovery reconciliation:** Task 013's authoritative Outcome and AC1–AC6 were cross-walked against the task architecture, runner, ORM metadata, clean and historical-v9 lineage definitions, Architecture §15 and focused tests. Task 017's available authoritative legacy scope is Master Packet §9.39, corroborated by DB_TEST_001_MODEL_MIGRATION_TESTS.md and the Task Checklist Register. These sources describe test scope and residuals but contain no explicit Outcome-first contract or numbered AC set; no denominator was invented.
+- **F-02 coverage delivery:** Expanded src/tests/test_schema_integrity_parity.py with full-schema direct-SQL INSERT/UPDATE coverage for all six NULL variants across metadata-created, clean v1–19 and historical-v9 v10–20 schemas. The matrix checks both guard-trigger identities, invalid-write rejection, six valid controls, and repeat application of the guard helper. Existing preflight fail-closed coverage remains.
+- **F-03 coverage delivery:** Extended raw-SQL omitted-column server-default comparison and ORM client-default regression for CanonicalApproval across metadata-created, clean v1–19 and historical-v9 v10–20 schemas.
+- **Static crosswalk:** F-04 Jalali invalid/incomplete tuple, leap-boundary and valid/invalid INSERT/UPDATE tests cover market_daily and fx_rates on both final lineages. Clean v1–19 and historical-v9 v10–20 migration names/endpoints agree across runner, lineage tests and Architecture §15.
+- **F-01 boundary:** Remains BLOCKED pending the owner's separate decision on a real forward-only SQLite FK retrofit/rebuild. No Migration 2 edit, table rebuild, orphan repair, data rewrite, or trigger-as-FK substitution was made.
+- **Owner verification:** One consolidated command is recorded in database/reports/waves/WAVE_W1_REPORT.md. Prior owner results (Task 013: 13 passed; Task 017: 23 passed) predate the expanded test revision and do not verify it. Owner rerun is pending.
+- **Progress:** W1 Discovery 7/7; Delivery 6/6; Reconcile 4/6. Acceptance percentage remains NOT BASELINED because Task 017 has no numbered AC denominator in the current authoritative records.
+- **Changed artifacts:** src/tests/test_schema_integrity_parity.py; database/reports/waves/WAVE_W1_REPORT.md; database/TASK_CHECKLIST_REGISTER.md; this Work Log.
+- **Verification boundary:** Static source review only. The agent did not run pytest, migrations, SQLite operations or access any operational/persistent/backup/staging/recovery database. No production code, ORM model, migration or database file changed. No push/merge performed.
