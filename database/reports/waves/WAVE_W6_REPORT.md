@@ -14,7 +14,7 @@
 | Reconcile checklist | 0 / 6 |
 | Task AC inventory | Authoritative Master Packet §1.3: Task 016 = 4/7; Task 033 = 6/8. Pooled W6 baseline = 10/15 ACs met (66.7%).
 
-**Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
+**Calculation rule:** W6 is baselined because both member Task denominators are authoritative in Master Packet §1.3: 7 + 8 = 15 ACs. Current accepted ACs are 4 + 6 = 10; Wave acceptance = 10/15 = 66.7%. The three administrative stage checklists are reported separately.
 
 ## Task progress and checklist
 
