@@ -9,8 +9,8 @@
 | Measure | Current |
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
-| Discovery checklist | 6 / 6 |
-| Delivery checklist | 5 / 5 |
+| Discovery checklist | 7 / 7 |
+| Delivery checklist | 6 / 6 |
 | Reconcile checklist | 4 / 6 |
 | Task AC inventory | Tasks 019/020/026/036: Task 019 has an 8-gap subscore, Task 020 has 10 DB_EXIT_001 criteria, Task 026 has logical acceptance clauses, Task 036 has the DB-IMPL-001 implementation contract; no shared formal numbered Task AC denominator |
 
