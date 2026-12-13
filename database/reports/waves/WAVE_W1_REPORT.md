@@ -116,3 +116,12 @@ This single command covers the expanded Task 013 parity matrix, both lineage sui
 |---|---|---|---|
 | 2026-12-13 | Began W1 Discovery; verified Task 013 AC1–AC6, Task 017 owner-run result and test/source overlap. | Task 013 architecture, two focused test modules, Task 017 report and Master Packet. | NOT BASELINED |
 | 2026-12-13 | Completed W1 source reconciliation and delivery batch: located Task 017's complete available legacy scope in Master Packet §9.39 (no numbered AC set); added F-02 full-schema behavioral matrix for metadata/clean/historical schemas; extended F-03 parity to historical-v9 and ORM defaults; completed static lineage crosswalk. | `src/tests/test_schema_integrity_parity.py`; Task 017 §9.39/report/checklist; migration runner, model metadata, Architecture §15 and lineage tests. | NOT BASELINED — Task 017 denominator absent; owner rerun pending |
+
+
+## Owner execution result and fixture corrections — 2026-12-13
+
+The owner supplied the consolidated W1 run output from `zErrors.md`: **166 passed, 13 failed, 179 total** (2876.79s). All 13 failures were isolated to test-fixture setup:
+- Twelve F-02 matrix failures: direct-SQL Fact fixtures omitted the required `scenario` column; clean and historical-v9 lineages additionally exercised Migration 17's conversion-policy trigger without seeding matching `financial_metrics` rows and `value_conversion_policy` values. The test fixtures now seed four explicit CURRENCY_IRR Metrics and supply `scenario='BASE'` plus `BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1` for the Fact seed and valid-control rows. Invalid F-02 operations remain invalid specifically through the nullable fields under test.
+- One Stage 1 historical-v9 failure: the fixture renamed lineage versions 9–18 but left version 19 with its clean-install name. It now also renames version 19 to `forecast_output_persistence_removed_final_after_legacy_v9`, matching the runner's declared legacy-v9 lineage.
+
+These changes are test-only. No migration, ORM model, production source, configured database or operational database was changed. The 166 passing tests remain useful evidence, but the 13 failing cases do not count as accepted; the corrected revision requires a fresh owner rerun. Formal Task status and Wave acceptance percentage remain unchanged pending that rerun and separate F-01 owner decision.
