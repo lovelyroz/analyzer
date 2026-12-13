@@ -2,28 +2,28 @@
 
 **Authority:** The Master Working Packet remains the sole formal authority for Task IDs, Outcomes, Acceptance Criteria, dependencies and formal statuses. This file assigns existing Database Configuration Tasks to execution/control Waves; it does not create or redefine Tasks.
 
-**Baseline:** Master Packet at `ccca33525f1ab75f185d6503e6b5eaecc8ee5e98` (2026-12-13): 38 Task slots in the Master Packet dashboard (12 DONE / 26 PARTIAL), but only 36 Task identities are defined/locatable in the current inventory. The two unresolved slots are tracked provisionally as 036/037; no authoritative Task contracts for those IDs were found. DB-DES-036 and DB-DES-037 are design-document identifiers, not evidence of Task 036/037 definitions.
+**Baseline:** Master Packet reconciled on 2026-12-13: 38 Tasks (12 DONE / 26 PARTIAL / 0 OPEN). All 38 numeric Task identities are now accounted for. The two previously unlinked PARTIAL implementation workstreams are registered as Task 036 = DB-IMPL-001 (canonical database and Excel Writer; Master Packet §9.45–§9.49) and Task 037 = DB-IMPL-003 (canonical share history; §9.50). Their formal status was already included in the 26 PARTIAL count; the reconciliation does not change the dashboard denominator or score. DB-DES-036/037 remain design-document identifiers, not task identities.
 
 ## Final Wave allocation
 
 | Wave | Title | Task IDs | Count | Purpose |
 |---|---|---|---:|---|
-| W0 | Inventory & baseline reconciliation | 006, 014, 015, 018, 024, 028, 029, 030, 031, 032, 034, 038 (DONE carry-forward); two unresolved dashboard slots provisionally labelled 036/037 | 14 dispositions | Preserve DONE tasks; reconcile the 38-vs-36 inventory discrepancy; obtain owner clarification for the two undefined slots. |
+| W0 | Inventory & baseline reconciliation | 006, 014, 015, 018, 024, 028, 029, 030, 031, 032, 034, 038 (DONE carry-forward) | 12 carry-forwards | Preserve DONE tasks; register the two previously unlinked implementation workstreams as Task 036/037; close inventory reconciliation without reopening any DONE Task. |
 | W1 | Integrity parity & model tests | 013, 017 | 2 | Database integrity parity and model/migration verification. |
 | W2 | Schema/entity audit & CODAL readiness | 001, 003, 027 | 3 | Schema, Entity/Industry and CODAL readiness evidence. |
 | W3 | Report/Period/PIT/atomicity | 002, 004, 008, 010 | 4 | Report identity, period semantics, PIT and ingestion atomicity. |
 | W4 | Migration & environment | 005, 011, 012 | 3 | Existing environment evidence and approved migration scope. |
 | W5 | BANK standards & semantic mapping | 007, 022, 023 | 3 | BANK reporting standards and metric/mapping semantics. |
 | W6 | Shared BANK Template & Excel Adapter | 016, 033 | 2 | Shared Template, adapter readiness and workbook acceptance. |
-| W7 | Market/FX/Share standards & ingestion | 009, 021, 025, 035 | 4 | Market/FX/Share contracts, input standards and atomic ingestion. |
-| W8 | Canonical end-to-end & exit | 019, 020, 026 | 3 | Integration/downstream verification and final exit assessment. |
+| W7 | Market/FX/Share standards & ingestion | 009, 021, 025, 035, 037 | 5 | Market/FX/Share contracts, input standards, atomic ingestion and canonical share-count history. |
+| W8 | Canonical end-to-end & exit | 019, 020, 026, 036 | 4 | Canonical database/Excel Writer implementation, integration/downstream verification and final exit assessment. |
 
 ## Assignment invariants
 
-1. The dashboard's 38 slots are accounted for as 12 DONE carry-forwards, 24 identified active Tasks, and two unresolved inventory slots. Only 36 Task identities are currently supported by authoritative Task records.
+1. The dashboard's 38 Tasks are accounted for as 12 DONE carry-forwards and 26 PARTIAL Tasks. Task 036/DB-IMPL-001 and Task 037/DB-IMPL-003 are now registered from the existing Master Packet implementation workstreams; they were included in the dashboard's PARTIAL count before their numeric Task identities were reconciled.
 2. The 12 DONE Tasks are recorded under W0 for inventory coverage only. Their formal status remains DONE; they are not execution work and are not reopened absent owner instruction or proven regression against original Outcome/AC.
 3. Task 035 / DB-ING-008 is confirmed PARTIAL in Master Packet §9.33 and assigned to W7 for delivery. W0 verifies its formal title/status and known residual boundaries only.
-4. The two unresolved dashboard slots are provisionally labelled 036/037 for tracking only. Current Master Packet contains no Task 036/037 contracts; DB-DES-036/037 are design-document IDs, not Task definitions. No titles, Outcomes, ACs or statuses are inferred. Owner clarification is required to reconcile the dashboard count.
+4. Task 036 and Task 037 are no longer unresolved. Task 036 maps to DB-IMPL-001 (Master Packet §9.45–§9.49; canonical database/Excel Writer) and Task 037 maps to DB-IMPL-003 (§9.50; canonical share-count history). Their existing implementation reports provide the task scopes and evidence. DB-DES-036/037 remain design-document IDs and are not used as task definitions.
 5. W1–W8 membership does not imply that all Tasks are ready. Each Wave must complete Discovery and freeze its contract before Delivery.
 6. Dependency order and shared mutable resource conflicts must be verified in each Wave Discovery. If evidence shows an unsafe dependency, adjust sequencing/membership through documented reconciliation without changing Task Outcomes/ACs.
 7. Wave progress remains NOT BASELINED until every active member Task's complete authoritative AC inventory is reconciled. W0 uses a coverage checklist, not a fabricated AC percentage.
