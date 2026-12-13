@@ -1,71 +1,85 @@
 # W0 — Inventory and baseline reconciliation
 
-**Purpose:** Establish complete coverage of the 38 official Database Configuration Task IDs and reconcile the Task 035 placement/status before implementation waves begin.
+**Purpose:** Reconcile the Master Packet dashboard count with the authoritative Task identities, preserve completed Tasks, and verify Task 035 placement and residual boundaries.
 
-**Wave state:** DISCOVERY / BASELINE RECONCILIATION  
+**Wave state:** DISCOVERY COMPLETE WITH OWNER BLOCKER — NOT CLOSED  
 **Wave progress:** NOT BASELINED — W0 is an inventory/control wave, not an AC-delivery wave.  
-**Baseline Master Packet commit:** `cfb551e17b0f44b5a5c34e1b467077ae6cf09819`
+**Master Packet baseline blob:** `ccca33525f1ab75f185d6503e6b5eaecc8ee5e98`
 
-## Coverage ledger
+## Verified inventory
 
-| Disposition | Task IDs | Count | Treatment |
+| Population | IDs / slots | Count | Disposition |
 |---|---|---:|---|
-| DONE — carry forward, no re-execution | 006, 014, 015, 018, 024, 028, 029, 030, 031, 032, 034, 038 | 12 | Preserve formal DONE status and existing evidence; reopen only on owner instruction or proven regression. |
-| Active execution waves | 001–005, 007–013, 016–017, 019–023, 025–027, 033, 035 | 24 | Execute only in the assigned W1–W8; retain Master Packet Outcome/AC. |
-| Unresolved inventory IDs | 036, 037 | 2 | Identify authoritative source/title/Outcome/AC/status; do not fabricate. |
-| **Total** | **001–038** | **38** | Full ID coverage; no duplicate assignment as execution membership. |
+| DONE carry-forward | 006, 014, 015, 018, 024, 028, 029, 030, 031, 032, 034, 038 | 12 | Preserve DONE; no re-execution. |
+| Identified active Tasks | 001–005, 007–013, 016–017, 019–023, 025–027, 033, 035 | 24 | Assigned to W1–W8; Task 035 is W7. |
+| Unresolved dashboard slots | provisionally labelled 036, 037 | 2 | No authoritative Task contracts found; require owner clarification. |
+| **Master Packet dashboard total** | **38 slots** | **38** | Dashboard count reconciled arithmetically, but two Task identities remain undefined. |
 
-## Task 035 reconciliation
+**Important distinction:** The repository contains `DB-DES-036` and `DB-DES-037` design documents. These are document identifiers, not authoritative definitions of Task 036 or Task 037. The current Master Packet has no Task 036/037 Outcome/AC contract. They must not be inferred from the similarly numbered design documents.
 
-- [ ] Verify Task 035 official title, Outcome, AC and current formal status against Master Packet.
-- [ ] Preserve Task 035 as a W7 execution member (Market/FX/Share).
-- [ ] Record W0 as a preflight reconciliation only; do not move its execution scope into W0.
-- [ ] Confirm dependencies and shared-resource conflicts before W7 delivery.
+## Task 035 / DB-ING-008 reconciliation
 
-## Unresolved IDs
+- [x] Verified Task 035 title: Atomic Market/FX ingestion.
+- [x] Verified formal status: PARTIAL (Master Packet §9.33).
+- [x] Verified existing owner-run focused acceptance: 13 passed; this does not close the remaining schema/concurrency gaps.
+- [x] Confirmed delivery assignment: W7, alongside Tasks 009, 021 and 025.
+- [x] Confirmed known residuals:
+  - `FXRate.rate_type` / `VALID_FX_RATE_TYPES` do not support `EXCHANGE_CENTER`; changing this requires separately authorized schema/migration work.
+  - Jalali-key concurrency uniqueness is not guaranteed physically without schema work.
+- [x] W0 is preflight only; no Task 035 implementation or schema work is performed here.
 
-### Task 036
-- [ ] Search authoritative Master Packet history and repository task artifacts for an explicit ID/title/Outcome/AC/status mapping.
-- [ ] If no authoritative mapping exists, retain UNRESOLVED and request owner clarification.
+## Unresolved dashboard slots — Owner Request Package
 
-### Task 037
-- [ ] Search authoritative Master Packet history and repository task artifacts for an explicit ID/title/Outcome/AC/status mapping.
-- [ ] If no authoritative mapping exists, retain UNRESOLVED and request owner clarification.
+### Slot provisionally labelled 036
+- [x] Searched current Master Packet for an authoritative Task 036 contract; none found.
+- [x] Distinguished `DB-DES-036` from a Task 036 definition.
+- [ ] Owner to confirm whether a Task 036 was omitted from the Task register or whether the dashboard total should be corrected.
 
-## DISCOVERY checklist — read-only
+### Slot provisionally labelled 037
+- [x] Searched current Master Packet for an authoritative Task 037 contract; none found.
+- [x] Distinguished `DB-DES-037` from a Task 037 definition.
+- [ ] Owner to confirm whether a Task 037 was omitted from the Task register or whether the dashboard total should be corrected.
+
+## DISCOVERY checklist
 - [x] Read the current Master Packet and Task Checklist Register.
-- [x] Account for all 38 official Task IDs without inventing definitions for 036/037.
-- [x] Preserve all 12 DONE Tasks as closed baseline carry-forward items.
-- [ ] Verify the exact original Outcome/AC inventory for all 24 active Tasks before freezing each execution Wave Contract.
-- [ ] Verify dependency graph, concurrent-wave conflicts and shared mutable resources for each Wave.
-- [ ] Resolve or formally retain the owner request for 036/037.
-- [ ] Freeze the W0 reconciliation result and downstream Wave membership.
+- [x] Reconciled the 12 DONE carry-forward Tasks.
+- [x] Identified 24 active Task identities and mapped them to W1–W8.
+- [x] Verified Task 035 formal status, title, evidence and residual blockers.
+- [x] Confirmed that DB-DES-036/037 are design documents, not Task contracts.
+- [x] Searched the current Master Packet for Task 036/037 definitions.
+- [ ] Obtain owner resolution of the 38-slot versus 36-identity discrepancy.
+- [ ] After owner resolution, correct the dashboard or add the missing authoritative Task contracts; then freeze the inventory.
 
 ## DELIVERY checklist
-- [x] No code or migration delivery is in scope for W0.
-- [x] No operational, persistent, backup, staging or recovery database access.
-- [ ] No DONE Task is re-executed as part of inventory reconciliation.
+- [x] No code, migration or database delivery is in scope for W0.
+- [x] No operational, persistent, backup, staging or recovery database was accessed.
+- [x] No DONE Task was re-executed.
+- [x] Task 035 implementation was not moved into W0.
 
 ## RECONCILE checklist
-- [ ] Update Task Checklist Register with verified baseline statuses and Wave membership.
-- [ ] Record exact evidence for any resolved Task 036/037 mapping; otherwise retain UNRESOLVED.
-- [ ] Confirm Task 035 remains assigned to W7 for delivery.
-- [ ] Reconcile Master Packet only if an authoritative correction is justified.
-- [ ] Append one consolidated Work Log entry after W0 evidence is complete.
+- [x] Corrected Task 035 assignment to W7 in the Wave Plan and Task Checklist Register.
+- [x] Updated W7 report membership to include Task 035.
+- [x] Recorded the inventory discrepancy and design-document distinction.
+- [ ] Update the Master Packet dashboard only after owner clarification.
+- [ ] Close W0 only after the two unresolved dashboard slots have authoritative disposition.
 
 ## Blockers and Owner Request Package
 
-- **036 / 037:** authoritative identity and Task definition are missing from the current inventory. Owner clarification is required only if repository history cannot establish them.
-- **035:** execution belongs to W7; W0 verifies placement and formal definition only.
+| Item | Required owner decision | Impact | State |
+|---|---|---|---|
+| Dashboard 38 vs 36 | Confirm the two missing Task identities/records, or authorize correction of the dashboard total from 38 to 36. | Blocks final Task inventory freeze and W0 closure. | Awaiting owner |
+| Task 035 residuals | Separate authorization for schema/migration work if the owner wants EXCHANGE_CENTER persistence and DB-enforced Jalali concurrency uniqueness. | Remains PARTIAL in W7; no current implementation authorization inferred. | Owner-gated |
 
-## Evidence and changed files
-
-- Master Packet baseline: `cfb551e17b0f44b5a5c34e1b467077ae6cf09819`
-- Task Checklist Register: `database/TASK_CHECKLIST_REGISTER.md`
-- Wave plan: `database/WAVE_EXECUTION_PLAN_V1.md`
+## Evidence
+- Master Packet blob SHA: `ccca33525f1ab75f185d6503e6b5eaecc8ee5e98`
+- Master Packet §5: Task IDs 001–027 and their Outcomes/status descriptions.
+- Master Packet §9.33: Task 035 / DB-ING-008 status and residual boundaries.
+- Master Packet §9.220: Task 038 DONE evidence.
+- `database/reports/DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md`
+- `database/reports/DB_DES_037_SQLITE_READ_ONLY_VERIFIER_COMPATIBILITY_REVIEW.md`
 
 ## Reconciliation history
 
 | Date | Change | Evidence | Result |
 |---|---|---|---|
-| 2026-12-13 | W0 coverage ledger established; DONE carry-forward, active-wave and unresolved-ID populations separated. | Master Packet baseline and Task Checklist Register. | Pending owner/repository-history reconciliation of 036/037 and exact Task 035 confirmation. |
+| 2026-12-13 | Reconciled 12 DONE + 24 identified active Tasks + 2 unresolved dashboard slots; confirmed Task 035 is a W7 delivery Task and DB-DES-036/037 are not Task contracts. | Current Master Packet, §5, §9.33, §9.220 and design documents. | Discovery complete; W0 remains open pending owner decision on 38-vs-36 discrepancy. |
