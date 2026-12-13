@@ -156,9 +156,11 @@
 ### Task 017 — DB-TEST-001 — Model and migration tests
 **Formal status:** PARTIAL · **Wave:** W1
 - [x] Focused SQLite model/migration tests and owner-reported 23-pass command recorded.
+- [x] Reconciled the available authoritative legacy scope in Master Packet §9.39, task-specific report and this checklist.
 - [ ] Complete FinancialPeriod Jalali constraint coverage.
 - [ ] Complete supported-schema coverage.
-- [ ] Reconcile remaining SQLite/production limitations and original ACs.
+- [ ] Reconcile remaining SQLite/production limitations.
+- [ ] Owner to supply any separate original Outcome/numbered AC contract if one exists outside the current authoritative records; no denominator is inferred.
 
 ### Task 018 — DB-TEST-002 — Ingestion and PIT tests
 **Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
