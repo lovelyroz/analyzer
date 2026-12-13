@@ -122,6 +122,7 @@
 ### Task 013 — DB-MIG-003 — Database integrity parity
 **Formal status:** PARTIAL · **Wave:** W1
 - [x] F-02 six NULL/SQL-UNKNOWN cases, valid controls, idempotency and preflight coverage authored.
+- [ ] Complete F-02 direct-SQL matrix on metadata-created, clean v1–19 and historical-v9 v10–20 schemas; current focused fixture calls the guard helper on manually created minimal tables, not the complete three-schema matrix.
 - [x] F-03 raw-SQL server-default parity coverage authored.
 - [x] F-04 Jalali validity/incomplete-tuple coverage authored for clean and historical-v9 lineages.
 - [x] Owner-run focused module result recorded: `pytest src/tests/test_schema_integrity_parity.py -q` — 13 passed in 4.66s (reported by owner in conversation; not run by agent).
