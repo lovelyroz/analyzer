@@ -8,7 +8,7 @@
 
 | Wave | Title | Task IDs | Count | Purpose |
 |---|---|---|---:|---|
-| W0 | Inventory & baseline reconciliation | 006, 014, 015, 018, 024, 028, 029, 030, 031, 032, 034, 038 (DONE carry-forward) | 12 carry-forwards | Preserve DONE tasks; register the two previously unlinked implementation workstreams as Task 036/037; close inventory reconciliation without reopening any DONE Task. |
+| W0 | Inventory & baseline reconciliation | 006, 014, 015, 018, 024, 028, 029, 030, 031, 032, 034, 038 (DONE carry-forward) | 12 carry-forwards | Preserve the 12 DONE carry-forwards; W0 inventory is CLOSED after Task 036/037 registration; do not reopen any DONE Task. |
 | W1 | Integrity parity & model tests | 013, 017 | 2 | Database integrity parity and model/migration verification. |
 | W2 | Schema/entity audit & CODAL readiness | 001, 003, 027 | 3 | Schema, Entity/Industry and CODAL readiness evidence. |
 | W3 | Report/Period/PIT/atomicity | 002, 004, 008, 010 | 4 | Report identity, period semantics, PIT and ingestion atomicity. |
