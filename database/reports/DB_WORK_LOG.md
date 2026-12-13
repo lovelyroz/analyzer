@@ -1363,3 +1363,14 @@
 - Confirmed shared test/source area permits coordinated review and one owner verification batch, but does not merge Task Outcomes or statuses. No dependency requires Task 017 to wait for Task 013 F-01.
 - W1 acceptance percentage remains NOT BASELINED. Discovery is incomplete until Task 017's original Outcome/AC source and Task 013 AC2–AC5 evidence crosswalk are reconciled.
 - No code/tests changed, no pytest/migration run by agent, no operational/persistent/backup/staging/recovery DB accessed.
+
+## 2026-12-13 — W1 static integrity crosswalk
+
+- Reviewed `src/migrations/runner.py`, `src/models/canonical.py`, `src/core/jalali.py`, Architecture §15, and the focused Task 013/017 test modules.
+- F-02 implementation contains all six nullable predicates, fail-closed table/column and existing-row preflight, and idempotent INSERT/UPDATE trigger installation. However, the Task 013 fixture creates minimal tables manually and calls the guard helper directly. Static review found no F-02 behavioral matrix in `test_stage1_database_integrity.py` or `test_historical_v9_recovery_lineage.py`. The required metadata-created, clean v1–19 and historical-v9 v10–20 behavioral coverage remains a real AC2 gap despite the owner-reported 13-pass focused run.
+- F-03: `CanonicalApproval` model defaults are `is_active=1` and `scope_json='{}'`; the focused raw-SQL test compares metadata-created and clean migration-created schemas after upgrade to v19.
+- F-04: focused tests cover impossible/incomplete Jalali tuples and valid/invalid leap-year boundary cases for both `market_daily` and `fx_rates`, using clean v1–19 and historical-v9 v10–20 fixtures. Architecture §15 and migration runner endpoint names align at source level.
+- Updated Task 013 checklist and W1 report to keep AC2 PARTIAL until the full three-schema matrix is added and owner-verified.
+- Reconciled `DB_TEST_001_MODEL_MIGRATION_TESTS.md` with the later owner-run result in Master Packet §9.39 (23 passed in 76.32s); removed the stale statement that the owner had not run the tests.
+- Task 013 remains PARTIAL with F-01 blocked and AC2 coverage incomplete. Task 017 remains PARTIAL. W1 acceptance remains NOT BASELINED because Task 017's complete authoritative AC denominator is not found.
+- No tests/migrations were run by agent; no operational/persistent/backup/staging/recovery database was accessed or modified.
