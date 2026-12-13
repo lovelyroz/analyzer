@@ -353,10 +353,11 @@
 **Formal status:** PARTIAL · **Wave:** W7
 - [x] Reconciled identity to Master Packet §9.50 and `reports/DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md`; this was the second implementation workstream included in the dashboard but omitted from the numbered Task register.
 - [x] Owner-approved V1 scope preserved: manual total company shares only, effective Jalali date, no historical backfill before software-use start, no share-class split and no CorporateAction/CODAL feed.
-- [x] Append-only canonical observation and software lifecycle models, Migration 11 guards, transactional recording service, UTC recorded-at PIT visibility, explicit correction/supersession chain and canonical history query implemented.
+- [x] Append-only canonical observation and software lifecycle models, clean Migration 11 / historical-v9 Migration 12 guards, transactional recording service, UTC recorded-at PIT visibility, explicit correction/supersession chain and canonical history query implemented.
 - [x] Canonical Stage5 weighted-share adapter uses explicit target Jalali range and full-window coverage; no fallback to legacy ShareCountHistory/CorporateAction. Owner-run regression: 405 passed in 712.59s on 2026-11-29.
+- [x] Owner §9.59 target inventory through historical-v9 v13 reports canonical share-history tables absent; this does not prove installation of the new historical Migration12.
 - [ ] Integrate `register_share_history_menu_action()` with an actual application host/navigation entrypoint; none is present in the current repository checkout.
-- [ ] Obtain owner-run installed-schema inventory and controlled verification of Migration 11 on each supported target; no agent migration is authorized.
+- [ ] Obtain owner-run target-specific inventory and controlled verification/deployment of clean Migration11 / historical-v9 Migration12 on each supported target; no agent migration is authorized.
 - [ ] Complete UI/application-host acceptance and reconcile original acceptance scope; no numbered Task AC denominator is registered, so Task/Wave percentages remain NOT BASELINED.
 ### Task 038 — DB-IMPL-002 — Recovery Artifact V1 Milestone A
 **Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution) (8/8)
@@ -376,8 +377,8 @@
 | W4 | 011, 012, 005 | Migration plan/implementation acceptance and installed-environment evidence |
 | W5 | 022, 023, 007 | BANK monthly/periodic standards and semantic mapping |
 | W6 | 016, 033 | Shared BANK Template, Adapter, semantic approval and independent workbook acceptance |
-| W7 | 009, 021, 025 | Market/FX/Share contracts and input standards |
-| W8 | 026, 019, 020 | Canonical end-to-end integration, downstream contracts and final exit |
+| W7 | 009, 021, 025, 035, 037 | Market/FX/Share contracts, input standards, atomic ingestion and canonical share history |
+| W8 | 019, 020, 026, 036 | Canonical database/Excel Writer, end-to-end integration, downstream contracts and final exit |
 
 **Wave assignment is reconciled and W0 is CLOSED.** All 38 numeric Task identities are now accounted for, including Task 036/DB-IMPL-001 in W8 and Task 037/DB-IMPL-003 in W7. Each execution Wave still verifies original Outcomes/ACs, dependencies and mutable-resource conflicts before Delivery. Completed Tasks are not scheduled for rework. Task 035 is assigned to W7 for delivery; W0 performed inventory/status preflight only. Its historical EXCHANGE_CENTER/Jalali-index source residuals are superseded by Migration10/11; W7 still requires post-migration owner verification, all-environment schema inventory and generic FX service V1-scope reconciliation.
 
