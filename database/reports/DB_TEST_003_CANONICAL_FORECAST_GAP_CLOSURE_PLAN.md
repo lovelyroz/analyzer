@@ -28,8 +28,8 @@ pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_stage5_ada
 
 | مورد | وضعیت جاری | تصمیم |
 |---|---|---|
-| G1 — تبدیل source unit/currency/scale به IRR | باز | کد فعلی tupleها را اعتبارسنجی می‌کند، اما factor مصوب برای داده‌های صورت مالی BANK تعریف نشده؛ مقدار را نباید بی‌مجوز IRR فرض کرد. |
-| G2 — اتصال هویت Metric به Stage 5 key | باز | مسیر adapter و binding وجود دارد؛ اما نگاشت تولیدی BANK و معنای مالی/دامنهٔ approval هر کلید باید مصوب باشد. fixtureهای تست مجوز تولید نیستند. |
+| G1 — تبدیل source unit/currency/scale به IRR | **کد و تست مالک بسته؛ Migration/DB نصب‌شده معوق** | سیاست نسخه‌دار میلیون‌ریال، تبدیل Decimal، marker value_conversion_policy، fail-closed Query/Adapter و تست owner-run 419/420 پاس وجود دارد. Migration 16 clean / 17 historical-v9 در source تعریف شده اما روی DB نصب‌شده اجرا نشده؛ factهای قدیمی marker نمی‌گیرند. |
+| G2 — اتصال هویت Metric به Stage 5 key | **باز؛ Guard fail-closed پیاده و تست‌شده** | قرارداد تخصصی BANK Stage5 و mapping/approval معنایی برای NII/NIM/loan/deposit/NPL/attributable profit/equity هنوز مصوب نیست. Guard خطای CANONICAL_BANK_STAGE5_INPUT_CONTRACT_INCOMPLETE می‌دهد و owner-run 420 pass آن را پوشش می‌دهد؛ fixtureها approval تولیدی نیستند. |
 | G3 — حفظ value state/origin و ZERO_FALLBACK | اصلاح کد و تست‌شده | `value_state/value_origin` حفظ می‌شوند و `ZERO_FALLBACK` تا تصویب سیاست fail-closed است. |
 | G4 — tie-break نسخه‌ها | اصلاح کد و تست‌شده | tie حل‌نشده با شناسهٔ جانشین انتخاب نمی‌شود و fail-closed است. |
 | G5 — provenance مشتق‌شده | اصلاح کد و تست‌شده | برچسب مشتق‌شدهٔ Canonical از Legacy جداست و source refs حفظ می‌شوند. |
@@ -39,9 +39,9 @@ pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_stage5_ada
 
 ## پیشرفت معیارمحور شکاف‌ها
 
-از ۸ شکاف مستقل G1، G2، G3، G4، G5، G6، G7 و G9، **۶ مورد از ۸ مورد (۷۵٪)** دارای اصلاح/پیاده‌سازی و شواهد تست مالک هستند: G3، G4، G5، G6، G7 و G9. دو مورد G1 و G2 باز هستند و به تصمیم‌های واقعی و مصوب دامنهٔ BANK نیاز دارند. G8 قابلیت مجاز runtime-only است و مانع مستقل محسوب نمی‌شود؛ در مخرج این محاسبه نیست.
+از ۸ شکاف مستقل G1، G2، G3، G4، G5، G6، G7 و G9، **۷ مورد از ۸ مورد (۸۷٫۵٪)** در سطح کد و تست مالک بسته/دارای شواهد هستند: G1، G3، G4، G5، G6، G7 و G9. G2 تنها شکاف معنایی باز است؛ Guard fail-closed آن پیاده و در تست مالک پوشش داده شده، اما mapping/approval تولیدی BANK Stage5 وجود ندارد. G8 قابلیت مجاز runtime-only است و مانع مستقل محسوب نمی‌شود؛ در مخرج این محاسبه نیست.
 
-این ۷۵٪ فقط پیشرفت معیارمحور همین مجموعهٔ شکاف‌هاست؛ درصد تکمیل کل Task 019 یا کل پروژه نیست و جایگزین وضعیت رسمی PARTIAL نمی‌شود. 366 تست نیز فقط شواهد regression همین چهار ماژول است، نه پذیرش عملیاتی یا تأیید mappingهای تولیدی.
+این ۸۷٫۵٪ فقط پیشرفت کد/تست مجموعهٔ شکاف‌هاست؛ درصد تکمیل کل Task 019 یا کل پروژه نیست و جایگزین وضعیت رسمی PARTIAL نمی‌شود. Migrationهای 16 clean / 17 historical-v9 اجرا نشده‌اند، factهای قدیمی marker تبدیل ندارند و installed-DB acceptance باز است. نتایج 366/419/420 تست فقط شواهد مجموعه‌های مشخص owner-run هستند، نه پذیرش عملیاتی یا تأیید mappingهای تولیدی.
 
 ## اصلاح صریح یافته‌های قبلی
 
@@ -53,7 +53,16 @@ pytest -q src/tests/test_canonical_writer.py src/tests/test_canonical_stage5_ada
 
 ## گام بعدی
 
-G1 و G2 اکنون دو شکاف فنی/دامنه‌ای باز این مجموعه‌اند: باید تبدیل مصوب source unit/currency/scale به IRR و نگاشت مصوب هویت Metric به Stage 5 key تعیین شود. هیچ factor، Metric ID، معنای مالی یا approval نباید حدس زده یا از fixture تست به production تعمیم داده شود. Task 019 همچنان PARTIAL می‌ماند تا این تصمیم‌ها و سایر معیارهای پذیرش downstream/عملیاتی آن تکمیل شوند.
+G1 از حیث تصمیم، کد و تست مالک بسته است؛ اما Migration 16/17 و نصب marker در محیط‌های هدف هنوز gate عملیاتی مستقل‌اند. G2 تنها شکاف معنایی باز این مجموعه است: باید قرارداد BANK Stage5 و mapping/approval تولیدی ورودی‌های تخصصی Engine تصویب شود. هیچ Metric ID، معنای مالی یا approval نباید حدس زده یا از fixture تست به production تعمیم داده شود. Task 019 همچنان PARTIAL می‌ماند تا G2، migration/installed-DB acceptance و سایر معیارهای downstream/عملیاتی تکمیل شوند.
+
+## Current reconciliation — 2026-12-13
+
+- G1: current owner evidence in Master Packet §§9.89–9.90 records versioned monetary conversion implementation and 419 passed; §9.92 records the later 420-pass owner run. G1 is closed at code/test level only. Clean Migration 16 / historical-v9 Migration 17 remain unexecuted on installed databases; old facts remain NULL-marker and fail closed.
+- G2: Master Packet §§9.90–9.96 records the canonical BANK Stage5 fail-closed guard, its 420-pass owner regression and the semantic contract gaps. The guard prevents incomplete output; it does not create or approve BANK Metric mappings. G2 remains open.
+- G6: explicit Jalali weighted-share target range is implemented and owner-tested (366-pass four-module run, §9.86); no Legacy FinancialPeriod lookup is used in Canonical mode.
+- The eight-gap code/test subscore is 7/8 (87.5%), not Task 019 overall progress. Task 019 remains PARTIAL.
+- Current source migration lineages are clean v1–v19 and historical-v9 v10–v20; owner restoration evidence reaches v13 only. No operational Migration 16/17 execution is inferred.
+- No new Metric ID, mapping, financial definition or approval is inferred. No tests, migrations or database operations were run by the agent.
 
 ---
 
