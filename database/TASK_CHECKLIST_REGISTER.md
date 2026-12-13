@@ -31,6 +31,8 @@
 ### Task 002 — DB-AUD-002 — FinancialPeriod and Report/Period audit
 **Formal status:** PARTIAL · **Wave:** W3
 - [x] Logical multi-period contract evidence exists in DB-DES-003.
+- [x] Revalidated current split: legacy FinancialPeriod/Report still use one Gregorian Report period; canonical Excel path assigns a Jalali period per CanonicalFinancialFact through explicit evidence-backed coordinate groups.
+- [x] Identified direct-SQL gap: CanonicalFinancialPeriod CHECKs do not enforce month-specific Jalali day/leap validity; application writer validates but does not prove schema enforcement.
 - [ ] Complete inventory of period consumers, DTOs, adapters and tests.
 - [ ] Reconcile Report primary-period metadata with Fact-level period ownership.
 - [ ] Determine operational fiscal-calendar and existing-data evidence with owner input.
@@ -49,8 +51,11 @@
 ### Task 004 — DB-AUD-004 — Report/ReportVersion/PIT audit
 **Formal status:** PARTIAL · **Wave:** W3
 - [x] Initial model/ingestion/PIT findings recorded.
-- [ ] Complete Report identity and replay/fingerprint analysis.
-- [ ] Analyze late-arriving publication and current-version selection.
+- [x] Revalidated owner-approved four-level audit/restatement rank and canonical cutoff-first selector; canonical query fails closed on equal rank/time tie.
+- [x] Confirmed legacy selector/query still omit quality rank and deterministic equal-publication tie-break; legacy CODAL still accepts missing source ID, lacks payload fingerprint and makes late-arriving versions current.
+- [x] Identified canonical selector review risks: report-level grouping key does not explicitly include canonical_report_id, and persisted audit/restatement fields cannot represent UNKNOWN.
+- [ ] Complete Report identity and replay/fingerprint analysis across all production callers.
+- [ ] Analyze late-arriving publication and current-version selection across legacy and canonical consumers.
 - [ ] Reconcile primary period versus Fact-level period.
 - [ ] Complete PIT reader/query inventory and owner-supplied data evidence.
 - [ ] Reconcile all original ACs.
@@ -83,6 +88,8 @@
 ### Task 008 — DB-DES-003 — Report/Period and multi-period contract
 **Formal status:** PARTIAL · **Wave:** W3
 - [x] Logical Jalali, INSTANT/DURATION, Fact-level basis, comparative, PIT and runtime-derived contract documented.
+- [x] Revalidated explicit period-assignment groups, evidence refs, exact coordinate coverage and canonical writer's per-Fact period persistence.
+- [x] Identified physical CHECK gap for impossible Jalali day/month/leap tuples under direct SQL; writer-level validation alone is insufficient.
 - [ ] Reconcile contract with DB-AUD-002 and all current consumers.
 - [ ] Resolve operational fiscal calendar and physical constraints.
 - [ ] Close remaining selector/date questions and define executable acceptance evidence.
@@ -101,6 +108,9 @@
 ### Task 010 — DB-DES-005 — IngestionRun and atomicity contract
 **Formal status:** PARTIAL · **Wave:** W3
 - [x] Logical ingestion unit, lifecycle, validation-before-persistence, atomicity, audit, idempotency, duplicate/conflict and retry/concurrency contracts documented.
+- [x] Revalidated current Market/FX whole-batch rejection and durable STARTED/FAILED audit helpers; old partial-acceptance findings are superseded.
+- [x] Revalidated Excel canonical STARTED + whole-report transactional writer/readback path.
+- [x] Confirmed legacy CODAL durable-STARTED/same-Run transition gap and single-period/raw-fact boundary; manual ShareHistory has no IngestionRun and CorporateAction batch writer was not established.
 - [ ] Reconcile every service and IngestionRun model.
 - [ ] Determine real feed fingerprint/revision identity.
 - [ ] Review transaction ownership and caller/session boundaries.
