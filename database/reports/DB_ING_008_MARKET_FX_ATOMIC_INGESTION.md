@@ -35,3 +35,17 @@ This uses temporary test databases. It does not validate real-database Jalali co
 ## Owner acceptance update — 2026-11-20
 
 The owner reports running `.\.venv\Scripts\python.exe -m pytest -q src/tests/test_market_fx_atomic_ingestion.py` with **13 passed in 1.67s**. This accepts the isolated execution suite. Overall status remains **PARTIAL**: the current CheckConstraint does not support EXCHANGE_CENTER, and current constraints do not guarantee concurrent uniqueness for Jalali identities. No ORM/schema/migration/database change is authorized or included here.
+
+## Current-source and migration10 revalidation — 2026-12-13
+
+The two schema limitations stated in the original 2026-11-20 report are historical and are superseded in current repository source:
+
+- FXRate model CheckConstraint and VALID_FX_RATE_TYPES now include EXCHANGE_CENTER. Clean Migration 10 / historical-v9 Migration 11 rebuilds FX constraints to include it.
+- MarketDaily and FXRate models now define unique partial indexes on complete Jalali economic identities. Migration 10/11 preflights duplicate and partial tuples, creates these indexes and installs incomplete-tuple guards. The owner-reported restored historical-v9 target at v13 (§9.59) is beyond this migration; other installed environments still need exact owner inventory.
+- The current Market CSV adapter accepts only J-Date, Ticker, Close, Volume, No and Value; Open/High/Low/Final are not parsed or persisted. This aligns with the owner-approved MarketDaily V1 mapping.
+- The current FX XLSX adapter accepts only FREE_MARKET and EXCHANGE_CENTER, uses the sell observation only, applies exact ×10 only to FREE_MARKET and does not multiply again in persistence.
+- The generic ingest_fx_rates service still accepts the broader VALID_FX_RATE_TYPES set, including OPERATIONAL, OFFICIAL, ESTIMATED and MANUAL_OPERATOR. These are outside the owner-approved V1 feed list of FREE_MARKET and EXCHANGE_CENTER. Direct DTO/service callers therefore need an explicit V1 Feed-profile guard; the XLSX adapter alone does not prove the generic API is constrained.
+
+The owner-reported 13-pass Task 035 run is dated 2026-11-20 and predates the Migration 10/11 schema extension. It remains valid evidence for the isolated application-level atomicity suite at that revision, but it is not post-migration acceptance of EXCHANGE_CENTER or Jalali unique-index behavior. The separate owner restore through v13 is migration-lineage evidence for one target, not a substitute for a direct read-only schema inventory or current concurrency test.
+
+**Status:** Task 035 / DB-ING-008 remains PARTIAL. The former missing-EXCHANGE_CENTER and missing-Jalali-index source gaps are superseded; remaining acceptance includes current owner-run post-Migration-10 regression/concurrency evidence, all-environment installed-schema confirmation, and the generic FX service V1 rate-type scope gap. No code, ORM, schema, migration, database or data was changed; no tests or migrations were run for this addendum.
