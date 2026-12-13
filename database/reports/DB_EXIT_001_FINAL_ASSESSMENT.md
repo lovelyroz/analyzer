@@ -1,16 +1,21 @@
 # DB-EXIT-001 — Final Database Configuration Exit Assessment
 
-**Assessment date:** 2026-11-21  
+**Original assessment date:** 2026-11-21  
+**Current reassessment:** 2026-12-13  
 **Status:** PARTIAL — implementation advanced; owner validation, production approvals, and historical database reconciliation remain.
 **Scope:** The ten global exit criteria in Section 6 of `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`, updated after DB-IMPL-001 code changes.
 
-## Executive result
+## Current executive result — 2026-12-13
 
-An additive Jalali-native canonical schema, migration 9, transactional Excel writer, and canonical PIT read API are now implemented in source. The Market/FX adapters and application-level atomic ingestion have also advanced, and the owner has accepted the focused Task 017–019 test results recorded in the Master Packet.
+The database configuration is **not ready for final exit**. Current source now defines clean migrations v1–v19 and historical-v9 continuation v10–v20; the owner-recorded restore reaches v13 only. The canonical Excel writer and cutoff-first canonical PIT path are implemented, Market/FX Migration10/11 now provide EXCHANGE_CENTER and Jalali unique indexes, and Task 019 G1/G6 have code/test evidence. However, legacy CODAL still writes RawFinancialFact, BANK Stage5 G2 semantic mapping remains open, the shared BANK Template and Metric/Dimension candidates are not approved, Market/FX Feed provenance and Share/CorporateAction intake remain incomplete, and installed-schema/owner verification is pending.
 
-The database configuration is **not production-ready**. The canonical contract is represented by new additive tables; legacy `FinancialPeriod`, `NormalizedFinancialFact`, and existing Stage 5/6 consumers remain unchanged. Repository migration history now defines version 9, with a guard against treating the historical `codal_excel_source_metadata` version 9 as equivalent. That historical lineage and each installed database remain unreconciled. Production Excel templates and an authoritative approval catalog are also unavailable, and all new owner-run integration tests remain unexecuted.
+All ten global exit criteria remain PARTIAL. Migration 18 clean / 19 historical drops forecast tables without a populated-row preflight; Migration 17/18 rebuilds company_table_template and requires target-specific preservation evidence. No source-defined lineage is treated as proof of installed database version. The complete current reassessment table is in the 2026-12-13 section at the end of this report.
 
-No migration was run against a real database and no user data was read, changed, or deleted. New tests were written but not run, as directed by `PROMPT.md`.
+No tests or migrations were run by the agent. No operational, staging, backup or recovery database was opened or modified.
+
+## Historical executive result — 2026-11-21
+
+An additive Jalali-native canonical schema, migration 9, transactional Excel writer, and canonical PIT read API were implemented in source at the time. The historical findings and table below are retained for audit trail; current source facts are superseded by the 2026-12-13 reassessment.
 
 ## Owner clarifications recorded after this assessment — 2026-11-21
 
@@ -20,7 +25,7 @@ The BANK periodic financial reports reviewed to date follow the cumulative patte
 
 The approved Jalali calendar contract remains authoritative: FinancialPeriod identity and endpoints are Jalali. The current Gregorian SQL Date implementation is a code/schema gap to fix, not a reason to weaken or reinterpret the contract. The technical implementation decisions are delegated to ChatGPT; the assessment's previous request for further owner authorization of technical design is superseded. Any migration must still be non-destructive and must not be applied to a real database without a separately controlled deployment step.
 
-## Ten exit criteria
+## Historical ten-exit-criteria snapshot — 2026-11-21
 
 | # | Exit criterion | Status | Evidence and reason |
 |---|---|---|---|
