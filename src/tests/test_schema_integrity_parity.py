@@ -295,7 +295,7 @@ def f02_lineage_engine(request, tmp_path, monkeypatch):
 F02_BEHAVIOR_CASES = (
     (
         "instant-months",
-        "trg_f02_instant_months_length",
+        "trg_f02_instant_months_length_insert",
         "INSERT INTO canonical_financial_periods "
         "(period_id,company_id,temporal_type,start_year,start_month,start_day,"
         "end_year,end_month,end_day,months_length) "
@@ -308,7 +308,7 @@ F02_BEHAVIOR_CASES = (
     ),
     (
         "duration-basis",
-        "trg_f02_duration_basis",
+        "trg_f02_duration_basis_insert",
         "INSERT INTO canonical_financial_facts "
         "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
         "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
@@ -321,7 +321,7 @@ F02_BEHAVIOR_CASES = (
     ),
     (
         "zero-fallback-value",
-        "trg_f02_zero_fallback_value",
+        "trg_f02_zero_fallback_value_insert",
         "INSERT INTO canonical_financial_facts "
         "(fact_id,report_version_id,period_id,metric_id,dimension_set_id,temporal_type,"
         "duration_basis,value_integer,value_state,value_origin,source_unit,source_currency,source_scale) "
@@ -334,7 +334,7 @@ F02_BEHAVIOR_CASES = (
     ),
     (
         "industry-code",
-        "trg_f02_industry_scope_code",
+        "trg_f02_industry_scope_code_insert",
         "INSERT INTO company_table_template "
         "(template_id,scope_type,company_id,industry_code,report_type_id,created_at,created_by) "
         "VALUES ('seed','COMPANY',1,NULL,'R',CURRENT_TIMESTAMP,'test')",
@@ -345,7 +345,7 @@ F02_BEHAVIOR_CASES = (
     ),
     (
         "approved-actor",
-        "trg_f02_approved_actor",
+        "trg_f02_approved_actor_insert",
         "INSERT INTO company_table_template_version "
         "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
         "template_sha256,template_schema_version,created_at,created_by) "
@@ -360,7 +360,7 @@ F02_BEHAVIOR_CASES = (
     ),
     (
         "retired-actor",
-        "trg_f02_retired_actor",
+        "trg_f02_retired_actor_insert",
         "INSERT INTO company_table_template_version "
         "(template_version_id,template_id,version_number,version_label,status,source_workbook_sha256,"
         "template_sha256,template_schema_version,created_at,created_by) "
