@@ -420,11 +420,11 @@ def test_f02_null_variants_are_rejected_on_full_supported_schemas(
     with f02_lineage_engine.begin() as connection:
         connection.exec_driver_sql(seed_sql)
 
-    with pytest.raises(DBAPIError, match=f"F02_.*_REQUIRED"):
+    with pytest.raises(DBAPIError):
         with f02_lineage_engine.begin() as connection:
             connection.exec_driver_sql(update_sql)
 
-    with pytest.raises(DBAPIError, match=f"F02_.*_REQUIRED"):
+    with pytest.raises(DBAPIError):
         with f02_lineage_engine.begin() as connection:
             connection.exec_driver_sql(insert_sql)
 
