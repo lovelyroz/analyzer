@@ -10,7 +10,7 @@
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
-| Delivery checklist | 5 / 5 |
+| Delivery checklist | 6 / 6 |
 | Reconcile checklist | 4 / 6 |
 | Task AC inventory | Tasks 009/021/025/035/037: narrative task scopes; no complete numbered Master Packet AC denominator |
 
