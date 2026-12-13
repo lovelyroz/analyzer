@@ -1,0 +1,330 @@
+# Task Checklist Register — Database Configuration (V1)
+
+**Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
+
+**Baseline:** Master Packet snapshot at `8afe93b544ba1784d3259ffe627ff0984e24f0e3` (2026-12-13). It declares 38 Tasks: 12 DONE / 26 PARTIAL. The task map identifies 36 IDs; 036 and 037 remain unresolved and are not fabricated.
+
+## Common control checklist — applies to every Task
+
+- [ ] Confirm immutable Task ID, title and formal status against Master Packet.
+- [ ] Copy the current Outcome and every existing AC verbatim into the Wave Contract.
+- [ ] Map each AC to observable evidence and an explicit verification method.
+- [ ] Confirm genuine dependencies, shared resources and owner-only inputs.
+- [ ] Freeze in-scope/out-of-scope boundaries and safety constraints.
+- [ ] Deliver the complete in-scope result and review the full diff.
+- [ ] Obtain owner-run test/acceptance output where required; record exact command and result.
+- [ ] Reconcile each AC, update this checklist and the relevant Wave Report.
+- [ ] Update formal status only in the Master Packet when closure evidence is sufficient.
+
+## Task-specific checklists
+
+### Task 001 — DB-AUD-001 — Schema and database-path inventory
+**Formal status:** PARTIAL · **Wave:** W2
+- [x] Initial ORM/schema and migration inventory; selected downstream consumer review recorded.
+- [ ] Complete exhaustive FK/unique/check/index inventory and exact ORM ↔ DDL crosswalk for both lineages.
+- [ ] Complete read/write/import/caller/downstream inventory, including remaining FX and dynamic references.
+- [ ] Obtain owner-supplied read-only installed-schema evidence for each relevant environment.
+- [ ] Complete failure-injection/recovery test design and reconcile all original ACs.
+
+### Task 002 — DB-AUD-002 — FinancialPeriod and Report/Period audit
+**Formal status:** PARTIAL · **Wave:** W3
+- [x] Logical multi-period contract evidence exists in DB-DES-003.
+- [ ] Complete inventory of period consumers, DTOs, adapters and tests.
+- [ ] Reconcile Report primary-period metadata with Fact-level period ownership.
+- [ ] Determine operational fiscal-calendar and existing-data evidence with owner input.
+- [ ] Freeze safe implementation/verification scope against the original ACs.
+
+### Task 003 — DB-AUD-003 — Entity/Industry audit
+**Formal status:** PARTIAL · **Wave:** W2
+- [x] Initial read-only review of Entity/Industry models, migration runner and CODAL resolution recorded.
+- [ ] Inventory all readers/writers, API/DTO paths and catalog lifecycle.
+- [ ] Obtain evidence of actual catalog/data state from the owner.
+- [ ] Resolve legacy-field retention and lifecycle questions through explicit owner decisions.
+- [ ] Reconcile all original ACs.
+
+### Task 004 — DB-AUD-004 — Report/ReportVersion/PIT audit
+**Formal status:** PARTIAL · **Wave:** W3
+- [x] Initial model/ingestion/PIT findings recorded.
+- [ ] Complete Report identity and replay/fingerprint analysis.
+- [ ] Analyze late-arriving publication and current-version selection.
+- [ ] Reconcile primary period versus Fact-level period.
+- [ ] Complete PIT reader/query inventory and owner-supplied data evidence.
+- [ ] Reconcile all original ACs.
+
+### Task 005 — DB-AUD-005 — Existing data and environment audit
+**Formal status:** PARTIAL · **Wave:** W4
+- [x] Source-level database configuration and migration-ledger behavior reviewed.
+- [ ] Obtain owner-run read-only inventory for each environment: resolved path, schema_migrations, tables/columns/constraints and non-sensitive row counts.
+- [ ] Record environment-specific evidence without opening or modifying operational databases by the agent.
+- [ ] Reconcile each original AC and any explicit environment limitations.
+
+### Task 006 — DB-DES-001 — Canonical financial input logical contract
+**Formal status:** DONE
+- [x] Canonical FinancialFact identity and required relationships.
+- [x] Metric versus source-label/mapping boundaries and OTHER_* handling.
+- [x] Value/unit/NULL/ZERO_FALLBACK and numeric policy.
+- [x] Uniqueness, dimensions, immutable versions and PIT/comparative facts.
+- [x] Provenance, standards/data separation, audit, atomicity and idempotency.
+- [x] Logical-design boundary and independent follow-up Tasks preserved.
+
+### Task 007 — DB-DES-002 — Metric identity and Mapping contract
+**Formal status:** PARTIAL · **Wave:** W5
+- [x] Metric identity and separation of Raw Header, Standard Header, Label/Category, Metric and Mapping Rule documented.
+- [x] BANK periodic structural dictionary and sample crosswalk evidence recorded.
+- [ ] Complete semantic row/column mapping and dimension identity/reconciliation.
+- [ ] Obtain valid workbook/hash-linked structural evidence where required.
+- [ ] Resolve ambiguous mappings only through approved owner decisions; preserve fail-closed behavior.
+- [ ] Reconcile original ACs.
+
+### Task 008 — DB-DES-003 — Report/Period and multi-period contract
+**Formal status:** PARTIAL · **Wave:** W3
+- [x] Logical Jalali, INSTANT/DURATION, Fact-level basis, comparative, PIT and runtime-derived contract documented.
+- [ ] Reconcile contract with DB-AUD-002 and all current consumers.
+- [ ] Resolve operational fiscal calendar and physical constraints.
+- [ ] Close remaining selector/date questions and define executable acceptance evidence.
+- [ ] Reconcile original ACs.
+
+### Task 009 — DB-DES-004 — Market/FX/Share contract
+**Formal status:** PARTIAL · **Wave:** W7
+- [x] Logical MarketDaily, FXRate, ShareCountHistory, CorporateAction and FX conversion contract documented.
+- [x] Owner-approved MarketDaily field/unit and FX conversion rules recorded.
+- [ ] Resolve publication/availability and revision/correction contracts.
+- [ ] Obtain FREE_MARKET sample and close calendar/provenance evidence.
+- [ ] Define ShareCountHistory/CorporateAction entry and effective/publication semantics.
+- [ ] Reconcile model/readers/writers, legacy migration constraints and atomicity.
+- [ ] Reconcile original ACs.
+
+### Task 010 — DB-DES-005 — IngestionRun and atomicity contract
+**Formal status:** PARTIAL · **Wave:** W3
+- [x] Logical ingestion unit, lifecycle, validation-before-persistence, atomicity, audit, idempotency, duplicate/conflict and retry/concurrency contracts documented.
+- [ ] Reconcile every service and IngestionRun model.
+- [ ] Determine real feed fingerprint/revision identity.
+- [ ] Review transaction ownership and caller/session boundaries.
+- [ ] Complete concurrency uniqueness and atomicity/idempotency/failure/retry test evidence.
+- [ ] Reconcile original ACs.
+
+### Task 011 — DB-MIG-001 — Migration and data compatibility plan
+**Formal status:** PARTIAL · **Wave:** W4
+- [x] Forward-only migration and data-compatibility plan artifact exists.
+- [ ] Obtain target DB inventory and resolve migration-9 lineage.
+- [ ] Obtain remaining owner decisions and exact ambiguous-record dispositions.
+- [ ] Complete safe migration/backup/rollback acceptance plan; no migration execution by agent.
+- [ ] Reconcile original ACs.
+
+### Task 012 — DB-MIG-002 — Approved migration implementation
+**Formal status:** PARTIAL · **Wave:** W4
+- [x] Historical v9 recovery and controlled migrations 10–13 recorded on isolated candidate/rehearsal paths.
+- [ ] Complete remaining implementation and cross-lineage acceptance criteria for the full approved scope.
+- [ ] Reconcile owner evidence and operational rollout boundaries.
+- [ ] Preserve immutable historical migrations and no unapproved data rewrite.
+- [ ] Reconcile original ACs.
+
+### Task 013 — DB-MIG-003 — Database integrity parity
+**Formal status:** PARTIAL · **Wave:** W1
+- [x] F-02 six NULL/SQL-UNKNOWN cases, valid controls, idempotency and preflight coverage authored.
+- [x] F-03 raw-SQL server-default parity coverage authored.
+- [x] F-04 Jalali validity/incomplete-tuple coverage authored for clean and historical-v9 lineages.
+- [ ] Record and verify owner-run test output for the exact focused module.
+- [ ] Keep F-01 blocked until explicit owner decision on actual SQLite FK retrofit/rebuild; no trigger substitute.
+- [ ] Reconcile all AC1–AC6 without treating test authoring as acceptance.
+
+### Task 014 — DB-ING-001 — Canonical Excel input candidate boundary
+**Formal status:** DONE
+- [x] Immutable candidate boundary, source provenance, explicit approval selections and Jalali/temporal validation.
+- [x] Exact Decimal/source-literal preservation, explicit zero and ZERO_FALLBACK distinctions.
+- [x] Ownership/exclusion and matcher-bound coordinate controls.
+- [x] Owner acceptance evidence recorded; remaining locale/production resolver work stays outside this Task's closed scope.
+
+### Task 015 — DB-ING-002 — Canonical admission and persistence plan
+**Formal status:** DONE
+- [x] Pure all-or-nothing admission and non-executable persistence plan.
+- [x] Explicit context, approval, value, period, duplicate/conflict and correction checks.
+- [x] Signed-64-bit conversion and ZERO_FALLBACK semantics.
+- [x] Owner acceptance evidence recorded; physical persistence compatibility remains in separate Tasks.
+
+### Task 016 — DB-ING-003 — Excel adapter readiness
+**Formal status:** PARTIAL (4/7 = 57%) · **Wave:** W6
+- [x] Reader → deterministic matcher → Candidate → Admission chain and scope controls.
+- [x] Persistent shared-BANK Catalog/lifecycle and Writer FK integration.
+- [x] Explicit period grouping on Template-owned coordinates and adapter evidence.
+- [x] Existing owner-run regression evidence recorded.
+- [ ] Register and approve a real shared Template.
+- [ ] Complete semantic/temporal mapping and financial CSV contract.
+- [ ] Accept an independent real Workbook end-to-end through Adapter and Writer.
+
+### Task 017 — DB-TEST-001 — Model and migration tests
+**Formal status:** PARTIAL · **Wave:** W1
+- [x] Focused SQLite model/migration tests and owner-reported 23-pass command recorded.
+- [ ] Complete FinancialPeriod Jalali constraint coverage.
+- [ ] Complete supported-schema coverage.
+- [ ] Reconcile remaining SQLite/production limitations and original ACs.
+
+### Task 018 — DB-TEST-002 — Ingestion and PIT tests
+**Formal status:** DONE
+- [x] Multi-period Excel interpretation/admission coverage.
+- [x] Report-version PIT selection and replay/conflict coverage.
+- [x] Canonical Writer persistence/readback and approval resolution.
+- [x] Transaction rollback and owner-run regression evidence.
+- [x] Test scope closed; production template/mapping, operational migration and Stage 5 consumer integration remain separate Tasks.
+
+### Task 019 — DB-TEST-003 — Excel integration and downstream contracts
+**Formal status:** PARTIAL · **Wave:** W8
+- [ ] Verify Excel adapter and financial-statement path produce the approved canonical input.
+- [ ] Verify downstream consumers preserve period and value semantics.
+- [ ] Verify all original integration/PIT/downstream ACs with owner-run evidence.
+- [ ] Explicitly exclude retired PDF test scope.
+
+### Task 020 — DB-EXIT-001 — Final Database Configuration exit assessment
+**Formal status:** PARTIAL · **Wave:** W8
+- [ ] Evaluate every global exit criterion as PASS / BLOCKED / OPEN with evidence.
+- [ ] Confirm all critical architecture, ORM/schema, period, PIT, provenance, market/FX, migration, atomicity and integration boundaries.
+- [ ] Confirm owner-run focused/integration test evidence and explicitly retain limitations.
+- [ ] Close only when all critical exit criteria are evidenced.
+
+### Task 021 — DB-STD-001 — Input type inventory
+**Formal status:** PARTIAL · **Wave:** W7
+- [x] Shared base information and two CODAL ReportTypes fixed.
+- [x] DB-STD-004 input selection contract completed.
+- [x] MarketDaily sample field meanings/units and CODAL/script/Jalali date facts recorded.
+- [ ] Resolve MarketDaily publication/availability and revision/correction.
+- [ ] Resolve FX calendar/provenance and FREE_MARKET sample.
+- [ ] Determine ShareCountHistory/CorporateAction intake method.
+- [ ] Reconcile original ACs without reopening superseded owner decisions.
+
+### Task 022 — DB-STD-002 — Monthly activity report standard
+**Formal status:** PARTIAL · **Wave:** W5
+- [x] Six-category parent taxonomy and three BANK samples reviewed.
+- [x] Candidate Metric/Dimension register and key NULL/zero/sign/ambiguity rules recorded.
+- [ ] Resolve ambiguous/dual-nature metrics, sign semantics, A28/A29, finance-cost classification, FX, net change and implicit adjustments.
+- [ ] Complete Metric/Dimension approval and reconciliation.
+- [ ] Expand/close remaining sample coverage; absence of a row is not zero.
+- [ ] Keep scope limited to monthly BANK reports.
+
+### Task 023 — DB-STD-003 — Periodic annual financial report standard
+**Formal status:** PARTIAL · **Wave:** W5
+- [x] 3/6/9/12-month family and BANK dictionary v1.1 with 17 Standard Headers fixed.
+- [x] Parsian title-to-header structural mapping and temporal crosswalk documented.
+- [ ] Complete restatement bridge.
+- [ ] Resolve supplementary/multilevel table structures and comprehensive income output defect.
+- [ ] Validate independent 3- and 9-month samples and annual behavior.
+- [ ] Independently establish Postbank sample identity and reconcile hash-linked workbook evidence.
+
+### Task 024 — DB-STD-004 — Input selection and frontend admission contract
+**Formal status:** DONE
+- [x] Independent contract for CODAL and Market/FX/Share/CorporateAction domains.
+- [x] Required context, source/company/industry resolution and active-standard controls.
+- [x] UI versus server validation, Reject/clarification and no auto-reclassification.
+- [x] Contract-only boundary preserved; UI/API implementation remains elsewhere.
+
+### Task 025 — DB-STD-005 — Non-financial input standards
+**Formal status:** PARTIAL · **Wave:** W7
+- [x] MarketDaily, FXRate, ShareCountHistory and CorporateAction domain contract recorded.
+- [x] MarketDaily field/unit decisions and EXCHANGE_CENTER/FREE_MARKET conversion semantics recorded.
+- [ ] Resolve MarketDaily publication/availability and revision/correction.
+- [ ] Obtain FREE_MARKET sample and close FX calendar/provenance.
+- [ ] Determine ShareCountHistory/CorporateAction intake method.
+- [ ] Reconcile Feed profile with company/ticker and Market identity.
+- [ ] No ingestion/mapping to another feed without a valid profile.
+
+### Task 026 — DB-DES-006 — CODAL to canonical FinancialFact pipeline
+**Formal status:** PARTIAL · **Wave:** W8
+- [x] Target Excel adapter-to-canonical path and validation/admission stages documented.
+- [ ] Complete call-site and installed schema/data audit.
+- [ ] Resolve safe disposition of Raw/Normalized/Derived legacy models and consumers.
+- [ ] Determine real workbook fingerprint/revision and approved mappings.
+- [ ] Complete physical design and non-destructive migration plan; no unapproved deletion/rewrite.
+- [ ] Reconcile original ACs.
+
+### Task 027 — DB-AUD-006 — CODAL canonical implementation readiness audit
+**Formal status:** PARTIAL · **Wave:** W2
+- [x] Current CODAL adapter/pipeline, DTO, writer, ReportVersion/Period and mapping evidence reviewed.
+- [ ] Complete call-site/dynamic-reference inventory.
+- [ ] Obtain schema/data and source-revision evidence from authorized owner-run sources.
+- [ ] Reconcile migration/legacy boundaries before any removal or schema change.
+- [ ] Reconcile original ACs.
+
+### Task 028 — DB-DES-007 — Excel source observation DTO
+**Formal status:** DONE
+- [x] Immutable DTO/Reader contract and implementation.
+- [x] Literal text/native numeric, blank/zero, axes, merged ranges, diagnostics and unsupported-cell rejection.
+- [x] Owner-run validation evidence recorded; template matching remains separate.
+
+### Task 029 — DB-AUD-007 — Excel DTO evidence fit assessment
+**Formal status:** DONE
+- [x] Four workbook pattern crosswalk and DTO refinements documented.
+- [x] Owner-run five-workbook validation evidence recorded.
+- [x] Hash/version and independent-workbook limitations preserved; template approval remains separate.
+
+### Task 030 — DB-AUD-008 — Excel library capability assessment
+**Formal status:** DONE
+- [x] Library inventory, feature spike, owner-run synthetic benchmark and workbook report crosswalk.
+- [x] Final V1 Reader profile and unsupported cell kinds documented.
+- [x] No Calamine/pandas selection or unapproved dual-pass parsing introduced.
+
+### Task 031 — DB-ING-004 — Excel DTO literal-value correction
+**Formal status:** DONE
+- [x] Literal text and native numeric represented separately.
+- [x] Blank distinct from zero; bool separated from numeric.
+- [x] Owner-run combined regression evidence recorded.
+
+### Task 032 — DB-ING-005 — openpyxl native numeric reader correction
+**Formal status:** DONE
+- [x] Literal text and native numeric accepted without stringification/coercion/rounding.
+- [x] Formula rejected; unsupported Boolean/date/error cells explicitly bounded.
+- [x] Owner-run workbook and focused regression evidence recorded.
+
+### Task 033 — DB-ING-006 — Company Table Layout Template
+**Formal status:** PARTIAL (6/8 = 75%) · **Wave:** W6
+- [x] Workbook fingerprint and structural Candidate definition (17 tables, 15 subtables, 94 header anchors, 60 spans).
+- [x] 17 title crosswalk to BANK Header dictionary.
+- [x] Shared-BANK Catalog compatibility and deterministic table-level matcher.
+- [x] Owner-run structural regression and 60-span/459-cell DRAFT batch evidence.
+- [ ] Complete semantic mapping and owner approval.
+- [ ] Accept an independent later-period Workbook through Adapter/Writer.
+
+### Task 034 — DB-ING-007 — Market/FX file adapter alignment
+**Formal status:** DONE
+- [x] Owner UAT acceptance recorded (24 tests; MarketDaily/EXCHANGE_CENTER warnings accepted under owner decision).
+- [x] Historical proposed scope explicitly superseded; do not reopen without regression evidence.
+
+### Task 035 — DB-ING-008 — Atomic Market/FX ingestion
+**Formal status:** PARTIAL · **Wave:** W0 reconciliation
+- [x] Application-level fail-closed batch validation and atomic transaction/audit behavior implemented.
+- [x] Owner-run focused acceptance evidence recorded (13 passed).
+- [ ] Resolve EXCHANGE_CENTER persistence support only through separately authorized schema/migration decision.
+- [ ] Resolve physical Jalali-key concurrency uniqueness through separately authorized schema decision.
+- [ ] Keep sequential preflight guarantees distinct from database-enforced concurrent uniqueness.
+
+### Task 036 — UNRESOLVED
+**Formal status:** UNRESOLVED — the official 38-Task count includes this ID, but no authoritative title, Outcome, AC or status mapping was identified in the current Task inventory.
+- [ ] Reconcile ID against historical Master Packet entries, owner decisions and task creation history.
+- [ ] Do not invent or execute a Task Contract until the owner-authoritative record is found.
+
+### Task 037 — UNRESOLVED
+**Formal status:** UNRESOLVED — the official 38-Task count includes this ID, but no authoritative title, Outcome, AC or status mapping was identified in the current Task inventory.
+- [ ] Reconcile ID against historical Master Packet entries, owner decisions and task creation history.
+- [ ] Do not invent or execute a Task Contract until the owner-authoritative record is found.
+
+### Task 038 — DB-IMPL-002 — Recovery Artifact V1 Milestone A
+**Formal status:** DONE (8/8)
+- [x] Artifact-only validator for Manifest/Report/Authorization with strict parsing and closed-world schemas.
+- [x] JCS, envelope, G8/G9 digest checks and cross-artifact structural binding.
+- [x] Eight official ACs reconciled with owner-run result 204 passed.
+- [x] Hard exclusions retained: no SQLite, filesystem discovery, backup/snapshot, SQL, module loading, clock/trusted time, authentication, ORM, migration, DB writes, Runner or dispatch.
+
+## Wave assignment index
+
+| Wave | Tasks | Purpose |
+|---|---|---|
+| W0 | 035, 036, 037 + full inventory reconciliation | Reconcile official Task count, IDs, status and Task 035 residual boundaries; no technical implementation |
+| W1 | 013, 017 | Integrity parity and model/migration test evidence |
+| W2 | 001, 003, 027 | Schema/entity inventory and CODAL readiness audit |
+| W3 | 002, 004, 008, 010 | Report/Period/PIT/atomicity contracts and audits |
+| W4 | 011, 012, 005 | Migration plan/implementation acceptance and installed-environment evidence |
+| W5 | 022, 023, 007 | BANK monthly/periodic standards and semantic mapping |
+| W6 | 016, 033 | Shared BANK Template, Adapter, semantic approval and independent workbook acceptance |
+| W7 | 009, 021, 025 | Market/FX/Share contracts and input standards |
+| W8 | 026, 019, 020 | Canonical end-to-end integration, downstream contracts and final exit |
+
+**Wave assignment is provisional** until W0 verifies all IDs, original ACs, dependencies and mutable-resource conflicts. Completed Tasks are intentionally not scheduled for rework. Task 035 is in W0 for reconciliation only; its known schema decisions remain owner-gated.
+

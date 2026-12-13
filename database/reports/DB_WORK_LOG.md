@@ -1318,3 +1318,13 @@
 - **Test refinement:** Extended F-04 direct-SQL coverage to assert that partial Jalali tuples are rejected on both INSERT and UPDATE for both `market_daily` and `fx_rates`, in both migration lineages. This covers the explicit incomplete-tuple contract in addition to impossible dates and leap-year controls.
 - **Verification boundary:** Static source review only. No pytest, migration, SQLite execution, or operational/persistent database access. No production model/migration change was made.
 - **Status:** Task 013 remains PARTIAL; owner-run test results and F-01 owner decision remain outstanding.
+
+
+## DB-WL-068 — Project-wide Wave execution control and Task checklist framework (2026-12-13)
+
+- **Outcome:** Added a project-wide Wave execution protocol, a 38-slot Task Checklist Register, a Wave report index and one living report skeleton for each proposed Wave W0–W8.
+- **Progress control:** Task progress is calculated from MET authoritative ACs / total authoritative ACs. Wave progress pools MET ACs across all member Tasks. A numeric Wave percentage is withheld until all member AC inventories are baselined. Discovery/Delivery/Reconcile administrative checklists are reported separately.
+- **Authority:** Wave Reports maintain operational checklists, evidence, blockers and percentages. The Master Packet remains the sole formal authority for Task Outcome, AC and status. Task checklists do not create or change ACs.
+- **Inventory boundary:** The Master Packet declares 38 Tasks; 36 IDs are identifiable in the current inventory. Tasks 036 and 037 remain unresolved and no title, Outcome, AC or status has been invented. Task 035 is assigned to W0 for reconciliation only; its known schema/Jalali blockers remain owner-gated.
+- **Wave plan:** W0–W8 assignment is provisional until W0 verifies IDs, original ACs, dependencies and shared-resource conflicts. Completed Tasks are not reopened by this plan.
+- **Verification boundary:** Documentation-only changes. No tests, migrations, SQLite/operational DB access, data operations or production source changes were performed.

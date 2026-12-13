@@ -109,3 +109,9 @@ Master Packet در آخرین داشبورد خود اعلام می‌کند:
 5. پس از هر بستهٔ بزرگ، Master Packet و Work Log در یک reconciliation واحد به‌روز شوند.
 
 **نقطهٔ شروع بعدی:** سامان‌دهی و بازطراحی Task 001 بر مبنای معیارهای رسمی Master Packet؛ پیش از اجرای اصلاحات فنی جدید.
+
+## 8. کنترل سراسری اجرا با Wave و Task Checklist
+
+چارچوب اجرایی سراسری در [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) ثبت شده است. فهرست چک‌لیست ۳۸ Task در [TASK_CHECKLIST_REGISTER.md](TASK_CHECKLIST_REGISTER.md) و گزارش مستقل هر موج در [reports/waves/README.md](reports/waves/README.md) قرار دارد. گزارش Wave مرجع عملیاتی درصد پیشرفت و چک‌لیست همان موج است؛ Master Packet همچنان مرجع رسمی Outcome، Acceptance Criteria و وضعیت Taskهاست. درصد Wave تا زمان تکمیل baseline تمام ACهای اعضای آن به‌صورت NOT BASELINED نمایش داده می‌شود و عدد حدسی تولید نمی‌شود.
+
+موج‌بندی W0–W8 پیشنهادی و تا پایان W0 provisional است. شناسه‌های 036 و 037 در شمار رسمی ۳۸ Task وجود دارند، اما هنوز Outcome/AC/status مستقل آن‌ها در inventory جاری پیدا نشده است؛ هیچ دامنه‌ای برای آن‌ها جعل نشده است.
