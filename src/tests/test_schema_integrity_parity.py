@@ -317,8 +317,8 @@ def f02_lineage_engine(request, tmp_path, monkeypatch):
         for metric_id in range(1, 5):
             connection.execute(text(
                 "INSERT INTO financial_metrics "
-                "(metric_id,metric_code,metric_name,category,value_type,flow_or_stock) "
-                "VALUES (:id,:code,:name,'TEST','CURRENCY_IRR','FLOW')"
+                "(metric_id,metric_code,metric_name,category,value_type,flow_or_stock,sign_convention) "
+                "VALUES (:id,:code,:name,'TEST','CURRENCY_IRR','FLOW','NATURAL')"
             ), {
                 "id": metric_id,
                 "code": f"F02_TEST_{metric_id}",
