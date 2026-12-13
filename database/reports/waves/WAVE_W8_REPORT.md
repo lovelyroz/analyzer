@@ -10,8 +10,8 @@
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
-| Delivery checklist | 0 / 6 |
-| Reconcile checklist | 0 / 5 |
+| Delivery checklist | 5 / 5 |
+| Reconcile checklist | 4 / 6 |
 | Task AC inventory | Tasks 019/020/026: Task 019 has an 8-gap subscore, Task 020 has 10 global exit criteria, Task 026 has logical acceptance clauses; no shared formal numbered Task AC denominator |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
@@ -20,9 +20,9 @@
 
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
-| 026 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
-| 019 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
-| 020 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
+| 026 | PARTIAL | NOT BASELINED | DB-DES-006 logical acceptance clauses; no numbered Master Packet AC set | Generic canonical Excel writer and DB→query→adapter→Forecast test exist; legacy CODAL caller still writes RawFinancialFact and is not proven wired to canonical Writer. Production workbook/Metric/Dimension/Template approvals remain open. |
+| 019 | PARTIAL | NOT BASELINED | DB-TEST-003 tracked gap register: 8 items, not Task ACs | G1 code/test closed; G6 closed; G2 fail-closed guard tested but semantic BANK Stage5 mapping/approval remains open. 7/8 (87.5%) is only the code/test gap subscore. Migration 16/17 are not applied to installed DBs. |
+| 020 | PARTIAL | NOT BASELINED | 10 global exit criteria in Master Packet §6, not Task 020 AC denominator | Assessment is complete, but all ten global exit criteria remain PARTIAL; final Database Configuration exit is not met. |
 
 ## DISCOVERY checklist — read-only
 - [x] Verify Task IDs, titles and formal PARTIAL statuses against Master Packet and Task Checklist Register.
