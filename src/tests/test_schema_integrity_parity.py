@@ -33,16 +33,6 @@ def nullable_guard_db(tmp_path):
             "CREATE TABLE company_table_template_version "
             "(id INTEGER PRIMARY KEY, status TEXT, approved_by TEXT, retired_by TEXT)"
         )
-    # Seed valid Metric identities for direct-SQL fact fixtures. The full
-    # clean and historical lineages enforce conversion-policy parity through
-    # Migration 17; metadata-only schemas do not install that policy trigger.
-    with engine.begin() as connection:
-        for metric_id in range(1, 5):
-            connection.execute(text(
-                "INSERT INTO financial_metrics "
-                "(metric_id,metric_code,metric_name,category,value_type,flow_or_stock) "
-                "VALUES (:id,:code,:name,'TEST','CURRENCY_IRR','FLOW')"
-            ), {"id": metric_id, "code": f"F02_TEST_{metric_id}", "name": f"F02 test {metric_id}"})
     migration_runner._apply_nullable_integrity_guards(engine)
     yield engine
     engine.dispose()
