@@ -1487,3 +1487,13 @@
 - **W2 report/checklist:** Updated to reflect current Package A/B lineages and test matrix. No formal status or Task AC denominator changed.
 - **Progress:** W2 Discovery 6/6; Delivery 6/6; Reconcile 4/6; acceptance NOT BASELINED because no complete numbered AC denominator exists for all W2 Tasks.
 - **Safety boundary:** Static source/document review only. No pytest, migration, SQLite/PRAGMA or operational database operation was run. No source code, ORM, migration or database changed.
+## DB-WL-078 — W0 inventory closure and Task 036/037 registration (2026-12-13)
+
+- **Owner instruction:** The user directed that missing inventory items be corrected. The two unnumbered implementation workstreams already present in the Master Packet were identified as the missing records; no new technical scope or status was invented.
+- **Task 036 / DB-IMPL-001:** Registered the canonical database and Excel Writer implementation using Master Packet §§9.45–9.49 and `DB_IMPL_001_CANONICAL_DATABASE_AND_EXCEL_WRITER.md`. Status remains PARTIAL. Residuals: historical Migration 9 lineage, owner-run target inventory/controlled migration acceptance, real workbook/Template/Metric/temporal approvals and production caller integration.
+- **Task 037 / DB-IMPL-003:** Registered canonical share-count history using Master Packet §9.50 and `DB_IMPL_003_CANONICAL_SHARE_HISTORY_DESIGN.md`. Status remains PARTIAL. Owner-run regression is 405 passed in 712.59s; residuals are application-host navigation integration and installed Migration 11/schema evidence.
+- **Identity mapping:** Task 036 = DB-IMPL-001; Task 037 = DB-IMPL-003; Task 038 remains DB-IMPL-002. DB-DES-036/037 remain design-document IDs and were not used as Task identities.
+- **Wave placement:** Task 037 added to W7 (Market/FX/Share); Task 036 added to W8 (canonical database/Excel Writer and downstream exit). W7 now has five members; W8 has four. Existing Task outcomes/statuses remain PARTIAL.
+- **Inventory/dashboard:** W0 closed. All 38 Task identities now reconcile: 12 DONE + 26 PARTIAL + 0 OPEN. The two workstreams were already included in the 26 PARTIAL and in the Migration/physical implementation category; dashboard denominator and 65.79% status-weighted score do not change.
+- **Updated artifacts:** Master Packet §1.1 and §5; TASK_CHECKLIST_REGISTER.md; WAVE_EXECUTION_PLAN_V1.md; WAVE_W0_REPORT.md; WAVE_W7_REPORT.md; WAVE_W8_REPORT.md; waves/README.md; DATABASE_CURRENT_STATE.md; this Work Log.
+- **Verification boundary:** Static document/source review only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database actions were run. No source, ORM, schema, migration definition, database or data changed; no push/merge performed.
