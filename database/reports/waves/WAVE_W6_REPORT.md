@@ -56,7 +56,11 @@
 | 016 | Financial-statement CSV is excluded from canonical financial ingestion V1. Market/FX CSV remains a separate input domain. If the authoritative Task 016 AC explicitly requires financial CSV, keep that criterion unaccepted/deferred until the Master Packet is explicitly reconciled; do not invent a CSV contract. | Task 016 CSV criterion, if present in its authoritative AC. | Technical scope decision recorded; no AC closed |
 | 016 / 033 | Provide an authenticated independent later-period BANK workbook and source/revision metadata for drift and end-to-end adapter→writer acceptance. | Final two criteria across both Tasks. | Owner evidence required |
 
-## Delegated technical decisions (2026-12-13)\n\nSee [W6 delegated technical decisions](W6_DELEGATED_TECHNICAL_DECISIONS_2026-12-13.md) for the full decision record. In summary: the current candidate hash is the structural review baseline only (not production approval); financial-statement CSV is out of canonical financial ingestion V1; semantic/temporal mapping remains evidence-driven and fail-closed; approved mappings remain versioned/immutable; protected candidate JSON is not rewritten; and independent later-period workbook evidence remains mandatory. None of these decisions increases accepted ACs.\n\n## Existing owner-run verification evidence
+## Delegated technical decisions (2026-12-13)
+
+See [W6 delegated technical decisions](W6_DELEGATED_TECHNICAL_DECISIONS_2026-12-13.md) for the full decision record. In summary: the current candidate hash is the structural review baseline only (not production approval); financial-statement CSV is out of canonical financial ingestion V1; semantic/temporal mapping remains evidence-driven and fail-closed; approved mappings remain versioned/immutable; protected candidate JSON is not rewritten; and independent later-period workbook evidence remains mandatory. None of these decisions increases accepted ACs.
+
+## Existing owner-run verification evidence
 
 - Task 016: owner-reported focused adapter/catalog tests and full project suite (2287 passed in 51.32s, 2026-12-07; Master Packet §9.105/§9.146). These are fixture regression evidence, not real workbook acceptance.
 - Task 033: owner-reported merged-range matcher suite (59 passed, §9.150) and exact 60-span DRAFT batch registration suite (60 passed, §9.152). These use isolated test DB fixtures and do not create an operational DRAFT or approval.
