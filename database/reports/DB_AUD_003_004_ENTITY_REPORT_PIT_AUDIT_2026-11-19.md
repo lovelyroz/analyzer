@@ -149,3 +149,26 @@ Additional focused inspection covered `src/scripts/seed_data.py`, CODAL ingestio
 ### Remaining DB-AUD-003 gates
 
 The seven-code list and insert-if-missing behavior are evidenced. Versioned/immutable seed semantics, fail-visible seed execution, Company ticker constraint plus legacy-data preflight, and complete API/DTO/reader/writer/data inventory remain open. No code, ORM, schema, migration, database, or tests changed or ran.
+
+## Current canonical-versus-legacy PIT revalidation — 2026-12-13
+
+The 2026-11-19 findings above remain accurate for the legacy Report/ReportVersion and NormalizedFinancialFact path. A separate canonical Excel path has since been implemented and must not be conflated with the legacy path.
+
+### Canonical path now present
+
+- CanonicalReportVersion stores publication_datetime, is_audited, is_restated, append-only version number, supersedes link, source_identity, revision_identity, source artifact SHA-256 and extraction/template provenance.
+- src/ingestion/canonical_writer.py::ingest_excel_source requires explicit source/revision and report metadata, runs approval/admission, then calls the transactional canonical writer.
+- src/forecast/canonical_queries.py::load_canonical_financial_facts filters by publication cutoff before ranking. Its tuple (is_audited, is_restated, publication_datetime) implements the four approved quality levels and newest-publication tie-break; an equal business rank/time tie raises CANONICAL_VERSION_AMBIGUOUS.
+- src/tests/test_canonical_writer.py contains owner-run synthetic coverage for audited/restated quality ordering, PIT publication selection, append-only correction, and unresolved ties. Owner evidence is limited to temporary SQLite fixtures and the recorded test revision.
+
+### Remaining PIT gaps and questions
+
+- Legacy src/core/point_in_time.py::select_report_version still orders only by publication_datetime and version_number; it does not apply audit/restatement quality rank.
+- Legacy src/forecast/queries.py::_latest_per_metric still selects latest publication per metric, does not apply audit/restatement rank, and leaves equal-publication ties dependent on unordered row-return order.
+- Legacy src/ingestion/service.py::ingest_codal_report still accepts a missing tracking ID, has no content-fingerprint replay comparison, and makes the latest-ingested version current even when its publication time is older. It also assigns one period to every raw fact in the report.
+- The canonical version model stores audit/restatement as non-null booleans. The writer's metadata contract therefore requires explicit booleans; the model does not persist an UNKNOWN state. Admission must remain fail-closed when source status is unknown; the review did not find a persisted unresolved-status representation.
+- The canonical query's fact grouping key is (report_type, scenario, metric, Jalali period, dimensions) rather than an explicit canonical_report_id. Because DB-DES-003 requires coherent version selection per Report, behavior when two distinct reports of the same type contain the same fact identity should be verified before treating this selector as fully conformant.
+- src/forecast/queries.py::load_share_history currently uses coalesce(CorporateAction.announcement_date, cutoff_date) <= cutoff_date; a NULL announcement date is therefore treated as visible at the cutoff. This is inconsistent with the owner-approved fail-closed treatment of unknown rank-affecting/availability metadata and requires separate correction/evidence.
+- The legacy Report model still has mandatory financial_period_id, despite the owner decision that primary period is optional descriptive metadata. The canonical Report path avoids imposing one period on all facts, but no migration/retirement of the legacy field is authorized here.
+
+**Status:** DB-AUD-004 remains PARTIAL. The canonical path closes part of the new Excel version/PIT workflow, but legacy consumer parity, coherent per-Report grouping, unknown metadata handling and owner-run operational evidence remain open. DB-AUD-003 remains PARTIAL for the separate entity/catalog gaps. Static source review only; no code, ORM, schema, migration, database or test was changed or run.
