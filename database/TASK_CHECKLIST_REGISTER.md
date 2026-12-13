@@ -288,7 +288,7 @@
 - [x] Historical proposed scope explicitly superseded; do not reopen without regression evidence.
 
 ### Task 035 — DB-ING-008 — Atomic Market/FX ingestion
-**Formal status:** PARTIAL · **Wave:** W0 reconciliation
+**Formal status:** PARTIAL · **Wave:** W7
 - [x] Application-level fail-closed batch validation and atomic transaction/audit behavior implemented.
 - [x] Owner-run focused acceptance evidence recorded (13 passed).
 - [ ] Resolve EXCHANGE_CENTER persistence support only through separately authorized schema/migration decision.
@@ -296,12 +296,12 @@
 - [ ] Keep sequential preflight guarantees distinct from database-enforced concurrent uniqueness.
 
 ### Task 036 — UNRESOLVED
-**Formal status:** UNRESOLVED — the official 38-Task count includes this ID, but no authoritative title, Outcome, AC or status mapping was identified in the current Task inventory.
+**Formal status:** UNRESOLVED inventory placeholder — the dashboard has two more Task slots than the 36 locatable Task identities. No Task 036 contract is present in the Master Packet. DB-DES-036 is a design-document ID, not proof of a Task 036 definition.
 - [ ] Reconcile ID against historical Master Packet entries, owner decisions and task creation history.
 - [ ] Do not invent or execute a Task Contract until the owner-authoritative record is found.
 
 ### Task 037 — UNRESOLVED
-**Formal status:** UNRESOLVED — the official 38-Task count includes this ID, but no authoritative title, Outcome, AC or status mapping was identified in the current Task inventory.
+**Formal status:** UNRESOLVED inventory placeholder — the dashboard has two more Task slots than the 36 locatable Task identities. No Task 037 contract is present in the Master Packet. DB-DES-037 is a design-document ID, not proof of a Task 037 definition.
 - [ ] Reconcile ID against historical Master Packet entries, owner decisions and task creation history.
 - [ ] Do not invent or execute a Task Contract until the owner-authoritative record is found.
 
