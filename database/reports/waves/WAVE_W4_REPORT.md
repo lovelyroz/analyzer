@@ -67,7 +67,7 @@ Run once from the repository root in PowerShell after syncing the current master
 This command covers historical-v9 continuation, migration 12/nullable guards, template-catalog migrations 13–17, and canonical writer regressions. It does not execute migrations or inspect any installed database. Separate owner-run read-only inventory is required per DB_MIG_001 plan §3. The agent did not run this command.
 ## Evidence and changed files
 - **Evidence:** Master Packet §§9.56–9.60 (owner staging/recovery/restore and numeric audit); current runner migration list; DB_MIG_001 plan and its current-source addendum; DATABASE_CURRENT_STATE; current historical-v9/clean migration tests.
-- **Changed files:** W4 report; DB_MIG_001 plan addendum; Master Packet descriptive entries for Tasks 002/004/005/008/010/011/012/027; DATABASE_CURRENT_STATE; TASK_CHECKLIST_REGISTER; Work Log.
+- **Changed files:** W4 report; DB_MIG_001 plan addendum; Master Packet descriptive entries for Tasks 002/004/005/008/010/011/012/027; 12_Database_Architecture_V1.1.md migration snapshot; DATABASE_CURRENT_STATE; TASK_CHECKLIST_REGISTER; Work Log.
 - **Verification boundary:** Static source/document review only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database actions were run.
 
 ## Reconciliation history
