@@ -15,7 +15,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-12 — owner reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220. The result verifies the current parser, Amendment 2 schema, G8/G9, structural-binding and regression revisions in the three named test modules. Formal acceptance was reconciled criterion by criterion in §9.220; Task 038 is now DONE at 8/8. This is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. Task 016 remains 4/7 and Task 033 remains 6/8.
+Latest review: 2026-12-13 — owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to the current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The consolidated W1 owner test command was supplied in chat on 2026-12-13; owner execution is in progress and no new result has yet been received.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -34,6 +34,28 @@ Latest review: 2026-12-12 — owner reported **204 passed in 19.57s** for the ex
 | **Total (38 Tasks)** | **66%** | **12** | **26** | **0** | **0** |
 
 **روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند. دو workstream اجراییِ قبلاً بدون شماره در این داشبورد اکنون به‌صورت Task 036 / DB-IMPL-001 (ارجاع §9.45–§9.49) و Task 037 / DB-IMPL-003 (ارجاع §9.50) ثبت شده‌اند؛ هر دو PARTIAL هستند و قبلاً در 26 PARTIAL منظور شده بودند. ردیف Migration / physical implementation شامل Taskهای 011، 012، 013، 036 و 037 است؛ هیچ Task یا status جدیدی به مخرج داشبورد اضافه نشده است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
+
+### پیشرفت پذیرش در سطح Waveها
+
+این جدول از گزارش‌های جاری W0–W8 در تاریخ 2026-12-13 استخراج شده است. «پیشرفت پذیرش» فقط از ACهای رسمیِ baseline‌شده محاسبه می‌شود؛ تکمیل چک‌لیست‌های Discovery/Delivery/Reconcile شاخص اجرایی جداگانه است و نباید به درصد پذیرش تبدیل شود.
+
+| Wave | Taskها | وضعیت تحویل / گیت فعلی | پیشرفت پذیرش | Discovery | Delivery | Reconcile |
+|---|---|---|---:|---:|---:|---:|
+| W0 | موجودی و تطبیق 38 Task | **CLOSED** — موجودی و تخصیص موج‌ها تطبیق شد؛ موج کنترلی است، نه موج تحویل AC | N/A | بسته | بسته | بسته |
+| W1 | 013, 017 | تحویل کامل؛ تأیید مالک و تصمیم F-01 باز است | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
+| W2 | 001, 003, 027 | تحویل کامل؛ شواهد محیط/کاتالوگ و تأیید مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
+| W3 | 002, 004, 008, 010 | تحویل کامل؛ شواهد مالک و تأیید قراردادها باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
+| W4 | 005, 011, 012 | تحویل کامل؛ inventory محیط و مجوز/تمرین migration مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
+| W5 | 007, 022, 023 | تحویل کامل؛ تأیید معنایی و نمونه‌های مستقل مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
+| W6 | 016, 033 | Discovery کامل؛ تحویل به Template، mapping معنایی و Workbook مستقل مالک وابسته است | **66.7% (10/15 AC)** | 6/6 | 0/5 | 0/6 |
+| W7 | 009, 021, 025, 035, 037 | تحویل کامل؛ شواهد منبع Feed، inventory نصب و تأیید مالک باقی است | **NOT BASELINED** | 6/6 | 6/6 | 4/6 |
+| W8 | 019, 020, 026, 036 | تحویل کامل؛ گیت خروج نهایی و شواهد نصب/تولید مالک باقی است | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
+
+**تفسیر درصدها:** تنها W6 در حال حاضر مخرج رسمی کامل دارد: Task 016 برابر 4/7 و Task 033 برابر 6/8؛ در مجموع 10/15 = 66.7%. برای W1–W5 و W7–W8، گزارش‌ها صریحاً نبود مخرج رسمی کامل را اعلام می‌کنند؛ بنابراین درصد ساختگی یا میانگین بین موج‌ها ارائه نمی‌شود. W0 نیز موج inventory/control است و درصد پذیرش ندارد.
+
+**وضعیت تست W1 در تاریخ 2026-12-13:** فرمان تجمیعی PowerShell برای Taskهای 013 و 017 در گفتگو به مالک تحویل داده شده است؛ اجرای مالک در جریان است و خروجی هنوز دریافت/بازبینی نشده. نتایج تاریخی 13 passed و 23 passed جایگزین نتیجهٔ اجرای نسخهٔ فعلی نیستند. هیچ نتیجهٔ تست جدیدی در این داشبورد منظور نشده است.
+
+**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه همچنان **65.79%** (12 DONE، 26 PARTIAL، صفر OPEN از 38 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
 
 ### پیشرفت معیارمحور در Taskهای فعال
 
