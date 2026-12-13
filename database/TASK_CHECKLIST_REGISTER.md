@@ -22,7 +22,9 @@
 **Formal status:** PARTIAL · **Wave:** W2
 - [x] Initial ORM/schema and migration inventory; selected downstream consumer review recorded.
 - [x] Reused existing Packages A/B and final consolidation decision; retained formal PARTIAL status.
-- [x] Identified that Package A's clean v1–18 / historical-v9 v10–19 endpoints predate the current v19/v20 lineage; Task 013 W1 crosswalk is reusable as a delta after owner verification.
+- [x] Updated Package A/B and final consolidation to clean v1–19 / historical-v9 v10–20; corrected Migration10/11 vs Migration12/13 Jalali enforcement attribution.
+- [x] Reconciled current Task013 F-02 six-case direct-SQL matrix, F-03 defaults parity and F-04 Jalali tests across the supported schema fixtures.
+- [ ] Obtain owner-run result for the expanded test matrix; the earlier 13-pass run predates these additions.
 - [ ] Complete exhaustive FK/unique/check/index inventory and exact ORM ↔ DDL crosswalk for both lineages.
 - [ ] Complete read/write/import/caller/downstream inventory, including remaining FX and dynamic references.
 - [ ] Obtain owner-supplied read-only installed-schema evidence for each relevant environment.
@@ -144,10 +146,11 @@
 ### Task 013 — DB-MIG-003 — Database integrity parity
 **Formal status:** PARTIAL · **Wave:** W1
 - [x] F-02 six NULL/SQL-UNKNOWN cases, valid controls, idempotency and preflight coverage authored.
-- [ ] Complete F-02 direct-SQL matrix on metadata-created, clean v1–19 and historical-v9 v10–20 schemas; current focused fixture calls the guard helper on manually created minimal tables, not the complete three-schema matrix.
-- [x] F-03 raw-SQL server-default parity coverage authored.
-- [x] F-04 Jalali validity/incomplete-tuple coverage authored for clean and historical-v9 lineages.
-- [x] Owner-run focused module result recorded: `pytest src/tests/test_schema_integrity_parity.py -q` — 13 passed in 4.66s (reported by owner in conversation; not run by agent).
+- [x] Expanded F-02 direct-SQL INSERT/UPDATE matrix authored across metadata-created, clean v1–19 and historical-v9 v10–20 fixtures in `test_schema_integrity_parity.py`.
+- [x] F-03 raw-SQL server-default parity authored across metadata, clean and historical-v9 schemas.
+- [x] F-04 Jalali validity/incomplete-tuple direct-SQL coverage authored for clean and historical-v9 lineages.
+- [x] Historical owner-run focused result recorded: 13 passed in 4.66s; this predates the expanded three-schema matrix and is not its pass result.
+- [ ] Obtain owner-run result for the expanded matrix; no pytest was run by the agent.
 - [ ] Keep F-01 blocked until explicit owner decision on actual SQLite FK retrofit/rebuild; no trigger substitute.
 - [ ] Reconcile all AC1–AC6 without treating test authoring as acceptance.
 
