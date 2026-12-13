@@ -63,7 +63,9 @@
 ### Task 005 — DB-AUD-005 — Existing data and environment audit
 **Formal status:** PARTIAL · **Wave:** W4
 - [x] Source-level database configuration and migration-ledger behavior reviewed.
-- [ ] Obtain owner-run read-only inventory for each environment: resolved path, schema_migrations, tables/columns/constraints and non-sensitive row counts.
+- [x] Reconciled owner §9.59 historical-v9 restore through v13 and §9.60 bounded numeric-storage audit (505 raw values; 497 INTEGER / 8 REAL).
+- [x] Revalidated current source lineages: clean v1–v19 and historical-v9 v10–v20; relative SQLite URL still makes actual target identity working-directory dependent.
+- [ ] Obtain owner-run read-only inventory for each environment: resolved path, source/build, SQLite/journal, schema_migrations, tables/columns/constraints/indexes/triggers and non-sensitive row counts.
 - [ ] Record environment-specific evidence without opening or modifying operational databases by the agent.
 - [ ] Reconcile each original AC and any explicit environment limitations.
 
@@ -120,15 +122,18 @@
 ### Task 011 — DB-MIG-001 — Migration and data compatibility plan
 **Formal status:** PARTIAL · **Wave:** W4
 - [x] Forward-only migration and data-compatibility plan artifact exists.
+- [x] Updated the plan to current clean v1–v19 / historical-v9 v10–v20 source paths.
+- [x] Identified Migration 18/19 forecast table DROP without populated-row preflight and Migration 17/18 company_table_template rebuild as explicit owner-evidence/approval gates.
 - [ ] Obtain target DB inventory and resolve migration-9 lineage.
-- [ ] Obtain remaining owner decisions and exact ambiguous-record dispositions.
+- [ ] Obtain remaining owner decisions and exact ambiguous-record dispositions, including forecast_versions / forecast_input_refs retention.
 - [ ] Complete safe migration/backup/rollback acceptance plan; no migration execution by agent.
 - [ ] Reconcile original ACs.
 
 ### Task 012 — DB-MIG-002 — Approved migration implementation
 **Formal status:** PARTIAL · **Wave:** W4
-- [x] Historical v9 recovery and controlled migrations 10–13 recorded on isolated candidate/rehearsal paths.
-- [ ] Complete remaining implementation and cross-lineage acceptance criteria for the full approved scope.
+- [x] Historical v9 recovery and controlled migrations 10–13 recorded on isolated candidate/rehearsal paths; owner restored target at v13 in §9.59.
+- [x] Reconciled that current source now defines clean v14–v19 and historical-v9 v14–v20; runtime evidence for these later migrations is not yet located.
+- [ ] Complete owner-run isolated rehearsal and cross-lineage acceptance for v14–v19 / v14–v20.
 - [ ] Reconcile owner evidence and operational rollout boundaries.
 - [ ] Preserve immutable historical migrations and no unapproved data rewrite.
 - [ ] Reconcile original ACs.
