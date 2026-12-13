@@ -175,3 +175,15 @@ This addendum supersedes stale statements in earlier sections that say the canon
 - No complete database-backed query → adapter → Forecast service acceptance against an installed target is recorded here. The historical Migration 9 conflict and current installed DB lineage remain unresolved.
 
 **Disposition:** Task 019 remains PARTIAL. No metric ID, financial meaning, unit conversion, company binding, approval or production workflow is inferred. No source code, tests, ORM, schema, migration, database or workbook was changed by this reconciliation; no tests were run by the agent.
+### Superseding owner evidence and Stage 5/6 gap reconciliation — 2026-12-13
+
+This subsection supersedes the immediately preceding summary where it cites 370/345 as the latest owner evidence or describes the canonical weighted-share path as unresolved.
+
+- Master Packet §§9.89–9.90 and §9.92 record owner-run monetary conversion-policy evidence of 419 and then 420 passed. G1 is closed at code/test level only: the versioned conversion policy and provenance marker are implemented, but clean Migration 16 / historical-v9 Migration 17 have not been applied to installed targets and older facts without the marker remain fail-closed.
+- Master Packet §§9.90–9.96 records the BANK Stage 5 fail-closed guard and the 420-pass owner regression. The guard rejects incomplete mappings; it does not approve Metric meaning or create production BANK mappings. G2 remains the outstanding semantic gate.
+- Master Packet §9.86 records 366 passed in 13.40s across the four-module Stage 5/canonical-share suite. Canonical weighted-share loading now uses an explicit Jalali target range and canonical share observations; it no longer looks up a legacy `FinancialPeriod` in canonical mode. Missing/invalid/reversed ranges or incomplete coverage remain unavailable/fail-closed.
+- The current gap-closure report records 7/8 (87.5%) across its eight named Stage 5/6 code/test gaps. This is a subscore only, not Task 019 completion. G2 remains open; installed Migration 16/17, old-fact marker reconciliation and other operational/production acceptance remain open.
+- Task 026's integration evidence includes a temporary-DB canonical query → Stage 5 adapter → `generate_forecast` test, with only the final `ForecastEngine.generate_forecast` boundary stubbed. The owner 366-pass run includes this integration module. This is stronger than a DTO-only test, but remains isolated-fixture evidence and does not prove a production application caller or installed DB workflow.
+- The Stage 6 adapter retains its exact five-key contract (`nii`, `nim`, `loan_growth`, `deposit_growth`, `npl`) and invokes existing KPI formulas; no approved production binding package or in-repository application caller has been located.
+
+**Current disposition:** Task 019 remains PARTIAL. The 420-pass G1/G2 guard evidence, 366-pass canonical share/Stage5 integration evidence and 7/8 subscore do not close production G2 semantics, installed Migration 16/17, production callers, workbook/template approvals or global downstream acceptance. No tests, migrations or database operations were run by the agent.
