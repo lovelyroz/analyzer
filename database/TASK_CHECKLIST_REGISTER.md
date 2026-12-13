@@ -2,7 +2,7 @@
 
 **Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
 
-**Baseline:** Master Packet snapshot at `8afe93b544ba1784d3259ffe627ff0984e24f0e3` (2026-12-13). It declares 38 Tasks: 12 DONE / 26 PARTIAL. The task map identifies 36 IDs; 036 and 037 remain unresolved and are not fabricated.
+**Baseline:** Master Packet snapshot at `cfb551e17b0f44b5a5c34e1b467077ae6cf09819` (2026-12-13). It declares 38 Tasks: 12 DONE / 26 PARTIAL. The task map identifies 36 IDs; 036 and 037 remain unresolved and are not fabricated. All 38 IDs are accounted for in the Wave Plan; W0 carries forward the 12 DONE Tasks without reopening them.
 
 ## Common control checklist — applies to every Task
 
@@ -59,7 +59,7 @@
 - [ ] Reconcile each original AC and any explicit environment limitations.
 
 ### Task 006 — DB-DES-001 — Canonical financial input logical contract
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Canonical FinancialFact identity and required relationships.
 - [x] Metric versus source-label/mapping boundaries and OTHER_* handling.
 - [x] Value/unit/NULL/ZERO_FALLBACK and numeric policy.
@@ -129,14 +129,14 @@
 - [ ] Reconcile all AC1–AC6 without treating test authoring as acceptance.
 
 ### Task 014 — DB-ING-001 — Canonical Excel input candidate boundary
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Immutable candidate boundary, source provenance, explicit approval selections and Jalali/temporal validation.
 - [x] Exact Decimal/source-literal preservation, explicit zero and ZERO_FALLBACK distinctions.
 - [x] Ownership/exclusion and matcher-bound coordinate controls.
 - [x] Owner acceptance evidence recorded; remaining locale/production resolver work stays outside this Task's closed scope.
 
 ### Task 015 — DB-ING-002 — Canonical admission and persistence plan
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Pure all-or-nothing admission and non-executable persistence plan.
 - [x] Explicit context, approval, value, period, duplicate/conflict and correction checks.
 - [x] Signed-64-bit conversion and ZERO_FALLBACK semantics.
@@ -160,7 +160,7 @@
 - [ ] Reconcile remaining SQLite/production limitations and original ACs.
 
 ### Task 018 — DB-TEST-002 — Ingestion and PIT tests
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Multi-period Excel interpretation/admission coverage.
 - [x] Report-version PIT selection and replay/conflict coverage.
 - [x] Canonical Writer persistence/readback and approval resolution.
@@ -210,7 +210,7 @@
 - [ ] Independently establish Postbank sample identity and reconcile hash-linked workbook evidence.
 
 ### Task 024 — DB-STD-004 — Input selection and frontend admission contract
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Independent contract for CODAL and Market/FX/Share/CorporateAction domains.
 - [x] Required context, source/company/industry resolution and active-standard controls.
 - [x] UI versus server validation, Reject/clarification and no auto-reclassification.
@@ -244,31 +244,31 @@
 - [ ] Reconcile original ACs.
 
 ### Task 028 — DB-DES-007 — Excel source observation DTO
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Immutable DTO/Reader contract and implementation.
 - [x] Literal text/native numeric, blank/zero, axes, merged ranges, diagnostics and unsupported-cell rejection.
 - [x] Owner-run validation evidence recorded; template matching remains separate.
 
 ### Task 029 — DB-AUD-007 — Excel DTO evidence fit assessment
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Four workbook pattern crosswalk and DTO refinements documented.
 - [x] Owner-run five-workbook validation evidence recorded.
 - [x] Hash/version and independent-workbook limitations preserved; template approval remains separate.
 
 ### Task 030 — DB-AUD-008 — Excel library capability assessment
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Library inventory, feature spike, owner-run synthetic benchmark and workbook report crosswalk.
 - [x] Final V1 Reader profile and unsupported cell kinds documented.
 - [x] No Calamine/pandas selection or unapproved dual-pass parsing introduced.
 
 ### Task 031 — DB-ING-004 — Excel DTO literal-value correction
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Literal text and native numeric represented separately.
 - [x] Blank distinct from zero; bool separated from numeric.
 - [x] Owner-run combined regression evidence recorded.
 
 ### Task 032 — DB-ING-005 — openpyxl native numeric reader correction
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Literal text and native numeric accepted without stringification/coercion/rounding.
 - [x] Formula rejected; unsupported Boolean/date/error cells explicitly bounded.
 - [x] Owner-run workbook and focused regression evidence recorded.
@@ -283,7 +283,7 @@
 - [ ] Accept an independent later-period Workbook through Adapter/Writer.
 
 ### Task 034 — DB-ING-007 — Market/FX file adapter alignment
-**Formal status:** DONE
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
 - [x] Owner UAT acceptance recorded (24 tests; MarketDaily/EXCHANGE_CENTER warnings accepted under owner decision).
 - [x] Historical proposed scope explicitly superseded; do not reopen without regression evidence.
 
@@ -306,7 +306,7 @@
 - [ ] Do not invent or execute a Task Contract until the owner-authoritative record is found.
 
 ### Task 038 — DB-IMPL-002 — Recovery Artifact V1 Milestone A
-**Formal status:** DONE (8/8)
+**Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution) (8/8)
 - [x] Artifact-only validator for Manifest/Report/Authorization with strict parsing and closed-world schemas.
 - [x] JCS, envelope, G8/G9 digest checks and cross-artifact structural binding.
 - [x] Eight official ACs reconciled with owner-run result 204 passed.
