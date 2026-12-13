@@ -668,3 +668,42 @@ This verifies the focused Stage 7 valuation test file after removal of the inval
 ### Owner rerun after P33 test corrections — 2026-12-12
 
 The latest `zErrors.md` reports **20 failed / 111 passed in 5.47s**, replacing the prior 22/109 owner result. The remaining failures still expect historical selection, precedence, overlap, or boundary outcomes from synthetic dates. No approved effective-date evidence contract has been identified, so the resolver's fail-closed behavior remains required. Task 029 / S7-T007 stays PARTIAL (3/8, 38%); this test output does not close any acceptance criterion. A test redesign must preserve separate calculation/snapshot/immutability coverage while removing unsupported historical-validity claims. No Stage 7 source or test changes were made in response to this latest report; no tests were run by this agent. Database and operational scope remains untouched.
+
+## Owner Verification Addendum — Explicit Parameter Version Selection / P35-T4 — 2026-12-13
+
+### Implementation recorded
+
+The owner-reported P35/T4 implementation adds an explicit parameter-version identity path:
+
+- `ValuationEngine.calculate_valuation` accepts `parameter_version_key` and passes it into parameter selection.
+- `select_parameter_set_for_valuation` resolves that exact key through `resolve_parameter_set`; an unknown key fails with `KeyError` and does not fall back to another version.
+- Explicit-key selection is identified in metadata as `EXPLICIT_VERSION_KEY`. The metadata keeps `point_in_time_selection_applied=False`; exact identity selection is not represented as historical/PIT validation.
+- Supplying `parameter_version_key` together with `parameter_as_of` is rejected with `ValueError`; the two selection modes are mutually exclusive.
+- Date-based `parameter_as_of` selection remains fail-closed because the approved, traceable Effective-Date Evidence contract is still unavailable.
+
+### Regression coverage and owner verification
+
+The updated focused valuation tests cover Engine-level consumption of the explicit key, calculation/classification/alert/scenario-weight effects, unknown keys, conflicting selection inputs, snapshot independence, immutability, determinism, and the non-PIT provenance boundary.
+
+The owner reports the following command and result:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+```
+
+**Owner-reported result: 131 passed.** This result supersedes the earlier pre-repair baseline of 6 failed / 125 passed for this focused test file. The tests were run by the owner; the documentation editor did not execute pytest.
+
+### Evidence boundary and remaining limitations
+
+- Exact explicit-version selection proves that the requested version key is consumed; it does not prove that the version was genuinely available at a historical decision time.
+- No approved effective-date evidence contract, anti-backdating/source-authenticity proof, authentic historical parameter vintages, calibration/validation provenance, or historical-availability evidence was added.
+- The test-only `_install_test_only_target_pe` seam used by some downstream behavior tests injects a test Target P/E. Those tests are not evidence of a production benchmark selector or OA1.5 implementation.
+- Date-based historical selection remains fail-closed until the required evidence contract and authentic evidence exist.
+
+### Formal disposition
+
+**029 · S7-T007 remains PARTIAL (3/8, 38%).** No acceptance criterion is newly closed by this implementation/test result. The five remaining evidence requirements remain open: runtime effective-date evidence and anti-backdating enforcement; immutable model-version enforcement for material parameter changes; authentic historical vintages; calibration/validation provenance; and historical benchmark provenance/temporal validation.
+
+The Stage 7 dashboard is unchanged at **36 DONE / 3 PARTIAL / 5 OPEN / 9 BLOCKED across 53 tasks**, weighted progress **70.75% (about 71%)**. No task status, criterion count, or dashboard percentage changes.
+
+**Verification ownership:** the 131-pass result is owner-reported and limited to `src/tests/test_stage7_valuation.py`. It is not a full-repository test result and does not establish full PIT, historical availability, or OA1.5 completion.
