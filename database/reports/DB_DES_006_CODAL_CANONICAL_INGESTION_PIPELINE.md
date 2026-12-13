@@ -265,3 +265,25 @@ The 2026-11-21 format-decision banner and the historical sections above correctl
 - The canonical writer is opt-in and requires explicit source/revision identity, template version, metric/dimension bindings and scoped approvals. It must not be represented as a fully approved production CODAL Feed.
 
 **Status:** Task 026 / DB-DES-006 remains PARTIAL. The canonical Excel persistence path closes a major implementation gap, but CODAL-specific caller/acquisition, real workbook and template approval, semantic/temporal mappings, complete production call-site inventory, legacy data/schema reconciliation and owner-run end-to-end acceptance remain open. No legacy model/table is retired. Static source/document review only; no tests, migration or database operation was run.
+## Current-source implementation crosswalk — 2026-12-13 (W8 Discovery)
+
+This addendum records implementation that post-dates the original logical-only assessment above. It does not close the original Outcome or authorize legacy data removal.
+
+| Pipeline boundary | Current source evidence | Acceptance still open |
+|---|---|---|
+| Excel observation / structural interpretation | `src/ingestion/excel/reader.py`, deterministic matcher, template repository/catalog and adapter produce candidate submissions from literal/native numeric workbook observations. | Authenticated owner-approved production workbook/template revision and independent later-period drift acceptance. |
+| Semantic / temporal admission | Canonical admission, explicit selection, identity bindings and scoped approval resolution enforce fail-closed company, report type, metric, period, dimensions, unit/currency/scale and template requirements. | Final BANK Metric/Dimension identities and semantic/temporal mappings remain owner-controlled candidates; W5 has zero persisted Canonical Metric IDs and W6 template approval is pending. |
+| Canonical persistence | `src/ingestion/canonical_writer.py::ingest_excel_source()` orchestrates STARTED audit, reader/matcher/admission, canonical writer and readback-capable persistence. The writer stores canonical ReportVersion, Jalali period, integer fact, provenance and completion audit atomically; failure rolls canonical writes back and records FAILED separately. | Owner-approved real workbook and active production catalog/approval records; owner-run current source regression; installed target lineage and migration acceptance. |
+| Stage 5 downstream | Opt-in canonical adapter/query and explicit Jalali target period/share history exist; default legacy path remains unchanged. | Approved Stage 5 BANK metric bindings and production caller; G2 semantic contract; end-to-end installed-target acceptance. |
+| Stage 6 downstream | Opt-in canonical KPI adapter accepts exactly five documented input keys and calls unchanged KPI formulas. | Approved metric/unit/period/dimension bindings and a real application caller/workflow. |
+| Legacy compatibility | Canonical Writer does not dual-write to legacy `RawFinancialFact`, `NormalizedFinancialFact`, or legacy `FinancialPeriod`; existing Stage 5/6 default path remains legacy. | Complete call-site/dynamic-reference inventory, owner decision on safe disposition of legacy raw/normalized/derived models, and an approved compatibility/read transition. No delete, rewrite, or automatic projection is authorized. |
+
+### Task 026 residuals
+
+1. The implementation path now exists in source; the original report's earlier statement that a production mapping bridge was not found is a historical audit finding, not a description of the current Excel writer/opt-in downstream adapters.
+2. A complete application entrypoint/caller inventory is still not established. Static source review in the current bridge report found no in-repository production caller supplying Stage 5 canonical bindings and no application-shell caller for the Stage 6 canonical adapter; external consumers cannot be ruled out.
+3. The real approved workbook, template revision, Metric/Dimension mapping package and production approval catalog are not evidenced. Synthetic fixture success is not a production approval.
+4. Historical migration-9 lineage remains a hard reconciliation gate. The current source defines clean v1–v19 and historical-v9 v10–v20, but owner restoration evidence reaches v13 only; no installed schema or data was inspected by the agent.
+5. Legacy data/model disposition remains a separate non-destructive design and owner decision. Do not delete or rewrite legacy tables/models, and do not dual-write or project canonical values into legacy fields as a shortcut.
+
+**Disposition:** Task 026 remains PARTIAL. This is a current-source implementation crosswalk, not proof of production readiness, full call-site coverage, installed-schema compatibility or owner acceptance. No test, migration or database action was performed.
