@@ -1353,3 +1353,13 @@
 - Updated Wave Plan, Task Checklist Register, W0 report, W7 report and Wave Reports README.
 - W0 Discovery is complete, but W0 is NOT CLOSED pending owner disposition of the two undefined dashboard slots. Wave progress remains NOT BASELINED.
 - No Master Packet status/dashboard value changed; no code, tests, migrations, operational/persistent databases or data were touched.
+## 2026-12-13 — W1 Discovery baseline
+
+- Began W1 Discovery for Tasks 013 and 017 as a coordinated review batch while preserving separate Task Outcomes and acceptance scopes.
+- Task 013: confirmed authoritative AC1–AC6 in `DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md`. Owner-reported `pytest src/tests/test_schema_integrity_parity.py -q` result is 13 passed in 4.66s; the agent did not run pytest.
+- Task 013 AC1/F-01 remains BLOCKED pending explicit owner decision for actual SQLite FK retrofit/rebuild. F-02–F-04 have focused owner-run test evidence; AC5 lineage/source review and final AC reconciliation remain pending.
+- Task 017: confirmed PARTIAL status, source test module, task-specific report, residual Jalali/supported-schema/production limitations, and Master Packet owner-run result of 23 passed in 76.32s.
+- Task 017's current authoritative records do not expose a complete numbered AC set; no acceptance denominator or percentage was fabricated.
+- Confirmed shared test/source area permits coordinated review and one owner verification batch, but does not merge Task Outcomes or statuses. No dependency requires Task 017 to wait for Task 013 F-01.
+- W1 acceptance percentage remains NOT BASELINED. Discovery is incomplete until Task 017's original Outcome/AC source and Task 013 AC2–AC5 evidence crosswalk are reconciled.
+- No code/tests changed, no pytest/migration run by agent, no operational/persistent/backup/staging/recovery DB accessed.
