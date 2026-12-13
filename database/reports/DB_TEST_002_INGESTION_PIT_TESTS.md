@@ -100,3 +100,16 @@ Task 018 / DB-TEST-002 remains **PARTIAL**. The 23 passing Writer tests suppleme
 The owner-run **23 passed** result for `src/tests/test_canonical_writer.py` (Master Packet §9.79) supersedes earlier gap wording that canonical Excel ORM persistence, database-backed approval resolution, or whole-batch writer rollback had not been exercised at all. The module includes a synthetic XLSX → Reader/Matcher/Admission → template catalog/lifecycle approval → canonical Writer → readback path, uses actual approval resolution against seeded temporary SQLite rows, and tests report-version rollback. The broader Task 018 owner run remains **135 passed** across the nine modules listed in §9.78.
 
 The evidence is deliberately bounded: temporary SQLite fixtures only; no owner operational database, production concurrency, cross-database behavior, or approved production workbook/mapping set. Task 018 therefore remains **PARTIAL**, but the remaining gap is production/operational acceptance and representative approved production inputs—not absence of a canonical writer or absence of all database-backed writer tests. No operational database or migration was accessed or changed; no tests were run by ChatGPT.
+
+## Current-source writer and atomicity amendment — 2026-12-13
+
+Earlier sections describe the Excel admission-only boundary before the canonical writer was added. Those statements are historical and are superseded by current source:
+
+- src/ingestion/canonical_writer.py::ingest_excel_source now orchestrates the durable STARTED audit, Excel adapter, template repository, approval gate, admission and transactional writer.
+- write_canonical_plan persists canonical ReportVersion, per-fact CanonicalFinancialPeriod, CanonicalFinancialFact and provenance in one transaction; failure rolls back canonical writes and marks the same Run FAILED separately.
+- src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback exercises the complete synthetic path through readback. The separate test_excel_canonical_ingestion_integration.py is intentionally adapter-boundary coverage and stops at CANONICAL_PLAN_READY.
+- The owner-run 23-pass canonical Writer result recorded above includes this synthetic path and database-backed temporary SQLite approval/template rows. It does not prove a production UI caller, owner-approved production workbook, live catalog completeness, operational database behavior or production concurrency.
+- The owner-run 135-pass Task 018 command includes test_market_fx_atomic_ingestion.py; current Market/FX code now rejects a hard-error batch as a whole and uses a durable STARTED/FAILED audit boundary. The old partial-acceptance description in DB-DES-005 §§13.2–13.4 is superseded by its 2026-12-13 current-service crosswalk.
+- Legacy CODAL raw persistence remains distinct and retains its durable-STARTED/replay/late-arrival gaps; this amendment does not close Task 010 or Task 018.
+
+Task 018 remains PARTIAL. This amendment records current source/test evidence only; it does not change Task status or claim new owner execution. No tests, migrations, SQLite/PRAGMA or operational database actions were run by the agent.
