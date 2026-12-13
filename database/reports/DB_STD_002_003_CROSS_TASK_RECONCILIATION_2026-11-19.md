@@ -149,3 +149,30 @@ The logical contract and Architecture are aligned: a report has primary filing m
 5. Reproduction evidence for the comprehensive-income output defect, identifying whether it occurs in extraction, transformation or presentation.
 
 No test, migration, database operation, workbook modification, code change or schema change was performed in this update.
+
+## 6. Current candidate-state reconciliation — 2026-12-13
+
+This update incorporates DB-ING-009/010/011 and the current canonical approval/writer boundary. It does not convert candidate classifications into approved Metric IDs or executable mappings.
+
+### 6.1 DB-STD-002 monthly BANK
+
+- The six-category parent taxonomy remains owner-approved for monthly activity reports only. It is not reused for periodic 3/6/9/12-month reports.
+- The integrated monthly register still contains 18 candidate Metrics and 7 candidate Dimensions. It remains a draft, not an approved canonical catalog.
+- The unresolved cases in §5.1 remain open: A28/A29 economic nature; operating/non-operating financial expense; sign/dual-nature profit/loss; FX income versus net open position and rate-date semantics; net movement versus gross activity; source-specific adjustments; and sample coverage limits.
+- No additional review of the same Saman/Mellat/Saderat source samples is required. New evidence must resolve a specific semantic gate or expand representative coverage with authenticated source identity.
+
+### 6.2 DB-STD-003 periodic BANK
+
+- The approved 17-entry header_dictionary.json remains a structural Raw Header → Standard Header dictionary. The 17 titles are not Metrics, and the monthly taxonomy is not applied.
+- DB-ING-009 provides an evidence-linked row-semantic proposal for the current hash-identified Parsian workbook. DB-ING-010 remains a 459-cell candidate: 227 cells classified across measure/row/temporal dimensions, 232 candidate/unresolved, and zero canonical Metric IDs.
+- DB-ING-011 reviewed the 232 candidate records and supports additional semantic/temporal interpretation. Its 2026-12-07 supplement uses the owner-approved Parsian Farvardin fiscal start and BANK periodic YTD rule to resolve the nine date-only T13–T16 temporal cases in the report text. This is report-only evidence; the machine-readable DB-ING-010 JSON remains unchanged because the automatic approval review blocked overwriting it.
+- D211 remains incorrectly classified as RATE_OR_RATIO in the unchanged JSON; DB-ING-011 identifies it as AMOUNT / million Rial, alongside B211. The separate D211 correction and the nine temporal updates must not be described as persisted in the candidate matrix.
+- The report-level review does not assign Metric IDs, approve a template/version, or authorize ingestion. The independent 3/9/12-month sample gaps, corrected Parsian geometry/hash, restatement bridge, supplementary/multi-level scope, comprehensive-income output defect and Postbank identity conflict remain open.
+
+### 6.3 DB-DES-002 Metric identity and mapping
+
+- Architecture §7.2/§7.3 preserves the structural versus semantic boundary: Raw Header → approved Standard Header is structural; Standard Header/context → Metric/Dimension is semantic.
+- Current models provide FinancialMetric, MappingRule/MappingDecision, CanonicalDimensionSet/Member, CanonicalIdentityBinding and scoped CanonicalApproval. The Excel adapter requires caller-supplied CanonicalInputSpec selections; the writer validates each metric/dimension identity against an active binding and scoped approval. This is a fail-closed execution boundary, not evidence that the candidate BANK mappings are approved.
+- Exact metric identities, dimension identities/values, reusable cross-presentation reconciliation and executable cell mappings remain incomplete. Task 007 stays PARTIAL.
+
+**Status unchanged:** Tasks 007, 022 and 023 remain PARTIAL. No candidate JSON, workbook, code, ORM, schema, migration, database or data was changed by this update. No tests or workbook inspection were performed.
