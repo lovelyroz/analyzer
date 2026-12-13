@@ -150,7 +150,7 @@
 - [x] F-03 raw-SQL server-default parity authored across metadata, clean and historical-v9 schemas.
 - [x] F-04 Jalali validity/incomplete-tuple direct-SQL coverage authored for clean and historical-v9 lineages.
 - [x] Historical owner-run focused result recorded: 13 passed in 4.66s; this predates the expanded three-schema matrix and is not its pass result.
-- [ ] Obtain owner-run result for the expanded matrix; no pytest was run by the agent.
+- [ ] Obtain owner-run result for the expanded matrix; the consolidated W1 PowerShell command was provided in chat on 2026-12-13; execution output has not yet been received. No pytest was run by the agent.
 - [ ] Keep F-01 blocked until explicit owner decision on actual SQLite FK retrofit/rebuild; no trigger substitute.
 - [ ] Reconcile all AC1–AC6 without treating test authoring as acceptance.
 
@@ -180,7 +180,8 @@
 
 ### Task 017 — DB-TEST-001 — Model and migration tests
 **Formal status:** PARTIAL · **Wave:** W1
-- [x] Focused SQLite model/migration tests and owner-reported 23-pass command recorded.
+- [x] Focused SQLite model/migration tests and historical owner-reported 23-pass command recorded; that result predates the current consolidated W1 revision.
+- [ ] Run the consolidated W1 PowerShell command provided in chat on 2026-12-13 and return its exact output; current-revision owner verification remains pending.
 - [x] Reconciled the available authoritative legacy scope in Master Packet §9.39, task-specific report and this checklist.
 - [ ] Complete FinancialPeriod Jalali constraint coverage.
 - [ ] Complete supported-schema coverage.
