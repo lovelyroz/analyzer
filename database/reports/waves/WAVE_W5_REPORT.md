@@ -1,6 +1,6 @@
 # W5 — BANK standards and semantic mapping
 
-**State:** PROPOSED / NOT STARTED  
+**State:** DELIVERY COMPLETE — OWNER SEMANTIC APPROVAL / SOURCE EVIDENCE PENDING  
 **Member Tasks:** 022, 023, 007  
 **Purpose:** Complete monthly/periodic BANK standards, Metric/Dimension semantics and approval.
 
@@ -9,10 +9,10 @@
 | Measure | Current |
 |---|---:|
 | Wave acceptance progress | **NOT BASELINED** |
-| Discovery checklist | 0 / 6 |
-| Delivery checklist | 0 / 6 |
-| Reconcile checklist | 0 / 5 |
-| Task AC inventory | Pending Wave Discovery |
+| Discovery checklist | 6 / 6 |
+| Delivery checklist | 5 / 5 |
+| Reconcile checklist | 4 / 6 |
+| Task AC inventory | Tasks 007/022/023: architecture and standard acceptance areas are narrative; no complete numbered Master Packet AC denominator |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
 
@@ -20,44 +20,58 @@
 
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
-| 022 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
-| 023 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
-| 007 | To verify in Discovery | NOT BASELINED | TBD | [ ] Copy exact Outcome/AC; [ ] evidence map; [ ] dependencies and blockers |
+| 022 | PARTIAL | NOT BASELINED | Narrative standard acceptance areas; no numbered Master Packet AC set | Six-category monthly BANK taxonomy and 18 Metric / 7 Dimension candidate inventory exist. Final metric semantics, reconciliation, sign/expense/FX cases and approval remain open. |
+| 023 | PARTIAL | NOT BASELINED | Narrative standard acceptance areas; no numbered Master Packet AC set | 17 structural headers approved; 459-cell candidate has 227 cells classified across measure/row/temporal dimensions, 232 candidate/unresolved, 0 canonical Metric IDs. DB-ING-011 review did not update the JSON; D211 remains misclassified there. Independent 3/9/12-month evidence and restatement/supplementary gates remain. |
+| 007 | PARTIAL | NOT BASELINED | Logical architecture contract; no numbered Master Packet AC set | Structural Header mapping is separate from semantic Metric/Dimension mapping. FinancialMetric/MappingRule/MappingDecision and canonical approval/binding models exist, but candidate catalogs and cell mappings are not final or executable. |
 
 ## DISCOVERY checklist — read-only
-- [ ] Verify each Task ID, title and formal status in the current Master Packet.
-- [ ] Extract every existing Outcome and AC verbatim; reconcile with Task Checklist Register.
-- [ ] Verify dependency graph, concurrent-wave conflicts and shared mutable resources.
-- [ ] Identify source artifacts, exact evidence, owner-run tests and owner-only inputs.
-- [ ] Classify all findings as AC-blocking (exact AC + evidence) or backlog/out-of-scope.
-- [ ] Freeze one Wave Contract and consolidate Owner Request Package.
+- [x] Verify Task IDs, titles and formal PARTIAL statuses against Master Packet and Task Checklist Register.
+- [x] Reconcile Task 007 logical separation in Architecture §7.2/§7.3 and Task 022/023 acceptance areas in DB_STD_002_003 cross-task reconciliation; no numbered Master Packet AC denominator is fabricated.
+- [x] Verify dependencies: Task 007 semantic catalog and Tasks 022/023 standards feed W6 shared BANK template/adapter; monthly six-category taxonomy and periodic 17-header family remain separate.
+- [x] Inventory existing evidence: three monthly BANK samples and 18/7 candidate register; 17 periodic headers; Parsian DB-ING-009/010/011 row/cell proposals and current JSON state.
+- [x] Classify candidate vs approved/executable state; do not infer Metric IDs, semantic mappings or overwrite the blocked candidate JSON.
+- [x] Freeze one Wave Contract and consolidate Owner Request Package.
 
 ## DELIVERY checklist
-- [ ] Execute the complete frozen Wave Contract as one coordinated batch.
-- [ ] Verify each finding against current source before changing anything.
-- [ ] Complete all independently executable in-scope outcomes together.
-- [ ] Review full diff, scope boundaries and regression risks.
-- [ ] Provide exact owner-run test commands; do not run owner-reserved tests.
+- [x] Execute the cross-task evidence/standard review for Tasks 007, 022 and 023 as one batch.
+- [x] Verify the six-category taxonomy, 18/7 candidate register, 17-header dictionary and 459-cell candidate counts against current reports/JSON metadata.
+- [x] Reconcile DB-ING-011 read-only semantic review and its Farvardin/YTD supplement without claiming the blocked JSON update was persisted.
+- [x] Preserve the hard boundary: no canonical Metric IDs, executable mapping, Template approval or ingestion authorization is inferred from candidate evidence.
+- [x] Prepare a consolidated regression command and one owner semantic/source evidence package; agent did not run tests or open workbooks.
 
 ## RECONCILE checklist
-- [ ] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
-- [ ] Update Task % only from complete, authoritative AC denominators and verified evidence.
-- [ ] Recalculate Wave % using the documented pooled-AC formula.
-- [ ] Record exact owner test command/output and verification date, if supplied.
-- [ ] Record residual blockers, owner decisions and out-of-scope backlog.
-- [ ] Reconcile formal status/AC in Master Packet only when justified; append one Work Log entry.
+- [x] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
+- [x] Leave Task percentages unchanged because no complete formal numbered denominator exists.
+- [ ] Recalculate Wave % using the pooled-AC formula after authoritative denominator reconciliation.
+- [ ] Record owner-run regression output and date when supplied; command is prepared below.
+- [x] Record candidate/approved boundaries, semantic blockers and cross-wave dependencies.
+- [x] Preserve formal PARTIAL statuses; update descriptive source evidence only, and append one Work Log entry.
 
 ## Blockers and Owner Request Package
-| ID | Required owner input / decision | Blocks AC | State |
-|---|---|---|---|
-| — | To be identified during Discovery | — | Not assessed |
 
+| ID | Required owner input / decision | Blocks | State |
+|---|---|---|---|
+| 007 | Approve or explicitly reject canonical Metric IDs, Dimension identities/values, units/scales, scope/versioning and reusable reconciliation identities. Candidate labels are not approval. | Final Metric/Dimension catalog and executable semantic mapping. | Owner approval required |
+| 022 | Resolve the specific monthly BANK semantic cases: A28/A29 economic nature; financial-expense operating classification; profit/loss sign and dual nature; FX income vs net open position/rate date; net movement vs gross activity; source-specific adjustments; and sample coverage limits. | Final 18 Metric / 7 Dimension register and monthly standard approval. | Owner decision required |
+| 023 | Provide authenticated independent 3-month and 9-month (and 12-month where needed) BANK periodic workbooks; corrected hash-linked Parsian workbook/worksheet geometry; restatement bridge; supplementary/multi-level scope; comprehensive-income output defect reproduction; authenticated Postbank issuer identity. | Periodic semantic mapping, coverage and approval. | Owner evidence required |
+| 023 / DB-ING-010/011 | Resolve the blocked automatic approval route for updating the 459-cell candidate matrix. Do not bypass it or overwrite the JSON by another route. Reconcile the D211 classification correction and 9 temporal classifications in the report-only supplement with the unchanged machine-readable candidate. | Persisted candidate state and reliable summary counts. | Explicit approval/policy gate |
+
+## Consolidated owner verification request
+
+Run once from the repository root in PowerShell after syncing the current master revision:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w5 src\tests\test_excel_template_catalog.py src\tests\test_excel_template_matching.py src\tests\test_excel_adapter.py src\tests\test_excel_canonical_input.py src\tests\test_canonical_ingestion_admission.py src\tests\test_canonical_writer.py src\tests\test_canonical_queries.py src\tests\test_period_assignment.py src\tests\test_template_catalog_repository.py src\tests\test_canonical_stage5_adapter.py src\tests\test_stage5_forecast.py
+```
+
+This command verifies the current structural/approval/adapter/writer/query integration. It cannot approve candidate Metrics or resolve workbook semantics. The agent did not run this command or open any workbook.
 ## Evidence and changed files
-- **Evidence:** None recorded for this Wave under this protocol yet.
-- **Changed files:** None.
-- **Verification boundary:** No tests, migrations or operational database actions are authorized by this report.
+- **Evidence:** Architecture §7.2/§7.3; DB_STD_002_003 cross-task reconciliation; BANK monthly candidate register/checklist; 17-header dictionary v1.1; DB-ING-009/010/011; current model, approval gate, adapter and writer source.
+- **Changed files:** W5 report; DB_STD_002_003 cross-task reconciliation addendum; Master Packet descriptive entries for Tasks 007/022/023; TASK_CHECKLIST_REGISTER; Work Log.
+- **Verification boundary:** Static report/source review only. No XLSX/CSV workbook was opened, no candidate JSON was overwritten, no tests/migrations/database operations were run.
 
 ## Reconciliation history
 | Date | Change | Evidence | Wave % after update |
 |---|---|---|---|
 | 2026-12-13 | Initial report skeleton created; progress intentionally left NOT BASELINED. | Current Master Packet inventory; Wave plan remains provisional pending W0. | NOT BASELINED |
+| 2026-12-13 | Completed coordinated W5 evidence crosswalk: preserved approved taxonomy/header boundaries, reconciled monthly and periodic candidates, recorded DB-ING-011 report-only temporal supplement versus unchanged candidate JSON, and kept all semantic mappings non-executable pending owner approval. | Architecture §7.2/§7.3; DB_STD_002_003; BANK monthly register; DB-ING-009/010/011; current canonical model/approval/writer. | NOT BASELINED — no complete numbered Master Packet AC denominator |
