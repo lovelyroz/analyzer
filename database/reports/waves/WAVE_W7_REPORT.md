@@ -24,7 +24,7 @@
 | 021 | PARTIAL | NOT BASELINED | Narrative input-type inventory | MarketDaily field semantics and two FX types are owner-approved; FREE_MARKET sample/provenance, Market publication/revision and Share/CorporateAction input methods remain open. |
 | 025 | PARTIAL | NOT BASELINED | Narrative non-financial Feed standards | MarketDaily adapter matches approved Close/Volume/No/Value allowlist; FX XLSX adapter restricts to FREE_MARKET/EXCHANGE_CENTER. Generic FX service still accepts extra types beyond V1; no Feed profile is activated. |
 | 035 | PARTIAL | NOT BASELINED | Narrative atomic-ingestion task; no numbered Master Packet AC set | Historical EXCHANGE_CENTER/Jalali-index residuals are superseded by Migration10/11. Owner 13-pass test predates migration10; post-migration regression/concurrency and all-environment schema evidence remain. |
-| 037 | PARTIAL | NOT BASELINED | DB-IMPL-003 implementation contract in Master Packet §9.50 and its design/implementation report; no numbered AC denominator | Canonical manual share-history model, Migration11, service, PIT query and Stage5 weighted-share adapter are implemented; owner regression 405 passed in 712.59s. Application-host navigation is not wired because no app entrypoint/menu exists in this checkout; installed Migration11 evidence remains owner-gated. |
+| 037 | PARTIAL | NOT BASELINED | DB-IMPL-003 implementation contract in Master Packet §9.50 and its design/implementation report; no numbered AC denominator | Canonical manual share-history model, clean Migration11 / historical-v9 Migration12, service, PIT query and Stage5 weighted-share adapter are implemented; owner regression 405 passed in 712.59s. Application-host navigation is not wired because no app entrypoint/menu exists in this checkout. The owner-reported historical-v9 v13 target inventory (§9.59) shows canonical share-history tables absent, so installed migration evidence is not established. |
 
 ## DISCOVERY checklist — read-only
 - [x] Verify Task IDs, titles and formal PARTIAL statuses against Master Packet and Task Checklist Register.
@@ -39,7 +39,7 @@
 - [x] Verify MarketDaily allowlist and FX XLSX type boundary against current adapters and owner decisions.
 - [x] Reconcile old Task035 schema residuals against Migration10/11, current ORM indexes and owner-reported v13 restore lineage.
 - [x] Update DB-DES-004, DB-ING-008 and DB-STD-005 reports; update W0/Task035 residual wording without changing formal statuses.
-- [x] Reconcile Task 037's owner-reported 405-pass regression, Migration11 source and remaining host-navigation / installed-target gates.
+- [x] Reconcile Task 037's owner-reported 405-pass regression, clean Migration11 / historical-v9 Migration12 source and remaining host-navigation / installed-target gates.
 - [x] Prepare one consolidated owner-run regression command and explicit source/schema evidence request.
 
 ## RECONCILE checklist
@@ -58,7 +58,7 @@
 | 021 / 025 | Decide V1 intake method, effective/announcement date semantics, source identity and correction policy for ShareCountHistory and CorporateAction. | Share/CorporateAction standard and ingestion boundary. | Owner decision required |
 | 035 / FX | Confirm generic FX service must be restricted to FREE_MARKET and EXCHANGE_CENTER for V1, or document intended non-V1 direct callers and separate authorization. | V1 Feed scope and fail-closed API boundary. | Owner decision required |
 | 035 / migration10 | Provide owner-run post-Migration10 regression/concurrency output and full installed-schema inventory for every environment; the prior 13-pass run predates migration10. | Physical uniqueness and EXCHANGE_CENTER acceptance. | Owner evidence required |
-| 037 / migration11 | Integrate `register_share_history_menu_action()` with the real application host/navigation when one exists; provide owner-run read-only target inventory and verify Migration11 only through separately approved controlled deployment. | Usable share-history UI and installed canonical share-history schema. | Owner evidence required; no migration authorized |
+| 037 / migration11/12 | Integrate `register_share_history_menu_action()` with the real application host/navigation when one exists; provide target-specific owner inventory and explicitly authorize any future clean Migration11 / historical-v9 Migration12 deployment only after backup/preservation review. Owner §9.59 target v13 currently reports canonical share-history tables absent. | Usable share-history UI and installed canonical share-history schema. | Owner evidence required; no migration authorized |
 
 ## Consolidated owner verification request
 
@@ -70,7 +70,7 @@ Run once from the repository root in PowerShell after syncing the current master
 
 This command covers the current Market/FX adapter, whole-batch atomicity, Jalali key and Share-history fixture regressions. It does not prove installed schema across environments or activate any Feed. The agent did not run this command.
 ## Evidence and changed files
-- **Evidence:** DB-DES-004, DB-STD-005, DB-ING-008, DB-IMPL-003; Master Packet §§9.28–9.33, §9.50 and §9.59; current Market/FX models, adapters, validation/service, migration10/11 and owner-run test records.
+- **Evidence:** DB-DES-004, DB-STD-005, DB-ING-008, DB-IMPL-003; Master Packet §§9.28–9.33, §9.50 and §9.59; current Market/FX models/adapters/migration10/11; canonical share-history clean Migration11 / historical-v9 Migration12; owner-run test and target inventory records.
 - **Changed files:** W7 report; DB_DES_004_MARKET_FX_SHARE_CONTRACT.md addendum; DB_ING_008_MARKET_FX_ATOMIC_INGESTION.md addendum; DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md addendum; Master Packet §9.33 current-source amendment; W0 report; TASK_CHECKLIST_REGISTER; Work Log.
 - **Verification boundary:** Static source/document review only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database operations were run.
 
