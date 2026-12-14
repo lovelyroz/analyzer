@@ -150,7 +150,8 @@
 - [x] F-03 raw-SQL server-default parity authored across metadata, clean and historical-v9 schemas.
 - [x] F-04 Jalali validity/incomplete-tuple direct-SQL coverage authored for clean and historical-v9 lineages.
 - [x] Historical owner-run focused result recorded: 13 passed in 4.66s; this predates the expanded three-schema matrix and is not its pass result.
-- [x] Owner supplied consolidated W1 output: 166 passed / 13 failed / 179 total (2876.79s); failures traced to incomplete F-02 direct-SQL fixtures and a missing historical-v9 version-19 lineage rename. Test-only fixture corrections committed on master; corrected revision still requires owner rerun. No pytest was run by the agent.
+- [x] Owner supplied the initial consolidated W1 output: 166 passed / 13 failed / 179 total (2876.79s); all failures were traced to fixture setup and corrected in test-only changes.
+- [x] Owner reran the consolidated W1 command after those fixture corrections: **179 passed in 3092.75s; 0 failed**. Owner-run evidence; exact local commit SHA was not supplied. No pytest was run by the agent.
 - [ ] Keep F-01 blocked until explicit owner decision on actual SQLite FK retrofit/rebuild; no trigger substitute.
 - [ ] Reconcile all AC1–AC6 without treating test authoring as acceptance.
 
@@ -181,7 +182,8 @@
 ### Task 017 — DB-TEST-001 — Model and migration tests
 **Formal status:** PARTIAL · **Wave:** W1
 - [x] Focused SQLite model/migration tests and historical owner-reported 23-pass command recorded; that result predates the current consolidated W1 revision.
-- [x] Owner supplied consolidated W1 output: 166 passed / 13 failed / 179 total. Test-only corrections applied to F-02 fixtures and historical-v9 version-19 rename; rerun the consolidated command on the corrected master revision and return exact output.
+- [x] Owner supplied initial consolidated W1 output: 166 passed / 13 failed / 179 total; fixture-only causes were corrected.
+- [x] Owner reran the consolidated W1 command after fixture corrections: **179 passed in 3092.75s; 0 failed**. Exact local commit SHA was not supplied; no pytest was run by the agent.
 - [x] Reconciled the available authoritative legacy scope in Master Packet §9.39, task-specific report and this checklist.
 - [ ] Complete FinancialPeriod Jalali constraint coverage.
 - [ ] Complete supported-schema coverage.
