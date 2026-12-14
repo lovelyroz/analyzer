@@ -1522,3 +1522,16 @@
 - **Verification boundary:** Documentation-only. No source, ORM, schema, migration, seed, candidate JSON, workbook, database, or production catalog changed or was accessed. No tests or migrations were run.
 - **Changed files:** delegated decision record, `WAVE_W6_REPORT.md`, and this Work Log.
 - **Baseline promotion:** Not proposed. No Master Packet status/progress change; no merge to `master`.
+
+
+## DB-WL-082 — W1 consolidated owner verification and reconciliation update (2026-12-14)
+
+- **Wave / Tasks:** W1; Task 013 / DB-MIG-003 and Task 017 / DB-TEST-001.
+- **Owner-run command:** `.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w1 src\tests\test_schema_integrity_parity.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_stage1_database_integrity.py src\tests\test_task017_model_constraints.py src\tests\test_canonical_writer.py src\tests\test_template_catalog_repository.py`
+- **Owner-reported result:** **179 passed in 3092.75s; 0 failed.** This follows the earlier 166 passed / 13 failed run; all 13 earlier failures were traced to test-fixture setup and corrected in test-only changes before the successful rerun.
+- **Attribution:** Supplied by the owner. The assistant did not run pytest. Exact local commit SHA corresponding to the run was not supplied, so no SHA-level claim is made.
+- **Task 013:** AC2–AC4 now have successful owner-run evidence; AC5 retains the static clean/historical lineage crosswalk and successful test evidence; AC6 records the exact command/result. AC1 remains BLOCKED pending the explicit owner decision on any forward-only SQLite FK retrofit/rebuild. Task 013 remains PARTIAL.
+- **Task 017:** Consolidated run includes its model/migration tests and passed. FinancialPeriod Jalali, complete supported-schema and production-behavior limitations remain. Authoritative §9.39 still has no numbered AC denominator; Task 017 remains PARTIAL and percentage NOT BASELINED.
+- **Wave:** Owner verification received; W1 reconciliation 5/6 administrative items complete. Wave acceptance remains NOT BASELINED because Task 017 lacks a numbered authoritative AC denominator. No formal Task status, Outcome or AC changed.
+- **Updated artifacts:** `database/reports/waves/WAVE_W1_REPORT.md`, `database/TASK_CHECKLIST_REGISTER.md`, this Work Log.
+- **Safety:** Documentation-only reconciliation. No tests, migrations, database access, schema or production code were executed or changed by the assistant.
