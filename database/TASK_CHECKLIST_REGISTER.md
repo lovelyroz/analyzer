@@ -153,7 +153,7 @@
 - [x] Owner supplied the initial consolidated W1 output: 166 passed / 13 failed / 179 total (2876.79s); all failures were traced to fixture setup and corrected in test-only changes.
 - [x] Owner reran the consolidated W1 command after those fixture corrections: **179 passed in 3092.75s; 0 failed**. Owner-run evidence; exact local commit SHA was not supplied. No pytest was run by the agent.
 - [ ] Keep F-01 blocked until explicit owner decision on actual SQLite FK retrofit/rebuild; no trigger substitute.
-- [ ] Reconcile all AC1–AC6 without treating test authoring as acceptance.
+- [x] Reconcile all AC1–AC6 without treating test authoring as acceptance; AC1 remains explicitly owner-blocked and AC2–AC6 have evidence in the consolidated owner run.
 
 ### Task 014 — DB-ING-001 — Canonical Excel input candidate boundary
 **Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
