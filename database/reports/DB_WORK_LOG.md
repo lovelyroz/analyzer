@@ -1563,3 +1563,16 @@
 - **W2 protection:** Left W2 report, test command and implementation/test files untouched; current owner verification is preserved as in progress per the active instruction.
 - **Next-wave assessment:** W3 is next in the ordered plan, but its delivery is already complete and its owner verification remains pending. Its AC denominator is also NOT BASELINED. No new delivery or corrective prompt is eligible before owner evidence; no additional execution prompt was created to avoid repeating delivery or pre-authoring a corrective cycle.
 - **Verification boundary:** Documentation-only diff reviewed. No pytest, migration, database, source-code or test operation was performed. No Task/Wave formal status or acceptance criterion changed.
+
+
+## DB-WL-086 — W3 owner-result and acceptance-baseline reconciliation (2026-12-14)
+
+- **Wave / Tasks:** W3; 002 / DB-AUD-002, 004 / DB-AUD-004, 008 / DB-DES-003, 010 / DB-DES-005. All four formal Task statuses remain PARTIAL.
+- **Owner-run test evidence:** `reply.md` records three disjoint six-module partitions: 104 passed in 1257.15s; 93 passed in 409.71s; 385 passed in 6.55s. Total 582 passed / 0 failed across 18 unique modules. Exact commands and lists are in `WAVE_W3_REPORT.md`. The tested local SHA was not provided; assistant did not run pytest.
+- **Isolation:** Static review found in-memory or per-test-temp SQLite/files for the principal fixtures and no shared operational DB, fixed port, or network service in the source scan. Shared checkout/default `.pytest_cache` and missing process timestamps mean simultaneous overlap/full isolation are not established; the reported successful runs are not invalidated.
+- **Baseline:** Master Packet §1.1 has narrative Task summaries, not distinct Outcome/numbered AC sets for 002/004/008/010. DB-DES-003 §12's six closure requirements and DB-DES-005 §11's ten acceptance criteria are mapped as linked contract requirements, not promoted to formal Task ACs. Formal Task/W3 percentages remain NOT BASELINED pending owner authority.
+- **Current-source crosswalk:** W3 report records located legacy/canonical period, fiscal calendar, report/PIT, ingestion writer/caller and downstream paths; remaining dynamic/external reachability, installed data and production evidence are bounded explicitly.
+- **Owner package:** Read-only inventory per configured environment; redacted approved multi-period source/revision and Company fiscal-calendar values; prospective-only versus effective-dated fiscal-calendar change policy; sanitized Report/ReportVersion identity/revision rows; explicit manual ShareHistory unit decision; actual CorporateAction batch path or confirmation none exists; formal baseline authority for all four Tasks.
+- **Disposition:** W3 remains DELIVERY COMPLETE with owner tests reconciled, but is not CLOSED. No implementation prompt is eligible while formal acceptance authority and owner-only evidence are unresolved. No Task Outcome, AC or status changed.
+- **Updated artifacts:** W3 report, Task Checklist Register, Master Working Packet §9.232, this Work Log.
+- **Safety:** Documentation/source review only. No pytest, migration, ORM write, SQL, database access, production code or test file changed or executed by the assistant; W2 work was not altered.

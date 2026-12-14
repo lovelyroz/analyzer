@@ -15,7 +15,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-13 — owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to the current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The owner supplied the consolidated W1 result on 2026-12-13: 166 passed / 13 failed / 179 total (2876.79s). All failures were traced to test-fixture setup; test-only corrections are committed on master and the corrected revision requires a fresh owner rerun.
+Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The owner reported the corrected W1 run on 2026-12-14: 179 passed in 3092.75s, zero failures; the tested local SHA was not supplied. The owner also reported W3's three partitions totaling 582 passed / 0 failed; W3's formal AC baseline and owner environment evidence remain pending. No test result is attributed to a source revision without evidence.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -37,14 +37,14 @@ Latest review: 2026-12-13 — owner-reported **204 passed in 19.57s** for the ex
 
 ### پیشرفت پذیرش در سطح Waveها
 
-این جدول از گزارش‌های جاری W0–W8 در تاریخ 2026-12-13 استخراج شده است. «پیشرفت پذیرش» فقط از ACهای رسمیِ baseline‌شده محاسبه می‌شود؛ تکمیل چک‌لیست‌های Discovery/Delivery/Reconcile شاخص اجرایی جداگانه است و نباید به درصد پذیرش تبدیل شود.
+این جدول از گزارش‌های جاری W0–W8 در تاریخ 2026-12-14 استخراج شده است. «پیشرفت پذیرش» فقط از ACهای رسمیِ baseline‌شده محاسبه می‌شود؛ تکمیل چک‌لیست‌های Discovery/Delivery/Reconcile شاخص اجرایی جداگانه است و نباید به درصد پذیرش تبدیل شود.
 
 | Wave | Taskها | وضعیت تحویل / گیت فعلی | پیشرفت پذیرش | Discovery | Delivery | Reconcile |
 |---|---|---|---:|---:|---:|---:|
 | W0 | موجودی و تطبیق 38 Task | **CLOSED** — موجودی و تخصیص موج‌ها تطبیق شد؛ موج کنترلی است، نه موج تحویل AC | N/A | بسته | بسته | بسته |
 | W1 | 013, 017 | تحویل کامل؛ تأیید مالک و تصمیم F-01 باز است | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
 | W2 | 001, 003, 027 | تحویل کامل؛ شواهد محیط/کاتالوگ و تأیید مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
-| W3 | 002, 004, 008, 010 | تحویل کامل؛ شواهد مالک و تأیید قراردادها باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
+| W3 | 002, 004, 008, 010 | تحویل کامل؛ نتیجهٔ آزمون مالک ثبت شد؛ baseline معیارها و شواهد محیط/قرارداد باقی است | **NOT BASELINED** | 6/6 | 5/5 | 5/6 |
 | W4 | 005, 011, 012 | تحویل کامل؛ inventory محیط و مجوز/تمرین migration مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
 | W5 | 007, 022, 023 | تحویل کامل؛ تأیید معنایی و نمونه‌های مستقل مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
 | W6 | 016, 033 | Discovery کامل؛ تحویل به Template، mapping معنایی و Workbook مستقل مالک وابسته است | **66.7% (10/15 AC)** | 6/6 | 0/5 | 0/6 |
@@ -53,7 +53,7 @@ Latest review: 2026-12-13 — owner-reported **204 passed in 19.57s** for the ex
 
 **تفسیر درصدها:** تنها W6 در حال حاضر مخرج رسمی کامل دارد: Task 016 برابر 4/7 و Task 033 برابر 6/8؛ در مجموع 10/15 = 66.7%. برای W1–W5 و W7–W8، گزارش‌ها صریحاً نبود مخرج رسمی کامل را اعلام می‌کنند؛ بنابراین درصد ساختگی یا میانگین بین موج‌ها ارائه نمی‌شود. W0 نیز موج inventory/control است و درصد پذیرش ندارد.
 
-**وضعیت تست W1 در تاریخ 2026-12-13:** مالک فرمان تجمیعی را اجرا و خروجی **166 passed / 13 failed / 179 total** (2876.79s) را در zErrors.md ارائه کرد. 12 شکست مربوط به پیش‌نیازهای Fixtureهای F-02 و یک شکست مربوط به نام Migration شمارهٔ 19 در Fixture تاریخی v9 بود. هر دو مورد فقط در تست‌ها اصلاح شده‌اند؛ اجرای مجدد نسخهٔ اصلاح‌شده هنوز لازم است. این خروجی هنوز مبنای پذیرش AC یا تغییر درصد W1 نیست.
+**وضعیت تست W1:** خروجی اولیهٔ **166 passed / 13 failed / 179 total** (2026-12-13) و شکست‌های fixture آن در §9.229 با اجرای اصلاح‌شدهٔ مالک، **179 passed / 0 failed in 3092.75s** (2026-12-14), superseded شد. نتیجهٔ تازه همچنان evidence برای Task subset/موج است و به‌تنهایی وضعیت PARTIAL یا درصد پذیرشِ NOT BASELINED را تغییر نمی‌دهد؛ جزئیات attribution و محدودیت‌ها در §9.229 است.
 
 **جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه همچنان **65.79%** (12 DONE، 26 PARTIAL، صفر OPEN از 38 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
 
@@ -7480,3 +7480,14 @@ The owner supplied the full consolidated W2 run from the local repository. Resul
 The W2 suite is partitioned into three non-overlapping owner commands in the Wave report. The partitions preserve all 19 original modules and use separate `--basetemp` directories. This is an execution-time optimization only; run each partition concurrently only where local resource and fixture isolation permit. The assistant did not execute pytest. The supplied run is owner evidence for the pre-fix source state; the focused post-fix test and all three partitions still require owner execution. W2 remains OPEN pending those results and the previously identified Task 001/003/027 owner-only evidence. No Task status or Wave acceptance percentage is changed.
 
 The project-wide Wave protocol is maintained in `database/PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md`; §7.1 now defines safe three-part parallel owner verification. No migration or operational database was accessed.
+
+
+## 9.232 — W3 owner-run verification and acceptance-baseline reconciliation (2026-12-14)
+
+The owner supplied three non-overlapping PowerShell test partitions in `reply.md`, as recorded with exact commands and module lists in `database/reports/waves/WAVE_W3_REPORT.md`: 104 passed in 1257.15s, 93 passed in 409.71s, and 385 passed in 6.55s. The union is 18 distinct contracted modules and totals **582 passed / 0 failed**. The reported local Git SHA/revision is unavailable; no source-version attribution is inferred. The assistant did not run pytest.
+
+Static fixture inspection found the principal test databases to be in-memory or under per-test `tmp_path`, with distinct `--basetemp` per partition. This does not prove full parallel isolation: commands share the checkout and default `.pytest_cache`, and the report does not contain process start/end timestamps demonstrating overlap. Successful test execution is retained as owner evidence; simultaneous execution is unverified. These results do not prove installed-schema, real-workbook, operational PIT, production-reachability, or real concurrency acceptance.
+
+W3 reconciliation mapped the current source paths and linked requirements for Tasks 002 / DB-AUD-002, 004 / DB-AUD-004, 008 / DB-DES-003, and 010 / DB-DES-005 in the W3 report. The original narrative scope/outcome statements in Master Packet §1.1 remain authoritative and unchanged; they have no separate Outcome field or numbered Task-level AC sets. DB-DES-003 §12's six numbered closure requirements and DB-DES-005 §11's ten acceptance criteria are traceable contract requirements; they are not promoted to formal Master Packet Task ACs. For 002/004, the missing formal AC authority must be supplied or clarified by the owner; for 008/010, the owner must explicitly confirm whether the linked contract requirements are the Task-level baseline. Task percentages and W3 acceptance remain NOT BASELINED.
+
+The consolidated owner package remains open for read-only installed-schema/calendar evidence, approved multi-period source/revision evidence, the prospective-only versus effective-dated fiscal-calendar change policy, sanitized Report/ReportVersion identity rows, and the owner decision on manual ShareHistory plus the actual CorporateAction ingestion path (or confirmation none exists). W3 is **not CLOSED**; no implementation prompt is eligible until these authority and owner-evidence gates are reconciled. Tasks 002, 004, 008 and 010 remain PARTIAL. No formal Outcome, AC or Task status changed. No source, test, ORM, schema, migration, database or data was modified/accessed; no test or migration command was run by the assistant.

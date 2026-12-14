@@ -38,10 +38,13 @@
 - [x] Logical multi-period contract evidence exists in DB-DES-003.
 - [x] Revalidated current split: legacy FinancialPeriod/Report still use one Gregorian Report period; canonical Excel path assigns a Jalali period per CanonicalFinancialFact through explicit evidence-backed coordinate groups.
 - [x] Identified direct-SQL gap: CanonicalFinancialPeriod CHECKs do not enforce month-specific Jalali day/leap validity; application writer validates but does not prove schema enforcement.
-- [ ] Complete inventory of period consumers, DTOs, adapters and tests.
-- [ ] Reconcile Report primary-period metadata with Fact-level period ownership.
+- [x] Reconciled owner-reported W3 regression partitions: 104 + 93 + 385 = 582 passed, 0 failed across the 18 contracted modules; exact commands/durations and isolation limits are in WAVE_W3_REPORT.md. Revision SHA was not supplied.
+- [x] Complete the in-repository static crosswalk of located period consumers, DTOs, adapters and contracted tests; dynamic/external deployment reachability is explicitly bounded in the W3 report.
+- [x] Reconcile Report primary-period metadata with Fact-level period ownership against the settled owner decision: optional descriptive metadata; each Fact owns its actual period.
 - [ ] Determine operational fiscal-calendar and existing-data evidence with owner input.
 - [ ] Freeze safe implementation/verification scope against the original ACs.
+
+**Baseline limitation:** The original Master Packet §1.1 narrative scope/outcome remains authoritative, but no separate Outcome field or numbered Task AC set is registered. DB-DES-003 §12 provides linked closure requirements; they are mapped in the W3 report and are not treated as formal Task ACs. Task percentage remains NOT BASELINED.
 
 ### Task 003 — DB-AUD-003 — Entity/Industry audit
 **Formal status:** PARTIAL · **Wave:** W2
@@ -59,11 +62,14 @@
 - [x] Revalidated owner-approved four-level audit/restatement rank and canonical cutoff-first selector; canonical query fails closed on equal rank/time tie.
 - [x] Confirmed legacy selector/query still omit quality rank and deterministic equal-publication tie-break; legacy CODAL still accepts missing source ID, lacks payload fingerprint and makes late-arriving versions current.
 - [x] Identified canonical selector review risks: report-level grouping key does not explicitly include canonical_report_id, and persisted audit/restatement fields cannot represent UNKNOWN.
-- [ ] Complete Report identity and replay/fingerprint analysis across all production callers.
-- [ ] Analyze late-arriving publication and current-version selection across legacy and canonical consumers.
-- [ ] Reconcile primary period versus Fact-level period.
-- [ ] Complete PIT reader/query inventory and owner-supplied data evidence.
+- [x] Reconciled owner-reported W3 regression partitions: 582 passed, 0 failed across the exact 18-module union; the result is fixture evidence and is not tied to a supplied Git SHA.
+- [x] Complete the in-repository static Report identity, replay/fingerprint and located reader/query crosswalk; external/deployment reachability remains explicitly bounded.
+- [x] Analyze late-arriving publication and current-version selection across the located legacy and canonical consumers.
+- [x] Reconcile primary period versus Fact-level period against the settled owner decision and DB-DES-003.
+- [ ] Obtain owner-supplied installed Report/ReportVersion identity evidence; test fixtures do not substitute for real rows.
 - [ ] Reconcile all original ACs.
+
+**Baseline limitation:** The original Master Packet §1.1 narrative scope/outcome remains authoritative, but no separate Outcome field or numbered Task AC set is registered. Settled owner decisions remain in force and are not re-asked. Task percentage remains NOT BASELINED.
 
 ### Task 005 — DB-AUD-005 — Existing data and environment audit
 **Formal status:** PARTIAL · **Wave:** W4
@@ -99,10 +105,14 @@
 - [x] Logical Jalali, INSTANT/DURATION, Fact-level basis, comparative, PIT and runtime-derived contract documented.
 - [x] Revalidated explicit period-assignment groups, evidence refs, exact coordinate coverage and canonical writer's per-Fact period persistence.
 - [x] Identified physical CHECK gap for impossible Jalali day/month/leap tuples under direct SQL; writer-level validation alone is insufficient.
-- [ ] Reconcile contract with DB-AUD-002 and all current consumers.
+- [x] Reconciled owner-reported W3 regression partitions: 582 passed, 0 failed across the exact 18-module union; installed-schema and real-source acceptance remain open.
+- [x] Mapped all six existing DB-DES-003 §12 closure requirements in the W3 report without promoting them to formal Task ACs.
+- [x] Reconcile contract with DB-AUD-002 and all located in-repository consumers; dynamic/external paths remain a stated limit.
 - [ ] Resolve operational fiscal calendar and physical constraints.
 - [ ] Close remaining selector/date questions and define executable acceptance evidence.
 - [ ] Reconcile original ACs.
+
+**Baseline limitation:** DB-DES-003 §12 has six explicit linked closure requirements and an acceptance paragraph, but Master Packet §1.1 does not register them as numbered Task ACs. Formal Task percentage remains NOT BASELINED pending owner authority.
 
 ### Task 009 — DB-DES-004 — Market/FX/Share contract
 **Formal status:** PARTIAL · **Wave:** W7
@@ -121,11 +131,15 @@
 - [x] Revalidated current Market/FX whole-batch rejection and durable STARTED/FAILED audit helpers; old partial-acceptance findings are superseded.
 - [x] Revalidated Excel canonical STARTED + whole-report transactional writer/readback path.
 - [x] Confirmed legacy CODAL durable-STARTED/same-Run transition gap and single-period/raw-fact boundary; manual ShareHistory has no IngestionRun and CorporateAction batch writer was not established.
-- [ ] Reconcile every service and IngestionRun model.
+- [x] Reconciled owner-reported W3 regression partitions: 582 passed, 0 failed across the exact 18-module union; this does not close production/caller or concurrency evidence.
+- [x] Mapped all 10 DB-DES-005 §11 contract criteria in the W3 report without promoting them to formal Task ACs.
+- [x] Reconcile the located service writers/callers and IngestionRun model against DB-DES-005; external/deployment callers remain a stated limit.
 - [ ] Determine real feed fingerprint/revision identity.
-- [ ] Review transaction ownership and caller/session boundaries.
+- [x] Review transaction ownership and caller/session boundaries for the located source paths; manual ShareHistory policy and external callers remain owner-gated.
 - [ ] Complete concurrency uniqueness and atomicity/idempotency/failure/retry test evidence.
 - [ ] Reconcile original ACs.
+
+**Baseline limitation:** DB-DES-005 §11 provides 10 linked contract acceptance criteria, but Master Packet §1.1 does not register them as numbered Task ACs. Manual ShareHistory boundary, CorporateAction path, remaining CODAL gaps and owner verification remain open; Task percentage stays NOT BASELINED.
 
 ### Task 011 — DB-MIG-001 — Migration and data compatibility plan
 **Formal status:** PARTIAL · **Wave:** W4

@@ -1,37 +1,23 @@
-﻿پروتکل سراسری در [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](</D:/winprojects/analyzer/database/PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md>) از حالت پیش‌نویس به **استاندارد لازم‌الاجرا** تغییر کرد. گیت طراحی پیش از اجرا، ماتریس ردیابی معیارها، فرمان واحد آزمون مالک، حداکثر یک دور اصلاحی پس از دریافت نتیجه و قواعد روشن بستن موج به آن افزوده شد.
+﻿طبق `prompt.md`، تطبیق W3 و مستندات آن را کامل کردم. نتیجهٔ آزمون‌های مالک ثبت شد، اما وضعیت پذیرش موج همچنان `NOT BASELINED` است؛ بنابراین W3 بسته نشده و prompt اجرایی جدیدی آماده نشده است.
 
-**موج بعدی برای بررسی W3 است، اما اکنون prompt اجرایی تازه‌ای برای آن آماده نکردم.** گزارش W3 تحویل ایجنت را کامل می‌داند و فقط منتظر تأیید مالک است؛ ضمن اینکه مخرج کامل معیارهای پذیرش آن هنوز ثبت نشده است. طبق پروتکل تازه، صدور prompt جدید در این شرایط تکرار تحویل یا شروع اجرا با معیارهای ناقص می‌شود. W2 و آزمون‌های در حال اجرای آن دست‌نخورده ماندند. پس از دریافت نتیجهٔ مالک، فقط شکست‌های قابل‌اقدام می‌توانند مبنای یک prompt اصلاحی تجمیعی باشند.
+**نتیجهٔ آزمون‌های گزارش‌شده توسط مالک:** سه بخش به‌ترتیب ۱۰۴ آزمون در ۱۲۵۷٫۱۵ ثانیه، ۹۳ آزمون در ۴۰۹٫۷۱ ثانیه و ۳۸۵ آزمون در ۶٫۵۵ ثانیه؛ جمعاً **۵۸۲ موفق و صفر ناموفق**. هر بخش ۶ ماژول دارد؛ در مجموع ۱۸ ماژول یکتا و بدون تکرار پوشش داده شده‌اند و هر فرمان `--basetemp` جداگانه دارد. SHA نسخهٔ آزموده‌شده در گزارش موجود نیست. آزمون‌ها را من اجرا نکردم.
 
-فایل‌های مستنداتی به‌روزشده:
+بررسی fixtureها نشان داد پایگاه‌های تست اصلی درون‌حافظه‌ای یا موقت هستند؛ اما چون فرمان‌ها یک checkout و `.pytest_cache` مشترک دارند و زمان شروع و پایان هر فرایند ثبت نشده، انزوای کامل و اجرای هم‌زمان اثبات نشده است. نتیجهٔ موفق مالک حفظ شده، ولی به‌عنوان اثبات هم‌زمانی، پذیرش محیط نصب‌شده یا رفتار عملیاتی تلقی نمی‌شود.
 
-- [DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md](</D:/winprojects/analyzer/database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md>) — ثبت مرجع و قواعد اصلی پروتکل.
-- [WAVE_EXECUTION_PLAN_V1.md](</D:/winprojects/analyzer/database/WAVE_EXECUTION_PLAN_V1.md>) — افزودن گیت اجباری پیش از صدور prompt تحویل.
-- [TASK_CHECKLIST_REGISTER.md](</D:/winprojects/analyzer/database/TASK_CHECKLIST_REGISTER.md>) — افزودن کنترل‌های طراحی و verification به چک‌لیست مشترک.
-- [DATABASE_CURRENT_STATE.md](</D:/winprojects/analyzer/database/DATABASE_CURRENT_STATE.md>) — ثبت پروتکل و وضعیت انتظار W2/W3.
-- [WAVE_W3_REPORT.md](</D:/winprojects/analyzer/database/reports/waves/WAVE_W3_REPORT.md>) — ثبت دلیل آماده‌نبودن prompt تازه و حفظ وضعیت موج.
-- [DB_WORK_LOG.md](</D:/winprojects/analyzer/database/reports/DB_WORK_LOG.md>) — ثبت این کار به‌عنوان DB-WL-085.
+وضعیت معیارها:
 
-فرمان تجمیعی W3 از قبل در گزارش موج ثبت شده است؛ پس از پایان اجرای جاری W2، مالک می‌تواند همان فرمان را برای W3 اجرا کند:
+- **Task 002 و 004:** متن‌های scope/outcome موجود در Master Packet حفظ شده‌اند؛ معیارهای رسمی شماره‌دار برایشان ثبت نشده است.
+- **Task 008:** شش الزام DB-DES-003 §12 و بند پذیرش آن در ماتریس ردیابی آمده‌اند.
+- **Task 010:** هر ده معیار DB-DES-005 §11 در ماتریس ردیابی آمده‌اند.
+- الزامات قراردادی 008 و 010 بدون تأیید مالک به معیار رسمی Task تبدیل نشده‌اند؛ درصد پذیرش هر چهار Task و W3 همچنان `NOT BASELINED` است.
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3 src\tests\test_period_assignment.py src\tests\test_canonical_writer.py src\tests\test_canonical_queries.py src\tests\test_excel_canonical_input.py src\tests\test_excel_adapter.py src\tests\test_canonical_ingestion_admission.py src\tests\test_codal_extraction.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_ingestion_fx.py src\tests\test_ingestion_ohlc.py src\tests/test_share_history_ui.py src\tests/test_canonical_share_history.py src\tests/test_canonical_stage5_adapter.py src\tests/test_stage5_forecast.py src\tests\test_report_type_contract.py
-```
+ماتریس، مسیرهای فعلی کد و فراخواننده‌های پیدا‌شده، شواهد آزمون و قواعد بستن را ثبت می‌کند. اقدام‌های باقی‌ماندهٔ مالک نیز یکجا آمده‌اند: موجودی فقط‌خواندنیِ schema و تقویم مالی، مدرک منبع چنددوره‌ایِ تأییدشده، ردیف‌های هویتیِ پالایش‌شدهٔ Report/ReportVersion، تصمیم مرز ShareHistory، مسیر واقعی CorporateAction یا تأیید نبود آن، و تعیین مرجع رسمی معیارهای پذیرش. تغییر تقویم مالی نیز نیازمند انتخاب سیاست «فقط برای آینده» یا «تاریخچهٔ مؤثر از تاریخ مشخص» است.
 
-مانع طراحیِ حل‌نشده این است که برای همهٔ Taskهای W3 مجموعهٔ کامل و رسمی معیارها/مخرج پذیرش در Master Packet موجود نیست. تا تعیین آن، W3 روی `NOT BASELINED` می‌ماند و prompt اجرایی جدید صادر نمی‌شود. بررسی `git diff --check` خطای قالب‌بندی نداد؛ هیچ آزمونی، migration یا عملیات پایگاه‌داده اجرا نشد. فایل `prompt.md` که پیش از این کار تغییر داشت، دست‌نخورده ماند.
+چهار فایل زیر تغییر کردند:
 
+- [گزارش W3](D:\winprojects\analyzer\database\reports\waves\WAVE_W3_REPORT.md)
+- [Master Working Packet](D:\winprojects\analyzer\database\DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md)
+- [Task Checklist Register](D:\winprojects\analyzer\database\TASK_CHECKLIST_REGISTER.md)
+- [DB Work Log](D:\winprojects\analyzer\database\reports\DB_WORK_LOG.md)
 
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3_1 src\tests\test_period_assignment.py src\tests\test_canonical_writer.py src\tests\test_canonical_queries.py src\tests\test_excel_canonical_input.py src\tests\test_excel_adapter.py src\tests\test_canonical_ingestion_admission.py
->>
-........................................................................................................      [100%]
-104 passed in 1257.15s (0:20:57)
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3_2 src\tests\test_codal_extraction.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_ingestion_fx.py
->>
-.............................................................................................                    [100%]
-93 passed in 409.71s (0:06:49)
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3_3 src\tests\test_ingestion_ohlc.py src\tests\test_share_history_ui.py src\tests\test_canonical_share_history.py src\tests\test_canonical_stage5_adapter.py src\tests\test_stage5_forecast.py src\tests\test_report_type_contract.py
->>
-................................................................................................................ [ 29%]
-................................................................................................................ [ 58%]
-................................................................................................................ [ 87%]
-.................................................                                                                [100%]
-385 passed in 6.55s
+`git diff --check` برای همین چهار فایل خطای قالب‌بندی نداد؛ فقط هشدار تبدیل پایان‌خط فایل Work Log را گزارش کرد. هیچ تست، migration یا دسترسی به پایگاه‌داده اجرا نشد و کد برنامه یا تست‌ها تغییر نکردند. تغییرات از قبل موجود در `prompt.md` و `temp.md` دست‌نخورده ماندند.
