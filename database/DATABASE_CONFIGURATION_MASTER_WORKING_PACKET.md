@@ -7471,3 +7471,12 @@ The owner-run consolidated W1 command returned **179 passed in 3092.75s, zero fa
 This result satisfies only the owner-run verification checkbox for the overlapping Task 001 test subset. It is not the full W2 owner command and does not prove exhaustive ORM/DDL metadata parity, complete caller coverage, compiled metadata comparison, or installed-schema state. The remaining W2 tests for Company/Industry onboarding, fiscal calendar, Excel reader/adapter/admission, template approval and integration remain pending owner execution. Owner-only installed-schema, catalog/data and representative workbook/revision evidence also remain pending.
 
 Task 001 remains PARTIAL; Tasks 003 and 027 remain PARTIAL; W2 remains open. No formal Outcome, AC or Task status changed. No code, tests, migration, schema, or database was changed or executed by the assistant.
+
+
+## 9.231 — W2 owner verification failure and three-part test execution (2026-12-14)
+
+The owner supplied the full consolidated W2 run from the local repository. Result: **323 passed, 1 failed, in 4613.62s (1:16:53)**. The sole failure is `test_company_registration_ui_commit_persists_company_binding_and_fiscal_calendar` in `src/tests/test_company_registration_ui.py:39`: the test expected `MigrationRunner(engine).upgrade() == 17`, while the current clean-install migration lineage contains versions 1–19 and the runner correctly returned 19. The source migration list ends at version 19 (`nullable_check_integrity_guards`). This is a stale test expectation, not evidence of a production-code failure. The test assertion is updated to expect 19; no migration implementation or database schema behavior is changed.
+
+The W2 suite is partitioned into three non-overlapping owner commands in the Wave report. The partitions preserve all 19 original modules and use separate `--basetemp` directories. This is an execution-time optimization only; run each partition concurrently only where local resource and fixture isolation permit. The assistant did not execute pytest. The supplied run is owner evidence for the pre-fix source state; the focused post-fix test and all three partitions still require owner execution. W2 remains OPEN pending those results and the previously identified Task 001/003/027 owner-only evidence. No Task status or Wave acceptance percentage is changed.
+
+The project-wide Wave protocol is maintained in `database/PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md`; §7.1 now defines safe three-part parallel owner verification. No migration or operational database was accessed.
