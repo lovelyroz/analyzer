@@ -113,6 +113,13 @@ Every Wave has exactly one living report file containing:
 
 Progress/checklists are updated through the Wave Report after each verified increment. A report update without new evidence does not increase progress.
 
+### 7.1 Parallel owner verification
+
+- When a Wave's test suite is long and its modules are independently executable, provide a small number of balanced, non-overlapping owner commands (target: three partitions) so the owner can run them concurrently.
+- Every partition must use a distinct `--basetemp` directory and list its exact test modules. The union of partitions must equal the full contracted test set: no omissions or duplicates.
+- Before parallelizing, inspect shared fixtures, ports, files, databases, environment variables and other mutable resources. If isolation is not established, keep the affected tests serial or split only the demonstrably independent subsets.
+- Report each partition's result separately and reconcile the union against the original full test scope. Parallel execution is a time optimization, not a reduction in coverage or a substitute for owner-only environment evidence.
+
 ## 7. Prompt efficiency and batching
 
 - Maximize verified progress per prompt. Related Tasks move together through shared stages.
