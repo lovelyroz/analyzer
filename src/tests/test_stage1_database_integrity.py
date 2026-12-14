@@ -169,11 +169,13 @@ def test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen():
             (16, "template_catalog_mutation_hardening_after_legacy_v9"),
             (17, "canonical_value_conversion_policy_after_legacy_v9"),
             (18, "shared_bank_template_scope_after_legacy_v9"),
-            (19, "forecast_output_persistence_removed_final_after_legacy_v9"),
         ):
             connection.execute(text(
                 "UPDATE schema_migrations SET name=:name WHERE version=:version"
             ), {"name": name, "version": version})
+        # Rewind the recorded suffix to v18 so the legacy-v9 v19 removal
+        # migration runs against the legacy forecast tables created below.
+        connection.execute(text("DELETE FROM schema_migrations WHERE version=19"))
     LegacyForecastBase.metadata.create_all(bind=engine)
     with engine.begin() as connection:
         connection.execute(text(
