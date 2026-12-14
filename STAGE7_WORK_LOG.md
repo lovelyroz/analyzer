@@ -139,3 +139,19 @@
 - **Next implementation candidate: S1 / Task 029 material-change version enforcement. S1 is gated by owner decision OD-06.** OD-06 remains Pending; therefore no S1 implementation prompt is authorized yet.
 - No application code or tests were changed or executed in this reconciliation.
 
+
+
+### ST7-WL-006 — Delegated OD-06 technical decision; S1 opened
+
+**Date:** 2026-12-15  
+**Decision authority:** The owner explicitly delegated technical decisions to the assistant. This entry records a delegated technical decision, not a claim that the owner personally selected an option.
+
+**OD-06 selected: Option B, with operational boundaries.**
+- Any change to parameter value, unit, formula, range/bounds, source/extraction method, or effective-time validity that can affect model inputs, selection, controls, outputs, alerts, or interpretation is material and requires a new immutable version with an independent `version_key`.
+- Purely descriptive/administrative metadata with no computational, selection, control, or semantic effect is audit-tracked but does not by itself require a new computational version.
+- No numeric tolerance is approved. Do not invent rounding thresholds.
+- Effective-interval or source changes are material even when the numeric value is unchanged.
+- Hash/fingerprint alone is not enforcement. If metadata-only status cannot be established confidently, fail closed: create a new version or reject the mutation.
+
+**Effect:** S1 / Task 029 material-change version enforcement is unblocked. Scope remains limited to that criterion; vintage, historical evidence, calibration, anti-backdating and Benchmark P/E criteria remain outside S1 and open. No Task status is changed by this decision alone.
+

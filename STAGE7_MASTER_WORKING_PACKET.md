@@ -63,6 +63,8 @@
 ## A. کارهای انجام‌شده و مستندشده
 
 ### A1. تصمیم‌ها و مستندات سیاست مالک
+- **OD-06 (2026-12-15, delegated technical decision):** Option B adopted under the owner's explicit delegation. Material changes that can affect model behavior require a new immutable parameter version; descriptive-only metadata is audit-tracked without a computational version. No numeric tolerance is assumed. Full operational rule and scope boundaries: `stage7/STAGE7_S0_OWNER_DECISION_CONTRACT_V1.md` and `STAGE7_WORK_LOG.md` (ST7-WL-006). This decision opens S1 but does not close Task 029 or its other acceptance criteria.
+
 
 
 ### A2. ممیزی‌های فنی و معماری انجام‌شده
