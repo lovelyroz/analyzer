@@ -40,14 +40,14 @@
 | OD-03 | معیار پذیرش evidence برای effective date، vintage، calibration و provenance | S4؛ تصمیم به‌تنهایی evidence تولید نمی‌کند |
 | OD-04 | تعیین تکلیف Driverها و فرمول‌های sector-specific در D6؛ تصویب یا deferred رسمی | S6 / Task 030 |
 | OD-05 | مسیر تولیدی تا Stage 9: ساخت coordinator/caller یا ثبت شکاف با اثر و تصمیم لازم | S5 / EXIT-004 |
-| OD-06 | تعریف عملیاتی material برای parameter change و نحوهٔ تشخیص آن | S1 |
+| OD-06 | تعریف عملیاتی material برای parameter change و نحوهٔ تشخیص آن — **RESOLVED 2026-12-15 (delegated option B)** | S1 |
 
 **نام‌گذاری:** D1–D8 محفوظ برای قرارداد موجود Task 030 است؛ OD-01 تا OD-06 شناسهٔ تصمیم‌های این برنامه‌اند.
 
 ## 4. نگاشت معیارهای باز Task 029
 | معیار رسمی Task 029 | موج | تصمیم/پیش‌نیاز |
 |---|---|---|
-| الزام نسخهٔ immutable برای تغییر مؤثر پارامتر | S1 | OD-06 |
+| الزام نسخهٔ immutable برای تغییر مؤثر پارامتر | S1 | OD-06 — resolved; apply delegated materiality rule |
 | runtime validation برای evidence تاریخ effective_from و anti-backdating | S4 | OD-03 + contract موجود |
 | vintageهای تاریخی اصیل | S4 | OD-03 + منبع تاریخی واقعی |
 | شواهد calibration/validation | S4 | OD-03 + artefact واقعی |
@@ -65,7 +65,7 @@
 W1 خارج از موج‌های پیاده‌سازی Stage 7 است و فقط به‌عنوان ورودی شواهد Database ثبت می‌شود. اجرای کامل فرمان W1 با مالک است. تا وقتی خروجی تازه ارائه نشده، failure قدیمی نه به‌عنوان failure جاری و نه به‌عنوان pass کامل ثبت شود.
 
 ## 7. Gateهای توقف
-- نبود OD لازم → توقف موج وابسته.
+- نبود OD لازم → توقف موج وابسته؛ OD-06 برای S1 در 2026-12-15 با تصمیم فنی delegated گزینه B تعیین تکلیف شد.
 - نبود دادهٔ معتبر EPS/market یا period/availability contract → توقف S3.
 - نبود evidence واقعی → AC evidence باز می‌ماند؛ fixture مصنوعی به‌عنوان تاریخچه پذیرفته نیست.
 - ثبت شکاف EXIT-004 → فقط معیار 043 را می‌تواند satisfy کند؛ Taskهای E2E مستقل باز می‌مانند.
