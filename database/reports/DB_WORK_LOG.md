@@ -1532,6 +1532,17 @@
 - **Attribution:** Supplied by the owner. The assistant did not run pytest. Exact local commit SHA corresponding to the run was not supplied, so no SHA-level claim is made.
 - **Task 013:** AC2–AC4 now have successful owner-run evidence; AC5 retains the static clean/historical lineage crosswalk and successful test evidence; AC6 records the exact command/result. AC1 remains BLOCKED pending the explicit owner decision on any forward-only SQLite FK retrofit/rebuild. Task 013 remains PARTIAL.
 - **Task 017:** Consolidated run includes its model/migration tests and passed. FinancialPeriod Jalali, complete supported-schema and production-behavior limitations remain. Authoritative §9.39 still has no numbered AC denominator; Task 017 remains PARTIAL and percentage NOT BASELINED.
-- **Wave:** Owner verification received; W1 reconciliation 5/6 administrative items complete. Wave acceptance remains NOT BASELINED because Task 017 lacks a numbered authoritative AC denominator. No formal Task status, Outcome or AC changed.
+- **Wave:** Owner verification received; W1 reconciliation 6/6 administrative items complete after recording the NOT BASELINED disposition for Task 017's missing numbered AC denominator. Wave acceptance remains NOT BASELINED because Task 017 lacks a numbered authoritative AC denominator. No formal Task status, Outcome or AC changed.
 - **Updated artifacts:** `database/reports/waves/WAVE_W1_REPORT.md`, `database/TASK_CHECKLIST_REGISTER.md`, this Work Log.
 - **Safety:** Documentation-only reconciliation. No tests, migrations, database access, schema or production code were executed or changed by the assistant.
+
+
+## DB-WL-083 — W1 reconciliation and wave closure (2026-12-14)
+
+- **Wave:** W1 — Integrity parity and model/migration tests.
+- **Closure:** Discovery 7/7, Delivery 6/6 and Reconcile 6/6. W1 is CLOSED / RECONCILED.
+- **Acceptance percentage:** remains NOT BASELINED. Task 017's authoritative §9.39 scope is narrative and contains no numbered AC denominator; this is a documented source limitation, not an invitation to invent criteria or a percentage.
+- **Task residuals:** Task 013 remains PARTIAL; AC1 is owner-blocked pending a separate decision on any forward-only SQLite FK retrofit/rebuild, while AC2–AC6 have current source/static and owner-run evidence. Task 017 remains PARTIAL; FinancialPeriod Jalali contract, full supported-schema coverage and production/concurrency behavior remain unproven. The consolidated owner test run passed 179/179 in 3092.75s.
+- **Formal status:** No Task status, Outcome or AC was changed. Wave closure means the coordinated work and evidence reconciliation are complete; it does not imply Task closure.
+- **Updated artifacts:** W1 report, Task Checklist Register, Database Current State, Master Working Packet and this Work Log.
+- **Safety:** Documentation-only. No tests, migrations, database access, schema or production code were executed or changed by the assistant.
