@@ -1,6 +1,6 @@
 # W1 — Integrity parity and model/migration tests
 
-**State:** DELIVERY COMPLETE — OWNER VERIFICATION PENDING
+**State:** DELIVERY COMPLETE — OWNER VERIFICATION RECEIVED; RECONCILIATION OPEN
 **Member Tasks:** 013, 017
 **Purpose:** Reconcile integrity semantics, both migration lineages and focused test acceptance evidence.
 
@@ -11,8 +11,8 @@
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | **7 / 7 complete** |
 | Delivery checklist | **6 / 6 complete** |
-| Reconcile checklist | **4 / 6 complete** |
-| Task AC inventory | Task 013: 6 ACs identified; Task 017: authoritative legacy scope located but no numbered AC set exists in current records |
+| Reconcile checklist | **5 / 6 complete** |
+| Task AC inventory | Task 013: 6 ACs identified (AC1 owner-blocked; AC2–AC6 evidenced); Task 017: authoritative legacy scope located but no numbered AC set exists in current records |
 
 **Calculation rule:** Numeric Wave acceptance progress is withheld because Task 017's authoritative legacy scope is narrative and has no numbered AC denominator. Administrative checklist completion is reported separately and is not an acceptance percentage.
 
@@ -26,18 +26,18 @@
 | AC | Current evidence/disposition | State |
 |---|---|---|
 | AC1 / F-01 — Actual FK parity or explicit owner-blocked disposition | Three legacy ORM FK declarations are not enforced on the historical ALTER path. Migration 2 is immutable; no rebuild/repair is authorized. Owner decision for a forward-only retrofit is still absent. | BLOCKED — owner decision |
-| AC2 / F-02 — Six NULL/SQL-UNKNOWN variants rejected on INSERT/UPDATE with valid controls across required schema paths | Added a full-schema behavioral matrix for all six invalid variants across metadata-created, clean v1–19 and historical-v9 v10–20 schemas. It asserts the INSERT and UPDATE guard triggers exist and both operations reject invalid rows, adds six valid controls, and reapplies the guard helper to exercise idempotency. Existing fail-closed preflight coverage remains in the focused module. Owner execution on this expanded revision is pending. | PARTIAL — expanded test authored; owner verification pending |
+| AC2 / F-02 — Six NULL/SQL-UNKNOWN variants rejected on INSERT/UPDATE with valid controls across required schema paths | Full-schema behavioral matrix covers all six invalid variants across metadata-created, clean v1–19 and historical-v9 v10–20 schemas; INSERT/UPDATE rejection, six valid controls, guard presence and idempotent reinstallation are exercised. Included in the successful consolidated W1 owner run (179 passed, 0 failed). | MET — owner-run verification received |
 | AC3 / F-03 — CanonicalApproval server-default parity | Expanded raw-SQL omitted-column comparison and ORM client-default regression now cover metadata-created, clean v1–19 and historical-v9 v10–20 schemas. Owner execution on this expanded revision is pending. | PARTIAL — expanded test authored; owner verification pending |
-| AC4 / F-04 — Jalali parity across both lineages | Direct-SQL invalid/incomplete tuple INSERT/UPDATE and valid/impossible leap-boundary cases cover `market_daily` and `fx_rates` on clean v1–19 and historical-v9 v10–20. Earlier owner run reported 13 passed before the current F-02/F-03 expansion; rerun is required for this revision. | PARTIAL — source/test matrix reviewed; current revision unverified |
-| AC5 — Both lineage ledgers/names/endpoints/docs align | Static crosswalk confirms clean runner v1–19 ending `nullable_check_integrity_guards`; historical continuation v10–20 ending `nullable_check_integrity_guards_after_legacy_v9`; tests assert clean sequential versions and exact historical v10–20 names; Architecture §15 matches both endpoints. | Static crosswalk complete; owner-run verification pending |
-| AC6 — Evidence and owner-run verification accurately reported | Historical owner result: `pytest src/tests/test_schema_integrity_parity.py -q` → **13 passed in 4.66s**, predating the expanded F-02/F-03 matrix. The agent did not run tests. A consolidated rerun is now required. | PARTIAL — prior evidence retained; current revision pending owner run |
+| AC4 / F-04 — Jalali parity across both lineages | Direct-SQL invalid/incomplete tuple INSERT/UPDATE and valid/impossible leap-boundary cases cover `market_daily` and `fx_rates` on clean v1–19 and historical-v9 v10–20; included in the successful consolidated W1 owner run (179 passed, 0 failed). | MET — owner-run verification received |
+| AC5 — Both lineage ledgers/names/endpoints/docs align | Static crosswalk confirms clean runner v1–19 ending `nullable_check_integrity_guards`; historical continuation v10–20 ending `nullable_check_integrity_guards_after_legacy_v9`; tests assert clean sequential versions and exact historical v10–20 names; Architecture §15 matches both endpoints. Consolidated owner run passed. | MET — static and owner-run evidence |
+| AC6 — Evidence and owner-run verification accurately reported | Owner supplied the consolidated command and exact result: **179 passed in 3092.75s**, 0 failures. This is owner-run evidence; the agent did not execute pytest. | MET — result recorded; commit SHA was not supplied |
 
 **Important gate:** F-01 remains BLOCKED and does not prevent independent F-02–F-04 work. Do not use triggers as substitutes for actual SQLite foreign keys. No migration/rebuild or operational DB access is authorized.
 
 ### Task 017 — DB-TEST-001 — Model and migration tests
 
 **Formal status:** PARTIAL
-**Current evidence:** `src/tests/test_task017_model_constraints.py` and `src/tests/test_stage1_database_integrity.py` cover declared model constraints, migration runner behavior, and selected synthetic SQLite lineage cases. The Master Packet records the owner-run command result **23 passed in 76.32s**.
+**Current evidence:** `src/tests/test_task017_model_constraints.py` and `src/tests/test_stage1_database_integrity.py` cover declared model constraints, migration runner behavior, and selected synthetic SQLite lineage cases. The owner supplied the consolidated W1 command result **179 passed in 3092.75s (0 failed)**; this run also included both Task 017 modules. The historical 23-pass result remains historical and is superseded as the latest combined verification.
 
 **Residuals recorded by the Master Packet:** FinancialPeriod Jalali constraint coverage, full supported-schema coverage, and production-database behavior remain unproven. SQLite nullable composite UNIQUE behavior and concurrency limitations remain explicit.
 
@@ -78,8 +78,8 @@
 ## RECONCILE checklist
 - [x] Record per-AC evidence and dispositions for Task 013; AC2–AC4 remain pending owner verification, AC1 remains owner-blocked.
 - [x] Document Task 017's authoritative scope source (§9.39) and the absence of a numbered Outcome/AC denominator.
-- [ ] Calculate Task/Wave percentages only after both denominators are complete.
-- [ ] Record exact owner-run command/output and revision when supplied.
+- [ ] Calculate Task/Wave percentages only after both denominators are complete; Task 017 still has no authoritative numbered AC denominator.
+- [x] Record exact owner-run command/output; exact local Git commit SHA was not supplied.
 - [x] Preserve Task 013 and Task 017 formal status as PARTIAL; no formal status change is justified.
 - [x] Append one consolidated Work Log entry after the delivery batch.
 
@@ -88,7 +88,7 @@
 | ID | Required owner input / decision | Blocks | State |
 |---|---|---|---|
 | 013 / AC1 | Decide whether to authorize a forward-only SQLite FK retrofit/rebuild design, including orphan handling and preservation requirements. | AC1 only; F-02–F-04 may continue independently. | BLOCKED |
-| 013 / AC2–AC4 | No owner decision; expanded full-lineage tests are authored but unverified. | Owner-run focused verification and review of any failures. | Owner verification pending |
+| 013 / AC2–AC4 | Expanded full-lineage tests passed in the consolidated owner run. | Retain evidence; AC1 remains separately owner-blocked. | Verified by owner run |
 | 017 | No numbered Outcome/AC denominator exists in the currently authoritative §9.39, task report or checklist records. Owner may supply an original external/historical contract if one exists. | W1 numeric acceptance baseline only; executable legacy scope is documented and can proceed. | Source limitation / denominator not baselined |
 
 ## Consolidated owner verification request
@@ -99,7 +99,7 @@ Run once from the repository root in PowerShell after syncing the current `maste
 .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w1 src\tests\test_schema_integrity_parity.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_stage1_database_integrity.py src\tests\test_task017_model_constraints.py src\tests\test_canonical_writer.py src\tests\test_template_catalog_repository.py
 ```
 
-This single command covers the expanded Task 013 parity matrix, both lineage suites, Stage 1 integrity, Task 017 model/migration tests and adjacent canonical/template regressions. The agent did not run this command. The prior 13-pass and 23-pass results predate the current combined revision and are not evidence for this new test source.
+This single command covers the expanded Task 013 parity matrix, both lineage suites, Stage 1 integrity, Task 017 model/migration tests and adjacent canonical/template regressions. Owner-reported result: **179 passed in 3092.75s; 0 failed**. The agent did not run this command. The earlier 13-pass and 23-pass results remain historical and are superseded for current combined-suite verification. The local commit SHA was not supplied.
 
 ## Evidence and changed files
 - `database/DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md` — Task 013 Outcome, AC1–AC6, dependencies and safety.
@@ -125,3 +125,14 @@ The owner supplied the consolidated W1 run output from `zErrors.md`: **166 passe
 - One Stage 1 historical-v9 failure: the fixture renamed lineage versions 9–18 but left version 19 with its clean-install name. It now also renames version 19 to `forecast_output_persistence_removed_final_after_legacy_v9`, matching the runner's declared legacy-v9 lineage.
 
 These changes are test-only. No migration, ORM model, production source, configured database or operational database was changed. The 166 passing tests remain useful evidence, but the 13 failing cases do not count as accepted; the corrected revision requires a fresh owner rerun. Formal Task status and Wave acceptance percentage remain unchanged pending that rerun and separate F-01 owner decision.
+
+
+## Owner verification received — 2026-12-14
+
+- **Result:** 179 passed in 3092.75s; 0 failed.
+- **Command:** the consolidated PowerShell command in the section above.
+- **Source:** owner-run output supplied in conversation; the assistant did not execute pytest.
+- **Revision identity:** exact local commit SHA was not supplied; no SHA-level match is claimed.
+- **Task 013:** AC2–AC6 now have owner-run and/or static evidence; AC1 remains BLOCKED pending the explicit decision on any forward-only SQLite FK retrofit/rebuild. Formal status remains PARTIAL.
+- **Task 017:** the combined suite passed, but FinancialPeriod Jalali, complete supported-schema and production-behavior limitations remain open. §9.39 still has no numbered AC denominator; formal status remains PARTIAL.
+- **Wave:** owner verification received; reconciliation is 5/6 administrative items complete. Acceptance remains NOT BASELINED because Task 017 has no authoritative numbered AC denominator. No Task status or AC was changed.
