@@ -27,7 +27,7 @@
 - [x] Reused existing Packages A/B and final consolidation decision; retained formal PARTIAL status.
 - [x] Updated Package A/B and final consolidation to clean v1–19 / historical-v9 v10–20; corrected Migration10/11 vs Migration12/13 Jalali enforcement attribution.
 - [x] Reconciled current Task013 F-02 six-case direct-SQL matrix, F-03 defaults parity and F-04 Jalali tests across the supported schema fixtures.
-- [x] Obtain owner-run result for the expanded Task 001 parity/lineage matrix: included in the owner's consolidated W1 run, **179 passed in 3092.75s; 0 failed** (2026-12-14). This evidence covers the four Task 001 overlap modules; the full W2 command remains pending.
+- [x] Obtain owner-run result for the expanded Task 001 parity/lineage matrix: W2 Part 1 passed **116 tests, 0 failed** across six schema/lineage/architecture modules (2026-12-15), including all four parity/lineage overlap modules.
 - [ ] Complete exhaustive FK/unique/check/index inventory and exact ORM ↔ DDL crosswalk for both lineages.
 - [ ] Complete read/write/import/caller/downstream inventory, including remaining FX and dynamic references.
 - [ ] Obtain owner-supplied read-only installed-schema evidence for each relevant environment.
@@ -52,6 +52,7 @@
 - [x] Revalidated the 2026-11-19 owner decisions: Company V1 field boundary, seven Industry codes, versioned/idempotent seed, and global ticker uniqueness. No decisions are re-asked.
 - [x] Confirmed current-source gaps: ticker UNIQUE absent; legacy Company fields and Industry parent FK remain; seed is unversioned, does not detect drift and suppresses exceptions.
 - [ ] Inventory all readers/writers, API/DTO paths and catalog lifecycle.
+- [x] Record W2 regression evidence: Part 2 passed 84 tests across Company onboarding, fiscal-calendar and canonical-writer modules; this is test evidence only and does not close the catalog/caller/data inventory.
 - [ ] Obtain evidence of actual catalog/data state from the owner.
 - [x] Resolve legacy-field retention and lifecycle questions through explicit owner decisions; any physical removal/change still requires a separate approved migration plan.
 - [ ] Reconcile all original ACs.
@@ -300,6 +301,7 @@
 - [x] Revalidated PDF retirement and the current `ingest_excel_source()` → `write_canonical_plan()` orchestration; synthetic writer/readback integration test exists. Older DB-AUD-006/013 statements that no canonical writer exists are superseded by current source.
 - [x] Confirmed the desktop UI shell has no ingestion entrypoint in the inspected tree; do not claim a complete production caller inventory from this limited finding.
 - [ ] Complete call-site/dynamic-reference inventory.
+- [x] Record W2 regression evidence: Part 3 passed 124 tests across Excel ingestion, admission and template-catalog modules; this does not replace representative production-source/revision or production-caller evidence.
 - [ ] Obtain schema/data and source-revision evidence from authorized owner-run sources.
 - [ ] Reconcile migration/legacy boundaries before any removal or schema change.
 - [ ] Reconcile original ACs.
@@ -402,3 +404,10 @@
 
 **Wave assignment is reconciled and W0 is CLOSED.** All 38 numeric Task identities are now accounted for, including Task 036/DB-IMPL-001 in W8 and Task 037/DB-IMPL-003 in W7. Each execution Wave still verifies original Outcomes/ACs, dependencies and mutable-resource conflicts before Delivery. Completed Tasks are not scheduled for rework. Task 035 is assigned to W7 for delivery; W0 performed inventory/status preflight only. Its historical EXCHANGE_CENTER/Jalali-index source residuals are superseded by Migration10/11; W7 still requires post-migration owner verification, all-environment schema inventory and generic FX service V1-scope reconciliation.
 
+
+
+## W2 owner test verification — 2026-12-15
+
+The owner supplied successful output for the three non-overlapping W2 partitions in `temp.md`: Part 1 **116 passed**, Part 2 **84 passed**, Part 3 **124 passed**. Total: **324 passed / 0 failed across 19 unique modules**. Durations: 6640.34s, 4973.98s and 2509.46s respectively. This supersedes the earlier 323 passed / 1 failed consolidated attempt for current W2 test verification; the stale migration-version expectation was corrected to 19 before these successful runs.
+
+Task 001's owner-run test subset is verified; Tasks 003 and 027 have successful relevant regression coverage, but their broader catalog/caller/source evidence remains open. All three Tasks remain formally PARTIAL. W2 remains OPEN pending non-test owner evidence and source-inventory closure. Wave acceptance remains NOT BASELINED; no formal AC denominator or percentage is invented. The assistant did not run pytest or migrations.
