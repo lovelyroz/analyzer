@@ -27,7 +27,7 @@
 |---|---|---|
 | AC1 / F-01 — Actual FK parity or explicit owner-blocked disposition | Three legacy ORM FK declarations are not enforced on the historical ALTER path. Migration 2 is immutable; no rebuild/repair is authorized. Owner decision for a forward-only retrofit is still absent. | BLOCKED — owner decision |
 | AC2 / F-02 — Six NULL/SQL-UNKNOWN variants rejected on INSERT/UPDATE with valid controls across required schema paths | Full-schema behavioral matrix covers all six invalid variants across metadata-created, clean v1–19 and historical-v9 v10–20 schemas; INSERT/UPDATE rejection, six valid controls, guard presence and idempotent reinstallation are exercised. Included in the successful consolidated W1 owner run (179 passed, 0 failed). | MET — owner-run verification received |
-| AC3 / F-03 — CanonicalApproval server-default parity | Expanded raw-SQL omitted-column comparison and ORM client-default regression now cover metadata-created, clean v1–19 and historical-v9 v10–20 schemas. Owner execution on this expanded revision is pending. | PARTIAL — expanded test authored; owner verification pending |
+| AC3 / F-03 — CanonicalApproval server-default parity | Raw-SQL omitted-column comparison and ORM client-default regression cover metadata-created, clean v1–19 and historical-v9 v10–20 schemas; included in the successful consolidated W1 owner run (179 passed, 0 failed). | MET — owner-run verification received |
 | AC4 / F-04 — Jalali parity across both lineages | Direct-SQL invalid/incomplete tuple INSERT/UPDATE and valid/impossible leap-boundary cases cover `market_daily` and `fx_rates` on clean v1–19 and historical-v9 v10–20; included in the successful consolidated W1 owner run (179 passed, 0 failed). | MET — owner-run verification received |
 | AC5 — Both lineage ledgers/names/endpoints/docs align | Static crosswalk confirms clean runner v1–19 ending `nullable_check_integrity_guards`; historical continuation v10–20 ending `nullable_check_integrity_guards_after_legacy_v9`; tests assert clean sequential versions and exact historical v10–20 names; Architecture §15 matches both endpoints. Consolidated owner run passed. | MET — static and owner-run evidence |
 | AC6 — Evidence and owner-run verification accurately reported | Owner supplied the consolidated command and exact result: **179 passed in 3092.75s**, 0 failures. This is owner-run evidence; the agent did not execute pytest. | MET — result recorded; commit SHA was not supplied |
@@ -76,7 +76,7 @@
 - [x] Perform final static review of the changed test source and scope boundaries; agent did not run pytest or migrations.
 
 ## RECONCILE checklist
-- [x] Record per-AC evidence and dispositions for Task 013; AC2–AC4 remain pending owner verification, AC1 remains owner-blocked.
+- [x] Record per-AC evidence and dispositions for Task 013; AC2–AC6 are evidenced, while AC1 remains owner-blocked.
 - [x] Document Task 017's authoritative scope source (§9.39) and the absence of a numbered Outcome/AC denominator.
 - [ ] Calculate Task/Wave percentages only after both denominators are complete; Task 017 still has no authoritative numbered AC denominator.
 - [x] Record exact owner-run command/output; exact local Git commit SHA was not supplied.
