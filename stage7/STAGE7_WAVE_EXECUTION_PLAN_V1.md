@@ -16,13 +16,21 @@
 |---|---|---|---|---|
 | S0 | Owner decisions & contract freeze | OD-01 تا OD-06 | بدون gate | پاسخ مالک مستند؛ بدون تغییر کد |
 | S1 | Parameter materiality/version enforcement | Task 029، فقط AC مربوط به versioning مؤثر | تأیید OD-06 | قرارداد material و بررسی runtime enforcement؛ عدم ادعای vintage |
-| S2 | Evidence/status reconciliation | Task 027، 021 و بررسی 053-10 | دسترسی به Master Packet و شواهد جاری | ماتریس AC→evidence و پیشنهاد reconciliation؛ عدم بازگشایی DONE |
+| S2 | Evidence/status reconciliation — **COMPLETED 2026-12-14** | Task 027، 021 و بررسی 053-10 | دسترسی به Master Packet و شواهد جاری | تطبیق انجام شد؛ 027 BLOCKED، 021 OPEN، 053-10 DONE؛ جزئیات در گزارش S2 |
 | S3-A | EPS identity & period contract | Task 023 و dependencyهای مربوط | OD-01 + آمادگی Database | قرارداد EPS بدون حدس هویت/period/TTM |
 | S3-B | Candidate contract & temporal pairing | Task 024، 022 و پیوند Task 052 | OD-01 و OD-02 + خروجی S3-A + پیش‌نیازهای Database | candidate contract، temporal pairing، availability و fallback |
 | S3-C | P/E integration & verification | Taskهای valuation وابسته و OA1.5/Task 030 در حد AC رسمی | S3-B پذیرفته‌شده؛ داده و contract آماده | implementation/test محدود به AC؛ OA1.5 فقط با شواهد بسته می‌شود |
 | S4 | Parameter evidence audit & runtime controls | Task 029، ACهای evidence date، vintage، calibration و Benchmark provenance | OD-03 + دسترسی به evidence واقعی | وضعیت هر AC جداگانه: PASS / NOT EVIDENCED / BLOCKED |
 | S5 | Production path & architecture gap | Task 020، 032، 036 و EXIT-004 / Task 043 | OD-05 | یا مسیر واقعی با تست معتبر؛ یا شکاف، اثر و تصمیم مالک ثبت‌شده |
 | S6 | Engine final review & Stage exit | Task 038، 033، 037، 034 و معیارهای خروج مرتبط | S3 تا S5 reconciled؛ dependencyها تعیین تکلیف | بازنگری نهایی engine و گزارش خروج؛ Stage 7 تا احراز معیارها OPEN می‌ماند |
+
+## 2.1 وضعیت جاری اجرا — 2026-12-14
+
+- S2 reconciliation انجام شده و گزارش آن در `stage7/reports/S2_EVIDENCE_STATUS_RECONCILIATION_V1.md` ثبت است.
+- S2 هیچ Task اجرایی را صرفاً با اتکا به گزارش یا تست هدفمند DONE نکرد.
+- S0 هنوز در انتظار پاسخ OD-01 تا OD-06 است.
+- **نزدیک‌ترین موج پیاده‌سازی S1 است، اما gate آن OD-06 است؛ تا انتخاب صریح مالک، S1 آغاز نمی‌شود.**
+- ترتیب سایر موج‌ها و gateهایشان بدون تغییر باقی می‌ماند.
 
 ## 3. تصمیم‌های مالک
 | ID | موضوع | موج/اثر |
