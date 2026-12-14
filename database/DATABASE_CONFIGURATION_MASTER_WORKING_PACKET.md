@@ -7459,3 +7459,12 @@ The owner supplied the result of the consolidated W1 command recorded in §9.39:
 Task 013 / DB-MIG-003 remains PARTIAL: AC2–AC6 have owner-run/static evidence; AC1 remains blocked pending the explicit owner decision on a forward-only SQLite FK retrofit/rebuild. Task 017 / DB-TEST-001 remains PARTIAL: the combined test modules passed, but FinancialPeriod Jalali contract, complete supported-schema coverage, SQLite nullable composite UNIQUE/concurrency behavior and production-database behavior remain open. Its authoritative §9.39 scope has no numbered AC denominator.
 
 W1 Discovery 7/7, Delivery 6/6 and Reconcile 6/6 are complete. W1 is CLOSED / RECONCILED with both Tasks still PARTIAL. The Wave acceptance percentage remains NOT BASELINED; no denominator or Task AC was invented, and no formal Task status changed. No test, migration, operational database or production-code operation was performed by the assistant.
+
+
+## 9.230 — W2 / Task 001 reuse of W1 owner-run parity evidence (2026-12-14)
+
+The owner-run consolidated W1 command returned **179 passed in 3092.75s, zero failures**. That command includes the Task 001 parity/lineage regression subset: `test_schema_integrity_parity.py`, `test_migration_12_constraints.py`, `test_historical_v9_recovery_lineage.py`, and `test_stage1_database_integrity.py`. The exact local commit SHA was not supplied; the assistant did not execute pytest.
+
+This result satisfies only the owner-run verification checkbox for the overlapping Task 001 test subset. It is not the full W2 owner command and does not prove exhaustive ORM/DDL metadata parity, complete caller coverage, compiled metadata comparison, or installed-schema state. The remaining W2 tests for Company/Industry onboarding, fiscal calendar, Excel reader/adapter/admission, template approval and integration remain pending owner execution. Owner-only installed-schema, catalog/data and representative workbook/revision evidence also remain pending.
+
+Task 001 remains PARTIAL; Tasks 003 and 027 remain PARTIAL; W2 remains open. No formal Outcome, AC or Task status changed. No code, tests, migration, schema, or database was changed or executed by the assistant.
