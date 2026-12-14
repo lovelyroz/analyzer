@@ -45,3 +45,22 @@ Owner reported **51 passed in 1.59s**. Task 016 remains PARTIAL because approved
 ## PROMPT 5 persistent template lifecycle tests — 2026-12-03
 
 Added owner-run repository/lifecycle tests for persistent resolution, draft rejection, prior-version retirement, company/report uniqueness, clean and historical migration lineage, and preflight failure preservation. Per PROMPT 5 these tests were authored but not executed. Suggested owner commands are listed in the handoff report and use unique `--basetemp` directories.
+
+
+## W1 consolidated owner verification — 2026-12-14
+
+The owner subsequently ran a broader consolidated W1 command that includes both Task 017 test modules (test_task017_model_constraints.py and test_stage1_database_integrity.py) together with Task 013 parity, clean/historical-v9 lineage, canonical-writer and template-catalog regressions:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w1 src\tests\test_schema_integrity_parity.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_stage1_database_integrity.py src\tests\test_task017_model_constraints.py src\tests\test_canonical_writer.py src\tests\test_template_catalog_repository.py
+```
+
+**Owner-reported result: 179 passed in 3092.75s; zero failures.** This is a combined W1 regression result, not a standalone execution of the earlier Task 017-only command. The assistant did not run pytest, and the exact local commit SHA was not supplied.
+
+The successful run supersedes the earlier 166 passed / 13 failed combined attempt after test-fixture corrections. It does not remove the following Task 017 limitations:
+- FinancialPeriod stores SQL Date values and currently enforces Gregorian end-date ordering; no Jalali validation contract is defined for that legacy model.
+- Full behavior across every supported legacy schema shape is not established by the selected synthetic SQLite cases.
+- SQLite nullable composite UNIQUE semantics and concurrency limits remain; fixture tests do not prove production database behavior or cross-database equivalence.
+- The authoritative Task 017 source in Master Packet §9.39 remains narrative and does not define a numbered AC denominator.
+
+**Disposition:** Task 017 remains PARTIAL. W1 is CLOSED / RECONCILED, but the Wave acceptance percentage remains NOT BASELINED because the Task 017 denominator is unavailable. No new model constraint or Jalali contract is inferred from this test result.
