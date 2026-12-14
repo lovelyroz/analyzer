@@ -1,6 +1,6 @@
 # Stage 7 — S0 Owner Decision Contract V1
 
-**Status:** Prepared for owner answers; no decision is assumed approved until the owner explicitly selects it.  
+**Status:** OD-06 resolved by delegated technical decision on 2026-12-15; OD-01 through OD-05 remain pending.  
 **Purpose:** گردآوری تصمیم‌های لازم برای بازکردن موج‌های وابسته؛ این سند خود قرارداد فنی مصوب یا evidence نیست.
 
 ## قواعد پاسخ
@@ -61,15 +61,19 @@
 **اثر:** EXIT-004 اجازه می‌دهد معیار 043 با اثبات مسیر یا ثبت کامل شکاف/اثر/تصمیم لازم برآورده شود. مسیر B به معنی DONE شدن Taskهای 020/032/036 نیست و ادعای E2E ایجاد نمی‌کند.
 
 ## OD-06 — تعریف material برای پارامتر
-**پرسش:** کدام تغییر پارامتر از نظر مدل‌ریسک «material» است و باید نسخهٔ جدید immutable ایجاد کند؟
-- A. فقط تغییرات مشخص‌شده در taxonomy مصوب، با تعریف پارامتر به پارامتر.
-- B. هر تغییر در مقدار/واحد/فرمول/دامنه/منبع/اعتبار زمانی که خروجی مدل را تغییر دهد یا بتواند تغییر دهد.
-- C. همهٔ تغییرات رکوردها، شامل metadata غیرمحاسباتی؛ فقط اگر مالک صریحاً چنین دامنهٔ وسیعی را می‌پذیرد.
-- D. deferred تا inventory پارامترها و اثرشان ارائه شود.
+**تصمیم فنی ثبت‌شده:** **گزینه B — نسخهٔ immutable جدید برای هر تغییر محاسباتی/مدلیِ بالقوه مؤثر.**  
+**تاریخ:** 2026-12-15  
+**مبنای اختیار:** مالک صریحاً تصمیم‌گیری فنی را به دستیار واگذار کرده است؛ این تصمیم به‌عنوان تصمیم فنی delegated ثبت می‌شود، نه ادعای اینکه مالک شخصاً گزینه B را انتخاب کرده است.
 
-**باید ارائه شود:** تعریف material، موارد metadata-only، tolerance مجاز (اگر وجود دارد)، تغییرات منبع/فرمول/واحد، effective date و ارتباط با version_key.
+**قاعدهٔ اجرایی:**
+- تغییر در مقدار، واحد، فرمول، دامنه/حدود، منبع/روش استخراج، یا بازهٔ اعتبار زمانی، هرگاه بتواند بر ورودی، انتخاب، وزن‌دهی، خروجی، هشدار یا تفسیر مدل اثر بگذارد، material است و باید نسخهٔ immutable جدید با `version_key` مستقل بسازد.
+- تغییر metadata صرفاً توصیفی/اداری که هیچ اثر محاسباتی، انتخابی، کنترلی یا معنایی بر مصرف پارامتر ندارد، به‌تنهایی نسخهٔ محاسباتی جدید نمی‌سازد؛ باید در audit/change history قابل ردیابی بماند.
+- هیچ tolerance عددی برای نادیده‌گرفتن تغییرات تصویب نشده است. برابری/تفاوت باید بر اساس canonical representation و semantics واقعی پارامتر تعیین شود، نه گردکردن یا آستانهٔ حدسی.
+- تغییر مؤثر در effective interval یا منبع، حتی اگر مقدار عددی ثابت بماند، material است.
+- fingerprint یا hash به‌تنهایی جایگزین ایجاد و نگهداری نسخهٔ immutable و audit trail نیست.
+- اگر سامانه نتواند با اطمینان تشخیص دهد تغییر صرفاً metadata است، باید fail closed کند و نسخهٔ جدید بسازد یا تغییر را رد کند؛ نباید تغییر بالقوه مؤثر را بی‌صدا درجا اعمال کند.
 
-**اثر:** S1. fingerprint ثابت Genesis در تست به‌تنهایی enforcement runtime یا versioning همهٔ تغییرات material را ثابت نمی‌کند. انتخاب C به‌طور پیش‌فرض پذیرفته نیست.
+**اثر:** Gate تصمیم OD-06 برای S1 برداشته می‌شود. S1 فقط معیار version enforcement در Task 029 را اجرا می‌کند؛ معیارهای evidence تاریخی، vintage، calibration و Benchmark P/E همچنان خارج از دامنه و باز می‌مانند.
 
 ## ثبت پاسخ مالک
 | Decision ID | Selected option | Rationale / conditions | Evidence reviewed | Approval date |
@@ -79,11 +83,11 @@
 | OD-03 | Pending | — | — | — |
 | OD-04 | Pending | — | — | — |
 | OD-05 | Pending | — | — | — |
-| OD-06 | Pending | — | — | — |
+| OD-06 | B — delegated technical decision | Material changes that can affect model inputs, selection, controls, outputs, alerts or interpretation require a new immutable version; descriptive-only metadata is audit-tracked without a computational version. No numeric tolerance approved. | Existing Stage 7 parameter/version contract and owner delegation in chat | 2026-12-15 |
 
 ## اثر تصمیم‌های باز
 تا زمان ثبت تصمیم معتبر:
-- S1 منتظر OD-06 است.
+- S1 برای اجرای معیار version enforcement باز است؛ OD-06 طبق تصمیم delegated مورخ 2026-12-15 تعیین تکلیف شده است.
 - S3-A منتظر OD-01 است.
 - S3-B منتظر OD-01 و OD-02 و خروجی S3-A است.
 - S4 برای معیارهای evidence منتظر OD-03 و artefactهای واقعی است.
