@@ -1,6 +1,6 @@
 # W2 — Schema/entity inventory and CODAL readiness
 
-**State:** DELIVERY COMPLETE — OWNER EVIDENCE / VERIFICATION PENDING  
+**State:** DELIVERY COMPLETE — OWNER TEST VERIFICATION RECONCILED; NON-TEST OWNER EVIDENCE PENDING  
 **Member Tasks:** 001, 003, 027  
 **Purpose:** Complete schema, entity/catalog, caller and CODAL readiness inventories with owner-supplied environment evidence.
 
@@ -11,7 +11,7 @@
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
 | Delivery checklist | 5 / 5 |
-| Reconcile checklist | 4 / 6 |
+| Reconcile checklist | 6 / 6 |
 | Task AC inventory | Task 001: narrative acceptance/closure gates in supporting decision report; Tasks 003 and 027: no numbered AC set in current authoritative records |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
@@ -20,7 +20,7 @@
 
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
-| 001 | PARTIAL | NOT BASELINED | No formal numbered denominator in Master Packet | Prior source inventories and Packages A/B exist; final consolidation retains four acceptance areas/eight closure gates as supporting closure controls. Package A's documented lineage endpoints (clean v1–18 / historical-v9 v10–19) are stale against the current runner/Task 013 crosswalk (clean v1–19 / historical-v9 v10–20) and need a delta update. The expanded Task 001 parity/lineage regression subset has now passed in the owner's W1 consolidated run (179 passed overall, 0 failed; 2026-12-14), covering `test_schema_integrity_parity.py`, `test_migration_12_constraints.py`, `test_historical_v9_recovery_lineage.py` and `test_stage1_database_integrity.py`. This is reusable evidence for the overlapping Task 001 test matrix, not execution of the full W2 command. Remaining: exhaustive per-object ORM/DDL/lineage crosswalk, complete callers, compiled metadata comparison and owner-supplied installed-schema evidence. |
+| 001 | PARTIAL | NOT BASELINED | No formal numbered denominator in Master Packet | Prior source inventories and Packages A/B exist; final consolidation retains four acceptance areas/eight closure gates as supporting closure controls. Package A's documented lineage endpoints (clean v1–18 / historical-v9 v10–19) are stale against the current runner/Task 013 crosswalk (clean v1–19 / historical-v9 v10–20) and need a delta update. The owner's W2 Part 1 now passes all six schema/lineage/architecture modules (116 passed, 0 failed), including the four Task 001 parity/lineage modules. This supersedes the earlier W1-only overlap evidence as the latest W2 verification. Remaining: exhaustive per-object ORM/DDL/lineage crosswalk, complete callers, compiled metadata comparison and owner-supplied installed-schema evidence. |
 | 003 | PARTIAL | NOT BASELINED | No formal numbered denominator in current records | Owner decisions from 2026-11-19 are recorded. Current source still has target-contract gaps: globally unique ticker is not enforced; extra legacy Company fields and Industry parent FK remain; seed is insert-if-missing, unversioned and does not detect drift/fail visibly. Full readers/writers/API/DTO and real catalog state remain open. |
 | 027 | PARTIAL | NOT BASELINED | No formal numbered denominator in current records | PDF retirement and Excel/CSV-only boundary are implemented. Current source now includes `ingest_excel_source()` orchestration: durable STARTED audit, Excel reader/adapter, template repository, approval gate, admission, and `write_canonical_plan()` persistence. `test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` covers a synthetic end-to-end path; the separate adapter integration module intentionally stops at plan-ready. The desktop UI shell still has no ingestion screen/caller in the inspected tree. Remaining: complete production entrypoint/caller inventory, real schema/catalog/data, approved representative source/revision evidence, and Task-specific owner-run acceptance. |
 
@@ -42,8 +42,8 @@
 ## RECONCILE checklist
 - [x] Update each Task's checklist state and current evidence in TASK_CHECKLIST_REGISTER.md.
 - [x] Leave Task percentages unchanged because no complete formal numbered AC denominator exists for all three members.
-- [ ] Recalculate Wave % using the documented pooled-AC formula after denominator reconciliation and owner evidence.
-- [ ] Record exact owner test output and verification date when supplied; command is prepared below.
+- [x] Reassess Wave % after owner test verification; retain NOT BASELINED because authoritative Task AC denominators remain incomplete.
+- [x] Record exact owner test output, partition commands/module coverage and verification date in the owner-result reconciliation below.
 - [x] Record residual blockers, previously settled owner decisions and out-of-scope backlog.
 - [x] Preserve formal PARTIAL statuses; no Master Packet status change is justified at this stage, and append the coordinated Work Log entry.
 
@@ -64,7 +64,7 @@ Run once from the repository root in PowerShell after syncing the current `maste
 .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w2 src\tests\test_task017_model_constraints.py src\tests\test_stage1_database_integrity.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_migration_12_constraints.py src\tests\test_schema_integrity_parity.py src\tests\test_company_registration_ui.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_company_fiscal_calendar.py src\tests\test_company_fiscal_year.py src\tests\test_canonical_writer.py src\tests\test_excel_adapter.py src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_canonical_input.py src\tests\test_excel_source_reader.py src\tests\test_excel_template_catalog.py src\tests\test_excel_template_matching.py src\tests\test_canonical_ingestion_admission.py src\tests\test_template_catalog_repository.py src\tests\test_stage1_database_architecture.py
 ```
 
-The owner-run W1 result of 179 passed in 3092.75s (0 failures) is accepted only for the overlapping Task 001 modules listed above. The full W2 command below has not been reported as executed; its Company/Industry onboarding, fiscal-calendar, Excel adapter, admission, template and integration modules remain awaiting owner verification. The command does not supply owner-only installed-schema or catalog-data evidence. The agent did not run either command.
+The earlier W1 result of 179 passed remains historical reuse evidence only. The owner has now run all three W2 partitions below successfully: 116 + 84 + 124 = 324 passed, 0 failed, across all 19 contracted modules. This closes the W2 owner-test verification item. These tests do not supply owner-only installed-schema, catalog/data or representative workbook/revision evidence. The assistant did not run pytest.
 
 ## Evidence and changed files
 - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` §§4.3–4.5, Phase A Task 001/003/027 entries, §§9.223–9.228 and §9.86 (the §9.86 Task 027 reference is Canonical Forecast work and is not conflated with DB-AUD-006).
@@ -117,3 +117,21 @@ The owner ran the original consolidated 19-module command and supplied **323 pas
 The original suite is now represented by the three disjoint commands above (6 + 5 + 8 modules = 19). Owner must run the focused failing test after syncing, then run all three partitions. The assistant did not execute pytest. The partitions are safe to run concurrently only after confirming local fixture/external-resource isolation; separate basetemp directories alone do not guarantee full isolation.
 
 W2 remains **OPEN**. This test result does not satisfy Task 001's exhaustive source/installed-schema gates, Task 003's current catalog evidence, or Task 027's representative source/revision evidence. Existing Task statuses remain PARTIAL and Wave acceptance remains NOT BASELINED.
+
+
+## Owner-run W2 partition results — 2026-12-15
+
+The owner supplied the actual PowerShell output in `temp.md` for all three non-overlapping W2 partitions:
+
+| Partition | Modules | Result | Duration |
+|---|---:|---:|---:|
+| Part 1 — schema, migration lineage and architecture | 6 | **116 passed, 0 failed** | 6640.34s |
+| Part 2 — Company onboarding, fiscal calendar and canonical writer | 5 | **84 passed, 0 failed** | 4973.98s |
+| Part 3 — Excel ingestion, admission and template catalog | 8 | **124 passed, 0 failed** | 2509.46s |
+| **Total** | **19 unique modules** | **324 passed, 0 failed** | **14123.78s (3:55:23.78)** |
+
+All three commands completed successfully. The earlier consolidated attempt (323 passed, 1 failed) is superseded for current test acceptance by this complete post-fix partition run; its single stale migration-version assertion was corrected from 17 to 19 before the successful partition results. The owner ran the tests; the assistant did not execute pytest.
+
+**Disposition:** W2 owner test verification is complete and successful. Task 001's overlapping test evidence is refreshed by Part 1; Parts 2 and 3 provide successful regression evidence across the Company/fiscal-calendar/canonical-writer and Excel ingestion/template paths. This does not by itself close Tasks 001, 003 or 027: exhaustive schema/ORM/DDL/caller inventory and installed-schema evidence (001), complete catalog/caller and real catalog-state evidence (003), and production caller plus representative source/revision evidence (027) remain outstanding. Formal Task statuses remain PARTIAL. Wave acceptance remains NOT BASELINED because formal AC denominators are not fully established.
+
+The 19 modules are covered exactly once across the three supplied commands. No further rerun of these same partitions is requested.
