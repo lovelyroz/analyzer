@@ -1,74 +1,28 @@
-بازبینی ChatGPT در بیشتر موارد درست است و اصلاح‌هایش را می‌پذیرم. فقط در دو مورد دقیق نیست و یک ادعایش را نمی‌توانم تأیید کنم.
+(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w2 src\tests\test_task017_model_constraints.py src\tests\test_stage1_database_integrity.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_migration_12_constraints.py src\tests\test_schema_integrity_parity.py src\tests\test_company_registration_ui.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_company_fiscal_calendar.py src\tests\test_company_fiscal_year.py src\tests\test_canonical_writer.py src\tests\test_excel_adapter.py src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_canonical_input.py src\tests\test_excel_source_reader.py src\tests\test_excel_template_catalog.py src\tests\test_excel_template_matching.py src\tests\test_canonical_ingestion_admission.py src\tests\test_template_catalog_repository.py src\tests\test_stage1_database_architecture.py
+............................................................................................................. [ 33%]
+.......F..................................................................................................... [ 67%]
+..........................................................................................................    [100%]
+===================================================== FAILURES =====================================================
+_________________ test_company_registration_ui_commit_persists_company_binding_and_fiscal_calendar _________________
 
-## ارزیابی نکته‌به‌نکته
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001B5384BF140>
 
-| نکته | نظر من | اقدام |
-|---|---|---|
-| **۱. تداخل D1 تا D5** | درست است. شناسه‌های D1 تا D8 در Master Packet برای قراردادهای هشدار و Driver هستند و من آن‌ها را برای تصمیم‌های جدید دوباره به کار بردم. | شناسه‌ها را به `OD-01` تا `OD-06` تغییر می‌دهم. |
-| **۲. S1 آمادهٔ اجرا نیست** | عمدتاً درست است. برچسب «بدون ورودی مالک» با فرض «همهٔ رکوردها material» ناسازگار بود. دربارهٔ fingerprint هم حق با ایشان است: pin کردن Genesis فقط یک guard است، نه تضمین مطلق. اما لازم نیست دو پرامپت بشود؛ کافی است تأیید یک‌خطی تو پیش از ارسال بیاید. | S1 را به تأیید `OD-06` (تعریف material) مشروط می‌کنم و پیشرفت 029 را تا تطبیق با معیار رسمی تغییر نمی‌دهم. |
-| **۳. Task 027** | درست است، ولی من هم همین را گفته بودم: «کاندید است، تا تطبیق شواهد بسته نشود». | در S2 معیار 027 با guard و تست‌های بعد از S7-IMPLEMENT-065 تطبیق داده می‌شود. فقط تست‌های بعد از آن تاریخ معتبرند. |
-| **۴. S3 بزرگ است و 029 در سه موج آمده** | تا حدی درست است. تفکیک معیارهای 029 بین موج‌ها لازم بود. اما اگر زنجیره در یک مرز کد است، شکستن آن به چند پرامپت لزوماً بهتر نیست. | نگاشت معیار به موج را می‌نویسم و S3 را زنجیرهٔ مرحله‌دار می‌کنم. تصمیم دو یا سه پرامپت بودنش بعد از آمدن `OD-01` گرفته می‌شود. |
-| **۵. ثبت شکاف ≠ PASS** | جزئی درست و جزئی نادرست. متن رسمی EXIT-004 می‌گوید «یا مسیر با تست اثبات شود، یا شکاف و اثر و تصمیم مالک صریحاً ثبت شود، بدون ادعای تکمیل زنجیره». پس ثبت شکاف طبق خود معیار می‌تواند کافی باشد. اما Taskهای 020 و 032 و 036 در این حالت DONE نمی‌شوند. | این تفکیک را صریح می‌نویسم و تصمیم نهایی با reconcile است. |
-| **۶. وضعیت W1** | بخشی را نمی‌توانم تأیید کنم. | پایین توضیح می‌دهم. |
+    def test_company_registration_ui_commit_persists_company_binding_and_fiscal_calendar(monkeypatch):
+        from sqlalchemy import create_engine, select
+        from sqlalchemy.orm import Session, sessionmaker
 
-## دربارهٔ W1
+        from src.migrations.runner import MigrationRunner
+        from src.models.canonical import CanonicalCompanyFiscalCalendar, CanonicalIdentityBinding
+        from src.models.entity import Company, Industry
 
-ChatGPT می‌گوید مخزن اصلاح شده و «تست هدفمند قبلاً موفق شده» است. من به مخزن دسترسی ندارم و گزارشی از تو دربارهٔ آن در این گفتگو ندیده‌ام، پس نمی‌توانم آن را تأیید کنم. تشخیص من هم از ابتدا محتاطانه بود. علتی که ایشان می‌گوید، یعنی migration ۱۹ از قبل اجراشده ثبت می‌شود و دیگر دوباره اجرا نمی‌شود، با چیزی که من گفتم تفاوت اساسی ندارد.
+        engine = create_engine("sqlite:///:memory:")
+>       assert MigrationRunner(engine).upgrade() == 17
+E       AssertionError: assert 19 == 17
+E        +  where 19 = upgrade()
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001B5386A4D70>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x000001B5386A4D70> = <class 'src.migrations.runner.MigrationRunner'>(Engine(sqlite:///:memory:))
 
-نتیجهٔ عملی با نظر ایشان یکی است: پیشنهاد پرامپت اصلاحی را پس می‌گیرم. اول خودت کل فرمان W1 را دوباره اجرا کن و فقط اگر شکست جدیدی دیدی، برای همان یک پرامپت بنویس:
-
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w1b src\tests\test_schema_integrity_parity.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_stage1_database_integrity.py src\tests\test_task017_model_constraints.py src\tests\test_canonical_writer.py src\tests\test_template_catalog_repository.py
-```
-
-اجرای قبلی حدود ۵۲ دقیقه طول کشیده بود، پس زمان کافی در نظر بگیر.
-
-## نسخهٔ اصلاح‌شدهٔ طرح (v2)
-
-**شناسه‌های تصمیم مالک:**
-
-| شناسه | موضوع | بازکنندهٔ |
-|---|---|---|
-| OD-01 | قرارداد EPS: هویت، مبنای دوره، TTM، تأیید A41 | 023، 024، 022 |
-| OD-02 | قرارداد publication/availability قیمت بازار | 024، 052 |
-| OD-03 | قرارداد evidence تاریخ مؤثر، و وجود یا نبود vintage و calibration واقعی | سه معیار 029 |
-| OD-04 | فرمول‌های sector-specific برای D6: تأیید یا deferred رسمی | یک معیار 030 |
-| OD-05 | مسیر تولیدی تا Stage 9: ساخت coordinator یا ثبت شکاف | 020، 032، 036، EXIT-004 |
-| OD-06 | تعریف «material» برای پارامترها (آیا همهٔ رکوردها material‌اند؟) | معیار نسخهٔ immutable در 029 |
-
-**نگاشت پنج معیار باقی‌ماندهٔ 029 به موج‌ها:**
-
-| معیار | موج | وابسته به |
-|---|---|---|
-| نسخهٔ immutable برای تغییر مؤثر | S1 | OD-06 |
-| اعمال runtime برای evidence تاریخ و anti-backdating | S4 | OD-03 |
-| vintageهای اصیل | S4 | OD-03 (شاهد واقعی) |
-| شواهد calibration/validation | S4 | OD-03 (شاهد واقعی) |
-| provenance و اعتبارسنجی زمانی Benchmark P/E | S3 | OD-01 و OD-02 |
-
-**موج‌ها:**
-
-| موج | محتوا | شرط شروع |
-|---|---|---|
-| **S0** | تصمیم‌های OD-01 تا OD-06 و ثبت آن‌ها | بدون شرط |
-| **S1** | 029: نسخهٔ immutable برای تغییر مؤثر | تأیید OD-06 |
-| **S2** | تطبیق رسمی 027، 053-10، 021 | بدون شرط |
-| **S3** | زنجیرهٔ OA1: EPS ← candidate ← P/E ← تست | OD-01 و OD-02 + آمادگی Database |
-| **S4** | سه معیار شواهدی 029 | OD-03 |
-| **S5** | 020، 032، 036 و EXIT-004 | OD-05 |
-| **S6** | 038، 033، 037، 034، 039 و EXIT | پایان S3 تا S5 |
-
-- **S2:** هر Task که به DONE برگردد فقط با تطبیق مستند و بدون تغییر دستی وضعیت.
-- **S3 (ترتیب داخلی):** ۱) قرارداد EPS ۲) انتخاب candidateها ۳) محاسبه و تست. تا OD-01 و OD-02 نیامده، به agent داده نمی‌شود.
-- **S5:** Taskهای 020 و 032 و 036 BLOCKED می‌مانند مگر مسیر واقعی با تست اثبات شود. ثبت شکاف فقط می‌تواند EXIT-004 را برآورده کند، آن هم با تصمیم reconcile.
-- **S6:** بازنگری نهایی engine آخرین کار فنی است (R-06).
-
-**تعداد پرامپت:** تقریباً بدون تغییر، حدود ۱۴ تا ۱۶. اگر S3 دو مرحله‌ای شود، یکی اضافه می‌شود.
-
-## یک هشدار دربارهٔ چرخهٔ بازبینی
-
-این ششمین دور «ساخت و بازبینی طرح» است و پروتکل خودمان یک دور بازبینی را مجاز می‌داند. ایرادهای ChatGPT همه به یکی از سه دسته می‌خورند: نام‌گذاری، دقت جملات، یا وضعیت W1. هیچ‌کدام معماری موج‌ها را عوض نمی‌کند.
-
-پیشنهادم این است که v2 را همین‌جا فریز کنی و دور تازه‌ای از بازبینی طرح شروع نکنی. آزمون واقعی طرح، تصمیم‌های OD-01 تا OD-06 است، نه بازخوانی بیشتر متن.
-
-اگر موافقی، گام بعد Contract کامل **S0** (بستهٔ تصمیم مالک) است. برای هر OD گزینه‌ها، اثر هر گزینه و وابستگی به Database را می‌نویسم تا تو فقط انتخاب کنی. اگر می‌خواهی اول W1 را دوباره اجرا کنی، S0 و W1 مستقل‌اند و همزمان پیش می‌روند.
+src\tests\test_company_registration_ui.py:39: AssertionError
+============================================= short test summary info ==============================================
+FAILED src/tests/test_company_registration_ui.py::test_company_registration_ui_commit_persists_company_binding_and_fiscal_calendar - AssertionError: assert 19 == 17
+1 failed, 323 passed in 4613.62s (1:16:53)
