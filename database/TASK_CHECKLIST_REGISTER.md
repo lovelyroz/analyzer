@@ -24,7 +24,7 @@
 - [x] Reused existing Packages A/B and final consolidation decision; retained formal PARTIAL status.
 - [x] Updated Package A/B and final consolidation to clean v1–19 / historical-v9 v10–20; corrected Migration10/11 vs Migration12/13 Jalali enforcement attribution.
 - [x] Reconciled current Task013 F-02 six-case direct-SQL matrix, F-03 defaults parity and F-04 Jalali tests across the supported schema fixtures.
-- [ ] Obtain owner-run result for the expanded test matrix; the earlier 13-pass run predates these additions.
+- [x] Obtain owner-run result for the expanded Task 001 parity/lineage matrix: included in the owner's consolidated W1 run, **179 passed in 3092.75s; 0 failed** (2026-12-14). This evidence covers the four Task 001 overlap modules; the full W2 command remains pending.
 - [ ] Complete exhaustive FK/unique/check/index inventory and exact ORM ↔ DDL crosswalk for both lineages.
 - [ ] Complete read/write/import/caller/downstream inventory, including remaining FX and dynamic references.
 - [ ] Obtain owner-supplied read-only installed-schema evidence for each relevant environment.
