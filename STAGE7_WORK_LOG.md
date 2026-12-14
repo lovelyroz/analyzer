@@ -113,3 +113,14 @@
 **Remaining risks/blockers:** The behavior is not test-verified until the owner reruns the suite. Exact-key selection intentionally says nothing about historical validity; callers must not interpret `effective_from` as proof. Task 029 / S7-T007 remains PARTIAL pending test evidence and official review.
 
 **Proposed Master Packet reconciliation:** None in this work log. Do not change official status until the owner supplies the new run and ChatGPT reviews it.
+
+## S2 Evidence & Status Reconciliation — 2026-12-14
+
+**Scope:** 027 / S7-T018, 021 / S7-TEST-005, and operation 053-10; report-only reconciliation.
+
+- Audited the public `historical_pe_values` path, Engine eligibility behavior, Valuation/Decision service forwarding, current valuation tests, OA1.7, and active Stage 5 runtime-output contract.
+- Task 027 remains formally BLOCKED: unsupported numeric benchmarks are excluded from authoritative valuation and the owner reported 131 passed for `test_stage7_valuation.py`, but source-backed historical P/E calculation remains absent behind the Task 023/024 EPS and temporal-selection contract. The service-interface suite has no current-revision owner result in this batch.
+- Task 021 remains formally OPEN. Master lists five OA1 areas but does not state a separate Outcome or detailed AC set. Current tests cover market-date warnings, fail-closed unsupported benchmark inputs, and Industry non-dependence; historical Forward P/E generation and complete-input fallback remain absent/blocked.
+- Operation 053-10 is DONE for documentation alignment: current Stage 7 OA1.7 agrees with active Stage 5 runtime-only output contract; implementation remediation 054–057 is separately recorded DONE, while lack of a production caller/E2E remains distinct.
+- Updated S2 entries in `stage7/STAGE7_TASK_CHECKLIST_REGISTER.md`, created `stage7/reports/S2_EVIDENCE_STATUS_RECONCILIATION_V1.md`, and superseded stale Master Packet notes for Task 027 evidence and 053-10 closure. Formal status of 021/027 did not change; Task 053 remains DONE. Current State required no correction.
+- No code, tests, database, migration, or schema files were changed. No pytest or migration was run by the agent. Owner-run command is recorded in the report.

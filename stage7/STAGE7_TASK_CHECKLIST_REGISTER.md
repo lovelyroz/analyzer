@@ -19,11 +19,11 @@
 | Task | شناسه | وضعیت مبنا | Wave | یادداشت کنترلی |
 |---|---|---|---|---|
 | 020 | S7 production path | مطابق Master Packet | S5 | شکاف ثبت‌شده به‌تنهایی Task را DONE نمی‌کند |
-| 021 | Stage 7 related task | مطابق Master Packet | S2 | فقط reconciliation مگر AC باز اجرای جدید بخواهد |
+| 021 | S7-TEST-005 | OPEN | S2 | فهرست حوزه‌ها در Master آمده، اما Outcome/AC مستقل و دقیق ثبت نشده؛ حوزه‌های موجود و شواهد در گزارش S2 تفکیک شده‌اند |
 | 022 | S7 dependency | BLOCKED در مبنای قبلی؛ refresh لازم | S3-B | dependency candidate contract |
 | 023 | EPS identity/period | BLOCKED در مبنای قبلی؛ refresh لازم | S3-A | OD-01 |
 | 024 | integrated candidate selection | BLOCKED در مبنای قبلی؛ refresh لازم | S3-B | OD-01/02، temporal pairing و fallback |
-| 027 | legacy-input guard reconciliation | BLOCKED در مبنای قبلی؛ refresh لازم | S2 | guard پس از S7-IMPLEMENT-065 فقط candidate evidence |
+| 027 | S7-T018 | BLOCKED | S2 | guard و آزمون fail-closed در سورس فعلی دیده می‌شوند؛ مسیر محاسبهٔ منبع‌دار تاریخی و قرارداد EPS/زمانی هنوز مسدود است |
 | 029 | S7-T007 | PARTIAL 3/8 | S1 + S4 | پنج AC باز؛ هر AC جداگانه ردیابی شود |
 | 030 | S7-T008 | PARTIAL 6/8 | S3-C + S6 | D1–D8 محفوظ؛ OA1.5 و D6 محدودیت دارند |
 | 031 | S7-T009 | DONE | carry-forward | audit DONE ≠ production E2E |
@@ -52,7 +52,8 @@
 D1–D5 در قرارداد Task 030 deferred/inactive هستند؛ شناسه‌های تصمیم مالک جدید با OD-01 تا OD-06 نوشته شوند تا collision رخ ندهد.
 
 ## Reconciliation guardها
-- [ ] Task 027: تطبیق دقیق AC با guard رد `historical_pe_values` و تست‌های پس از S7-IMPLEMENT-065؛ اجرای تست توسط مالک و خروجی ثبت شود.
-- [ ] Task 053 / 053-10: cross-reference شواهد DONE؛ بدون بازگشایی.
+- [x] Task 027 / S7-T018: reconciliation سورس/آزمون انجام شد؛ نتیجهٔ ACها و محدودیت شواهد در `stage7/reports/S2_EVIDENCE_STATUS_RECONCILIATION_V1.md` ثبت شد. وضعیت رسمی BLOCKED حفظ می‌شود.
+- [x] Task 021 / S7-TEST-005: حوزه‌های OA1 و تست‌های موجود تطبیق داده شدند؛ نبود Outcome/AC رسمی تفصیلی و شکاف‌های اجرا در گزارش S2 ثبت شد. وضعیت رسمی OPEN حفظ می‌شود.
+- [x] Task 053 / S7-T025 / 053-10: OA1.7 جاری Stage 7 با قرارداد فعال Stage 5 هم‌راستا است؛ تفکیک مستندات از remediation اجرایی و محدودیت‌های تاریخی در گزارش S2 ثبت شد. DONE حفظ می‌شود.
 - [ ] Task 031: audit DONE؛ از آن به‌عنوان evidence برای E2E استفاده نشود.
 - [ ] EXIT-004: اگر مسیر واقعی اثبات نشد، شکاف + اثر + تصمیم لازم مالک ثبت شود؛ این فقط معیار خروج 043 را پوشش می‌دهد، نه Taskهای E2E مستقل.

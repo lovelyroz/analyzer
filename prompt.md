@@ -1,261 +1,265 @@
-# Execution Prompt — Task 013 / DB-MIG-003
-## Outcome: Database Integrity Parity — Corrected Pilot
+# STAGE 7 — S2 EVIDENCE & STATUS RECONCILIATION
+## Single Execution Prompt — Report-only / No Production Changes
 
-You are working in the `lovelyroz/analyzer` repository, Database project.
+Repository: `lovelyroz/analyzer`  
+Branch: `master`  
+Wave: `S2`  
+Mode: Read-only source audit + documentation reconciliation  
+Tasks: `027 / S7-T018`, `021 / S7-TEST-005`, `053-10`  
+Authority: `STAGE7_MASTER_WORKING_PACKET.md`
 
-Complete the independently achievable parts of this outcome in one pass. Do not split the work into micro-tasks, do not ask routine questions, and do not stop after inspection.
+---
 
-The goal is to correct real ORM/database integrity mismatches, add direct-SQL regression coverage, and report any issue that cannot safely be resolved under the existing migration policy.
+## 1. Mission
 
-## 1. Repository and safety rules
+Execute the complete S2 reconciliation in one coherent pass.
 
-1. Work only inside the `analyzer` repository.
-2. First inspect the current branch, HEAD and working-tree status. Preserve all existing user changes.
-3. Never commit, push, merge, reset, or discard files.
-4. Never open, inspect, migrate, modify, or connect to:
-   - `tehran_stock.db`
-   - Any production, local operational, backup, staging, or recovery database.
-5. Use only disposable SQLite databases created by test fixtures (`tmp_path` or in-memory).
-6. Do not run pytest or execute migrations. The owner will run the tests manually.
-7. Do not change official Task statuses, dashboard percentages, the Master Packet, or `WORKFLOW_RULES.md`.
-8. Do not create additional planning or audit documents.
-9. Do not weaken existing assertions to make tests pass.
+The objective is to establish, with direct repository evidence, the current implementation and verification status of:
 
-## 2. Authority and current migration versions
+1. Task 027 — rejection of precomputed Historical P/E values without underlying source observations and provenance.
+2. Task 021 — OA1 test verification and its remaining executable scope.
+3. Operation 053-10 — reconciliation of the OA1.7 cross-document statement between Stage 5 and Stage 7.
 
-Read these sources before implementation:
+This is a reconciliation task, not a new implementation wave.
 
-- `12_Database_Architecture_V1.1.md`, especially §15 Migration Policy.
-- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`, Task 013.
-- `database/DATABASE_CURRENT_STATE.md`.
-- `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`
-- `database/reports/DB_AUD_001_TEST_COVERAGE_RISK_MATRIX_V1.md`
-- `database/reports/DB_AUD_001_FINAL_CONSOLIDATION_AND_CLOSURE_DECISION_V1.md`
-- `database/reports/DB_MIG_003_ORM_MIGRATION_SCHEMA_ALIGNMENT_AUDIT.md`
+Do not create new Task IDs, redefine existing Acceptance Criteria, invent financial semantics, or reopen completed work without reproducible contradictory evidence.
 
-The source-defined current lineages are:
+## 2. Mandatory authority and reading order
 
-- Clean lineage: versions 1–18.
-- Historical-v9 continuation: versions 10–19.
+Read the current versions on `master` before making any conclusion:
 
-If a new migration is genuinely required, the next versions are:
+1. `STAGE7_MASTER_WORKING_PACKET.md`
+2. `07_Stage7_Valuation.md`
+3. `05_Stage5_Forecast_Engine.md`
+4. `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
+5. `stage7/STAGE7_EXECUTION_CONTROL_PROTOCOL_V1.md`
+6. `stage7/STAGE7_CURRENT_STATE.md`
+7. `stage7/STAGE7_TASK_CHECKLIST_REGISTER.md`
+8. `STAGE7_COMPLETED_CHECKLIST.md`
+9. Relevant existing reports and work-log entries for Tasks 027, 021 and 053.
 
-- Clean: 19.
-- Historical-v9: 20.
+The Master Packet is the sole authority for Task identity, Outcome, AC, dependency and formal status. Extract the exact current Outcome and every AC for each applicable Task. Do not substitute a paraphrase for the authoritative wording.
 
-Do not assume that these source versions establish the version of any installed database.
+If the current Master Packet differs from the baseline descriptions in this prompt, follow the Master Packet and document the discrepancy.
 
-Existing migration identifiers and already-applied migration behavior must remain immutable. New schema changes must be forward-only and additive.
+## 3. Workstream A — Task 027 / S7-T018
 
-## 3. Finding F-01 — Missing foreign keys in Migration 2
+Historical evidence identifies implementation change `S7-IMPLEMENT-065`:
 
-The audit identifies three legacy columns added by Migration 2 without the foreign keys declared in ORM metadata:
+- `ValuationEngine.calculate_valuation` rejects non-None values supplied through legacy `historical_pe_values`.
+- Regression cases were added for numeric, mixed, malformed and NaN inputs.
+- The historical numeric sequence must not remain a silent fallback for active Target P/E calculation.
 
-- `financial_metrics.parent_metric_id` → `financial_metrics.metric_id`, `ON DELETE SET NULL`
-- `normalized_financial_facts.raw_fact_id` → `raw_financial_facts.raw_fact_id`
-- `normalized_financial_facts.mapping_decision_id` → `mapping_decisions.mapping_decision_id`
+Verify the current source directly.
 
-### Required disposition
+Inspect at minimum:
 
-Do not modify Migration 2.
+- `src/valuation/engine.py`
+- All public valuation service and API boundaries that can pass Historical P/E values.
+- All references to `historical_pe_values`.
+- Relevant tests in `src/tests/test_stage7_valuation.py` and any other directly relevant test modules.
+- Callers, adapters, schemas and compatibility layers that could bypass the guard.
 
-Do not pretend that triggers are equivalent to actual foreign keys. The required behavior includes actual SQLite foreign-key metadata and enforcement.
+Required questions:
 
-SQLite cannot add a real foreign key to an existing column using ordinary `ALTER TABLE ADD COLUMN`; a table rebuild is required.
+A. Does every reachable public calculation path reject unproven precomputed P/E input?
 
-A new migration applied to current databases would also affect databases that already passed Migration 2. The original pilot explicitly excludes retrofitting those databases.
+B. Is the rejection performed before the value can influence Target P/E, relative assessment, median calculation or any other active valuation result?
 
-Therefore:
+C. Can a caller bypass the guard through another argument, adapter, alternate engine method, legacy compatibility route or service?
 
-- Verify the exact limitation against the current migration runner and SQLite implementation.
-- Do not rebuild tables or rewrite data.
-- Do not edit Migration 2.
-- Do not introduce a new migration that silently retrofits already-migrated databases.
-- Mark F-01 as `BLOCKED — OWNER DECISION REQUIRED` if no solution satisfies the existing migration policy and scope.
-- Explain precisely what future owner decision or separately approved migration design would be required.
+D. Are malformed, non-finite, mixed and ordinary numeric inputs covered?
 
-Do not let F-01 prevent completion of the independent work below.
+E. Are valid source-backed observations supported by a distinct, provenance-bearing contract, or is that contract still absent?
 
-## 4. Finding F-02 — NULL bypasses in CHECK constraints
+F. Do existing tests prove the exact formal AC, or only the local engine behavior?
 
-The audit identifies five CHECK categories covering six invalid NULL variants:
+G. Are tests authored but not executed by the owner? Record this distinction explicitly.
 
-1. `INSTANT` with `months_length = NULL`.
-2. `DURATION` with `duration_basis = NULL`.
-3. `ZERO_FALLBACK` with `value_integer = NULL`.
-4. `INDUSTRY` scope with `industry_code = NULL`.
-5. `APPROVED` with `approved_by = NULL`.
-6. `RETIRED` with `retired_by = NULL`.
+Deliver an AC-to-evidence matrix:
 
-SQLite CHECK expressions that evaluate to NULL/UNKNOWN may pass. Verify every case against the actual model declarations and migration-created schema. Do not assume the audit report is automatically correct.
+`AC | exact requirement | source evidence | test evidence | gap | disposition`
 
-### Required implementation
+Use only these dispositions:
 
-- Correct ORM metadata CHECK expressions so invalid NULL combinations are explicitly rejected.
-- Preserve valid existing semantics.
-- For migration-created schemas, use additive database guards (prefer triggers following the existing Migration 12 pattern) if the existing CHECK constraints cannot be changed safely.
-- If a new migration is needed, add no more than one forward-only migration per lineage: clean 19 and historical-v9 20.
-- Reuse a common implementation where appropriate, but register the correct lineage-specific migration names.
-- Before installing guards, check existing rows for violations.
-- If violations exist, fail closed before installing any guard. Do not rewrite, delete, or silently normalize rows.
-- Ensure repeated migration execution is idempotent.
+- PASS — directly supported by implementation and required verification evidence.
+- PARTIAL — some, but not all, requirements are supported.
+- NOT EVIDENCED — no adequate evidence.
+- BLOCKED — a genuine dependency prevents completion.
 
-### Required tests
+Do not mark Task 027 DONE merely because the guard exists.
 
-Create direct-SQL INSERT and UPDATE tests for all six NULL variants.
+Do not invent an EPS observation contract or historical P/E calculation.
 
-For UPDATE, start with an otherwise valid row and change only the targeted operand to NULL.
+## 4. Workstream B — Task 021 / S7-TEST-005
 
-Verify that rejection comes from the intended database guard, not an unrelated NOT NULL, FK, or other constraint.
+Extract the exact Task 021 Outcome and AC from the current Master Packet.
 
-Test:
-- Clean final lineage.
-- Historical-v9 final lineage.
-- Metadata-created schema wherever the relevant table is created from ORM metadata.
+The historical scope identifies these OA1 test areas:
 
-Also verify valid controls, including:
+- Same-company historical Forward P/E.
+- Complete-input fallback.
+- Market-price date warning.
+- Rejection of precomputed P/E without provenance.
+- No dependency on Industry P/E.
 
-- INSTANT with zero months.
-- DURATION with each allowed basis.
-- ZERO_FALLBACK with integer zero.
-- REPORTED_NULL with NULL value.
-- Valid COMPANY and BANK/INDUSTRY scopes.
-- APPROVED and RETIRED rows with valid actors.
+Audit the current tests and implementation for each area.
 
-## 5. Finding F-03 — `canonical_approvals` server defaults
+For each test area, report:
 
-The current source indicates:
+1. Exact test file and test function names.
+2. The production behavior the test exercises.
+3. Whether the test is currently present.
+4. Whether it exercises the current implementation revision.
+5. Whether it depends on synthetic or unsupported data assumptions.
+6. Whether the corresponding production feature is implemented, blocked or absent.
+7. Whether the owner has supplied a valid test execution result for the current revision.
 
-- Migration-created `canonical_approvals` has server defaults:
-  - `is_active = 1`
-  - `scope_json = '{}'`
-- ORM metadata currently uses client-side defaults without matching server defaults.
+Do not treat a test name or a passing historical test result as proof of the current formal AC.
 
-### Required implementation
+Do not create new financial formulas, EPS period rules, completeness rules, fallback semantics or PIT assumptions.
 
-Align ORM metadata with the existing migration contract.
+Where Task 021 depends on blocked Tasks 022–024 or the missing EPS/temporal contract, distinguish:
 
-Preserve the client-side defaults needed by normal ORM inserts, but also declare matching SQLAlchemy `server_default` values.
+- tests that can be executed now;
+- tests that can verify existing fail-closed behavior;
+- tests that cannot be meaningfully accepted until their dependency is resolved.
 
-Do not change the established migration defaults.
+Provide one consolidated owner-run pytest command only if the current source and test inventory justify it. Do not run tests yourself.
 
-### Required tests
+## 5. Workstream C — Operation 053-10
 
-Compare metadata-created and migration-created schemas.
+Read the current complete relevant sections of:
 
-Using raw SQL INSERT statements that omit `is_active` and `scope_json`, verify that both schema paths produce identical values.
+- `07_Stage7_Valuation.md` — OA1.7 and its surrounding context.
+- `05_Stage5_Forecast_Engine.md` — sections governing Forecast versioning, persistence, runtime output and auditability.
 
-Verify that existing rows are unaffected and ordinary ORM writes continue to behave correctly.
+The historical operation requires:
 
-Do not add a migration if the existing migration-created schema already has the correct server defaults.
+- Remove any obsolete statement claiming that a documentation conflict remains when the two current documents are already aligned.
+- Preserve the separate, unresolved distinction between documentation alignment and implementation/runtime architecture.
+- Do not imply that production write paths, schema, repository or runtime consumer issues are resolved unless the current evidence proves that.
 
-## 6. Finding F-04 — Historical-v9 Jalali direct-SQL parity
+Determine whether 053-10 is:
 
-The previous pilot described this as a missing historical-lineage guard.
+- DONE — current documents are aligned and the required distinction is explicit.
+- PARTIAL — one or more corrections remain.
+- NOT DONE — the original conflict remains.
 
-The audit evidence indicates that Migration 12 and its historical-v9 counterpart may already install the required Jalali triggers. Therefore, do not assume that an implementation defect exists.
+If DONE, identify the exact current passages that prove closure.
 
-### Required work
+If PARTIAL or NOT DONE, provide the smallest exact documentation correction required.
 
-Inspect the actual clean and historical-v9 migration functions and their resulting trigger definitions.
+Do not modify production code, schema, migrations or tests.
 
-Add behavioral direct-SQL tests for the historical-v9 final schema covering both `market_daily` and `fx_rates`:
+## 6. Cross-workstream consistency
 
-- Incomplete Jalali tuple.
-- Impossible Jalali date.
-- Leap-year boundary.
-- Invalid INSERT.
-- Invalid UPDATE.
+Check that conclusions for 027 and 021 do not contradict:
 
-Compare the rejection behavior with the clean lineage.
+- OA1.1–OA1.5.
+- The current Stage 7 valuation contract.
+- The current Stage 5 runtime output contract.
+- Task 029 and Task 030 boundaries.
+- The dependency ordering in the Stage 7 Wave Execution Plan.
 
-If the existing historical triggers already provide equivalent enforcement, add the missing behavioral tests without creating another migration.
+Explicitly preserve these constraints:
 
-Only add a migration if a real enforcement gap is demonstrated by source and tests.
+- No unproven historical P/E values may influence active valuation.
+- No Industry P/E fallback may be reintroduced.
+- No EPS identity, TTM basis, publication time or temporal pairing rule may be invented.
+- No full PIT or historical-vintage claim may be made without actual evidence.
+- Task 053/053-10 must not be confused with Tasks 054–057 or production E2E completion.
+- DONE Tasks must not be reopened merely to make the checklist look consistent.
 
-## 7. Migration and regression requirements
+## 7. Documentation deliverables
 
-- Preserve all existing migration identifiers and previously applied migration behavior.
-- Never perform destructive table rebuilds for this pilot.
-- Do not rewrite or delete existing data.
-- If F-02 requires new migrations, keep them additive and forward-only.
-- Update `12_Database_Architecture_V1.1.md` §15 only if a new migration is actually added.
-- Update stale migration-version assertions in relevant focused tests to match the actual source-defined final versions (clean 18 / historical 19, or 19 / 20 if new migrations are added).
-- Do not weaken assertions or modify unrelated test behavior.
-- Do not fix unrelated Stage 7 valuation failures or expand the task scope.
+Create or update the following documentation only:
 
-The latest GitHub Actions run on the reviewed master revision reported:
+1. `stage7/reports/S2_EVIDENCE_STATUS_RECONCILIATION_V1.md`
+   - Full evidence report.
+   - Exact file paths, symbols, test names and relevant line references.
+   - AC-to-evidence matrices for each applicable Task.
+   - Findings, limitations and proposed dispositions.
+   - Exact owner-run test command, if applicable.
 
-`2551 passed, 16 failed, 35 errors`
+2. `stage7/STAGE7_TASK_CHECKLIST_REGISTER.md`
+   - Update only the S2 tracking entries.
+   - Preserve existing Task identities and historical evidence.
+   - Do not mark an AC complete without direct evidence.
 
-Several failures/errors concern stale migration-version assertions; six failures concern Stage 7 valuation parameter evidence. Treat this as pre-existing baseline evidence. Do not claim these failures were introduced or fixed by this task.
+3. `stage7/STAGE7_CURRENT_STATE.md`
+   - Update only if S2 establishes a verified status change or corrects a demonstrably stale statement.
+   - Do not copy unsupported dashboard values.
 
-Relevant existing test modules include:
+4. `STAGE7_WORK_LOG.md`
+   - Append one concise S2 execution entry.
+   - Record examined files, results, changes and remaining blockers.
 
-- `src/tests/test_migration_12_constraints.py`
-- `src/tests/test_historical_v9_recovery_lineage.py`
-- `src/tests/test_stage1_database_integrity.py`
-- `src/tests/test_task017_model_constraints.py`
-- `src/tests/test_canonical_writer.py`
-- `src/tests/test_template_catalog_repository.py`
+5. `STAGE7_MASTER_WORKING_PACKET.md`
+   - Update only if the evidence conclusively justifies a formal Task status or AC reconciliation.
+   - Preserve exact Task IDs and authoritative AC wording.
+   - If the evidence does not justify a status change, do not edit the formal status.
 
-Inspect and update only assertions that are genuinely stale because of the current migration lineage versions.
+If a target file does not exist, do not silently create an alternative filename. Record the missing path and follow the repository's established report conventions.
 
-## 8. New test module and owner command
+## 8. Strict scope restrictions
 
-Put the new consolidated direct-SQL tests in one focused module:
+PROHIBITED:
 
-`src/tests/test_schema_integrity_parity.py`
+- Production source-code modifications.
+- Test modifications.
+- Database, migration or schema changes.
+- New financial formulas or model parameters.
+- New Task IDs or Acceptance Criteria.
+- Reopening DONE Tasks without reproducible regression evidence.
+- Running pytest or migrations.
+- Committing, pushing or creating a branch.
+- Editing `WORKFLOW_RULES.md`.
+- Editing unrelated documentation.
+- Claiming that a test passed unless an owner-supplied result for the relevant revision exists.
 
-Reuse existing fixtures where possible. Avoid duplicating large fixture implementations.
+This is a report-only reconciliation batch. Documentation edits are allowed only within Section 7.
 
-Do not execute pytest.
+## 9. Final report format
 
-Provide this exact owner command, adjusted only if additional focused modules are strictly necessary:
+The final response must contain:
 
-```powershell
-.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task013_integrity src\tests\test_schema_integrity_parity.py src\tests\test_migration_12_constraints.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_stage1_database_integrity.py src\tests\test_task017_model_constraints.py src\tests\test_canonical_writer.py src\tests\test_template_catalog_repository.py
-```
+### A. Executive result
+One paragraph stating whether S2 is complete and what remains blocked.
 
-## 9. Final acceptance report
+### B. Task disposition
 
-Return one concise report with:
+| Task / operation | Formal status before | Evidence result | Proposed status | Reason |
+|---|---|---|---|---|
 
-### A. Acceptance matrix
+### C. Acceptance matrix
+Every AC must be individually accounted for.
 
-| Criterion | Required disposition |
-|---|---|
-| AC1 / F-01 | DONE only if genuinely solved within policy; otherwise BLOCKED with exact technical reason |
-| AC2 / F-02 | Implementation and test coverage status for all six NULL variants |
-| AC3 / F-03 | Metadata and migration default parity evidence |
-| AC4 / F-04 | Historical-v9 behavioral parity evidence |
-| AC5 | Migration lineage integrity and regression-test changes |
-| AC6 | Final evidence-based disposition of F-01 through F-04 |
+### D. Test verification
+Separate authored tests, owner-executed tests and unverified tests.
 
-Do not mark tests as passed because they were not executed.
+### E. Documentation changes
+Exact paths and concise description of each change.
 
-### B. Changed files
+### F. Remaining blockers
+Only genuine unresolved dependencies or missing evidence.
 
-List every changed file and briefly explain its purpose.
+### G. Owner action
+Provide one consolidated command if a current-revision test run is needed. State clearly that the owner must execute it.
 
-Confirm that no files outside the authorized scope were changed.
+### H. Scope compliance
+Explicitly confirm that no production source, tests, database, migrations or schema were changed, and that no tests were run by the agent.
 
-### C. Migration details
+## 10. Completion rule
 
-If migrations were added, state their exact names, versions, lineage and purpose.
+S2 is complete only when:
 
-If no migration was added, state why.
+- All three workstreams have been inspected against current repository state.
+- Every applicable AC has an evidence-backed disposition.
+- Conflicting historical statements have been reconciled or explicitly recorded as unresolved.
+- Documentation deliverables are updated where justified.
+- No unsupported Task closure or progress percentage is claimed.
 
-### D. Owner verification
+A report that merely repeats previous findings is not an acceptable S2 result.
 
-Provide the exact pytest command and explicitly state:
-
-`Tests were not run by the agent. Owner execution is pending.`
-
-### E. Remaining blocker
-
-If F-01 remains blocked, explain the minimum separate owner decision required to proceed safely.
-
-Do not change Task 013's official PARTIAL status. This pilot is an implementation outcome within Task 013, not formal closure of the parent task.
-
-Complete all independently achievable work in this pass. Do not manufacture a solution for a blocked requirement.
+Execute the entire batch in one pass. Do not stop after discovery and request another prompt for ordinary reconciliation work.
