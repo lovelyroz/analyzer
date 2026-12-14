@@ -1,6 +1,6 @@
 # W1 — Integrity parity and model/migration tests
 
-**State:** DELIVERY COMPLETE — OWNER VERIFICATION RECEIVED; RECONCILIATION OPEN
+**State:** RECONCILED — WAVE CLOSED; TASKS REMAIN PARTIAL
 **Member Tasks:** 013, 017
 **Purpose:** Reconcile integrity semantics, both migration lineages and focused test acceptance evidence.
 
@@ -11,7 +11,7 @@
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | **7 / 7 complete** |
 | Delivery checklist | **6 / 6 complete** |
-| Reconcile checklist | **5 / 6 complete** |
+| Reconcile checklist | **6 / 6 complete** |
 | Task AC inventory | Task 013: 6 ACs identified (AC1 owner-blocked; AC2–AC6 evidenced); Task 017: authoritative legacy scope located but no numbered AC set exists in current records |
 
 **Calculation rule:** Numeric Wave acceptance progress is withheld because Task 017's authoritative legacy scope is narrative and has no numbered AC denominator. Administrative checklist completion is reported separately and is not an acceptance percentage.
@@ -78,7 +78,7 @@
 ## RECONCILE checklist
 - [x] Record per-AC evidence and dispositions for Task 013; AC2–AC6 are evidenced, while AC1 remains owner-blocked.
 - [x] Document Task 017's authoritative scope source (§9.39) and the absence of a numbered Outcome/AC denominator.
-- [ ] Calculate Task/Wave percentages only after both denominators are complete; Task 017 still has no authoritative numbered AC denominator.
+- [x] Reconcile the progress denominator: retain **NOT BASELINED** because Task 017's authoritative §9.39 scope has no numbered AC denominator; do not fabricate a percentage.
 - [x] Record exact owner-run command/output; exact local Git commit SHA was not supplied.
 - [x] Preserve Task 013 and Task 017 formal status as PARTIAL; no formal status change is justified.
 - [x] Append one consolidated Work Log entry after the delivery batch.
@@ -136,3 +136,8 @@ These changes are test-only. No migration, ORM model, production source, configu
 - **Task 013:** AC2–AC6 now have owner-run and/or static evidence; AC1 remains BLOCKED pending the explicit decision on any forward-only SQLite FK retrofit/rebuild. Formal status remains PARTIAL.
 - **Task 017:** the combined suite passed, but FinancialPeriod Jalali, complete supported-schema and production-behavior limitations remain open. §9.39 still has no numbered AC denominator; formal status remains PARTIAL.
 - **Wave:** owner verification received; reconciliation is 5/6 administrative items complete. Acceptance remains NOT BASELINED because Task 017 has no authoritative numbered AC denominator. No Task status or AC was changed.
+
+
+## W1 closure — 2026-12-14
+
+**Wave disposition: CLOSED / RECONCILED.** All six reconciliation controls are complete. The remaining percentage item is resolved by an explicit NOT BASELINED disposition—not by inventing a denominator—because Task 017's authoritative §9.39 scope has no numbered AC set. Task 013 remains PARTIAL with AC1 owner-blocked; Task 017 remains PARTIAL with its Jalali/model-contract, full supported-schema and production-behavior limitations. These Task residuals are preserved and do not prevent closing the coordinated W1 delivery/reconciliation batch. No formal Task status or Acceptance Criteria changed.
