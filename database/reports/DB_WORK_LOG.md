@@ -1546,3 +1546,12 @@
 - **Formal status:** No Task status, Outcome or AC was changed. Wave closure means the coordinated work and evidence reconciliation are complete; it does not imply Task closure.
 - **Updated artifacts:** W1 report, Task Checklist Register, Database Current State, Master Working Packet and this Work Log.
 - **Safety:** Documentation-only. No tests, migrations, database access, schema or production code were executed or changed by the assistant.
+
+
+## DB-WL-084 — Reuse W1 owner verification evidence in W2 / Task 001 (2026-12-14)
+
+- **Wave / Task:** W2; Task 001 / DB-AUD-001.
+- **Evidence reused:** Owner-reported W1 consolidated result **179 passed in 3092.75s; 0 failed**. The command included `test_schema_integrity_parity.py`, `test_migration_12_constraints.py`, `test_historical_v9_recovery_lineage.py` and `test_stage1_database_integrity.py`, which are the Task 001 parity/lineage regression subset also present in the W2 command.
+- **Boundary:** This verifies only the overlapping Task 001 test subset. It is not evidence that the full W2 command ran; Company onboarding/fiscal calendar, Excel adapter/admission/template and related integration tests remain pending. Owner-only installed-schema, catalog and representative-source evidence also remains pending.
+- **Disposition:** Task 001's owner-run test checkbox is now evidenced; Task 001 remains PARTIAL. Task 003 and Task 027 remain PARTIAL. W2 remains open; no formal status or AC changed. No code, tests, database or migrations were run/changed by the assistant.
+- **Updated artifacts:** W2 report, Task Checklist Register, Master Working Packet §9.230, and this Work Log.
