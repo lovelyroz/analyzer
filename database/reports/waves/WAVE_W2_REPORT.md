@@ -87,3 +87,33 @@ The owner-run W1 result of 179 passed in 3092.75s (0 failures) is accepted only 
 ## W1 evidence reuse for Task 001 — 2026-12-14
 
 The owner supplied a successful consolidated W1 result: **179 passed in 3092.75s; zero failures**. Its command included the four Task 001 overlap modules: `test_schema_integrity_parity.py`, `test_migration_12_constraints.py`, `test_historical_v9_recovery_lineage.py`, and `test_stage1_database_integrity.py`. This closes the owner-run verification checkbox for that specific Task 001 test subset. It does **not** establish execution of the full W2 command, and does not close Task 001's exhaustive metadata/DDL/caller/installed-schema gates, Task 003's catalog/caller gates, or Task 027's representative-source and integration gates. Formal statuses remain PARTIAL; W2 remains open pending the full W2 owner verification and owner-only evidence.
+
+
+## Three-way parallel owner verification — 2026-12-14
+
+The original consolidated command remains as historical record. For the next verification, use these three non-overlapping partitions; together they cover all 19 original modules.
+
+Part 1 — schema, migration lineage and architecture (6 modules):
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w2_part1 src\tests\test_task017_model_constraints.py src\tests\test_stage1_database_integrity.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_migration_12_constraints.py src\tests\test_schema_integrity_parity.py src\tests\test_stage1_database_architecture.py
+```
+
+Part 2 — Company onboarding, fiscal calendar and canonical writer (5 modules):
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w2_part2 src\tests\test_company_registration_ui.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_company_fiscal_calendar.py src\tests\test_company_fiscal_year.py src\tests\test_canonical_writer.py
+```
+
+Part 3 — Excel ingestion, admission and template catalog (8 modules):
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w2_part3 src\tests\test_excel_adapter.py src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_canonical_input.py src\tests\test_excel_source_reader.py src\tests\test_excel_template_catalog.py src\tests\test_excel_template_matching.py src\tests\test_canonical_ingestion_admission.py src\tests\test_template_catalog_repository.py
+```
+
+Run each command in a separate PowerShell process. Parallel execution is appropriate only if local test fixtures and external resources are isolated; unique basetemp paths prevent pytest temporary-directory collisions but do not by themselves prove isolation of every shared resource.
+
+## Owner-run W2 result — 2026-12-14
+
+The owner ran the original consolidated 19-module command and supplied **323 passed, 1 failed, in 4613.62s (1:16:53)**. The sole failure was `test_company_registration_ui_commit_persists_company_binding_and_fiscal_calendar`: its assertion expected migration version 17 but `MigrationRunner.upgrade()` returned 19. Source inspection confirms the current clean-install migration list is versions 1–19, ending in `nullable_check_integrity_guards`; the test's expected value was stale. The test expectation has been updated to 19. This supplied run predates that test-only correction; no post-fix test result is yet available.
+
+The original suite is now represented by the three disjoint commands above (6 + 5 + 8 modules = 19). Owner must run the focused failing test after syncing, then run all three partitions. The assistant did not execute pytest. The partitions are safe to run concurrently only after confirming local fixture/external-resource isolation; separate basetemp directories alone do not guarantee full isolation.
+
+W2 remains **OPEN**. This test result does not satisfy Task 001's exhaustive source/installed-schema gates, Task 003's current catalog evidence, or Task 027's representative source/revision evidence. Existing Task statuses remain PARTIAL and Wave acceptance remains NOT BASELINED.
