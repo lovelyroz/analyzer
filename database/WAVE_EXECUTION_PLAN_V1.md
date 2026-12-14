@@ -34,6 +34,8 @@
 
 Default order: W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8. A later Wave may begin Discovery or collect owner inputs earlier only when its dependencies permit; Delivery may be parallelized only after explicit shared-resource/dependency review.
 
+**Mandatory delivery gate:** Each Wave must satisfy the current governing [Project Execution Control Protocol](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) before a delivery prompt is issued. The existing assignment/order does not itself establish eligibility. A complete AC traceability matrix, consolidated owner request, one final owner-run command and objective exit criteria are required; otherwise the Wave remains NOT READY / NOT BASELINED.
+
 ## Prompt-efficiency target
 
 The planning target remains no more than 25 prompts for the initial reconciliation and eight execution Waves. This is an efficiency target, never a reason to omit an AC, owner decision, verification or safety boundary.

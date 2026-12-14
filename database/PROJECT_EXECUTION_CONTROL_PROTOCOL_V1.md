@@ -1,7 +1,7 @@
 # Project-wide Wave Execution & Control Protocol V1
 
-**Status:** Draft for owner approval  
-**Scope:** All official Tasks managed by project Task registers. The initial wave plan in this repository is specifically for the Database Configuration register; other project registers retain their own authority and are not modified by this plan.
+**Status:** Governing standard — registered 2026-12-14
+**Scope:** Mandatory for all remaining Database Configuration project Waves and their official Tasks. The database Wave Plan assigns work only within the Database Configuration Master Packet; other project registers retain their own authorities unless they explicitly adopt this protocol.
 
 ## 1. Authority and source of truth
 
@@ -35,13 +35,25 @@ File overlap alone does not prove a conflict; thematic similarity alone does not
 - Deliver one Wave Contract and one consolidated Owner Request Package.
 - No implementation changes during Discovery.
 
+### PRE-EXECUTION DESIGN GATE — required before any delivery prompt
+- Freeze the exact Wave scope and every included official Task; record exclusions.
+- Copy each Task Outcome and every existing AC verbatim from the authoritative Master Packet. Identify linked architecture/contract acceptance terms without promoting them to new official ACs.
+- Reconcile the complete AC inventory, dependencies and cross-task interactions. Record source files, callers, schemas, migrations, tests, documents and owner-only evidence that bear on each criterion.
+- For every AC, complete this traceability row: `Task / Acceptance Criterion → Source or Contract → Required Change → Test → Evidence → Closure Rule`.
+- Identify all necessary implementation and test changes, one consolidated final owner-verification command, owner-only actions/inputs and objective exit criteria before the prompt is issued.
+- If any AC, dependency, change, test, owner action or denominator remains unknown, mark the Wave **NOT READY / NOT BASELINED** and do not launch Delivery. Resolve the design gap through the authoritative task-design process first; do not invent or weaken ACs.
+- A prompt must plan for one complete delivery batch. Repeated prompts caused by omissions in initial planning are not acceptable.
+
 ### DELIVERY — frozen contract
 - Execute the owner-approved Wave Contract as one coordinated batch.
+- The first agent prompt must require full relevant implementation/dependency inspection, resolution of all actionable in-scope defects, necessary test additions/updates, contract/documentation reconciliation and an evidence-based report. The agent runs tests only when environment, permissions and owner policy allow it; owner-reserved tests remain owner-only.
+- Do not defer an actionable in-scope defect by merely labeling it PARTIAL or BLOCKED. PARTIAL/BLOCKED is valid only after all agent-actionable work is done and the exact external dependency and owner action are evidenced.
 - Verify findings against source before changing anything; record non-reproduced findings with evidence.
 - Implement all independently completable in-scope outcomes together; do not split work into administrative micro-prompts.
 - Review the complete diff and check for out-of-scope changes.
 - Do not alter formal Task status or Master Packet acceptance during Delivery.
 - Agent must not run pytest or other owner-reserved tests. Provide exact focused commands; only record actual output supplied by the owner.
+- Issue one consolidated owner-run final verification command for the Wave, not fragmented commands discovered after delivery. Reuse prior evidence only when scope, source revision and execution details demonstrably apply.
 - If a material architecture conflict, false premise, safety boundary or owner-only decision appears, stop only the affected workstream, document it, and continue independent work where safe.
 
 ### RECONCILE — once per Wave
@@ -51,6 +63,7 @@ File overlap alone does not prove a conflict; thematic similarity alone does not
 - Update the Master Packet's formal status/AC only when evidence supports it and the owner-authorized reconciliation is complete.
 - Update the Work Log once with the consolidated result.
 - A Wave may be complete while one or more member Tasks remain PARTIAL or BLOCKED.
+- If owner verification reports failures, map every failure to its original AC and source; classify it as implementation defect, test defect, environment failure or owner-only blocker. Provide at most one consolidated corrective agent prompt for all actionable failures, followed by one complete re-verification command and updated evidence report. Do not start a corrective cycle until the owner supplies the result.
 
 ## 4. Task checklist rules
 
@@ -95,6 +108,8 @@ Every Wave has exactly one living report file containing:
 - exact owner test commands/results and verification boundary;
 - changed files and scope-conformance review;
 - decision log and append-only reconciliation history.
+- pre-execution design-gate result and the complete AC-to-source/change/test/evidence/closure traceability matrix;
+- prompt version, consolidated Owner Request Package, objective exit criteria and whether the Wave is READY, NOT READY or awaiting owner verification.
 
 Progress/checklists are updated through the Wave Report after each verified increment. A report update without new evidence does not increase progress.
 
@@ -108,7 +123,7 @@ Progress/checklists are updated through the Wave Report after each verified incr
 
 ## 8. Owner Request Package
 
-Consolidate owner-only decisions, sample files, installed-schema evidence, approvals and test outputs into one Wave-level list. State exactly what is needed and which AC it blocks. The ready portion of the Wave proceeds where independent and safe.
+Consolidate owner-only decisions, sample files, installed-schema evidence, approvals and test outputs into one Wave-level list. For each item state the exact command/action, required environment and inputs, expected output, acceptance threshold and the exact criterion the agent can verify after receipt. State exactly what it blocks. Do not make the owner discover missing requirements through repeated interactions. The ready portion of the Wave proceeds only where independent and safe.
 
 ## 9. Safety and execution boundaries
 
@@ -117,3 +132,8 @@ Existing repository/owner constraints remain binding. In particular, no push or 
 ## 10. Closure
 
 A Wave closes when its contracted work is reconciled, report/checklists/evidence are complete, and all residual Task states are explicitly recorded. Wave closure does not automatically close its member Tasks. Task status changes only in the authoritative Master Packet and only when its original Outcome/AC and verification requirements are met.
+
+## 11. Complete-delivery objective and exit gate
+Design each Wave to reach complete delivery with one comprehensive agent prompt, one consolidated owner-run final verification command, and at most one corrective agent prompt only when owner verification reveals actionable failures. Wave closure requires objective exit criteria, evidence for every mandatory AC, reconciled owner output, completed Wave report and checklist, and exact residual owner dependencies. Task closure and Wave closure are tracked separately.
+
+Progress reporting must name its denominator. If the full AC denominator is not established, report **NOT BASELINED** and resolve it before Wave Delivery; never invent a percentage. Keep implementation completion, owner test verification, installed-environment/owner evidence and formal closure as separate states.

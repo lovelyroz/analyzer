@@ -1555,3 +1555,11 @@
 - **Boundary:** This verifies only the overlapping Task 001 test subset. It is not evidence that the full W2 command ran; Company onboarding/fiscal calendar, Excel adapter/admission/template and related integration tests remain pending. Owner-only installed-schema, catalog and representative-source evidence also remains pending.
 - **Disposition:** Task 001's owner-run test checkbox is now evidenced; Task 001 remains PARTIAL. Task 003 and Task 027 remain PARTIAL. W2 remains open; no formal status or AC changed. No code, tests, database or migrations were run/changed by the assistant.
 - **Updated artifacts:** W2 report, Task Checklist Register, Master Working Packet §9.230, and this Work Log.
+
+## DB-WL-085 — Register permanent Wave prompt protocol and assess next-wave eligibility (2026-12-14)
+
+- **Registration:** Promoted `PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md` from draft to governing standard for all remaining Database Waves. Added the pre-execution design gate and AC traceability matrix, one comprehensive delivery prompt/one owner command target, owner-action specifications, one conditional corrective cycle, objective closure rules, and denominator-based progress reporting.
+- **Project records:** Linked the standard and its gate in the Master Working Packet, Wave Plan, Task Checklist Register and Database Current State. Added a dated eligibility note to the W3 report.
+- **W2 protection:** Left W2 report, test command and implementation/test files untouched; current owner verification is preserved as in progress per the active instruction.
+- **Next-wave assessment:** W3 is next in the ordered plan, but its delivery is already complete and its owner verification remains pending. Its AC denominator is also NOT BASELINED. No new delivery or corrective prompt is eligible before owner evidence; no additional execution prompt was created to avoid repeating delivery or pre-authoring a corrective cycle.
+- **Verification boundary:** Documentation-only diff reviewed. No pytest, migration, database, source-code or test operation was performed. No Task/Wave formal status or acceptance criterion changed.

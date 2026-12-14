@@ -10,9 +10,12 @@
 - [ ] Copy the current Outcome and every existing AC verbatim into the Wave Contract.
 - [ ] Map each AC to observable evidence and an explicit verification method.
 - [ ] Confirm genuine dependencies, shared resources and owner-only inputs.
+- [ ] Before delivery, freeze the full AC traceability matrix: `Task / AC → Source or Contract → Required Change → Test → Evidence → Closure Rule`; mark NOT READY / NOT BASELINED and do not launch if any design input is missing.
+- [ ] Identify one consolidated owner-run final verification command and every owner-only action, environment/input, expected output, threshold and criterion it verifies.
 - [ ] Freeze in-scope/out-of-scope boundaries and safety constraints.
-- [ ] Deliver the complete in-scope result and review the full diff.
+- [ ] Deliver the complete in-scope result in one comprehensive agent batch and review the full diff.
 - [ ] Obtain owner-run test/acceptance output where required; record exact command and result.
+- [ ] If owner verification fails, map every failure to an AC and allow at most one consolidated corrective prompt for all actionable items.
 - [ ] Reconcile each AC, update this checklist and the relevant Wave Report.
 - [ ] Update formal status only in the Master Packet when closure evidence is sufficient.
 

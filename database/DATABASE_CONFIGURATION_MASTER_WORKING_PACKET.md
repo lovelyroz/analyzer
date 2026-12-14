@@ -116,12 +116,15 @@ Latest review: 2026-12-13 — owner-reported **204 passed in 19.57s** for the ex
 
 ## 2.2 کنترل اجرایی Waveها و چک‌لیست Taskها
 
-چارچوب سراسری اجرا در [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) تعریف شده است. چک‌لیست‌های ردیابی Taskها در [TASK_CHECKLIST_REGISTER.md](TASK_CHECKLIST_REGISTER.md) و گزارش‌های زندهٔ W0–W8 در [reports/waves/README.md](reports/waves/README.md) نگهداری می‌شوند.
+استاندارد اجباری و سراسری اجرا برای همهٔ Waveهای باقی‌ماندهٔ پروژهٔ Database در [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) ثبت شده است (وضعیت Governing، ثبت‌شده در 2026-12-14). چک‌لیست‌های ردیابی Taskها در [TASK_CHECKLIST_REGISTER.md](TASK_CHECKLIST_REGISTER.md) و گزارش‌های زندهٔ W0–W8 در [reports/waves/README.md](reports/waves/README.md) نگهداری می‌شوند.
 
 - گزارش هر Wave محل به‌روزرسانی چک‌لیست‌های اجرایی، شواهد، blockerها و درصد پیشرفت همان موج است.
 - Master Packet همچنان تنها مرجع رسمی Outcome، AC و status هر Task باقی می‌ماند؛ گزارش Wave نمی‌تواند وضعیت رسمی را مستقل تغییر دهد.
 - درصد Task از ACهای MET و درصد Wave از مجموع ACهای MET در برابر کل ACهای baseline‌شده محاسبه می‌شود. اگر inventory معیارها کامل نباشد، مقدار NOT BASELINED است.
 - چک‌لیست‌های اداری Discovery/Delivery/Reconcile جدا از درصد پذیرش گزارش می‌شوند و در آن ادغام نمی‌شوند.
+- پیش از هر prompt تحویل، گیت طراحی باید scope، تمام Outcome/ACهای موجود، وابستگی‌ها، منابع، تغییرات لازم، تست‌ها، owner-only actions، یک فرمان نهایی verification و exit criteria را با ماتریس `Task / AC → Source or Contract → Required Change → Test → Evidence → Closure Rule` ثبت کند. اگر موردی ناقص است، Wave برای Delivery آماده نیست؛ AC یا درصد حدس زده نمی‌شود.
+- هدف هر Wave یک prompt جامع برای تحویل کامل و یک فرمان نهایی مالک است؛ حداکثر یک prompt اصلاحی تجمیعی فقط پس از شکست actionable در verification مالک مجاز است.
+- پیشرفت پیاده‌سازی، اجرای تست مالک، شواهد محیط نصب‌شده/مالک و closure رسمی Task/Wave جدا ثبت می‌شوند. موج و Task وضعیت مستقل دارند.
 - W0 باید شمارش ۳۸ Task، شناسه‌های 036/037 و وضعیت/دامنهٔ باقیماندهٔ 035 را تطبیق دهد؛ تا آن زمان تخصیص موج‌ها provisional است.
 
 ## 3. اصول و تصمیم‌های قطعی مالک

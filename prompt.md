@@ -1,265 +1,162 @@
-# STAGE 7 — S2 EVIDENCE & STATUS RECONCILIATION
-## Single Execution Prompt — Report-only / No Production Changes
+# PROJECT-WIDE WAVE PROTOCOL REGISTRATION & NEXT WAVE PROMPT DESIGN
 
-Repository: `lovelyroz/analyzer`  
-Branch: `master`  
-Wave: `S2`  
-Mode: Read-only source audit + documentation reconciliation  
-Tasks: `027 / S7-T018`, `021 / S7-TEST-005`, `053-10`  
-Authority: `STAGE7_MASTER_WORKING_PACKET.md`
+## Mission
 
----
+Register the following mandatory execution protocol as the governing standard for ALL remaining database project waves, then prepare the next eligible wave's complete execution prompt.
 
-## 1. Mission
+This is a documentation and prompt-architecture task. Do not modify application code, database contents, migrations, or tests in this task. Do not execute pytest.
 
-Execute the complete S2 reconciliation in one coherent pass.
+## Part A — Register the permanent protocol
 
-The objective is to establish, with direct repository evidence, the current implementation and verification status of:
+Inspect the existing project documentation and identify the canonical locations for:
+- The project-wide task and wave execution protocol.
+- The Master Working Packet.
+- The Task Checklist Register.
+- The Work Log.
+- The current wave reports.
 
-1. Task 027 — rejection of precomputed Historical P/E values without underlying source observations and provenance.
-2. Task 021 — OA1 test verification and its remaining executable scope.
-3. Operation 053-10 — reconciliation of the OA1.7 cross-document statement between Stage 5 and Stage 7.
+Do not create duplicate or competing protocol documents. Extend the existing canonical document wherever possible.
 
-This is a reconciliation task, not a new implementation wave.
+Register these mandatory rules:
 
-Do not create new Task IDs, redefine existing Acceptance Criteria, invent financial semantics, or reopen completed work without reproducible contradictory evidence.
+### 1. Wave completion objective
+One wave must be designed to reach complete delivery with:
+- One comprehensive agent execution prompt.
+- One owner-run final verification command.
+- At most one corrective agent prompt, only if the owner-run verification reveals actionable failures.
 
-## 2. Mandatory authority and reading order
+Repeated prompt cycles caused by incomplete planning are unacceptable.
 
-Read the current versions on `master` before making any conclusion:
+### 2. Pre-execution design gate
+Before issuing a wave prompt, the designer must establish:
+- Exact wave scope and all included tasks.
+- Complete acceptance criteria for every task.
+- Dependencies and cross-task interactions.
+- Relevant source files, callers, schemas, migrations, tests and documentation.
+- Required implementation and test changes.
+- All owner-only evidence or actions.
+- One consolidated final verification command.
+- Explicit, objective exit criteria.
 
-1. `STAGE7_MASTER_WORKING_PACKET.md`
-2. `07_Stage7_Valuation.md`
-3. `05_Stage5_Forecast_Engine.md`
-4. `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
-5. `stage7/STAGE7_EXECUTION_CONTROL_PROTOCOL_V1.md`
-6. `stage7/STAGE7_CURRENT_STATE.md`
-7. `stage7/STAGE7_TASK_CHECKLIST_REGISTER.md`
-8. `STAGE7_COMPLETED_CHECKLIST.md`
-9. Relevant existing reports and work-log entries for Tasks 027, 021 and 053.
+Create a traceability matrix:
 
-The Master Packet is the sole authority for Task identity, Outcome, AC, dependency and formal status. Extract the exact current Outcome and every AC for each applicable Task. Do not substitute a paraphrase for the authoritative wording.
+`Task / Acceptance Criterion → Source or Contract → Required Change → Test → Evidence → Closure Rule`
 
-If the current Master Packet differs from the baseline descriptions in this prompt, follow the Master Packet and document the discrepancy.
+Do not launch a wave while this matrix has known omissions.
 
-## 3. Workstream A — Task 027 / S7-T018
+### 3. Comprehensive agent execution
+The first agent prompt must instruct the agent to:
+- Inspect the complete relevant implementation and dependencies.
+- Resolve all actionable defects within scope.
+- Implement required changes rather than merely report them.
+- Add or update all necessary tests.
+- Run tests only if the agent's environment and permissions allow it.
+- Reconcile implementation, tests, contracts and documentation.
+- Produce a complete evidence-based delivery report.
 
-Historical evidence identifies implementation change `S7-IMPLEMENT-065`:
+The agent must not defer an actionable in-scope issue by merely labeling it PARTIAL or BLOCKED.
 
-- `ValuationEngine.calculate_valuation` rejects non-None values supplied through legacy `historical_pe_values`.
-- Regression cases were added for numeric, mixed, malformed and NaN inputs.
-- The historical numeric sequence must not remain a silent fallback for active Target P/E calculation.
+### 4. Owner-only dependencies
+Identify owner-only actions before execution.
 
-Verify the current source directly.
+For each such action, provide:
+- Exact command or action.
+- Required environment and inputs.
+- Expected output.
+- Acceptance threshold.
+- Exact criteria that the agent can verify after receiving the result.
 
-Inspect at minimum:
+Do not make the owner discover missing requirements through repeated interactions.
 
-- `src/valuation/engine.py`
-- All public valuation service and API boundaries that can pass Historical P/E values.
-- All references to `historical_pe_values`.
-- Relevant tests in `src/tests/test_stage7_valuation.py` and any other directly relevant test modules.
-- Callers, adapters, schemas and compatibility layers that could bypass the guard.
+### 5. Owner verification
+The owner should execute one consolidated final test command for the wave, not multiple fragmented commands discovered after delivery.
 
-Required questions:
+Reuse valid existing test evidence when its scope, source version and execution details are demonstrably applicable. Never claim that partial test coverage proves the full wave.
 
-A. Does every reachable public calculation path reject unproven precomputed P/E input?
+### 6. One corrective cycle
+If owner verification fails:
+- Map every failure to its acceptance criterion and source.
+- Separate implementation defects, test defects, environment failures and owner-only blockers.
+- Give the agent one consolidated corrective prompt covering all actionable failures.
+- Require a complete re-verification command and updated evidence report.
 
-B. Is the rejection performed before the value can influence Target P/E, relative assessment, median calculation or any other active valuation result?
+Do not create a chain of small corrective prompts.
 
-C. Can a caller bypass the guard through another argument, adapter, alternate engine method, legacy compatibility route or service?
+### 7. Closure integrity
+A wave may be CLOSED only when all mandatory exit criteria have evidence.
 
-D. Are malformed, non-finite, mixed and ordinary numeric inputs covered?
+A task may remain PARTIAL or BLOCKED only when:
+- The unresolved condition is precisely identified.
+- The reason it cannot be resolved by the agent is demonstrated.
+- The required owner action is explicit.
+- No other actionable in-scope work remains.
 
-E. Are valid source-backed observations supported by a distinct, provenance-bearing contract, or is that contract still absent?
+Wave closure and task closure must be tracked separately.
 
-F. Do existing tests prove the exact formal AC, or only the local engine behavior?
+### 8. Progress and reporting
+Maintain:
+- Wave-level progress percentage, with a defined denominator.
+- Task-level acceptance checklist.
+- Criterion-level evidence and status.
+- Explicit owner dependencies.
+- A clear distinction between implementation completion, test verification and formal closure.
 
-G. Are tests authored but not executed by the owner? Record this distinction explicitly.
+Never invent a percentage when the denominator is undefined. Mark it NOT BASELINED and resolve the denominator before execution.
 
-Deliver an AC-to-evidence matrix:
+## Part B — Apply the protocol to the next wave
 
-`AC | exact requirement | source evidence | test evidence | gap | disposition`
+Inspect the current repository state and determine the next eligible wave from the authoritative wave plan.
 
-Use only these dispositions:
+Do not assume that the next wave is ready merely because its report exists.
 
-- PASS — directly supported by implementation and required verification evidence.
-- PARTIAL — some, but not all, requirements are supported.
-- NOT EVIDENCED — no adequate evidence.
-- BLOCKED — a genuine dependency prevents completion.
+Prepare its complete execution prompt using the registered protocol. The prompt must contain:
+1. Exact scope and exclusions.
+2. Complete acceptance criteria and traceability matrix.
+3. Exact files and components to inspect or modify, with justified scope.
+4. Required implementation outcomes.
+5. Required tests and integration coverage.
+6. Dependency and regression checks.
+7. Owner-only actions, identified in advance.
+8. One consolidated owner verification command.
+9. Required evidence and report format.
+10. Objective closure criteria.
 
-Do not mark Task 027 DONE merely because the guard exists.
+Do not split work into artificial micro-tasks or require unnecessary intermediate approvals.
 
-Do not invent an EPS observation contract or historical P/E calculation.
+## Part C — Protect the currently running W2 verification
 
-## 4. Workstream B — Task 021 / S7-TEST-005
+W2 owner-run tests are currently in progress.
 
-Extract the exact Task 021 Outcome and AC from the current Master Packet.
+Do not:
+- Ask the owner to stop or restart the running tests.
+- Change the W2 test command while it is running.
+- Claim W2 is closed without its complete verification evidence.
+- Modify W2 implementation or test files as part of this protocol-registration task.
 
-The historical scope identifies these OA1 test areas:
+You may inspect W2 documentation to identify lessons for the new protocol, but preserve its current status until the owner supplies the test results and all remaining evidence is reconciled.
 
-- Same-company historical Forward P/E.
-- Complete-input fallback.
-- Market-price date warning.
-- Rejection of precomputed P/E without provenance.
-- No dependency on Industry P/E.
+## Required documentation updates
 
-Audit the current tests and implementation for each area.
+Update the canonical protocol document and the appropriate project records:
+- Master Working Packet.
+- Task Checklist Register, only where relevant.
+- Work Log.
+- Current wave/next wave report, as appropriate.
 
-For each test area, report:
+Record the protocol registration as a project-wide rule, not as a rule limited to one task or wave.
 
-1. Exact test file and test function names.
-2. The production behavior the test exercises.
-3. Whether the test is currently present.
-4. Whether it exercises the current implementation revision.
-5. Whether it depends on synthetic or unsupported data assumptions.
-6. Whether the corresponding production feature is implemented, blocked or absent.
-7. Whether the owner has supplied a valid test execution result for the current revision.
+Do not rewrite historical evidence or mark unfinished tasks complete.
 
-Do not treat a test name or a passing historical test result as proof of the current formal AC.
+## Final response requirements
 
-Do not create new financial formulas, EPS period rules, completeness rules, fallback semantics or PIT assumptions.
+Return:
+1. Exact files changed.
+2. The section or identifier where the permanent protocol was registered.
+3. The next eligible wave and why it is next.
+4. The complete ready-to-run agent prompt for that wave.
+5. Owner-only actions and the single final verification command.
+6. Any genuinely unresolved design blockers.
 
-Where Task 021 depends on blocked Tasks 022–024 or the missing EPS/temporal contract, distinguish:
+Do not claim completion without verifying the updated files.
 
-- tests that can be executed now;
-- tests that can verify existing fail-closed behavior;
-- tests that cannot be meaningfully accepted until their dependency is resolved.
-
-Provide one consolidated owner-run pytest command only if the current source and test inventory justify it. Do not run tests yourself.
-
-## 5. Workstream C — Operation 053-10
-
-Read the current complete relevant sections of:
-
-- `07_Stage7_Valuation.md` — OA1.7 and its surrounding context.
-- `05_Stage5_Forecast_Engine.md` — sections governing Forecast versioning, persistence, runtime output and auditability.
-
-The historical operation requires:
-
-- Remove any obsolete statement claiming that a documentation conflict remains when the two current documents are already aligned.
-- Preserve the separate, unresolved distinction between documentation alignment and implementation/runtime architecture.
-- Do not imply that production write paths, schema, repository or runtime consumer issues are resolved unless the current evidence proves that.
-
-Determine whether 053-10 is:
-
-- DONE — current documents are aligned and the required distinction is explicit.
-- PARTIAL — one or more corrections remain.
-- NOT DONE — the original conflict remains.
-
-If DONE, identify the exact current passages that prove closure.
-
-If PARTIAL or NOT DONE, provide the smallest exact documentation correction required.
-
-Do not modify production code, schema, migrations or tests.
-
-## 6. Cross-workstream consistency
-
-Check that conclusions for 027 and 021 do not contradict:
-
-- OA1.1–OA1.5.
-- The current Stage 7 valuation contract.
-- The current Stage 5 runtime output contract.
-- Task 029 and Task 030 boundaries.
-- The dependency ordering in the Stage 7 Wave Execution Plan.
-
-Explicitly preserve these constraints:
-
-- No unproven historical P/E values may influence active valuation.
-- No Industry P/E fallback may be reintroduced.
-- No EPS identity, TTM basis, publication time or temporal pairing rule may be invented.
-- No full PIT or historical-vintage claim may be made without actual evidence.
-- Task 053/053-10 must not be confused with Tasks 054–057 or production E2E completion.
-- DONE Tasks must not be reopened merely to make the checklist look consistent.
-
-## 7. Documentation deliverables
-
-Create or update the following documentation only:
-
-1. `stage7/reports/S2_EVIDENCE_STATUS_RECONCILIATION_V1.md`
-   - Full evidence report.
-   - Exact file paths, symbols, test names and relevant line references.
-   - AC-to-evidence matrices for each applicable Task.
-   - Findings, limitations and proposed dispositions.
-   - Exact owner-run test command, if applicable.
-
-2. `stage7/STAGE7_TASK_CHECKLIST_REGISTER.md`
-   - Update only the S2 tracking entries.
-   - Preserve existing Task identities and historical evidence.
-   - Do not mark an AC complete without direct evidence.
-
-3. `stage7/STAGE7_CURRENT_STATE.md`
-   - Update only if S2 establishes a verified status change or corrects a demonstrably stale statement.
-   - Do not copy unsupported dashboard values.
-
-4. `STAGE7_WORK_LOG.md`
-   - Append one concise S2 execution entry.
-   - Record examined files, results, changes and remaining blockers.
-
-5. `STAGE7_MASTER_WORKING_PACKET.md`
-   - Update only if the evidence conclusively justifies a formal Task status or AC reconciliation.
-   - Preserve exact Task IDs and authoritative AC wording.
-   - If the evidence does not justify a status change, do not edit the formal status.
-
-If a target file does not exist, do not silently create an alternative filename. Record the missing path and follow the repository's established report conventions.
-
-## 8. Strict scope restrictions
-
-PROHIBITED:
-
-- Production source-code modifications.
-- Test modifications.
-- Database, migration or schema changes.
-- New financial formulas or model parameters.
-- New Task IDs or Acceptance Criteria.
-- Reopening DONE Tasks without reproducible regression evidence.
-- Running pytest or migrations.
-- Committing, pushing or creating a branch.
-- Editing `WORKFLOW_RULES.md`.
-- Editing unrelated documentation.
-- Claiming that a test passed unless an owner-supplied result for the relevant revision exists.
-
-This is a report-only reconciliation batch. Documentation edits are allowed only within Section 7.
-
-## 9. Final report format
-
-The final response must contain:
-
-### A. Executive result
-One paragraph stating whether S2 is complete and what remains blocked.
-
-### B. Task disposition
-
-| Task / operation | Formal status before | Evidence result | Proposed status | Reason |
-|---|---|---|---|---|
-
-### C. Acceptance matrix
-Every AC must be individually accounted for.
-
-### D. Test verification
-Separate authored tests, owner-executed tests and unverified tests.
-
-### E. Documentation changes
-Exact paths and concise description of each change.
-
-### F. Remaining blockers
-Only genuine unresolved dependencies or missing evidence.
-
-### G. Owner action
-Provide one consolidated command if a current-revision test run is needed. State clearly that the owner must execute it.
-
-### H. Scope compliance
-Explicitly confirm that no production source, tests, database, migrations or schema were changed, and that no tests were run by the agent.
-
-## 10. Completion rule
-
-S2 is complete only when:
-
-- All three workstreams have been inspected against current repository state.
-- Every applicable AC has an evidence-backed disposition.
-- Conflicting historical statements have been reconciled or explicitly recorded as unresolved.
-- Documentation deliverables are updated where justified.
-- No unsupported Task closure or progress percentage is claimed.
-
-A report that merely repeats previous findings is not an acceptable S2 result.
-
-Execute the entire batch in one pass. Do not stop after discovery and request another prompt for ordinary reconciliation work.
+Do not commit or push changes. Return modified files in their original repository paths for owner review.
