@@ -1576,3 +1576,14 @@
 - **Disposition:** W3 remains DELIVERY COMPLETE with owner tests reconciled, but is not CLOSED. No implementation prompt is eligible while formal acceptance authority and owner-only evidence are unresolved. No Task Outcome, AC or status changed.
 - **Updated artifacts:** W3 report, Task Checklist Register, Master Working Packet §9.232, this Work Log.
 - **Safety:** Documentation/source review only. No pytest, migration, ORM write, SQL, database access, production code or test file changed or executed by the assistant; W2 work was not altered.
+
+
+## DB-WL-087 — W2 successful owner partition verification (2026-12-15)
+
+- **Wave / Tasks:** W2; Tasks 001 / DB-AUD-001, 003 / DB-AUD-003, 027 / DB-AUD-006.
+- **Owner-run evidence:** The owner supplied `temp.md` containing the actual output of all three non-overlapping W2 PowerShell partitions: Part 1 **116 passed**, Part 2 **84 passed**, Part 3 **124 passed**. Total **324 passed / 0 failed across 19 unique modules**. Durations: 6640.34s, 4973.98s and 2509.46s.
+- **Supersession:** This complete successful post-fix partition run supersedes the earlier consolidated 323 passed / 1 failed attempt for current W2 test acceptance. The earlier failure was a stale expected migration version (17); the test now expects the current migration endpoint (19).
+- **Coverage:** Part 1 verifies schema/migration/lineage/architecture regressions, including Task 001's overlap subset. Part 2 verifies Company onboarding, fiscal calendar and canonical writer regressions. Part 3 verifies Excel adapter/reader/admission/template and canonical ingestion regressions.
+- **Disposition:** W2 owner-test verification is complete. Tasks 001, 003 and 027 remain PARTIAL because exhaustive schema/caller/catalog/installed-schema/representative-source evidence is not supplied by these tests. W2 remains OPEN; Wave acceptance remains NOT BASELINED because formal AC denominators are incomplete. No Task status, Outcome or AC changed.
+- **Execution boundary:** Tests were run by the owner; the assistant did not run pytest or migrations. No source, schema or database operation was performed by the assistant.
+- **Updated artifacts:** W2 Wave Report, Task Checklist Register, Master Working Packet §9.233, and this Work Log.
