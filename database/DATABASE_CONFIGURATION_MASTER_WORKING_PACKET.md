@@ -7518,3 +7518,14 @@ The local data snapshot contains 1 Company, 7 Industries, 8 FinancialMetrics, 2 
 The script's three `unexpected_version_names` messages are false positives: its expected-name map checks the clean-install lineage only. The current `src/migrations/runner.py` explicitly defines the historical-v9 lineage as v9 `codal_excel_source_metadata`, followed by v10–v13 names ending in `_after_legacy_v9`; the observed ledger matches that valid historical prefix. No ledger corruption or mixed lineage is indicated by those warnings. The local database is at v13; no v14–v20 rollout/rehearsal is evidenced.
 
 This inventory establishes the configured local DB path and its read-only state from the supplied launch working directory. It does not prove the live SQLAlchemy engine connection or any additional environment. Migration 17/18 rebuild-preservation evidence and isolated historical-v9 v14–v20 / clean v14–v19 rehearsal remain open. Tasks 005, 011 and 012 remain PARTIAL; W4 remains open and its acceptance percentage NOT BASELINED. The assistant did not run pytest, SQL, SQLite inspection, or migrations; no schema, data, or code was changed.
+
+
+## 9.236 — W4 forecast-trigger dependency regression follow-up (2026-12-15)
+
+The assistant corrected two invalid SQLite INSERT-trigger test fixtures in `src/tests/test_stage1_database_integrity.py`. The trigger bodies now use explicit column lists and VALUES clauses; the migration implementation was not changed in this corrective step. The owner reran the focused command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_forecast_trigger src\tests\test_stage1_database_integrity.py
+```
+
+Owner-reported result: **16 passed / 0 failed in 1.25s** (2026-12-15). This verifies the focused integrity module, including the trigger dependency cases, on the owner's checkout. It does not prove full W4 migration acceptance, installed-environment safety, Migration 17/18 rebuild preservation, or isolated clean v14–v19 / historical-v9 v14–v20 rehearsal. Tasks 005, 011 and 012 remain PARTIAL; W4 remains OPEN; acceptance remains NOT BASELINED. No migration or operational database action was performed.
