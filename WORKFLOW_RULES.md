@@ -14,15 +14,15 @@
 - The user runs all tests locally. Agents must not run tests, start test loops, or claim test success. They must provide exact recommended test commands and explain what each command covers.
 - Selecting the safest and most appropriate technical solution, considering the application's architecture and financial objectives, is ChatGPT's responsibility.
 - Verifiable execution—including code changes, documentation changes, and test review—must be supported by concrete evidence. A task must not be declared complete merely because a decision was made or an agent reported completion.
-- ChatGPT is the only party authorized to update task statuses in `STAGE7_MASTER_WORKING_PACKET.md`. When task status is determined from sufficient evidence, ChatGPT must update that file. Agents must not edit it or independently change task status.
+- ChatGPT is the only party authorized to update task statuses in `stage7/STAGE7_MASTER_WORKING_PACKET.md`. When task status is determined from sufficient evidence, ChatGPT must update that file. Agents must not edit it or independently change task status.
 
 ## Stage 7 reference policy
 
-- `STAGE7_MASTER_WORKING_PACKET.md` is the sole authoritative source for Stage 7 task status, remaining work, execution order, dependencies, decisions, and exit criteria.
+- `stage7/STAGE7_MASTER_WORKING_PACKET.md` is the sole authoritative source for Stage 7 task status, remaining work, execution order, dependencies, decisions, and exit criteria.
 - Other reports and archives are historical/supporting evidence only. They must never be used independently to infer or change a task's current status.
 - `temp_report2.md` is an optional concise historical archive, not an active planning or reporting document.
 - The temporary conversation-report workflow is retired and must not be recreated.
-- Every task in `STAGE7_MASTER_WORKING_PACKET.md` must include a checkbox and a stable number/ID.
+- Every task in `stage7/STAGE7_MASTER_WORKING_PACKET.md` must include a checkbox and a stable number/ID.
 - A task may be marked DONE only when its complete defined scope is supported by sufficient evidence and no action, verification, or condition remains within that task. A report-only result does not complete an implementation task.
 - An unresolved finding from a completed audit does not automatically keep the audit open, provided the finding and its remediation/decision are explicitly tracked in the appropriate separate task. Do not claim end-to-end integration unless a real production path is evidenced.
 
@@ -35,7 +35,7 @@
 - Every agent prompt must list all initially required files explicitly. The agent starts with those files and may inspect additional files when genuinely necessary. Before opening each additional file, the agent must record in `reply.md` (or the task's designated report) the exact repository path and a concise technical reason why that file is needed. After recording that notice, the agent may inspect that file without waiting for separate user approval. This may be repeated for further dependencies. This permission is limited to reading/reviewing; it does not authorize edits outside the task's defined change scope, tests, database operations, or Git operations. The agent must not use this process as a reason for repository-wide searches or unrestricted scope expansion.
 - Audit prompts must define the evidence required to accept each conclusion and identify conclusions that cannot be made from the available evidence.
 - Prompts must explicitly distinguish whether the task is implementation/code-changing, documentation-only, or report-only.
-- Prompts must explicitly prohibit the agent from editing `WORKFLOW_RULES.md` and `STAGE7_MASTER_WORKING_PACKET.md`.
+- Prompts must explicitly prohibit the agent from editing `WORKFLOW_RULES.md` and `stage7/STAGE7_MASTER_WORKING_PACKET.md`.
 - Unless the user explicitly authorizes a different scope, agents must not run tests, modify databases, or perform Git operations. They must provide exact test commands for the user to run.
 
 ## User-facing prompt block (Persian)
