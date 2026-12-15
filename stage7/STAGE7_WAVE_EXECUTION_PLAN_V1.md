@@ -19,7 +19,7 @@
 | S0 | Discovery & owner decisions | OD-01 تا OD-06 | شواهد منبع و اختیار تصمیم | Discovery انجام شد؛ OD-06 حل‌شده، OD-01 تا OD-05 به‌جز آن همچنان pending/blocked مطابق evidence |
 | S1 | Parameter materiality/version enforcement | Task 029، فقط معیار version enforcement | OD-06 resolved | **COMPLETED 2026-12-15**؛ owner 148 passed در 3.31s؛ Task 029 = PARTIAL 4/8 |
 | S2 | Evidence/status reconciliation | Task 027، 021 و operation 053-10 | Master Packet و evidence جاری | **COMPLETED 2026-12-14**؛ 027 BLOCKED، 021 OPEN، 053-10 DONE |
-| S3-A | EPS identity & period contract | Task 023 و dependencies | OD-01 + canonical source readiness | **BLOCKED**؛ مالک تأیید کرده `excel/parsian_periodic.xlsx` همان نسخهٔ اصلاح‌شده و تنها نمونهٔ موجود است (SHA-256 55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85)؛ hash قدیمی structural review به‌عنوان سابقهٔ ناسازگار نگه داشته شود، نه blocker؛ A41 و EPS type/period/unit/report-version semantics هنوز باید از همین فایل و شواهد موجود تعیین شوند |
+| S3-A | EPS identity & period contract | Task 023 و dependencies | OD-01 + canonical source readiness | **PARTIALLY READY؛ implementation BLOCKED**؛ مالک workbook نامزد `excel/parsian_periodic.xlsx` را نسخهٔ اصلاح‌شده و تنها نمونهٔ موجود تأیید کرده است (SHA-256 `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`)؛ hash متفاوت structural review سابقهٔ ناسازگار است، نه blocker فعال؛ A41 و semantics مربوط به EPS type/period/unit/report-version هنوز نیازمند شواهد/تصویب‌اند |
 | S3-B | Candidate contract & temporal pairing | Task 024، 022 و Task 052 | OD-01 و OD-02 + S3-A + market availability evidence | WAITING؛ temporal pairing، candidate completeness و fallback |
 | S3-C | P/E integration & verification | Taskهای valuation وابسته و OA1.5/Task 030 در حد AC رسمی | S3-B پذیرفته‌شده؛ داده و contract آماده | WAITING؛ implementation/test محدود به AC |
 | S4 | Parameter evidence audit & runtime controls | Task 029، evidence date، vintage، calibration و Benchmark provenance | OD-03 + evidence واقعی | WAITING؛ هر AC جداگانه PASS / NOT EVIDENCED / BLOCKED |
@@ -30,7 +30,7 @@
 
 | ID | موضوع | وضعیت | اثر |
 |---|---|---|---|
-| OD-01 | EPS identity، period basis، TTM و مرجع تأیید A41 | **NOT READY FOR DECISION** | candidate واقعی Parsian T01 موجود اما workbook repo با corrected SHA mismatch دارد؛ A41 تأیید نشده؛ corrected artifact + source/publication/version identity + EPS/period/unit approval لازم است؛ در غیر این صورت defer |
+| OD-01 | EPS identity، period basis، TTM و مرجع تأیید A41 | **PARTIALLY READY; owner business approval pending** | مالک workbook موجود را برای تحلیل تأیید کرده و A41 candidate proof دارد؛ اختلاف hash قدیمی active blocker نیست. S3-A/S3-B تا تعیین source/publication/version linkage، mapping و معنای مصوب EPS، قرارداد period/TTM/unit و قواعد comparative/restatement/as-of مسدود می‌مانند |
 | OD-02 | publication/availability و temporal semantics قیمت بازار | PENDING | S3-B/S4 |
 | OD-03 | معیار پذیرش evidence برای effective date، vintage، calibration و provenance | PENDING | S4؛ تصمیم به‌تنهایی evidence تولید نمی‌کند |
 | OD-04 | Driverها و فرمول‌های sector-specific در D6؛ تصویب یا deferred رسمی | PENDING | S6 / Task 030 |

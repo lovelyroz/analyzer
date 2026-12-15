@@ -45,14 +45,13 @@
 - **Adapter:** Stage 5 canonical adapter، EPS را در metric keys فعال bind نمی‌کند.
 - **Owner DB inventory:** canonical report/version/fact/provenance tables در DB بررسی‌شده خالی بودند؛ EPS fact منبع‌دار نصب‌شده مشاهده نشد.
 - **TTM:** در canonical design runtime-only است؛ فرمول Stage 7 برای تبدیل YTD/standalone EPS به TTM و comparative/restatement selection تصویب یا اثبات نشده است.
-- **نتیجه:** **OD-01 NOT READY FOR DECISION؛ S3-A BLOCKED.** هیچ EPS mapping، TTM formula، comparative rule یا restatement preference حدس زده نمی‌شود. بازگشایی فقط با mapping منبع‌دارِ تأییدشده و نمونهٔ واقعی fact/workbook همراه report-version/publication evidence، یا تصمیم صریح به defer ممکن است.
+- **نتیجهٔ بازبینی اولیه، پیش از تأیید بعدی مالک:** **OD-01 NOT READY FOR DECISION؛ S3-A BLOCKED.** در آن مرحله هیچ EPS mapping، TTM formula، comparative rule یا restatement preference استنباط نشد؛ درخواست نمونهٔ دیگر در آن جمع‌بندی تاریخی با تأیید بعدی مالک supersede شد.
 
-- **Artifact and owner clarification (2026-12-15):** owner explicitly confirms that `excel/parsian_periodic.xlsx` is the corrected Parsian workbook and the only available revision; no replacement workbook should be requested. It is the authoritative available sample for S3-A analysis (34,450 bytes; Git blob `df550e399c86d597665e2d0b17255d9254b218a4`; computed SHA-256 `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`). The structural review's different expected hash (`95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0`) is retained as a historical inconsistency, not an active artifact blocker.
-- **Existing EPS row proof:** `DB_DES_016_PARSIAN_T01_INCOME_STATEMENT_MAPPING_PROOF.md` records A41 as candidate basic EPS, with Rial in the row label; B41/D41 are historical candidate values. Owner confirmation resolves which workbook to analyze, but does not by itself approve the row's accounting meaning or make the mapping production-ready.
+- **Artifact and owner clarification (2026-12-15):** owner confirms `excel/parsian_periodic.xlsx` is the corrected Parsian workbook and only available revision; no replacement workbook should be requested. It is authoritative for S3-A analysis (34,450 bytes; Git blob `df550e399c86d597665e2d0b17255d9254b218a4`; SHA-256 `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`). The structural review's different expected hash (`95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0`) and the earlier report-3 hash (`69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06`) are retained as historical inconsistencies, not active blockers.
+- **Existing EPS row proof:** `DB_DES_016_PARSIAN_T01_INCOME_STATEMENT_MAPPING_PROOF.md` records A41 as candidate basic EPS, with Rial in the row label; B41/D41 are historical candidate values. The proof says candidate only, not owner-approved or production-ready, and the exact metric definition needs metric-dictionary confirmation. Owner confirmation identifies the workbook to analyze but does not approve the row's accounting meaning.
 - **Period/version evidence:** B is labeled period ending 1403/06/31 and unaudited; D is labeled restated 1402/12/29 and audited. The proof leaves DURATION basis (YTD vs standalone), exact interval, metric approval, unit/scale policy and canonical ReportVersion/publication provenance unresolved.
-- **Narrowed blocker:** workbook identity/replacement is resolved. OD-01 remains NOT READY FOR DECISION; S3-A remains BLOCKED pending semantic and lineage analysis of this exact workbook and existing source evidence: EPS type, attributable/consolidated meaning, period basis, per-share unit/scale, report identity/publication/version and TTM policy. No further workbook is requested; no speculative implementation is authorized.
-- **Next action:** inspect and reconcile A41 and its period/comparative headers against the owner-confirmed workbook and available report evidence; make only conclusions supported by the artifact. Record genuinely unavailable semantic/lineage facts as explicit blockers or delegated technical decisions, not as a request for another workbook.
-
+- **Narrowed blocker:** workbook identity/replacement is resolved; do not request another workbook. OD-01 remains not ready for owner business approval and S3-A remains blocked from implementation pending source/publication/version identity and explicit EPS semantic/period/unit approval.
+- **Required next evidence:** use the owner-confirmed workbook and existing source records to verify A41 and report lineage; obtain approved basic/diluted and attributable/consolidated meaning, YTD/standalone/annual basis, per-share unit, comparative/restatement/as-of handling, and explicit TTM reported-vs-derived policy. Record unavailable evidence as a blocker; do not infer it.
 
 ---
 
@@ -60,18 +59,18 @@
 
 > این بخش پس از reconciliation موج قبلی reset شده است. پیش از شروع موج بعدی، آن را با اطلاعات دقیق همان موج پر کنید.
 
-- **Wave ID / عنوان:**
-- **تاریخ شروع:**
-- **Task IDها و status رسمی هنگام شروع (از Master Packet):**
-- **هدف و محدودهٔ اجرا:**
-- **Gateها و owner-only inputs:**
-- **Agent prompt / محدودهٔ فایل‌های تغییرکرده:**
-- **نتیجهٔ بازبینی کد:**
-- **Owner test command و خروجی دقیق:**
-- **ACهای اثبات‌شده / باز / blocked:**
-- **تصمیم reconciliation در Master Packet:**
-- **تغییر لازم در Wave Plan:**
-- **Blocker و اقدام بعدی:**
+- **Wave ID / عنوان:** S3-A / OD-01 evidence gate re-review
+- **تاریخ بازبینی:** 2026-12-15
+- **Task IDها و status رسمی هنگام شروع (از Master Packet):** 023 · S7-T014 BLOCKED؛ 024 · S7-T015 همچنان BLOCKED و وابسته به قرارداد Task 023.
+- **هدف و محدودهٔ اجرا:** بازبینی مستقل شواهد OD-01 در منابع، مدل‌ها، migration/test evidence و اسناد مالک؛ بدون تعریف semantics یا پیاده‌سازی EPS.
+- **Gateها و owner-only inputs:** نگاشت EPS مصوب؛ هویت/انتشار workbook یا fact واقعی؛ قرارداد attributable/basic-diluted و period؛ قواعد comparative/restatement/as-of؛ قرارداد TTM؛ و در صورت الزام پذیرش، inventory تازهٔ target environment.
+- **Agent prompt / محدودهٔ فایل‌های تغییرکرده:** `prompt.md`. فایل‌های مدیریت به‌روزشده: Master Packet، Wave Plan و همین Wave Report. کد، migration و تست تغییر نکردند.
+- **نتیجهٔ بازبینی کد و artifact:** مالک تأیید کرده `excel/parsian_periodic.xlsx` نسخهٔ اصلاح‌شده و تنها نمونهٔ موجود برای S3-A است (۳۴٬۴۵۰ بایت؛ Git blob `df550e399c86d597665e2d0b17255d9254b218a4`؛ SHA-256 `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`). اختلاف با SHAهای تاریخی در `PARSIAN_PERIODIC_REPORT_3_STRUCTURAL_REVIEW.md` و workbook قبلی به‌عنوان ناسازگاری تاریخی نگه داشته می‌شود؛ فایل جایگزین درخواست نمی‌شود. `seed_data.py` فقط EPS عمومی را seed می‌کند؛ CanonicalFinancialFact/ReportVersion توانایی ذخیرهٔ period، YTD/STANDALONE، publication، restatement و provenance دارند؛ adapter کانونیک Stage 5 EPS را bind نمی‌کند. سند DB_DES_016 ردیف A41 را candidate basic EPS می‌داند و approval را حل‌نشده ثبت می‌کند؛ Stage 7 spec، Point-in-Time TTM EPS را الزام می‌کند. تست‌های Stage 5 forecast/cutoff قرارداد تاریخی EPS را تصویب نمی‌کنند.
+- **Owner test command و خروجی دقیق:** اجرا نشد؛ PROMPT اجرای pytest/migration را منع می‌کند و هیچ پیاده‌سازی موجهی وجود ندارد.
+- **ACهای اثبات‌شده / باز / blocked:** هویت workbook برای تحلیل و وجود candidate A41 با شواهد محدود ثابت است؛ معنا و mapping مصوب EPS، source/publication/version linkage، period/TTM/unit، comparative/restatement/as-of و target population اثبات نشده‌اند؛ S3-A برای پیاده‌سازی BLOCKED است.
+- **تصمیم reconciliation در Master Packet:** Gate result **B — PARTIALLY READY** ثبت شد. تأیید workbook برای تحلیل، تأیید semantics مالی یا production readiness محسوب نمی‌شود.
+- **تغییر لازم در Wave Plan:** وضعیت S3-A/OD-01 با شواهد مالک همسو شد؛ اختلاف hash قدیمی blocker فعال نیست و semantic/lineage gates همچنان بازند.
+- **Blocker و اقدام بعدی:** با همین workbook، شواهد موجود را برای تعیین معنای A41 و period/header بررسی کن؛ owner approval و publication/version linkage را فقط در صورت وجود مطالبه/ثبت کن. تا فراهم‌شدن قرارداد EPS/TTM لازم، هیچ query یا selector تاریخی و پیاده‌سازی ingestion اجرا/ادغام نشود. workbook دیگری درخواست نشود.
 
 ### قاعدهٔ reset
 پس از پایان موج:
