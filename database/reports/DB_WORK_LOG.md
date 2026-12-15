@@ -1587,3 +1587,13 @@
 - **Disposition:** W2 owner-test verification is complete. Tasks 001, 003 and 027 remain PARTIAL because exhaustive schema/caller/catalog/installed-schema/representative-source evidence is not supplied by these tests. W2 remains OPEN; Wave acceptance remains NOT BASELINED because formal AC denominators are incomplete. No Task status, Outcome or AC changed.
 - **Execution boundary:** Tests were run by the owner; the assistant did not run pytest or migrations. No source, schema or database operation was performed by the assistant.
 - **Updated artifacts:** W2 Wave Report, Task Checklist Register, Master Working Packet §9.233, and this Work Log.
+
+
+## DB-WL-088 — W4 regression evidence reuse and next owner gate (2026-12-15)
+
+- **Wave / Tasks:** W4; Tasks 005 / DB-AUD-005, 011 / DB-MIG-001, 012 / DB-MIG-002.
+- **Evidence:** The seven modules in W4's prepared regression command are all included in the owner's successful W2 partitions: Part 1 includes historical-v9 lineage, migration constraints, schema parity and stage-1 integrity; Part 2 includes canonical writer; Part 3 includes template catalog repository and Excel template catalog. These modules passed within the aggregate **324 passed / 0 failed across 19 unique modules**.
+- **Disposition:** W4 owner regression-test verification is reconciled by reuse; no duplicate run is requested. This does not prove installed DB state or migration rollout safety. W4 remains open for owner-run read-only inventory per configured environment, explicit retention/disposition of forecast tables before Migration 18/19 drops, target-specific Migration 17/18 rebuild preservation evidence, and isolated clean/historical-v9 v14–v20 rehearsal.
+- **Formal status:** Tasks 005, 011 and 012 remain PARTIAL; W4 acceptance remains NOT BASELINED because formal Task AC denominators are incomplete. No Task Outcome, AC or formal status changed.
+- **Execution boundary:** Owner ran the tests. The assistant did not run pytest, SQLite inspection, SQL, ORM writes or migrations.
+- **Updated artifacts:** W4 report, Task Checklist Register, Master Packet §9.234, DATABASE_CURRENT_STATE and this Work Log.
