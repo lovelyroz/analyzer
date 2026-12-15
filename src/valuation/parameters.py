@@ -152,7 +152,9 @@ class FrozenDict(_AbcMapping):
         object.__setattr__(
             self,
             "_data",
-            {key: freeze_parameter_value(item) for key, item in dict(data).items()},
+            MappingProxyType(
+                {key: freeze_parameter_value(item) for key, item in dict(data).items()}
+            ),
         )
 
     def __getitem__(self, key):

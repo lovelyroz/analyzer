@@ -2480,6 +2480,9 @@ def test_t4_2_parameter_record_nested_values_are_deeply_immutable_and_detached()
     value = record.parameter_value
     with pytest.raises(TypeError):
         value["LEAK"] = 1
+    # The implementation storage itself must not expose a mutable dict either.
+    with pytest.raises(TypeError):
+        value._data["LEAK"] = 1
     with pytest.raises(TypeError):
         value["K"]["LEAK"] = 1
     with pytest.raises(TypeError):
