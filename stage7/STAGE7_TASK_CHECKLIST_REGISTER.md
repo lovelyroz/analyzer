@@ -24,7 +24,7 @@
 | 023 | EPS identity/period | BLOCKED در مبنای قبلی؛ refresh لازم | S3-A | OD-01 |
 | 024 | integrated candidate selection | BLOCKED در مبنای قبلی؛ refresh لازم | S3-B | OD-01/02، temporal pairing و fallback |
 | 027 | S7-T018 | BLOCKED | S2 | guard و آزمون fail-closed در سورس فعلی دیده می‌شوند؛ مسیر محاسبهٔ منبع‌دار تاریخی و قرارداد EPS/زمانی هنوز مسدود است |
-| 029 | S7-T007 | PARTIAL 3/8 | S1 + S4 | پنج AC باز؛ هر AC جداگانه ردیابی شود |
+| 029 | S7-T007 | PARTIAL 4/8 | S4 | چهار AC باز؛ version enforcement در S1 بسته شد |
 | 030 | S7-T008 | PARTIAL 6/8 | S3-C + S6 | D1–D8 محفوظ؛ OA1.5 و D6 محدودیت دارند |
 | 031 | S7-T009 | DONE | carry-forward | audit DONE ≠ production E2E |
 | 032 | S7-T010 | BLOCKED در مبنای قبلی؛ refresh لازم | S5 | E2E واقعی مستقل |
@@ -36,9 +36,9 @@
 
 **هشدار:** وضعیت‌های جدول بالا baseline مستندشده در بازبینی قبلی‌اند، نه جایگزین refresh. هر اختلاف باید با Master Packet جاری حل شود. برای Taskهایی که وضعیت در این جدول مشخص نشده، از Master Packet بخوانید؛ status حدس زده نشود.
 
-## Task 029 — پنج AC باز
+## Task 029 — چهار AC باز
 - [ ] Runtime validation برای evidence تاریخ effective_from و جلوگیری از backdating.
-- [ ] الزام نسخهٔ immutable مدل برای تغییرات مؤثر پارامتر.
+- [x] الزام نسخهٔ immutable مدل برای تغییرات مؤثر پارامتر — S1 پیاده‌سازی شد؛ اجرای مالک `test_stage7_valuation.py`: 148 passed در 1.46s؛ هویت محاسباتی، جلوگیری از reuse کلید و audit metadata در source/test بررسی شد.
 - [ ] vintageهای تاریخی اصیل.
 - [ ] شواهد calibration/validation.
 - [ ] provenance و validation/linkage زمانی Benchmark P/E.
