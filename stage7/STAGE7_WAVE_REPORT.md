@@ -47,6 +47,13 @@
 - **TTM:** در canonical design runtime-only است؛ فرمول Stage 7 برای تبدیل YTD/standalone EPS به TTM و comparative/restatement selection تصویب یا اثبات نشده است.
 - **نتیجه:** **OD-01 NOT READY FOR DECISION؛ S3-A BLOCKED.** هیچ EPS mapping، TTM formula، comparative rule یا restatement preference حدس زده نمی‌شود. بازگشایی فقط با mapping منبع‌دارِ تأییدشده و نمونهٔ واقعی fact/workbook همراه report-version/publication evidence، یا تصمیم صریح به defer ممکن است.
 
+- **Artifact follow-up (2026-12-15):** repository directory `excel/` contains `parsian_periodic.xlsx` (34,450 bytes; Git blob `df550e399c86d597665e2d0b17255d9254b218a4`; computed SHA-256 `1e90793186b4e352bdcce5514468aaf866a79a26da0cdbbecc891cb0950256c2`). This is not the corrected workbook SHA recorded by `PARSIAN_PERIODIC_REPORT_3_STRUCTURAL_REVIEW.md` (`95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0)); nor is it the earlier report-3 workbook SHA (`69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06`).
+- **Existing EPS row proof:** `DB_DES_016_PARSIAN_T01_INCOME_STATEMENT_MAPPING_PROOF.md` records A41 as candidate basic EPS, with Rial in the row label; B41/D41 are historical candidate values. The proof explicitly says candidate only, not owner-approved or production-ready, and that exact metric definition requires metric-dictionary confirmation. The historical cell values need confirmation against the corrected workbook.
+- **Period/version evidence:** B is labeled period ending 1403/06/31 and unaudited; D is labeled restated 1402/12/29 and audited. The proof leaves DURATION basis (YTD vs standalone), exact interval, metric approval, unit/scale policy and ReportVersion provenance unresolved.
+- **Narrowed blocker:** a real candidate and detailed historical proof exist; the missing item is the exact corrected audited workbook and its source/publication/version identity, plus explicit EPS semantic/period/unit approval. OD-01 remains NOT READY FOR DECISION; S3-A remains BLOCKED. No implementation authorized.
+- **Required next evidence:** corrected workbook with SHA-256 `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0` or a newly identified authoritative revision; CODAL/source report identity and publication/version evidence; approved basic/diluted and attributable/consolidated meaning; approved YTD/standalone/annual basis; per-share unit; and explicit TTM reported-vs-derived policy.
+
+
 ---
 
 ## موج فعال — برای تکمیل توسط اجرای بعدی
