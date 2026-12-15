@@ -61,6 +61,11 @@
 - **S5:** منتظر OD-05 است.
 - **S6:** پس از تعیین تکلیف وابستگی‌های S3 تا S5 و OD-04.
 
-**تصمیم اجرایی:** S1 تکمیل و معیار version enforcement در Task 029 بسته شد؛ Task 029 همچنان PARTIAL با 4/8 معیار است. نزدیک‌ترین مسیر بعدی S3-A/S3-B است، اما آغاز آن‌ها به OD-01 و OD-02 وابسته است؛ S4 نیز به OD-03 و artefactهای واقعی نیاز دارد. تصمیم‌های فنی مربوط به این gateها بدون evidence ساخته نمی‌شوند.
+**تصمیم اجرایی:** S1 تکمیل و معیار version enforcement در Task 029 بسته شد؛ Task 029 همچنان PARTIAL با 4/8 معیار است. بازبینی منبع برای S3-A انجام شد: seed فقط یک EPS عمومی با `PER_SHARE_IRR` دارد؛ canonical fact schema قابلیت نگهداری generic دارد، اما EPS mapping/aggregation تأییدشده و canonical EPS row در دیتابیس محلی وجود ندارد. TTM در طراحی، runtime-only است و قاعدهٔ Stage 7 برای ساخت آن از EPSهای YTD/standalone تعیین نشده. بنابراین S3-A و OD-01 فعلاً BLOCKED/NOT READY FOR DECISION می‌مانند؛ هیچ EPS contract یا formula حدس زده نمی‌شود. S3-B نیز تا OD-01/02 و شواهد availability بازار شروع نمی‌شود.
 
 جزئیات در Wave Plan و قرارداد S0 آمده است.
+
+
+### S3-A evidence refresh — 2026-12-15
+
+The seed catalog contains a generic EPS metric (`PER_SHARE_IRR`, income-statement FLOW), but no approved mapping for attributable/consolidated, basic/diluted or source identity. The canonical fact model can store metric/period/report-version and YTD/STANDALONE basis; the Stage 5 canonical adapter does not bind EPS. The configured local DB inventory shows canonical fact/report/version/provenance tables empty. TTM is runtime-only in the canonical design, but Stage 7's EPS-to-TTM aggregation and comparative/restatement contract is not established. Therefore OD-01 is not ready for a technical policy choice and S3-A remains blocked; no implementation should start against an empty, semantically unapproved EPS source.
