@@ -1,113 +1,175 @@
-# Stage 7 — S3-A / OD-01 Evidence Gate and Execution
+# Stage 7 — S3-A / OD-01: Direct Analysis of the Owner-Confirmed Parsian Workbook
 
-Repository: `lovelyroz/analyzer`<br>
-Branch: `master`
+Repository: `lovelyroz/analyzer`  
+Branch: `master`  
+Authoritative workbook: `excel/parsian_periodic.xlsx`
+
+## Owner clarification
+
+The owner explicitly confirms that `excel/parsian_periodic.xlsx` is the corrected Parsian workbook and the only available revision.
+
+Treat this exact file as the authoritative available sample. Do not request another workbook or block analysis because its hash differs from a historical review note.
+
+The current repository artifact has SHA-256:
+
+`55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`
+
+A different hash in an older structural-review document is a historical provenance discrepancy, not an active file-replacement requirement.
 
 ## Objective
 
-Resolve the S3-A / OD-01 gate using repository evidence and any newly available owner-provided artifacts. Determine whether an approved, source-backed EPS contract now exists and whether S3-A can proceed safely.
+Directly inspect the owner-confirmed XLSX and determine the strongest EPS semantic and temporal contract that the available evidence supports.
 
-This is an evidence-led engineering task. Do not invent financial semantics, infer owner approval, or implement an EPS calculation or selection policy without sufficient evidence.
+This is an evidence and contract-resolution task. Do not start speculative EPS implementation.
 
-## 1. Establish the current baseline
+## 1. Inspect the actual workbook
 
-Read the three authoritative Stage 7 management files:
+Open the exact workbook using the repository's existing Excel-reading dependencies and inspect the actual retained worksheet, not merely Markdown descriptions or old extracted reports.
+
+At minimum inspect:
+
+- Workbook metadata, sheet names, hidden sheets, merged ranges and relevant defined names.
+- `A8:A12`
+- `A9`
+- `A35:A42`
+- `B10:B11`
+- `C10:C11`
+- `D10:D11`
+- `A41`, `B41`, `D41`
+- Relevant row/column styles, fills, formulas and number formats.
+
+Verify the workbook hash independently.
+
+Reconcile the direct XLSX contents with:
+
+- `database/reports/DB_DES_016_PARSIAN_T01_INCOME_STATEMENT_MAPPING_PROOF.md`
+- `database/reports/PARSIAN_PERIODIC_REPORT_3_STRUCTURAL_REVIEW.md`
+- Existing Parsian source/report metadata and ingestion evidence.
+
+Distinguish direct workbook observations from historical report claims.
+
+## 2. Resolve EPS semantics
+
+Determine, with evidence, whether A41 represents:
+
+- Basic EPS or diluted EPS.
+- Net profit per share or another per-share measure.
+- Consolidated or standalone reporting context, if the workbook/report establishes this.
+- Rial per share or another unit/scale.
+
+Pay particular attention to the A35 section heading and the A41 row label. Do not infer diluted EPS merely because the model supports it.
+
+Do not infer attributable-profit basis, weighted-average share methodology, or a specific accounting formula unless the source supports it.
+
+For each conclusion, record the exact cell, label, workbook metadata, or supporting source.
+
+## 3. Resolve period semantics
+
+Inspect B and D headers and all available report context.
+
+Determine:
+
+- Exact reporting-period end date.
+- Whether the source explicitly identifies the period as YTD, standalone, annual, or another basis.
+- Whether B is unaudited.
+- Whether D is a restated comparative and audited.
+- Whether the workbook establishes the actual period start date.
+- Whether any standalone-quarter or TTM value is actually reported.
+
+Do not manufacture standalone or TTM values from period-end labels alone.
+
+If the basis cannot be proven, retain it as unresolved and specify the exact missing source fact.
+
+## 4. Resolve source and version identity
+
+Inspect all available evidence for:
+
+- Company/report identity.
+- Source system or CODAL identifier.
+- Publication timestamp.
+- Report revision identity.
+- Audited/restated status.
+- Supersession or correction relationships.
+
+Do not treat an audited/restated header as a complete ReportVersion identity.
+
+Separate facts directly present in the workbook from metadata that is absent.
+
+## 5. Contract decision
+
+Produce a field-level decision table:
+
+`Field | Proposed value | Evidence | Confidence | Status`
+
+Include at least:
+
+- Metric identity
+- EPS type
+- Profit attribution/consolidation basis
+- Per-share unit
+- Monetary scale applicability
+- Temporal type
+- Duration basis
+- Period interval
+- Audit status
+- Restatement status
+- Source identity
+- ReportVersion/publication identity
+- TTM treatment
+
+Classify every field as:
+
+- ESTABLISHED
+- STRONGLY SUPPORTED
+- UNRESOLVED
+- NOT APPLICABLE
+
+Then make an OD-01 decision:
+
+- READY: enough evidence exists to define and implement the bounded EPS contract.
+- PARTIALLY READY: some fields are established, but indispensable fields remain unresolved.
+- DEFER: no defensible contract can be established.
+
+A partially ready result must still preserve every established field so future work does not repeat the analysis.
+
+## 6. Implementation boundary
+
+If the evidence establishes a safe, bounded contract, propose the exact implementation scope and tests.
+
+Do not implement fields whose semantics remain unresolved.
+
+Do not add fabricated canonical facts, source identities, publication timestamps, TTM calculations, or restatement preferences.
+
+Do not modify migrations or production data.
+
+Do not run pytest on the owner's behalf.
+
+If implementation is justified, provide one consolidated owner verification command.
+
+## 7. Management files
+
+Update only:
 
 - `stage7/STAGE7_MASTER_WORKING_PACKET.md`
 - `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
 - `stage7/STAGE7_WAVE_REPORT.md`
 
-Inspect the relevant source code, models, migrations, tests, scripts, fixtures, and existing owner-provided evidence. In particular, re-check:
+Preserve historical wave summaries. Do not recreate deleted management files.
 
-- `src/scripts/seed_data.py`
-- `src/models/canonical.py`
-- `src/forecast/canonical_adapter.py`
-- Canonical report/version/fact selection and ingestion paths
-- Relevant EPS, financial-period, comparative, restatement, and point-in-time tests
+Do not request another workbook. Record the owner confirmation and the exact artifact hash.
 
-Do not rely solely on previous reports. Verify current code and artifacts.
+## 8. Final deliverable
 
-## 2. Required OD-01 evidence
+Return:
 
-Establish whether the following evidence is now available and authoritative:
+1. Direct XLSX inspection results.
+2. EPS semantic decisions with cell-level evidence.
+3. Period and version findings.
+4. Field-level contract decision table.
+5. OD-01 readiness decision.
+6. Exact implementation scope, if justified.
+7. Owner test command, if code changed.
+8. Remaining blockers.
+9. Files changed and verification evidence.
 
-1. An approved EPS metric mapping, including the distinction between attributable and consolidated profit, and basic versus diluted EPS where applicable.
-2. A source-backed canonical EPS fact or representative approved source workbook, with identifiable report/version and publication-time evidence.
-3. An approved period-basis contract, including how source YTD and standalone values are distinguished.
-4. An approved rule for comparative values, restatements, and historical/as-of selection.
-5. A defensible TTM construction contract, if TTM is required. Do not assume that TTM is a stored source-period fact.
-6. Evidence that the relevant canonical records and schema are actually installed and populated in the target environment, where that is part of the acceptance requirement.
-
-For each item, identify the exact source, file, record, model, test, or owner decision that supports it. Distinguish implementation capability from approved business semantics.
-
-## 3. Decision gate
-
-Choose exactly one outcome:
-
-**A — READY:** All required semantic and source evidence exists. Specify the exact approved contract and the implementation scope that is now justified.
-
-**B — PARTIALLY READY:** Some evidence exists, but one or more indispensable requirements remain unresolved. Identify the precise missing evidence and explain why it blocks implementation.
-
-**C — DEFER:** No adequate source-backed basis exists to define the EPS contract. Keep S3-A blocked and specify the minimum owner-provided evidence needed to reopen it.
-
-Do not convert missing evidence into assumptions. Do not create synthetic source data and present it as real evidence.
-
-## 4. If and only if READY
-
-If the evidence genuinely satisfies the gate, implement only the justified S3-A scope.
-
-Before changing code, trace:
-
-`OD-01 requirement → source contract → model/schema → ingestion and selection callers → implementation → regression tests → evidence`
-
-Inspect all affected callers and compatibility paths. Preserve existing point-in-time and report-version guarantees. Add regression tests for the approved semantics, including relevant period-basis, comparative, restatement, and as-of behavior.
-
-Do not expand into S3-B or S3-C unless the Wave Plan explicitly permits it and their dependencies are satisfied.
-
-If the gate is not READY, do not implement speculative EPS behavior. Complete the evidence analysis and return a precise blocked decision.
-
-## 5. Tests and verification
-
-Do not run pytest or migrations on the owner's behalf.
-
-If code changes are justified, provide one consolidated owner verification command covering all relevant regression tests. Include any required environment assumptions and the expected acceptance result.
-
-Do not claim tests passed unless the owner has actually supplied the execution result.
-
-## 6. Management-file updates
-
-Use only the three authoritative Stage 7 management files:
-
-- Master Packet
-- Wave Execution Plan
-- Wave Report
-
-If new evidence or a decision materially changes the status, update all affected files consistently.
-
-The Wave Report must preserve historical wave summaries. Record the S3-A outcome in its active section. Do not reset the active section until the owner verification and wave closure conditions are satisfied.
-
-Do not recreate deleted checklists, work logs, discovery reports, or duplicate management files.
-
-## 7. Closure rules
-
-Do not mark S3-A DONE merely because inspection or documentation is complete.
-
-S3-A can close only when its required acceptance criteria have supporting evidence and any justified implementation has passed owner verification.
-
-If blocked, retain the exact blocker, identify the specific owner evidence/action required, and explain what work remains prohibited until that evidence is supplied.
-
-Do not change Task outcomes or progress percentages without an authoritative denominator and criterion-level evidence.
-
-## 8. Final response
-
-Return a concise, evidence-based report containing:
-
-1. OD-01 decision: READY / PARTIALLY READY / DEFER.
-2. Evidence found and exact source locations.
-3. Any code and test changes, if justified.
-4. Owner verification command, if applicable.
-5. Remaining blockers and exact owner action.
-6. S3-A and dependent-wave status.
-7. Management files changed.
-
-Do not report speculative completion. The code, tests, and source-backed evidence determine the result.
+Do not mark S3-A DONE merely because the workbook was inspected. Closure requires the applicable acceptance evidence and owner verification.
