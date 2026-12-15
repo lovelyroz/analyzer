@@ -78,6 +78,7 @@
 - [x] Reconciled owner §9.59 historical-v9 restore through v13 and §9.60 bounded numeric-storage audit (505 raw values; 497 INTEGER / 8 REAL).
 - [x] Revalidated current source lineages: clean v1–v19 and historical-v9 v10–v20; relative SQLite URL still makes actual target identity working-directory dependent.
 - [ ] Obtain owner-run read-only inventory for each environment: resolved path, source/build, SQLite/journal, schema_migrations, tables/columns/constraints/indexes/triggers and non-sensitive row counts.
+- [x] Reuse successful owner-run W2 regression evidence for the four schema/lineage modules in W4's test set: all passed within Part 1 (116 passed, 0 failed); installed-environment inventory remains separate.
 - [ ] Record environment-specific evidence without opening or modifying operational databases by the agent.
 - [ ] Reconcile each original AC and any explicit environment limitations.
 
@@ -149,6 +150,7 @@
 - [x] Identified Migration 18/19 forecast table DROP without populated-row preflight and Migration 17/18 company_table_template rebuild as explicit owner-evidence/approval gates.
 - [ ] Obtain target DB inventory and resolve migration-9 lineage.
 - [ ] Obtain remaining owner decisions and exact ambiguous-record dispositions, including forecast_versions / forecast_input_refs retention.
+- [x] Record regression evidence for migration/lineage/template/writer modules: all seven W4 test modules passed within W2's 324/0 owner run.
 - [ ] Complete safe migration/backup/rollback acceptance plan; no migration execution by agent.
 - [ ] Reconcile original ACs.
 
@@ -156,6 +158,7 @@
 **Formal status:** PARTIAL · **Wave:** W4
 - [x] Historical v9 recovery and controlled migrations 10–13 recorded on isolated candidate/rehearsal paths; owner restored target at v13 in §9.59.
 - [x] Reconciled that current source now defines clean v14–v19 and historical-v9 v14–v20; runtime evidence for these later migrations is not yet located.
+- [x] Record owner-run regression evidence from W2: historical-v9 lineage, migration guards, schema parity, architecture/template catalog and canonical writer modules passed; this is not a substitute for isolated v14–v20 migration rehearsal.
 - [ ] Complete owner-run isolated rehearsal and cross-lineage acceptance for v14–v19 / v14–v20.
 - [ ] Reconcile owner evidence and operational rollout boundaries.
 - [ ] Preserve immutable historical migrations and no unapproved data rewrite.
@@ -411,3 +414,8 @@
 The owner supplied successful output for the three non-overlapping W2 partitions in `temp.md`: Part 1 **116 passed**, Part 2 **84 passed**, Part 3 **124 passed**. Total: **324 passed / 0 failed across 19 unique modules**. Durations: 6640.34s, 4973.98s and 2509.46s respectively. This supersedes the earlier 323 passed / 1 failed consolidated attempt for current W2 test verification; the stale migration-version expectation was corrected to 19 before these successful runs.
 
 Task 001's owner-run test subset is verified; Tasks 003 and 027 have successful relevant regression coverage, but their broader catalog/caller/source evidence remains open. All three Tasks remain formally PARTIAL. W2 remains OPEN pending non-test owner evidence and source-inventory closure. Wave acceptance remains NOT BASELINED; no formal AC denominator or percentage is invented. The assistant did not run pytest or migrations.
+
+
+## W4 regression-test evidence — 2026-12-15
+
+All seven modules in the W4 prepared regression command were already executed successfully in the owner's W2 partitions: four in Part 1, one in Part 2 and two in Part 3. Their results are included in **324 passed / 0 failed across 19 unique modules**. The W4 regression-test evidence is therefore reconciled; no duplicate test run is requested. Tasks 005/011/012 remain PARTIAL because installed-environment inventory, migration data disposition/rebuild safety and isolated later-lineage migration rehearsal remain open.
