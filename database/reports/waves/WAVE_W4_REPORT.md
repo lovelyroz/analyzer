@@ -1,6 +1,6 @@
 # W4 — Migration and installed-environment evidence
 
-**State:** DELIVERY COMPLETE — OWNER INVENTORY / MIGRATION APPROVAL PENDING  
+**State:** DELIVERY COMPLETE — OWNER REGRESSION TESTS RECONCILED; INVENTORY / MIGRATION APPROVAL PENDING  
 **Member Tasks:** 011, 012, 005  
 **Purpose:** Reconcile migration plan/implementation against owner-supplied read-only environment evidence; no agent-run migration.
 
@@ -11,7 +11,7 @@
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
 | Delivery checklist | 5 / 5 |
-| Reconcile checklist | 4 / 6 |
+| Reconcile checklist | 5 / 6 |
 | Task AC inventory | Tasks 005/011/012: narrative task scopes and migration plan gates; no complete numbered Master Packet AC denominator |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
@@ -43,7 +43,7 @@
 - [x] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
 - [x] Leave Task percentages unchanged because complete formal AC denominators are not registered.
 - [ ] Recalculate Wave % only after authoritative denominator reconciliation.
-- [ ] Record owner-run test output and verification date when supplied; command is prepared below.
+- [x] Reconcile the complete W4 regression module set against the successful W2 owner partitions (7/7 modules covered; 324 passed / 0 failed overall; 2026-12-15). No duplicate W4 test run is required.
 - [x] Record target-inventory, migration18 data-disposition, migration17 rebuild and later-lineage blockers.
 - [x] Update Master Packet descriptive source facts and current-state summary while preserving formal PARTIAL statuses; append one Work Log entry.
 
@@ -58,7 +58,11 @@
 
 ## Consolidated owner verification request
 
-Run once from the repository root in PowerShell after syncing the current master revision:
+The seven modules in the command below were already executed successfully as part of the owner's three W2 partitions. Exact module overlap: Part 1 — `test_historical_v9_recovery_lineage.py`, `test_migration_12_constraints.py`, `test_schema_integrity_parity.py`, `test_stage1_database_integrity.py`; Part 2 — `test_canonical_writer.py`; Part 3 — `test_template_catalog_repository.py`, `test_excel_template_catalog.py`. All seven passed within the reported **324 passed / 0 failed** W2 run. This satisfies W4's regression-test execution evidence; do not rerun them merely to change `--basetemp` or command grouping.
+
+The original standalone command is retained below as the W4 test inventory/reference, not as a pending request.
+
+Run once from the repository root in PowerShell only if a later code change affects these modules:
 
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w4 src\tests\test_historical_v9_recovery_lineage.py src\tests\test_migration_12_constraints.py src\tests\test_schema_integrity_parity.py src\tests\test_stage1_database_integrity.py src\tests\test_template_catalog_repository.py src\tests\test_excel_template_catalog.py src\tests\test_canonical_writer.py
@@ -75,3 +79,15 @@ This command covers historical-v9 continuation, migration 12/nullable guards, te
 |---|---|---|---|
 | 2026-12-13 | Initial report skeleton created; progress intentionally left NOT BASELINED. | Current Master Packet inventory; Wave plan remains provisional pending W0. | NOT BASELINED |
 | 2026-12-13 | Completed W4 read-only migration/environment reconciliation. Updated plan to current clean v1–v19 and historical-v9 v10–v20, identified Migration 18/19 forecast-table drop without row preflight and Migration 17/18 root-table rebuild gates, recorded owner v13 evidence boundary, and synchronized Master Packet/current-state descriptions without changing formal statuses. | DB_MIG_001 plan addendum; current runner; Master Packet §§9.59–9.60; DATABASE_CURRENT_STATE. | NOT BASELINED — no formal numbered AC denominator |
+
+
+## W4 owner regression evidence reused from W2 — 2026-12-15
+
+The complete W4 seven-module regression set is an exact subset of the owner's successful W2 three-part run. Coverage is:
+- Part 1: `test_historical_v9_recovery_lineage.py`, `test_migration_12_constraints.py`, `test_schema_integrity_parity.py`, `test_stage1_database_integrity.py` — included in **116 passed / 0 failed**.
+- Part 2: `test_canonical_writer.py` — included in **84 passed / 0 failed**.
+- Part 3: `test_template_catalog_repository.py`, `test_excel_template_catalog.py` — included in **124 passed / 0 failed**.
+
+Therefore all seven W4 regression modules have successful owner-run evidence, within the aggregate **324 passed / 0 failed** across 19 unique modules. No second execution of the same seven modules is requested. This evidence does not establish installed database state or approve migrations.
+
+**W4 next gate:** owner-run read-only inventory for every configured environment, followed by explicit data disposition for `forecast_versions` / `forecast_input_refs`, target-specific rebuild-preservation evidence for `company_table_template`, and isolated rehearsal evidence for clean v14–v19 / historical-v9 v14–v20. No migration execution is authorized by this report.
