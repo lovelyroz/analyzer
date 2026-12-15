@@ -7529,3 +7529,10 @@ The assistant corrected two invalid SQLite INSERT-trigger test fixtures in `src/
 ```
 
 Owner-reported result: **16 passed / 0 failed in 1.25s** (2026-12-15). This verifies the focused integrity module, including the trigger dependency cases, on the owner's checkout. It does not prove full W4 migration acceptance, installed-environment safety, Migration 17/18 rebuild preservation, or isolated clean v14–v19 / historical-v9 v14–v20 rehearsal. Tasks 005, 011 and 012 remain PARTIAL; W4 remains OPEN; acceptance remains NOT BASELINED. No migration or operational database action was performed.
+
+
+## 9.237 — W4 Migration 17/18 rebuild-preservation hardening (2026-12-15)
+
+Direct code review found that the shared BANK template root rebuild (clean v17; historical-v9 v18) could drop caller-created SQL indexes and triggers attached to `company_table_template`. `src/migrations/runner.py` now snapshots/recreates those objects, checks row count and exact template identity set after copy, verifies the rebuilt FK contract, and fails closed on unsupported legacy columns, CHECK/UNIQUE constraints, FK definitions, or reserved index-name collisions. `src/tests/test_template_catalog_repository.py` now adds a custom index and an AFTER INSERT audit trigger before the rebuild, then checks index retention and trigger behavior after it.
+
+Runner cumulative code commit: `bd7dba5a9b82fb8df5d383fb2f45f7ee9e31a610`; regression-test commit: `7a438d703077b270aea91e78b0b7cc7749b0ad93`. The updated files were refetched and exact-content verified. Owner test execution is pending; no passing result is claimed. This is not a migration rehearsal or operational DB action. W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
