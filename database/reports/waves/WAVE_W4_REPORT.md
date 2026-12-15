@@ -1,6 +1,6 @@
 # W4 — Migration and installed-environment evidence
 
-**State:** DELIVERY COMPLETE — OWNER REGRESSION TESTS RECONCILED; INVENTORY / MIGRATION APPROVAL PENDING  
+**State:** DELIVERY COMPLETE — OWNER REGRESSION TESTS AND CONFIGURED SQLITE INVENTORY RECONCILED; MIGRATION-SAFETY APPROVAL PENDING  
 **Member Tasks:** 011, 012, 005  
 **Purpose:** Reconcile migration plan/implementation against owner-supplied read-only environment evidence; no agent-run migration.
 
@@ -20,9 +20,9 @@
 
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
-| 011 | PARTIAL | NOT BASELINED | No numbered Master Packet AC set | Forward-only plan exists and is now reconciled to clean v1–19 / historical-v9 v10–20. Target inventory, exact installed lineage and owner approval remain open; Migration 18/19 forecast table drop lacks a populated-row preflight. |
-| 012 | PARTIAL | NOT BASELINED | No numbered Master Packet AC set | Owner recovery/restore and independent audit evidence reaches historical-v9 v13. Current source now continues through v20; owner-run rehearsal/acceptance for v14–v20 is not evidenced. |
-| 005 | PARTIAL | NOT BASELINED | No numbered Master Packet AC set | Owner §9.59/§9.60 evidence includes v13 restoration and a bounded numeric-storage audit (505 raw values); full per-environment resolved path, ledger, schema objects and non-sensitive counts remain incomplete. |
+| 011 | PARTIAL | NOT BASELINED | No numbered Master Packet AC set | Configured local SQLite target is inventoried at historical-v9 v13. Forecast output tables are absent on this target; Migration 17/18 rebuild preservation and isolated v14–v20 rehearsal remain open. |
+| 012 | PARTIAL | NOT BASELINED | No numbered Master Packet AC set | Configured local DB confirms historical-v9 ledger through v13 with valid integrity/FK checks. Current source continues through v20; isolated v14–v20 rehearsal/acceptance remains open. |
+| 005 | PARTIAL | NOT BASELINED | No numbered Master Packet AC set | Owner supplied read-only inventory for the configured local DB: resolved path, SQLite 3.45.3, historical-v9 ledger v1–v13, full DDL/PRAGMA/counts, FK check clean and integrity_check `ok`. Other environments / live application-connection identity are not established. |
 
 ## DISCOVERY checklist — read-only
 - [x] Verify Task IDs, titles and formal PARTIAL statuses against Master Packet and Task Checklist Register.
@@ -51,10 +51,20 @@
 
 | ID | Required owner input / decision | Blocks | State |
 |---|---|---|---|
-| 005 | For each environment, provide owner-run read-only evidence from the actual application connection: resolved DB path, build/commit, SQLite version/journal mode, PRAGMA database_list, full schema_migrations ledger, sqlite_master objects, table/column/FK/index inventory, integrity_check/foreign_key_check and non-sensitive counts. | Installed target identity and environment acceptance. | Owner evidence required |
-| 011 / Migration 18 clean, 19 historical | Provide row counts and explicit retention/disposition for forecast_versions and forecast_input_refs on each target. Current source checks dependencies but does not check whether the tables contain rows before DROP. | Safe destructive-operation approval. | Owner decision required; no run authorized |
+| 005 | Configured local DB inventory received in `temp.md`: `D:\\winprojects\\analyzer\\tehran_stock.db`, SQLite 3.45.3, journal `delete`, ledger v1–v13, DDL/PRAGMA/counts, FK violations `[]`, integrity `ok`. No other environment or live application-engine connection was evidenced. | Remaining environment identity / deployment acceptance. | Partially evidenced |
+| 011 / Migration 18 clean, 19 historical | Both `forecast_versions` and `forecast_input_refs` are ABSENT on the inventoried local target; no rows exist there to retain. Other targets remain unknown. | Per-target destructive-operation approval. | Local target evidenced; others pending; no run authorized |
 | 011 / Migration 17 clean, 18 historical | Provide target-specific rehearsal evidence for company_table_template rebuild, trigger/index/FK preservation and before/after FK-violation comparison. | Safe SQLite rebuild acceptance. | Owner evidence required |
 | 012 | Provide owner-run isolated rehearsal and final ledger/schema evidence for clean v14–v19 and historical-v9 v14–v20, tied to exact source revision. Existing §9.59 proves restoration only through v13. | Full approved migration implementation acceptance. | Owner evidence required |
+
+## Owner inventory received — configured local SQLite target (2026-12-15)
+
+The owner ran `src/scripts/inspect_database_migration_state.py` from `D:\\winprojects\\analyzer`. The script opened the configured relative SQLite URL in read-only mode (`query_only=1`) and reported the resolved file `D:\\winprojects\\analyzer\\tehran_stock.db`, SQLite **3.45.3**, journal mode `delete`, and a contiguous schema ledger through **historical-v9 v13**. The DDL and table/column/FK/index inventory were emitted; `PRAGMA foreign_key_check` returned `[]` and `PRAGMA integrity_check` returned `['ok']`.
+
+Data snapshot: `companies` 1, `industries` 7, `financial_metrics` 8, `financial_periods` 2, `reports` 2, `report_versions` 2, `ingestion_runs` 2, and `raw_financial_facts` 505. All inventoried canonical report/fact/provenance/approval/share-history tables have zero rows; normalized facts and Market/FX tables are also empty. `forecast_versions` and `forecast_input_refs` are absent. This shows the local database still contains legacy raw facts and has not populated the canonical writer tables; it is not evidence of production ingestion or canonical data migration.
+
+The three `unexpected_version_names` warnings are **false positives from the inspection script's clean-lineage-only expected-name map**. `src/migrations/runner.py` explicitly supports a historical-v9 path: v9 `codal_excel_source_metadata`, followed by v10–v13 `*_after_legacy_v9` entries. The observed ledger exactly matches that historical-v9 prefix; no ledger anomaly is indicated by these three warnings. The inventory is at v13, so no v14–v20 migration is shown as applied.
+
+The output identifies the configured database file from the static URL and launch working directory; it does not capture `PRAGMA database_list` from the application's live SQLAlchemy engine or establish any additional deployment environment. No migration or write operation was run.
 
 ## Consolidated owner verification request
 
