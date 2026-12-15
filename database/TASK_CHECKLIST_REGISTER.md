@@ -430,3 +430,14 @@ All seven modules in the W4 prepared regression command were already executed su
 - [ ] Continue owner evidence for Migration 17/18 rebuild preservation and isolated clean/historical-v9 v14–v20 rehearsal; this focused test does not close those gates.
 
 Tasks 005/011/012 remain PARTIAL; W4 remains OPEN and acceptance NOT BASELINED.
+
+
+## W4 Migration 17/18 rebuild-preservation follow-up — 2026-12-15
+
+- [x] Harden shared BANK template rebuild to preserve caller-created SQL indexes/triggers and fail closed on unsupported legacy schema extensions.
+- [x] Add regression coverage for custom index retention and custom trigger behavior after rebuild.
+- [x] Verify changed GitHub files by refetching exact content.
+- [ ] Owner runs the focused regression module and reports the result; no pass is assumed before that run.
+- [ ] Complete isolated clean v14–v19 and historical-v9 v14–v20 migration rehearsals and remaining installed-environment evidence.
+
+Runner commit: `bd7dba5a9b82fb8df5d383fb2f45f7ee9e31a610`; test commit: `7a438d703077b270aea91e78b0b7cc7749b0ad93`. Tasks 005/011/012 remain PARTIAL; W4 OPEN; acceptance NOT BASELINED.
