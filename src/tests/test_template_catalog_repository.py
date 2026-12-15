@@ -147,6 +147,11 @@ def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_
             "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
             "VALUES ('LEGACY','Legacy Bank',1,'legacy-bank','ACTIVE',1)"
         )
+        connection.exec_driver_sql(
+            "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+            "VALUES ('LEGACY2','Second Legacy Bank',1,'legacy-bank-2','ACTIVE',1)"
+        )
+        connection.exec_driver_sql("CREATE TABLE template_scope_audit (template_id TEXT NOT NULL)")
         connection.exec_driver_sql("DROP TABLE company_table_template")
         connection.exec_driver_sql(
             "CREATE TABLE company_table_template ("
@@ -161,6 +166,14 @@ def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_
         connection.exec_driver_sql(
             "INSERT INTO company_table_template VALUES "
             "('legacy-company-template',1,'PERIODIC_FINANCIAL','2026-01-01 00:00:00','legacy-test')"
+        )
+        connection.exec_driver_sql(
+            "CREATE INDEX ix_custom_template_created_by "
+            "ON company_table_template(created_by)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER trg_custom_template_audit AFTER INSERT ON company_table_template "
+            "BEGIN INSERT INTO template_scope_audit(template_id) VALUES (NEW.template_id); END"
         )
         connection.exec_driver_sql(
             "INSERT INTO company_table_template_version "
@@ -185,8 +198,26 @@ def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_
             "WHERE template_id='legacy-company-template' AND version_number=1"
         )).scalar_one()
         violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+        index_names = {item["name"] for item in inspect(connection).get_indexes("company_table_template")}
+        trigger_names = {
+            row[0] for row in connection.exec_driver_sql(
+                "SELECT name FROM sqlite_master WHERE type='trigger'"
+            ).all()
+        }
+        connection.exec_driver_sql(
+            "INSERT INTO company_table_template "
+            "(template_id,scope_type,company_id,industry_code,report_type_id,created_at,created_by) "
+            "VALUES ('post-rebuild-template','COMPANY',2,NULL,'PERIODIC_FINANCIAL',"
+            "'2026-01-02 00:00:00','post-rebuild')"
+        )
+        audit_rows = connection.execute(
+            text("SELECT template_id FROM template_scope_audit")
+        ).scalars().all()
     assert tuple(legacy) == ("COMPANY", 1, None, "PERIODIC_FINANCIAL")
     assert version_count == 1
+    assert "ix_custom_template_created_by" in index_names
+    assert "trg_custom_template_audit" in trigger_names
+    assert audit_rows == ["post-rebuild-template"]
     assert violations == []
     engine.dispose()
 
