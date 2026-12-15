@@ -999,6 +999,43 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
         # The migration-owned root guards are recreated from their canonical DDL below.
         preserved_objects = []
         if not {"scope_type", "industry_code"}.issubset(columns):
+            original_ddl_row = cursor.execute(
+                "SELECT sql FROM sqlite_master WHERE type='table' AND name='company_table_template'"
+            ).fetchone()
+            original_ddl = original_ddl_row[0] if original_ddl_row else ""
+            if len(re.findall(r"\\bCHECK\\s*\\(", original_ddl, re.IGNORECASE)) != 1:
+                raise RuntimeError("TEMPLATE_SCOPE_UNSUPPORTED_LEGACY_CONSTRAINTS")
+
+            # The legacy contract has exactly one non-PK UNIQUE constraint. Any
+            # additional auto-index means a table-level uniqueness rule would be lost.
+            unique_auto_indexes = []
+            for index_row in cursor.execute(
+                "PRAGMA index_list(company_table_template)"
+            ).fetchall():
+                if index_row[3] == "u":
+                    index_name = _quote_sqlite_identifier(index_row[1])
+                    indexed_columns = tuple(
+                        item[2] for item in cursor.execute(
+                            f"PRAGMA index_info({index_name})"
+                        ).fetchall()
+                    )
+                    unique_auto_indexes.append(indexed_columns)
+            if unique_auto_indexes != [("company_id", "report_type_id")]:
+                raise RuntimeError("TEMPLATE_SCOPE_UNSUPPORTED_LEGACY_CONSTRAINTS")
+
+            original_fks = {
+                (row[3], row[2], row[4], row[6].upper())
+                for row in cursor.execute(
+                    "PRAGMA foreign_key_list(company_table_template)"
+                ).fetchall()
+            }
+            expected_legacy_fks = {
+                ("company_id", "companies", "company_id", "RESTRICT"),
+                ("report_type_id", "canonical_report_types", "report_type_id", "RESTRICT"),
+            }
+            if original_fks != expected_legacy_fks:
+                raise RuntimeError("TEMPLATE_SCOPE_UNSUPPORTED_LEGACY_FOREIGN_KEYS")
+
             preserved_objects = cursor.execute(
                 "SELECT type, name, sql FROM sqlite_master "
                 "WHERE tbl_name='company_table_template' "
