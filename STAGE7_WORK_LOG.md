@@ -168,3 +168,17 @@
 - **Acceptance:** OD-06 material version-enforcement criterion is MET. Task 029 advances from 3/8 to **4/8 (50%)**, remains PARTIAL. The in-memory registry is not durable; no cross-process persistence/audit claim is made. Remaining criteria: runtime effective-date evidence/anti-backdating, authentic vintages, calibration/validation, and temporal Benchmark P/E provenance/linkage.
 - **Agent prompt:** A bounded final code-audit prompt was supplied; no further code change is presumed unless it identifies a concrete defect.
 - **Updated artifacts:** Master Packet, Current State, Wave Execution Plan, Task Checklist Register and this Work Log.
+
+
+### ST7-WL-008 — S3-A / OD-01 source evidence refresh
+
+**Date:** 2026-12-15  
+**Scope:** Read-only source review; no implementation.
+
+- `seed_data.py` contains a generic `EPS` metric with `PER_SHARE_IRR`, income-statement FLOW. This is not an approved historical EPS mapping.
+- CanonicalFinancialFact supports metric/period/report-version, dimensions, INSTANT/DURATION and YTD/STANDALONE. CanonicalReportVersion carries publication, audit/restatement and source/revision fields. These fields do not settle EPS semantic identity or comparative selection.
+- Stage 5 canonical adapter's metric bindings exclude EPS. The generic canonical fact reader is not an EPS-specific query/aggregation contract.
+- The owner-supplied local DB inventory shows canonical report/version/fact/provenance tables empty. No installed canonical EPS observation exists in the inspected target.
+- Canonical design says TTM is runtime-only, but no approved Stage 7 aggregation rule resolves YTD/standalone EPS into TTM or comparative/restatement treatment.
+- **Decision:** OD-01 NOT READY FOR DECISION; S3-A BLOCKED. Do not invent mapping, TTM calculation or period semantics. Reopen only with approved source mapping and representative source-backed data, or defer under option C.
+- No code, tests, database, schema, data or migration changed. No pytest was run.
