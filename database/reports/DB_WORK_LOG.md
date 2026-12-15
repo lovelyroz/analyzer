@@ -1618,3 +1618,14 @@
 - **Verification:** Owner reran `.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_forecast_trigger src\tests\test_stage1_database_integrity.py`; result **16 passed / 0 failed in 1.25s** (2026-12-15). Assistant did not run pytest.
 - **Boundary:** Focused regression success does not establish full migration rehearsal, target-specific Migration 17/18 rebuild preservation, or rollout approval. Tasks 005/011/012 remain PARTIAL; W4 OPEN; acceptance NOT BASELINED.
 - **Code commit:** `b3361e17755cc8a7a42be8d621180309ff70a9ae`; updated test blob verified by refetch.
+
+
+## DB-WL-091 — W4 Migration 17/18 rebuild-preservation hardening (2026-12-15)
+
+- **Wave / Tasks:** W4; Tasks 005/011/012, Migration 17/18 preservation and rollout-safety evidence.
+- **Review finding:** The shared BANK template root rebuild (clean lineage v17; historical-v9 lineage v18) dropped caller-created SQL indexes/triggers attached to `company_table_template` because only migration-owned objects were recreated.
+- **Implementation:** `src/migrations/runner.py` now snapshots/recreates SQL indexes and triggers, validates copied row count and template identity set, verifies exact post-rebuild FK definitions, and fails closed for unsupported legacy columns, CHECK/UNIQUE constraints, FK definitions, and reserved index-name collisions.
+- **Regression:** `src/tests/test_template_catalog_repository.py` now verifies a custom index survives and a custom AFTER INSERT audit trigger remains behaviorally active after rebuild.
+- **Commits:** Runner cumulative hardening `bd7dba5a9b82fb8df5d383fb2f45f7ee9e31a610`; regression `7a438d703077b270aea91e78b0b7cc7749b0ad93`. Both files were refetched and exact-content verified.
+- **Verification boundary:** Owner has not yet run the new test. No pytest, migration, operational SQL, or database write was performed by the assistant. No test pass is claimed. Isolated clean v14–v19 and historical-v9 v14–v20 rehearsal remains open.
+- **Status:** Tasks 005/011/012 PARTIAL; W4 OPEN; acceptance NOT BASELINED.
