@@ -312,7 +312,7 @@ def _sqlite_view_and_trigger_dependencies(connection) -> None:
                 f"could not resolve trigger {trigger_name!r}; "
                 "no Forecast table was dropped."
             ) from exc
-        dependency = reads & _FORECAST_OUTPUT_TABLES
+        dependency = (reads | writes) & _FORECAST_OUTPUT_TABLES
         if dependency:
             raise RuntimeError(
                 "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER: "
