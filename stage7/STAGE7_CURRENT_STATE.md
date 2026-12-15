@@ -1,6 +1,6 @@
 # وضعیت فعلی Stage 7
 
-**تاریخ بازبینی اسناد:** 2026-12-14  
+**تاریخ بازبینی اسناد:** 2026-12-15  
 **نقش:** خلاصهٔ مدیریتی؛ نه جایگزین قرارداد معماری یا مرجع رسمی وضعیت Taskها.
 
 ## 1. ترتیب مطالعه
@@ -23,7 +23,7 @@
 این درصد به معنی تکمیل Stage 7 یا آمادگی تولید نیست. معیارهای خروج بخش E و موانع بحرانی مستقل‌اند. پیش از هر Wave، داشبورد باید دوباره از Master Packet خوانده شود؛ اعداد این سند به‌روزرسانی خودکار نمی‌شوند.
 
 ## 3. محدودیت‌های مهم تثبیت‌شده
-- Task 029 / S7-T007: PARTIAL، چهار معیار از هشت معیار بسته (50%). معیار version enforcement طبق OD-06 با اجرای مالک 148 passed بسته شد؛ چهار معیار باز شامل runtime evidence تاریخ/anti-backdating، vintage تاریخی اصیل، calibration/validation و provenance زمانی Benchmark P/E است.
+- Task 029 / S7-T007: PARTIAL، چهار معیار از هشت معیار بسته (50%). معیار version enforcement طبق OD-06 با اجرای نهایی مالک 148 passed در 3.31s بسته شد؛ چهار معیار باز شامل runtime evidence تاریخ/anti-backdating، vintage تاریخی اصیل، calibration/validation و provenance زمانی Benchmark P/E است.
 - Task 030 / S7-T008: PARTIAL، شش معیار از هشت معیار بسته؛ D1–D5 در V1 deferred/inactive هستند؛ D6 محدود است و Driver/فرمول‌های sector-specific تعیین تکلیف نشده‌اند؛ OA1.5 همچنان باز است.
 - Task 031 / S7-T009: DONE به معنی اتمام audit معماری است، نه اثبات E2E تولیدی.
 - Taskهای 032 و 036 و معیار EXIT-004 باید مستقل از Task 031 ارزیابی شوند.
@@ -35,7 +35,7 @@
 - Task 053 و عملیات 053-10 قبلاً DONE/تأیید شده‌اند؛ نباید با checkbox تاریخی دوباره باز شوند.
 
 ## 4. نکات کنترل فنی
-- معیار version enforcement تغییرهای مادی در S1 پیاده‌سازی و با 148 تست موفق مالک تأیید شد: هویت محاسباتی، منع reuse کلید برای محتوای متفاوت، ممیزی تغییر توصیفی و fingerprint در provenance. Registry همچنان in-memory است و persistence بین اجراها اثبات نشده است.
+- معیار version enforcement تغییرهای مادی در S1 پیاده‌سازی و با اجرای نهایی مالک (148 passed در 3.31s) تأیید شد: هویت محاسباتی، منع reuse کلید برای محتوای متفاوت، ممیزی تغییر توصیفی، fingerprint در provenance و immutability عمیق `FrozenDict` با محافظت از `_data` توسط `MappingProxyType`. Registry همچنان in-memory است و persistence بین اجراها اثبات نشده است.
 - Genesis از live module constants ساخته می‌شود؛ fingerprint pinning در تست به‌تنهایی تضمین تغییرناپذیری runtime یا تاریخچهٔ واقعی نیست.
 - قاعدهٔ material در OD-06 مورخ 2026-12-15 تعیین شد: تغییرات بالقوه مؤثر بر رفتار مدل نسخهٔ immutable جدید می‌خواهند؛ metadata توصیفیِ بدون اثر مدل فقط audit می‌شود.
 - صرف ثبت policy، معیار runtime مربوط به evidence تاریخ یا anti-backdating را نمی‌بندد.
@@ -55,7 +55,7 @@
 
 - **S0 — تصمیم‌ها:** OD-06 با تصمیم فنی delegated در 2026-12-15 تعیین تکلیف شده؛ OD-01 تا OD-05 همچنان Pending هستند.
 - **S2 — تطبیق شواهد:** در 2026-12-14 انجام شد. Task 027 همچنان BLOCKED، Task 021 همچنان OPEN و عملیات 053-10 همچنان DONE است. اجرای مالک برای `test_stage7_valuation.py` برابر 131 passed در 3.32s ثبت شده؛ این نتیجه به‌تنهایی مسیر محاسبهٔ historical P/E یا اجرای service-interface suite را اثبات نمی‌کند.
-- **S1 — تکمیل‌شده در 2026-12-15:** معیار version enforcement در Task 029 پیاده‌سازی و با اجرای مالک **148 passed** تأیید شد؛ چهار معیار دیگر Task 029 بازند.
+- **S1 — تکمیل‌شده در 2026-12-15:** معیار version enforcement در Task 029 پیاده‌سازی و با اجرای مالک **148 passed در 3.31s** تأیید شد؛ چهار معیار دیگر Task 029 بازند.
 - **S3-A/S3-B:** منتظر OD-01 و OD-02 و قرارداد/شواهد واقعی Database هستند.
 - **S4:** منتظر OD-03 و artefactهای تاریخی واقعی است.
 - **S5:** منتظر OD-05 است.
