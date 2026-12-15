@@ -101,3 +101,14 @@ The complete W4 seven-module regression set is an exact subset of the owner's su
 Therefore all seven W4 regression modules have successful owner-run evidence, within the aggregate **324 passed / 0 failed** across 19 unique modules. No second execution of the same seven modules is requested. This evidence does not establish installed database state or approve migrations.
 
 **W4 next gate:** owner-run read-only inventory for every configured environment, followed by explicit data disposition for `forecast_versions` / `forecast_input_refs`, target-specific rebuild-preservation evidence for `company_table_template`, and isolated rehearsal evidence for clean v14–v19 / historical-v9 v14–v20. No migration execution is authorized by this report.
+
+
+## W4 focused forecast-trigger dependency regression follow-up — 2026-12-15
+
+After the owner reported two fixture failures in the new INSERT-trigger cases, the test DDL was corrected: SQLite trigger bodies now use explicit target columns and VALUES rather than unsupported `INSERT ... DEFAULT VALUES`. The implementation in `src/migrations/runner.py` was unchanged in this corrective step. The owner reran:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_forecast_trigger src\tests\test_stage1_database_integrity.py
+```
+
+Result: **16 passed / 0 failed in 1.25s** (owner-reported, 2026-12-15). This confirms the focused stage-1 integrity module, including the external trigger dependency cases, passes against the current test checkout. It is not a full W4 migration rehearsal and does not establish installed-schema safety, migration 17/18 rebuild preservation, or clean/historical-v9 v14–v20 execution. Tasks 005/011/012 remain PARTIAL; W4 remains OPEN; acceptance remains NOT BASELINED.
