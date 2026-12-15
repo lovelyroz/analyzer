@@ -1003,7 +1003,7 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
                 "SELECT sql FROM sqlite_master WHERE type='table' AND name='company_table_template'"
             ).fetchone()
             original_ddl = original_ddl_row[0] if original_ddl_row else ""
-            if len(re.findall(r"\\bCHECK\\s*\\(", original_ddl, re.IGNORECASE)) != 1:
+            if len(re.findall(r"\bCHECK\s*\(", original_ddl, re.IGNORECASE)) != 1:
                 raise RuntimeError("TEMPLATE_SCOPE_UNSUPPORTED_LEGACY_CONSTRAINTS")
 
             # The legacy contract has exactly one non-PK UNIQUE constraint. Any
