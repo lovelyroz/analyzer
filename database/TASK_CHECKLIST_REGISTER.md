@@ -421,3 +421,12 @@ Task 001's owner-run test subset is verified; Tasks 003 and 027 have successful 
 ## W4 regression-test evidence — 2026-12-15
 
 All seven modules in the W4 prepared regression command were already executed successfully in the owner's W2 partitions: four in Part 1, one in Part 2 and two in Part 3. Their results are included in **324 passed / 0 failed across 19 unique modules**. The W4 regression-test evidence is therefore reconciled; no duplicate test run is requested. Tasks 005/011/012 remain PARTIAL because installed-environment inventory, migration data disposition/rebuild safety and isolated later-lineage migration rehearsal remain open.
+
+
+## W4 focused forecast-trigger regression evidence — 2026-12-15
+
+- [x] Correct invalid INSERT-trigger fixture syntax (explicit target columns and VALUES; SQLite does not accept DEFAULT VALUES in trigger bodies).
+- [x] Record owner rerun of `test_stage1_database_integrity.py`: **16 passed / 0 failed in 1.25s** after the fixture correction.
+- [ ] Continue owner evidence for Migration 17/18 rebuild preservation and isolated clean/historical-v9 v14–v20 rehearsal; this focused test does not close those gates.
+
+Tasks 005/011/012 remain PARTIAL; W4 remains OPEN and acceptance NOT BASELINED.
