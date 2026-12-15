@@ -249,12 +249,12 @@ def test_final_forecast_removal_preserves_unrelated_source_data():
     ),
     (
         "CREATE TRIGGER external_forecast_insert_trigger AFTER INSERT ON external_trigger_host "
-        "BEGIN INSERT INTO forecast_versions DEFAULT VALUES; END",
+        "BEGIN INSERT INTO forecast_versions (company_id, forecast_period_id, forecast_horizon, scenario, version_number, forecast_timestamp, data_cutoff_datetime, model_version, forecast_method, data_quality, baseline_method, industry_code) VALUES (1, 1, '12M', 'BASE', 1, '2026-01-01', '2025-12-31', 'V1', 'test', 'VALID', 'test', 'TEST'); END",
         "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER",
     ),
     (
         "CREATE TRIGGER external_forecast_input_insert_trigger AFTER INSERT ON external_trigger_host "
-        "BEGIN INSERT INTO forecast_input_refs DEFAULT VALUES; END",
+        "BEGIN INSERT INTO forecast_input_refs (forecast_version_id, fact_key) VALUES (1, 'REVENUE'); END",
         "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER",
     ),
     (
