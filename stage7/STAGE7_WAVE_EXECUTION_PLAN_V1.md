@@ -19,7 +19,7 @@
 | S0 | Discovery & owner decisions | OD-01 تا OD-06 | شواهد منبع و اختیار تصمیم | Discovery انجام شد؛ OD-06 حل‌شده، OD-01 تا OD-05 به‌جز آن همچنان pending/blocked مطابق evidence |
 | S1 | Parameter materiality/version enforcement | Task 029، فقط معیار version enforcement | OD-06 resolved | **COMPLETED 2026-12-15**؛ owner 148 passed در 3.31s؛ Task 029 = PARTIAL 4/8 |
 | S2 | Evidence/status reconciliation | Task 027، 021 و operation 053-10 | Master Packet و evidence جاری | **COMPLETED 2026-12-14**؛ 027 BLOCKED، 021 OPEN، 053-10 DONE |
-| S3-A | EPS identity & period contract | Task 023 و dependencies | OD-01 + canonical source readiness | **BLOCKED**؛ OD-01 NOT READY FOR DECISION؛ approved EPS mapping و source-backed fact لازم است |
+| S3-A | EPS identity & period contract | Task 023 و dependencies | OD-01 + canonical source readiness | **BLOCKED**؛ یک Parsian T01 candidate workbook در repo هست اما SHA آن با corrected audited workbook برابر نیست؛ A41 فقط candidate basic EPS است و metric/period/version approval ندارد |
 | S3-B | Candidate contract & temporal pairing | Task 024، 022 و Task 052 | OD-01 و OD-02 + S3-A + market availability evidence | WAITING؛ temporal pairing، candidate completeness و fallback |
 | S3-C | P/E integration & verification | Taskهای valuation وابسته و OA1.5/Task 030 در حد AC رسمی | S3-B پذیرفته‌شده؛ داده و contract آماده | WAITING؛ implementation/test محدود به AC |
 | S4 | Parameter evidence audit & runtime controls | Task 029، evidence date، vintage، calibration و Benchmark provenance | OD-03 + evidence واقعی | WAITING؛ هر AC جداگانه PASS / NOT EVIDENCED / BLOCKED |
@@ -30,7 +30,7 @@
 
 | ID | موضوع | وضعیت | اثر |
 |---|---|---|---|
-| OD-01 | EPS identity، period basis، TTM و مرجع تأیید A41 | **NOT READY FOR DECISION** | S3-A/S3-B blocked تا mapping و دادهٔ واقعی ارائه شود؛ defer گزینهٔ معتبر است |
+| OD-01 | EPS identity، period basis، TTM و مرجع تأیید A41 | **NOT READY FOR DECISION** | candidate واقعی Parsian T01 موجود اما workbook repo با corrected SHA mismatch دارد؛ A41 تأیید نشده؛ corrected artifact + source/publication/version identity + EPS/period/unit approval لازم است؛ در غیر این صورت defer |
 | OD-02 | publication/availability و temporal semantics قیمت بازار | PENDING | S3-B/S4 |
 | OD-03 | معیار پذیرش evidence برای effective date، vintage، calibration و provenance | PENDING | S4؛ تصمیم به‌تنهایی evidence تولید نمی‌کند |
 | OD-04 | Driverها و فرمول‌های sector-specific در D6؛ تصویب یا deferred رسمی | PENDING | S6 / Task 030 |
