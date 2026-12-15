@@ -1052,14 +1052,12 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
                 {item[1] for item in preserved_objects}
             ):
                 raise RuntimeError("TEMPLATE_SCOPE_RESERVED_SCHEMA_OBJECT_NAME")
-            original_count = cursor.execute(
-                "SELECT COUNT(*) FROM company_table_template"
-            ).fetchone()[0]
-            original_ids = {
-                row[0] for row in cursor.execute(
-                    "SELECT template_id FROM company_table_template"
-                ).fetchall()
-            }
+            original_rows = cursor.execute(
+                "SELECT template_id,company_id,report_type_id,created_at,created_by "
+                "FROM company_table_template ORDER BY template_id"
+            ).fetchall()
+            original_count = len(original_rows)
+            original_ids = {row[0] for row in original_rows}
 
         # This trigger references the root table being rebuilt. Remove it before
         # dropping the old root so SQLite never has to parse a temporarily broken
@@ -1107,12 +1105,16 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
             copied_count = cursor.execute(
                 "SELECT COUNT(*) FROM company_table_template"
             ).fetchone()[0]
-            copied_ids = {
-                row[0] for row in cursor.execute(
-                    "SELECT template_id FROM company_table_template"
-                ).fetchall()
-            }
-            if copied_count != original_count or copied_ids != original_ids:
+            copied_rows = cursor.execute(
+                "SELECT template_id,company_id,report_type_id,created_at,created_by "
+                "FROM company_table_template ORDER BY template_id"
+            ).fetchall()
+            copied_ids = {row[0] for row in copied_rows}
+            if (
+                copied_count != original_count
+                or copied_ids != original_ids
+                or copied_rows != original_rows
+            ):
                 raise RuntimeError("TEMPLATE_SCOPE_DATA_PRESERVATION_FAILED")
 
             # Verify the exact FK contract introduced by this migration before
