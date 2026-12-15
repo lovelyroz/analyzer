@@ -1608,3 +1608,13 @@
 - **Limits:** The inventory identifies the configured DB file using the static URL and supplied working directory; it does not independently capture the live SQLAlchemy engine connection or establish additional environments. Database remains at v13; no v14–v20 migration was run or accepted. Migration 17/18 rebuild preservation and isolated clean/historical-v9 rehearsal remain open.
 - **Disposition:** Local configured DB inventory reconciled. Tasks 005/011/012 remain PARTIAL; W4 remains OPEN; acceptance NOT BASELINED. No pytest, SQL write, migration, schema change or data mutation was performed by the assistant.
 - **Updated artifacts:** W4 report, Task Checklist Register, Master Packet §9.235, DATABASE_CURRENT_STATE and this Work Log.
+
+
+## DB-WL-090 — W4 forecast-trigger dependency regression correction (2026-12-15)
+
+- **Wave / Tasks:** W4; Tasks 011/DB-MIG-001 and 012/DB-MIG-002, regression support.
+- **Issue:** Owner's first focused run reported 14 passed / 2 failed because SQLite rejected `INSERT ... DEFAULT VALUES` in the two trigger fixture definitions before dependency inspection ran.
+- **Correction:** Updated only `src/tests/test_stage1_database_integrity.py` to use explicit Forecast target columns and VALUES in both INSERT-trigger fixtures. The Migration 19/20 implementation was not changed in this correction.
+- **Verification:** Owner reran `.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_forecast_trigger src\tests\test_stage1_database_integrity.py`; result **16 passed / 0 failed in 1.25s** (2026-12-15). Assistant did not run pytest.
+- **Boundary:** Focused regression success does not establish full migration rehearsal, target-specific Migration 17/18 rebuild preservation, or rollout approval. Tasks 005/011/012 remain PARTIAL; W4 OPEN; acceptance NOT BASELINED.
+- **Code commit:** `b3361e17755cc8a7a42be8d621180309ff70a9ae`; updated test blob verified by refetch.
