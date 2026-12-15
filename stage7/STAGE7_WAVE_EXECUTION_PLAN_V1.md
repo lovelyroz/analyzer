@@ -29,7 +29,7 @@
 - S2 reconciliation انجام شده و گزارش آن در `stage7/reports/S2_EVIDENCE_STATUS_RECONCILIATION_V1.md` ثبت است.
 - S1 / Task 029 version enforcement در 2026-12-15 اجرا و با نتیجهٔ مالک **148 passed / 0 failed** تطبیق داده شد؛ معیار version enforcement بسته شد، اما Task 029 با 4/8 معیار همچنان PARTIAL است.
 - OD-06 resolved با تصمیم فنی delegated Option B؛ OD-01 تا OD-05 همچنان Pending هستند.
-- **گام بعدی زنجیرهٔ EPS/P-E، S3-A است؛ اجرای Delivery آن تا OD-01 و شواهد Database آماده نشوند آغاز نمی‌شود.** S3-B نیز به OD-01 و OD-02 وابسته است؛ S4 به OD-03 و evidence واقعی نیاز دارد.
+- **S3-A discovery refresh انجام شد؛ Delivery هنوز BLOCKED است.** seed فقط EPS عمومی `PER_SHARE_IRR` دارد؛ canonical EPS mapping/row تأییدشده در دیتابیس محلی نیست، canonical tables خالی‌اند و TTM runtime-only است بدون aggregation contract مشخص Stage 7. OD-01 هنوز آمادهٔ تصمیم نیست. S3-B نیز به OD-01 و OD-02 و evidence واقعی availability بازار وابسته است؛ S4 به OD-03 و evidence واقعی نیاز دارد.
 - ترتیب سایر موج‌ها و gateهایشان بدون تغییر باقی می‌ماند.
 
 ## 3. تصمیم‌های مالک
