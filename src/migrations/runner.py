@@ -1044,6 +1044,14 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
                 "'trg_template_identity_delete_guard') "
                 "ORDER BY CASE type WHEN 'index' THEN 0 ELSE 1 END, name"
             ).fetchall()
+            migration_object_names = {
+                "uq_company_template_report_type",
+                "uq_industry_template_report_type",
+            }
+            if migration_object_names.intersection(
+                {item[1] for item in preserved_objects}
+            ):
+                raise RuntimeError("TEMPLATE_SCOPE_RESERVED_SCHEMA_OBJECT_NAME")
             original_count = cursor.execute(
                 "SELECT COUNT(*) FROM company_table_template"
             ).fetchone()[0]
