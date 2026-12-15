@@ -1597,3 +1597,14 @@
 - **Formal status:** Tasks 005, 011 and 012 remain PARTIAL; W4 acceptance remains NOT BASELINED because formal Task AC denominators are incomplete. No Task Outcome, AC or formal status changed.
 - **Execution boundary:** Owner ran the tests. The assistant did not run pytest, SQLite inspection, SQL, ORM writes or migrations.
 - **Updated artifacts:** W4 report, Task Checklist Register, Master Packet §9.234, DATABASE_CURRENT_STATE and this Work Log.
+
+
+## DB-WL-089 — W4 owner read-only configured SQLite inventory (2026-12-15)
+
+- **Wave / Tasks:** W4; Tasks 005 / DB-AUD-005, 011 / DB-MIG-001, 012 / DB-MIG-002.
+- **Owner evidence:** `temp.md` contains the output of `src/scripts/inspect_database_migration_state.py`. The configured relative SQLite URL resolved from `D:\\winprojects\\analyzer` to `D:\\winprojects\\analyzer\\tehran_stock.db`; SQLite 3.45.3; journal mode `delete`; read-only `query_only=1`; historical-v9 ledger through v13; full DDL and PRAGMA inventory; foreign_key_check returned `[]`; integrity_check returned `['ok']`.
+- **Data state:** 1 Company, 7 Industries, 8 FinancialMetrics, 2 FinancialPeriods, 2 Reports, 2 ReportVersions, 2 IngestionRuns, 505 RawFinancialFacts. Canonical fact/report/provenance/approval/share-history tables are present but empty; normalized facts and Market/FX data are empty. `forecast_versions` and `forecast_input_refs` are absent on this target.
+- **Lineage interpretation:** The three `unexpected_version_names` warnings are false positives from `inspect_database_migration_state.py` checking only clean-install names. `src/migrations/runner.py` explicitly supports the observed historical-v9 chain: v9 `codal_excel_source_metadata`, v10–v13 `*_after_legacy_v9`. The observed ledger is a valid historical-v9 prefix, not a mixed or corrupted ledger.
+- **Limits:** The inventory identifies the configured DB file using the static URL and supplied working directory; it does not independently capture the live SQLAlchemy engine connection or establish additional environments. Database remains at v13; no v14–v20 migration was run or accepted. Migration 17/18 rebuild preservation and isolated clean/historical-v9 rehearsal remain open.
+- **Disposition:** Local configured DB inventory reconciled. Tasks 005/011/012 remain PARTIAL; W4 remains OPEN; acceptance NOT BASELINED. No pytest, SQL write, migration, schema change or data mutation was performed by the assistant.
+- **Updated artifacts:** W4 report, Task Checklist Register, Master Packet §9.235, DATABASE_CURRENT_STATE and this Work Log.
