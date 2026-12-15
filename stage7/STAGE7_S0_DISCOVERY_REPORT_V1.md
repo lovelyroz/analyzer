@@ -226,3 +226,20 @@ Master Packet در خط 13، آخرین محاسبه را 2026-12-11 اعلام 
 ## محدوده و کنترل تغییر
 
 فقط فایل stage7/STAGE7_S0_DISCOVERY_REPORT_V1.md در پاسخ به این prompt ایجاد شد. هیچ کد، تست، تنظیم، schema، migration، Master Packet یا status رسمی Task ویرایش نشد؛ هیچ تست/مهاجرت/برنامه‌ای اجرا نشد و هیچ پایگاه عملیاتی بررسی نشد. شاخه و HEAD مبنا در زمان شروع: master, 728fdd2baa59bb9cb15bcf68146b938746bb9e10؛ worktree از قبل prompt.md تغییریافته داشت و آن تغییر حفظ شد.
+
+
+## Addendum — S3-A / OD-01 source and local-database evidence refresh (2026-12-15)
+
+A targeted source review was performed after the owner supplied the read-only configured-local-database inventory in `temp.md`.
+
+### EPS identity
+
+- `src/scripts/seed_data.py::BASE_FINANCIAL_METRICS` contains a generic `EPS` metric with `value_type=PER_SHARE_IRR`, `category=INCOME_STATEMENT`, and `flow_or_stock=FLOW`. This is a seed/catalog candidate only. It does not define attributable vs consolidated profit, basic vs diluted EPS, weighted-average share basis, source mapping, approval state, or historical restatement/comparative selection.
+- `src/models/canonical.py::CanonicalFinancialFact` can link a fact to `metric_id`, `period_id`, `report_version_id`, dimensions, `temporal_type`, and `duration_basis`. `CanonicalReportVersion` carries publication time, audited/restated flags, source/revision identity and supersession linkage. These structures provide generic storage and report-vintage metadata; they do not themselves approve the EPS semantic mapping.
+- `src/forecast/canonical_adapter.py::STAGE5_METRIC_KEYS` includes only REVENUE, OPERATING_PROFIT, NET_PROFIT and TOTAL_EQUITY; EPS is not a bound Stage 5 canonical input. The generic canonical fact reader is not an EPS-specific selection/aggregation contract.
+- The local configured SQLite inventory in `temp.md` reports zero rows in canonical report/version/fact/provenance tables. Thus there is no installed local canonical EPS observation, source mapping or period example to validate. The eight `financial_metrics` rows are not themselves proof that an EPS fact is populated or approved.
+- The canonical period model supports Jalali INSTANT/DURATION periods; DURATION facts carry YTD or STANDALONE. The physical design states TTM is runtime-only, not a source-period row. No approved rule currently specifies how Stage 7 must build TTM from EPS facts, resolve comparative facts, or prevent mixing YTD and standalone values.
+
+### S3-A disposition
+
+OD-01 remains **NOT READY FOR DECISION** and S3-A remains **BLOCKED**. No EPS mapping, TTM formula, comparative policy, or restatement preference is inferred from the generic seed metric or schema capability. The minimum evidence needed to reopen S3-A is a real approved EPS mapping/source identity, a representative source-backed canonical fact or workbook with report-version/publication evidence, and an owner-approved semantic distinction for EPS type and period basis. If the owner cannot provide source-backed data, OD-01 option C (defer) is the only evidence-consistent outcome; do not fabricate a new contract or implement EPS selection against empty canonical tables.
