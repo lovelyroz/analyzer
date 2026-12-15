@@ -990,7 +990,6 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
 
         # A hard-coded rebuild cannot safely carry unknown columns or table-level
         # constraints forward. Fail closed rather than silently discard schema drift.
-        legacy_columns = required
         scoped_columns = required | {"scope_type", "industry_code"}
         if not columns.issubset(scoped_columns):
             raise RuntimeError("TEMPLATE_SCOPE_UNSUPPORTED_LEGACY_COLUMNS")
@@ -1074,15 +1073,15 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
             # Verify the exact FK contract introduced by this migration before
             # restoring caller objects or committing the rebuild.
             actual_fks = {
-                (row[3], row[2], row[4].upper())
+                (row[3], row[2], row[4], row[6].upper())
                 for row in cursor.execute(
                     "PRAGMA foreign_key_list(company_table_template)"
                 ).fetchall()
             }
             expected_fks = {
-                ("company_id", "companies", "RESTRICT"),
-                ("industry_code", "industries", "RESTRICT"),
-                ("report_type_id", "canonical_report_types", "RESTRICT"),
+                ("company_id", "companies", "company_id", "RESTRICT"),
+                ("industry_code", "industries", "industry_code", "RESTRICT"),
+                ("report_type_id", "canonical_report_types", "report_type_id", "RESTRICT"),
             }
             if actual_fks != expected_fks:
                 raise RuntimeError("TEMPLATE_SCOPE_FOREIGN_KEY_DEFINITION_MISMATCH")
