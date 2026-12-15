@@ -1895,18 +1895,29 @@ def test_p33_as_of_overlap_raises_ambiguity():
 # point. Synthetic versions are clearly labelled TEST/* and are never registered
 # in DEFAULT_REGISTRY.
 # ---------------------------------------------------------------------------
-def _p35_version(key, effective_from, overrides=None, drop=(), duplicate=None):
+def _p35_version(
+    key, effective_from, overrides=None, drop=(), duplicate=None,
+    record_updates=None, effective_until=None, model_version="STAGE7_V1",
+):
+    from dataclasses import replace
     from src.valuation.parameters import ParameterRecord, ParameterSetVersion, live_genesis_parameter_set
 
     overrides = overrides or {}
-    records = [
-        ParameterRecord(r.parameter_name, overrides.get(r.parameter_name, r.parameter_value), None, r.description)
-        for r in live_genesis_parameter_set().records
-        if r.parameter_name not in drop
-    ]
+    record_updates = record_updates or {}
+    records = []
+    for record in live_genesis_parameter_set().records:
+        if record.parameter_name in drop:
+            continue
+        updates = dict(record_updates.get(record.parameter_name, {}))
+        updates["parameter_value"] = updates.get(
+            "parameter_value", overrides.get(record.parameter_name, record.parameter_value)
+        )
+        records.append(replace(record, **updates))
     if duplicate:
         records.append(ParameterRecord(duplicate, 1.0, None, "duplicate"))
-    return ParameterSetVersion("STAGE7_V1", key, effective_from, tuple(records))
+    return ParameterSetVersion(
+        model_version, key, effective_from, tuple(records), effective_until=effective_until
+    )
 
 
 def _p35_registry(*versions):
@@ -2826,4 +2837,181 @@ def test_parameter_set_version_rejects_blank_identity_and_invalid_records():
         ParameterSetVersion("STAGE7_V1", " ", None, GENESIS_VERSION.records)
     with pytest.raises(TypeError, match="ParameterRecord"):
         ParameterSetVersion("STAGE7_V1", "TEST/V1", None, (object(),))
+
+
+# S1 — material parameter changes require immutable, independently keyed versions.
+@pytest.mark.parametrize(
+    "field,new_value",
+    (
+        ("parameter_value", -50.0),
+        ("unit", "ratio-v2"),
+        ("formula", "threshold-method-v2"),
+        ("bounds", (-50.0, 10.0)),
+        ("constraints", {"minimum": -50.0, "maximum": 10.0}),
+        ("source", "approved-source-v2"),
+        ("extraction_method", "reviewed-mapping-v2"),
+        ("effective_from", datetime(2026, 1, 1)),
+        ("effective_until", datetime(2027, 1, 1)),
+        ("semantic_context", {"interpretation": "revised"}),
+    ),
+)
+def test_s1_each_material_record_change_requires_a_new_registry_version_key(field, new_value):
+    from dataclasses import replace
+
+    from src.valuation.parameters import ParameterVersionConflictError
+
+    parameter_name = "VALUATION_THRESHOLDS.expensive_base_upside"
+    original = _p35_version("TEST/S1/V1", datetime(2025, 1, 1))
+    changed = _p35_version(
+        "TEST/S1/V2",
+        datetime(2025, 1, 1),
+        record_updates={parameter_name: {field: new_value}},
+    )
+    registry = _p35_registry(original)
+    original_fingerprint = original.material_fingerprint
+
+    same_key_change = replace(changed, version_key=original.version_key)
+    with pytest.raises(ParameterVersionConflictError, match="cannot be reused"):
+        registry.register_version(same_key_change)
+
+    published = registry.register_version(changed)
+    assert [item.version_key for item in registry.versions] == ["TEST/S1/V1"]
+    assert [item.version_key for item in published.versions] == ["TEST/S1/V1", "TEST/S1/V2"]
+    assert original.material_fingerprint == original_fingerprint
+    assert changed.material_fingerprint != original_fingerprint
+
+
+@pytest.mark.parametrize(
+    "field,value",
+    (
+        ("model_version", "STAGE7_V2"),
+        ("effective_from", datetime(2026, 1, 1)),
+        ("effective_until", datetime(2027, 1, 1)),
+    ),
+)
+def test_s1_version_level_model_and_effective_interval_changes_are_material(field, value):
+    from dataclasses import replace
+
+    from src.valuation.parameters import ParameterVersionConflictError
+
+    original = _p35_version(
+        "TEST/S1/V1", datetime(2025, 1, 1), effective_until=datetime(2026, 12, 31)
+    )
+    changed = replace(original, version_key="TEST/S1/V2", **{field: value})
+    registry = _p35_registry(original)
+    with pytest.raises(ParameterVersionConflictError, match="cannot be reused"):
+        registry.register_version(replace(changed, version_key=original.version_key))
+    assert registry.register_version(changed).versions[-1].material_fingerprint != original.material_fingerprint
+
+
+def test_s1_identical_registration_is_a_deterministic_noop_and_metadata_updates_are_audited(monkeypatch):
+    from src.valuation.parameters import ParameterRegistry
+
+    _install_test_only_target_pe(monkeypatch)
+    version = _p35_version("TEST/S1/METADATA", None)
+    parameter_name = "VALUATION_THRESHOLDS.expensive_base_upside"
+    original_description = next(
+        record.description for record in version.records if record.parameter_name == parameter_name
+    )
+    registry = ParameterRegistry(versions=(version,))
+    assert registry.register_version(version) is registry
+
+    before = _p35_call(parameter_registry=registry, parameter_version_key=version.version_key)
+    updated = registry.update_descriptive_metadata(
+        version.version_key,
+        parameter_name,
+        "Reviewed display description only.",
+        actor="test-reviewer",
+        reason="Corrected wording without changing parameter meaning.",
+        recorded_at=datetime(2026, 12, 15, tzinfo=timezone.utc),
+    )
+    updated_version = updated.versions[0]
+    after = _p35_call(parameter_registry=updated, parameter_version_key=version.version_key)
+
+    assert registry.versions[0] is version
+    assert next(
+        record.description for record in version.records if record.parameter_name == parameter_name
+    ) == original_description
+    assert next(
+        record.description for record in updated_version.records if record.parameter_name == parameter_name
+    ) == "Reviewed display description only."
+    assert updated_version.version_key == version.version_key
+    assert updated_version.material_fingerprint == version.material_fingerprint
+    assert updated.metadata_audit[-1].previous_description == original_description
+    assert updated.metadata_audit[-1].new_description == "Reviewed display description only."
+    assert updated.metadata_audit[-1].actor == "test-reviewer"
+    assert updated.metadata_audit[-1].reason.startswith("Corrected wording")
+    assert updated.metadata_audit[-1].recorded_at == datetime(2026, 12, 15, tzinfo=timezone.utc)
+    assert after.metadata["parameter_selection"]["version_key"] == version.version_key
+    assert after.metadata["parameter_selection"]["material_fingerprint"] == before.metadata["parameter_selection"]["material_fingerprint"]
+    assert after.expected_fair_value == before.expected_fair_value
+    assert after.valuation_status == before.valuation_status
+    assert updated.update_descriptive_metadata(
+        version.version_key,
+        parameter_name,
+        "Reviewed display description only.",
+        actor="test-reviewer",
+        reason="No-op check.",
+        recorded_at=datetime(2026, 12, 15, tzinfo=timezone.utc),
+    ) is updated
+
+
+def test_s1_canonical_identity_is_order_independent_and_rejects_unknown_objects():
+    from dataclasses import replace
+
+    from src.valuation.parameters import ParameterIdentityError
+
+    first = _p35_version(
+        "TEST/S1/ORDER-A", datetime(2025, 1, 1),
+        overrides={"INDUSTRY_TARGET_PE": {"A": 1.0, "B": {"x": [2, 3]}}},
+    )
+    second = _p35_version(
+        "TEST/S1/ORDER-B", datetime(2025, 1, 1),
+        overrides={"INDUSTRY_TARGET_PE": {"B": {"x": [2, 3]}, "A": 1.0}},
+    )
+    assert first.material_identity() == second.material_identity()
+    assert first.material_fingerprint == second.material_fingerprint
+
+    bad_records = tuple(
+        replace(record, semantic_context=object())
+        if record.parameter_name == "VALUATION_THRESHOLDS.expensive_base_upside"
+        else record
+        for record in first.records
+    )
+    with pytest.raises(ParameterIdentityError, match="Unsupported parameter identity type"):
+        replace(first, records=bad_records)
+
+
+def test_s1_engine_provenance_identifies_the_exact_material_version(monkeypatch):
+    _install_test_only_target_pe(monkeypatch)
+    first = _p35_version("TEST/S1/ENGINE-V1", None)
+    second = _p35_version(
+        "TEST/S1/ENGINE-V2",
+        None,
+        overrides={"VALUATION_THRESHOLDS.expensive_base_upside": -50.0},
+    )
+    registry = _p35_registry(first, second)
+
+    first_result = _p35_call(parameter_registry=registry, parameter_version_key=first.version_key)
+    second_result = _p35_call(parameter_registry=registry, parameter_version_key=second.version_key)
+
+    assert first_result.valuation_status == "EXPENSIVE"
+    assert second_result.valuation_status == "FAIR"
+    assert first_result.metadata["parameter_selection"]["version_key"] == first.version_key
+    assert second_result.metadata["parameter_selection"]["version_key"] == second.version_key
+    assert first_result.metadata["parameter_selection"]["material_fingerprint"] == first.material_fingerprint
+    assert second_result.metadata["parameter_selection"]["material_fingerprint"] == second.material_fingerprint
+    assert first_result.metadata["parameter_selection"]["material_fingerprint"] != second_result.metadata["parameter_selection"]["material_fingerprint"]
+
+
+def test_s1_as_of_selection_remains_fail_closed_with_version_intervals():
+    from src.valuation.parameters import ParameterEffectiveDateEvidenceError, resolve_parameter_set_as_of
+
+    version = _p35_version(
+        "TEST/S1/AS-OF",
+        datetime(2025, 1, 1),
+        effective_until=datetime(2027, 1, 1),
+    )
+    with pytest.raises(ParameterEffectiveDateEvidenceError, match="no approved, traceable"):
+        resolve_parameter_set_as_of(datetime(2026, 1, 1), _p35_registry(version))
 

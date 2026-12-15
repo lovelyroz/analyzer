@@ -1,8 +1,11 @@
 import copy
+import hashlib
+import json
 import math
 from collections.abc import Mapping as _AbcMapping
-from dataclasses import dataclass
-from datetime import datetime
+from dataclasses import dataclass, replace
+from datetime import date, datetime
+from decimal import Decimal
 from types import MappingProxyType
 from typing import Dict, Mapping, Optional, Tuple
 
@@ -272,18 +275,124 @@ class ParameterEffectiveDateEvidenceError(LookupError):
     """A dated version cannot be selected without an approved evidence contract."""
 
 
+class ParameterIdentityError(ValueError):
+    """A parameter definition contains a value with no deterministic identity."""
+
+
+class ParameterVersionConflictError(ValueError):
+    """An existing immutable version key was re-used for different content."""
+
+
+def _canonical_identity_value(value: object) -> object:
+    """Convert supported parameter metadata to a type-preserving JSON value.
+
+    Unknown objects fail closed. ``deepcopy`` protects snapshots from caller
+    aliases, but it cannot establish a stable semantic identity for arbitrary
+    user-defined objects.
+    """
+    if value is None:
+        return {"type": "none"}
+    if isinstance(value, bool):
+        return {"type": "bool", "value": value}
+    if isinstance(value, int):
+        return {"type": "int", "value": str(value)}
+    if isinstance(value, float):
+        # Identity must be available even for an invalid numeric payload so
+        # the immutable version can be constructed and the established
+        # consumer validation can raise ParameterSetInvalidError at use time.
+        # float.hex() has deterministic spellings for NaN and infinities;
+        # this does not make those values valid for valuation.
+        return {"type": "float", "value": value.hex()}
+    if isinstance(value, Decimal):
+        # As with floats, this is an identity encoding only. Consumption still
+        # applies the stricter numeric type and finiteness checks.
+        parts = value.as_tuple()
+        return {"type": "decimal", "sign": parts.sign, "digits": list(parts.digits), "exponent": parts.exponent}
+    if isinstance(value, datetime):
+        return {"type": "datetime", "value": normalize_datetime(value).isoformat()}
+    if isinstance(value, date):
+        return {"type": "date", "value": value.isoformat()}
+    if isinstance(value, str):
+        return {"type": "str", "value": value}
+    if isinstance(value, bytes):
+        return {"type": "bytes", "value": value.hex()}
+    if isinstance(value, _AbcMapping):
+        items = []
+        for key, item in value.items():
+            if not isinstance(key, str):
+                raise ParameterIdentityError("Parameter mapping keys must be strings for canonical identity.")
+            items.append((key, _canonical_identity_value(item)))
+        return {"type": "mapping", "items": sorted(items, key=lambda pair: pair[0])}
+    if isinstance(value, (FrozenList, list)):
+        return {"type": "list", "items": [_canonical_identity_value(item) for item in value]}
+    if isinstance(value, tuple):
+        return {"type": "tuple", "items": [_canonical_identity_value(item) for item in value]}
+    if isinstance(value, (FrozenSet, set, frozenset)):
+        items = [_canonical_identity_value(item) for item in value]
+        items.sort(key=lambda item: json.dumps(item, sort_keys=True, separators=(",", ":")))
+        return {"type": "set", "items": items}
+    raise ParameterIdentityError(
+        f"Unsupported parameter identity type: {type(value).__module__}.{type(value).__qualname__}."
+    )
+
+
+def _canonical_json(value: object) -> str:
+    return json.dumps(value, sort_keys=True, separators=(",", ":"), ensure_ascii=True)
+
+
+def _identity_datetime(value: Optional[datetime]) -> object:
+    return _canonical_identity_value(value)
+
+
 @dataclass(frozen=True)
 class ParameterRecord:
     parameter_name: str
     parameter_value: object
     effective_from: Optional[datetime]
     description: str
+    unit: Optional[str] = None
+    formula: Optional[str] = None
+    bounds: object = None
+    constraints: object = None
+    source: Optional[str] = None
+    extraction_method: Optional[str] = None
+    effective_until: Optional[datetime] = None
+    semantic_context: object = None
 
     def __post_init__(self) -> None:
         _validate_effective_from(self.effective_from)
+        _validate_effective_from(self.effective_until)
+        if not isinstance(self.parameter_name, str) or not self.parameter_name.strip():
+            raise ValueError("parameter_name must be a non-empty string.")
+        if not isinstance(self.description, str):
+            raise TypeError("description must be a string.")
+        for field_name in ("unit", "formula", "source", "extraction_method"):
+            field_value = getattr(self, field_name)
+            if field_value is not None and (not isinstance(field_value, str) or not field_value.strip()):
+                raise TypeError(f"{field_name} must be a non-empty string or None.")
         # T4-2: ``frozen=True`` only protects the attribute binding; freeze the
         # value itself recursively and detach it from the caller's object.
         object.__setattr__(self, "parameter_value", freeze_parameter_value(self.parameter_value))
+        for field_name in ("bounds", "constraints", "semantic_context"):
+            object.__setattr__(self, field_name, freeze_parameter_value(getattr(self, field_name)))
+        if self.effective_from is not None and self.effective_until is not None:
+            if normalize_datetime(self.effective_until) <= normalize_datetime(self.effective_from):
+                raise ValueError("parameter effective_until must be later than effective_from.")
+
+    def material_identity(self) -> str:
+        return _canonical_json({
+            "parameter_name": self.parameter_name,
+            "parameter_value": _canonical_identity_value(self.parameter_value),
+            "unit": _canonical_identity_value(self.unit),
+            "formula": _canonical_identity_value(self.formula),
+            "bounds": _canonical_identity_value(self.bounds),
+            "constraints": _canonical_identity_value(self.constraints),
+            "source": _canonical_identity_value(self.source),
+            "extraction_method": _canonical_identity_value(self.extraction_method),
+            "effective_from": _identity_datetime(self.effective_from),
+            "effective_until": _identity_datetime(self.effective_until),
+            "semantic_context": _canonical_identity_value(self.semantic_context),
+        })
 
 
 @dataclass(frozen=True)
@@ -292,9 +401,11 @@ class ParameterSetVersion:
     version_key: str
     effective_from: Optional[datetime]
     records: Tuple[ParameterRecord, ...]
+    effective_until: Optional[datetime] = None
 
     def __post_init__(self) -> None:
         _validate_effective_from(self.effective_from)
+        _validate_effective_from(self.effective_until)
         if not isinstance(self.model_version, str) or not self.model_version.strip():
             raise ValueError("model_version must be a non-empty string.")
         if not isinstance(self.version_key, str) or not self.version_key.strip():
@@ -304,6 +415,35 @@ class ParameterSetVersion:
         if any(not isinstance(record, ParameterRecord) for record in records):
             raise TypeError("records must contain only ParameterRecord instances.")
         object.__setattr__(self, "records", records)
+        if self.effective_from is not None and self.effective_until is not None:
+            if normalize_datetime(self.effective_until) <= normalize_datetime(self.effective_from):
+                raise ValueError("version effective_until must be later than effective_from.")
+        # Establish canonical identity at construction; unknown values cannot
+        # enter a published version and later acquire an unstable fingerprint.
+        self.material_identity()
+
+    def material_identity(self) -> str:
+        record_identities = sorted(record.material_identity() for record in self.records)
+        return _canonical_json({
+            "model_version": self.model_version,
+            "effective_from": _identity_datetime(self.effective_from),
+            "effective_until": _identity_datetime(self.effective_until),
+            "records": record_identities,
+        })
+
+    @property
+    def material_fingerprint(self) -> str:
+        return hashlib.sha256(self.material_identity().encode("utf-8")).hexdigest()
+
+    def canonical_definition(self) -> str:
+        descriptions = sorted(
+            (record.parameter_name, record.description) for record in self.records
+        )
+        return _canonical_json({
+            "version_key": self.version_key,
+            "material_identity": self.material_identity(),
+            "descriptions": descriptions,
+        })
 
 
 def _rec(name: str, value: object, description: str) -> ParameterRecord:
@@ -380,8 +520,43 @@ def live_genesis_parameter_set() -> ParameterSetVersion:
 
 
 @dataclass(frozen=True)
+class ParameterMetadataAuditEvent:
+    """Immutable audit entry for a presentation-only description update."""
+
+    version_key: str
+    parameter_name: str
+    previous_description: str
+    new_description: str
+    actor: str
+    reason: str
+    recorded_at: datetime
+
+    def __post_init__(self) -> None:
+        for field_name in ("version_key", "parameter_name", "actor", "reason"):
+            value = getattr(self, field_name)
+            if not isinstance(value, str) or not value.strip():
+                raise ValueError(f"{field_name} must be a non-empty string.")
+        if not isinstance(self.previous_description, str) or not isinstance(self.new_description, str):
+            raise TypeError("metadata audit descriptions must be strings.")
+        if not isinstance(self.recorded_at, datetime):
+            raise TypeError("recorded_at must be a timezone-aware datetime.")
+        if self.recorded_at.tzinfo is None or self.recorded_at.utcoffset() is None:
+            raise ValueError("recorded_at must be timezone-aware.")
+        object.__setattr__(self, "recorded_at", normalize_datetime(self.recorded_at))
+
+
+@dataclass(frozen=True)
 class ParameterRegistry:
+    """Immutable registry snapshot.
+
+    Construct this type to load an initial registry snapshot. For changes to an
+    already published snapshot use ``register_version`` or
+    ``update_descriptive_metadata`` so key conflicts and metadata audit cannot
+    be silently bypassed.
+    """
+
     versions: Tuple[ParameterSetVersion, ...] = (GENESIS_VERSION,)
+    metadata_audit: Tuple[ParameterMetadataAuditEvent, ...] = ()
 
     def __post_init__(self) -> None:
         # T4-1: exact-key resolution is only meaningful when keys are unique.
@@ -404,6 +579,91 @@ class ParameterRegistry:
                 + "; version keys must be unique."
             )
         object.__setattr__(self, "versions", versions)
+        events = tuple(self.metadata_audit)
+        if any(not isinstance(event, ParameterMetadataAuditEvent) for event in events):
+            raise ParameterRegistryInvalidError(
+                "metadata_audit must contain only ParameterMetadataAuditEvent instances."
+            )
+        object.__setattr__(self, "metadata_audit", events)
+
+    def register_version(self, version: ParameterSetVersion) -> "ParameterRegistry":
+        """Return a new registry with ``version``; never replace a published key.
+
+        Registering an exactly identical definition is an explicit no-op. Any
+        same-key content difference is rejected; computational changes require
+        an independent version key and metadata changes must use the audited
+        descriptive-metadata API.
+        """
+        if not isinstance(version, ParameterSetVersion):
+            raise TypeError("version must be a ParameterSetVersion instance.")
+        existing = next((item for item in self.versions if item.version_key == version.version_key), None)
+        if existing is not None:
+            if existing.canonical_definition() == version.canonical_definition():
+                return self
+            if existing.material_identity() == version.material_identity():
+                raise ParameterVersionConflictError(
+                    f"Description change for published version {version.version_key!r} "
+                    "must use update_descriptive_metadata with an audit reason."
+                )
+            raise ParameterVersionConflictError(
+                f"Published version_key {version.version_key!r} cannot be reused for "
+                "different material content; create a new immutable version with an independent key."
+            )
+        return ParameterRegistry(
+            versions=self.versions + (version,),
+            metadata_audit=self.metadata_audit,
+        )
+
+    def update_descriptive_metadata(
+        self,
+        version_key: str,
+        parameter_name: str,
+        description: str,
+        *,
+        actor: str,
+        reason: str,
+        recorded_at: datetime,
+    ) -> "ParameterRegistry":
+        """Return a new snapshot with a description-only, auditable update.
+
+        Computational definitions and version identity are preserved. The old
+        registry and version remain untouched; the new registry carries an
+        append-only before/after audit event.
+        """
+        if not isinstance(description, str):
+            raise TypeError("description must be a string.")
+        version = next((item for item in self.versions if item.version_key == version_key), None)
+        if version is None:
+            raise KeyError(f"Unknown Stage 7 parameter version: {version_key!r}.")
+        matches = [index for index, record in enumerate(version.records) if record.parameter_name == parameter_name]
+        if len(matches) != 1:
+            raise ParameterRegistryInvalidError(
+                f"Expected exactly one record named {parameter_name!r} in version {version_key!r}."
+            )
+        index = matches[0]
+        previous = version.records[index]
+        if previous.description == description:
+            return self
+        event = ParameterMetadataAuditEvent(
+            version_key=version_key,
+            parameter_name=parameter_name,
+            previous_description=previous.description,
+            new_description=description,
+            actor=actor,
+            reason=reason,
+            recorded_at=recorded_at,
+        )
+        updated_record = replace(previous, description=description)
+        updated_records = version.records[:index] + (updated_record,) + version.records[index + 1:]
+        updated_version = replace(version, records=updated_records)
+        updated_versions = tuple(
+            updated_version if item.version_key == version_key else item
+            for item in self.versions
+        )
+        return ParameterRegistry(
+            versions=updated_versions,
+            metadata_audit=self.metadata_audit + (event,),
+        )
 
 
 DEFAULT_REGISTRY = ParameterRegistry()
@@ -418,6 +678,8 @@ def resolve_parameter_set(
     Missing keys raise ``KeyError`` — silently falling back to the current
     version is forbidden, so absence is always explicit and loud.
     """
+    if not isinstance(registry, ParameterRegistry):
+        raise TypeError("registry must be a ParameterRegistry instance.")
     for version in registry.versions:
         if version.version_key == version_key:
             return version
@@ -436,6 +698,8 @@ def resolve_parameter_set_as_of(
     Genesis) never stand in for history. ``as_of=None`` also raises because
     selection without an explicit instant is undefined.
     """
+    if not isinstance(registry, ParameterRegistry):
+        raise TypeError("registry must be a ParameterRegistry instance.")
     if as_of is None:
         raise LookupError(
             "Stage 7 parameter as-of selection requires an as-of instant; "
@@ -532,6 +796,8 @@ class ConsumedParameters:
     version_key: str
     set_model_version: str
     effective_from: Optional[datetime]
+    effective_until: Optional[datetime]
+    material_fingerprint: str
     values: Mapping[str, object]
     consumed_names: Tuple[str, ...]
     recorded_not_consumed_names: Tuple[str, ...]
@@ -625,6 +891,8 @@ def consume_parameter_set(version: ParameterSetVersion) -> ConsumedParameters:
         version_key=version.version_key,
         set_model_version=version.model_version,
         effective_from=version.effective_from,
+        effective_until=version.effective_until,
+        material_fingerprint=version.material_fingerprint,
         values=MappingProxyType(values),
         consumed_names=consumed_names,
         recorded_not_consumed_names=tuple(sorted(set(values) - set(consumed_names))),

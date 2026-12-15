@@ -1,7 +1,18 @@
 """Valuation Engine Module (Stage 7)."""
 
 from src.valuation.schema import ScenarioValuation, ValuationResult
-from src.valuation.parameters import SCENARIO_WEIGHTS, SCENARIO_PE_MULTIPLIER, MIN_INDUSTRY_PEERS, MODEL_VERSION
+from src.valuation.parameters import (
+    MODEL_VERSION,
+    MIN_INDUSTRY_PEERS,
+    SCENARIO_PE_MULTIPLIER,
+    SCENARIO_WEIGHTS,
+    ParameterIdentityError,
+    ParameterMetadataAuditEvent,
+    ParameterRecord,
+    ParameterRegistry,
+    ParameterSetVersion,
+    ParameterVersionConflictError,
+)
 from src.valuation.models import (
     calculate_forward_pe,
     calculate_forward_pe_fair_value,
@@ -18,6 +29,12 @@ __all__ = [
     "SCENARIO_PE_MULTIPLIER",
     "MIN_INDUSTRY_PEERS",
     "MODEL_VERSION",
+    "ParameterIdentityError",
+    "ParameterRecord",
+    "ParameterSetVersion",
+    "ParameterRegistry",
+    "ParameterMetadataAuditEvent",
+    "ParameterVersionConflictError",
     "calculate_forward_pe",
     "calculate_forward_pe_fair_value",
     "calculate_nav_fair_value",

@@ -83,7 +83,7 @@
 | OD-03 | Pending | — | — | — |
 | OD-04 | Pending | — | — | — |
 | OD-05 | Pending | — | — | — |
-| OD-06 | B — delegated technical decision | Material changes that can affect model inputs, selection, controls, outputs, alerts or interpretation require a new immutable version; descriptive-only metadata is audit-tracked without a computational version. No numeric tolerance approved. | Existing Stage 7 parameter/version contract and owner delegation in chat | 2026-12-15 |
+| OD-06 | B — delegated technical decision; not a direct owner selection | Material means any change that can affect model inputs, parameter selection, controls, outputs, alerts, or interpretation. Changes to value, unit, formula/method, range/bounds/constraints, source/extraction method, or effective-time validity/interval require a new immutable version with an independent `version_key`. Purely descriptive/administrative metadata may change without a computational version only if it has no computational, selection, control, or semantic effect; it remains auditable. No numeric tolerance is approved. If metadata-only cannot be established, fail closed by versioning or rejecting mutation. A hash alone is insufficient. | Owner delegated technical choice; exact rule supplied in `prompt.md` dated 2026-12-15. No parameter taxonomy, tolerance, or runtime evidence is inferred. | 2026-12-15 |
 
 ## اثر تصمیم‌های باز
 تا زمان ثبت تصمیم معتبر:
@@ -93,5 +93,7 @@
 - S4 برای معیارهای evidence منتظر OD-03 و artefactهای واقعی است.
 - S5 منتظر OD-05 است.
 - S6 منتظر خروجی S3 تا S5 و تصمیم OD-04 است.
+
+OD-06 از 2026-12-15 با تصمیم فنی واگذارشدهٔ بالا از حالت Pending خارج شده است. این ثبت انتخاب مستقیم مالک را ادعا نمی‌کند. دامنهٔ S1 فقط همین قاعدهٔ version enforcement است؛ vintage تاریخی، calibration، اثبات تاریخ مؤثر و معیارهای دیگر Task 029 همچنان باز می‌مانند.
 
 این سند پاسخ مالک را دریافت می‌کند؛ status رسمی Task فقط در Master Packet و پس از reconciliation تغییر می‌کند.

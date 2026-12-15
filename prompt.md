@@ -1,178 +1,136 @@
-# W3 — Owner Evidence Reconciliation & Design-Gate Completion
+# Stage 7 — S1: Enforce Immutable Versioning for Material Parameter Changes
 
 Repository: `lovelyroz/analyzer`  
 Branch: `master`  
-Governing protocol: `database/PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md`  
-Wave report: `database/reports/waves/WAVE_W3_REPORT.md`  
-Member Tasks: 002, 004, 008, 010
+Task: `029 · S7-T007`  
+Wave: `S1`  
+Scope: the acceptance criterion requiring a new immutable parameter version for every material change.
 
-## Mission
+## 1. Governing technical decision — OD-06
 
-Complete the W3 post-owner-run reconciliation and resolve every agent-actionable deficiency in its pre-execution design gate and acceptance-criteria baseline.
+Use the delegated technical decision recorded on 2026-12-15 in:
 
-This is one coordinated reconciliation/design task. Do not start a new implementation wave, do not create a new implementation prompt, and do not modify production code, ORM models, schemas, migrations, or database data.
+`stage7/STAGE7_S0_OWNER_DECISION_CONTRACT_V1.md`
 
-The owner has reported the following results in `reply.md`:
+The governing rule is:
 
-- Partition 1: 104 passed; 6 test modules.
-- Partition 2: 93 passed; 6 test modules.
-- Partition 3: 385 passed; 6 test modules.
-- Total: 582 passed, zero failures, 18 distinct test modules.
+A change is material if it can affect model inputs, parameter selection, controls, outputs, alerts, or interpretation.
 
-Record the exact commands, test module lists, reported durations and results from `reply.md`. Attribute these results to the owner and to the revision actually tested only if that revision can be established. Do not infer a local Git SHA from the report.
+Material changes include changes to:
+- parameter value;
+- unit;
+- formula or calculation method;
+- range, bounds, or constraints;
+- source or extraction method;
+- effective-time validity or interval.
 
-## Mandatory rules
+Every material change must create a new immutable version with an independent `version_key`.
 
-1. Read the current Master Packet, architecture contract, W3 report, all four member Task records, DB-DES-003, DB-DES-005, DB-AUD-002, DB-AUD-003/004, DB-TEST-002, current source and the governing execution protocol.
-2. Preserve the original Task Outcomes and all existing authoritative AC wording. Do not invent, weaken, silently split, merge or remove acceptance criteria.
-3. Do not mark a Task or Wave DONE merely because 582 tests passed.
-4. Do not claim production database, installed-schema, concurrency, real-workbook or operational acceptance from temporary test fixtures.
-5. Do not run pytest, migrations, database commands or operational database access. These are owner-reserved.
-6. Do not reopen completed Tasks or settled owner decisions unless reproducible evidence demonstrates a regression.
-7. Do not leave independently resolvable work as PARTIAL/BLOCKED merely to defer it. Complete all agent-actionable work in this task.
-8. No push or merge. Do not alter unrelated W2 work or its current owner verification.
+Purely descriptive or administrative metadata with no computational, selection, control, or semantic effect may be updated without a new computational version, but must remain auditable.
 
-## Phase A — Verify owner evidence
+No numeric tolerance is approved. Do not invent rounding thresholds or silently ignore small changes.
 
-Inspect `reply.md` and the exact W3 test partition definitions in `WAVE_W3_REPORT.md`.
+If the system cannot establish that a change is metadata-only, fail closed: create a new version or reject the mutation.
 
-Verify that:
-- all 18 contracted test modules appear exactly once across the three partitions;
-- there are no omissions or duplicate modules;
-- each partition uses its own `--basetemp`;
-- the reported results sum to 582 passed and zero failed;
-- the report does not overstate what those tests establish.
+A hash or fingerprint alone is not sufficient enforcement.
 
-Inspect relevant fixtures and test setup to determine whether parallel execution is actually isolated with respect to shared databases, files, ports, environment variables, caches and other mutable resources. Separate basetemp directories alone are not proof of isolation.
+## 2. Inspect the complete implementation before editing
 
-If source inspection cannot establish isolation, record that limitation explicitly. Do not retroactively invalidate the reported test results; distinguish successful execution from proven parallel isolation.
+Inspect the actual code and all relevant callers, including:
 
-## Phase B — Complete the authoritative AC inventory
+- `src/valuation/parameters.py`
+- `src/valuation/engine.py`
+- parameter record and version models;
+- registry creation, registration, lookup and mutation paths;
+- Genesis and legacy parameter initialization;
+- explicit-version selection;
+- date-based/as-of selection;
+- snapshot and provenance generation;
+- all production callers and tests that create or modify parameter sets.
 
-For Tasks 002, 004, 008 and 010:
+Search the repository for every mutation path. Do not assume the listed files contain the entire implementation.
 
-1. Extract each Task's official Outcome and all existing authoritative acceptance requirements from the Master Packet and linked normative contracts.
-2. Distinguish:
-   - formal existing Task ACs;
-   - linked architecture/contract requirements;
-   - audit scope and implementation observations;
-   - execution and owner-verification gates.
-3. Do not convert narrative scope into invented formal ACs without an explicit, traceable task-design reconciliation.
-4. Resolve the current `NOT BASELINED` condition wherever the authoritative documents provide enough information.
-5. Where the authoritative source genuinely lacks a criterion or owner decision, identify the exact missing item, its authority, why it cannot be inferred, and the minimum owner action needed.
-6. Keep blocked criteria in the denominator. Never improve progress by excluding unresolved criteria.
-7. If a Task cannot be baselined without a new owner decision, preserve `NOT BASELINED` and explain the exact decision required.
+Identify whether immutability is enforced at the object, registry, persistence, and Engine-consumption boundaries. Fix the actual bypasses rather than adding a superficial hash check.
 
-Produce a complete traceability matrix:
+## 3. Implement the complete S1 behavior
 
-`Task / AC → Authoritative source → Current implementation/source files → Required outcome or gap → Existing/new test evidence → Owner evidence → Closure rule`
+Implement the material-change rule consistently across all applicable parameter creation and update paths.
 
-Every row must be traceable to an existing authoritative requirement or be explicitly labeled as a proposed task-design clarification awaiting approval. Do not present proposals as approved ACs.
+Requirements:
 
-## Phase C — Full current-source and caller crosswalk
+1. Existing published versions must not be mutated in place.
+2. A material change must produce a distinct immutable version and unique `version_key`.
+3. Re-registering an identical version must have deterministic, explicit behavior; it must not silently overwrite an existing version.
+4. Metadata-only changes must be distinguishable from computational changes and remain auditable.
+5. Unit, formula, source, range, and effective-time changes must not be missed merely because the numeric value is unchanged.
+6. Version identity and canonical comparison must be deterministic.
+7. Registry and Engine APIs must not provide a bypass that mutates a published version.
+8. Explicit-version selection must continue to resolve the requested exact version.
+9. Date-based/as-of selection must preserve its existing fail-closed temporal behavior.
+10. Conflicting explicit-key and as-of inputs must retain their established rejection behavior.
+11. Genesis and legacy behavior must remain compatible unless a change is strictly required by the approved rule.
+12. Provenance must accurately identify the selected version and must not imply historical verification where none occurred.
 
-Complete the remaining agent-actionable source inventory for all four Tasks.
+Do not change valuation formulas, thresholds, or unrelated Stage 7 behavior.
 
-### Task 002 — DB-AUD-002
-Inspect all period-related:
-- models and ORM relationships;
-- repositories, queries and services;
-- DTOs and adapters;
-- ingestion entry points and callers;
-- forecast, valuation and decision consumers;
-- tests and schema constraints.
+## 4. Regression and integration tests
 
-Separate canonical Excel period assignment from the legacy CODAL/RawFinancialFact path. Identify all callers still relying on one Report-level period or Gregorian period fields. Record the exact source locations and the consequence for the original Task Outcome.
+Add or update tests that exercise the real public APIs and Engine behavior.
 
-### Task 004 — DB-AUD-004
-Inventory all report/version/PIT readers and writers, including:
-- legacy Report and ReportVersion selection;
-- canonical ReportVersion selection;
-- forecast and other downstream query consumers;
-- publication cutoff handling;
-- audited/restated/UNKNOWN metadata;
-- per-Report version coherence;
-- tie behavior;
-- replay, correction and late-arrival behavior.
+Cover at least:
 
-Identify which gaps are implementation defects, which are contract/design decisions, and which require real owner evidence.
+- material value change creates a new version;
+- unit change creates a new version;
+- formula/method change creates a new version;
+- bounds/range change creates a new version;
+- source/extraction change creates a new version;
+- effective-time change creates a new version;
+- descriptive-only metadata change does not create an unnecessary computational version but remains auditable;
+- attempts to mutate an existing published version are rejected;
+- duplicate `version_key` cannot overwrite an existing version;
+- canonical equality and inequality behave deterministically;
+- uncertain or unclassifiable changes fail closed;
+- explicit-version selection returns the exact version;
+- as-of selection retains its existing fail-closed behavior;
+- Engine outputs and provenance identify the selected version correctly;
+- snapshots, isolation, and deterministic behavior remain intact.
 
-### Task 008 — DB-DES-003
-Cross-check the complete logical period contract against:
-- canonical FinancialPeriod and FinancialFact persistence;
-- direct-SQL constraints;
-- Jalali calendar validation;
-- Company fiscal-calendar model and services;
-- legacy period coexistence;
-- consumer behavior and period selectors.
+Preserve the existing Engine-level assertions for calculations, alerts, scenario weights, and parameter consumption. Do not replace meaningful Engine tests with tests of internal helper functions.
 
-Do not design or implement a migration. Do not assume that Gregorian date fields or SQLite tests satisfy Jalali direct-SQL acceptance.
+Run no pytest on the owner's behalf. Prepare exact commands for the owner.
 
-### Task 010 — DB-DES-005
-Inventory every ingestion unit and writer/caller relevant to:
-- STARTED/COMPLETED/FAILED durability;
-- transaction ownership and rollback;
-- idempotency and replay fingerprints;
-- revision and late-arrival behavior;
-- batch atomicity;
-- retry and concurrency;
-- ShareHistory and CorporateAction ingestion boundaries.
+## 5. Scope control
 
-Explicitly distinguish the proven Market/FX and canonical Excel paths from the remaining legacy CODAL and Share/CorporateAction gaps.
+This wave does not implement or close:
 
-## Phase D — Owner Request Package
+- historical parameter vintages from real source artefacts;
+- calibration or validation evidence;
+- runtime evidence-date verification or anti-backdating;
+- historical Benchmark P/E provenance;
+- unrelated Task 029 acceptance criteria;
+- other Stage 7 tasks.
 
-Consolidate every remaining owner-only action into one W3 package. For each item specify:
+Do not change their status.
 
-- exact Task and AC blocked;
-- exact read-only command or evidence requested;
-- required environment and inputs;
-- expected output format;
-- acceptance threshold;
-- how the result will be verified;
-- whether the action requires a policy/design decision rather than evidence.
+Do not spend this wave rewriting reports or creating documentation-only work. Update only the minimum authoritative records needed to reflect actual implementation and test evidence.
 
-At minimum, reassess the following known requests:
+## 6. Completion requirements
 
-1. Tasks 002/008: installed-schema and read-only evidence for legacy/canonical period tables, Company fiscal-calendar rows and relevant counts; representative approved multi-period workbook and revision evidence.
-2. Task 004: sanitized Report/ReportVersion identity inventory with publication time, audit/restatement status, stable source IDs and fingerprints.
-3. Task 010: explicit owner disposition of whether manual ShareHistory is an IngestionRun unit, and evidence of the actual CorporateAction ingestion path and batch boundary.
+Complete all implementation and test-writing work that can be resolved within this scope in this single execution.
 
-Do not request sensitive raw financial rows. Do not ask the owner to repeat evidence already present and valid in the repository.
+Do not stop after identifying defects that can be fixed from the repository.
 
-For any owner decision, state the exact alternatives and their technical consequences without choosing on the owner's behalf.
+Do not mark the Task or criterion DONE merely because code was written or tests were added.
 
-## Phase E — Reconciliation and documentation
+Before handoff, provide:
 
-Update the existing W3 report and the relevant authoritative/index documents only where new verified evidence or a necessary design clarification justifies a change.
+1. concise explanation of the implementation and enforcement boundary;
+2. exact changed source and test files;
+3. defects fixed and any genuine unresolved technical limitation;
+4. exact owner-run PowerShell test command(s);
+5. expected behavior and acceptance assertions;
+6. proposed criterion status based on evidence actually available.
 
-Required outputs:
-- exact owner test results and commands;
-- the verified 18-module partition union;
-- parallel-isolation assessment and limitations;
-- complete AC inventory and traceability matrix, or exact unresolved baseline gaps;
-- current-source/caller crosswalk;
-- consolidated Owner Request Package;
-- objective W3 exit criteria;
-- explicit separation of delivery, test verification, installed-environment evidence, Task closure and Wave closure.
+Do not claim tests passed unless they were actually executed by the owner and the result was supplied.
 
-Reconcile the Task Checklist Register and Master Packet without changing formal Task statuses unless the original Outcome/AC and all required verification evidence genuinely support the change.
-
-Append one consolidated Work Log entry. Avoid duplicate or conflicting entries. Do not create parallel status documents.
-
-## Required final report
-
-Report:
-
-1. Files inspected and changed.
-2. Owner test evidence: 582 passed / zero failed, with exact partition reconciliation.
-3. AC baseline status for each of Tasks 002, 004, 008 and 010.
-4. Traceability matrix completeness.
-5. Agent-actionable gaps resolved in this run.
-6. Exact remaining owner-only evidence and decisions.
-7. W3 status and why it is or is not eligible for closure.
-8. Whether a future implementation prompt is now justified.
-
-Do not issue a new implementation prompt as part of this task. If the design gate is still incomplete, identify the exact unresolved authority or owner decision. If it is complete, provide the evidence that makes W3 eligible for its next authorized step.
-
-Before finishing, inspect the complete diff for scope violations, contradictory status statements, invented ACs, duplicated evidence and unsupported closure claims.
+The goal is a complete implementation and regression-test package in one agent run, followed by one owner verification run.

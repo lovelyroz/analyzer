@@ -291,6 +291,8 @@ class ValuationEngine:
             "version_key": params.version_key,
             "set_model_version": params.set_model_version,
             "effective_from": None if params.effective_from is None else normalize_datetime(params.effective_from).isoformat(),
+            "effective_until": None if params.effective_until is None else normalize_datetime(params.effective_until).isoformat(),
+            "material_fingerprint": params.material_fingerprint,
             "data_cutoff_datetime": None if data_cutoff_datetime is None else data_cutoff_datetime.isoformat(),
             "data_cutoff_source": temporal_cutoff_source,
             "data_cutoff_used_for_parameter_selection": cutoff_governed,
