@@ -440,4 +440,4 @@ Tasks 005/011/012 remain PARTIAL; W4 remains OPEN and acceptance NOT BASELINED.
 - [ ] Owner runs the focused regression module and reports the result; no pass is assumed before that run.
 - [ ] Complete isolated clean v14–v19 and historical-v9 v14–v20 migration rehearsals and remaining installed-environment evidence.
 
-Runner commit: `bd7dba5a9b82fb8df5d383fb2f45f7ee9e31a610`; test commit: `7a438d703077b270aea91e78b0b7cc7749b0ad93`. Tasks 005/011/012 remain PARTIAL; W4 OPEN; acceptance NOT BASELINED.
+Runner commit: `7f4de583df20aada2fe1e2e1cdace156a57a0789`; test commit: `7a438d703077b270aea91e78b0b7cc7749b0ad93`. Tasks 005/011/012 remain PARTIAL; W4 OPEN; acceptance NOT BASELINED.
