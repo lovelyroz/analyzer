@@ -77,9 +77,10 @@
 - [x] Source-level database configuration and migration-ledger behavior reviewed.
 - [x] Reconciled owner §9.59 historical-v9 restore through v13 and §9.60 bounded numeric-storage audit (505 raw values; 497 INTEGER / 8 REAL).
 - [x] Revalidated current source lineages: clean v1–v19 and historical-v9 v10–v20; relative SQLite URL still makes actual target identity working-directory dependent.
-- [ ] Obtain owner-run read-only inventory for each environment: resolved path, source/build, SQLite/journal, schema_migrations, tables/columns/constraints/indexes/triggers and non-sensitive row counts.
-- [x] Reuse successful owner-run W2 regression evidence for the four schema/lineage modules in W4's test set: all passed within Part 1 (116 passed, 0 failed); installed-environment inventory remains separate.
-- [ ] Record environment-specific evidence without opening or modifying operational databases by the agent.
+- [x] Obtain owner-run read-only inventory for the configured local SQLite database: `D:\\winprojects\\analyzer\\tehran_stock.db`, SQLite 3.45.3, journal `delete`, historical-v9 ledger v1–v13, DDL/PRAGMA/counts, `foreign_key_check=[]`, `integrity_check=['ok']` (2026-12-15).
+- [x] Reuse successful owner-run W2 regression evidence for the four schema/lineage modules in W4's test set: all passed within Part 1 (116 passed, 0 failed).
+- [x] Record target data disposition: canonical writer tables empty; `raw_financial_facts` has 505 rows; `forecast_versions` and `forecast_input_refs` absent on this target.
+- [ ] Establish any additional environment and live SQLAlchemy-connection identity; complete target-specific migration-safety evidence.
 - [ ] Reconcile each original AC and any explicit environment limitations.
 
 ### Task 006 — DB-DES-001 — Canonical financial input logical contract
@@ -148,8 +149,9 @@
 - [x] Forward-only migration and data-compatibility plan artifact exists.
 - [x] Updated the plan to current clean v1–v19 / historical-v9 v10–v20 source paths.
 - [x] Identified Migration 18/19 forecast table DROP without populated-row preflight and Migration 17/18 company_table_template rebuild as explicit owner-evidence/approval gates.
-- [ ] Obtain target DB inventory and resolve migration-9 lineage.
-- [ ] Obtain remaining owner decisions and exact ambiguous-record dispositions, including forecast_versions / forecast_input_refs retention.
+- [x] Obtain configured local target inventory and resolve its migration-9 lineage as historical `codal_excel_source_metadata`, followed by valid historical-v9 migrations 10–13.
+- [x] Establish forecast table disposition on this target: both tables absent; no rows to retain here. Other targets remain unverified.
+- [ ] Obtain remaining owner decisions and exact ambiguous-record dispositions for any other target.
 - [x] Record regression evidence for migration/lineage/template/writer modules: all seven W4 test modules passed within W2's 324/0 owner run.
 - [ ] Complete safe migration/backup/rollback acceptance plan; no migration execution by agent.
 - [ ] Reconcile original ACs.
