@@ -15,7 +15,7 @@
 | Wave | عنوان | Task/موضوع | Gate شروع | خروجی |
 |---|---|---|---|---|
 | S0 | Owner decisions & contract freeze | OD-01 تا OD-06 | بدون gate | پاسخ مالک مستند؛ بدون تغییر کد |
-| S1 | Parameter materiality/version enforcement — **COMPLETED 2026-12-15** | Task 029، فقط AC مربوط به versioning مؤثر | OD-06 resolved | پیاده‌سازی تأیید شد؛ مالک 148 passed؛ معیار version enforcement بسته؛ عدم ادعای vintage/persistence |
+| S1 | Parameter materiality/version enforcement — **COMPLETED 2026-12-15** | Task 029، فقط AC مربوط به versioning مؤثر | OD-06 resolved | پیاده‌سازی تأیید شد؛ مالک 148 passed در 3.31s؛ regression دستکاری مستقیم `_data` نیز پوشش داده شد؛ معیار version enforcement بسته؛ عدم ادعای vintage/persistence |
 | S2 | Evidence/status reconciliation — **COMPLETED 2026-12-14** | Task 027، 021 و بررسی 053-10 | دسترسی به Master Packet و شواهد جاری | تطبیق انجام شد؛ 027 BLOCKED، 021 OPEN، 053-10 DONE؛ جزئیات در گزارش S2 |
 | S3-A | EPS identity & period contract | Task 023 و dependencyهای مربوط | OD-01 + آمادگی Database | قرارداد EPS بدون حدس هویت/period/TTM |
 | S3-B | Candidate contract & temporal pairing | Task 024، 022 و پیوند Task 052 | OD-01 و OD-02 + خروجی S3-A + پیش‌نیازهای Database | candidate contract، temporal pairing، availability و fallback |
@@ -27,7 +27,7 @@
 ## 2.1 وضعیت جاری اجرا — 2026-12-15
 
 - S2 reconciliation انجام شده و گزارش آن در `stage7/reports/S2_EVIDENCE_STATUS_RECONCILIATION_V1.md` ثبت است.
-- S1 / Task 029 version enforcement در 2026-12-15 اجرا و با نتیجهٔ مالک **148 passed / 0 failed** تطبیق داده شد؛ معیار version enforcement بسته شد، اما Task 029 با 4/8 معیار همچنان PARTIAL است.
+- S1 / Task 029 version enforcement در 2026-12-15 اجرا و با نتیجهٔ مالک **148 passed / 0 failed در 3.31s** پس از regression دستکاری مستقیم `_data` تطبیق داده شد؛ معیار version enforcement بسته شد، اما Task 029 با 4/8 معیار همچنان PARTIAL است.
 - OD-06 resolved با تصمیم فنی delegated Option B؛ OD-01 تا OD-05 همچنان Pending هستند.
 - **S3-A discovery refresh انجام شد؛ Delivery هنوز BLOCKED است.** seed فقط EPS عمومی `PER_SHARE_IRR` دارد؛ canonical EPS mapping/row تأییدشده در دیتابیس محلی نیست، canonical tables خالی‌اند و TTM runtime-only است بدون aggregation contract مشخص Stage 7. OD-01 هنوز آمادهٔ تصمیم نیست. S3-B نیز به OD-01 و OD-02 و evidence واقعی availability بازار وابسته است؛ S4 به OD-03 و evidence واقعی نیاز دارد.
 - ترتیب سایر موج‌ها و gateهایشان بدون تغییر باقی می‌ماند.
