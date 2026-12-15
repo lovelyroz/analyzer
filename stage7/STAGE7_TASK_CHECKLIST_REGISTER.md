@@ -38,7 +38,7 @@
 
 ## Task 029 — چهار AC باز
 - [ ] Runtime validation برای evidence تاریخ effective_from و جلوگیری از backdating.
-- [x] الزام نسخهٔ immutable مدل برای تغییرات مؤثر پارامتر — S1 پیاده‌سازی شد؛ اجرای مالک `test_stage7_valuation.py`: 148 passed در 1.46s؛ هویت محاسباتی، جلوگیری از reuse کلید و audit metadata در source/test بررسی شد.
+- [x] الزام نسخهٔ immutable مدل برای تغییرات مؤثر پارامتر — S1 پیاده‌سازی شد؛ اجرای مالک `test_stage7_valuation.py`: 148 passed در 3.31s؛ اجرای نهایی پس از regression دستکاری مستقیم `_data` در FrozenDict؛ هویت محاسباتی، جلوگیری از reuse کلید و audit metadata نیز بررسی شد.
 - [ ] vintageهای تاریخی اصیل.
 - [ ] شواهد calibration/validation.
 - [ ] provenance و validation/linkage زمانی Benchmark P/E.
