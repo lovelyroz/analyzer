@@ -247,6 +247,26 @@ def test_final_forecast_removal_preserves_unrelated_source_data():
         "BEGIN SELECT forecast_version_id FROM forecast_versions LIMIT 1; END",
         "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER",
     ),
+    (
+        "CREATE TRIGGER external_forecast_insert_trigger AFTER INSERT ON external_trigger_host "
+        "BEGIN INSERT INTO forecast_versions DEFAULT VALUES; END",
+        "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER",
+    ),
+    (
+        "CREATE TRIGGER external_forecast_input_insert_trigger AFTER INSERT ON external_trigger_host "
+        "BEGIN INSERT INTO forecast_input_refs DEFAULT VALUES; END",
+        "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER",
+    ),
+    (
+        "CREATE TRIGGER external_forecast_update_trigger AFTER INSERT ON external_trigger_host "
+        "BEGIN UPDATE forecast_versions SET forecast_version_id=forecast_version_id; END",
+        "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER",
+    ),
+    (
+        "CREATE TRIGGER external_forecast_delete_trigger AFTER INSERT ON external_trigger_host "
+        "BEGIN DELETE FROM forecast_input_refs; END",
+        "FORECAST_OUTPUT_DROP_EXTERNAL_TRIGGER",
+    ),
 ])
 def test_final_forecast_removal_fails_closed_on_external_dependencies(dependency_ddl, expected_error):
     engine = create_engine("sqlite:///:memory:")
@@ -256,10 +276,15 @@ def test_final_forecast_removal_fails_closed_on_external_dependencies(dependency
     ])
     with engine.begin() as connection:
         connection.execute(text("CREATE TABLE external_trigger_host (id INTEGER PRIMARY KEY)"))
+        connection.execute(text("INSERT INTO external_trigger_host (id) VALUES (1)"))
         connection.execute(text(dependency_ddl))
     with pytest.raises(RuntimeError, match=expected_error):
         _apply_remove_forecast_output_persistence_final(engine)
     assert {"forecast_versions", "forecast_input_refs"}.issubset(set(inspect(engine).get_table_names()))
+    with engine.connect() as connection:
+        assert connection.execute(
+            text("SELECT COUNT(*) FROM external_trigger_host WHERE id=1")
+        ).scalar_one() == 1
 
 
 def test_current_report_version_unique_index_is_present_on_bootstrap():
