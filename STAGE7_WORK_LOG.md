@@ -182,3 +182,13 @@
 - Canonical design says TTM is runtime-only, but no approved Stage 7 aggregation rule resolves YTD/standalone EPS into TTM or comparative/restatement treatment.
 - **Decision:** OD-01 NOT READY FOR DECISION; S3-A BLOCKED. Do not invent mapping, TTM calculation or period semantics. Reopen only with approved source mapping and representative source-backed data, or defer under option C.
 - No code, tests, database, schema, data or migration changed. No pytest was run.
+
+### ST7-WL-009 — S1 final deep-immutability verification
+
+**Date:** 2026-12-15  
+**Task:** 029 / S7-T007 — material parameter version enforcement only.
+
+- **Final code review:** Confirmed `FrozenDict` stores its backing mapping through `MappingProxyType`; the regression test explicitly attempts `value._data["LEAK"] = 1` and expects `TypeError`. Nested mapping/list mutation paths are also rejected.
+- **Owner-run verification:** The owner reran `python -m pytest src/tests/test_stage7_valuation.py -q` after this regression was added and reported **148 passed in 3.31s; 0 failed**. The assistant did not run pytest.
+- **Disposition:** This is final verification of the already-closed S1 version-enforcement criterion, not a new Task criterion. Task 029 remains PARTIAL at **4/8 (50%)**; the four independent evidence criteria remain open. The registry and audit remain in-memory; durable persistence is not claimed.
+- **Scope:** Documentation reconciliation only. No source, test, database, schema, or migration changes were made in this entry.
