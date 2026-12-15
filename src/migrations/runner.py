@@ -988,6 +988,35 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
         if not required.issubset(columns):
             raise RuntimeError("TEMPLATE_CATALOG_SCHEMA_INCOMPLETE")
 
+        # A hard-coded rebuild cannot safely carry unknown columns or table-level
+        # constraints forward. Fail closed rather than silently discard schema drift.
+        legacy_columns = required
+        scoped_columns = required | {"scope_type", "industry_code"}
+        if not columns.issubset(scoped_columns):
+            raise RuntimeError("TEMPLATE_SCOPE_UNSUPPORTED_LEGACY_COLUMNS")
+
+        # Snapshot caller-created SQL objects attached to the table. SQLite drops
+        # them with the old table; replay them only after the replacement is renamed.
+        # The migration-owned root guards are recreated from their canonical DDL below.
+        preserved_objects = []
+        if not {"scope_type", "industry_code"}.issubset(columns):
+            preserved_objects = cursor.execute(
+                "SELECT type, name, sql FROM sqlite_master "
+                "WHERE tbl_name='company_table_template' "
+                "AND type IN ('index','trigger') AND sql IS NOT NULL "
+                "AND name NOT IN ('trg_template_identity_immutable', "
+                "'trg_template_identity_delete_guard') "
+                "ORDER BY CASE type WHEN 'index' THEN 0 ELSE 1 END, name"
+            ).fetchall()
+            original_count = cursor.execute(
+                "SELECT COUNT(*) FROM company_table_template"
+            ).fetchone()[0]
+            original_ids = {
+                row[0] for row in cursor.execute(
+                    "SELECT template_id FROM company_table_template"
+                ).fetchall()
+            }
+
         # This trigger references the root table being rebuilt. Remove it before
         # dropping the old root so SQLite never has to parse a temporarily broken
         # trigger during the rename; recreate it after the new root is in place.
@@ -1030,6 +1059,41 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
             cursor.execute(
                 "ALTER TABLE company_table_template__scope_new RENAME TO company_table_template"
             )
+
+            copied_count = cursor.execute(
+                "SELECT COUNT(*) FROM company_table_template"
+            ).fetchone()[0]
+            copied_ids = {
+                row[0] for row in cursor.execute(
+                    "SELECT template_id FROM company_table_template"
+                ).fetchall()
+            }
+            if copied_count != original_count or copied_ids != original_ids:
+                raise RuntimeError("TEMPLATE_SCOPE_DATA_PRESERVATION_FAILED")
+
+            # Verify the exact FK contract introduced by this migration before
+            # restoring caller objects or committing the rebuild.
+            actual_fks = {
+                (row[3], row[2], row[4].upper())
+                for row in cursor.execute(
+                    "PRAGMA foreign_key_list(company_table_template)"
+                ).fetchall()
+            }
+            expected_fks = {
+                ("company_id", "companies", "RESTRICT"),
+                ("industry_code", "industries", "RESTRICT"),
+                ("report_type_id", "canonical_report_types", "RESTRICT"),
+            }
+            if actual_fks != expected_fks:
+                raise RuntimeError("TEMPLATE_SCOPE_FOREIGN_KEY_DEFINITION_MISMATCH")
+
+            for object_type, _object_name, object_sql in preserved_objects:
+                try:
+                    cursor.execute(object_sql)
+                except sqlite3.Error as exc:
+                    raise RuntimeError(
+                        "TEMPLATE_SCOPE_CUSTOM_SCHEMA_OBJECT_RESTORE_FAILED"
+                    ) from exc
 
         invalid_scope = cursor.execute(
             "SELECT 1 FROM company_table_template WHERE NOT ("
