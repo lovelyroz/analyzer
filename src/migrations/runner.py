@@ -197,14 +197,23 @@ def _quote_sqlite_identifier(identifier: str) -> str:
     return '"' + identifier.replace('"', '""') + '"'
 
 
-def _sqlite_statement_reads(connection, statement: str) -> set[str]:
-    """Return tables SQLite resolves while compiling a read-only statement."""
+def _sqlite_statement_table_accesses(connection, statement: str) -> tuple[set[str], set[str]]:
+    """Return tables read and written while SQLite compiles a statement."""
     dbapi_connection = connection.connection.driver_connection
     tables_read: set[str] = set()
+    tables_written: set[str] = set()
 
     def _authorize(action, arg1, _arg2, _database, _source):
-        if action == sqlite3.SQLITE_READ and arg1:
+        if not arg1:
+            return sqlite3.SQLITE_OK
+        if action == sqlite3.SQLITE_READ:
             tables_read.add(arg1)
+        elif action in {
+            sqlite3.SQLITE_INSERT,
+            sqlite3.SQLITE_UPDATE,
+            sqlite3.SQLITE_DELETE,
+        }:
+            tables_written.add(arg1)
         return sqlite3.SQLITE_OK
 
     dbapi_connection.set_authorizer(_authorize)
@@ -216,7 +225,7 @@ def _sqlite_statement_reads(connection, statement: str) -> set[str]:
             cursor.close()
     finally:
         dbapi_connection.set_authorizer(None)
-    return tables_read
+    return tables_read, tables_written
 
 
 def _sqlite_view_and_trigger_dependencies(connection) -> None:
@@ -230,7 +239,7 @@ def _sqlite_view_and_trigger_dependencies(connection) -> None:
                 f"could not inspect view {view_name!r}; no Forecast table was dropped."
             )
         try:
-            reads = _sqlite_statement_reads(
+            reads, _writes = _sqlite_statement_table_accesses(
                 connection,
                 f"SELECT * FROM {_quote_sqlite_identifier(view_name)}",
             )
@@ -291,10 +300,12 @@ def _sqlite_view_and_trigger_dependencies(connection) -> None:
                 f"DELETE FROM {quoted_table} WHERE 0",
             )
         try:
-            reads = set().union(*(
-                _sqlite_statement_reads(connection, statement)
+            accesses = [
+                _sqlite_statement_table_accesses(connection, statement)
                 for statement in statements
-            ))
+            ]
+            reads = set().union(*(item[0] for item in accesses))
+            writes = set().union(*(item[1] for item in accesses))
         except Exception as exc:
             raise RuntimeError(
                 "FORECAST_OUTPUT_DROP_TRIGGER_INSPECTION_FAILED: "
