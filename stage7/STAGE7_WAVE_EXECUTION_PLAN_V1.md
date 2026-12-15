@@ -15,7 +15,7 @@
 | Wave | عنوان | Task/موضوع | Gate شروع | خروجی |
 |---|---|---|---|---|
 | S0 | Owner decisions & contract freeze | OD-01 تا OD-06 | بدون gate | پاسخ مالک مستند؛ بدون تغییر کد |
-| S1 | Parameter materiality/version enforcement | Task 029، فقط AC مربوط به versioning مؤثر | تأیید OD-06 | قرارداد material و بررسی runtime enforcement؛ عدم ادعای vintage |
+| S1 | Parameter materiality/version enforcement — **COMPLETED 2026-12-15** | Task 029، فقط AC مربوط به versioning مؤثر | OD-06 resolved | پیاده‌سازی تأیید شد؛ مالک 148 passed؛ معیار version enforcement بسته؛ عدم ادعای vintage/persistence |
 | S2 | Evidence/status reconciliation — **COMPLETED 2026-12-14** | Task 027، 021 و بررسی 053-10 | دسترسی به Master Packet و شواهد جاری | تطبیق انجام شد؛ 027 BLOCKED، 021 OPEN، 053-10 DONE؛ جزئیات در گزارش S2 |
 | S3-A | EPS identity & period contract | Task 023 و dependencyهای مربوط | OD-01 + آمادگی Database | قرارداد EPS بدون حدس هویت/period/TTM |
 | S3-B | Candidate contract & temporal pairing | Task 024، 022 و پیوند Task 052 | OD-01 و OD-02 + خروجی S3-A + پیش‌نیازهای Database | candidate contract، temporal pairing، availability و fallback |
@@ -24,12 +24,12 @@
 | S5 | Production path & architecture gap | Task 020، 032، 036 و EXIT-004 / Task 043 | OD-05 | یا مسیر واقعی با تست معتبر؛ یا شکاف، اثر و تصمیم مالک ثبت‌شده |
 | S6 | Engine final review & Stage exit | Task 038، 033، 037، 034 و معیارهای خروج مرتبط | S3 تا S5 reconciled؛ dependencyها تعیین تکلیف | بازنگری نهایی engine و گزارش خروج؛ Stage 7 تا احراز معیارها OPEN می‌ماند |
 
-## 2.1 وضعیت جاری اجرا — 2026-12-14
+## 2.1 وضعیت جاری اجرا — 2026-12-15
 
 - S2 reconciliation انجام شده و گزارش آن در `stage7/reports/S2_EVIDENCE_STATUS_RECONCILIATION_V1.md` ثبت است.
-- S2 هیچ Task اجرایی را صرفاً با اتکا به گزارش یا تست هدفمند DONE نکرد.
-- S0 هنوز در انتظار پاسخ OD-01 تا OD-06 است.
-- **نزدیک‌ترین موج پیاده‌سازی S1 است، اما gate آن OD-06 است؛ تا انتخاب صریح مالک، S1 آغاز نمی‌شود.**
+- S1 / Task 029 version enforcement در 2026-12-15 اجرا و با نتیجهٔ مالک **148 passed / 0 failed** تطبیق داده شد؛ معیار version enforcement بسته شد، اما Task 029 با 4/8 معیار همچنان PARTIAL است.
+- OD-06 resolved با تصمیم فنی delegated Option B؛ OD-01 تا OD-05 همچنان Pending هستند.
+- **گام بعدی زنجیرهٔ EPS/P-E، S3-A است؛ اجرای Delivery آن تا OD-01 و شواهد Database آماده نشوند آغاز نمی‌شود.** S3-B نیز به OD-01 و OD-02 وابسته است؛ S4 به OD-03 و evidence واقعی نیاز دارد.
 - ترتیب سایر موج‌ها و gateهایشان بدون تغییر باقی می‌ماند.
 
 ## 3. تصمیم‌های مالک
