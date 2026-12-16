@@ -88,17 +88,21 @@ def test_historical_v9_v13_source_rehearses_forward_to_v20_on_candidate(tmp_path
     assert candidate.is_file()
     assert source.read_bytes() == source_before
 
-    with create_engine(f"sqlite:///{candidate.as_posix()}").connect() as connection:
-        assert connection.execute(text(
-            "SELECT sentinel_value FROM rehearsal_sentinel "
-            "WHERE sentinel_key='historical-v9'"
-        )).scalar_one() == "preserve"
-        columns = {
-            row[1] for row in connection.exec_driver_sql(
-                "PRAGMA table_info(raw_financial_facts)"
-            )
-        }
-        assert {"source_sheet", "source_column_header"}.issubset(columns)
+    candidate_engine = create_engine(f"sqlite:///{candidate.as_posix()}")
+    try:
+        with candidate_engine.connect() as connection:
+            assert connection.execute(text(
+                "SELECT sentinel_value FROM rehearsal_sentinel "
+                "WHERE sentinel_key='historical-v9'"
+            )).scalar_one() == "preserve"
+            columns = {
+                row[1] for row in connection.exec_driver_sql(
+                    "PRAGMA table_info(raw_financial_facts)"
+                )
+            }
+            assert {"source_sheet", "source_column_header"}.issubset(columns)
+    finally:
+        candidate_engine.dispose()
 
 
 def test_candidate_rehearsal_refuses_wrong_lineage_without_creating_candidate(tmp_path):
