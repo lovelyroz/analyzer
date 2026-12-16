@@ -564,3 +564,13 @@ Task 012 remains PARTIAL pending owner verification and any remaining formal exi
 - [x] Corrected original template row expectation from `after-v17` to `before-v17`; the audit trigger is exercised by inserting a separate second row and does not update the original.
 - [x] Commit `c83e8a9c6ead062fc73f5f8c40f07c328a46b81c`; refetched and exact-content verified.
 - [ ] Owner reruns the corrected test. Task 012 remains PARTIAL; W4 OPEN.
+
+
+## Task 012 — corrected clean-lineage Migration 17 verification (2026-12-16)
+
+- [x] Owner reran corrected regression: **1 passed, 28 deselected in 40.15s**.
+- [x] Clean disposable v16→v19 path with pre-existing template root/version data, custom index/INSERT trigger preservation and behavior, idempotent repeat upgrade, exact ledger, Forecast table absence, and empty FK check.
+- [x] Initial failed run was a test expectation defect; corrected passing run supersedes it.
+- [ ] Reconcile all remaining formal Task 012 exit criteria before closure.
+
+Task 012 remains PARTIAL; W4 OPEN. No operational database migration or write was performed.
