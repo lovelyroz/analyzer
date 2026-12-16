@@ -500,3 +500,10 @@ W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
 - [x] Add collision regression test asserting no partial installation.
 - [ ] Owner-run targeted regression, idempotence, clean-lineage and historical-v9 lineage tests.
 - Status: PARTIAL; W4 remains OPEN. No live database migration.
+
+
+### W4 — nullable integrity guard owner verification (2026-12-16)
+- [x] Owner: `test_schema_integrity_parity.py` — 50 passed, 0 failed (1256.58s).
+- [x] Owner: filtered historical-v9/Stage1 lineage run — 1 passed, 19 deselected (61.58s); selected test was historical-v9 continuation.
+- [ ] Do not infer full clean/historical lineage coverage from the filtered run; retain earlier selected clean-lineage evidence separately.
+- Status: nullable guard implementation/regression owner-verified; W4 remains OPEN/PARTIAL because Tasks 005/011/012 and remaining evidence are outstanding.
