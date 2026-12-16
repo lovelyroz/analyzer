@@ -1818,3 +1818,12 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - This confirms the focused module including pre-existing `.failed-restore` / `.rollback.tmp` collision refusal and exact SHA-256 verification of the restored safety copy after an injected post-replacement failure.
 - This is not the end-to-end disposable restore/recovery drill. Historical-v9 v13→v20 candidate rehearsal, full recovery drill, and explicit operational authorization remain outstanding.
 - No operational database was opened, backed up, restored, or migrated. Task 012 PARTIAL; W4 OPEN.
+
+
+## DB-WL-109 — Historical-v9 candidate rehearsal validator and regression (2026-12-16)
+
+- Found and corrected a lineage-validation defect: the historical-v9 continuation list contains only v10–v20, while source validation must compare against the full v1–v20 ledger. The validator now builds the expected prefix from clean v1–v8, historical marker v9 `codal_excel_source_metadata`, and historical-v9 v10–v20.
+- Added a disposable end-to-end regression that constructs a historical-v9 v13 source and rehearses a separate candidate to v20. It checks exact source/final ledger boundaries, byte-identical source immutability, sentinel survival, and legacy source metadata column preservation.
+- Script commit `853ffe6272b7eca81065de2401d12c32677624f3`; test commits `3e886bc44c3b9e2aa7cd584d75409d17529c4f10` and engine cleanup `89ad6192bfeec297020e6c961c311a9847883b51`. All files refetched and exact-content verified.
+- Owner test pending; run the focused command recorded in WAVE_W4_REPORT.md. Earlier 3-pass candidate suite predates this change.
+- No operational DB access, backup, restore, or migration. Task 012 PARTIAL; W4 OPEN.
