@@ -240,3 +240,16 @@ Any mismatch pauses the rollout. No automatic inference, silent data repair, for
 - Stage 7 was not touched.
 
 **Next Database step:** conduct a design-only review of DB-DES-024 for completeness against the actual current ORM/migration definitions, focusing on exact table names, lineage numbering, trigger dependencies and SQLite rebuild feasibility. Only after that review should a separately authorized implementation plan be considered.
+
+## 11. Current-lineage reconciliation — 2026-12-16
+
+The original §2 baseline was accurate when written but is now stale. The current `src/migrations/runner.py` has advanced:
+
+- Clean-install lineage terminal: v19 `nullable_check_integrity_guards`; next physical version is v20.
+- Historical-v9 recovery terminal: v20 `nullable_check_integrity_guards_after_legacy_v9`; next physical version is v21.
+
+Therefore the first new logical semantic-mapping migration must be mapped to clean v20 and historical-v9 v21, not clean v18 / historical-v9 v19 as stated in the original §2. Preserve all prior version/name pairs exactly. This does not authorize implementation or execution.
+
+The current source runner also remains short of the proposed Phase-0 guarantees: it does not validate the full recorded history as an exact contiguous prefix and records the migration ledger row in a transaction separate from `migration.apply(engine)`. These must be resolved in the implementation before any migration run.
+
+See `DB_DES_027_CURRENT_SCHEMA_AND_TRIGGER_SOURCE_AUDIT.md` for the complete current lineages, trigger families, ORM inventory and source-level gap analysis. This addendum supersedes only stale version-allocation facts; all safety boundaries and no-operational-DB rules remain unchanged.
