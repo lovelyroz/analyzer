@@ -222,6 +222,82 @@ def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_
     engine.dispose()
 
 
+def test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope_rollback.sqlite'}")
+    assert MigrationRunner(engine).upgrade() == 19
+    with engine.connect() as connection:
+        connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+        connection.commit()
+        connection.exec_driver_sql("BEGIN IMMEDIATE")
+        connection.exec_driver_sql(
+            "INSERT INTO industries(industry_code,industry_name) VALUES ('BANK','Bank')"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+            "VALUES ('ROLLBACK','Rollback Bank',1,'rollback-bank','ACTIVE',1)"
+        )
+        connection.exec_driver_sql("DROP TABLE company_table_template")
+        connection.exec_driver_sql(
+            "CREATE TABLE company_table_template ("
+            "template_id VARCHAR(200) NOT NULL PRIMARY KEY, "
+            "company_id INTEGER NOT NULL, report_type_id VARCHAR(40) NOT NULL, "
+            "created_at DATETIME NOT NULL, created_by VARCHAR(200) NOT NULL, "
+            "CONSTRAINT uq_company_template_report_type UNIQUE(company_id,report_type_id), "
+            "CONSTRAINT chk_template_id_nonempty CHECK(length(trim(template_id))>0), "
+            "FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE RESTRICT, "
+            "FOREIGN KEY(report_type_id) REFERENCES canonical_report_types(report_type_id) ON DELETE RESTRICT)"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO company_table_template VALUES "
+            "('rollback-template',1,'PERIODIC_FINANCIAL','2026-01-01 00:00:00','rollback-test')"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE template_scope_audit (template_id TEXT NOT NULL)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER trg_custom_template_restore_failure AFTER INSERT ON company_table_template "
+            "BEGIN INSERT INTO template_scope_audit(template_id) VALUES (NEW.template_id); END"
+        )
+        connection.commit()
+        connection.exec_driver_sql("DROP TABLE template_scope_audit")
+        connection.commit()
+        connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+        connection.commit()
+
+    with pytest.raises(RuntimeError, match="TEMPLATE_SCOPE_CUSTOM_SCHEMA_OBJECT_RESTORE_FAILED"):
+        migration_runner._apply_shared_bank_template_scope(engine)
+
+    with engine.connect() as connection:
+        columns = {row[1] for row in connection.exec_driver_sql(
+            "PRAGMA table_info(company_table_template)"
+        ).all()}
+        rows = connection.execute(text(
+            "SELECT template_id,company_id,report_type_id,created_at,created_by "
+            "FROM company_table_template"
+        )).all()
+        trigger_names = {
+            row[0] for row in connection.exec_driver_sql(
+                "SELECT name FROM sqlite_master WHERE type='trigger'"
+            ).all()
+        }
+        fk_setting = connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one()
+        temp_table_exists = connection.exec_driver_sql(
+            "SELECT 1 FROM sqlite_master WHERE type='table' "
+            "AND name='company_table_template__scope_new'"
+        ).first()
+    assert columns == {
+        "template_id", "company_id", "report_type_id", "created_at", "created_by"
+    }
+    assert rows == [(
+        "rollback-template", 1, "PERIODIC_FINANCIAL",
+        "2026-01-01 00:00:00", "rollback-test"
+    )]
+    assert "trg_custom_template_restore_failure" in trigger_names
+    assert fk_setting == 1
+    assert temp_table_exists is None
+    engine.dispose()
+
+
 def test_repository_resolves_exact_approved_version_and_retires_predecessor(catalog_session):
     session, company_id = catalog_session
     fks = inspect(session.bind).get_foreign_keys("canonical_report_versions")
