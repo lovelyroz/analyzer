@@ -150,3 +150,10 @@ Owner ran the selected historical-v9 and clean-lineage migration rehearsal tests
 - Added test_nullable_integrity_preflight_rejects_conflicting_reserved_trigger_without_partial_install in src/tests/test_schema_integrity_parity.py.
 - Source commits: runner 0efc97535cb11da21deaf7e11f5d09ba7866d991; regression test e3dfcbdd8dc3ad0c9ed1b1cb2969d69f2e035464. Both files refetched and exact content verified.
 - Owner verification pending. No pytest was run by the assistant; no operational database was opened or migrated. W4 remains OPEN and the task remains PARTIAL.
+
+
+### Owner verification — nullable guards (2026-12-16)
+- Owner ran `src/tests/test_schema_integrity_parity.py` with `--basetemp .pytest_w4_nullable_guards`: **50 passed, 0 failed** in 1256.58s. This includes the new reserved-trigger collision regression, the existing preflight/no-partial-install case, idempotence, valid-row acceptance, and the module's other parity tests.
+- Owner ran `src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py -k "historical_v9_metadata_lineage_continues_forward_without_losing_columns or clean_install_lineages or nullable"` with `--basetemp .pytest_w4_nullable_lineages`: **1 passed, 19 deselected** in 61.58s. The selected test is the strengthened historical-v9 continuation test; this command did not select a separately named clean-install-lineage test. Earlier owner verification of selected clean/historical lineage checks remains recorded above.
+- Nullable guard code and its new collision regression are now owner-verified by the 50-test module run. The narrower lineage command provides one historical-v9 test pass only; it is not evidence that every clean and historical lineage scenario has been rerun.
+- No operational DB migration was performed. W4 remains OPEN; Tasks 005/011/012 and their independent evidence/acceptance criteria remain outstanding.
