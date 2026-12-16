@@ -1758,3 +1758,13 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - **Historical-v9 lineage:** strengthened v8→v20 continuation test owner result **1 passed** in the recorded filtered run; it creates real Forecast output/input rows before the v19 drop and checks unrelated/source metadata sentinels.
 - **Nullable guard:** post-hardening parity module **50 passed** and selected historical continuation **1 passed**; post-hardening three-path lineage rerun **3 passed, 17 deselected in 42.87s**.
 - **Reconciliation:** the clean Migration 17 full-forward-path test gap is closed. This is isolated SQLite rehearsal evidence, not an operational migration. Task 012 remains PARTIAL for rollout/backup/rollback acceptance, owner approval boundaries, and formal original-AC reconciliation. W4 OPEN.
+
+
+## DB-WL-103 — Task 012 operational migration and recovery protocol design (2026-12-16)
+
+- **Task / Wave:** Task 012 / DB-MIG-002; W4.
+- **Source review:** `MigrationRunner.upgrade()` applies each migration and records its ledger row in a separate transaction; there is no transaction spanning the whole upgrade or the apply-plus-ledger pair. An interruption can therefore leave schema state ahead of the ledger. The safe default is STOP and whole-file restore from a verified pre-migration backup, not blind retry or manual ledger editing.
+- **Protocol drafted:** exact target/lineage freeze; writer quiescence and sidecar checks; SQLite backup API into a new immutable external destination; hash + read-only integrity/FK/ledger/data verification; fresh disposable candidate rehearsal; explicit owner authorization; one controlled target invocation; post-migration acceptance; atomic same-volume restore from verified backup while connections are closed; preservation of failed DB and backup; disposable recovery drill.
+- **Existing recovery precedent:** the 2026-12-01 v1–v13 historical-v9 workflow demonstrated backup-API candidate creation, independent audit, pinned-hash safety copy and same-volume atomic replacement. Its scripts are pinned to the old candidate and hashes and are not a reusable v20 rollout tool.
+- **Unclosed evidence:** no current v20 operational backup/restore drill, no generic guarded v19/v20 rollout invocation, no new operational backup, no migration and no owner approval. No files/database outside GitHub documentation were changed.
+- **Status:** Task 012 PARTIAL; W4 OPEN; acceptance NOT BASELINED.
