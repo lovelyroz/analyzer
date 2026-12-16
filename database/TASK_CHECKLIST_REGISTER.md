@@ -574,3 +574,15 @@ Task 012 remains PARTIAL pending owner verification and any remaining formal exi
 - [ ] Reconcile all remaining formal Task 012 exit criteria before closure.
 
 Task 012 remains PARTIAL; W4 OPEN. No operational database migration or write was performed.
+
+
+## Task 012 — cross-lineage rehearsal reconciliation (2026-12-16)
+
+- [x] Clean lineage: owner-run data-backed actual v16→v19 path including Migration 17 rebuild with pre-existing root/version rows and custom index/trigger; **1 passed, 28 deselected in 40.15s**.
+- [x] Historical-v9 lineage: owner-run v8→v20 continuation with actual Forecast output/input rows present before controlled removal and source/unrelated sentinel preservation; selected test passed in the recorded owner run.
+- [x] Post-hardening selected clean/historical lineage rerun: **3 passed, 17 deselected in 42.87s**.
+- [x] Nullable guard parity/lineage evidence separately recorded: **50 passed** and selected historical continuation **1 passed**.
+- [ ] Complete safe operational migration, backup, rollback and recovery acceptance plan; no operational migration is authorized.
+- [ ] Obtain explicit owner approval for rollout boundary and reconcile original Task 012 ACs.
+
+The isolated cross-lineage test-coverage gap is closed. Task 012 remains PARTIAL; W4 remains OPEN.
