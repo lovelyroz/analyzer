@@ -1669,3 +1669,11 @@
 - **Commit:** `e98b600c20376a0f0bddfdfb2e1543929650cf82`; file refetched and exact-content verified.
 - **Owner verification:** Pending. No pass is claimed; no operational DB or migration was run by the assistant.
 - **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
+
+## DB-WL-096 — Owner verification: migration lineage rehearsal tests (2026-12-16)
+
+- **Owner command scope:** Selected tests from `src/tests/test_historical_v9_recovery_lineage.py` and `src/tests/test_stage1_database_integrity.py`.
+- **Owner-reported result:** **3 passed / 17 deselected in 22.79s**.
+- **Evidence:** Strengthened historical-v9 continuation through v20 passed with actual Forecast output tables/input reference present before the v19 removal and unrelated sentinel data retained; selected clean-lineage checks also passed.
+- **Boundary:** Disposable SQLite regression tests only. No claim of live operational DB identity, other-environment parity, or rollout authorization.
+- **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
