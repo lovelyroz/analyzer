@@ -33,10 +33,10 @@
 
 ## DELIVERY checklist
 - [ ] Execute the complete frozen Wave Contract as one coordinated batch.
-- [ ] Verify each finding against current source before changing anything.
-- [ ] Complete all independently executable in-scope outcomes together.
-- [ ] Review full diff, scope boundaries and regression risks.
-- [ ] Provide exact owner-run test commands; do not run owner-reserved tests.
+- [x] Verify each finding against current source before changing anything.
+- [x] Complete all independently executable in-scope outcomes together; current source already contains the shared BANK catalog/lifecycle, deterministic matcher, period-group adapter and canonical Writer enforcement. No source change was justified without owner-approved source revision and semantic mappings.
+- [x] Review current source diff/scope boundaries and regression risks; no implementation diff was warranted.
+- [x] Provide the consolidated owner-run regression command below; do not run owner-reserved tests.
 
 ## RECONCILE checklist
 - [ ] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
@@ -78,3 +78,21 @@ See [W6 delegated technical decisions](W6_DELEGATED_TECHNICAL_DECISIONS_2026-12-
 | 2026-12-13 | Completed W6 Discovery and baselined authoritative acceptance: Task 016 4/7, Task 033 6/8, pooled 10/15 = 66.7%. Delivery remains blocked by owner-approved template identity/geometry, W5 semantic approval, CSV scope decision and independent later-period workbook. | Master Packet §1.3; DB-ING-003/006 and current candidate evidence. | 66.7% acceptance; Discovery 6/6; Delivery not started |
 
 | 2026-12-13 | Recorded delegated technical decisions: structural candidate baseline only; financial-statement CSV excluded from canonical financial V1; semantic/temporal mapping remains fail-closed and versioned; protected candidate JSON preserved; independent later-period workbook remains required. W6 progress unchanged. | W6 delegated decision record; architecture and DB-DES/DB-ING evidence listed therein. | 66.7% acceptance; no AC closed |
+
+
+## W6 coordinated current-source delivery audit — 2026-12-16
+
+A coordinated read-only source audit was completed across the persistent template repository, lifecycle service, Excel adapter, canonical Writer, shared BANK ORM model and existing matcher/adapter/catalog tests.
+
+Verified current implementation:
+- TemplateCatalogRepository resolves the BANK INDUSTRY scope by industry and report type and deliberately has no company-scoped fallback; company identity/approval is still checked independently.
+- Draft creation is industry-scoped for BANK and rejects non-BANK scope; lifecycle approval binds the industry, report type, template, version and template hash, and checks active industry binding/approval.
+- The adapter consumes the persistent approved template, verifies the source workbook hash, supports explicit period-assignment groups against template-owned coordinates, and leaves persistence to the Writer.
+- The canonical Writer independently validates BANK company/industry identity, approved shared template/version/hash, template approval reference, metric/dimension bindings and fiscal-period rules before persistence.
+- Existing tests cover synthetic matching, fail-closed ambiguity/unapproved templates, persistent catalog/lifecycle, adapter-to-admission and Writer/readback paths. They are fixture evidence, not owner approval of a real workbook/template.
+
+No source defect was established by this pass, so no speculative code change or new test was added. This is a source audit, not a new test run, workbook review or production approval.
+
+**W6 remains 10/15 ACs met = 66.7%; Tasks 016 and 033 remain PARTIAL (4/7 and 6/8).** Delivery is still blocked by owner confirmation of the authenticated common workbook revision and exact geometry, W5 semantic/temporal Metric/Dimension approval, and an independent later-period workbook. Financial-statement CSV remains excluded from canonical financial V1 per the recorded decision; no CSV contract or AC closure is inferred.
+
+The consolidated owner command remains the one above in this report. Re-run only if the relevant source revision changes or the owner requests regression confirmation.
