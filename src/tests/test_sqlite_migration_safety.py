@@ -110,6 +110,29 @@ def test_restore_refuses_existing_safety_copy_without_touching_target(tmp_path):
     assert safety_copy.read_bytes() == b"do-not-overwrite"
 
 
+@pytest.mark.parametrize("suffix", [".failed-restore", ".rollback.tmp"])
+def test_restore_refuses_existing_rollback_artifact_paths_before_touching_target(tmp_path, suffix):
+    backup = tmp_path / "backup.db"
+    target = tmp_path / "target.db"
+    make_db(backup, "approved")
+    make_db(target, "keep-me")
+    artifact = target.with_name(target.name + suffix)
+    artifact.write_bytes(b"preserve-existing-evidence")
+    before = safety.sha256_file(target)
+
+    with pytest.raises(safety.SafetyStop, match="path already exists"):
+        safety.restore_database(
+            backup,
+            target,
+            expected_backup_sha256=safety.sha256_file(backup),
+            safety_copy=tmp_path / "safety.db",
+        )
+
+    assert safety.sha256_file(target) == before
+    assert artifact.read_bytes() == b"preserve-existing-evidence"
+    assert not (tmp_path / "safety.db").exists()
+
+
 def test_restore_post_replace_verification_failure_rolls_back_target(tmp_path, monkeypatch):
     backup = tmp_path / "backup.db"
     target = tmp_path / "target.db"
@@ -136,4 +159,5 @@ def test_restore_post_replace_verification_failure_rolls_back_target(tmp_path, m
 
     assert read_value(target) == "original-target"
     assert read_value(safety_copy) == "original-target"
+    assert safety.sha256_file(target) == safety.sha256_file(safety_copy)
     assert (tmp_path / "target.db.failed-restore").is_file()
