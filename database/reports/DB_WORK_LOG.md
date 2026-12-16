@@ -1659,3 +1659,13 @@
 - **Evidence meaning:** Both targeted preservation and injected rollback/fail-closed cases passed. Assertions cover preserved custom schema behavior, retained version/FK linkage, restoration of original legacy schema/data and trigger after injected replay failure, absence of temporary replacement table, and restoration of FK pragma state.
 - **Boundary:** Focused helper-level tests only; not full clean/historical-v9 migration rehearsals, installed operational DB evidence, or rollout authorization. No migrations or operational DB writes were performed by the assistant.
 - **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
+
+## DB-WL-095 — Historical-v9 end-to-end migration rehearsal coverage (2026-12-16)
+
+- **File:** `src/tests/test_historical_v9_recovery_lineage.py`.
+- **Change:** The historical-v9 lineage test now pauses at v18, creates real Forecast output tables plus a linked `forecast_input_refs` row, and creates an unrelated sentinel table/row before resuming through v20.
+- **Assertions:** Forecast output tables are removed by historical-v9 migration 19; unrelated sentinel data survives; legacy CODAL source metadata columns remain; the expected v9–v20 migration ledger and final schema markers remain correct.
+- **Why:** Previously the historical-v9 test reached v20 with Forecast tables already absent since the v8→v9 history, so migration 19 was effectively tested as a no-op in that lineage.
+- **Commit:** `e98b600c20376a0f0bddfdfb2e1543929650cf82`; file refetched and exact-content verified.
+- **Owner verification:** Pending. No pass is claimed; no operational DB or migration was run by the assistant.
+- **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
