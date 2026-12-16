@@ -282,3 +282,11 @@ A detailed per-migration connection/transaction audit and target contract are no
 The required next refactor is a caller-owned SQLAlchemy Connection contract, with runner-owned commit/rollback and history insertion on that same physical connection. The shared BANK template rebuild requires a dedicated SQLite protocol because `PRAGMA foreign_keys` must be changed outside a transaction; the migration and its history row must still be committed together before restoring the original PRAGMA. Post-commit cleanup failure must be treated as an ambiguous/committed state, never as a successful rollback or safe blind retry.
 
 This is a design/audit deliverable only. Connection-based migration execution, atomic DDL/history recording, logical migration registry, and their adversarial tests remain NOT IMPLEMENTED. No migration or operational database was executed or accessed.
+
+## 13. First connection-transaction implementation slice (2026-12-16)
+
+Clean-lineage physical migrations 1–8 have been converted to connection-native callbacks. The runner now executes each of these callbacks and its exact ledger insert on one checked-out SQLAlchemy Connection and commits once; SQLite uses `BEGIN IMMEDIATE` to make DDL rollbackable under the sqlite3 transaction mode in use.
+
+Regression tests were added for (a) DDL rollback after an injected failure and (b) successful DDL plus ledger commit on the same physical DBAPI connection. Source commits: runner `723416009e66fab9c23081d41b1eb7fe27772fac`; test file `a287b554698331e8e5353831b9a1988f1327b2b5`.
+
+This is only the first slice. Clean migrations 9–19 and Historical-v9 migrations 10–20 remain on the legacy Engine callback path and are not yet atomic with their history rows. The transaction contract is therefore PARTIAL / NOT CLOSED. No tests have yet been reported for this new slice, and no operational database or migration was accessed/executed.
