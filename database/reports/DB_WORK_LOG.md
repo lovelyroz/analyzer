@@ -1780,3 +1780,13 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - **Owner verification:** pending. Suggested command:
   `.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_sqlite_safety src\tests\test_sqlite_migration_safety.py`
 - **Status:** Task 012 PARTIAL; W4 OPEN. No operational DB access, backup, restore, or migration was performed.
+
+
+## DB-WL-105 — Lineage-aware disposable migration rehearsal tool (2026-12-16)
+
+- Added `src/scripts/rehearse_sqlite_migration_candidate.py`: explicit source/candidate/lineage arguments; exact contiguous source-ledger validation against clean or historical-v9 migration sequence; source integrity/FK preflight; SQLite Backup API candidate creation; migration execution only on candidate; exact final ledger/integrity/FK verification; fail-closed destination collision and wrong-lineage behavior.
+- Added `src/tests/test_rehearse_sqlite_migration_candidate.py`: clean v19 no-op rehearsal and source immutability; wrong-lineage refusal before candidate creation; existing-candidate refusal.
+- Script commit `db700ce2c2620d7a7afe298b65f725a6502216cf`; test commit `60c9aed9a951d3e9c6ebd460058bae7e166ef2c2`; both fetched and exact-content verified.
+- Safety utility connection-close correction commit `9212598715b9913c61fe8d15c7751d762e07043f`, fetched and exact-content verified.
+- Owner verification pending: run `test_sqlite_migration_safety.py` and `test_rehearse_sqlite_migration_candidate.py` in separate PowerShell commands with dedicated basetemp paths. Historical-v9 candidate rehearsal is not yet verified.
+- No tests run by assistant; no operational DB access, backup, restore, or migration. Task 012 PARTIAL; W4 OPEN.
