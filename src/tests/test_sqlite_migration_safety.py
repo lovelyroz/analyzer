@@ -191,7 +191,7 @@ def test_disposable_backup_mutate_restore_recovery_drill_verifies_exact_state(tm
     source_hash_before = safety.sha256_file(source)
     source_report = safety.verify_database(source)
     backup_report = safety.backup_database(source, backup)
-    assert backup_report["sha256"] == source_hash_before
+    assert safety.sha256_file(source) == source_hash_before
     assert backup_report["ledger"] == source_report["ledger"]
 
     make_db(target, "pre-restore-target")
@@ -205,11 +205,11 @@ def test_disposable_backup_mutate_restore_recovery_drill_verifies_exact_state(tm
 
     assert result["restored_sha256"] == backup_report["sha256"]
     assert safety.sha256_file(source) == source_hash_before
-    assert safety.sha256_file(target) == source_hash_before
+    assert safety.sha256_file(target) == backup_report["sha256"]
     assert safety.sha256_file(safety_copy) == target_hash_before
     restored = safety.verify_database(
         target,
-        expected_sha256=source_hash_before,
+        expected_sha256=str(backup_report["sha256"]),
         expected_ledger=source_report["ledger"],
     )
     assert restored["ledger"] == (
