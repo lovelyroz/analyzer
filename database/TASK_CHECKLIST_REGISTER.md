@@ -670,3 +670,11 @@ Task 012 remains PARTIAL; W4 OPEN. No operational database operation was perform
 - [ ] Obtain explicit operational authorization before any application DB operation.
 
 Task 012 remains PARTIAL; W4 OPEN. No operational application database was accessed or changed.
+
+## Task 012 — Historical-v9 candidate rehearsal owner verification (2026-12-16)
+
+- [x] Owner-run historical-v9 v13→v20 candidate rehearsal regression: **1 passed, 3 deselected in 41.41s**.
+- [ ] Complete the separate disposable restore/recovery drill, including exact pre/post hash, ledger, data, integrity and FK acceptance.
+- [ ] Obtain explicit operational authorization before any application DB operation.
+
+Task 012 remains PARTIAL; W4 OPEN. No operational application database was migrated or restored.
