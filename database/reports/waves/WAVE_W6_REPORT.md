@@ -1,6 +1,6 @@
 # W6 — Shared BANK Template and Excel Adapter
 
-**State:** DISCOVERY COMPLETE — DELIVERY BLOCKED BY OWNER TEMPLATE / SEMANTIC EVIDENCE  
+**State:** SOURCE AUDIT COMPLETE — DELIVERY BLOCKED BY OWNER TEMPLATE / SEMANTIC EVIDENCE  
 **Member Tasks:** 016, 033  
 **Purpose:** Complete approved shared Template, semantic/temporal mapping and independent workbook acceptance.
 
@@ -39,12 +39,12 @@
 - [x] Provide the consolidated owner-run regression command below; do not run owner-reserved tests.
 
 ## RECONCILE checklist
-- [ ] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
-- [ ] Update Task % only from complete, authoritative AC denominators and verified evidence.
-- [ ] Recalculate Wave % using the documented pooled-AC formula.
-- [ ] Record exact owner test command/output and verification date, if supplied.
-- [ ] Record residual blockers, owner decisions and out-of-scope backlog.
-- [ ] Reconcile formal status/AC in Master Packet only when justified; append one Work Log entry.
+- [x] Update Task evidence and W4/W6 residual separation in TASK_CHECKLIST_REGISTER.md.
+- [x] Preserve Task percentages; no new AC evidence changes the authoritative 4/7 and 6/8 counts.
+- [x] Reconcile pooled Wave acceptance: (4 + 6) / (7 + 8) = 10/15 = 66.7%; unchanged.
+- [x] Reuse the already recorded owner-run regression evidence (§9.105/§9.146–§9.152); no new test run was supplied or required because source was unchanged.
+- [x] Record residual owner decisions, evidence requests and CSV V1 exclusion.
+- [x] Formal Task status/AC unchanged because owner approval evidence is absent; DB-WL-113 appended.
 
 ## Blockers and Owner Request Package
 
