@@ -113,3 +113,17 @@ This is an explicit preservation of the approval boundary, not a technical claim
 ## 8. Non-actions
 
 No workbook was modified. No candidate JSON was overwritten. No Metric/Dimension catalog or approval was created. No ORM, schema, migration, operational database, ingestion or application runtime was changed or executed. No tests were run as part of this reconciliation.
+
+
+## 9. Current source-code audit — shared BANK scope
+
+The owner-confirmed shared-template policy is already represented by the current implementation; a parallel catalog or per-bank template path is not needed.
+
+- `src/models/template_catalog.py` permits an industry-scoped template root with `scope_type='INDUSTRY'`, `industry_code='BANK'`, and a controlled report type; company-scoped legacy rows remain a distinct compatibility scope.
+- `src/ingestion/excel/template_repository.py` resolves the incoming company's industry, then selects the industry-scoped BANK root. `create_draft()` creates/reuses an industry root with `company_id=None`; it does not create one root per bank.
+- `src/ingestion/excel/template_catalog.py`'s in-memory resolver receives the requesting company identity, but the persistent repository materializes the same industry-owned template version for each eligible BANK company.
+- `src/ingestion/canonical_writer.py` independently validates that the approved template root is industry-scoped and BANK-compatible while preserving the actual company identity on the report/facts.
+- `src/tests/test_template_catalog_repository.py::test_all_bank_companies_resolve_the_same_industry_template_version` directly exercises two BANK company identities resolving to the same industry-owned version.
+- Existing owner-run evidence recorded in DB-ING-003 §“Owner-run BANK shared-template regression acceptance” reports 21 repository tests, 27 adapter/matcher/integration tests and 46 catalog/input/DTO tests passing (94 focused tests total; all included in the separately reported 2,287-test full suite). This is historical owner evidence, not a test run performed for this reconciliation.
+
+**Audit result:** the code architecture already matches the shared BANK scope decision. No code change is justified merely to make the template common across banks. The remaining production gate is to register and approve the exact current-hash-linked Parsian definition in the persistent Catalog under the BANK industry scope, then prove a genuinely independent workbook through Adapter → Admission → Writer and readback. The candidate JSON is not an approval record.
