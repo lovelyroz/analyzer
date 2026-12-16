@@ -22,11 +22,45 @@ from sqlalchemy.engine import make_url
 
 ROOT = Path(__file__).resolve().parents[2]
 DATABASE_CONFIG = ROOT / "src" / "core" / "database.py"
-EXPECTED_MIGRATION_NAMES = {
+CLEAN_LINEAGE_MIGRATION_NAMES = {
     9: "canonical_jalali_excel_writer",
     10: "market_fx_approval_scope_schema",
     11: "canonical_share_history",
+    12: "valid_jalali_and_derived_input_guards",
+    13: "company_report_template_catalog",
+    14: "template_catalog_guard_hardening",
+    15: "template_catalog_mutation_hardening",
+    16: "canonical_value_conversion_policy",
+    17: "shared_bank_template_scope",
+    18: "forecast_output_persistence_removed_final",
+    19: "nullable_check_integrity_guards",
 }
+HISTORICAL_V9_LINEAGE_MIGRATION_NAMES = {
+    9: "codal_excel_source_metadata",
+    10: "canonical_jalali_excel_writer_after_legacy_v9",
+    11: "market_fx_approval_scope_schema_after_legacy_v9",
+    12: "canonical_share_history_after_legacy_v9",
+    13: "valid_jalali_and_derived_input_guards_after_legacy_v9",
+    14: "company_report_template_catalog_after_legacy_v9",
+    15: "template_catalog_guard_hardening_after_legacy_v9",
+    16: "template_catalog_mutation_hardening_after_legacy_v9",
+    17: "canonical_value_conversion_policy_after_legacy_v9",
+    18: "shared_bank_template_scope_after_legacy_v9",
+    19: "forecast_output_persistence_removed_final_after_legacy_v9",
+    20: "nullable_check_integrity_guards_after_legacy_v9",
+}
+
+
+def _classify_migration_lineage(
+    ledger: list[tuple[Any, ...]],
+) -> tuple[str, dict[int, str]]:
+    """Return the expected post-v8 names for a recognized v9 lineage."""
+    v9_names = [name for version, name, *_rest in ledger if version == 9]
+    if v9_names == ["canonical_jalali_excel_writer"]:
+        return "CLEAN", CLEAN_LINEAGE_MIGRATION_NAMES
+    if v9_names == ["codal_excel_source_metadata"]:
+        return "HISTORICAL_V9", HISTORICAL_V9_LINEAGE_MIGRATION_NAMES
+    return "UNKNOWN", {}
 CANONICAL_TABLES = (
     "canonical_approvals",
     "canonical_identity_bindings",
@@ -161,6 +195,7 @@ def _print_ledger(connection: sqlite3.Connection,
         gaps = sorted(set(range(1, max(versions) + 1)) - set(versions))
     name_counts = Counter(row[1] for row in ledger if row[1] is not None)
     duplicate_names = sorted(name for name, count in name_counts.items() if count > 1)
+    lineage, expected_names = _classify_migration_lineage(ledger)
     anomalies: dict[str, Any] = {
         "non_positive_versions": [v for v in versions if v < 1],
         "invalid_version_rows": [row for row in ledger
@@ -169,16 +204,25 @@ def _print_ledger(connection: sqlite3.Connection,
         "duplicate_versions": duplicates,
         "gaps_from_1_to_max": gaps,
         "duplicate_names": duplicate_names,
+        "lineage_classification": lineage,
         "unexpected_version_names": [],
     }
-    for version, expected_name in EXPECTED_MIGRATION_NAMES.items():
-        actual = [name for v, name, _applied in ledger if v == version]
-        if actual and actual != [expected_name]:
-            anomalies["unexpected_version_names"].append({
-                "version": version,
-                "expected_current_source": expected_name,
-                "observed": actual,
-            })
+    if lineage == "UNKNOWN":
+        anomalies["lineage_note"] = (
+            "Version 9 is absent, duplicated, or unrecognized; post-v8 "
+            "migration names were not compared against either known lineage."
+        )
+    else:
+        for version, name, _applied in ledger:
+            if version < 9:
+                continue
+            expected_name = expected_names.get(version)
+            if expected_name != name:
+                anomalies["unexpected_version_names"].append({
+                    "version": version,
+                    "expected_for_classified_lineage": expected_name,
+                    "observed": name,
+                })
     _print_jsonish("anomalies", anomalies)
     return ledger
 
