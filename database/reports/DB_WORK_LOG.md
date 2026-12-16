@@ -1809,3 +1809,12 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - Source commit `89e5aa2a8bb282da93a7c7f3e31ff62856b24b24`; test commit `be2f3e945d20d5634cf1a92a106c12a0311f33f8`; both refetched and exact-content verified.
 - Owner rerun of `test_sqlite_migration_safety.py` is pending. The prior 6-pass result predates this hardening.
 - No operational DB access, backup, restore, or migration. Task 012 PARTIAL; W4 OPEN.
+
+
+## DB-WL-108 — Hardened SQLite safety module owner verification (2026-12-16)
+
+- Owner reran `src/tests/test_sqlite_migration_safety.py` after restore rollback hardening.
+- Result: **8 passed in 10.44s**.
+- This confirms the focused module including pre-existing `.failed-restore` / `.rollback.tmp` collision refusal and exact SHA-256 verification of the restored safety copy after an injected post-replacement failure.
+- This is not the end-to-end disposable restore/recovery drill. Historical-v9 v13→v20 candidate rehearsal, full recovery drill, and explicit operational authorization remain outstanding.
+- No operational database was opened, backed up, restored, or migrated. Task 012 PARTIAL; W4 OPEN.
