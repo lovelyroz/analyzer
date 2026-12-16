@@ -215,3 +215,12 @@ GitHub commits:
 - Test definitions: `dc1d75c95a7d9344155187ae478f10c483b1e039`, followed by forged-marker regression `96445c6e8446c8b8bc2c26ace34dcdbf410784ea`.
 
 Each updated file was fetched again and exact-content verified. **Tests were not run**; owner execution is required. The runner still applies each migration and records its history row in separate transactions; the DB-DES-026 atomic DDL/history contract and logical migration registry remain open. No operational database or migration was executed.
+
+
+## 9. Connection and transaction source audit — 2026-12-16
+
+The per-migration source audit is recorded in `DB_DES_029_MIGRATION_TRANSACTION_CONTRACT_AND_CONNECTION_AUDIT.md`. It enumerates the current transaction patterns for every logical migration in the Clean and Historical-v9 paths, including metadata DDL bound to Engine, helper-owned transactions, multiple independent connections, explicit SQLite BEGIN IMMEDIATE blocks, and the raw DBAPI/foreign-key-PRAGMA rebuild.
+
+Key implementation constraint: an outer transaction around the current `migration.apply(engine)` call is not sufficient. All migration operations, inspection, metadata DDL, and the matching ledger insert must use one runner-owned Connection. The shared BANK template scope rebuild needs a dedicated FK-PRAGMA protocol and explicit handling for failures after commit but before PRAGMA restoration.
+
+Owner-reported evidence after exact-prefix validation: `test_historical_v9_recovery_lineage.py` — 4 passed in 2.53s. The transaction refactor and its failure-injection matrix have not been implemented or run. No operational DB was accessed.
