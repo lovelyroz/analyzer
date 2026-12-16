@@ -556,3 +556,11 @@ Task 005 target-count/scope question is resolved for the declared application sc
 - [ ] Owner runs: `pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src/tests/test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects`.
 
 Task 012 remains PARTIAL pending owner verification and any remaining formal exit criteria. No operational migration or write was performed.
+
+
+## Task 012 — correction after clean-lineage regression failure (2026-12-16)
+
+- [x] Reviewed owner failure: 1 failed, 28 deselected. Failure was a test assertion mismatch, not a reported migration exception.
+- [x] Corrected original template row expectation from `after-v17` to `before-v17`; the audit trigger is exercised by inserting a separate second row and does not update the original.
+- [x] Commit `c83e8a9c6ead062fc73f5f8c40f07c328a46b81c`; refetched and exact-content verified.
+- [ ] Owner reruns the corrected test. Task 012 remains PARTIAL; W4 OPEN.
