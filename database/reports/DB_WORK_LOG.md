@@ -1681,3 +1681,10 @@
 
 ## DB-WL-090 — Migration 19/20 nullable guard collision hardening (2026-12-16)
 Reviewed the nullable guard helper, used as clean Migration 19 and historical-v9 Migration 20. It has no table rebuild; it preflights schema and six invalid legacy data predicates, then installs 12 triggers transactionally. Identified IF NOT EXISTS name-collision fail-open risk. Changed helper to validate existing reserved trigger SQL against exact expected DDL, fail closed before partial installation on mismatch, and retain idempotent acceptance of exact existing guards. Added a collision regression test. Commits: 0efc97535cb11da21deaf7e11f5d09ba7866d991 and e3dfcbdd8dc3ad0c9ed1b1cb2969d69f2e035464. Awaiting owner-run tests; no test execution or operational DB migration by assistant.
+
+
+## DB-WL-091 — Owner verification of nullable integrity guards (2026-12-16)
+Owner-reported runs:
+- `src/tests/test_schema_integrity_parity.py` (`--basetemp .pytest_w4_nullable_guards`): **50 passed, 0 failed** in 1256.58s.
+- `src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py -k "historical_v9_metadata_lineage_continues_forward_without_losing_columns or clean_install_lineages or nullable"` (`--basetemp .pytest_w4_nullable_lineages`): **1 passed, 19 deselected** in 61.58s. Only the strengthened historical-v9 lineage test was selected by this expression; do not treat it as a full clean/historical lineage suite.
+The 50-test parity module run verifies the nullable guard collision hardening, no-partial-install preflight, idempotence, and valid-row acceptance. No operational DB migration. W4 remains OPEN/PARTIAL; other W4 task criteria remain open.
