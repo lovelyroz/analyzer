@@ -481,3 +481,13 @@ This closes the owner-run verification item for the two focused regressions only
 - [ ] Complete clean-lineage end-to-end rehearsal with equivalent data-backed assertions and remaining installed-environment evidence.
 
 Test commit: `e98b600c20376a0f0bddfdfb2e1543929650cf82`. W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
+
+## W4 owner verification — lineage rehearsal tests (2026-12-16)
+
+- [x] Owner ran selected historical-v9 and clean-lineage rehearsal/integrity tests: **3 passed / 17 deselected in 22.79s**.
+- [x] Strengthened historical-v9 v18→v20 path passed with Forecast output tables and linked input reference present before removal.
+- [x] Unrelated sentinel data and legacy source metadata preservation assertions passed.
+- [ ] Complete remaining clean-lineage data-backed rebuild coverage and any untested migration boundary cases.
+- [ ] Complete installed-environment/connection identity and remaining rollout evidence.
+
+W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
