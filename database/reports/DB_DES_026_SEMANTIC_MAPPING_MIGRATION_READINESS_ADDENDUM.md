@@ -271,3 +271,14 @@ The full-history exact-prefix validation gate from §§2.2/8 has been implemente
 Implementation commits: runner `47d1399638eac78c749703ea6c57958a4f30a054` and `c70c39f93bc97e4f2d73c5f4f9c17ef9ef5d06dd`; regression-test source commits `dc1d75c95a7d9344155187ae478f10c483b1e039` and `96445c6e8446c8b8bc2c26ace34dcdbf410784ea`. Files were fetched again and exact-content verified. Tests have not been run.
 
 This closes the exact-prefix source-code portion of Phase 0 only. The stable logical migration registry, caller-owned connection transaction (DDL + history row), exact full trigger SQL manifest, and remaining preflight items are still open. No migration or operational database was executed or accessed.
+
+
+## 12. Transaction contract design — source audit (2026-12-16)
+
+The owner reported the exact-prefix regression file at **4 passed in 2.53s**. This is owner-run evidence for that test file only.
+
+A detailed per-migration connection/transaction audit and target contract are now documented in `DB_DES_029_MIGRATION_TRANSACTION_CONTRACT_AND_CONNECTION_AUDIT.md`. It confirms that simply wrapping the existing `migration.apply(engine)` in an outer transaction is unsafe: migration functions currently open independent Engine connections/transactions, bind metadata DDL to Engine, and one rebuild migration directly controls a raw SQLite connection and FK PRAGMA.
+
+The required next refactor is a caller-owned SQLAlchemy Connection contract, with runner-owned commit/rollback and history insertion on that same physical connection. The shared BANK template rebuild requires a dedicated SQLite protocol because `PRAGMA foreign_keys` must be changed outside a transaction; the migration and its history row must still be committed together before restoring the original PRAGMA. Post-commit cleanup failure must be treated as an ambiguous/committed state, never as a successful rollback or safe blind retry.
+
+This is a design/audit deliverable only. Connection-based migration execution, atomic DDL/history recording, logical migration registry, and their adversarial tests remain NOT IMPLEMENTED. No migration or operational database was executed or accessed.
