@@ -658,3 +658,15 @@ Task 012 remains PARTIAL; W4 OPEN. No operational database operation was perform
 - [ ] Obtain explicit operational authorization before any application DB operation.
 
 Task 012 remains PARTIAL; W4 OPEN. No operational database operation was performed.
+
+
+## Task 012 — Historical-v9 v13→v20 candidate rehearsal coverage (2026-12-16)
+
+- [x] Correct candidate validator to compare full historical ledger v1–v20, including v1–v8 prefix and exact historical v9 marker.
+- [x] Add disposable v13→v20 candidate rehearsal regression with source immutability, final ledger, sentinel and metadata preservation assertions.
+- [x] Refetch and exact-content verify script/test changes; commits recorded in DB-WL-109.
+- [ ] Owner runs the focused historical-v9 candidate rehearsal regression.
+- [ ] Complete the separate disposable restore/recovery drill, including exact pre/post hash, ledger, data, integrity and FK acceptance.
+- [ ] Obtain explicit operational authorization before any application DB operation.
+
+Task 012 remains PARTIAL; W4 OPEN. No operational application database was accessed or changed.
