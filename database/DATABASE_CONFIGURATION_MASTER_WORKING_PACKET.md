@@ -7818,3 +7818,19 @@ The decision is recorded in `database/reports/DB_W5_OWNER_DECISION_RECONCILIATIO
 - Preserve independent-workbook and owner-approval gates; obtain owner-run test evidence for any code changes.
 
 No workbook, candidate JSON, ORM, schema, migration, operational database, or runtime was changed or executed for this reconciliation. No tests were run. Existing Task statuses and dashboards are unchanged.
+
+
+## §9.245 — Shared BANK template implementation source audit (2026-12-16)
+
+A read-only source audit reconciled the owner's common-template decision with the implementation:
+
+- `src/models/template_catalog.py` supports an industry-scoped root constrained to `scope_type='INDUSTRY'`, `industry_code='BANK'`, and a controlled report type.
+- `TemplateCatalogRepository.resolve()` in `src/ingestion/excel/template_repository.py` resolves the company's BANK industry and selects the industry-scoped root; it does not fall back to per-company legacy templates.
+- `TemplateCatalogRepository.create_draft()` creates/reuses the BANK industry root with `company_id=None`.
+- `src/ingestion/canonical_writer.py` independently validates the same industry-scoped BANK template while retaining the actual company identity on the report and facts.
+- `src/tests/test_template_catalog_repository.py::test_all_bank_companies_resolve_the_same_industry_template_version` exercises two distinct BANK companies resolving to the same industry-owned version.
+- Existing owner-run evidence in DB-ING-003 reports 21 repository tests, 27 adapter/matcher/integration tests and 46 catalog/input/DTO tests passing (94 focused tests total, included in the separately reported 2,287-test full suite).
+
+**Conclusion:** the current architecture already implements shared BANK template scope. No code change is needed merely to make the template common across banks. The remaining production work is to register and approve the exact current-hash-linked Parsian definition in the persistent BANK Catalog and validate a genuinely independent workbook through Adapter → Admission → Writer with readback. The 459-cell candidate is not an approval record.
+
+This is a source review and reuse of previously reported owner-run test evidence; no tests were run for this audit. No code, ORM, schema, migration, workbook, candidate JSON, operational database, or runtime was changed. Task 016 remains PARTIAL; Task 033 remains PARTIAL.
