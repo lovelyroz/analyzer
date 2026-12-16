@@ -450,3 +450,13 @@ Runner commit: `7f4de583df20aada2fe1e2e1cdace156a57a0789`; test commit: `7a438d7
 - [ ] Installed-environment/connection identity and remaining rollout evidence remain outstanding.
 
 W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
+
+
+## W4 rollback regression — owner run pending (2026-12-16)
+
+- [x] Add deterministic fault-injection test for failure during custom-trigger restoration after the template table replacement.
+- [x] Assert original legacy schema/data, custom trigger, no temporary table, and original FK pragma state after rollback.
+- [x] Refetch and exact-content verify the test file.
+- [ ] Owner runs the rollback regression together with the previously passing preservation regression.
+
+Test commit: `ab542ce129259b5dcd7ea063b8af66b24c010765`. W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
