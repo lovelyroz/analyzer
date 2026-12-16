@@ -1279,6 +1279,13 @@ def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tm
             session.add(company)
             session.flush()
             company_id = company.company_id
+            second_company = Company(
+                ticker="CLEAN-LINEAGE-2", company_name="Second Clean Lineage Bank",
+                codal_symbol="clean-lineage-bank-2", industry_id=industry.industry_id,
+            )
+            session.add(second_company)
+            session.flush()
+            second_company_id = second_company.company_id
 
     with engine.begin() as connection:
         connection.execute(text(
@@ -1303,7 +1310,7 @@ def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tm
         )
         connection.exec_driver_sql(
             "CREATE TRIGGER trg_clean_lineage_template_audit "
-            "AFTER UPDATE OF created_by ON company_table_template "
+            "AFTER INSERT ON company_table_template "
             "BEGIN INSERT INTO clean_lineage_template_audit(template_id) "
             "VALUES (NEW.template_id); END"
         )
@@ -1315,9 +1322,11 @@ def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tm
 
     with engine.begin() as connection:
         connection.execute(text(
-            "UPDATE company_table_template SET created_by='after-v17' "
-            "WHERE template_id='clean-lineage-template'"
-        ))
+            "INSERT INTO company_table_template "
+            "(template_id,scope_type,company_id,industry_code,report_type_id,created_at,created_by) "
+            "VALUES ('clean-lineage-template-2','COMPANY',:company_id,NULL,'PERIODIC_FINANCIAL',"
+            "'2026-01-02 00:00:00','after-v17')"
+        ), {"company_id": second_company_id})
         root = connection.execute(text(
             "SELECT scope_type,company_id,industry_code,report_type_id,created_by "
             "FROM company_table_template WHERE template_id='clean-lineage-template'"
@@ -1342,7 +1351,7 @@ def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tm
         "COMPANY", company_id, None, "PERIODIC_FINANCIAL", "after-v17"
     )
     assert version_count == 1
-    assert audit == ["clean-lineage-template"]
+    assert audit == ["clean-lineage-template-2"]
     assert "ix_clean_lineage_template_created_by" in index_names
     assert ledger == [(m.version, m.name) for m in migrations]
     assert not ({"forecast_versions", "forecast_input_refs"} & tables)
