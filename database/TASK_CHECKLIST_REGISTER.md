@@ -498,7 +498,7 @@ W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
 - [x] Confirm no rebuild; existing rows are preflighted and trigger DDL is transactional.
 - [x] Fix reserved trigger-name collision fail-open: compare expected SQL and fail closed before adding missing guards.
 - [x] Add collision regression test asserting no partial installation.
-- [ ] Owner-run targeted regression, idempotence, clean-lineage and historical-v9 lineage tests.
+- [x] Owner-run nullable guard regression and idempotence tests (50 passed); selected historical-v9 continuation passed; selected clean-lineage rehearsal evidence is recorded separately above. Full clean v14–v19 rehearsal remains a separate W4 gate.
 - Status: PARTIAL; W4 remains OPEN. No live database migration.
 
 
