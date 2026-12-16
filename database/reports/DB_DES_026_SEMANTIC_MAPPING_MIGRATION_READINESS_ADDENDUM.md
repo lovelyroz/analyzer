@@ -258,3 +258,16 @@ The original §8 trigger-inventory gate must also include the terminal nullable-
 A current source review confirms that the proposed full-history exact-prefix validator and same-transaction DDL/history recording are not yet implemented in `MigrationRunner.upgrade()`. These remain mandatory pre-execution work, not capabilities to assume. The current runner checks the v9 discriminator and present post-v9 names, but does not prove a contiguous full prefix; it applies the migration and records its ledger row separately.
 
 This addendum updates the migration-number and trigger-inventory baseline only. It does not remove the separate implementation authorization gate, and it does not authorize any migration, operational DB access, ORM/code change, trigger edit, seed, approval, or backfill.
+
+
+## 11. Phase-0 implementation update — exact history prefix validator (2026-12-16)
+
+The full-history exact-prefix validation gate from §§2.2/8 has been implemented in source:
+
+- `MigrationRunner.upgrade()` calls `_validate_migration_history_prefix()` before applying any migration.
+- It rejects missing/gapped versions, branch-name mismatches, and a forged `legacy_baseline` marker without the corresponding pre-existing schema.
+- The clean and historical-v9 paths are both checked against their exact expected names.
+
+Implementation commits: runner `47d1399638eac78c749703ea6c57958a4f30a054` and `c70c39f93bc97e4f2d73c5f4f9c17ef9ef5d06dd`; regression-test source commits `dc1d75c95a7d9344155187ae478f10c483b1e039` and `96445c6e8446c8b8bc2c26ace34dcdbf410784ea`. Files were fetched again and exact-content verified. Tests have not been run.
+
+This closes the exact-prefix source-code portion of Phase 0 only. The stable logical migration registry, caller-owned connection transaction (DDL + history row), exact full trigger SQL manifest, and remaining preflight items are still open. No migration or operational database was executed or accessed.
