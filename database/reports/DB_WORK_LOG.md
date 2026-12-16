@@ -1735,3 +1735,10 @@ Scope reconciliation: Task 005's database-count question is resolved, retaining 
 - **Owner command:** `pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src/tests/test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects`.
 - **Verification:** Pending owner run. No pytest was run by the assistant; no operational database was opened, written, or migrated.
 - **Status:** Task 012 PARTIAL; W4 OPEN.
+
+
+## DB-WL-100 — Correct clean-lineage test expectation after owner failure (2026-12-16)
+
+Owner ran the new Task 012 clean-lineage Migration 17 regression: **1 failed, 28 deselected in 35.88s**. The failing assertion expected the original root row's `created_by` to change to `after-v17`, but the fixture exercises an `AFTER INSERT` audit trigger by inserting a separate second row. The original row is not updated and must retain `before-v17`.
+
+Corrected the expected value to `before-v17`; commit `c83e8a9c6ead062fc73f5f8c40f07c328a46b81c`, refetched and exact-content verified. Corrected test rerun pending. No claim of pass and no operational database migration.
