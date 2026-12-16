@@ -1827,3 +1827,10 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - Script commit `853ffe6272b7eca81065de2401d12c32677624f3`; test commits `3e886bc44c3b9e2aa7cd584d75409d17529c4f10` and engine cleanup `89ad6192bfeec297020e6c961c311a9847883b51`. All files refetched and exact-content verified.
 - Owner test pending; run the focused command recorded in WAVE_W4_REPORT.md. Earlier 3-pass candidate suite predates this change.
 - No operational DB access, backup, restore, or migration. Task 012 PARTIAL; W4 OPEN.
+
+## DB-WL-110 — Historical-v9 v13→v20 candidate rehearsal verified (2026-12-16)
+
+- Owner ran the focused candidate rehearsal regression: **1 passed, 3 deselected in 41.41s**.
+- Verified assertions cover historical-v9 v13 source acceptance, v20 final ledger, byte-for-byte source immutability, sentinel preservation, and legacy source metadata column preservation.
+- This is disposable candidate regression evidence only. No operational DB migration or restore/recovery drill occurred.
+- Task 012 remains PARTIAL; W4 OPEN.
