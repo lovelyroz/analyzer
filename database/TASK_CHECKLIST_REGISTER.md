@@ -441,3 +441,12 @@ Tasks 005/011/012 remain PARTIAL; W4 remains OPEN and acceptance NOT BASELINED.
 - [ ] Complete isolated clean v14–v19 and historical-v9 v14–v20 migration rehearsals and remaining installed-environment evidence.
 
 Runner commit: `7f4de583df20aada2fe1e2e1cdace156a57a0789`; test commit: `7a438d703077b270aea91e78b0b7cc7749b0ad93`. Tasks 005/011/012 remain PARTIAL; W4 OPEN; acceptance NOT BASELINED.
+
+
+## W4 owner test result — template rebuild preservation (2026-12-16)
+
+- [x] Owner ran the focused `test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk` regression: **1 passed / 26 deselected in 35.41s**.
+- [ ] Full clean v14–v19 and historical-v9 v14–v20 migration rehearsals remain outstanding.
+- [ ] Installed-environment/connection identity and remaining rollout evidence remain outstanding.
+
+W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
