@@ -1,107 +1,60 @@
-(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src\tests\test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects
-F                                                                                                                [100%]
+(analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_recovery_drill src\tests\test_sqlite_migration_safety.py
+........F                                                                                                        [100%]
 ====================================================== FAILURES =======================================================
-______________________ test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects ______________________
+______________________ test_disposable_backup_mutate_restore_recovery_drill_verifies_exact_state ______________________
 
-tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_w4_clean_lineage_rebuild/test_clean_lineage_runs_scope_0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000206E5C06FF0>
+tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_w4_recovery_drill/test_disposable_backup_mutate_0')
 
-    def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tmp_path, monkeypatch):
-        """Exercise clean v16->v19 as one forward path across the v17 root rebuild."""
-        engine = create_engine(f"sqlite:///{tmp_path / 'clean_scope_lineage.sqlite'}")
-        migrations = tuple(migration_runner._migration_list())
-        monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:16])
-        assert MigrationRunner(engine).upgrade() == 16
+    def test_disposable_backup_mutate_restore_recovery_drill_verifies_exact_state(tmp_path):
+        source = tmp_path / "recovery-source.db"
+        backup = tmp_path / "recovery-backup.db"
+        target = tmp_path / "recovery-target.db"
+        safety_copy = tmp_path / "recovery-target-before-restore.db"
 
-        with Session(engine) as session:
-            with session.begin():
-                industry = Industry(industry_code="BANK", industry_name="Bank")
-                session.add(industry)
-                session.flush()
-                company = Company(
-                    ticker="CLEAN-LINEAGE", company_name="Clean Lineage Bank",
-                    codal_symbol="clean-lineage-bank", industry_id=industry.industry_id,
-                )
-                session.add(company)
-                session.flush()
-                company_id = company.company_id
-                second_company = Company(
-                    ticker="CLEAN-LINEAGE-2", company_name="Second Clean Lineage Bank",
-                    codal_symbol="clean-lineage-bank-2", industry_id=industry.industry_id,
-                )
-                session.add(second_company)
-                session.flush()
-                second_company_id = second_company.company_id
-
-        with engine.begin() as connection:
-            connection.execute(text(
-                "INSERT INTO company_table_template "
-                "(template_id,company_id,report_type_id,created_at,created_by) "
-                "VALUES ('clean-lineage-template',:company_id,'PERIODIC_FINANCIAL',"
-                "'2026-01-01 00:00:00','before-v17')"
-            ), {"company_id": company_id})
-            connection.execute(text(
-                "INSERT INTO company_table_template_version "
-                "(template_id,version_number,version_label,status,source_workbook_sha256,"
-                "template_sha256,template_schema_version,created_at,created_by) "
-                "VALUES ('clean-lineage-template',1,'1','DRAFT',:source,:template,1,"
-                "'2026-01-01 00:00:00','lineage-test')"
-            ), {"source": "a" * 64, "template": "b" * 64})
-            connection.exec_driver_sql(
-                "CREATE INDEX ix_clean_lineage_template_created_by "
-                "ON company_table_template(created_by)"
+        with sqlite3.connect(source) as connection:
+            connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("CREATE TABLE parent (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)")
+            connection.execute(
+                "CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER NOT NULL "
+                "REFERENCES parent(id), payload TEXT NOT NULL)"
             )
-            connection.exec_driver_sql(
-                "CREATE TABLE clean_lineage_template_audit (template_id TEXT NOT NULL)"
+            connection.execute("INSERT INTO parent(id,payload) VALUES (1,'approved-parent')")
+            connection.execute(
+                "INSERT INTO child(id,parent_id,payload) VALUES (10,1,'approved-child')"
             )
-            connection.exec_driver_sql(
-                "CREATE TRIGGER trg_clean_lineage_template_audit "
-                "AFTER INSERT ON company_table_template "
-                "BEGIN INSERT INTO clean_lineage_template_audit(template_id) "
-                "VALUES (NEW.template_id); END"
+            connection.execute(
+                "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
+            )
+            connection.execute(
+                "INSERT INTO schema_migrations(version,name,applied_at) "
+                "VALUES (13,'valid_jalali_and_derived_input_guards_after_legacy_v9','now')"
             )
 
-        monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-        runner = MigrationRunner(engine)
-        assert runner.upgrade() == 19
-        assert runner.upgrade() == 19
+        source_hash_before = safety.sha256_file(source)
+        source_report = safety.verify_database(source)
+        backup_report = safety.backup_database(source, backup)
+        assert safety.sha256_file(source) == source_hash_before
+        assert backup_report["ledger"] == source_report["ledger"]
 
-        with engine.begin() as connection:
-            connection.execute(text(
-                "INSERT INTO company_table_template "
-                "(template_id,scope_type,company_id,industry_code,report_type_id,created_at,created_by) "
-                "VALUES ('clean-lineage-template-2','COMPANY',:company_id,NULL,'PERIODIC_FINANCIAL',"
-                "'2026-01-02 00:00:00','after-v17')"
-            ), {"company_id": second_company_id})
-            root = connection.execute(text(
-                "SELECT scope_type,company_id,industry_code,report_type_id,created_by "
-                "FROM company_table_template WHERE template_id='clean-lineage-template'"
-            )).one()
-            version_count = connection.execute(text(
-                "SELECT COUNT(*) FROM company_table_template_version "
-                "WHERE template_id='clean-lineage-template' AND version_number=1"
-            )).scalar_one()
-            audit = connection.execute(text(
-                "SELECT template_id FROM clean_lineage_template_audit"
-            )).scalars().all()
-            index_names = {
-                item["name"] for item in inspect(connection).get_indexes("company_table_template")
-            }
-            ledger = connection.execute(text(
-                "SELECT version,name FROM schema_migrations ORDER BY version"
-            )).all()
-            fk_violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
-            tables = set(inspect(connection).get_table_names())
-
->       assert tuple(root) == (
-            "COMPANY", company_id, None, "PERIODIC_FINANCIAL", "after-v17"
+        make_db(target, "pre-restore-target")
+        target_hash_before = safety.sha256_file(target)
+        result = safety.restore_database(
+            backup,
+            target,
+            expected_backup_sha256=str(backup_report["sha256"]),
+            safety_copy=safety_copy,
         )
-E       AssertionError: assert ('COMPANY', 1... 'before-v17') == ('COMPANY', 1..., 'after-v17')
-E
-E         At index 4 diff: 'before-v17' != 'after-v17'
-E         Use -v to get more diff
 
-src\tests\test_template_catalog_repository.py:1350: AssertionError
+        assert result["restored_sha256"] == backup_report["sha256"]
+        assert safety.sha256_file(source) == source_hash_before
+        assert safety.sha256_file(target) == backup_report["sha256"]
+>       assert safety.sha256_file(safety_copy) == target_hash_before
+E       AssertionError: assert 'f3d601a82e01...e50e8c123ff38' == '4b538d0e6ce9...cab6a756b308c'
+E
+E         - 4b538d0e6ce96f01740127b2da51656fd8a571f7bd33426de9ecab6a756b308c
+E         + f3d601a82e018eca138deb3c61c52b7e22e0213de38ce8fb063e50e8c123ff38
+
+src\tests\test_sqlite_migration_safety.py:209: AssertionError
 =============================================== short test summary info ===============================================
-FAILED src/tests/test_template_catalog_repository.py::test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects - AssertionError: assert ('COMPANY', 1... 'before-v17') == ('COMPANY', 1..., 'after-v17')
-1 failed, 28 deselected in 35.88s
+FAILED src/tests/test_sqlite_migration_safety.py::test_disposable_backup_mutate_restore_recovery_drill_verifies_exact_state - AssertionError: assert 'f3d601a82e01...e50e8c123ff38' == '4b538d0e6ce9...cab6a756b308c'
+1 failed, 8 passed in 12.42s
