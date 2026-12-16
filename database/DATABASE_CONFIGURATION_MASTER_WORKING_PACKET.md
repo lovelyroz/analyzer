@@ -7566,3 +7566,12 @@ Migration 19 (clean lineage) and Migration 20 (historical-v9 lineage) share the 
 
 ### W4 verification update — nullable guard migrations (2026-12-16)
 Owner verification: `src/tests/test_schema_integrity_parity.py` — **50 passed, 0 failed** (1256.58s), including the new reserved-trigger collision fail-closed regression and nullable guard preflight/idempotence checks. Follow-up lineage command — **1 passed, 19 deselected** (61.58s); the selected test was the strengthened historical-v9 v18→v20 continuation test. That filtered command did not independently select a clean-lineage test; earlier selected clean-lineage results remain separately documented. The nullable guard implementation is owner-verified for the parity module. No operational DB migration. W4 remains OPEN/PARTIAL; Tasks 005/011/012 and remaining owner evidence are not closed.
+
+
+## 9.243 — W4 Task 005: read-only inspector lineage classification correction (2026-12-16)
+
+The existing `src/scripts/inspect_database_migration_state.py` compared only a partial clean-install migration-name map (versions 9–11). This produced false-positive `unexpected_version_names` diagnostics for a valid historical-v9 lineage. The inspector now contains the complete known clean v9–v19 and historical-v9 v9–v20 name maps, classifies lineage using the exact v9 ledger entry, and validates later entries only against the classified lineage. Missing, duplicated, or unrecognized v9 entries are classified UNKNOWN and are not guessed into either known path.
+
+Added `src/tests/test_inspect_database_migration_state.py` covering clean, historical-v9, and unknown/ambiguous classifications. Commits: source `793247f468f508f10eceaf3d5e89451fc259d0de`; test `2d654c9a000660a6f0cc837d5441dae10ec2e440`. Both files were refetched and exact-content verified. Owner-run test and fresh inventory output are pending; no test pass is claimed.
+
+**Scope limitation:** the script still reads the static `DATABASE_URL` assignment in `src/core/database.py` and resolves a relative SQLite path against the working directory used to launch the script. It does not establish the live application process's actual connection or discover environment-specific deployment overrides. No database was opened or modified and no migration was run. Task 005 remains PARTIAL; W4 OPEN; Tasks 011/012 PARTIAL; acceptance NOT BASELINED.
