@@ -7541,3 +7541,8 @@ Runner cumulative code commit: `7f4de583df20aada2fe1e2e1cdace156a57a0789`; regre
 ## 9.238 — W4 owner verification: template rebuild preservation regression (2026-12-16)
 
 Owner-reported focused test result for `test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk` in `src/tests/test_template_catalog_repository.py`: **1 passed / 26 deselected in 35.41s**. This verifies the targeted custom-index/custom-trigger preservation and retained version/FK behavior asserted by that test. It is not a complete clean/historical-v9 migration rehearsal and does not prove operational DB safety. W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
+
+
+## 9.239 — W4 rollback/fail-closed regression added (2026-12-16)
+
+Added a deterministic rollback regression for the shared template-root rebuild. SQLite authorizer fault injection denies recreation of one preserved custom trigger after table replacement; assertions require the original legacy schema/data and trigger to survive, the temporary table to be absent, and the original FK pragma state to be restored. Test: `test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails` in `src/tests/test_template_catalog_repository.py`. Owner execution pending; no pass claimed. Commit `ab542ce129259b5dcd7ea063b8af66b24c010765`; refetch exact-content verification completed. W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
