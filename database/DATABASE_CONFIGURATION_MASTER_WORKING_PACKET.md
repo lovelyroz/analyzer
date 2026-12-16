@@ -7732,3 +7732,8 @@ A further source review identified two fail-closed improvements to the reusable 
 - Both files were refetched and exact-content verified. Owner rerun of the safety module is pending; the prior **6 passed** result predates these changes and does not verify them.
 
 No operational database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
+
+
+### Owner verification — hardened SQLite restore safety module (2026-12-16)
+
+Owner reran `src/tests/test_sqlite_migration_safety.py` after the restore-path collision preflight and exact safety-copy hash verification changes. Result: **8 passed in 10.44s**. This verifies the hardened focused safety module, including the newly added rollback artifact collision cases and exact-hash rollback assertion. It remains a unit-test result, not an end-to-end operational recovery drill. Historical-v9 v13→v20 candidate rehearsal and the separate disposable restore/recovery drill remain open. No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
