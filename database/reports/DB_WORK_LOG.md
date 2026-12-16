@@ -1650,3 +1650,12 @@
 - **Commit:** `ab542ce129259b5dcd7ea063b8af66b24c010765`; refetched and exact-content verified.
 - **Verification:** Owner has not run this new regression. No test pass is claimed; no migration or operational DB action was performed by the assistant.
 - **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
+
+## DB-WL-094 — W4 owner verification: atomic template rebuild rollback (2026-12-16)
+
+- **Scope:** The two focused shared BANK template-root rebuild regressions in `src/tests/test_template_catalog_repository.py`.
+- **Owner command:** `pytest -q --basetemp .pytest_w4_rebuild_atomic ... -k "shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk or shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails"`.
+- **Owner-reported result:** **2 passed / 26 deselected in 77.35s**.
+- **Evidence meaning:** Both targeted preservation and injected rollback/fail-closed cases passed. Assertions cover preserved custom schema behavior, retained version/FK linkage, restoration of original legacy schema/data and trigger after injected replay failure, absence of temporary replacement table, and restoration of FK pragma state.
+- **Boundary:** Focused helper-level tests only; not full clean/historical-v9 migration rehearsals, installed operational DB evidence, or rollout authorization. No migrations or operational DB writes were performed by the assistant.
+- **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
