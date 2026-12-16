@@ -1688,3 +1688,14 @@ Owner-reported runs:
 - `src/tests/test_schema_integrity_parity.py` (`--basetemp .pytest_w4_nullable_guards`): **50 passed, 0 failed** in 1256.58s.
 - `src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py -k "historical_v9_metadata_lineage_continues_forward_without_losing_columns or clean_install_lineages or nullable"` (`--basetemp .pytest_w4_nullable_lineages`): **1 passed, 19 deselected** in 61.58s. Only the strengthened historical-v9 lineage test was selected by this expression; do not treat it as a full clean/historical lineage suite.
 The 50-test parity module run verifies the nullable guard collision hardening, no-partial-install preflight, idempotence, and valid-row acceptance. No operational DB migration. W4 remains OPEN/PARTIAL; other W4 task criteria remain open.
+
+
+## DB-WL-097 — W4 Task 005: read-only inventory inspector lineage fix (2026-12-16)
+
+- **Finding:** `src/scripts/inspect_database_migration_state.py` compared only clean-lineage names for migrations 9–11, causing false-positive warnings on the historical-v9 lineage.
+- **Change:** Added complete clean v9–v19 and historical-v9 v9–v20 migration-name maps. Classification is based on the exact v9 ledger entry; subsequent names are compared only with that lineage. Missing, duplicated, or unknown v9 history is reported as UNKNOWN rather than inferred.
+- **Regression tests:** Added `src/tests/test_inspect_database_migration_state.py` for clean, historical-v9, and unknown/ambiguous histories.
+- **Commits:** source `793247f468f508f10eceaf3d5e89451fc259d0de`; tests `2d654c9a000660a6f0cc837d5441dae10ec2e440`. Both files refetched and exact-content verified.
+- **Verification boundary:** Owner-run test and fresh read-only inventory output are pending. No tests were run by the assistant; no database was opened, modified, or migrated.
+- **Remaining limitation:** the inspector reads the static `DATABASE_URL` assignment and depends on the launch working directory; it does not prove live process connection identity or enumerate externally configured deployment targets.
+- **Status:** Task 005 PARTIAL; W4 OPEN; Tasks 011/012 PARTIAL; acceptance NOT BASELINED.
