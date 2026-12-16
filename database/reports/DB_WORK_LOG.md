@@ -1842,3 +1842,15 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - Test commits: `6aa3c8bfd71b41a977adebfceb934914301aae45` and assertion correction `69e1c0cfc627db77eac81c66b293d35380448e06`. Refetched test file contains corrected assertions.
 - Owner must run full `src/tests/test_sqlite_migration_safety.py`; previous 8-pass run predates this test.
 - No operational DB was backed up, restored, or migrated. Task 012 PARTIAL; W4 OPEN.
+
+### Recovery-drill test correction after owner run (2026-12-16)
+
+Owner ran the full SQLite safety module and reported **8 passed, 1 failed in 12.42s**. The sole failure was in the new disposable recovery-drill test: it compared the online-Backup-API safety-copy file hash with the original target file hash. That byte-for-byte equality is not a valid expectation because SQLite backup can produce a logically equivalent database file with different physical bytes. The restore implementation itself completed; the failing assertion was the test's hash assumption.
+
+Corrected the test to compare the safety-copy hash with the safety_copy_sha256 returned by restore_database, then independently verify the safety-copy's pre-restore payload and migration ledger. Removed the now-obsolete original-target hash snapshot. Test commit: 036fd5f56f00e747831fdef30b52d8de69de55b2; cleanup commit: 102381897b71e9fea6a2db46bcb80baa0aaa3ee6. The updated test file was refetched and exact-content verified after both commits. Owner rerun is pending:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_recovery_drill src\tests\test_sqlite_migration_safety.py
+```
+
+No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
