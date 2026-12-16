@@ -7591,3 +7591,18 @@ Owner supplied `temp.md` with the focused test and read-only inventory output:
 - Canonical and share-history structures are present but their inspected tables are empty; Market/FX tables are present and empty. The output also confirms Jalali identity indexes and validation/identity triggers are installed.
 
 **Evidence boundary:** this verifies one configured local file reached through a statically declared URL and the supplied working directory. It does not prove that a running application process uses this exact connection, discover environment-variable/launcher overrides, or inventory other deployment targets. Therefore Task 005 remains PARTIAL. The Forecast tables are absent in this one target, but this observation alone is not the owner's explicit per-target retention/deletion decision required by Task 011. Full disposable clean v14–v19 and historical-v9 v14–v20 rehearsals remain outstanding under Task 012. No migration or database write was performed.
+
+
+## W4 — final nullable-guard lineage rerun and database-scope confirmation (2026-12-16)
+
+Owner reran the selected migration-lineage regressions after the final nullable-guard hardening:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_final_lineages src\tests\test_stage1_database_integrity.py src\tests\test_historical_v9_recovery_lineage.py -k "clean_install_migrations_reach_version_eighteen_without_forecast_tables or clean_v17_final_migration_preserves_source_sentinels or historical_v9_metadata_lineage_continues_forward_without_losing_columns"
+```
+
+Result: **3 passed, 17 deselected in 42.87s**. The selected disposable-SQLite regressions cover the clean-install path without Forecast output tables, clean v17 sentinel preservation, and historical-v9 continuation with Forecast output tables/input references present before removal. They do not represent a migration against the operational database or prove any broader rehearsal criterion not selected by this command.
+
+Owner confirms the application has **one database only** and the main application will **not** be used for development. The previously inventoried configured target is the sole application database in the declared scope; development/test migration checks use isolated disposable fixtures, not a second application development database. The read-only inventory remains evidence about the configured local file; it does not independently observe a live process connection.
+
+Task 005's target-count/scope question is resolved for the declared application scope, with the live-process connection-identity caveat retained. In the sole inventoried application database, `forecast_versions` and `forecast_input_refs` are absent; therefore that target contains no Forecast output rows. The historical-v9 disposable regression verifies the drop path when those tables and linked input rows are present. Task 012 remains PARTIAL pending any broader full-lineage rehearsal criteria not covered by the three selected tests. W4 remains OPEN; no operational migration or write was performed.
