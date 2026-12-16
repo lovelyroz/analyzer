@@ -7628,3 +7628,10 @@ No operational database migration or write was performed. Task 012 remains PARTI
 Owner run of the new clean-lineage Migration 17 test: **1 failed, 28 deselected in 35.88s**. The failure was the assertion on the original template row's `created_by`: the fixture's `AFTER INSERT` audit trigger is exercised by inserting a second row, while the original row is not updated. Its expected preserved value is therefore `before-v17`, not `after-v17`.
 
 Corrected that test assertion. Commit `c83e8a9c6ead062fc73f5f8c40f07c328a46b81c`; refetched and exact-content verified. This is a test-fixture expectation correction; it does not establish a migration defect or a passing rerun. Owner rerun remains pending; Task 012 PARTIAL, W4 OPEN.
+
+
+### Task 012 — corrected clean-lineage Migration 17 regression passed (2026-12-16)
+
+Owner reran the corrected test and reported **1 passed, 28 deselected in 40.15s**. The disposable clean v16→v19 path includes a pre-existing company-scoped template root and linked version, caller-created index and INSERT trigger, post-rebuild trigger behavior, a second idempotent upgrade, exact migration ledger, Forecast output table absence, and empty FK check. The initial failure was a test expectation defect and is superseded by this passing run.
+
+This evidence does not involve the configured operational database and does not prove deployment-specific conditions outside the fixture. Task 012 remains subject to full formal exit-criteria reconciliation; W4 remains OPEN.
