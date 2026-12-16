@@ -7689,3 +7689,25 @@ Added `src/scripts/sqlite_migration_safety.py`, a path-explicit, fail-closed uti
 Source commit `d92e1948e86d19c3facde7359aeec2177fe55afa`; test commit `4f7adb8dba199f9ebbdbb27a34bfe12e8f648508`. Both files were refetched and exact-content verified.
 
 **Scope boundary:** this is the reusable backup/restore foundation only. It does not yet create/migrate a disposable lineage-aware candidate, enforce an expected v19/v20 ledger on restore, prove there are no active application connections, or authorize an operational restore. The owner must stop all writers and independently verify the exact target. No test was run by the assistant; no application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
+
+
+
+
+## W4 / Task 012 — lineage-aware disposable migration rehearsal added (2026-12-16)
+
+Added `src/scripts/rehearse_sqlite_migration_candidate.py` and `src/tests/test_rehearse_sqlite_migration_candidate.py`.
+
+The CLI requires explicit `--source`, `--candidate`, and `--lineage clean|historical-v9`. It validates the complete source ledger against the selected repository migration sequence before creating any candidate; refuses an unknown, mixed, non-contiguous, or wrong lineage; verifies source integrity/FKs; creates a new candidate via SQLite backup API; runs `MigrationRunner` only against that candidate; and verifies the exact complete final ledger, integrity and FK state. A failed candidate is retained for diagnosis; existing candidates are never overwritten.
+
+Added tests for clean-lineage candidate completion (v19), source byte-for-byte non-mutation, wrong-lineage rejection before candidate creation, and existing-candidate collision. Source commit `db700ce2c2620d7a7afe298b65f725a6502216cf`; tests commit `60c9aed9a951d3e9c6ebd460058bae7e166ef2c2`; both refetched and exact-content verified.
+
+Also corrected the backup/restore utility to close read-only SQLite connections explicitly (`contextlib.closing`); commit `9212598715b9913c61fe8d15c7751d762e07043f`, refetched and exact-content verified.
+
+**Owner verification pending.** Commands:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_sqlite_safety src\tests\test_sqlite_migration_safety.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_candidate_rehearsal src\tests\test_rehearse_sqlite_migration_candidate.py
+```
+
+The candidate rehearsal utility is a new explicit-path tool and must only be pointed at disposable source copies during initial verification. It does not infer or connect to the configured app database. Historical-v9 candidate rehearsal has not yet been owner-tested. No test was run by the assistant; no application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
