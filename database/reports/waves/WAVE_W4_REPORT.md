@@ -366,3 +366,13 @@ Owner ran:
 Result: **1 passed, 3 deselected in 41.41s**.
 
 This verifies the newly added disposable historical-v9 v13→v20 candidate rehearsal regression: exact v13 source prefix accepted, candidate reaches the exact historical-v9 v20 ledger, source bytes remain unchanged, and the sentinel plus legacy source metadata columns survive. This is focused regression evidence, not an operational DB migration or a completed restore/recovery drill. Task 012 remains PARTIAL; W4 OPEN.
+
+
+## W4 / Task 012 — End-to-end disposable restore/recovery drill regression added (2026-12-16)
+
+Added `test_disposable_backup_mutate_restore_recovery_drill_verifies_exact_state` to `src/tests/test_sqlite_migration_safety.py`. The test creates a disposable SQLite source with parent/child FK-linked rows and a historical-v9 v13 ledger marker; creates an online-backup artifact; creates a distinct target with different contents; restores the hash-pinned backup atomically; and verifies source immutability, exact backup/restored-target hash equality, preservation of the pre-restore safety copy, exact ledger, expected rows, `integrity_check=ok`, and empty `foreign_key_check`.
+
+Test commit: `6aa3c8bfd71b41a977adebfceb934914301aae45`; hash assertion correction commit: `69e1c0cfc627db77eac81c66b293d35380448e06`. The current test file was refetched; the corrected assertions are present. Owner verification pending. Run the full safety module:
+`\.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_recovery_drill src\tests\test_sqlite_migration_safety.py`
+
+This is a disposable regression, not a restore of the application DB. The prior 8-pass result predates this new test. Task 012 remains PARTIAL; W4 OPEN.
