@@ -224,3 +224,11 @@ The per-migration source audit is recorded in `DB_DES_029_MIGRATION_TRANSACTION_
 Key implementation constraint: an outer transaction around the current `migration.apply(engine)` call is not sufficient. All migration operations, inspection, metadata DDL, and the matching ledger insert must use one runner-owned Connection. The shared BANK template scope rebuild needs a dedicated FK-PRAGMA protocol and explicit handling for failures after commit but before PRAGMA restoration.
 
 Owner-reported evidence after exact-prefix validation: `test_historical_v9_recovery_lineage.py` — 4 passed in 2.53s. The transaction refactor and its failure-injection matrix have not been implemented or run. No operational DB was accessed.
+
+## 10. Connection-owned migration implementation progress — 2026-12-16
+
+The first source implementation slice is committed: Clean migrations 1–8 now have Connection callbacks and execute with their history insertion on one runner-owned connection/transaction. The new test module covers DDL rollback after injected failure and successful DDL+ledger commit on the same physical connection.
+
+Not yet converted: Clean 9–19 and Historical-v9 10–20. In particular, the shared BANK template scope rebuild still requires the dedicated PRAGMA protocol; the final Forecast removal migration still has its own transaction/commit; other later migrations retain Engine/helper-owned scopes. Do not treat the transaction refactor as complete.
+
+Commits: runner `723416009e66fab9c23081d41b1eb7fe27772fac`; tests `e6ecd432c70facc2ebe7ef355e3f9178181ffdec` and `a287b554698331e8e5353831b9a1988f1327b2b5`. Test execution is pending owner verification.
