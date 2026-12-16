@@ -1629,3 +1629,13 @@
 - **Commits:** Runner cumulative hardening `7f4de583df20aada2fe1e2e1cdace156a57a0789`; regression `7a438d703077b270aea91e78b0b7cc7749b0ad93`. Both files were refetched and exact-content verified.
 - **Verification boundary:** Owner has not yet run the new test. No pytest, migration, operational SQL, or database write was performed by the assistant. No test pass is claimed. Isolated clean v14–v19 and historical-v9 v14–v20 rehearsal remains open.
 - **Status:** Tasks 005/011/012 PARTIAL; W4 OPEN; acceptance NOT BASELINED.
+
+
+## DB-WL-092 — Owner verification of template rebuild preservation regression (2026-12-16)
+
+- **Wave / Tasks:** W4; Tasks 005/011/012.
+- **Command scope:** Focused test `test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk` in `src/tests/test_template_catalog_repository.py`.
+- **Owner-reported result:** **1 passed / 26 deselected in 35.41s**.
+- **Evidence meaning:** The targeted legacy-root rebuild scenario passed, including custom index retention, custom trigger behavior, retained version linkage, and no FK violations as asserted by the test.
+- **Boundary:** This is not a full test-module run, both-lineage migration rehearsal, rollback-path proof, or installed operational DB safety evidence. No additional tests or migrations were run by the assistant.
+- **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
