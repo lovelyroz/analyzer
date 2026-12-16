@@ -7790,3 +7790,31 @@ No operational application database was opened, backed up, restored, or migrated
 Owner reran the full safety module after correcting the recovery-drill test's invalid file-hash assumption. Result: **9 passed in 12.39s**. This includes the disposable backup→restore drill, source immutability, hash-pinned restored target, safety-copy verification, migration-ledger and row-level data checks, SQLite integrity/FK checks, plus the prior backup/restore refusal and rollback regressions. The safety copy is validated against the SHA-256 returned by its own SQLite Backup API operation and its pre-restore payload/ledger are independently asserted; physical byte identity with the original target is not assumed.
 
 This closes the owner-run disposable recovery-drill test gate. It does not constitute a recovery drill against the application database, live-writer quiescence proof, or operational migration authorization. No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN pending remaining task acceptance criteria and explicit owner-only operational decisions.
+
+
+
+## §9.244 — W5 owner decision reconciliation: shared BANK periodic template and monetary unit (2026-12-16)
+
+The owner explicitly confirmed that all BANK periodic/interim financial statements use one common standard across banks, with the fully analyzed Parsian workbook serving as the reference template; the monetary reporting unit is million Rial. Remaining technical implementation, source reconciliation, code, tests and documentation are delegated to the engineering workstream. Questions should be raised only for genuine owner-level economic or policy decisions.
+
+The decision is recorded in `database/reports/DB_W5_OWNER_DECISION_RECONCILIATION_2026-12-16.md`.
+
+### Consequences and boundaries
+
+1. **Shared structural scope:** the owner intends one `BANK / PERIODIC_FINANCIAL` template across banks. A bank-specific structural template must not be created solely because the bank identity differs. This is an owner scope decision; it does not by itself create or approve a persistent Catalog TemplateVersion.
+2. **Monetary unit:** monetary amounts and balances in BANK periodic reports use `million_Rial`. Non-monetary fields retain their actual units (e.g. Rial/share, percent, ratios, ownership percentages and counts). The rule does not classify every numeric cell as money and does not create Metric identities.
+3. **Separate report families:** the shared periodic template applies to the 3/6/9/12-month periodic financial-statement family. The six-category taxonomy for one-month bank activity reports remains separate and is not inherited by periodic statements.
+4. **Current source authority:** DB-ING-005/006/007 and their current-hash-linked JSON artifacts identify the Parsian source `excel/parsian_periodic.xlsx`, SHA-256 `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`, with 17 tables, 15 partitions, 94 header anchors, 60 exact spans and 459 owned cells. Markdown remains the primary review specification; the XLSX is the fingerprinted source, not a reason to repeat the analysis.
+5. **Historical provenance:** Parsian report 1/2/3 are audits/reviews of the same sample workbook, not three independent period samples. Reports 2/3 and the annotation draft cite older package hashes; historical OOXML findings must not be silently attributed to the current 552667… workbook where sheet-level identity is unproven.
+6. **Semantic approval remains separate:** DB-ING-010 still has zero canonical Metric IDs and remains a candidate. DB-ING-011's later read-only review and DB-ING-012's period crosswalk do not mean their proposed updates were persisted. The prior automatic approval block on the candidate JSON remains binding; no alternate-file or renamed-artifact bypass is permitted. D211 remains a documented candidate-matrix defect pending a policy-compliant update route.
+7. **Task status:** Task 007 / DB-DES-002, Task 022 / DB-STD-002, Task 023 / DB-STD-003, Task 016 / DB-ING-003 and Task 033 / DB-ING-006 remain PARTIAL. The new owner decisions resolve shared periodic scope and monetary scale only; they do not close canonical Metric/Dimension identity, versioned semantic approval, monthly-specific decisions, independent later-period workbook acceptance, or end-to-end Adapter/Writer acceptance. W5 remains NOT BASELINED; no acceptance percentage is inferred.
+
+### Next engineering work
+
+- Reconcile current-hash-linked documentation and code against the two owner decisions without rewriting the locked semantic matrix.
+- Reuse the existing Reader → Matcher → Candidate → Admission → Writer path and the per-coordinate period-assignment contract; do not introduce a parallel pipeline.
+- Produce a deterministic evidence/gap register separating known measure/unit/row/temporal facts from canonical identity decisions and missing independent source evidence.
+- Implement only contract-determined technical behavior. Do not invent Metric/Dimension IDs, approval records, or T17 period identities.
+- Preserve independent-workbook and owner-approval gates; obtain owner-run test evidence for any code changes.
+
+No workbook, candidate JSON, ORM, schema, migration, operational database, or runtime was changed or executed for this reconciliation. No tests were run. Existing Task statuses and dashboards are unchanged.
