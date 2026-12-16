@@ -598,3 +598,16 @@ The isolated cross-lineage test-coverage gap is closed. Task 012 remains PARTIAL
 - [ ] Owner approval of exact target, backup, rehearsal report, maintenance window and rollback operator before any operational migration.
 
 Protocol design is recorded in WAVE_W4_REPORT.md and Master Packet. No backup, restore drill, or operational migration was executed. Task 012 remains PARTIAL; W4 OPEN; acceptance NOT BASELINED.
+
+
+## Task 012 — reusable SQLite backup/restore utility (2026-12-16)
+
+- [x] Add explicit-path SQLite Backup API utility with exclusive destination and read-only integrity/FK verification.
+- [x] Add hash-pinned restore with verified pre-restore safety copy, same-volume staging/atomic replacement, failed-target preservation, and rollback attempt.
+- [x] Add focused safety tests including wrong hash, non-empty sidecar, overwrite collision, and injected post-replacement verification failure.
+- [x] Refetch and exact-content verify source/test files (script commit `d92e1948`; test commit `4f7adb8d`).
+- [ ] Owner runs the focused test module and reports the result.
+- [ ] Add lineage-aware disposable candidate migration/rehearsal and v19/v20 final-ledger verification.
+- [ ] Run owner-controlled disposable restore drill and obtain explicit operational authorization before any app DB operation.
+
+The utility does not migrate a database and does not infer the configured app target. Task 012 remains PARTIAL; W4 OPEN.
