@@ -678,3 +678,13 @@ Task 012 remains PARTIAL; W4 OPEN. No operational application database was acces
 - [ ] Obtain explicit operational authorization before any application DB operation.
 
 Task 012 remains PARTIAL; W4 OPEN. No operational application database was migrated or restored.
+
+
+## Task 012 — Disposable backup/restore recovery drill regression (2026-12-16)
+
+- [x] Add end-to-end disposable backup→mutate→restore test with hash, source immutability, pre-restore safety-copy, ledger, data, integrity and FK assertions.
+- [x] Refetch test source and verify corrected assertions are present.
+- [ ] Owner runs full `src/tests/test_sqlite_migration_safety.py` using the command in WAVE_W4_REPORT.md.
+- [ ] Complete separate owner-controlled operational readiness and authorization gates before any application DB operation.
+
+Task 012 remains PARTIAL; W4 OPEN. No operational application database was backed up, restored or migrated.
