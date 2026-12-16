@@ -1639,3 +1639,14 @@
 - **Evidence meaning:** The targeted legacy-root rebuild scenario passed, including custom index retention, custom trigger behavior, retained version linkage, and no FK violations as asserted by the test.
 - **Boundary:** This is not a full test-module run, both-lineage migration rehearsal, rollback-path proof, or installed operational DB safety evidence. No additional tests or migrations were run by the assistant.
 - **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
+
+
+## DB-WL-093 — W4 atomic rollback regression added (2026-12-16)
+
+- **Scope:** Migration 17 clean / Migration 18 historical-v9 shared BANK template-root rebuild.
+- **Test added:** `test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails` in `src/tests/test_template_catalog_repository.py`.
+- **Fault injection:** SQLite authorizer denies creation of a specific preserved custom trigger during replay, after the replacement table has been renamed into place.
+- **Assertions:** Legacy table columns and complete row values are restored; custom trigger remains; temporary replacement table is absent; original `foreign_keys=ON` connection setting is restored.
+- **Commit:** `ab542ce129259b5dcd7ea063b8af66b24c010765`; refetched and exact-content verified.
+- **Verification:** Owner has not run this new regression. No test pass is claimed; no migration or operational DB action was performed by the assistant.
+- **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
