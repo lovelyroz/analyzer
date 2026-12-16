@@ -5,6 +5,9 @@ from pathlib import Path
 import pytest
 from sqlalchemy import create_engine
 
+from sqlalchemy import text
+
+from src.migrations import runner as migration_runner
 from src.migrations.runner import MigrationRunner
 from src.scripts.rehearse_sqlite_migration_candidate import (
     RehearsalStop,
@@ -28,6 +31,74 @@ def test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate(tmp_path)
     assert result["candidate_ledger"][-1] == (19, "nullable_check_integrity_guards")
     assert candidate.is_file()
     assert source.read_bytes() == source_before
+
+
+def test_historical_v9_v13_source_rehearses_forward_to_v20_on_candidate(tmp_path, monkeypatch):
+    source = tmp_path / "source-historical-v9-v13.db"
+    candidate = tmp_path / "candidate-historical-v9-v20.db"
+    clean_migrations = tuple(migration_runner._migration_list())
+    legacy_migrations = tuple(migration_runner._legacy_v9_recovery_migration_list())
+
+    engine = create_engine(f"sqlite:///{source.as_posix()}")
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations[:8])
+    assert MigrationRunner(engine).upgrade() == 8
+
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE raw_financial_facts ADD COLUMN source_sheet VARCHAR(200)"
+        )
+        connection.exec_driver_sql(
+            "ALTER TABLE raw_financial_facts ADD COLUMN source_column_header VARCHAR(200)"
+        )
+        connection.execute(text(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
+        ))
+        connection.exec_driver_sql(
+            "CREATE TABLE rehearsal_sentinel (sentinel_key TEXT PRIMARY KEY, sentinel_value TEXT NOT NULL)"
+        )
+        connection.execute(text(
+            "INSERT INTO rehearsal_sentinel(sentinel_key,sentinel_value) "
+            "VALUES ('historical-v9','preserve')"
+        ))
+
+    monkeypatch.setattr(
+        migration_runner,
+        "_legacy_v9_recovery_migration_list",
+        lambda: legacy_migrations[:4],
+    )
+    assert MigrationRunner(engine).upgrade() == 13
+    engine.dispose()
+
+    monkeypatch.setattr(
+        migration_runner,
+        "_legacy_v9_recovery_migration_list",
+        lambda: legacy_migrations,
+    )
+    source_before = source.read_bytes()
+    result = rehearse_candidate(source, candidate, lineage="historical-v9")
+
+    assert result["final_version"] == 20
+    assert result["source_ledger"][-1] == (
+        13, "valid_jalali_and_derived_input_guards_after_legacy_v9"
+    )
+    assert result["candidate_ledger"][-1] == (
+        20, "nullable_check_integrity_guards_after_legacy_v9"
+    )
+    assert candidate.is_file()
+    assert source.read_bytes() == source_before
+
+    with create_engine(f"sqlite:///{candidate.as_posix()}").connect() as connection:
+        assert connection.execute(text(
+            "SELECT sentinel_value FROM rehearsal_sentinel "
+            "WHERE sentinel_key='historical-v9'"
+        )).scalar_one() == "preserve"
+        columns = {
+            row[1] for row in connection.exec_driver_sql(
+                "PRAGMA table_info(raw_financial_facts)"
+            )
+        }
+        assert {"source_sheet", "source_column_header"}.issubset(columns)
 
 
 def test_candidate_rehearsal_refuses_wrong_lineage_without_creating_candidate(tmp_path):
