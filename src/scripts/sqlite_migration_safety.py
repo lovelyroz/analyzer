@@ -8,6 +8,7 @@ Use only while all application writers are stopped.
 from __future__ import annotations
 
 import argparse
+from contextlib import closing
 import hashlib
 import os
 from pathlib import Path
@@ -58,7 +59,7 @@ def verify_database(
         raise SafetyStop(
             f"SHA256 mismatch for {path}: expected={expected_sha256}; actual={actual_hash}"
         )
-    with _connect_readonly(path) as connection:
+    with closing(_connect_readonly(path)) as connection:
         integrity = [row[0] for row in connection.execute("PRAGMA integrity_check")]
         if integrity != ["ok"]:
             raise SafetyStop(f"SQLite integrity_check failed for {path}: {integrity!r}")
@@ -101,7 +102,7 @@ def backup_database(source: Path, destination: Path) -> dict[str, object]:
     fd = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
     os.close(fd)
     try:
-        with _connect_readonly(source) as src:
+        with closing(_connect_readonly(source)) as src:
             dst = sqlite3.connect(destination, timeout=5.0)
             try:
                 src.backup(dst)
@@ -113,18 +114,6 @@ def backup_database(source: Path, destination: Path) -> dict[str, object]:
         # A failed new backup is not a valid recovery artifact.
         if destination.exists():
             destination.unlink()
-        raise
-
-
-def _copy_to_new_file(source: Path, destination: Path) -> None:
-    if destination.exists():
-        raise SafetyStop(f"Refusing to overwrite staging file: {destination}")
-    fd = os.open(destination, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-    os.close(fd)
-    try:
-        shutil.copy2(source, destination)
-    except Exception:
-        destination.unlink(missing_ok=True)
         raise
 
 
