@@ -1724,3 +1724,14 @@ Owner reran the selected post-hardening migration regressions: **3 passed, 17 de
 Owner confirmed that the application has one database only and the main application will not be used for development. The previously inventoried configured file is the sole application database in the declared scope; development/test checks use isolated disposable fixtures rather than a second application development database. The inventory is still a read-only inspection of the configured file and does not independently observe a live process connection.
 
 Scope reconciliation: Task 005's database-count question is resolved, retaining the live-connection identity caveat. The sole inventoried application database has no Forecast output tables or rows; the historical-v9 disposable test confirms their removal when legacy Forecast tables and linked input rows are present. Task 012 remains PARTIAL for any full-lineage rehearsal criteria beyond the three selected tests. W4 remains OPEN. No operational migration or write was performed.
+
+
+## DB-WL-099 — W4 clean-lineage data-backed Migration 17 rehearsal test (2026-12-16)
+
+- **Task / Wave:** Task 012 / DB-MIG-002; W4.
+- **Gap found:** Existing clean fresh-install completion and clean v17→v19 Forecast/sentinel tests were separate from the helper-level custom-schema rebuild regression. The actual clean Migration 17 boundary had not yet been exercised in one data-backed forward path with pre-existing legacy root/version rows and caller-created schema objects.
+- **Change:** Added `test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects` to `src/tests/test_template_catalog_repository.py`. It pauses a disposable clean lineage at v16, seeds a BANK company, legacy company-scoped template and linked version, adds a custom index and INSERT audit trigger, resumes through v19 twice, and asserts root scope/identity, version linkage, custom index/trigger retention and behavior, exact v1–v19 ledger, Forecast table absence, and empty FK check.
+- **Commit:** `3b2967e5e52705c1513fc094a11fb207be3b9eaf`; refetched and exact-content verified.
+- **Owner command:** `pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src/tests/test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects`.
+- **Verification:** Pending owner run. No pytest was run by the assistant; no operational database was opened, written, or migrated.
+- **Status:** Task 012 PARTIAL; W4 OPEN.
