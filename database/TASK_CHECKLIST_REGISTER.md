@@ -606,7 +606,7 @@ Protocol design is recorded in WAVE_W4_REPORT.md and Master Packet. No backup, r
 - [x] Add hash-pinned restore with verified pre-restore safety copy, same-volume staging/atomic replacement, failed-target preservation, and rollback attempt.
 - [x] Add focused safety tests including wrong hash, non-empty sidecar, overwrite collision, and injected post-replacement verification failure.
 - [x] Refetch and exact-content verify source/test files (script commit `d92e1948`; test commit `4f7adb8d`).
-- [ ] Owner runs the focused test module and reports the result.
+- [x] Owner ran `test_sqlite_migration_safety.py`: **6 passed in 5.87s**.
 - [ ] Add lineage-aware disposable candidate migration/rehearsal and v19/v20 final-ledger verification.
 - [ ] Run owner-controlled disposable restore drill and obtain explicit operational authorization before any app DB operation.
 
@@ -620,8 +620,20 @@ The utility does not migrate a database and does not infer the configured app ta
 - [x] Run MigrationRunner only on a fresh SQLite-backup-API candidate; verify exact final ledger, integrity and FK checks.
 - [x] Add focused clean-lineage/source-immutability and fail-closed tests.
 - [x] Refetch and exact-content verify script, tests, and SQLite connection-close correction.
-- [ ] Owner runs safety utility tests and candidate rehearsal tests.
+- [x] Owner ran safety utility tests (**6 passed**) and candidate rehearsal tests (**3 passed**).
 - [ ] Owner verifies historical-v9 v13→v20 candidate rehearsal from a disposable copy.
 - [ ] Complete operational recovery drill and obtain explicit authorization before any app DB operation.
+
+No operational database was accessed or changed. Task 012 remains PARTIAL; W4 OPEN.
+
+
+## Task 012 — owner verification of safety tooling (2026-12-16)
+
+- [x] SQLite backup/restore safety module: **6 passed in 5.87s**.
+- [x] Lineage-aware candidate rehearsal module: **3 passed in 113.46s**.
+- [x] Combined owner-run result: **9 passed, 0 failed**.
+- [ ] Owner verifies historical-v9 v13→v20 candidate rehearsal from a disposable source copy.
+- [ ] Complete the disposable restore/recovery drill, including exact pre/post hash, ledger, data, integrity and FK acceptance.
+- [ ] Obtain explicit operational authorization before any application DB operation.
 
 No operational database was accessed or changed. Task 012 remains PARTIAL; W4 OPEN.
