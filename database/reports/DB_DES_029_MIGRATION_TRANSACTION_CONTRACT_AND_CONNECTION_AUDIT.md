@@ -134,3 +134,19 @@ Do not attempt a mechanical global replacement of `engine.begin()` with `connect
 - No migration, migration rehearsal, operational DB read/write, backup or restore was executed.
 - No tests were run by the assistant. The only test evidence in this document is the owner-reported four-test result above.
 - No Task acceptance status or percentage is changed by this design.
+## 10. First implementation slice — connection-owned migrations 1–8 (2026-12-16)
+
+The Clean lineage migrations 1–8 now use a connection-native callback contract:
+
+- `Migration.apply_connection` accepts a SQLAlchemy `Connection`.
+- The runner checks out one connection, begins a transaction, and on SQLite issues `BEGIN IMMEDIATE` so DDL participates in a physical transaction under sqlite3 legacy transaction control.
+- The migration callback and matching `schema_migrations` insert execute on that same connection before one commit.
+- Failures before commit roll back the transaction.
+- Migrations 1–8 were converted: baseline schema, mapping/derived schema, normalized provenance, current ReportVersion index, Market Jalali components, FX Jalali components, Forecast repository, and removal of retired Forecast output persistence.
+- A new test module covers rollback of DDL after an injected failure and commit of DDL plus ledger on one physical checkout.
+
+Source commit: `723416009e66fab9c23081d41b1eb7fe27772fac`.  
+Test source commit: `e6ecd432c70facc2ebe7ef355e3f9178181ffdec`; connection identity assertion correction: `a287b554698331e8e5353831b9a1988f1327b2b5`.
+
+This is deliberately incremental. Clean migrations 9–19 and Historical-v9 migrations 10–20 still use the legacy Engine-owned callback and separate ledger transaction. The special shared BANK rebuild, Forecast removal finalization, and remaining preflight/DDL migrations have not been converted. The new tests have NOT been run by the assistant or owner yet.
+
