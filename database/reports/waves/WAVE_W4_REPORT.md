@@ -199,3 +199,25 @@ Result: **3 passed, 17 deselected in 42.87s**. This verifies the three selected 
 Owner explicitly confirms the application has **one database only** and that the main application will **not** be used for development. The previously inventoried configured target is therefore the sole application database in the declared scope; development/test migration checks use isolated disposable fixtures, not a second application development database. The static inventory and owner scope confirmation together establish the declared target count, while the inventory remains a read-only observation of the configured local file.
 
 Status reconciliation: Task 005's target-count/scope question is resolved for the declared application scope; retain the caveat that the inventory script does not independently prove a live process's connection identity. Task 011's sole inspected application database has no `forecast_versions` or `forecast_input_refs` tables and thus no Forecast output rows in that target; the disposable historical-v9 regression separately verifies removal when such legacy tables and linked input rows do exist. Task 012 remains PARTIAL pending any remaining full-lineage rehearsal criteria beyond the three selected regressions. W4 remains OPEN; no operational migration or write was performed.
+
+
+## W4 Task 012 — clean-lineage data-backed Migration 17 boundary test added (2026-12-16)
+
+A review of the current owner-run evidence found a specific gap: the clean-lineage v16→v19 run had a fresh-install completion test and a separate v17→v19 Forecast-drop/sentinel test, while the custom-index/custom-trigger/FK/data-preservation rebuild regression invoked the Migration 17 helper directly against a constructed legacy schema after reaching v19. Those tests did not yet combine the actual clean migration boundary with pre-existing root/version rows and caller-created schema objects.
+
+Added `test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects` to `src/tests/test_template_catalog_repository.py`. It:
+- upgrades a disposable clean database through v16 and pauses before Migration 17;
+- seeds BANK companies, a legacy company-scoped template root row and its linked template-version row;
+- adds a caller-created index and INSERT audit trigger on `company_table_template`;
+- resumes the actual clean lineage through v19 twice;
+- asserts the legacy row is transformed to COMPANY scope without losing identity, the linked version row remains, the custom index and trigger survive and the trigger remains behaviorally active, the full v1–v19 ledger matches the runner, Forecast output tables are absent, and `PRAGMA foreign_key_check` is empty.
+
+The test file was committed and refetched with exact-content verification. Source/test commit: `3b2967e5e52705c1513fc094a11fb207be3b9eaf` (initial test commit `483b3b84e35d3c4c3079770772daaecc60d0cad2` was superseded by the fixture correction).
+
+**Owner verification pending.** Suggested command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src\tests\test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects
+```
+
+This closes a test-design gap only after the owner run passes; it does not authorize or execute a migration against the configured application database. Task 012 remains PARTIAL and W4 OPEN pending owner verification and any other formal exit criteria.
