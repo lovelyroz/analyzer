@@ -1541,6 +1541,44 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
     )
 
 
+
+def _validate_migration_history_prefix(engine: Engine, *, current_version: int, legacy_v9: bool) -> None:
+    """Require the recorded ledger to be the exact contiguous prefix of one lineage."""
+    with engine.connect() as connection:
+        rows = connection.execute(text(
+            "SELECT version, name FROM schema_migrations ORDER BY version"
+        )).all()
+
+    actual_versions = [int(version) for version, _name in rows]
+    if actual_versions != list(range(1, current_version + 1)):
+        raise RuntimeError(
+            "MIGRATION_HISTORY_NOT_EXACT_PREFIX: recorded versions are not a contiguous "
+            "prefix from version 1; refusing to apply any migration."
+        )
+
+    clean = tuple(_migration_list())
+    expected_names = {migration.version: migration.name for migration in clean}
+    if legacy_v9:
+        expected_names = {
+            version: name for version, name in expected_names.items() if version < 9
+        }
+        expected_names[9] = "codal_excel_source_metadata"
+        expected_names.update({
+            migration.version: migration.name
+            for migration in _legacy_v9_recovery_migration_list()
+        })
+
+    for version, name in rows:
+        version = int(version)
+        if version == 1 and name == "legacy_baseline":
+            continue
+        if expected_names.get(version) != name:
+            raise RuntimeError(
+                f"MIGRATION_HISTORY_NOT_EXACT_PREFIX: unexpected migration identity "
+                f"at version {version}; refusing to apply any migration."
+            )
+
+
 class MigrationRunner:
     """Apply ordered, idempotent Stage 1 schema migrations."""
 
@@ -1576,20 +1614,11 @@ class MigrationRunner:
             if legacy_v9 else tuple(_migration_list())
         )
 
-        # Validate every already-applied post-v9 migration against the selected
-        # lineage before applying anything. A mixed or unknown lineage fails closed.
-        expected_applied = {m.version: m.name for m in migrations}
-        if current >= 10:
-            with self.engine.connect() as connection:
-                applied = dict(connection.execute(text(
-                    "SELECT version, name FROM schema_migrations WHERE version >= 10 ORDER BY version"
-                )).all())
-            for version, name in applied.items():
-                if expected_applied.get(version) != name:
-                    raise RuntimeError(
-                        f"Migration history conflict at version {version}: "
-                        "the recorded migration does not match the selected lineage."
-                    )
+        # Validate the complete ledger before any schema change. Checking only
+        # present post-v9 names would miss a deleted/missing earlier version.
+        _validate_migration_history_prefix(
+            self.engine, current_version=current, legacy_v9=legacy_v9
+        )
 
         if current == 0 and _baseline_exists(self.engine):
             with self.engine.begin() as connection:
