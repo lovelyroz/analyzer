@@ -7878,3 +7878,19 @@ The staged technical change-set estimate is recorded in `database/reports/DB_DES
 - Current migration allocation is clean v20 / historical-v9 v21 for the first new logical step. DB-DES-027 and addenda to DB-DES-024/026 hold the reconciled source baseline.
 
 No code, ORM, migration, trigger, catalog, approval, workbook, database or runtime was changed for this estimate. No tests were run. No operational DB access occurred. Task statuses remain unchanged and no acceptance percentage is inferred.
+
+
+## §9.248 — Phase-0 exact migration-history prefix validator implemented (2026-12-16)
+
+The source gap identified in §9.246 for contiguous exact-prefix validation has been addressed:
+
+- `src/migrations/runner.py` now validates the full recorded ledger before applying any migration: versions must be contiguous from 1 through MAX, and each name must match the selected clean or historical-v9 lineage.
+- Historical-v9 validation requires clean v1–8, exact v9 marker `codal_excel_source_metadata`, then exact historical-v9 v10+ names.
+- A v1 `legacy_baseline` marker is accepted only when the corresponding pre-existing baseline schema exists.
+- Regression-test source was added for clean and historical-v9 missing-version gaps and forged legacy-baseline marker rejection.
+
+Commits:
+- Runner: `47d1399638eac78c749703ea6c57958a4f30a054`, `c70c39f93bc97e4f2d73c5f4f9c17ef9ef5d06dd`.
+- Tests: `dc1d75c95a7d9344155187ae478f10c483b1e039`, `96445c6e8446c8b8bc2c26ace34dcdbf410784ea`.
+
+All updated source/test files were fetched again and exact-content verified. Tests were not run; owner-run evidence is pending. This closes only the exact-prefix validation part of Phase 0. The stable logical migration registry and same-transaction DDL/history recording remain open. No migration or operational DB was run or accessed; no Task status or acceptance percentage was changed.
