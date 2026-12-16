@@ -1750,3 +1750,11 @@ Owner reran the corrected test:
 `pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src/tests/test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects`
 
 Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual disposable clean v16→v19 path with existing template root/version data, custom index and INSERT trigger preservation and behavior, idempotent repeat upgrade, exact ledger, Forecast output table absence, and empty FK check. The earlier failed run was due to an incorrect assertion expectation and is superseded by this passing corrected run. No operational database migration was run. Task 012 remains PARTIAL pending complete AC reconciliation; W4 OPEN.
+
+
+## DB-WL-102 — Task 012 cross-lineage rehearsal coverage reconciliation (2026-12-16)
+
+- **Clean lineage:** corrected data-backed v16→v19 Migration 17 regression owner result **1 passed, 28 deselected in 40.15s**. This joins the earlier clean install/Forecast sentinel tests and verifies the actual root rebuild with existing root/version data and caller-created schema objects.
+- **Historical-v9 lineage:** strengthened v8→v20 continuation test owner result **1 passed** in the recorded filtered run; it creates real Forecast output/input rows before the v19 drop and checks unrelated/source metadata sentinels.
+- **Nullable guard:** post-hardening parity module **50 passed** and selected historical continuation **1 passed**; post-hardening three-path lineage rerun **3 passed, 17 deselected in 42.87s**.
+- **Reconciliation:** the clean Migration 17 full-forward-path test gap is closed. This is isolated SQLite rehearsal evidence, not an operational migration. Task 012 remains PARTIAL for rollout/backup/rollback acceptance, owner approval boundaries, and formal original-AC reconciliation. W4 OPEN.
