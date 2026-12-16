@@ -7684,7 +7684,7 @@ Added `src/scripts/sqlite_migration_safety.py`, a path-explicit, fail-closed uti
 - Backup uses SQLite's online backup API into a new exclusive destination; refuses overwrite and non-empty source `-wal`, `-shm`, or `-journal` sidecars; verifies the resulting file with SHA-256, `integrity_check`, and `foreign_key_check`; reports the migration ledger when present.
 - Restore requires an explicit expected backup SHA-256 and a new safety-copy path. It verifies backup and target, creates and verifies a pre-restore safety copy, stages the exact backup beside the target, verifies the staged hash, and uses same-volume `os.replace`. If post-replacement verification fails, it preserves the failed target and attempts to restore the safety copy atomically.
 - The utility refuses path collisions, existing backup/safety/staging destinations, non-empty sidecars and hash mismatches. It never edits `schema_migrations` or performs a downgrade.
-- Added `src/tests/test_sqlite_migration_safety.py` with six focused tests for backup, overwrite refusal, sidecar refusal, successful restore, wrong-hash refusal, existing safety-copy refusal and injected post-replacement failure/rollback. (Five test functions; the first includes both backup creation and overwrite refusal.)
+- Added `src/tests/test_sqlite_migration_safety.py` with six test functions covering backup/overwrite refusal, sidecar refusal, successful restore, wrong-hash refusal, existing safety-copy refusal and injected post-replacement failure/rollback.
 
 Source commit `d92e1948e86d19c3facde7359aeec2177fe55afa`; test commit `4f7adb8dba199f9ebbdbb27a34bfe12e8f648508`. Both files were refetched and exact-content verified.
 
@@ -7711,3 +7711,13 @@ Also corrected the backup/restore utility to close read-only SQLite connections 
 ```
 
 The candidate rehearsal utility is a new explicit-path tool and must only be pointed at disposable source copies during initial verification. It does not infer or connect to the configured app database. Historical-v9 candidate rehearsal has not yet been owner-tested. No test was run by the assistant; no application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
+
+
+### Owner verification — SQLite safety and candidate rehearsal tests (2026-12-16)
+
+Owner ran the two focused modules separately:
+
+- `src/tests/test_sqlite_migration_safety.py`: **6 passed in 5.87s**.
+- `src/tests/test_rehearse_sqlite_migration_candidate.py`: **3 passed in 113.46s**.
+
+Total: **9 passed, 0 failed**. This verifies the focused backup/restore safety behaviors and the clean-lineage candidate rehearsal, source immutability, wrong-lineage refusal, and destination-collision cases covered by those modules. It does **not** yet verify a historical-v9 v13→v20 candidate rehearsal or the full disposable restore/recovery drill. No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 remains OPEN.
