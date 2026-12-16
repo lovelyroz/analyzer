@@ -546,3 +546,13 @@ Owner supplied `temp.md` with the focused test and read-only inventory output:
 - [ ] Complete any remaining full-lineage rehearsal criteria under Task 012; the three selected tests do not by themselves establish every possible v14–v20 rehearsal criterion.
 
 Task 005 target-count/scope question is resolved for the declared application scope; retain the limitation that static inventory does not independently prove a live process's connection identity. Task 011's sole target contains no Forecast output tables/rows; the legacy drop path is covered by the selected disposable historical-v9 test. Task 012 remains PARTIAL; W4 remains OPEN. No operational migration or write was performed.
+
+
+## W4 Task 012 — clean-lineage data-backed Migration 17 test
+
+- [x] Add an end-to-end disposable clean-lineage regression that pauses at v16, seeds a legacy company-scoped template and linked version, adds a custom index and INSERT trigger, and resumes the actual v17→v19 path.
+- [x] Assert root identity/scope conversion, linked version preservation, custom index/trigger retention and trigger behavior, exact v1–v19 ledger, Forecast output table absence, and empty FK check.
+- [x] Commit and refetch/verify the test source: `3b2967e5e52705c1513fc094a11fb207be3b9eaf`.
+- [ ] Owner runs: `pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src/tests/test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects`.
+
+Task 012 remains PARTIAL pending owner verification and any remaining formal exit criteria. No operational migration or write was performed.
