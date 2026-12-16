@@ -470,3 +470,14 @@ Test commit: `ab542ce129259b5dcd7ea063b8af66b24c010765`. W4 remains OPEN; Tasks 
 - [ ] Complete installed-environment/connection identity and remaining rollout evidence.
 
 This closes the owner-run verification item for the two focused regressions only. W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
+
+## W4 historical-v9 end-to-end rehearsal — owner verification pending (2026-12-16)
+
+- [x] Strengthen historical-v9 lineage test to pause at v18 and seed Forecast output tables plus a linked input-reference row before migration 19.
+- [x] Add an unrelated sentinel table/row and assert it survives the complete v18→v20 continuation.
+- [x] Assert Forecast output tables are removed, legacy source metadata columns remain, and the complete migration ledger/final schema markers are correct.
+- [x] Refetch and exact-content verify the test file.
+- [ ] Owner runs the strengthened historical-v9 lineage test and reports the result.
+- [ ] Complete clean-lineage end-to-end rehearsal with equivalent data-backed assertions and remaining installed-environment evidence.
+
+Test commit: `e98b600c20376a0f0bddfdfb2e1543929650cf82`. W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
