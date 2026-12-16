@@ -7834,3 +7834,33 @@ A read-only source audit reconciled the owner's common-template decision with th
 **Conclusion:** the current architecture already implements shared BANK template scope. No code change is needed merely to make the template common across banks. The remaining production work is to register and approve the exact current-hash-linked Parsian definition in the persistent BANK Catalog and validate a genuinely independent workbook through Adapter → Admission → Writer with readback. The 459-cell candidate is not an approval record.
 
 This is a source review and reuse of previously reported owner-run test evidence; no tests were run for this audit. No code, ORM, schema, migration, workbook, candidate JSON, operational database, or runtime was changed. Task 016 remains PARTIAL; Task 033 remains PARTIAL.
+
+
+## §9.246 — DB-DES-027 current schema / trigger / migration-lineage source audit (2026-12-16)
+
+The source audit is recorded in `database/reports/DB_DES_027_CURRENT_SCHEMA_AND_TRIGGER_SOURCE_AUDIT.md`.
+
+### Correct current migration endpoints
+
+The current `src/migrations/runner.py` is beyond the endpoints stated in DB-DES-024 and DB-DES-026:
+
+| Lineage | Terminal version/name | Next physical version |
+|---|---|---:|
+| Clean | 19 — `nullable_check_integrity_guards` | 20 |
+| Historical-v9 | 20 — `nullable_check_integrity_guards_after_legacy_v9` | 21 |
+
+DB-DES-024 §2 and DB-DES-026 §2.1 are superseded for version allocation by their 2026-12-16 addenda. No historical migration is renumbered or rewritten.
+
+### Current source findings
+
+- Existing Template Catalog tables: canonical_report_types, company_table_template, company_table_template_version, template_worksheet, template_layout_node, template_node_range, template_header_binding, template_header_cell, template_column_slot, template_extraction_span.
+- Existing canonical tables: canonical_approvals, canonical_identity_bindings, canonical_company_fiscal_calendars, canonical_ingestion_audits, canonical_reports, canonical_report_versions, canonical_financial_periods, canonical_dimension_sets, canonical_dimension_members, canonical_financial_facts, canonical_fact_provenance.
+- No persistent InterpretationStandardVersion, SemanticMappingRule, HeaderPath/RowAxisPath, controlled Dimension/DimensionValue catalog, versioned Metric dimension requirements, MeasurementPolicy, or canonical Rule/Path lineage exists yet.
+- HeaderBinding and ColumnSlot remain the two DB-DES-026 Phase-1 rebuild candidates. Effective trigger dependencies span migrations 13–17 (clean; historical +1), and the terminal F02 nullable-integrity guard set is clean v19 / historical v20.
+- DB-DES-027 records the trigger families and the current source model fields/constraints.
+
+### Confirmed migration-runner gaps
+
+Current `MigrationRunner.upgrade()` identifies the v9 branch and compares present post-v9 migration names, but it does not prove that the entire history is the exact contiguous expected prefix. It also executes `migration.apply(engine)` and records the migration history row in a separate transaction. The exact-prefix validator, branch-specific logical migration registry and same-transaction DDL/history contract remain implementation requirements; do not assume they are already present.
+
+The DB-DES-024 and DB-DES-026 addenda now reflect the correct terminal versions and include the latest nullable-integrity trigger set. This source audit changes no code, ORM, migration, trigger, DDL, seed, catalog, approval, Candidate mapping, workbook or operational database. No tests or scripts were run. No Task status or acceptance percentage was changed.
