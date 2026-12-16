@@ -7864,3 +7864,17 @@ DB-DES-024 §2 and DB-DES-026 §2.1 are superseded for version allocation by the
 Current `MigrationRunner.upgrade()` identifies the v9 branch and compares present post-v9 migration names, but it does not prove that the entire history is the exact contiguous expected prefix. It also executes `migration.apply(engine)` and records the migration history row in a separate transaction. The exact-prefix validator, branch-specific logical migration registry and same-transaction DDL/history contract remain implementation requirements; do not assume they are already present.
 
 The DB-DES-024 and DB-DES-026 addenda now reflect the correct terminal versions and include the latest nullable-integrity trigger set. This source audit changes no code, ORM, migration, trigger, DDL, seed, catalog, approval, Candidate mapping, workbook or operational database. No tests or scripts were run. No Task status or acceptance percentage was changed.
+
+
+## §9.247 — DB-DES-028 semantic mapping V1 implementation change-set estimate (2026-12-16)
+
+The staged technical change-set estimate is recorded in `database/reports/DB_DES_028_SEMANTIC_MAPPING_IMPLEMENTATION_CHANGESET_ESTIMATE.md`.
+
+- DB-DES-021 implies 22 new normalized relations: 4 HeaderPath, 4 RowAxis, 5 interpretation/catalog, 8 SemanticMappingRule/output/approval/lifecycle, and 1 normalized provenance-input child.
+- Reuse the existing `FinancialMetric`, shared BANK Template Catalog, canonical Fact and one-row-per-Fact provenance root. Do not create a parallel Metric catalog or rewrite legacy provenance cardinality.
+- Rebuild only `template_header_binding` and `template_column_slot` for materialized worksheet-scoped composite keys; do not add redundant worksheet_id to HeaderCell, NodeRange or ExtractionSpan.
+- Add controlled Scenario and exact InterpretationStandardVersion authority at ReportVersion grain; keep Fact.scenario as a validated compatibility mirror.
+- Add exact-one semantic Resolver and carry immutable Rule identity through Adapter, Admission and Writer; preserve whole-report atomicity and source/semantic provenance.
+- Current migration allocation is clean v20 / historical-v9 v21 for the first new logical step. DB-DES-027 and addenda to DB-DES-024/026 hold the reconciled source baseline.
+
+No code, ORM, migration, trigger, catalog, approval, workbook, database or runtime was changed for this estimate. No tests were run. No operational DB access occurred. Task statuses remain unchanged and no acceptance percentage is inferred.
