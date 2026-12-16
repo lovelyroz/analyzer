@@ -395,3 +395,17 @@ No operational application database was opened, backed up, restored, or migrated
 Owner reran the full safety module after correcting the recovery-drill test's invalid file-hash assumption. Result: **9 passed in 12.39s**. This includes the disposable backup→restore drill, source immutability, hash-pinned restored target, safety-copy verification, migration-ledger and row-level data checks, SQLite integrity/FK checks, plus the prior backup/restore refusal and rollback regressions. The safety copy is validated against the SHA-256 returned by its own SQLite Backup API operation and its pre-restore payload/ledger are independently asserted; physical byte identity with the original target is not assumed.
 
 This closes the owner-run disposable recovery-drill test gate. It does not constitute a recovery drill against the application database, live-writer quiescence proof, or operational migration authorization. No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN pending remaining task acceptance criteria and explicit owner-only operational decisions.
+
+
+## W4 final owner-test reconciliation — 2026-12-16
+
+Owner supplied the rerun result for the full disposable SQLite safety module: **9 passed in 12.39s**. This closes the final assistant-buildable regression gate for Task 012's backup/restore safety utility and disposable recovery drill. The test verifies the backup→restore path on isolated SQLite files, including source immutability, hash-pinned restored target, pre-restore safety-copy payload, ledger/data, integrity and FK checks.
+
+All currently identified assistant-executable W4 work is complete: lineage-aware read-only inventory classification, migration 17/18 rebuild preservation and rollback hardening, clean and historical-v9 disposable lineage rehearsal, backup/restore utility, and disposable recovery-drill regression. No further code/test expansion is justified by the present W4 evidence.
+
+**Remaining W4 gates are owner-only and must not be simulated or silently waived:**
+- Task 005: confirm any required live-application connection identity/deployment override evidence beyond the statically configured single local database.
+- Task 011: explicit disposition/approval for destructive Forecast-table migration on the sole target and any other deployment targets, if they exist.
+- Task 012: explicit authorization for a specific operational migration run, including target, maintenance window, verified backup, candidate evidence and rollback operator. No generic production rollout is authorized by the disposable tests.
+
+**Disposition:** W4 delivery work is complete; formal Wave acceptance remains **OPEN / NOT BASELINED** because the owner-only operational approval and original narrative acceptance reconciliation are not supplied. Tasks 005/011/012 remain PARTIAL. No operational database was opened, backed up, restored or migrated.
