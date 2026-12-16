@@ -137,6 +137,12 @@ def restore_database(
         raise SafetyStop("Invalid backup/target identity.")
     _reject_nonempty_sidecars(target)
     _reject_nonempty_sidecars(backup)
+    failed_evidence = target.with_name(target.name + ".failed-restore")
+    rollback_stage = target.with_name(target.name + ".rollback.tmp")
+    if failed_evidence.exists():
+        raise SafetyStop(f"Refusing restore; failed-target evidence path already exists: {failed_evidence}")
+    if rollback_stage.exists():
+        raise SafetyStop(f"Refusing restore; rollback staging path already exists: {rollback_stage}")
 
     backup_report = verify_database(backup, expected_sha256=expected_backup_sha256)
     target_report = verify_database(target)
@@ -160,16 +166,10 @@ def restore_database(
             restored = verify_database(target, expected_sha256=expected_backup_sha256)
         except Exception:
             # Preserve the failed target as evidence before attempting rollback.
-            failed = target.with_name(target.name + ".failed-restore")
-            if failed.exists():
-                raise SafetyStop(f"Post-restore verification failed; evidence path exists: {failed}")
-            os.replace(target, failed)
-            rollback_stage = target.with_name(target.name + ".rollback.tmp")
-            if rollback_stage.exists():
-                raise SafetyStop(f"Rollback staging path already exists: {rollback_stage}")
+            os.replace(target, failed_evidence)
             shutil.copy2(safety_copy, rollback_stage)
             os.replace(rollback_stage, target)
-            verify_database(target)
+            verify_database(target, expected_sha256=str(safety_report["sha256"]))
             raise
         return {
             "target": str(target),
