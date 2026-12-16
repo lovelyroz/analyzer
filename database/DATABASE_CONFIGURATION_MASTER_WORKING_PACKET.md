@@ -7673,3 +7673,19 @@ Unknown/ambiguous lineage; target path mismatch; ledger gap/duplicate/name misma
 The 2026-12-01 historical-v9 v1–v13 recovery already demonstrated SQLite-backup-API candidate creation, independent read-only audit, hash-pinned safety copy, same-volume atomic replacement and a controlled restore, with original/backup/working-copy protection. That is useful precedent, but its scripts and expected hashes are deliberately pinned to that historical recovery. It does not test the present v20 target, a generic backup/restore tool, or a failure drill after the current v14–v20 migrations.
 
 **Status:** protocol design and source review recorded; no backup was created, no restore drill or migration was executed, and no operational authorization is implied. Task 012 remains PARTIAL; W4 remains OPEN; acceptance remains NOT BASELINED.
+
+
+
+
+## W4 / Task 012 — reusable SQLite backup/restore utility added (2026-12-16)
+
+Added `src/scripts/sqlite_migration_safety.py`, a path-explicit, fail-closed utility with `backup` and `restore` commands. It does not infer the configured app DB and does not run migrations.
+
+- Backup uses SQLite's online backup API into a new exclusive destination; refuses overwrite and non-empty source `-wal`, `-shm`, or `-journal` sidecars; verifies the resulting file with SHA-256, `integrity_check`, and `foreign_key_check`; reports the migration ledger when present.
+- Restore requires an explicit expected backup SHA-256 and a new safety-copy path. It verifies backup and target, creates and verifies a pre-restore safety copy, stages the exact backup beside the target, verifies the staged hash, and uses same-volume `os.replace`. If post-replacement verification fails, it preserves the failed target and attempts to restore the safety copy atomically.
+- The utility refuses path collisions, existing backup/safety/staging destinations, non-empty sidecars and hash mismatches. It never edits `schema_migrations` or performs a downgrade.
+- Added `src/tests/test_sqlite_migration_safety.py` with six focused tests for backup, overwrite refusal, sidecar refusal, successful restore, wrong-hash refusal, existing safety-copy refusal and injected post-replacement failure/rollback. (Five test functions; the first includes both backup creation and overwrite refusal.)
+
+Source commit `d92e1948e86d19c3facde7359aeec2177fe55afa`; test commit `4f7adb8dba199f9ebbdbb27a34bfe12e8f648508`. Both files were refetched and exact-content verified.
+
+**Scope boundary:** this is the reusable backup/restore foundation only. It does not yet create/migrate a disposable lineage-aware candidate, enforce an expected v19/v20 ledger on restore, prove there are no active application connections, or authorize an operational restore. The owner must stop all writers and independently verify the exact target. No test was run by the assistant; no application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
