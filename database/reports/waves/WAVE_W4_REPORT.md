@@ -157,3 +157,14 @@ Owner ran the selected historical-v9 and clean-lineage migration rehearsal tests
 - Owner ran `src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py -k "historical_v9_metadata_lineage_continues_forward_without_losing_columns or clean_install_lineages or nullable"` with `--basetemp .pytest_w4_nullable_lineages`: **1 passed, 19 deselected** in 61.58s. The selected test is the strengthened historical-v9 continuation test; this command did not select a separately named clean-install-lineage test. Earlier owner verification of selected clean/historical lineage checks remains recorded above.
 - Nullable guard code and its new collision regression are now owner-verified by the 50-test module run. The narrower lineage command provides one historical-v9 test pass only; it is not evidence that every clean and historical lineage scenario has been rerun.
 - No operational DB migration was performed. W4 remains OPEN; Tasks 005/011/012 and their independent evidence/acceptance criteria remain outstanding.
+
+
+## W4 Task 005 — read-only inspector lineage classification hardened (2026-12-16)
+
+- Reviewed the existing `src/scripts/inspect_database_migration_state.py` used for owner-provided SQLite inventory.
+- Found that the inspector compared only clean-lineage migration names for versions 9–11, producing false-positive warnings for a valid historical-v9 database.
+- Replaced the partial clean-only map with complete known clean v9–v19 and historical-v9 v9–v20 migration-name maps. The inspector now classifies from the exact version-9 ledger entry, compares subsequent names only against that lineage, and reports UNKNOWN rather than guessing when v9 is absent, duplicated, or unrecognized.
+- Added `src/tests/test_inspect_database_migration_state.py` with clean, historical-v9, and unknown/ambiguous classification cases.
+- Source commit: `793247f468f508f10eceaf3d5e89451fc259d0de`; test commit: `2d654c9a000660a6f0cc837d5441dae10ec2e440`. Both files were refetched and exact-content verified.
+- Owner-run test and fresh inventory output are pending. The script still reads only the static `DATABASE_URL` assignment from `src/core/database.py` and resolves its relative path against the supplied working directory; this does not prove the live application process connection or enumerate external deployment overrides/environments.
+- No database was opened, no migration was run, and no operational data was changed by this work. W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
