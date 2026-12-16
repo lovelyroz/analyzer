@@ -1421,6 +1421,14 @@ def _apply_nullable_integrity_guards(engine: Engine) -> None:
         ("company_table_template_version", "status='APPROVED' AND approved_by IS NULL", "APPROVED_ACTOR"),
         ("company_table_template_version", "status='RETIRED' AND retired_by IS NULL", "RETIRED_ACTOR"),
     )
+    guard_specs = (
+        ("canonical_financial_periods", ("NEW.temporal_type='INSTANT'", "NEW.months_length IS NULL"), "INSTANT_MONTHS_LENGTH"),
+        ("canonical_financial_facts", ("NEW.temporal_type='DURATION'", "NEW.duration_basis IS NULL"), "DURATION_BASIS"),
+        ("canonical_financial_facts", ("NEW.value_state='ZERO_FALLBACK'", "NEW.value_integer IS NULL"), "ZERO_FALLBACK_VALUE"),
+        ("company_table_template", ("NEW.scope_type='INDUSTRY'", "NEW.industry_code IS NULL"), "INDUSTRY_SCOPE_CODE"),
+        ("company_table_template_version", ("NEW.status='APPROVED'", "NEW.approved_by IS NULL"), "APPROVED_ACTOR"),
+        ("company_table_template_version", ("NEW.status='RETIRED'", "NEW.retired_by IS NULL"), "RETIRED_ACTOR"),
+    )
     required = {table for table, _predicate, _code in violations}
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
@@ -1443,7 +1451,40 @@ def _apply_nullable_integrity_guards(engine: Engine) -> None:
                 "no guards were installed."
             )
 
+    def trigger_ddl(table: str, operation: str, predicate_parts: tuple[str, ...], code: str) -> tuple[str, str]:
+        name = f"trg_f02_{code.lower()}_{operation.lower()}"
+        when = " AND ".join(predicate_parts)
+        ddl = (
+            f'CREATE TRIGGER "{name}" BEFORE {operation} ON "{table}" '
+            f"WHEN {when} BEGIN SELECT RAISE(ABORT, 'F02_{code}_REQUIRED'); END"
+        )
+        return name, ddl
+
+    expected_triggers = {
+        name: ddl
+        for table, predicate_parts, code in guard_specs
+        for operation in ("INSERT", "UPDATE")
+        for name, ddl in (trigger_ddl(table, operation, predicate_parts, code),)
+    }
+
+    def normalized_sql(value: str) -> str:
+        return " ".join(value.strip().rstrip(";").split()).casefold()
+
     with engine.begin() as connection:
+        # A pre-existing object with a migration-owned name must be the exact
+        # guard this migration owns. IF NOT EXISTS alone would silently accept
+        # a stale or hostile trigger and report success with an absent guard.
+        existing = dict(connection.execute(text(
+            "SELECT name, sql FROM sqlite_master WHERE type='trigger' "
+            "AND name LIKE 'trg_f02_%'"
+        )).all())
+        for name, ddl in expected_triggers.items():
+            if name in existing and normalized_sql(existing[name]) != normalized_sql(ddl):
+                raise RuntimeError(
+                    f"NULL integrity migration found conflicting reserved trigger {name}; "
+                    "no guards were installed."
+                )
+
         for table, predicate, code in violations:
             if connection.execute(
                 text(f'SELECT 1 FROM "{table}" WHERE {predicate} LIMIT 1')
@@ -1453,21 +1494,9 @@ def _apply_nullable_integrity_guards(engine: Engine) -> None:
                     "resolve it explicitly; no rows were changed or guards installed."
                 )
 
-        for table, column_predicates, code in (
-            ("canonical_financial_periods", ("NEW.temporal_type='INSTANT'", "NEW.months_length IS NULL"), "INSTANT_MONTHS_LENGTH"),
-            ("canonical_financial_facts", ("NEW.temporal_type='DURATION'", "NEW.duration_basis IS NULL"), "DURATION_BASIS"),
-            ("canonical_financial_facts", ("NEW.value_state='ZERO_FALLBACK'", "NEW.value_integer IS NULL"), "ZERO_FALLBACK_VALUE"),
-            ("company_table_template", ("NEW.scope_type='INDUSTRY'", "NEW.industry_code IS NULL"), "INDUSTRY_SCOPE_CODE"),
-            ("company_table_template_version", ("NEW.status='APPROVED'", "NEW.approved_by IS NULL"), "APPROVED_ACTOR"),
-            ("company_table_template_version", ("NEW.status='RETIRED'", "NEW.retired_by IS NULL"), "RETIRED_ACTOR"),
-        ):
-            when = " AND ".join(column_predicates)
-            for operation in ("INSERT", "UPDATE"):
-                trigger = f"trg_f02_{code.lower()}_{operation.lower()}"
-                connection.exec_driver_sql(
-                    f'CREATE TRIGGER IF NOT EXISTS "{trigger}" BEFORE {operation} ON "{table}" '
-                    f"WHEN {when} BEGIN SELECT RAISE(ABORT, 'F02_{code}_REQUIRED'); END"
-                )
+        for name, ddl in expected_triggers.items():
+            if name not in existing:
+                connection.exec_driver_sql(ddl)
 
 
 def _migration_list() -> Iterable[Migration]:
