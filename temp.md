@@ -4,7 +4,7 @@ F                                                                               
 ______________________ test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects ______________________
 
 tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_w4_clean_lineage_rebuild/test_clean_lineage_runs_scope_0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002702A39C8F0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000206E5C06FF0>
 
     def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tmp_path, monkeypatch):
         """Exercise clean v16->v19 as one forward path across the v17 root rebuild."""
@@ -104,4 +104,4 @@ E         Use -v to get more diff
 src\tests\test_template_catalog_repository.py:1350: AssertionError
 =============================================== short test summary info ===============================================
 FAILED src/tests/test_template_catalog_repository.py::test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects - AssertionError: assert ('COMPANY', 1... 'before-v17') == ('COMPANY', 1..., 'after-v17')
-1 failed, 28 deselected in 39.68s
+1 failed, 28 deselected in 35.88s
