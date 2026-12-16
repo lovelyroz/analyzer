@@ -611,3 +611,17 @@ Protocol design is recorded in WAVE_W4_REPORT.md and Master Packet. No backup, r
 - [ ] Run owner-controlled disposable restore drill and obtain explicit operational authorization before any app DB operation.
 
 The utility does not migrate a database and does not infer the configured app target. Task 012 remains PARTIAL; W4 OPEN.
+
+
+## Task 012 — lineage-aware candidate rehearsal tooling (2026-12-16)
+
+- [x] Add explicit-path disposable candidate rehearsal for clean and historical-v9 lineages.
+- [x] Validate full contiguous source ledger before creating a candidate; reject wrong/mixed lineage and existing candidate paths.
+- [x] Run MigrationRunner only on a fresh SQLite-backup-API candidate; verify exact final ledger, integrity and FK checks.
+- [x] Add focused clean-lineage/source-immutability and fail-closed tests.
+- [x] Refetch and exact-content verify script, tests, and SQLite connection-close correction.
+- [ ] Owner runs safety utility tests and candidate rehearsal tests.
+- [ ] Owner verifies historical-v9 v13→v20 candidate rehearsal from a disposable copy.
+- [ ] Complete operational recovery drill and obtain explicit authorization before any app DB operation.
+
+No operational database was accessed or changed. Task 012 remains PARTIAL; W4 OPEN.
