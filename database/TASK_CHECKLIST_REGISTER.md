@@ -491,3 +491,12 @@ Test commit: `e98b600c20376a0f0bddfdfb2e1543929650cf82`. W4 remains OPEN; Tasks 
 - [ ] Complete installed-environment/connection identity and remaining rollout evidence.
 
 W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
+
+
+### W4 — Migration 19/20 nullable guard collision hardening (2026-12-16)
+- [x] Inspect shared helper and both lineage mappings (clean v19; historical-v9 v20).
+- [x] Confirm no rebuild; existing rows are preflighted and trigger DDL is transactional.
+- [x] Fix reserved trigger-name collision fail-open: compare expected SQL and fail closed before adding missing guards.
+- [x] Add collision regression test asserting no partial installation.
+- [ ] Owner-run targeted regression, idempotence, clean-lineage and historical-v9 lineage tests.
+- Status: PARTIAL; W4 remains OPEN. No live database migration.
