@@ -221,3 +221,12 @@ The test file was committed and refetched with exact-content verification. Sourc
 ```
 
 This closes a test-design gap only after the owner run passes; it does not authorize or execute a migration against the configured application database. Task 012 remains PARTIAL and W4 OPEN pending owner verification and any other formal exit criteria.
+
+
+### Task 012 — owner run exposed and corrected a test expectation (2026-12-16)
+
+Owner executed the new clean-lineage Migration 17 test. Result: **1 failed, 28 deselected in 35.88s**. The migration path itself reached v19 and the failure was at the final assertion for the original root row's `created_by` value.
+
+Cause: the fixture creates an `AFTER INSERT` custom audit trigger and inserts a *second* template row to prove the trigger survived and remains active. The original seeded row is intentionally not updated, so its `created_by` must remain `before-v17`; the assertion incorrectly expected `after-v17`. This was a test expectation defect, not evidence of a migration failure.
+
+Corrected the assertion to expect the original row's preserved value `before-v17`. Source commit `c83e8a9c6ead062fc73f5f8c40f07c328a46b81c`; refetched and exact-content verified. **The corrected test has not yet been rerun by the owner.** Task 012 remains PARTIAL and W4 OPEN until rerun passes.
