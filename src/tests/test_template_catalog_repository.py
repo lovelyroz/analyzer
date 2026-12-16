@@ -1,5 +1,6 @@
 """Owner-run persistence and lifecycle coverage for the BANK template catalog."""
 import json
+import sqlite3
 from pathlib import Path
 
 import pytest
@@ -259,10 +260,18 @@ def test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fail
             "BEGIN INSERT INTO template_scope_audit(template_id) VALUES (NEW.template_id); END"
         )
         connection.commit()
-        connection.exec_driver_sql("DROP TABLE template_scope_audit")
-        connection.commit()
         connection.exec_driver_sql("PRAGMA foreign_keys=ON")
         connection.commit()
+        # Inject a deterministic failure precisely when the migration replays
+        # this preserved custom trigger, after the legacy root has been replaced.
+        connection.connection.driver_connection.set_authorizer(
+            lambda action, arg1, _arg2, _database, _source: (
+                sqlite3.SQLITE_DENY
+                if action == sqlite3.SQLITE_CREATE_TRIGGER
+                and arg1 == "trg_custom_template_restore_failure"
+                else sqlite3.SQLITE_OK
+            )
+        )
 
     with pytest.raises(RuntimeError, match="TEMPLATE_SCOPE_CUSTOM_SCHEMA_OBJECT_RESTORE_FAILED"):
         migration_runner._apply_shared_bank_template_scope(engine)
@@ -285,6 +294,7 @@ def test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fail
             "SELECT 1 FROM sqlite_master WHERE type='table' "
             "AND name='company_table_template__scope_new'"
         ).first()
+        connection.connection.driver_connection.set_authorizer(None)
     assert columns == {
         "template_id", "company_id", "report_type_id", "created_at", "created_by"
     }
