@@ -644,6 +644,17 @@ No operational database was accessed or changed. Task 012 remains PARTIAL; W4 OP
 - [x] Refuse restore before target replacement when `.failed-restore` or `.rollback.tmp` evidence paths already exist.
 - [x] Verify rollback target against the exact SHA-256 of the pre-restore safety copy.
 - [x] Add collision and exact-hash rollback regression coverage; source/test commits recorded in W4 report and DB-WL-107.
-- [ ] Owner reruns `test_sqlite_migration_safety.py` against the hardened implementation. Earlier 6-pass result predates these changes.
+- [x] Owner reran `test_sqlite_migration_safety.py` against the hardened implementation: **8 passed in 10.44s**.
+
+Task 012 remains PARTIAL; W4 OPEN. No operational database operation was performed.
+
+
+## Task 012 — hardened SQLite safety module verified (2026-12-16)
+
+- [x] Owner reran the safety module after restore rollback hardening: **8 passed in 10.44s**.
+- [x] New artifact-collision preflight and exact safety-copy hash rollback assertions are covered by the passing module.
+- [ ] Owner verifies historical-v9 v13→v20 candidate rehearsal from a disposable source copy.
+- [ ] Complete the separate end-to-end disposable restore/recovery drill, including exact pre/post hash, ledger, data, integrity and FK acceptance.
+- [ ] Obtain explicit operational authorization before any application DB operation.
 
 Task 012 remains PARTIAL; W4 OPEN. No operational database operation was performed.
