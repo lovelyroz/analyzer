@@ -7575,3 +7575,19 @@ The existing `src/scripts/inspect_database_migration_state.py` compared only a p
 Added `src/tests/test_inspect_database_migration_state.py` covering clean, historical-v9, and unknown/ambiguous classifications. Commits: source `793247f468f508f10eceaf3d5e89451fc259d0de`; test `2d654c9a000660a6f0cc837d5441dae10ec2e440`. Both files were refetched and exact-content verified. Owner-run test and fresh inventory output are pending; no test pass is claimed.
 
 **Scope limitation:** the script still reads the static `DATABASE_URL` assignment in `src/core/database.py` and resolves a relative SQLite path against the working directory used to launch the script. It does not establish the live application process's actual connection or discover environment-specific deployment overrides. No database was opened or modified and no migration was run. Task 005 remains PARTIAL; W4 OPEN; Tasks 011/012 PARTIAL; acceptance NOT BASELINED.
+
+
+## W4 Task 005 — owner verification of lineage-aware inventory (2026-12-16)
+
+Owner supplied `temp.md` with the focused test and read-only inventory output:
+
+- `src/tests/test_inspect_database_migration_state.py`: **3 passed in 0.47s**.
+- Working directory: `D:\\winprojects\\analyzer`; configured URL: `sqlite:///./tehran_stock.db`; resolved file and `PRAGMA database_list` both identify `D:\\winprojects\\analyzer\\tehran_stock.db`.
+- SQLite 3.45.3; `query_only=1`; journal mode `delete`; file size 688,128 bytes; last modified 2026-12-01 15:38:02 UTC.
+- Migration ledger is contiguous v1–v13 and correctly classified `HISTORICAL_V9`; no missing/duplicate/invalid versions, and `unexpected_version_names=[]`.
+- `PRAGMA foreign_key_check` returned no violations; `PRAGMA integrity_check` returned `ok`.
+- `raw_financial_facts` has 505 rows; both `source_sheet` and `source_column_header` are populated for all 505. `reports` and `report_versions` each have 2 rows; `ingestion_runs` has 2; `industries` has 7.
+- `forecast_versions` and `forecast_input_refs` are absent from this inspected file. The 2 report rows both use `CODAL_XLSX_TEMP_TEST` as `report_type`.
+- Canonical and share-history structures are present but their inspected tables are empty; Market/FX tables are present and empty. The output also confirms Jalali identity indexes and validation/identity triggers are installed.
+
+**Evidence boundary:** this verifies one configured local file reached through a statically declared URL and the supplied working directory. It does not prove that a running application process uses this exact connection, discover environment-variable/launcher overrides, or inventory other deployment targets. Therefore Task 005 remains PARTIAL. The Forecast tables are absent in this one target, but this observation alone is not the owner's explicit per-target retention/deletion decision required by Task 011. Full disposable clean v14–v19 and historical-v9 v14–v20 rehearsals remain outstanding under Task 012. No migration or database write was performed.
