@@ -124,3 +124,8 @@ Code commits: runner cumulative hardening `7f4de583df20aada2fe1e2e1cdace156a57a0
 ## W4 owner verification — template rebuild preservation regression (2026-12-16)
 
 Owner ran the focused test command for `test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk` in `src/tests/test_template_catalog_repository.py`. Reported result: **1 passed / 26 deselected in 35.41s**. This confirms the specific legacy-root rebuild regression scenario, including custom index retention, custom trigger behavior, retained version linkage, and no FK violations as asserted by that test. It does not establish the full migration path for both lineages, rollback/failure-path coverage, or installed operational database safety. The owner did not report a full module run. W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
+
+
+## W4 rollback/fail-closed regression added — 2026-12-16
+
+Added `test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails` in `src/tests/test_template_catalog_repository.py`. The test injects a deterministic SQLite authorizer denial specifically when the rebuild replays a snapshotted custom trigger, forcing failure after the replacement table has been created and renamed. It then asserts the original legacy columns and row values are restored, the custom trigger definition remains, the temporary replacement table is absent, and the connection's original `PRAGMA foreign_keys=ON` state is restored. This is a test addition only; owner execution is pending. Code commit: `ab542ce129259b5dcd7ea063b8af66b24c010765`; file refetched and exact-content verified. W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
