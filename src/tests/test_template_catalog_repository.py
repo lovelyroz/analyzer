@@ -1260,3 +1260,92 @@ def test_table_merged_range_fingerprint_round_trips_via_existing_structural_fing
         assert loaded.tables[0].merged_range_fingerprint == fingerprint
         assert loaded.template_sha256 == definition.template_sha256
 
+def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tmp_path, monkeypatch):
+    """Exercise clean v16->v19 as one forward path across the v17 root rebuild."""
+    engine = create_engine(f"sqlite:///{tmp_path / 'clean_scope_lineage.sqlite'}")
+    migrations = tuple(migration_runner._migration_list())
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:16])
+    assert MigrationRunner(engine).upgrade() == 16
+
+    with Session(engine) as session:
+        with session.begin():
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(
+                ticker="CLEAN-LINEAGE", company_name="Clean Lineage Bank",
+                codal_symbol="clean-lineage-bank", industry_id=industry.industry_id,
+            )
+            session.add(company)
+            session.flush()
+            company_id = company.company_id
+
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO company_table_template "
+            "(template_id,company_id,report_type_id,created_at,created_by) "
+            "VALUES ('clean-lineage-template',:company_id,'PERIODIC_FINANCIAL',"
+            "'2026-01-01 00:00:00','before-v17')"
+        ), {"company_id": company_id})
+        connection.execute(text(
+            "INSERT INTO company_table_template_version "
+            "(template_id,version_number,version_label,status,source_workbook_sha256,"
+            "template_sha256,template_schema_version,created_at,created_by) "
+            "VALUES ('clean-lineage-template',1,'1','DRAFT',:source,:template,1,"
+            "'2026-01-01 00:00:00','lineage-test')"
+        ), {"source": "a" * 64, "template": "b" * 64})
+        connection.exec_driver_sql(
+            "CREATE INDEX ix_clean_lineage_template_created_by "
+            "ON company_table_template(created_by)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE clean_lineage_template_audit (template_id TEXT NOT NULL)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER trg_clean_lineage_template_audit "
+            "AFTER UPDATE OF created_by ON company_table_template "
+            "BEGIN INSERT INTO clean_lineage_template_audit(template_id) "
+            "VALUES (NEW.template_id); END"
+        )
+
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
+    runner = MigrationRunner(engine)
+    assert runner.upgrade() == 19
+    assert runner.upgrade() == 19
+
+    with engine.begin() as connection:
+        connection.execute(text(
+            "UPDATE company_table_template SET created_by='after-v17' "
+            "WHERE template_id='clean-lineage-template'"
+        ))
+        root = connection.execute(text(
+            "SELECT scope_type,company_id,industry_code,report_type_id,created_by "
+            "FROM company_table_template WHERE template_id='clean-lineage-template'"
+        )).one()
+        version_count = connection.execute(text(
+            "SELECT COUNT(*) FROM company_table_template_version "
+            "WHERE template_id='clean-lineage-template' AND version_number=1"
+        )).scalar_one()
+        audit = connection.execute(text(
+            "SELECT template_id FROM clean_lineage_template_audit"
+        )).scalars().all()
+        index_names = {
+            item["name"] for item in inspect(connection).get_indexes("company_table_template")
+        }
+        ledger = connection.execute(text(
+            "SELECT version,name FROM schema_migrations ORDER BY version"
+        )).all()
+        fk_violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+        tables = set(inspect(connection).get_table_names())
+
+    assert tuple(root) == (
+        "COMPANY", company_id, None, "PERIODIC_FINANCIAL", "after-v17"
+    )
+    assert version_count == 1
+    assert audit == ["clean-lineage-template"]
+    assert "ix_clean_lineage_template_created_by" in index_names
+    assert ledger == [(m.version, m.name) for m in migrations]
+    assert not ({"forecast_versions", "forecast_input_refs"} & tables)
+    assert fk_violations == []
+    engine.dispose()
+
