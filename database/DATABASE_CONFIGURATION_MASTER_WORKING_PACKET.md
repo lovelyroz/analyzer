@@ -7621,3 +7621,10 @@ The test file is committed and exact-content verified at commit `3b2967e5e52705c
 ```
 
 No operational database migration or write was performed. Task 012 remains PARTIAL pending owner verification and any remaining formal exit criteria.
+
+
+### Task 012 — owner run exposed and corrected a test expectation (2026-12-16)
+
+Owner run of the new clean-lineage Migration 17 test: **1 failed, 28 deselected in 35.88s**. The failure was the assertion on the original template row's `created_by`: the fixture's `AFTER INSERT` audit trigger is exercised by inserting a second row, while the original row is not updated. Its expected preserved value is therefore `before-v17`, not `after-v17`.
+
+Corrected that test assertion. Commit `c83e8a9c6ead062fc73f5f8c40f07c328a46b81c`; refetched and exact-content verified. This is a test-fixture expectation correction; it does not establish a migration defect or a passing rerun. Owner rerun remains pending; Task 012 PARTIAL, W4 OPEN.
