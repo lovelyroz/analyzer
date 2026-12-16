@@ -230,3 +230,16 @@ Owner executed the new clean-lineage Migration 17 test. Result: **1 failed, 28 d
 Cause: the fixture creates an `AFTER INSERT` custom audit trigger and inserts a *second* template row to prove the trigger survived and remains active. The original seeded row is intentionally not updated, so its `created_by` must remain `before-v17`; the assertion incorrectly expected `after-v17`. This was a test expectation defect, not evidence of a migration failure.
 
 Corrected the assertion to expect the original row's preserved value `before-v17`. Source commit `c83e8a9c6ead062fc73f5f8c40f07c328a46b81c`; refetched and exact-content verified. **The corrected test has not yet been rerun by the owner.** Task 012 remains PARTIAL and W4 OPEN until rerun passes.
+
+
+### Task 012 — corrected clean-lineage Migration 17 regression passed (2026-12-16)
+
+Owner reran the corrected test:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src\tests\test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects
+```
+
+Result: **1 passed, 28 deselected in 40.15s**. This verifies the actual disposable clean v16→v19 path with a pre-existing company-scoped template root and linked version, caller-created index and INSERT trigger, trigger behavior after rebuild, idempotent second upgrade, exact migration ledger, no Forecast output tables, and no FK violations, as asserted by the test. It does not constitute a migration of the configured operational database or prove untested deployment-specific conditions.
+
+The previously recorded initial failure was an incorrect test expectation and is superseded by this passing corrected run. Task 012 still requires reconciliation against its complete formal exit criteria; W4 remains OPEN until all criteria and owner-only gates are satisfied.
