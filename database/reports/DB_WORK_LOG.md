@@ -1799,3 +1799,13 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - Combined result: **9 passed, 0 failed**. This verifies the focused safety utility tests and the clean-lineage candidate rehearsal test cases, including source immutability and fail-closed lineage/destination checks.
 - Not yet verified: historical-v9 v13→v20 candidate rehearsal; end-to-end disposable restore/recovery drill; operational rollout authorization. No operational database was opened, backed up, restored, or migrated.
 - **Status:** Task 012 PARTIAL; W4 OPEN.
+
+
+## DB-WL-107 — Restore rollback path and exact-hash hardening (2026-12-16)
+
+- Source review found that pre-existing `.failed-restore` or `.rollback.tmp` artifacts should stop restore before any target replacement. Added preflight refusal for both paths.
+- Strengthened rollback acceptance: after restoring the pre-restore safety copy, verify the target against that safety copy's exact SHA-256, not integrity alone.
+- Added parameterized regression coverage for both artifact collisions and an exact-hash assertion in the injected post-replacement failure test.
+- Source commit `89e5aa2a8bb282da93a7c7f3e31ff62856b24b24`; test commit `be2f3e945d20d5634cf1a92a106c12a0311f33f8`; both refetched and exact-content verified.
+- Owner rerun of `test_sqlite_migration_safety.py` is pending. The prior 6-pass result predates this hardening.
+- No operational DB access, backup, restore, or migration. Task 012 PARTIAL; W4 OPEN.
