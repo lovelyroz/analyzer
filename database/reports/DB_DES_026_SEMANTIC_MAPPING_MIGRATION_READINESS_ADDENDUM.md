@@ -240,3 +240,21 @@ For every rebuild, acceptance includes exact row/key equality, preserved data/de
 - Task 033 remains 6/8 (75%); weighted Database progress remains 65%. This design work closes no operational Workbook acceptance criterion.
 - Stage 7 remains outside this work and is assigned to the local agent.
 - Next Database step: produce a final implementation-ready technical package from this addendum: exact trigger SQL manifest and source-level schema inventory, then estimate the minimal ORM/migration change set. Do not implement without separate authorization.
+
+
+## 10. Current-source reconciliation — 2026-12-16
+
+The original §2.1 terminal versions are superseded by the current migration runner:
+
+| Lineage | Current terminal state | First new physical version |
+|---|---|---:|
+| Clean-install | 19 — `nullable_check_integrity_guards` | 20 |
+| Historical-v9 recovery | 20 — `nullable_check_integrity_guards_after_legacy_v9` | 21 |
+
+The stable logical migration identity must still be shared across the two lineages, with exact branch-specific physical version/name mappings. Do not renumber or rewrite any historical migration.
+
+The original §8 trigger-inventory gate must also include the terminal nullable-integrity guard set now present in clean v19 / historical-v9 v20: twelve INSERT/UPDATE triggers covering six nullable-CHECK invariants. The forecast-output-removal migration immediately before it (clean v18 / historical-v9 v19) creates no triggers. The full current source-level trigger families and ORM inventory are recorded in `DB_DES_027_CURRENT_SCHEMA_AND_TRIGGER_SOURCE_AUDIT.md`.
+
+A current source review confirms that the proposed full-history exact-prefix validator and same-transaction DDL/history recording are not yet implemented in `MigrationRunner.upgrade()`. These remain mandatory pre-execution work, not capabilities to assume. The current runner checks the v9 discriminator and present post-v9 names, but does not prove a contiguous full prefix; it applies the migration and records its ledger row separately.
+
+This addendum updates the migration-number and trigger-inventory baseline only. It does not remove the separate implementation authorization gate, and it does not authorize any migration, operational DB access, ORM/code change, trigger edit, seed, approval, or backfill.
