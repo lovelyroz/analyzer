@@ -586,3 +586,15 @@ Task 012 remains PARTIAL; W4 OPEN. No operational database migration or write wa
 - [ ] Obtain explicit owner approval for rollout boundary and reconcile original Task 012 ACs.
 
 The isolated cross-lineage test-coverage gap is closed. Task 012 remains PARTIAL; W4 remains OPEN.
+
+
+## W4 Task 012 — operational migration and recovery protocol design (2026-12-16)
+
+- [x] Review `MigrationRunner.upgrade()` transaction boundary and record the apply/ledger split-transaction interruption risk.
+- [x] Draft target freeze, writer quiescence, immutable SQLite backup, read-only backup verification, disposable candidate rehearsal, explicit owner approval, post-migration checks, and atomic whole-file rollback sequence.
+- [x] Reconcile the 2026-12-01 historical-v9 v1–v13 recovery scripts as precedent only; they are pinned to old hashes/candidate and are not reusable v20 rollout tools.
+- [ ] Implement/review a lineage-aware guarded v19/v20 rollout and restore invocation with explicit target path.
+- [ ] Owner-run disposable backup/restore failure drill; verify hash, ledger, data snapshot, integrity and FK recovery.
+- [ ] Owner approval of exact target, backup, rehearsal report, maintenance window and rollback operator before any operational migration.
+
+Protocol design is recorded in WAVE_W4_REPORT.md and Master Packet. No backup, restore drill, or operational migration was executed. Task 012 remains PARTIAL; W4 OPEN; acceptance NOT BASELINED.
