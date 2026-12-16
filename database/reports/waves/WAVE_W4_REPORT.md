@@ -342,3 +342,18 @@ No operational database was opened, backed up, restored, or migrated. Task 012 r
 ### Owner verification — hardened SQLite restore safety module (2026-12-16)
 
 Owner reran `src/tests/test_sqlite_migration_safety.py` after the restore-path collision preflight and exact safety-copy hash verification changes. Result: **8 passed in 10.44s**. This verifies the hardened focused safety module, including the newly added rollback artifact collision cases and exact-hash rollback assertion. It remains a unit-test result, not an end-to-end operational recovery drill. Historical-v9 v13→v20 candidate rehearsal and the separate disposable restore/recovery drill remain open. No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
+
+
+## W4 / Task 012 — Historical-v9 candidate rehearsal lineage correction (2026-12-16)
+
+A source review before owner execution found that the candidate rehearsal validator compared a full source ledger (v1 onward) against a historical-v9 migration sequence that intentionally contains only v10–v20. This would reject a valid historical-v9 v13 source. Corrected `_migration_sequence("historical-v9")` to construct the complete expected ledger: clean v1–v8 prefix, the exact historical v9 marker `codal_excel_source_metadata`, then the historical-v9 v10–v20 continuation.
+
+Added `test_historical_v9_v13_source_rehearses_forward_to_v20_on_candidate`. It builds a disposable v8 baseline, adds the historical-v9 marker and source metadata columns, advances through historical-v9 v13, then calls the rehearsal utility with a separate candidate path. Assertions cover exact v13 source prefix, exact v20 final ledger, byte-for-byte source immutability, sentinel preservation, and retention of historical source metadata columns.
+
+- Script commit: `853ffe6272b7eca81065de2401d12c32677624f3`.
+- Test initial commit: `3e886bc44c3b9e2aa7cd584d75409d17529c4f10`; engine-disposal cleanup commit: `89ad6192bfeec297020e6c961c311a9847883b51`.
+- Script and test were refetched and exact-content verified.
+- Owner verification pending. Run:
+  `\.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_historical_candidate src\tests\test_rehearse_sqlite_migration_candidate.py -k historical_v9_v13_source_rehearses_forward_to_v20_on_candidate`
+
+The prior **3 passed** candidate-module result predates this fix and does not verify historical-v9 rehearsal. No operational application DB was opened, copied, migrated, or modified. Task 012 remains PARTIAL; W4 OPEN.
