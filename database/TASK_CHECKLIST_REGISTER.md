@@ -637,3 +637,13 @@ No operational database was accessed or changed. Task 012 remains PARTIAL; W4 OP
 - [ ] Obtain explicit operational authorization before any application DB operation.
 
 No operational database was accessed or changed. Task 012 remains PARTIAL; W4 OPEN.
+
+
+## Task 012 — restore rollback hardening (2026-12-16)
+
+- [x] Refuse restore before target replacement when `.failed-restore` or `.rollback.tmp` evidence paths already exist.
+- [x] Verify rollback target against the exact SHA-256 of the pre-restore safety copy.
+- [x] Add collision and exact-hash rollback regression coverage; source/test commits recorded in W4 report and DB-WL-107.
+- [ ] Owner reruns `test_sqlite_migration_safety.py` against the hardened implementation. Earlier 6-pass result predates these changes.
+
+Task 012 remains PARTIAL; W4 OPEN. No operational database operation was performed.
