@@ -7606,3 +7606,18 @@ Result: **3 passed, 17 deselected in 42.87s**. The selected disposable-SQLite re
 Owner confirms the application has **one database only** and the main application will **not** be used for development. The previously inventoried configured target is the sole application database in the declared scope; development/test migration checks use isolated disposable fixtures, not a second application development database. The read-only inventory remains evidence about the configured local file; it does not independently observe a live process connection.
 
 Task 005's target-count/scope question is resolved for the declared application scope, with the live-process connection-identity caveat retained. In the sole inventoried application database, `forecast_versions` and `forecast_input_refs` are absent; therefore that target contains no Forecast output rows. The historical-v9 disposable regression verifies the drop path when those tables and linked input rows are present. Task 012 remains PARTIAL pending any broader full-lineage rehearsal criteria not covered by the three selected tests. W4 remains OPEN; no operational migration or write was performed.
+
+
+## W4 Task 012 — clean-lineage data-backed Migration 17 boundary test added (2026-12-16)
+
+Review found that existing evidence split the clean-lineage fresh-install completion, clean v17→v19 Forecast/sentinel test, and helper-level custom-schema rebuild test across separate fixtures. It did not yet exercise the actual clean Migration 17 boundary with pre-existing legacy root/version data and caller-created schema objects in one forward path.
+
+Added `test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects` in `src/tests/test_template_catalog_repository.py`. The test pauses a disposable clean database at v16, seeds a BANK company, legacy company-scoped template and linked version, attaches a custom index and INSERT audit trigger, then resumes the real clean lineage through v19 twice. Assertions cover root identity/scope conversion, linked version preservation, custom index/trigger retention and trigger behavior, exact v1–v19 ledger, Forecast output table absence, and an empty foreign-key check.
+
+The test file is committed and exact-content verified at commit `3b2967e5e52705c1513fc094a11fb207be3b9eaf`. Owner execution remains pending:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src\tests\test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects
+```
+
+No operational database migration or write was performed. Task 012 remains PARTIAL pending owner verification and any remaining formal exit criteria.
