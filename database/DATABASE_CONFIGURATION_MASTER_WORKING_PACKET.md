@@ -7752,3 +7752,12 @@ Added `test_historical_v9_v13_source_rehearses_forward_to_v20_on_candidate`. It 
   `\.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_historical_candidate src\tests\test_rehearse_sqlite_migration_candidate.py -k historical_v9_v13_source_rehearses_forward_to_v20_on_candidate`
 
 The prior **3 passed** candidate-module result predates this fix and does not verify historical-v9 rehearsal. No operational application DB was opened, copied, migrated, or modified. Task 012 remains PARTIAL; W4 OPEN.
+
+## W4 / Task 012 — Historical-v9 v13→v20 candidate rehearsal owner verification (2026-12-16)
+
+Owner ran:
+`\.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_historical_candidate src\tests\test_rehearse_sqlite_migration_candidate.py -k historical_v9_v13_source_rehearses_forward_to_v20_on_candidate`
+
+Result: **1 passed, 3 deselected in 41.41s**.
+
+This verifies the newly added disposable historical-v9 v13→v20 candidate rehearsal regression: exact v13 source prefix accepted, candidate reaches the exact historical-v9 v20 ledger, source bytes remain unchanged, and the sentinel plus legacy source metadata columns survive. This is focused regression evidence, not an operational DB migration or a completed restore/recovery drill. Task 012 remains PARTIAL; W4 OPEN.
