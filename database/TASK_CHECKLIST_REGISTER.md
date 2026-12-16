@@ -688,3 +688,15 @@ Task 012 remains PARTIAL; W4 OPEN. No operational application database was migra
 - [ ] Complete separate owner-controlled operational readiness and authorization gates before any application DB operation.
 
 Task 012 remains PARTIAL; W4 OPEN. No operational application database was backed up, restored or migrated.
+
+### Recovery-drill test correction after owner run (2026-12-16)
+
+Owner ran the full SQLite safety module and reported **8 passed, 1 failed in 12.42s**. The sole failure was in the new disposable recovery-drill test: it compared the online-Backup-API safety-copy file hash with the original target file hash. That byte-for-byte equality is not a valid expectation because SQLite backup can produce a logically equivalent database file with different physical bytes. The restore implementation itself completed; the failing assertion was the test's hash assumption.
+
+Corrected the test to compare the safety-copy hash with the safety_copy_sha256 returned by restore_database, then independently verify the safety-copy's pre-restore payload and migration ledger. Removed the now-obsolete original-target hash snapshot. Test commit: 036fd5f56f00e747831fdef30b52d8de69de55b2; cleanup commit: 102381897b71e9fea6a2db46bcb80baa0aaa3ee6. The updated test file was refetched and exact-content verified after both commits. Owner rerun is pending:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_recovery_drill src\tests\test_sqlite_migration_safety.py
+```
+
+No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
