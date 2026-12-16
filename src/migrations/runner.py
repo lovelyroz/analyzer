@@ -1571,6 +1571,11 @@ def _validate_migration_history_prefix(engine: Engine, *, current_version: int, 
     for version, name in rows:
         version = int(version)
         if version == 1 and name == "legacy_baseline":
+            if not _baseline_exists(engine):
+                raise RuntimeError(
+                    "MIGRATION_HISTORY_NOT_EXACT_PREFIX: legacy_baseline has no matching "
+                    "pre-existing schema; refusing to apply any migration."
+                )
             continue
         if expected_names.get(version) != name:
             raise RuntimeError(
