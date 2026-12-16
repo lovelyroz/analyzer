@@ -1677,3 +1677,7 @@
 - **Evidence:** Strengthened historical-v9 continuation through v20 passed with actual Forecast output tables/input reference present before the v19 removal and unrelated sentinel data retained; selected clean-lineage checks also passed.
 - **Boundary:** Disposable SQLite regression tests only. No claim of live operational DB identity, other-environment parity, or rollout authorization.
 - **Status:** W4 OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
+
+
+## DB-WL-090 — Migration 19/20 nullable guard collision hardening (2026-12-16)
+Reviewed the nullable guard helper, used as clean Migration 19 and historical-v9 Migration 20. It has no table rebuild; it preflights schema and six invalid legacy data predicates, then installs 12 triggers transactionally. Identified IF NOT EXISTS name-collision fail-open risk. Changed helper to validate existing reserved trigger SQL against exact expected DDL, fail closed before partial installation on mismatch, and retain idempotent acceptance of exact existing guards. Added a collision regression test. Commits: 0efc97535cb11da21deaf7e11f5d09ba7866d991 and e3dfcbdd8dc3ad0c9ed1b1cb2969d69f2e035464. Awaiting owner-run tests; no test execution or operational DB migration by assistant.
