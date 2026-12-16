@@ -16,6 +16,7 @@ import sys
 from sqlalchemy import create_engine
 
 from src.migrations.runner import (
+    Migration,
     MigrationRunner,
     _legacy_v9_recovery_migration_list,
     _migration_list,
@@ -35,7 +36,15 @@ def _migration_sequence(lineage: str):
     if lineage == "clean":
         return tuple(_migration_list())
     if lineage == "historical-v9":
-        return tuple(_legacy_v9_recovery_migration_list())
+        # The recovery list intentionally contains only v10-v20. Source
+        # validation needs the complete historical ledger prefix v1-v9 too.
+        clean_prefix = tuple(_migration_list())[:8]
+        legacy_v9_marker = Migration(
+            9, "codal_excel_source_metadata", lambda _engine: None
+        )
+        return clean_prefix + (legacy_v9_marker,) + tuple(
+            _legacy_v9_recovery_migration_list()
+        )
     raise RehearsalStop(f"Unsupported lineage: {lineage}")
 
 
