@@ -507,3 +507,16 @@ W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
 - [x] Owner: filtered historical-v9/Stage1 lineage run — 1 passed, 19 deselected (61.58s); selected test was historical-v9 continuation.
 - [ ] Do not infer full clean/historical lineage coverage from the filtered run; retain earlier selected clean-lineage evidence separately.
 - Status: nullable guard implementation/regression owner-verified; W4 remains OPEN/PARTIAL because Tasks 005/011/012 and remaining evidence are outstanding.
+
+
+## W4 — Task 005 read-only inventory inspector correction (2026-12-16)
+
+- [x] Identify and correct clean-only migration-name checks that generated false positives for historical-v9 lineage.
+- [x] Add full known clean v9–v19 and historical-v9 v9–v20 name maps with fail-unknown classification for absent/ambiguous/unrecognized v9 history.
+- [x] Add regression tests for clean, historical-v9, and unknown/ambiguous lineage classification.
+- [x] Refetch and exact-content verify the inspector and test files.
+- [ ] Owner runs the focused inspector tests.
+- [ ] Owner reruns the read-only inventory and supplies its output for the configured local database.
+- [ ] Establish actual live application connection identity and inventory every deployment/environment target; static `DATABASE_URL` inspection alone is insufficient.
+
+Source commit: `793247f468f508f10eceaf3d5e89451fc259d0de`; test commit: `2d654c9a000660a6f0cc837d5441dae10ec2e440`. No database access or migration was performed by the assistant. Task 005 remains PARTIAL; W4 OPEN; Tasks 011/012 PARTIAL; acceptance NOT BASELINED.
