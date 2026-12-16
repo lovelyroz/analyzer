@@ -1742,3 +1742,11 @@ Scope reconciliation: Task 005's database-count question is resolved, retaining 
 Owner ran the new Task 012 clean-lineage Migration 17 regression: **1 failed, 28 deselected in 35.88s**. The failing assertion expected the original root row's `created_by` to change to `after-v17`, but the fixture exercises an `AFTER INSERT` audit trigger by inserting a separate second row. The original row is not updated and must retain `before-v17`.
 
 Corrected the expected value to `before-v17`; commit `c83e8a9c6ead062fc73f5f8c40f07c328a46b81c`, refetched and exact-content verified. Corrected test rerun pending. No claim of pass and no operational database migration.
+
+
+## DB-WL-101 — Corrected clean-lineage Migration 17 regression passed (2026-12-16)
+
+Owner reran the corrected test:
+`pytest -q --basetemp .pytest_w4_clean_lineage_rebuild src/tests/test_template_catalog_repository.py -k clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects`
+
+Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual disposable clean v16→v19 path with existing template root/version data, custom index and INSERT trigger preservation and behavior, idempotent repeat upgrade, exact ledger, Forecast output table absence, and empty FK check. The earlier failed run was due to an incorrect assertion expectation and is superseded by this passing corrected run. No operational database migration was run. Task 012 remains PARTIAL pending complete AC reconciliation; W4 OPEN.
