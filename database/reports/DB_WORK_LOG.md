@@ -1788,5 +1788,14 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - Added `src/tests/test_rehearse_sqlite_migration_candidate.py`: clean v19 no-op rehearsal and source immutability; wrong-lineage refusal before candidate creation; existing-candidate refusal.
 - Script commit `db700ce2c2620d7a7afe298b65f725a6502216cf`; test commit `60c9aed9a951d3e9c6ebd460058bae7e166ef2c2`; both fetched and exact-content verified.
 - Safety utility connection-close correction commit `9212598715b9913c61fe8d15c7751d762e07043f`, fetched and exact-content verified.
-- Owner verification pending: run `test_sqlite_migration_safety.py` and `test_rehearse_sqlite_migration_candidate.py` in separate PowerShell commands with dedicated basetemp paths. Historical-v9 candidate rehearsal is not yet verified.
+- **Owner verification:** `test_sqlite_migration_safety.py` **6 passed in 5.87s**; `test_rehearse_sqlite_migration_candidate.py` **3 passed in 113.46s**. Historical-v9 candidate rehearsal is not yet verified.
 - No tests run by assistant; no operational DB access, backup, restore, or migration. Task 012 PARTIAL; W4 OPEN.
+
+
+## DB-WL-106 — Owner verification of SQLite safety and candidate rehearsal tools (2026-12-16)
+
+- Owner ran `src/tests/test_sqlite_migration_safety.py`: **6 passed in 5.87s**.
+- Owner ran `src/tests/test_rehearse_sqlite_migration_candidate.py`: **3 passed in 113.46s**.
+- Combined result: **9 passed, 0 failed**. This verifies the focused safety utility tests and the clean-lineage candidate rehearsal test cases, including source immutability and fail-closed lineage/destination checks.
+- Not yet verified: historical-v9 v13→v20 candidate rehearsal; end-to-end disposable restore/recovery drill; operational rollout authorization. No operational database was opened, backed up, restored, or migrated.
+- **Status:** Task 012 PARTIAL; W4 OPEN.
