@@ -7721,3 +7721,14 @@ Owner ran the two focused modules separately:
 - `src/tests/test_rehearse_sqlite_migration_candidate.py`: **3 passed in 113.46s**.
 
 Total: **9 passed, 0 failed**. This verifies the focused backup/restore safety behaviors and the clean-lineage candidate rehearsal, source immutability, wrong-lineage refusal, and destination-collision cases covered by those modules. It does **not** yet verify a historical-v9 v13→v20 candidate rehearsal or the full disposable restore/recovery drill. No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 remains OPEN.
+
+
+### Restore-path collision and rollback verification hardening (2026-12-16)
+
+A further source review identified two fail-closed improvements to the reusable restore utility. It now preflights both the `.failed-restore` evidence path and `.rollback.tmp` staging path before touching the target, refusing to proceed if either already exists. If post-replacement verification fails and rollback is attempted, the restored target must now match the exact SHA-256 of the verified pre-restore safety copy, not merely pass SQLite integrity checks. Added regression coverage for both pre-existing path collisions and byte-identical rollback verification.
+
+- Source: `src/scripts/sqlite_migration_safety.py`, commit `89e5aa2a8bb282da93a7c7f3e31ff62856b24b24`.
+- Tests: `src/tests/test_sqlite_migration_safety.py`, commit `be2f3e945d20d5634cf1a92a106c12a0311f33f8`.
+- Both files were refetched and exact-content verified. Owner rerun of the safety module is pending; the prior **6 passed** result predates these changes and does not verify them.
+
+No operational database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
