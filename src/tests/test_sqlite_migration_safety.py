@@ -195,7 +195,6 @@ def test_disposable_backup_mutate_restore_recovery_drill_verifies_exact_state(tm
     assert backup_report["ledger"] == source_report["ledger"]
 
     make_db(target, "pre-restore-target")
-    target_hash_before = safety.sha256_file(target)
     result = safety.restore_database(
         backup,
         target,
