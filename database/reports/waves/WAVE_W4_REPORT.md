@@ -388,3 +388,10 @@ Corrected the test to compare the safety-copy hash with the safety_copy_sha256 r
 ```
 
 No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN.
+
+
+### Owner verification — disposable SQLite backup/restore recovery drill (2026-12-16)
+
+Owner reran the full safety module after correcting the recovery-drill test's invalid file-hash assumption. Result: **9 passed in 12.39s**. This includes the disposable backup→restore drill, source immutability, hash-pinned restored target, safety-copy verification, migration-ledger and row-level data checks, SQLite integrity/FK checks, plus the prior backup/restore refusal and rollback regressions. The safety copy is validated against the SHA-256 returned by its own SQLite Backup API operation and its pre-restore payload/ledger are independently asserted; physical byte identity with the original target is not assumed.
+
+This closes the owner-run disposable recovery-drill test gate. It does not constitute a recovery drill against the application database, live-writer quiescence proof, or operational migration authorization. No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN pending remaining task acceptance criteria and explicit owner-only operational decisions.
