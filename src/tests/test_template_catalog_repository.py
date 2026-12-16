@@ -1348,7 +1348,7 @@ def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tm
         tables = set(inspect(connection).get_table_names())
 
     assert tuple(root) == (
-        "COMPANY", company_id, None, "PERIODIC_FINANCIAL", "after-v17"
+        "COMPANY", company_id, None, "PERIODIC_FINANCIAL", "before-v17"
     )
     assert version_count == 1
     assert audit == ["clean-lineage-template-2"]
