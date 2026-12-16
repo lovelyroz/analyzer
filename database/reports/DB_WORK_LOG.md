@@ -1834,3 +1834,11 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - Verified assertions cover historical-v9 v13 source acceptance, v20 final ledger, byte-for-byte source immutability, sentinel preservation, and legacy source metadata column preservation.
 - This is disposable candidate regression evidence only. No operational DB migration or restore/recovery drill occurred.
 - Task 012 remains PARTIAL; W4 OPEN.
+
+
+## DB-WL-111 — Disposable SQLite backup/restore recovery drill regression added (2026-12-16)
+
+- Added an end-to-end disposable test that creates a v13 historical-v9 source with FK-linked data, creates a SQLite online backup, restores it over a separate disposable target with a different state, and verifies source immutability, exact backup/restored hash, safety-copy retention, exact ledger, row-level data, integrity and FK checks.
+- Test commits: `6aa3c8bfd71b41a977adebfceb934914301aae45` and assertion correction `69e1c0cfc627db77eac81c66b293d35380448e06`. Refetched test file contains corrected assertions.
+- Owner must run full `src/tests/test_sqlite_migration_safety.py`; previous 8-pass run predates this test.
+- No operational DB was backed up, restored, or migrated. Task 012 PARTIAL; W4 OPEN.
