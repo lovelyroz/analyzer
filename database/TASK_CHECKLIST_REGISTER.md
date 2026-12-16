@@ -460,3 +460,13 @@ W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
 - [ ] Owner runs the rollback regression together with the previously passing preservation regression.
 
 Test commit: `ab542ce129259b5dcd7ea063b8af66b24c010765`. W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
+
+## W4 owner verification — atomic template rebuild rollback (2026-12-16)
+
+- [x] Owner ran both focused rebuild regressions together: **2 passed / 26 deselected in 77.35s**.
+- [x] Preservation regression passed for the targeted legacy-root rebuild scenario.
+- [x] Injected custom-trigger-restore failure regression passed, including rollback assertions for original schema/data, trigger, temporary-table cleanup, and FK pragma restoration.
+- [ ] Complete isolated clean v14–v19 and historical-v9 v14–v20 migration rehearsals.
+- [ ] Complete installed-environment/connection identity and remaining rollout evidence.
+
+This closes the owner-run verification item for the two focused regressions only. W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
