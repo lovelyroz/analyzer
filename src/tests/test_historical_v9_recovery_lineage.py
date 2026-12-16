@@ -230,3 +230,63 @@ def test_template_catalog_preflight_rolls_back_unsupported_report_type(tmp_path,
     assert MigrationRunner(engine).current_version() == 12
     assert "canonical_report_types" not in inspect(engine).get_table_names()
     engine.dispose()
+
+
+def test_clean_lineage_rejects_missing_intermediate_migration_before_applying(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'clean_gap.sqlite'}")
+    runner = MigrationRunner(engine)
+    assert runner.upgrade() == 19
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM schema_migrations WHERE version=7"))
+
+    with pytest.raises(RuntimeError, match="MIGRATION_HISTORY_NOT_EXACT_PREFIX"):
+        runner.upgrade()
+
+    with engine.connect() as connection:
+        versions = connection.execute(text(
+            "SELECT version FROM schema_migrations ORDER BY version"
+        )).scalars().all()
+    assert versions == [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]
+    engine.dispose()
+
+
+def test_historical_v9_lineage_rejects_pre_v9_gap_before_applying(tmp_path, monkeypatch):
+    engine = create_engine(f"sqlite:///{tmp_path / 'historical_v9_gap.sqlite'}")
+    clean_migrations = tuple(migration_runner._migration_list())
+    legacy_migrations = tuple(migration_runner._legacy_v9_recovery_migration_list())
+    monkeypatch.setattr(
+        migration_runner, "_migration_list", lambda: clean_migrations[:8]
+    )
+    assert MigrationRunner(engine).upgrade() == 8
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (9,'codal_excel_source_metadata','2026-12-16 00:00:00')"
+        ))
+
+    monkeypatch.setattr(
+        migration_runner, "_migration_list", lambda: clean_migrations
+    )
+    monkeypatch.setattr(
+        migration_runner, "_legacy_v9_recovery_migration_list",
+        lambda: legacy_migrations[:5],
+    )
+    assert MigrationRunner(engine).upgrade() == 14
+
+    with engine.begin() as connection:
+        connection.execute(text("DELETE FROM schema_migrations WHERE version=4"))
+    monkeypatch.setattr(
+        migration_runner, "_legacy_v9_recovery_migration_list",
+        lambda: legacy_migrations,
+    )
+    with pytest.raises(RuntimeError, match="MIGRATION_HISTORY_NOT_EXACT_PREFIX"):
+        MigrationRunner(engine).upgrade()
+
+    with engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT MAX(version) FROM schema_migrations"
+        )).scalar_one() == 14
+        assert connection.execute(text(
+            "SELECT COUNT(*) FROM schema_migrations WHERE version=4"
+        )).scalar_one() == 0
+    engine.dispose()
