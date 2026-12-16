@@ -523,3 +523,43 @@ def test_f02_valid_controls_are_accepted_on_full_supported_schemas(
 ):
     with f02_lineage_engine.begin() as connection:
         connection.exec_driver_sql(valid_sql)
+
+
+
+def test_nullable_integrity_preflight_rejects_conflicting_reserved_trigger_without_partial_install(
+    tmp_path,
+):
+    engine = create_engine(f"sqlite:///{tmp_path / 'trigger_collision.sqlite'}")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE canonical_financial_periods "
+            "(id INTEGER PRIMARY KEY, temporal_type TEXT, months_length INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE canonical_financial_facts "
+            "(id INTEGER PRIMARY KEY, temporal_type TEXT, duration_basis TEXT, "
+            "value_state TEXT, value_integer INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE company_table_template "
+            "(template_id TEXT PRIMARY KEY, scope_type TEXT, industry_code TEXT)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE company_table_template_version "
+            "(id INTEGER PRIMARY KEY, status TEXT, approved_by TEXT, retired_by TEXT)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER trg_f02_instant_months_length_insert "
+            "BEFORE INSERT ON canonical_financial_periods "
+            "BEGIN SELECT RAISE(ABORT, 'UNRELATED_TRIGGER'); END"
+        )
+
+    with pytest.raises(RuntimeError, match="conflicting reserved trigger trg_f02_instant_months_length_insert"):
+        migration_runner._apply_nullable_integrity_guards(engine)
+
+    with engine.connect() as connection:
+        triggers = set(connection.execute(text(
+            "SELECT name FROM sqlite_master WHERE type='trigger'"
+        )).scalars())
+        assert triggers == {"trg_f02_instant_months_length_insert"}
+    engine.dispose()
