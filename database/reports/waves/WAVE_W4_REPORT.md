@@ -141,3 +141,12 @@ Extended `test_historical_v9_metadata_lineage_continues_forward_without_losing_c
 ## W4 owner verification — lineage rehearsal partitions (2026-12-16)
 
 Owner ran the selected historical-v9 and clean-lineage migration rehearsal tests together with the stage1 integrity module: **3 passed / 17 deselected in 22.79s**. The three selected tests passed, including the strengthened historical-v9 v18→v20 rehearsal with actual Forecast output rows and unrelated sentinel preservation, plus the selected clean-lineage checks. This is focused disposable-database evidence; it does not establish live installed-schema/connection identity, all production environments, or rollout authorization. W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
+
+
+### Migration 19/20 — nullable integrity guard review (2026-12-16)
+- Reviewed clean-install Migration 19 and historical-v9 Migration 20: both call the same nullable guard helper; it performs schema/column checks and all six existing-data preflights before installing 12 INSERT/UPDATE triggers inside one SQLite transaction. No table rebuild occurs, so pre-existing indexes, unrelated triggers, foreign keys, and row data are not rewritten by this migration.
+- Found a concrete fail-open case: CREATE TRIGGER IF NOT EXISTS silently accepted a pre-existing trigger that occupied a migration-reserved name but had different SQL. That could leave required guards absent while migration was recorded successful.
+- Hardened src/migrations/runner.py: generate expected DDL for all 12 guards; compare any pre-existing reserved-name trigger against expected SQL in the same transaction; reject mismatches before installing missing guards; accept exact existing guards for idempotent reruns; create only missing guards.
+- Added test_nullable_integrity_preflight_rejects_conflicting_reserved_trigger_without_partial_install in src/tests/test_schema_integrity_parity.py.
+- Source commits: runner 0efc97535cb11da21deaf7e11f5d09ba7866d991; regression test e3dfcbdd8dc3ad0c9ed1b1cb2969d69f2e035464. Both files refetched and exact content verified.
+- Owner verification pending. No pytest was run by the assistant; no operational database was opened or migrated. W4 remains OPEN and the task remains PARTIAL.
