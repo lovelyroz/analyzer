@@ -684,7 +684,7 @@ Task 012 remains PARTIAL; W4 OPEN. No operational application database was migra
 
 - [x] Add end-to-end disposable backup→mutate→restore test with hash, source immutability, pre-restore safety-copy, ledger, data, integrity and FK assertions.
 - [x] Refetch test source and verify corrected assertions are present.
-- [ ] Owner runs full `src/tests/test_sqlite_migration_safety.py` using the command in WAVE_W4_REPORT.md.
+- [x] Owner ran full `src/tests/test_sqlite_migration_safety.py`: **9 passed in 12.39s**; disposable backup/restore recovery-drill gate closed.
 - [ ] Complete separate owner-controlled operational readiness and authorization gates before any application DB operation.
 
 Task 012 remains PARTIAL; W4 OPEN. No operational application database was backed up, restored or migrated.
@@ -707,3 +707,14 @@ No operational application database was opened, backed up, restored, or migrated
 Owner reran the full safety module after correcting the recovery-drill test's invalid file-hash assumption. Result: **9 passed in 12.39s**. This includes the disposable backup→restore drill, source immutability, hash-pinned restored target, safety-copy verification, migration-ledger and row-level data checks, SQLite integrity/FK checks, plus the prior backup/restore refusal and rollback regressions. The safety copy is validated against the SHA-256 returned by its own SQLite Backup API operation and its pre-restore payload/ledger are independently asserted; physical byte identity with the original target is not assumed.
 
 This closes the owner-run disposable recovery-drill test gate. It does not constitute a recovery drill against the application database, live-writer quiescence proof, or operational migration authorization. No operational application database was opened, backed up, restored, or migrated. Task 012 remains PARTIAL; W4 OPEN pending remaining task acceptance criteria and explicit owner-only operational decisions.
+
+
+## W4 / W6 consolidated reconciliation — 2026-12-16
+
+- [x] W4 Task 012 disposable recovery-drill test owner result recorded: **9 passed in 12.39s**. This closes the assistant-buildable safety regression, not operational migration approval.
+- [x] W4 remaining gates explicitly separated as owner-only: live connection/deployment identity evidence (Task 005), destructive Forecast disposition approval (Task 011), and specific operational migration authorization/rollback operator (Task 012).
+- [x] W6 current-source audit completed for shared BANK catalog resolution, lifecycle approval scope, deterministic matching, adapter period groups, canonical Writer enforcement and existing fixture tests.
+- [x] W6 delivery checklist reconciled: independently executable source review is complete; no code change or extra test was justified without approved source workbook/semantic mapping.
+- [ ] W6 complete Wave Contract and close remaining ACs only after owner supplies authenticated shared-template revision/geometry, semantic Metric/Dimension approvals and independent later-period workbook evidence.
+
+W4 delivery work is complete but Wave acceptance remains OPEN / NOT BASELINED pending owner-only operational gates. W6 remains 10/15 ACs met (66.7%); Task 016 remains 4/7 and Task 033 6/8. No formal Task status or acceptance percentage was changed.
