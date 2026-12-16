@@ -7635,3 +7635,10 @@ Corrected that test assertion. Commit `c83e8a9c6ead062fc73f5f8c40f07c328a46b81c`
 Owner reran the corrected test and reported **1 passed, 28 deselected in 40.15s**. The disposable clean v16→v19 path includes a pre-existing company-scoped template root and linked version, caller-created index and INSERT trigger, post-rebuild trigger behavior, a second idempotent upgrade, exact migration ledger, Forecast output table absence, and empty FK check. The initial failure was a test expectation defect and is superseded by this passing run.
 
 This evidence does not involve the configured operational database and does not prove deployment-specific conditions outside the fixture. Task 012 remains subject to full formal exit-criteria reconciliation; W4 remains OPEN.
+
+
+### Task 012 — cross-lineage rehearsal evidence reconciled (2026-12-16)
+
+The corrected clean-lineage data-backed Migration 17 regression passed: **1 passed, 28 deselected in 40.15s**. Together with the owner-run strengthened historical-v9 continuation test (1 passed), the earlier selected clean/historical lineage run (3 passed, 17 deselected), and the post-hardening selected lineage rerun (3 passed, 17 deselected in 42.87s), the evidence now covers clean v1→v19 including a populated real Migration 17 rebuild, and historical-v9 v8→v20 including Forecast output/input rows before their controlled removal and unrelated/source-metadata sentinel preservation. Nullable guard parity and lineage tests are also recorded separately.
+
+The clean Migration 17 test-coverage gap is therefore closed. Task 012 is not closed: operational rollout/backup/rollback acceptance, owner approval boundaries, and formal original-AC reconciliation remain outstanding. All rehearsals were isolated disposable-SQLite tests; no configured application database migration or write was performed. W4 remains OPEN.
