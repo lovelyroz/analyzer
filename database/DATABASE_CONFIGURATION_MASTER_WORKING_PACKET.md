@@ -7536,3 +7536,8 @@ Owner-reported result: **16 passed / 0 failed in 1.25s** (2026-12-15). This veri
 Direct code review found that the shared BANK template root rebuild (clean v17; historical-v9 v18) could drop caller-created SQL indexes and triggers attached to `company_table_template`. `src/migrations/runner.py` now snapshots/recreates those objects, checks row count and exact template identity set after copy, verifies the rebuilt FK contract, and fails closed on unsupported legacy columns, CHECK/UNIQUE constraints, FK definitions, or reserved index-name collisions. `src/tests/test_template_catalog_repository.py` now adds a custom index and an AFTER INSERT audit trigger before the rebuild, then checks index retention and trigger behavior after it.
 
 Runner cumulative code commit: `7f4de583df20aada2fe1e2e1cdace156a57a0789`; regression-test commit: `7a438d703077b270aea91e78b0b7cc7749b0ad93`. The updated files were refetched and exact-content verified. Owner test execution is pending; no passing result is claimed. This is not a migration rehearsal or operational DB action. W4 remains OPEN; Tasks 005/011/012 remain PARTIAL; acceptance NOT BASELINED.
+
+
+## 9.238 — W4 owner verification: template rebuild preservation regression (2026-12-16)
+
+Owner-reported focused test result for `test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk` in `src/tests/test_template_catalog_repository.py`: **1 passed / 26 deselected in 35.41s**. This verifies the targeted custom-index/custom-trigger preservation and retained version/FK behavior asserted by that test. It is not a complete clean/historical-v9 migration rehearsal and does not prove operational DB safety. W4 remains OPEN; Tasks 005/011/012 PARTIAL; acceptance NOT BASELINED.
