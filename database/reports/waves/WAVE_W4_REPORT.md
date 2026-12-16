@@ -243,3 +243,13 @@ Owner reran the corrected test:
 Result: **1 passed, 28 deselected in 40.15s**. This verifies the actual disposable clean v16→v19 path with a pre-existing company-scoped template root and linked version, caller-created index and INSERT trigger, trigger behavior after rebuild, idempotent second upgrade, exact migration ledger, no Forecast output tables, and no FK violations, as asserted by the test. It does not constitute a migration of the configured operational database or prove untested deployment-specific conditions.
 
 The previously recorded initial failure was an incorrect test expectation and is superseded by this passing corrected run. Task 012 still requires reconciliation against its complete formal exit criteria; W4 remains OPEN until all criteria and owner-only gates are satisfied.
+
+
+### Task 012 — cross-lineage rehearsal evidence reconciled (2026-12-16)
+
+The corrected clean-lineage data-backed Migration 17 test passed in the owner run: **1 passed, 28 deselected in 40.15s**. Combined with the earlier owner run of the strengthened historical-v9 continuation test (**1 passed** within the 1 passed / 19 deselected filtered command) and the selected clean/historical lineage checks (**3 passed, 17 deselected in 22.79s**, before the final nullable-guard hardening), plus the post-hardening three-path rerun (**3 passed, 17 deselected in 42.87s**), the repository now has owner-run isolated evidence for:
+- clean lineage through v19, including the actual v17 table rebuild with populated root/version data and caller-created index/trigger;
+- historical-v9 continuation through v20, with actual Forecast output/input rows present before the v19 drop and unrelated/source-metadata sentinels preserved;
+- nullable guard migration behavior at the end of both lineage implementations through the dedicated parity and lineage regression runs.
+
+This closes the previously identified *test coverage gap* for clean v17 rebuild in a full clean forward path. It does not by itself close the Task's operational rollout/backup/rollback acceptance, owner approval boundaries, or formal original-AC reconciliation. No operational database migration was run. Task 012 remains PARTIAL; W4 remains OPEN.
