@@ -1768,3 +1768,15 @@ Result: **1 passed, 28 deselected in 40.15s**. The test covers the actual dispos
 - **Existing recovery precedent:** the 2026-12-01 v1–v13 historical-v9 workflow demonstrated backup-API candidate creation, independent audit, pinned-hash safety copy and same-volume atomic replacement. Its scripts are pinned to the old candidate and hashes and are not a reusable v20 rollout tool.
 - **Unclosed evidence:** no current v20 operational backup/restore drill, no generic guarded v19/v20 rollout invocation, no new operational backup, no migration and no owner approval. No files/database outside GitHub documentation were changed.
 - **Status:** Task 012 PARTIAL; W4 OPEN; acceptance NOT BASELINED.
+
+
+## DB-WL-104 — Reusable SQLite backup/restore utility added (2026-12-16)
+
+- **Files:** `src/scripts/sqlite_migration_safety.py`; `src/tests/test_sqlite_migration_safety.py`.
+- **Implementation:** explicit-path CLI for SQLite online backup and hash-pinned whole-file restore; exclusive destinations; sidecar refusal; read-only integrity/FK/ledger verification; pre-restore safety copy; same-directory staging and atomic replacement; failed-target preservation and rollback attempt after injected post-replacement verification failure.
+- **Safety scope:** no implicit app path, no migration execution, no ledger mutation, no downgrade, no operational target authorization.
+- **Tests added:** backup/overwrite, non-empty sidecar, successful restore, hash mismatch, existing safety-copy collision, and injected post-replace failure with rollback.
+- **Commits:** script `d92e1948e86d19c3facde7359aeec2177fe55afa`; tests `4f7adb8dba199f9ebbdbb27a34bfe12e8f648508`; both refetched and exact-content verified.
+- **Owner verification:** pending. Suggested command:
+  `.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w4_sqlite_safety src\tests\test_sqlite_migration_safety.py`
+- **Status:** Task 012 PARTIAL; W4 OPEN. No operational DB access, backup, restore, or migration was performed.
