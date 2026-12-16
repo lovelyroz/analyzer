@@ -161,3 +161,66 @@ def test_restore_post_replace_verification_failure_rolls_back_target(tmp_path, m
     assert read_value(safety_copy) == "original-target"
     assert safety.sha256_file(target) == safety.sha256_file(safety_copy)
     assert (tmp_path / "target.db.failed-restore").is_file()
+
+
+def test_disposable_backup_mutate_restore_recovery_drill_verifies_exact_state(tmp_path):
+    source = tmp_path / "recovery-source.db"
+    backup = tmp_path / "recovery-backup.db"
+    target = tmp_path / "recovery-target.db"
+    safety_copy = tmp_path / "recovery-target-before-restore.db"
+
+    with sqlite3.connect(source) as connection:
+        connection.execute("PRAGMA foreign_keys=ON")
+        connection.execute("CREATE TABLE parent (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)")
+        connection.execute(
+            "CREATE TABLE child (id INTEGER PRIMARY KEY, parent_id INTEGER NOT NULL "
+            "REFERENCES parent(id), payload TEXT NOT NULL)"
+        )
+        connection.execute("INSERT INTO parent(id,payload) VALUES (1,'approved-parent')")
+        connection.execute(
+            "INSERT INTO child(id,parent_id,payload) VALUES (10,1,'approved-child')"
+        )
+        connection.execute(
+            "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name TEXT NOT NULL, applied_at TEXT NOT NULL)"
+        )
+        connection.execute(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (13,'valid_jalali_and_derived_input_guards_after_legacy_v9','now')"
+        )
+
+    source_hash_before = safety.sha256_file(source)
+    source_report = safety.verify_database(source)
+    backup_report = safety.backup_database(source, backup)
+    assert backup_report["sha256"] == source_hash_before
+    assert backup_report["ledger"] == source_report["ledger"]
+
+    make_db(target, "pre-restore-target")
+    target_hash_before = safety.sha256_file(target)
+    result = safety.restore_database(
+        backup,
+        target,
+        expected_backup_sha256=str(backup_report["sha256"]),
+        safety_copy=safety_copy,
+    )
+
+    assert result["restored_sha256"] == backup_report["sha256"]
+    assert safety.sha256_file(source) == source_hash_before
+    assert safety.sha256_file(target) == source_hash_before
+    assert safety.sha256_file(safety_copy) == target_hash_before
+    restored = safety.verify_database(
+        target,
+        expected_sha256=source_hash_before,
+        expected_ledger=source_report["ledger"],
+    )
+    assert restored["ledger"] == (
+        (13, "valid_jalali_and_derived_input_guards_after_legacy_v9"),
+    )
+    with sqlite3.connect(target) as connection:
+        assert connection.execute(
+            "SELECT payload FROM parent WHERE id=1"
+        ).fetchone() == ("approved-parent",)
+        assert connection.execute(
+            "SELECT payload FROM child WHERE id=10 AND parent_id=1"
+        ).fetchone() == ("approved-child",)
+        assert connection.execute("PRAGMA integrity_check").fetchall() == [("ok",)]
+        assert connection.execute("PRAGMA foreign_key_check").fetchall() == []
