@@ -198,3 +198,20 @@ No operational database execution is implied. The owner's operational database m
 - No operational database was opened, backed up, restored or modified.
 - No Stage 7 work was performed.
 - No Task status or acceptance percentage was changed by this source audit.
+
+
+## 8. Phase-0 code increment — exact migration-history prefix validation (2026-12-16)
+
+The source gap identified in §5 for full-history prefix validation has now been addressed in code:
+
+- `src/migrations/runner.py` adds `_validate_migration_history_prefix()`.
+- Before applying any migration, the runner now checks that recorded version numbers are exactly contiguous from 1 through the current MAX version and that every recorded name matches the selected clean or historical-v9 lineage.
+- The historical-v9 branch is checked against clean v1–8, the exact `codal_excel_source_metadata` v9 marker, and the exact historical-v9 v10+ names.
+- The special `legacy_baseline` v1 marker is accepted only when the corresponding pre-existing baseline schema is actually present.
+- New regression source was added to `src/tests/test_historical_v9_recovery_lineage.py` for clean and historical-v9 gaps and a forged legacy-baseline marker.
+
+GitHub commits:
+- Runner implementation: `47d1399638eac78c749703ea6c57958a4f30a054`, followed by baseline-marker hardening `c70c39f93bc97e4f2d73c5f4f9c17ef9ef5d06dd`.
+- Test definitions: `dc1d75c95a7d9344155187ae478f10c483b1e039`, followed by forged-marker regression `96445c6e8446c8b8bc2c26ace34dcdbf410784ea`.
+
+Each updated file was fetched again and exact-content verified. **Tests were not run**; owner execution is required. The runner still applies each migration and records its history row in separate transactions; the DB-DES-026 atomic DDL/history contract and logical migration registry remain open. No operational database or migration was executed.
