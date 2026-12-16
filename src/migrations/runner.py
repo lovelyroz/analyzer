@@ -5,7 +5,7 @@ import re
 from typing import Callable, Iterable
 
 from sqlalchemy import DateTime, bindparam, inspect, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Connection, Engine
 
 from src.core.database import Base
 
@@ -43,7 +43,8 @@ from src.models import template_catalog as _template_catalog  # noqa: F401
 class Migration:
     version: int
     name: str
-    apply: Callable[[Engine], None]
+    apply: Callable[[Engine], None] | None = None
+    apply_connection: Callable[[Connection], None] | None = None
 
 
 MIGRATION_TABLE = "schema_migrations"
@@ -1499,17 +1500,152 @@ def _apply_nullable_integrity_guards(engine: Engine) -> None:
                 connection.exec_driver_sql(ddl)
 
 
+def _add_column_if_missing_on_connection(
+    connection: Connection, table_name: str, column_name: str, definition: str
+) -> None:
+    inspector = inspect(connection)
+    if table_name not in set(inspector.get_table_names()):
+        return
+    columns = {column["name"] for column in inspector.get_columns(table_name)}
+    if column_name not in columns:
+        connection.execute(
+            text(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {definition}")
+        )
+
+
+def _apply_baseline_connection(connection: Connection) -> None:
+    # Keep the v1 bootstrap frozen: canonical tables belong to migration 9.
+    canonical_tables = {
+        "canonical_approvals", "canonical_identity_bindings", "canonical_reports",
+        "canonical_company_fiscal_calendars", "canonical_ingestion_audits",
+        "canonical_report_versions", "canonical_financial_periods",
+        "canonical_dimension_sets", "canonical_dimension_members",
+        "canonical_financial_facts", "canonical_fact_provenance",
+        "canonical_share_observations", "company_software_lifecycle",
+        "canonical_report_types", "company_table_template", "company_table_template_version",
+        "template_worksheet", "template_layout_node", "template_node_range",
+        "template_header_binding", "template_header_cell", "template_column_slot",
+        "template_extraction_span",
+    }
+    Base.metadata.create_all(
+        bind=connection,
+        tables=[
+            table for table in Base.metadata.sorted_tables
+            if table.name not in canonical_tables
+        ],
+    )
+
+
+def _apply_mapping_and_derived_schema_connection(connection: Connection) -> None:
+    for table_name, column_name, definition in (
+        ("financial_metrics", "statement_type", "VARCHAR(30)"),
+        ("financial_metrics", "parent_metric_id", "INTEGER"),
+        ("financial_metrics", "sign_convention", "VARCHAR(20) NOT NULL DEFAULT 'NATURAL'"),
+        ("financial_metrics", "is_derived", "BOOLEAN NOT NULL DEFAULT 0"),
+        ("normalized_financial_facts", "raw_fact_id", "INTEGER"),
+        ("normalized_financial_facts", "mapping_decision_id", "INTEGER"),
+    ):
+        _add_column_if_missing_on_connection(
+            connection, table_name, column_name, definition
+        )
+    Base.metadata.create_all(bind=connection, tables=[
+        Base.metadata.tables["mapping_rules"],
+        Base.metadata.tables["mapping_decisions"],
+        Base.metadata.tables["derived_financial_facts"],
+        Base.metadata.tables["derived_financial_fact_inputs"],
+    ])
+
+
+def _apply_normalized_provenance_schema_connection(connection: Connection) -> None:
+    Base.metadata.create_all(bind=connection, tables=[
+        Base.metadata.tables["normalized_financial_fact_inputs"],
+    ])
+
+
+def _apply_report_current_version_index_connection(connection: Connection) -> None:
+    duplicate_count = connection.execute(text(
+        "SELECT COUNT(*) FROM ("
+        "SELECT report_id FROM report_versions "
+        "WHERE is_current_version = 1 "
+        "GROUP BY report_id HAVING COUNT(*) > 1"
+        ")"
+    )).scalar_one()
+    if duplicate_count:
+        raise RuntimeError(
+            "Cannot enforce one current ReportVersion per report: "
+            "existing data contains multiple current versions. Resolve the data explicitly before migration 4."
+        )
+    connection.execute(text(
+        "CREATE UNIQUE INDEX IF NOT EXISTS uq_report_current_version "
+        "ON report_versions(report_id) WHERE is_current_version = 1"
+    ))
+
+
+def _apply_market_daily_jalali_components_connection(connection: Connection) -> None:
+    for column_name in ("jalali_year", "jalali_month", "jalali_day"):
+        _add_column_if_missing_on_connection(
+            connection, "market_daily", column_name, "INTEGER"
+        )
+
+
+def _apply_fx_rates_jalali_components_connection(connection: Connection) -> None:
+    for column_name in ("jalali_year", "jalali_month", "jalali_day"):
+        _add_column_if_missing_on_connection(
+            connection, "fx_rates", column_name, "INTEGER"
+        )
+
+
+def _apply_forecast_version_repository_connection(connection: Connection) -> None:
+    LegacyForecastBase.metadata.create_all(bind=connection, tables=[
+        LegacyForecastBase.metadata.tables["forecast_versions"],
+        LegacyForecastBase.metadata.tables["forecast_input_refs"],
+    ])
+
+
+def _apply_remove_forecast_output_persistence_connection(connection: Connection) -> None:
+    connection.execute(text("DROP TABLE IF EXISTS forecast_input_refs"))
+    connection.execute(text("DROP TABLE IF EXISTS forecast_versions"))
+
+
+def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
+    """Atomically apply one connection-native migration and record its ledger row."""
+    if migration.apply_connection is None:
+        raise ValueError("MIGRATION_CONNECTION_CALLBACK_REQUIRED")
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            # sqlite3 legacy transaction control may not begin a physical
+            # transaction for DDL. BEGIN IMMEDIATE makes SQLite DDL rollbackable
+            # and reserves the writer before migration preflight.
+            if connection.dialect.name == "sqlite":
+                connection.exec_driver_sql("BEGIN IMMEDIATE")
+            migration.apply_connection(connection)
+            connection.execute(
+                _INSERT_MIGRATION,
+                {
+                    "version": migration.version,
+                    "name": migration.name,
+                    "applied_at": _utc_now_naive(),
+                },
+            )
+            transaction.commit()
+        except Exception:
+            if transaction.is_active:
+                transaction.rollback()
+            raise
+
+
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
-        Migration(1, "baseline_schema", _apply_baseline),
-        Migration(2, "mapping_and_derived_schema", _apply_mapping_and_derived_schema),
-        Migration(3, "normalized_fact_multi_source_provenance", _apply_normalized_provenance_schema),
-        Migration(4, "one_current_report_version", _apply_report_current_version_index),
-        Migration(5, "market_daily_jalali_components", _apply_market_daily_jalali_components),
-        Migration(6, "fx_rates_jalali_components", _apply_fx_rates_jalali_components),
-        Migration(7, "forecast_version_repository", _apply_forecast_version_repository),
-        Migration(8, "remove_forecast_output_persistence", _apply_remove_forecast_output_persistence),
+        Migration(1, "baseline_schema", apply_connection=_apply_baseline_connection),
+        Migration(2, "mapping_and_derived_schema", apply_connection=_apply_mapping_and_derived_schema_connection),
+        Migration(3, "normalized_fact_multi_source_provenance", apply_connection=_apply_normalized_provenance_schema_connection),
+        Migration(4, "one_current_report_version", apply_connection=_apply_report_current_version_index_connection),
+        Migration(5, "market_daily_jalali_components", apply_connection=_apply_market_daily_jalali_components_connection),
+        Migration(6, "fx_rates_jalali_components", apply_connection=_apply_fx_rates_jalali_components_connection),
+        Migration(7, "forecast_version_repository", apply_connection=_apply_forecast_version_repository_connection),
+        Migration(8, "remove_forecast_output_persistence", apply_connection=_apply_remove_forecast_output_persistence_connection),
         Migration(9, "canonical_jalali_excel_writer", _apply_canonical_jalali_excel_schema),
         Migration(10, "market_fx_approval_scope_schema", _apply_market_fx_approval_scope_schema),
         Migration(11, "canonical_share_history", _apply_canonical_share_history),
@@ -1636,11 +1772,16 @@ class MigrationRunner:
         for migration in migrations:
             if migration.version <= current:
                 continue
-            migration.apply(self.engine)
-            with self.engine.begin() as connection:
-                connection.execute(
-                    _INSERT_MIGRATION,
-                    {"version": migration.version, "name": migration.name, "applied_at": _utc_now_naive()},
-                )
+            if migration.apply_connection is not None:
+                _execute_connection_migration(self.engine, migration)
+            else:
+                if migration.apply is None:
+                    raise RuntimeError("MIGRATION_CALLBACK_MISSING")
+                migration.apply(self.engine)
+                with self.engine.begin() as connection:
+                    connection.execute(
+                        _INSERT_MIGRATION,
+                        {"version": migration.version, "name": migration.name, "applied_at": _utc_now_naive()},
+                    )
             current = migration.version
         return current
