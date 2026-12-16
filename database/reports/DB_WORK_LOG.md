@@ -1715,3 +1715,12 @@ Owner supplied `temp.md` with the focused test and read-only inventory output:
 - Canonical and share-history structures are present but their inspected tables are empty; Market/FX tables are present and empty. The output also confirms Jalali identity indexes and validation/identity triggers are installed.
 
 **Evidence boundary:** this verifies one configured local file reached through a statically declared URL and the supplied working directory. It does not prove that a running application process uses this exact connection, discover environment-variable/launcher overrides, or inventory other deployment targets. Therefore Task 005 remains PARTIAL. The Forecast tables are absent in this one target, but this observation alone is not the owner's explicit per-target retention/deletion decision required by Task 011. Full disposable clean v14–v19 and historical-v9 v14–v20 rehearsals remain outstanding under Task 012. No migration or database write was performed.
+
+
+## DB-WL-098 — W4 final lineage rerun and declared database scope (2026-12-16)
+
+Owner reran the selected post-hardening migration regressions: **3 passed, 17 deselected in 42.87s**. The command selected the clean-install path without Forecast output tables, clean v17 sentinel preservation, and historical-v9 continuation with Forecast output tables/input references present before removal. These were disposable-SQLite tests; no operational database migration was run.
+
+Owner confirmed that the application has one database only and the main application will not be used for development. The previously inventoried configured file is the sole application database in the declared scope; development/test checks use isolated disposable fixtures rather than a second application development database. The inventory is still a read-only inspection of the configured file and does not independently observe a live process connection.
+
+Scope reconciliation: Task 005's database-count question is resolved, retaining the live-connection identity caveat. The sole inventoried application database has no Forecast output tables or rows; the historical-v9 disposable test confirms their removal when legacy Forecast tables and linked input rows are present. Task 012 remains PARTIAL for any full-lineage rehearsal criteria beyond the three selected tests. W4 remains OPEN. No operational migration or write was performed.
