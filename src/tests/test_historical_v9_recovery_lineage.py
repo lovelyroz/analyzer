@@ -290,3 +290,25 @@ def test_historical_v9_lineage_rejects_pre_v9_gap_before_applying(tmp_path, monk
             "SELECT COUNT(*) FROM schema_migrations WHERE version=4"
         )).scalar_one() == 0
     engine.dispose()
+
+
+def test_forged_legacy_baseline_marker_without_schema_is_rejected(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'forged_legacy_baseline.sqlite'}")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE schema_migrations ("
+            "version INTEGER PRIMARY KEY, name VARCHAR(200) NOT NULL, applied_at DATETIME NOT NULL)"
+        )
+        connection.execute(text(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (1,'legacy_baseline','2026-12-16 00:00:00')"
+        ))
+
+    with pytest.raises(RuntimeError, match="legacy_baseline has no matching pre-existing schema"):
+        MigrationRunner(engine).upgrade()
+
+    with engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT version,name FROM schema_migrations"
+        )).all() == [(1, "legacy_baseline")]
+    engine.dispose()
