@@ -8,6 +8,7 @@ from sqlalchemy import create_engine, inspect, text
 
 from src.migrations import runner as migration_runner
 from src.migrations.runner import MigrationRunner
+from src.models.forecast import LegacyForecastBase
 
 
 def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns(
@@ -31,6 +32,47 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         ))
 
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: current)
+    legacy_migrations = tuple(migration_runner._legacy_v9_recovery_migration_list())
+    # Stop at historical-v9 version 18 so the following version-19 removal
+    # is exercised against actual Forecast output tables and rows.
+    monkeypatch.setattr(
+        migration_runner, "_legacy_v9_recovery_migration_list",
+        lambda: legacy_migrations[:9],
+    )
+    assert MigrationRunner(engine).upgrade() == 18
+
+    LegacyForecastBase.metadata.create_all(bind=engine, tables=[
+        LegacyForecastBase.metadata.tables["forecast_versions"],
+        LegacyForecastBase.metadata.tables["forecast_input_refs"],
+    ])
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE lineage_rehearsal_sentinel (sentinel_key TEXT PRIMARY KEY, sentinel_value TEXT NOT NULL)"
+        )
+        connection.execute(text(
+            "INSERT INTO lineage_rehearsal_sentinel(sentinel_key,sentinel_value) "
+            "VALUES ('historical-v9','preserve-through-v20')"
+        ))
+        connection.execute(text(
+            "INSERT INTO forecast_versions "
+            "(company_id, forecast_period_id, forecast_horizon, scenario, "
+            "version_number, forecast_timestamp, data_cutoff_datetime, "
+            "model_version, forecast_method, data_quality, baseline_method, industry_code) "
+            "VALUES (1, 1, '12M', 'BASE', 1, '2026-01-01', '2025-12-31', "
+            "'V1', 'lineage-test', 'VALID', 'lineage-test', 'TEST')"
+        ))
+        forecast_id = connection.execute(text(
+            "SELECT forecast_version_id FROM forecast_versions"
+        )).scalar_one()
+        connection.execute(text(
+            "INSERT INTO forecast_input_refs(forecast_version_id,fact_key) "
+            "VALUES (:forecast_id,'REVENUE')"
+        ), {"forecast_id": forecast_id})
+
+    monkeypatch.setattr(
+        migration_runner, "_legacy_v9_recovery_migration_list",
+        lambda: legacy_migrations,
+    )
     assert MigrationRunner(engine).upgrade() == 20
     assert MigrationRunner(engine).upgrade() == 20
 
@@ -44,6 +86,11 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         assert connection.execute(text(
             "SELECT COUNT(*) FROM raw_financial_facts"
         )).scalar_one() == 0
+        assert connection.execute(text(
+            "SELECT sentinel_value FROM lineage_rehearsal_sentinel "
+            "WHERE sentinel_key='historical-v9'"
+        )).scalar_one() == "preserve-through-v20"
+        assert not ({"forecast_versions", "forecast_input_refs"} & set(inspect(connection).get_table_names()))
 
     assert ledger[8] == (9, "codal_excel_source_metadata")
     assert ledger[9:] == [
