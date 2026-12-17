@@ -843,3 +843,8 @@ No tests, migrations, PRAGMA or operational database operations were performed.
 - [ ] Obtain owner-run verification; Task 001 remains PARTIAL.
 
 No tests, migrations, PRAGMA or operational database operations were performed.
+
+
+### Task 001 — current-source crosswalk progress (2026-12-17)
+
+Third entity segment completed in source documentation: RawFinancialFact, FinancialMetric, MappingRule, MappingDecision, NormalizedFinancialFact, NormalizedFinancialFactInput, DerivedFinancialFact and DerivedFinancialFactInput. See `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md` and Master Packet §9.270. Clean Migration 1–3 creation and clean v20 / historical-v9 v21 F-01 FK retrofit are mapped. Remaining: other model families, repository-wide caller inventory, compiled-metadata comparison, historical-v9 foundational-schema evidence and owner installed-schema evidence. Open candidates (derived-input nullable UNIQUE behavior; fractional-capable Numeric columns versus BANK integer policy; normalization_rule_id without FK target) are recorded for approved disposition. Task 001 remains PARTIAL.
