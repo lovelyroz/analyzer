@@ -8045,3 +8045,22 @@ The owner ran the full eight-module W1 command after the retrofit was added: **1
 ## §9.256 — F-01 dependent-view rebuild correction (2026-12-17)
 
 The follow-up owner test confirmed the `has_sequence` fix and exposed a second SQLite DDL issue: a dependent view remains registered while its source table is dropped, causing `ALTER TABLE ... RENAME` to fail with `no such table` in the view. The retrofit now preflights and snapshots view DDL, drops views before either table rebuild, and recreates the exact saved definitions after both tables have been rebuilt. This source correction is committed; owner verification is pending. W1 remains OPEN.
+
+
+## §9.257 — Final W1 owner verification and task disposition (2026-12-17)
+
+The owner ran the final consolidated eight-module W1 suite after the F-01 implementation and all corrective changes:
+
+```powershell
+pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py src/tests/test_migration_2_foreign_key_retrofit.py
+```
+
+**Result: 198 passed in 1037.62s (17:17), 0 failed.** The owner also ran the focused rollback-interruption regression immediately beforehand: **1 passed in 0.68s**. These are owner-reported results; the agent did not execute pytest or migrations.
+
+### Final acceptance dispositions
+
+- **Task 013 / DB-MIG-003: DONE.** AC1–AC6 met. F-01 is the approved forward-only retrofit: clean v20 and historical-v9 v21, exact SQLite FK metadata/actions, fail-closed orphan preflight, preservation and atomic rollback. F-02 six NULL guards, F-03 server-default parity, F-04 Jalali parity, and ledger/documentation alignment are verified by the consolidated suite.
+- **Task 017 / DB-TEST-001: DONE.** Its authoritative §9.39 narrative scope is satisfied by the tested ORM contracts, migration runner behavior, complete supported SQLite lineages, Jalali-native CanonicalFinancialPeriod SQL guards and Migration 12 nullable-source partial unique indexes across independent connections. Its contract has no numbered AC denominator; none is fabricated.
+- **W1: CLOSED.** Both member Task Outcomes are met. Historical OPEN/PARTIAL statements in older sections are retained as execution history and superseded by this final dated disposition. Wave acceptance percentage remains NOT BASELINED because Task 017 has no numbered AC denominator; this does not prevent closure against its documented scope.
+
+No operational/persistent database was opened, modified, backed up, restored or migrated. Migration 2 remains immutable. No further W1 test run is requested.
