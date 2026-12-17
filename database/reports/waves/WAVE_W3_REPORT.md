@@ -1,6 +1,6 @@
 # W3 — Report/Period/PIT/atomicity
 
-**State:** CLOSED / RECONCILED — OWNER TEST RUN COMPLETE; TASK-LEVEL OWNER RESIDUALS CARRIED FORWARD
+**State:** OPEN — TASK OUTCOMES NOT YET COMPLETE; CONTRACT / OWNER EVIDENCE GAPS REMAIN
 **Member Tasks:** 002, 004, 008, 010  
 **Purpose:** Align Report, ReportVersion, FinancialPeriod, Fact-level period, PIT and atomicity contracts with current consumers.
 
@@ -205,3 +205,8 @@ All assistant-executable read-only source crosswalk and documentation work for T
 The 582-test run is regression evidence only. It does not establish installed-schema state, approved production workbook semantics, real ReportVersion identity, external caller reachability, actual feed concurrency or production PIT behavior. No operational database, migration, SQL, ORM transaction or data was accessed or changed.
 
 **Wave disposition: W3 CLOSED / RECONCILED** as a source-audit and delivery workstream. Tasks 002, 004, 008 and 010 remain formally **PARTIAL**. Implementation remains ineligible until the listed owner decisions/evidence and formal baseline authority are resolved. Wave acceptance percentage remains **NOT BASELINED**.
+
+
+## Status correction — 2026-12-17
+
+A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.
