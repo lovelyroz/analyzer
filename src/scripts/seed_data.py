@@ -61,6 +61,12 @@ def _validate_industry_seed_history(db) -> bool:
             f"{INDUSTRY_CATALOG_SEED_VERSION}"
         )
 
+    versions = [row.seed_version for row in rows]
+    if versions and versions != list(range(1, versions[-1] + 1)):
+        raise RuntimeError(
+            "INDUSTRY_CATALOG_SEED_HISTORY_GAP: persisted seed history is not contiguous"
+        )
+
     current = next(
         (row for row in rows if row.seed_version == INDUSTRY_CATALOG_SEED_VERSION),
         None,
