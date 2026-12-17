@@ -30,10 +30,10 @@
 - [x] Obtain owner-run result for the expanded Task 001 parity/lineage matrix: W2 Part 1 passed **116 tests, 0 failed** across six schema/lineage/architecture modules (2026-12-15), including all four parity/lineage overlap modules. Historical result remains scoped to its exact six-module revision.
 - [x] Correct Package A's stale migration endpoints using current runner source: clean v1–v21; historical-v9 v1–v22 (continuation v10–v22). The FK retrofit remains clean v20 / historical-v9 v21; seed-history migration is clean v21 / historical-v9 v22. See DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md.
 - [ ] Owner-run updated W2 Part 1 (nine modules) after Sync; prior 116-pass result does not include the new Industry seed test.
-- [ ] Complete exhaustive FK/unique/check/index inventory and exact ORM ↔ DDL crosswalk for both lineages.
-- [ ] Complete read/write/import/caller/downstream inventory, including remaining FX and dynamic references.
-- [ ] Obtain owner-supplied read-only installed-schema evidence for each relevant environment.
-- [ ] Complete failure-injection/recovery test design and reconcile all original ACs.
+- [x] Complete the five current-source entity-level ORM ↔ DDL ↔ lineage crosswalk segments; see DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md. Remaining compiled metadata comparison is tracked separately below.
+- [ ] Complete remaining Market/FX/Share/Forecast read/write/import/caller/downstream inventory, including dynamic/external references.
+- [x] Record owner-supplied read-only inventory for the declared local SQLite database. [ ] Resolve only remaining live-process connection identity/additional deployment scope; do not repeat the same local inventory request.
+- [x] Reconcile W1 owner-verified F-01/F-02/F-03 corrections and final 198-pass suite as evidence for the relevant migration/constraint controls. [ ] Map remaining evidence to the authoritative Task 001 Outcome/AC source and reconcile all original ACs.
 
 ### Task 002 — DB-AUD-002 — FinancialPeriod and Report/Period audit
 **Formal status:** PARTIAL · **Wave:** W3
@@ -853,3 +853,10 @@ Third entity segment completed in source documentation: RawFinancialFact, Financ
 ### Task 001 — canonical and template source crosswalk progress (2026-12-17)
 
 Fourth segment completed in static source documentation: canonical approvals, identity bindings, reports/versions, fiscal calendars, ingestion audits, periods, dimensions, facts/provenance, and all Template Catalog entities. See `DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md` and Master Packet §9.271. Clean canonical/catalog creation is v9/v13; historical-v9 is v10/v14; later guards/scope operations map through clean v19 / historical-v9 v20. Remaining: other model families, full caller inventory, compiled metadata comparison and owner installed-schema evidence. Task 001 remains PARTIAL.
+
+- [x] Complete current-source entity crosswalk segments for Company/Industry, FinancialPeriod/Report/ReportVersion, financial/mapping/provenance, Canonical/Template Catalog, and Market/FX/Share/Forecast in DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
+- [x] Consolidate historical ORM/DDL discrepancy dispositions against W1 owner-verified F-01/F-02/F-03 corrections; do not carry resolved findings as open defects.
+- [ ] Produce one reproducible compiled Base.metadata ↔ migration DDL parity artifact for clean and historical-v9 disposable fixtures.
+- [ ] Finish Market/FX/Share/Forecast repository-wide reader/writer/import/downstream caller inventory; separate static findings from dynamic/external deployment callers.
+- [ ] Obtain only remaining owner evidence: live process DB identity/additional deployment scope; approved legacy share-data disposition and writer policy; actual Market/FX feed profile and revision/availability evidence.
+- [ ] Map final evidence to the authoritative Task 001 Outcome/AC source and reconcile all closure criteria. Task 001 remains PARTIAL.
