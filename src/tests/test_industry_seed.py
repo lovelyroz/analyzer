@@ -161,3 +161,23 @@ def test_seed_rejects_non_contiguous_persisted_history(monkeypatch):
     with pytest.raises(RuntimeError, match="INDUSTRY_CATALOG_SEED_HISTORY_GAP"):
         seed_data.seed_initial_data()
     engine.dispose()
+
+
+def test_locked_industry_seed_fails_closed_on_unapproved_code(monkeypatch):
+    engine, session_factory = _session_factory()
+    with session_factory() as session:
+        session.add(Industry(
+            industry_code="UNAPPROVED",
+            industry_name="Unapproved industry",
+        ))
+        session.commit()
+    monkeypatch.setattr(seed_data, "SessionLocal", session_factory)
+
+    with pytest.raises(RuntimeError, match="INDUSTRY_CATALOG_SEED_UNAPPROVED_CODE"):
+        seed_data.seed_initial_data()
+
+    with session_factory() as session:
+        assert session.query(Industry).count() == 1
+        assert session.query(FinancialMetric).count() == 0
+        assert session.query(seed_data.IndustryCatalogSeedHistory).count() == 0
+    engine.dispose()
