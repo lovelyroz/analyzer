@@ -1,6 +1,6 @@
 # W1 — Integrity parity and model/migration tests
 
-**State:** RECONCILED — WAVE CLOSED; TASKS REMAIN PARTIAL
+**State:** OPEN — TASK OUTCOMES NOT YET COMPLETE; OWNER/TECHNICAL GATES REMAIN
 **Member Tasks:** 013, 017
 **Purpose:** Reconcile integrity semantics, both migration lineages and focused test acceptance evidence.
 
@@ -39,7 +39,7 @@
 **Formal status:** PARTIAL
 **Current evidence:** `src/tests/test_task017_model_constraints.py` and `src/tests/test_stage1_database_integrity.py` cover declared model constraints, migration runner behavior, and selected synthetic SQLite lineage cases. The owner supplied the consolidated W1 command result **179 passed in 3092.75s (0 failed)**; this run also included both Task 017 modules. The historical 23-pass result remains historical and is superseded as the latest combined verification.
 
-**Residuals recorded by the Master Packet:** FinancialPeriod Jalali constraint coverage, full supported-schema coverage, and production-database behavior remain unproven. SQLite nullable composite UNIQUE behavior and concurrency limitations remain explicit.
+**Residuals recorded by the Master Packet:** Jalali-native CanonicalFinancialPeriod migration-aware coverage was missing from the Task 017 test module and is now added, pending owner verification. Full supported-schema coverage, concurrency behavior and production-database behavior remain unproven. Migration 12 already closes nullable-source uniqueness with two partial indexes; the prior metadata-only test incorrectly treated SQLite NULL-distinct composite UNIQUE behavior as an unmitigated runtime gap.
 
 **Authoritative legacy scope reconciliation:** Master Packet §9.39 is the primary Task 017 definition/evidence record. It specifies model constraint coverage (Company/Industry, FinancialPeriod Gregorian date/type/identity, ReportVersion, FinancialMetric, MappingDecision, NormalizedFinancialFact and DerivedFinancialFactInput), Migration Runner cases (empty/repeated upgrade, legacy baseline preservation, Migration 4 fail-closed behavior, migration failure history), reuse of Stage 1 Migration 8 tests, and explicit SQLite/Jalali/production limitations. The task-specific report and Task Checklist Register corroborate this scope. None of these authoritative current records contains a separately numbered AC set or an explicit Outcome-first contract. This is now documented as a source limitation rather than an uncompleted repository search; no AC denominator is fabricated.
 
@@ -149,3 +149,22 @@ W1 was already CLOSED / RECONCILED on 2026-12-14 after the owner-run 179-pass co
 Task 013 remains PARTIAL: AC2–AC6 have evidence; AC1 still requires the explicit owner decision on any forward-only SQLite FK retrofit/rebuild. Task 017 remains PARTIAL: Jalali FinancialPeriod contract, full supported-schema coverage, SQLite nullable composite UNIQUE/concurrency behavior and production behavior remain outside the established 179-test result. Its authoritative scope still has no numbered AC denominator.
 
 **Final disposition:** W1 remains **CLOSED / RECONCILED**; Tasks 013/017 remain PARTIAL. Discovery 7/7, Delivery 6/6, Reconcile 6/6. Acceptance remains NOT BASELINED. No formal Task status or AC changed; no operational DB or migration was accessed.
+
+
+## Status correction — 2026-12-17
+
+A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.
+
+## Task 017 — current technical remediation (2026-12-17)
+
+Source review found that the earlier nullable-UNIQUE limitation statement was incomplete: Migration 12 already installs two partial unique indexes on `derived_financial_fact_inputs`, separately covering non-NULL `normalized_fact_id` and `derived_input_fact_id`. The old Task 017 test exercised only the metadata-declared composite UNIQUE constraint and therefore asserted the SQLite NULL-distinct gap without applying the migration that closes it.
+
+Commit `1d05e68cd97385ea576d45e889deacbc1538139f` corrects that evidence defect:
+- Replaces the stale test that expected duplicate nullable-source rows to succeed with a test that applies Migration 12 and asserts the duplicate is rejected while the XOR source rule remains enforced.
+- Adds direct-SQL INSERT and UPDATE regression coverage for the Jalali-native `canonical_financial_periods` table: valid leap-year Esfand 30 (1403/12/30) is accepted; invalid non-leap Esfand 30 (1402/12/30) is rejected.
+- The tests use isolated metadata-created SQLite fixtures; they do not open or modify the configured application database.
+
+**Owner verification required:** after Sync, run:
+`pytest src/tests/test_task017_model_constraints.py -q`
+
+This source change is not yet verified by an owner test run. Task 017 remains PARTIAL until the focused tests pass and its remaining supported-schema/concurrency/production scope is reconciled. The legacy `FinancialPeriod` stores Gregorian SQL dates; Jalali-native period semantics belong to `CanonicalFinancialPeriod`, so no false Jalali contract is imposed on the legacy Gregorian table.

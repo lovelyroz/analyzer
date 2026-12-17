@@ -10,20 +10,20 @@ See [Database Configuration Wave Execution Plan V1](../../WAVE_EXECUTION_PLAN_V1
 
 W0 is CLOSED after reconciling all 38 Task identities: 12 DONE carry-forwards + 26 PARTIAL Tasks. The two previously unnumbered workstreams are registered as Task 036 / DB-IMPL-001 (W8) and Task 037 / DB-IMPL-003 (W7); both were already included in the 26 PARTIAL count. Task 035 remains a W7 delivery member (W0 preflight only). DB-DES-036/037 remain design-document IDs, not task identities.
 
-## Current reconciliation status (2026-12-17)
+## Current execution status (2026-12-17)
 
-| Wave | Delivery/reconciliation state | Member Task status |
+| Wave | Current status | Member Tasks still requiring completion |
 |---|---|---|
 | W0 | CLOSED | Carry-forward inventory reconciled |
-| W1 | CLOSED / RECONCILED | Tasks 013/017 remain PARTIAL |
-| W2 | CLOSED / RECONCILED | Tasks 001/003/027 remain PARTIAL |
-| W3 | CLOSED / RECONCILED | Tasks 002/004/008/010 remain PARTIAL |
-| W4 | CLOSED / RECONCILED | Tasks 005/011/012 remain PARTIAL; no operational migration authorized or needed on the sole inventoried target |
-| W5 | CLOSED / RECONCILED | Tasks 007/022/023 remain PARTIAL |
-| W6 | Delivery complete; owner approval/evidence gates remain | Tasks 016/033 remain PARTIAL; 10/15 ACs met |
-| W7–W8 | Separate later workstreams; not part of this reconciliation batch | Preserve their own Wave reports and Master Packet authority |
+| W1 | OPEN | 013, 017 |
+| W2 | OPEN | 001, 003, 027 |
+| W3 | OPEN | 002, 004, 008, 010 |
+| W4 | OPEN | 005, 011, 012 |
+| W5 | OPEN | 007, 022, 023 |
+| W6 | OPEN / owner-gated | 016, 033 |
+| W7–W8 | Separate later workstreams | Preserve their own Wave reports and Master Packet authority |
 
-W1–W5 Wave workstreams are reconciled and closed; this does not promote their member Tasks to DONE. All five Wave acceptance percentages remain NOT BASELINED where authoritative Task AC denominators are incomplete.
+A Wave is not complete merely because its administrative checklist or regression run is complete. It remains OPEN while any member Task is PARTIAL/OPEN or any authoritative Outcome/AC is unmet. Owner-only decisions are blockers to the relevant Task, not grounds for administrative closure. Test evidence is retained but does not replace Task acceptance.
 
 ## Reports
 - [W0 — inventory and baseline reconciliation](WAVE_W0_REPORT.md)

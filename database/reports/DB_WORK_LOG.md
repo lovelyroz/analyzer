@@ -1912,3 +1912,11 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Task 013 remains PARTIAL with AC1 owner-blocked; Task 017 remains PARTIAL with Jalali FinancialPeriod, supported-schema, nullable composite UNIQUE/concurrency and production behavior limitations.
 - W1 checklists remain Discovery 7/7, Delivery 6/6, Reconcile 6/6. Acceptance remains NOT BASELINED due Task 017's narrative scope without numbered AC denominator.
 - No formal Task status/AC changed; no operational DB or migration was accessed.
+
+## DB-WL-119 — Task 017 SQLite/Jalali regression correction (2026-12-17)
+
+- Source review found Migration 12 already creates partial unique indexes for non-NULL normalized and derived source IDs on DerivedFinancialFactInput. The old Task 017 test incorrectly exercised only metadata's nullable composite UNIQUE and treated SQLite's NULL-distinct behavior as an unresolved runtime gap.
+- Commit 1d05e68cd97385ea576d45e889deacbc1538139f updates the test to apply Migration 12 and require duplicate source-role rows to fail; it also adds direct-SQL canonical Jalali period INSERT/UPDATE tests for leap-year acceptance and non-leap Esfand-30 rejection.
+- No migration, operational DB or existing data changed; only the isolated test source was updated.
+- Owner must run after Sync: pytest src/tests/test_task017_model_constraints.py -q. Until the result is received, the new coverage is UNVERIFIED and Task 017 remains PARTIAL.
+- Legacy FinancialPeriod remains Gregorian SQL Date; Jalali-native behavior is tested on CanonicalFinancialPeriod, avoiding a semantic conflation.

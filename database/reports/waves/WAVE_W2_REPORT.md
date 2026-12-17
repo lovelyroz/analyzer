@@ -1,6 +1,6 @@
 # W2 — Schema/entity inventory and CODAL readiness
 
-**State:** CLOSED / RECONCILED — OWNER TEST VERIFICATION COMPLETE; TASK-LEVEL RESIDUALS CARRIED FORWARD  
+**State:** OPEN — TASK OUTCOMES NOT YET COMPLETE; SOURCE / OWNER EVIDENCE GAPS REMAIN  
 **Member Tasks:** 001, 003, 027  
 **Purpose:** Complete schema, entity/catalog, caller and CODAL readiness inventories with owner-supplied environment evidence.
 
@@ -148,3 +148,8 @@ The owner-supplied read-only inventory recorded under W4 also resolves W2's conf
 - Task 027 remains PARTIAL: current Excel/CSV orchestration and synthetic writer/readback path are covered by source and owner-run tests; real representative workbook/revision identity and owner-run acceptance through the actual supported ingestion path remain unproven. The Parsian template workbook is not silently treated as a successful production-ingestion run.
 
 All W2 Discovery, Delivery and Reconcile checklists are complete; the owner test gate is complete; no further assistant-executable change is justified within this read-only audit Wave. **W2 disposition: CLOSED / RECONCILED.** Tasks 001, 003 and 027 remain formally PARTIAL under their original Outcomes. Wave acceptance percentage remains **NOT BASELINED** because the authoritative numbered AC denominator is incomplete. No schema, migration or data mutation was authorized or performed.
+
+
+## Status correction — 2026-12-17
+
+A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.

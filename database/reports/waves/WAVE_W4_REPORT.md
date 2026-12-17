@@ -1,6 +1,6 @@
 # W4 — Migration and installed-environment evidence
 
-**State:** CLOSED / RECONCILED — OWNER VERIFICATION COMPLETE; OPERATIONAL MIGRATION EXPLICITLY OUT OF SCOPE  
+**State:** OPEN — TASK OUTCOMES NOT YET COMPLETE; OPERATIONAL SAFETY / TASK ACCEPTANCE GAPS REMAIN  
 **Member Tasks:** 011, 012, 005  
 **Purpose:** Reconcile migration plan/implementation against owner-supplied read-only environment evidence; no agent-run migration.
 
@@ -426,3 +426,8 @@ Combined with the previously recorded owner evidence — 9 passed for the dispos
 - Task 012: lineage-aware candidate rehearsal, explicit-path backup/restore tooling, disposable recovery drill and current migration transaction tests are verified. No operational migration was requested or authorized; any future rollout remains a separately gated operation requiring a named target, maintenance window, verified backup, candidate evidence and rollback operator.
 
 **Wave disposition:** **CLOSED / RECONCILED** as a delivery and evidence workstream. Tasks 005, 011 and 012 remain formally **PARTIAL** where their original Task outcomes extend beyond this Wave's verified scope. Wave acceptance percentage remains **NOT BASELINED**; no AC denominator is inferred. No operational database was opened, backed up, restored or migrated.
+
+
+## Status correction — 2026-12-17
+
+A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.
