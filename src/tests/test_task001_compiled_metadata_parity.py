@@ -210,7 +210,9 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
         assert MigrationRunner(clean_engine).upgrade() == 21
         _upgrade_historical_v9(historical_engine, monkeypatch)
         clean = _sqlite_constraint_inventory(clean_engine)
-        historical = _sqlite_constraint_inventory(\n            historical_engine, allow_historical_v9_columns=True\n        )
+        historical = _sqlite_constraint_inventory(
+            historical_engine, allow_historical_v9_columns=True
+        )
         assert clean == historical, (
             "clean v21 and historical-v9 v22 SQLite constraint inventories differ; "
             f"clean-only={sorted(set(clean.items()) - set(historical.items()), key=repr)}, "
