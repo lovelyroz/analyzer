@@ -12,6 +12,30 @@ def _fk_rows(connection, table):
     return connection.exec_driver_sql(f'PRAGMA foreign_key_list("{table}")').mappings().all()
 
 
+def _assert_industry_seed_history_schema(connection):
+    inspector = inspect(connection)
+    columns = {column["name"] for column in inspector.get_columns("industry_catalog_seed_history")}
+    assert columns == {"seed_version", "catalog_name", "definition_sha256", "applied_at"}
+    assert inspector.get_pk_constraint("industry_catalog_seed_history")["constrained_columns"] == [
+        "seed_version"
+    ]
+    checks = " ".join(
+        item.get("sqltext", "")
+        for item in inspector.get_check_constraints("industry_catalog_seed_history")
+    )
+    assert "seed_version > 0" in checks
+    assert "length(definition_sha256) = 64" in checks
+    trigger_names = set(connection.exec_driver_sql(
+        "SELECT name FROM sqlite_master WHERE type='trigger' "
+        "AND name LIKE 'trg_industry_catalog_seed_history_%'"
+    ).scalars())
+    assert trigger_names == {
+        "trg_industry_catalog_seed_history_no_update",
+        "trg_industry_catalog_seed_history_no_delete",
+        "trg_industry_catalog_seed_history_monotonic_insert",
+    }
+
+
 def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'fk_retrofit.sqlite'}")
     with engine.begin() as connection:
@@ -205,9 +229,7 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
     assert MigrationRunner(clean_engine).upgrade() == 21
     with clean_engine.connect() as connection:
         assert "industry_catalog_seed_history" in inspect(connection).get_table_names()
-        assert connection.exec_driver_sql(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type='trigger' AND name IN ('trg_industry_catalog_seed_history_no_update', 'trg_industry_catalog_seed_history_no_delete', 'trg_industry_catalog_seed_history_monotonic_insert')"
-        ).scalar_one() == 3
+        _assert_industry_seed_history_schema(connection)
     clean_engine.dispose()
 
     legacy_engine = create_engine(f"sqlite:///{tmp_path / 'legacy.sqlite'}")
@@ -236,6 +258,7 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         assert [row[0] for row in ledger] == list(range(1, 23))
         assert ledger[-2] == (21, "migration_2_foreign_key_retrofit_after_legacy_v9")
         assert "industry_catalog_seed_history" in inspect(legacy_engine).get_table_names()
+        _assert_industry_seed_history_schema(connection)
     assert MigrationRunner(legacy_engine).upgrade() == 22
     legacy_engine.dispose()
 
