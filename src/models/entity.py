@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Index, text
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Index, text, CheckConstraint
 from datetime import datetime, timezone
 from src.core.database import Base
 
@@ -45,6 +45,10 @@ class IndustryCatalogSeedHistory(Base):
     """Append-only record of the approved Industry catalog seed definition."""
 
     __tablename__ = "industry_catalog_seed_history"
+    __table_args__ = (
+        CheckConstraint("seed_version > 0", name="ck_industry_seed_history_version_positive"),
+        CheckConstraint("length(definition_sha256) = 64", name="ck_industry_seed_history_hash_length"),
+    )
 
     seed_version = Column(Integer, primary_key=True)
     catalog_name = Column(String(100), nullable=False)
