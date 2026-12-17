@@ -141,3 +141,11 @@ These changes are test-only. No migration, ORM model, production source, configu
 ## W1 closure — 2026-12-14
 
 **Wave disposition: CLOSED / RECONCILED.** All six reconciliation controls are complete. The remaining percentage item is resolved by an explicit NOT BASELINED disposition—not by inventing a denominator—because Task 017's authoritative §9.39 scope has no numbered AC set. Task 013 remains PARTIAL with AC1 owner-blocked; Task 017 remains PARTIAL with its Jalali/model-contract, full supported-schema and production-behavior limitations. These Task residuals are preserved and do not prevent closing the coordinated W1 delivery/reconciliation batch. No formal Task status or Acceptance Criteria changed.
+
+## W1 final cross-wave reconciliation — 2026-12-17
+
+W1 was already CLOSED / RECONCILED on 2026-12-14 after the owner-run 179-pass consolidated verification and completion of its six reconciliation controls. The W2 and W3 owner suites subsequently reused overlapping schema/lineage and PIT/ingestion regression modules; W4 added further migration-transaction and integrity coverage. These later results do not invalidate or silently expand W1's original scope, and no duplicate W1 run is requested.
+
+Task 013 remains PARTIAL: AC2–AC6 have evidence; AC1 still requires the explicit owner decision on any forward-only SQLite FK retrofit/rebuild. Task 017 remains PARTIAL: Jalali FinancialPeriod contract, full supported-schema coverage, SQLite nullable composite UNIQUE/concurrency behavior and production behavior remain outside the established 179-test result. Its authoritative scope still has no numbered AC denominator.
+
+**Final disposition:** W1 remains **CLOSED / RECONCILED**; Tasks 013/017 remain PARTIAL. Discovery 7/7, Delivery 6/6, Reconcile 6/6. Acceptance remains NOT BASELINED. No formal Task status or AC changed; no operational DB or migration was accessed.
