@@ -1,6 +1,6 @@
 # W1 — Integrity parity and model/migration tests
 
-**State:** RECONCILED — WAVE CLOSED; TASKS REMAIN PARTIAL
+**State:** OPEN — TASK OUTCOMES NOT YET COMPLETE; OWNER/TECHNICAL GATES REMAIN
 **Member Tasks:** 013, 017
 **Purpose:** Reconcile integrity semantics, both migration lineages and focused test acceptance evidence.
 
@@ -149,3 +149,8 @@ W1 was already CLOSED / RECONCILED on 2026-12-14 after the owner-run 179-pass co
 Task 013 remains PARTIAL: AC2–AC6 have evidence; AC1 still requires the explicit owner decision on any forward-only SQLite FK retrofit/rebuild. Task 017 remains PARTIAL: Jalali FinancialPeriod contract, full supported-schema coverage, SQLite nullable composite UNIQUE/concurrency behavior and production behavior remain outside the established 179-test result. Its authoritative scope still has no numbered AC denominator.
 
 **Final disposition:** W1 remains **CLOSED / RECONCILED**; Tasks 013/017 remain PARTIAL. Discovery 7/7, Delivery 6/6, Reconcile 6/6. Acceptance remains NOT BASELINED. No formal Task status or AC changed; no operational DB or migration was accessed.
+
+
+## Status correction — 2026-12-17
+
+A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.
