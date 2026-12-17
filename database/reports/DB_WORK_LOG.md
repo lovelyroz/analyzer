@@ -1955,3 +1955,11 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Added src/tests/test_industry_seed.py with disposable in-memory SQLite coverage for idempotency, exact seven-code catalog creation, base Metric seed compatibility, and drift failure without partial writes.
 - Added the new module to the W2 Part 1 owner-run partition. The prior 324-pass/19-module W2 result predates this module and the Company symbol metadata parity assertion. No pytest was run by the assistant.
 - **Residual:** the version is code-level only. Persistent seed-version history and migration registration across clean and historical-v9 lineages remain unimplemented; Task 003 remains PARTIAL. No operational database, migration or data was accessed or changed.
+
+
+## DB-WL-124 — Task 001 Package A lineage endpoint delta (2026-12-17)
+
+- Corrected the stale Package A migration endpoint crosswalk against the current Migration Runner source.
+- Current registered endpoints: clean v1–v20 (terminal `migration_2_foreign_key_retrofit`); historical-v9 v1–v21 (continuation v10–v21, terminal `migration_2_foreign_key_retrofit_after_legacy_v9`).
+- Created `database/reports/DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md`; linked it from W2 and the Task Checklist Register. Historical v9 identity remains distinct; no lineage renumbering or migration identity reinterpretation was performed.
+- This is source-only evidence, not proof of installed schema version or live DB target. Task 001 remains PARTIAL. No pytest, migration, database or data operation was performed.
