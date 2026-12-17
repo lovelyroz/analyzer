@@ -114,7 +114,7 @@ def test_seed_rejects_database_seed_version_ahead_of_code(monkeypatch):
     engine, session_factory = _session_factory()
     with session_factory() as session:
         session.add(seed_data.IndustryCatalogSeedHistory(
-            seed_version=INDUSTRY_CATALOG_SEED_VERSION + 1,
+            seed_version=seed_data.INDUSTRY_CATALOG_SEED_VERSION + 1,
             catalog_name="INDUSTRY",
             definition_sha256="1" * 64,
         ))
