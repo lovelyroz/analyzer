@@ -92,6 +92,7 @@ def _apply_baseline(engine: Engine) -> None:
         "template_worksheet", "template_layout_node", "template_node_range",
         "template_header_binding", "template_header_cell", "template_column_slot",
         "template_extraction_span",
+        "industry_catalog_seed_history",
     }
     Base.metadata.create_all(
         bind=engine,
