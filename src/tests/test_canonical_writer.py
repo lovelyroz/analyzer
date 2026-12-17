@@ -368,15 +368,31 @@ def test_failed_migration_nine_keeps_duplicate_legacy_rows_and_is_not_recorded(m
     engine.dispose()
 
 
-def test_migration_nine_legacy_lineage_refuses_incomplete_schema(tmp_path):
+def test_migration_nine_legacy_lineage_refuses_incomplete_schema(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'historic-v9.sqlite'}")
+    migrations = tuple(migration_runner._migration_list())
+
+    # Construct a valid clean v1-v8 prefix, then add only the historical v9
+    # marker. This ensures the test reaches the intended v9 schema preflight
+    # rather than failing the runner's earlier exact-prefix validation.
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:8])
+    assert MigrationRunner(engine).upgrade() == 8
     with engine.begin() as connection:
-        connection.execute(text("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name VARCHAR(200) NOT NULL, applied_at DATETIME NOT NULL)"))
-        connection.execute(text("INSERT INTO schema_migrations VALUES (9, 'codal_excel_source_metadata', '2026-01-01')"))
+        connection.execute(text(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (9, 'codal_excel_source_metadata', '2026-01-01')"
+        ))
+
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
     with pytest.raises(RuntimeError, match="completed v9 canonical/Market/FX schema"):
         MigrationRunner(engine).upgrade()
     with engine.connect() as connection:
-        assert connection.execute(text("SELECT name FROM schema_migrations WHERE version=9")).scalar_one() == "codal_excel_source_metadata"
+        assert connection.execute(text(
+            "SELECT name FROM schema_migrations WHERE version=9"
+        )).scalar_one() == "codal_excel_source_metadata"
+        assert connection.execute(text(
+            "SELECT MAX(version) FROM schema_migrations"
+        )).scalar_one() == 9
     engine.dispose()
 
 
