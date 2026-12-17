@@ -1937,3 +1937,11 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Corrected the actual ORM parity gap: src/models/entity.py now declares both migration-managed unique indexes, including the codal_symbol IS NOT NULL predicate. Added a regression assertion in src/tests/test_stage1_database_architecture.py; this module is already part of W2 Part 1.
 - Owner verification is pending after Sync. The assistant did not run pytest. No extra preliminary test command is requested; verify through the coordinated W2 partition run when the W2/W5 source batch is ready.
 - Task 003 remains PARTIAL for versioned/fail-visible seed lifecycle, legacy Company/Industry schema disposition, full caller inventory and actual catalog/data evidence. No migration or operational database was accessed or changed.
+
+
+## DB-WL-122 — Coordinated W2/W5 owner input package (2026-12-17)
+
+- Created database/reports/W2_W5_CONSOLIDATED_OWNER_INPUT_PACKAGE.md to consolidate the remaining owner-only evidence and decisions for Tasks 003/027/007/022/023.
+- Preserved already approved Company identity/ticker and shared BANK periodic scope/unit decisions; they are not re-asked. Separated source artifacts, semantic decisions, catalog state and acceptance-baseline authority.
+- Included the new Company symbol metadata parity test in the existing W2 Part 1 verification boundary; no isolated preliminary test is requested. Existing W5 module evidence is reused from W2/W3; no duplicate W5 test run is requested.
+- W2/W5 remain OPEN and all member Tasks remain PARTIAL. No Task acceptance, schema, migration, workbook, candidate JSON, operational DB or data changed. No pytest was run.
