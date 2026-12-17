@@ -8084,3 +8084,10 @@ The current migration source already enforces the owner-approved global Company 
 The actual parity gap was that src/models/entity.py did not declare the two migration-managed indexes in Company ORM metadata. The model now declares the same uq_company_ticker unique index and uq_company_codal_symbol unique partial index (codal_symbol IS NOT NULL). A regression assertion was added to src/tests/test_stage1_database_architecture.py; that module is already included in W2 Part 1. Owner verification is pending after Sync; the assistant did not run pytest.
 
 Task 003 remains PARTIAL. This change does not resolve the versioned/immutable Industry seed and fail-visible drift handling, the non-destructive disposition of legacy Company fields/Industry parent relation, the full reader/writer/API/DTO inventory, or owner-supplied catalog/data evidence. No schema migration, operational database, or data was accessed or changed. W2 remains OPEN under §9.258 until all member Task Outcomes are met.
+
+
+## §9.260 — Coordinated W2/W5 owner input package (2026-12-17)
+
+Created database/reports/W2_W5_CONSOLIDATED_OWNER_INPUT_PACKAGE.md as the single consolidated request for the remaining owner-only Company/Industry catalog evidence, representative Excel/CSV ingestion evidence, canonical Metric/Dimension approval, monthly BANK semantic decisions and independent periodic BANK coverage/source evidence. Previously approved decisions are explicitly listed as settled and are not re-asked. The package also records the pending owner verification for the new Company symbol metadata parity assertion and preserves the no-operational-DB/no-migration/no-candidate-JSON-mutation boundary.
+
+This package is an evidence/decision request, not an acceptance change. W2 and W5 remain OPEN; their member Tasks remain PARTIAL. No Task status, AC, schema, migration or data changed by creating the package.
