@@ -45,6 +45,7 @@ class Migration:
     name: str
     apply: Callable[[Engine], None] | None = None
     apply_connection: Callable[[Connection], None] | None = None
+    sqlite_foreign_keys_off: bool = False
 
 
 MIGRATION_TABLE = "schema_migrations"
@@ -957,7 +958,7 @@ def _apply_template_catalog_mutation_hardening(engine: Engine) -> None:
 
 
 
-def _apply_shared_bank_template_scope(engine: Engine) -> None:
+def _apply_shared_bank_template_scope_connection(connection: Connection) -> None:
     """CHANGE-017: allow one shared, industry-scoped template per BANK report type.
 
     Existing company-scoped roots are copied byte-for-byte in identity and remain
@@ -967,12 +968,9 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
     if engine.dialect.name != "sqlite":
         raise RuntimeError("Shared BANK template scope migration supports SQLite only.")
 
-    raw = engine.raw_connection()
+    raw = connection.connection.driver_connection
     cursor = raw.cursor()
-    original_foreign_keys = int(cursor.execute("PRAGMA foreign_keys").fetchone()[0])
     try:
-        cursor.execute("PRAGMA foreign_keys=OFF")
-        cursor.execute("BEGIN IMMEDIATE")
         # Existing databases may contain unrelated historical FK violations.
         # This migration must not introduce additional violations while rebuilding
         # the template root, but it must preserve the connection's FK setting.
@@ -1203,22 +1201,11 @@ def _apply_shared_bank_template_scope(engine: Engine) -> None:
         }
         if violations - prior_fk_violations:
             raise RuntimeError("TEMPLATE_SCOPE_FOREIGN_KEY_CHECK_FAILED")
-        raw.commit()
-        cursor.execute(f"PRAGMA foreign_keys={original_foreign_keys}")
-        raw.commit()
+
     except Exception:
-        try:
-            raw.rollback()
-        finally:
-            try:
-                cursor.execute(f"PRAGMA foreign_keys={original_foreign_keys}")
-                raw.commit()
-            except Exception:
-                pass
         raise
     finally:
         cursor.close()
-        raw.close()
 
 
 _JALALI_LEAP_REMAINDERS = "1,5,9,13,17,22,26,30"
@@ -2395,11 +2382,19 @@ def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
     if migration.apply_connection is None:
         raise ValueError("MIGRATION_CONNECTION_CALLBACK_REQUIRED")
     with engine.connect() as connection:
+        raw_dbapi = connection.connection.driver_connection
+        original_foreign_keys = None
+        if migration.sqlite_foreign_keys_off:
+            if connection.dialect.name != "sqlite":
+                raise RuntimeError("MIGRATION_FOREIGN_KEYS_TOGGLE_REQUIRES_SQLITE")
+            original_foreign_keys = int(
+                raw_dbapi.execute("PRAGMA foreign_keys").fetchone()[0]
+            )
+            # SQLite only permits this PRAGMA outside a transaction. Use the
+            # checked-out DBAPI connection before SQLAlchemy begins the unit.
+            raw_dbapi.execute("PRAGMA foreign_keys=OFF")
         transaction = connection.begin()
         try:
-            # sqlite3 legacy transaction control may not begin a physical
-            # transaction for DDL. BEGIN IMMEDIATE makes SQLite DDL rollbackable
-            # and reserves the writer before migration preflight.
             if connection.dialect.name == "sqlite":
                 connection.exec_driver_sql("BEGIN IMMEDIATE")
             migration.apply_connection(connection)
@@ -2416,6 +2411,11 @@ def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
             if transaction.is_active:
                 transaction.rollback()
             raise
+        finally:
+            if original_foreign_keys is not None:
+                raw_dbapi.execute(
+                    f"PRAGMA foreign_keys={original_foreign_keys}"
+                )
 
 
 def _migration_list() -> Iterable[Migration]:
@@ -2437,7 +2437,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(14, "template_catalog_guard_hardening", apply_connection=_apply_template_catalog_guard_hardening_connection),
         Migration(15, "template_catalog_mutation_hardening", apply_connection=_apply_template_catalog_mutation_hardening_connection),
         Migration(16, "canonical_value_conversion_policy", apply_connection=_apply_canonical_value_conversion_policy_connection),
-        Migration(17, "shared_bank_template_scope", _apply_shared_bank_template_scope),
+        Migration(17, "shared_bank_template_scope", apply_connection=_apply_shared_bank_template_scope_connection, sqlite_foreign_keys_off=True),
         Migration(18, "forecast_output_persistence_removed_final", apply_connection=_apply_remove_forecast_output_persistence_final_connection),
         Migration(19, "nullable_check_integrity_guards", apply_connection=_apply_nullable_integrity_guards_connection),
     )
@@ -2454,7 +2454,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(15, "template_catalog_guard_hardening_after_legacy_v9", apply_connection=_apply_template_catalog_guard_hardening_connection),
         Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", apply_connection=_apply_template_catalog_mutation_hardening_connection),
         Migration(17, "canonical_value_conversion_policy_after_legacy_v9", apply_connection=_apply_canonical_value_conversion_policy_connection),
-        Migration(18, "shared_bank_template_scope_after_legacy_v9", _apply_shared_bank_template_scope),
+        Migration(18, "shared_bank_template_scope_after_legacy_v9", apply_connection=_apply_shared_bank_template_scope_connection, sqlite_foreign_keys_off=True),
         Migration(19, "forecast_output_persistence_removed_final_after_legacy_v9", apply_connection=_apply_remove_forecast_output_persistence_final_connection),
         Migration(20, "nullable_check_integrity_guards_after_legacy_v9", apply_connection=_apply_nullable_integrity_guards_connection),
     )
