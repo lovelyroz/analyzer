@@ -154,3 +154,17 @@ Task 013 remains PARTIAL: AC2–AC6 have evidence; AC1 still requires the explic
 ## Status correction — 2026-12-17
 
 A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.
+
+## Task 017 — current technical remediation (2026-12-17)
+
+Source review found that the earlier nullable-UNIQUE limitation statement was incomplete: Migration 12 already installs two partial unique indexes on `derived_financial_fact_inputs`, separately covering non-NULL `normalized_fact_id` and `derived_input_fact_id`. The old Task 017 test exercised only the metadata-declared composite UNIQUE constraint and therefore asserted the SQLite NULL-distinct gap without applying the migration that closes it.
+
+Commit `1d05e68cd97385ea576d45e889deacbc1538139f` corrects that evidence defect:
+- Replaces the stale test that expected duplicate nullable-source rows to succeed with a test that applies Migration 12 and asserts the duplicate is rejected while the XOR source rule remains enforced.
+- Adds direct-SQL INSERT and UPDATE regression coverage for the Jalali-native `canonical_financial_periods` table: valid leap-year Esfand 30 (1403/12/30) is accepted; invalid non-leap Esfand 30 (1402/12/30) is rejected.
+- The tests use isolated metadata-created SQLite fixtures; they do not open or modify the configured application database.
+
+**Owner verification required:** after Sync, run:
+`pytest src/tests/test_task017_model_constraints.py -q`
+
+This source change is not yet verified by an owner test run. Task 017 remains PARTIAL until the focused tests pass and its remaining supported-schema/concurrency/production scope is reconciled. The legacy `FinancialPeriod` stores Gregorian SQL dates; Jalali-native period semantics belong to `CanonicalFinancialPeriod`, so no false Jalali contract is imposed on the legacy Gregorian table.
