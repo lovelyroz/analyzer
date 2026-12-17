@@ -210,3 +210,25 @@ def test_seed_refuses_metadata_only_history_table_without_migration_triggers(mon
     with pytest.raises(RuntimeError, match="INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED"):
         seed_data.seed_initial_data()
     engine.dispose()
+
+
+def test_seed_refuses_replaced_history_trigger_body(monkeypatch):
+    engine, session_factory = _session_factory()
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "DROP TRIGGER trg_industry_catalog_seed_history_no_update"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER trg_industry_catalog_seed_history_no_update "
+            "BEFORE UPDATE ON industry_catalog_seed_history "
+            "BEGIN SELECT 1; END"
+        )
+    monkeypatch.setattr(seed_data, "SessionLocal", session_factory)
+
+    with pytest.raises(RuntimeError, match="INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED"):
+        seed_data.seed_initial_data()
+    with session_factory() as session:
+        assert session.query(Industry).count() == 0
+        assert session.query(FinancialMetric).count() == 0
+        assert session.query(seed_data.IndustryCatalogSeedHistory).count() == 0
+    engine.dispose()
