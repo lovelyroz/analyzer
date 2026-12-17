@@ -2041,3 +2041,8 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Explicitly distinguished client-side ORM defaults from server defaults and at-most-one current-version enforcement from an at-least-one requirement.
 - Updated W2, Master Packet and Task Checklist. Task 001 remains PARTIAL; remaining entity crosswalk and physical-schema evidence remain open.
 - No code, tests, migrations, PRAGMA, operational database or data operation was performed.
+
+
+## DB-WL-134 — Task 001 Financial / Mapping / Normalized provenance crosswalk (2026-12-17)
+
+Static source audit of `src/models/normalized.py`, `src/models/normalized_provenance.py` and `src/migrations/runner.py`. Added third entity segment to DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md and synchronized W2 report, Master Packet §9.270 and Task Checklist. Traced clean Migration 1 baseline fact tables, Migration 2 mapping/derived creation plus six ALTER additions, Migration 3 normalized multi-source provenance bridge, and F-01 repair at clean v20 / historical-v9 v21. Recorded historical-v9 baseline dependency, SQLite nullable composite-UNIQUE duplicate-edge candidate, NUMERIC fractional capability versus BANK integer policy, and normalization_rule_id lacking an FK target. No code/test/migration/PRAGMA/DB action performed. Task 001 and W2 remain PARTIAL / OPEN.
