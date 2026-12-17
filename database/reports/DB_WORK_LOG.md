@@ -1995,3 +1995,11 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Added a fail-closed preflight for existing Industry codes outside the approved seven-code V1 catalog. The seed raises `INDUSTRY_CATALOG_SEED_UNAPPROVED_CODE` and does not delete/rename/merge rows or partially write Metrics/history.
 - Added disposable SQLite regression coverage and documented that any existing unapproved code requires owner disposition.
 - No pytest, migration, operational DB or data operation was performed; owner verification pending.
+
+
+## DB-WL-129 — Task 003 Company/Industry caller inventory (2026-12-17)
+
+- Created `database/reports/DB_AUD_003_COMPANY_INDUSTRY_CALLER_INVENTORY_2026-12-17.md` with static Company/Industry write/read paths, UI consumers, template lifecycle, forecast/KPI branches, model FKs and legacy field usage.
+- Confirmed current code writes optional national_id during Company registration, reads Company.is_active in fiscal-calendar UI, persists user-entered codal_symbol as canonical external identity, and uses Industry code in BANK template and Stage 5 selection.
+- No REST/API router or Industry administration UI was found in the inspected src tree. The report separates static repository evidence from dynamic/external caller and live catalog/data evidence.
+- No source code, schema, migration, operational DB or data changed. No pytest was run. Task 003 remains PARTIAL; W2 remains OPEN.
