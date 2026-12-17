@@ -2061,3 +2061,8 @@ Completed the fifth entity-level source crosswalk in `DB_AUD_001_ORM_MIGRATION_P
 ## DB-WL-137 — Task 001 consolidated current gap register (2026-12-17)
 
 Added the consolidated G-01–G-10 current gap/disposition register to the ORM–Migration Parity Matrix and synchronized Task Checklist, Master Packet §9.273 and W2 report. Superseded stale interim discrepancy states where W1 owner-verified F-01/F-02/F-03 resolved the Migration-2 FK, nullable-integrity and server-default findings. Distinguished the remaining Market/FX DDL-shape difference with compensating triggers from actual open acceptance gates. Recorded the unresolved legacy ShareCountHistory/CorporateAction-to-canonical disposition, Feed profile evidence, compiled metadata comparison, remaining caller inventory and live-process/deployment identity evidence. Task 001 remains PARTIAL; W2 remains OPEN. No tests, migrations or database operations performed.
+
+
+## DB-WL-138 — Task 001 compiled metadata structural parity test (2026-12-17)
+
+Added `src/tests/test_task001_compiled_metadata_parity.py`. The test constructs metadata-only, clean v21 and historical-v9 v22 SQLite fixtures exclusively under pytest tmp_path and asserts exact table/column inventory, PK and FK parity between compiled Base.metadata and each migrated schema. The historical fixture reproduces the supported v1–v8 baseline plus documented v9 marker/source-metadata columns before applying continuation migrations. Added the module to the W2 consolidated owner-run suite and marked G-07 PARTIAL rather than complete: CHECK/UNIQUE/index/server-default/trigger parity and a serialized complete DDL snapshot remain. No pytest, migration or operational DB was run by the assistant. Task 001 remains PARTIAL; W2 remains OPEN.
