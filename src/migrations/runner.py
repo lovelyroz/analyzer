@@ -2688,10 +2688,47 @@ def _apply_industry_catalog_seed_history_connection(connection: Connection) -> N
         )
     checks = inspector.get_check_constraints("industry_catalog_seed_history")
     check_sql = " ".join(item.get("sqltext", "") for item in checks)
-    if "seed_version > 0" not in check_sql or "length(definition_sha256) = 64" not in check_sql:
+    primary_key = inspector.get_pk_constraint("industry_catalog_seed_history")
+    if (
+        "seed_version > 0" not in check_sql
+        or "length(definition_sha256) = 64" not in check_sql
+        or primary_key.get("constrained_columns") != ["seed_version"]
+    ):
         raise RuntimeError(
-            "INDUSTRY_SEED_HISTORY_SCHEMA_MISMATCH: required version/hash checks are missing"
+            "INDUSTRY_SEED_HISTORY_SCHEMA_MISMATCH: required version/hash checks or primary key are missing"
         )
+
+    trigger_rows = connection.execute(text(
+        "SELECT name, sql FROM sqlite_master WHERE type='trigger' "
+        "AND name IN ("
+        "'trg_industry_catalog_seed_history_no_update', "
+        "'trg_industry_catalog_seed_history_no_delete', "
+        "'trg_industry_catalog_seed_history_monotonic_insert'"
+        ")"
+    )).mappings().all()
+    trigger_sql = {row["name"]: " ".join((row["sql"] or "").upper().split()) for row in trigger_rows}
+    expected_trigger_fragments = {
+        "trg_industry_catalog_seed_history_no_update": (
+            "BEFORE UPDATE ON INDUSTRY_CATALOG_SEED_HISTORY",
+            "INDUSTRY_SEED_HISTORY_IMMUTABLE",
+        ),
+        "trg_industry_catalog_seed_history_no_delete": (
+            "BEFORE DELETE ON INDUSTRY_CATALOG_SEED_HISTORY",
+            "INDUSTRY_SEED_HISTORY_IMMUTABLE",
+        ),
+        "trg_industry_catalog_seed_history_monotonic_insert": (
+            "BEFORE INSERT ON INDUSTRY_CATALOG_SEED_HISTORY",
+            "INDUSTRY_SEED_HISTORY_NON_MONOTONIC",
+            "NEW.SEED_VERSION",
+        ),
+    }
+    for trigger_name, fragments in expected_trigger_fragments.items():
+        definition = trigger_sql.get(trigger_name, "")
+        if not definition or not all(fragment in definition for fragment in fragments):
+            raise RuntimeError(
+                "INDUSTRY_SEED_HISTORY_TRIGGER_MISMATCH: "
+                f"trigger {trigger_name!r} is missing or has an unexpected definition"
+            )
 
 
 
