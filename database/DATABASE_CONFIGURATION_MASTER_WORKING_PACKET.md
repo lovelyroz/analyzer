@@ -8188,3 +8188,10 @@ Remaining Task 001 gates are: reproducible compiled Base.metadata-to-DDL parity 
 Added `src/tests/test_task001_compiled_metadata_parity.py`. It creates disposable metadata-only, clean v21 and historical-v9 v22 SQLite fixtures and asserts full table/column inventories, primary-key shape and normalized foreign-key signatures against compiled `Base.metadata`. The historical fixture recreates the supported v1–v8 baseline and documented pre-existing v9 marker/source-metadata columns before applying the registered continuation. The test is added to the W2 owner-run suite; owner execution is pending.
 
 This is a structural parity baseline, not full DDL parity. Exact CHECK/UNIQUE/index/server-default/trigger comparison and a serialized complete DDL snapshot remain open. G-07 is therefore PARTIAL, not DONE. No pytest, migration or operational database action was performed by the assistant. Task 001 remains PARTIAL; W2 remains OPEN.
+
+
+## §9.275 — Market / FX / Share / Forecast static caller inventory (2026-12-17)
+
+Added `database/reports/DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md` and synchronized the Task001 parity matrix/checklist. Static paths confirm MarketDaily CSV ingestion and Jalali read helpers; FX XLSX parsing and FXRate persistence; legacy Stage 5 reads of ShareCountHistory/CorporateAction; canonical manual share writes through the UI/service and canonical PIT reads in explicit opt-in Stage 5 mode; and in-memory Forecast runtime with intentionally retired output persistence.
+
+A material dual-path condition is confirmed: default Stage 5 reads legacy share tables, but the manual UI writes canonical share observations/lifecycle; canonical Stage 5 uses those canonical rows only when explicitly opted in. No migration bridge exists. No silent redirect, dual-write or data migration was introduced. G-08 is PARTIAL pending dynamic/external/deployment caller evidence; G-05 remains OPEN for approved share disposition/writer policy; G-06 remains OPEN for feed/revision evidence. Task 001 remains PARTIAL; W2 remains OPEN. No tests or DB operations performed.
