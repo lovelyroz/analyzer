@@ -783,3 +783,16 @@ No formal Task status or AC changed; no operational DB or migration was accessed
 - [ ] Reconcile full supported-schema, concurrency and production-behavior acceptance for Task 017.
 - [ ] Resolve Task 013 AC1/F-01 owner decision and complete its forward-only FK parity disposition.
 - [ ] W1 remains OPEN until Tasks 013 and 017 meet their actual Outcomes/ACs.
+
+
+## Task 017 — consolidated coverage expansion (2026-12-17)
+
+- [x] Corrected the migration-4 fixture to seed the exact supported migration identities; owner confirmed the preceding revision at 19 passed / 0 failed.
+- [x] Expanded CanonicalFinancialPeriod Jalali direct-SQL INSERT/UPDATE coverage to execute through full clean v1–v19 and historical-v9 v1–v20 migration paths.
+- [x] Added leap-year, non-leap Esfand 30, invalid month/day, INSERT and UPDATE boundaries.
+- [x] Added cross-connection duplicate-source checks for both partial unique indexes installed by Migration 12.
+- [x] Asserted exact contiguous migration ledger for both supported histories.
+- [ ] One consolidated owner run on the latest source revision using the command in `reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md`.
+- [ ] Reconcile the consolidated result against the complete W1 Task 013/017 acceptance matrix; no AC denominator is inferred because no numbered Task 017 AC set exists.
+
+Task 017 remains PARTIAL until the latest consolidated owner run is recorded and any failures are resolved. No production DB access, migration or write was performed.
