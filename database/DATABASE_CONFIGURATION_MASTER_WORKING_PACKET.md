@@ -7970,7 +7970,7 @@ Owner verification after Sync: `pytest src/tests/test_task017_model_constraints.
 
 ## 9.251 — Task 017 consolidated two-lineage and SQLite boundary coverage (2026-12-17)
 
-The 19-pass focused owner result (3.57s) applies to the source revision before the current expansion. The current Task 017 test module now validates CanonicalFinancialPeriod Jalali triggers through complete clean v1–v19 and historical-v9 v1–v20 migration paths, including valid leap-year Esfand 30, invalid non-leap Esfand 30, invalid month/day, INSERT/UPDATE enforcement and exact contiguous ledger history. It also checks both Migration 12 nullable-source partial unique indexes from independent SQLite connections. The Migration 4 fail-closed fixture now seeds exact registered migration identities and reaches the intended duplicate-current-version preflight.
+The 19-pass focused owner result (3.57s) applies to the source revision before the current expansion. The current Task 017 test module now validates CanonicalFinancialPeriod Jalali triggers through complete clean v1–v20 and historical-v9 v1–v21 migration paths, including valid leap-year Esfand 30, invalid non-leap Esfand 30, invalid month/day, INSERT/UPDATE enforcement and exact contiguous ledger history. It also checks both Migration 12 nullable-source partial unique indexes from independent SQLite connections. The Migration 4 fail-closed fixture now seeds exact registered migration identities and reaches the intended duplicate-current-version preflight.
 
 The legacy `FinancialPeriod` remains Gregorian SQL Date; Jalali-native date semantics are enforced on `CanonicalFinancialPeriod`. The project has one application SQLite database and no alternate production backend; cross-database equivalence is not a project acceptance requirement. SQLite partial unique indexes provide database-level duplicate rejection across connections; the new test is not a performance/concurrency stress benchmark. No operational DB was opened, migrated or written.
 
@@ -7986,7 +7986,7 @@ This entry consolidates the technical scope so that no unbounded or duplicate wo
 
 ### Task 017 / DB-TEST-001
 
-The original §9.39 scope is finite and is now mapped to an auditable acceptance matrix in database/reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md. It covers the enumerated ORM model contracts; Migration Runner empty/idempotent/history/legacy-baseline/fail-closed/failure behavior; both supported complete lineages (clean v1–v19 and historical-v9 v1–v20); Jalali-native CanonicalFinancialPeriod direct-SQL INSERT/UPDATE guards; and Migration 12 nullable-source partial unique indexes exercised across independent connections.
+The original §9.39 scope is finite and is now mapped to an auditable acceptance matrix in database/reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md. It covers the enumerated ORM model contracts; Migration Runner empty/idempotent/history/legacy-baseline/fail-closed/failure behavior; both supported complete lineages (clean v1–v20 and historical-v9 v1–v21); Jalali-native CanonicalFinancialPeriod direct-SQL INSERT/UPDATE guards; and Migration 12 nullable-source partial unique indexes exercised across independent connections.
 
 The legacy FinancialPeriod is Gregorian SQL Date and receives no Jalali constraint. The application has one supported SQLite backend; no second backend or cross-database parity test is in scope. Operational database access is prohibited for this Task, so a live production-database test is not an acceptance criterion. The two-connection SQLite constraint test is the database-level uniqueness proof, not a performance benchmark. This supersedes older residual wording that called for unbounded “full supported-schema” and production-behavior testing. Source coverage is implemented; the current consolidated owner run remains the single verification gate.
 
@@ -7994,7 +7994,7 @@ The legacy FinancialPeriod is Gregorian SQL Date and receives no Jalali constrai
 
 The three physical FK relationships and exact intended actions are documented in the Task Architecture §10 proposal. Recommended migration versions are clean v20 and historical-v9 v21. The proposal requires orphan preflight with fail-closed behavior, no silent nulling/deletion, explicit preservation of all rows/IDs/indexes/triggers/extension columns, atomic rebuild plus ledger insertion, exact PRAGMA FK verification, and rollback tests on disposable databases.
 
-No retrofit source or operational migration is authorized by this design note. The owner must explicitly approve that exact forward-only design or decline it and formally accept the residual physical-FK limitation. Until then AC1/F-01 remains BLOCKED; all independent F-02–F-04 work is not blocked by it.
+The owner approved option 1 on 2026-12-17. Source implementation is recorded in §9.254; AC1/F-01 is IMPLEMENTED / NOT YET OWNER-VERIFIED. No operational migration is authorized.
 
 ### Current W1 disposition
 
@@ -8002,7 +8002,7 @@ The current consolidated owner test result is pending. Assuming it passes, Task 
 
 ## §9.253 — Historical-v9 focused regression result after fixture correction (2026-12-17)
 
-The previous test expected the clean-lineage Migration 10 preflight while supplying the historical-v9 marker. Source inspection confirmed this is not the correct behavior: the historical-v9 lineage must continue through its dedicated recovery migrations. The test was corrected to assert successful completion through v20, exact contiguous ledger history, the historical v9 marker and creation of the canonical/Market/FX tables.
+The previous test expected the clean-lineage Migration 10 preflight while supplying the historical-v9 marker. Source inspection confirmed this is not the correct behavior: the historical-v9 lineage must continue through its dedicated recovery migrations. The test was corrected to assert successful completion through v21, exact contiguous ledger history, the historical v9 marker and creation of the canonical/Market/FX tables.
 
 - Test source commit: 8d7f191e0fca20a4b8472ca6e13be630548552ec.
 - Owner ran only the corrected test: 1 passed in 1.39s.
