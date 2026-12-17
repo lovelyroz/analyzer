@@ -139,3 +139,13 @@ def test_normalized_fact_supports_multiple_raw_inputs_without_duplicate_metric_r
     }
     assert "normalized_financial_fact_inputs" in inspect(engine).get_table_names()
     session.close()
+
+
+def test_company_symbol_unique_indexes_match_migration_metadata():
+    indexes = {index.name: index for index in Company.__table__.indexes}
+
+    assert indexes["uq_company_ticker"].unique is True
+    assert indexes["uq_company_codal_symbol"].unique is True
+    assert str(indexes["uq_company_codal_symbol"].dialect_options["sqlite"]["where"]) == (
+        "codal_symbol IS NOT NULL"
+    )
