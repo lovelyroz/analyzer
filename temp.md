@@ -1,81 +1,261 @@
-(analyzer) PS D:\winprojects\analyzer> pytest src/tests/test_migration_connection_transactions.py src/tests/test_stage1_database_integrity.py src/tests/test_historical_v9_recovery_lineage.py -q
-.....F...................                                                                                        [100%]
+(analyzer) PS D:\winprojects\analyzer> pytest src/tests/test_migration_connection_transactions.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_template_catalog_repository.py src/tests/test_schema_integrity_parity.py src/tests/test_stage1_database_integrity.py -q
+.........FF.............................................................................................         [100%]
 ====================================================== FAILURES =======================================================
-_______________________ test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows _______________________
+___________________ test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk ____________________
 
-    def test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows():
-        engine = create_engine("sqlite:///:memory:")
-        Base.metadata.create_all(bind=engine)
-        LegacyForecastBase.metadata.create_all(bind=engine)
-        with engine.begin() as connection:
-            connection.execute(text("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name VARCHAR(200) NOT NULL, applied_at DATETIME NOT NULL)"))
-            for version in range(1, 8):
-                connection.execute(text("INSERT INTO schema_migrations (version, name, applied_at) VALUES (:v, :n, '2024-01-01')"), {"v": version, "n": f"migration_{version}"})
-            connection.execute(text("INSERT INTO raw_financial_facts (company_id, report_version_id, period_id, raw_item_name) VALUES (1, 1, 1, 'preserve-me')"))
-            connection.execute(text("INSERT INTO normalized_financial_facts (company_id, period_id, metric_id, raw_fact_id, value_irr, source_report_version_id, quality_status) VALUES (1, 1, 1, 1, 123, 1, 'VALID')"))
-            connection.execute(text("INSERT INTO reports (company_id, report_type, title, financial_period_id, is_correction) VALUES (1, 'QUARTERLY', 'preserve-report', 1, 0)"))
-            connection.execute(text("INSERT INTO report_versions (report_id, version_number, publication_datetime, is_current_version, is_restated) VALUES (1, 1, '2024-01-01', 1, 0)"))
-            connection.execute(text("INSERT INTO share_count_history (company_id, effective_date, shares_outstanding, capital, source) VALUES (1, '2024-01-01', 1000, 1000, 'preserve-share')"))
-            connection.execute(text("INSERT INTO corporate_actions (company_id, effective_date, action_type, source) VALUES (1, '2024-02-01', 'SPLIT', 'preserve-action')"))
-            connection.execute(text("INSERT INTO forecast_versions (company_id, forecast_period_id, forecast_horizon, scenario, version_number, forecast_timestamp, data_cutoff_datetime, model_version, forecast_method, data_quality, baseline_method, industry_code) VALUES (1, 1, '12M', 'BASE', 1, '2024-01-01', '2023-12-31', 'V1', 'test', 'OK', 'test', 'T')"))
-            forecast_id = connection.execute(text("SELECT forecast_version_id FROM forecast_versions")).scalar_one()
-            connection.execute(text("INSERT INTO forecast_input_refs (forecast_version_id, fact_key) VALUES (:id, 'REV')"), {"id": forecast_id})
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-242/test_shared_bank_scope_migrati0')
 
-        runner = MigrationRunner(engine)
->       assert runner.upgrade() == 19
-               ^^^^^^^^^^^^^^^^
-
-src\tests\test_stage1_database_integrity.py:137:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-src\migrations\runner.py:1760: in upgrade
-    _validate_migration_history_prefix(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-engine = Engine(sqlite:///:memory:), current_version = 7, legacy_v9 = False
-
-    def _validate_migration_history_prefix(engine: Engine, *, current_version: int, legacy_v9: bool) -> None:
-        """Require the recorded ledger to be the exact contiguous prefix of one lineage."""
+    def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope.sqlite'}")
+        assert MigrationRunner(engine).upgrade() == 19
         with engine.connect() as connection:
-            rows = connection.execute(text(
-                "SELECT version, name FROM schema_migrations ORDER BY version"
-            )).all()
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+            connection.exec_driver_sql(
+                "INSERT INTO industries(industry_code,industry_name) VALUES ('BANK','Bank')"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+                "VALUES ('LEGACY','Legacy Bank',1,'legacy-bank','ACTIVE',1)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+                "VALUES ('LEGACY2','Second Legacy Bank',1,'legacy-bank-2','ACTIVE',1)"
+            )
+            connection.exec_driver_sql("CREATE TABLE template_scope_audit (template_id TEXT NOT NULL)")
+            connection.exec_driver_sql("DROP TABLE company_table_template")
+            connection.exec_driver_sql(
+                "CREATE TABLE company_table_template ("
+                "template_id VARCHAR(200) NOT NULL PRIMARY KEY, "
+                "company_id INTEGER NOT NULL, report_type_id VARCHAR(40) NOT NULL, "
+                "created_at DATETIME NOT NULL, created_by VARCHAR(200) NOT NULL, "
+                "CONSTRAINT uq_company_template_report_type UNIQUE(company_id,report_type_id), "
+                "CONSTRAINT chk_template_id_nonempty CHECK(length(trim(template_id))>0), "
+                "FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE RESTRICT, "
+                "FOREIGN KEY(report_type_id) REFERENCES canonical_report_types(report_type_id) ON DELETE RESTRICT)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO company_table_template VALUES "
+                "('legacy-company-template',1,'PERIODIC_FINANCIAL','2026-01-01 00:00:00','legacy-test')"
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX ix_custom_template_created_by "
+                "ON company_table_template(created_by)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TRIGGER trg_custom_template_audit AFTER INSERT ON company_table_template "
+                "BEGIN INSERT INTO template_scope_audit(template_id) VALUES (NEW.template_id); END"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO company_table_template_version "
+                "(template_id,version_number,version_label,status,source_workbook_sha256,template_sha256,"
+                "template_schema_version,created_at,created_by) "
+                "VALUES ('legacy-company-template',1,'1','DRAFT',:source,:template,1,"
+                "'2026-01-01 00:00:00','legacy-test')",
+                {"source": "a" * 64, "template": "b" * 64},
+            )
+            connection.commit()
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
 
-        actual_versions = [int(version) for version, _name in rows]
-        if actual_versions != list(range(1, current_version + 1)):
-            raise RuntimeError(
-                "MIGRATION_HISTORY_NOT_EXACT_PREFIX: recorded versions are not a contiguous "
-                "prefix from version 1; refusing to apply any migration."
+>       migration_runner._apply_shared_bank_template_scope(engine)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'src.migrations.runner' has no attribute '_apply_shared_bank_template_scope'. Did you mean: '_apply_shared_bank_template_scope_connection'?
+
+src\tests\test_template_catalog_repository.py:191: AttributeError
+____________________ test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails ____________________
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-242/test_shared_bank_scope_migrati1')
+
+    def test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope_rollback.sqlite'}")
+        assert MigrationRunner(engine).upgrade() == 19
+        with engine.connect() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+            connection.exec_driver_sql(
+                "INSERT INTO industries(industry_code,industry_name) VALUES ('BANK','Bank')"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+                "VALUES ('ROLLBACK','Rollback Bank',1,'rollback-bank','ACTIVE',1)"
+            )
+            connection.exec_driver_sql("DROP TABLE company_table_template")
+            connection.exec_driver_sql(
+                "CREATE TABLE company_table_template ("
+                "template_id VARCHAR(200) NOT NULL PRIMARY KEY, "
+                "company_id INTEGER NOT NULL, report_type_id VARCHAR(40) NOT NULL, "
+                "created_at DATETIME NOT NULL, created_by VARCHAR(200) NOT NULL, "
+                "CONSTRAINT uq_company_template_report_type UNIQUE(company_id,report_type_id), "
+                "CONSTRAINT chk_template_id_nonempty CHECK(length(trim(template_id))>0), "
+                "FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE RESTRICT, "
+                "FOREIGN KEY(report_type_id) REFERENCES canonical_report_types(report_type_id) ON DELETE RESTRICT)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO company_table_template VALUES "
+                "('rollback-template',1,'PERIODIC_FINANCIAL','2026-01-01 00:00:00','rollback-test')"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE template_scope_audit (template_id TEXT NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TRIGGER trg_custom_template_restore_failure AFTER INSERT ON company_table_template "
+                "BEGIN INSERT INTO template_scope_audit(template_id) VALUES (NEW.template_id); END"
+            )
+            connection.commit()
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
+            # Inject a deterministic failure precisely when the migration replays
+            # this preserved custom trigger, after the legacy root has been replaced.
+            connection.connection.driver_connection.set_authorizer(
+                lambda action, arg1, _arg2, _database, _source: (
+                    sqlite3.SQLITE_DENY
+                    if action == sqlite3.SQLITE_CREATE_TRIGGER
+                    and arg1 == "trg_custom_template_restore_failure"
+                    else sqlite3.SQLITE_OK
+                )
             )
 
-        clean = tuple(_migration_list())
-        expected_names = {migration.version: migration.name for migration in clean}
-        if legacy_v9:
-            expected_names = {
-                version: name for version, name in expected_names.items() if version < 9
-            }
-            expected_names[9] = "codal_excel_source_metadata"
-            expected_names.update({
-                migration.version: migration.name
-                for migration in _legacy_v9_recovery_migration_list()
-            })
+        with pytest.raises(RuntimeError, match="TEMPLATE_SCOPE_CUSTOM_SCHEMA_OBJECT_RESTORE_FAILED"):
+>           migration_runner._apply_shared_bank_template_scope(engine)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'src.migrations.runner' has no attribute '_apply_shared_bank_template_scope'. Did you mean: '_apply_shared_bank_template_scope_connection'?
 
-        for version, name in rows:
-            version = int(version)
-            if version == 1 and name == "legacy_baseline":
-                if not _baseline_exists(engine):
-                    raise RuntimeError(
-                        "MIGRATION_HISTORY_NOT_EXACT_PREFIX: legacy_baseline has no matching "
-                        "pre-existing schema; refusing to apply any migration."
-                    )
-                continue
-            if expected_names.get(version) != name:
->               raise RuntimeError(
-                    f"MIGRATION_HISTORY_NOT_EXACT_PREFIX: unexpected migration identity "
-                    f"at version {version}; refusing to apply any migration."
-                )
-E               RuntimeError: MIGRATION_HISTORY_NOT_EXACT_PREFIX: unexpected migration identity at version 1; refusing to apply any migration.
-
-src\migrations\runner.py:1717: RuntimeError
+src\tests\test_template_catalog_repository.py:277: AttributeError
 =============================================== short test summary info ===============================================
-FAILED src/tests/test_stage1_database_integrity.py::test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows - RuntimeError: MIGRATION_HISTORY_NOT_EXACT_PREFIX: unexpected migration identity at version 1; refusing to apply any...
-1 failed, 24 passed in 3.11s
+FAILED src/tests/test_template_catalog_repository.py::test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk - AttributeError: module 'src.migrations.runner' has no attribute '_apply_shared_bank_template_scope'. Did you mean: ...
+FAILED src/tests/test_template_catalog_repository.py::test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails - AttributeError: module 'src.migrations.runner' has no attribute '_apply_shared_bank_template_scope'. Did you mean: ...
+2 failed, 102 passed in 15.13s
+
+(analyzer) PS D:\winprojects\analyzer> pytest src/tests/test_migration_connection_transactions.py src/tests/test_template_catalog_repository.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_schema_integrity_parity.py -q
+..FF....................................................................................................         [100%]
+====================================================== FAILURES =======================================================
+___________________ test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk ____________________
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-243/test_shared_bank_scope_migrati0')
+
+    def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope.sqlite'}")
+        assert MigrationRunner(engine).upgrade() == 19
+        with engine.connect() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+            connection.exec_driver_sql(
+                "INSERT INTO industries(industry_code,industry_name) VALUES ('BANK','Bank')"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+                "VALUES ('LEGACY','Legacy Bank',1,'legacy-bank','ACTIVE',1)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+                "VALUES ('LEGACY2','Second Legacy Bank',1,'legacy-bank-2','ACTIVE',1)"
+            )
+            connection.exec_driver_sql("CREATE TABLE template_scope_audit (template_id TEXT NOT NULL)")
+            connection.exec_driver_sql("DROP TABLE company_table_template")
+            connection.exec_driver_sql(
+                "CREATE TABLE company_table_template ("
+                "template_id VARCHAR(200) NOT NULL PRIMARY KEY, "
+                "company_id INTEGER NOT NULL, report_type_id VARCHAR(40) NOT NULL, "
+                "created_at DATETIME NOT NULL, created_by VARCHAR(200) NOT NULL, "
+                "CONSTRAINT uq_company_template_report_type UNIQUE(company_id,report_type_id), "
+                "CONSTRAINT chk_template_id_nonempty CHECK(length(trim(template_id))>0), "
+                "FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE RESTRICT, "
+                "FOREIGN KEY(report_type_id) REFERENCES canonical_report_types(report_type_id) ON DELETE RESTRICT)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO company_table_template VALUES "
+                "('legacy-company-template',1,'PERIODIC_FINANCIAL','2026-01-01 00:00:00','legacy-test')"
+            )
+            connection.exec_driver_sql(
+                "CREATE INDEX ix_custom_template_created_by "
+                "ON company_table_template(created_by)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TRIGGER trg_custom_template_audit AFTER INSERT ON company_table_template "
+                "BEGIN INSERT INTO template_scope_audit(template_id) VALUES (NEW.template_id); END"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO company_table_template_version "
+                "(template_id,version_number,version_label,status,source_workbook_sha256,template_sha256,"
+                "template_schema_version,created_at,created_by) "
+                "VALUES ('legacy-company-template',1,'1','DRAFT',:source,:template,1,"
+                "'2026-01-01 00:00:00','legacy-test')",
+                {"source": "a" * 64, "template": "b" * 64},
+            )
+            connection.commit()
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
+
+>       migration_runner._apply_shared_bank_template_scope(engine)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       AttributeError: module 'src.migrations.runner' has no attribute '_apply_shared_bank_template_scope'. Did you mean: '_apply_shared_bank_template_scope_connection'?
+
+src\tests\test_template_catalog_repository.py:191: AttributeError
+____________________ test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails ____________________
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-243/test_shared_bank_scope_migrati1')
+
+    def test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope_rollback.sqlite'}")
+        assert MigrationRunner(engine).upgrade() == 19
+        with engine.connect() as connection:
+            connection.exec_driver_sql("PRAGMA foreign_keys=OFF")
+            connection.commit()
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+            connection.exec_driver_sql(
+                "INSERT INTO industries(industry_code,industry_name) VALUES ('BANK','Bank')"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO companies(ticker,company_name,industry_id,codal_symbol,status,is_active) "
+                "VALUES ('ROLLBACK','Rollback Bank',1,'rollback-bank','ACTIVE',1)"
+            )
+            connection.exec_driver_sql("DROP TABLE company_table_template")
+            connection.exec_driver_sql(
+                "CREATE TABLE company_table_template ("
+                "template_id VARCHAR(200) NOT NULL PRIMARY KEY, "
+                "company_id INTEGER NOT NULL, report_type_id VARCHAR(40) NOT NULL, "
+                "created_at DATETIME NOT NULL, created_by VARCHAR(200) NOT NULL, "
+                "CONSTRAINT uq_company_template_report_type UNIQUE(company_id,report_type_id), "
+                "CONSTRAINT chk_template_id_nonempty CHECK(length(trim(template_id))>0), "
+                "FOREIGN KEY(company_id) REFERENCES companies(company_id) ON DELETE RESTRICT, "
+                "FOREIGN KEY(report_type_id) REFERENCES canonical_report_types(report_type_id) ON DELETE RESTRICT)"
+            )
+            connection.exec_driver_sql(
+                "INSERT INTO company_table_template VALUES "
+                "('rollback-template',1,'PERIODIC_FINANCIAL','2026-01-01 00:00:00','rollback-test')"
+            )
+            connection.exec_driver_sql(
+                "CREATE TABLE template_scope_audit (template_id TEXT NOT NULL)"
+            )
+            connection.exec_driver_sql(
+                "CREATE TRIGGER trg_custom_template_restore_failure AFTER INSERT ON company_table_template "
+                "BEGIN INSERT INTO template_scope_audit(template_id) VALUES (NEW.template_id); END"
+            )
+            connection.commit()
+            connection.exec_driver_sql("PRAGMA foreign_keys=ON")
+            connection.commit()
+            # Inject a deterministic failure precisely when the migration replays
+            # this preserved custom trigger, after the legacy root has been replaced.
+            connection.connection.driver_connection.set_authorizer(
+                lambda action, arg1, _arg2, _database, _source: (
+                    sqlite3.SQLITE_DENY
+                    if action == sqlite3.SQLITE_CREATE_TRIGGER
+                    and arg1 == "trg_custom_template_restore_failure"
+                    else sqlite3.SQLITE_OK
+                )
+            )
+
+        with pytest.raises(RuntimeError, match="TEMPLATE_SCOPE_CUSTOM_SCHEMA_OBJECT_RESTORE_FAILED"):
+>           migration_runner._apply_shared_bank_template_scope(engine)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           AttributeError: module 'src.migrations.runner' has no attribute '_apply_shared_bank_template_scope'. Did you mean: '_apply_shared_bank_template_scope_connection'?
+
+src\tests\test_template_catalog_repository.py:277: AttributeError
+=============================================== short test summary info ===============================================
+FAILED src/tests/test_template_catalog_repository.py::test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk - AttributeError: module 'src.migrations.runner' has no attribute '_apply_shared_bank_template_scope'. Did you mean: ...
+FAILED src/tests/test_template_catalog_repository.py::test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails - AttributeError: module 'src.migrations.runner' has no attribute '_apply_shared_bank_template_scope'. Did you mean: ...
+2 failed, 102 passed in 14.21s
