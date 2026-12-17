@@ -186,3 +186,8 @@ Added `IndustryCatalogSeedHistory` ORM mapping and two forward-only terminal mig
 The seed now validates the latest persisted version against the code version, rejects a database version ahead of code, verifies the current version's catalog name and SHA-256 fingerprint, and records the version atomically with initial catalog insertion. The previous code-level drift guard remains: changed names for existing approved codes fail before seed writes; exceptions rollback and propagate.
 
 Expanded `src/tests/test_industry_seed.py` for persisted version/fingerprint, idempotency, append-only and monotonic-insert trigger behavior, hash drift, version-ahead rejection and catalog-name drift. Updated clean/historical-v9 lineage tests and migration endpoint assertions. The previous source endpoints in DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md are superseded by its appended correction: clean v1–21 and historical-v9 v1–22. Owner test verification is pending; assistant did not run pytest or migrations. Task 003 remains PARTIAL; W2 remains OPEN.
+
+
+## Seed-history continuity guard — 2026-12-17
+
+The seed preflight now also requires persisted versions to form a contiguous sequence starting at 1; a missing predecessor raises `INDUSTRY_CATALOG_SEED_HISTORY_GAP`. This complements the DB-ahead-of-code, exact current-version fingerprint, immutable UPDATE/DELETE and monotonic INSERT guards. Added a disposable SQLite regression test for a version-2-only ledger. Owner verification remains pending; W2/Task 003 statuses are unchanged.
