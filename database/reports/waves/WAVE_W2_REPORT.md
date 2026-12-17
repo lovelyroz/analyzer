@@ -218,3 +218,10 @@ A final bootstrap-path review found that `src/scripts/init_db.py` calls `Base.me
 ## Seed guard-body verification — 2026-12-17
 
 The seed prerequisite guard now validates not only the presence of the three expected trigger names but also their operation/error-code bodies before permitting any seed writes. A disposable SQLite regression replaces one trigger body under the expected name and confirms seed execution fails closed with no partial rows. This closes the metadata-bootstrap bypass and simple trigger-name spoofing path at the seed entrypoint.
+
+
+## Task 001 current-source crosswalk addendum — Company / Industry (2026-12-17)
+
+The first entity segment of the ORM ↔ DDL ↔ lineage crosswalk is now recorded in `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`. It reconciles the Company and Industry model columns, nullability, PK/FK semantics, unique indexes, the seven-code seed policy, migration-owned seed-history triggers, and both registered terminal paths (clean v21 / historical-v9 v22). The earlier Package A endpoint references to v19/v20 are historical and superseded.
+
+Current findings: Company ticker and non-null codal-symbol unique indexes are aligned between ORM and migration source; Industry approved-code membership remains application-seed enforced rather than a SQL CHECK/FK; history immutability/monotonicity is installed only by the terminal migrations; historical-v9 relies on its pre-existing baseline for Company/Industry tables and FKs. This is source-only evidence, not installed-schema proof. Task 001 remains PARTIAL; remaining entities, compiled metadata comparison, full installed-schema evidence and owner verification remain open. No tests or migrations were executed.
