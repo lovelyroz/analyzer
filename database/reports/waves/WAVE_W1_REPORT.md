@@ -179,3 +179,10 @@ One consolidated owner verification is requested after Sync; command is recorded
 ## Consolidated W1 run — single fixture correction (2026-12-17)
 
 Owner reported 190 passed / 1 failed in 1094.65s. The only failure was the historical-v9 incomplete-schema preflight test, whose fixture skipped the required clean v1–v8 prefix and therefore hit exact-prefix validation too early. Corrected the fixture to build the supported v1–v8 history, append the historical v9 marker, and then assert the intended v9 schema-preflight rejection with ledger unchanged. Commit `fb44b1550b2b078b6a172a82c21e62cc781fdcfa`; exact file content fetched and verified after commit. Repeat the same consolidated W1 command once after Sync; no separate targeted run. W1 remains OPEN until all member Tasks meet their closure criteria.
+
+### Historical-v9 focused regression verification (owner-reported)
+
+- After correcting the legacy-v9 test to assert successful recovery through migration 20, the owner ran `pytest -q src/tests/test_canonical_writer.py::test_migration_nine_legacy_lineage_recovers_from_v9_marker`.
+- Result: **1 passed in 1.39s**.
+- This verifies the isolated regression only. The consolidated W1 suite remains pending; no wave/task closure is implied by this focused result.
+- Test correction commit: `8d7f191e0fca20a4b8472ca6e13be630548552ec`.
