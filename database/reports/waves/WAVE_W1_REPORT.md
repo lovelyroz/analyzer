@@ -186,3 +186,16 @@ Owner reported 190 passed / 1 failed in 1094.65s. The only failure was the histo
 - Result: **1 passed in 1.39s**.
 - This verifies the isolated regression only. The consolidated W1 suite remains pending; no wave/task closure is implied by this focused result.
 - Test correction commit: `8d7f191e0fca20a4b8472ca6e13be630548552ec`.
+
+## W1 final technical scope reconciliation — 2026-12-17
+
+This section supersedes earlier residual notes that incorrectly treated Task 017's supported scope as requiring an unbounded audit of every application table or a live operational-database test.
+
+### Task 017 / DB-TEST-001
+The exact §9.39 scope is now mapped to a finite acceptance matrix in database/reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md: specified ORM model constraints; Migration Runner empty/idempotent/ledger/legacy-baseline/preflight/failure behavior; clean v1–v19 and historical-v9 v1–v20 lineage coverage; Jalali-native CanonicalFinancialPeriod INSERT/UPDATE behavior; and Migration 12 nullable-source partial uniqueness across independent SQLite connections. The old FinancialPeriod remains Gregorian. No second database backend exists, and operational DB access is prohibited; live production DB testing is not a valid additional criterion. All technical coverage is present in test source. The current consolidated owner run is the sole remaining verification gate for this Task.
+
+### Task 013 / DB-MIG-003
+F-02 through F-04, lineage/ledger alignment and test evidence are covered by the current parity test source and migration histories. F-01 is different: three FK declarations were added through Migration 2's legacy ALTER path without physical SQLite FK metadata. A complete forward-only retrofit proposal is now recorded in database/DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md §10. It specifies exact FK actions, clean-v20/historical-v9-v21 versions, fail-closed orphan preflight, data/index/trigger/extension-column preservation, transaction/ledger atomicity and verification tests. No implementation or operational migration is authorized until the owner selects one of the two dispositions in that section.
+
+### W1 closure rule
+If the current consolidated owner run passes, Task 017's test-verification gate is satisfied. Task 013 can close only after F-01 receives one explicit disposition and the remaining AC evidence is reconciled. W1 then closes in the same reconciliation; no new test command is required solely for administrative closure. Until those two facts are recorded, W1 remains OPEN.
