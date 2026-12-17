@@ -2274,6 +2274,122 @@ def _apply_canonical_value_conversion_policy_connection(connection: Connection) 
             )
 
 
+def _apply_nullable_integrity_guards_connection(connection: Connection) -> None:
+    """Reject the six nullable CHECK combinations that SQLite treats as UNKNOWN."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("Migration nullable_integrity_guards currently supports SQLite only.")
+    violations = (
+        ("canonical_financial_periods", "temporal_type='INSTANT' AND months_length IS NULL", "INSTANT_MONTHS_LENGTH"),
+        ("canonical_financial_facts", "temporal_type='DURATION' AND duration_basis IS NULL", "DURATION_BASIS"),
+        ("canonical_financial_facts", "value_state='ZERO_FALLBACK' AND value_integer IS NULL", "ZERO_FALLBACK_VALUE"),
+        ("company_table_template", "scope_type='INDUSTRY' AND industry_code IS NULL", "INDUSTRY_SCOPE_CODE"),
+        ("company_table_template_version", "status='APPROVED' AND approved_by IS NULL", "APPROVED_ACTOR"),
+        ("company_table_template_version", "status='RETIRED' AND retired_by IS NULL", "RETIRED_ACTOR"),
+    )
+    guard_specs = (
+        ("canonical_financial_periods", ("NEW.temporal_type='INSTANT'", "NEW.months_length IS NULL"), "INSTANT_MONTHS_LENGTH"),
+        ("canonical_financial_facts", ("NEW.temporal_type='DURATION'", "NEW.duration_basis IS NULL"), "DURATION_BASIS"),
+        ("canonical_financial_facts", ("NEW.value_state='ZERO_FALLBACK'", "NEW.value_integer IS NULL"), "ZERO_FALLBACK_VALUE"),
+        ("company_table_template", ("NEW.scope_type='INDUSTRY'", "NEW.industry_code IS NULL"), "INDUSTRY_SCOPE_CODE"),
+        ("company_table_template_version", ("NEW.status='APPROVED'", "NEW.approved_by IS NULL"), "APPROVED_ACTOR"),
+        ("company_table_template_version", ("NEW.status='RETIRED'", "NEW.retired_by IS NULL"), "RETIRED_ACTOR"),
+    )
+    required = {table for table, _predicate, _code in violations}
+    inspector = inspect(connection)
+    tables = set(inspector.get_table_names())
+    missing = required - tables
+    if missing:
+        raise RuntimeError(
+            "NULL integrity migration requires tables: " + ", ".join(sorted(missing))
+        )
+    for table in required:
+        columns = {column["name"] for column in inspector.get_columns(table)}
+        expected = {
+            "canonical_financial_periods": {"temporal_type", "months_length"},
+            "canonical_financial_facts": {"temporal_type", "duration_basis", "value_state", "value_integer"},
+            "company_table_template": {"scope_type", "industry_code"},
+            "company_table_template_version": {"status", "approved_by", "retired_by"},
+        }[table]
+        if not expected.issubset(columns):
+            raise RuntimeError(
+                f"NULL integrity migration found incompatible {table} columns; "
+                "no guards were installed."
+            )
+
+    def trigger_ddl(table: str, operation: str, predicate_parts: tuple[str, ...], code: str) -> tuple[str, str]:
+        name = f"trg_f02_{code.lower()}_{operation.lower()}"
+        when = " AND ".join(predicate_parts)
+        ddl = (
+            f'CREATE TRIGGER "{name}" BEFORE {operation} ON "{table}" '
+            f"WHEN {when} BEGIN SELECT RAISE(ABORT, 'F02_{code}_REQUIRED'); END"
+        )
+        return name, ddl
+
+    expected_triggers = {
+        name: ddl
+        for table, predicate_parts, code in guard_specs
+        for operation in ("INSERT", "UPDATE")
+        for name, ddl in (trigger_ddl(table, operation, predicate_parts, code),)
+    }
+
+    def normalized_sql(value: str) -> str:
+        return " ".join(value.strip().rstrip(";").split()).casefold()
+
+    if True:
+        # A pre-existing object with a migration-owned name must be the exact
+        # guard this migration owns. IF NOT EXISTS alone would silently accept
+        # a stale or hostile trigger and report success with an absent guard.
+        existing = dict(connection.execute(text(
+            "SELECT name, sql FROM sqlite_master WHERE type='trigger' "
+            "AND name LIKE 'trg_f02_%'"
+        )).all())
+        for name, ddl in expected_triggers.items():
+            if name in existing and normalized_sql(existing[name]) != normalized_sql(ddl):
+                raise RuntimeError(
+                    f"NULL integrity migration found conflicting reserved trigger {name}; "
+                    "no guards were installed."
+                )
+
+        for table, predicate, code in violations:
+            if connection.execute(
+                text(f'SELECT 1 FROM "{table}" WHERE {predicate} LIMIT 1')
+            ).first():
+                raise RuntimeError(
+                    f"NULL integrity migration found existing {code} violation in {table}; "
+                    "resolve it explicitly; no rows were changed or guards installed."
+                )
+
+        for name, ddl in expected_triggers.items():
+            if name not in existing:
+                connection.exec_driver_sql(ddl)
+
+
+def _apply_remove_forecast_output_persistence_final_connection(connection: Connection) -> None:
+    if connection.dialect.name != "sqlite":
+        if set(inspect(connection).get_table_names()) & _FORECAST_OUTPUT_TABLES:
+            raise RuntimeError("FORECAST_OUTPUT_DROP_UNVERIFIED_DIALECT")
+        return
+    tables = set(inspect(connection).get_table_names())
+    if not tables & _FORECAST_OUTPUT_TABLES:
+        return
+    inspector = inspect(connection)
+    try:
+        for table_name in sorted(tables):
+            for foreign_key in inspector.get_foreign_keys(table_name):
+                referred_table = foreign_key.get("referred_table")
+                if not referred_table:
+                    raise RuntimeError("FORECAST_OUTPUT_DROP_UNKNOWN_FOREIGN_KEY")
+                if table_name not in _FORECAST_OUTPUT_TABLES and referred_table in _FORECAST_OUTPUT_TABLES:
+                    raise RuntimeError("FORECAST_OUTPUT_DROP_EXTERNAL_FOREIGN_KEY")
+        _sqlite_view_and_trigger_dependencies(connection)
+    except RuntimeError:
+        raise
+    except Exception as exc:
+        raise RuntimeError("FORECAST_OUTPUT_DROP_DEPENDENCY_INSPECTION_FAILED") from exc
+    connection.exec_driver_sql('DROP TABLE IF EXISTS "forecast_input_refs"')
+    connection.exec_driver_sql('DROP TABLE IF EXISTS "forecast_versions"')
+
+
 def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
     """Atomically apply one connection-native migration and record its ledger row."""
     if migration.apply_connection is None:
@@ -2322,8 +2438,8 @@ def _migration_list() -> Iterable[Migration]:
         Migration(15, "template_catalog_mutation_hardening", apply_connection=_apply_template_catalog_mutation_hardening_connection),
         Migration(16, "canonical_value_conversion_policy", apply_connection=_apply_canonical_value_conversion_policy_connection),
         Migration(17, "shared_bank_template_scope", _apply_shared_bank_template_scope),
-        Migration(18, "forecast_output_persistence_removed_final", _apply_remove_forecast_output_persistence_final),
-        Migration(19, "nullable_check_integrity_guards", _apply_nullable_integrity_guards),
+        Migration(18, "forecast_output_persistence_removed_final", apply_connection=_apply_remove_forecast_output_persistence_final_connection),
+        Migration(19, "nullable_check_integrity_guards", apply_connection=_apply_nullable_integrity_guards_connection),
     )
 
 
@@ -2339,8 +2455,8 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", apply_connection=_apply_template_catalog_mutation_hardening_connection),
         Migration(17, "canonical_value_conversion_policy_after_legacy_v9", apply_connection=_apply_canonical_value_conversion_policy_connection),
         Migration(18, "shared_bank_template_scope_after_legacy_v9", _apply_shared_bank_template_scope),
-        Migration(19, "forecast_output_persistence_removed_final_after_legacy_v9", _apply_remove_forecast_output_persistence_final),
-        Migration(20, "nullable_check_integrity_guards_after_legacy_v9", _apply_nullable_integrity_guards),
+        Migration(19, "forecast_output_persistence_removed_final_after_legacy_v9", apply_connection=_apply_remove_forecast_output_persistence_final_connection),
+        Migration(20, "nullable_check_integrity_guards_after_legacy_v9", apply_connection=_apply_nullable_integrity_guards_connection),
     )
 
 
