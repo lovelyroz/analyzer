@@ -7894,3 +7894,13 @@ Commits:
 - Tests: `dc1d75c95a7d9344155187ae478f10c483b1e039`, `96445c6e8446c8b8bc2c26ace34dcdbf410784ea`.
 
 All updated source/test files were fetched again and exact-content verified. Tests were not run; owner-run evidence is pending. This closes only the exact-prefix validation part of Phase 0. The stable logical migration registry and same-transaction DDL/history recording remain open. No migration or operational DB was run or accessed; no Task status or acceptance percentage was changed.
+
+## §9.245 — W4 final synchronized owner verification and Wave reconciliation (2026-12-17)
+
+The owner ran the synchronized current-master regression command covering test_migration_connection_transactions.py, test_template_catalog_repository.py, test_historical_v9_recovery_lineage.py, test_stage1_database_integrity.py and test_schema_integrity_parity.py: **104 passed in 14.17s, zero failures**. This supersedes the earlier two 102-pass/2-failure runs. Those failures were caused by two direct test calls to the removed _apply_shared_bank_template_scope(engine) entry point; commit 04d1268317958e4f632fef3f3723a7c86101c5ee restored a transactional compatibility wrapper. Production MigrationRunner continues to use the connection-native callback.
+
+Together with the previously recorded owner evidence for the 9-pass disposable backup/restore recovery drill, clean and historical-v9 candidate rehearsal, BANK rebuild preservation/rollback, and configured read-only SQLite inventory, all assistant-executable W4 delivery work is complete.
+
+**Owner scope reconciliation:** the owner confirmed one application database and no separate application development database. The sole inventoried target lacks forecast_versions and forecast_input_refs; therefore there are no Forecast output rows on that target to disposition, and no operational drop is required there. The read-only inventory does not independently prove a live process connection identity. Any future operational migration remains separately gated by explicit target, maintenance window, verified backup, candidate evidence and rollback operator; no such operation is currently authorized or needed.
+
+**Wave disposition: W4 CLOSED / RECONCILED.** Tasks 005, 011 and 012 remain PARTIAL under their broader original Task Outcomes; this Wave closure records completed delivery/reconciliation and does not upgrade those Task statuses. Formal Wave acceptance percentage remains NOT BASELINED because a complete authoritative numbered AC denominator is not established. No operational database was opened, backed up, restored or migrated.
