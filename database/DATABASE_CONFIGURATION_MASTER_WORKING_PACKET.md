@@ -8064,3 +8064,14 @@ pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py s
 - **W1: CLOSED.** Both member Task Outcomes are met. Historical OPEN/PARTIAL statements in older sections are retained as execution history and superseded by this final dated disposition. Wave acceptance percentage remains NOT BASELINED because Task 017 has no numbered AC denominator; this does not prevent closure against its documented scope.
 
 No operational/persistent database was opened, modified, backed up, restored or migrated. Migration 2 remains immutable. No further W1 test run is requested.
+
+
+## §9.258 — W2–W5 current Wave-status authority correction (2026-12-17)
+
+The dated administrative reconciliation entries for W2–W5 in earlier sections of this Master Packet described the completion of source-audit/delivery work and, in places, incorrectly labeled a Wave CLOSED while one or more member Tasks remained PARTIAL. Those closure labels are superseded. Owner test evidence, completed Discovery/Delivery/Reconcile checklists, and completion of assistant-executable audit work do not independently satisfy the authoritative member Task Outcomes.
+
+**Current Wave status:** W2, W3, W4 and W5 are **OPEN**. Each remains open until every member Task reaches its authoritative Outcome/Acceptance Criteria or receives a formally approved scope disposition. The current wave reports are the detailed evidence records and each contains a dated status correction. Historical CLOSED labels are retained as history only and must not be used as current status.
+
+**Member Task status:** No Task status is changed by this correction. The member Tasks remain PARTIAL as recorded in their authoritative Task entries. No acceptance percentage is inferred; where a complete formal numbered AC denominator is unavailable, the Wave remains NOT BASELINED.
+
+**Execution boundary:** This correction is documentary only. It authorizes no operational database access, backup/restore, migration, SQL/data mutation, candidate JSON/workbook change, or bypass of owner approval gates. Existing owner-reported test results remain valid evidence for the exact revisions and modules previously recorded; no duplicate test run is requested solely to reconcile these status labels.
