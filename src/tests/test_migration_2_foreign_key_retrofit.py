@@ -2,6 +2,7 @@
 
 import pytest
 from sqlalchemy import create_engine, inspect, text
+from sqlalchemy.exc import IntegrityError
 
 from src.migrations import runner as migration_runner
 from src.migrations.runner import Migration, MigrationRunner
@@ -141,7 +142,7 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
         assert connection.exec_driver_sql(
             "SELECT parent_metric_id FROM financial_metrics WHERE metric_id=11"
         ).scalar_one() is None
-        with pytest.raises(Exception):
+        with pytest.raises(IntegrityError):
             connection.exec_driver_sql("DELETE FROM raw_financial_facts WHERE raw_fact_id=20")
     engine.dispose()
 
