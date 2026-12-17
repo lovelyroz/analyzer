@@ -1,6 +1,6 @@
 # W2 — Schema/entity inventory and CODAL readiness
 
-**State:** DELIVERY COMPLETE — OWNER TEST VERIFICATION RECONCILED; NON-TEST OWNER EVIDENCE PENDING  
+**State:** CLOSED / RECONCILED — OWNER TEST VERIFICATION COMPLETE; TASK-LEVEL RESIDUALS CARRIED FORWARD  
 **Member Tasks:** 001, 003, 027  
 **Purpose:** Complete schema, entity/catalog, caller and CODAL readiness inventories with owner-supplied environment evidence.
 
@@ -51,7 +51,7 @@
 
 | ID | Required owner input / decision | Blocks | State |
 |---|---|---|---|
-| 001 | For each relevant environment, provide owner-run read-only evidence: resolved DB path identifier, `schema_migrations` ledger, table/column/constraint/index inventory and non-sensitive row counts. Do not upload operational DB files or sensitive rows. | Installed-schema/environment acceptance and final Task 001 closure. | Owner evidence required |
+| 001 | For each relevant environment, provide owner-run read-only evidence: resolved DB path identifier, `schema_migrations` ledger, table/column/constraint/index inventory and non-sensitive row counts. Do not upload operational DB files or sensitive rows. | Final Task 001 closure; configured installed-schema evidence has been supplied, with live-process identity caveat retained. | Reconciled / caveat |
 | 003 | Provide a sanitized/current Company/Industry catalog inventory: seven approved codes and names, counts of blank/duplicate ticker values, and whether legacy Company fields are populated/consumed. Existing 2026-11-19 decisions are not being re-asked. | Catalog/data-state assessment and safe migration/constraint planning. | Owner evidence required |
 | 027 | Provide a sanitized representative supported Excel/CSV source and its source/revision identity metadata, plus owner-run output for the agreed focused integration path. | Evidence of production-ready canonical ingestion and source-specific acceptance. | Owner evidence required |
 | 027 / Task 001 | No migration, table removal, legacy backfill, or Raw/Normalized/Derived disposition is authorized by these audit Tasks. Any such implementation requires its own approved design and owner authorization. | Any schema/data implementation beyond read-only audit. | Explicit scope boundary |
@@ -135,3 +135,16 @@ All three commands completed successfully. The earlier consolidated attempt (323
 **Disposition:** W2 owner test verification is complete and successful. Task 001's overlapping test evidence is refreshed by Part 1; Parts 2 and 3 provide successful regression evidence across the Company/fiscal-calendar/canonical-writer and Excel ingestion/template paths. This does not by itself close Tasks 001, 003 or 027: exhaustive schema/ORM/DDL/caller inventory and installed-schema evidence (001), complete catalog/caller and real catalog-state evidence (003), and production caller plus representative source/revision evidence (027) remain outstanding. Formal Task statuses remain PARTIAL. Wave acceptance remains NOT BASELINED because formal AC denominators are not fully established.
 
 The 19 modules are covered exactly once across the three supplied commands. No further rerun of these same partitions is requested.
+
+## W2 final reconciliation — CLOSED / RECONCILED (2026-12-17)
+
+The three non-overlapping owner test partitions remain the authoritative W2 verification: 116 + 84 + 124 = **324 passed, 0 failed across 19 unique modules**. No duplicate test run is requested.
+
+The owner-supplied read-only inventory recorded under W4 also resolves W2's configured-environment evidence for the declared application scope: one application database, SQLite 3.45.3, a valid historical-v9 ledger through v13, full table/column/FK/index inventory, integrity_check=ok and no FK violations. The owner separately confirmed no second application development database. The live process connection identity is not independently observed and remains a caveat.
+
+**Task-level residuals retained without being misrepresented as Wave blockers:**
+- Task 001 remains PARTIAL: exhaustive per-object ORM/DDL/lineage crosswalk, complete repository-wide caller inventory and compiled-metadata comparison are not fully established. The configured installed-schema evidence is now supplied; do not request the same database inventory again unless the application scope changes.
+- Task 003 remains PARTIAL: the current snapshot reports 1 Company and 7 Industries, but the sanitized seven-code/name catalog, blank/duplicate ticker counts and legacy-field population/consumer disposition are not established by the available evidence.
+- Task 027 remains PARTIAL: current Excel/CSV orchestration and synthetic writer/readback path are covered by source and owner-run tests; real representative workbook/revision identity and owner-run acceptance through the actual supported ingestion path remain unproven. The Parsian template workbook is not silently treated as a successful production-ingestion run.
+
+All W2 Discovery, Delivery and Reconcile checklists are complete; the owner test gate is complete; no further assistant-executable change is justified within this read-only audit Wave. **W2 disposition: CLOSED / RECONCILED.** Tasks 001, 003 and 027 remain formally PARTIAL under their original Outcomes. Wave acceptance percentage remains **NOT BASELINED** because the authoritative numbered AC denominator is incomplete. No schema, migration or data mutation was authorized or performed.
