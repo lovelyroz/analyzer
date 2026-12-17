@@ -2601,6 +2601,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(17, "shared_bank_template_scope", apply_connection=_apply_shared_bank_template_scope_connection, sqlite_foreign_keys_off=True),
         Migration(18, "forecast_output_persistence_removed_final", apply_connection=_apply_remove_forecast_output_persistence_final_connection),
         Migration(19, "nullable_check_integrity_guards", apply_connection=_apply_nullable_integrity_guards_connection),
+        Migration(20, "migration_2_foreign_key_retrofit", apply_connection=_apply_migration_2_foreign_key_retrofit_connection, sqlite_foreign_keys_off=True),
     )
 
 
@@ -2618,6 +2619,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(18, "shared_bank_template_scope_after_legacy_v9", apply_connection=_apply_shared_bank_template_scope_connection, sqlite_foreign_keys_off=True),
         Migration(19, "forecast_output_persistence_removed_final_after_legacy_v9", apply_connection=_apply_remove_forecast_output_persistence_final_connection),
         Migration(20, "nullable_check_integrity_guards_after_legacy_v9", apply_connection=_apply_nullable_integrity_guards_connection),
+        Migration(21, "migration_2_foreign_key_retrofit_after_legacy_v9", apply_connection=_apply_migration_2_foreign_key_retrofit_connection, sqlite_foreign_keys_off=True),
     )
 
 
