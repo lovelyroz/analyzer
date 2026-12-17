@@ -718,3 +718,14 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - [ ] W6 complete Wave Contract and close remaining ACs only after owner supplies authenticated shared-template revision/geometry, semantic Metric/Dimension approvals and independent later-period workbook evidence.
 
 W4 delivery work is complete but Wave acceptance remains OPEN / NOT BASELINED pending owner-only operational gates. W6 remains 10/15 ACs met (66.7%); Task 016 remains 4/7 and Task 033 6/8. No formal Task status or acceptance percentage was changed.
+
+## W4 final reconciliation — 2026-12-17
+
+- [x] Owner synchronized current-master regression run: **104 passed in 14.17s, 0 failed** across the five migration/schema/template modules.
+- [x] Prior owner evidence reconciled: disposable recovery drill (9 passed), clean and historical-v9 candidate rehearsal, BANK rebuild preservation and rollback, and read-only sole-database inventory.
+- [x] Owner scope confirmed: one application database; no separate application development database; Forecast output tables absent from the sole inventoried target.
+- [x] No assistant-executable W4 work remains. Future operational migration is a separately authorized operation, not a pending Wave delivery item.
+- [x] **W4 CLOSED / RECONCILED.** Tasks 005/011/012 retain PARTIAL status under their broader original Outcomes. Live connection identity caveat and future operational approval gates remain explicit.
+- [ ] Wave percentage remains NOT BASELINED because no complete authoritative numbered AC denominator has been established.
+
+No operational application database was opened, backed up, restored or migrated.
