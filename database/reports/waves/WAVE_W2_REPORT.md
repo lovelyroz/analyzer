@@ -160,3 +160,8 @@ A prior administrative reconciliation incorrectly labeled this Wave CLOSED while
 Current-source verification corrected an earlier audit statement: Migration 9 already creates the global unique index uq_company_ticker and the partial unique index uq_company_codal_symbol (codal_symbol IS NOT NULL), with duplicate preflight. The gap was in ORM metadata, where these migration-managed indexes were not declared. Updated src/models/entity.py to declare both exact indexes and added test_company_symbol_unique_indexes_match_migration_metadata in src/tests/test_stage1_database_architecture.py to assert uniqueness and the partial predicate.
 
 This is a source/metadata parity correction only. The new test is included in the existing W2 Part 1 module set through test_stage1_database_architecture.py. The assistant did not run pytest; owner verification is pending after Sync. No migration or database was run or changed. Task 003 remains PARTIAL: seed versioning/drift/fail-visible behavior, legacy field and Industry hierarchy disposition, full caller inventory, and owner catalog/data evidence remain open. W2 remains OPEN.
+
+
+## Coordinated owner input package reference — 2026-12-17
+
+The remaining owner-only inputs shared with W5 are consolidated in database/reports/W2_W5_CONSOLIDATED_OWNER_INPUT_PACKAGE.md. Task 003 symbol-index ORM metadata parity has been corrected in source; owner verification is pending in the existing W2 Part 1 module set. W2 remains OPEN and Tasks 001/003/027 remain PARTIAL.
