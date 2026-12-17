@@ -168,3 +168,10 @@ pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py s
 Task 017's authoritative §9.39 narrative scope is satisfied by the model/migration tests, exact clean v1–v20 and historical-v9 v1–v21 lineage coverage, Jalali-native CanonicalFinancialPeriod SQL guards, and Migration 12 nullable-source partial unique indexes exercised across independent SQLite connections. The suite also verifies Task 013 AC1–AC6, including the approved F-01 retrofit.
 
 **Task 017 / DB-TEST-001: DONE. Task 013 / DB-MIG-003: DONE.** No numbered AC denominator is fabricated for Task 017. W1 is reconciled and closed. The agent did not execute pytest or migrations; all results above are owner-reported. No operational database was accessed or changed.
+
+
+## Current lineage-head extension — W2 Industry seed history (2026-12-17)
+
+The F-01 retrofit versions recorded above remain unchanged: clean v20 and historical-v9 v21. W2 Task 003 has now appended a separate terminal migration after F-01: clean v21 `industry_catalog_seed_history` and historical-v9 v22 `industry_catalog_seed_history_after_legacy_v9`. Accordingly, the current full lineage heads are clean v1–v21 and historical-v9 v1–v22.
+
+`src/tests/test_task017_model_constraints.py` has been updated to exercise the new full lineage heads (clean 21 / historical-v9 22), preserving its Jalali direct-SQL and ledger-continuity assertions. This update is included in the coordinated W2 Part 1 owner-run partition; the prior W1 owner result of 198 passed predates this W2 migration and does not verify the new terminal versions. No W1 Task status is changed by this W2 extension; W1 remains CLOSED, while current migration-head verification is pending in W2. No pytest or migration was run by the assistant.
