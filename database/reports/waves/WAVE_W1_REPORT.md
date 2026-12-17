@@ -168,3 +168,10 @@ Commit `1d05e68cd97385ea576d45e889deacbc1538139f` corrects that evidence defect:
 `pytest src/tests/test_task017_model_constraints.py -q`
 
 This source change is not yet verified by an owner test run. Task 017 remains PARTIAL until the focused tests pass and its remaining supported-schema/concurrency/production scope is reconciled. The legacy `FinancialPeriod` stores Gregorian SQL dates; Jalali-native period semantics belong to `CanonicalFinancialPeriod`, so no false Jalali contract is imposed on the legacy Gregorian table.
+
+
+## Task 017 — full-lineage and cross-connection coverage expansion (2026-12-17)
+
+The focused owner run reported 19 passed in 3.57s for the previous revision. The test suite has since been expanded; that result is historical for the earlier revision only. Current source now executes CanonicalFinancialPeriod Jalali INSERT/UPDATE guards through both supported full migration histories (clean v1–v19 and historical-v9 v1–v20), checks leap-year/non-leap Esfand 30 and month/day boundaries, asserts exact ledger continuity, and tests both nullable-source partial unique indexes across independent SQLite connections. The migration-4 fixture now uses exact migration identities so the intended fail-closed duplicate-current preflight is reached.
+
+One consolidated owner verification is requested after Sync; command is recorded in `database/reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md` and covers all seven W1 regression modules. Do not request separate incremental runs. Task 017 remains PARTIAL pending that single result and reconciliation of the full W1 closure matrix. No operational database was opened or modified.
