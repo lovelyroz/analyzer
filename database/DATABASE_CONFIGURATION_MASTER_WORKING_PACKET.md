@@ -8040,3 +8040,8 @@ The agent did not run pytest. The 191-pass owner result predates these F-01 chan
 ## §9.255 — F-01 post-implementation test result and common defect (2026-12-17)
 
 The owner ran the full eight-module W1 command after the retrofit was added: **195 passed, 3 failed**. Each failure was raised from the same `UnboundLocalError` in the table snapshot loop: `has_sequence` was used before its later declaration. A source correction moved the `sqlite_sequence` existence check before snapshot collection and was committed to `master`. The correction is not yet owner-tested. Thus neither the 191-pass pre-retrofit result nor the 195/3 post-retrofit result establishes final W1 acceptance. W1 remains OPEN pending verification of the corrected source.
+
+
+## §9.256 — F-01 dependent-view rebuild correction (2026-12-17)
+
+The follow-up owner test confirmed the `has_sequence` fix and exposed a second SQLite DDL issue: a dependent view remains registered while its source table is dropped, causing `ALTER TABLE ... RENAME` to fail with `no such table` in the view. The retrofit now preflights and snapshots view DDL, drops views before either table rebuild, and recreates the exact saved definitions after both tables have been rebuilt. This source correction is committed; owner verification is pending. W1 remains OPEN.
