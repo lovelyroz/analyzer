@@ -196,3 +196,10 @@ The seed preflight now also requires persisted versions to form a contiguous seq
 ## Approved Industry-code boundary — 2026-12-17
 
 The seed now also rejects any pre-existing Industry code outside the approved seven-code V1 catalog with `INDUSTRY_CATALOG_SEED_UNAPPROVED_CODE`; it does not delete or silently absorb unapproved rows. Added a disposable SQLite test confirming no partial Industry, Metric or history writes on this condition. This is fail-closed behavior; disposition of any such pre-existing row remains an owner decision.
+
+
+## Task 003 — Company/Industry static caller inventory (2026-12-17)
+
+Created `database/reports/DB_AUD_003_COMPANY_INDUSTRY_CALLER_INVENTORY_2026-12-17.md`. The report records Company writers/readers, Industry seed and reader paths, field-level consumer evidence, model relationship constraints and explicit limits. Key current consumers: optional `national_id` is still written by Company registration; `is_active` is read by the fiscal-calendar UI; `codal_symbol` is used as the user-entered canonical external identity; Industry code is consumed by BANK template resolution/lifecycle and Stage 5 forecast branch selection. No Company/Industry REST API router or Industry admin UI was located in the inspected `src/` tree. No physical field cleanup is authorized or proposed.
+
+The static in-repository inventory is now documented. Dynamic/external deployment callers, actual catalog code/name and field-population counts, and seed-script deployment scope remain owner evidence gates. Task 003 remains PARTIAL; W2 remains OPEN.
