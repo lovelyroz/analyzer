@@ -2071,3 +2071,8 @@ Added `src/tests/test_task001_compiled_metadata_parity.py`. The test constructs 
 ## DB-WL-139 — Market / FX / Share / Forecast static caller inventory (2026-12-17)
 
 Created `database/reports/DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md`. Mapped MarketDaily CSV parser/writer/facade/readers; FX XLSX parser/facade and FXRate writer; legacy Stage 5 share reads; canonical manual share writer/UI and canonical PIT reader/opt-in Stage 5 consumer; forecast in-memory runtime and isolated legacy output ORM/retirement. Confirmed default Stage 5 still reads legacy ShareCountHistory/CorporateAction while the manual UI writes only canonical observations/lifecycle; no migration bridges the two stores. Updated G-05/G-08 dispositions and linked the report from the parity matrix. G-08 is PARTIAL pending external/dynamic/deployment caller confirmation; G-05 remains OPEN for owner policy. No tests, migrations or database operations performed.
+
+
+## DB-WL-140 — Task 001 cross-lineage constraint inventory regression (2026-12-17)
+
+Extended `src/tests/test_task001_compiled_metadata_parity.py` with a disposable SQLite final-schema inventory comparison between clean v21 and historical-v9 v22. It inspects column type/nullability/default, CHECK constraints, UNIQUE constraints, explicit/partial indexes, PK/FK signatures, and trigger/view SQL definitions after whitespace normalization. This provides a cross-lineage convergence regression, not full ORM-to-DDL equivalence; migration-owned enforcement may intentionally exceed ORM declarations. Owner execution pending. No tests, migrations or operational DB actions performed. G-07 and Task001 remain PARTIAL; W2 remains OPEN.
