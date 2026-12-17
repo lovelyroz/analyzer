@@ -8035,3 +8035,8 @@ pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py s
 ```
 
 The agent did not run pytest. The 191-pass owner result predates these F-01 changes; this single consolidated execution is the remaining verification gate.
+
+
+## §9.255 — F-01 post-implementation test result and common defect (2026-12-17)
+
+The owner ran the full eight-module W1 command after the retrofit was added: **195 passed, 3 failed**. Each failure was raised from the same `UnboundLocalError` in the table snapshot loop: `has_sequence` was used before its later declaration. A source correction moved the `sqlite_sequence` existence check before snapshot collection and was committed to `master`. The correction is not yet owner-tested. Thus neither the 191-pass pre-retrofit result nor the 195/3 post-retrofit result establishes final W1 acceptance. W1 remains OPEN pending verification of the corrected source.
