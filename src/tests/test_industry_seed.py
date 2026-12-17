@@ -124,3 +124,23 @@ def test_seed_rejects_database_seed_version_ahead_of_code(monkeypatch):
     with pytest.raises(RuntimeError, match="INDUSTRY_CATALOG_SEED_VERSION_AHEAD"):
         seed_data.seed_initial_data()
     engine.dispose()
+
+
+def test_seed_history_rejects_non_monotonic_version_insert():
+    engine, session_factory = _session_factory()
+    with session_factory() as session:
+        session.add(seed_data.IndustryCatalogSeedHistory(
+            seed_version=2,
+            catalog_name="INDUSTRY",
+            definition_sha256="2" * 64,
+        ))
+        session.commit()
+
+    with engine.begin() as connection:
+        with pytest.raises(IntegrityError, match="INDUSTRY_SEED_HISTORY_NON_MONOTONIC"):
+            connection.exec_driver_sql(
+                "INSERT INTO industry_catalog_seed_history "
+                "(seed_version,catalog_name,definition_sha256,applied_at) "
+                "VALUES (1,'INDUSTRY','" + "1" * 64 + "',CURRENT_TIMESTAMP)"
+            )
+    engine.dispose()
