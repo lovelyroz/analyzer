@@ -7948,3 +7948,11 @@ The current semantic evidence remains bounded:
 No canonical Metric/Dimension IDs, semantic approvals, persistent TemplateVersion approval or ingestion authorization is inferred. No candidate JSON, workbook, code, ORM, schema, migration, database or data was modified.
 
 **Wave disposition: W5 CLOSED / RECONCILED** as a standards/evidence delivery workstream. Tasks 007/022/023 remain PARTIAL under their original Outcomes. Discovery 6/6, Delivery 5/5, Reconcile 6/6; Wave acceptance remains NOT BASELINED because the authoritative numbered Task AC denominator is incomplete.
+
+## §9.249 — W1 final cross-wave reconciliation (2026-12-17)
+
+W1 was already CLOSED / RECONCILED on 2026-12-14 after the owner-run consolidated result **179 passed in 3092.75s** and completion of all six reconciliation controls. Subsequent W2/W3 owner partitions reuse overlapping schema/lineage and PIT/ingestion regression modules; W4 adds further migration-transaction and integrity coverage. These later results do not reopen W1, expand its original scope, or require a duplicate W1 test run.
+
+Task 013 remains PARTIAL: AC2–AC6 have owner-run/static evidence; AC1 remains blocked pending the explicit owner decision on any forward-only SQLite FK retrofit/rebuild. Task 017 remains PARTIAL: FinancialPeriod Jalali contract, full supported-schema coverage, SQLite nullable composite UNIQUE/concurrency behavior and production behavior remain unresolved; its authoritative §9.39 scope has no numbered AC denominator.
+
+**Disposition:** W1 remains CLOSED / RECONCILED. Discovery 7/7, Delivery 6/6, Reconcile 6/6. Wave acceptance remains NOT BASELINED. No Task status or AC changed; no operational database or migration was accessed.
