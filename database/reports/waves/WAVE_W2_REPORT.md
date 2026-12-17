@@ -176,7 +176,7 @@ The new module is added to W2 Part 1 for the next owner-run partition. The histo
 
 ## Task 001 — Package A migration lineage endpoint delta (2026-12-17)
 
-Added database/reports/DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md to supersede the historical Package A terminal-version crosswalk. Current source registry endpoints are clean v1–v20 (terminal v20 migration_2_foreign_key_retrofit) and historical-v9 v1–v21 (continuation v10–v21, terminal v21 migration_2_foreign_key_retrofit_after_legacy_v9). This is source-registry evidence only; installed-schema identity remains owner-only. Task 001 remains PARTIAL and W2 remains OPEN.
+Added database/reports/DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md to supersede the historical Package A terminal-version crosswalk. At that pre-seed-history checkpoint, source registry endpoints were clean v1–v20 (terminal v20 migration_2_foreign_key_retrofit) and historical-v9 v1–v21 (continuation v10–v21, terminal v21 migration_2_foreign_key_retrofit_after_legacy_v9). These endpoints are subsequently extended by the W2 seed-history migration recorded below; installed-schema identity remains owner-only. Task 001 remains PARTIAL and W2 remains OPEN.
 
 
 ## Task 003 — Persistent Industry seed history migration (2026-12-17)
