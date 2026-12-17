@@ -2046,3 +2046,8 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 ## DB-WL-134 — Task 001 Financial / Mapping / Normalized provenance crosswalk (2026-12-17)
 
 Static source audit of `src/models/normalized.py`, `src/models/normalized_provenance.py` and `src/migrations/runner.py`. Added third entity segment to DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md and synchronized W2 report, Master Packet §9.270 and Task Checklist. Traced clean Migration 1 baseline fact tables, Migration 2 mapping/derived creation plus six ALTER additions, Migration 3 normalized multi-source provenance bridge, and F-01 repair at clean v20 / historical-v9 v21. Recorded historical-v9 baseline dependency, SQLite nullable composite-UNIQUE duplicate-edge candidate, NUMERIC fractional capability versus BANK integer policy, and normalization_rule_id lacking an FK target. No code/test/migration/PRAGMA/DB action performed. Task 001 and W2 remain PARTIAL / OPEN.
+
+
+## DB-WL-135 — Task 001 Canonical and Template Catalog crosswalk (2026-12-17)
+
+Static source audit of `src/models/canonical.py`, `src/models/template_catalog.py` and `src/migrations/runner.py`. Added fourth crosswalk segment to DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md and synchronized W2 report, Master Packet §9.271 and Task Checklist. Mapped canonical schema clean v9 / historical-v9 v10; catalog clean v13 / historical-v9 v14; guard and shared BANK scope migrations through clean v19 / historical-v9 v20. Recorded polymorphic identity binding, trigger-enforced report types, Jalali date guards, template composite-FK/trigger integrity, root rebuild preservation and nullable-CHECK hardening. No code, tests, migration or database operation performed. Task 001 and W2 remain PARTIAL / OPEN.
