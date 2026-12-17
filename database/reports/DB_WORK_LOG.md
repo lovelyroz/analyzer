@@ -1879,3 +1879,12 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Together with the already recorded 9-pass disposable recovery drill, clean/historical-v9 candidate rehearsal, BANK rebuild preservation/rollback, and read-only inventory, all assistant-executable W4 delivery is complete.
 - Owner confirmed one application DB and no separate application development DB. The sole inventoried target lacks Forecast output tables; no operational Forecast drop is needed on that target.
 - **Wave:** CLOSED / RECONCILED. **Tasks 005/011/012:** remain PARTIAL under their broader original outcomes. Live connection identity caveat retained; any future operational migration requires separate explicit target/window/backup/rehearsal/rollback authorization. No operational DB action occurred. Wave acceptance remains NOT BASELINED.
+
+## DB-WL-115 — W2 final owner evidence reconciliation and Wave closure (2026-12-17)
+
+- Owner's three W2 partitions remain verified: **116 + 84 + 124 = 324 passed, 0 failed across 19 unique modules**. No rerun requested.
+- Reused the owner's W4 read-only inventory for W2 Task 001 installed-schema evidence: sole configured application DB, SQLite 3.45.3, historical-v9 ledger v1–v13, full table/column/FK/index inventory, integrity_check=ok and no FK violations. Owner confirmed no second application development DB. Live process connection identity caveat remains.
+- Task 001 PARTIAL: exhaustive per-object ORM/DDL/lineage crosswalk, complete caller inventory and compiled metadata comparison remain incomplete; do not re-request the already supplied installed DB inventory.
+- Task 003 PARTIAL: 1 Company / 7 Industries counts known; sanitized approved code/name list, blank/duplicate ticker counts and legacy-field consumer disposition remain unproven.
+- Task 027 PARTIAL: current Excel/CSV orchestration and synthetic writer/readback test coverage are established; representative real workbook/revision identity and owner-run ingestion acceptance remain open.
+- **Wave:** CLOSED / RECONCILED. Discovery 6/6, Delivery 5/5, Reconcile 6/6; owner test verification 324/0. Tasks 001/003/027 remain PARTIAL. Acceptance NOT BASELINED; no AC denominator inferred. No schema/migration/data mutation occurred.
