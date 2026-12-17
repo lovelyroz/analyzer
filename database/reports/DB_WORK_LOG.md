@@ -1974,3 +1974,10 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Expanded seed tests for idempotency, persistent version/fingerprint, immutable history, hash drift, version-ahead and catalog drift. Updated clean/historical-v9 lineage tests and endpoint assertions.
 - Updated Package A lineage delta and W2/Master Packet/Checklist references: current source endpoints are clean v1–21 and historical-v9 v1–22. Earlier clean v1–20 / historical-v9 v1–21 endpoint statement is superseded.
 - No pytest or Migration was run; owner verification pending after Sync. No operational DB or data was accessed or changed. Task 003 remains PARTIAL; W2 remains OPEN.
+
+
+## DB-WL-126 — Monotonic Industry seed history insert guard (2026-12-17)
+
+- Added `trg_industry_catalog_seed_history_monotonic_insert` to both lineage migrations through the shared DDL function. It rejects inserting any seed version less than or equal to the latest recorded version.
+- Added disposable SQLite regression coverage for out-of-order version insertion and expanded migration assertions to require all three immutable/monotonic triggers.
+- Updated W2 and Master Packet descriptions. No pytest or migration was executed; owner verification remains pending. No operational database or data was accessed or changed.
