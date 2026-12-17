@@ -182,3 +182,10 @@ The owner executed the complete eight-module W1 regression command after all F-0
 F-01 option 1 was explicitly approved by the owner on 2026-12-17. Its source implementation and disposable-SQLite tests are complete and owner-verified. Migration 2 remains immutable. No operational/persistent database was opened, modified, backed up, restored, or migrated.
 
 **Task 013 disposition: DONE.** This closes the last acceptance criterion; no further Task 013 test run is requested.
+
+
+## Subsequent terminal migration appended by W2 — 2026-12-17
+
+The clean v20 / historical-v9 v21 versions above are the immutable F-01 retrofit identities and remain unchanged. A later W2 Task 003 change appends the Industry seed-history migration after F-01: clean v21 `industry_catalog_seed_history`, historical-v9 v22 `industry_catalog_seed_history_after_legacy_v9`. Therefore the current full registered lineage heads are clean v1–v21 and historical-v9 v1–v22. This later migration is outside F-01 and does not renumber or modify the approved retrofit.
+
+The updated current-head assertions are in `src/tests/test_task017_model_constraints.py` and are included in W2 Part 1 owner verification. The prior 198-pass W1 result remains evidence for the source revision it tested, not for the subsequent W2 migration. No operational database or migration was run.
