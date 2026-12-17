@@ -7933,3 +7933,18 @@ Owner-only residuals remain:
 The 582-test run is regression evidence only. It does not prove installed-schema state, approved production workbook semantics, real ReportVersion identity, external caller reachability, actual feed concurrency or production PIT behavior. No operational database, migration, SQL, ORM transaction or data was accessed or changed.
 
 **Wave disposition: W3 CLOSED / RECONCILED** as a source-audit/delivery workstream. Tasks 002/004/008/010 remain PARTIAL under their original Outcomes. Implementation remains gated by the listed owner decisions/evidence and baseline authority. Wave acceptance percentage remains NOT BASELINED.
+
+## §9.248 — W5 owner policy, test reuse and standards reconciliation (2026-12-17)
+
+The owner-approved policy inputs from 2026-12-16 are incorporated: BANK periodic/interim statements across 3/6/9/12 months use one shared BANK structural standard, with the current-hash-linked Parsian workbook as reference; monetary amounts use million Rial, while non-monetary units (Rial/share, percentages, ratios and counts) retain their own units. Monthly activity reports remain separate and retain their six-category taxonomy.
+
+All 11 modules in the prepared W5 regression command are already covered by successful owner-run W2 and W3 partitions. W2 covers Excel template catalog/matching, adapter, canonical input, admission, writer and template repository; W3 covers canonical queries, period assignment, canonical Stage5 adapter and Stage5 Forecast. No duplicate test run is requested and no separate W5 aggregate pass count is claimed.
+
+The current semantic evidence remains bounded:
+- Monthly: six-category taxonomy approved; 18 Metrics / 7 Dimensions remain candidates, with A28/A29 economic nature, financial-expense classification, profit/loss sign/dual nature, FX income vs net open position/rate date, net movement vs gross activity, and source-specific adjustments still requiring semantic resolution.
+- Periodic: 17 structural headers approved; current Parsian workbook SHA-256 55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85; 459-cell candidate has 227 classified/partially mapped, 232 candidate/unresolved, zero canonical Metric IDs. D211 correction and nine temporal resolutions in DB-ING-011 remain report-only; machine-readable candidate JSON is unchanged.
+- Independent 3/9/12-month workbooks, corrected source revision where required, Restatement Bridge, supplementary/multi-level scope, reproducible Comprehensive Income defect and authenticated Postbank identity remain unproven.
+
+No canonical Metric/Dimension IDs, semantic approvals, persistent TemplateVersion approval or ingestion authorization is inferred. No candidate JSON, workbook, code, ORM, schema, migration, database or data was modified.
+
+**Wave disposition: W5 CLOSED / RECONCILED** as a standards/evidence delivery workstream. Tasks 007/022/023 remain PARTIAL under their original Outcomes. Discovery 6/6, Delivery 5/5, Reconcile 6/6; Wave acceptance remains NOT BASELINED because the authoritative numbered Task AC denominator is incomplete.
