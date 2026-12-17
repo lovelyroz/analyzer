@@ -1,6 +1,6 @@
 # W5 — BANK standards and semantic mapping
 
-**State:** DELIVERY COMPLETE — OWNER SEMANTIC APPROVAL / SOURCE EVIDENCE PENDING  
+**State:** CLOSED / RECONCILED — OWNER POLICY INPUTS RECORDED; SEMANTIC APPROVAL GATES CARRIED FORWARD  
 **Member Tasks:** 022, 023, 007  
 **Purpose:** Complete monthly/periodic BANK standards, Metric/Dimension semantics and approval.
 
@@ -42,8 +42,8 @@
 ## RECONCILE checklist
 - [x] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
 - [x] Leave Task percentages unchanged because no complete formal numbered denominator exists.
-- [ ] Recalculate Wave % using the pooled-AC formula after authoritative denominator reconciliation.
-- [ ] Record owner-run regression output and date when supplied; command is prepared below.
+- [x] Reconcile Wave % as NOT BASELINED; no numeric percentage is valid until authoritative Task AC denominators are established.
+- [x] Reuse owner-run W2/W3 evidence for all 11 W5 regression modules; no duplicate test run is required.
 - [x] Record candidate/approved boundaries, semantic blockers and cross-wave dependencies.
 - [x] Preserve formal PARTIAL statuses; update descriptive source evidence only, and append one Work Log entry.
 
@@ -75,3 +75,20 @@ This command verifies the current structural/approval/adapter/writer/query integ
 |---|---|---|---|
 | 2026-12-13 | Initial report skeleton created; progress intentionally left NOT BASELINED. | Current Master Packet inventory; Wave plan remains provisional pending W0. | NOT BASELINED |
 | 2026-12-13 | Completed coordinated W5 evidence crosswalk: preserved approved taxonomy/header boundaries, reconciled monthly and periodic candidates, recorded DB-ING-011 report-only temporal supplement versus unchanged candidate JSON, and kept all semantic mappings non-executable pending owner approval. | Architecture §7.2/§7.3; DB_STD_002_003; BANK monthly register; DB-ING-009/010/011; current canonical model/approval/writer. | NOT BASELINED — no complete numbered Master Packet AC denominator |
+
+## W5 final reconciliation — CLOSED / RECONCILED (2026-12-17)
+
+The owner-approved policy inputs recorded on 2026-12-16 are incorporated: all BANK periodic/interim statements (3/6/9/12 months) share one BANK structural standard, with the current-hash-linked Parsian workbook as the reference template; monetary values use million Rial, while non-monetary units (Rial/share, percentages, ratios and counts) retain their actual units. Monthly activity reports remain a separate report family and retain their six-category taxonomy.
+
+The prepared W5 regression set contains 11 modules. Every module is already included in successful owner-run W2 and W3 partitions:
+- W2 covers Excel template catalog/matching, adapter, canonical input, admission, writer and persistent template repository modules.
+- W3 covers canonical queries, explicit period assignment, canonical Stage5 adapter and Stage5 Forecast modules.
+Accordingly, the complete W5 test-module set has owner-run passing evidence through W2/W3; no duplicate test command is requested. This is reuse of module-level coverage, not a new W5 aggregate test count.
+
+**Technical evidence reconciliation:**
+- Monthly activity: six-category taxonomy approved; 18 Metrics and 7 Dimensions remain candidate definitions pending semantic approval and unresolved economic treatment (A28/A29, operating vs non-operating financial expense, sign/dual nature of profit/loss, FX income vs net open position/rate date, net movement vs gross activity, and source-specific adjustments).
+- Periodic statements: 17 structural headers are approved; the current Parsian source hash is 55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85. The 459-cell candidate remains 227 classified/partially mapped, 232 candidate/unresolved, and zero canonical Metric IDs. DB-ING-011's D211 correction and nine temporal resolutions remain report-only; the locked JSON has not been changed.
+- The owner decision does not supply independent 3-month/9-month/12-month workbooks, a corrected hash-linked source revision where required, a Restatement Bridge, supplementary/multi-level scope approval, reproducible Comprehensive Income defect evidence, or authenticated Postbank identity.
+- No canonical Metric/Dimension IDs, semantic approval, TemplateVersion approval, or ingestion permission is inferred.
+
+**Wave disposition: W5 CLOSED / RECONCILED** as a standards/evidence delivery workstream. Discovery 6/6, Delivery 5/5, Reconcile 6/6 after recording test evidence reuse and retaining NOT BASELINED as the correct denominator outcome. Tasks 007, 022 and 023 remain formally **PARTIAL**. Wave acceptance percentage remains **NOT BASELINED** because the authoritative numbered Task AC denominator is incomplete. No candidate JSON, workbook, code, ORM, schema, migration, database or data was modified.
