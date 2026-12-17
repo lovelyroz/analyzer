@@ -51,6 +51,9 @@
 - [x] Initial read-only review of Entity/Industry models, migration runner and CODAL resolution recorded.
 - [x] Revalidated the 2026-11-19 owner decisions: Company V1 field boundary, seven Industry codes, versioned/idempotent seed, and global ticker uniqueness. No decisions are re-asked.
 - [x] Corrected the symbol-index crosswalk: Migration 9 already creates uq_company_ticker and partial uq_company_codal_symbol after duplicate preflight; ORM metadata declarations were missing and are now aligned in src/models/entity.py, with a regression assertion added to test_stage1_database_architecture.py. Owner test verification is pending.
+- [x] Hardened Industry seed behavior: code-level seed version constant, idempotent insert of missing approved rows, preflight drift rejection, and rollback/re-raise on failure. Added disposable SQLite regression module src/tests/test_industry_seed.py.
+- [ ] Implement and verify persistent seed-version history through both clean and historical-v9 migration lineages; code-level constant alone does not satisfy persistent versioning.
+- [ ] Owner-run W2 Part 1 after Sync for test_industry_seed.py and Company symbol metadata parity.
 - [ ] Inventory all readers/writers, API/DTO paths and catalog lifecycle.
 - [x] Record W2 regression evidence: Part 2 passed 84 tests across Company onboarding, fiscal-calendar and canonical-writer modules; this is historical evidence for the prior revision and does not verify the newly added metadata assertion.
 - [ ] Owner-run W2 Part 1 verification after Sync for the new Company symbol metadata parity assertion.
