@@ -2655,7 +2655,7 @@ def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
 def _apply_industry_catalog_seed_history_connection(connection: Connection) -> None:
     """Create append-only history for approved Industry catalog seed definitions."""
     connection.execute(text(
-        "CREATE TABLE industry_catalog_seed_history ("
+        "CREATE TABLE IF NOT EXISTS industry_catalog_seed_history ("
         "seed_version INTEGER PRIMARY KEY CHECK (seed_version > 0), "
         "catalog_name VARCHAR(100) NOT NULL, "
         "definition_sha256 VARCHAR(64) NOT NULL "
@@ -2663,15 +2663,29 @@ def _apply_industry_catalog_seed_history_connection(connection: Connection) -> N
         "applied_at DATETIME NOT NULL)"
     ))
     connection.execute(text(
-        "CREATE TRIGGER trg_industry_catalog_seed_history_no_update "
+        "CREATE TRIGGER IF NOT EXISTS trg_industry_catalog_seed_history_no_update "
         "BEFORE UPDATE ON industry_catalog_seed_history "
         "BEGIN SELECT RAISE(ABORT, 'INDUSTRY_SEED_HISTORY_IMMUTABLE'); END"
     ))
     connection.execute(text(
-        "CREATE TRIGGER trg_industry_catalog_seed_history_no_delete "
+        "CREATE TRIGGER IF NOT EXISTS trg_industry_catalog_seed_history_no_delete "
         "BEFORE DELETE ON industry_catalog_seed_history "
         "BEGIN SELECT RAISE(ABORT, 'INDUSTRY_SEED_HISTORY_IMMUTABLE'); END"
     ))
+    inspector = inspect(connection)
+    columns = {column["name"] for column in inspector.get_columns("industry_catalog_seed_history")}
+    required_columns = {"seed_version", "catalog_name", "definition_sha256", "applied_at"}
+    if not required_columns.issubset(columns):
+        raise RuntimeError(
+            "INDUSTRY_SEED_HISTORY_SCHEMA_MISMATCH: required columns are missing"
+        )
+    checks = inspector.get_check_constraints("industry_catalog_seed_history")
+    check_sql = " ".join(item.get("sqltext", "") for item in checks)
+    if "seed_version > 0" not in check_sql or "length(definition_sha256) = 64" not in check_sql:
+        raise RuntimeError(
+            "INDUSTRY_SEED_HISTORY_SCHEMA_MISMATCH: required version/hash checks are missing"
+        )
+
 
 
 def _migration_list() -> Iterable[Migration]:
