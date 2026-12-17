@@ -1871,3 +1871,11 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - **W6 / Tasks 016 and 033:** completed coordinated current-source review of template_repository.py, template_lifecycle.py, adapter.py, canonical_writer.py, models/template_catalog.py and existing catalog/matcher/adapter tests. Current code enforces shared BANK industry scope without company fallback, scoped template approval, deterministic matching, explicit template-owned period groups, source-hash validation and independent Writer validation.
 - No source defect was established; no speculative implementation/test was added. Real workbook/template identity and geometry, semantic Metric/Dimension approval and independent later-period workbook remain owner-gated.
 - **W6 baseline unchanged:** 10/15 ACs met = **66.7%**; Task 016 4/7, Task 033 6/8. Existing owner-run test evidence is reused; no new tests were run by the assistant.
+
+## DB-WL-114 — W4 final synchronized owner verification and reconciliation (2026-12-17)
+
+- Owner ran the synchronized current-master command across migration connection transactions, BANK template catalog/rebuild, historical-v9 lineage, stage-1 integrity and schema parity: **104 passed in 14.17s, 0 failed**.
+- This supersedes the two earlier 102 passed / 2 failed runs. Both failures were test callers of the removed _apply_shared_bank_template_scope(engine) compatibility entry point. Restored a transactional wrapper in commit 04d1268317958e4f632fef3f3723a7c86101c5ee; exact file refetched and verified. Production MigrationRunner remains on the connection-native callback.
+- Together with the already recorded 9-pass disposable recovery drill, clean/historical-v9 candidate rehearsal, BANK rebuild preservation/rollback, and read-only inventory, all assistant-executable W4 delivery is complete.
+- Owner confirmed one application DB and no separate application development DB. The sole inventoried target lacks Forecast output tables; no operational Forecast drop is needed on that target.
+- **Wave:** CLOSED / RECONCILED. **Tasks 005/011/012:** remain PARTIAL under their broader original outcomes. Live connection identity caveat retained; any future operational migration requires separate explicit target/window/backup/rehearsal/rollback authorization. No operational DB action occurred. Wave acceptance remains NOT BASELINED.
