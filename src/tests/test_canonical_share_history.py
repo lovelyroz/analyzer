@@ -154,8 +154,8 @@ def test_manual_share_date_cannot_precede_explicit_software_start(share_session)
 def test_migration_eleven_adds_empty_append_only_canonical_store():
     engine = create_engine("sqlite:///:memory:")
     # Migration 11 creates the canonical share store; upgrade() continues to
-    # the current clean-install schema head, which includes migrations 12–19.
-    assert MigrationRunner(engine).upgrade() == 19
+    # the current clean-install schema head, which includes migrations 12–21.
+    assert MigrationRunner(engine).upgrade() == 21
     tables = set(inspect(engine).get_table_names())
     assert "canonical_share_observations" in tables
     assert "company_software_lifecycle" in tables
