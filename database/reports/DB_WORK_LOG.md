@@ -1981,3 +1981,10 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Added `trg_industry_catalog_seed_history_monotonic_insert` to both lineage migrations through the shared DDL function. It rejects inserting any seed version less than or equal to the latest recorded version.
 - Added disposable SQLite regression coverage for out-of-order version insertion and expanded migration assertions to require all three immutable/monotonic triggers.
 - Updated W2 and Master Packet descriptions. No pytest or migration was executed; owner verification remains pending. No operational database or data was accessed or changed.
+
+
+## DB-WL-127 — Seed history continuity validation (2026-12-17)
+
+- Added a contiguous-version preflight requiring history versions to equal 1..latest; a missing predecessor fails closed with `INDUSTRY_CATALOG_SEED_HISTORY_GAP`.
+- Added a disposable SQLite test for a version-2-only history ledger.
+- Updated W2 and Master Packet. No pytest, migration, operational DB or data operation was performed; owner verification pending.
