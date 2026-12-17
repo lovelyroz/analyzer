@@ -213,3 +213,8 @@ Expanded `src/tests/test_migration_2_foreign_key_retrofit.py` to assert the pers
 ## Seed-history migration prerequisite guard — 2026-12-17
 
 A final bootstrap-path review found that `src/scripts/init_db.py` calls `Base.metadata.create_all()`; after adding the ORM model, that generic bootstrap would otherwise create the history table before its migration-owned append-only triggers. The bootstrap now excludes `industry_catalog_seed_history`, leaving it to clean v21 / historical-v9 v22. The seed entrypoint independently requires the history table and all three migration-installed triggers before any writes; metadata-only table creation now fails with `INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED`. Added disposable SQLite tests for bootstrap exclusion and seed refusal when the table exists without migration guards. This prevents seed execution from silently bypassing the migration.
+
+
+## Seed guard-body verification — 2026-12-17
+
+The seed prerequisite guard now validates not only the presence of the three expected trigger names but also their operation/error-code bodies before permitting any seed writes. A disposable SQLite regression replaces one trigger body under the expected name and confirms seed execution fails closed with no partial rows. This closes the metadata-bootstrap bypass and simple trigger-name spoofing path at the seed entrypoint.
