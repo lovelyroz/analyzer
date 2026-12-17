@@ -11,7 +11,7 @@
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
 | Delivery checklist | 5 / 5 |
-| Reconcile checklist | 5 / 6 |
+| Reconcile checklist | 6 / 6 |
 | Task AC inventory | No separate formal Outcome/numbered AC register located for Tasks 002/004; Task 008 has six linked contract closure items plus one acceptance paragraph in DB-DES-003 §12; Task 010 has 10 linked contract acceptance criteria in DB-DES-005 §11. These linked requirements are traceable but are not silently promoted to Master Packet Task ACs. |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
