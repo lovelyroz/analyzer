@@ -2023,3 +2023,12 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 
 - Seed prerequisite validation now checks the three installed trigger SQL bodies and required abort codes, not only their names.
 - Added a disposable SQLite tampered-trigger test proving seed writes are refused without partial rows.
+
+
+## DB-WL-132 — Task 001 Company/Industry ORM–DDL–lineage crosswalk (2026-12-17)
+
+- Added a source-level crosswalk for Company, Industry and IndustryCatalogSeedHistory to `DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`.
+- Reconciled baseline model declarations, Company symbol unique indexes in clean v9 / historical-v9 v10, and persistent seed-history table/guards in clean v21 / historical-v9 v22.
+- Explicitly distinguished database-enforced constraints from the seven-code application seed policy; recorded the historical-v9 pre-existing-baseline limitation and owner installed-schema evidence boundary.
+- Updated W2, Master Packet and Task Checklist references. This is the first entity segment only; remaining ORM entities, compiled metadata comparison and owner verification remain open. Task 001 and W2 remain PARTIAL/OPEN.
+- No source code or migration was changed. No pytest, migration, PRAGMA, operational database or data operation was performed.
