@@ -796,3 +796,15 @@ No formal Task status or AC changed; no operational DB or migration was accessed
 - [ ] Reconcile the consolidated result against the complete W1 Task 013/017 acceptance matrix; no AC denominator is inferred because no numbered Task 017 AC set exists.
 
 Task 017 remains PARTIAL until the latest consolidated owner run is recorded and any failures are resolved. No production DB access, migration or write was performed.
+
+## W2–W5 current-status correction — 2026-12-17
+
+The historical final-reconciliation checklist entries above that mark W2, W3, W4 or W5 as CLOSED are superseded by the dated Status correction at the end of each corresponding Wave report and by Master Packet §9.258.
+
+- [x] Preserve the historical owner-test results and completed Discovery/Delivery/Reconcile evidence; do not rerun overlapping modules merely to restate those results.
+- [x] Correct the current Wave disposition: **W2, W3, W4 and W5 are OPEN** until every member Task reaches its authoritative Outcome/Acceptance Criteria or receives a formally approved scope disposition.
+- [x] Keep all member Task statuses unchanged at PARTIAL; this correction does not promote or close any Task.
+- [x] Keep Wave acceptance NOT BASELINED wherever the authoritative numbered Task AC denominator is incomplete.
+- [x] Retain owner-only decision/evidence gates and all operational database safety restrictions.
+
+This entry supersedes the older CLOSED / RECONCILED checklist statements for W2–W5; it does not delete or rewrite the historical records.
