@@ -7966,3 +7966,16 @@ Commit `1d05e68cd97385ea576d45e889deacbc1538139f` corrects the test to apply Mig
 Owner verification after Sync: `pytest src/tests/test_task017_model_constraints.py -q`. Until that result is supplied, this new coverage is UNVERIFIED. Task 017 remains PARTIAL. The legacy `FinancialPeriod` stores Gregorian SQL Date; Jalali-native date semantics are owned by `CanonicalFinancialPeriod` and no Jalali semantics are fabricated for the legacy table.
 
 **Correction to prior Wave closure entries:** §9.249 and the 2026-12-17 administrative closure records incorrectly declared W1 CLOSED while Tasks 013 and 017 remained PARTIAL. Those statements are superseded. W1 is OPEN until both member Task Outcomes are actually met or receive a formally authorized scope disposition. Task 013 AC1/F-01 remains an owner decision gate; Task 017 retains supported-schema, concurrency and production-behavior evidence gaps.
+
+
+## 9.251 — Task 017 consolidated two-lineage and SQLite boundary coverage (2026-12-17)
+
+The 19-pass focused owner result (3.57s) applies to the source revision before the current expansion. The current Task 017 test module now validates CanonicalFinancialPeriod Jalali triggers through complete clean v1–v19 and historical-v9 v1–v20 migration paths, including valid leap-year Esfand 30, invalid non-leap Esfand 30, invalid month/day, INSERT/UPDATE enforcement and exact contiguous ledger history. It also checks both Migration 12 nullable-source partial unique indexes from independent SQLite connections. The Migration 4 fail-closed fixture now seeds exact registered migration identities and reaches the intended duplicate-current-version preflight.
+
+The legacy `FinancialPeriod` remains Gregorian SQL Date; Jalali-native date semantics are enforced on `CanonicalFinancialPeriod`. The project has one application SQLite database and no alternate production backend; cross-database equivalence is not a project acceptance requirement. SQLite partial unique indexes provide database-level duplicate rejection across connections; the new test is not a performance/concurrency stress benchmark. No operational DB was opened, migrated or written.
+
+**Latest-revision owner verification — one batch only:**
+```powershell
+pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py
+```
+The earlier 19-pass result must not be attributed to this expanded revision. Task 017 and W1 remain PARTIAL/OPEN until this consolidated run is recorded and the W1 closure matrix is reconciled. No Task 017 numbered AC denominator is invented.
