@@ -141,3 +141,10 @@ The owner supplied the complete seven-module W1 command result:
 - This verifies the Task 017 acceptance matrix on the source revision that was present during that run.
 - Subsequent F-01 implementation added clean v20 / historical-v9 v21 and updated lineage test expectations. The 191-pass result does not verify those later source changes; one consolidated post-implementation owner run remains required for W1/Task013 integration.
 - No operational database was opened or changed.
+
+
+### Post-F-01 consolidated run — owner result and common failure (2026-12-17)
+
+The owner ran the full eight-module command after syncing the F-01 retrofit changes and reported **195 passed, 3 failed** (`198` collected). All three failures were in `test_migration_2_foreign_key_retrofit.py` and shared one root cause: `has_sequence` was read while collecting table snapshots before its declaration later in the helper, raising `UnboundLocalError`. The failures occurred in the preservation/actions test, unresolvable-view preflight test, and interruption/ledger rollback test. This is a common implementation-order defect, not three separate behavioral failures.
+
+Correction committed to `src/migrations/runner.py`: determine whether `sqlite_sequence` exists before collecting snapshots. The corrected source has not yet been owner-tested. Task017's prior 191-pass result remains valid for its earlier source revision; the latest post-retrofit run is not yet a pass.
