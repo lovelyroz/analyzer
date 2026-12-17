@@ -958,6 +958,35 @@ def _apply_template_catalog_mutation_hardening(engine: Engine) -> None:
 
 
 
+def _apply_shared_bank_template_scope(engine: Engine) -> None:
+    """Compatibility entry point for direct migration tests and maintenance callers.
+
+    Production MigrationRunner uses the connection-native callback so schema
+    changes and the migration ledger share one transaction.
+    """
+    if engine.dialect.name != "sqlite":
+        raise RuntimeError("Shared BANK template scope migration supports SQLite only.")
+    with engine.connect() as connection:
+        raw_dbapi = connection.connection.driver_connection
+        original_foreign_keys = int(
+            raw_dbapi.execute("PRAGMA foreign_keys").fetchone()[0]
+        )
+        raw_dbapi.execute("PRAGMA foreign_keys=OFF")
+        transaction = connection.begin()
+        try:
+            connection.exec_driver_sql("BEGIN IMMEDIATE")
+            _apply_shared_bank_template_scope_connection(connection)
+            transaction.commit()
+        except Exception:
+            if transaction.is_active:
+                transaction.rollback()
+            raise
+        finally:
+            raw_dbapi.execute(
+                f"PRAGMA foreign_keys={original_foreign_keys}"
+            )
+
+
 def _apply_shared_bank_template_scope_connection(connection: Connection) -> None:
     """Rebuild the template root inside the migration's outer transaction."""
     if connection.dialect.name != "sqlite":
