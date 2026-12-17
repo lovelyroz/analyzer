@@ -1,6 +1,6 @@
 # W4 — Migration and installed-environment evidence
 
-**State:** DELIVERY COMPLETE — OWNER REGRESSION TESTS AND CONFIGURED SQLITE INVENTORY RECONCILED; MIGRATION-SAFETY APPROVAL PENDING  
+**State:** CLOSED / RECONCILED — OWNER VERIFICATION COMPLETE; OPERATIONAL MIGRATION EXPLICITLY OUT OF SCOPE  
 **Member Tasks:** 011, 012, 005  
 **Purpose:** Reconcile migration plan/implementation against owner-supplied read-only environment evidence; no agent-run migration.
 
@@ -11,7 +11,7 @@
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
 | Delivery checklist | 5 / 5 |
-| Reconcile checklist | 5 / 6 |
+| Reconcile checklist | 6 / 6 |
 | Task AC inventory | Tasks 005/011/012: narrative task scopes and migration plan gates; no complete numbered Master Packet AC denominator |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
