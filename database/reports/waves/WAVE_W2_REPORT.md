@@ -267,3 +267,8 @@ Task 001 remains PARTIAL; W2 remains OPEN. No Task or Wave closure is implied. N
 ## Task 001 — Compiled metadata structural parity test (2026-12-17)
 
 Added `src/tests/test_task001_compiled_metadata_parity.py` to the consolidated owner-run suite. It compares compiled `Base.metadata` against disposable metadata-only, clean v21 and historical-v9 v22 SQLite schemas for complete table/column inventory, PK shape and FK signatures. The new test is not yet owner-run. It does not claim exact CHECK/UNIQUE/index/server-default/trigger parity; those remain G-07 follow-up scope. Task 001 and W2 remain PARTIAL / OPEN. No pytest or database operation was performed by the assistant.
+
+
+## Task 001 — Static caller inventory update (2026-12-17)
+
+Added `DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md`. Static in-repository paths for MarketDaily, FXRate, legacy/canonical share history and Forecast are mapped. Confirmed Stage 5 dual path: default mode reads legacy ShareCountHistory/CorporateAction; explicit canonical mode reads CanonicalShareObservation; manual UI writes only canonical rows. No bridge migration or dual-write exists. G-08 is PARTIAL pending external/dynamic/deployment caller confirmation. G-05 and G-06 remain OPEN for owner-approved share policy and source feed/revision evidence. Task001 remains PARTIAL; W2 remains OPEN. No tests, migrations or DB operations performed.
