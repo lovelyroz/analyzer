@@ -2459,6 +2459,10 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
     if not any(missing.values()):
         return
 
+    has_sequence = connection.exec_driver_sql(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+    ).first() is not None
+
     snapshots = {}
     for table in missing:
         row = connection.exec_driver_sql(
@@ -2501,9 +2505,6 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
                 f"MIGRATION_20_FK_RETROFIT_VIEW_UNRESOLVABLE: {name}; no schema changes made."
             ) from exc
 
-    has_sequence = connection.exec_driver_sql(
-        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
-    ).first() is not None
     import re as _re
     for table in ("financial_metrics", "normalized_financial_facts"):
         if not missing[table]:
