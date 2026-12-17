@@ -8100,3 +8100,10 @@ The seven approved Industry definitions in src/scripts/seed_data.py now have an 
 Added src/tests/test_industry_seed.py using disposable in-memory SQLite to cover idempotent repeat execution, the exact seven approved codes, compatibility with the eight existing base Metric seeds, and drift rejection without partial inserts. The module is included in W2 Part 1 for the next owner-run verification. The historical W2 324-pass / 19-module run does not include this new module or the later Company index metadata assertion.
 
 **Explicit limitation:** the version is currently a code-level identifier, not a persisted seed-history record. Persistent version history and forward-only migration coverage for both clean and historical-v9 lineages remain open and must be designed/tested before claiming full versioned-seed acceptance. Task 003 remains PARTIAL; W2 remains OPEN. No pytest, migration, database access or data mutation was performed.
+
+
+## §9.262 — Task 001 Package A migration lineage endpoint delta (2026-12-17)
+
+Created database/reports/DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md to supersede the historical Package A terminal-version crosswalk. Current source registry endpoints are clean v1–v20, terminal v20 identity `migration_2_foreign_key_retrofit`, and historical-v9 v1–v21, continuation v10–v21, terminal v21 identity `migration_2_foreign_key_retrofit_after_legacy_v9`. The two lineages remain distinct because the historical-v9 database records `codal_excel_source_metadata` at v9. The runner validates exact contiguous version/name prefixes before migration.
+
+This is source-level registry evidence only. It does not assert any installed database is at either terminal version or establish the live application connection target; those remain owner evidence. Task 001 remains PARTIAL; no migration, database or test was run by the assistant.
