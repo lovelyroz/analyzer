@@ -8138,3 +8138,6 @@ The static in-repository source inventory is recorded. Dynamic/external caller r
 ## §9.267 — Seed-history migration prerequisite and bootstrap boundary (2026-12-17)
 
 A bootstrap-path review found `src/scripts/init_db.py` invokes generic `Base.metadata.create_all()`. Because the new ORM history model is registered in Base.metadata, that script now explicitly excludes `industry_catalog_seed_history`; only the registered terminal migration creates it and installs its append-only/monotonic SQLite triggers. The seed entrypoint checks that the table exists and that all three migration-owned triggers are installed before reading history or writing any seed rows; otherwise it raises `INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED`. Disposable SQLite tests cover both bootstrap exclusion and rejection of metadata-only table creation without guards. No operational database or data was accessed or changed; owner test verification remains pending.
+
+
+The seed entrypoint also validates the installed trigger SQL bodies (operation and required abort codes), not merely trigger names, before it permits seed writes. A disposable SQLite regression confirms that replacing a trigger body while retaining its name is rejected without partial catalog/Metric/history writes.
