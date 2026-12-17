@@ -4,7 +4,7 @@ import pytest
 from sqlalchemy import create_engine, inspect, text
 
 from src.migrations import runner as migration_runner
-from src.migrations.runner import MigrationRunner
+from src.migrations.runner import Migration, MigrationRunner
 
 
 def _fk_rows(connection, table):
@@ -253,4 +253,65 @@ def test_retrofit_rejects_unresolvable_view_before_rebuild(tmp_path):
         assert connection.exec_driver_sql(
             "SELECT name FROM sqlite_master WHERE type='view' AND name='broken_dependency'"
         ).scalar_one() == "broken_dependency"
+    engine.dispose()
+
+
+
+def test_retrofit_and_ledger_roll_back_together_on_interruption(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'retrofit_rollback.sqlite'}")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY, parent_metric_id INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE raw_financial_facts (raw_fact_id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE mapping_decisions (mapping_decision_id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY, "
+            "raw_fact_id INTEGER, mapping_decision_id INTEGER)"
+        )
+        connection.exec_driver_sql("INSERT INTO financial_metrics VALUES (1,NULL)")
+        connection.exec_driver_sql("INSERT INTO financial_metrics VALUES (2,1)")
+        connection.exec_driver_sql("INSERT INTO raw_financial_facts VALUES (3)")
+        connection.exec_driver_sql("INSERT INTO mapping_decisions VALUES (4)")
+        connection.exec_driver_sql(
+            "INSERT INTO normalized_financial_facts VALUES (5,3,4)"
+        )
+
+    def fail_after_rebuild(connection):
+        migration_runner._apply_migration_2_foreign_key_retrofit_connection(connection)
+        raise RuntimeError("SIMULATED_MIGRATION_INTERRUPTION")
+
+    migration = Migration(
+        99, "simulated_fk_retrofit_interruption",
+        apply_connection=fail_after_rebuild,
+        sqlite_foreign_keys_off=True,
+    )
+    with pytest.raises(RuntimeError, match="SIMULATED_MIGRATION_INTERRUPTION"):
+        migration_runner._execute_connection_migration(engine, migration)
+
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql(
+            "SELECT metric_id,parent_metric_id FROM financial_metrics ORDER BY metric_id"
+        ).all() == [(1, None), (2, 1)]
+        assert connection.exec_driver_sql(
+            "SELECT fact_id,raw_fact_id,mapping_decision_id FROM normalized_financial_facts"
+        ).all() == [(5, 3, 4)]
+        assert not any(
+            row["from"] == "parent_metric_id"
+            for row in _fk_rows(connection, "financial_metrics")
+        )
+        assert not any(
+            row["from"] in {"raw_fact_id", "mapping_decision_id"}
+            for row in _fk_rows(connection, "normalized_financial_facts")
+        )
+        assert connection.exec_driver_sql(
+            "SELECT 1 FROM sqlite_master WHERE name LIKE '__db_mig_003_%'"
+        ).first() is None
+        assert connection.exec_driver_sql(
+            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
+        ).scalar_one() == 0
     engine.dispose()
