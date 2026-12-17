@@ -172,3 +172,19 @@ The 2026-11-19 findings above remain accurate for the legacy Report/ReportVersio
 - The legacy Report model still has mandatory financial_period_id, despite the owner decision that primary period is optional descriptive metadata. The canonical Report path avoids imposing one period on all facts, but no migration/retirement of the legacy field is authorized here.
 
 **Status:** DB-AUD-004 remains PARTIAL. The canonical path closes part of the new Excel version/PIT workflow, but legacy consumer parity, coherent per-Report grouping, unknown metadata handling and owner-run operational evidence remain open. DB-AUD-003 remains PARTIAL for the separate entity/catalog gaps. Static source review only; no code, ORM, schema, migration, database or test was changed or run.
+
+## Current-source correction addendum — Company indexes and Industry seed (2026-12-17)
+
+This addendum supersedes only the affected historical implementation observations above; the original audit snapshot and its date are retained.
+
+### Company symbol uniqueness
+
+Migration 9 already creates the globally unique `uq_company_ticker` index and partial unique `uq_company_codal_symbol` index (`codal_symbol IS NOT NULL`) after duplicate preflight. The earlier statement that the ticker UNIQUE constraint was absent was too broad when describing current physical migration enforcement. The actual metadata parity gap was that `src/models/entity.py` did not declare these migration-managed indexes. The ORM now declares both exact indexes, and `src/tests/test_stage1_database_architecture.py` contains an assertion for uniqueness and the CODAL partial predicate. Owner verification is pending.
+
+### Industry seed behavior
+
+`src/scripts/seed_data.py` now declares code-level `INDUSTRY_CATALOG_SEED_VERSION = 1`. Existing approved code/name pairs are preflighted before any inserts; name drift raises `INDUSTRY_CATALOG_SEED_DRIFT`, missing approved codes are inserted idempotently, and failures are rolled back and re-raised rather than swallowed after printing. `src/tests/test_industry_seed.py` adds disposable SQLite coverage for repeat-run idempotency and fail-closed drift.
+
+**Residual:** the seed version is currently a code-level identifier only. Persistent seed-version history and registration through both clean and historical-v9 migration lineages remain unimplemented. This does not satisfy the full owner-approved versioned-seed lifecycle. Legacy Company fields, Industry parent hierarchy, repository-wide callers and owner-supplied catalog/data state remain open.
+
+No pytest, migration, operational database access or data mutation was performed for this addendum.
