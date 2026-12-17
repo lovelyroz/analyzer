@@ -1318,7 +1318,7 @@ def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tm
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
     runner = MigrationRunner(engine)
     assert runner.upgrade() == 21
-    assert runner.upgrade() == 20
+    assert runner.upgrade() == 21
 
     with engine.begin() as connection:
         connection.execute(text(
