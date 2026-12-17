@@ -7956,3 +7956,13 @@ W1 was already CLOSED / RECONCILED on 2026-12-14 after the owner-run consolidate
 Task 013 remains PARTIAL: AC2–AC6 have owner-run/static evidence; AC1 remains blocked pending the explicit owner decision on any forward-only SQLite FK retrofit/rebuild. Task 017 remains PARTIAL: FinancialPeriod Jalali contract, full supported-schema coverage, SQLite nullable composite UNIQUE/concurrency behavior and production behavior remain unresolved; its authoritative §9.39 scope has no numbered AC denominator.
 
 **Disposition:** W1 remains CLOSED / RECONCILED. Discovery 7/7, Delivery 6/6, Reconcile 6/6. Wave acceptance remains NOT BASELINED. No Task status or AC changed; no operational database or migration was accessed.
+
+## §9.250 — Task 017 current source correction and owner verification gate (2026-12-17)
+
+The prior §9.39 note that nullable composite UNIQUE behavior remained unprotected was incomplete. Migration 12's `_apply_valid_jalali_and_derived_input_guards` already installs two partial unique indexes on `derived_financial_fact_inputs`: one for non-NULL `normalized_fact_id` and one for non-NULL `derived_input_fact_id`, each scoped by `derived_fact_id` and `input_role`. The previous Task 017 test used metadata alone and therefore did not exercise the migration guard.
+
+Commit `1d05e68cd97385ea576d45e889deacbc1538139f` corrects the test to apply Migration 12 and assert duplicate nullable-source identities are rejected, while preserving the XOR source check. It also adds direct-SQL INSERT/UPDATE tests for the Jalali-native `canonical_financial_periods`: valid leap-year 1403/12/30 is accepted and invalid non-leap 1402/12/30 is rejected. The test fixture is disposable and metadata-created; no configured application database is opened or changed.
+
+Owner verification after Sync: `pytest src/tests/test_task017_model_constraints.py -q`. Until that result is supplied, this new coverage is UNVERIFIED. Task 017 remains PARTIAL. The legacy `FinancialPeriod` stores Gregorian SQL Date; Jalali-native date semantics are owned by `CanonicalFinancialPeriod` and no Jalali semantics are fabricated for the legacy table.
+
+**Correction to prior Wave closure entries:** §9.249 and the 2026-12-17 administrative closure records incorrectly declared W1 CLOSED while Tasks 013 and 017 remained PARTIAL. Those statements are superseded. W1 is OPEN until both member Task Outcomes are actually met or receive a formally authorized scope disposition. Task 013 AC1/F-01 remains an owner decision gate; Task 017 retains supported-schema, concurrency and production-behavior evidence gaps.
