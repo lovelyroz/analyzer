@@ -259,3 +259,46 @@ The historical-v9 continuation does not replay the clean baseline or historical 
 8. No installed database state, historical-v9 baseline parity or live trigger presence is claimed by this static review.
 
 **Status:** This completes the fourth source crosswalk segment only. Task 001 remains PARTIAL; other model families, full caller inventory, compiled-metadata comparison and owner-supplied installed-schema evidence remain outstanding. No code, tests, migration or database was changed or executed.
+
+
+## Task 001 — Market / FX / Share / Forecast ORM–DDL–lineage crosswalk (2026-12-17)
+
+### MarketDaily
+
+- ORM table `market_daily`: integer autoincrement PK; required Company FK; nullable legacy Gregorian `trade_date`; nullable Jalali year/month/day; nullable OHLC, adjusted close, volume, value, trade count and source.
+- ORM declares legacy UNIQUE(company_id, trade_date), Jalali month/day CHECKs, all-or-none Jalali identity CHECK, and partial unique `uq_market_daily_jalali_identity(company_id, jalali_year, jalali_month, jalali_day)` for complete Jalali tuples.
+- Clean Migration 5 / historical-v9 Migration 11 add the three Jalali columns as nullable INTEGER via ALTER; they do not retrofit the ORM CHECK clauses. Clean Migration 10 / historical-v9 Migration 11 approval-scope migration adds the partial unique Jalali index and INSERT/UPDATE incomplete-tuple triggers. Clean Migration 12 / historical-v9 Migration 13 add full Jalali calendar-validity triggers, including leap-day validation.
+- Disposition: the ORM CHECK-vs-DDL CHECK shape differs, but migration triggers provide stronger runtime enforcement for the Jalali tuple/date. Legacy Gregorian UNIQUE does not establish Jalali identity; the partial Jalali unique index does. Existing pre-migration duplicate and partial-tuple preflight is fail-closed.
+
+### FXRate and FXConversionRule
+
+- ORM `fx_rates`: integer PK; nullable legacy Gregorian `rate_date`; nullable Jalali components; required currency pair, Numeric(18,4) rate and rate_type; nullable source. Legacy UNIQUE(rate_date,currency_from,currency_to,rate_type), rate_type CHECK, Jalali component/all-or-none CHECKs, and partial unique Jalali identity index across date/currency pair/type.
+- ORM `fx_conversion_rules`: integer PK; required metric_type, conversion_method and rate_type; optional description; CHECKs restrict metric_type to FLOW/STOCK/MARKET_VALUE and rate_type to the declared rate family.
+- Clean Migration 6 / historical-v9 Migration 12 add nullable Jalali components. Clean Migration 10 / historical-v9 Migration 11 rebuild both FX tables to extend rate_type with EXCHANGE_CENTER, preserving table columns, inline constraints, SQL indexes and triggers; the same migration installs the Jalali partial unique index and incomplete-tuple triggers and adds canonical approval scope/source-token columns. Clean Migration 12 / historical-v9 Migration 13 install complete Jalali date-validity triggers.
+- The rebuild rejects external FK dependencies and preserves SQL-backed objects; ORM Jalali CHECKs are not physically added by ALTER/rebuild, but trigger enforcement supplies stronger runtime validation. No FK is declared by either FX ORM model. The Gregorian nullable-key UNIQUE does not ensure uniqueness for Jalali rows; the partial Jalali index does.
+- Model rate_type CHECK allows OPERATIONAL/OFFICIAL/ESTIMATED/MANUAL_OPERATOR in addition to the currently approved feed-level FREE_MARKET and EXCHANGE_CENTER types. Treat this as a model's broader technical enum, not permission to ingest those types absent owner-approved feed policy.
+
+### Share history and CorporateAction
+
+- Legacy ORM declarations in `src/models/share_action.py`: `share_count_history` has Company FK, effective Gregorian date, integer shares, Numeric capital and UNIQUE(company_id,effective_date); `corporate_actions` has Company FK, optional announcement date, required effective date/action type, optional old/new counts, Numeric ratio and UNIQUE(company_id,effective_date,action_type). These declarations do not themselves establish an append-only policy, source revision identity, Jalali date semantics, or a CorporateAction-to-share-count writer transaction.
+- The current canonical implementation is separate: `CanonicalShareObservation` and `CompanySoftwareLifecycle` are created by clean Migration 11 / historical-v9 Migration 12. The canonical observation has Company CASCADE FK, nonnegative BigInteger shares, required Jalali effective date, server timestamp, optional self-supersedes FK, one successor per predecessor, and partial unique root identity per company/date. Migration triggers enforce append-only observations, lock lifecycle start after observations exist, reject observations before declared software-use start, and require supersession to stay within the same company/effective date with no existing successor. Clean Migration 12 / historical-v9 Migration 13 adds full Jalali date validity.
+- No migration in the registered path copies or reconciles legacy `share_count_history` / `corporate_actions` rows into canonical observations. This is a confirmed dual-model / data-lineage disposition gap, not an instruction to migrate or delete legacy rows. Task 010's policy choice (manual audited action vs ingestion unit) and actual writer/caller/transaction boundary remain owner decisions; no silent writer policy is selected here.
+- Canonical schema limitation: the supersedes FK is self-referential and UNIQUE prevents multiple successors, while the migration trigger enforces same company/date and no prior successor. The schema does not encode a general CorporateAction relationship; event storage remains a separate unresolved contract.
+
+### Forecast output persistence
+
+- `ForecastVersion` and `ForecastInputRefModel` are intentionally declared under isolated `LegacyForecastBase`, not active application `Base` metadata. The legacy schema includes series/version UNIQUE, horizon/scenario/version CHECKs, input-reference uniqueness and FK actions.
+- Clean Migration 7 creates the two legacy output tables; clean Migration 8 drops them. Clean Migration 18 performs a final guarded removal. Historical-v9 continuation does not replay the clean v7/v8 create/drop pair; historical-v9 Migration 19 performs the final guarded removal. The final removal checks external FKs and view/trigger dependencies before dropping.
+- Current active ORM metadata cannot recreate these output tables through generic `Base.metadata.create_all()`. The forecast ORM file is retained only to reproduce the historical migration-7 schema. No active persisted Forecast output model is intended by the current migration contract.
+
+### Lineage summary and residuals
+
+| Domain | Clean lineage | Historical-v9 continuation | Source-level result |
+|---|---|---|---|
+| Market Jalali columns | v5; identity index/guards v10; valid-date guards v12 | v11; identity index/guards v11; valid-date guards v13 | Runtime identity/date guarded; ORM CHECK DDL shape differs |
+| FX Jalali + rate enum | v6; rebuild/identity v10; valid-date guards v12 | v12; rebuild/identity v11; valid-date guards v13 | Runtime guarded; rebuild preserves managed SQL objects |
+| Canonical share | v11; date guards v12 | v12; date guards v13 | Canonical append-only model and triggers present |
+| Forecast output removal | v7 create, v8 drop, v18 final guarded drop | v19 final guarded drop | Legacy-only persistence removed from active schema |
+| Legacy ShareCountHistory / CorporateAction | Baseline metadata path only if their modules are registered/imported; no dedicated forward migration or canonical copy path identified | Pre-existing baseline dependency; continuation does not establish their physical presence | Unresolved legacy/canonical disposition and caller/transaction policy |
+
+Current registered terminal endpoints are clean v21 and historical-v9 v22. This crosswalk is source-level only. It does not assert installed-schema parity, run tests/migrations, inspect an operational database, or authorize legacy share data migration. Task 001 remains PARTIAL pending the remaining compiled-metadata/caller and owner evidence gates.
