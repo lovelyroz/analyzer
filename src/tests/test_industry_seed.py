@@ -1,5 +1,5 @@
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, inspect
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.exc import IntegrityError
 
@@ -180,4 +180,20 @@ def test_locked_industry_seed_fails_closed_on_unapproved_code(monkeypatch):
         assert session.query(Industry).count() == 1
         assert session.query(FinancialMetric).count() == 0
         assert session.query(seed_data.IndustryCatalogSeedHistory).count() == 0
+    engine.dispose()
+
+
+
+def test_metadata_bootstrap_does_not_create_migration_managed_seed_history(monkeypatch):
+    from src.scripts import init_db as init_db_script
+
+    engine = create_engine("sqlite:///:memory:")
+    monkeypatch.setattr(init_db_script, "engine", engine)
+
+    init_db_script.init_db()
+
+    tables = set(inspect(engine).get_table_names())
+    assert "industries" in tables
+    assert "companies" in tables
+    assert "industry_catalog_seed_history" not in tables
     engine.dispose()
