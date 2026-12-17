@@ -153,3 +153,18 @@ Correction committed to `src/migrations/runner.py`: determine whether `sqlite_se
 ### Follow-up owner test after `has_sequence` fix — 2026-12-17
 
 The owner reran the preservation/actions test. The prior `UnboundLocalError` is resolved; execution advanced to the table rename and exposed a SQLite dependency issue: an existing view referencing `financial_metrics` becomes temporarily invalid after `DROP TABLE`, and SQLite rejects renaming the rebuilt table while that view remains. Correction committed to `src/migrations/runner.py`: preflight and snapshot view DDL, drop views before table rebuilds, then recreate the exact stored DDL after both tables have been rebuilt. This second correction is not yet owner-tested.
+
+
+## Final owner verification — 2026-12-17
+
+The owner ran the consolidated eight-module W1 command after the final F-01 fixes:
+
+```powershell
+pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py src/tests/test_migration_2_foreign_key_retrofit.py
+```
+
+**Owner result: 198 passed in 1037.62s (17:17), 0 failed.** Immediately before this batch, the owner also ran `test_retrofit_and_ledger_roll_back_together_on_interruption`: **1 passed in 0.68s**. The full batch includes the final source revision with the sqlite_sequence snapshot-order correction, dependent-view drop/recreate handling, and rollback fixture FK initialization.
+
+Task 017's authoritative §9.39 narrative scope is satisfied by the model/migration tests, exact clean v1–v20 and historical-v9 v1–v21 lineage coverage, Jalali-native CanonicalFinancialPeriod SQL guards, and Migration 12 nullable-source partial unique indexes exercised across independent SQLite connections. The suite also verifies Task 013 AC1–AC6, including the approved F-01 retrofit.
+
+**Task 017 / DB-TEST-001: DONE. Task 013 / DB-MIG-003: DONE.** No numbered AC denominator is fabricated for Task 017. W1 is reconciled and closed. The agent did not execute pytest or migrations; all results above are owner-reported. No operational database was accessed or changed.
