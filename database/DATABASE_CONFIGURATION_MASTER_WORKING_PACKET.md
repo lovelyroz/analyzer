@@ -8009,3 +8009,18 @@ The previous test expected the clean-lineage Migration 10 preflight while supply
 - This is focused regression evidence, not the consolidated W1 result.
 - The seven-module consolidated owner command remains in progress/pending. If it passes, no further Task 017 test command is required.
 - No operational database, backup, restore or migration was accessed or executed.
+
+
+## §9.254 — W1 owner result and approved F-01 implementation (2026-12-17)
+
+The owner reported the seven-module consolidated W1 command result: **191 passed, 0 failed** (191 passed in 22842.40s). This verifies the Task 017 acceptance scope on the revision used for that execution. It does not cover the F-01 changes authored afterwards.
+
+The owner had approved option 1 for the forward-only F-01 retrofit. GitHub access was restored and source implementation was committed on master:
+- src/migrations/runner.py: SQLite connection-native rebuild; clean lineage v20 migration_2_foreign_key_retrofit; historical-v9 lineage v21 migration_2_foreign_key_retrofit_after_legacy_v9.
+- src/tests/test_migration_2_foreign_key_retrofit.py: preservation, FK metadata/action, orphan preflight and both lineage tests.
+- Existing clean and historical lineage test endpoints were updated to v20/v21.
+- Task Architecture §3/§4/§10 now records the owner approval and new lineage endpoints.
+
+The implementation is source-only. It does not access, back up, restore, migrate, or write to any operational database. Migration 2 remains immutable. The new migration rejects orphans before DDL, rebuilds only the two affected tables, preserves table SQL/data/indexes/triggers, validates views, checks all FKs and verifies the intended actions.
+
+**Status:** Task017 has prior PASS evidence, subject to the post-change consolidated verification; Task013 F-01 is IMPLEMENTED / NOT YET OWNER-VERIFIED; W1 remains OPEN. A single consolidated post-implementation owner run is the remaining verification gate. No further design decision is needed.
