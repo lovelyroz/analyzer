@@ -12,7 +12,7 @@
 | Discovery checklist | **7 / 7 complete** |
 | Delivery checklist | **6 / 6 complete** |
 | Reconcile checklist | **6 / 6 complete** |
-| Task AC inventory | Task 013: 6 ACs identified (AC1 owner-blocked; AC2–AC6 evidenced); Task 017: authoritative legacy scope located but no numbered AC set exists in current records |
+| Task AC inventory | Task 013: 6 / 6 ACs met; Task 017: authoritative narrative scope met (no numbered AC denominator) |
 
 **Calculation rule:** Numeric Wave acceptance progress is withheld because Task 017's authoritative legacy scope is narrative and has no numbered AC denominator. Administrative checklist completion is reported separately and is not an acceptance percentage.
 
@@ -20,23 +20,23 @@
 
 ### Task 013 — DB-MIG-003 — Database integrity parity
 
-**Formal status:** PARTIAL
-**Authoritative Outcome:** ORM metadata, clean-install migrations, historical-v9 continuation and direct-SQL enforcement must agree for the approved integrity scope. Unsafe legacy FK retrofit remains an explicit owner decision.
+**Formal status:** DONE (owner-verified 2026-12-17)
+**Authoritative Outcome:** ORM metadata, clean-install migrations, historical-v9 continuation and direct-SQL enforcement agree for the approved integrity scope. F-01 was implemented through the explicitly owner-approved forward-only retrofit.
 
 | AC | Current evidence/disposition | State |
 |---|---|---|
-| AC1 / F-01 — Actual FK parity or explicit owner-blocked disposition | Three legacy ORM FK declarations are not enforced on the historical ALTER path. Migration 2 is immutable; no rebuild/repair is authorized. Owner decision for a forward-only retrofit is still absent. | BLOCKED — owner decision |
+| AC1 / F-01 — Actual FK parity | Owner-approved clean v20 / historical-v9 v21 retrofit; exact FK metadata/actions, orphan preflight, preservation and rollback tests passed in final consolidated run. | MET — owner-run verification received |
 | AC2 / F-02 — Six NULL/SQL-UNKNOWN variants rejected on INSERT/UPDATE with valid controls across required schema paths | Full-schema behavioral matrix covers all six invalid variants across metadata-created, clean v1–19 and historical-v9 v10–20 schemas; INSERT/UPDATE rejection, six valid controls, guard presence and idempotent reinstallation are exercised. Included in the successful consolidated W1 owner run (179 passed, 0 failed). | MET — owner-run verification received |
 | AC3 / F-03 — CanonicalApproval server-default parity | Raw-SQL omitted-column comparison and ORM client-default regression cover metadata-created, clean v1–19 and historical-v9 v10–20 schemas; included in the successful consolidated W1 owner run (179 passed, 0 failed). | MET — owner-run verification received |
 | AC4 / F-04 — Jalali parity across both lineages | Direct-SQL invalid/incomplete tuple INSERT/UPDATE and valid/impossible leap-boundary cases cover `market_daily` and `fx_rates` on clean v1–19 and historical-v9 v10–20; included in the successful consolidated W1 owner run (179 passed, 0 failed). | MET — owner-run verification received |
 | AC5 — Both lineage ledgers/names/endpoints/docs align | Static crosswalk confirms clean runner v1–19 ending `nullable_check_integrity_guards`; historical continuation v10–20 ending `nullable_check_integrity_guards_after_legacy_v9`; tests assert clean sequential versions and exact historical v10–20 names; Architecture §15 matches both endpoints. Consolidated owner run passed. | MET — static and owner-run evidence |
 | AC6 — Evidence and owner-run verification accurately reported | Owner supplied the consolidated command and exact result: **179 passed in 3092.75s**, 0 failures. This is owner-run evidence; the agent did not execute pytest. | MET — result recorded; commit SHA was not supplied |
 
-**Important gate:** F-01 remains BLOCKED and does not prevent independent F-02–F-04 work. Do not use triggers as substitutes for actual SQLite foreign keys. No migration/rebuild or operational DB access is authorized.
+**Final disposition:** F-01 is implemented as an actual SQLite FK retrofit, not a trigger substitute, and verified in disposable fixtures. Migration 2 remains immutable; no operational DB access or migration was performed.
 
 ### Task 017 — DB-TEST-001 — Model and migration tests
 
-**Formal status:** PARTIAL
+**Formal status:** DONE (owner-verified 2026-12-17)
 **Current evidence:** `src/tests/test_task017_model_constraints.py` and `src/tests/test_stage1_database_integrity.py` cover declared model constraints, migration runner behavior, and selected synthetic SQLite lineage cases. The owner supplied the consolidated W1 command result **179 passed in 3092.75s (0 failed)**; this run also included both Task 017 modules. The historical 23-pass result remains historical and is superseded as the latest combined verification.
 
 **Residuals recorded by the Master Packet:** Jalali-native CanonicalFinancialPeriod migration-aware coverage was missing from the Task 017 test module and is now added, pending owner verification. Full supported-schema coverage, concurrency behavior and production-database behavior remain unproven. Migration 12 already closes nullable-source uniqueness with two partial indexes; the prior metadata-only test incorrectly treated SQLite NULL-distinct composite UNIQUE behavior as an unmitigated runtime gap.
@@ -87,9 +87,9 @@
 
 | ID | Required owner input / decision | Blocks | State |
 |---|---|---|---|
-| 013 / AC1 | Decide whether to authorize a forward-only SQLite FK retrofit/rebuild design, including orphan handling and preservation requirements. | AC1 only; F-02–F-04 may continue independently. | BLOCKED |
+| 013 / AC1 | Owner-approved forward-only retrofit implemented and verified in both lineages. | None. | MET |
 | 013 / AC2–AC4 | Expanded full-lineage tests passed in the consolidated owner run. | Retain evidence; AC1 remains separately owner-blocked. | Verified by owner run |
-| 017 | No numbered Outcome/AC denominator exists in the currently authoritative §9.39, task report or checklist records. Owner may supply an original external/historical contract if one exists. | W1 numeric acceptance baseline only; executable legacy scope is documented and can proceed. | Source limitation / denominator not baselined |
+| 017 | Narrative §9.39 scope is implemented and owner-verified; no numbered AC denominator exists. | Numeric wave percentage only; no blocker to scope-based closure. | MET / denominator not baselined |
 
 ## Consolidated owner verification request
 
