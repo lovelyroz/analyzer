@@ -1929,3 +1929,11 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Added Master Packet §9.258 as the current status authority and appended a checklist correction. **W2, W3, W4 and W5 are OPEN** until every member Task reaches its authoritative Outcome/Acceptance Criteria or receives a formally approved scope disposition.
 - No member Task status changed. Existing owner-reported test evidence is preserved; no duplicate test run is requested solely for this documentation correction. Wave acceptance remains NOT BASELINED where formal AC denominators are incomplete.
 - Documentation-only change. No source code, tests, workbook, candidate JSON, ORM, schema, migration, operational database or data was changed or accessed. No pytest was run.
+
+
+## DB-WL-121 — Task 003 Company symbol index metadata parity (2026-12-17)
+
+- Revalidated the approved global ticker uniqueness requirement against current migration source. Migration 9 already creates uq_company_ticker and the partial uq_company_codal_symbol index with duplicate preflight; the earlier audit statement that ticker uniqueness was absent was imprecise.
+- Corrected the actual ORM parity gap: src/models/entity.py now declares both migration-managed unique indexes, including the codal_symbol IS NOT NULL predicate. Added a regression assertion in src/tests/test_stage1_database_architecture.py; this module is already part of W2 Part 1.
+- Owner verification is pending after Sync. The assistant did not run pytest. No extra preliminary test command is requested; verify through the coordinated W2 partition run when the W2/W5 source batch is ready.
+- Task 003 remains PARTIAL for versioned/fail-visible seed lifecycle, legacy Company/Industry schema disposition, full caller inventory and actual catalog/data evidence. No migration or operational database was accessed or changed.
