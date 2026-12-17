@@ -1607,6 +1607,242 @@ def _apply_remove_forecast_output_persistence_connection(connection: Connection)
     connection.execute(text("DROP TABLE IF EXISTS forecast_versions"))
 
 
+def _apply_canonical_share_history_connection(connection: Connection) -> None:
+    """CHANGE-011: manual append-only total-share history and use-start date."""
+    Base.metadata.create_all(bind=connection, tables=[
+        Base.metadata.tables["canonical_share_observations"],
+        Base.metadata.tables["company_software_lifecycle"],
+    ])
+    if True:
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_company_use_start_immutable "
+            "BEFORE UPDATE ON company_software_lifecycle "
+            "WHEN EXISTS (SELECT 1 FROM canonical_share_observations "
+            "WHERE company_id = OLD.company_id) "
+            "BEGIN SELECT RAISE(ABORT, 'COMPANY_SOFTWARE_USE_START_LOCKED'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_company_use_start_no_delete "
+            "BEFORE DELETE ON company_software_lifecycle "
+            "WHEN EXISTS (SELECT 1 FROM canonical_share_observations "
+            "WHERE company_id = OLD.company_id) "
+            "BEGIN SELECT RAISE(ABORT, 'COMPANY_SOFTWARE_USE_START_LOCKED'); END"
+        )
+        for operation in ("UPDATE", "DELETE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_share_observations_no_{operation.lower()} "
+                f"BEFORE {operation} ON canonical_share_observations "
+                "BEGIN SELECT RAISE(ABORT, 'SHARE_OBSERVATIONS_APPEND_ONLY'); END"
+            )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_share_observation_insert_guard "
+            "BEFORE INSERT ON canonical_share_observations "
+            "WHEN NOT EXISTS (SELECT 1 FROM company_software_lifecycle AS lifecycle "
+            "WHERE lifecycle.company_id = NEW.company_id "
+            "AND (NEW.effective_jalali_year > lifecycle.software_use_start_jalali_year OR "
+            "(NEW.effective_jalali_year = lifecycle.software_use_start_jalali_year AND "
+            "NEW.effective_jalali_month > lifecycle.software_use_start_jalali_month) OR "
+            "(NEW.effective_jalali_year = lifecycle.software_use_start_jalali_year AND "
+            "NEW.effective_jalali_month = lifecycle.software_use_start_jalali_month AND "
+            "NEW.effective_jalali_day >= lifecycle.software_use_start_jalali_day))) "
+            "BEGIN SELECT RAISE(ABORT, 'SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_share_observation_supersedes_guard "
+            "BEFORE INSERT ON canonical_share_observations "
+            "WHEN NEW.supersedes_observation_id IS NOT NULL AND ("
+            "NOT EXISTS (SELECT 1 FROM canonical_share_observations AS previous "
+            "WHERE previous.share_observation_id = NEW.supersedes_observation_id "
+            "AND previous.company_id = NEW.company_id "
+            "AND previous.effective_jalali_year = NEW.effective_jalali_year "
+            "AND previous.effective_jalali_month = NEW.effective_jalali_month "
+            "AND previous.effective_jalali_day = NEW.effective_jalali_day) OR "
+            "EXISTS (SELECT 1 FROM canonical_share_observations AS successor "
+            "WHERE successor.supersedes_observation_id = NEW.supersedes_observation_id)) "
+            "BEGIN SELECT RAISE(ABORT, 'SHARE_SUPERSESSION_IDENTITY_MISMATCH'); END"
+        )
+
+def _apply_template_catalog_guard_hardening_connection(connection: Connection) -> None:
+    """Forward-only guard additions for databases that already applied catalog DDL."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("Template catalog migration currently supports SQLite only.")
+    if True:
+        tables = {row[0] for row in connection.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='table'").all()}
+        required = {"company_table_template_version", "template_layout_node", "template_node_range",
+                    "template_header_binding", "template_column_slot", "template_extraction_span"}
+        if not required.issubset(tables):
+            raise RuntimeError("TEMPLATE_CATALOG_SCHEMA_INCOMPLETE")
+        # Rebuild this trigger in the forward migration so previously applied
+        # catalog migrations also receive the retired-version audit guard.
+        connection.exec_driver_sql("DROP TRIGGER IF EXISTS trg_template_version_immutable")
+        connection.exec_driver_sql(
+            "CREATE TRIGGER trg_template_version_immutable BEFORE UPDATE ON company_table_template_version WHEN "
+            "OLD.template_id!=NEW.template_id OR OLD.version_number!=NEW.version_number OR "
+            "OLD.version_label!=NEW.version_label OR OLD.source_workbook_sha256!=NEW.source_workbook_sha256 OR "
+            "OLD.template_sha256!=NEW.template_sha256 OR OLD.template_schema_version!=NEW.template_schema_version OR "
+            "OLD.created_at!=NEW.created_at OR OLD.created_by!=NEW.created_by OR "
+            "OLD.supersedes_version_id IS NOT NEW.supersedes_version_id OR "
+            "(OLD.status IN ('APPROVED','RETIRED') AND (OLD.approved_at IS NOT NEW.approved_at OR OLD.approved_by IS NOT NEW.approved_by OR OLD.approval_ref IS NOT NEW.approval_ref)) OR "
+            "(OLD.status='RETIRED' AND (OLD.retired_at IS NOT NEW.retired_at OR OLD.retired_by IS NOT NEW.retired_by)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_VERSION_IMMUTABLE'); END"
+        )
+        for operation in ("INSERT", "UPDATE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_node_parent_{operation.lower()} "
+                f"BEFORE {operation} ON template_layout_node WHEN NEW.parent_node_id IS NOT NULL AND NOT EXISTS ("
+                "SELECT 1 FROM template_layout_node p WHERE p.node_id=NEW.parent_node_id "
+                "AND p.worksheet_id=NEW.worksheet_id AND p.template_version_id=NEW.template_version_id "
+                "AND p.node_kind='TABLE' AND NEW.node_kind='SUBTABLE' "
+                "AND NEW.min_row>=p.min_row AND NEW.max_row<=p.max_row "
+                "AND NEW.min_column>=p.min_column AND NEW.max_column<=p.max_column) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_NODE_PARENT_INVALID'); END"
+            )
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_header_binding_{operation.lower()} "
+                f"BEFORE {operation} ON template_header_binding WHEN NEW.binding_mode='INHERIT' AND (NOT EXISTS ("
+                "SELECT 1 FROM template_layout_node n JOIN template_layout_node p "
+                "ON p.node_id=n.parent_node_id WHERE n.node_id=NEW.node_id "
+                "AND n.node_kind='SUBTABLE' AND p.node_kind='TABLE' AND NEW.source_node_id=p.node_id) OR "
+                "EXISTS (SELECT 1 FROM template_node_range r WHERE r.node_id=NEW.node_id AND r.range_role='HEADER') OR "
+                "EXISTS (SELECT 1 FROM template_column_slot c WHERE c.node_id=NEW.node_id)) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_HEADER_INHERITANCE_INVALID'); END"
+            )
+        for table, condition in (("template_node_range", "NEW.range_role='HEADER'"),
+                                 ("template_column_slot", "1=1")):
+            for operation in ("INSERT", "UPDATE"):
+                connection.exec_driver_sql(
+                    f"CREATE TRIGGER IF NOT EXISTS trg_{table}_no_local_inherited_{operation.lower()} "
+                    f"BEFORE {operation} ON {table} WHEN {condition} AND EXISTS ("
+                    "SELECT 1 FROM template_header_binding b WHERE b.node_id=NEW.node_id AND b.binding_mode='INHERIT') "
+                    "BEGIN SELECT RAISE(ABORT,'TEMPLATE_HEADER_INHERITANCE_INVALID'); END"
+                )
+        ddl = (
+            "CREATE TRIGGER IF NOT EXISTS trg_template_parent_bounds_update "
+            "BEFORE UPDATE ON template_layout_node WHEN NEW.node_kind='TABLE' AND EXISTS ("
+            "SELECT 1 FROM template_layout_node c WHERE c.parent_node_id=OLD.node_id "
+            "AND c.node_kind='SUBTABLE' AND (c.min_row<NEW.min_row OR c.max_row>NEW.max_row "
+            "OR c.min_column<NEW.min_column OR c.max_column>NEW.max_column)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_NODE_PARENT_INVALID'); END",
+            "CREATE TRIGGER IF NOT EXISTS trg_template_span_no_overlap_insert "
+            "BEFORE INSERT ON template_extraction_span WHEN EXISTS (SELECT 1 FROM template_extraction_span s "
+            "WHERE s.node_id=NEW.node_id AND s.source_column_index=NEW.source_column_index "
+            "AND NOT (s.end_row<NEW.start_row OR s.start_row>NEW.end_row)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_OVERLAP'); END",
+            "CREATE TRIGGER IF NOT EXISTS trg_template_span_no_overlap_update "
+            "BEFORE UPDATE ON template_extraction_span WHEN EXISTS (SELECT 1 FROM template_extraction_span s "
+            "WHERE s.span_id!=OLD.span_id AND s.node_id=NEW.node_id AND s.source_column_index=NEW.source_column_index "
+            "AND NOT (s.end_row<NEW.start_row OR s.start_row>NEW.end_row)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_OVERLAP'); END",
+        )
+        for statement in ddl:
+            connection.exec_driver_sql(statement)
+        for operation in ("INSERT", "UPDATE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_span_body_{operation.lower()} "
+                f"BEFORE {operation} ON template_extraction_span WHEN NOT EXISTS ("
+                "SELECT 1 FROM template_node_range r WHERE r.node_id=NEW.node_id AND r.range_role='BODY' "
+                "AND r.min_row<=NEW.start_row AND r.max_row>=NEW.end_row "
+                "AND r.min_column<=NEW.source_column_index AND r.max_column>=NEW.source_column_index) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_BODY_INVALID'); END"
+            )
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_span_slot_{operation.lower()} "
+                f"BEFORE {operation} ON template_extraction_span WHEN NOT EXISTS ("
+                "SELECT 1 FROM template_header_binding b JOIN template_layout_node n ON n.node_id=b.node_id "
+                "JOIN template_column_slot c ON c.node_id=CASE WHEN b.binding_mode='INHERIT' "
+                "THEN b.source_node_id ELSE b.node_id END "
+                "WHERE b.node_id=NEW.node_id AND c.source_column_index=NEW.source_column_index "
+                "AND ((b.binding_mode='OWN' AND b.source_node_id IS NULL) OR "
+                "(b.binding_mode='INHERIT' AND n.node_kind='SUBTABLE' AND n.parent_node_id=b.source_node_id))) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_SLOT_INVALID'); END"
+            )
+
+def _apply_template_catalog_mutation_hardening_connection(connection: Connection) -> None:
+    """Protect persisted extraction ownership when its ranges or slots change."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("Template catalog migration currently supports SQLite only.")
+    required = {"template_layout_node", "template_node_range", "template_header_binding",
+                "template_column_slot", "template_extraction_span"}
+    if True:
+        tables = {row[0] for row in connection.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='table'").all()}
+        if not required.issubset(tables):
+            raise RuntimeError("TEMPLATE_CATALOG_SCHEMA_INCOMPLETE")
+
+        for operation in ("INSERT", "UPDATE"):
+            exclude = "" if operation == "INSERT" else "AND s.span_id!=OLD.span_id "
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_span_cross_node_{operation.lower()} "
+                f"BEFORE {operation} ON template_extraction_span WHEN EXISTS ("
+                "SELECT 1 FROM template_extraction_span s "
+                "JOIN template_layout_node existing_node ON existing_node.node_id=s.node_id "
+                "JOIN template_layout_node new_node ON new_node.node_id=NEW.node_id "
+                "WHERE s.node_id!=NEW.node_id AND existing_node.worksheet_id=new_node.worksheet_id "
+                "AND existing_node.template_version_id=new_node.template_version_id "
+                "AND s.source_column_index=NEW.source_column_index "
+                f"{exclude}AND NOT (s.end_row<NEW.start_row OR s.start_row>NEW.end_row)) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_OWNERSHIP_OVERLAP'); END"
+            )
+
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_body_range_update_guard "
+            "BEFORE UPDATE ON template_node_range WHEN OLD.range_role='BODY' AND EXISTS ("
+            "SELECT 1 FROM template_extraction_span s WHERE s.node_id=OLD.node_id AND NOT ("
+            "(NEW.range_role='BODY' AND NEW.node_id=s.node_id AND NEW.min_row<=s.start_row AND NEW.max_row>=s.end_row "
+            "AND NEW.min_column<=s.source_column_index AND NEW.max_column>=s.source_column_index) OR EXISTS ("
+            "SELECT 1 FROM template_node_range r WHERE r.range_id!=OLD.range_id AND r.node_id=s.node_id "
+            "AND r.range_role='BODY' AND r.min_row<=s.start_row AND r.max_row>=s.end_row "
+            "AND r.min_column<=s.source_column_index AND r.max_column>=s.source_column_index))) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_BODY_INVALID'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_body_range_delete_guard "
+            "BEFORE DELETE ON template_node_range WHEN OLD.range_role='BODY' AND EXISTS ("
+            "SELECT 1 FROM template_extraction_span s WHERE s.node_id=OLD.node_id AND NOT EXISTS ("
+            "SELECT 1 FROM template_node_range r WHERE r.range_id!=OLD.range_id AND r.node_id=s.node_id "
+            "AND r.range_role='BODY' AND r.min_row<=s.start_row AND r.max_row>=s.end_row "
+            "AND r.min_column<=s.source_column_index AND r.max_column>=s.source_column_index)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_BODY_INVALID'); END"
+        )
+
+        for operation in ("UPDATE", "DELETE"):
+            mutation = ("((NEW.node_id=OLD.node_id AND NEW.source_column_index=OLD.source_column_index) OR EXISTS ("
+                        "SELECT 1 FROM template_column_slot replacement WHERE replacement.node_id=OLD.node_id "
+                        "AND replacement.source_column_index=OLD.source_column_index "
+                        "AND replacement.column_slot_id!=OLD.column_slot_id))" if operation == "UPDATE"
+                        else "EXISTS (SELECT 1 FROM template_column_slot replacement WHERE replacement.node_id=OLD.node_id "
+                             "AND replacement.source_column_index=OLD.source_column_index "
+                             "AND replacement.column_slot_id!=OLD.column_slot_id)")
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_slot_span_{operation.lower()}_guard "
+                f"BEFORE {operation} ON template_column_slot WHEN EXISTS ("
+                "SELECT 1 FROM template_extraction_span s WHERE s.source_column_index=OLD.source_column_index AND ("
+                "s.node_id=OLD.node_id OR EXISTS (SELECT 1 FROM template_header_binding b "
+                "JOIN template_layout_node child ON child.node_id=b.node_id "
+                "WHERE b.binding_mode='INHERIT' AND b.source_node_id=OLD.node_id AND child.node_id=s.node_id)) "
+                f"AND NOT {mutation}) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_SLOT_INVALID'); END"
+            )
+
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_header_binding_update_guard "
+            "BEFORE UPDATE ON template_header_binding WHEN EXISTS ("
+            "SELECT 1 FROM template_extraction_span s JOIN template_layout_node n ON n.node_id=NEW.node_id "
+            "WHERE s.node_id=NEW.node_id AND NOT ("
+            "(NEW.binding_mode='OWN' AND NEW.source_node_id IS NULL AND EXISTS ("
+            "SELECT 1 FROM template_column_slot c WHERE c.node_id=NEW.node_id AND c.source_column_index=s.source_column_index)) OR "
+            "(NEW.binding_mode='INHERIT' AND n.node_kind='SUBTABLE' AND n.parent_node_id=NEW.source_node_id AND EXISTS ("
+            "SELECT 1 FROM template_column_slot c WHERE c.node_id=NEW.source_node_id AND c.source_column_index=s.source_column_index)))) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_SLOT_INVALID'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_header_binding_delete_guard "
+            "BEFORE DELETE ON template_header_binding WHEN EXISTS ("
+            "SELECT 1 FROM template_extraction_span s WHERE s.node_id=OLD.node_id) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_SLOT_INVALID'); END"
+        )
+
 def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
     """Atomically apply one connection-native migration and record its ledger row."""
     if migration.apply_connection is None:
@@ -1648,11 +1884,11 @@ def _migration_list() -> Iterable[Migration]:
         Migration(8, "remove_forecast_output_persistence", apply_connection=_apply_remove_forecast_output_persistence_connection),
         Migration(9, "canonical_jalali_excel_writer", _apply_canonical_jalali_excel_schema),
         Migration(10, "market_fx_approval_scope_schema", _apply_market_fx_approval_scope_schema),
-        Migration(11, "canonical_share_history", _apply_canonical_share_history),
+        Migration(11, "canonical_share_history", apply_connection=_apply_canonical_share_history_connection),
         Migration(12, "valid_jalali_and_derived_input_guards", _apply_valid_jalali_and_derived_input_guards),
         Migration(13, "company_report_template_catalog", _apply_company_report_template_catalog),
-        Migration(14, "template_catalog_guard_hardening", _apply_template_catalog_guard_hardening),
-        Migration(15, "template_catalog_mutation_hardening", _apply_template_catalog_mutation_hardening),
+        Migration(14, "template_catalog_guard_hardening", apply_connection=_apply_template_catalog_guard_hardening_connection),
+        Migration(15, "template_catalog_mutation_hardening", apply_connection=_apply_template_catalog_mutation_hardening_connection),
         Migration(16, "canonical_value_conversion_policy", _apply_canonical_value_conversion_policy),
         Migration(17, "shared_bank_template_scope", _apply_shared_bank_template_scope),
         Migration(18, "forecast_output_persistence_removed_final", _apply_remove_forecast_output_persistence_final),
@@ -1665,11 +1901,11 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
     return (
         Migration(10, "canonical_jalali_excel_writer_after_legacy_v9", _apply_canonical_jalali_excel_schema),
         Migration(11, "market_fx_approval_scope_schema_after_legacy_v9", _apply_market_fx_approval_scope_schema),
-        Migration(12, "canonical_share_history_after_legacy_v9", _apply_canonical_share_history),
+        Migration(12, "canonical_share_history_after_legacy_v9", apply_connection=_apply_canonical_share_history_connection),
         Migration(13, "valid_jalali_and_derived_input_guards_after_legacy_v9", _apply_valid_jalali_and_derived_input_guards),
         Migration(14, "company_report_template_catalog_after_legacy_v9", _apply_company_report_template_catalog),
-        Migration(15, "template_catalog_guard_hardening_after_legacy_v9", _apply_template_catalog_guard_hardening),
-        Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", _apply_template_catalog_mutation_hardening),
+        Migration(15, "template_catalog_guard_hardening_after_legacy_v9", apply_connection=_apply_template_catalog_guard_hardening_connection),
+        Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", apply_connection=_apply_template_catalog_mutation_hardening_connection),
         Migration(17, "canonical_value_conversion_policy_after_legacy_v9", _apply_canonical_value_conversion_policy),
         Migration(18, "shared_bank_template_scope_after_legacy_v9", _apply_shared_bank_template_scope),
         Migration(19, "forecast_output_persistence_removed_final_after_legacy_v9", _apply_remove_forecast_output_persistence_final),
