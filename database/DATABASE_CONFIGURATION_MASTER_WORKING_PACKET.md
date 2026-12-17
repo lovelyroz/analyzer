@@ -7999,3 +7999,13 @@ No retrofit source or operational migration is authorized by this design note. T
 ### Current W1 disposition
 
 The current consolidated owner test result is pending. Assuming it passes, Task 017 has no further technical work beyond recording that result. Task 013's only remaining substantive decision is the single F-01 disposition above; after it is recorded, reconcile AC1–AC6 and close W1 if all criteria are satisfied. No operational database, migration, backup or restore was opened or performed by this work.
+
+## §9.253 — Historical-v9 focused regression result after fixture correction (2026-12-17)
+
+The previous test expected the clean-lineage Migration 10 preflight while supplying the historical-v9 marker. Source inspection confirmed this is not the correct behavior: the historical-v9 lineage must continue through its dedicated recovery migrations. The test was corrected to assert successful completion through v20, exact contiguous ledger history, the historical v9 marker and creation of the canonical/Market/FX tables.
+
+- Test source commit: 8d7f191e0fca20a4b8472ca6e13be630548552ec.
+- Owner ran only the corrected test: 1 passed in 1.39s.
+- This is focused regression evidence, not the consolidated W1 result.
+- The seven-module consolidated owner command remains in progress/pending. If it passes, no further Task 017 test command is required.
+- No operational database, backup, restore or migration was accessed or executed.
