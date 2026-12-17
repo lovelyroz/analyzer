@@ -29,8 +29,10 @@
 - [x] Reconciled current Task013 F-02 six-case direct-SQL matrix, F-03 defaults parity and F-04 Jalali tests across the supported schema fixtures.
 - [x] Obtain owner-run result for the expanded Task 001 parity/lineage matrix: W2 Part 1 passed **116 tests, 0 failed** across six schema/lineage/architecture modules (2026-12-15), including all four parity/lineage overlap modules. Historical result remains scoped to its exact six-module revision.
 - [x] Correct Package A's stale migration endpoints using current runner source: clean v1–v21; historical-v9 v1–v22 (continuation v10–v22). The FK retrofit remains clean v20 / historical-v9 v21; seed-history migration is clean v21 / historical-v9 v22. See DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md.
-- [ ] Owner-run updated W2 Part 1 (nine modules) after Sync; prior 116-pass result does not include the new Industry seed test.
-- [x] Complete the five current-source entity-level ORM ↔ DDL ↔ lineage crosswalk segments; see DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md. Remaining compiled metadata comparison is tracked separately below.
+- [ ] Owner-run updated W2 Part 1 (ten modules) after Sync; includes the Industry seed test and `test_task001_compiled_metadata_parity.py`; prior 116-pass result does not include these additions.
+- [x] Complete the five current-source entity-level ORM ↔ DDL ↔ lineage crosswalk segments; see DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
+- [x] Add disposable SQLite structural parity tests for Base.metadata vs clean v21 and historical-v9 v22 table/column/PK/FK signatures in `src/tests/test_task001_compiled_metadata_parity.py`.
+- [ ] Owner-run the new structural parity tests; then extend the normalized comparison to CHECK/UNIQUE/index/server-default/trigger parity.
 - [ ] Complete remaining Market/FX/Share/Forecast read/write/import/caller/downstream inventory, including dynamic/external references.
 - [x] Record owner-supplied read-only inventory for the declared local SQLite database. [ ] Resolve only remaining live-process connection identity/additional deployment scope; do not repeat the same local inventory request.
 - [x] Reconcile W1 owner-verified F-01/F-02/F-03 corrections and final 198-pass suite as evidence for the relevant migration/constraint controls. [ ] Map remaining evidence to the authoritative Task 001 Outcome/AC source and reconcile all original ACs.
