@@ -209,3 +209,23 @@ The previous test expected the clean-lineage Migration 10 preflight while supply
 - This is focused regression evidence, not the consolidated W1 result.
 - The seven-module consolidated owner command remains in progress/pending. If it passes, no further Task 017 test command is required.
 - No operational database, backup, restore or migration was accessed or executed.
+
+
+## W1 owner consolidated result and F-01 implementation — 2026-12-17
+
+### Task 017 owner evidence
+The owner ran the seven-module consolidated command and reported **191 passed, 0 failed** (191 passed in 22842.40s). This is valid evidence for the Task 017 source revision used in that run. It is not evidence for the subsequent F-01 source changes below.
+
+### Task 013 / F-01 source implementation
+The owner had explicitly approved option 1. GitHub access was restored and the forward-only implementation has now been committed to master:
+
+- src/migrations/runner.py: connection-native SQLite table rebuild helper; clean v20 migration_2_foreign_key_retrofit; historical-v9 v21 migration_2_foreign_key_retrofit_after_legacy_v9; sqlite_foreign_keys_off=True so enforcement is disabled before the migration transaction and restored afterwards.
+- src/tests/test_migration_2_foreign_key_retrofit.py: direct rebuild fixture with data/extension-column/index/trigger preservation, FK metadata and delete-action checks, three orphan fail-closed cases, and clean/historical lineage endpoints.
+- Existing lineage tests were updated to expect clean v20 and historical-v9 v21.
+
+The migration checks all three orphan classes before DDL, preserves the captured table SQL plus explicit column data, snapshots/restores table indexes and triggers, validates views after rebuild, runs PRAGMA foreign_key_check, and verifies the exact three FK relationships/actions. Migration 2 remains unchanged. This is source/test implementation only; no migration or other operation was run against an application database.
+
+### Current acceptance state
+- Task 017: prior owner run PASS on its tested revision; post-F-01 consolidated integration verification remains pending because lineage assertions and source changed afterwards.
+- Task 013 F-01: implementation authored; owner verification pending.
+- W1: remains OPEN. Do not close until one consolidated post-implementation run passes and the resulting AC evidence is reconciled.
