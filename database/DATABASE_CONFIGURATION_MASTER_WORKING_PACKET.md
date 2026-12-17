@@ -7979,3 +7979,23 @@ The legacy `FinancialPeriod` remains Gregorian SQL Date; Jalali-native date sema
 pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py
 ```
 The earlier 19-pass result must not be attributed to this expanded revision. Task 017 and W1 remain PARTIAL/OPEN until this consolidated run is recorded and the W1 closure matrix is reconciled. No Task 017 numbered AC denominator is invented.
+
+## §9.252 — W1/Task017 full-scope reconciliation and F-01 decision package (2026-12-17)
+
+This entry consolidates the technical scope so that no unbounded or duplicate work is introduced after the current owner test run.
+
+### Task 017 / DB-TEST-001
+
+The original §9.39 scope is finite and is now mapped to an auditable acceptance matrix in database/reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md. It covers the enumerated ORM model contracts; Migration Runner empty/idempotent/history/legacy-baseline/fail-closed/failure behavior; both supported complete lineages (clean v1–v19 and historical-v9 v1–v20); Jalali-native CanonicalFinancialPeriod direct-SQL INSERT/UPDATE guards; and Migration 12 nullable-source partial unique indexes exercised across independent connections.
+
+The legacy FinancialPeriod is Gregorian SQL Date and receives no Jalali constraint. The application has one supported SQLite backend; no second backend or cross-database parity test is in scope. Operational database access is prohibited for this Task, so a live production-database test is not an acceptance criterion. The two-connection SQLite constraint test is the database-level uniqueness proof, not a performance benchmark. This supersedes older residual wording that called for unbounded “full supported-schema” and production-behavior testing. Source coverage is implemented; the current consolidated owner run remains the single verification gate.
+
+### Task 013 / DB-MIG-003 F-01
+
+The three physical FK relationships and exact intended actions are documented in the Task Architecture §10 proposal. Recommended migration versions are clean v20 and historical-v9 v21. The proposal requires orphan preflight with fail-closed behavior, no silent nulling/deletion, explicit preservation of all rows/IDs/indexes/triggers/extension columns, atomic rebuild plus ledger insertion, exact PRAGMA FK verification, and rollback tests on disposable databases.
+
+No retrofit source or operational migration is authorized by this design note. The owner must explicitly approve that exact forward-only design or decline it and formally accept the residual physical-FK limitation. Until then AC1/F-01 remains BLOCKED; all independent F-02–F-04 work is not blocked by it.
+
+### Current W1 disposition
+
+The current consolidated owner test result is pending. Assuming it passes, Task 017 has no further technical work beyond recording that result. Task 013's only remaining substantive decision is the single F-01 disposition above; after it is recorded, reconcile AC1–AC6 and close W1 if all criteria are satisfied. No operational database, migration, backup or restore was opened or performed by this work.
