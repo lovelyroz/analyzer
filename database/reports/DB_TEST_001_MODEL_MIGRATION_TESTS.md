@@ -91,3 +91,10 @@ This single run covers Task 017 and the overlapping W1 integrity/lineage suites.
 The owner executed the consolidated W1 command and reported **190 passed, 1 failed** in 1094.65s. The sole failure was `test_migration_nine_legacy_lineage_refuses_incomplete_schema`: its fixture inserted only a synthetic v9 ledger row, so the exact-prefix guard correctly rejected the history before the intended incomplete-v9-schema preflight. The fixture has been corrected to create the real clean v1–v8 prefix, append the historical v9 marker, then invoke the supported runner. This preserves the test's intended fail-closed assertion and additionally verifies v9 remains the final ledger row after refusal. Commit: `fb44b1550b2b078b6a172a82c21e62cc781fdcfa`.
 
 After Sync, repeat the same consolidated command above once. No separate focused rerun is requested. The 190-pass result remains valid evidence for the 190 unaffected tests but is not a full-suite pass. Task017/W1 remain PARTIAL/OPEN pending the corrected consolidated result.
+
+### Historical-v9 focused regression verification (owner-reported)
+
+- After correcting the legacy-v9 test to assert successful recovery through migration 20, the owner ran `pytest -q src/tests/test_canonical_writer.py::test_migration_nine_legacy_lineage_recovers_from_v9_marker`.
+- Result: **1 passed in 1.39s**.
+- This verifies the isolated regression only. The consolidated W1 suite remains pending; no wave/task closure is implied by this focused result.
+- Test correction commit: `8d7f191e0fca20a4b8472ca6e13be630548552ec`.
