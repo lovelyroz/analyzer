@@ -774,3 +774,12 @@ No candidate JSON, workbook, code, schema, migration or database was modified.
 - [x] W1 checklists remain Discovery 7/7, Delivery 6/6, Reconcile 6/6; acceptance NOT BASELINED.
 
 No formal Task status or AC changed; no operational DB or migration was accessed.
+
+## W1 / Task 017 current remediation — 2026-12-17
+
+- [x] Corrected the stale nullable-UNIQUE test: it now applies Migration 12 and verifies the partial unique indexes reject duplicate nullable-source rows.
+- [x] Added direct-SQL canonical Jalali period INSERT/UPDATE coverage for leap-year and non-leap Esfand 30.
+- [ ] Owner run after Sync: pytest src/tests/test_task017_model_constraints.py -q.
+- [ ] Reconcile full supported-schema, concurrency and production-behavior acceptance for Task 017.
+- [ ] Resolve Task 013 AC1/F-01 owner decision and complete its forward-only FK parity disposition.
+- [ ] W1 remains OPEN until Tasks 013 and 017 meet their actual Outcomes/ACs.
