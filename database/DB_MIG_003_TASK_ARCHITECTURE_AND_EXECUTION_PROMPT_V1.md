@@ -131,3 +131,40 @@ Every Task 013 execution prompt must include, without weakening:
 - AC6 owner execution pending; test_schema_integrity_parity.py absent at review time.
 
 **Task 013 remains PARTIAL.** This specification accepts no technical criterion. No pytest, migration, SQLite or operational database was run/opened during this design update.
+
+## 10. F-01 forward-only retrofit decision package — 2026-12-17
+
+This section records a complete proposed design for the three Migration-2 FK gaps. It is a design proposal, not authorization to implement or execute a migration.
+
+### 10.1 Proposed target constraints
+
+| Table.column | Referenced key | Required FK action |
+|---|---|---|
+| financial_metrics.parent_metric_id | financial_metrics.metric_id | ON DELETE SET NULL |
+| normalized_financial_facts.raw_fact_id | raw_financial_facts.raw_fact_id | NO ACTION (SQLite default; reject parent deletion while referenced) |
+| normalized_financial_facts.mapping_decision_id | mapping_decisions.mapping_decision_id | NO ACTION (SQLite default) |
+
+These actions match the current ORM declarations. No trigger substitute is acceptable because it does not create SQLite FK metadata or equivalent PRAGMA enforcement.
+
+### 10.2 Proposed migration shape
+
+- Keep Migration 2 immutable.
+- Add one forward-only migration to each supported source lineage: clean v20 and historical-v9 v21, with lineage-specific immutable names and the same logical operation.
+- Before any rebuild, execute read-only preflight queries for all three orphan classes. Any orphan, missing target table/column, unexpected schema shape, or uninspectable dependent object aborts before the first DDL statement. Never set an orphan FK to NULL, delete a row, or infer a replacement parent.
+- Rebuild only the two affected tables (financial_metrics, normalized_financial_facts) inside one SQLite migration transaction with foreign-key enforcement disabled before transaction start and restored afterwards. Use an explicit column mapping and INSERT…SELECT; preserve every existing row and primary key.
+- Snapshot and compare all pre-existing indexes, triggers, table SQL, columns (including extension columns), constraints and inbound/outbound FK dependencies. Preserve custom indexes/triggers and unsupported extension columns exactly; abort rather than silently discard or reinterpret an object.
+- Run PRAGMA foreign_key_check before committing and require zero violations. Verify PRAGMA foreign_key_list contains the exact three expected relationships and actions afterwards.
+- Keep the migration ledger insert in the same transaction as DDL. A failure must leave both schema and ledger at the pre-migration state.
+- Test both complete lineages, populated and empty fixtures, orphan fail-closed cases for each FK, parent-delete behavior, self-reference and ON DELETE SET NULL, preservation of IDs/data/indexes/triggers/extension columns, interruption/rollback, exact ledger names, and idempotent runner behavior.
+
+### 10.3 Safety decision
+
+**Recommendation: do not retrofit until the owner explicitly approves this exact design.** The current contract prohibits speculative rebuilds, silent orphan repair, and operational database changes. This proposal is sufficient to scope implementation; it is not itself an approval. Until approval, AC1/F-01 is BLOCKED and no migration source or database is changed for it.
+
+### 10.4 Owner decision required once
+
+Choose one disposition for F-01:
+1. Approve implementation of the forward-only clean-v20 / historical-v9-v21 retrofit exactly as specified above, with fail-closed orphan handling and preservation checks; or
+2. Decline the retrofit and formally accept that these three legacy columns may lack physical SQLite FK metadata/enforcement in databases that entered through the affected pre-v2 ALTER path.
+
+No third implicit disposition is assumed.
