@@ -8116,3 +8116,8 @@ Added `IndustryCatalogSeedHistory` and a forward-only terminal migration in each
 The seed validates that the latest persisted version is not ahead of code, verifies the current version's catalog name and exact approved definition fingerprint, and inserts the version record atomically with missing approved Industry rows. A current-version hash mismatch fails closed; existing catalog name drift still fails before any insert; exceptions rollback and propagate.
 
 Updated owner tests for clean/historical-v9 migration endpoints, ledger continuity, table/trigger presence, and seed history immutability/drift/idempotency. Source endpoints in the previous Package A delta are superseded by the appended correction: clean v1–21 and historical-v9 v1–22. This is code/test implementation only; no pytest, Migration, operational DB or data operation was performed. Owner verification is pending. Task 003 remains PARTIAL and W2 remains OPEN.
+
+
+## §9.264 — Industry seed history continuity guard (2026-12-17)
+
+The seed preflight additionally verifies that persisted version rows are exactly contiguous from version 1 through the latest version. A missing predecessor fails with `INDUSTRY_CATALOG_SEED_HISTORY_GAP`; the database-ahead-of-code check remains distinct. Added a disposable SQLite test for a version-2-only history. The seed history controls now cover immutable UPDATE/DELETE, strictly monotonic INSERT, contiguous version sequence, database-ahead-of-code, and exact current-version SHA-256/catalog identity. Owner verification pending; no test or migration was executed by the assistant.
