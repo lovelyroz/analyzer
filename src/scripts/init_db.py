@@ -23,7 +23,13 @@ from src.models.audit import IngestionRun
 
 def init_db():
     print("در حال ساخت جداول پایگاه داده SQLite...")
-    Base.metadata.create_all(bind=engine)
+    # Seed history is introduced only by its registered forward-only migration.
+    # Keep metadata bootstrap from bypassing the append-only trigger installation.
+    tables = [
+        table for table in Base.metadata.sorted_tables
+        if table.name != "industry_catalog_seed_history"
+    ]
+    Base.metadata.create_all(bind=engine, tables=tables)
     print("جداول با موفقیت ساخته شدند.")
 
 
