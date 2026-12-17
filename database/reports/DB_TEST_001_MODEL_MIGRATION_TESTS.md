@@ -148,3 +148,8 @@ The owner supplied the complete seven-module W1 command result:
 The owner ran the full eight-module command after syncing the F-01 retrofit changes and reported **195 passed, 3 failed** (`198` collected). All three failures were in `test_migration_2_foreign_key_retrofit.py` and shared one root cause: `has_sequence` was read while collecting table snapshots before its declaration later in the helper, raising `UnboundLocalError`. The failures occurred in the preservation/actions test, unresolvable-view preflight test, and interruption/ledger rollback test. This is a common implementation-order defect, not three separate behavioral failures.
 
 Correction committed to `src/migrations/runner.py`: determine whether `sqlite_sequence` exists before collecting snapshots. The corrected source has not yet been owner-tested. Task017's prior 191-pass result remains valid for its earlier source revision; the latest post-retrofit run is not yet a pass.
+
+
+### Follow-up owner test after `has_sequence` fix — 2026-12-17
+
+The owner reran the preservation/actions test. The prior `UnboundLocalError` is resolved; execution advanced to the table rename and exposed a SQLite dependency issue: an existing view referencing `financial_metrics` becomes temporarily invalid after `DROP TABLE`, and SQLite rejects renaming the rebuilt table while that view remains. Correction committed to `src/migrations/runner.py`: preflight and snapshot view DDL, drop views before table rebuilds, then recreate the exact stored DDL after both tables have been rebuilt. This second correction is not yet owner-tested.
