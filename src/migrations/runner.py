@@ -2487,8 +2487,8 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
         if connection.exec_driver_sql("SELECT 1 FROM sqlite_master WHERE name=?", (temp,)).first():
             raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_TEMP_OBJECT_EXISTS: {temp}")
         pattern = _re.compile(
-            r'^(\\s*CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?)'
-            r'(?:"[^"]+"|\\[[^]]+\\]|[A-Za-z_][A-Za-z0-9_]*)',
+            r'^(\s*CREATE\s+TABLE\s+(?:IF\s+NOT\s+EXISTS\s+)?)'
+            r'(?:"[^"]+"|\[[^]]+\]|[A-Za-z_][A-Za-z0-9_]*)',
             _re.IGNORECASE,
         )
         match = pattern.search(create_sql)
