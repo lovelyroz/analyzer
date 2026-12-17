@@ -1,7 +1,7 @@
 # DB-MIG-003 — Task Architecture and Execution Contract V1
 
 **Date:** 2026-12-13  
-**Status:** Design baseline recorded; Task 013 remains PARTIAL.
+**Status:** ACCEPTANCE MET — Task 013 / DB-MIG-003 DONE (owner-verified 2026-12-17).
 
 ## 1. Outcome
 
@@ -164,3 +164,21 @@ These actions match the current ORM declarations. No trigger substitute is accep
 ### 10.4 Owner decision record
 
 **Decision: option 1 approved on 2026-12-17.** Implement the clean-v20 / historical-v9-v21 retrofit exactly as specified above, with fail-closed orphan handling and preservation checks. No further design approval is required.
+
+
+## 11. Final owner verification and AC reconciliation — 2026-12-17
+
+The owner executed the complete eight-module W1 regression command after all F-01 corrections and reported **198 passed, 0 failed in 1037.62s**. The rollback interruption test also passed independently (**1 passed in 0.68s**) immediately before the consolidated run. This is owner-run evidence; the agent did not execute pytest or a migration.
+
+| AC | Final disposition | Verified evidence |
+|---|---|---|
+| AC1 / F-01 | **PASS** | Clean v20 and historical-v9 v21 forward retrofit; exact PRAGMA FK relationships/actions; all three orphan preflights; row/schema/index/trigger/view/sequence preservation; delete behavior; atomic rollback and ledger behavior. Relevant retrofit and lineage tests are included in the 198-pass batch. |
+| AC2 / F-02 | **PASS** | Six NULL/SQL-UNKNOWN invalid variants rejected on INSERT/UPDATE with valid controls and preflight/idempotency coverage across metadata and both migration lineages. |
+| AC3 / F-03 | **PASS** | CanonicalApproval server-default parity and ORM client-default behavior covered across metadata and migration-created schemas. |
+| AC4 / F-04 | **PASS** | Direct-SQL Jalali behavior for market_daily and fx_rates verified across both lineages, including invalid/incomplete values and leap-boundary controls. |
+| AC5 | **PASS** | Clean v1–v20 and historical-v9 v1–v21 endpoints, names, exact ledgers and test assertions are aligned. |
+| AC6 | **PASS** | Exact owner command and result recorded; agent did not claim to run tests. |
+
+F-01 option 1 was explicitly approved by the owner on 2026-12-17. Its source implementation and disposable-SQLite tests are complete and owner-verified. Migration 2 remains immutable. No operational/persistent database was opened, modified, backed up, restored, or migrated.
+
+**Task 013 disposition: DONE.** This closes the last acceptance criterion; no further Task 013 test run is requested.
