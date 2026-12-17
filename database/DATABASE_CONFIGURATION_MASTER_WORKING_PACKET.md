@@ -7904,3 +7904,16 @@ Together with the previously recorded owner evidence for the 9-pass disposable b
 **Owner scope reconciliation:** the owner confirmed one application database and no separate application development database. The sole inventoried target lacks forecast_versions and forecast_input_refs; therefore there are no Forecast output rows on that target to disposition, and no operational drop is required there. The read-only inventory does not independently prove a live process connection identity. Any future operational migration remains separately gated by explicit target, maintenance window, verified backup, candidate evidence and rollback operator; no such operation is currently authorized or needed.
 
 **Wave disposition: W4 CLOSED / RECONCILED.** Tasks 005, 011 and 012 remain PARTIAL under their broader original Task Outcomes; this Wave closure records completed delivery/reconciliation and does not upgrade those Task statuses. Formal Wave acceptance percentage remains NOT BASELINED because a complete authoritative numbered AC denominator is not established. No operational database was opened, backed up, restored or migrated.
+
+## §9.246 — W2 final owner evidence reconciliation and Wave closure (2026-12-17)
+
+W2 owner verification remains **324 passed, zero failures across 19 unique modules** in three non-overlapping partitions (116 + 84 + 124). No rerun is requested.
+
+The owner's read-only inventory previously supplied for W4 is reused for Task 001's configured installed-schema evidence: one application database, SQLite 3.45.3, valid historical-v9 ledger v1–v13, full table/column/FK/index inventory, integrity_check=ok and no FK violations. The owner confirmed no separate application development database. This does not independently observe the live application process connection identity.
+
+Task dispositions remain:
+- **001 PARTIAL:** exhaustive per-object ORM/DDL/lineage crosswalk, repository-wide caller inventory and compiled metadata comparison remain incomplete. The configured installed-schema inventory is now supplied; it must not be requested again unless application scope changes.
+- **003 PARTIAL:** current inventory gives 1 Company and 7 Industries, but the sanitized approved seven-code/name catalog, blank/duplicate ticker counts and legacy-field population/consumer disposition are not proven.
+- **027 PARTIAL:** current Excel/CSV orchestration and synthetic writer/readback path are covered by source and owner-run tests; representative real workbook/revision identity and owner-run acceptance through the supported ingestion path remain unproven. The Parsian reference template is not treated as a successful production-ingestion run.
+
+All W2 Discovery, Delivery and Reconcile checklists are complete (6/6, 5/5, 6/6), and owner test verification is complete. **W2 CLOSED / RECONCILED** as a delivery/evidence workstream; Tasks 001/003/027 remain PARTIAL under their broader original Outcomes. Wave acceptance remains NOT BASELINED because the authoritative numbered AC denominator is incomplete. No schema, migration or data mutation was authorized or performed.
