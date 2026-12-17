@@ -277,3 +277,13 @@ Added `DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md`. Stat
 ## Task 001 — Cross-lineage constraint inventory test added (2026-12-17)
 
 Extended `src/tests/test_task001_compiled_metadata_parity.py` with a clean-v21 versus historical-v9-v22 disposable SQLite comparison covering column types/nullability/defaults, CHECK/UNIQUE constraints, explicit/partial indexes, PK/FK signatures, and trigger/view definitions. This verifies inspected final-schema convergence across the two supported migration paths, not full ORM-to-DDL equivalence. Owner run pending. G-07 remains PARTIAL; Task 001 remains PARTIAL; W2 remains OPEN. No tests or database operations were performed by the assistant.
+
+## Owner-run W2 test feedback and source corrections (2026-12-18)
+
+Reviewed the owner-provided temp.md output. Three failures were caused by test-fixture/expectation defects, not evidence of an operational-database failure:
+
+1. test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions: the baseline Base.metadata already creates industry_catalog_seed_history; Migration 21 adds its append-only/monotonicity triggers. The pre-Migration-21 assertion now verifies the table exists but those guards do not yet exist.
+2. test_failed_migration_nine_keeps_duplicate_legacy_rows_and_is_not_recorded: the v1-v8 baseline already enforces globally unique companies.ticker. The legacy duplicate fixture now uses distinct tickers and duplicates codal_symbol, which is the Migration-9 retrofit preflight under test.
+3. Task 001 parity tests: the historical-v9 continuation intentionally retains the documented pre-existing source_sheet and source_column_header columns on raw_financial_facts, which are absent from the clean metadata-created schema. The comparisons now explicitly assert and exclude only these two known historical-baseline columns from common-shape parity; all other columns and schema objects remain compared.
+
+Corrected modules: src/tests/test_migration_2_foreign_key_retrofit.py, src/tests/test_canonical_writer.py, and src/tests/test_task001_compiled_metadata_parity.py. Changes are committed to master; owner rerun is pending. No tests were run by the implementer and no operational database was accessed. W2 remains OPEN; Task 001 remains PARTIAL.
