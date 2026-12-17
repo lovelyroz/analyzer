@@ -8141,3 +8141,8 @@ A bootstrap-path review found `src/scripts/init_db.py` invokes generic `Base.met
 
 
 The seed entrypoint also validates the installed trigger SQL bodies (operation and required abort codes), not merely trigger names, before it permits seed writes. A disposable SQLite regression confirms that replacing a trigger body while retaining its name is rejected without partial catalog/Metric/history writes.
+
+
+## §9.268 — Task 001 Company/Industry ORM–DDL–lineage crosswalk (2026-12-17)
+
+Added the first entity-level crosswalk segment to `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`. It compares the current Company, Industry and IndustryCatalogSeedHistory ORM declarations with baseline creation, Company symbol uniqueness in clean v9 / historical-v9 v10, and seed-history terminal migrations clean v21 / historical-v9 v22. It distinguishes model declarations, migration-installed indexes/triggers, application-only approved Industry membership, and owner-only installed-schema evidence. Company unique-index metadata now matches migration DDL. Historical-v9 Company/Industry physical structure remains dependent on its pre-existing baseline and cannot be inferred from continuation source. Task 001 remains PARTIAL; this closes only the first entity segment. No test, migration, DB or data operation was performed.
