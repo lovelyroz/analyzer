@@ -2003,3 +2003,9 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Confirmed current code writes optional national_id during Company registration, reads Company.is_active in fiscal-calendar UI, persists user-entered codal_symbol as canonical external identity, and uses Industry code in BANK template and Stage 5 selection.
 - No REST/API router or Industry administration UI was found in the inspected src tree. The report separates static repository evidence from dynamic/external caller and live catalog/data evidence.
 - No source code, schema, migration, operational DB or data changed. No pytest was run. Task 003 remains PARTIAL; W2 remains OPEN.
+
+
+## DB-WL-130 — Seed-history schema parity assertions (2026-12-17)
+
+- Extended the clean/historical-v9 lineage regression to assert exact seed-history columns, primary key, version/hash CHECK constraints and all three SQLite trigger names on both paths.
+- The module is included in W2 Part 1; no new module or separate test command is added. No pytest or migration was executed by the assistant; owner verification pending.
