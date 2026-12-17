@@ -197,12 +197,17 @@ def test_retrofit_orphan_preflight_fails_before_any_rebuild(
 
 def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp_path, monkeypatch):
     clean_engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
-    assert MigrationRunner(clean_engine).upgrade() == 20
+    assert MigrationRunner(clean_engine).upgrade() == 21
     with clean_engine.connect() as connection:
         assert connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
-        )).all()[-1] == (20, "migration_2_foreign_key_retrofit")
-    assert MigrationRunner(clean_engine).upgrade() == 20
+        )).all()[-2] == (20, "migration_2_foreign_key_retrofit")
+    assert MigrationRunner(clean_engine).upgrade() == 21
+    with clean_engine.connect() as connection:
+        assert "industry_catalog_seed_history" in inspect(connection).get_table_names()
+        assert connection.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='trigger' AND name='trg_industry_catalog_seed_history_no_update'"
+        ).scalar_one() == "trg_industry_catalog_seed_history_no_update"
     clean_engine.dispose()
 
     legacy_engine = create_engine(f"sqlite:///{tmp_path / 'legacy.sqlite'}")
@@ -220,16 +225,18 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         migration_runner, "_legacy_v9_recovery_migration_list",
         lambda: legacy_migrations,
     )
-    assert MigrationRunner(legacy_engine).upgrade() == 21
+    assert MigrationRunner(legacy_engine).upgrade() == 22
     with legacy_engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
         assert ledger[-1] == (
-            21, "migration_2_foreign_key_retrofit_after_legacy_v9"
+            22, "industry_catalog_seed_history_after_legacy_v9"
         )
-        assert [row[0] for row in ledger] == list(range(1, 22))
-    assert MigrationRunner(legacy_engine).upgrade() == 21
+        assert [row[0] for row in ledger] == list(range(1, 23))
+        assert ledger[-2] == (21, "migration_2_foreign_key_retrofit_after_legacy_v9")
+        assert "industry_catalog_seed_history" in inspect(legacy_engine).get_table_names()
+    assert MigrationRunner(legacy_engine).upgrade() == 22
     legacy_engine.dispose()
 
 
