@@ -1945,3 +1945,13 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Preserved already approved Company identity/ticker and shared BANK periodic scope/unit decisions; they are not re-asked. Separated source artifacts, semantic decisions, catalog state and acceptance-baseline authority.
 - Included the new Company symbol metadata parity test in the existing W2 Part 1 verification boundary; no isolated preliminary test is requested. Existing W5 module evidence is reused from W2/W3; no duplicate W5 test run is requested.
 - W2/W5 remain OPEN and all member Tasks remain PARTIAL. No Task acceptance, schema, migration, workbook, candidate JSON, operational DB or data changed. No pytest was run.
+
+
+## DB-WL-123 — Task 003 Industry seed drift hardening (2026-12-17)
+
+- Added INDUSTRY_CATALOG_SEED_VERSION = 1 to the approved seven-industry seed definitions.
+- Added `_seed_locked_industries()` preflight: exact existing approved code/name definitions are retained; missing approved codes are inserted; changed approved names raise INDUSTRY_CATALOG_SEED_DRIFT before any seed writes. No existing rows are renamed, merged or deleted.
+- Changed seed failure handling to rollback and re-raise rather than swallow exceptions after printing.
+- Added src/tests/test_industry_seed.py with disposable in-memory SQLite coverage for idempotency, exact seven-code catalog creation, base Metric seed compatibility, and drift failure without partial writes.
+- Added the new module to the W2 Part 1 owner-run partition. The prior 324-pass/19-module W2 result predates this module and the Company symbol metadata parity assertion. No pytest was run by the assistant.
+- **Residual:** the version is code-level only. Persistent seed-version history and migration registration across clean and historical-v9 lineages remain unimplemented; Task 003 remains PARTIAL. No operational database, migration or data was accessed or changed.
