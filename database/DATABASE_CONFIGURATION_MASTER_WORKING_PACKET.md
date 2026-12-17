@@ -8091,3 +8091,12 @@ Task 003 remains PARTIAL. This change does not resolve the versioned/immutable I
 Created database/reports/W2_W5_CONSOLIDATED_OWNER_INPUT_PACKAGE.md as the single consolidated request for the remaining owner-only Company/Industry catalog evidence, representative Excel/CSV ingestion evidence, canonical Metric/Dimension approval, monthly BANK semantic decisions and independent periodic BANK coverage/source evidence. Previously approved decisions are explicitly listed as settled and are not re-asked. The package also records the pending owner verification for the new Company symbol metadata parity assertion and preserves the no-operational-DB/no-migration/no-candidate-JSON-mutation boundary.
 
 This package is an evidence/decision request, not an acceptance change. W2 and W5 remain OPEN; their member Tasks remain PARTIAL. No Task status, AC, schema, migration or data changed by creating the package.
+
+
+## §9.261 — Task 003 Industry seed drift hardening (2026-12-17)
+
+The seven approved Industry definitions in src/scripts/seed_data.py now have an explicit code-level INDUSTRY_CATALOG_SEED_VERSION = 1. `_seed_locked_industries()` reads existing Industry definitions and preflights every approved code/name pair before adding any missing rows. If an existing approved code has a different name, it raises INDUSTRY_CATALOG_SEED_DRIFT; it never silently renames, deletes or merges catalog rows. `seed_initial_data()` now rolls back and re-raises exceptions so automation receives a failing result instead of a swallowed print-only error.
+
+Added src/tests/test_industry_seed.py using disposable in-memory SQLite to cover idempotent repeat execution, the exact seven approved codes, compatibility with the eight existing base Metric seeds, and drift rejection without partial inserts. The module is included in W2 Part 1 for the next owner-run verification. The historical W2 324-pass / 19-module run does not include this new module or the later Company index metadata assertion.
+
+**Explicit limitation:** the version is currently a code-level identifier, not a persisted seed-history record. Persistent version history and forward-only migration coverage for both clean and historical-v9 lineages remain open and must be designed/tested before claiming full versioned-seed acceptance. Task 003 remains PARTIAL; W2 remains OPEN. No pytest, migration, database access or data mutation was performed.
