@@ -110,6 +110,103 @@ def _assert_metadata_shape_matches(engine, lineage):
         )
 
 
+
+def _normalize_sql(value):
+    if value is None:
+        return None
+    return " ".join(str(value).split()).casefold()
+
+
+def _sqlite_constraint_inventory(engine):
+    """Capture SQLite-enforced schema objects beyond ORM table shape.
+
+    This deliberately compares the two supported migration lineages with each
+    other. Migration-owned triggers and indexes can be stricter than ORM
+    metadata, so this is not mislabeled as ORM-vs-DDL equivalence.
+    """
+    inspector = inspect(engine)
+    inventory = {}
+    for table_name in sorted(
+        set(inspector.get_table_names()) - {"schema_migrations"}
+    ):
+        columns = inspector.get_columns(table_name)
+        inventory[(table_name, "columns")] = tuple(sorted(
+            (
+                column["name"],
+                str(column["type"]).upper(),
+                bool(column.get("nullable", True)),
+                _normalize_sql(column.get("default")),
+            )
+            for column in columns
+        ))
+        inventory[(table_name, "checks")] = tuple(sorted(
+            (
+                item.get("name"),
+                _normalize_sql(item.get("sqltext")),
+            )
+            for item in inspector.get_check_constraints(table_name)
+        , key=repr))
+        inventory[(table_name, "unique")] = tuple(sorted(
+            (
+                item.get("name"),
+                tuple(item.get("column_names") or ()),
+            )
+            for item in inspector.get_unique_constraints(table_name)
+        , key=repr))
+        inventory[(table_name, "indexes")] = tuple(sorted(
+            (
+                item.get("name"),
+                bool(item.get("unique")),
+                tuple(item.get("column_names") or ()),
+                _normalize_sql(item.get("dialect_options", {}).get("sqlite_where")),
+            )
+            for item in inspector.get_indexes(table_name)
+        , key=repr))
+        inventory[(table_name, "primary_key")] = tuple(
+            inspector.get_pk_constraint(table_name).get("constrained_columns") or ()
+        )
+        inventory[(table_name, "foreign_keys")] = tuple(sorted(
+            _foreign_key_signature(inspector, table_name), key=repr
+        ))
+
+    with engine.connect() as connection:
+        objects = connection.execute(text(
+            "SELECT type, name, tbl_name, sql FROM sqlite_master "
+            "WHERE type IN ('trigger','view') AND name NOT LIKE 'sqlite_%' "
+            "ORDER BY type, name"
+        )).all()
+    inventory[("__database__", "triggers_views")] = tuple(
+        (kind, name, table_name, _normalize_sql(sql))
+        for kind, name, table_name, sql in objects
+    )
+    return inventory
+
+
+def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
+    tmp_path, monkeypatch
+):
+    """Compare final SQLite constraints/indexes/defaults/triggers across lineages."""
+    clean_engine = create_engine(
+        f"sqlite:///{tmp_path / 'task001_constraints_clean.sqlite'}"
+    )
+    historical_engine = create_engine(
+        f"sqlite:///{tmp_path / 'task001_constraints_historical_v9.sqlite'}"
+    )
+    try:
+        assert MigrationRunner(clean_engine).upgrade() == 21
+        _upgrade_historical_v9(historical_engine, monkeypatch)
+        clean = _sqlite_constraint_inventory(clean_engine)
+        historical = _sqlite_constraint_inventory(historical_engine)
+        assert clean == historical, (
+            "clean v21 and historical-v9 v22 SQLite constraint inventories differ; "
+            f"clean-only={sorted(set(clean.items()) - set(historical.items()), key=repr)}, "
+            f"historical-only={sorted(set(historical.items()) - set(clean.items()), key=repr)}"
+        )
+    finally:
+        clean_engine.dispose()
+        historical_engine.dispose()
+
+
 def test_compiled_base_metadata_matches_clean_migration_lineage(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'task001_clean.sqlite'}")
     try:
