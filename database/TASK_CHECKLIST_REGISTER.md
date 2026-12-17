@@ -29,7 +29,7 @@
 - [x] Reconciled current Task013 F-02 six-case direct-SQL matrix, F-03 defaults parity and F-04 Jalali tests across the supported schema fixtures.
 - [x] Obtain owner-run result for the expanded Task 001 parity/lineage matrix: W2 Part 1 passed **116 tests, 0 failed** across six schema/lineage/architecture modules (2026-12-15), including all four parity/lineage overlap modules. Historical result remains scoped to its exact six-module revision.
 - [x] Correct Package A's stale migration endpoints using current runner source: clean v1–v21; historical-v9 v1–v22 (continuation v10–v22). The FK retrofit remains clean v20 / historical-v9 v21; seed-history migration is clean v21 / historical-v9 v22. See DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md.
-- [ ] Owner-run updated W2 Part 1 (eight modules) after Sync; prior 116-pass result does not include the new Industry seed test.
+- [ ] Owner-run updated W2 Part 1 (nine modules) after Sync; prior 116-pass result does not include the new Industry seed test.
 - [ ] Complete exhaustive FK/unique/check/index inventory and exact ORM ↔ DDL crosswalk for both lineages.
 - [ ] Complete read/write/import/caller/downstream inventory, including remaining FX and dynamic references.
 - [ ] Obtain owner-supplied read-only installed-schema evidence for each relevant environment.
