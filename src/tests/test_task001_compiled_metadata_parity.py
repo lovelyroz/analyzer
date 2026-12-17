@@ -139,21 +139,21 @@ def _sqlite_constraint_inventory(engine):
             )
             for column in columns
         ))
-        inventory[(table_name, "checks")] = tuple(sorted(
+        inventory[(table_name, "checks")] = tuple(sorted([
             (
                 item.get("name"),
                 _normalize_sql(item.get("sqltext")),
             )
             for item in inspector.get_check_constraints(table_name)
-        , key=repr))
-        inventory[(table_name, "unique")] = tuple(sorted(
+        ], key=repr))
+        inventory[(table_name, "unique")] = tuple(sorted([
             (
                 item.get("name"),
                 tuple(item.get("column_names") or ()),
             )
             for item in inspector.get_unique_constraints(table_name)
-        , key=repr))
-        inventory[(table_name, "indexes")] = tuple(sorted(
+        ], key=repr))
+        inventory[(table_name, "indexes")] = tuple(sorted([
             (
                 item.get("name"),
                 bool(item.get("unique")),
@@ -161,7 +161,7 @@ def _sqlite_constraint_inventory(engine):
                 _normalize_sql(item.get("dialect_options", {}).get("sqlite_where")),
             )
             for item in inspector.get_indexes(table_name)
-        , key=repr))
+        ], key=repr))
         inventory[(table_name, "primary_key")] = tuple(
             inspector.get_pk_constraint(table_name).get("constrained_columns") or ()
         )
