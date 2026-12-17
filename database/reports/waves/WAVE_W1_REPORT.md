@@ -229,3 +229,14 @@ The migration checks all three orphan classes before DDL, preserves the captured
 - Task 017: prior owner run PASS on its tested revision; post-F-01 consolidated integration verification remains pending because lineage assertions and source changed afterwards.
 - Task 013 F-01: implementation authored; owner verification pending.
 - W1: remains OPEN. Do not close until one consolidated post-implementation run passes and the resulting AC evidence is reconciled.
+
+
+### One consolidated post-implementation verification command
+
+Run once from D:\\winprojects\\analyzer after syncing master; no isolated preliminary run is requested:
+
+```powershell
+pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py src/tests/test_migration_2_foreign_key_retrofit.py
+```
+
+The agent did not run pytest. The 191-pass owner result predates these F-01 changes; this single consolidated execution is the remaining verification gate.
