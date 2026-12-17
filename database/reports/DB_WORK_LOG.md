@@ -1988,3 +1988,10 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Added a contiguous-version preflight requiring history versions to equal 1..latest; a missing predecessor fails closed with `INDUSTRY_CATALOG_SEED_HISTORY_GAP`.
 - Added a disposable SQLite test for a version-2-only history ledger.
 - Updated W2 and Master Packet. No pytest, migration, operational DB or data operation was performed; owner verification pending.
+
+
+## DB-WL-128 — Reject unapproved Industry codes during seed (2026-12-17)
+
+- Added a fail-closed preflight for existing Industry codes outside the approved seven-code V1 catalog. The seed raises `INDUSTRY_CATALOG_SEED_UNAPPROVED_CODE` and does not delete/rename/merge rows or partially write Metrics/history.
+- Added disposable SQLite regression coverage and documented that any existing unapproved code requires owner disposition.
+- No pytest, migration, operational DB or data operation was performed; owner verification pending.
