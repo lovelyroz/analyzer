@@ -34,7 +34,7 @@ def test_company_fiscal_calendar_ui_loads_and_explicitly_updates_saved_month(mon
     from src.models.entity import Industry
 
     engine = create_engine("sqlite:///:memory:")
-    assert MigrationRunner(engine).upgrade() == 17
+    assert MigrationRunner(engine).upgrade() == 21
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
