@@ -203,3 +203,8 @@ The seed now also rejects any pre-existing Industry code outside the approved se
 Created `database/reports/DB_AUD_003_COMPANY_INDUSTRY_CALLER_INVENTORY_2026-12-17.md`. The report records Company writers/readers, Industry seed and reader paths, field-level consumer evidence, model relationship constraints and explicit limits. Key current consumers: optional `national_id` is still written by Company registration; `is_active` is read by the fiscal-calendar UI; `codal_symbol` is used as the user-entered canonical external identity; Industry code is consumed by BANK template resolution/lifecycle and Stage 5 forecast branch selection. No Company/Industry REST API router or Industry admin UI was located in the inspected `src/` tree. No physical field cleanup is authorized or proposed.
 
 The static in-repository inventory is now documented. Dynamic/external deployment callers, actual catalog code/name and field-population counts, and seed-script deployment scope remain owner evidence gates. Task 003 remains PARTIAL; W2 remains OPEN.
+
+
+## Seed-history schema parity assertion — 2026-12-17
+
+Expanded `src/tests/test_migration_2_foreign_key_retrofit.py` to assert the persistent seed-history table's exact column set, `seed_version` primary key, version/hash CHECK constraints, and presence of all three validated SQLite triggers on both clean and historical-v9 lineages. This supplements the seed-level immutability and drift tests. The module is already included in W2 Part 1; owner verification remains pending.
