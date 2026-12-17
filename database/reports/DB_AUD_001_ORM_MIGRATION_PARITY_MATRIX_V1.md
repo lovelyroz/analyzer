@@ -79,3 +79,43 @@ The migration 10/11, 12/13, 13/14, 16/17, 17/18, 18/19 and 19/20 source comparis
 - F-01 remains the confirmed migration-2 omission. The new matrix does not create the required pre-v2 legacy shape with the three columns absent; owner decision and dedicated pre-v2 fixture remain separate blockers.
 
 **Status:** Task 001 remains PARTIAL. This is a source-only lineage/parity update; no tests, migrations, SQLite/PRAGMA or installed database were executed or inspected.
+
+## Current-source crosswalk — Company and Industry (2026-12-17)
+
+**Scope and method:** static source comparison of `src/models/entity.py`, the current migration runner, seed implementation and registered migration histories. This section supersedes earlier lineage endpoint statements in this matrix. It does not assert installed-schema parity; no database, PRAGMA, migration or test was executed.
+
+### ORM contract
+
+| Object | ORM declaration | Effective schema contract / observations |
+|---|---|---|
+| `industries` | `industry_id INTEGER PK AUTOINCREMENT`; `industry_code VARCHAR(50) NOT NULL UNIQUE`; `industry_name VARCHAR(150) NOT NULL`; nullable self-FK `parent_industry_id → industries.industry_id ON DELETE SET NULL`. | No additional Industry CHECK, named index or explicit server default is declared in the model. The seven approved seed codes/names are application seed policy, not a SQL CHECK constraint. |
+| `companies` | `company_id INTEGER PK AUTOINCREMENT`; nullable unique `national_id VARCHAR(20)`; non-null `ticker VARCHAR(50)`; non-null `company_name VARCHAR(200)`; non-null `industry_id → industries.industry_id` (default NO ACTION); nullable `codal_symbol VARCHAR(50)`, `fiscal_year_end VARCHAR(10)`; non-null `status VARCHAR(30)`; non-null `is_active BOOLEAN`; nullable `created_at DATETIME`. | Table-level metadata declares global unique index `uq_company_ticker(ticker)` and partial unique index `uq_company_codal_symbol(codal_symbol) WHERE codal_symbol IS NOT NULL`. These index declarations are the current ORM contract. |
+| `industry_catalog_seed_history` | Separate ORM model: `seed_version INTEGER PK`, non-null `catalog_name VARCHAR(100)`, non-null `definition_sha256 VARCHAR(64)`, non-null `applied_at DATETIME`; CHECKs require positive version and 64-character hash. | It is migration-owned, not part of baseline bootstrap. Migration 21/22 installs the table and three SQLite guards; ORM metadata alone does not provide append-only behavior. |
+
+### Migration lineage crosswalk
+
+| Contract element | Clean lineage | Historical-v9 lineage | Result |
+|---|---|---|---|
+| Initial `industries` and `companies` tables | Migration 1 `baseline_schema` uses current Base metadata for non-canonical tables. | Historical v1 baseline is pre-existing; continuation begins at v10. | Columns, nullability, PKs and declared FKs originate from the baseline schema. A legacy v1 schema is not proven identical merely by the continuation registry. |
+| Company ticker/codal-symbol uniqueness | Migration 9 `canonical_jalali_excel_writer` preflights duplicate ticker and non-null codal_symbol values, then creates the two named unique indexes. | Migration 10 `canonical_jalali_excel_writer_after_legacy_v9` runs the same connection-level function. | The migration DDL matches the current model index intent. A duplicate causes fail-closed refusal before index creation. |
+| Industry catalog seed definitions | Seed script validates the approved seven-code catalog; it does not create a SQL CHECK constraint over `industry_code`. | Same application seed contract. | Catalog membership/name correctness is enforced by seed preflight and persistent version evidence, not by a database CHECK/FK to a catalog-code table. |
+| Seed version history | Migration 21 `industry_catalog_seed_history`. | Migration 22 `industry_catalog_seed_history_after_legacy_v9`. | Both call the same connection-level DDL function; table PK/CHECKs plus UPDATE/DELETE immutability and monotonic INSERT triggers are migration-installed. |
+| Company → Industry FK | Baseline metadata declares a normal FK with NO ACTION delete behavior. | Depends on the pre-existing historical-v9 baseline; no later Company/Industry FK retrofit was identified in the continuation. | Source-level declaration is clear; exact physical FK presence in a particular installed historical database remains owner evidence, not inferred. |
+| Industry self-FK | Baseline metadata declares `parent_industry_id` with `ON DELETE SET NULL`. | Depends on the pre-existing historical-v9 baseline; no continuation retrofit identified. | Same installed-schema caveat. |
+
+### Discrepancy and evidence register
+
+1. **Company unique indexes — aligned in current source.** Earlier metadata omission was fixed: ORM now declares the same global ticker index and partial non-null codal-symbol index that migration 9/10 installs. This is source alignment, not an owner-run physical-schema assertion.
+2. **Industry catalog membership — intentionally application-enforced.** The seven-code approved set is not encoded as a SQL CHECK or FK to a catalog lookup table. Seed execution rejects unapproved existing codes, name drift, DB-ahead-of-code, history gaps and fingerprint mismatch before writes. Direct SQL can still create an unapproved Industry unless a separate database guard is designed and approved; do not describe the seed script as universal DB enforcement.
+3. **Seed-history append-only controls — migration-dependent.** The ORM model carries PK/CHECK declarations but cannot express the SQLite mutation/monotonic triggers. Generic metadata bootstrap is explicitly prevented from creating this table; seed requires the migration-owned trigger definitions. Clean v21 and historical-v9 v22 source paths are registered.
+4. **Historical baseline uncertainty.** The historical-v9 continuation does not recreate `companies`/`industries`; it assumes the legacy baseline. The owner-supplied installed inventory and FK check are evidence for one local file only, not all deployments or proof of the live process target.
+5. **No deletion/rename policy inferred.** The model's Industry parent FK permits SET NULL for parent deletion; Company's Industry FK defaults to NO ACTION. No broader immutable Industry-row policy is inferred from the ORM. Catalog seed drift is fail-closed, but that is not equivalent to a database-wide UPDATE/DELETE trigger.
+
+### Current lineage endpoints
+
+| Path | Registered source endpoint |
+|---|---|
+| Clean | v1–v21; terminal `industry_catalog_seed_history` |
+| Historical-v9 | v1–v22; v9 remains `codal_excel_source_metadata`, continuation v10–v22; terminal `industry_catalog_seed_history_after_legacy_v9` |
+
+**Disposition:** This Company/Industry segment of Task 001's crosswalk is delivered at source level. Task 001 remains PARTIAL: full crosswalk for all ORM tables, compiled metadata-vs-physical DDL comparison, complete installed-schema evidence and owner verification remain open. Task 003 remains PARTIAL because catalog/data-state and dynamic/external caller evidence remain owner-gated. No test, migration, database or data operation was performed.
