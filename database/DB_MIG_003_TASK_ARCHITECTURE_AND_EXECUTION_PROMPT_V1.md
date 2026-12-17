@@ -20,7 +20,7 @@ Conflicts stop only the affected workstream until the owner resolves them. Audit
 
 ## 3. Scope
 
-### F-01 — Migration-2 foreign keys (decision-gated)
+### F-01 — Migration-2 foreign keys (owner-approved forward retrofit)
 
 Three legacy columns are declared as ORM foreign keys but Migration 2's legacy ALTER path does not establish actual FK metadata/enforcement:
 
@@ -28,7 +28,7 @@ Three legacy columns are declared as ORM foreign keys but Migration 2's legacy A
 - normalized_financial_facts.raw_fact_id → raw_financial_facts.raw_fact_id
 - normalized_financial_facts.mapping_decision_id → mapping_decisions.mapping_decision_id
 
-Migration 2 is immutable. Under current authorization, no table rebuild, data rewrite/deletion, or silent orphan repair is allowed. Triggers are not equivalent to actual SQLite FK metadata/enforcement. F-01 is BLOCKED pending a separate owner decision approving a forward-only retrofit design covering rebuild policy, preservation of data/indexes/triggers, orphan handling, FK actions, and both lineages. Do not implement a speculative retrofit. This block does not stop F-02–F-04.
+Migration 2 is immutable. The owner explicitly approved option 1 on 2026-12-17: implement the forward-only SQLite retrofit exactly as specified in §10. The implementation adds clean v20 and historical-v9 v21, rebuilds only the two affected tables, rejects all three orphan classes before DDL, preserves table definitions/rows/indexes/triggers/views, and verifies the actual FK metadata and `PRAGMA foreign_key_check`. No operational database may be opened or changed.
 
 ### F-02 — NULL / SQL-UNKNOWN integrity
 
@@ -52,8 +52,8 @@ Do not presume a defect. Inspect Migration 12 and its historical-v9 counterpart 
 
 ### Lineage contract
 
-- Clean lineage: 1–19; v19 nullable_check_integrity_guards.
-- Historical-v9 continuation: 10–20; v19 forecast_output_persistence_removed_final_after_legacy_v9; v20 nullable_check_integrity_guards_after_legacy_v9.
+- Clean lineage: 1–20; v19 nullable_check_integrity_guards; v20 migration_2_foreign_key_retrofit.
+- Historical-v9 continuation: 10–21; v19 forecast_output_persistence_removed_final_after_legacy_v9; v20 nullable_check_integrity_guards_after_legacy_v9; v21 migration_2_foreign_key_retrofit_after_legacy_v9.
 
 These are distinct source-defined paths and do not prove any installed database version. Keep migration names, ledger assertions, and documentation aligned.
 
@@ -61,7 +61,7 @@ These are distinct source-defined paths and do not prove any installed database 
 
 | ID | Acceptance | Evidence |
 |---|---|---|
-| AC1 / F-01 | Actual FK parity implemented only under separately approved retrofit, or explicitly BLOCKED by owner decision. | Owner decision; if approved, migration design and PRAGMA/FK/orphan/delete tests. |
+| AC1 / F-01 | Actual FK parity implemented through the owner-approved forward-only retrofit in both lineages. | Clean v20 and historical-v9 v21; PRAGMA FK metadata, orphan fail-closed, preservation, and delete-action tests. |
 | AC2 / F-02 | All six NULL variants rejected on INSERT/UPDATE; valid controls accepted. | Direct-SQL matrix for metadata and both final lineages; preflight/idempotency tests. |
 | AC3 / F-03 | Server defaults match between ORM metadata and migration schema. | Omitted-column SQL insert comparison and ORM regression. |
 | AC4 / F-04 | Jalali behavior equivalent across both lineages. | Direct-SQL invalid/valid INSERT/UPDATE and leap-year boundary tests. |
@@ -72,7 +72,7 @@ These are distinct source-defined paths and do not prove any installed database 
 
 ## 5. Dependencies and constraints
 
-- F-01 requires a separate explicit owner decision before retrofit/rebuild implementation.
+- F-01 implementation is owner-approved; source/test acceptance remains pending owner verification.
 - F-02–F-04 proceed independently.
 - New migrations must be justified by a demonstrated gap, forward-only, lineage-specific, preflighted, idempotent, and at most one additional version per affected lineage unless owner approves a revised design.
 - Never edit immutable historical migrations.
@@ -134,7 +134,7 @@ Every Task 013 execution prompt must include, without weakening:
 
 ## 10. F-01 forward-only retrofit decision package — 2026-12-17
 
-This section records a complete proposed design for the three Migration-2 FK gaps. It is a design proposal, not authorization to implement or execute a migration.
+This section records the approved design for the three Migration-2 FK gaps. The owner selected option 1 in the conversation on 2026-12-17, authorizing source-level implementation and disposable-fixture tests only. It does not authorize an operational database migration.
 
 ### 10.1 Proposed target constraints
 
@@ -159,12 +159,8 @@ These actions match the current ORM declarations. No trigger substitute is accep
 
 ### 10.3 Safety decision
 
-**Recommendation: do not retrofit until the owner explicitly approves this exact design.** The current contract prohibits speculative rebuilds, silent orphan repair, and operational database changes. This proposal is sufficient to scope implementation; it is not itself an approval. Until approval, AC1/F-01 is BLOCKED and no migration source or database is changed for it.
+**Decision: APPROVED for source-level implementation and disposable SQLite tests.** The approval does not authorize opening, backing up, restoring, migrating, or writing to any persistent or operational database. Migration 2 remains immutable; any orphan causes a fail-closed error without repair.
 
-### 10.4 Owner decision required once
+### 10.4 Owner decision record
 
-Choose one disposition for F-01:
-1. Approve implementation of the forward-only clean-v20 / historical-v9-v21 retrofit exactly as specified above, with fail-closed orphan handling and preservation checks; or
-2. Decline the retrofit and formally accept that these three legacy columns may lack physical SQLite FK metadata/enforcement in databases that entered through the affected pre-v2 ALTER path.
-
-No third implicit disposition is assumed.
+**Decision: option 1 approved on 2026-12-17.** Implement the clean-v20 / historical-v9-v21 retrofit exactly as specified above, with fail-closed orphan handling and preservation checks. No further design approval is required.
