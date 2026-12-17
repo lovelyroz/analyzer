@@ -199,3 +199,13 @@ F-02 through F-04, lineage/ledger alignment and test evidence are covered by the
 
 ### W1 closure rule
 If the current consolidated owner run passes, Task 017's test-verification gate is satisfied. Task 013 can close only after F-01 receives one explicit disposition and the remaining AC evidence is reconciled. W1 then closes in the same reconciliation; no new test command is required solely for administrative closure. Until those two facts are recorded, W1 remains OPEN.
+
+### Historical-v9 recovery regression — corrected test owner result
+
+The previous test expected the clean-lineage Migration 10 preflight while supplying the historical-v9 marker. Source inspection confirmed this is not the correct behavior: the historical-v9 lineage must continue through its dedicated recovery migrations. The test was corrected to assert successful completion through v20, exact contiguous ledger history, the historical v9 marker and creation of the canonical/Market/FX tables.
+
+- Test source commit: 8d7f191e0fca20a4b8472ca6e13be630548552ec.
+- Owner ran only the corrected test: 1 passed in 1.39s.
+- This is focused regression evidence, not the consolidated W1 result.
+- The seven-module consolidated owner command remains in progress/pending. If it passes, no further Task 017 test command is required.
+- No operational database, backup, restore or migration was accessed or executed.
