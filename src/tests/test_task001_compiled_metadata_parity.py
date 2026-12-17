@@ -1,0 +1,139 @@
+"""Task 001 compiled ORM metadata vs migrated SQLite schema parity.
+
+All three databases are disposable files under tmp_path:
+- metadata: Base.metadata.create_all()
+- clean: the registered clean migration lineage
+- historical_v9: the supported historical-v9 continuation fixture
+
+This test never reads the configured application database.
+"""
+from sqlalchemy import create_engine, inspect, text
+
+from src.core.database import Base
+from src.migrations import runner as migration_runner
+from src.migrations.runner import MigrationRunner
+
+
+def _upgrade_historical_v9(engine, monkeypatch):
+    migrations = tuple(migration_runner._migration_list())
+    monkeypatch.setattr(
+        migration_runner, "_migration_list", lambda: migrations[:8]
+    )
+    assert MigrationRunner(engine).upgrade() == 8
+
+    # Reproduce the documented pre-existing v9 baseline marker. The two
+    # source-metadata columns belong to the historical v9 baseline contract.
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "ALTER TABLE raw_financial_facts "
+            "ADD COLUMN source_sheet VARCHAR(200)"
+        )
+        connection.exec_driver_sql(
+            "ALTER TABLE raw_financial_facts "
+            "ADD COLUMN source_column_header VARCHAR(200)"
+        )
+        connection.execute(text(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
+        ))
+
+    monkeypatch.setattr(
+        migration_runner, "_migration_list", lambda: migrations
+    )
+    assert MigrationRunner(engine).upgrade() == 22
+
+
+def _foreign_key_signature(inspector, table_name):
+    result = set()
+    for fk in inspector.get_foreign_keys(table_name):
+        result.add((
+            tuple(fk.get("constrained_columns") or ()),
+            fk.get("referred_table"),
+            tuple(fk.get("referred_columns") or ()),
+            (fk.get("options") or {}).get("ondelete", "").upper() or None,
+        ))
+    return result
+
+
+def _metadata_foreign_key_signature(table):
+    result = set()
+    for constraint in table.foreign_key_constraints:
+        elements = tuple(constraint.elements)
+        if not elements:
+            continue
+        result.add((
+            tuple(element.parent.name for element in elements),
+            elements[0].column.table.name,
+            tuple(element.column.name for element in elements),
+            (elements[0].ondelete or "").upper() or None,
+        ))
+    return result
+
+
+def _assert_metadata_shape_matches(engine, lineage):
+    inspector = inspect(engine)
+    physical_tables = set(inspector.get_table_names()) - {"schema_migrations"}
+    metadata_tables = set(Base.metadata.tables)
+
+    assert physical_tables == metadata_tables, (
+        f"{lineage}: table inventory differs; "
+        f"missing={sorted(metadata_tables - physical_tables)}, "
+        f"unexpected={sorted(physical_tables - metadata_tables)}"
+    )
+
+    for table_name, table in Base.metadata.tables.items():
+        physical_columns = {
+            column["name"] for column in inspector.get_columns(table_name)
+        }
+        metadata_columns = {column.name for column in table.columns}
+        assert physical_columns == metadata_columns, (
+            f"{lineage}.{table_name}: column inventory differs; "
+            f"missing={sorted(metadata_columns - physical_columns)}, "
+            f"unexpected={sorted(physical_columns - metadata_columns)}"
+        )
+
+        physical_pk = tuple(
+            inspector.get_pk_constraint(table_name).get("constrained_columns") or ()
+        )
+        metadata_pk = tuple(column.name for column in table.primary_key.columns)
+        assert physical_pk == metadata_pk, (
+            f"{lineage}.{table_name}: primary-key shape differs; "
+            f"metadata={metadata_pk}, physical={physical_pk}"
+        )
+
+        physical_fks = _foreign_key_signature(inspector, table_name)
+        metadata_fks = _metadata_foreign_key_signature(table)
+        assert physical_fks == metadata_fks, (
+            f"{lineage}.{table_name}: foreign-key shape differs; "
+            f"missing={sorted(metadata_fks - physical_fks, key=repr)}, "
+            f"unexpected={sorted(physical_fks - metadata_fks, key=repr)}"
+        )
+
+
+def test_compiled_base_metadata_matches_clean_migration_lineage(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'task001_clean.sqlite'}")
+    try:
+        assert MigrationRunner(engine).upgrade() == 21
+        _assert_metadata_shape_matches(engine, "clean")
+    finally:
+        engine.dispose()
+
+
+def test_compiled_base_metadata_matches_historical_v9_continuation(
+    tmp_path, monkeypatch
+):
+    engine = create_engine(f"sqlite:///{tmp_path / 'task001_historical_v9.sqlite'}")
+    try:
+        _upgrade_historical_v9(engine, monkeypatch)
+        _assert_metadata_shape_matches(engine, "historical_v9")
+    finally:
+        engine.dispose()
+
+
+def test_compiled_base_metadata_table_shape_is_self_consistent(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'task001_metadata.sqlite'}")
+    try:
+        Base.metadata.create_all(engine)
+        _assert_metadata_shape_matches(engine, "metadata")
+    finally:
+        engine.dispose()
