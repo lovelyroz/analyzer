@@ -287,3 +287,7 @@ Reviewed the owner-provided temp.md output. Three failures were caused by test-f
 3. Task 001 parity tests: the historical-v9 continuation intentionally retains the documented pre-existing source_sheet and source_column_header columns on raw_financial_facts, which are absent from the clean metadata-created schema. The comparisons now explicitly assert and exclude only these two known historical-baseline columns from common-shape parity; all other columns and schema objects remain compared.
 
 Corrected modules: src/tests/test_migration_2_foreign_key_retrofit.py, src/tests/test_canonical_writer.py, and src/tests/test_task001_compiled_metadata_parity.py. Changes are committed to master; owner rerun is pending. No tests were run by the implementer and no operational database was accessed. W2 remains OPEN; Task 001 remains PARTIAL.
+
+## Follow-up correction from owner rerun (2026-12-18)
+
+The next temp.md run exposed two further test-code defects. Fixed the literal escaped-newline SyntaxError in test_task001_compiled_metadata_parity.py. The Migration-9 duplicate-symbol fixture now drops the two baseline unique indexes inside its disposable SQLite fixture before inserting duplicate legacy values, accurately simulating a pre-retrofit legacy schema; the migration preflight can then reject the duplicates without recording Migration 9. The Migration-2 module passed 7 tests in the owner's run. Owner rerun of the two corrected modules is pending. No operational DB was accessed; W2 remains OPEN.
