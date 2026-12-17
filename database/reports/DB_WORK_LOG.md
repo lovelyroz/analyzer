@@ -2017,3 +2017,9 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Updated `seed_initial_data()` to require the table and all three migration-owned SQLite triggers before any catalog or Metric write; metadata-only table creation without triggers fails with `INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED`.
 - Added disposable SQLite tests for bootstrap exclusion and seed refusal without migration guards.
 - No pytest or migration was executed; owner verification pending. No operational DB or data was accessed or changed.
+
+
+### DB-WL-131 addendum — Trigger body validation
+
+- Seed prerequisite validation now checks the three installed trigger SQL bodies and required abort codes, not only their names.
+- Added a disposable SQLite tampered-trigger test proving seed writes are refused without partial rows.
