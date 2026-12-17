@@ -357,12 +357,16 @@ def test_failed_migration_nine_keeps_duplicate_legacy_rows_and_is_not_recorded(m
     assert MigrationRunner(engine).upgrade() == 8
     with engine.begin() as connection:
         connection.execute(text("INSERT INTO industries (industry_code, industry_name) VALUES ('BANK','Bank')"))
-        connection.execute(text("INSERT INTO companies (ticker, company_name, industry_id, codal_symbol, status, is_active) VALUES ('DUP','One',1,'A','ACTIVE',1),('DUP','Two',1,'B','ACTIVE',1)"))
+        # ticker is already globally unique in the v1-v8 baseline. The
+        # migration-9 preflight being exercised is the nullable CODAL symbol
+        # uniqueness retrofit, so duplicate codal_symbol across distinct
+        # tickers is the valid legacy fixture.
+        connection.execute(text("INSERT INTO companies (ticker, company_name, industry_id, codal_symbol, status, is_active) VALUES ('DUP1','One',1,'DUP-CODAL','ACTIVE',1),('DUP2','Two',1,'DUP-CODAL','ACTIVE',1)"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: all_migrations)
     with pytest.raises(RuntimeError, match="duplicate legacy values"):
         MigrationRunner(engine).upgrade()
     with engine.connect() as connection:
-        assert connection.execute(text("SELECT COUNT(*) FROM companies WHERE ticker='DUP'")).scalar_one() == 2
+        assert connection.execute(text("SELECT COUNT(*) FROM companies WHERE codal_symbol='DUP-CODAL'")).scalar_one() == 2
         assert connection.execute(text("SELECT COUNT(*) FROM schema_migrations WHERE version=9")).scalar_one() == 0
         assert "canonical_approvals" not in inspect(engine).get_table_names()
     engine.dispose()
