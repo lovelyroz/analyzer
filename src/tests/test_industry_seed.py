@@ -197,3 +197,16 @@ def test_metadata_bootstrap_does_not_create_migration_managed_seed_history(monke
     assert "companies" in tables
     assert "industry_catalog_seed_history" not in tables
     engine.dispose()
+
+
+def test_seed_refuses_metadata_only_history_table_without_migration_triggers(monkeypatch):
+    engine = create_engine("sqlite:///:memory:")
+    Base.metadata.create_all(
+        bind=engine,
+        tables=[seed_data.IndustryCatalogSeedHistory.__table__],
+    )
+    monkeypatch.setattr(seed_data, "SessionLocal", sessionmaker(bind=engine))
+
+    with pytest.raises(RuntimeError, match="INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED"):
+        seed_data.seed_initial_data()
+    engine.dispose()
