@@ -356,11 +356,12 @@ def test_failed_migration_nine_keeps_duplicate_legacy_rows_and_is_not_recorded(m
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: all_migrations[:8])
     assert MigrationRunner(engine).upgrade() == 8
     with engine.begin() as connection:
+        # Reproduce a legacy v1-v8 installation whose unique indexes have not
+        # yet been installed. The migration-9 preflight must detect duplicate
+        # values before attempting to create these indexes.
+        connection.execute(text("DROP INDEX IF EXISTS uq_company_ticker"))
+        connection.execute(text("DROP INDEX IF EXISTS uq_company_codal_symbol"))
         connection.execute(text("INSERT INTO industries (industry_code, industry_name) VALUES ('BANK','Bank')"))
-        # ticker is already globally unique in the v1-v8 baseline. The
-        # migration-9 preflight being exercised is the nullable CODAL symbol
-        # uniqueness retrofit, so duplicate codal_symbol across distinct
-        # tickers is the valid legacy fixture.
         connection.execute(text("INSERT INTO companies (ticker, company_name, industry_id, codal_symbol, status, is_active) VALUES ('DUP1','One',1,'DUP-CODAL','ACTIVE',1),('DUP2','Two',1,'DUP-CODAL','ACTIVE',1)"))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: all_migrations)
     with pytest.raises(RuntimeError, match="duplicate legacy values"):
