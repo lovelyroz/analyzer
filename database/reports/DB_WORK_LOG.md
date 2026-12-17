@@ -1888,3 +1888,11 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Task 003 PARTIAL: 1 Company / 7 Industries counts known; sanitized approved code/name list, blank/duplicate ticker counts and legacy-field consumer disposition remain unproven.
 - Task 027 PARTIAL: current Excel/CSV orchestration and synthetic writer/readback test coverage are established; representative real workbook/revision identity and owner-run ingestion acceptance remain open.
 - **Wave:** CLOSED / RECONCILED. Discovery 6/6, Delivery 5/5, Reconcile 6/6; owner test verification 324/0. Tasks 001/003/027 remain PARTIAL. Acceptance NOT BASELINED; no AC denominator inferred. No schema/migration/data mutation occurred.
+
+## DB-WL-116 — W3 final owner-test and source-audit reconciliation (2026-12-17)
+
+- Owner-run W3 partitions verified: **104 + 93 + 385 = 582 passed, 0 failed across 18 distinct modules**. The tested local revision SHA was not supplied.
+- Current-source crosswalk and documentation delivery for Tasks 002/004/008/010 is complete. No further assistant-executable read-only delivery work is identified.
+- Reconcile stage resolved as NOT BASELINED; no numeric Wave percentage inferred because the authoritative Task AC denominator is incomplete. DB-DES-003 §12 and DB-DES-005 §11 remain linked contract criteria, not formal Task baselines absent owner confirmation.
+- Owner residuals retained: fiscal-calendar change policy and approved multi-period workbook; sanitized Report/ReportVersion identity/revision rows; manual ShareHistory policy; CorporateAction active writer/caller or explicit no-path confirmation; formal AC source/clarification for Tasks 002/004 and baseline promotion decision for Tasks 008/010.
+- **Wave:** CLOSED / RECONCILED as source-audit/delivery workstream. Tasks 002/004/008/010 remain PARTIAL. Implementation remains gated by owner decisions and evidence. No operational DB, SQL, migration or data mutation occurred.
