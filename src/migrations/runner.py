@@ -2417,6 +2417,7 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
     required = {"financial_metrics", "normalized_financial_facts", "raw_financial_facts", "mapping_decisions"}
     if not required.issubset(tables):
         raise RuntimeError("MIGRATION_20_FK_RETROFIT_SCHEMA_INCOMPLETE")
+    orphan_details = []
     for source, column, target, target_column, _action in expected:
         source_columns = {c["name"] for c in inspector.get_columns(source)}
         target_columns = {c["name"] for c in inspector.get_columns(target)}
@@ -2428,10 +2429,13 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
             f'WHERE s."{column}" IS NOT NULL AND t."{target_column}" IS NULL LIMIT 1'
         ).first()
         if orphan:
-            raise RuntimeError(
-                f"MIGRATION_20_FK_RETROFIT_ORPHAN: {source}.{column}={orphan[0]!r}; "
-                "no schema changes made."
-            )
+            orphan_details.append(f"{source}.{column}={orphan[0]!r}")
+    if orphan_details:
+        raise RuntimeError(
+            "MIGRATION_20_FK_RETROFIT_ORPHAN: "
+            + ", ".join(orphan_details)
+            + "; no schema changes made."
+        )
 
     def foreign_keys(table):
         return connection.exec_driver_sql(f'PRAGMA foreign_key_list("{table}")').mappings().all()
