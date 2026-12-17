@@ -1,7 +1,7 @@
 """Forward-only retrofit tests for the three Migration-2 SQLite FK gaps."""
 
 import pytest
-from sqlalchemy import create_engine, inspect, text
+from sqlalchemy import create_engine, event, inspect, text
 from sqlalchemy.exc import IntegrityError
 
 from src.migrations import runner as migration_runner
@@ -274,6 +274,10 @@ def test_retrofit_rejects_unresolvable_view_before_rebuild(tmp_path):
 
 def test_retrofit_and_ledger_roll_back_together_on_interruption(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'retrofit_rollback.sqlite'}")
+    @event.listens_for(engine, "connect")
+    def enable_foreign_keys(dbapi_connection, connection_record):
+        dbapi_connection.execute("PRAGMA foreign_keys=ON")
+
     with engine.begin() as connection:
         connection.exec_driver_sql(
             "CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY, parent_metric_id INTEGER)"
