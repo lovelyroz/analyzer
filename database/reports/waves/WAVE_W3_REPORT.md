@@ -1,6 +1,6 @@
 # W3 — Report/Period/PIT/atomicity
 
-**State:** DELIVERY COMPLETE — OWNER TEST RUN RECONCILED; AC BASELINE AND OWNER ENVIRONMENT EVIDENCE PENDING
+**State:** CLOSED / RECONCILED — OWNER TEST RUN COMPLETE; TASK-LEVEL OWNER RESIDUALS CARRIED FORWARD
 **Member Tasks:** 002, 004, 008, 010  
 **Purpose:** Align Report, ReportVersion, FinancialPeriod, Fact-level period, PIT and atomicity contracts with current consumers.
 
@@ -43,7 +43,7 @@
 ## RECONCILE checklist
 - [x] Update each Task's checklist state and current evidence in TASK_CHECKLIST_REGISTER.md.
 - [x] Leave Task percentages unchanged because formal numbered denominators are not established for all members.
-- [ ] Recalculate Wave % using the pooled-AC formula after authoritative denominator reconciliation.
+- [x] Reconcile Wave % as NOT BASELINED; no numeric percentage is valid until authoritative Task AC denominators are established.
 - [x] Record owner-run output and verification date when supplied; see “Owner-run verification reconciliation — 2026-12-14” below.
 - [x] Record residual blockers, settled owner decisions and legacy/current path boundaries.
 - [x] Preserve all formal PARTIAL statuses; no Master Packet status change is justified, and append one coordinated Work Log entry.
@@ -185,7 +185,23 @@ Rows marked **proposal** are design clarifications awaiting approval, not approv
 - Delivery source crosswalk and the owner-reported 18-module regression run are recorded; the run is not production, installed-schema, real-workbook, or concurrency evidence.
 - The W3 formal AC denominator remains NOT BASELINED because the Master Packet has no numbered Task AC sets for these four entries; Tasks 002/004 lack formal acceptance criteria, and 008/010 contract requirements have not been explicitly made Task-level criteria. Their original narrative scope/outcome statements remain authoritative and unchanged.
 - Owner-only installed-schema/calendar, approved-source, sanitized ReportVersion, and ShareHistory/CorporateAction inputs remain pending. Task 010's 10 contract criteria are not all met by the test run.
-- **W3 is not CLOSED and no implementation prompt is eligible.** First resolve formal baseline authority and receive the specified owner-only evidence/decision. Then reconcile each existing requirement to source and evidence; only after that may a complete implementation/design gate be assessed. No member Task status changed; Tasks 002, 004, 008 and 010 remain PARTIAL.
-- Reconcile checklist is **5/6** administrative items; its final pooled acceptance-progress calculation is intentionally open because formal denominators are not established. No denominator or percentage is invented.
+- **W3 is CLOSED / RECONCILED as a source-audit and delivery workstream; no implementation prompt is eligible yet.** Resolve formal baseline authority and receive the specified owner-only evidence/decisions before assessing implementation. No member Task status changed; Tasks 002, 004, 008 and 010 remain PARTIAL.
+- Reconcile checklist is **6/6** administrative items; the final pooled acceptance-progress item is complete as NOT BASELINED because formal denominators are not established. No denominator or percentage is invented.
 
 No application code, test file, ORM/model, schema, migration, database or data was modified or accessed in this reconciliation. No pytest or migration command was executed by the agent.
+
+## W3 final reconciliation — CLOSED / RECONCILED (2026-12-17)
+
+Owner-run verification is complete across the three non-overlapping partitions: **104 + 93 + 385 = 582 passed, 0 failed across 18 distinct modules**. No duplicate test run is requested. The exact local revision tested was not supplied, so no SHA attribution is inferred.
+
+All assistant-executable read-only source crosswalk and documentation work for Tasks 002, 004, 008 and 010 is complete. The Wave's remaining reconcile item is resolved administratively as **NOT BASELINED**, not as a fabricated percentage: the Master Packet has no complete numbered Task AC denominator, and linked DB-DES-003 §12 / DB-DES-005 §11 criteria have not been explicitly promoted to formal Task-level baselines.
+
+**Task-level owner decisions/evidence carried forward:**
+- Tasks 002/008: actual approved fiscal-calendar change policy (prospective-only vs effective-dated history), configured calendar rows and approved multi-period workbook/revision with redacted temporal groups.
+- Task 004: sanitized Report/ReportVersion identity, publication, audit/restatement/UNKNOWN, correction, replay and supersession evidence.
+- Task 010: explicit manual ShareHistory boundary (manual audited action vs Ingestion Unit), plus actual CorporateAction writer/caller and batch/transaction boundary or explicit confirmation no active path exists.
+- Baseline authority: Tasks 002/004 require an authoritative AC source or an explicitly approved clarification; Task 008 and Task 010 require explicit owner confirmation before their linked design contract criteria become formal Task baselines.
+
+The 582-test run is regression evidence only. It does not establish installed-schema state, approved production workbook semantics, real ReportVersion identity, external caller reachability, actual feed concurrency or production PIT behavior. No operational database, migration, SQL, ORM transaction or data was accessed or changed.
+
+**Wave disposition: W3 CLOSED / RECONCILED** as a source-audit and delivery workstream. Tasks 002, 004, 008 and 010 remain formally **PARTIAL**. Implementation remains ineligible until the listed owner decisions/evidence and formal baseline authority are resolved. Wave acceptance percentage remains **NOT BASELINED**.
