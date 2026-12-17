@@ -266,3 +266,10 @@ The owner supplied the final consolidated eight-module W1 execution: **198 passe
 The earlier OPEN/PARTIAL and AC1-blocked statements in this report are historical and superseded by this final reconciliation. The wave's two member Outcomes are met; **W1 is CLOSED**. Wave acceptance percentage remains NOT BASELINED because Task 017's authoritative contract is narrative and has no numbered AC denominator; this does not prevent closure against the documented scope.
 
 The agent did not run pytest or migrations. No operational or persistent database was opened, modified, backed up, restored, or migrated.
+
+
+## Current migration-head extension by W2 — 2026-12-17
+
+The F-01 retrofit migrations remain at clean v20 / historical-v9 v21, exactly as owner-approved and verified for Task 013. W2 Task 003 has appended a separate Industry seed-history migration after those retrofit steps: clean v21 and historical-v9 v22. The Task 017 lineage test module `src/tests/test_task017_model_constraints.py` now asserts the new full heads (clean 21 / historical-v9 22) while retaining the original Task 017 behavioral assertions.
+
+The W1 owner result of 198 passed predates this W2 migration; it is not represented as verification of the new terminal migration. The updated Task 017 module is included in W2 Part 1's nine-module owner verification batch. W1 remains CLOSED because its member Task Outcomes remain met; current-head verification belongs to W2's open implementation batch. No Task status or acceptance criterion is changed here. The assistant did not run pytest or migrations.
