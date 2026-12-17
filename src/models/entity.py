@@ -39,3 +39,14 @@ class Company(Base):
     status = Column(String(30), nullable=False, default="ACTIVE")
     is_active = Column(Boolean, nullable=False, default=True)
     created_at = Column(DateTime, default=_utc_now_naive)
+
+
+class IndustryCatalogSeedHistory(Base):
+    """Append-only record of the approved Industry catalog seed definition."""
+
+    __tablename__ = "industry_catalog_seed_history"
+
+    seed_version = Column(Integer, primary_key=True)
+    catalog_name = Column(String(100), nullable=False)
+    definition_sha256 = Column(String(64), nullable=False)
+    applied_at = Column(DateTime, nullable=False, default=_utc_now_naive)
