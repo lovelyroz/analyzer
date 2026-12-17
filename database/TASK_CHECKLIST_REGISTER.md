@@ -56,7 +56,8 @@
 - [x] Hardened Industry seed behavior: code-level seed version constant, idempotent insert of missing approved rows, preflight drift rejection, and rollback/re-raise on failure. Added disposable SQLite regression module src/tests/test_industry_seed.py.
 - [x] Implement persistent Industry seed-version history and terminal forward-only migrations in both lineages (clean v21 / historical-v9 v22), including SHA-256 definition fingerprint, immutable UPDATE/DELETE triggers, monotonic INSERT trigger and contiguous-version preflight. Owner verification remains pending.
 - [ ] Owner-run updated W2 Part 1 after Sync for seed-history migration/immutability and Company symbol metadata parity.
-- [ ] Inventory all readers/writers, API/DTO paths and catalog lifecycle.
+- [x] Record static in-repository Company/Industry writers, readers, UI/template/forecast/KPI consumers, relationship constraints and legacy-field usage in DB_AUD_003_COMPANY_INDUSTRY_CALLER_INVENTORY_2026-12-17.md.
+- [ ] Complete dynamic/external API/DTO/deployment caller inventory and owner-supplied catalog/field-population evidence.
 - [x] Record W2 regression evidence: Part 2 passed 84 tests across Company onboarding, fiscal-calendar and canonical-writer modules; this is historical evidence for the prior revision and does not verify the newly added metadata assertion.
 - [x] Include Company symbol metadata parity assertion in the updated W2 Part 1 owner-run partition; verification is pending under the combined item above.
 - [ ] Obtain evidence of actual catalog/data state from the owner.
