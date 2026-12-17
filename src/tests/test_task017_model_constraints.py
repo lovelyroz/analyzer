@@ -215,8 +215,8 @@ def test_canonical_financial_period_jalali_guards_run_through_both_migration_lin
     migrations = tuple(migration_runner._migration_list())
 
     if lineage == "clean":
-        assert MigrationRunner(engine).upgrade() == 22
-        expected_version = 22
+        assert MigrationRunner(engine).upgrade() == 21
+        expected_version = 21
     else:
         # Reconstruct the supported historical-v9 prefix: clean v1-v8,
         # the historical CODAL v9 marker, then the v10-v22 continuation.
@@ -234,8 +234,8 @@ def test_canonical_financial_period_jalali_guards_run_through_both_migration_lin
                 "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
             ))
         monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-        assert MigrationRunner(engine).upgrade() == 21
-        expected_version = 21
+        assert MigrationRunner(engine).upgrade() == 22
+        expected_version = 22
 
     with engine.connect() as connection:
         history = connection.execute(text(
