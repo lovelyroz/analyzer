@@ -43,6 +43,10 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
             "BEGIN SELECT 1; END"
         )
         connection.exec_driver_sql(
+            "CREATE VIEW v_metric_extension AS "
+            "SELECT metric_id,extension_note FROM financial_metrics"
+        )
+        connection.exec_driver_sql(
             "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, "
             "name TEXT NOT NULL, applied_at DATETIME NOT NULL)"
         )
@@ -105,6 +109,9 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
             )
         })
         assert connection.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+        assert connection.exec_driver_sql(
+            "SELECT metric_id,extension_note FROM v_metric_extension ORDER BY metric_id"
+        ).all() == [(10, "keep-parent"), (11, "keep-child")]
         assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
         assert connection.exec_driver_sql(
             "SELECT version,name FROM schema_migrations"
