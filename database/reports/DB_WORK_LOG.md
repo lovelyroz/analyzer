@@ -2032,3 +2032,12 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Explicitly distinguished database-enforced constraints from the seven-code application seed policy; recorded the historical-v9 pre-existing-baseline limitation and owner installed-schema evidence boundary.
 - Updated W2, Master Packet and Task Checklist references. This is the first entity segment only; remaining ORM entities, compiled metadata comparison and owner verification remain open. Task 001 and W2 remain PARTIAL/OPEN.
 - No source code or migration was changed. No pytest, migration, PRAGMA, operational database or data operation was performed.
+
+
+## DB-WL-133 — Task 001 FinancialPeriod / Report / ReportVersion crosswalk (2026-12-17)
+
+- Added the second entity segment to `DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md` covering FinancialPeriod constraints, Report identity/FKs, ReportVersion version identity/supersedes FK, and the current-version partial unique index.
+- Mapped clean Migration 1 metadata bootstrap and Migration 4 duplicate-current preflight/index creation; documented historical-v9 pre-existing-baseline dependency and owner-only installed-index evidence.
+- Explicitly distinguished client-side ORM defaults from server defaults and at-most-one current-version enforcement from an at-least-one requirement.
+- Updated W2, Master Packet and Task Checklist. Task 001 remains PARTIAL; remaining entity crosswalk and physical-schema evidence remain open.
+- No code, tests, migrations, PRAGMA, operational database or data operation was performed.
