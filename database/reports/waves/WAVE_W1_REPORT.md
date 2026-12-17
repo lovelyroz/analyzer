@@ -240,3 +240,10 @@ pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py s
 ```
 
 The agent did not run pytest. The 191-pass owner result predates these F-01 changes; this single consolidated execution is the remaining verification gate.
+
+
+### F-01 owner run failure and correction — 2026-12-17
+
+The owner ran the complete eight-module W1 command: **195 passed, 3 failed**. All three failures share the same `UnboundLocalError`: `has_sequence` was referenced during snapshot collection before it was assigned. They were confined to the new retrofit tests (preservation/actions, invalid-view preflight, interruption/ledger rollback). This was traced to declaration order in `src/migrations/runner.py`.
+
+A correction was committed: `has_sequence` is now detected before table snapshots are collected. The fix is source-verified on GitHub but has not yet been executed by the owner. W1 remains OPEN; Task013 F-01 remains implemented but not owner-verified. Do not close the wave based on the earlier 191-pass result or the 195/3 run.
