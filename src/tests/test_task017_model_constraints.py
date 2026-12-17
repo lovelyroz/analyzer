@@ -273,8 +273,14 @@ def test_migration_four_rejects_multiple_current_versions_without_repair(db):
         c.execute(text("DROP INDEX uq_report_current_version"))
         c.execute(text("INSERT INTO report_versions (report_id,version_number,publication_datetime,is_current_version,is_restated) VALUES (1,1,'2024-04-01',1,0),(1,2,'2024-05-01',1,0)"))
         c.execute(text("CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, name VARCHAR(200) NOT NULL, applied_at DATETIME NOT NULL)"))
-        for n in range(1, 4):
-            c.execute(text("INSERT INTO schema_migrations VALUES (:n,:name,'2024-01-01')"), {"n": n, "name": f"v{n}"})
+        # Seed the exact supported migration prefix so the runner reaches
+        # migration 4's duplicate-current-version preflight instead of rejecting
+        # this fixture's synthetic, unknown ledger identities first.
+        for migration in tuple(migration_runner._migration_list())[:3]:
+            c.execute(
+                text("INSERT INTO schema_migrations VALUES (:n,:name,'2024-01-01')"),
+                {"n": migration.version, "name": migration.name},
+            )
     with pytest.raises(RuntimeError, match="multiple current"):
         MigrationRunner(db).upgrade()
     with db.connect() as c:
