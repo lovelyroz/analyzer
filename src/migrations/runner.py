@@ -2672,6 +2672,13 @@ def _apply_industry_catalog_seed_history_connection(connection: Connection) -> N
         "BEFORE DELETE ON industry_catalog_seed_history "
         "BEGIN SELECT RAISE(ABORT, 'INDUSTRY_SEED_HISTORY_IMMUTABLE'); END"
     ))
+    connection.execute(text(
+        "CREATE TRIGGER IF NOT EXISTS trg_industry_catalog_seed_history_monotonic_insert "
+        "BEFORE INSERT ON industry_catalog_seed_history "
+        "WHEN NEW.seed_version <= COALESCE((SELECT MAX(seed_version) "
+        "FROM industry_catalog_seed_history), 0) "
+        "BEGIN SELECT RAISE(ABORT, 'INDUSTRY_SEED_HISTORY_NON_MONOTONIC'); END"
+    ))
     inspector = inspect(connection)
     columns = {column["name"] for column in inspector.get_columns("industry_catalog_seed_history")}
     required_columns = {"seed_version", "catalog_name", "definition_sha256", "applied_at"}
