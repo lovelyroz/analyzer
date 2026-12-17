@@ -97,3 +97,8 @@ Accordingly, the complete W5 test-module set has owner-run passing evidence thro
 ## Status correction — 2026-12-17
 
 A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.
+
+
+## Coordinated owner input package reference — 2026-12-17
+
+The remaining owner-only Metric/Dimension, monthly BANK semantics and periodic BANK source/coverage inputs are consolidated with W2's Company/catalog and representative ingestion evidence in database/reports/W2_W5_CONSOLIDATED_OWNER_INPUT_PACKAGE.md. Previously approved periodic scope/unit decisions are not re-requested. W5 remains OPEN and Tasks 007/022/023 remain PARTIAL.
