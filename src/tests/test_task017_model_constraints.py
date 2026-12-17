@@ -215,7 +215,7 @@ def test_canonical_financial_period_jalali_guards_run_through_both_migration_lin
     migrations = tuple(migration_runner._migration_list())
 
     if lineage == "clean":
-        assert MigrationRunner(engine).upgrade() == 19
+        assert MigrationRunner(engine).upgrade() == 21
         expected_version = 19
     else:
         # Reconstruct the supported historical-v9 prefix: clean v1-v8,
@@ -234,8 +234,8 @@ def test_canonical_financial_period_jalali_guards_run_through_both_migration_lin
                 "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
             ))
         monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-        assert MigrationRunner(engine).upgrade() == 20
-        expected_version = 20
+        assert MigrationRunner(engine).upgrade() == 21
+        expected_version = 21
 
     with engine.connect() as connection:
         history = connection.execute(text(
@@ -310,10 +310,10 @@ def test_canonical_financial_period_jalali_guards_run_through_both_migration_lin
 def test_runner_empty_upgrade_repeated_upgrade_and_single_history_entries(tmp_path):
     empty_engine = create_engine(f"sqlite:///{tmp_path / 'empty.sqlite'}")
     runner = MigrationRunner(empty_engine)
-    assert runner.upgrade() == runner.upgrade() == 19
+    assert runner.upgrade() == runner.upgrade() == 20
     with empty_engine.connect() as c:
         versions = c.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
-    assert versions == list(range(1, 20))
+    assert versions == list(range(1, 21))
     empty_engine.dispose()
 
 
@@ -321,7 +321,7 @@ def test_runner_recognizes_legacy_baseline_without_losing_business_row(db):
     with db.begin() as c:
         c.execute(text("CREATE TABLE legacy_business (id INTEGER PRIMARY KEY, payload TEXT NOT NULL)"))
         c.execute(text("INSERT INTO legacy_business VALUES (1, 'keep')"))
-    assert MigrationRunner(db).upgrade() == 19
+    assert MigrationRunner(db).upgrade() == 20
     with db.connect() as c:
         assert c.execute(text("SELECT payload FROM legacy_business WHERE id=1")).scalar_one() == "keep"
         assert c.execute(text("SELECT name FROM schema_migrations WHERE version=1")).scalar_one() == "legacy_baseline"
