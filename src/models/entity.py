@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, ForeignKey, Index, text
 from datetime import datetime, timezone
 from src.core.database import Base
 
@@ -19,6 +19,15 @@ class Industry(Base):
 
 class Company(Base):
     __tablename__ = "companies"
+    __table_args__ = (
+        Index("uq_company_ticker", "ticker", unique=True),
+        Index(
+            "uq_company_codal_symbol",
+            "codal_symbol",
+            unique=True,
+            sqlite_where=text("codal_symbol IS NOT NULL"),
+        ),
+    )
 
     company_id = Column(Integer, primary_key=True, autoincrement=True)
     national_id = Column(String(20), unique=True, nullable=True)
