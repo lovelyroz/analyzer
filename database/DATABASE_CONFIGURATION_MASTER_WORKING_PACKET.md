@@ -8024,3 +8024,14 @@ The owner had approved option 1 for the forward-only F-01 retrofit. GitHub acces
 The implementation is source-only. It does not access, back up, restore, migrate, or write to any operational database. Migration 2 remains immutable. The new migration rejects orphans before DDL, rebuilds only the two affected tables, preserves table SQL/data/indexes/triggers, validates views, checks all FKs and verifies the intended actions.
 
 **Status:** Task017 has prior PASS evidence, subject to the post-change consolidated verification; Task013 F-01 is IMPLEMENTED / NOT YET OWNER-VERIFIED; W1 remains OPEN. A single consolidated post-implementation owner run is the remaining verification gate. No further design decision is needed.
+
+
+### One consolidated post-implementation verification command
+
+Run once from D:\\winprojects\\analyzer after syncing master; no isolated preliminary run is requested:
+
+```powershell
+pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py src/tests/test_migration_2_foreign_key_retrofit.py
+```
+
+The agent did not run pytest. The 191-pass owner result predates these F-01 changes; this single consolidated execution is the remaining verification gate.
