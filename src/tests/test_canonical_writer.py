@@ -368,13 +368,13 @@ def test_failed_migration_nine_keeps_duplicate_legacy_rows_and_is_not_recorded(m
     engine.dispose()
 
 
-def test_migration_nine_legacy_lineage_refuses_incomplete_schema(tmp_path, monkeypatch):
+def test_migration_nine_legacy_lineage_recovers_from_v9_marker(tmp_path, monkeypatch):
     engine = create_engine(f"sqlite:///{tmp_path / 'historic-v9.sqlite'}")
     migrations = tuple(migration_runner._migration_list())
 
-    # Construct a valid clean v1-v8 prefix, then add only the historical v9
-    # marker. This ensures the test reaches the intended v9 schema preflight
-    # rather than failing the runner's earlier exact-prefix validation.
+    # Construct a valid clean v1-v8 prefix, then add the historical v9 marker.
+    # This lineage intentionally continues with the recovery migrations at
+    # versions 10-20; it must not be subjected to the clean-lineage v10 preflight.
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:8])
     assert MigrationRunner(engine).upgrade() == 8
     with engine.begin() as connection:
@@ -384,15 +384,18 @@ def test_migration_nine_legacy_lineage_refuses_incomplete_schema(tmp_path, monke
         ))
 
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    with pytest.raises(RuntimeError, match="completed v9 canonical/Market/FX schema"):
-        MigrationRunner(engine).upgrade()
+    assert MigrationRunner(engine).upgrade() == 20
     with engine.connect() as connection:
-        assert connection.execute(text(
-            "SELECT name FROM schema_migrations WHERE version=9"
-        )).scalar_one() == "codal_excel_source_metadata"
-        assert connection.execute(text(
-            "SELECT MAX(version) FROM schema_migrations"
-        )).scalar_one() == 9
+        ledger = connection.execute(text(
+            "SELECT version, name FROM schema_migrations ORDER BY version"
+        )).all()
+        assert [version for version, _name in ledger] == list(range(1, 21))
+        assert ledger[8] == (9, "codal_excel_source_metadata")
+        assert ledger[9][1] == "canonical_jalali_excel_writer_after_legacy_v9"
+        assert ledger[10][1] == "market_fx_approval_scope_schema_after_legacy_v9"
+        assert {"canonical_approvals", "canonical_fact_provenance", "market_daily", "fx_rates"}.issubset(
+            set(inspect(engine).get_table_names())
+        )
     engine.dispose()
 
 
