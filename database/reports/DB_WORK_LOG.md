@@ -2009,3 +2009,11 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 
 - Extended the clean/historical-v9 lineage regression to assert exact seed-history columns, primary key, version/hash CHECK constraints and all three SQLite trigger names on both paths.
 - The module is included in W2 Part 1; no new module or separate test command is added. No pytest or migration was executed by the assistant; owner verification pending.
+
+
+## DB-WL-131 — Seed migration prerequisite and init_db bootstrap guard (2026-12-17)
+
+- Updated `src/scripts/init_db.py` to exclude `industry_catalog_seed_history` from generic metadata bootstrap so the migration remains the sole creator/guard installer.
+- Updated `seed_initial_data()` to require the table and all three migration-owned SQLite triggers before any catalog or Metric write; metadata-only table creation without triggers fails with `INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED`.
+- Added disposable SQLite tests for bootstrap exclusion and seed refusal without migration guards.
+- No pytest or migration was executed; owner verification pending. No operational DB or data was accessed or changed.
