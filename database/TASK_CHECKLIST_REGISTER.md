@@ -817,3 +817,16 @@ The historical final-reconciliation checklist entries above that mark W2, W3, W4
 This entry supersedes the older CLOSED / RECONCILED checklist statements for W2–W5; it does not delete or rewrite the historical records.
 
 - [ ] Owner-run updated W2 Part 1 and migration-lineage modules after Sync; prior 324-pass / 19-module and 116-pass / 6-module results predate these migrations/tests.
+
+
+## Task 001 — Company / Industry crosswalk segment (2026-12-17)
+
+- [x] Reconcile Company and Industry ORM columns, nullability, primary keys, foreign keys and delete actions against baseline migration source.
+- [x] Reconcile Company ticker and partial codal-symbol unique indexes against clean v9 / historical-v9 v10 migration source; current ORM metadata is aligned.
+- [x] Reconcile persistent Industry seed history and mutation/monotonic guards against clean v21 / historical-v9 v22.
+- [x] Separate SQL-enforced constraints from application-level seven-code seed policy; no SQL catalog CHECK or FK is claimed.
+- [ ] Complete equivalent crosswalk for remaining ORM entities and compiled metadata-vs-physical DDL comparison.
+- [ ] Obtain installed-schema evidence for all relevant targets and owner-run verification.
+- [ ] Task 001 remains PARTIAL; no AC denominator or Task closure is inferred.
+
+No tests, migrations, PRAGMA or operational database operations were performed.
