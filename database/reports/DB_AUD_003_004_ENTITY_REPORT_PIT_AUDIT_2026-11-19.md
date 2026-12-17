@@ -188,3 +188,14 @@ Migration 9 already creates the globally unique `uq_company_ticker` index and pa
 **Residual:** the seed version is currently a code-level identifier only. Persistent seed-version history and registration through both clean and historical-v9 migration lineages remain unimplemented. This does not satisfy the full owner-approved versioned-seed lifecycle. Legacy Company fields, Industry parent hierarchy, repository-wide callers and owner-supplied catalog/data state remain open.
 
 No pytest, migration, operational database access or data mutation was performed for this addendum.
+
+
+## Superseding persistent seed-history implementation addendum — 2026-12-17
+
+The earlier addendum above correctly described the first code-level seed guard but its residual statement that persistent seed-version history was unimplemented is now superseded.
+
+Current source adds `IndustryCatalogSeedHistory` and forward-only migrations at clean v21 / historical-v9 v22. The table stores the seed version, catalog name, SHA-256 definition fingerprint and applied timestamp. Migration DDL validates the table's required columns, primary key and version/hash CHECK constraints, and validates all three SQLite trigger definitions. The triggers reject UPDATE, DELETE and non-monotonic INSERT; seed preflight independently requires a contiguous history beginning at version 1.
+
+The seed rejects database history ahead of code, gaps, current-version hash/catalog mismatch, existing approved-code name drift and any Industry code outside the approved seven-code V1 set. Missing approved rows are inserted idempotently; no existing Industry row is deleted, renamed or merged. The history row and catalog/Metric seed writes commit atomically. Exceptions roll back and propagate.
+
+Expanded disposable SQLite tests cover persisted version/hash, idempotency, immutable history, monotonic inserts, version-ahead, gap, hash drift, approved-name drift and unapproved-code rejection. Updated clean/historical-v9 lineage tests cover v21/v22. Owner test verification is pending after Sync; no pytest or migration was run by the assistant. Task 003 remains PARTIAL because catalog-state evidence, caller/API/DTO inventory and legacy field/hierarchy disposition remain open.
