@@ -1843,6 +1843,437 @@ def _apply_template_catalog_mutation_hardening_connection(connection: Connection
             "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SPAN_SLOT_INVALID'); END"
         )
 
+def _apply_canonical_jalali_excel_schema_connection(connection: Connection) -> None:
+    if "companies" in set(inspect(connection).get_table_names()):
+        duplicate_tickers = connection.execute(text(
+            "SELECT COUNT(*) FROM (SELECT ticker FROM companies GROUP BY ticker HAVING COUNT(*) > 1)"
+        )).scalar_one()
+        duplicate_symbols = connection.execute(text(
+            "SELECT COUNT(*) FROM (SELECT codal_symbol FROM companies WHERE codal_symbol IS NOT NULL GROUP BY codal_symbol HAVING COUNT(*) > 1)"
+        )).scalar_one()
+        if duplicate_tickers or duplicate_symbols:
+            raise RuntimeError("Cannot enforce unique company symbols: duplicate legacy values require explicit resolution.")
+        connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_company_ticker ON companies(ticker)"))
+        connection.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_company_codal_symbol ON companies(codal_symbol) WHERE codal_symbol IS NOT NULL"))
+    connection.execute(text(
+        "CREATE TABLE IF NOT EXISTS canonical_approvals ("
+        "approval_id INTEGER PRIMARY KEY, approval_ref VARCHAR(200) NOT NULL UNIQUE, "
+        "approval_kind VARCHAR(40) NOT NULL, external_identity VARCHAR(200) NOT NULL, "
+        "is_active BOOLEAN NOT NULL DEFAULT 1, "
+        "CONSTRAINT uq_canonical_approval_identity UNIQUE(approval_kind, external_identity, approval_ref))"
+    ))
+    tables = [
+        "canonical_identity_bindings", "canonical_reports", "canonical_report_versions",
+        "canonical_company_fiscal_calendars", "canonical_ingestion_audits",
+        "canonical_financial_periods", "canonical_dimension_sets",
+        "canonical_dimension_members", "canonical_financial_facts", "canonical_fact_provenance",
+    ]
+    Base.metadata.create_all(bind=connection, tables=[Base.metadata.tables[name] for name in tables])
+
+
+def _apply_market_fx_approval_scope_schema_connection(connection: Connection) -> None:
+    """CHANGE-010: EXCHANGE_CENTER, Jalali natural keys, and approval scopes."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("Migration 10 currently supports the repository's SQLite schema only.")
+    tables = set(inspect(connection).get_table_names())
+    required = {"market_daily", "fx_rates", "fx_conversion_rules", "canonical_approvals", "canonical_fact_provenance"}
+    if not required.issubset(tables):
+        raise RuntimeError("Migration 10 requires the completed v9 canonical/Market/FX schema.")
+
+    if True:
+        duplicate_market = connection.execute(text(
+            "SELECT COUNT(*) FROM (SELECT company_id, jalali_year, jalali_month, jalali_day "
+            "FROM market_daily WHERE jalali_year IS NOT NULL AND jalali_month IS NOT NULL AND jalali_day IS NOT NULL "
+            "GROUP BY company_id, jalali_year, jalali_month, jalali_day HAVING COUNT(*) > 1)"
+        )).scalar_one()
+        duplicate_fx = connection.execute(text(
+            "SELECT COUNT(*) FROM (SELECT jalali_year, jalali_month, jalali_day, currency_from, currency_to, rate_type "
+            "FROM fx_rates WHERE jalali_year IS NOT NULL AND jalali_month IS NOT NULL AND jalali_day IS NOT NULL "
+            "GROUP BY jalali_year, jalali_month, jalali_day, currency_from, currency_to, rate_type HAVING COUNT(*) > 1)"
+        )).scalar_one()
+        if duplicate_market or duplicate_fx:
+            raise RuntimeError("Cannot enforce Jalali uniqueness: duplicate MarketDaily or FX natural keys exist.")
+        for table_name in ("market_daily", "fx_rates"):
+            partial = connection.execute(text(
+                f'SELECT COUNT(*) FROM "{table_name}" WHERE '
+                "(jalali_year IS NOT NULL OR jalali_month IS NOT NULL OR jalali_day IS NOT NULL) AND "
+                "(jalali_year IS NULL OR jalali_month IS NULL OR jalali_day IS NULL)"
+            )).scalar_one()
+            if partial:
+                raise RuntimeError(f"Cannot enforce Jalali identity completeness: partial date exists in {table_name}.")
+
+        _sqlite_rebuild_rate_type_check(connection, "fx_rates")
+        _sqlite_rebuild_rate_type_check(connection, "fx_conversion_rules")
+        approval_columns = {item["name"] for item in inspect(connection).get_columns("canonical_approvals")}
+        if "scope_json" not in approval_columns:
+            connection.exec_driver_sql("ALTER TABLE canonical_approvals ADD COLUMN scope_json TEXT NOT NULL DEFAULT '{}'")
+        provenance_columns = {item["name"] for item in inspect(connection).get_columns("canonical_fact_provenance")}
+        if "source_token" not in provenance_columns:
+            connection.exec_driver_sql("ALTER TABLE canonical_fact_provenance ADD COLUMN source_token TEXT NULL")
+
+        connection.exec_driver_sql(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_market_daily_jalali_identity "
+            "ON market_daily(company_id, jalali_year, jalali_month, jalali_day) "
+            "WHERE jalali_year IS NOT NULL AND jalali_month IS NOT NULL AND jalali_day IS NOT NULL"
+        )
+        connection.exec_driver_sql(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_fx_jalali_identity "
+            "ON fx_rates(jalali_year, jalali_month, jalali_day, currency_from, currency_to, rate_type) "
+            "WHERE jalali_year IS NOT NULL AND jalali_month IS NOT NULL AND jalali_day IS NOT NULL"
+        )
+        for table_name, prefix in (("market_daily", "market"), ("fx_rates", "fx")):
+            for operation in ("INSERT", "UPDATE"):
+                trigger = f"trg_{prefix}_jalali_identity_{operation.lower()}_complete"
+                connection.exec_driver_sql(
+                    f'CREATE TRIGGER IF NOT EXISTS "{trigger}" BEFORE {operation} ON "{table_name}" '
+                    "WHEN (NEW.jalali_year IS NULL AND (NEW.jalali_month IS NOT NULL OR NEW.jalali_day IS NOT NULL)) "
+                    "OR (NEW.jalali_month IS NULL AND (NEW.jalali_year IS NOT NULL OR NEW.jalali_day IS NOT NULL)) "
+                    "OR (NEW.jalali_day IS NULL AND (NEW.jalali_year IS NOT NULL OR NEW.jalali_month IS NOT NULL)) "
+                    "BEGIN SELECT RAISE(ABORT, 'JALALI_IDENTITY_INCOMPLETE'); END"
+                )
+
+
+def _apply_valid_jalali_and_derived_input_guards_connection(connection: Connection) -> None:
+    """CHANGE-012: enforce source-input uniqueness and real Jalali dates in SQLite."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("Migration 12 currently supports SQLite only.")
+
+    required = {
+        "derived_financial_fact_inputs": {
+            "derived_fact_id", "normalized_fact_id", "derived_input_fact_id", "input_role",
+        },
+        "market_daily": {"jalali_year", "jalali_month", "jalali_day"},
+        "fx_rates": {"jalali_year", "jalali_month", "jalali_day"},
+        "canonical_financial_periods": {
+            "start_year", "start_month", "start_day", "end_year", "end_month", "end_day",
+        },
+        "canonical_share_observations": {
+            "effective_jalali_year", "effective_jalali_month", "effective_jalali_day",
+        },
+        "company_software_lifecycle": {
+            "software_use_start_jalali_year", "software_use_start_jalali_month",
+            "software_use_start_jalali_day",
+        },
+    }
+    inspector = inspect(connection)
+    tables = set(inspector.get_table_names())
+    missing_tables = set(required) - tables
+    if missing_tables:
+        raise RuntimeError(
+            "Migration 12 requires v11 tables; missing: " + ", ".join(sorted(missing_tables))
+        )
+    for table, expected in required.items():
+        actual = {column["name"] for column in inspector.get_columns(table)}
+        if not expected.issubset(actual):
+            raise RuntimeError(
+                f"Migration 12 found an incompatible {table} schema; missing columns: "
+                + ", ".join(sorted(expected - actual))
+            )
+
+    date_specs = (
+        ("market_daily", ("jalali_year", "jalali_month", "jalali_day"), True),
+        ("fx_rates", ("jalali_year", "jalali_month", "jalali_day"), True),
+        ("canonical_financial_periods", ("start_year", "start_month", "start_day"), False),
+        ("canonical_financial_periods", ("end_year", "end_month", "end_day"), False),
+        ("canonical_share_observations", ("effective_jalali_year", "effective_jalali_month", "effective_jalali_day"), False),
+        ("company_software_lifecycle", ("software_use_start_jalali_year", "software_use_start_jalali_month", "software_use_start_jalali_day"), False),
+    )
+
+    if True:
+        for source_column in ("normalized_fact_id", "derived_input_fact_id"):
+            role = source_column
+            duplicates = connection.execute(text(
+                "SELECT 1 FROM derived_financial_fact_inputs "
+                f"WHERE {source_column} IS NOT NULL GROUP BY derived_fact_id, {source_column}, input_role "
+                "HAVING COUNT(*) > 1 LIMIT 1"
+            )).first()
+            if duplicates:
+                raise RuntimeError(
+                    f"Migration 12 cannot enforce {role} uniqueness: duplicate existing inputs "
+                    "require explicit resolution; no rows were changed."
+                )
+
+        for table, columns, optional in date_specs:
+            year, month, day = columns
+            valid = _sqlite_jalali_date_valid(f'"{year}"', f'"{month}"', f'"{day}"')
+            if optional:
+                incomplete = (
+                    f'("{year}" IS NULL OR "{month}" IS NULL OR "{day}" IS NULL) AND '
+                    f'NOT ("{year}" IS NULL AND "{month}" IS NULL AND "{day}" IS NULL)'
+                )
+                invalid = f"({incomplete} OR NOT ({valid}))"
+                where = f'("{year}" IS NOT NULL OR "{month}" IS NOT NULL OR "{day}" IS NOT NULL) AND {invalid}'
+            else:
+                where = f"NOT {valid}"
+            if connection.execute(text(f'SELECT 1 FROM "{table}" WHERE {where} LIMIT 1')).first():
+                raise RuntimeError(
+                    f"Migration 12 found invalid or incomplete Jalali date data in {table}; "
+                    "resolve it explicitly before migration; no rows were changed."
+                )
+
+        periods = connection.execute(text(
+            "SELECT 1 FROM canonical_financial_periods WHERE "
+            "(start_year, start_month, start_day) > (end_year, end_month, end_day) LIMIT 1"
+        )).first()
+        if periods:
+            raise RuntimeError(
+                "Migration 12 found a canonical period whose Jalali start follows its end; "
+                "no rows were changed."
+            )
+
+        connection.exec_driver_sql(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_derived_input_normalized_source_role "
+            "ON derived_financial_fact_inputs(derived_fact_id, normalized_fact_id, input_role) "
+            "WHERE normalized_fact_id IS NOT NULL"
+        )
+        connection.exec_driver_sql(
+            "CREATE UNIQUE INDEX IF NOT EXISTS uq_derived_input_derived_source_role "
+            "ON derived_financial_fact_inputs(derived_fact_id, derived_input_fact_id, input_role) "
+            "WHERE derived_input_fact_id IS NOT NULL"
+        )
+
+        # Optional Market/FX tuples may be wholly absent; partial tuples are invalid.
+        for table, prefix, cols in (
+            ("market_daily", "market", ("jalali_year", "jalali_month", "jalali_day")),
+            ("fx_rates", "fx", ("jalali_year", "jalali_month", "jalali_day")),
+            ("canonical_financial_periods", "canonical_period_start", ("start_year", "start_month", "start_day")),
+            ("canonical_financial_periods", "canonical_period_end", ("end_year", "end_month", "end_day")),
+            ("canonical_share_observations", "share_effective", ("effective_jalali_year", "effective_jalali_month", "effective_jalali_day")),
+            ("company_software_lifecycle", "software_use_start", ("software_use_start_jalali_year", "software_use_start_jalali_month", "software_use_start_jalali_day")),
+        ):
+            y, m, d = (f'NEW."{column}"' for column in cols)
+            valid = _sqlite_jalali_date_valid(y, m, d)
+            trigger_when = f"NOT ({valid})"
+            if table in {"market_daily", "fx_rates"}:
+                trigger_when = (
+                    f"NOT ({y} IS NULL AND {m} IS NULL AND {d} IS NULL) AND NOT ({valid})"
+                )
+            for operation in ("INSERT", "UPDATE"):
+                trigger = f"trg_{prefix}_jalali_valid_{operation.lower()}"
+                connection.exec_driver_sql(
+                    f'CREATE TRIGGER IF NOT EXISTS "{trigger}" BEFORE {operation} ON "{table}" '
+                    f"WHEN {trigger_when} BEGIN SELECT RAISE(ABORT, 'INVALID_JALALI_DATE'); END"
+                )
+
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_canonical_period_date_order_insert "
+            "BEFORE INSERT ON canonical_financial_periods WHEN "
+            "(NEW.start_year, NEW.start_month, NEW.start_day) > (NEW.end_year, NEW.end_month, NEW.end_day) "
+            "BEGIN SELECT RAISE(ABORT, 'INVALID_JALALI_PERIOD_ORDER'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_canonical_period_date_order_update "
+            "BEFORE UPDATE ON canonical_financial_periods WHEN "
+            "(NEW.start_year, NEW.start_month, NEW.start_day) > (NEW.end_year, NEW.end_month, NEW.end_day) "
+            "BEGIN SELECT RAISE(ABORT, 'INVALID_JALALI_PERIOD_ORDER'); END"
+        )
+
+
+def _apply_company_report_template_catalog_connection(connection: Connection) -> None:
+    """Add the normalized, BANK-only Excel template catalog atomically."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("Template catalog migration currently supports SQLite only.")
+    from src.models.template_catalog import (
+        CanonicalReportType, CompanyTableTemplate, CompanyTableTemplateVersion,
+        TemplateWorksheet, TemplateLayoutNode, TemplateNodeRange,
+        TemplateHeaderBinding, TemplateHeaderCell, TemplateColumnSlot, TemplateExtractionSpan,
+    )
+    tables = [CanonicalReportType.__table__, CompanyTableTemplate.__table__,
+              CompanyTableTemplateVersion.__table__, TemplateWorksheet.__table__,
+              TemplateLayoutNode.__table__, TemplateNodeRange.__table__,
+              TemplateHeaderBinding.__table__, TemplateHeaderCell.__table__,
+              TemplateColumnSlot.__table__, TemplateExtractionSpan.__table__]
+    if True:
+        # sqlite3's legacy transaction mode does not implicitly BEGIN for DDL.
+        # Start the physical transaction before the first schema statement.
+        # Outer migration owns the transaction.
+        existing = {row[0] for row in connection.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='table'").all()}
+        if "canonical_reports" in existing:
+            invalid = connection.exec_driver_sql(
+                "SELECT DISTINCT report_type_id FROM canonical_reports "
+                "WHERE report_type_id NOT IN ('MONTHLY_ACTIVITY','PERIODIC_FINANCIAL') LIMIT 1"
+            ).first()
+            if invalid:
+                raise RuntimeError("TEMPLATE_CATALOG_PREFLIGHT_UNSUPPORTED_REPORT_TYPE")
+        Base.metadata.create_all(bind=connection, tables=tables)
+        connection.exec_driver_sql(
+            "INSERT OR IGNORE INTO canonical_report_types(report_type_id,display_name) VALUES "
+            "('MONTHLY_ACTIVITY','Monthly activity'),('PERIODIC_FINANCIAL','Periodic financial')"
+        )
+        columns = {row[1] for row in connection.exec_driver_sql(
+            "PRAGMA table_info(canonical_report_versions)").all()}
+        if "template_version_id" not in columns:
+            connection.exec_driver_sql(
+                "ALTER TABLE canonical_report_versions ADD COLUMN template_version_id INTEGER "
+                "REFERENCES company_table_template_version(template_version_id) ON DELETE RESTRICT"
+            )
+        for operation in ("INSERT", "UPDATE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_canonical_report_type_{operation.lower()} "
+                f"BEFORE {operation} ON canonical_reports WHEN NOT EXISTS "
+                "(SELECT 1 FROM canonical_report_types WHERE report_type_id=NEW.report_type_id) "
+                "BEGIN SELECT RAISE(ABORT, 'CANONICAL_REPORT_TYPE_UNSUPPORTED'); END"
+            )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_identity_immutable "
+            "BEFORE UPDATE ON company_table_template BEGIN SELECT RAISE(ABORT,'TEMPLATE_IDENTITY_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_identity_delete_guard "
+            "BEFORE DELETE ON company_table_template BEGIN SELECT RAISE(ABORT,'TEMPLATE_IDENTITY_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_canonical_report_type_delete_guard "
+            "BEFORE DELETE ON canonical_report_types BEGIN SELECT RAISE(ABORT,'CANONICAL_REPORT_TYPE_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_canonical_report_type_update_guard "
+            "BEFORE UPDATE ON canonical_report_types BEGIN SELECT RAISE(ABORT,'CANONICAL_REPORT_TYPE_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_version_delete_guard "
+            "BEFORE DELETE ON company_table_template_version BEGIN SELECT RAISE(ABORT,'TEMPLATE_VERSION_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_version_immutable "
+            "BEFORE UPDATE ON company_table_template_version WHEN "
+            "OLD.template_id!=NEW.template_id OR OLD.version_number!=NEW.version_number OR "
+            "OLD.version_label!=NEW.version_label OR OLD.source_workbook_sha256!=NEW.source_workbook_sha256 OR "
+            "OLD.template_sha256!=NEW.template_sha256 OR OLD.template_schema_version!=NEW.template_schema_version OR "
+            "OLD.created_at!=NEW.created_at OR OLD.created_by!=NEW.created_by OR "
+            "OLD.supersedes_version_id IS NOT NEW.supersedes_version_id OR "
+            "(OLD.status IN ('APPROVED','RETIRED') AND (OLD.approved_at IS NOT NEW.approved_at OR OLD.approved_by IS NOT NEW.approved_by OR OLD.approval_ref IS NOT NEW.approval_ref)) OR "
+            "(OLD.status='RETIRED' AND (OLD.retired_at IS NOT NEW.retired_at OR OLD.retired_by IS NOT NEW.retired_by)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_VERSION_IMMUTABLE'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_version_lifecycle_transition "
+            "BEFORE UPDATE ON company_table_template_version WHEN NOT "
+            "((OLD.status='DRAFT' AND NEW.status IN ('APPROVED','RETIRED')) OR "
+            "(OLD.status='APPROVED' AND NEW.status='RETIRED')) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_LIFECYCLE_TRANSITION_INVALID'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_version_approval_guard "
+            "BEFORE UPDATE ON company_table_template_version WHEN OLD.status='DRAFT' AND NEW.status='APPROVED' AND NOT EXISTS ("
+            "SELECT 1 FROM canonical_approvals a JOIN company_table_template t ON t.template_id=NEW.template_id "
+            "JOIN companies c ON c.company_id=t.company_id "
+            "JOIN canonical_identity_bindings b ON b.internal_id=c.company_id AND b.identity_kind='company' AND b.is_active=1 "
+            "WHERE a.approval_ref=NEW.approval_ref "
+            "AND a.approval_kind='template' AND a.is_active=1 "
+            "AND a.external_identity=(NEW.template_id || ':' || NEW.version_label || ':' || NEW.template_sha256) "
+            "AND json_extract(a.scope_json,'$.company_id')=b.external_identity "
+            "AND json_extract(a.scope_json,'$.report_type_id')=t.report_type_id "
+            "AND json_extract(a.scope_json,'$.template_id')=NEW.template_id "
+            "AND json_extract(a.scope_json,'$.template_version')=NEW.version_label "
+            "AND lower(json_extract(a.scope_json,'$.template_sha256'))=lower(NEW.template_sha256)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_APPROVAL_INVALID'); END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER IF NOT EXISTS trg_template_supersedes_insert_guard "
+            "BEFORE INSERT ON company_table_template_version WHEN "
+            "(NOT EXISTS (SELECT 1 FROM company_table_template_version p WHERE p.template_id=NEW.template_id) AND "
+            "(NEW.version_number!=1 OR NEW.supersedes_version_id IS NOT NULL)) OR "
+            "(EXISTS (SELECT 1 FROM company_table_template_version p WHERE p.template_id=NEW.template_id) AND "
+            "(NEW.supersedes_version_id IS NULL OR NEW.version_number != (SELECT max(p.version_number)+1 FROM company_table_template_version p WHERE p.template_id=NEW.template_id))) OR "
+            "(NEW.supersedes_version_id IS NOT NULL AND NOT EXISTS "
+            "(SELECT 1 FROM company_table_template_version p WHERE p.template_version_id=NEW.supersedes_version_id "
+            "AND p.template_id=NEW.template_id AND p.status!='DRAFT' AND p.version_number<NEW.version_number)) "
+            "BEGIN SELECT RAISE(ABORT,'TEMPLATE_SUPERSESSION_INVALID'); END"
+        )
+        for operation in ("INSERT", "UPDATE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_node_parent_{operation.lower()} "
+                f"BEFORE {operation} ON template_layout_node WHEN NEW.parent_node_id IS NOT NULL AND NOT EXISTS ("
+                "SELECT 1 FROM template_layout_node p WHERE p.node_id=NEW.parent_node_id "
+                "AND p.worksheet_id=NEW.worksheet_id AND p.template_version_id=NEW.template_version_id "
+                "AND p.node_kind='TABLE' AND NEW.node_kind='SUBTABLE' "
+                "AND NEW.min_row>=p.min_row AND NEW.max_row<=p.max_row "
+                "AND NEW.min_column>=p.min_column AND NEW.max_column<=p.max_column) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_NODE_PARENT_INVALID'); END"
+            )
+        for operation in ("INSERT", "UPDATE"):
+            connection.exec_driver_sql(
+                f"CREATE TRIGGER IF NOT EXISTS trg_template_header_binding_{operation.lower()} "
+                f"BEFORE {operation} ON template_header_binding WHEN NEW.binding_mode='INHERIT' AND (NOT EXISTS ("
+                "SELECT 1 FROM template_layout_node n JOIN template_layout_node p "
+                "ON p.node_id=n.parent_node_id WHERE n.node_id=NEW.node_id "
+                "AND n.node_kind='SUBTABLE' AND p.node_kind='TABLE' "
+                "AND NEW.source_node_id=p.node_id) OR "
+                "EXISTS (SELECT 1 FROM template_node_range r WHERE r.node_id=NEW.node_id AND r.range_role='HEADER') OR "
+                "EXISTS (SELECT 1 FROM template_column_slot c WHERE c.node_id=NEW.node_id)) "
+                "BEGIN SELECT RAISE(ABORT,'TEMPLATE_HEADER_INHERITANCE_INVALID'); END"
+            )
+        for table, condition in (
+            ("template_node_range", "NEW.range_role='HEADER'"),
+            ("template_column_slot", "1=1"),
+        ):
+            for operation in ("INSERT", "UPDATE"):
+                connection.exec_driver_sql(
+                    f"CREATE TRIGGER IF NOT EXISTS trg_{table}_no_local_inherited_{operation.lower()} "
+                    f"BEFORE {operation} ON {table} WHEN {condition} AND EXISTS ("
+                    "SELECT 1 FROM template_header_binding b WHERE b.node_id=NEW.node_id "
+                    "AND b.binding_mode='INHERIT') "
+                    "BEGIN SELECT RAISE(ABORT,'TEMPLATE_HEADER_INHERITANCE_INVALID'); END"
+                )
+        for table, lookup in (
+            ("template_worksheet", "SELECT 1 FROM company_table_template_version v WHERE v.template_version_id=NEW.template_version_id AND v.status!='DRAFT'"),
+            ("template_layout_node", "SELECT 1 FROM company_table_template_version v WHERE v.template_version_id=NEW.template_version_id AND v.status!='DRAFT'"),
+            ("template_node_range", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+            ("template_header_binding", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+            ("template_header_cell", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+            ("template_column_slot", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+            ("template_extraction_span", "SELECT 1 FROM template_layout_node n JOIN company_table_template_version v ON v.template_version_id=n.template_version_id WHERE n.node_id=NEW.node_id AND v.status!='DRAFT'"),
+        ):
+            for operation in ("INSERT", "UPDATE", "DELETE"):
+                ref = "OLD" if operation == "DELETE" else "NEW"
+                predicate = lookup.replace("NEW.", f"{ref}.")
+                when = f"EXISTS ({predicate})"
+                if operation == "UPDATE":
+                    when += f" OR EXISTS ({lookup.replace('NEW.', 'OLD.')})"
+                connection.exec_driver_sql(
+                    f"CREATE TRIGGER IF NOT EXISTS trg_{table}_draft_only_{operation.lower()} "
+                    f"BEFORE {operation} ON {table} WHEN {when} "
+                    f"BEGIN SELECT RAISE(ABORT,'TEMPLATE_LAYOUT_IMMUTABLE'); END"
+                )
+
+
+def _apply_canonical_value_conversion_policy_connection(connection: Connection) -> None:
+    """CHANGE-016: persist the exact normalization policy used for each fact.
+
+    Existing canonical rows are intentionally left NULL: their stored values
+    cannot safely be inferred or rewritten. The Canonical Forecast reader
+    rejects those rows until they are explicitly re-ingested under this policy.
+    """
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("Migration 16 currently supports SQLite only.")
+    required = {"canonical_financial_facts", "financial_metrics"}
+    tables = set(inspect(connection).get_table_names())
+    if not required.issubset(tables):
+        raise RuntimeError("CANONICAL_VALUE_CONVERSION_SCHEMA_INCOMPLETE")
+    _add_column_if_missing_on_connection(
+        connection, "canonical_financial_facts", "value_conversion_policy",
+        "VARCHAR(60)",
+    )
+    # Preserve historical NULL markers, but prevent any new or updated fact
+    # from entering storage without a policy consistent with its Metric type.
+    monetary = "BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1"
+    non_monetary = "BANK_NON_MONETARY_NO_SCALE_V1"
+    non_monetary_types = "'PER_SHARE_IRR','PERCENTAGE','SHARES','SHARE_COUNT','COUNT','TRADE_COUNT'"
+    if True:
+        for operation in ("INSERT", "UPDATE"):
+            trigger = f"trg_canonical_fact_conversion_policy_{operation.lower()}"
+            connection.exec_driver_sql(
+                f'CREATE TRIGGER IF NOT EXISTS "{trigger}" BEFORE {operation} '
+                "ON canonical_financial_facts WHEN NOT EXISTS ("
+                "SELECT 1 FROM financial_metrics m WHERE m.metric_id=NEW.metric_id AND ("
+                f"(m.value_type='CURRENCY_IRR' AND NEW.value_conversion_policy='{monetary}') OR "
+                f"(m.value_type IN ({non_monetary_types}) AND NEW.value_conversion_policy='{non_monetary}'))"
+                ") BEGIN SELECT RAISE(ABORT, 'CANONICAL_VALUE_CONVERSION_POLICY_INVALID'); END"
+            )
+
+
 def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
     """Atomically apply one connection-native migration and record its ledger row."""
     if migration.apply_connection is None:
@@ -1882,14 +2313,14 @@ def _migration_list() -> Iterable[Migration]:
         Migration(6, "fx_rates_jalali_components", apply_connection=_apply_fx_rates_jalali_components_connection),
         Migration(7, "forecast_version_repository", apply_connection=_apply_forecast_version_repository_connection),
         Migration(8, "remove_forecast_output_persistence", apply_connection=_apply_remove_forecast_output_persistence_connection),
-        Migration(9, "canonical_jalali_excel_writer", _apply_canonical_jalali_excel_schema),
-        Migration(10, "market_fx_approval_scope_schema", _apply_market_fx_approval_scope_schema),
+        Migration(9, "canonical_jalali_excel_writer", apply_connection=_apply_canonical_jalali_excel_schema_connection),
+        Migration(10, "market_fx_approval_scope_schema", apply_connection=_apply_market_fx_approval_scope_schema_connection),
         Migration(11, "canonical_share_history", apply_connection=_apply_canonical_share_history_connection),
-        Migration(12, "valid_jalali_and_derived_input_guards", _apply_valid_jalali_and_derived_input_guards),
-        Migration(13, "company_report_template_catalog", _apply_company_report_template_catalog),
+        Migration(12, "valid_jalali_and_derived_input_guards", apply_connection=_apply_valid_jalali_and_derived_input_guards_connection),
+        Migration(13, "company_report_template_catalog", apply_connection=_apply_company_report_template_catalog_connection),
         Migration(14, "template_catalog_guard_hardening", apply_connection=_apply_template_catalog_guard_hardening_connection),
         Migration(15, "template_catalog_mutation_hardening", apply_connection=_apply_template_catalog_mutation_hardening_connection),
-        Migration(16, "canonical_value_conversion_policy", _apply_canonical_value_conversion_policy),
+        Migration(16, "canonical_value_conversion_policy", apply_connection=_apply_canonical_value_conversion_policy_connection),
         Migration(17, "shared_bank_template_scope", _apply_shared_bank_template_scope),
         Migration(18, "forecast_output_persistence_removed_final", _apply_remove_forecast_output_persistence_final),
         Migration(19, "nullable_check_integrity_guards", _apply_nullable_integrity_guards),
@@ -1899,14 +2330,14 @@ def _migration_list() -> Iterable[Migration]:
 def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
     """Forward-only continuation for databases whose historical v9 was source metadata."""
     return (
-        Migration(10, "canonical_jalali_excel_writer_after_legacy_v9", _apply_canonical_jalali_excel_schema),
-        Migration(11, "market_fx_approval_scope_schema_after_legacy_v9", _apply_market_fx_approval_scope_schema),
+        Migration(10, "canonical_jalali_excel_writer_after_legacy_v9", apply_connection=_apply_canonical_jalali_excel_schema_connection),
+        Migration(11, "market_fx_approval_scope_schema_after_legacy_v9", apply_connection=_apply_market_fx_approval_scope_schema_connection),
         Migration(12, "canonical_share_history_after_legacy_v9", apply_connection=_apply_canonical_share_history_connection),
-        Migration(13, "valid_jalali_and_derived_input_guards_after_legacy_v9", _apply_valid_jalali_and_derived_input_guards),
-        Migration(14, "company_report_template_catalog_after_legacy_v9", _apply_company_report_template_catalog),
+        Migration(13, "valid_jalali_and_derived_input_guards_after_legacy_v9", apply_connection=_apply_valid_jalali_and_derived_input_guards_connection),
+        Migration(14, "company_report_template_catalog_after_legacy_v9", apply_connection=_apply_company_report_template_catalog_connection),
         Migration(15, "template_catalog_guard_hardening_after_legacy_v9", apply_connection=_apply_template_catalog_guard_hardening_connection),
         Migration(16, "template_catalog_mutation_hardening_after_legacy_v9", apply_connection=_apply_template_catalog_mutation_hardening_connection),
-        Migration(17, "canonical_value_conversion_policy_after_legacy_v9", _apply_canonical_value_conversion_policy),
+        Migration(17, "canonical_value_conversion_policy_after_legacy_v9", apply_connection=_apply_canonical_value_conversion_policy_connection),
         Migration(18, "shared_bank_template_scope_after_legacy_v9", _apply_shared_bank_template_scope),
         Migration(19, "forecast_output_persistence_removed_final_after_legacy_v9", _apply_remove_forecast_output_persistence_final),
         Migration(20, "nullable_check_integrity_guards_after_legacy_v9", _apply_nullable_integrity_guards),
