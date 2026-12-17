@@ -225,3 +225,12 @@ The seed prerequisite guard now validates not only the presence of the three exp
 The first entity segment of the ORM ↔ DDL ↔ lineage crosswalk is now recorded in `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`. It reconciles the Company and Industry model columns, nullability, PK/FK semantics, unique indexes, the seven-code seed policy, migration-owned seed-history triggers, and both registered terminal paths (clean v21 / historical-v9 v22). The earlier Package A endpoint references to v19/v20 are historical and superseded.
 
 Current findings: Company ticker and non-null codal-symbol unique indexes are aligned between ORM and migration source; Industry approved-code membership remains application-seed enforced rather than a SQL CHECK/FK; history immutability/monotonicity is installed only by the terminal migrations; historical-v9 relies on its pre-existing baseline for Company/Industry tables and FKs. This is source-only evidence, not installed-schema proof. Task 001 remains PARTIAL; remaining entities, compiled metadata comparison, full installed-schema evidence and owner verification remain open. No tests or migrations were executed.
+
+
+## Task 001 current-source crosswalk addendum — FinancialPeriod / Report / ReportVersion (2026-12-17)
+
+The second entity segment is recorded in `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`. It reconciles FinancialPeriod CHECK/UNIQUE/FK declarations, Report identity and correction fields, ReportVersion composite version identity, supersedes self-FK, and the partial one-current-version index.
+
+Key lineage distinction: clean Migration 1 creates these tables from Base metadata and Migration 4 performs a duplicate-current preflight plus idempotent partial unique-index creation. Historical-v9 continuation assumes the three tables already exist and has no corresponding Migration 4; its installed index/FK state remains owner evidence. The partial index guarantees at most one current version, not at least one. ORM defaults are client-side only; no server defaults are claimed. Model constraints do not validate fiscal_quarter range, positive months_length, version monotonicity or supersedes cycles.
+
+This completes the second Task 001 entity segment only. Task 001 remains PARTIAL; remaining entities, compiled metadata comparison and installed-schema evidence remain open. No code, tests, migrations or database were changed or executed.
