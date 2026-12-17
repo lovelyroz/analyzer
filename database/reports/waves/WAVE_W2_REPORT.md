@@ -191,3 +191,8 @@ Expanded `src/tests/test_industry_seed.py` for persisted version/fingerprint, id
 ## Seed-history continuity guard — 2026-12-17
 
 The seed preflight now also requires persisted versions to form a contiguous sequence starting at 1; a missing predecessor raises `INDUSTRY_CATALOG_SEED_HISTORY_GAP`. This complements the DB-ahead-of-code, exact current-version fingerprint, immutable UPDATE/DELETE and monotonic INSERT guards. Added a disposable SQLite regression test for a version-2-only ledger. Owner verification remains pending; W2/Task 003 statuses are unchanged.
+
+
+## Approved Industry-code boundary — 2026-12-17
+
+The seed now also rejects any pre-existing Industry code outside the approved seven-code V1 catalog with `INDUSTRY_CATALOG_SEED_UNAPPROVED_CODE`; it does not delete or silently absorb unapproved rows. Added a disposable SQLite test confirming no partial Industry, Metric or history writes on this condition. This is fail-closed behavior; disposition of any such pre-existing row remains an owner decision.
