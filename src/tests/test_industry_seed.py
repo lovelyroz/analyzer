@@ -144,3 +144,20 @@ def test_seed_history_rejects_non_monotonic_version_insert():
                 "VALUES (1,'INDUSTRY','" + "1" * 64 + "',CURRENT_TIMESTAMP)"
             )
     engine.dispose()
+
+
+def test_seed_rejects_non_contiguous_persisted_history(monkeypatch):
+    engine, session_factory = _session_factory()
+    monkeypatch.setattr(seed_data, "INDUSTRY_CATALOG_SEED_VERSION", 2)
+    with session_factory() as session:
+        session.add(seed_data.IndustryCatalogSeedHistory(
+            seed_version=2,
+            catalog_name="INDUSTRY",
+            definition_sha256=seed_data._industry_seed_definition_sha256(),
+        ))
+        session.commit()
+    monkeypatch.setattr(seed_data, "SessionLocal", session_factory)
+
+    with pytest.raises(RuntimeError, match="INDUSTRY_CATALOG_SEED_HISTORY_GAP"):
+        seed_data.seed_initial_data()
+    engine.dispose()
