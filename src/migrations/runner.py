@@ -2472,7 +2472,15 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
             sequence_value = connection.exec_driver_sql(
                 "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
             ).scalar_one_or_none()
-        snapshots[table] = (row[0], objects, sequence_value)
+        original_columns = tuple(
+            column["name"] for column in inspector.get_columns(table)
+        )
+        original_count = connection.exec_driver_sql(
+            f'SELECT COUNT(*) FROM "{table}"'
+        ).scalar_one()
+        snapshots[table] = (
+            row[0], objects, sequence_value, original_columns, original_count
+        )
 
     views = {}
     for name in inspect(connection).get_view_names():
@@ -2496,7 +2504,7 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
     for table in ("financial_metrics", "normalized_financial_facts"):
         if not missing[table]:
             continue
-        create_sql, objects, sequence_value = snapshots[table]
+        create_sql, objects, sequence_value, original_columns, original_count = snapshots[table]
         temp = "__db_mig_003_" + table + "_new"
         if connection.exec_driver_sql("SELECT 1 FROM sqlite_master WHERE name=?", (temp,)).first():
             raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_TEMP_OBJECT_EXISTS: {temp}")
@@ -2533,6 +2541,25 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
         connection.exec_driver_sql(f'ALTER TABLE "{temp}" RENAME TO "{table}"')
         for _kind, _name, ddl in objects:
             connection.exec_driver_sql(ddl)
+        rebuilt_columns = tuple(
+            column["name"] for column in inspect(connection).get_columns(table)
+        )
+        rebuilt_count = connection.exec_driver_sql(
+            f'SELECT COUNT(*) FROM "{table}"'
+        ).scalar_one()
+        if rebuilt_columns != original_columns or rebuilt_count != original_count:
+            raise RuntimeError(
+                f"MIGRATION_20_FK_RETROFIT_PRESERVATION_CHECK_FAILED: {table}"
+            )
+        restored_objects = connection.exec_driver_sql(
+            "SELECT type,name,sql FROM sqlite_master WHERE tbl_name=? "
+            "AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name",
+            (table,),
+        ).all()
+        if restored_objects != objects:
+            raise RuntimeError(
+                f"MIGRATION_20_FK_RETROFIT_OBJECT_PRESERVATION_FAILED: {table}"
+            )
         if sequence_value is not None and has_sequence:
             current_sequence = connection.exec_driver_sql(
                 "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
