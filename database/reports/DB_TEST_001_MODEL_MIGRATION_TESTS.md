@@ -107,7 +107,7 @@ The original §9.39 narrative is the Task's scope authority. To make closure aud
 |---|---|---|
 | Model constraints: Company/Industry required fields, FK and uniqueness; FinancialPeriod Gregorian dates/type/identity; ReportVersion version/current uniqueness; FinancialMetric enum checks; MappingDecision enum/confidence checks; NormalizedFinancialFact identity/quality; DerivedFinancialFactInput XOR and source uniqueness | src/tests/test_task017_model_constraints.py | Implemented in test source |
 | Migration Runner: empty upgrade, idempotent repeat, exact ledger entries, recognized legacy-baseline row preservation, Migration 4 duplicate-current fail-closed behavior, failed migration not recorded | src/tests/test_task017_model_constraints.py and src/tests/test_canonical_writer.py | Implemented in test source |
-| Supported lineage coverage | Clean v1–v19 and historical-v9 v1–v20 complete disposable fixtures; exact contiguous history assertions | Implemented in test source |
+| Supported lineage coverage | Clean v1–v20 and historical-v9 v1–v21 complete disposable fixtures; exact contiguous history assertions | Implemented in test source |
 | Jalali period semantics | Direct SQL INSERT/UPDATE guards on canonical_financial_periods; leap Esfand 30 accepted, non-leap Esfand 30 and invalid month/day rejected; legacy FinancialPeriod explicitly remains Gregorian SQL Date | Implemented in test source |
 | Nullable composite uniqueness | Migration 12 partial unique indexes for each nullable source column; XOR preserved; duplicate attempts from independent SQLite connections rejected | Implemented in test source |
 | Owner verification | Consolidated W1 command, including both Task 017 modules and adjacent integrity/lineage suites | Pending current owner run |
@@ -120,11 +120,11 @@ The original §9.39 narrative is the Task's scope authority. To make closure aud
 - SQLite uniqueness enforcement is database-level and applies across connections. The two-connection regression is the required contract proof; a performance/stress benchmark is not implied.
 - No Jalali contract is added to legacy FinancialPeriod, whose SQL type is Gregorian Date. Jalali-native date identity belongs to CanonicalFinancialPeriod.
 
-The earlier notes that Task 017 still lacked Jalali guards and nullable-source uniqueness are superseded by the migration-aware test coverage described above. The only remaining Task 017 gate is the current consolidated owner run and its exact revision/result record. No extra production-database test or separate incremental command is requested.
+The earlier notes that Task 017 still lacked Jalali guards and nullable-source uniqueness are superseded by the migration-aware test coverage described above. The owner reported 191 passed / 0 failed on 2026-12-17. That run predates F-01's later source and lineage-test changes; the post-implementation consolidated run remains pending. No extra production-database test or separate incremental command is requested.
 
 ### Historical-v9 recovery regression — corrected test owner result
 
-The previous test expected the clean-lineage Migration 10 preflight while supplying the historical-v9 marker. Source inspection confirmed this is not the correct behavior: the historical-v9 lineage must continue through its dedicated recovery migrations. The test was corrected to assert successful completion through v20, exact contiguous ledger history, the historical v9 marker and creation of the canonical/Market/FX tables.
+The previous test expected the clean-lineage Migration 10 preflight while supplying the historical-v9 marker. Source inspection confirmed this is not the correct behavior: the historical-v9 lineage must continue through its dedicated recovery migrations. The test was corrected to assert successful completion through v21, exact contiguous ledger history, the historical v9 marker and creation of the canonical/Market/FX tables.
 
 - Test source commit: 8d7f191e0fca20a4b8472ca6e13be630548552ec.
 - Owner ran only the corrected test: 1 passed in 1.39s.
