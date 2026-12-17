@@ -2538,11 +2538,15 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
                 "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
             ).scalar_one_or_none()
             preserved_sequence = max(int(sequence_value), int(current_sequence or 0))
-            connection.exec_driver_sql(
-                "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?) "
-                "ON CONFLICT(name) DO UPDATE SET seq=excluded.seq",
-                (table, preserved_sequence),
+            updated_sequence = connection.exec_driver_sql(
+                "UPDATE sqlite_sequence SET seq=? WHERE name=?",
+                (preserved_sequence, table),
             )
+            if updated_sequence.rowcount == 0:
+                connection.exec_driver_sql(
+                    "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)",
+                    (table, preserved_sequence),
+                )
 
     violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
     if violations:
