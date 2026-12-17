@@ -29,7 +29,7 @@
 - [x] Reconciled current Task013 F-02 six-case direct-SQL matrix, F-03 defaults parity and F-04 Jalali tests across the supported schema fixtures.
 - [x] Obtain owner-run result for the expanded Task 001 parity/lineage matrix: W2 Part 1 passed **116 tests, 0 failed** across six schema/lineage/architecture modules (2026-12-15), including all four parity/lineage overlap modules. Historical result remains scoped to its exact six-module revision.
 - [x] Correct Package A's stale migration endpoints using current runner source: clean v1–v20; historical-v9 v1–v21 (continuation v10–v21). See DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md.
-- [ ] Owner-run updated W2 Part 1 (seven modules) after Sync; prior 116-pass result does not include the new Industry seed test.
+- [ ] Owner-run updated W2 Part 1 (eight modules) after Sync; prior 116-pass result does not include the new Industry seed test.
 - [ ] Complete exhaustive FK/unique/check/index inventory and exact ORM ↔ DDL crosswalk for both lineages.
 - [ ] Complete read/write/import/caller/downstream inventory, including remaining FX and dynamic references.
 - [ ] Obtain owner-supplied read-only installed-schema evidence for each relevant environment.
@@ -55,7 +55,7 @@
 - [x] Corrected the symbol-index crosswalk: Migration 9 already creates uq_company_ticker and partial uq_company_codal_symbol after duplicate preflight; ORM metadata declarations were missing and are now aligned in src/models/entity.py, with a regression assertion added to test_stage1_database_architecture.py. Owner test verification is pending.
 - [x] Hardened Industry seed behavior: code-level seed version constant, idempotent insert of missing approved rows, preflight drift rejection, and rollback/re-raise on failure. Added disposable SQLite regression module src/tests/test_industry_seed.py.
 - [x] Implement persistent Industry seed-version history and terminal forward-only migrations in both lineages (clean v21 / historical-v9 v22), including SHA-256 definition fingerprint and SQLite append-only triggers. Owner verification remains pending.
-- [ ] Owner-run W2 Part 1 after Sync for test_industry_seed.py and Company symbol metadata parity.
+- [ ] Owner-run updated W2 Part 1 after Sync for seed-history migration/immutability and Company symbol metadata parity.
 - [ ] Inventory all readers/writers, API/DTO paths and catalog lifecycle.
 - [x] Record W2 regression evidence: Part 2 passed 84 tests across Company onboarding, fiscal-calendar and canonical-writer modules; this is historical evidence for the prior revision and does not verify the newly added metadata assertion.
 - [ ] Owner-run W2 Part 1 verification after Sync for the new Company symbol metadata parity assertion.
