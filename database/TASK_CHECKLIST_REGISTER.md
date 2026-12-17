@@ -765,3 +765,12 @@ No operational database, migration, SQL or data mutation occurred.
 - [x] **W5 CLOSED / RECONCILED.** Tasks 007/022/023 remain PARTIAL; Wave acceptance NOT BASELINED.
 
 No candidate JSON, workbook, code, schema, migration or database was modified.
+
+## W1 final cross-wave reconciliation — 2026-12-17
+
+- [x] Reconfirmed W1 CLOSED / RECONCILED with owner result **179 passed in 3092.75s**.
+- [x] Reconciled later W2/W3/W4 overlapping regression evidence without reopening W1 or requesting duplicate tests.
+- [x] Preserved Task 013 AC1 owner decision and Task 017 Jalali/schema/concurrency/production limitations as PARTIAL.
+- [x] W1 checklists remain Discovery 7/7, Delivery 6/6, Reconcile 6/6; acceptance NOT BASELINED.
+
+No formal Task status or AC changed; no operational DB or migration was accessed.
