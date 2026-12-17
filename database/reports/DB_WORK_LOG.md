@@ -1920,3 +1920,12 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - No migration, operational DB or existing data changed; only the isolated test source was updated.
 - Owner must run after Sync: pytest src/tests/test_task017_model_constraints.py -q. Until the result is received, the new coverage is UNVERIFIED and Task 017 remains PARTIAL.
 - Legacy FinancialPeriod remains Gregorian SQL Date; Jalali-native behavior is tested on CanonicalFinancialPeriod, avoiding a semantic conflation.
+
+
+## DB-WL-120 — W2–W5 premature Wave-closure correction (2026-12-17)
+
+- Reconciled the current status corrections in all four detailed Wave reports against the Master Packet, checklist register and rolling Work Log.
+- Found that older administrative reconciliation entries in the Master Packet/checklist/Work Log still described W2–W5 as CLOSED even though the member Tasks remained PARTIAL and the detailed Wave reports explicitly superseded those closures.
+- Added Master Packet §9.258 as the current status authority and appended a checklist correction. **W2, W3, W4 and W5 are OPEN** until every member Task reaches its authoritative Outcome/Acceptance Criteria or receives a formally approved scope disposition.
+- No member Task status changed. Existing owner-reported test evidence is preserved; no duplicate test run is requested solely for this documentation correction. Wave acceptance remains NOT BASELINED where formal AC denominators are incomplete.
+- Documentation-only change. No source code, tests, workbook, candidate JSON, ORM, schema, migration, operational database or data was changed or accessed. No pytest was run.
