@@ -869,3 +869,12 @@ Fourth segment completed in static source documentation: canonical approvals, id
 
 - [x] Add disposable clean-v21 versus historical-v9-v22 SQLite constraint inventory comparison covering defaults, CHECK/UNIQUE, indexes, PK/FK, triggers and views; owner-run verification pending.
 - [ ] Compare normalized physical constraint inventory directly against compiled ORM declarations and document each intentional migration-owned difference; retain G-07 PARTIAL until reconciled.
+
+## 2026-12-18 — W2 owner test remediation
+
+- [x] Review owner-provided temp.md failures.
+- [x] Correct Migration-2 test expectation: baseline seed-history table exists before Migration 21; guard triggers are the Migration-21 delta.
+- [x] Correct Migration-9 duplicate fixture to use distinct globally unique tickers with duplicate CODAL symbols.
+- [x] Correct Task001 clean/historical-v9 parity to explicitly allow only the two documented historical-v9 raw_financial_facts source metadata columns.
+- [ ] Owner rerun of the three corrected test modules pending.
+- Status unchanged: Task001 PARTIAL; W2 OPEN. No operational database operation performed.
