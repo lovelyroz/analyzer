@@ -753,3 +753,15 @@ No schema, migration or data mutation was authorized or performed.
 - [ ] No implementation begins until owner decisions/evidence and formal baseline authority are supplied.
 
 No operational database, migration, SQL or data mutation occurred.
+
+## W5 final reconciliation — 2026-12-17
+
+- [x] Owner-approved shared BANK periodic template scope and million-Rial monetary unit recorded; non-monetary units remain distinct.
+- [x] Monthly activity and periodic financial statement standards kept separate.
+- [x] All 11 W5 regression modules mapped to successful owner-run W2/W3 partitions; no duplicate rerun required.
+- [x] 18/7 monthly Metric/Dimension candidates and 459-cell periodic candidate reconciled without fabricating canonical IDs or bypassing approval.
+- [x] D211 correction and nine temporal resolutions explicitly remain report-only; machine-readable candidate JSON unchanged.
+- [x] Independent 3/9/12-month samples, Restatement Bridge, supplementary/multi-level scope, Comprehensive Income defect and Postbank identity remain owner evidence gates.
+- [x] **W5 CLOSED / RECONCILED.** Tasks 007/022/023 remain PARTIAL; Wave acceptance NOT BASELINED.
+
+No candidate JSON, workbook, code, schema, migration or database was modified.
