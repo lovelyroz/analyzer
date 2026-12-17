@@ -1,7 +1,10 @@
 # scripts/seed_data.py
-from src.core.database import SessionLocal
 import hashlib
 import json
+
+from sqlalchemy import inspect, text
+
+from src.core.database import SessionLocal
 
 from src.models.entity import Industry, IndustryCatalogSeedHistory
 from src.models.normalized import FinancialMetric
@@ -47,6 +50,25 @@ def _industry_seed_definition_sha256() -> str:
         separators=(",", ":"),
     ).encode("utf-8")
     return hashlib.sha256(payload).hexdigest()
+
+
+def _require_industry_seed_history_migration(db) -> None:
+    """Refuse seed execution until the registered migration installed its guards."""
+    bind = db.get_bind()
+    if not inspect(bind).has_table("industry_catalog_seed_history"):
+        raise RuntimeError("INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED")
+
+    required_triggers = {
+        "trg_industry_catalog_seed_history_no_update",
+        "trg_industry_catalog_seed_history_no_delete",
+        "trg_industry_catalog_seed_history_monotonic_insert",
+    }
+    installed_triggers = set(db.execute(text(
+        "SELECT name FROM sqlite_master WHERE type='trigger' "
+        "AND name LIKE 'trg_industry_catalog_seed_history_%'"
+    )).scalars())
+    if installed_triggers != required_triggers:
+        raise RuntimeError("INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED")
 
 
 def _validate_industry_seed_history(db) -> bool:
@@ -121,6 +143,7 @@ def seed_initial_data():
     db = SessionLocal()
     try:
         # Validate the complete locked catalog before inserting any seed rows.
+        _require_industry_seed_history_migration(db)
         version_recorded = _validate_industry_seed_history(db)
         _seed_locked_industries(db)
         if not version_recorded:
