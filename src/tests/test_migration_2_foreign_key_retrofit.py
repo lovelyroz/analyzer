@@ -15,7 +15,7 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
     engine = create_engine(f"sqlite:///{tmp_path / 'fk_retrofit.sqlite'}")
     with engine.begin() as connection:
         connection.exec_driver_sql(
-            "CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY, "
+            "CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY AUTOINCREMENT, "
             "metric_code TEXT NOT NULL, parent_metric_id INTEGER, extension_note TEXT)"
         )
         connection.exec_driver_sql(
@@ -25,7 +25,7 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
             "CREATE TABLE mapping_decisions (mapping_decision_id INTEGER PRIMARY KEY)"
         )
         connection.exec_driver_sql(
-            "CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY, "
+            "CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY AUTOINCREMENT, "
             "raw_fact_id INTEGER, mapping_decision_id INTEGER, extension_note TEXT)"
         )
         connection.exec_driver_sql(
@@ -52,6 +52,12 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
         connection.exec_driver_sql("INSERT INTO mapping_decisions VALUES (30)")
         connection.exec_driver_sql(
             "INSERT INTO normalized_financial_facts VALUES (40,20,30,'keep-fact')"
+        )
+        connection.exec_driver_sql(
+            "UPDATE sqlite_sequence SET seq=500 WHERE name='financial_metrics'"
+        )
+        connection.exec_driver_sql(
+            "UPDATE sqlite_sequence SET seq=600 WHERE name='normalized_financial_facts'"
         )
 
     with engine.connect() as connection:
@@ -96,6 +102,11 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
             )
         })
         assert connection.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+        sequences = dict(connection.exec_driver_sql(
+            "SELECT name,seq FROM sqlite_sequence WHERE name IN "
+            "('financial_metrics','normalized_financial_facts')"
+        ).all())
+        assert sequences == {"financial_metrics": 500, "normalized_financial_facts": 600}
         assert any(
             row["from"] == "parent_metric_id"
             and row["table"] == "financial_metrics"
@@ -205,3 +216,41 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         assert [row[0] for row in ledger] == list(range(1, 22))
     assert MigrationRunner(legacy_engine).upgrade() == 21
     legacy_engine.dispose()
+
+
+
+def test_retrofit_rejects_unresolvable_view_before_rebuild(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'bad_view.sqlite'}")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY, parent_metric_id INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE raw_financial_facts (raw_fact_id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE mapping_decisions (mapping_decision_id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY, "
+            "raw_fact_id INTEGER, mapping_decision_id INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE VIEW broken_dependency AS SELECT * FROM absent_dependency_table"
+        )
+    with engine.connect() as connection:
+        raw = connection.connection.driver_connection
+        raw.execute("PRAGMA foreign_keys=OFF")
+        transaction = connection.begin()
+        with pytest.raises(RuntimeError, match="MIGRATION_20_FK_RETROFIT_VIEW_UNRESOLVABLE"):
+            migration_runner._apply_migration_2_foreign_key_retrofit_connection(connection)
+        transaction.rollback()
+        raw.execute("PRAGMA foreign_keys=ON")
+        assert "financial_metrics" in inspect(connection).get_table_names()
+        assert connection.exec_driver_sql(
+            "SELECT 1 FROM sqlite_master WHERE name LIKE '__db_mig_003_%'"
+        ).first() is None
+        assert connection.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='view' AND name='broken_dependency'"
+        ).scalar_one() == "broken_dependency"
+    engine.dispose()
