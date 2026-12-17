@@ -185,7 +185,10 @@ def test_normalized_identity_and_quality_status_constraints(db):
             quality_status="UNKNOWN"))
 
 
-def test_derived_input_xor_is_enforced_but_sqlite_null_unique_gap_is_visible(db):
+def test_derived_input_xor_and_nullable_source_uniqueness_are_enforced(db):
+    # The migration's two partial unique indexes close SQLite's NULL-distinct
+    # composite UNIQUE gap for each mutually exclusive source column.
+    migration_runner._apply_valid_jalali_and_derived_input_guards(db)
     with Session(db) as s:
         *_, raw, derived = _base_rows(s)
         normalized = NormalizedFinancialFact(company_id=raw.company_id, period_id=raw.period_id,
@@ -199,12 +202,45 @@ def test_derived_input_xor_is_enforced_but_sqlite_null_unique_gap_is_visible(db)
         derived_id, normalized_id = derived.derived_fact_id, normalized.fact_id
         _rejected(s, DerivedFinancialFactInput(derived_fact_id=derived_id,
             input_role="SOURCE"))
-        # SQLite UNIQUE treats NULLs as distinct, so the declared composite unique
-        # constraint does not reject an otherwise identical normalized-input row.
-        s.add(DerivedFinancialFactInput(derived_fact_id=derived_id,
+        _rejected(s, DerivedFinancialFactInput(derived_fact_id=derived_id,
             normalized_fact_id=normalized_id, input_role="SOURCE"))
-        s.flush()
-        assert s.query(DerivedFinancialFactInput).count() == 2
+        assert s.query(DerivedFinancialFactInput).count() == 1
+
+
+def test_canonical_financial_period_migration_guards_real_jalali_dates_on_insert_and_update(db):
+    migration_runner._apply_valid_jalali_and_derived_input_guards(db)
+    with Session(db) as session:
+        _industry, company, *_ = _base_rows(session)
+        session.commit()
+        company_id = company.company_id
+
+    # 1403 is a leap year: Esfand 30 is a valid instant.
+    with db.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO canonical_financial_periods "
+            "(company_id, temporal_type, start_year, start_month, start_day, "
+            "end_year, end_month, end_day, months_length) "
+            "VALUES (:company, 'INSTANT', 1403, 12, 30, 1403, 12, 30, 0)"
+        ), {"company": company_id})
+
+    # 1402 is not a leap year: Esfand 30 must fail on INSERT and UPDATE.
+    with pytest.raises(IntegrityError):
+        with db.begin() as connection:
+            connection.execute(text(
+                "INSERT INTO canonical_financial_periods "
+                "(company_id, temporal_type, start_year, start_month, start_day, "
+                "end_year, end_month, end_day, months_length) "
+                "VALUES (:company, 'INSTANT', 1402, 12, 30, 1402, 12, 30, 0)"
+            ), {"company": company_id})
+
+    with pytest.raises(IntegrityError):
+        with db.begin() as connection:
+            connection.execute(text(
+                "UPDATE canonical_financial_periods SET "
+                "start_year=1402, start_month=12, start_day=30, "
+                "end_year=1402, end_month=12, end_day=30 "
+                "WHERE company_id=:company AND start_year=1403"
+            ), {"company": company_id})
 
 
 def test_runner_empty_upgrade_repeated_upgrade_and_single_history_entries(tmp_path):
