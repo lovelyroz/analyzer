@@ -7917,3 +7917,19 @@ Task dispositions remain:
 - **027 PARTIAL:** current Excel/CSV orchestration and synthetic writer/readback path are covered by source and owner-run tests; representative real workbook/revision identity and owner-run acceptance through the supported ingestion path remain unproven. The Parsian reference template is not treated as a successful production-ingestion run.
 
 All W2 Discovery, Delivery and Reconcile checklists are complete (6/6, 5/5, 6/6), and owner test verification is complete. **W2 CLOSED / RECONCILED** as a delivery/evidence workstream; Tasks 001/003/027 remain PARTIAL under their broader original Outcomes. Wave acceptance remains NOT BASELINED because the authoritative numbered AC denominator is incomplete. No schema, migration or data mutation was authorized or performed.
+
+## §9.247 — W3 final owner-test and source-audit reconciliation (2026-12-17)
+
+Owner-run W3 verification is complete: the three non-overlapping partitions produced **104 + 93 + 385 = 582 passed, zero failures across 18 distinct modules**. The tested local revision SHA was not supplied; no revision attribution is inferred.
+
+The current-source crosswalk and documentation delivery for Tasks 002, 004, 008 and 010 is complete. The final Wave reconcile item is resolved administratively as **NOT BASELINED** rather than assigning a percentage: the Master Packet lacks a complete numbered Task AC denominator; DB-DES-003 §12 and DB-DES-005 §11 remain linked contract criteria and are not promoted to formal Task-level baselines without owner confirmation.
+
+Owner-only residuals remain:
+- Tasks 002/008: choose prospective-only fiscal-calendar changes or effective-dated history; provide actual approved calendar rows and an approved multi-period workbook/revision with redacted temporal groups.
+- Task 004: provide sanitized Report/ReportVersion identity, publication, audit/restatement/UNKNOWN, correction, replay and supersession evidence.
+- Task 010: choose the manual ShareHistory boundary (manual audited action vs Ingestion Unit) and identify the actual CorporateAction writer/caller and batch/transaction boundary, or explicitly confirm no active path exists.
+- Baseline authority: provide an authoritative AC source or approve a clarification for Tasks 002/004; explicitly approve or decline promotion of DB-DES-003 §12 and DB-DES-005 §11 as formal baselines for Tasks 008/010.
+
+The 582-test run is regression evidence only. It does not prove installed-schema state, approved production workbook semantics, real ReportVersion identity, external caller reachability, actual feed concurrency or production PIT behavior. No operational database, migration, SQL, ORM transaction or data was accessed or changed.
+
+**Wave disposition: W3 CLOSED / RECONCILED** as a source-audit/delivery workstream. Tasks 002/004/008/010 remain PARTIAL under their original Outcomes. Implementation remains gated by the listed owner decisions/evidence and baseline authority. Wave acceptance percentage remains NOT BASELINED.
