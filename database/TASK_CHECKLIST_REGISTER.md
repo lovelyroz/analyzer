@@ -50,9 +50,10 @@
 **Formal status:** PARTIAL · **Wave:** W2
 - [x] Initial read-only review of Entity/Industry models, migration runner and CODAL resolution recorded.
 - [x] Revalidated the 2026-11-19 owner decisions: Company V1 field boundary, seven Industry codes, versioned/idempotent seed, and global ticker uniqueness. No decisions are re-asked.
-- [x] Confirmed current-source gaps: ticker UNIQUE absent; legacy Company fields and Industry parent FK remain; seed is unversioned, does not detect drift and suppresses exceptions.
+- [x] Corrected the symbol-index crosswalk: Migration 9 already creates uq_company_ticker and partial uq_company_codal_symbol after duplicate preflight; ORM metadata declarations were missing and are now aligned in src/models/entity.py, with a regression assertion added to test_stage1_database_architecture.py. Owner test verification is pending.
 - [ ] Inventory all readers/writers, API/DTO paths and catalog lifecycle.
-- [x] Record W2 regression evidence: Part 2 passed 84 tests across Company onboarding, fiscal-calendar and canonical-writer modules; this is test evidence only and does not close the catalog/caller/data inventory.
+- [x] Record W2 regression evidence: Part 2 passed 84 tests across Company onboarding, fiscal-calendar and canonical-writer modules; this is historical evidence for the prior revision and does not verify the newly added metadata assertion.
+- [ ] Owner-run W2 Part 1 verification after Sync for the new Company symbol metadata parity assertion.
 - [ ] Obtain evidence of actual catalog/data state from the owner.
 - [x] Resolve legacy-field retention and lifecycle questions through explicit owner decisions; any physical removal/change still requires a separate approved migration plan.
 - [ ] Reconcile all original ACs.
