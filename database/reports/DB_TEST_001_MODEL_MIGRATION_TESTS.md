@@ -121,3 +121,13 @@ The original §9.39 narrative is the Task's scope authority. To make closure aud
 - No Jalali contract is added to legacy FinancialPeriod, whose SQL type is Gregorian Date. Jalali-native date identity belongs to CanonicalFinancialPeriod.
 
 The earlier notes that Task 017 still lacked Jalali guards and nullable-source uniqueness are superseded by the migration-aware test coverage described above. The only remaining Task 017 gate is the current consolidated owner run and its exact revision/result record. No extra production-database test or separate incremental command is requested.
+
+### Historical-v9 recovery regression — corrected test owner result
+
+The previous test expected the clean-lineage Migration 10 preflight while supplying the historical-v9 marker. Source inspection confirmed this is not the correct behavior: the historical-v9 lineage must continue through its dedicated recovery migrations. The test was corrected to assert successful completion through v20, exact contiguous ledger history, the historical v9 marker and creation of the canonical/Market/FX tables.
+
+- Test source commit: 8d7f191e0fca20a4b8472ca6e13be630548552ec.
+- Owner ran only the corrected test: 1 passed in 1.39s.
+- This is focused regression evidence, not the consolidated W1 result.
+- The seven-module consolidated owner command remains in progress/pending. If it passes, no further Task 017 test command is required.
+- No operational database, backup, restore or migration was accessed or executed.
