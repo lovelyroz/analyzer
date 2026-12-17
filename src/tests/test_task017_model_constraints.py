@@ -207,40 +207,74 @@ def test_derived_input_xor_and_nullable_source_uniqueness_are_enforced(db):
         assert s.query(DerivedFinancialFactInput).count() == 1
 
 
-def test_canonical_financial_period_migration_guards_real_jalali_dates_on_insert_and_update(db):
-    migration_runner._apply_valid_jalali_and_derived_input_guards(db)
-    with Session(db) as session:
-        _industry, company, *_ = _base_rows(session)
-        session.commit()
-        company_id = company.company_id
+@pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
+def test_canonical_financial_period_jalali_guards_run_through_both_migration_lineages(
+    tmp_path, monkeypatch, lineage
+):
+    engine = create_engine(f"sqlite:///{tmp_path / f'{lineage}_canonical_periods.sqlite'}")
+    migrations = tuple(migration_runner._migration_list())
 
-    # 1403 is a leap year: Esfand 30 is a valid instant.
-    with db.begin() as connection:
-        connection.execute(text(
-            "INSERT INTO canonical_financial_periods "
-            "(company_id, temporal_type, start_year, start_month, start_day, "
-            "end_year, end_month, end_day, months_length) "
-            "VALUES (:company, 'INSTANT', 1403, 12, 30, 1403, 12, 30, 0)"
-        ), {"company": company_id})
-
-    # 1402 is not a leap year: Esfand 30 must fail on INSERT and UPDATE.
-    with pytest.raises(IntegrityError):
-        with db.begin() as connection:
+    if lineage == "clean":
+        assert MigrationRunner(engine).upgrade() == 19
+        expected_version = 19
+    else:
+        # Reconstruct the supported historical-v9 prefix: clean v1-v8,
+        # the historical CODAL v9 marker, then the v10-v20 continuation.
+        monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:8])
+        assert MigrationRunner(engine).upgrade() == 8
+        with engine.begin() as connection:
+            connection.exec_driver_sql(
+                "ALTER TABLE raw_financial_facts ADD COLUMN source_sheet VARCHAR(200)"
+            )
+            connection.exec_driver_sql(
+                "ALTER TABLE raw_financial_facts ADD COLUMN source_column_header VARCHAR(200)"
+            )
             connection.execute(text(
-                "INSERT INTO canonical_financial_periods "
-                "(company_id, temporal_type, start_year, start_month, start_day, "
-                "end_year, end_month, end_day, months_length) "
-                "VALUES (:company, 'INSTANT', 1402, 12, 30, 1402, 12, 30, 0)"
-            ), {"company": company_id})
+                "INSERT INTO schema_migrations(version,name,applied_at) "
+                "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
+            ))
+        monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
+        assert MigrationRunner(engine).upgrade() == 20
+        expected_version = 20
 
-    with pytest.raises(IntegrityError):
-        with db.begin() as connection:
-            connection.execute(text(
-                "UPDATE canonical_financial_periods SET "
-                "start_year=1402, start_month=12, start_day=30, "
-                "end_year=1402, end_month=12, end_day=30 "
-                "WHERE company_id=:company AND start_year=1403"
-            ), {"company": company_id})
+    with engine.connect() as connection:
+        history = connection.execute(text(
+            "SELECT version FROM schema_migrations ORDER BY version"
+        )).scalars().all()
+        assert history == list(range(1, expected_version + 1))
+
+    # company_id is a scalar FK; the isolated fixture leaves FK enforcement
+    # disabled just as the migration runner's schema-only fixture does.
+    insert = text(
+        "INSERT INTO canonical_financial_periods "
+        "(company_id, temporal_type, start_year, start_month, start_day, "
+        "end_year, end_month, end_day, months_length) "
+        "VALUES (1, 'INSTANT', :year, :month, :day, :year, :month, :day, 0)"
+    )
+
+    # Jalali leap-year Esfand 30 is valid.
+    with engine.begin() as connection:
+        connection.execute(insert, {"year": 1403, "month": 12, "day": 30})
+
+    # Invalid Esfand 30, invalid month/day, and invalid dates on UPDATE fail.
+    for year, month, day in ((1402, 12, 30), (1403, 13, 1), (1403, 7, 31), (1403, 1, 32)):
+        with pytest.raises(IntegrityError):
+            with engine.begin() as connection:
+                connection.execute(insert, {"year": year, "month": month, "day": day})
+
+    for assignment in (
+        "start_year=1402, start_month=12, start_day=30, end_year=1402, end_month=12, end_day=30",
+        "start_year=1403, start_month=13, start_day=1, end_year=1403, end_month=13, end_day=1",
+        "start_year=1403, start_month=7, start_day=31, end_year=1403, end_month=7, end_day=31",
+    ):
+        with pytest.raises(IntegrityError):
+            with engine.begin() as connection:
+                connection.execute(text(
+                    f"UPDATE canonical_financial_periods SET {assignment} "
+                    "WHERE period_id=1"
+                ))
+
+    engine.dispose()
 
 
 def test_runner_empty_upgrade_repeated_upgrade_and_single_history_entries(tmp_path):
