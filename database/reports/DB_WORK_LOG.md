@@ -2080,3 +2080,7 @@ Extended `src/tests/test_task001_compiled_metadata_parity.py` with a disposable 
 ## DB-WL-141 — Owner-run W2 test failure remediation (2026-12-18)
 
 Reviewed the owner's temporary test transcript and corrected three test defects: (1) aligned the Migration-2 retrofit test with the baseline-created industry seed-history table and Migration-21 trigger-installation boundary; (2) changed the Migration-9 duplicate legacy fixture from globally unique ticker to duplicate CODAL symbol across distinct tickers; and (3) made Task001 clean-vs-historical parity explicitly account for the two documented historical-v9-only raw-fact source metadata columns, while preserving all remaining schema comparisons. Updated the three affected test modules in master. Owner rerun pending; no tests or operational DB actions were performed by the implementer. W2 remains OPEN; Task001 remains PARTIAL.
+
+## DB-WL-142 — Follow-up owner-run W2 test corrections (2026-12-18)
+
+Corrected the literal escaped-newline syntax error in the Task001 parity test. Corrected the Migration-9 duplicate-symbol regression fixture by dropping the baseline unique ticker/CODAL indexes only inside its disposable SQLite test database before inserting duplicate legacy rows; this simulates the intended pre-retrofit schema and tests the migration's duplicate preflight. Owner's latest run independently confirmed Migration-2 retrofit module: 7 passed. The two corrected modules require owner rerun. No pytest or operational DB action performed by implementer.
