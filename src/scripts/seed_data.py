@@ -4,6 +4,8 @@ from src.models.entity import Industry
 from src.models.normalized import FinancialMetric
 
 # صنایع ۷‌گانه قفل‌شده V1
+# Bump this identifier only through an explicitly reviewed catalog change.
+INDUSTRY_CATALOG_SEED_VERSION = 1
 LOCKED_V1_INDUSTRIES = [
     {"industry_code": "BANK", "industry_name": "بانک‌ها و موسسات اعتباری"},
     {"industry_code": "INVESTMENT", "industry_name": "سرمایه‌گذاری و هلدینگ"},
@@ -27,14 +29,38 @@ BASE_FINANCIAL_METRICS = [
 ]
 
 
+def _seed_locked_industries(db):
+    """Insert missing V1 industries; reject drift in any existing approved code."""
+    existing = {
+        row.industry_code: row.industry_name
+        for row in db.query(Industry).all()
+    }
+    expected = {
+        item["industry_code"]: item["industry_name"]
+        for item in LOCKED_V1_INDUSTRIES
+    }
+
+    drift = {
+        code: {"existing": existing[code], "approved": expected[code]}
+        for code in expected.keys() & existing.keys()
+        if existing[code] != expected[code]
+    }
+    if drift:
+        raise RuntimeError(
+            "INDUSTRY_CATALOG_SEED_DRIFT: existing approved industry definitions "
+            f"differ from seed version {INDUSTRY_CATALOG_SEED_VERSION}: {drift!r}"
+        )
+
+    for item in LOCKED_V1_INDUSTRIES:
+        if item["industry_code"] not in existing:
+            db.add(Industry(**item))
+
+
 def seed_initial_data():
     db = SessionLocal()
     try:
-        print("در حال ثبت صنایع اولیه...")
-        for ind in LOCKED_V1_INDUSTRIES:
-            exists = db.query(Industry).filter_by(industry_code=ind["industry_code"]).first()
-            if not exists:
-                db.add(Industry(**ind))
+        # Validate the complete locked catalog before inserting any seed rows.
+        _seed_locked_industries(db)
 
         print("در حال ثبت متریک‌های پایه مالی...")
         for met in BASE_FINANCIAL_METRICS:
@@ -44,11 +70,12 @@ def seed_initial_data():
 
         db.commit()
         print("داده‌های اولیه با موفقیت در پایگاه داده ثبت شدند.")
-    except Exception as e:
+    except Exception:
         db.rollback()
-        print(f"خطا در ثبت داده‌های اولیه: {e}")
+        raise
     finally:
         db.close()
+
 
 
 if __name__ == "__main__":
