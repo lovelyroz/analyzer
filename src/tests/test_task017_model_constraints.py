@@ -215,8 +215,8 @@ def test_canonical_financial_period_jalali_guards_run_through_both_migration_lin
     migrations = tuple(migration_runner._migration_list())
 
     if lineage == "clean":
-        assert MigrationRunner(engine).upgrade() == 21
-        expected_version = 19
+        assert MigrationRunner(engine).upgrade() == 20
+        expected_version = 20
     else:
         # Reconstruct the supported historical-v9 prefix: clean v1-v8,
         # the historical CODAL v9 marker, then the v10-v20 continuation.
