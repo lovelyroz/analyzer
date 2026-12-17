@@ -302,3 +302,30 @@ The historical-v9 continuation does not replay the clean baseline or historical 
 | Legacy ShareCountHistory / CorporateAction | Baseline metadata path only if their modules are registered/imported; no dedicated forward migration or canonical copy path identified | Pre-existing baseline dependency; continuation does not establish their physical presence | Unresolved legacy/canonical disposition and caller/transaction policy |
 
 Current registered terminal endpoints are clean v21 and historical-v9 v22. This crosswalk is source-level only. It does not assert installed-schema parity, run tests/migrations, inspect an operational database, or authorize legacy share data migration. Task 001 remains PARTIAL pending the remaining compiled-metadata/caller and owner evidence gates.
+
+
+## Task 001 — Consolidated current gap register and disposition (2026-12-17)
+
+This section supersedes stale interim status wording in the earlier P-A entries where later W1 implementation has resolved the original finding. It separates source mismatches from actual remaining Task acceptance gates.
+
+| ID | Current item | Status | Disposition / next action |
+|---|---|---|---|
+| G-01 | Migration-2 ALTER-added FKs on FinancialMetric.parent_metric_id and NormalizedFinancialFact.raw_fact_id / mapping_decision_id | **RESOLVED IN SOURCE; owner-verified** | F-01 forward retrofit is registered clean v20 / historical-v9 v21. W1 owner suite: 198 passed; orphan preflight, exact FK actions, preservation and rollback covered. Historical P-A01 is superseded. |
+| G-02 | Canonical approval server-default parity | **RESOLVED IN SOURCE; owner-verified** | W1 F-03 parity correction and final 198-pass owner suite supersede P-A03's earlier mismatch disposition. |
+| G-03 | Nullable CHECK / NULL-sensitive integrity cases | **RESOLVED IN SOURCE; owner-verified** | W1 F-02 six NULL guards and final owner suite supersede the earlier P-A06 candidate. |
+| G-04 | Market/FX Jalali CHECK DDL shape vs trigger enforcement | **DOCUMENTED; no unmitigated gap established** | ALTER paths do not reproduce all ORM CHECK clauses, but migration guards enforce complete and valid Jalali dates. Keep as metadata-vs-physical-DDL shape difference; do not add redundant migration without a demonstrated contract failure. |
+| G-05 | Legacy ShareCountHistory/CorporateAction vs canonical share observations | **OPEN — owner disposition required** | No registered migration copies legacy rows to canonical tables. Need approved legacy retention/mapping policy and Task010 writer/caller/transaction decision before any data migration or writer change. No automatic copy/drop is authorized. |
+| G-06 | Market/FX actual Feed profiles and source caller/revision evidence | **OPEN — source/owner evidence required** | Domain and persistence contracts are mapped, but actual source column names/order, date/number formats, source revision/availability metadata and complete dynamic caller inventory are not established by ORM/DDL alone. Existing FX sample only establishes the approved EXCHANGE_CENTER feed choice; it does not establish a FREE_MARKET sample. |
+| G-07 | Full compiled Base.metadata vs migration-created schema comparison across both lineages | **OPEN — verification gate** | Static entity crosswalk is now complete for the reviewed model groups, but compiled metadata snapshot comparison and full two-lineage constraint/index/FK parity output are not yet recorded as a single reproducible artifact. |
+| G-08 | Complete repository-wide read/write/import/downstream caller inventory | **OPEN — verification gate** | Company/Industry static caller inventory exists; remaining Market/FX/Share/Forecast callers and dynamic/external API/deployment references must be reconciled. Do not infer absence from the ORM model file alone. |
+| G-09 | Installed-schema and live connection identity | **PARTIALLY SUPPLIED; residual owner evidence** | Owner supplied a read-only inventory for the declared local SQLite file and integrity/FK checks. This does not independently prove the live process connection identity or every deployment/environment. Do not repeat the same local inventory request unless scope changes; obtain only missing process/deployment evidence. |
+| G-10 | Forecast output tables | **INTENTIONALLY REMOVED** | Legacy Forecast metadata exists only to reproduce historical Migration 7; clean v8 and v18, and historical-v9 v19 remove output persistence. This is not a request to recreate forecast output tables. |
+
+### Task 001 remaining executable/owner gates
+
+1. Produce the compiled metadata and exact migration DDL comparison artifact for clean and historical-v9 paths, using disposable fixtures only.
+2. Finish the Market/FX/Share/Forecast static caller and downstream inventory, then isolate only genuinely dynamic/external caller questions.
+3. Obtain only missing owner evidence: live process DB identity / additional deployment scope; approved legacy share-data disposition and writer policy; actual feed profiles/revision evidence where a real supported feed is claimed.
+4. Map the above evidence to the authoritative Task 001 Outcome/AC source and complete the final acceptance reconciliation. No Wave or Task closure is implied by completion of this source crosswalk.
+
+**Current disposition:** the five entity-level source crosswalk segments are complete in this matrix. Task 001 remains PARTIAL; W2 remains OPEN. No pytest, migration, operational database access, or data mutation was performed for this crosswalk.
