@@ -63,11 +63,33 @@ def _require_industry_seed_history_migration(db) -> None:
         "trg_industry_catalog_seed_history_no_delete",
         "trg_industry_catalog_seed_history_monotonic_insert",
     }
-    installed_triggers = set(db.execute(text(
-        "SELECT name FROM sqlite_master WHERE type='trigger' "
+    trigger_rows = db.execute(text(
+        "SELECT name, sql FROM sqlite_master WHERE type='trigger' "
         "AND name LIKE 'trg_industry_catalog_seed_history_%'"
-    )).scalars())
-    if installed_triggers != required_triggers:
+    )).all()
+    trigger_definitions = {
+        name: " ".join((definition or "").upper().split())
+        for name, definition in trigger_rows
+    }
+    expected_fragments = {
+        "trg_industry_catalog_seed_history_no_update": (
+            "BEFORE UPDATE ON INDUSTRY_CATALOG_SEED_HISTORY",
+            "INDUSTRY_SEED_HISTORY_IMMUTABLE",
+        ),
+        "trg_industry_catalog_seed_history_no_delete": (
+            "BEFORE DELETE ON INDUSTRY_CATALOG_SEED_HISTORY",
+            "INDUSTRY_SEED_HISTORY_IMMUTABLE",
+        ),
+        "trg_industry_catalog_seed_history_monotonic_insert": (
+            "BEFORE INSERT ON INDUSTRY_CATALOG_SEED_HISTORY",
+            "NEW.SEED_VERSION",
+            "INDUSTRY_SEED_HISTORY_NON_MONOTONIC",
+        ),
+    }
+    if set(trigger_definitions) != required_triggers or any(
+        not all(fragment in trigger_definitions[name] for fragment in fragments)
+        for name, fragments in expected_fragments.items()
+    ):
         raise RuntimeError("INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED")
 
 
