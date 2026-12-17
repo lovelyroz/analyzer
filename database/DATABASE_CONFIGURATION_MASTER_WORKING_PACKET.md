@@ -8107,3 +8107,12 @@ Added src/tests/test_industry_seed.py using disposable in-memory SQLite to cover
 Created database/reports/DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md to supersede the historical Package A terminal-version crosswalk. Current source registry endpoints are clean v1–v20, terminal v20 identity `migration_2_foreign_key_retrofit`, and historical-v9 v1–v21, continuation v10–v21, terminal v21 identity `migration_2_foreign_key_retrofit_after_legacy_v9`. The two lineages remain distinct because the historical-v9 database records `codal_excel_source_metadata` at v9. The runner validates exact contiguous version/name prefixes before migration.
 
 This is source-level registry evidence only. It does not assert any installed database is at either terminal version or establish the live application connection target; those remain owner evidence. Task 001 remains PARTIAL; no migration, database or test was run by the assistant.
+
+
+## §9.263 — Task 003 persistent Industry seed history and lineage extension (2026-12-17)
+
+Added `IndustryCatalogSeedHistory` and a forward-only terminal migration in each registered lineage: clean v21 `industry_catalog_seed_history`; historical-v9 v22 `industry_catalog_seed_history_after_legacy_v9`. The two migrations call the same connection-level DDL function and create an append-only `industry_catalog_seed_history` table with positive version PK, catalog name, SHA-256 definition fingerprint and applied timestamp. SQLite BEFORE UPDATE and BEFORE DELETE triggers reject mutation. The table is excluded from v1 baseline bootstrap, so it is introduced only by the explicit terminal migration.
+
+The seed validates that the latest persisted version is not ahead of code, verifies the current version's catalog name and exact approved definition fingerprint, and inserts the version record atomically with missing approved Industry rows. A current-version hash mismatch fails closed; existing catalog name drift still fails before any insert; exceptions rollback and propagate.
+
+Updated owner tests for clean/historical-v9 migration endpoints, ledger continuity, table/trigger presence, and seed history immutability/drift/idempotency. Source endpoints in the previous Package A delta are superseded by the appended correction: clean v1–21 and historical-v9 v1–22. This is code/test implementation only; no pytest, Migration, operational DB or data operation was performed. Owner verification is pending. Task 003 remains PARTIAL and W2 remains OPEN.
