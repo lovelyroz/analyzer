@@ -58,13 +58,13 @@
 
 ## Consolidated owner verification request
 
-Current full one-shot command (21 modules), from the repository root in PowerShell after syncing `master`. The three partitions below are the preferred execution grouping if local fixture/resource isolation has been checked:
+Current full one-shot command (25 modules), from the repository root in PowerShell after syncing `master`. The three partitions below are the preferred execution grouping if local fixture/resource isolation has been checked:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w2 src\tests\test_task017_model_constraints.py src\tests\test_stage1_database_integrity.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_migration_12_constraints.py src\tests\test_schema_integrity_parity.py src\tests\test_company_registration_ui.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_company_fiscal_calendar.py src\tests\test_company_fiscal_year.py src\tests\test_canonical_writer.py src\tests\test_excel_adapter.py src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_canonical_input.py src\tests\test_excel_source_reader.py src\tests\test_excel_template_catalog.py src\tests\test_excel_template_matching.py src\tests\test_canonical_ingestion_admission.py src\tests\test_template_catalog_repository.py src\tests\test_stage1_database_architecture.py src\tests\test_industry_seed.py src\tests\test_migration_2_foreign_key_retrofit.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w2 src\tests\test_task017_model_constraints.py src\tests\test_stage1_database_integrity.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_migration_12_constraints.py src\tests\test_schema_integrity_parity.py src\tests\test_company_registration_ui.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_company_fiscal_calendar.py src\tests\test_company_fiscal_year.py src\tests\test_canonical_writer.py src\tests\test_company_fiscal_calendar_ui.py src\tests\test_canonical_share_history.py src\tests\test_share_history_ui.py src\tests\test_excel_adapter.py src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_canonical_input.py src\tests\test_excel_source_reader.py src\tests\test_excel_template_catalog.py src\tests\test_excel_template_matching.py src\tests\test_canonical_ingestion_admission.py src\tests\test_template_catalog_repository.py src\tests\test_stage1_database_architecture.py src\tests\test_industry_seed.py src\tests\test_migration_2_foreign_key_retrofit.py src\tests\test_stage1_rules.py src\tests\test_stage1_rules.py src\tests\test_company_fiscal_calendar_ui.py src\tests\test_canonical_share_history.py src\tests\test_share_history_ui.py
 ```
 
-The earlier W1 result of 179 passed remains historical reuse evidence only. The owner previously ran the three original W2 partitions successfully: 116 + 84 + 124 = 324 passed, 0 failed, across 19 modules. This is historical owner evidence for that exact revision. It does not cover the later Company symbol metadata parity assertion or src/tests/test_industry_seed.py; the updated Part 1 and current 21-module suite below await owner verification. These results do not supply owner-only catalog/data or representative workbook/revision evidence. The assistant did not run pytest.
+The earlier W1 result of 179 passed remains historical reuse evidence only. The owner previously ran the three original W2 partitions successfully: 116 + 84 + 124 = 324 passed, 0 failed, across 19 modules. This is historical owner evidence for that exact revision. It does not cover the later Company symbol metadata parity assertion or src/tests/test_industry_seed.py; the updated Part 1 and current 25-module suite below await owner verification. These results do not supply owner-only catalog/data or representative workbook/revision evidence. The assistant did not run pytest.
 
 ## Evidence and changed files
 - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` §§4.3–4.5, Phase A Task 001/003/027 entries, §§9.223–9.228 and §9.86 (the §9.86 Task 027 reference is Canonical Forecast work and is not conflated with DB-AUD-006).
@@ -91,14 +91,14 @@ The owner supplied a successful consolidated W1 result: **179 passed in 3092.75s
 
 ## Updated three-way owner verification partitions — 2026-12-17
 
-The original consolidated command remains as historical record. For the next verification, use these three non-overlapping partitions; together they cover the current 21-module regression set. The original owner result below remains scoped to the prior 19-module revision.
+The original consolidated command remains as historical record. For the next verification, use these three non-overlapping partitions; together they cover the current 25-module regression set. The original owner result below remains scoped to the prior 19-module revision.
 
-Part 1 — schema, migration lineage, architecture and Industry seed (8 modules for the next run):
+Part 1 — schema, migration lineage, architecture and Industry seed (9 modules for the next run):
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w2_part1 src\tests\test_task017_model_constraints.py src\tests\test_stage1_database_integrity.py src\tests\test_historical_v9_recovery_lineage.py src\tests\test_migration_12_constraints.py src\tests\test_schema_integrity_parity.py src\tests\test_stage1_database_architecture.py src\tests\test_industry_seed.py src\tests\test_migration_2_foreign_key_retrofit.py
 ```
 
-Part 2 — Company onboarding, fiscal calendar and canonical writer (5 modules):
+Part 2 — Company onboarding, fiscal calendar, share history and canonical writer (8 modules):
 ```powershell
 .\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w2_part2 src\tests\test_company_registration_ui.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_company_fiscal_calendar.py src\tests\test_company_fiscal_year.py src\tests\test_canonical_writer.py
 ```
