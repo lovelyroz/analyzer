@@ -2401,6 +2401,143 @@ def _apply_remove_forecast_output_persistence_final_connection(connection: Conne
     connection.exec_driver_sql('DROP TABLE IF EXISTS "forecast_versions"')
 
 
+
+
+def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -> None:
+    """Install Migration-2's three missing physical SQLite foreign keys."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("MIGRATION_20_FK_RETROFIT_REQUIRES_SQLITE")
+    expected = (
+        ("financial_metrics", "parent_metric_id", "financial_metrics", "metric_id", "SET NULL"),
+        ("normalized_financial_facts", "raw_fact_id", "raw_financial_facts", "raw_fact_id", "NO ACTION"),
+        ("normalized_financial_facts", "mapping_decision_id", "mapping_decisions", "mapping_decision_id", "NO ACTION"),
+    )
+    inspector = inspect(connection)
+    tables = set(inspector.get_table_names())
+    required = {"financial_metrics", "normalized_financial_facts", "raw_financial_facts", "mapping_decisions"}
+    if not required.issubset(tables):
+        raise RuntimeError("MIGRATION_20_FK_RETROFIT_SCHEMA_INCOMPLETE")
+    for source, column, target, target_column, _action in expected:
+        source_columns = {c["name"] for c in inspector.get_columns(source)}
+        target_columns = {c["name"] for c in inspector.get_columns(target)}
+        if column not in source_columns or target_column not in target_columns:
+            raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_COLUMN_MISSING: {source}.{column}")
+        orphan = connection.exec_driver_sql(
+            f'SELECT s."{column}" FROM "{source}" s LEFT JOIN "{target}" t '
+            f'ON t."{target_column}"=s."{column}" '
+            f'WHERE s."{column}" IS NOT NULL AND t."{target_column}" IS NULL LIMIT 1'
+        ).first()
+        if orphan:
+            raise RuntimeError(
+                f"MIGRATION_20_FK_RETROFIT_ORPHAN: {source}.{column}={orphan[0]!r}; "
+                "no schema changes made."
+            )
+
+    def foreign_keys(table):
+        return connection.exec_driver_sql(f'PRAGMA foreign_key_list("{table}")').mappings().all()
+
+    missing = {}
+    for table in ("financial_metrics", "normalized_financial_facts"):
+        rows = foreign_keys(table)
+        missing[table] = []
+        for source, column, target, target_column, action in expected:
+            if source != table:
+                continue
+            matches = [r for r in rows if r["from"] == column]
+            if matches:
+                if len(matches) != 1 or (
+                    matches[0]["table"] != target or matches[0]["to"] != target_column
+                    or matches[0]["on_delete"].upper() != action
+                ):
+                    raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_CONFLICTING_FK: {table}.{column}")
+            else:
+                missing[table].append((column, target, target_column, action))
+    if not any(missing.values()):
+        return
+
+    snapshots = {}
+    for table in missing:
+        row = connection.exec_driver_sql(
+            "SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)
+        ).first()
+        if not row or not row[0]:
+            raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_TABLE_SQL_UNAVAILABLE: {table}")
+        objects = connection.exec_driver_sql(
+            "SELECT type,name,sql FROM sqlite_master WHERE tbl_name=? "
+            "AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name",
+            (table,),
+        ).all()
+        snapshots[table] = (row[0], objects)
+
+    views = {}
+    for name in inspect(connection).get_view_names():
+        row = connection.exec_driver_sql(
+            "SELECT sql FROM sqlite_master WHERE type='view' AND name=?", (name,)
+        ).first()
+        if not row or not row[0]:
+            raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_UNKNOWN_VIEW: {name}")
+        views[name] = row[0]
+
+    import re as _re
+    for table in ("financial_metrics", "normalized_financial_facts"):
+        if not missing[table]:
+            continue
+        create_sql, objects = snapshots[table]
+        temp = "__db_mig_003_" + table + "_new"
+        if connection.exec_driver_sql("SELECT 1 FROM sqlite_master WHERE name=?", (temp,)).first():
+            raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_TEMP_OBJECT_EXISTS: {temp}")
+        pattern = _re.compile(
+            r'^(\\s*CREATE\\s+TABLE\\s+(?:IF\\s+NOT\\s+EXISTS\\s+)?)'
+            r'(?:"[^"]+"|\\[[^]]+\\]|[A-Za-z_][A-Za-z0-9_]*)',
+            _re.IGNORECASE,
+        )
+        match = pattern.search(create_sql)
+        if not match:
+            raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_UNSUPPORTED_TABLE_SQL: {table}")
+        rebuilt = create_sql[:match.start()] + match.group(1) + _quote_sqlite_identifier(temp) + create_sql[match.end():]
+        close = rebuilt.rfind(")")
+        if close < 0:
+            raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_UNSUPPORTED_TABLE_SQL: {table}")
+        clauses = [
+            f'FOREIGN KEY ("{column}") REFERENCES "{target}"("{target_column}")'
+            + (f" ON DELETE {action}" if action != "NO ACTION" else "")
+            for column, target, target_column, action in missing[table]
+        ]
+        rebuilt = rebuilt[:close] + ", " + ", ".join(clauses) + rebuilt[close:]
+        connection.exec_driver_sql(rebuilt)
+        cols = [
+            c["name"] for c in inspect(connection).get_columns(table)
+            if c.get("computed") is None and c.get("identity") is None
+        ]
+        if not cols:
+            raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_NO_COPYABLE_COLUMNS: {table}")
+        quoted = ", ".join(_quote_sqlite_identifier(c) for c in cols)
+        connection.exec_driver_sql(
+            f'INSERT INTO "{temp}" ({quoted}) SELECT {quoted} FROM "{table}"'
+        )
+        connection.exec_driver_sql(f'DROP TABLE "{table}"')
+        connection.exec_driver_sql(f'ALTER TABLE "{temp}" RENAME TO "{table}"')
+        for _kind, _name, ddl in objects:
+            connection.exec_driver_sql(ddl)
+
+    violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
+    if violations:
+        raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_FOREIGN_KEY_CHECK_FAILED: {violations[:5]!r}")
+    for source, column, target, target_column, action in expected:
+        rows = [
+            r for r in foreign_keys(source)
+            if r["from"] == column and r["table"] == target
+            and r["to"] == target_column and r["on_delete"].upper() == action
+        ]
+        if len(rows) != 1:
+            raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_VERIFICATION_FAILED: {source}.{column}")
+    for name in views:
+        try:
+            connection.exec_driver_sql(f'SELECT * FROM "{name}" LIMIT 0').all()
+        except Exception as exc:
+            raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_VIEW_INVALID: {name}") from exc
+
+
 def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
     """Atomically apply one connection-native migration and record its ledger row."""
     if migration.apply_connection is None:
