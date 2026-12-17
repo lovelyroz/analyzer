@@ -2505,6 +2505,14 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
                 f"MIGRATION_20_FK_RETROFIT_VIEW_UNRESOLVABLE: {name}; no schema changes made."
             ) from exc
 
+    # SQLite validates dependent views during DROP/ALTER TABLE. Preserve their
+    # exact DDL, remove them before rebuilding either referenced table, then
+    # recreate them after both table names and schemas are restored.
+    for name in views:
+        connection.exec_driver_sql(
+            f'DROP VIEW {_quote_sqlite_identifier(name)}'
+        )
+
     import re as _re
     for table in ("financial_metrics", "normalized_financial_facts"):
         if not missing[table]:
@@ -2579,6 +2587,9 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
                     "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?)",
                     (table, preserved_sequence),
                 )
+
+    for name, ddl in views.items():
+        connection.exec_driver_sql(ddl)
 
     violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
     if violations:
