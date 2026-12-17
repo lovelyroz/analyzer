@@ -119,3 +119,38 @@ The migration 10/11, 12/13, 13/14, 16/17, 17/18, 18/19 and 19/20 source comparis
 | Historical-v9 | v1–v22; v9 remains `codal_excel_source_metadata`, continuation v10–v22; terminal `industry_catalog_seed_history_after_legacy_v9` |
 
 **Disposition:** This Company/Industry segment of Task 001's crosswalk is delivered at source level. Task 001 remains PARTIAL: full crosswalk for all ORM tables, compiled metadata-vs-physical DDL comparison, complete installed-schema evidence and owner verification remain open. Task 003 remains PARTIAL because catalog/data-state and dynamic/external caller evidence remain owner-gated. No test, migration, database or data operation was performed.
+
+
+## Current-source crosswalk — FinancialPeriod, Report and ReportVersion (2026-12-17)
+
+**Scope and method:** static comparison of `src/models/period.py`, `src/models/report.py`, baseline metadata bootstrap and the registered clean / historical-v9 migration lists in `src/migrations/runner.py`. No database, PRAGMA, migration or test was executed. This is source-level evidence only.
+
+### ORM contract
+
+| Object | ORM columns and constraints | Defaults / indexes |
+|---|---|---|
+| `financial_periods` | `period_id` integer PK autoincrement; non-null `company_id` FK to `companies.company_id`; non-null `period_type VARCHAR(20)`; non-null `start_date DATE`, `end_date DATE`; non-null `fiscal_year INTEGER`; nullable `fiscal_quarter INTEGER`; non-null `months_length INTEGER`; non-null `is_ytd BOOLEAN`. CHECKs: `end_date >= start_date`; period_type in MONTH, QUARTER, SEMI_ANNUAL, NINE_MONTH, ANNUAL, TTM. UNIQUE(`company_id,fiscal_year,period_type,end_date`). | `is_ytd` has SQLAlchemy client-side default False only; no server default. No CHECK is declared for fiscal_quarter range or months_length positivity. |
+| `reports` | `report_id` integer PK autoincrement; non-null `company_id` FK to companies; non-null `report_type VARCHAR(100)`; nullable unique `codal_tracking_id VARCHAR(100)`; non-null `title VARCHAR(300)`; non-null `financial_period_id` FK to financial_periods; nullable `source_url VARCHAR(500)`; nullable self-FK `original_report_id`; non-null `is_correction BOOLEAN`; nullable `created_at DATETIME`. | `is_correction` client-side default False; `created_at` client-side UTC-naive default. No named secondary index declared. SQLite UNIQUE permits multiple NULL codal_tracking_id values. |
+| `report_versions` | `report_version_id` integer PK autoincrement; non-null `report_id` FK to reports; non-null `version_number INTEGER`; non-null `publication_datetime DATETIME`; non-null `is_current_version BOOLEAN`; non-null `is_restated BOOLEAN`; nullable self-FK `supersedes_version_id`; nullable `created_at DATETIME`. UNIQUE(`report_id,version_number`). | Client defaults: version_number=1, is_current_version=True, is_restated=False, created_at UTC-naive. Partial unique index `uq_report_current_version(report_id) WHERE is_current_version IS TRUE`. |
+
+### Migration lineage mapping
+
+| Schema element | Clean lineage | Historical-v9 continuation | Source-level conclusion |
+|---|---:|---:|---|
+| FinancialPeriod, Report, ReportVersion table creation | Migration 1 `baseline_schema` calls `Base.metadata.create_all` for all non-canonical tables. | Pre-existing historical baseline; continuation starts at v10 and does not recreate these three tables. | Their columns, FKs, CHECKs, UNIQUE constraints and model indexes originate in the respective baseline. Historical-v9 continuation assumes those tables already exist. |
+| One-current-version partial unique index | Migration 1 metadata bootstrap may create the ORM-declared partial index; Migration 4 `one_current_report_version` explicitly preflights duplicate current rows and issues `CREATE UNIQUE INDEX IF NOT EXISTS`. | The continuation does not contain a corresponding migration 4; historical-v9 baseline must already carry the index or equivalent enforcement. | Clean path has explicit preflight + idempotent index installation. Historical-v9 physical presence is not established by continuation source and requires installed-schema evidence. |
+| ReportVersion (report_id, version_number) uniqueness | Migration 1 metadata bootstrap. | Historical-v9 baseline dependency. | No later dedicated retrofit was identified. |
+| Report / FinancialPeriod FKs and constraints | Migration 1 metadata bootstrap. | Historical-v9 baseline dependency. | No later dedicated retrofit for these table constraints was identified in the continuation. |
+
+### Findings and discrepancy register
+
+1. **FinancialPeriod declared constraint set:** date ordering, six-value period type domain, and company/fiscal-year/type/end-date uniqueness are declared in ORM and are therefore created by the clean metadata baseline. No separate later migration adds or changes these constraints. The model does not constrain `fiscal_quarter` to 1–4 or require positive `months_length`; do not claim those validations exist at DB level.
+2. **Report uniqueness semantics:** `codal_tracking_id` is nullable and unique. Under SQLite semantics, multiple NULL values remain allowed; this is consistent with optional external tracking IDs. The Report self-FK for `original_report_id` and company/period FKs are baseline-created, with default NO ACTION delete behavior.
+3. **ReportVersion version identity:** the composite UNIQUE(report_id, version_number) is baseline metadata. The self-reference `supersedes_version_id` is nullable and has default NO ACTION delete behavior. No additional monotonic version-number or supersedes-cycle constraint is declared by this model/migration set.
+4. **Current-version invariant:** the partial unique index permits at most one row with `is_current_version=1` per report; it does not require every report to have one current version. Clean Migration 4 first rejects existing duplicate-current groups and then installs the index. The ORM also declares the same partial unique index, so a metadata-created clean schema receives the index at table creation; Migration 4 is an explicit defensive/idempotent enforcement step.
+5. **Historical-v9 evidence gap:** because the historical-v9 path assumes a pre-existing schema and its continuation has no version-4 equivalent, source inspection cannot establish whether every historical-v9 installation has the current-version partial index. The local owner inventory's FK/integrity results do not replace a targeted index inventory. Do not silently add an index or new migration here without a verified owner target and migration design.
+6. **Defaults are client-side, not server-side:** the listed SQLAlchemy defaults for FinancialPeriod/Report/ReportVersion are Python-side defaults, not DDL server defaults. Direct SQL inserts omitting those fields may therefore behave differently from ORM inserts. No server-default parity should be inferred.
+
+### Updated disposition
+
+The FinancialPeriod / Report / ReportVersion source crosswalk segment is delivered. Together with the preceding Company/Industry segment, four principal ORM entities plus seed history are now mapped at source level. Task 001 remains PARTIAL: remaining ORM entities, compiled metadata-vs-physical DDL comparison, historical-v9 installed index/FK evidence and owner verification remain open. No source code or migration was modified; no test, migration, PRAGMA, operational database or data operation was performed.
