@@ -1,6 +1,6 @@
 # W5 — BANK standards and semantic mapping
 
-**State:** CLOSED / RECONCILED — OWNER POLICY INPUTS RECORDED; SEMANTIC APPROVAL GATES CARRIED FORWARD  
+**State:** OPEN — TASK OUTCOMES NOT YET COMPLETE; SEMANTIC APPROVAL / SOURCE EVIDENCE GAPS REMAIN  
 **Member Tasks:** 022, 023, 007  
 **Purpose:** Complete monthly/periodic BANK standards, Metric/Dimension semantics and approval.
 
@@ -92,3 +92,8 @@ Accordingly, the complete W5 test-module set has owner-run passing evidence thro
 - No canonical Metric/Dimension IDs, semantic approval, TemplateVersion approval, or ingestion permission is inferred.
 
 **Wave disposition: W5 CLOSED / RECONCILED** as a standards/evidence delivery workstream. Discovery 6/6, Delivery 5/5, Reconcile 6/6 after recording test evidence reuse and retaining NOT BASELINED as the correct denominator outcome. Tasks 007, 022 and 023 remain formally **PARTIAL**. Wave acceptance percentage remains **NOT BASELINED** because the authoritative numbered Task AC denominator is incomplete. No candidate JSON, workbook, code, ORM, schema, migration, database or data was modified.
+
+
+## Status correction — 2026-12-17
+
+A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.
