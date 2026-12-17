@@ -2650,6 +2650,29 @@ def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
                 )
 
 
+
+def _apply_industry_catalog_seed_history_connection(connection: Connection) -> None:
+    """Create append-only history for approved Industry catalog seed definitions."""
+    connection.execute(text(
+        "CREATE TABLE industry_catalog_seed_history ("
+        "seed_version INTEGER PRIMARY KEY CHECK (seed_version > 0), "
+        "catalog_name VARCHAR(100) NOT NULL, "
+        "definition_sha256 VARCHAR(64) NOT NULL "
+        "CHECK (length(definition_sha256) = 64), "
+        "applied_at DATETIME NOT NULL)"
+    ))
+    connection.execute(text(
+        "CREATE TRIGGER trg_industry_catalog_seed_history_no_update "
+        "BEFORE UPDATE ON industry_catalog_seed_history "
+        "BEGIN SELECT RAISE(ABORT, 'INDUSTRY_SEED_HISTORY_IMMUTABLE'); END"
+    ))
+    connection.execute(text(
+        "CREATE TRIGGER trg_industry_catalog_seed_history_no_delete "
+        "BEFORE DELETE ON industry_catalog_seed_history "
+        "BEGIN SELECT RAISE(ABORT, 'INDUSTRY_SEED_HISTORY_IMMUTABLE'); END"
+    ))
+
+
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
@@ -2673,6 +2696,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(18, "forecast_output_persistence_removed_final", apply_connection=_apply_remove_forecast_output_persistence_final_connection),
         Migration(19, "nullable_check_integrity_guards", apply_connection=_apply_nullable_integrity_guards_connection),
         Migration(20, "migration_2_foreign_key_retrofit", apply_connection=_apply_migration_2_foreign_key_retrofit_connection, sqlite_foreign_keys_off=True),
+        Migration(21, "industry_catalog_seed_history", apply_connection=_apply_industry_catalog_seed_history_connection),
     )
 
 
@@ -2691,6 +2715,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(19, "forecast_output_persistence_removed_final_after_legacy_v9", apply_connection=_apply_remove_forecast_output_persistence_final_connection),
         Migration(20, "nullable_check_integrity_guards_after_legacy_v9", apply_connection=_apply_nullable_integrity_guards_connection),
         Migration(21, "migration_2_foreign_key_retrofit_after_legacy_v9", apply_connection=_apply_migration_2_foreign_key_retrofit_connection, sqlite_foreign_keys_off=True),
+        Migration(22, "industry_catalog_seed_history_after_legacy_v9", apply_connection=_apply_industry_catalog_seed_history_connection),
     )
 
 
