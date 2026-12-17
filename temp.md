@@ -1,14 +1,151 @@
-(analyzer) PS D:\winprojects\analyzer> pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py
-................................................................................................................ [ 58%]
-...............................................................................                                  [100%]
-191 passed in 22842.40s (6:20:42)
-(analyzer) PS D:\winprojects\analyzer> pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py src/tests/test_migration_2_foreign_key_retrofit.py
-................................................................................................................ [ 56%]
-...............................................................................F....FF                           [100%]
+(analyzer) PS D:\winprojects\analyzer> pytest -q src/tests/test_migration_2_foreign_key_retrofit.py::test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
+F                                                                                                                [100%]
 ====================================================== FAILURES =======================================================
 ____________________ test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions _____________________
 
-tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_wave_w1/test_retrofit_adds_exact_forei0')
+self = <sqlalchemy.engine.base.Connection object at 0x000002376DC99370>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000023771EC9730>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000023771ECAE70>
+statement = 'ALTER TABLE "__db_mig_003_financial_metrics_new" RENAME TO "financial_metrics"', parameters = [()]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000023771EC9730>
+cursor = <sqlite3.Cursor object at 0x0000023771EAB540>
+statement = 'ALTER TABLE "__db_mig_003_financial_metrics_new" RENAME TO "financial_metrics"', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000023771ECAE70>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.OperationalError: error in view v_metric_extension: no such table: main.financial_metrics
+
+Lib\site-packages\sqlalchemy\engine\default.py:952: OperationalError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-249/test_retrofit_adds_exact_forei0')
 
     def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions(tmp_path):
         engine = create_engine(f"sqlite:///{tmp_path / 'fk_retrofit.sqlite'}")
@@ -81,325 +218,34 @@ tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_wave_w1/test_retrofit_ad
 
 src\tests\test_migration_2_foreign_key_retrofit.py:75:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-src\migrations\runner.py:2620: in _execute_connection_migration
+src\migrations\runner.py:2621: in _execute_connection_migration
     migration.apply_connection(connection)
+src\migrations\runner.py:2546: in _apply_migration_2_foreign_key_retrofit_connection
+    connection.exec_driver_sql(f'ALTER TABLE "{temp}" RENAME TO "{table}"')
+Lib\site-packages\sqlalchemy\engine\base.py:1781: in exec_driver_sql
+    ret = self._execute_context(
+Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-connection = <sqlalchemy.engine.base.Connection object at 0x000001D74DA07E00>
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x0000023771EC9730>
+cursor = <sqlite3.Cursor object at 0x0000023771EAB540>
+statement = 'ALTER TABLE "__db_mig_003_financial_metrics_new" RENAME TO "financial_metrics"', parameters = ()
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x0000023771ECAE70>
 
-    def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -> None:
-        """Install Migration-2's three missing physical SQLite foreign keys."""
-        if connection.dialect.name != "sqlite":
-            raise RuntimeError("MIGRATION_20_FK_RETROFIT_REQUIRES_SQLITE")
-        expected = (
-            ("financial_metrics", "parent_metric_id", "financial_metrics", "metric_id", "SET NULL"),
-            ("normalized_financial_facts", "raw_fact_id", "raw_financial_facts", "raw_fact_id", "NO ACTION"),
-            ("normalized_financial_facts", "mapping_decision_id", "mapping_decisions", "mapping_decision_id", "NO ACTION"),
-        )
-        inspector = inspect(connection)
-        tables = set(inspector.get_table_names())
-        required = {"financial_metrics", "normalized_financial_facts", "raw_financial_facts", "mapping_decisions"}
-        if not required.issubset(tables):
-            raise RuntimeError("MIGRATION_20_FK_RETROFIT_SCHEMA_INCOMPLETE")
-        orphan_details = []
-        for source, column, target, target_column, _action in expected:
-            source_columns = {c["name"] for c in inspector.get_columns(source)}
-            target_columns = {c["name"] for c in inspector.get_columns(target)}
-            if column not in source_columns or target_column not in target_columns:
-                raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_COLUMN_MISSING: {source}.{column}")
-            orphan = connection.exec_driver_sql(
-                f'SELECT s."{column}" FROM "{source}" s LEFT JOIN "{target}" t '
-                f'ON t."{target_column}"=s."{column}" '
-                f'WHERE s."{column}" IS NOT NULL AND t."{target_column}" IS NULL LIMIT 1'
-            ).first()
-            if orphan:
-                orphan_details.append(f"{source}.{column}={orphan[0]!r}")
-        if orphan_details:
-            raise RuntimeError(
-                "MIGRATION_20_FK_RETROFIT_ORPHAN: "
-                + ", ".join(orphan_details)
-                + "; no schema changes made."
-            )
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) error in view v_metric_extension: no such table: main.financial_metrics
+E       [SQL: ALTER TABLE "__db_mig_003_financial_metrics_new" RENAME TO "financial_metrics"]
+E       (Background on this error at: https://sqlalche.me/e/20/e3q8)
 
-        def foreign_keys(table):
-            return connection.exec_driver_sql(f'PRAGMA foreign_key_list("{table}")').mappings().all()
-
-        missing = {}
-        for table in ("financial_metrics", "normalized_financial_facts"):
-            rows = foreign_keys(table)
-            missing[table] = []
-            for source, column, target, target_column, action in expected:
-                if source != table:
-                    continue
-                matches = [r for r in rows if r["from"] == column]
-                if matches:
-                    if len(matches) != 1 or (
-                        matches[0]["table"] != target or matches[0]["to"] != target_column
-                        or matches[0]["on_delete"].upper() != action
-                    ):
-                        raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_CONFLICTING_FK: {table}.{column}")
-                else:
-                    missing[table].append((column, target, target_column, action))
-        if not any(missing.values()):
-            return
-
-        snapshots = {}
-        for table in missing:
-            row = connection.exec_driver_sql(
-                "SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)
-            ).first()
-            if not row or not row[0]:
-                raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_TABLE_SQL_UNAVAILABLE: {table}")
-            objects = connection.exec_driver_sql(
-                "SELECT type,name,sql FROM sqlite_master WHERE tbl_name=? "
-                "AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name",
-                (table,),
-            ).all()
-            sequence_value = None
->           if has_sequence:
-               ^^^^^^^^^^^^
-E           UnboundLocalError: cannot access local variable 'has_sequence' where it is not associated with a value
-
-src\migrations\runner.py:2475: UnboundLocalError
-_______________________________ test_retrofit_rejects_unresolvable_view_before_rebuild ________________________________
-
-tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_wave_w1/test_retrofit_rejects_unresolv0')
-
-    def test_retrofit_rejects_unresolvable_view_before_rebuild(tmp_path):
-        engine = create_engine(f"sqlite:///{tmp_path / 'bad_view.sqlite'}")
-        with engine.begin() as connection:
-            connection.exec_driver_sql(
-                "CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY, parent_metric_id INTEGER)"
-            )
-            connection.exec_driver_sql(
-                "CREATE TABLE raw_financial_facts (raw_fact_id INTEGER PRIMARY KEY)"
-            )
-            connection.exec_driver_sql(
-                "CREATE TABLE mapping_decisions (mapping_decision_id INTEGER PRIMARY KEY)"
-            )
-            connection.exec_driver_sql(
-                "CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY, "
-                "raw_fact_id INTEGER, mapping_decision_id INTEGER)"
-            )
-            connection.exec_driver_sql(
-                "CREATE VIEW broken_dependency AS SELECT * FROM absent_dependency_table"
-            )
-        with engine.connect() as connection:
-            raw = connection.connection.driver_connection
-            raw.execute("PRAGMA foreign_keys=OFF")
-            transaction = connection.begin()
-            with pytest.raises(RuntimeError, match="MIGRATION_20_FK_RETROFIT_VIEW_UNRESOLVABLE"):
->               migration_runner._apply_migration_2_foreign_key_retrofit_connection(connection)
-
-src\tests\test_migration_2_foreign_key_retrofit.py:261:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-connection = <sqlalchemy.engine.base.Connection object at 0x000001D74D01F320>
-
-    def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -> None:
-        """Install Migration-2's three missing physical SQLite foreign keys."""
-        if connection.dialect.name != "sqlite":
-            raise RuntimeError("MIGRATION_20_FK_RETROFIT_REQUIRES_SQLITE")
-        expected = (
-            ("financial_metrics", "parent_metric_id", "financial_metrics", "metric_id", "SET NULL"),
-            ("normalized_financial_facts", "raw_fact_id", "raw_financial_facts", "raw_fact_id", "NO ACTION"),
-            ("normalized_financial_facts", "mapping_decision_id", "mapping_decisions", "mapping_decision_id", "NO ACTION"),
-        )
-        inspector = inspect(connection)
-        tables = set(inspector.get_table_names())
-        required = {"financial_metrics", "normalized_financial_facts", "raw_financial_facts", "mapping_decisions"}
-        if not required.issubset(tables):
-            raise RuntimeError("MIGRATION_20_FK_RETROFIT_SCHEMA_INCOMPLETE")
-        orphan_details = []
-        for source, column, target, target_column, _action in expected:
-            source_columns = {c["name"] for c in inspector.get_columns(source)}
-            target_columns = {c["name"] for c in inspector.get_columns(target)}
-            if column not in source_columns or target_column not in target_columns:
-                raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_COLUMN_MISSING: {source}.{column}")
-            orphan = connection.exec_driver_sql(
-                f'SELECT s."{column}" FROM "{source}" s LEFT JOIN "{target}" t '
-                f'ON t."{target_column}"=s."{column}" '
-                f'WHERE s."{column}" IS NOT NULL AND t."{target_column}" IS NULL LIMIT 1'
-            ).first()
-            if orphan:
-                orphan_details.append(f"{source}.{column}={orphan[0]!r}")
-        if orphan_details:
-            raise RuntimeError(
-                "MIGRATION_20_FK_RETROFIT_ORPHAN: "
-                + ", ".join(orphan_details)
-                + "; no schema changes made."
-            )
-
-        def foreign_keys(table):
-            return connection.exec_driver_sql(f'PRAGMA foreign_key_list("{table}")').mappings().all()
-
-        missing = {}
-        for table in ("financial_metrics", "normalized_financial_facts"):
-            rows = foreign_keys(table)
-            missing[table] = []
-            for source, column, target, target_column, action in expected:
-                if source != table:
-                    continue
-                matches = [r for r in rows if r["from"] == column]
-                if matches:
-                    if len(matches) != 1 or (
-                        matches[0]["table"] != target or matches[0]["to"] != target_column
-                        or matches[0]["on_delete"].upper() != action
-                    ):
-                        raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_CONFLICTING_FK: {table}.{column}")
-                else:
-                    missing[table].append((column, target, target_column, action))
-        if not any(missing.values()):
-            return
-
-        snapshots = {}
-        for table in missing:
-            row = connection.exec_driver_sql(
-                "SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)
-            ).first()
-            if not row or not row[0]:
-                raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_TABLE_SQL_UNAVAILABLE: {table}")
-            objects = connection.exec_driver_sql(
-                "SELECT type,name,sql FROM sqlite_master WHERE tbl_name=? "
-                "AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name",
-                (table,),
-            ).all()
-            sequence_value = None
->           if has_sequence:
-               ^^^^^^^^^^^^
-E           UnboundLocalError: cannot access local variable 'has_sequence' where it is not associated with a value
-
-src\migrations\runner.py:2475: UnboundLocalError
-_____________________________ test_retrofit_and_ledger_roll_back_together_on_interruption _____________________________
-
-tmp_path = WindowsPath('D:/winprojects/analyzer/.pytest_wave_w1/test_retrofit_and_ledger_roll_0')
-
-    def test_retrofit_and_ledger_roll_back_together_on_interruption(tmp_path):
-        engine = create_engine(f"sqlite:///{tmp_path / 'retrofit_rollback.sqlite'}")
-        with engine.begin() as connection:
-            connection.exec_driver_sql(
-                "CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY, parent_metric_id INTEGER)"
-            )
-            connection.exec_driver_sql(
-                "CREATE TABLE raw_financial_facts (raw_fact_id INTEGER PRIMARY KEY)"
-            )
-            connection.exec_driver_sql(
-                "CREATE TABLE mapping_decisions (mapping_decision_id INTEGER PRIMARY KEY)"
-            )
-            connection.exec_driver_sql(
-                "CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY, "
-                "raw_fact_id INTEGER, mapping_decision_id INTEGER)"
-            )
-            connection.exec_driver_sql(
-                "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, "
-                "name TEXT NOT NULL, applied_at DATETIME NOT NULL)"
-            )
-            connection.exec_driver_sql("INSERT INTO financial_metrics VALUES (1,NULL)")
-            connection.exec_driver_sql("INSERT INTO financial_metrics VALUES (2,1)")
-            connection.exec_driver_sql("INSERT INTO raw_financial_facts VALUES (3)")
-            connection.exec_driver_sql("INSERT INTO mapping_decisions VALUES (4)")
-            connection.exec_driver_sql(
-                "INSERT INTO normalized_financial_facts VALUES (5,3,4)"
-            )
-
-        def fail_after_rebuild(connection):
-            migration_runner._apply_migration_2_foreign_key_retrofit_connection(connection)
-            raise RuntimeError("SIMULATED_MIGRATION_INTERRUPTION")
-
-        migration = Migration(
-            99, "simulated_fk_retrofit_interruption",
-            apply_connection=fail_after_rebuild,
-            sqlite_foreign_keys_off=True,
-        )
-        with pytest.raises(RuntimeError, match="SIMULATED_MIGRATION_INTERRUPTION"):
->           migration_runner._execute_connection_migration(engine, migration)
-
-src\tests\test_migration_2_foreign_key_retrofit.py:313:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-src\migrations\runner.py:2620: in _execute_connection_migration
-    migration.apply_connection(connection)
-src\tests\test_migration_2_foreign_key_retrofit.py:304: in fail_after_rebuild
-    migration_runner._apply_migration_2_foreign_key_retrofit_connection(connection)
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-connection = <sqlalchemy.engine.base.Connection object at 0x000001D74DDFDDC0>
-
-    def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -> None:
-        """Install Migration-2's three missing physical SQLite foreign keys."""
-        if connection.dialect.name != "sqlite":
-            raise RuntimeError("MIGRATION_20_FK_RETROFIT_REQUIRES_SQLITE")
-        expected = (
-            ("financial_metrics", "parent_metric_id", "financial_metrics", "metric_id", "SET NULL"),
-            ("normalized_financial_facts", "raw_fact_id", "raw_financial_facts", "raw_fact_id", "NO ACTION"),
-            ("normalized_financial_facts", "mapping_decision_id", "mapping_decisions", "mapping_decision_id", "NO ACTION"),
-        )
-        inspector = inspect(connection)
-        tables = set(inspector.get_table_names())
-        required = {"financial_metrics", "normalized_financial_facts", "raw_financial_facts", "mapping_decisions"}
-        if not required.issubset(tables):
-            raise RuntimeError("MIGRATION_20_FK_RETROFIT_SCHEMA_INCOMPLETE")
-        orphan_details = []
-        for source, column, target, target_column, _action in expected:
-            source_columns = {c["name"] for c in inspector.get_columns(source)}
-            target_columns = {c["name"] for c in inspector.get_columns(target)}
-            if column not in source_columns or target_column not in target_columns:
-                raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_COLUMN_MISSING: {source}.{column}")
-            orphan = connection.exec_driver_sql(
-                f'SELECT s."{column}" FROM "{source}" s LEFT JOIN "{target}" t '
-                f'ON t."{target_column}"=s."{column}" '
-                f'WHERE s."{column}" IS NOT NULL AND t."{target_column}" IS NULL LIMIT 1'
-            ).first()
-            if orphan:
-                orphan_details.append(f"{source}.{column}={orphan[0]!r}")
-        if orphan_details:
-            raise RuntimeError(
-                "MIGRATION_20_FK_RETROFIT_ORPHAN: "
-                + ", ".join(orphan_details)
-                + "; no schema changes made."
-            )
-
-        def foreign_keys(table):
-            return connection.exec_driver_sql(f'PRAGMA foreign_key_list("{table}")').mappings().all()
-
-        missing = {}
-        for table in ("financial_metrics", "normalized_financial_facts"):
-            rows = foreign_keys(table)
-            missing[table] = []
-            for source, column, target, target_column, action in expected:
-                if source != table:
-                    continue
-                matches = [r for r in rows if r["from"] == column]
-                if matches:
-                    if len(matches) != 1 or (
-                        matches[0]["table"] != target or matches[0]["to"] != target_column
-                        or matches[0]["on_delete"].upper() != action
-                    ):
-                        raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_CONFLICTING_FK: {table}.{column}")
-                else:
-                    missing[table].append((column, target, target_column, action))
-        if not any(missing.values()):
-            return
-
-        snapshots = {}
-        for table in missing:
-            row = connection.exec_driver_sql(
-                "SELECT sql FROM sqlite_master WHERE type='table' AND name=?", (table,)
-            ).first()
-            if not row or not row[0]:
-                raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_TABLE_SQL_UNAVAILABLE: {table}")
-            objects = connection.exec_driver_sql(
-                "SELECT type,name,sql FROM sqlite_master WHERE tbl_name=? "
-                "AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name",
-                (table,),
-            ).all()
-            sequence_value = None
->           if has_sequence:
-               ^^^^^^^^^^^^
-E           UnboundLocalError: cannot access local variable 'has_sequence' where it is not associated with a value
-
-src\migrations\runner.py:2475: UnboundLocalError
+Lib\site-packages\sqlalchemy\engine\default.py:952: OperationalError
 =============================================== short test summary info ===============================================
-FAILED src/tests/test_migration_2_foreign_key_retrofit.py::test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions - UnboundLocalError: cannot access local variable 'has_sequence' where it is not associated with a value
-FAILED src/tests/test_migration_2_foreign_key_retrofit.py::test_retrofit_rejects_unresolvable_view_before_rebuild - UnboundLocalError: cannot access local variable 'has_sequence' where it is not associated with a value
-FAILED src/tests/test_migration_2_foreign_key_retrofit.py::test_retrofit_and_ledger_roll_back_together_on_interruption - UnboundLocalError: cannot access local variable 'has_sequence' where it is not associated with a value
-3 failed, 195 passed in 974.37s (0:16:14)
+FAILED src/tests/test_migration_2_foreign_key_retrofit.py::test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions - sqlalchemy.exc.OperationalError: (sqlite3.OperationalError) error in view v_metric_extension: no such table: main.f...
+1 failed in 1.51s
