@@ -98,3 +98,26 @@ After Sync, repeat the same consolidated command above once. No separate focused
 - Result: **1 passed in 1.39s**.
 - This verifies the isolated regression only. The consolidated W1 suite remains pending; no wave/task closure is implied by this focused result.
 - Test correction commit: `8d7f191e0fca20a4b8472ca6e13be630548552ec`.
+
+## Task 017 — consolidated acceptance matrix and scope boundary (2026-12-17)
+
+The original §9.39 narrative is the Task's scope authority. To make closure auditable without inventing requirements for every table in the 42-table application schema, its stated scope is reconciled into the following evidence matrix:
+
+| Acceptance group | Existing source evidence | Current disposition |
+|---|---|---|
+| Model constraints: Company/Industry required fields, FK and uniqueness; FinancialPeriod Gregorian dates/type/identity; ReportVersion version/current uniqueness; FinancialMetric enum checks; MappingDecision enum/confidence checks; NormalizedFinancialFact identity/quality; DerivedFinancialFactInput XOR and source uniqueness | src/tests/test_task017_model_constraints.py | Implemented in test source |
+| Migration Runner: empty upgrade, idempotent repeat, exact ledger entries, recognized legacy-baseline row preservation, Migration 4 duplicate-current fail-closed behavior, failed migration not recorded | src/tests/test_task017_model_constraints.py and src/tests/test_canonical_writer.py | Implemented in test source |
+| Supported lineage coverage | Clean v1–v19 and historical-v9 v1–v20 complete disposable fixtures; exact contiguous history assertions | Implemented in test source |
+| Jalali period semantics | Direct SQL INSERT/UPDATE guards on canonical_financial_periods; leap Esfand 30 accepted, non-leap Esfand 30 and invalid month/day rejected; legacy FinancialPeriod explicitly remains Gregorian SQL Date | Implemented in test source |
+| Nullable composite uniqueness | Migration 12 partial unique indexes for each nullable source column; XOR preserved; duplicate attempts from independent SQLite connections rejected | Implemented in test source |
+| Owner verification | Consolidated W1 command, including both Task 017 modules and adjacent integrity/lineage suites | Pending current owner run |
+
+### Scope boundary
+
+- “Supported schema coverage” for this Task means the model contracts explicitly enumerated in §9.39 plus the migration/lineage behaviors above. It does not silently expand to every constraint on every unrelated application table.
+- The application has one supported database engine: SQLite. A second backend or cross-database equivalence test is not a Task requirement.
+- No operational database is to be opened or mutated for this Task. The configured database's state is handled by the separate read-only inventory/operational safety workstream. Production behavior is therefore not a separate live-database test criterion; database-level SQLite behavior is verified on disposable databases using the same SQLite engine and real migrations.
+- SQLite uniqueness enforcement is database-level and applies across connections. The two-connection regression is the required contract proof; a performance/stress benchmark is not implied.
+- No Jalali contract is added to legacy FinancialPeriod, whose SQL type is Gregorian Date. Jalali-native date identity belongs to CanonicalFinancialPeriod.
+
+The earlier notes that Task 017 still lacked Jalali guards and nullable-source uniqueness are superseded by the migration-aware test coverage described above. The only remaining Task 017 gate is the current consolidated owner run and its exact revision/result record. No extra production-database test or separate incremental command is requested.
