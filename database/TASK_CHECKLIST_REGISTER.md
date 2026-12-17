@@ -54,7 +54,7 @@
 - [x] Revalidated the 2026-11-19 owner decisions: Company V1 field boundary, seven Industry codes, versioned/idempotent seed, and global ticker uniqueness. No decisions are re-asked.
 - [x] Corrected the symbol-index crosswalk: Migration 9 already creates uq_company_ticker and partial uq_company_codal_symbol after duplicate preflight; ORM metadata declarations were missing and are now aligned in src/models/entity.py, with a regression assertion added to test_stage1_database_architecture.py. Owner test verification is pending.
 - [x] Hardened Industry seed behavior: code-level seed version constant, idempotent insert of missing approved rows, preflight drift rejection, and rollback/re-raise on failure. Added disposable SQLite regression module src/tests/test_industry_seed.py.
-- [ ] Implement and verify persistent seed-version history through both clean and historical-v9 migration lineages; code-level constant alone does not satisfy persistent versioning.
+- [x] Implement persistent Industry seed-version history and terminal forward-only migrations in both lineages (clean v21 / historical-v9 v22), including SHA-256 definition fingerprint and SQLite append-only triggers. Owner verification remains pending.
 - [ ] Owner-run W2 Part 1 after Sync for test_industry_seed.py and Company symbol metadata parity.
 - [ ] Inventory all readers/writers, API/DTO paths and catalog lifecycle.
 - [x] Record W2 regression evidence: Part 2 passed 84 tests across Company onboarding, fiscal-calendar and canonical-writer modules; this is historical evidence for the prior revision and does not verify the newly added metadata assertion.
@@ -814,3 +814,5 @@ The historical final-reconciliation checklist entries above that mark W2, W3, W4
 - [x] Retain owner-only decision/evidence gates and all operational database safety restrictions.
 
 This entry supersedes the older CLOSED / RECONCILED checklist statements for W2–W5; it does not delete or rewrite the historical records.
+
+- [ ] Owner-run updated W2 Part 1 and migration-lineage modules after Sync; prior 324-pass / 19-module and 116-pass / 6-module results predate these migrations/tests.
