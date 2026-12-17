@@ -11,7 +11,7 @@
 | Wave acceptance progress | **NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
 | Delivery checklist | 5 / 5 |
-| Reconcile checklist | 4 / 6 |
+| Reconcile checklist | 6 / 6 |
 | Task AC inventory | Tasks 007/022/023: architecture and standard acceptance areas are narrative; no complete numbered Master Packet AC denominator |
 
 **Calculation rule:** Do not publish a numeric Wave percentage until every member Task's authoritative AC inventory has been checked against the Master Packet and all Task percentages have a complete denominator. Once baselined, Wave % = pooled MET ACs ÷ pooled in-scope ACs × 100. The three stage checklists are reported separately.
