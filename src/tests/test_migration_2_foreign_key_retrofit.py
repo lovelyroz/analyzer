@@ -1,0 +1,207 @@
+"""Forward-only retrofit tests for the three Migration-2 SQLite FK gaps."""
+
+import pytest
+from sqlalchemy import create_engine, inspect, text
+
+from src.migrations import runner as migration_runner
+from src.migrations.runner import MigrationRunner
+
+
+def _fk_rows(connection, table):
+    return connection.exec_driver_sql(f'PRAGMA foreign_key_list("{table}")').mappings().all()
+
+
+def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions(tmp_path):
+    engine = create_engine(f"sqlite:///{tmp_path / 'fk_retrofit.sqlite'}")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY, "
+            "metric_code TEXT NOT NULL, parent_metric_id INTEGER, extension_note TEXT)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE raw_financial_facts (raw_fact_id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE mapping_decisions (mapping_decision_id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY, "
+            "raw_fact_id INTEGER, mapping_decision_id INTEGER, extension_note TEXT)"
+        )
+        connection.exec_driver_sql(
+            "CREATE INDEX ix_financial_metrics_extension ON financial_metrics(extension_note)"
+        )
+        connection.exec_driver_sql(
+            "CREATE INDEX ix_normalized_extension ON normalized_financial_facts(extension_note)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER trg_financial_metrics_audit AFTER UPDATE ON financial_metrics "
+            "BEGIN SELECT 1; END"
+        )
+        connection.exec_driver_sql(
+            "CREATE TRIGGER trg_normalized_audit AFTER UPDATE ON normalized_financial_facts "
+            "BEGIN SELECT 1; END"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO financial_metrics VALUES (10,'PARENT',NULL,'keep-parent')"
+        )
+        connection.exec_driver_sql(
+            "INSERT INTO financial_metrics VALUES (11,'CHILD',10,'keep-child')"
+        )
+        connection.exec_driver_sql("INSERT INTO raw_financial_facts VALUES (20)")
+        connection.exec_driver_sql("INSERT INTO mapping_decisions VALUES (30)")
+        connection.exec_driver_sql(
+            "INSERT INTO normalized_financial_facts VALUES (40,20,30,'keep-fact')"
+        )
+
+    with engine.connect() as connection:
+        raw = connection.connection.driver_connection
+        raw.execute("PRAGMA foreign_keys=OFF")
+        transaction = connection.begin()
+        try:
+            migration_runner._apply_migration_2_foreign_key_retrofit_connection(connection)
+            transaction.commit()
+        except Exception:
+            transaction.rollback()
+            raise
+        finally:
+            raw.execute("PRAGMA foreign_keys=ON")
+
+    with engine.connect() as connection:
+        assert connection.exec_driver_sql(
+            "SELECT metric_id,metric_code,parent_metric_id,extension_note "
+            "FROM financial_metrics ORDER BY metric_id"
+        ).all() == [
+            (10, "PARENT", None, "keep-parent"),
+            (11, "CHILD", 10, "keep-child"),
+        ]
+        assert connection.exec_driver_sql(
+            "SELECT fact_id,raw_fact_id,mapping_decision_id,extension_note "
+            "FROM normalized_financial_facts"
+        ).all() == [(40, 20, 30, "keep-fact")]
+        assert {
+            "ix_financial_metrics_extension",
+            "ix_normalized_extension",
+        }.issubset({
+            row[0] for row in connection.exec_driver_sql(
+                "SELECT name FROM sqlite_master WHERE type='index'"
+            )
+        })
+        assert {
+            "trg_financial_metrics_audit",
+            "trg_normalized_audit",
+        }.issubset({
+            row[0] for row in connection.exec_driver_sql(
+                "SELECT name FROM sqlite_master WHERE type='trigger'"
+            )
+        })
+        assert connection.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+        assert any(
+            row["from"] == "parent_metric_id"
+            and row["table"] == "financial_metrics"
+            and row["on_delete"].upper() == "SET NULL"
+            for row in _fk_rows(connection, "financial_metrics")
+        )
+        for column, target in (
+            ("raw_fact_id", "raw_financial_facts"),
+            ("mapping_decision_id", "mapping_decisions"),
+        ):
+            assert any(
+                row["from"] == column and row["table"] == target
+                and row["on_delete"].upper() == "NO ACTION"
+                for row in _fk_rows(connection, "normalized_financial_facts")
+            )
+
+        connection.exec_driver_sql("DELETE FROM financial_metrics WHERE metric_id=10")
+        assert connection.exec_driver_sql(
+            "SELECT parent_metric_id FROM financial_metrics WHERE metric_id=11"
+        ).scalar_one() is None
+        with pytest.raises(Exception):
+            connection.exec_driver_sql("DELETE FROM raw_financial_facts WHERE raw_fact_id=20")
+    engine.dispose()
+
+
+@pytest.mark.parametrize(
+    ("source_table", "source_column", "target_table", "target_column", "orphan_value"),
+    [
+        ("financial_metrics", "parent_metric_id", "financial_metrics", "metric_id", 999),
+        ("normalized_financial_facts", "raw_fact_id", "raw_financial_facts", "raw_fact_id", 998),
+        ("normalized_financial_facts", "mapping_decision_id", "mapping_decisions", "mapping_decision_id", 997),
+    ],
+)
+def test_retrofit_orphan_preflight_fails_before_any_rebuild(
+    tmp_path, source_table, source_column, target_table, target_column, orphan_value
+):
+    engine = create_engine(f"sqlite:///{tmp_path / 'orphan.sqlite'}")
+    with engine.begin() as connection:
+        connection.exec_driver_sql(
+            "CREATE TABLE financial_metrics (metric_id INTEGER PRIMARY KEY, parent_metric_id INTEGER)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE raw_financial_facts (raw_fact_id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE mapping_decisions (mapping_decision_id INTEGER PRIMARY KEY)"
+        )
+        connection.exec_driver_sql(
+            "CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY, "
+            "raw_fact_id INTEGER, mapping_decision_id INTEGER)"
+        )
+        connection.exec_driver_sql(
+            f'INSERT INTO "{source_table}" ("{source_column}") VALUES (?)',
+            (orphan_value,),
+        )
+    with engine.connect() as connection:
+        raw = connection.connection.driver_connection
+        raw.execute("PRAGMA foreign_keys=OFF")
+        transaction = connection.begin()
+        with pytest.raises(RuntimeError, match="MIGRATION_20_FK_RETROFIT_ORPHAN"):
+            migration_runner._apply_migration_2_foreign_key_retrofit_connection(connection)
+        transaction.rollback()
+        raw.execute("PRAGMA foreign_keys=ON")
+        assert connection.exec_driver_sql(
+            "SELECT 1 FROM sqlite_master WHERE name LIKE '__db_mig_003_%'"
+        ).first() is None
+        assert not any(
+            row["from"] == source_column and row["table"] == target_table
+            for row in _fk_rows(connection, source_table)
+        )
+    engine.dispose()
+
+
+def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp_path, monkeypatch):
+    clean_engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
+    assert MigrationRunner(clean_engine).upgrade() == 20
+    with clean_engine.connect() as connection:
+        assert connection.execute(text(
+            "SELECT version,name FROM schema_migrations ORDER BY version"
+        )).all()[-1] == (20, "migration_2_foreign_key_retrofit")
+    assert MigrationRunner(clean_engine).upgrade() == 20
+    clean_engine.dispose()
+
+    legacy_engine = create_engine(f"sqlite:///{tmp_path / 'legacy.sqlite'}")
+    clean_migrations = tuple(migration_runner._migration_list())
+    legacy_migrations = tuple(migration_runner._legacy_v9_recovery_migration_list())
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations[:8])
+    assert MigrationRunner(legacy_engine).upgrade() == 8
+    with legacy_engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO schema_migrations(version,name,applied_at) "
+            "VALUES (9,'codal_excel_source_metadata','2026-12-17 00:00:00')"
+        ))
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations)
+    monkeypatch.setattr(
+        migration_runner, "_legacy_v9_recovery_migration_list",
+        lambda: legacy_migrations,
+    )
+    assert MigrationRunner(legacy_engine).upgrade() == 21
+    with legacy_engine.connect() as connection:
+        ledger = connection.execute(text(
+            "SELECT version,name FROM schema_migrations ORDER BY version"
+        )).all()
+        assert ledger[-1] == (
+            21, "migration_2_foreign_key_retrofit_after_legacy_v9"
+        )
+        assert [row[0] for row in ledger] == list(range(1, 22))
+    assert MigrationRunner(legacy_engine).upgrade() == 21
+    legacy_engine.dispose()
