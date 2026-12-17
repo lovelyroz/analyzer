@@ -2051,3 +2051,8 @@ Static source audit of `src/models/normalized.py`, `src/models/normalized_proven
 ## DB-WL-135 — Task 001 Canonical and Template Catalog crosswalk (2026-12-17)
 
 Static source audit of `src/models/canonical.py`, `src/models/template_catalog.py` and `src/migrations/runner.py`. Added fourth crosswalk segment to DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md and synchronized W2 report, Master Packet §9.271 and Task Checklist. Mapped canonical schema clean v9 / historical-v9 v10; catalog clean v13 / historical-v9 v14; guard and shared BANK scope migrations through clean v19 / historical-v9 v20. Recorded polymorphic identity binding, trigger-enforced report types, Jalali date guards, template composite-FK/trigger integrity, root rebuild preservation and nullable-CHECK hardening. No code, tests, migration or database operation performed. Task 001 and W2 remain PARTIAL / OPEN.
+
+
+## DB-WL-136 — Task 001 Market / FX / Share / Forecast crosswalk (2026-12-17)
+
+Completed the fifth entity-level source crosswalk in `DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`. Reconciled MarketDaily and FXRate Jalali ALTER additions, partial natural-key indexes, FX enum rebuild and calendar triggers; canonical share-observation/lifecycle DDL and append-only/supersession guards; legacy ShareCountHistory/CorporateAction declarations; and isolated legacy Forecast output persistence/removal across clean and historical-v9 lineages. Recorded the key unresolved item: no registered migration copies legacy share-history/corporate-action rows into the canonical share model, and Task 010's writer policy/caller/transaction decision remains owner-controlled. No code, tests, migration or database operation performed. Task 001 and W2 remain PARTIAL / OPEN.
