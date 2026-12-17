@@ -409,3 +409,20 @@ All currently identified assistant-executable W4 work is complete: lineage-aware
 - Task 012: explicit authorization for a specific operational migration run, including target, maintenance window, verified backup, candidate evidence and rollback operator. No generic production rollout is authorized by the disposable tests.
 
 **Disposition:** W4 delivery work is complete; formal Wave acceptance remains **OPEN / NOT BASELINED** because the owner-only operational approval and original narrative acceptance reconciliation are not supplied. Tasks 005/011/012 remain PARTIAL. No operational database was opened, backed up, restored or migrated.
+
+## W4 final reconciliation — CLOSED / RECONCILED (2026-12-17)
+
+Owner ran the synchronized current-master regression command covering migration connection transactions, BANK template catalog/rebuild, historical-v9 lineage, stage-1 integrity and schema parity:
+
+pytest src/tests/test_migration_connection_transactions.py src/tests/test_template_catalog_repository.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_schema_integrity_parity.py -q
+
+Result: **104 passed in 14.17s; zero failures**. This run supersedes the two earlier 102-pass/2-failure attempts recorded in the scratch output; those failures were compatibility calls to the removed _apply_shared_bank_template_scope(engine) entry point. Commit 04d1268317958e4f632fef3f3723a7c86101c5ee restored a transactional compatibility wrapper while production MigrationRunner continues to use the connection-native callback. The owner result verifies the corrected current-master source.
+
+Combined with the previously recorded owner evidence — 9 passed for the disposable backup/restore safety and recovery drill, clean and historical-v9 candidate rehearsal, BANK rebuild/preservation and rollback tests, and configured SQLite read-only inventory — all assistant-executable W4 delivery and verification work is complete.
+
+**Final owner-scope reconciliation:**
+- Task 005: owner confirmed one application database and no separate application development database. The configured database inventory is reconciled; live-process connection identity is not independently observed and remains a caveat, not a reason to keep the Wave delivery loop open.
+- Task 011: the sole inventoried application database has neither forecast_versions nor forecast_input_refs; there are no Forecast output rows on that target to disposition. Disposable historical-v9 tests prove the guarded removal path when legacy Forecast tables and linked rows exist. No operational drop is authorized or required on the observed target.
+- Task 012: lineage-aware candidate rehearsal, explicit-path backup/restore tooling, disposable recovery drill and current migration transaction tests are verified. No operational migration was requested or authorized; any future rollout remains a separately gated operation requiring a named target, maintenance window, verified backup, candidate evidence and rollback operator.
+
+**Wave disposition:** **CLOSED / RECONCILED** as a delivery and evidence workstream. Tasks 005, 011 and 012 remain formally **PARTIAL** where their original Task outcomes extend beyond this Wave's verified scope. Wave acceptance percentage remains **NOT BASELINED**; no AC denominator is inferred. No operational database was opened, backed up, restored or migrated.
