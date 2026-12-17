@@ -726,7 +726,7 @@ W4 delivery work is complete but Wave acceptance remains OPEN / NOT BASELINED pe
 - [x] Owner scope confirmed: one application database; no separate application development database; Forecast output tables absent from the sole inventoried target.
 - [x] No assistant-executable W4 work remains. Future operational migration is a separately authorized operation, not a pending Wave delivery item.
 - [x] **W4 CLOSED / RECONCILED.** Tasks 005/011/012 retain PARTIAL status under their broader original Outcomes. Live connection identity caveat and future operational approval gates remain explicit.
-- [ ] Wave percentage remains NOT BASELINED because no complete authoritative numbered AC denominator has been established.
+- [x] Wave percentage reconciled as NOT BASELINED because no complete authoritative numbered AC denominator has been established.
 
 No operational application database was opened, backed up, restored or migrated.
 
@@ -739,7 +739,7 @@ No operational application database was opened, backed up, restored or migrated.
 - [x] Task 003 sanitized catalog/ticker/legacy-field evidence retained as PARTIAL.
 - [x] Task 027 real representative workbook/revision and owner-run ingestion acceptance retained as PARTIAL.
 - [x] **W2 CLOSED / RECONCILED.** Discovery 6/6, Delivery 5/5, Reconcile 6/6; Tasks 001/003/027 remain PARTIAL.
-- [ ] Wave percentage remains NOT BASELINED because authoritative numbered AC denominators are incomplete.
+- [x] Wave percentage reconciled as NOT BASELINED because authoritative numbered AC denominators are incomplete.
 
 No schema, migration or data mutation was authorized or performed.
 
