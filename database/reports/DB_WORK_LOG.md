@@ -1963,3 +1963,14 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Current registered endpoints: clean v1–v20 (terminal `migration_2_foreign_key_retrofit`); historical-v9 v1–v21 (continuation v10–v21, terminal `migration_2_foreign_key_retrofit_after_legacy_v9`).
 - Created `database/reports/DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md`; linked it from W2 and the Task Checklist Register. Historical v9 identity remains distinct; no lineage renumbering or migration identity reinterpretation was performed.
 - This is source-only evidence, not proof of installed schema version or live DB target. Task 001 remains PARTIAL. No pytest, migration, database or data operation was performed.
+
+
+## DB-WL-125 — Persistent Industry seed history and lineage extension (2026-12-17)
+
+- Added ORM model `IndustryCatalogSeedHistory` with version, catalog name, SHA-256 definition fingerprint and applied timestamp.
+- Added clean v21 `industry_catalog_seed_history` and historical-v9 v22 `industry_catalog_seed_history_after_legacy_v9`; both use the same connection-level DDL. The table is excluded from baseline bootstrap and is introduced only by the explicit migration.
+- Added SQLite append-only triggers rejecting UPDATE/DELETE of history rows.
+- Updated seed execution to validate database version ordering, reject DB-ahead-of-code, verify the current version hash, and persist the version atomically with catalog insertion. Existing catalog name drift guard and rollback/re-raise behavior remain.
+- Expanded seed tests for idempotency, persistent version/fingerprint, immutable history, hash drift, version-ahead and catalog drift. Updated clean/historical-v9 lineage tests and endpoint assertions.
+- Updated Package A lineage delta and W2/Master Packet/Checklist references: current source endpoints are clean v1–21 and historical-v9 v1–22. Earlier clean v1–20 / historical-v9 v1–21 endpoint statement is superseded.
+- No pytest or Migration was run; owner verification pending after Sync. No operational DB or data was accessed or changed. Task 003 remains PARTIAL; W2 remains OPEN.
