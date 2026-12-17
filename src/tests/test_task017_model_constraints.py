@@ -274,6 +274,36 @@ def test_canonical_financial_period_jalali_guards_run_through_both_migration_lin
                     "WHERE period_id=1"
                 ))
 
+    # The migration-owned partial unique indexes must arbitrate duplicates
+    # across independent DBAPI connections, not only within one ORM Session.
+    with engine.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO derived_financial_fact_inputs "
+            "(derived_fact_id, normalized_fact_id, input_role) "
+            "VALUES (91001, 92001, 'SOURCE')"
+        ))
+        connection.execute(text(
+            "INSERT INTO derived_financial_fact_inputs "
+            "(derived_fact_id, derived_input_fact_id, input_role) "
+            "VALUES (91002, 93001, 'SOURCE')"
+        ))
+
+    with pytest.raises(IntegrityError):
+        with engine.begin() as second_connection:
+            second_connection.execute(text(
+                "INSERT INTO derived_financial_fact_inputs "
+                "(derived_fact_id, normalized_fact_id, input_role) "
+                "VALUES (91001, 92001, 'SOURCE')"
+            ))
+
+    with pytest.raises(IntegrityError):
+        with engine.begin() as second_connection:
+            second_connection.execute(text(
+                "INSERT INTO derived_financial_fact_inputs "
+                "(derived_fact_id, derived_input_fact_id, input_role) "
+                "VALUES (91002, 93001, 'SOURCE')"
+            ))
+
     engine.dispose()
 
 
