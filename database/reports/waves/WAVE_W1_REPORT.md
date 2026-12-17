@@ -1,6 +1,6 @@
 # W1 — Integrity parity and model/migration tests
 
-**State:** OPEN — TASK OUTCOMES NOT YET COMPLETE; OWNER/TECHNICAL GATES REMAIN
+**State:** CLOSED — BOTH MEMBER TASK OUTCOMES MET (owner-verified 2026-12-17)
 **Member Tasks:** 013, 017
 **Purpose:** Reconcile integrity semantics, both migration lineages and focused test acceptance evidence.
 
@@ -252,3 +252,17 @@ A correction was committed: `has_sequence` is now detected before table snapshot
 ### Second F-01 verification issue — 2026-12-17
 
 After the `has_sequence` ordering fix, the owner reran the preservation/actions test. It advanced past snapshot collection and failed during `ALTER TABLE ... RENAME` because SQLite rejected a temporarily unresolved dependent view (`v_metric_extension`). The retrofit now snapshots and preflights view definitions, drops views before rebuilding tables, and recreates their original DDL after both rebuilds. This correction is committed but not yet owner-tested. W1 remains OPEN.
+
+
+## Final closure reconciliation — 2026-12-17
+
+The owner supplied the final consolidated eight-module W1 execution: **198 passed, 0 failed in 1037.62s (17:17)**. The focused rollback interruption test immediately before the batch also passed: **1 passed in 0.68s**. The exact consolidated command is recorded in the Task 017 report and Master Packet §9.257.
+
+### Final member Task dispositions
+
+- **Task 013 / DB-MIG-003: DONE.** AC1–AC6 are met. F-01's owner-approved clean-v20 / historical-v9-v21 FK retrofit is implemented and owner-verified; F-02 NULL guards, F-03 server-default parity, F-04 Jalali parity, lineage/ledger alignment and evidence reporting are covered by the same consolidated run.
+- **Task 017 / DB-TEST-001: DONE.** Its authoritative §9.39 narrative scope is covered and owner-verified, including the specified ORM contracts, migration runner behaviors, both full lineages, Jalali-native CanonicalFinancialPeriod direct-SQL behavior, and Migration 12 nullable-source uniqueness across independent connections. No numbered AC denominator is invented.
+
+The earlier OPEN/PARTIAL and AC1-blocked statements in this report are historical and superseded by this final reconciliation. The wave's two member Outcomes are met; **W1 is CLOSED**. Wave acceptance percentage remains NOT BASELINED because Task 017's authoritative contract is narrative and has no numbered AC denominator; this does not prevent closure against the documented scope.
+
+The agent did not run pytest or migrations. No operational or persistent database was opened, modified, backed up, restored, or migrated.
