@@ -131,3 +131,13 @@ The previous test expected the clean-lineage Migration 10 preflight while supply
 - This is focused regression evidence, not the consolidated W1 result.
 - The seven-module consolidated owner command remains in progress/pending. If it passes, no further Task 017 test command is required.
 - No operational database, backup, restore or migration was accessed or executed.
+
+
+### Owner consolidated verification — 2026-12-17
+
+The owner supplied the complete seven-module W1 command result:
+
+- **191 passed, 0 failed** (191 passed in 22842.40s).
+- This verifies the Task 017 acceptance matrix on the source revision that was present during that run.
+- Subsequent F-01 implementation added clean v20 / historical-v9 v21 and updated lineage test expectations. The 191-pass result does not verify those later source changes; one consolidated post-implementation owner run remains required for W1/Task013 integration.
+- No operational database was opened or changed.
