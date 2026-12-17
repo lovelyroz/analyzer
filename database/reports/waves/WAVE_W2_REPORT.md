@@ -208,3 +208,8 @@ The static in-repository inventory is now documented. Dynamic/external deploymen
 ## Seed-history schema parity assertion — 2026-12-17
 
 Expanded `src/tests/test_migration_2_foreign_key_retrofit.py` to assert the persistent seed-history table's exact column set, `seed_version` primary key, version/hash CHECK constraints, and presence of all three validated SQLite triggers on both clean and historical-v9 lineages. This supplements the seed-level immutability and drift tests. The module is already included in W2 Part 1; owner verification remains pending.
+
+
+## Seed-history migration prerequisite guard — 2026-12-17
+
+A final bootstrap-path review found that `src/scripts/init_db.py` calls `Base.metadata.create_all()`; after adding the ORM model, that generic bootstrap would otherwise create the history table before its migration-owned append-only triggers. The bootstrap now excludes `industry_catalog_seed_history`, leaving it to clean v21 / historical-v9 v22. The seed entrypoint independently requires the history table and all three migration-installed triggers before any writes; metadata-only table creation now fails with `INDUSTRY_SEED_HISTORY_MIGRATION_REQUIRED`. Added disposable SQLite tests for bootstrap exclusion and seed refusal when the table exists without migration guards. This prevents seed execution from silently bypassing the migration.
