@@ -2467,7 +2467,12 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
             "AND type IN ('index','trigger') AND sql IS NOT NULL ORDER BY type,name",
             (table,),
         ).all()
-        snapshots[table] = (row[0], objects)
+        sequence_value = None
+        if has_sequence:
+            sequence_value = connection.exec_driver_sql(
+                "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+            ).scalar_one_or_none()
+        snapshots[table] = (row[0], objects, sequence_value)
 
     views = {}
     for name in inspect(connection).get_view_names():
@@ -2477,12 +2482,21 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
         if not row or not row[0]:
             raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_UNKNOWN_VIEW: {name}")
         views[name] = row[0]
+        try:
+            connection.exec_driver_sql(f'SELECT * FROM "{name}" LIMIT 0').all()
+        except Exception as exc:
+            raise RuntimeError(
+                f"MIGRATION_20_FK_RETROFIT_VIEW_UNRESOLVABLE: {name}; no schema changes made."
+            ) from exc
 
+    has_sequence = connection.exec_driver_sql(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='sqlite_sequence'"
+    ).first() is not None
     import re as _re
     for table in ("financial_metrics", "normalized_financial_facts"):
         if not missing[table]:
             continue
-        create_sql, objects = snapshots[table]
+        create_sql, objects, sequence_value = snapshots[table]
         temp = "__db_mig_003_" + table + "_new"
         if connection.exec_driver_sql("SELECT 1 FROM sqlite_master WHERE name=?", (temp,)).first():
             raise RuntimeError(f"MIGRATION_20_FK_RETROFIT_TEMP_OBJECT_EXISTS: {temp}")
@@ -2519,6 +2533,16 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
         connection.exec_driver_sql(f'ALTER TABLE "{temp}" RENAME TO "{table}"')
         for _kind, _name, ddl in objects:
             connection.exec_driver_sql(ddl)
+        if sequence_value is not None and has_sequence:
+            current_sequence = connection.exec_driver_sql(
+                "SELECT seq FROM sqlite_sequence WHERE name=?", (table,)
+            ).scalar_one_or_none()
+            preserved_sequence = max(int(sequence_value), int(current_sequence or 0))
+            connection.exec_driver_sql(
+                "INSERT INTO sqlite_sequence(name,seq) VALUES (?,?) "
+                "ON CONFLICT(name) DO UPDATE SET seq=excluded.seq",
+                (table, preserved_sequence),
+            )
 
     violations = connection.exec_driver_sql("PRAGMA foreign_key_check").all()
     if violations:
