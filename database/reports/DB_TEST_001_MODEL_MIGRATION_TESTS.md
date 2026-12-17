@@ -85,3 +85,9 @@ The legacy `FinancialPeriod` remains Gregorian SQL `Date`; Jalali-native identit
 pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py
 ```
 This single run covers Task 017 and the overlapping W1 integrity/lineage suites. Record exact result and commit SHA. Do not run individual follow-up commands unless this consolidated run fails.
+
+## Consolidated run correction — 2026-12-17
+
+The owner executed the consolidated W1 command and reported **190 passed, 1 failed** in 1094.65s. The sole failure was `test_migration_nine_legacy_lineage_refuses_incomplete_schema`: its fixture inserted only a synthetic v9 ledger row, so the exact-prefix guard correctly rejected the history before the intended incomplete-v9-schema preflight. The fixture has been corrected to create the real clean v1–v8 prefix, append the historical v9 marker, then invoke the supported runner. This preserves the test's intended fail-closed assertion and additionally verifies v9 remains the final ledger row after refusal. Commit: `fb44b1550b2b078b6a172a82c21e62cc781fdcfa`.
+
+After Sync, repeat the same consolidated command above once. No separate focused rerun is requested. The 190-pass result remains valid evidence for the 190 unaffected tests but is not a full-suite pass. Task017/W1 remain PARTIAL/OPEN pending the corrected consolidated result.
