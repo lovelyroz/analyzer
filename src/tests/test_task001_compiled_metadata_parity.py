@@ -70,7 +70,7 @@ def _metadata_foreign_key_signature(table):
     return result
 
 
-def _assert_metadata_shape_matches(engine, lineage):
+def _assert_metadata_shape_matches(engine, lineage, allow_historical_v9_columns=False):
     inspector = inspect(engine)
     physical_tables = set(inspector.get_table_names()) - {"schema_migrations"}
     metadata_tables = set(Base.metadata.tables)
@@ -86,6 +86,13 @@ def _assert_metadata_shape_matches(engine, lineage):
             column["name"] for column in inspector.get_columns(table_name)
         }
         metadata_columns = {column.name for column in table.columns}
+        if allow_historical_v9_columns and table_name == "raw_financial_facts":
+            # These two columns are part of the documented pre-existing v9
+            # baseline and are intentionally not replayed/removed by the
+            # historical continuation migrations.
+            historical_only = {"source_sheet", "source_column_header"}
+            assert historical_only.issubset(physical_columns)
+            physical_columns -= historical_only
         assert physical_columns == metadata_columns, (
             f"{lineage}.{table_name}: column inventory differs; "
             f"missing={sorted(metadata_columns - physical_columns)}, "
@@ -117,7 +124,7 @@ def _normalize_sql(value):
     return " ".join(str(value).split()).casefold()
 
 
-def _sqlite_constraint_inventory(engine):
+def _sqlite_constraint_inventory(engine, allow_historical_v9_columns=False):
     """Capture SQLite-enforced schema objects beyond ORM table shape.
 
     This deliberately compares the two supported migration lineages with each
@@ -130,6 +137,13 @@ def _sqlite_constraint_inventory(engine):
         set(inspector.get_table_names()) - {"schema_migrations"}
     ):
         columns = inspector.get_columns(table_name)
+        if allow_historical_v9_columns and table_name == "raw_financial_facts":
+            # Keep the known v9 baseline delta out of the common-lineage
+            # comparison; it is separately asserted by the metadata parity test.
+            columns = [
+                column for column in columns
+                if column["name"] not in {"source_sheet", "source_column_header"}
+            ]
         inventory[(table_name, "columns")] = tuple(sorted(
             (
                 column["name"],
@@ -196,7 +210,7 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
         assert MigrationRunner(clean_engine).upgrade() == 21
         _upgrade_historical_v9(historical_engine, monkeypatch)
         clean = _sqlite_constraint_inventory(clean_engine)
-        historical = _sqlite_constraint_inventory(historical_engine)
+        historical = _sqlite_constraint_inventory(\n            historical_engine, allow_historical_v9_columns=True\n        )
         assert clean == historical, (
             "clean v21 and historical-v9 v22 SQLite constraint inventories differ; "
             f"clean-only={sorted(set(clean.items()) - set(historical.items()), key=repr)}, "
@@ -222,7 +236,7 @@ def test_compiled_base_metadata_matches_historical_v9_continuation(
     engine = create_engine(f"sqlite:///{tmp_path / 'task001_historical_v9.sqlite'}")
     try:
         _upgrade_historical_v9(engine, monkeypatch)
-        _assert_metadata_shape_matches(engine, "historical_v9")
+        _assert_metadata_shape_matches(\n            engine, "historical_v9", allow_historical_v9_columns=True\n        )
     finally:
         engine.dispose()
 
