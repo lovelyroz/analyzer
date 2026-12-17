@@ -830,3 +830,16 @@ This entry supersedes the older CLOSED / RECONCILED checklist statements for W2â
 - [ ] Task 001 remains PARTIAL; no AC denominator or Task closure is inferred.
 
 No tests, migrations, PRAGMA or operational database operations were performed.
+
+
+## Task 001 â€” FinancialPeriod / Report / ReportVersion crosswalk segment (2026-12-17)
+
+- [x] Reconcile FinancialPeriod columns, FK, date/type CHECKs and compound uniqueness against clean baseline metadata.
+- [x] Reconcile Report company/period/self FKs, nullable unique CODAL tracking identity and client-side defaults.
+- [x] Reconcile ReportVersion composite version uniqueness, supersedes self-FK and partial current-version index.
+- [x] Map clean Migration 1 baseline and Migration 4 duplicate-current preflight/index installation.
+- [x] Record historical-v9 baseline dependency and missing continuation-level Migration 4 evidence gate.
+- [ ] Verify installed historical-v9 indexes/FKs and complete remaining ORM entity crosswalk / compiled metadata comparison.
+- [ ] Obtain owner-run verification; Task 001 remains PARTIAL.
+
+No tests, migrations, PRAGMA or operational database operations were performed.
