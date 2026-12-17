@@ -238,7 +238,9 @@ def test_compiled_base_metadata_matches_historical_v9_continuation(
     engine = create_engine(f"sqlite:///{tmp_path / 'task001_historical_v9.sqlite'}")
     try:
         _upgrade_historical_v9(engine, monkeypatch)
-        _assert_metadata_shape_matches(\n            engine, "historical_v9", allow_historical_v9_columns=True\n        )
+        _assert_metadata_shape_matches(
+            engine, "historical_v9", allow_historical_v9_columns=True
+        )
     finally:
         engine.dispose()
 
