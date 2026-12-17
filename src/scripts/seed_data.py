@@ -94,6 +94,13 @@ def _seed_locked_industries(db):
         for item in LOCKED_V1_INDUSTRIES
     }
 
+    unapproved_codes = sorted(set(existing) - set(expected))
+    if unapproved_codes:
+        raise RuntimeError(
+            "INDUSTRY_CATALOG_SEED_UNAPPROVED_CODE: existing Industry codes "
+            f"are outside the approved catalog: {unapproved_codes!r}"
+        )
+
     drift = {
         code: {"existing": existing[code], "approved": expected[code]}
         for code in expected.keys() & existing.keys()
