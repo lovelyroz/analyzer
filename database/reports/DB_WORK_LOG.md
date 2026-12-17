@@ -1904,3 +1904,11 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 - Reconfirmed semantic boundary: monthly 18 Metric / 7 Dimension inventory remains candidate; periodic 459-cell candidate remains 227 classified/partially mapped, 232 candidate/unresolved, zero canonical Metric IDs. D211 correction and nine temporal updates remain report-only; candidate JSON unchanged.
 - Owner-only residuals remain: monthly A28/A29 and expense/sign/FX/net-vs-gross/source-adjustment semantics; approved canonical Metric/Dimension identities; independent 3/9/12-month evidence and corrected source revision; Restatement Bridge, supplementary/multi-level scope, Comprehensive Income defect reproduction and Postbank identity.
 - **Wave:** CLOSED / RECONCILED as a standards/evidence delivery workstream. Tasks 007/022/023 remain PARTIAL; acceptance NOT BASELINED. No workbook, JSON, code, schema, migration or DB was changed.
+
+## DB-WL-118 — W1 final cross-wave reconciliation (2026-12-17)
+
+- Reconfirmed W1's existing CLOSED / RECONCILED status and owner-run result **179 passed in 3092.75s**.
+- Later W2/W3/W4 regression results reuse or extend overlapping schema, lineage, PIT, ingestion and migration modules; they do not reopen W1 or justify a duplicate test run.
+- Task 013 remains PARTIAL with AC1 owner-blocked; Task 017 remains PARTIAL with Jalali FinancialPeriod, supported-schema, nullable composite UNIQUE/concurrency and production behavior limitations.
+- W1 checklists remain Discovery 7/7, Delivery 6/6, Reconcile 6/6. Acceptance remains NOT BASELINED due Task 017's narrative scope without numbered AC denominator.
+- No formal Task status/AC changed; no operational DB or migration was accessed.
