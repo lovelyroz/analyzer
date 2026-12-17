@@ -272,3 +272,8 @@ Added `src/tests/test_task001_compiled_metadata_parity.py` to the consolidated o
 ## Task 001 — Static caller inventory update (2026-12-17)
 
 Added `DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md`. Static in-repository paths for MarketDaily, FXRate, legacy/canonical share history and Forecast are mapped. Confirmed Stage 5 dual path: default mode reads legacy ShareCountHistory/CorporateAction; explicit canonical mode reads CanonicalShareObservation; manual UI writes only canonical rows. No bridge migration or dual-write exists. G-08 is PARTIAL pending external/dynamic/deployment caller confirmation. G-05 and G-06 remain OPEN for owner-approved share policy and source feed/revision evidence. Task001 remains PARTIAL; W2 remains OPEN. No tests, migrations or DB operations performed.
+
+
+## Task 001 — Cross-lineage constraint inventory test added (2026-12-17)
+
+Extended `src/tests/test_task001_compiled_metadata_parity.py` with a clean-v21 versus historical-v9-v22 disposable SQLite comparison covering column types/nullability/defaults, CHECK/UNIQUE constraints, explicit/partial indexes, PK/FK signatures, and trigger/view definitions. This verifies inspected final-schema convergence across the two supported migration paths, not full ORM-to-DDL equivalence. Owner run pending. G-07 remains PARTIAL; Task 001 remains PARTIAL; W2 remains OPEN. No tests or database operations were performed by the assistant.
