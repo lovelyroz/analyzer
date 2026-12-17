@@ -219,7 +219,7 @@ def test_canonical_financial_period_jalali_guards_run_through_both_migration_lin
         expected_version = 20
     else:
         # Reconstruct the supported historical-v9 prefix: clean v1-v8,
-        # the historical CODAL v9 marker, then the v10-v20 continuation.
+        # the historical CODAL v9 marker, then the v10-v21 continuation.
         monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations[:8])
         assert MigrationRunner(engine).upgrade() == 8
         with engine.begin() as connection:
