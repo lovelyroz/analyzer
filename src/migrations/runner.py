@@ -959,13 +959,8 @@ def _apply_template_catalog_mutation_hardening(engine: Engine) -> None:
 
 
 def _apply_shared_bank_template_scope_connection(connection: Connection) -> None:
-    """CHANGE-017: allow one shared, industry-scoped template per BANK report type.
-
-    Existing company-scoped roots are copied byte-for-byte in identity and remain
-    attached to their historical versions. Child tables keep referencing the
-    stable company_table_template table name.
-    """
-    if engine.dialect.name != "sqlite":
+    """Rebuild the template root inside the migration's outer transaction."""
+    if connection.dialect.name != "sqlite":
         raise RuntimeError("Shared BANK template scope migration supports SQLite only.")
 
     raw = connection.connection.driver_connection
