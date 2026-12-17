@@ -226,7 +226,14 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations[:20])
     assert MigrationRunner(clean_engine).upgrade() == 20
     with clean_engine.connect() as connection:
-        assert "industry_catalog_seed_history" not in inspect(connection).get_table_names()
+        # The baseline metadata already creates the history table. Migration 21
+        # installs its append-only and monotonicity guards; verify that boundary.
+        assert "industry_catalog_seed_history" in inspect(connection).get_table_names()
+        preexisting_guards = set(connection.exec_driver_sql(
+            "SELECT name FROM sqlite_master WHERE type='trigger' "
+            "AND name LIKE 'trg_industry_catalog_seed_history_%'"
+        ).scalars())
+        assert preexisting_guards == set()
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations)
     assert MigrationRunner(clean_engine).upgrade() == 21
     with clean_engine.connect() as connection:
