@@ -8121,3 +8121,8 @@ Updated owner tests for clean/historical-v9 migration endpoints, ledger continui
 ## §9.264 — Industry seed history continuity guard (2026-12-17)
 
 The seed preflight additionally verifies that persisted version rows are exactly contiguous from version 1 through the latest version. A missing predecessor fails with `INDUSTRY_CATALOG_SEED_HISTORY_GAP`; the database-ahead-of-code check remains distinct. Added a disposable SQLite test for a version-2-only history. The seed history controls now cover immutable UPDATE/DELETE, strictly monotonic INSERT, contiguous version sequence, database-ahead-of-code, and exact current-version SHA-256/catalog identity. Owner verification pending; no test or migration was executed by the assistant.
+
+
+## §9.265 — Approved Industry-code boundary (2026-12-17)
+
+The Industry seed preflight rejects any existing Industry code outside the approved seven-code V1 set with `INDUSTRY_CATALOG_SEED_UNAPPROVED_CODE`. It performs no automatic deletion, rename or merge; any existing unapproved code requires explicit owner disposition. A disposable SQLite regression test verifies that the failure creates no partial Industry, Metric or seed-history rows. Owner verification pending.
