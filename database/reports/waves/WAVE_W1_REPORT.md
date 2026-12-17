@@ -247,3 +247,8 @@ The agent did not run pytest. The 191-pass owner result predates these F-01 chan
 The owner ran the complete eight-module W1 command: **195 passed, 3 failed**. All three failures share the same `UnboundLocalError`: `has_sequence` was referenced during snapshot collection before it was assigned. They were confined to the new retrofit tests (preservation/actions, invalid-view preflight, interruption/ledger rollback). This was traced to declaration order in `src/migrations/runner.py`.
 
 A correction was committed: `has_sequence` is now detected before table snapshots are collected. The fix is source-verified on GitHub but has not yet been executed by the owner. W1 remains OPEN; Task013 F-01 remains implemented but not owner-verified. Do not close the wave based on the earlier 191-pass result or the 195/3 run.
+
+
+### Second F-01 verification issue — 2026-12-17
+
+After the `has_sequence` ordering fix, the owner reran the preservation/actions test. It advanced past snapshot collection and failed during `ALTER TABLE ... RENAME` because SQLite rejected a temporarily unresolved dependent view (`v_metric_extension`). The retrofit now snapshots and preflights view definitions, drops views before rebuilding tables, and recreates their original DDL after both rebuilds. This correction is committed but not yet owner-tested. W1 remains OPEN.
