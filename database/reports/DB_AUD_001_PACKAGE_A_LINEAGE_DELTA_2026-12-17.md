@@ -27,3 +27,15 @@ The historical-v9 sequence begins with the already recorded prefix through v9; t
 ## Acceptance boundary
 
 This delta corrects the source registry crosswalk only. It does not assert that any installed database has either terminal version, does not establish a live application connection identity, and does not replace owner-supplied installed-schema evidence. No database was opened, no migration was run, no data/schema was changed, and no pytest was executed by the assistant.
+
+
+## Superseding endpoint correction — Industry seed history migration (2026-12-17)
+
+The terminal endpoints in the original delta above are now superseded by the additive Industry seed-history migration:
+
+| Lineage | Exact registered prefix | New terminal migration identity |
+|---|---:|---|
+| Clean install | v1–v21 | v21 `industry_catalog_seed_history` |
+| Historical-v9 recovery | v1–v22 | v22 `industry_catalog_seed_history_after_legacy_v9` |
+
+The previous retrofit migrations remain unchanged at clean v20 and historical-v9 v21. The new migration creates `industry_catalog_seed_history` and SQLite triggers that reject UPDATE and DELETE. No earlier migration identity or ledger row is rewritten. This remains source-registry evidence only; installed-schema identity requires owner-supplied read-only evidence. No pytest or migration was run by the assistant.
