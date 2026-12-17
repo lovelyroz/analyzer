@@ -1,6 +1,9 @@
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
+from sqlalchemy.exc import IntegrityError
+
+from src.migrations.runner import _apply_industry_catalog_seed_history_connection
 
 from src.core.database import Base
 from src.models.entity import Industry
@@ -15,6 +18,8 @@ def _session_factory():
         if table.name in {"industries", "financial_metrics"}
     ]
     Base.metadata.create_all(bind=engine, tables=tables)
+    with engine.begin() as connection:
+        _apply_industry_catalog_seed_history_connection(connection)
     return engine, sessionmaker(bind=engine)
 
 
@@ -29,6 +34,11 @@ def test_locked_industry_seed_is_versioned_and_idempotent(monkeypatch):
             for row in session.query(Industry).all()
         }
         metric_count = session.query(FinancialMetric).count()
+        history = session.query(seed_data.IndustryCatalogSeedHistory).one()
+        assert history.seed_version == 1
+        assert history.catalog_name == "INDUSTRY"
+        assert history.definition_sha256 == seed_data._industry_seed_definition_sha256()
+        first_hash = history.definition_sha256
 
     seed_data.seed_initial_data()
     with session_factory() as session:
@@ -39,8 +49,19 @@ def test_locked_industry_seed_is_versioned_and_idempotent(monkeypatch):
         assert second == first
         assert len(second) == 7
         assert session.query(FinancialMetric).count() == metric_count == 8
+        history = session.query(seed_data.IndustryCatalogSeedHistory).one()
+        assert history.definition_sha256 == first_hash
 
     assert seed_data.INDUSTRY_CATALOG_SEED_VERSION == 1
+    with engine.begin() as connection:
+        with pytest.raises(IntegrityError, match="INDUSTRY_SEED_HISTORY_IMMUTABLE"):
+            connection.exec_driver_sql(
+                "UPDATE industry_catalog_seed_history SET definition_sha256 = '" + "0" * 64 + "' WHERE seed_version=1"
+            )
+        with pytest.raises(IntegrityError, match="INDUSTRY_SEED_HISTORY_IMMUTABLE"):
+            connection.exec_driver_sql(
+                "DELETE FROM industry_catalog_seed_history WHERE seed_version=1"
+            )
     engine.dispose()
 
 
@@ -65,4 +86,41 @@ def test_locked_industry_seed_fails_closed_on_approved_code_drift(monkeypatch):
         assert rows[0].industry_name == "Unapproved bank label"
         assert session.query(FinancialMetric).count() == 0
 
+    engine.dispose()
+
+
+
+def test_seed_rejects_persisted_definition_hash_drift(monkeypatch):
+    engine, session_factory = _session_factory()
+    with session_factory() as session:
+        session.add(seed_data.IndustryCatalogSeedHistory(
+            seed_version=1,
+            catalog_name="INDUSTRY",
+            definition_sha256="0" * 64,
+        ))
+        session.commit()
+    monkeypatch.setattr(seed_data, "SessionLocal", session_factory)
+
+    with pytest.raises(RuntimeError, match="INDUSTRY_CATALOG_SEED_HISTORY_DRIFT"):
+        seed_data.seed_initial_data()
+
+    with session_factory() as session:
+        assert session.query(Industry).count() == 0
+        assert session.query(FinancialMetric).count() == 0
+    engine.dispose()
+
+
+def test_seed_rejects_database_seed_version_ahead_of_code(monkeypatch):
+    engine, session_factory = _session_factory()
+    with session_factory() as session:
+        session.add(seed_data.IndustryCatalogSeedHistory(
+            seed_version=INDUSTRY_CATALOG_SEED_VERSION + 1,
+            catalog_name="INDUSTRY",
+            definition_sha256="1" * 64,
+        ))
+        session.commit()
+    monkeypatch.setattr(seed_data, "SessionLocal", session_factory)
+
+    with pytest.raises(RuntimeError, match="INDUSTRY_CATALOG_SEED_VERSION_AHEAD"):
+        seed_data.seed_initial_data()
     engine.dispose()
