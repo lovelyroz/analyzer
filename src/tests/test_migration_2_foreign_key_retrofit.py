@@ -43,6 +43,10 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
             "BEGIN SELECT 1; END"
         )
         connection.exec_driver_sql(
+            "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, "
+            "name TEXT NOT NULL, applied_at DATETIME NOT NULL)"
+        )
+        connection.exec_driver_sql(
             "INSERT INTO financial_metrics VALUES (10,'PARENT',NULL,'keep-parent')"
         )
         connection.exec_driver_sql(
@@ -61,17 +65,16 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
         )
 
     with engine.connect() as connection:
-        raw = connection.connection.driver_connection
-        raw.execute("PRAGMA foreign_keys=OFF")
-        transaction = connection.begin()
-        try:
-            migration_runner._apply_migration_2_foreign_key_retrofit_connection(connection)
-            transaction.commit()
-        except Exception:
-            transaction.rollback()
-            raise
-        finally:
-            raw.execute("PRAGMA foreign_keys=ON")
+        connection.connection.driver_connection.execute("PRAGMA foreign_keys=ON")
+        connection.commit()
+    migration_runner._execute_connection_migration(
+        engine,
+        Migration(
+            77, "test_fk_retrofit",
+            apply_connection=migration_runner._apply_migration_2_foreign_key_retrofit_connection,
+            sqlite_foreign_keys_off=True,
+        ),
+    )
 
     with engine.connect() as connection:
         assert connection.exec_driver_sql(
@@ -102,6 +105,10 @@ def test_retrofit_adds_exact_foreign_keys_and_preserves_rows_objects_and_actions
             )
         })
         assert connection.exec_driver_sql("PRAGMA foreign_key_check").all() == []
+        assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
+        assert connection.exec_driver_sql(
+            "SELECT version,name FROM schema_migrations"
+        ).all() == [(77, "test_fk_retrofit")]
         sequences = dict(connection.exec_driver_sql(
             "SELECT name,seq FROM sqlite_sequence WHERE name IN "
             "('financial_metrics','normalized_financial_facts')"
@@ -273,6 +280,10 @@ def test_retrofit_and_ledger_roll_back_together_on_interruption(tmp_path):
             "CREATE TABLE normalized_financial_facts (fact_id INTEGER PRIMARY KEY, "
             "raw_fact_id INTEGER, mapping_decision_id INTEGER)"
         )
+        connection.exec_driver_sql(
+            "CREATE TABLE schema_migrations (version INTEGER PRIMARY KEY, "
+            "name TEXT NOT NULL, applied_at DATETIME NOT NULL)"
+        )
         connection.exec_driver_sql("INSERT INTO financial_metrics VALUES (1,NULL)")
         connection.exec_driver_sql("INSERT INTO financial_metrics VALUES (2,1)")
         connection.exec_driver_sql("INSERT INTO raw_financial_facts VALUES (3)")
@@ -312,6 +323,7 @@ def test_retrofit_and_ledger_roll_back_together_on_interruption(tmp_path):
             "SELECT 1 FROM sqlite_master WHERE name LIKE '__db_mig_003_%'"
         ).first() is None
         assert connection.exec_driver_sql(
-            "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='schema_migrations'"
+            "SELECT COUNT(*) FROM schema_migrations"
         ).scalar_one() == 0
+        assert connection.exec_driver_sql("PRAGMA foreign_keys").scalar_one() == 1
     engine.dispose()
