@@ -64,3 +64,24 @@ The successful run supersedes the earlier 166 passed / 13 failed combined attemp
 - The authoritative Task 017 source in Master Packet §9.39 remains narrative and does not define a numbered AC denominator.
 
 **Disposition:** Task 017 remains PARTIAL. W1 is CLOSED / RECONCILED, but the Wave acceptance percentage remains NOT BASELINED because the Task 017 denominator is unavailable. No new model constraint or Jalali contract is inferred from this test result.
+
+
+## Consolidated coverage matrix expansion — 2026-12-17
+
+The earlier scope notes above are superseded where they describe Jalali-period enforcement and nullable-source uniqueness as unimplemented gaps. Migration 12 installs real Jalali-date INSERT/UPDATE triggers for `canonical_financial_periods` and two partial unique indexes for the mutually exclusive nullable source columns. The Task 017 tests now exercise these guards through complete supported migration histories rather than calling the migration helper directly:
+
+- Clean lineage: full upgrade v1–v19.
+- Historical-v9 lineage: clean v1–v8, historical `codal_excel_source_metadata` v9 marker, then supported continuation through v20.
+- Canonical Jalali period: valid leap-year Esfand 30; invalid non-leap Esfand 30; invalid month/day boundaries; invalid INSERT and UPDATE paths.
+- Nullable source uniqueness: both source-column indexes, with duplicate attempts issued from separate database connections.
+- Migration ledger: exact contiguous version sequence asserted for each lineage.
+
+The legacy `FinancialPeriod` remains Gregorian SQL `Date`; Jalali-native identity is `CanonicalFinancialPeriod`. No Jalali semantics are retrofitted onto the legacy model. The two supported application lineages are clean SQLite and historical-v9 SQLite; no second application database or alternate production backend is in scope. SQLite uniqueness is enforced by database indexes and therefore applies across connections; this test is a multi-connection constraint test, not a throughput or stress benchmark. No live database was opened or modified.
+
+**Latest owner evidence before this expansion:** focused Task 017 run, 19 passed in 3.57s. That result predates the new two-lineage and multi-connection assertions and is not evidence for the latest source revision.
+
+**One consolidated owner verification after Sync:**
+```powershell
+pytest -q --basetemp .pytest_wave_w1 src/tests/test_schema_integrity_parity.py src/tests/test_migration_12_constraints.py src/tests/test_historical_v9_recovery_lineage.py src/tests/test_stage1_database_integrity.py src/tests/test_task017_model_constraints.py src/tests/test_canonical_writer.py src/tests/test_template_catalog_repository.py
+```
+This single run covers Task 017 and the overlapping W1 integrity/lineage suites. Record exact result and commit SHA. Do not run individual follow-up commands unless this consolidated run fails.
