@@ -220,7 +220,14 @@ def test_retrofit_orphan_preflight_fails_before_any_rebuild(
 
 
 def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp_path, monkeypatch):
+    clean_migrations = tuple(migration_runner._migration_list())
+    legacy_migrations = tuple(migration_runner._legacy_v9_recovery_migration_list())
     clean_engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations[:20])
+    assert MigrationRunner(clean_engine).upgrade() == 20
+    with clean_engine.connect() as connection:
+        assert "industry_catalog_seed_history" not in inspect(connection).get_table_names()
+    monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations)
     assert MigrationRunner(clean_engine).upgrade() == 21
     with clean_engine.connect() as connection:
         assert connection.execute(text(
@@ -233,8 +240,6 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
     clean_engine.dispose()
 
     legacy_engine = create_engine(f"sqlite:///{tmp_path / 'legacy.sqlite'}")
-    clean_migrations = tuple(migration_runner._migration_list())
-    legacy_migrations = tuple(migration_runner._legacy_v9_recovery_migration_list())
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations[:8])
     assert MigrationRunner(legacy_engine).upgrade() == 8
     with legacy_engine.begin() as connection:
