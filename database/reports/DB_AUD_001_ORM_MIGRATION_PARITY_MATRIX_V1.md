@@ -194,3 +194,68 @@ The FinancialPeriod / Report / ReportVersion source crosswalk segment is deliver
 6. **Mapping decision multiplicity is not constrained.** Multiple decisions can reference one raw fact; this may be intentional for audit/review history. No uniqueness rule is inferred.
 
 **Status:** This completes the third entity segment only. Task 001 remains PARTIAL; remaining models, full caller inventory, compiled-metadata comparison and installed-schema evidence remain open. No source model, migration, test or database was changed or executed for this audit segment.
+
+
+## Current-source crosswalk — Canonical BANK storage and Template Catalog (2026-12-17)
+
+**Scope:** Static ORM-to-migration review of `src/models/canonical.py`, `src/models/template_catalog.py` and `src/migrations/runner.py`. This is not an installed-schema inspection. No tests, migrations, PRAGMA calls or database operations were performed for this segment.
+
+### Canonical storage entities
+
+| Table / model | Key and relational contract | Uniqueness / checks / enforcement notes |
+|---|---|---|
+| `canonical_approvals` / `CanonicalApproval` | Integer PK; `approval_ref` required and unique. | Additional UNIQUE(`approval_kind`, `external_identity`, `approval_ref`). `scope_json` is part of current ORM and is added to older canonical installations by Migration 10 when absent. |
+| `canonical_identity_bindings` / `CanonicalIdentityBinding` | Integer PK; required FK `approval_ref → canonical_approvals.approval_ref`. | UNIQUE(`identity_kind`, `external_identity`). `internal_id` is polymorphic and has no FK to Company or another target; referential validity is application/trigger policy, not a relational FK. |
+| `canonical_company_fiscal_calendars` / `CanonicalCompanyFiscalCalendar` | `company_id` is PK and FK to Company with CASCADE; required approval_ref FK. | CHECK fiscal-year start month 1–12. One calendar row per company. |
+| `canonical_ingestion_audits` / `CanonicalIngestionAudit` | `ingestion_id` is both PK and FK to IngestionRun with CASCADE. | Accepted/duplicate/rejected counts are nonnegative. One audit row per ingestion run. |
+| `canonical_reports` / `CanonicalReport` | Integer PK; unique external report identity; required Company FK. | `report_type_id` has no declared ORM FK. Migration 13 seeds the two approved report types and installs INSERT/UPDATE triggers to reject unsupported report types. |
+| `canonical_report_versions` / `CanonicalReportVersion` | Integer PK; required FK to CanonicalReport; optional self-FK `supersedes_version_id`; optional FK `template_version_id` to TemplateVersion with RESTRICT. Approval references for scenario, extraction standard and template each reference CanonicalApproval. | UNIQUE(report, version_number) and UNIQUE(report, source_identity, revision_identity); positive version number CHECK. Several identity fields (source artifact SHA, extraction standard, template identity/hash, owner) are required but not FK-backed registries. `template_version_id` is added by Migration 13 using ALTER TABLE if absent. |
+| `canonical_financial_periods` / `CanonicalFinancialPeriod` | Integer PK; required Company FK. | Natural UNIQUE across company, temporal type and both date component tuples. CHECKs cover INSTANT/DURATION, component ranges, ordering, range semantics and month-length semantics. Gregorian validity of day-of-month (e.g. February length) is not established by these component-range CHECKs alone; Migration 12 adds real Jalali date guards. |
+| `canonical_dimension_sets` / `CanonicalDimensionSet` | Integer PK; unique non-null canonical key. | One row per canonicalized dimension-set identity. |
+| `canonical_dimension_members` / `CanonicalDimensionMember` | Integer PK; required FK to dimension set with CASCADE; required dimension/value approval refs to CanonicalApproval. | UNIQUE(dimension_set_id, dimension_id). A dimension may occur only once in a set. |
+| `canonical_financial_facts` / `CanonicalFinancialFact` | Integer PK; required FKs to CanonicalReportVersion, CanonicalFinancialPeriod, FinancialMetric and CanonicalDimensionSet. | UNIQUE(report version, period, metric, dimension set). CHECKs bind value state to integer/null, origin to state, temporal type to duration basis, and constrain scenario. Migration 12 adds DB triggers for nullable-CHECK cases SQLite would otherwise treat as UNKNOWN; Migration 16 adds conversion-policy triggers; Migration 19 adds additional NULL integrity guards. |
+| `canonical_fact_provenance` / `CanonicalFactProvenance` | Integer PK; required unique FK fact_id to CanonicalFinancialFact with CASCADE. | Exactly one provenance row per fact. Source identity, revision, artifact SHA, worksheet/cell coordinates, owner and source decimal text are stored as required provenance fields. `source_token` is added by Migration 10 if absent. |
+
+### Template Catalog entities
+
+| Table / model | Key and relational contract | Uniqueness / checks / enforcement notes |
+|---|---|---|
+| `canonical_report_types` | String PK. | CHECK restricts IDs to MONTHLY_ACTIVITY and PERIODIC_FINANCIAL. |
+| `company_table_template` | String PK; nullable Company FK and nullable Industry FK, both RESTRICT; required report-type FK RESTRICT. | Scope CHECK requires exactly COMPANY with company_id or INDUSTRY with industry_code='BANK'. Separate partial unique indexes enforce one template per company/report type and one BANK industry template per report type. Migration 17/18 rebuilds legacy root schema into this shared BANK scope, preserving rows and caller-owned SQL objects; it replaces the old company-only uniqueness shape. |
+| `company_table_template_version` | Integer PK; required template FK RESTRICT; nullable approval FK RESTRICT; composite self-FK (supersedes_version_id, template_id) ensures superseded version belongs to same template. | UNIQUE(template, version number), UNIQUE(template, version label), exact identity UNIQUE, scope identity UNIQUE, and UNIQUE(template, supersedes_version_id). Partial unique index permits at most one APPROVED version per template. CHECKs cover positive version/schema version, SHA-256 shape, lifecycle fields and no self-supersession. Trigger guards enforce lifecycle transitions, approval scope, sequential version/supersession and immutability. |
+| `template_worksheet` | Integer PK; required TemplateVersion FK RESTRICT. | UNIQUE(version, sample ordinal), UNIQUE(version, sample name), composite identity UNIQUE(worksheet_id, version); positive ordinal and identity-strategy CHECK. |
+| `template_layout_node` | Integer PK; composite FK (worksheet_id, template_version_id) to worksheet scope; composite self-FK (parent_node_id, worksheet_id) keeps parent in same worksheet. | UNIQUE(worksheet, node code), UNIQUE(worksheet, order), composite node/worksheet identity UNIQUE. CHECKs constrain TABLE/SUBTABLE, positive order, bounds and title/marker semantics. Triggers additionally require SUBTABLE parent to be a containing TABLE in same worksheet/version. |
+| `template_node_range` | Integer PK; required node FK RESTRICT. | UNIQUE(node, role, range order). CHECKs constrain role, bounds, header-level semantics. BODY containment and mutation protection for active extraction spans are trigger-enforced. |
+| `template_header_binding` | Node PK/FK RESTRICT; optional source-node FK RESTRICT. | CHECKs constrain OWN/INHERIT source shape and definition version. Triggers require inherited binding to point to the parent TABLE and prohibit local HEADER ranges/column slots for inherited headers. |
+| `template_header_cell` | Integer PK; required node FK RESTRICT. | UNIQUE(node, ordinal) and UNIQUE(node, coordinate); positive ordinal. |
+| `template_column_slot` | Integer PK; required node FK RESTRICT. | UNIQUE(node, slot code), UNIQUE(node, ordinal), UNIQUE(node, source column); positive indices and constrained role. |
+| `template_extraction_span` | Integer PK; required node FK RESTRICT. | UNIQUE(node, source column, start row, end row) and UNIQUE(node, span order); bounds, fixed BLANK_GRAY_AS_ZERO policy and positive order CHECKs. Triggers reject same-node overlap, cross-node overlap within a worksheet/version, spans outside BODY ranges, invalid slot ownership and mutations that orphan persisted spans. |
+
+### Creation and lineage mapping
+
+| Operation | Clean lineage | Historical-v9 continuation |
+|---|---:|---:|
+| Canonical root tables (approval, identity, report/version, company fiscal calendar, ingestion audit, period, dimension, fact and provenance) | Migration 9 `canonical_jalali_excel_writer` | Migration 10 `canonical_jalali_excel_writer_after_legacy_v9` |
+| Approval scope JSON and provenance source token compatibility additions; related Market/FX schema hardening | Migration 10 | Migration 11 |
+| Real Jalali date and derived-input integrity guards | Migration 12 | Migration 13 |
+| Template Catalog tables, report-type seeds, canonical report type triggers and template-version link column | Migration 13 | Migration 14 |
+| Template lifecycle / parent / inherited-header / span guard hardening | Migration 14 | Migration 15 |
+| Template mutation and persisted-span ownership hardening | Migration 15 | Migration 16 |
+| Shared BANK scope rebuild of template root | Migration 17 | Migration 18 |
+| Canonical value-conversion policy triggers | Migration 16 | Migration 17 |
+| Nullable CHECK integrity triggers for canonical period/facts and template lifecycle/scope | Migration 19 | Migration 20 |
+
+The historical-v9 continuation does not replay the clean baseline or historical migrations 1–9. It reuses the same canonical and catalog migration functions with shifted migration numbers. Therefore the source defines the continuation operations, but does not independently establish the full pre-existing historical-v9 baseline shape. The shared-scope migration has explicit fail-closed checks for supported legacy root columns, constraints and FKs before rebuilding `company_table_template`.
+
+### Findings / boundaries
+
+1. **Polymorphic identity binding:** `canonical_identity_bindings.internal_id` is not protected by a relational FK. Do not treat an active binding as proof that the referenced internal row exists without the binding service/approval guards.
+2. **Report type enforcement is trigger-backed:** `canonical_reports.report_type_id` is not an ORM FK. The catalog migration installs INSERT/UPDATE triggers against the canonical report-type table. Static metadata-only comparisons will miss this enforcement.
+3. **Approval and extraction identifiers are not all registry FKs:** CanonicalReportVersion stores required source/extraction/template identities and hashes, but only approval references and the optional template_version_id are FK-linked. Other identity correctness depends on approval-scope triggers and application contracts.
+4. **Canonical period date validity:** component CHECKs bound months to 1–12 and days to 1–31 and enforce ordering; they do not alone establish actual calendar-day validity. Migration 12's SQLite triggers are an additional enforcement layer.
+5. **Template integrity is intentionally split between relational constraints and triggers:** composite FKs keep layout parents and worksheet/version scopes aligned; triggers enforce containment, inherited-header behavior, draft-only layout edits, approval/lifecycle transitions and extraction-span non-overlap/ownership.
+6. **Migration 17/18 root rebuild is a physical-shape transition:** it replaces legacy company-only scope with COMPANY or shared BANK INDUSTRY scope and replaces the old natural-key uniqueness with two partial unique indexes. It checks legacy shape, preserves original rows and caller-owned SQL objects, and fails closed on unsupported schema drift.
+7. **Nullable CHECK hardening is explicit:** Migration 19/20 adds INSERT/UPDATE triggers for six NULL-sensitive combinations. This is separate from the table CHECK declarations and must be included in any effective-constraint inventory.
+8. No installed database state, historical-v9 baseline parity or live trigger presence is claimed by this static review.
+
+**Status:** This completes the fourth source crosswalk segment only. Task 001 remains PARTIAL; other model families, full caller inventory, compiled-metadata comparison and owner-supplied installed-schema evidence remain outstanding. No code, tests, migration or database was changed or executed.
