@@ -8075,3 +8075,12 @@ The dated administrative reconciliation entries for W2–W5 in earlier sections 
 **Member Task status:** No Task status is changed by this correction. The member Tasks remain PARTIAL as recorded in their authoritative Task entries. No acceptance percentage is inferred; where a complete formal numbered AC denominator is unavailable, the Wave remains NOT BASELINED.
 
 **Execution boundary:** This correction is documentary only. It authorizes no operational database access, backup/restore, migration, SQL/data mutation, candidate JSON/workbook change, or bypass of owner approval gates. Existing owner-reported test results remain valid evidence for the exact revisions and modules previously recorded; no duplicate test run is requested solely to reconcile these status labels.
+
+
+## §9.259 — Task 003 Company symbol index metadata parity correction (2026-12-17)
+
+The current migration source already enforces the owner-approved global Company symbol identities in Migration 9: uq_company_ticker is globally unique, and uq_company_codal_symbol is a partial unique index for non-NULL CODAL symbols. The migration preflights duplicate legacy values and fails closed rather than merging or deleting rows. The earlier Task 003 audit wording that ticker uniqueness was not enforced was therefore too broad; the physical migration index exists.
+
+The actual parity gap was that src/models/entity.py did not declare the two migration-managed indexes in Company ORM metadata. The model now declares the same uq_company_ticker unique index and uq_company_codal_symbol unique partial index (codal_symbol IS NOT NULL). A regression assertion was added to src/tests/test_stage1_database_architecture.py; that module is already included in W2 Part 1. Owner verification is pending after Sync; the assistant did not run pytest.
+
+Task 003 remains PARTIAL. This change does not resolve the versioned/immutable Industry seed and fail-visible drift handling, the non-destructive disposition of legacy Company fields/Industry parent relation, the full reader/writer/API/DTO inventory, or owner-supplied catalog/data evidence. No schema migration, operational database, or data was accessed or changed. W2 remains OPEN under §9.258 until all member Task Outcomes are met.
