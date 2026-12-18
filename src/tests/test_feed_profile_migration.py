@@ -54,7 +54,7 @@ def test_migration_guards_profile_approval_and_revoked_run_binding():
             session.flush()
             profile = create_profile(
                 session, domain="MARKET", profile_key="market.saman",
-                created_by="operator",
+                created_by="operator", company_id=company.company_id,
             )
             version = create_draft_version(
                 session, feed_profile_id=profile.feed_profile_id,
