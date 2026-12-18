@@ -11,6 +11,7 @@ from src.core.database import Base
 
 # Import all models before metadata-based bootstrap or table creation.
 from src.models.audit import IngestionRun  # noqa: F401
+from src.models import feed_profile as _feed_profile  # noqa: F401
 from src.models.entity import Company, Industry  # noqa: F401
 from src.models.fx import FXConversionRule, FXRate  # noqa: F401
 from src.models.market import MarketDaily  # noqa: F401
@@ -93,6 +94,8 @@ def _apply_baseline(engine: Engine) -> None:
         "template_header_binding", "template_header_cell", "template_column_slot",
         "template_extraction_span",
         "industry_catalog_seed_history",
+        "feed_profiles", "feed_profile_versions",
+        "feed_profile_market_config", "feed_profile_fx_config",
     }
     Base.metadata.create_all(
         bind=engine,
@@ -1538,6 +1541,8 @@ def _apply_baseline_connection(connection: Connection) -> None:
         "template_worksheet", "template_layout_node", "template_node_range",
         "template_header_binding", "template_header_cell", "template_column_slot",
         "template_extraction_span",
+        "feed_profiles", "feed_profile_versions",
+        "feed_profile_market_config", "feed_profile_fx_config",
     }
     Base.metadata.create_all(
         bind=connection,
@@ -2652,6 +2657,146 @@ def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
 
 
 
+def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
+    """Create the immutable, approval-gated Feed Profile catalog (G-06)."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("FEED_PROFILE_MIGRATION_UNSUPPORTED_DIALECT")
+    required = {"companies", "canonical_approvals", "ingestion_runs"}
+    tables = set(inspect(connection).get_table_names())
+    if not required.issubset(tables):
+        raise RuntimeError("FEED_PROFILE_PREREQUISITE_SCHEMA_INCOMPLETE")
+
+    Base.metadata.create_all(bind=connection, tables=[
+        Base.metadata.tables["feed_profiles"],
+        Base.metadata.tables["feed_profile_versions"],
+        Base.metadata.tables["feed_profile_market_config"],
+        Base.metadata.tables["feed_profile_fx_config"],
+    ])
+
+    run_columns = {column["name"] for column in inspect(connection).get_columns("ingestion_runs")}
+    if "feed_profile_version_id" not in run_columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE ingestion_runs ADD COLUMN feed_profile_version_id INTEGER "
+            "REFERENCES feed_profile_versions(feed_profile_version_id) ON DELETE RESTRICT"
+        )
+
+    trigger_ddl = (
+        ("trg_feed_profile_identity_immutable",
+         "CREATE TRIGGER trg_feed_profile_identity_immutable BEFORE UPDATE ON feed_profiles "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_IDENTITY_IMMUTABLE'); END"),
+        ("trg_feed_profile_identity_no_delete",
+         "CREATE TRIGGER trg_feed_profile_identity_no_delete BEFORE DELETE ON feed_profiles "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_IDENTITY_IMMUTABLE'); END"),
+        ("trg_feed_profile_version_delete_guard",
+         "CREATE TRIGGER trg_feed_profile_version_delete_guard BEFORE DELETE ON feed_profile_versions "
+         "WHEN OLD.status!='DRAFT' BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_VERSION_IMMUTABLE'); END"),
+        ("trg_feed_profile_version_update_guard",
+         "CREATE TRIGGER trg_feed_profile_version_update_guard BEFORE UPDATE ON feed_profile_versions "
+         "WHEN OLD.status!='DRAFT' AND NOT (OLD.status='APPROVED' AND NEW.status='RETIRED' "
+         "AND NEW.feed_profile_id=OLD.feed_profile_id AND NEW.version_number=OLD.version_number "
+         "AND NEW.config_schema_version=OLD.config_schema_version AND NEW.config_sha256=OLD.config_sha256 "
+         "AND NEW.approval_ref=OLD.approval_ref AND NEW.approved_by=OLD.approved_by "
+         "AND NEW.approved_at=OLD.approved_at AND NEW.supersedes_version_id=OLD.supersedes_version_id "
+         "AND NEW.created_at=OLD.created_at AND NEW.created_by=OLD.created_by "
+         "AND NEW.retired_by IS NOT NULL AND length(trim(NEW.retired_by)) BETWEEN 1 AND 120 "
+         "AND NEW.retired_at IS NOT NULL) "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_VERSION_IMMUTABLE'); END"),
+        ("trg_feed_profile_version_approval_guard",
+         "CREATE TRIGGER trg_feed_profile_version_approval_guard BEFORE UPDATE OF status ON feed_profile_versions "
+         "WHEN OLD.status='DRAFT' AND NEW.status='APPROVED' AND ("
+         "NEW.approval_ref IS NULL OR NEW.approved_by IS NULL OR length(trim(NEW.approved_by)) NOT BETWEEN 1 AND 120 "
+         "OR NEW.approved_at IS NULL OR NOT EXISTS (SELECT 1 FROM canonical_approvals a "
+         "WHERE a.approval_ref=NEW.approval_ref AND a.approval_kind='feed_profile_version' "
+         "AND a.external_identity=CAST(NEW.feed_profile_id AS TEXT)||':'||CAST(NEW.version_number AS TEXT) "
+         "AND a.is_active=1) OR NOT EXISTS (SELECT 1 FROM feed_profiles p WHERE p.feed_profile_id=NEW.feed_profile_id "
+         "AND ((p.domain='MARKET' AND EXISTS (SELECT 1 FROM feed_profile_market_config m "
+         "WHERE m.feed_profile_version_id=NEW.feed_profile_version_id) AND NOT EXISTS "
+         "(SELECT 1 FROM feed_profile_fx_config f WHERE f.feed_profile_version_id=NEW.feed_profile_version_id)) "
+         "OR (p.domain='FX' AND EXISTS (SELECT 1 FROM feed_profile_fx_config f "
+         "WHERE f.feed_profile_version_id=NEW.feed_profile_version_id) AND NOT EXISTS "
+         "(SELECT 1 FROM feed_profile_market_config m WHERE m.feed_profile_version_id=NEW.feed_profile_version_id)))) "
+         "OR (NEW.supersedes_version_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM feed_profile_versions old "
+         "WHERE old.feed_profile_version_id=NEW.supersedes_version_id AND old.feed_profile_id=NEW.feed_profile_id "
+         "AND old.version_number<NEW.version_number AND old.status IN ('APPROVED','RETIRED')))) "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_APPROVAL_SCOPE_INVALID'); END"),
+        ("trg_feed_market_config_insert_guard",
+         "CREATE TRIGGER trg_feed_market_config_insert_guard BEFORE INSERT ON feed_profile_market_config "
+         "WHEN NOT EXISTS (SELECT 1 FROM feed_profile_versions v JOIN feed_profiles p "
+         "ON p.feed_profile_id=v.feed_profile_id WHERE v.feed_profile_version_id=NEW.feed_profile_version_id "
+         "AND v.status='DRAFT' AND p.domain='MARKET') "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_NOT_DRAFT_MARKET'); END"),
+        ("trg_feed_market_config_update_guard",
+         "CREATE TRIGGER trg_feed_market_config_update_guard BEFORE UPDATE ON feed_profile_market_config "
+         "WHEN NOT EXISTS (SELECT 1 FROM feed_profile_versions v WHERE "
+         "v.feed_profile_version_id=OLD.feed_profile_version_id AND v.status='DRAFT') "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_IMMUTABLE'); END"),
+        ("trg_feed_market_config_delete_guard",
+         "CREATE TRIGGER trg_feed_market_config_delete_guard BEFORE DELETE ON feed_profile_market_config "
+         "WHEN NOT EXISTS (SELECT 1 FROM feed_profile_versions v WHERE "
+         "v.feed_profile_version_id=OLD.feed_profile_version_id AND v.status='DRAFT') "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_IMMUTABLE'); END"),
+        ("trg_feed_fx_config_insert_guard",
+         "CREATE TRIGGER trg_feed_fx_config_insert_guard BEFORE INSERT ON feed_profile_fx_config "
+         "WHEN NOT EXISTS (SELECT 1 FROM feed_profile_versions v JOIN feed_profiles p "
+         "ON p.feed_profile_id=v.feed_profile_id WHERE v.feed_profile_version_id=NEW.feed_profile_version_id "
+         "AND v.status='DRAFT' AND p.domain='FX') "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_NOT_DRAFT_FX'); END"),
+        ("trg_feed_fx_config_update_guard",
+         "CREATE TRIGGER trg_feed_fx_config_update_guard BEFORE UPDATE ON feed_profile_fx_config "
+         "WHEN NOT EXISTS (SELECT 1 FROM feed_profile_versions v WHERE "
+         "v.feed_profile_version_id=OLD.feed_profile_version_id AND v.status='DRAFT') "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_IMMUTABLE'); END"),
+        ("trg_feed_fx_config_delete_guard",
+         "CREATE TRIGGER trg_feed_fx_config_delete_guard BEFORE DELETE ON feed_profile_fx_config "
+         "WHEN NOT EXISTS (SELECT 1 FROM feed_profile_versions v WHERE "
+         "v.feed_profile_version_id=OLD.feed_profile_version_id AND v.status='DRAFT') "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_IMMUTABLE'); END"),
+        ("trg_ingestion_run_profile_guard",
+         "CREATE TRIGGER trg_ingestion_run_profile_guard BEFORE INSERT ON ingestion_runs "
+         "WHEN NEW.feed_profile_version_id IS NOT NULL AND NOT EXISTS ("
+         "SELECT 1 FROM feed_profile_versions v JOIN feed_profiles p ON p.feed_profile_id=v.feed_profile_id "
+         "WHERE v.feed_profile_version_id=NEW.feed_profile_version_id AND v.status='APPROVED' "
+         "AND ((NEW.source='OHLC' AND p.domain='MARKET') OR (NEW.source='FX' AND p.domain='FX'))) "
+         "BEGIN SELECT RAISE(ABORT,'INGESTION_FEED_PROFILE_NOT_APPROVED_OR_DOMAIN_MISMATCH'); END"),
+    )
+    for name, ddl in trigger_ddl:
+        existing = connection.exec_driver_sql(
+            "SELECT sql FROM sqlite_master WHERE type='trigger' AND name=?", (name,)
+        ).scalar_one_or_none()
+        if existing is not None:
+            normalize = lambda value: " ".join(value.strip().rstrip(";").split()).casefold()
+            if normalize(existing) != normalize(ddl):
+                raise RuntimeError("FEED_PROFILE_RESERVED_TRIGGER_CONFLICT:" + name)
+        else:
+            connection.exec_driver_sql(ddl)
+
+    # Validate that the nullable audit binding and all catalog tables match the contract.
+    inspector = inspect(connection)
+    expected_columns = {
+        "feed_profiles": {"feed_profile_id", "domain", "profile_key", "created_at", "created_by"},
+        "feed_profile_versions": {"feed_profile_version_id", "feed_profile_id", "version_number",
+            "config_schema_version", "config_sha256", "status", "approval_ref", "approved_by",
+            "approved_at", "retired_by", "retired_at", "supersedes_version_id", "created_at", "created_by"},
+        "feed_profile_market_config": {"feed_profile_version_id", "company_id", "ticker",
+            "market_identity", "source_identity", "calendar", "config_json"},
+        "feed_profile_fx_config": {"feed_profile_version_id", "source_identity", "rate_type",
+            "currency_from", "currency_to", "quote_side", "input_unit", "canonical_unit",
+            "multiplier", "calendar", "config_json"},
+        "ingestion_runs": {"feed_profile_version_id"},
+    }
+    for table, expected in expected_columns.items():
+        actual = {column["name"] for column in inspector.get_columns(table)}
+        if not expected.issubset(actual):
+            raise RuntimeError("FEED_PROFILE_SCHEMA_MISMATCH:" + table)
+    fk_rows = connection.exec_driver_sql(
+        "PRAGMA foreign_key_list(ingestion_runs)"
+    ).mappings().all()
+    if not any(row["from"] == "feed_profile_version_id"
+               and row["table"] == "feed_profile_versions"
+               and row["on_delete"].upper() == "RESTRICT" for row in fk_rows):
+        raise RuntimeError("FEED_PROFILE_INGESTION_RUN_FK_MISMATCH")
+
+
 def _apply_manual_share_observation_audit_connection(connection: Connection) -> None:
     """Require operator-supplied identity and reason on new manual share rows."""
     columns = {column["name"] for column in inspect(connection).get_columns(
@@ -2796,6 +2941,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(20, "migration_2_foreign_key_retrofit", apply_connection=_apply_migration_2_foreign_key_retrofit_connection, sqlite_foreign_keys_off=True),
         Migration(21, "industry_catalog_seed_history", apply_connection=_apply_industry_catalog_seed_history_connection),
         Migration(22, "manual_share_observation_audit", apply_connection=_apply_manual_share_observation_audit_connection),
+        Migration(23, "versioned_feed_profile_catalog", apply_connection=_apply_feed_profile_catalog_connection),
     )
 
 
@@ -2816,6 +2962,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(21, "migration_2_foreign_key_retrofit_after_legacy_v9", apply_connection=_apply_migration_2_foreign_key_retrofit_connection, sqlite_foreign_keys_off=True),
         Migration(22, "industry_catalog_seed_history_after_legacy_v9", apply_connection=_apply_industry_catalog_seed_history_connection),
         Migration(23, "manual_share_observation_audit_after_legacy_v9", apply_connection=_apply_manual_share_observation_audit_connection),
+        Migration(24, "versioned_feed_profile_catalog_after_legacy_v9", apply_connection=_apply_feed_profile_catalog_connection),
     )
 
 
