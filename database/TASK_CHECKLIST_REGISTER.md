@@ -865,7 +865,8 @@ Fourth segment completed in static source documentation: canonical approvals, id
 
 - [x] Map static in-repository MarketDaily, FXRate, legacy/canonical ShareHistory and Forecast read/write callers; see DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md.
 - [ ] Obtain owner confirmation for external hosts, dynamic imports, scheduled jobs and deployed downstream consumers not visible in repository source.
-- [ ] Resolve the confirmed legacy-default vs canonical-opt-in Stage 5 share-history dual path through approved Task010 policy; do not migrate, dual-write or redirect without approval.
+- [x] Implement the owner-authorized Stage 5 default reader selection: use canonical manual observations visible at the forecast cutoff; retain the legacy ShareCountHistory/CorporateAction path only when no canonical observation is visible; fail closed on incomplete canonical coverage. Focused owner run: 24 passed in 3.03s (2026-12-18).
+- [ ] Obtain explicit Task 010 A/B disposition for the manual action lifecycle and decide whether actor identity/correction reason must be captured; no active CorporateAction writer was found. Do not add IngestionRun lifecycle, schema fields, backfill or dual-write without that decision.
 
 - [x] Add disposable clean-v21 versus historical-v9-v22 SQLite constraint inventory comparison covering defaults, CHECK/UNIQUE, indexes, PK/FK, triggers and views; owner-run verification pending.
 - [ ] Compare normalized physical constraint inventory directly against compiled ORM declarations and document each intentional migration-owned difference; retain G-07 PARTIAL until reconciled.
