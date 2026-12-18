@@ -228,7 +228,7 @@ def _metadata(version=1, publication=datetime(2025, 4, 1, tzinfo=timezone.utc),
                               scenario="ACTUAL")
 
 
-def test_writer_rejects_company_without_initial_share_baseline(db):
+def test_readiness_rejects_company_without_initial_share_baseline(db):
     _engine, factory = db
     with factory.begin() as session:
         industry_id = session.scalar(select(Industry.industry_id).where(
@@ -240,6 +240,16 @@ def test_writer_rejects_company_without_initial_share_baseline(db):
         session.add(incomplete)
         session.flush()
         session.add_all([
+            CanonicalApproval(
+                approval_kind="company", external_identity="company-no-shares",
+                approval_ref="approval-no-shares", is_active=True,
+                scope_json=json.dumps({"industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            ),
+            CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-no-shares:1",
+                approval_ref="approval-fiscal-no-shares", is_active=True,
+                scope_json=json.dumps({"company_id": "company-no-shares", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            ),
             CanonicalIdentityBinding(
                 identity_kind="company", external_identity="company-no-shares",
                 internal_id=incomplete.company_id, approval_ref="approval-no-shares",
@@ -254,8 +264,10 @@ def test_writer_rejects_company_without_initial_share_baseline(db):
                 software_use_start_jalali_month=1, software_use_start_jalali_day=1,
             ),
         ])
-        from src.companies.service import require_company_report_readiness
-        with pytest.raises(Exception, match="COMPANY_PRE_REGISTRATION_INCOMPLETE"):
+        from src.companies.service import (
+            CompanyConfigurationError, require_company_report_readiness,
+        )
+        with pytest.raises(CompanyConfigurationError, match="COMPANY_PRE_REGISTRATION_INCOMPLETE"):
             require_company_report_readiness(session, incomplete.company_id)
 
 
