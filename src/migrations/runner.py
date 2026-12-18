@@ -2733,7 +2733,8 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
         ("trg_feed_market_config_update_guard",
          "CREATE TRIGGER trg_feed_market_config_update_guard BEFORE UPDATE ON feed_profile_market_config "
          "WHEN NOT EXISTS (SELECT 1 FROM feed_profile_versions v WHERE "
-         "v.feed_profile_version_id=OLD.feed_profile_version_id AND v.status='DRAFT') "
+         "v.feed_profile_version_id=OLD.feed_profile_version_id AND v.status='DRAFT' "
+         "AND NEW.feed_profile_version_id=OLD.feed_profile_version_id) "
          "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_IMMUTABLE'); END"),
         ("trg_feed_market_config_delete_guard",
          "CREATE TRIGGER trg_feed_market_config_delete_guard BEFORE DELETE ON feed_profile_market_config "
