@@ -265,6 +265,7 @@ def test_admission_review_summary_lists_exact_plan_identity_and_source_provenanc
 
 def test_admission_review_summary_rejects_empty_plan():
     import pytest
+    from types import SimpleNamespace
     from src.ui.report_import import ReportDraftValidationError, build_admission_review_summary
 
     with pytest.raises(ReportDraftValidationError) as error:
