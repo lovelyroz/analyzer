@@ -14,7 +14,7 @@ from src.models.audit import IngestionRun  # noqa: F401
 from src.models import feed_profile as _feed_profile  # noqa: F401
 from src.models.entity import Company, Industry  # noqa: F401
 from src.models.fx import FXConversionRule, FXRate  # noqa: F401
-from src.models.market import MarketDaily  # noqa: F401
+from src.models.market import MarketDaily, MarketDailyCorrection  # noqa: F401
 from src.models.normalized import (  # noqa: F401
     DerivedFinancialFact,
     DerivedFinancialFactInput,
@@ -2678,6 +2678,69 @@ def _apply_market_csv_source_columns_connection(connection: Connection) -> None:
         raise RuntimeError("MARKET_CSV_SOURCE_COLUMNS_SCHEMA_MISMATCH")
 
 
+
+def _apply_market_correction_workflow_connection(connection: Connection) -> None:
+    """Install append-only Market correction audit and exact-payload update guards."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("MARKET_CORRECTION_WORKFLOW_UNSUPPORTED_DIALECT")
+    if not {"market_daily", "companies"}.issubset(set(inspect(connection).get_table_names())):
+        raise RuntimeError("MARKET_CORRECTION_PREREQUISITE_SCHEMA_INCOMPLETE")
+    Base.metadata.create_all(bind=connection, tables=[
+        Base.metadata.tables["market_daily_corrections"],
+    ])
+    payload_columns = (
+        "open_price", "high_price", "low_price", "close_price", "adjusted_close",
+        "volume", "value", "trade_count", "source_jalali_date", "source_ticker",
+        "source_name", "source",
+    )
+    def payload(alias: str) -> str:
+        pairs = []
+        for column in payload_columns:
+            pairs.extend((f"'{column}'", f"CAST({alias}.{column} AS TEXT)"))
+        return "json_object(" + ",".join(pairs) + ")"
+
+    connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_market_correction_audit_insert_guard "
+        "BEFORE INSERT ON market_daily_corrections WHEN "
+        "NEW.reason IS NULL OR length(trim(NEW.reason))=0 OR length(NEW.reason)>500 OR "
+        "NEW.authorized_actor IS NULL OR length(trim(NEW.authorized_actor))=0 OR length(NEW.authorized_actor)>120 OR "
+        "NEW.prior_payload_json IS NULL OR NEW.corrected_payload_json IS NULL OR "
+        "NEW.prior_payload_json=NEW.corrected_payload_json OR NOT EXISTS ("
+        "SELECT 1 FROM market_daily m WHERE m.market_data_id=NEW.market_data_id "
+        f"AND NEW.prior_payload_json={payload('m')}) "
+        "BEGIN SELECT RAISE(ABORT,'MARKET_CORRECTION_AUDIT_INVALID'); END"
+    )
+    connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_market_daily_identity_immutable "
+        "BEFORE UPDATE ON market_daily WHEN "
+        "OLD.market_data_id!=NEW.market_data_id OR OLD.company_id!=NEW.company_id OR "
+        "OLD.trade_date IS NOT NEW.trade_date OR OLD.jalali_year IS NOT NEW.jalali_year OR "
+        "OLD.jalali_month IS NOT NEW.jalali_month OR OLD.jalali_day IS NOT NEW.jalali_day "
+        "BEGIN SELECT RAISE(ABORT,'MARKET_ECONOMIC_KEY_IMMUTABLE'); END"
+    )
+    connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_market_daily_correction_required "
+        "BEFORE UPDATE ON market_daily WHEN "
+        f"{payload('OLD')}!={payload('NEW')} AND NOT EXISTS ("
+        "SELECT 1 FROM market_daily_corrections c WHERE c.market_data_id=OLD.market_data_id "
+        f"AND c.prior_payload_json={payload('OLD')} "
+        f"AND c.corrected_payload_json={payload('NEW')}) "
+        "BEGIN SELECT RAISE(ABORT,'MARKET_CORRECTION_REQUIRED'); END"
+    )
+    for operation in ("UPDATE", "DELETE"):
+        connection.exec_driver_sql(
+            f"CREATE TRIGGER IF NOT EXISTS trg_market_daily_corrections_no_{operation.lower()} "
+            f"BEFORE {operation} ON market_daily_corrections "
+            "BEGIN SELECT RAISE(ABORT,'MARKET_CORRECTION_AUDIT_APPEND_ONLY'); END"
+        )
+    required = {"correction_id", "market_data_id", "prior_payload_json",
+                "corrected_payload_json", "reason", "authorized_actor", "recorded_at"}
+    actual = {column["name"] for column in inspect(connection).get_columns(
+        "market_daily_corrections"
+    )}
+    if not required.issubset(actual):
+        raise RuntimeError("MARKET_CORRECTION_SCHEMA_MISMATCH")
+
 def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
     """Create the immutable, approval-gated Feed Profile catalog (G-06)."""
     if connection.dialect.name != "sqlite":
@@ -2993,6 +3056,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(22, "manual_share_observation_audit", apply_connection=_apply_manual_share_observation_audit_connection),
         Migration(23, "versioned_feed_profile_catalog", apply_connection=_apply_feed_profile_catalog_connection),
         Migration(24, "market_csv_source_columns", apply_connection=_apply_market_csv_source_columns_connection),
+        Migration(25, "market_daily_correction_workflow", apply_connection=_apply_market_correction_workflow_connection),
     )
 
 
@@ -3015,6 +3079,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(23, "manual_share_observation_audit_after_legacy_v9", apply_connection=_apply_manual_share_observation_audit_connection),
         Migration(24, "versioned_feed_profile_catalog_after_legacy_v9", apply_connection=_apply_feed_profile_catalog_connection),
         Migration(25, "market_csv_source_columns_after_legacy_v9", apply_connection=_apply_market_csv_source_columns_connection),
+        Migration(26, "market_daily_correction_workflow_after_legacy_v9", apply_connection=_apply_market_correction_workflow_connection),
     )
 
 
