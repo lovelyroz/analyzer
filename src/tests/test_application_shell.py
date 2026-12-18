@@ -93,7 +93,7 @@ def test_application_shell_exit_command_closes_host_root(monkeypatch):
     monkeypatch.setattr(application, "register_share_history_menu_action", lambda *_args: None)
 
     monkeypatch.setattr(application, "register_user_management_menu_action", lambda *_args: None)
-    principal = AuthenticatedPrincipal(1, "admin", "Admin", "ADMIN")
+    principal = AuthenticatedPrincipal(1, "admin", "Admin", "ADMIN", "test-session-token")
     application.AnalyzerApplication(root, principal)
 
     class FakeSession:
@@ -106,3 +106,19 @@ def test_application_shell_exit_command_closes_host_root(monkeypatch):
     exit_command["command"]()
 
     assert root.destroyed is True
+
+
+
+def test_non_admin_does_not_receive_management_menu(monkeypatch):
+    root = _FakeRoot()
+    menus = []
+    class CapturingMenu(_FakeMenu):
+        def __init__(self, parent, **kwargs):
+            super().__init__(parent, **kwargs)
+            menus.append(self)
+    monkeypatch.setattr(application.tk, "Menu", CapturingMenu)
+    monkeypatch.setattr(application.ttk, "Frame", _FakeWidget)
+    monkeypatch.setattr(application.ttk, "Label", _FakeWidget)
+    principal = AuthenticatedPrincipal(2, "viewer", "Viewer", "VIEWER", "viewer-session")
+    application.AnalyzerApplication(root, principal)
+    assert len(menus) == 2  # menu bar and application menu only
