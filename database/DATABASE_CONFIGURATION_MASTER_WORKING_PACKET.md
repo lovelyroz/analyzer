@@ -8256,3 +8256,18 @@ This addendum refines §9.282: the six-value FX enum must not be characterized w
 **Safe recommendation:** retain the generic six-value persistence contract pending caller and persisted FXConversionRule inventory; enforce the two-value V1 boundary at Feed Profile/front-end admission and carry validated profile/type into the service. The current ingest_fx_rates API has no demonstrated Feed Profile argument, so that is the actual enforcement gap. Do not narrow shared validation/ORM/migrations or remove enum values based only on the V1 file allowlist. If strict service-level restriction is desired, require explicit owner approval, full caller and stored-row disposition, migration plan, and deliberate replacement of the OPERATIONAL regression contract.
 
 The bounded review of forecast query/service and market service did not identify a rate_type reader, but this is not a complete repository-wide consumer proof. Recorded in DB_AUD_004 section “FX V1 allowlist versus generic persistence — compatibility impact review”. No code, tests, migration, DB or data changed. G-06 remains PARTIAL until the Feed Profile-to-service admission contract is implemented/proven and remaining owner acceptance evidence is supplied.
+
+
+### §9.284 — Market/FX Feed Profile-to-ingestion admission contract — 2026-12-18
+
+Current source has no FeedProfile model/table, repository, API DTO, or UI selection path. DB-STD-004 already requires a server-resolved active/versioned profile and fail-closed admission. Market and FX persistence entry points currently receive file/DTO data without profile identity/version. FX generic persistence intentionally retains six rate types, including OPERATIONAL, under existing regression coverage.
+
+A concrete design-only contract is recorded in reports/DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md, section “Feed Profile → ingestion-service contract design (2026-12-18)”. Key boundary:
+- Resolve an authoritative active profile server-side; never trust client-supplied type/unit/company/ticker/conversion settings.
+- Pass an immutable, versioned, domain-specific resolved context through dedicated Market/FX V1 admission facades.
+- FX V1 profile binds only FREE_MARKET or EXCHANGE_CENTER, USD/IRR, sell-side value, Jalali date and exact unit conversion (Toman ×10 or Rial ×1).
+- Market V1 profile binds company/ticker/market and approved calendar/field/unit contract; ticker mismatch cannot redirect company resolution.
+- Keep ingest_fx_rates as generic compatibility/core persistence, not a front-end endpoint. Do not remove OPERATIONAL/OFFICIAL/ESTIMATED/MANUAL_OPERATOR or alter ORM/migrations as a shortcut.
+- Reject inactive/stale/mismatched profiles and incomplete correction/revision evidence before canonical writes; audit exact profile version/configuration. Schema work, if needed, requires separate approval.
+
+This is a proposed API/admission contract, not an existing FeedProfile implementation or authorization for ORM/schema/UI/API changes. Owner must choose the authoritative profile store and approve correction/revision/time semantics before implementation. G-06 and Task 009/025 remain PARTIAL. No code, tests, ORM, schema, migration, DB, feed or source artifact changed.
