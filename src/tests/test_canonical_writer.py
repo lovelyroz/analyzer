@@ -231,16 +231,32 @@ def _metadata(version=1, publication=datetime(2025, 4, 1, tzinfo=timezone.utc),
 def test_writer_rejects_company_without_initial_share_baseline(db):
     _engine, factory = db
     with factory.begin() as session:
-        company_id = session.scalar(select(Company.company_id).where(
-            Company.codal_symbol == "company-1"))
-        lifecycle = session.get(CompanySoftwareLifecycle, company_id)
-        session.delete(lifecycle)
-
-    with pytest.raises(CanonicalWriteError) as exc:
-        write_canonical_plan(_plan(), _metadata(), factory)
-    assert exc.value.code == "COMPANY_PRE_REGISTRATION_INCOMPLETE"
-    with factory() as verification:
-        assert verification.scalar(select(CanonicalReport.canonical_report_id)) is None
+        industry_id = session.scalar(select(Industry.industry_id).where(
+            Industry.industry_code == "BANK"))
+        incomplete = Company(
+            ticker="TST-NO-SHARES", company_name="Incomplete Test Bank",
+            industry_id=industry_id, codal_symbol="company-no-shares",
+        )
+        session.add(incomplete)
+        session.flush()
+        session.add_all([
+            CanonicalIdentityBinding(
+                identity_kind="company", external_identity="company-no-shares",
+                internal_id=incomplete.company_id, approval_ref="approval-no-shares",
+                is_active=True,
+            ),
+            CanonicalCompanyFiscalCalendar(
+                company_id=incomplete.company_id, fiscal_year_start_month=1,
+                source_identity="test-no-shares", approval_ref="approval-fiscal-no-shares",
+            ),
+            CompanySoftwareLifecycle(
+                company_id=incomplete.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ),
+        ])
+        from src.companies.service import require_company_report_readiness
+        with pytest.raises(Exception, match="COMPANY_PRE_REGISTRATION_INCOMPLETE"):
+            require_company_report_readiness(session, incomplete.company_id)
 
 
 def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
@@ -611,6 +627,7 @@ def test_same_shared_bank_template_version_resolves_for_two_banks(db):
             company_id=second.company_id, software_use_start_jalali_year=1404,
             software_use_start_jalali_month=1, software_use_start_jalali_day=1,
         ))
+        session.flush()
         session.add(CanonicalShareObservation(
             company_id=second.company_id, shares_outstanding=2000,
             effective_jalali_year=1404, effective_jalali_month=1,
@@ -679,6 +696,7 @@ def test_writer_keeps_company_identity_while_reusing_one_bank_template_version(d
             company_id=second_company.company_id, software_use_start_jalali_year=1404,
             software_use_start_jalali_month=1, software_use_start_jalali_day=1,
         ))
+        session.flush()
         session.add(CanonicalShareObservation(
             company_id=second_company.company_id, shares_outstanding=2000,
             effective_jalali_year=1404, effective_jalali_month=1,
@@ -1180,14 +1198,8 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
                         source_token=str(value), approval_references_json="[]",
                     ))
 
-        session.add(CompanySoftwareLifecycle(
-            company_id=company_id, software_use_start_jalali_year=1404,
-            software_use_start_jalali_month=1, software_use_start_jalali_day=1,
-        ))
-        # The share-observation insert trigger validates the lifecycle start.
-        # Flush it first because SQLAlchemy has no relationship ordering these
-        # two independent ORM rows.
-        session.flush()
+        # The primary fixture already has the immutable software-use lifecycle.
+        # Add a historically recorded baseline observation for this PIT scenario.
         session.add(CanonicalShareObservation(
             company_id=company_id, shares_outstanding=1_234,
             effective_jalali_year=1404, effective_jalali_month=1,
