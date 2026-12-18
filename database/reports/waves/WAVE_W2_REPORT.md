@@ -291,3 +291,7 @@ Corrected modules: src/tests/test_migration_2_foreign_key_retrofit.py, src/tests
 ## Follow-up correction from owner rerun (2026-12-18)
 
 The next temp.md run exposed two further test-code defects. Fixed the literal escaped-newline SyntaxError in test_task001_compiled_metadata_parity.py. The Migration-9 duplicate-symbol fixture now drops the two baseline unique indexes inside its disposable SQLite fixture before inserting duplicate legacy values, accurately simulating a pre-retrofit legacy schema; the migration preflight can then reject the duplicates without recording Migration 9. The Migration-2 module passed 7 tests in the owner's run. Owner rerun of the two corrected modules is pending. No operational DB was accessed; W2 remains OPEN.
+
+## Owner verification — corrected modules (2026-12-18)
+
+Owner reported test_canonical_writer.py: 37 passed in 189.77s; test_task001_compiled_metadata_parity.py: 4 passed in 29.79s. Earlier migration-2 retrofit module: 7 passed in 22.40s. These supersede the corresponding failed attempts. The parity run covers structural ORM shape and cross-lineage constraint inventory on disposable SQLite, not installed production schema or full ORM constraint equivalence. G-07 remains partially reconciled pending explicit disposition of intentional differences. No full W2 suite rerun is requested solely for these fixes. Task 001 and W2 remain open pending outcome reconciliation and owner decisions.
