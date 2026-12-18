@@ -68,12 +68,11 @@ def _safe_parse_codes(errors: list[str]) -> tuple[int, list[str], int]:
     codes = []
     duplicates = 0
     for idx, message in enumerate(errors, 1):
-        if "identical duplicate" in message:
-            duplicates += 1
-            continue
         invalid += 1
-        if "conflicting duplicate" in message:
-            code = "IN_BATCH_CONFLICT"
+        if "duplicate economic key" in message:
+            code = "IN_BATCH_DUPLICATE_KEY"
+        elif "identical duplicate" in message or "conflicting duplicate" in message:
+            code = "IN_BATCH_DUPLICATE_KEY"
         elif "invalid Jalali date" in message:
             code = "INVALID_JALALI_DATE"
         elif "invalid Close" in message:
@@ -138,11 +137,8 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     issue_codes.append(f"ROW_{index}_INVALID_SOURCE_LABEL")
                     continue
                 if key in seen:
-                    if seen[key] == payload:
-                        duplicate_count += 1
-                    else:
-                        invalid_count += 1
-                        issue_codes.append(f"ROW_{index}_IN_BATCH_CONFLICT")
+                    invalid_count += 1
+                    issue_codes.append(f"ROW_{index}_IN_BATCH_DUPLICATE_KEY")
                     continue
                 seen[key] = payload
                 company, identity_error = _resolve_company(session, row.ticker)
@@ -157,11 +153,8 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                 existing = find_market_daily_existing(session, company_id=company.company_id,
                     jy=row.jalali_year, jm=row.jalali_month, jd=row.jalali_day)
                 if existing is not None:
-                    if _existing_payload(existing) == payload:
-                        duplicate_count += 1
-                    else:
-                        invalid_count += 1
-                        issue_codes.append(f"ROW_{index}_EXISTING_KEY_CONFLICT")
+                    invalid_count += 1
+                    issue_codes.append(f"ROW_{index}_EXISTING_KEY_DUPLICATE")
                     continue
                 prepared.append(MarketDaily(company_id=company.company_id, trade_date=None,
                     jalali_year=row.jalali_year, jalali_month=row.jalali_month,
