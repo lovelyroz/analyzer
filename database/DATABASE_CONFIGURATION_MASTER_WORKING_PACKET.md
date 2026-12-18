@@ -8271,3 +8271,14 @@ A concrete design-only contract is recorded in reports/DB_AUD_004_MARKET_FX_SHAR
 - Reject inactive/stale/mismatched profiles and incomplete correction/revision evidence before canonical writes; audit exact profile version/configuration. Schema work, if needed, requires separate approval.
 
 This is a proposed API/admission contract, not an existing FeedProfile implementation or authorization for ORM/schema/UI/API changes. Owner must choose the authoritative profile store and approve correction/revision/time semantics before implementation. G-06 and Task 009/025 remain PARTIAL. No code, tests, ORM, schema, migration, DB, feed or source artifact changed.
+
+
+### §9.285 — Feed Profile catalog and correction/revision policy design review — 2026-12-18
+
+Current source provides a strong local pattern for the next design: CompanyTableTemplate / CompanyTableTemplateVersion persist immutable approved catalog versions with lifecycle and supersession; CanonicalApproval plus resolve_approval() provide scoped approval evidence. By contrast, IngestionRun does not record Feed Profile identity/version. MarketDaily and FXRate enforce economic-key uniqueness; current writers accept exact duplicates but reject changed payloads and do not support coexisting revisions.
+
+**Recommended, pending owner approval:** a persistent FeedProfile + immutable FeedProfileVersion catalog, following the template catalog lifecycle; reuse CanonicalApproval for scoped approval evidence rather than treating approval rows as the profile definition; bind each accepted IngestionRun to the exact profile-version/configuration digest. Domain-specific typed profile settings must own Market company/ticker/market and FX rate type/pair/unit/conversion; UI-supplied values cannot override them.
+
+**Interim correction policy:** preserve existing idempotent duplicate / changed-payload conflict behavior. Artifact SHA-256 is byte identity, not business revision identity. Any future correction requires an explicit correction reference, reason, authenticated actor, and server-generated UTC recorded_at. Source publication/availability timestamps remain separate and may be unknown under front-end file input; never infer them from file metadata or ingestion time. Existing economic-key uniqueness means a true revision workflow requires an approved append-only revision model and current-version/read policy before it can be enabled.
+
+Owner approval is still required for catalog ownership/scope, time attestation policy, correction evidence and revision persistence/read semantics. This is design only: no ORM/schema/migration/code/test/database/data change. G-06 and Tasks 009/025 remain PARTIAL.
