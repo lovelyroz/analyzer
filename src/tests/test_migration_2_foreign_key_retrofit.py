@@ -226,21 +226,20 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations[:20])
     assert MigrationRunner(clean_engine).upgrade() == 20
     with clean_engine.connect() as connection:
-        # The baseline metadata already creates the history table. Migration 21
-        # installs its append-only and monotonicity guards; verify that boundary.
-        assert "industry_catalog_seed_history" in inspect(connection).get_table_names()
+        # The seed-history table is introduced after the FK retrofit.
+        assert "industry_catalog_seed_history" not in inspect(connection).get_table_names()
         preexisting_guards = set(connection.exec_driver_sql(
             "SELECT name FROM sqlite_master WHERE type='trigger' "
             "AND name LIKE 'trg_industry_catalog_seed_history_%'"
         ).scalars())
         assert preexisting_guards == set()
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: clean_migrations)
-    assert MigrationRunner(clean_engine).upgrade() == 21
+    assert MigrationRunner(clean_engine).upgrade() == 26
     with clean_engine.connect() as connection:
         assert connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
-        )).all()[-2] == (20, "migration_2_foreign_key_retrofit")
-    assert MigrationRunner(clean_engine).upgrade() == 21
+        )).all()[19] == (20, "migration_2_foreign_key_retrofit")
+    assert MigrationRunner(clean_engine).upgrade() == 26
     with clean_engine.connect() as connection:
         assert "industry_catalog_seed_history" in inspect(connection).get_table_names()
         _assert_industry_seed_history_schema(connection)
@@ -259,7 +258,7 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         migration_runner, "_legacy_v9_recovery_migration_list",
         lambda: legacy_migrations,
     )
-    assert MigrationRunner(legacy_engine).upgrade() == 22
+    assert MigrationRunner(legacy_engine).upgrade() == 27
     with legacy_engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
@@ -267,11 +266,11 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         assert ledger[-1] == (
             22, "industry_catalog_seed_history_after_legacy_v9"
         )
-        assert [row[0] for row in ledger] == list(range(1, 23))
-        assert ledger[-2] == (21, "migration_2_foreign_key_retrofit_after_legacy_v9")
+        assert [row[0] for row in ledger] == list(range(1, 28))
+        assert ledger[20] == (21, "migration_2_foreign_key_retrofit_after_legacy_v9")
         assert "industry_catalog_seed_history" in inspect(legacy_engine).get_table_names()
         _assert_industry_seed_history_schema(connection)
-    assert MigrationRunner(legacy_engine).upgrade() == 22
+    assert MigrationRunner(legacy_engine).upgrade() == 27
     legacy_engine.dispose()
 
 
