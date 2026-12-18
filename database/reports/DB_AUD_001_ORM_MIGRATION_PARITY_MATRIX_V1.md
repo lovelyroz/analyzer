@@ -507,3 +507,21 @@ A fresh static read of `src/migrations/runner.py` confirms the current registere
 The current `test_task001_compiled_metadata_parity.py` source has already been advanced to build and compare clean-v26 and historical-v9-v27 fixtures. This is a source-level test-scope update only. The previously recorded owner result of 5 passed with empty audit deltas was against disposable clean-v22 / historical-v9-v23 fixtures and **must not be carried forward as runtime verification of the new v26/v27 endpoint**. The normalized ORM-to-physical comparator therefore requires one focused owner rerun on the current endpoints, including review of both emitted audit summaries. No test, migration, PRAGMA, or operational database was executed during this static endpoint refresh.
 
 **Disposition:** current source endpoints are reconciled; current v26/v27 comparator execution remains pending. Task 001 and W2 remain PARTIAL / OPEN.
+
+
+## Task 001 — current v26/v27 owner comparator verification (2026-12-18)
+
+Owner supplied `temp.md` with the command:
+
+```powershell
+python -m pytest -s src/tests/test_task001_compiled_metadata_parity.py -q
+```
+
+Result: **5 passed in 2.72s**. Both current disposable lineage summaries report `differences: []`:
+
+- `ORM_DDL_AUDIT[clean]`: no normalized ORM-to-physical differences.
+- `ORM_DDL_AUDIT[historical_v9]`: no normalized ORM-to-physical differences.
+
+Each lineage emitted a separate trigger/view policy inventory containing **121 triggers and zero views**. The two inventories are exactly equal by normalized record, including names, target tables and SQL definitions. This is a separate policy inventory and is not conflated with the ORM-declaration difference list.
+
+This owner result closes the focused current-endpoint comparator execution gate for clean v26 / historical-v9 v27. It does not by itself close all of G-07 or Task 001: outstanding policy dispositions (including P-A01/P-A06), legacy share-data decision, external/deployed caller and live-connection scope, Feed Profile/source revision evidence, and authoritative Task Outcome/AC reconciliation remain open. The local tested Git SHA was not included in `temp.md`; no commit-level attribution is inferred. This is owner-run disposable-fixture evidence, not an operational database migration or live-database inspection.
