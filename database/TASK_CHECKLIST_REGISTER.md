@@ -943,3 +943,14 @@ The tested local Git revision/SHA was not supplied. These are owner-reported dis
 - [x] Normalize SQLite boolean predicate spellings `IS TRUE/IS FALSE` against `IS 1/IS 0` without dropping index identity, uniqueness, columns, or predicate from comparison.
 - [x] Make the comparator fail if any unexplained ORM/physical contract deltas remain after those explicit equivalence rules.
 - [ ] Owner-run focused verification on clean-v22 and historical-v9-v23 disposable fixtures; confirm `ORM_DDL_AUDIT` reports no differences. G-07 remains PARTIAL until this run passes.
+
+
+### G-07 comparator predicate qualification correction — 2026-12-18
+
+- [x] Reconcile the latest owner-provided `temp.md` output: one repeated failure remains in `report_versions.uq_report_current_version`; four other tests passed (focused result: **1 failed, 4 passed**).
+- [x] Add table-specific normalization for SQLite partial-index predicates only; strip the exact current table qualifier without changing the predicate expression or other index signature fields.
+- [x] Keep general CHECK/default SQL normalization unchanged; do not introduce a broad qualifier-removal rule or allowlist.
+- [ ] Owner rerun after commit `4e63bdb5ca7843d737c4bceaeeb62c82cee3c6eb`; inspect both clean-v22 and historical-v9-v23 audit lines and confirm zero differences.
+- [ ] Keep G-07 and Task 001 PARTIAL until the updated owner run passes and all remaining Task 001 acceptance/evidence gates are reconciled.
+
+No tests, migrations, PRAGMAs or operational database actions were performed by this source update.
