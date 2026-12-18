@@ -204,6 +204,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     open_price=row.open_price, high_price=row.high_price,
                     low_price=row.low_price, close_price=row.close_price,
                     volume=row.volume, value=row.value, trade_count=row.trade_count,
+                    source_jalali_date=row.source_jalali_date,
                     source_ticker=row.ticker, source_name=row.source_name,
                     source=source_label))
 
