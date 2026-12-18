@@ -1,183 +1,10 @@
 (analyzer) PS D:\winprojects\analyzer> .\.venv\Scripts\python.exe -m pytest -q src/tests/test_company_registration_ui.py src/tests/test_stage1_rules.py src/tests/test_canonical_writer.py src/tests/test_canonical_share_history.py
-......................................F........F..................................                               [100%]
+...............................................F..................................                               [100%]
 ====================================================== FAILURES =======================================================
-_______________________ test_monthly_activity_ytd_fails_closed_without_company_fiscal_calendar ________________________
-
-db = (Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-270\test_monthly_activity_ytd_fail0\canonical...p\pytest-of-Papa\pytest-270\test_monthly_activity_ytd_fail0\canonical.sqlite), autoflush=True, expire_on_commit=False))
-
-    def test_monthly_activity_ytd_fails_closed_without_company_fiscal_calendar(db):
-        _engine, factory = db
-        with factory.begin() as session:
-            shared_kinds = {"company", "industry", "metric", "source_unit", "source_currency", "source_scale"}
-            for kind, identity, reference in _approval_rows("version-1", "MONTHLY_ACTIVITY"):
-                if kind in shared_kinds or kind == "template":
-                    continue
-                session.add(CanonicalApproval(
-                    approval_kind=kind, external_identity=identity, approval_ref=reference,
-                    is_active=True,
-                    scope_json=json.dumps(_approval_scope(kind, "MONTHLY_ACTIVITY", identity),
-                                          sort_keys=True, separators=(",", ":")),
-                ))
-            session.delete(session.get(CanonicalCompanyFiscalCalendar, 1))
-        plan = _plan(
-            report_type_id="MONTHLY_ACTIVITY",
-            period_identity=("DURATION", (1404, 1, 1), (1404, 2, 31)),
-        )
->       with pytest.raises(CanonicalWriteError, match="FISCAL_YEAR_START_UNKNOWN"):
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-E       AssertionError: Regex pattern did not match.
-E         Expected regex: 'FISCAL_YEAR_START_UNKNOWN'
-E         Actual message: 'COMPANY_PRE_REGISTRATION_INCOMPLETE'
-
-src\tests\test_canonical_writer.py:917: AssertionError
 ________________________ test_generate_forecast_runs_real_canonical_query_adapter_and_service _________________________
 
-self = <sqlalchemy.engine.base.Connection object at 0x000002633FC17590>
-dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002633FA7A2D0>
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002633F8EBEC0>
-statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002633F8EBE90>
-parameters = [(1, 1234, 1404, 1, 1, '2025-03-22 00:00:00.000000', ...)]
-
-    def _exec_single_context(
-        self,
-        dialect: Dialect,
-        context: ExecutionContext,
-        statement: Union[str, Compiled],
-        parameters: Optional[_AnyMultiExecuteParams],
-    ) -> CursorResult[Any]:
-        """continue the _execute_context() method for a single DBAPI
-        cursor.execute() or cursor.executemany() call.
-
-        """
-        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
-            generic_setinputsizes = context._prepare_set_input_sizes()
-
-            if generic_setinputsizes:
-                try:
-                    dialect.do_set_input_sizes(
-                        context.cursor, generic_setinputsizes, context
-                    )
-                except BaseException as e:
-                    self._handle_dbapi_exception(
-                        e, str(statement), parameters, None, context
-                    )
-
-        cursor, str_statement, parameters = (
-            context.cursor,
-            context.statement,
-            context.parameters,
-        )
-
-        effective_parameters: Optional[_AnyExecuteParams]
-
-        if not context.executemany:
-            effective_parameters = parameters[0]
-        else:
-            effective_parameters = parameters
-
-        if self._has_events or self.engine._has_events:
-            for fn in self.dispatch.before_cursor_execute:
-                str_statement, effective_parameters = fn(
-                    self,
-                    cursor,
-                    str_statement,
-                    effective_parameters,
-                    context,
-                    context.executemany,
-                )
-
-        if self._echo:
-            self._log_info(str_statement)
-
-            stats = context._get_cache_stats()
-
-            if not self.engine.hide_parameters:
-                self._log_info(
-                    "[%s] %r",
-                    stats,
-                    sql_util._repr_params(
-                        effective_parameters,
-                        batches=10,
-                        ismulti=context.executemany,
-                    ),
-                )
-            else:
-                self._log_info(
-                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
-                    stats,
-                )
-
-        evt_handled: bool = False
-        try:
-            if context.execute_style is ExecuteStyle.EXECUTEMANY:
-                effective_parameters = cast(
-                    "_CoreMultiExecuteParams", effective_parameters
-                )
-                if self.dialect._has_events:
-                    for fn in self.dialect.dispatch.do_executemany:
-                        if fn(
-                            cursor,
-                            str_statement,
-                            effective_parameters,
-                            context,
-                        ):
-                            evt_handled = True
-                            break
-                if not evt_handled:
-                    self.dialect.do_executemany(
-                        cursor,
-                        str_statement,
-                        effective_parameters,
-                        context,
-                    )
-            elif not effective_parameters and context.no_parameters:
-                if self.dialect._has_events:
-                    for fn in self.dialect.dispatch.do_execute_no_params:
-                        if fn(cursor, str_statement, context):
-                            evt_handled = True
-                            break
-                if not evt_handled:
-                    self.dialect.do_execute_no_params(
-                        cursor, str_statement, context
-                    )
-            else:
-                effective_parameters = cast(
-                    "_CoreSingleExecuteParams", effective_parameters
-                )
-                if self.dialect._has_events:
-                    for fn in self.dialect.dispatch.do_execute:
-                        if fn(
-                            cursor,
-                            str_statement,
-                            effective_parameters,
-                            context,
-                        ):
-                            evt_handled = True
-                            break
-                if not evt_handled:
->                   self.dialect.do_execute(
-                        cursor, str_statement, effective_parameters, context
-                    )
-
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-
-self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002633FA7A2D0>
-cursor = <sqlite3.Cursor object at 0x00000263418266C0>
-statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon...ive_jalali_day, recorded_at, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-parameters = (1, 1234, 1404, 1, 1, '2025-03-22 00:00:00.000000', ...)
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002633F8EBEC0>
-
-    def do_execute(self, cursor, statement, parameters, context=None):
->       cursor.execute(statement, parameters)
-E       sqlite3.IntegrityError: UNIQUE constraint failed: canonical_share_observations.company_id, canonical_share_observations.effective_jalali_year, canonical_share_observations.effective_jalali_month, canonical_share_observations.effective_jalali_day
-
-.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
-
-The above exception was the direct cause of the following exception:
-
-db = (Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-270\test_generate_forecast_runs_re0\canonical...p\pytest-of-Papa\pytest-270\test_generate_forecast_runs_re0\canonical.sqlite), autoflush=True, expire_on_commit=False))
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002633FB29550>
+db = (Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-271\test_generate_forecast_runs_re0\canonical...p\pytest-of-Papa\pytest-271\test_generate_forecast_runs_re0\canonical.sqlite), autoflush=True, expire_on_commit=False))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002114B8088F0>
 
     def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, monkeypatch):
         """Exercise the real SQLite read path through the Forecast service boundary."""
@@ -330,15 +157,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002633FB29550>
                             source_token=str(value), approval_references_json="[]",
                         ))
 
-            # The primary fixture already has the immutable software-use lifecycle.
-            # Add a historically recorded baseline observation for this PIT scenario.
-            session.add(CanonicalShareObservation(
-                company_id=company_id, shares_outstanding=1_234,
-                effective_jalali_year=1404, effective_jalali_month=1,
-                effective_jalali_day=1, recorded_at=datetime(2025, 3, 22),
-                recorded_by="integration-test",
-                change_reason="Initial software-use baseline",
-            ))
+            # The common fixture baseline is recorded before the PIT cutoff;
+            # do not insert a duplicate observation for the same effective date.
             target_start = jdatetime.date(1404, 7, 1).togregorian()
             target_end = jdatetime.date(1404, 9, 30).togregorian()
             target_period = FinancialPeriod(
@@ -347,58 +167,68 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002633FB29550>
                 fiscal_year=1404, fiscal_quarter=3, months_length=3, is_ytd=False,
             )
             session.add(target_period)
->           session.flush()
+            session.flush()
+            forecast_period_id = target_period.period_id
 
-src\tests\test_canonical_writer.py:1230:
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
-    self._flush(objects)
-.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
-    with util.safe_reraise():
-         ^^^^^^^^^^^^^^^^^^^
-.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
-    raise exc_value.with_traceback(exc_tb)
-.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
-    flush_context.execute()
-.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
-    rec.execute(self)
-.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
-    util.preloaded.orm_persistence.save_obj(
-.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
-    _emit_insert_statements(
-.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
-    result = connection.execute(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
-    return meth(
-.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
-    return connection._execute_clauseelement(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
-    ret = self._execute_context(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
-    return self._exec_single_context(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
-    self._handle_dbapi_exception(
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
-    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
-.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
-    self.dialect.do_execute(
-_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+        bindings = {
+            key: CanonicalMetricBinding(
+                input_key=key, metric_id=metrics[key],
+                temporal_type="INSTANT" if key == "TOTAL_EQUITY" else "DURATION",
+                source_unit="unit-rial", source_currency="currency-irr",
+                source_scale="scale-unit", duration_basis=None if key == "TOTAL_EQUITY" else "YTD",
+                duration_aggregation=None if key == "TOTAL_EQUITY" else "ADDITIVE_YTD",
+            )
+            for key in keys
+        }
+        captured = {}
+        actual_legacy_facts = forecast_service.load_financial_facts
+        actual_legacy_periods = forecast_service.load_financial_fact_periods
+        actual_legacy_shares = forecast_service.load_share_history
 
-self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002633FA7A2D0>
-cursor = <sqlite3.Cursor object at 0x00000263418266C0>
-statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon...ive_jalali_day, recorded_at, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
-parameters = (1, 1234, 1404, 1, 1, '2025-03-22 00:00:00.000000', ...)
-context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002633F8EBEC0>
+        def fail_legacy(*_args, **_kwargs):
+            pytest.fail("Canonical service attempted a legacy financial/share read")
 
-    def do_execute(self, cursor, statement, parameters, context=None):
->       cursor.execute(statement, parameters)
-E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) UNIQUE constraint failed: canonical_share_observations.company_id, canonical_share_observations.effective_jalali_year, canonical_share_observations.effective_jalali_month, canonical_share_observations.effective_jalali_day
-E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_at, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)]
-E       [parameters: (1, 1234, 1404, 1, 1, '2025-03-22 00:00:00.000000', 'integration-test', 'Initial software-use baseline', None)]
-E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+        monkeypatch.setattr(forecast_service, "load_financial_facts", fail_legacy)
+        monkeypatch.setattr(forecast_service, "load_financial_fact_periods", fail_legacy)
+        monkeypatch.setattr(forecast_service, "load_share_history", fail_legacy)
 
-.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+        def capture_engine(_self, company_id_arg, period_id_arg, industry_code, context, **kwargs):
+            captured.update({"company_id": company_id_arg, "period_id": period_id_arg,
+                             "industry_code": industry_code, "context": context,
+                             "kwargs": kwargs})
+            chains = [SimpleNamespace(assumptions={}) for _ in range(3)]
+            return SimpleNamespace(
+                assumptions={},
+                scenario_forecasts=SimpleNamespace(bear=chains[0], base=chains[1], bull=chains[2]),
+            )
+
+        monkeypatch.setattr(forecast_service.ForecastEngine, "generate_forecast", capture_engine)
+        cutoff = datetime(2025, 4, 15, tzinfo=timezone.utc)
+
+        def run_service(selected_bindings=bindings, selected_company_id=company_id):
+            with factory() as session:
+                return forecast_service.generate_forecast(
+                    session, selected_company_id, forecast_period_id, trend_result=None,
+                    data_cutoff_datetime=cutoff, calculation_timestamp=cutoff,
+                    canonical_metric_bindings=selected_bindings,
+                    canonical_target_period_start_jalali=(1404, 7, 1),
+                    canonical_target_period_end_jalali=(1404, 9, 30),
+                )
+
+        forecast_result = run_service()
+        share_audit = forecast_result.assumptions["canonical_share_history"]
+        assert share_audit["window_start_jalali"] == (1404, 7, 1)
+        assert share_audit["window_end_jalali"] == (1404, 9, 30)
+
+        context = captured["context"]
+        refs = context["input_refs"]
+        assert captured["industry_code"] == "BANK"
+        assert captured["period_id"] == forecast_period_id
+        assert context["recent_run_rate_revenue"] == 110_000_000
+>       assert context["forecast_weighted_average_shares"] == 1_234
+E       assert 1000.0 == 1234
+
+src\tests\test_canonical_writer.py:1282: AssertionError
 =============================================== short test summary info ===============================================
-FAILED src/tests/test_canonical_writer.py::test_monthly_activity_ytd_fails_closed_without_company_fiscal_calendar - AssertionError: Regex pattern did not match.
-FAILED src/tests/test_canonical_writer.py::test_generate_forecast_runs_real_canonical_query_adapter_and_service - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) UNIQUE constraint failed: canonical_share_observations.comp...
-2 failed, 80 passed in 12.50s
+FAILED src/tests/test_canonical_writer.py::test_generate_forecast_runs_real_canonical_query_adapter_and_service - assert 1000.0 == 1234
+1 failed, 81 passed in 12.25s
