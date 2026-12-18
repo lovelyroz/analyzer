@@ -168,3 +168,64 @@ def test_optional_source_label_and_header_are_not_fabricated():
             assert specs["D17"].source_header is None
     finally:
         engine.dispose()
+
+
+def test_rejects_period_mapping_approved_for_another_temporal_basis():
+    engine, factory = _session()
+    try:
+        with factory() as session:
+            _seed(session)
+            session.add(CanonicalApproval(
+                approval_ref="wrong-period-basis",
+                approval_kind="period_mapping",
+                external_identity="wrong-period",
+                scope_json=canonical_scope_json({
+                    "report_type_id": "PERIODIC_FINANCIAL",
+                    "temporal_type": "INSTANT",
+                    "duration_basis": "INSTANT",
+                }),
+                is_active=True,
+            ))
+            session.flush()
+            try:
+                _build(session, {"D17": {
+                    "metric": "metric-cash",
+                    "source_unit": "RIAL",
+                    "source_currency": "IRR",
+                    "source_scale": "MILLION",
+                    "period_mapping": "wrong-period",
+                }})
+            except CatalogMappingError as exc:
+                assert exc.code == "APPROVAL_MISSING"
+                assert exc.coordinate == "D17"
+            else:
+                raise AssertionError("period mapping from a different temporal scope must fail")
+    finally:
+        engine.dispose()
+
+
+def test_rejects_malformed_template_fingerprint_before_catalog_lookup():
+    engine, factory = _session()
+    try:
+        with factory() as session:
+            try:
+                build_catalog_backed_specs(
+                    session,
+                    company_id="parsian",
+                    report_type_id="PERIODIC_FINANCIAL",
+                    report_version_id="parsian-q1-v1",
+                    industry_code="BANK",
+                    template_id="bank-template",
+                    template_version="v4",
+                    template_sha256="not-a-sha256",
+                    period=JalaliPeriod(
+                        TemporalType.DURATION, (1404, 1, 1), (1404, 3, 31), DurationBasis.YTD,
+                    ),
+                    selections_by_coordinate={"D17": {}},
+                )
+            except CatalogMappingError as exc:
+                assert exc.code == "TEMPLATE_HASH_INVALID"
+            else:
+                raise AssertionError("malformed template fingerprint must fail")
+    finally:
+        engine.dispose()
