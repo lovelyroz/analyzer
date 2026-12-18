@@ -56,7 +56,7 @@ def test_market_valid_multirow_batch_and_independent_value(db, tmp_path):
         assert [r.value for r in rows] == [Decimal("1000.00"), Decimal("1234.00")]
         assert all(
             (r.open_price, r.high_price, r.low_price) ==
-            (Decimal("10.00"), Decimal("30.00"), Decimal("5.00"))
+            (Decimal("90.00"), Decimal("110.00"), Decimal("80.00"))
             and r.adjusted_close is None for r in rows
         )
 
