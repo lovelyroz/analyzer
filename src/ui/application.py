@@ -35,9 +35,9 @@ class AnalyzerApplication:
 
     def _build_menu(self) -> None:
         menu_bar = tk.Menu(self.root)
-        management_menu = tk.Menu(menu_bar, tearoff=False)
 
         if self.principal.role == "ADMIN":
+            management_menu = tk.Menu(menu_bar, tearoff=False)
             register_company_menu_action(management_menu, self.root)
             register_company_fiscal_calendar_menu_action(management_menu, self.root)
             register_share_history_menu_action(management_menu, self.root)
