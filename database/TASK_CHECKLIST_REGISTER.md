@@ -934,3 +934,12 @@ The tested local Git revision/SHA was not supplied. These are owner-reported dis
 - Deltas remain explicitly `UNCLASSIFIED` until evidence-based disposition; no broad allowlist was introduced. The test prints categorized JSON audit lines for both lineages; use `pytest -s` to capture them.
 - Added a disposable comparator test for both clean-v22 and historical-v9-v23 fixtures. It has not been run in this increment; owner review of emitted differences remains pending.
 - G-07 remains PARTIAL until the owner runs the focused parity suite, reviews every emitted delta, and approves or corrects the individual dispositions.
+
+
+### G-07 comparator reconciliation — 2026-12-18
+
+- [x] Reconcile SQLite unnamed table-level UNIQUE constraints via `PRAGMA index_list/index_info` so they compare by column signature with ORM-declared unnamed UniqueConstraints.
+- [x] Declare the two Migration 12 `DerivedFinancialFactInput` partial unique indexes in ORM metadata with matching SQLite predicates.
+- [x] Normalize SQLite boolean predicate spellings `IS TRUE/IS FALSE` against `IS 1/IS 0` without dropping index identity, uniqueness, columns, or predicate from comparison.
+- [x] Make the comparator fail if any unexplained ORM/physical contract deltas remain after those explicit equivalence rules.
+- [ ] Owner-run focused verification on clean-v22 and historical-v9-v23 disposable fixtures; confirm `ORM_DDL_AUDIT` reports no differences. G-07 remains PARTIAL until this run passes.
