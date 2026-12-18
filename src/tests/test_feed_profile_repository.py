@@ -101,7 +101,7 @@ def _add_approval(session, profile, version, *, ref="feed-approval-1", active=Tr
 def test_market_profile_exact_approval_and_resolution(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.saman", created_by="operator-a",
+        session, domain="MARKET", profile_key="market.saman", actor=session.info["admin_principal"],
         company_id=company.company_id
     )
     version = create_draft_version(
