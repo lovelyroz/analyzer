@@ -8487,3 +8487,18 @@ The Excel adapter/admission preparation is not itself a persistence boundary; th
 **Implementation direction:** create one shared server-side company-readiness check and call it inside both transactional persistence paths before any Report/ReportVersion/fact writes. The check must fail closed with a stable, understandable diagnostic if required Company identity/configuration, active binding, fiscal calendar, software-use lifecycle, or the first canonical total-share observation is missing/invalid. The pre-registration completion operation must atomically create the Company identity/configuration, lifecycle start and initial share observation so a partially completed company never becomes report-eligible. Existing companies without the required baseline must be blocked from new report intake until completed through the approved onboarding workflow.
 
 This is a source-level finding only. It does not establish that these are the only external/deployed ingestion routes. No code, tests, migration, database or data was changed in this audit.
+
+## §9.304 — Pre-registration gate implementation checkpoint (2026-12-18)
+
+The first implementation slice is now committed in source:
+
+- src/ui/company_registration.py now collects the initial company identity/configuration, initial total share count, Jalali effective date, software-use start date, and operator identifier. The UI only reports completion after the entire transaction commits.
+- src/companies/service.py::register_company now creates the Company, canonical identity binding, fiscal calendar, CompanySoftwareLifecycle, and first CanonicalShareObservation in the caller-owned transaction. Invalid input or a failed write must be rolled back by the caller; a partially configured company is not report-eligible.
+- src/companies/service.py::require_company_report_readiness is the shared fail-closed check. It requires an active Company with name/ticker/CODAL identity, Industry, active matching canonical identity binding, fiscal calendar, valid software-use start date, and at least one valid initial company-total share observation on/after that start date.
+- src/ingestion/service.py::ingest_codal_report invokes the guard before creating/updating Report, ReportVersion or facts.
+- src/ingestion/canonical_writer.py::resolve_plan_approvals invokes the same guard inside the canonical writer transaction before report persistence.
+- Regression fixtures were updated for the new readiness contract. Added CODAL and canonical-writer rejection tests for incomplete company setup.
+
+No schema migration was added: the readiness state is derived from existing company, canonical identity/calendar, lifecycle and share-observation records. This is intentional for the current implementation slice.
+
+**Verification status:** code and test changes are committed, but no tests were run by the implementer. Owner-run regression execution is required before marking the gate verified. In particular, owner should run the company registration UI, Stage 1 CODAL, canonical writer, and canonical share-history test modules. Also verify the actual desktop workflow after pulling the branch. This source audit covers the in-repository CODAL and canonical Excel writer boundaries; it does not prove that external or deployed ingestion wrappers do not exist.
