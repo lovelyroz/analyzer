@@ -99,6 +99,7 @@ def test_profile_ingestion_persists_all_approved_source_fields(session, tmp_path
     row = db.query(MarketDaily).one()
     assert row.company_id == company.company_id
     assert row.jalali_year == 1403 and row.jalali_month == 2 and row.jalali_day == 10
+    assert row.source_jalali_date == "1403-02-10"
     assert row.open_price == Decimal("101")
     assert row.high_price == Decimal("110")
     assert row.low_price == Decimal("99")
