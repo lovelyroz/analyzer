@@ -14,7 +14,7 @@ from src.models.feed_profile import FeedProfileVersion
 def test_clean_migration_installs_feed_profile_catalog_and_nullable_run_binding():
     engine = create_engine("sqlite:///:memory:")
     try:
-        assert MigrationRunner(engine).upgrade() == 24
+        assert MigrationRunner(engine).upgrade() == 25
         inspector = inspect(engine)
         tables = set(inspector.get_table_names())
         assert {
@@ -40,7 +40,7 @@ def test_clean_migration_installs_feed_profile_catalog_and_nullable_run_binding(
 def test_migration_guards_profile_approval_and_revoked_run_binding():
     engine = create_engine("sqlite:///:memory:")
     try:
-        assert MigrationRunner(engine).upgrade() == 24
+        assert MigrationRunner(engine).upgrade() == 25
         factory = sessionmaker(bind=engine)
         with factory() as session:
             industry = Industry(industry_code="TEST", industry_name="Test")
@@ -118,7 +118,7 @@ def test_migration_guards_profile_approval_and_revoked_run_binding():
 def test_database_rejects_non_draft_version_insert():
     engine = create_engine("sqlite:///:memory:")
     try:
-        assert MigrationRunner(engine).upgrade() == 24
+        assert MigrationRunner(engine).upgrade() == 25
         with engine.begin() as connection:
             connection.exec_driver_sql(
                 "INSERT INTO feed_profiles(domain,profile_key,company_id,created_at,created_by) "
