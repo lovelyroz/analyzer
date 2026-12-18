@@ -9,7 +9,6 @@ from __future__ import annotations
 
 from pathlib import Path
 from datetime import datetime
-import json
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable
@@ -26,6 +25,7 @@ from src.companies.service import (
 )
 from src.core.database import SessionLocal
 from src.core.jalali import validate_jalali_date
+from src.ingestion.approval_catalog import list_unambiguous_approvals
 from src.ingestion.canonical_admission import RevisionContext
 from src.ingestion.canonical_writer import ReportWriteMetadata
 from src.ingestion.excel.canonical_input import DurationBasis, JalaliPeriod, TemporalType
@@ -39,7 +39,6 @@ from src.ingestion.excel.reader import (
 from src.ingestion.excel.report_types import MONTHLY_ACTIVITY, PERIODIC_FINANCIAL
 from src.ingestion.excel.template_catalog import TemplateResolutionError
 from src.ingestion.excel.template_repository import TemplateCatalogRepository
-from src.models.canonical import CanonicalApproval
 from src.models.entity import Company, Industry
 
 
@@ -345,33 +344,29 @@ class ReportImportWindow:
                 choices[label] = row
             self.company_rows = choices
             self.company_box.configure(values=tuple(choices))
-            approvals = session.scalars(select(CanonicalApproval).where(
-                CanonicalApproval.is_active.is_(True)
-            ).order_by(CanonicalApproval.approval_kind, CanonicalApproval.external_identity)).all()
-            scenario_groups: dict[str, list[CanonicalApproval]] = {}
-            extraction_groups: dict[tuple[str, str], list[CanonicalApproval]] = {}
-            for approval in approvals:
-                try:
-                    scope = json.loads(approval.scope_json or "{}")
-                except (TypeError, ValueError):
-                    continue
-                if (approval.approval_kind == "scenario" and scope == {}
-                        and approval.external_identity in {"ACTUAL", "FORECAST", "PLAN"}):
-                    scenario_groups.setdefault(approval.external_identity, []).append(approval)
-                elif (approval.approval_kind == "extraction_standard"
-                      and scope.get("industry_code") == "BANK"
-                      and scope.get("report_type_id") in {MONTHLY_ACTIVITY, PERIODIC_FINANCIAL}
-                      and set(scope) == {"industry_code", "report_type_id"}):
-                    key = (approval.external_identity, scope["report_type_id"])
-                    extraction_groups.setdefault(key, []).append(approval)
+            scenarios = list_unambiguous_approvals(
+                session, approval_kind="scenario", expected_scope={},
+            )
             self.scenario_options = {
-                identity: (identity, rows[0].approval_ref)
-                for identity, rows in scenario_groups.items() if len(rows) == 1
+                choice.external_identity: (choice.external_identity, choice.approval_ref)
+                for choice in scenarios.choices
+                if choice.external_identity in {"ACTUAL", "FORECAST", "PLAN"}
             }
-            self.extraction_standard_options = {
-                f"{identity} [{report_type}]": (identity, rows[0].approval_ref, report_type)
-                for (identity, report_type), rows in extraction_groups.items() if len(rows) == 1
-            }
+            self.extraction_standard_options = {}
+            for scoped_report_type in (MONTHLY_ACTIVITY, PERIODIC_FINANCIAL):
+                standards = list_unambiguous_approvals(
+                    session,
+                    approval_kind="extraction_standard",
+                    expected_scope={
+                        "industry_code": "BANK",
+                        "report_type_id": scoped_report_type,
+                    },
+                )
+                for choice in standards.choices:
+                    label = f"{choice.external_identity} [{scoped_report_type}]"
+                    self.extraction_standard_options[label] = (
+                        choice.external_identity, choice.approval_ref, scoped_report_type,
+                    )
             self.draft_widgets["scenario"].configure(values=tuple(self.scenario_options))
             self.draft_widgets["extraction_standard_id"].configure(values=tuple(self.extraction_standard_options))
             self.company_var.set("")
