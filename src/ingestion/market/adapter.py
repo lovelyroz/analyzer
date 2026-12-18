@@ -30,6 +30,7 @@ class OhlcRow:
     value: Optional[Decimal]
     trade_count: Optional[int]
     line_no: int
+    source_name: Optional[str] = None
 
 
 @dataclass
@@ -39,6 +40,7 @@ class OhlcCsvParseResult:
     rows: List[OhlcRow] = field(default_factory=list)
     records_found: int = 0
     errors: List[str] = field(default_factory=list)
+    source_columns: tuple[str, ...] = ()
 
 
 def load_ohlc_csv_rows(path: Union[str, Path]) -> OhlcCsvParseResult:
@@ -51,10 +53,13 @@ def load_ohlc_csv_rows(path: Union[str, Path]) -> OhlcCsvParseResult:
         if not reader.fieldnames:
             return result
 
-        # Keep the MarketDaily allowlist deliberately narrow.  OHLC/Final
-        # columns may exist in source exports but are never inspected or mapped.
-        header_map = {"jdate": "jdate", "ticker": "ticker", "close": "close",
-                      "volume": "volume", "no": "trade_count", "value": "value"}
+        result.source_columns = tuple(reader.fieldnames)
+        # Persist every owner-approved source field except Final and Market.
+        header_map = {
+            "jdate": "jdate", "ticker": "ticker", "name": "source_name",
+            "open": "open", "high": "high", "low": "low", "close": "close",
+            "volume": "volume", "no": "trade_count", "value": "value",
+        }
         colmap = {}
         mapped_headers = {}
         for h in reader.fieldnames:
@@ -95,10 +100,20 @@ def load_ohlc_csv_rows(path: Union[str, Path]) -> OhlcCsvParseResult:
 
             jy, jm, jd = components
             close_p = to_decimal(row.get(colmap["close"]))
+            open_p = to_decimal(row.get(colmap["open"])) if "open" in colmap else None
+            high_p = to_decimal(row.get(colmap["high"])) if "high" in colmap else None
+            low_p = to_decimal(row.get(colmap["low"])) if "low" in colmap else None
             volume_n = to_decimal(row.get(colmap["volume"]))
             value = to_decimal(row.get(colmap["value"]))
             count_n = to_decimal(row.get(colmap["trade_count"]))
-            if (close_p is None or not close_p.is_finite()
+            optional_prices = (
+                ("Open", open_p, row.get(colmap["open"]) if "open" in colmap else ""),
+                ("High", high_p, row.get(colmap["high"]) if "high" in colmap else ""),
+                ("Low", low_p, row.get(colmap["low"]) if "low" in colmap else ""),
+            )
+            optional_invalid = any(raw.strip() and (value is None or not value.is_finite())
+                                   for _name, value, raw in optional_prices)
+            if (optional_invalid or close_p is None or not close_p.is_finite()
                     or volume_n is None or not volume_n.is_finite() or volume_n != volume_n.to_integral_value()
                     or value is None or not value.is_finite()
                     or count_n is None or not count_n.is_finite() or count_n != count_n.to_integral_value()):
@@ -120,15 +135,17 @@ def load_ohlc_csv_rows(path: Union[str, Path]) -> OhlcCsvParseResult:
                     jalali_year=jy,
                     jalali_month=jm,
                     jalali_day=jd,
-                    open_price=None,
-                    high_price=None,
-                    low_price=None,
+                    open_price=open_p,
+                    high_price=high_p,
+                    low_price=low_p,
                     close_price=close_p,
                     adjusted_close=None,
                     volume=volume,
                     value=value,
                     trade_count=trade_count,
                     line_no=line_no,
+                    source_name=(row.get(colmap["source_name"]) or "").strip() or None
+                    if "source_name" in colmap else None,
                 )
             )
 
