@@ -201,3 +201,47 @@ The tracked source tree contains no FeedProfile ORM model, table, repository, AP
 - owner-run isolated tests and owner acceptance evidence are recorded before any profile is marked active.
 
 **Disposition:** this is a concrete implementation contract proposal grounded in DB-STD-004 and current source. It is not an owner-approved profile schema or authorization to implement UI/API/ORM/migrations. G-06 and Task 009/025 remain PARTIAL. No code, tests, ORM, schema, migration, database, feed activation, or source artifact changed in this design step.
+
+
+## Feed Profile persistence and correction/revision design review (2026-12-18)
+
+### Existing architectural evidence
+
+- The BANK Excel template catalog is persisted in CompanyTableTemplate / CompanyTableTemplateVersion with immutable version identity, DRAFT/APPROVED/RETIRED lifecycle, approval reference, supersession linkage, and database uniqueness/constraints. The runtime resolver rejects missing, inactive, ambiguous, or incompatible catalog histories.
+- CanonicalApproval and resolve_approval() provide an existing authoritative approval/scope pattern. Approval rows alone do not store a complete Feed definition; they should evidence approval, not be overloaded as the profile catalog itself.
+- IngestionRun currently records source, status, timestamps and counts, but no profile ID/version or effective configuration digest.
+- MarketDaily and FXRate have unique economic-key constraints. Current Market and FX ingestion accept exact-payload duplicates and reject changed payload at an existing key (EXISTING_KEY_CONFLICT). They do not retain multiple revisions of one economic key or provide a correction writer.
+- Current provenance dossier explicitly distinguishes artifact SHA-256 from business revision identity and source publication/availability timestamps. File-input admission does not establish an external publication time.
+
+### Recommended persistence choice (design recommendation; owner approval required)
+
+Use a **persistent, versioned Feed Profile catalog**, following the existing CompanyTableTemplate / CompanyTableTemplateVersion lifecycle pattern, rather than a process-local config file, arbitrary client DTO, or CanonicalApproval-only registry.
+
+Proposed logical separation:
+1. FeedProfile: stable logical identity and domain (MARKET_DAILY or FX_RATE), scope/binding identity, and stable profile key.
+2. FeedProfileVersion: immutable versioned configuration snapshot, lifecycle state, canonical configuration digest, created/approved/retired actor and timestamps, approval reference, and supersedes-version linkage.
+3. Reuse CanonicalApproval for approval evidence with an exact Feed Profile/version scope; do not duplicate approval semantics in a second unrelated approval table.
+4. Bind every accepted ingestion audit to the exact profile-version identity (and optionally configuration digest). This likely requires an additive FK/column on IngestionRun or a dedicated ingestion-profile association. Select one canonical representation before implementation; do not put profile identity into the free-text source label.
+5. Profile configuration should be typed and validated by domain. FX profile owns rate type, pair, sell-side field, Jalali date policy, source unit and exact conversion. Market profile owns company/ticker/market binding, date policy, field allowlist and units. Client payload cannot override these fields.
+
+Rationale: Feed Profiles are operational configuration with approval, lifecycle and audit requirements. A persistent immutable catalog makes the active definition inspectable, supports deterministic resolution, and lets historical ingestion runs identify the exact contract used. Reusing the existing approval mechanism avoids inventing a second approval authority. This recommendation does not assert that these tables or fields already exist.
+
+### Correction and time semantics — safe interim contract
+
+Until a separate revision-storage design is approved:
+- Keep current behavior: exact same key + same payload is an idempotent duplicate; same key + different payload is rejected. No overwrite, last-write-wins, or implicit correction.
+- Record artifact SHA-256 as byte-level identity only. Do not treat it as a business revision ID.
+- On a future correction workflow, require an explicit operator-supplied correction/revision reference and non-empty change reason, tied to the authenticated actor; server records immutable UTC recorded_at. Do not trust a free-text operator name as authentication.
+- Keep source publication time and source-availability/first-known time distinct from server recorded_at. Under the approved front-end file-input model, these source times may be unknown; do not synthesize them from file metadata, filesystem timestamps, or ingestion time. If an operator attests a source time, retain its assertion/attestation status and timezone/precision rather than upgrading it to independently verified source evidence.
+- Define effective/business date separately from recorded time. For Market/FX, the existing Jalali observation date is the economic date; it is not publication time or first-known time.
+- A changed payload cannot safely be admitted as a new revision in the current MarketDaily/FXRate tables because their economic-key uniqueness prevents coexisting versions and the current writers reject conflicts. A correction feature therefore needs an explicitly approved append-only revision/evidence model plus a deterministic current-version/read policy (or another approved strategy), not a silent update to the current row.
+
+### Decisions required before implementation
+
+1. Approve or reject the persistent FeedProfile + FeedProfileVersion catalog recommendation and identify its owning administration path/actor.
+2. Approve exact profile scope keys: Market company/ticker/market; FX rate_type/source identity and currency pair.
+3. Decide whether operator-attested source publication/availability times are optional or required for particular profile types; unknown must remain representable.
+4. Approve correction identity and evidence requirements, including authenticated actor, correction reference, reason, and whether source-time attestations are accepted.
+5. Approve the revision persistence/current-version strategy and downstream reader semantics before any changed-payload correction is enabled.
+
+**Disposition:** the persistence choice is a source-grounded recommendation, not an owner decision. Existing no-overwrite behavior remains the only safe executable policy. No ORM, schema, migration, code, tests, database, or data changed. G-06 and Tasks 009/025 remain PARTIAL.
