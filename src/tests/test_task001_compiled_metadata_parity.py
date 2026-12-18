@@ -216,7 +216,7 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
             historical_engine, allow_historical_v9_columns=True
         )
         assert clean == historical, (
-            clean v22 and historical-v9 v23 SQLite constraint inventories differ; "
+            f"clean v22 and historical-v9 v23 SQLite constraint inventories differ; "
             f"clean-only={sorted(set(clean.items()) - set(historical.items()), key=repr)}, "
             f"historical-only={sorted(set(historical.items()) - set(clean.items()), key=repr)}"
         )
