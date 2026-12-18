@@ -157,6 +157,14 @@ def ingest_codal_report(
                 "financial period company_id does not match CODAL company_id"
             )
 
+        from src.companies.service import (
+            CompanyConfigurationError, require_company_report_readiness,
+        )
+        try:
+            require_company_report_readiness(session, company_id)
+        except CompanyConfigurationError as exc:
+            raise ValueError("COMPANY_PRE_REGISTRATION_INCOMPLETE") from exc
+
         report = None
         if normalized_tracking_id is not None:
             report = session.query(Report).filter_by(codal_tracking_id=normalized_tracking_id).one_or_none()
