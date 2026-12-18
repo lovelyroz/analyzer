@@ -81,7 +81,8 @@ def db(tmp_path):
         session.add(CanonicalShareObservation(
             company_id=company.company_id, shares_outstanding=1000,
             effective_jalali_year=1404, effective_jalali_month=1,
-            effective_jalali_day=1, recorded_by="test-fixture",
+            effective_jalali_day=1, recorded_at=datetime(2025, 3, 22),
+            recorded_by="test-fixture",
             change_reason="initial test baseline",
         ))
         fiscal_approval = CanonicalApproval(
