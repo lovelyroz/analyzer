@@ -464,3 +464,12 @@ The first owner-run comparator output from `temp.md` completed with 5 passing te
 The comparator now fails on any remaining ORM/physical contract delta after these narrowly scoped normalizations; it does not silently allowlist unknown differences. Both clean-v22 and historical-v9-v23 fixtures remain in scope.
 
 **Verification status:** source changes are committed, but the updated comparator and metadata-created partial indexes have not yet been owner-run. G-07 remains PARTIAL until the focused suite passes and the new audit output shows no unresolved differences on both migration lineages. This is source-level alignment, not a claim about any deployed database.
+
+
+### G-07 comparator predicate qualification correction — 2026-12-18
+
+The latest owner-provided `temp.md` run still reported one unresolved delta in `report_versions.uq_report_current_version`: ORM predicate `report_versions.is_current_version is 1` versus SQLite Inspector predicate `is_current_version is 1`. The other four tests passed; the focused module result was **1 failed, 4 passed**. This is a repeated unresolved failure, not a passing verification.
+
+A further narrow source correction is now committed in `src/tests/test_task001_compiled_metadata_parity.py` (commit `4e63bdb5ca7843d737c4bceaeeb62c82cee3c6eb`): index predicates alone now pass through `_normalize_index_predicate(value, table_name)`, which removes only the exact current table-name qualifier before comparison. The predicate expression, index identity, uniqueness and indexed columns remain compared. General CHECK/default normalization is unchanged; no broad SQL qualifier stripping or delta allowlist was introduced.
+
+**Verification:** not run after this source correction. G-07 remains PARTIAL pending the owner rerun on both disposable lineages and confirmation that `ORM_DDL_AUDIT[clean]` and `ORM_DDL_AUDIT[historical_v9]` contain no differences. This does not establish deployed-schema parity.
