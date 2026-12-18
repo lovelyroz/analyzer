@@ -28,14 +28,15 @@
 - [x] Updated Package A/B and final consolidation to the current registered clean v1–v22 / historical-v9 v1–v23 endpoints; corrected Migration10/11 vs Migration12/13 Jalali enforcement attribution. Older endpoint references in historical report sections are superseded by the dated current-source reconciliation.
 - [x] Reconciled current Task013 F-02 six-case direct-SQL matrix, F-03 defaults parity and F-04 Jalali tests across the supported schema fixtures.
 - [x] Obtain owner-run result for the expanded Task 001 parity/lineage matrix: W2 Part 1 passed **116 tests, 0 failed** across six schema/lineage/architecture modules (2026-12-15), including all four parity/lineage overlap modules. Historical result remains scoped to its exact six-module revision.
-- [x] Correct Package A's stale migration endpoints using current runner source: clean v1–v22; historical-v9 v1–v23 (continuation v10–v23). The FK retrofit remains clean v20 / historical-v9 v21; seed-history migration is clean v21 / historical-v9 v22; manual-share audit is clean v22 / historical-v9 v23. See DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md and the 2026-12-18 current-source reconciliation in DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
+- [x] Reconcile the current migration registry endpoints: clean v1–v26; historical-v9 v1–v27 (continuation v10–v27). The FK retrofit remains clean v20 / historical-v9 v21; seed-history is clean v21 / historical-v9 v22; manual-share audit is clean v22 / historical-v9 v23; Feed Profile, Market CSV, Market correction and application authentication advance the endpoints through v26/v27. See the 2026-12-18 endpoint refresh in DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
 - [x] Supersede the pending updated W2 Part 1 request with the owner-reported repository-wide run on 2026-12-18: `python -m pytest -q` — **2768 passed in 102.05s**. This includes the then-current test suite; no separate partition timing or tested SHA is inferred, and no duplicate partition rerun is requested.
 - [x] Complete the five current-source entity-level ORM ↔ DDL ↔ lineage crosswalk segments; see DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
 - [x] Add disposable SQLite structural parity tests for Base.metadata vs clean v21 and historical-v9 v22 table/column/PK/FK signatures in `src/tests/test_task001_compiled_metadata_parity.py`.
-- [x] Owner-run the focused normalized ORM-to-physical comparator on disposable clean-v22 and historical-v9-v23 fixtures: 5 passed in 2.35s; both audit difference arrays are empty (owner-reported `temp.md`, 2026-12-18; tested SHA not supplied). Trigger/view policy remains separately inventoried. This closes the focused comparator verification gate only; it does not close G-07 or Task 001.
+- [x] Historical owner-run normalized ORM-to-physical comparator on disposable clean-v22 and historical-v9-v23 fixtures: 5 passed in 2.35s; both audit difference arrays were empty (owner-reported `temp.md`, 2026-12-18; tested SHA not supplied). This is not runtime verification of the now-current v26/v27 endpoints. Trigger/view policy remains separately inventoried.
 - [x] Reconcile the current static in-repository Market/FX/Share/Forecast caller inventory and desktop entrypoint wiring; checked-in desktop shell exposes Company, Fiscal Calendar and Share History only, while ingestion APIs remain package callables. [ ] Obtain owner confirmation for separate CLI/scheduler/external host/deployed downstream callers (or explicit out-of-scope confirmation); static repository search cannot prove their absence.
 - [x] Record owner-supplied read-only inventory for the declared local SQLite database. [ ] Resolve only remaining live-process connection identity/additional deployment scope; do not repeat the same local inventory request.
 - [x] Reconcile W1 owner-verified F-01/F-02/F-03 corrections and final 198-pass suite as evidence for the relevant migration/constraint controls. [ ] Map remaining evidence to the authoritative Task 001 Outcome/AC source and reconcile all original ACs.
+- [ ] Rerun the focused normalized ORM↔physical comparator against the current disposable clean-v26 and historical-v9-v27 fixtures, and review both `ORM_DDL_AUDIT` summaries. The prior 5-pass / empty-delta result covered v22/v23 only; the parity test source has since advanced with Feed Profile, Market correction and application-authentication migrations.
 
 ### Task 002 — DB-AUD-002 — FinancialPeriod and Report/Period audit
 **Formal status:** PARTIAL · **Wave:** W3
@@ -1065,3 +1066,12 @@ G-06 remains PARTIAL. The code is not yet validated by an executed test run or m
 - [ ] Owner runs clean/historical migration rehearsals, parity comparison and full pytest after focused tests pass.
 
 No Feed Profile administration UI was added. These source and test changes have not been executed by the assistant. G-06 remains PARTIAL.
+
+
+## 2026-12-18 — Task 001 migration endpoint refresh
+
+- [x] Re-read the current migration registry after the Feed Profile, Market CSV, Market correction and application-authentication increments.
+- [x] Update Task 001's current source endpoint record to clean v26 / historical-v9 v27.
+- [x] Confirm the parity test source now targets clean-v26 / historical-v9-v27 disposable fixtures.
+- [ ] Obtain the focused owner-run normalized comparator result for these current endpoints. The prior 5-pass / empty-delta output is retained as historical v22/v23 evidence and is not promoted to v26/v27 verification.
+- Task 001 remains PARTIAL; W2 remains OPEN. Static source inspection only; no tests, migrations, PRAGMAs or operational database actions were performed.
