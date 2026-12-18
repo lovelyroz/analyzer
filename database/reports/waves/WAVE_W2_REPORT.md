@@ -336,3 +336,10 @@ This full-project run includes the current W2 test modules and is stronger broad
 
 **Reconciliation boundary:** the result verifies the repository test suite in the owner's local environment; it does not close W2 or Tasks 001/003/027. Remaining owner inputs are unchanged: sanitized current Company/Industry catalog and legacy-field disposition (Task 003); representative supported Excel/CSV source plus source/revision identity and source-specific acceptance (Task 027); and remaining ORM/DDL, caller, live-process/deployment identity and installed-schema evidence (Task 001). No migration, operational database access or data mutation is authorized or implied.
 
+
+
+## Task 003 — privacy-safe owner evidence collector (2026-12-18)
+
+Added `src/scripts/inspect_company_industry_state.py` and its disposable SQLite regression module `src/tests/test_inspect_company_industry_state.py`. The helper reads the existing configured SQLite URL using the same static-config/read-only path convention as the W4 inspector, opens the file with SQLite `mode=ro`, enables `PRAGMA query_only=ON`, and emits aggregate Company/Industry evidence only. It reports the seven approved Industry definitions against observed code/name counts, unexpected codes (including blank/null codes), blank/null ticker rows, duplicate ticker and CODAL-symbol groups, non-NULL counts for legacy Company fields, Industry hierarchy population, and the two expected Company indexes. It never prints company names, ticker values, national IDs or row-level Company records, and it writes no files or database rows.
+
+The helper is a collection aid, not owner evidence: it has not been run against the configured database, and its regression tests have not been run by the implementer. After syncing `master`, the owner can run `python src\\scripts\\inspect_company_industry_state.py` from the application launch working directory and paste the JSON output. The seed-script deployment scope still requires an explicit owner statement. Existing W4 installed-schema evidence is not requested again. Task 003 remains PARTIAL and W2 remains OPEN; no operational database was accessed or changed.
