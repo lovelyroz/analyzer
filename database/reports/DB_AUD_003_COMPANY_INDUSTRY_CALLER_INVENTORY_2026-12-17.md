@@ -85,3 +85,14 @@ No source code, ORM, migration, workbook, candidate JSON, operational database o
 ## Addendum — seed invocation-path cross-check (2026-12-18)
 
 A follow-up static check traced the desktop launcher and automation entrypoints: repository root `run_app.py` imports and calls only `src.ui.application.main()`; `src/scripts/init_db.py` calls only `init_db()` under its direct-execution guard and does not import or call `seed_initial_data()`; the inspected `src/ui/application.py` entrypoint does not invoke the seed function; and `.github/workflows/tests.yml` installs dependencies and runs `pytest src/tests -v` without invoking the seed script. Combined with the direct-execution guard in `src/scripts/seed_data.py`, no automatic seed invocation was located in the repository's desktop startup, DB bootstrap or CI test paths. This supports a repository-local conclusion only; external deployment wrappers, scheduled jobs and operator runbooks remain outside the checked repository and cannot be inferred. No code, tests, database or data were changed or executed during this static cross-check.
+
+
+## Owner decision addendum — mandatory pre-registration and report-intake gate (2026-12-18)
+
+The owner requires a dedicated pre-registration / initial-setup step for every company. Required initial inputs are company name, trading ticker, Industry, user-entered CODAL symbol, fiscal-year starting month, initial total shares outstanding, and the Jalali effective date of that initial share count. National ID remains optional under the existing contract.
+
+A company must not be eligible for any report upload/import/ingestion or ReportVersion creation until all required company identity/configuration fields and the first valid canonical total-share observation exist. The initial share value must be written as the first CanonicalShareObservation; do not infer it from reports, capital, CorporateAction or legacy data. The final completion transition and required initial share observation must be atomic. Existing companies must also pass the eligibility check before accepting new reports.
+
+Current source gap: src/ui/company_registration.py collects ticker, name, CODAL symbol, optional national ID, Industry and fiscal start month, then immediately calls register_company(). src/companies/service.py::register_company() creates Company, canonical identity binding and fiscal calendar but does not collect or persist the initial share observation. Thus the current UI is not yet the required pre-registration workflow.
+
+This addendum records an owner-approved requirement, not implementation evidence. All report intake entrypoints and service/writer boundaries still need a separate static caller audit and server-side eligibility enforcement design. No code, tests, migration, database or data was changed.
