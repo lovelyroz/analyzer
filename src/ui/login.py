@@ -19,11 +19,14 @@ class LoginDialog:
         self.window.title("ورود به سامانه")
         self.window.geometry("390x240")
         self.window.resizable(False, False)
-        self.window.transient(root)
+        # The application root is intentionally withdrawn while login is shown.
+        # Making this Toplevel transient to a withdrawn root hides it on Windows.
         self.window.protocol("WM_DELETE_WINDOW", self._cancel)
         self.username_var = tk.StringVar()
         self.password_var = tk.StringVar()
         self._build()
+        self.window.deiconify()
+        self.window.lift()
         self.window.grab_set()
         self.username_entry.focus_set()
         root.wait_window(self.window)
