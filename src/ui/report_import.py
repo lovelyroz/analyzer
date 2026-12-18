@@ -88,6 +88,8 @@ def build_report_import_draft(
     extraction_standard_approval_ref = _required_text(values, "extraction_standard_approval_ref")
     title = _required_text(values, "title")
     scenario = _required_text(values, "scenario")
+    if scenario not in {"ACTUAL", "FORECAST", "PLAN"}:
+        raise ReportDraftValidationError("SCENARIO_INVALID")
     scenario_approval_ref = _required_text(values, "scenario_approval_ref")
     try:
         version_number = int(_required_text(values, "version_number"))
@@ -210,7 +212,7 @@ class ReportImportWindow:
         self.selected_company_external_id: str | None = None
         self.selected_report_type_id: str | None = None
         self.scenario_options: dict[str, tuple[str, str]] = {}
-        self.extraction_standard_options: dict[str, tuple[str, str]] = {}
+        self.extraction_standard_options: dict[str, tuple[str, str, str]] = {}
         self.draft_vars: dict[str, tk.StringVar] = {}
         self.company_var = tk.StringVar(master=self.window)
         self.report_type_var = tk.StringVar(master=self.window)
@@ -346,21 +348,30 @@ class ReportImportWindow:
             approvals = session.scalars(select(CanonicalApproval).where(
                 CanonicalApproval.is_active.is_(True)
             ).order_by(CanonicalApproval.approval_kind, CanonicalApproval.external_identity)).all()
-            self.scenario_options = {}
-            self.extraction_standard_options = {}
+            scenario_groups: dict[str, list[CanonicalApproval]] = {}
+            extraction_groups: dict[tuple[str, str], list[CanonicalApproval]] = {}
             for approval in approvals:
                 try:
                     scope = json.loads(approval.scope_json or "{}")
                 except (TypeError, ValueError):
                     continue
-                if approval.approval_kind == "scenario" and scope == {}:
-                    label = approval.external_identity
-                    self.scenario_options[label] = (approval.external_identity, approval.approval_ref)
+                if (approval.approval_kind == "scenario" and scope == {}
+                        and approval.external_identity in {"ACTUAL", "FORECAST", "PLAN"}):
+                    scenario_groups.setdefault(approval.external_identity, []).append(approval)
                 elif (approval.approval_kind == "extraction_standard"
                       and scope.get("industry_code") == "BANK"
-                      and scope.get("report_type_id") in {MONTHLY_ACTIVITY, PERIODIC_FINANCIAL}):
-                    label = f"{approval.external_identity} [{scope['report_type_id']}]"
-                    self.extraction_standard_options[label] = (approval.external_identity, approval.approval_ref)
+                      and scope.get("report_type_id") in {MONTHLY_ACTIVITY, PERIODIC_FINANCIAL}
+                      and set(scope) == {"industry_code", "report_type_id"}):
+                    key = (approval.external_identity, scope["report_type_id"])
+                    extraction_groups.setdefault(key, []).append(approval)
+            self.scenario_options = {
+                identity: (identity, rows[0].approval_ref)
+                for identity, rows in scenario_groups.items() if len(rows) == 1
+            }
+            self.extraction_standard_options = {
+                f"{identity} [{report_type}]": (identity, rows[0].approval_ref, report_type)
+                for (identity, report_type), rows in extraction_groups.items() if len(rows) == 1
+            }
             self.draft_widgets["scenario"].configure(values=tuple(self.scenario_options))
             self.draft_widgets["extraction_standard_id"].configure(values=tuple(self.extraction_standard_options))
             self.company_var.set("")
@@ -480,7 +491,10 @@ class ReportImportWindow:
             self._set_result("سناریو یا استاندارد استخراجِ دارای تأیید فعال برای این دامنه انتخاب نشده است.")
             return
         values["scenario"], values["scenario_approval_ref"] = scenario
-        values["extraction_standard_id"], values["extraction_standard_approval_ref"] = extraction
+        if extraction[2] != self.selected_report_type_id:
+            self._set_result("استاندارد استخراج انتخاب‌شده برای نوع گزارش فعلی تأیید نشده است.")
+            return
+        values["extraction_standard_id"], values["extraction_standard_approval_ref"] = extraction[:2]
         try:
             revision, metadata, period = build_report_import_draft(
                 company_id=self.selected_company_external_id,
