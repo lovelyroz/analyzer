@@ -275,3 +275,134 @@ def test_admission_review_summary_rejects_empty_plan():
         )
 
     assert error.value.code == "ADMISSION_PLAN_EMPTY"
+
+
+def test_persist_admitted_excel_import_calls_atomic_writer_with_reviewed_source_hash(monkeypatch):
+    from datetime import datetime, timezone
+    from src.ingestion.canonical_admission import RevisionContext
+    from src.ingestion.canonical_writer import ReportWriteMetadata
+
+    captured = {}
+    expected_result = object()
+
+    def fake_writer(source, **kwargs):
+        captured["source"] = source
+        captured.update(kwargs)
+        return object(), expected_result
+
+    monkeypatch.setattr(report_import, "ingest_excel_source", fake_writer)
+    revision = RevisionContext(
+        report_id="report-1",
+        report_version_id="version-1",
+        company_id="parsian",
+        source_identity="upload",
+        revision_identity="revision-1",
+        source_artifact_sha256="b" * 64,
+        extraction_standard_id="excel-literal-v1",
+        extraction_standard_approval_ref="approval-extraction",
+    )
+    metadata = ReportWriteMetadata(
+        title="گزارش آزمایشی",
+        version_number=1,
+        publication_datetime=datetime(2025, 7, 22, tzinfo=timezone.utc),
+        is_audited=False,
+        is_restated=False,
+        scenario_approval_ref="approval-actual",
+        scenario="ACTUAL",
+    )
+    specs = {"B2": object()}
+    factory = lambda: None
+
+    adapted, result = report_import.persist_admitted_excel_import(
+        source_path="report.xlsx",
+        company_id="parsian",
+        report_type_id="PERIODIC_FINANCIAL",
+        selections_by_coordinate=specs,
+        revision=revision,
+        metadata=metadata,
+        session_factory=factory,
+    )
+
+    from pathlib import Path
+    assert isinstance(captured["source"], Path)
+    assert captured["source"] == Path("report.xlsx")
+    assert captured["company_id"] == "parsian"
+    assert captured["report_type_id"] == "PERIODIC_FINANCIAL"
+    assert captured["selections_by_coordinate"] is specs
+    assert captured["revision"] is revision
+    assert captured["metadata"] is metadata
+    assert captured["session_factory"] is factory
+    assert captured["expected_source_sha256"] == "b" * 64
+    assert result is expected_result
+
+
+def test_persist_admitted_excel_import_rejects_empty_mapping_before_writer(monkeypatch):
+    import pytest
+    from datetime import datetime, timezone
+    from src.ingestion.canonical_admission import RevisionContext
+    from src.ingestion.canonical_writer import ReportWriteMetadata
+    from src.ui.report_import import ReportDraftValidationError
+
+    monkeypatch.setattr(
+        report_import, "ingest_excel_source",
+        lambda *args, **kwargs: pytest.fail("writer must not run for an empty mapping"),
+    )
+    revision = RevisionContext(
+        report_id="report-1", report_version_id="version-1", company_id="parsian",
+        source_identity="upload", revision_identity="revision-1",
+        source_artifact_sha256="b" * 64,
+        extraction_standard_id="excel-literal-v1",
+        extraction_standard_approval_ref="approval-extraction",
+    )
+    metadata = ReportWriteMetadata(
+        title="گزارش آزمایشی", version_number=1,
+        publication_datetime=datetime(2025, 7, 22, tzinfo=timezone.utc),
+        is_audited=False, is_restated=False,
+        scenario_approval_ref="approval-actual", scenario="ACTUAL",
+    )
+
+    with pytest.raises(ReportDraftValidationError) as error:
+        report_import.persist_admitted_excel_import(
+            source_path="report.xlsx", company_id="parsian",
+            report_type_id="PERIODIC_FINANCIAL",
+            selections_by_coordinate={}, revision=revision,
+            metadata=metadata, session_factory=lambda: None,
+        )
+
+    assert error.value.code == "SEMANTIC_SELECTIONS_MISSING"
+
+
+def test_persist_admitted_excel_import_rejects_company_context_mismatch(monkeypatch):
+    import pytest
+    from datetime import datetime, timezone
+    from src.ingestion.canonical_admission import RevisionContext
+    from src.ingestion.canonical_writer import ReportWriteMetadata
+    from src.ui.report_import import ReportDraftValidationError
+
+    monkeypatch.setattr(
+        report_import, "ingest_excel_source",
+        lambda *args, **kwargs: pytest.fail("writer must not run for a mismatched company"),
+    )
+    revision = RevisionContext(
+        report_id="report-1", report_version_id="version-1", company_id="other-company",
+        source_identity="upload", revision_identity="revision-1",
+        source_artifact_sha256="b" * 64,
+        extraction_standard_id="excel-literal-v1",
+        extraction_standard_approval_ref="approval-extraction",
+    )
+    metadata = ReportWriteMetadata(
+        title="گزارش آزمایشی", version_number=1,
+        publication_datetime=datetime(2025, 7, 22, tzinfo=timezone.utc),
+        is_audited=False, is_restated=False,
+        scenario_approval_ref="approval-actual", scenario="ACTUAL",
+    )
+
+    with pytest.raises(ReportDraftValidationError) as error:
+        report_import.persist_admitted_excel_import(
+            source_path="report.xlsx", company_id="parsian",
+            report_type_id="PERIODIC_FINANCIAL",
+            selections_by_coordinate={"B2": object()}, revision=revision,
+            metadata=metadata, session_factory=lambda: None,
+        )
+
+    assert error.value.code == "IMPORT_CONTEXT_INVALID"
