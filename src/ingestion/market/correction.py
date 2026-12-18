@@ -69,6 +69,32 @@ def correct_market_daily(
     unknown = set(corrected_values) - _ALLOWED_FIELDS
     if unknown:
         raise ValueError("MARKET_CORRECTION_FIELD_NOT_ALLOWED:" + ",".join(sorted(unknown)))
+    for name, value in corrected_values.items():
+        if name in _NUMERIC_FIELDS:
+            if value is None and name not in {"open_price", "high_price", "low_price", "adjusted_close"}:
+                raise ValueError("MARKET_CORRECTION_REQUIRED_NUMERIC_FIELD")
+            if value is not None:
+                try:
+                    number = Decimal(str(value))
+                except Exception as exc:
+                    raise ValueError("MARKET_CORRECTION_INVALID_NUMERIC_VALUE") from exc
+                if not number.is_finite():
+                    raise ValueError("MARKET_CORRECTION_INVALID_NUMERIC_VALUE")
+                scale = 2
+                max_integer_digits = 22 if name == "value" else 16
+                normalized = number.normalize()
+                fractional_digits = max(0, -normalized.as_tuple().exponent)
+                integer_digits = max(0, len(normalized.as_tuple().digits) + normalized.as_tuple().exponent)
+                if fractional_digits > scale or integer_digits > max_integer_digits:
+                    raise ValueError("MARKET_CORRECTION_NUMERIC_PRECISION_EXCEEDED")
+        elif name in {"volume", "trade_count"}:
+            if type(value) is not int or not 0 <= value <= 2_147_483_647:
+                raise ValueError("MARKET_CORRECTION_INVALID_INTEGER_VALUE")
+        elif value is not None:
+            max_length = {"source_jalali_date": 20, "source_ticker": 100,
+                          "source_name": 200, "source": 100}[name]
+            if not isinstance(value, str) or len(value) > max_length:
+                raise ValueError("MARKET_CORRECTION_INVALID_SOURCE_VALUE")
 
     try:
         row = (
@@ -81,10 +107,9 @@ def correct_market_daily(
         if row is None:
             raise LookupError("MARKET_CORRECTION_TARGET_NOT_FOUND")
 
-        before = {
+        after = {
             name: getattr(row, name) for name in _ALLOWED_FIELDS
         }
-        after = dict(before)
         after.update(corrected_values)
         prior_json = session.execute(
             text("SELECT " + _payload_expression("m") +
