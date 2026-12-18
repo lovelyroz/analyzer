@@ -1544,6 +1544,8 @@ def _apply_baseline_connection(connection: Connection) -> None:
         "template_worksheet", "template_layout_node", "template_node_range",
         "template_header_binding", "template_header_cell", "template_column_slot",
         "template_extraction_span",
+        "industry_catalog_seed_history",
+        "market_daily_corrections", "application_users", "application_sessions",
         "feed_profiles", "feed_profile_versions",
         "feed_profile_market_config", "feed_profile_fx_config",
     }
