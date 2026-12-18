@@ -448,6 +448,6 @@ A source change now adds a normalized ORM-to-physical SQLite contract inventory 
 - Difference output: each table/contract delta records `orm_only`, `physical_only`, and an initial `UNCLASSIFIED` disposition. No blanket allowlist is applied.
 - Client-side Python defaults are intentionally excluded from server-default comparison.
 
-The added test creates only a disposable clean-v22 SQLite fixture and exercises the comparator's inventory contract. It has **not** been run by the assistant or owner in this step. Historical-v9-v23 execution and owner review remain necessary. The first owner-run result must inspect the emitted differences and assign evidence-backed dispositions before any difference can be accepted.
+The added test creates disposable clean-v22 and historical-v9-v23 SQLite fixtures and exercises the comparator's inventory contract on both supported migration paths. It has **not** been run by the assistant or owner in this step. The first owner-run result must inspect the emitted differences and assign evidence-backed dispositions before any difference can be accepted.
 
 **Status:** G-07 remains PARTIAL. Comparator source is committed; runtime behavior and the actual delta register are not yet verified.
