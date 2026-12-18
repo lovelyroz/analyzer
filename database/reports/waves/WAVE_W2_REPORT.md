@@ -321,3 +321,18 @@ The owner-approved option A is implemented: manual share observations remain out
 Owner reported **32 passed in 4.17s** across `test_canonical_share_history.py`, `test_share_history_ui.py`, and `test_task001_compiled_metadata_parity.py`. This focused result verifies the relevant disposable migration, service, UI and parity tests in the owner's environment. It is a separate command result, not an additive test count with the earlier 24-pass Stage 5 result or the W2 corrected-module results. The exact local revision/SHA tested was not supplied.
 
 Task 001 remains PARTIAL and W2 remains OPEN: G-07 still needs explicit normalized ORM-versus-physical constraint difference dispositions; G-05/G-06 and G-08 retain owner policy, feed/revision, and external/deployed caller evidence requirements. No operational database migration or data mutation is implied.
+
+
+## Owner-run full-project regression — 2026-12-18
+
+The owner supplied the repository-wide command and exact terminal result:
+
+```powershell
+python -m pytest -q
+2768 passed in 102.05s (0:01:42)
+```
+
+This full-project run includes the current W2 test modules and is stronger broad regression evidence than the earlier focused module runs. It supersedes the earlier W2 statement that the updated module suite was still awaiting owner execution. The focused W2 partitions were not reported as separate commands in this run, so their partition-specific timings are not inferred. The owner did not provide the tested local Git SHA; therefore this result is recorded as owner-reported full-suite evidence without attributing it to a specific commit.
+
+**Reconciliation boundary:** the result verifies the repository test suite in the owner's local environment; it does not close W2 or Tasks 001/003/027. Remaining owner inputs are unchanged: sanitized current Company/Industry catalog and legacy-field disposition (Task 003); representative supported Excel/CSV source plus source/revision identity and source-specific acceptance (Task 027); and remaining ORM/DDL, caller, live-process/deployment identity and installed-schema evidence (Task 001). No migration, operational database access or data mutation is authorized or implied.
+
