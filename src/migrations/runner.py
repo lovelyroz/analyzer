@@ -2692,6 +2692,10 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
          "WHEN NEW.status!='DRAFT' OR NEW.approval_ref IS NOT NULL OR NEW.approved_by IS NOT NULL "
          "OR NEW.approved_at IS NOT NULL OR NEW.retired_by IS NOT NULL OR NEW.retired_at IS NOT NULL "
          "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_VERSION_MUST_START_DRAFT'); END"),
+        ("trg_feed_profile_version_status_transition_guard",
+         "CREATE TRIGGER trg_feed_profile_version_status_transition_guard BEFORE UPDATE OF status ON feed_profile_versions "
+         "WHEN OLD.status='DRAFT' AND NEW.status NOT IN ('DRAFT','APPROVED') "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_INVALID_STATUS_TRANSITION'); END"),
         ("trg_feed_profile_version_delete_guard",
          "CREATE TRIGGER trg_feed_profile_version_delete_guard BEFORE DELETE ON feed_profile_versions "
          "WHEN OLD.status!='DRAFT' BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_VERSION_IMMUTABLE'); END"),
@@ -2762,6 +2766,7 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
          "WHEN NEW.feed_profile_version_id IS NOT NULL AND NOT EXISTS ("
          "SELECT 1 FROM feed_profile_versions v JOIN feed_profiles p ON p.feed_profile_id=v.feed_profile_id "
          "WHERE v.feed_profile_version_id=NEW.feed_profile_version_id AND v.status='APPROVED' "
+         "AND EXISTS (SELECT 1 FROM canonical_approvals a WHERE a.approval_ref=v.approval_ref AND a.is_active=1) "
          "AND ((NEW.source='OHLC' AND p.domain='MARKET') OR (NEW.source='FX' AND p.domain='FX'))) "
          "BEGIN SELECT RAISE(ABORT,'INGESTION_FEED_PROFILE_NOT_APPROVED_OR_DOMAIN_MISMATCH'); END"),
         ("trg_ingestion_run_profile_update_guard",
