@@ -8,6 +8,7 @@ All three databases are disposable files under tmp_path:
 This test never reads the configured application database.
 """
 import json
+import re
 
 from sqlalchemy import create_engine, inspect, text
 
@@ -123,7 +124,11 @@ def _assert_metadata_shape_matches(engine, lineage, allow_historical_v9_columns=
 def _normalize_sql(value):
     if value is None:
         return None
-    return " ".join(str(value).split()).casefold()
+    normalized = " ".join(str(value).split()).casefold()
+    # SQLite stores boolean partial-index predicates as integer literals.
+    normalized = re.sub(r"\\bis\\s+true\\b", "is 1", normalized)
+    normalized = re.sub(r"\\bis\\s+false\\b", "is 0", normalized)
+    return normalized
 
 
 def _sqlite_constraint_inventory(engine, allow_historical_v9_columns=False):
@@ -316,13 +321,39 @@ def _physical_orm_contract_inventory(engine):
             (item.get("name"), _normalize_sql(item.get("sqltext")))
             for item in inspector.get_check_constraints(table_name)
         ], key=repr))
-        inventory[(table_name, "unique_constraints")] = tuple(sorted([
+        physical_unique_constraints = [
             (
                 item.get("name"),
                 tuple(item.get("column_names") or ()),
             )
             for item in inspector.get_unique_constraints(table_name)
-        ], key=repr))
+        ]
+        # SQLite represents unnamed table-level UNIQUE constraints as
+        # sqlite_autoindex_* entries. SQLAlchemy's Inspector may omit those
+        # entries from get_unique_constraints(), so recover origin='u' via
+        # PRAGMA and compare them as unnamed logical constraints.
+        with engine.connect() as connection:
+            pragma_indexes = connection.exec_driver_sql(
+                f'PRAGMA index_list("{table_name}")'
+            ).all()
+            for index_row in pragma_indexes:
+                index_name = index_row[1]
+                is_unique = bool(index_row[2])
+                origin = index_row[3] if len(index_row) > 3 else None
+                if not is_unique or origin != "u":
+                    continue
+                index_columns = connection.exec_driver_sql(
+                    f'PRAGMA index_info("{index_name}")'
+                ).all()
+                column_names = tuple(
+                    row[2] for row in index_columns if row[2] is not None
+                )
+                signature = (None, column_names)
+                if signature not in physical_unique_constraints:
+                    physical_unique_constraints.append(signature)
+        inventory[(table_name, "unique_constraints")] = tuple(sorted(
+            physical_unique_constraints, key=repr
+        ))
         inventory[(table_name, "indexes")] = tuple(sorted([
             (
                 item.get("name"),
