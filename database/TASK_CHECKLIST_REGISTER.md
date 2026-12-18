@@ -925,3 +925,12 @@ The tested local Git revision/SHA was not supplied. These are owner-reported dis
 - G-07 remains PARTIAL: existing tests compare structural shape and cross-lineage physical inventories, but do not yet provide a complete normalized comparison of ORM CHECK/UNIQUE/INDEX/server-default declarations against physical DDL plus a separately classified trigger-policy inventory.
 - Known distinctions remain separately tracked: Market/FX Jalali CHECK-vs-trigger enforcement; canonical share audit trigger with nullable legacy-compatible columns; IndustryCatalogSeedHistory mutation guards; P-A01 legacy FK retrofit/pre-v2 fixture; P-A06 nullable CHECK/preflight behavior.
 - No test, migration, PRAGMA, or operational database was executed or inspected during this source-only reconciliation. Owner-run verification is still required for any new comparator implementation.
+
+
+### G-07 comparator source increment — 2026-12-18
+
+- Added a normalized ORM-vs-physical SQLite inventory helper to `src/tests/test_task001_compiled_metadata_parity.py`: CHECKs, UNIQUE constraints, indexes/partial predicates, and server defaults are compared independently.
+- Trigger/view SQL remains a separate physical policy inventory; it is not treated as an equivalent CHECK constraint.
+- Deltas remain explicitly `UNCLASSIFIED` until evidence-based disposition; no broad allowlist was introduced.
+- Added a disposable clean-v22 comparator test. It has not been run in this increment; historical-v9-v23 runtime verification and owner review remain pending.
+- G-07 remains PARTIAL until the owner runs the focused parity suite, reviews every emitted delta, and approves or corrects the individual dispositions.
