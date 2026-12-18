@@ -2652,6 +2652,45 @@ def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
 
 
 
+def _apply_manual_share_observation_audit_connection(connection: Connection) -> None:
+    """Require operator-supplied identity and reason on new manual share rows."""
+    columns = {column["name"] for column in inspect(connection).get_columns(
+        "canonical_share_observations"
+    )}
+    if "recorded_by" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE canonical_share_observations ADD COLUMN recorded_by VARCHAR(120)"
+        )
+    if "change_reason" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE canonical_share_observations ADD COLUMN change_reason VARCHAR(500)"
+        )
+    connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_share_observation_manual_audit_required "
+        "BEFORE INSERT ON canonical_share_observations "
+        "WHEN NEW.recorded_by IS NULL OR length(trim(NEW.recorded_by)) = 0 "
+        "OR length(NEW.recorded_by) > 120 "
+        "OR NEW.change_reason IS NULL OR length(trim(NEW.change_reason)) = 0 "
+        "OR length(NEW.change_reason) > 500 "
+        "BEGIN SELECT RAISE(ABORT, 'SHARE_OBSERVATION_AUDIT_REQUIRED'); END"
+    )
+    columns = {column["name"] for column in inspect(connection).get_columns(
+        "canonical_share_observations"
+    )}
+    if not {"recorded_by", "change_reason"}.issubset(columns):
+        raise RuntimeError("SHARE_OBSERVATION_AUDIT_SCHEMA_MISMATCH")
+    trigger = connection.exec_driver_sql(
+        "SELECT sql FROM sqlite_master WHERE type='trigger' "
+        "AND name='trg_share_observation_manual_audit_required'"
+    ).scalar_one_or_none()
+    normalized = " ".join((trigger or "").upper().split())
+    if ("BEFORE INSERT ON CANONICAL_SHARE_OBSERVATIONS" not in normalized
+            or "SHARE_OBSERVATION_AUDIT_REQUIRED" not in normalized
+            or "NEW.RECORDED_BY" not in normalized
+            or "NEW.CHANGE_REASON" not in normalized):
+        raise RuntimeError("SHARE_OBSERVATION_AUDIT_TRIGGER_MISMATCH")
+
+
 def _apply_industry_catalog_seed_history_connection(connection: Connection) -> None:
     """Create append-only history for approved Industry catalog seed definitions."""
     connection.execute(text(
@@ -2756,6 +2795,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(19, "nullable_check_integrity_guards", apply_connection=_apply_nullable_integrity_guards_connection),
         Migration(20, "migration_2_foreign_key_retrofit", apply_connection=_apply_migration_2_foreign_key_retrofit_connection, sqlite_foreign_keys_off=True),
         Migration(21, "industry_catalog_seed_history", apply_connection=_apply_industry_catalog_seed_history_connection),
+        Migration(22, "manual_share_observation_audit", apply_connection=_apply_manual_share_observation_audit_connection),
     )
 
 
@@ -2775,6 +2815,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(20, "nullable_check_integrity_guards_after_legacy_v9", apply_connection=_apply_nullable_integrity_guards_connection),
         Migration(21, "migration_2_foreign_key_retrofit_after_legacy_v9", apply_connection=_apply_migration_2_foreign_key_retrofit_connection, sqlite_foreign_keys_off=True),
         Migration(22, "industry_catalog_seed_history_after_legacy_v9", apply_connection=_apply_industry_catalog_seed_history_connection),
+        Migration(23, "manual_share_observation_audit_after_legacy_v9", apply_connection=_apply_manual_share_observation_audit_connection),
     )
 
 
