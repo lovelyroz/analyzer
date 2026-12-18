@@ -28,6 +28,12 @@ Provide a sanitized, read-only snapshot; do not upload operational database file
 
 No row-level personal/company-sensitive values are requested. The installed-schema inventory already supplied under W4 must not be repeated unless the application target scope changes.
 
+**Read-only collection helper now available:** after syncing `master`, run this from the same PowerShell working directory used to launch the application:
+```powershell
+.\\.venv\\Scripts\\python.exe src\\scripts\\inspect_company_industry_state.py
+```
+It opens the already-existing configured SQLite file with `mode=ro` and `PRAGMA query_only=ON`, then prints only the approved Industry catalog names and aggregate counts: rows by code/name, unexpected codes, blank/null ticker rows, duplicate ticker/CODAL-symbol groups, legacy-field non-NULL counts, hierarchy population and the two expected index definitions. It does not print company names, ticker values, national IDs or row-level data, and it does not create an output file. Paste the terminal JSON output; separately confirm whether the seed script is used only for development/bootstrap or also in deployed environments. The helper's regression tests have been added but still require owner execution.
+
 ## B. Task 027 — Representative Excel/CSV ingestion evidence
 
 Provide one sanitized representative BANK source for the actual supported ingestion path (monthly or periodic), with:
