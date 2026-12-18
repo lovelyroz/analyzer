@@ -2664,13 +2664,16 @@ def _apply_market_csv_source_columns_connection(connection: Connection) -> None:
     if "market_daily" not in set(inspect(connection).get_table_names()):
         raise RuntimeError("MARKET_CSV_SOURCE_COLUMNS_SCHEMA_INCOMPLETE")
     columns = {column["name"] for column in inspect(connection).get_columns("market_daily")}
+    if "source_jalali_date" not in columns:
+        connection.exec_driver_sql("ALTER TABLE market_daily ADD COLUMN source_jalali_date VARCHAR(20)")
     if "source_ticker" not in columns:
         connection.exec_driver_sql("ALTER TABLE market_daily ADD COLUMN source_ticker VARCHAR(100)")
     if "source_name" not in columns:
         connection.exec_driver_sql("ALTER TABLE market_daily ADD COLUMN source_name VARCHAR(200)")
     actual = {column["name"] for column in inspect(connection).get_columns("market_daily")}
     if not {"open_price", "high_price", "low_price", "close_price", "volume", "value",
-            "trade_count", "source_ticker", "source_name", "jalali_year", "jalali_month",
+            "trade_count", "source_jalali_date", "source_ticker", "source_name",
+            "jalali_year", "jalali_month",
             "jalali_day"}.issubset(actual):
         raise RuntimeError("MARKET_CSV_SOURCE_COLUMNS_SCHEMA_MISMATCH")
 
