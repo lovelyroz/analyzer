@@ -135,7 +135,7 @@ def _normalize_server_default(value):
     normalized = _normalize_sql(value)
     if normalized is None:
         return None
-    return re.sub(r"^'(-?\\d+)'$", r"\\1", normalized)
+    return re.sub(r"^'(-?\d+)'$", r"\1", normalized)
 
 
 def _normalize_index_predicate(value, table_name):
