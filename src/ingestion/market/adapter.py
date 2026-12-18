@@ -31,6 +31,7 @@ class OhlcRow:
     trade_count: Optional[int]
     line_no: int
     source_name: Optional[str] = None
+    source_jalali_date: Optional[str] = None
 
 
 @dataclass
@@ -146,6 +147,7 @@ def load_ohlc_csv_rows(path: Union[str, Path]) -> OhlcCsvParseResult:
                     line_no=line_no,
                     source_name=(row.get(colmap["source_name"]) or "").strip() or None
                     if "source_name" in colmap else None,
+                    source_jalali_date=jdate_raw,
                 )
             )
 
