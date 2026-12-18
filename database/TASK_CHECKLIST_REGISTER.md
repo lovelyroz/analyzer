@@ -59,12 +59,12 @@
 - [x] Implement persistent Industry seed-version history and terminal forward-only migrations in both lineages (clean v21 / historical-v9 v22), including SHA-256 definition fingerprint, immutable UPDATE/DELETE triggers, monotonic INSERT trigger and contiguous-version preflight. Owner verification remains pending.
 - [ ] Owner-run updated W2 Part 1 after Sync for seed-history migration/immutability and Company symbol metadata parity.
 - [x] Record static in-repository Company/Industry writers, readers, UI/template/forecast/KPI consumers, relationship constraints and legacy-field usage in DB_AUD_003_COMPANY_INDUSTRY_CALLER_INVENTORY_2026-12-17.md.
-- [ ] Complete dynamic/external API/DTO/deployment caller inventory and owner-supplied catalog/field-population evidence.
+- [ ] Complete dynamic/external API/DTO/deployment caller inventory and obtain confirmation of any external deployment command, scheduled job or operator procedure that invokes seed_data.py. Static in-repository review found no automatic call from desktop UI startup or init_db.py; direct script execution is the only located invocation path.
 - [x] Record W2 regression evidence: Part 2 passed 84 tests across Company onboarding, fiscal-calendar and canonical-writer modules; this is historical evidence for the prior revision and does not verify the newly added metadata assertion.
 - [x] Include Company symbol metadata parity assertion in the updated W2 Part 1 owner-run partition; verification is pending under the combined item above.
 - [x] Add privacy-safe, read-only Company/Industry evidence collector and disposable SQLite tests: `src/scripts/inspect_company_industry_state.py` / `src/tests/test_inspect_company_industry_state.py`. This is tooling only, not a database observation.
-- [ ] Owner runs the collector after Sync and supplies its aggregate JSON output; separately confirms seed-script deployment scope.
-- [ ] Obtain evidence of actual catalog/data state from the owner.
+- [x] Owner ran the privacy-safe collector after Sync and supplied aggregate JSON; result is recorded in WAVE_W2_REPORT.md (2026-12-18).
+- [x] Obtain owner-run aggregate catalog/data evidence for the configured local SQLite database; seven approved Industry rows, one Company row, zero blank/duplicate ticker groups and both expected indexes are reported. This snapshot does not establish all deployment environments.
 - [x] Resolve legacy-field retention and lifecycle questions through explicit owner decisions; any physical removal/change still requires a separate approved migration plan.
 - [ ] Reconcile all original ACs.
 
