@@ -112,3 +112,30 @@ A read-only current-source recheck covered the repository tree (471 tracked blob
 **Disposition:** This narrows the in-repository application-wiring question: the checked-in desktop app does not expose Market/FX/CODAL/Excel ingestion through its current menu. It does not establish that no external or separately deployed caller exists. G-08 remains **PARTIAL** pending owner confirmation of any separate host, scheduler, automation, external integration and downstream consumer, or an explicit owner-approved statement that none are in scope. G-05 remains independently open for legacy share-data disposition; G-06 remains independently open for real Feed/revision evidence. Task 001/W2 remain PARTIAL/OPEN respectively.
 
 Static source and repository-tree inspection only. No tests, configured database connection, operational DB read/write, migration, scheduler, deployment, or external service was run or inspected. No code or data was changed.
+
+
+## G-06 feed evidence and G-05 legacy-share policy reconciliation — 2026-12-18
+
+### G-06 — owner-approved file-input model and tracked artifacts
+
+The current owner decision in Master Packet §9.31 is authoritative over older statements that an external publisher, URL/API/download script, or independently demonstrated source chain is a prerequisite for front-end Market/FX entry. Market/FX are entered through the front end; external-source proof is not required merely to establish readiness. FREE_MARKET uses the same workbook structure/parser as EXCHANGE_CENTER; its different semantic unit remains Toman/USD with exact ×10 conversion to canonical Rial/USD.
+
+The tracked repository tree contains these sample artifacts:
+
+- saman_price_history.csv (tracked blob ba2066309f3918eb194a94697fcc00b186b5fed7). Its visible header is J-Date,Open,High,Low,Close,Final,Volume,Value,No,Ticker,Name,Market; sample rows are Jalali-dated and identify سامان. The approved V1 adapter/preflight allowlist remains J-Date/Ticker/Close/Volume/No/Value; Open/High/Low/Final and other descriptive fields are not persisted by this adapter.
+- dollar-history.xlsx (tracked blob cc5529434f0dd8fc50c7e22ae7200e06ddb8712c). Existing owner disposition recorded in Master Packet §9.30 identifies this as EXCHANGE_CENTER, sell-side Rial/USD. The artifact is tracked; this source pass did not decode the binary workbook or independently rerun preflight.
+- No separate FREE_MARKET workbook is tracked in the repository tree. Because §9.31 expressly approves the same structure/parser for both types, absence of a second sample is a fixture-availability limitation for an owner-run test, not evidence that the FREE_MARKET schema is unknown or requires a different parser.
+
+The current preflight implementation computes an artifact SHA-256 and checks Market headers/rows and FX workbook date/sell mappings. However, _provenance() currently emits revision identity, source publication time and source availability time as UNKNOWN. For the owner-approved front-end model, these fields must not be interpreted as requiring an external publisher or URL. The remaining product decision is what user-entered/source-supplied correction/revision and effective/recorded-time evidence is required for a same-economic-key changed payload, and how the front end captures/attests that information. Existing artifact hash identifies bytes, not a business revision or a time the user could have known the observation.
+
+G-06 disposition: file-format/field boundary and owner-approved two-type FX semantics are source-supported; the old external-publisher-proof and FREE_MARKET-schema-unknown blockers are superseded by §9.31. G-06 remains PARTIAL pending explicit front-end Feed Profile linkage (company/ticker/market for Market; rate_type for FX), owner-approved correction/revision and time semantics, and owner-run preflight/adapter evidence on the tracked samples (including FREE_MARKET mode using the approved common structure if a fixture is supplied). No feed was activated and no source artifact was altered.
+
+### G-05 — legacy share retention and current Stage 5 source-selection conflict
+
+The V1 owner contract records manual entry of company-total shares, no CODAL share extraction, no share-class split and no CorporateAction feed; the manual canonical writer now requires operator-supplied recorded_by and change_reason, plus service-generated UTC recorded_at, outside the IngestionRun lifecycle. These are implementation facts; the operator identifier is not authenticated.
+
+A policy conflict still requires explicit resolution before G-05 can close: Master Packet §9.50's earlier canonical-share decision says Stage 5 must read only canonical manual observations and must never fall back to legacy ShareCountHistory/CorporateAction. Later §9.278 records the implemented default selection as canonical when an observation is visible at cutoff, but legacy compatibility when none is visible. Current src/forecast/service.py::_load_manual_share_base implements that later dual-path rule. These statements are not equivalent. The later implementation note does not by itself prove the earlier no-fallback acceptance rule was formally superseded by the owner.
+
+Required disposition: owner must explicitly choose (a) canonical-only Stage 5 with legacy rows retained but never read, or (b) the current cutoff-dependent compatibility rule for companies with no visible canonical history, and specify whether/when legacy rows may be archived or retired. No automatic migration/backfill, CorporateAction writer, dual-write, or deletion is authorized. G-05 remains OPEN pending that explicit disposition.
+
+No tests, migration, configured DB, live database, operational process, or external host were run/inspected in this update.
