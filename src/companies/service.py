@@ -13,9 +13,10 @@ from src.companies.fiscal_calendar_service import (
     CompanyFiscalCalendarError,
     set_company_fiscal_year_start_month as set_canonical_fiscal_start_month,
 )
-from src.core.jalali import JalaliDate, fiscal_year_bounds
-from src.models.canonical import CanonicalCompanyFiscalCalendar
-from src.models.entity import Company
+from src.core.jalali import JalaliDate, fiscal_year_bounds, validate_jalali_date
+from src.models.canonical import CanonicalCompanyFiscalCalendar, CanonicalIdentityBinding
+from src.models.canonical_share import CanonicalShareObservation, CompanySoftwareLifecycle
+from src.models.entity import Company, Industry
 
 
 JALALI_MONTH_NAMES = (
@@ -115,8 +116,15 @@ def register_company(
     codal_symbol: str,
     fiscal_year_start_month: int,
     national_id: str | None = None,
+    initial_shares_outstanding: int,
+    initial_share_effective_jalali_date: tuple[int, int, int],
+    software_use_start_jalali_date: tuple[int, int, int],
+    recorded_by: str,
 ) -> Company:
-    """Register a company using user-supplied CODAL identity and fiscal month.
+    """Register a company and its mandatory initial share baseline atomically.
+
+    The caller owns the transaction. A company is not report-eligible unless
+    this complete operation commits successfully.
 
     The CODAL symbol is user-entered data, not a verified CODAL identity. An
     internal catalog row is created only to satisfy the existing canonical
@@ -177,4 +185,103 @@ def register_company(
     set_company_fiscal_year_start_month(
         session, company.company_id, month,
     )
+
+    try:
+        software_start = validate_jalali_date(
+            software_use_start_jalali_date, label="software_use_start_jalali_date",
+        )
+        share_effective = validate_jalali_date(
+            initial_share_effective_jalali_date, label="initial_share_effective_jalali_date",
+        )
+    except ValueError as exc:
+        raise CompanyConfigurationError("COMPANY_INITIAL_JALALI_DATE_INVALID") from exc
+    if share_effective < software_start:
+        raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_DATE_BEFORE_SOFTWARE_START")
+    if type(initial_shares_outstanding) is not int or initial_shares_outstanding < 0:
+        raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_COUNT_INVALID")
+    if not isinstance(recorded_by, str) or not recorded_by.strip():
+        raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_RECORDED_BY_REQUIRED")
+
+    session.add(CompanySoftwareLifecycle(
+        company_id=company.company_id,
+        software_use_start_jalali_year=software_start[0],
+        software_use_start_jalali_month=software_start[1],
+        software_use_start_jalali_day=software_start[2],
+    ))
+    session.flush()
+    from src.ingestion.share_history import record_share_observation, ShareObservationError
+    try:
+        record_share_observation(
+            session,
+            company_id=company.company_id,
+            shares_outstanding=initial_shares_outstanding,
+            effective_jalali_date=share_effective,
+            recorded_by=recorded_by.strip(),
+            change_reason="Initial company pre-registration share baseline",
+        )
+    except ShareObservationError as exc:
+        raise CompanyConfigurationError(exc.code) from exc
+    return company
+
+
+def require_company_report_readiness(session: Session, company_id: int) -> Company:
+    """Fail closed unless mandatory pre-registration is complete and consistent."""
+    from sqlalchemy import select
+
+    if type(company_id) is not int or company_id <= 0:
+        raise CompanyConfigurationError("COMPANY_ID_INVALID")
+    company = session.get(Company, company_id)
+    if (company is None or not company.is_active or not company.ticker
+            or not company.ticker.strip() or not company.company_name
+            or not company.company_name.strip() or not company.codal_symbol
+            or not company.codal_symbol.strip()):
+        raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE")
+    industry = session.get(Industry, company.industry_id)
+    if industry is None:
+        raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE")
+    binding = session.scalar(select(CanonicalIdentityBinding).where(
+        CanonicalIdentityBinding.identity_kind == "company",
+        CanonicalIdentityBinding.external_identity == company.codal_symbol,
+        CanonicalIdentityBinding.internal_id == company.company_id,
+        CanonicalIdentityBinding.is_active.is_(True),
+    ))
+    if binding is None:
+        raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE")
+    try:
+        require_company_fiscal_year_start_month(session, company_id)
+    except CompanyConfigurationError as exc:
+        raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE") from exc
+
+    lifecycle = session.get(CompanySoftwareLifecycle, company_id)
+    if lifecycle is None:
+        raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE")
+    try:
+        software_start = validate_jalali_date((
+            lifecycle.software_use_start_jalali_year,
+            lifecycle.software_use_start_jalali_month,
+            lifecycle.software_use_start_jalali_day,
+        ), label="software_use_start_jalali_date")
+    except ValueError as exc:
+        raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE") from exc
+
+    observations = session.scalars(select(CanonicalShareObservation).where(
+        CanonicalShareObservation.company_id == company_id,
+        CanonicalShareObservation.supersedes_observation_id.is_(None),
+    )).all()
+    if not observations:
+        raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE")
+    valid_baseline = False
+    for row in observations:
+        try:
+            effective = validate_jalali_date((
+                row.effective_jalali_year, row.effective_jalali_month,
+                row.effective_jalali_day,
+            ), label="initial_share_effective_date")
+        except ValueError:
+            continue
+        if effective >= software_start and type(row.shares_outstanding) is int and row.shares_outstanding >= 0:
+            valid_baseline = True
+            break
+    if not valid_baseline:
+        raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE")
     return company
