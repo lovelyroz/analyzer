@@ -1144,6 +1144,8 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
             company_id=company_id, shares_outstanding=1_234,
             effective_jalali_year=1404, effective_jalali_month=1,
             effective_jalali_day=1, recorded_at=datetime(2025, 3, 22),
+            recorded_by="integration-test",
+            change_reason="Initial software-use baseline",
         ))
         target_start = jdatetime.date(1404, 7, 1).togregorian()
         target_end = jdatetime.date(1404, 9, 30).togregorian()
