@@ -295,3 +295,8 @@ The next temp.md run exposed two further test-code defects. Fixed the literal es
 ## Owner verification — corrected modules (2026-12-18)
 
 Owner reported test_canonical_writer.py: 37 passed in 189.77s; test_task001_compiled_metadata_parity.py: 4 passed in 29.79s. Earlier migration-2 retrofit module: 7 passed in 22.40s. These supersede the corresponding failed attempts. The parity run covers structural ORM shape and cross-lineage constraint inventory on disposable SQLite, not installed production schema or full ORM constraint equivalence. G-07 remains partially reconciled pending explicit disposition of intentional differences. No full W2 suite rerun is requested solely for these fixes. Task 001 and W2 remain open pending outcome reconciliation and owner decisions.
+
+
+## Owner clarification — share entry and consumers (2026-12-18)
+
+Owner confirms manual entry of changed total share counts and user-managed history. A future Excel report may read the count; it is not a confirmed deployed consumer or writer. No fiscal-calendar changes are in scope. Static source review identifies src/ui/share_history.py → record_share_observation in src/ingestion/share_history.py → CanonicalShareObservation. The service appends observations, with explicit supersession for corrections; the UI commits. Legacy ShareCountHistory is separate; no automatic bridge is inferred. This is source evidence, not proof of deployed data or external consumers. G-05/G-06 and Task 001 require remaining evidence/disposition; W2 remains OPEN.
