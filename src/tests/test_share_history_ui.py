@@ -31,7 +31,7 @@ def test_share_history_ui_commits_start_date_and_observation_for_reopened_sessio
     from src.models.entity import Company, Industry
 
     engine = create_engine("sqlite:///:memory:")
-    assert MigrationRunner(engine).upgrade() == 22
+    assert MigrationRunner(engine).upgrade() == 26
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
