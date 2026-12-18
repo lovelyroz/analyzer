@@ -2185,3 +2185,9 @@ Implemented the first source slice of the owner-approved requirement. The regist
 Both located report writers now enforce readiness server-side: legacy CODAL ingest_codal_report() before Report/ReportVersion/fact persistence, and canonical Excel resolve_plan_approvals() inside the canonical writer transaction. Updated the registration UI and canonical writer fixtures, updated Stage 1 company fixtures, and added incomplete-company rejection tests for CODAL and canonical Excel.
 
 No migration, DB operation, data modification, or test execution by implementer. Owner-run tests and desktop workflow verification remain pending. External/deployed ingestion routes are not ruled out by repository inspection.
+
+Owner verification command is:
+```powershell
+python -m pytest -q src/tests/test_company_registration_ui.py src/tests/test_stage1_rules.py src/tests/test_canonical_writer.py src/tests/test_canonical_share_history.py
+```
+Request the complete result and exact local HEAD SHA; then perform a desktop workflow check.
