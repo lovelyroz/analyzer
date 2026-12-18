@@ -84,9 +84,13 @@ def _load_manual_share_base(
     from src.models.canonical_share import CanonicalShareObservation
     from src.models.period import FinancialPeriod
 
+    cutoff_utc_naive = normalize_datetime(cutoff).replace(tzinfo=None)
     has_manual_history = session.scalar(
         select(CanonicalShareObservation.share_observation_id)
-        .where(CanonicalShareObservation.company_id == company_id)
+        .where(
+            CanonicalShareObservation.company_id == company_id,
+            CanonicalShareObservation.recorded_at <= cutoff_utc_naive,
+        )
         .limit(1)
     )
     if has_manual_history is None:
