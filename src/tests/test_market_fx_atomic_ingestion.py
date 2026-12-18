@@ -32,7 +32,7 @@ def db(tmp_path):
 def market_csv(tmp_path, rows):
     path = tmp_path / "market.csv"
     path.write_text("J-Date,Ticker,Close,Volume,No,Value,Open,High,Low,Final\n" +
-                    "".join(",".join(map(str, row)) + ",10,30,5,999\n" for row in rows),
+                    "".join(",".join(map(str, row)) + ",90,110,80,999\n" for row in rows),
                     encoding="utf-8")
     return path
 
