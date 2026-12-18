@@ -2110,3 +2110,11 @@ Owner execution is pending; the helper has not been run against the configured d
 - Static caller review: `seed_data.py` calls its seed function only when directly executed. `src/scripts/init_db.py` does not call it, and the inspected desktop UI entry point does not invoke it. The repository's located Industry writer is this script. Conclusion is limited to checked in-repository paths; external deployment wrappers, scheduled jobs and operator procedures remain unverified.
 - Updated W2 report and Task Checklist. Collector evidence is now recorded; external/deployment caller confirmation and remaining Task 003 acceptance criteria remain open. Task 003 remains PARTIAL; W2 remains OPEN.
 - No operational DB access by the assistant, no migration, no database write and no data mutation. The database inspection was owner-run in read-only mode. The four tests were owner-run, not assistant-run.
+
+
+## DB-WL-147 — Task 003 startup and CI seed-call cross-check (2026-12-18)
+
+- Traced `run_app.py`, `src/ui/application.py`, `src/scripts/init_db.py`, `src/scripts/seed_data.py` and `.github/workflows/tests.yml`.
+- No call to `seed_initial_data()` was located in desktop startup, metadata DB bootstrap or CI test execution. The seed remains directly executable via its `__main__` guard; the checked repository has no automatic startup/test invocation.
+- External deployment wrappers, scheduled jobs and operator procedures are not represented in the checked repository; no claim is made about those systems.
+- Updated the Task 003 caller inventory and W2 report. Task 003 remains PARTIAL; W2 remains OPEN. Static source review only; no tests, migrations, database access or data mutation.
