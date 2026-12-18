@@ -7,10 +7,12 @@ from sqlalchemy import (
     DateTime,
     ForeignKey,
     Integer,
+    Index,
     Numeric,
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from src.core.database import Base
 
@@ -186,5 +188,17 @@ class DerivedFinancialFactInput(Base):
         UniqueConstraint(
             "derived_fact_id", "normalized_fact_id", "derived_input_fact_id", "input_role",
             name="uq_derived_fact_input",
+        ),
+        Index(
+            "uq_derived_input_normalized_source_role",
+            "derived_fact_id", "normalized_fact_id", "input_role",
+            unique=True,
+            sqlite_where=text("normalized_fact_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_derived_input_derived_source_role",
+            "derived_fact_id", "derived_input_fact_id", "input_role",
+            unique=True,
+            sqlite_where=text("derived_input_fact_id IS NOT NULL"),
         ),
     )
