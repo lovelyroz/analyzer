@@ -1,0 +1,195 @@
+import pytest
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
+from src.ingestion.approval_catalog import canonical_scope_json
+from src.ingestion.feed_profile_repository import (
+    FeedProfileRepositoryError,
+    approve_version,
+    create_draft_version,
+    create_profile,
+    resolve_profile,
+    retire_version,
+)
+from src.models.canonical import CanonicalApproval
+from src.models.entity import Company, Industry
+from src.models.feed_profile import (
+    FeedProfile,
+    FeedProfileFxConfig,
+    FeedProfileMarketConfig,
+    FeedProfileVersion,
+)
+
+
+@pytest.fixture
+def session():
+    engine = create_engine("sqlite:///:memory:")
+    for table in (
+        Industry.__table__, Company.__table__, CanonicalApproval.__table__,
+        FeedProfile.__table__, FeedProfileVersion.__table__,
+        FeedProfileMarketConfig.__table__, FeedProfileFxConfig.__table__,
+    ):
+        table.create(engine)
+    factory = sessionmaker(bind=engine)
+    with factory() as db:
+        industry = Industry(industry_code="TEST", industry_name="Test")
+        db.add(industry)
+        db.flush()
+        db.add(Company(
+            ticker="SAMAN", company_name="Saman", industry_id=industry.industry_id,
+        ))
+        db.commit()
+        yield db
+    engine.dispose()
+
+
+def market_config(company_id):
+    return {
+        "company_id": company_id,
+        "ticker": "SAMAN",
+        "market_identity": "IRX",
+        "calendar": "JALALI",
+        "source_identity": "SAMAN_MARKET_CSV",
+        "input_columns": [
+            "J-Date", "Open", "High", "Low", "Close",
+            "Volume", "Value", "No", "Ticker", "Name",
+        ],
+        "ignored_columns": ["Final", "Market"],
+    }
+
+
+def fx_config(rate_type="FREE_MARKET"):
+    return {
+        "source_identity": "USD_FX_XLSX",
+        "rate_type": rate_type,
+        "currency_from": "USD",
+        "currency_to": "IRR",
+        "quote_side": "SELL",
+        "input_unit": "TOMAN" if rate_type == "FREE_MARKET" else "RIAL",
+        "canonical_unit": "RIAL",
+        "multiplier": 10 if rate_type == "FREE_MARKET" else 1,
+        "calendar": "JALALI",
+    }
+
+
+def _add_approval(session, profile, version, *, ref="feed-approval-1", active=True):
+    scope = {
+        "config_sha256": version.config_sha256,
+        "domain": profile.domain,
+        "feed_profile_id": str(profile.feed_profile_id),
+        "version_number": str(version.version_number),
+    }
+    row = CanonicalApproval(
+        approval_ref=ref,
+        approval_kind="feed_profile_version",
+        external_identity=f"{profile.feed_profile_id}:{version.version_number}",
+        scope_json=canonical_scope_json(scope),
+        is_active=active,
+    )
+    session.add(row)
+    session.flush()
+    return row
+
+
+def test_market_profile_exact_approval_and_resolution(session):
+    company = session.query(Company).one()
+    profile = create_profile(
+        session, domain="MARKET", profile_key="market.saman", created_by="operator-a"
+    )
+    version = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=market_config(company.company_id), created_by="operator-a",
+    )
+    _add_approval(session, profile, version)
+    approve_version(
+        session, feed_profile_version_id=version.feed_profile_version_id,
+        approval_ref="feed-approval-1", approved_by="approver-a",
+    )
+    resolved = resolve_profile(
+        session, domain="MARKET", profile_key="market.saman", version_number=1,
+    )
+    assert resolved.feed_profile_version_id == version.feed_profile_version_id
+    assert resolved.config["company_id"] == company.company_id
+    assert resolved.config["market_identity"] == "IRX"
+
+
+def test_resolution_fails_closed_for_missing_or_revoked_approval(session):
+    company = session.query(Company).one()
+    profile = create_profile(
+        session, domain="MARKET", profile_key="market.revoked", created_by="operator-a"
+    )
+    version = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=market_config(company.company_id), created_by="operator-a",
+    )
+    _add_approval(session, profile, version, active=False)
+    with pytest.raises(Exception, match="APPROVAL_REVOKED"):
+        approve_version(
+            session, feed_profile_version_id=version.feed_profile_version_id,
+            approval_ref="feed-approval-1", approved_by="approver-a",
+        )
+
+
+def test_approval_scope_is_bound_to_exact_config_digest(session):
+    company = session.query(Company).one()
+    profile = create_profile(
+        session, domain="MARKET", profile_key="market.scope", created_by="operator-a"
+    )
+    version = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=market_config(company.company_id), created_by="operator-a",
+    )
+    _add_approval(session, profile, version)
+    approval = session.query(CanonicalApproval).one()
+    approval.scope_json = canonical_scope_json({"feed_profile_id": "wrong"})
+    session.flush()
+    with pytest.raises(Exception, match="APPROVAL_SCOPE_MISMATCH"):
+        approve_version(
+            session, feed_profile_version_id=version.feed_profile_version_id,
+            approval_ref="feed-approval-1", approved_by="approver-a",
+        )
+
+
+@pytest.mark.parametrize("rate_type", ["FREE_MARKET", "EXCHANGE_CENTER"])
+def test_fx_v1_profile_persists_only_approved_rate_contract(session, rate_type):
+    profile = create_profile(
+        session, domain="FX", profile_key=f"fx.usd.{rate_type.lower()}", created_by="operator-a"
+    )
+    version = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=fx_config(rate_type), created_by="operator-a",
+    )
+    subtype = session.get(FeedProfileFxConfig, version.feed_profile_version_id)
+    assert subtype.rate_type == rate_type
+    assert subtype.multiplier == (10 if rate_type == "FREE_MARKET" else 1)
+
+
+def test_retired_version_is_not_resolvable(session):
+    company = session.query(Company).one()
+    profile = create_profile(
+        session, domain="MARKET", profile_key="market.retired", created_by="operator-a"
+    )
+    version = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=market_config(company.company_id), created_by="operator-a",
+    )
+    _add_approval(session, profile, version)
+    approve_version(
+        session, feed_profile_version_id=version.feed_profile_version_id,
+        approval_ref="feed-approval-1", approved_by="approver-a",
+    )
+    retire_version(
+        session, feed_profile_version_id=version.feed_profile_version_id,
+        retired_by="approver-a",
+    )
+    with pytest.raises(FeedProfileRepositoryError, match="VERSION_NOT_APPROVED"):
+        resolve_profile(
+            session, domain="MARKET", profile_key="market.retired", version_number=1,
+        )
+
+
+def test_profile_resolution_requires_explicit_version_number(session):
+    with pytest.raises(FeedProfileRepositoryError, match="VERSION_REQUIRED"):
+        resolve_profile(
+            session, domain="MARKET", profile_key="missing", version_number=0,
+        )
