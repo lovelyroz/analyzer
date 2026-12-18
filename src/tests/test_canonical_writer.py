@@ -71,6 +71,16 @@ def db(tmp_path):
                           codal_symbol="company-1")
         session.add(company)
         session.flush()
+        session.add(CompanySoftwareLifecycle(
+            company_id=company.company_id, software_use_start_jalali_year=1404,
+            software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+        ))
+        session.add(CanonicalShareObservation(
+            company_id=company.company_id, shares_outstanding=1000,
+            effective_jalali_year=1404, effective_jalali_month=1,
+            effective_jalali_day=1, recorded_by="test-fixture",
+            change_reason="initial test baseline",
+        ))
         fiscal_approval = CanonicalApproval(
             approval_kind="fiscal_year_start_month", external_identity="company-1:1",
             approval_ref="approval-fiscal-start-1", is_active=True,
@@ -579,6 +589,16 @@ def test_same_shared_bank_template_version_resolves_for_two_banks(db):
         )
         session.add(second)
         session.flush()
+        session.add(CompanySoftwareLifecycle(
+            company_id=second.company_id, software_use_start_jalali_year=1404,
+            software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+        ))
+        session.add(CanonicalShareObservation(
+            company_id=second.company_id, shares_outstanding=2000,
+            effective_jalali_year=1404, effective_jalali_month=1,
+            effective_jalali_day=1, recorded_by="test-fixture",
+            change_reason="initial test baseline",
+        ))
         session.add(CanonicalApproval(
             approval_kind="company", external_identity="company-2",
             approval_ref="approval-company-2", is_active=True,
@@ -637,6 +657,16 @@ def test_writer_keeps_company_identity_while_reusing_one_bank_template_version(d
         )
         session.add(second_company)
         session.flush()
+        session.add(CompanySoftwareLifecycle(
+            company_id=second_company.company_id, software_use_start_jalali_year=1404,
+            software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+        ))
+        session.add(CanonicalShareObservation(
+            company_id=second_company.company_id, shares_outstanding=2000,
+            effective_jalali_year=1404, effective_jalali_month=1,
+            effective_jalali_day=1, recorded_by="test-fixture",
+            change_reason="initial test baseline",
+        ))
         session.add_all([
             CanonicalApproval(
                 approval_kind="company", external_identity="company-2",
