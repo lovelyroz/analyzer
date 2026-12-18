@@ -2,12 +2,27 @@
 from __future__ import annotations
 
 from decimal import Decimal
-from typing import Any
+from typing import Any, Protocol, runtime_checkable
 
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from src.models.market import MarketDaily, MarketDailyCorrection
+
+
+@runtime_checkable
+class MarketCorrectionAuthorizer(Protocol):
+    """Trusted host-authentication adapter for MarketDaily correction permission."""
+
+    def authorize_market_correction(
+        self, session: Session, *, market_data_id: int
+    ) -> str:
+        """Authorize the current principal and return its stable actor identifier.
+
+        Implementations must derive identity from the authenticated host session,
+        enforce the correction permission, and raise PermissionError on denial.
+        They must never trust an actor name supplied by an untrusted caller.
+        """
 
 
 _NUMERIC_FIELDS = {
@@ -54,22 +69,24 @@ def correct_market_daily(
     market_data_id: int,
     corrected_values: dict[str, Any],
     reason: str,
-    authorized_actor: str,
+    authorizer: MarketCorrectionAuthorizer,
 ) -> MarketDailyCorrection:
-    """Apply one explicit correction; caller supplies actor from its auth boundary.
+    """Apply one explicit correction after host authorization.
 
-    The operation commits atomically. Economic identity fields are never mutable.
+    The host authorizer must bind the current authenticated principal to the
+    correction permission. Actor identity is never accepted as a caller string.
+    The operation commits atomically; economic identity fields are immutable.
     """
     if not isinstance(reason, str) or not reason.strip() or len(reason) > 500:
         raise ValueError("MARKET_CORRECTION_REASON_REQUIRED")
-    if (not isinstance(authorized_actor, str) or not authorized_actor.strip()
-            or len(authorized_actor) > 120):
-        raise ValueError("MARKET_CORRECTION_AUTHORIZED_ACTOR_REQUIRED")
     if not isinstance(corrected_values, dict) or not corrected_values:
         raise ValueError("MARKET_CORRECTION_VALUES_REQUIRED")
     unknown = set(corrected_values) - _ALLOWED_FIELDS
     if unknown:
         raise ValueError("MARKET_CORRECTION_FIELD_NOT_ALLOWED:" + ",".join(sorted(unknown)))
+    if not isinstance(authorizer, MarketCorrectionAuthorizer):
+        raise TypeError("MARKET_CORRECTION_AUTHORIZER_REQUIRED")
+
     for name, value in corrected_values.items():
         if name in _NUMERIC_FIELDS:
             if value is None and name not in {"open_price", "high_price", "low_price", "adjusted_close"}:
@@ -81,12 +98,11 @@ def correct_market_daily(
                     raise ValueError("MARKET_CORRECTION_INVALID_NUMERIC_VALUE") from exc
                 if not number.is_finite():
                     raise ValueError("MARKET_CORRECTION_INVALID_NUMERIC_VALUE")
-                scale = 2
-                max_integer_digits = 22 if name == "value" else 16
                 normalized = number.normalize()
                 fractional_digits = max(0, -normalized.as_tuple().exponent)
                 integer_digits = max(0, len(normalized.as_tuple().digits) + normalized.as_tuple().exponent)
-                if fractional_digits > scale or integer_digits > max_integer_digits:
+                max_integer_digits = 22 if name == "value" else 16
+                if fractional_digits > 2 or integer_digits > max_integer_digits:
                     raise ValueError("MARKET_CORRECTION_NUMERIC_PRECISION_EXCEEDED")
         elif name in _INTEGER_FIELDS:
             if type(value) is not int or not 0 <= value <= 2_147_483_647:
@@ -108,9 +124,13 @@ def correct_market_daily(
         if row is None:
             raise LookupError("MARKET_CORRECTION_TARGET_NOT_FOUND")
 
-        after = {
-            name: getattr(row, name) for name in _ALLOWED_FIELDS
-        }
+        actor_id = authorizer.authorize_market_correction(
+            session, market_data_id=market_data_id
+        )
+        if not isinstance(actor_id, str) or not actor_id.strip() or len(actor_id) > 120:
+            raise PermissionError("MARKET_CORRECTION_AUTHENTICATED_ACTOR_REQUIRED")
+
+        after = {name: getattr(row, name) for name in _ALLOWED_FIELDS}
         after.update(corrected_values)
         prior_json = session.execute(
             text("SELECT " + _payload_expression("m") +
@@ -126,7 +146,7 @@ def correct_market_daily(
             prior_payload_json=prior_json,
             corrected_payload_json=corrected_json,
             reason=reason.strip(),
-            authorized_actor=authorized_actor.strip(),
+            authorized_actor=actor_id.strip(),
         )
         session.add(correction)
         session.flush()
