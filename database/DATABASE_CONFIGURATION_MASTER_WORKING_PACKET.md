@@ -8557,3 +8557,14 @@ Added a user-facing Reports menu to the authenticated desktop shell for every si
 **Commits:** `90f014814016f583bc91b7555723bdb40ffd4483`; `34cb94fa0da60635e44865b979ed4132487778ab`; `02a84ae02388934c8ab27e4d592b15c649030aa2`; `e5b778b5d3d5205caddc049975cf0c0854a704b1`.
 
 **Verification:** tests have not been run by the implementer. Owner should run the focused UI tests and then launch the desktop application to verify that the Reports menu is visible to both ADMIN and non-ADMIN users, that only complete BANK registrations are selectable, and that a known matching XLSX reports MATCHED without writing financial data. Task status and project percentages are unchanged.
+
+### §9.309 — Show exact template-owned source cells in desktop preflight (2026-12-19)
+
+Extended the report-selection preflight after a successful deterministic MATCHED result. The UI now lists only observed cells that are inside exactly one template-owned extraction range on the matched worksheet, with A1 coordinate, extraction owner, source value kind and retained literal representation. Cells outside approved owned ranges are excluded. BLANK remains explicitly displayed as blank and is not converted to zero. A native float without an exact lexical token is shown as precision-unavailable rather than reformatted. A non-MATCHED template produces no owned-cell preview.
+
+This is a read-only source preview, not semantic mapping and not approval. No metric identity is inferred from labels, values, row position or color; no period/version is inferred; no candidate is admitted and no writer is called. The next milestone remains explicit per-coordinate approved metric/unit/currency/scale/period mapping plus report/version metadata and a final confirmation before atomic persistence.
+
+Files: `src/ui/report_import.py`, `src/tests/test_report_import_ui.py`.
+Commit: `9a8e859e06d390bd638fd7369cc8e08bc845c1a8`; test commit: `765201a567d29feff081a5c3bedaa4e77c553a25`.
+
+Tests were not run by the implementer. No schema migration, operational DB, or production data was touched. No formal Task status or progress percentage is changed.
