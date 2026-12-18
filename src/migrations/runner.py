@@ -12,6 +12,7 @@ from src.core.database import Base
 # Import all models before metadata-based bootstrap or table creation.
 from src.models.audit import IngestionRun  # noqa: F401
 from src.models.application_user import ApplicationUser  # noqa: F401
+from src.models.application_session import ApplicationSession  # noqa: F401
 from src.models import feed_profile as _feed_profile  # noqa: F401
 from src.models.entity import Company, Industry  # noqa: F401
 from src.models.fx import FXConversionRule, FXRate  # noqa: F401
@@ -97,7 +98,7 @@ def _apply_baseline(engine: Engine) -> None:
         "industry_catalog_seed_history",
         "feed_profiles", "feed_profile_versions",
         "feed_profile_market_config", "feed_profile_fx_config",
-        "market_daily_corrections", "application_users",
+        "market_daily_corrections", "application_users", "application_sessions",
     }
     Base.metadata.create_all(
         bind=engine,
@@ -3033,20 +3034,27 @@ def _apply_industry_catalog_seed_history_connection(connection: Connection) -> N
 
 
 def _apply_application_authentication_connection(connection: Connection) -> None:
-    """Create local desktop user accounts and authentication lockout state."""
+    """Create local desktop user accounts and revocable login sessions."""
     if connection.dialect.name != "sqlite":
         raise RuntimeError("APPLICATION_AUTH_UNSUPPORTED_DIALECT")
     Base.metadata.create_all(bind=connection, tables=[
         Base.metadata.tables["application_users"],
+        Base.metadata.tables["application_sessions"],
     ])
-    columns = {column["name"] for column in inspect(connection).get_columns("application_users")}
-    required = {
+    user_columns = {column["name"] for column in inspect(connection).get_columns("application_users")}
+    required_users = {
         "user_id", "username", "display_name", "password_salt", "password_hash",
         "role", "is_active", "failed_login_attempts", "locked_until",
         "created_at", "updated_at", "last_login_at",
     }
-    if not required.issubset(columns):
+    if not required_users.issubset(user_columns):
         raise RuntimeError("APPLICATION_AUTH_SCHEMA_MISMATCH")
+    session_columns = {column["name"] for column in inspect(connection).get_columns("application_sessions")}
+    required_sessions = {
+        "session_id", "user_id", "token_sha256", "created_at", "expires_at", "revoked_at",
+    }
+    if not required_sessions.issubset(session_columns):
+        raise RuntimeError("APPLICATION_SESSION_SCHEMA_MISMATCH")
     connection.exec_driver_sql(
         "CREATE TRIGGER IF NOT EXISTS trg_application_user_identity_immutable "
         "BEFORE UPDATE OF username, display_name, password_salt, created_at ON application_users "
@@ -3056,6 +3064,11 @@ def _apply_application_authentication_connection(connection: Connection) -> None
         "CREATE TRIGGER IF NOT EXISTS trg_application_user_no_delete "
         "BEFORE DELETE ON application_users "
         "BEGIN SELECT RAISE(ABORT,'APPLICATION_USER_DELETE_FORBIDDEN'); END"
+    )
+    connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_application_session_no_delete "
+        "BEFORE DELETE ON application_sessions "
+        "BEGIN SELECT RAISE(ABORT,'APPLICATION_SESSION_DELETE_FORBIDDEN'); END"
     )
 
 
