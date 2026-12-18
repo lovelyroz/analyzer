@@ -1,9 +1,9 @@
-"""Desktop report-file selection and read-only structural preflight.
+"""Desktop Excel report preflight and explicit, non-persisting report draft.
 
-This first UI milestone never writes financial data. It proves that the selected
-company is pre-registered and that the chosen XLSX matches its approved BANK
-template. Semantic mapping, report metadata approval, and canonical admission
-remain separate explicit steps before persistence can be enabled.
+The window checks company readiness and the approved BANK template, previews
+template-owned source cells, and collects explicit report/version metadata and
+Jalali period inputs. It does not yet collect per-coordinate semantic mappings,
+admit candidates, or persist financial data.
 """
 from __future__ import annotations
 
