@@ -16,6 +16,11 @@ class _AllowMarketCorrection:
 class _DenyMarketCorrection:
     def authorize_market_correction(self, _session, *, market_data_id):
         raise PermissionError("MARKET_CORRECTION_PERMISSION_DENIED")
+
+
+class _MissingActorMarketCorrection:
+    def authorize_market_correction(self, _session, *, market_data_id):
+        return " "
 from src.migrations.runner import MigrationRunner
 from src.models.entity import Company, Industry
 from src.models.market import MarketDaily, MarketDailyCorrection
@@ -90,11 +95,11 @@ def test_correction_rejects_missing_reason_actor_and_noop(db):
             corrected_values={"close_price": Decimal("106")},
             reason=" ", authorizer=_AllowMarketCorrection(),
         )
-    with pytest.raises(ValueError, match="MARKET_CORRECTION_AUTHORIZED_ACTOR_REQUIRED"):
+    with pytest.raises(PermissionError, match="MARKET_CORRECTION_AUTHENTICATED_ACTOR_REQUIRED"):
         correct_market_daily(
             session, market_data_id=row.market_data_id,
             corrected_values={"close_price": Decimal("106")},
-            reason="valid reason", authorizer=_AllowMarketCorrection(),
+            reason="valid reason", authorizer=_MissingActorMarketCorrection(),
         )
     with pytest.raises(ValueError, match="MARKET_CORRECTION_NO_PAYLOAD_CHANGE"):
         correct_market_daily(
@@ -142,11 +147,12 @@ def test_correction_denied_by_host_authorizer_is_not_recorded(db):
 
 def test_correction_does_not_accept_caller_supplied_actor_string(db):
     session, row = db
-    with pytest.raises(TypeError, match="MARKET_CORRECTION_AUTHORIZER_REQUIRED"):
+    with pytest.raises(TypeError):
         correct_market_daily(
             session, market_data_id=row.market_data_id,
             corrected_values={"close_price": Decimal("106")},
             reason="Caller cannot assert identity",
+            authorizer=_AllowMarketCorrection(),
             authorized_actor="forged-actor",
         )
     assert session.query(MarketDailyCorrection).count() == 0
