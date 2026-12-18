@@ -16,6 +16,7 @@ from src.companies.service import (
 )
 from src.core.database import SessionLocal
 from src.models.entity import Industry
+from src.ingestion.codal.numbers import normalize_digits
 
 
 class CompanyRegistrationWindow:
@@ -32,7 +33,7 @@ class CompanyRegistrationWindow:
         self.on_registered = on_registered
         self.window = tk.Toplevel(root)
         self.window.title("ثبت شرکت جدید")
-        self.window.geometry("620x430")
+        self.window.geometry("700x690")
         self.industry_ids: dict[str, int] = {}
         self.ticker_var = tk.StringVar()
         self.name_var = tk.StringVar()
@@ -40,6 +41,10 @@ class CompanyRegistrationWindow:
         self.national_id_var = tk.StringVar()
         self.industry_var = tk.StringVar()
         self.month_var = tk.StringVar()
+        self.initial_shares_var = tk.StringVar()
+        self.share_effective_date_var = tk.StringVar()
+        self.software_start_date_var = tk.StringVar()
+        self.recorded_by_var = tk.StringVar()
         self._build()
         self._load_industries()
 
@@ -70,14 +75,25 @@ class CompanyRegistrationWindow:
             values=JALALI_MONTH_NAMES, width=39,
         )
         self.month_box.grid(row=5, column=1, sticky="ew", pady=6)
+        required_fields = (
+            ("تعداد اولیه کل سهام", self.initial_shares_var),
+            ("تاریخ مؤثر تعداد اولیه سهام (شمسی: 1404/01/01)", self.share_effective_date_var),
+            ("تاریخ شروع استفاده از نرم‌افزار (شمسی)", self.software_start_date_var),
+            ("نام/شناسه ثبت‌کننده اطلاعات", self.recorded_by_var),
+        )
+        for offset, (label, variable) in enumerate(required_fields, start=6):
+            ttk.Label(frame, text=label).grid(row=offset, column=0, sticky="w", pady=6)
+            ttk.Entry(frame, textvariable=variable, width=42).grid(
+                row=offset, column=1, sticky="ew", pady=6,
+            )
         ttk.Label(
             frame,
-            text="شناسه CODAL توسط کاربر وارد می‌شود و صحت آن از CODAL استعلام نمی‌شود.",
-            wraplength=500,
-        ).grid(row=6, column=0, columnspan=2, sticky="w", pady=(12, 4))
+            text="تمام موارد پایه الزامی‌اند. تا تکمیل ثبت شرکت و اطلاعات اولیه سهام، ورود گزارش مجاز نیست. شناسه CODAL توسط کاربر وارد می‌شود و صحت آن از CODAL استعلام نمی‌شود.",
+            wraplength=620,
+        ).grid(row=10, column=0, columnspan=2, sticky="w", pady=(12, 4))
         ttk.Button(
-            frame, text="ثبت شرکت", command=self._save,
-        ).grid(row=7, column=1, sticky="e", pady=14)
+            frame, text="تکمیل پیش‌ثبت‌نام و فعال‌سازی شرکت", command=self._save,
+        ).grid(row=11, column=1, sticky="e", pady=14)
         frame.columnconfigure(1, weight=1)
 
     def _load_industries(self) -> None:
@@ -109,6 +125,23 @@ class CompanyRegistrationWindow:
                 raise CompanyConfigurationError("COMPANY_INDUSTRY_REQUIRED")
             if month_name not in JALALI_MONTH_NAMES:
                 raise CompanyConfigurationError("FISCAL_YEAR_START_MONTH_REQUIRED")
+            shares_text = normalize_digits(self.initial_shares_var.get()).strip().replace(",", "").replace("٬", "")
+            if not shares_text.isdigit():
+                raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_COUNT_INVALID")
+            def parse_jalali_date(raw: str, code: str) -> tuple[int, int, int]:
+                normalized = normalize_digits(raw).strip().replace("-", "/").replace(".", "/")
+                parts = normalized.split("/")
+                if len(parts) != 3 or any(not part.isdigit() for part in parts):
+                    raise CompanyConfigurationError(code)
+                return tuple(int(part) for part in parts)
+            share_effective_date = parse_jalali_date(
+                self.share_effective_date_var.get(), "COMPANY_INITIAL_SHARE_DATE_INVALID",
+            )
+            software_start_date = parse_jalali_date(
+                self.software_start_date_var.get(), "COMPANY_SOFTWARE_START_DATE_INVALID",
+            )
+            if not self.recorded_by_var.get().strip():
+                raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_RECORDED_BY_REQUIRED")
             session = self.session_factory()
             try:
                 company = register_company(
@@ -119,6 +152,10 @@ class CompanyRegistrationWindow:
                     codal_symbol=self.codal_var.get(),
                     national_id=self.national_id_var.get().strip() or None,
                     fiscal_year_start_month=JALALI_MONTH_NAMES.index(month_name) + 1,
+                    initial_shares_outstanding=int(shares_text),
+                    initial_share_effective_jalali_date=share_effective_date,
+                    software_use_start_jalali_date=software_start_date,
+                    recorded_by=self.recorded_by_var.get().strip(),
                 )
                 session.commit()
                 company_id = company.company_id
