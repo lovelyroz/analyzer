@@ -8282,3 +8282,18 @@ Current source provides a strong local pattern for the next design: CompanyTable
 **Interim correction policy:** preserve existing idempotent duplicate / changed-payload conflict behavior. Artifact SHA-256 is byte identity, not business revision identity. Any future correction requires an explicit correction reference, reason, authenticated actor, and server-generated UTC recorded_at. Source publication/availability timestamps remain separate and may be unknown under front-end file input; never infer them from file metadata or ingestion time. Existing economic-key uniqueness means a true revision workflow requires an approved append-only revision model and current-version/read policy before it can be enabled.
 
 Owner approval is still required for catalog ownership/scope, time attestation policy, correction evidence and revision persistence/read semantics. This is design only: no ORM/schema/migration/code/test/database/data change. G-06 and Tasks 009/025 remain PARTIAL.
+
+
+### §9.286 — Feed Profile target schema and migration contract — 2026-12-18
+
+The source migration runner currently defines clean-install migrations 1–22 and a separate historical-v9 continuation 10–23; the template catalog is introduced by forward migration 13 and excluded from baseline metadata creation. Proposed Feed Profile migration slots are therefore clean 23 and historical-v9 24 only if no intervening migration is merged; confirm current head before implementation.
+
+The target logical schema and constraints are specified in DB_AUD_004, section “Feed Profile target schema and migration contract (design only, 2026-12-18)”. Four table groups are proposed:
+1. feed_profiles: stable logical identity/domain/profile key/scope.
+2. feed_profile_versions: immutable numbered configuration, lifecycle, canonical config digest, scoped CanonicalApproval reference, same-profile supersession and one-approved-version index.
+3. feed_profile_market_config and feed_profile_fx_config: typed domain-specific subtype tables. Market binds company/ticker/market/calendar/field+unit contract. FX V1 binds only FREE_MARKET or EXCHANGE_CENTER, USD/IRR SELL and exact Toman×10 or Rial×1 semantics. SQLite triggers/resolver enforce exactly one matching subtype before approval.
+4. Nullable ingestion_runs.feed_profile_version_id FK; legacy rows remain NULL, new V1 admission must bind the exact approved immutable version.
+
+Migration is forward-only and must be represented in both migration lineages. Clean-v22 and historical-v9-v23 disposable rehearsals must establish safe SQLite FK/add-column or rebuild behavior, trigger/view compatibility, migration-prefix integrity and ORM/DDL parity before rollout. No historical run backfill or profile seeding is permitted.
+
+Open owner approvals: profile key/scope semantics, Market market_identity policy, exact JSON field/unit schemas and canonicalization, approval actor/authority, and source_identity representation. This is design only; no ORM/code/migration/DDL/database/test/data changes. G-06 and Tasks 009/025 remain PARTIAL.
