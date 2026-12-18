@@ -951,7 +951,8 @@ The tested local Git revision/SHA was not supplied. These are owner-reported dis
 - [x] Add table-specific normalization for SQLite partial-index predicates only; strip the exact current table qualifier without changing the predicate expression or other index signature fields.
 - [x] Keep general CHECK/default SQL normalization unchanged; do not introduce a broad qualifier-removal rule or allowlist.
 - [x] Reconcile the post-correction owner rerun: **5 passed in 2.35s**, with zero comparator differences on both clean-v22 and historical-v9-v23 fixtures; the `report_versions.uq_report_current_version` predicate mismatch is resolved.
-- [x] Close the focused normalized ORM↔physical comparator verification gate based on owner-reported disposable-fixture evidence. [ ] Keep overall G-07 and Task 001 PARTIAL pending remaining policy dispositions, owner-only evidence, and authoritative Task acceptance reconciliation.
+- [x] Close the focused normalized ORM↔physical comparator verification gate based on owner-reported disposable-fixture evidence.
+- [ ] Keep overall G-07 and Task 001 PARTIAL pending remaining policy dispositions, owner-only evidence, and authoritative Task acceptance reconciliation.
 
 No tests, migrations, PRAGMAs or operational database actions were performed by this source update.
 
