@@ -1,9 +1,9 @@
-"""Desktop Excel report preflight and explicit, non-persisting report draft.
+"""Desktop Excel report selection, catalog mapping and non-persisting admission.
 
 The window checks company readiness and the approved BANK template, previews
-template-owned source cells, and collects explicit report/version metadata and
-Jalali period inputs. It does not yet collect per-coordinate semantic mappings,
-admit candidates, or persist financial data.
+owned source cells, collects explicit report/version metadata and Jalali
+periods, then resolves per-coordinate semantics against exact-scope approvals.
+It can prepare a canonical admission plan but never calls the persistence writer.
 """
 from __future__ import annotations
 
@@ -535,6 +535,9 @@ class ReportImportWindow:
         )
         if self.last_observation is None or self.last_match is None or self.last_company is None:
             self._set_result("پیش‌نمایش فایل در دسترس نیست؛ فایل را دوباره بررسی کنید.")
+            return
+        if not self.owned_coordinates:
+            self._set_result("در محدوده‌های استخراج تأییدشده هیچ مختصاتی برای نگاشت وجود ندارد.")
             return
         CatalogMappingWindow(
             self.window,
