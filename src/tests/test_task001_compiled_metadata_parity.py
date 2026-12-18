@@ -252,3 +252,152 @@ def test_compiled_base_metadata_table_shape_is_self_consistent(tmp_path):
         _assert_metadata_shape_matches(engine, "metadata")
     finally:
         engine.dispose()
+
+
+def _metadata_orm_contract_inventory():
+    """Return ORM-declared constraints, indexes, and server defaults.
+
+    Client-side Column.default values are intentionally excluded: they are
+    Python-side behavior, not a database DDL default.
+    """
+    inventory = {}
+    for table_name, table in sorted(Base.metadata.tables.items()):
+        inventory[(table_name, "checks")] = tuple(sorted([
+            (
+                constraint.name,
+                _normalize_sql(constraint.sqltext),
+            )
+            for constraint in table.constraints
+            if constraint.__class__.__name__ == "CheckConstraint"
+        ], key=repr))
+        inventory[(table_name, "unique_constraints")] = tuple(sorted([
+            (
+                constraint.name,
+                tuple(column.name for column in constraint.columns),
+            )
+            for constraint in table.constraints
+            if constraint.__class__.__name__ == "UniqueConstraint"
+        ], key=repr))
+        inventory[(table_name, "indexes")] = tuple(sorted([
+            (
+                index.name,
+                bool(index.unique),
+                tuple(expression.name for expression in index.expressions),
+                _normalize_sql(
+                    index.dialect_options.get("sqlite", {}).get("where")
+                ),
+            )
+            for index in table.indexes
+        ], key=repr))
+        inventory[(table_name, "server_defaults")] = tuple(sorted([
+            (
+                column.name,
+                _normalize_sql(
+                    str(column.server_default.arg)
+                    if column.server_default is not None else None
+                ),
+            )
+            for column in table.columns
+            if column.server_default is not None
+        ], key=repr))
+    return inventory
+
+
+def _physical_orm_contract_inventory(engine):
+    """Return physical SQLite constraints/indexes/server defaults by table."""
+    inspector = inspect(engine)
+    inventory = {}
+    for table_name in sorted(
+        set(inspector.get_table_names()) - {"schema_migrations"}
+    ):
+        inventory[(table_name, "checks")] = tuple(sorted([
+            (item.get("name"), _normalize_sql(item.get("sqltext")))
+            for item in inspector.get_check_constraints(table_name)
+        ], key=repr))
+        inventory[(table_name, "unique_constraints")] = tuple(sorted([
+            (
+                item.get("name"),
+                tuple(item.get("column_names") or ()),
+            )
+            for item in inspector.get_unique_constraints(table_name)
+        ], key=repr))
+        inventory[(table_name, "indexes")] = tuple(sorted([
+            (
+                item.get("name"),
+                bool(item.get("unique")),
+                tuple(item.get("column_names") or ()),
+                _normalize_sql(
+                    item.get("dialect_options", {}).get("sqlite_where")
+                ),
+            )
+            for item in inspector.get_indexes(table_name)
+        ], key=repr))
+        inventory[(table_name, "server_defaults")] = tuple(sorted([
+            (column["name"], _normalize_sql(column.get("default")))
+            for column in inspector.get_columns(table_name)
+            if column.get("default") is not None
+        ], key=repr))
+    return inventory
+
+
+def _orm_vs_physical_contract_diff(engine):
+    """Produce a lossless, categorized ORM-vs-physical diff.
+
+    No mismatch is suppressed or implicitly accepted here. Migration-only
+    triggers are inventoried independently by _sqlite_constraint_inventory;
+    a trigger is not silently treated as a physical CHECK constraint.
+    """
+    orm = _metadata_orm_contract_inventory()
+    physical = _physical_orm_contract_inventory(engine)
+    differences = []
+    for key in sorted(set(orm) | set(physical), key=repr):
+        orm_items = set(orm.get(key, ()))
+        physical_items = set(physical.get(key, ()))
+        if orm_items != physical_items:
+            differences.append({
+                "table": key[0],
+                "contract": key[1],
+                "orm_only": sorted(orm_items - physical_items, key=repr),
+                "physical_only": sorted(physical_items - orm_items, key=repr),
+                "disposition": "UNCLASSIFIED",
+            })
+    return {
+        "orm_inventory": orm,
+        "physical_inventory": physical,
+        "differences": differences,
+        "trigger_view_inventory": _sqlite_constraint_inventory(engine).get(
+            ("__database__", "triggers_views"), ()
+        ),
+    }
+
+
+def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(tmp_path):
+    """Exercise all three layers without masking expected migration deltas."""
+    engine = create_engine(
+        f"sqlite:///{tmp_path / 'task001_orm_ddl_audit.sqlite'}"
+    )
+    try:
+        assert MigrationRunner(engine).upgrade() == 22
+        audit = _orm_vs_physical_contract_diff(engine)
+
+        # The comparator must report all contract dimensions independently.
+        assert set(audit["orm_inventory"]) == set(
+            audit["physical_inventory"]
+        )
+        assert audit["trigger_view_inventory"]
+
+        # Every difference remains visible until an evidence-backed disposition
+        # is approved. This prevents a broad allowlist from swallowing drift.
+        assert all(
+            item["disposition"] == "UNCLASSIFIED"
+            for item in audit["differences"]
+        )
+
+        # ORM server defaults must be compared separately from client defaults.
+        approval_defaults = dict(
+            audit["orm_inventory"][("canonical_approvals", "server_defaults")]
+        )
+        assert "scope_json" in approval_defaults
+        assert "is_active" in approval_defaults
+    finally:
+        engine.dispose()
