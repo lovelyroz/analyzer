@@ -139,3 +139,10 @@ A policy conflict still requires explicit resolution before G-05 can close: Mast
 Required disposition: owner must explicitly choose (a) canonical-only Stage 5 with legacy rows retained but never read, or (b) the current cutoff-dependent compatibility rule for companies with no visible canonical history, and specify whether/when legacy rows may be archived or retired. No automatic migration/backfill, CorporateAction writer, dual-write, or deletion is authorized. G-05 remains OPEN pending that explicit disposition.
 
 No tests, migration, configured DB, live database, operational process, or external host were run/inspected in this update.
+
+
+## Direct FX persistence boundary — V1 scope discrepancy (2026-12-18)
+
+A current-source recheck confirms the XLSX adapter boundary in src/ingestion/fx/adapter.py and src/ingestion/service.py::ingest_fx_xlsx accepts only FREE_MARKET and EXCHANGE_CENTER. However, the lower-level public ingest_fx_rates(session, inputs) still validates against VALID_FX_RATE_TYPES, and current src/models/fx.py CheckConstraints also admit OPERATIONAL, OFFICIAL, ESTIMATED and MANUAL_OPERATOR. Existing src/tests/test_ingestion_fx.py explicitly exercises OPERATIONAL persistence and separation from FREE_MARKET.
+
+This means the front-end XLSX adapter is aligned to the owner-approved V1 two-type list, but callers that invoke the lower-level service directly can persist legacy/non-V1 rate types. The behavior may be retained for compatibility, but it is a real boundary mismatch against the V1 Feed Profile. Do not silently remove these values or rewrite historical data without an owner-approved compatibility decision. Required disposition: either enforce the V1 allowlist at the service boundary (and revise tests/schema migration as authorized), or explicitly document the additional rate types as retained legacy-only values that cannot be selected by V1 Feed Profiles. This discrepancy is part of G-06/Task 009 and Task 025; no code, ORM, migration or data was changed in this review.
