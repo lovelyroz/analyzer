@@ -2687,6 +2687,11 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
         ("trg_feed_profile_identity_no_delete",
          "CREATE TRIGGER trg_feed_profile_identity_no_delete BEFORE DELETE ON feed_profiles "
          "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_IDENTITY_IMMUTABLE'); END"),
+        ("trg_feed_profile_version_insert_guard",
+         "CREATE TRIGGER trg_feed_profile_version_insert_guard BEFORE INSERT ON feed_profile_versions "
+         "WHEN NEW.status!='DRAFT' OR NEW.approval_ref IS NOT NULL OR NEW.approved_by IS NOT NULL "
+         "OR NEW.approved_at IS NOT NULL OR NEW.retired_by IS NOT NULL OR NEW.retired_at IS NOT NULL "
+         "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_VERSION_MUST_START_DRAFT'); END"),
         ("trg_feed_profile_version_delete_guard",
          "CREATE TRIGGER trg_feed_profile_version_delete_guard BEFORE DELETE ON feed_profile_versions "
          "WHEN OLD.status!='DRAFT' BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_VERSION_IMMUTABLE'); END"),
@@ -2753,6 +2758,13 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
          "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_IMMUTABLE'); END"),
         ("trg_ingestion_run_profile_guard",
          "CREATE TRIGGER trg_ingestion_run_profile_guard BEFORE INSERT ON ingestion_runs "
+         "WHEN NEW.feed_profile_version_id IS NOT NULL AND NOT EXISTS ("
+         "SELECT 1 FROM feed_profile_versions v JOIN feed_profiles p ON p.feed_profile_id=v.feed_profile_id "
+         "WHERE v.feed_profile_version_id=NEW.feed_profile_version_id AND v.status='APPROVED' "
+         "AND ((NEW.source='OHLC' AND p.domain='MARKET') OR (NEW.source='FX' AND p.domain='FX'))) "
+         "BEGIN SELECT RAISE(ABORT,'INGESTION_FEED_PROFILE_NOT_APPROVED_OR_DOMAIN_MISMATCH'); END"),
+        ("trg_ingestion_run_profile_update_guard",
+         "CREATE TRIGGER trg_ingestion_run_profile_update_guard BEFORE UPDATE OF feed_profile_version_id, source ON ingestion_runs "
          "WHEN NEW.feed_profile_version_id IS NOT NULL AND NOT EXISTS ("
          "SELECT 1 FROM feed_profile_versions v JOIN feed_profiles p ON p.feed_profile_id=v.feed_profile_id "
          "WHERE v.feed_profile_version_id=NEW.feed_profile_version_id AND v.status='APPROVED' "
