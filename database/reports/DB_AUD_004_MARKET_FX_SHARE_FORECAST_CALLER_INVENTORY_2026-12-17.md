@@ -245,3 +245,75 @@ Until a separate revision-storage design is approved:
 5. Approve the revision persistence/current-version strategy and downstream reader semantics before any changed-payload correction is enabled.
 
 **Disposition:** the persistence choice is a source-grounded recommendation, not an owner decision. Existing no-overwrite behavior remains the only safe executable policy. No ORM, schema, migration, code, tests, database, or data changed. G-06 and Tasks 009/025 remain PARTIAL.
+
+
+## Feed Profile target schema and migration contract (design only, 2026-12-18)
+
+### Design basis and constraints
+
+The current migration runner has clean-install migrations 1–22 and a separate historical-v9 continuation 10–23. The runner explicitly imports model modules and excludes the template catalog from baseline metadata creation; migration 13 creates the persistent template catalog. Therefore a Feed Profile schema must be introduced as a forward-only migration in both migration lineages, not by editing baseline or historical migrations. Proposed next slots are clean lineage 23 and legacy-v9 lineage 24 only if no intervening migration is merged; confirm at implementation time.
+
+### Proposed normalized schema
+
+**A. feed_profiles — stable logical identity**
+- feed_profile_id VARCHAR(200) PRIMARY KEY: immutable opaque profile identity.
+- domain VARCHAR(20) NOT NULL: CHECK in (MARKET_DAILY, FX_RATE).
+- profile_key VARCHAR(120) NOT NULL: stable key, unique with domain.
+- scope_key VARCHAR(300) NOT NULL: stable scope identity; non-empty. Market examples identify company/ticker/market scope; FX examples identify rate type/source identity/pair scope. Resolver compares it with typed version configuration.
+- created_at DATETIME NOT NULL, created_by VARCHAR(200) NOT NULL.
+- UNIQUE (domain, profile_key); CHECK non-empty profile/scope/creator.
+- Parent identity/domain/scope are immutable after the first version is created. A change of domain or owning entity creates a new logical profile, not a revision of the old one.
+
+**B. feed_profile_versions — immutable version/lifecycle**
+- feed_profile_version_id INTEGER PRIMARY KEY.
+- feed_profile_id VARCHAR(200) NOT NULL REFERENCES feed_profiles ON DELETE RESTRICT.
+- version_number INTEGER NOT NULL CHECK > 0; version_label VARCHAR(100) NOT NULL.
+- status VARCHAR(10) NOT NULL CHECK IN (DRAFT, APPROVED, RETIRED).
+- config_schema_version INTEGER NOT NULL CHECK > 0.
+- config_sha256 CHAR(64) NOT NULL, validated as exactly 64 hexadecimal characters. Digest is computed from deterministic canonical serialization of parent scope plus all typed configuration fields; never accept digest from UI.
+- created_at, created_by; approved_at, approved_by, approval_ref REFERENCES canonical_approvals(approval_ref); retired_at, retired_by; nullable supersedes_version_id.
+- UNIQUE (feed_profile_id, version_number), UNIQUE (feed_profile_id, version_label), UNIQUE (feed_profile_version_id, feed_profile_id), and UNIQUE (feed_profile_id, supersedes_version_id).
+- Composite self-FK (supersedes_version_id, feed_profile_id) → (feed_profile_version_id, feed_profile_id) so a successor cannot point across profiles. Enforce one successor per predecessor and no self-reference.
+- Partial unique index on feed_profile_id WHERE status='APPROVED' to allow at most one approved version per logical profile.
+- Lifecycle CHECK mirrors the template catalog: DRAFT has no approval/retirement fields; APPROVED requires approval timestamp, non-empty approver and approval_ref and no retirement fields; RETIRED requires retirement timestamp/actor and retains either a never-approved draft history or its prior approval evidence.
+- Approved configuration and identity fields are immutable. Changes create a new DRAFT version with explicit supersession; retirement does not rewrite prior ingestion evidence.
+
+**C. Typed domain configuration — one subtype per version**
+- feed_profile_market_config: feed_profile_version_id PRIMARY KEY/FK, company_id REFERENCES companies ON DELETE RESTRICT, ticker VARCHAR(100) NOT NULL, market_identity VARCHAR(100) NOT NULL (or an explicitly approved nullable policy), calendar_policy, field_contract_version, field_contract_json, unit_contract_version, unit_contract_json. Enforce non-empty ticker/market and valid Jalali policy. File ticker must equal profile ticker; company identity is taken from profile, never resolved from untrusted file ticker.
+- feed_profile_fx_config: feed_profile_version_id PRIMARY KEY/FK, rate_type CHECK IN (FREE_MARKET, EXCHANGE_CENTER), currency_from='USD', currency_to='IRR', quote_side='SELL', source_unit, canonical_multiplier, jalali_date_policy, source_identity. CHECK exact pairs: FREE_MARKET + TOMAN_PER_USD + multiplier 10; EXCHANGE_CENTER + RIAL_PER_USD + multiplier 1. No generic OPERATIONAL/OFFICIAL/ESTIMATED/MANUAL_OPERATOR values are admitted by this V1 subtype.
+- SQLite cannot express “exactly one matching child subtype exists” with a parent-table CHECK. Enforce domain↔subtype matching on subtype insert/update and require exactly one subtype before status transitions to APPROVED using migration-owned triggers plus resolver validation. Reject unknown or multiple subtype configurations. Child configuration becomes immutable when parent version is APPROVED.
+- JSON is restricted to Market field/unit contract payloads, with schema version and deterministic canonicalization; core scope, ticker, company, FX type, pair, side, unit and multiplier remain typed relational columns.
+
+**D. Ingestion audit binding**
+- Add nullable ingestion_runs.feed_profile_version_id INTEGER REFERENCES feed_profile_versions(feed_profile_version_id) ON DELETE RESTRICT.
+- Historical rows remain NULL; do not fabricate profile assignments.
+- Every newly admitted V1 Market/FX run must carry exact APPROVED version ID resolved server-side. Service validates profile domain/version before canonical writes. The run FK preserves exact historical definition; immutable digest preserves configuration identity. Do not copy profile identity into source.
+- Keep column nullable for legacy/CODAL/other existing ingestion paths. New V1 admission's non-null requirement is enforced at facade/service boundary; if a DB-level discriminator is later required, introduce explicit ingestion channel/source-kind contract rather than infer it from free text.
+
+### Migration sequence and compatibility
+
+1. Add model definitions and explicit imports in migration runner; include all four catalog/config tables in baseline-exclusion set so clean installs create them only at forward migration.
+2. Add forward migration to create parent, version, subtype tables, unique/partial indexes, FKs, and SQLite triggers. Mirror logical migration in both clean and historical-v9 migration lists; do not edit prior migration definitions.
+3. Add nullable ingestion_runs.feed_profile_version_id FK. Because SQLite ALTER TABLE/FK behavior and existing trigger/view dependencies must be verified, select exact add-column versus transactional table-rebuild strategy only after disposable clean-v22 and historical-v9-v23 rehearsals. Do not assume DDL is safe without rehearsal.
+4. Preflight table-name collisions, existing ingestion_runs shape, FK enforcement, duplicate profile/version identities, and trigger/index name collisions. No profile rows are seeded by migration.
+5. Add repository/resolver and admission facades only after schema parity, lifecycle triggers, immutable config guards, and owner-approved profile definitions are ready.
+6. Do not backfill historical ingestion runs with guessed profiles. They remain explicitly unbound.
+7. Rollback is not a data-destructive downgrade: forward-only schema policy; disable profile activation and retain audit/catalog rows. Any physical drop requires separate approved backup/restore and dependency analysis.
+
+### Required migration and runtime acceptance
+
+- Clean install and historical-v9 upgrade produce ORM/DDL parity; no prior migration hash/content changes.
+- FK integrity, same-profile supersession, one-successor rule, one-approved-version partial unique index, lifecycle CHECKs and immutable approved config are enforced.
+- Domain/subtype mismatch and missing subtype cannot be approved; resolver fails closed on malformed histories.
+- Profile ID/version/config digest are stable and each V1 IngestionRun points to exact approved version.
+- Existing historical IngestionRun rows remain NULL and existing non-V1 ingestion remains compatible.
+- FX V1 subtype rejects four generic-only rate types; generic ingest_fx_rates retains all six current values.
+- Market ticker/company mismatch and FX unit/multiplier mismatch reject entire batch before canonical persistence.
+- Migration rehearsal includes schema_migrations prefix validation, PRAGMA foreign_key_check, trigger/view inventory, ORM metadata comparator and both clean/historical fixtures.
+- Owner-run evidence and approval references are required before any profile can be marked APPROVED.
+
+### Open design approvals
+
+Owner must approve logical profile key/scope semantics, required market_identity policy, exact field/unit JSON schema and canonicalization, approval authority/actor identity, and whether source_identity is a controlled catalog FK or immutable external label. The schema above is a technical proposal; it does not authorize implementation, DDL, migration execution, seeding or profile activation.
+
+**Disposition:** target schema and forward migration contract documented only. No ORM/code/migration/database/test/data changed. G-06 and Tasks 009/025 remain PARTIAL.
