@@ -5,6 +5,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from src.core.database import Base
+from src.authentication import authenticate, create_initial_admin
+from src.models.application_session import ApplicationSession
+from src.models.application_user import ApplicationUser
 from src.ingestion.approval_catalog import canonical_scope_json
 from src.ingestion.feed_profile_repository import approve_version, create_draft_version, create_profile
 from src.ingestion.fx.ingestion import ingest_fx_xlsx_for_profile
@@ -20,6 +23,14 @@ def session():
     Base.metadata.create_all(engine)
     factory = sessionmaker(bind=engine)
     with factory() as db:
+        create_initial_admin(
+            db, username="feed.admin", display_name="Feed Admin",
+            password="feed-profile-test-password",
+        )
+        db.commit()
+        db.info["principal"] = authenticate(
+            db, username="feed.admin", password="feed-profile-test-password",
+        )
         yield db
     engine.dispose()
 
@@ -27,7 +38,7 @@ def session():
 def _fx_profile(session, rate_type):
     profile = create_profile(
         session, domain="FX", profile_key=f"fx.usd.{rate_type.lower()}",
-        created_by="operator",
+        actor=session.info["principal"],
     )
     config = {
         "source_identity": "USD_DAILY_XLSX",
@@ -42,7 +53,7 @@ def _fx_profile(session, rate_type):
     }
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=config, created_by="operator",
+        config=config, actor=session.info["principal"],
     )
     scope = {
         "config_sha256": version.config_sha256,
@@ -60,7 +71,7 @@ def _fx_profile(session, rate_type):
     session.flush()
     approve_version(
         session, feed_profile_version_id=version.feed_profile_version_id,
-        approval_ref="fx-approved-" + rate_type.lower(), approved_by="approver",
+        approval_ref="fx-approved-" + rate_type.lower(), actor=session.info["principal"],
     )
     session.commit()
     return profile, version
