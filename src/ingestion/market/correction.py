@@ -12,7 +12,7 @@ from src.models.market import MarketDaily, MarketDailyCorrection
 
 _NUMERIC_FIELDS = {
     "open_price", "high_price", "low_price", "close_price",
-    "adjusted_close", "value", "volume", "trade_count",
+    "adjusted_close", "value",
 }
 _TEXT_FIELDS = {
     "source_jalali_date", "source_ticker", "source_name", "source",
