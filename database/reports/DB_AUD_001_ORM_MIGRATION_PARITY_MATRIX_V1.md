@@ -403,3 +403,36 @@ A normalized comparator should produce three separate inventories rather than on
 Every difference must be classified as either (a) unintended mismatch, (b) intentional migration-owned enforcement, (c) client-side-only default, or (d) unresolved. G07-D01 through D05 are the currently evidenced categories, not an exhaustive table-by-table diff. The repository has not yet supplied a normalized all-table result or a reviewed complete allowlist. In particular, P-A01's migration-2 FK omission and P-A06's nullable CHECK/preflight candidate remain separately tracked; this section does not close either finding.
 
 **Disposition:** G-07 remains PARTIAL. The source audit narrows the expected comparison contract and prevents the existing lineage-equality test from being overstated. The source audit does not claim a test rerun.
+
+
+## Current-source reconciliation — 2026-12-18 (G-07 follow-up)
+
+**Evidence boundary:** static inspection of the current `master` model declarations and migration registry only. No tests, migrations, SQLite PRAGMA, or operational database were executed or inspected in this step.
+
+### Corrections to prior discrepancy statements
+
+- **P-A03 is resolved in current ORM source.** `CanonicalApproval.scope_json` now declares both the client-side default and `server_default=text("'{}'")`; `is_active` declares both the client-side default and `server_default=text("1")`. The earlier statement that neither field declares a server default is stale and must not be used as a current finding. The raw migration defaults for these two fields are now aligned at the declared server-default level. Historical migration snapshots remain immutable; this is a current-source reconciliation, not proof about any installed database.
+- The current clean migration registry ends at **22** (`manual_share_observation_audit`). The historical-v9 continuation ends at **23** (`manual_share_observation_audit_after_legacy_v9`). Earlier matrix sections referring to clean v19 / historical-v9 v20 describe an older source revision and are superseded for current work.
+- The prior report's opening summary and consolidated table should be read with this dated correction: P-A03 is no longer an open ORM-vs-server-default discrepancy in current source.
+
+### Current G-07 comparison layers
+
+| Layer | What is compared | Current evidence / disposition |
+|---|---|---|
+| ORM declared structure | Tables, columns, PKs, FKs | Existing parity test covers table/column/PK/FK shape against clean-v22 and historical-v9-v23 fixtures; owner previously reported the focused suite passing. |
+| ORM declared CHECK / UNIQUE / INDEX | Model `CheckConstraint`, `UniqueConstraint`, and `Index` declarations versus physical SQLite objects | Not yet covered by a complete normalized ORM-to-physical assertion. Existing test inventories physical objects across the two migration lineages only. |
+| Physical migration-only enforcement | Triggers, partial indexes, raw migration defaults, and rebuild-created objects | Must remain a separate inventory. A trigger may intentionally enforce an ORM invariant without reproducing a table CHECK; do not treat it as identical DDL shape. |
+| Defaults | Client-side `default` versus database `server_default` and migration-added SQL defaults | Must be compared as separate categories. Current CanonicalApproval server defaults are aligned in ORM source; Python-side defaults such as timestamp callables are not server defaults. |
+
+### Confirmed distinctions to carry into the comparator
+
+1. **MarketDaily / FXRate Jalali invariants:** ORM CHECK declarations and migration-created trigger enforcement are different physical mechanisms. Report both the absent physical CHECK and the corresponding trigger family; do not collapse them into a blanket “equivalent” result.
+2. **CanonicalShareObservation audit fields:** ORM columns remain nullable to preserve historical rows; migration 22 / 23 adds a database INSERT trigger requiring nonblank `recorded_by` and `change_reason` for new writes. This is intentionally a trigger-enforced write policy, not a NOT NULL column contract.
+3. **IndustryCatalogSeedHistory:** append-only / seed-version mutation policy is migration-trigger-owned. Its ORM CHECK declarations cover positive version and hash length, but do not express the full mutation policy.
+4. **CanonicalApproval defaults:** current ORM server defaults for `scope_json` and `is_active` remove the earlier P-A03 source-level mismatch. Preserve client and server defaults as distinct comparator fields.
+5. **Migration 2 FK retrofit:** P-A01 remains a separately documented legacy-lineage issue. The current clean registry includes migration 20 to retrofit the three FKs; historical-v9 continuation includes the corresponding migration 21. The earlier pre-v2 legacy shape acceptance fixture remains necessary to prove the old path is handled correctly.
+6. **Template scope nullable CHECK:** P-A06 remains a separate SQL three-valued-logic / preflight question; do not mark it resolved merely because clean and historical migration inventories match.
+
+### G-07 disposition
+
+G-07 remains **PARTIAL**. The next implementation increment is a normalized comparator that emits three independent result sets—(a) ORM-declared constraints/indexes/defaults, (b) physical SQLite objects for each supported lineage, and (c) explicit trigger-enforced policies—with discrepancy IDs attached to each delta. It must not use a broad allowlist that suppresses unclassified differences. The comparator itself still requires owner-run verification on disposable metadata, clean-v22, and historical-v9-v23 fixtures before G-07 can advance.
