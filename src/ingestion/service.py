@@ -307,11 +307,15 @@ def ingest_fx_rates(
     _prevalidation_errors: Sequence[str] = (),
     _records_found: Optional[int] = None,
     _parser_duplicate_count: int = 0,
+    _feed_profile_version_id: int | None = None,
 ) -> FxIngestionResult:
     """Validate and persist a whole FX batch atomically; never overwrite."""
     items = list(rates)
     found = len(items) if _records_found is None else _records_found
-    run_id, can_continue = create_started_run(session, "FX", found)
+    run_id, can_continue = create_started_run(
+        session, "FX", found,
+        feed_profile_version_id=_feed_profile_version_id,
+    )
     if not can_continue:
         return FxIngestionResult(run_id, found, 0, 0, found, "FAILED", 0, 0)
 
