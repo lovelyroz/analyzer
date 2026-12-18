@@ -68,6 +68,10 @@ def test_company_registration_ui_commit_persists_company_binding_and_fiscal_cale
     ui.national_id_var = Value("")
     ui.industry_var = Value("Bank (BANK)")
     ui.month_var = Value(company_registration.JALALI_MONTH_NAMES[0])
+    ui.initial_shares_var = Value("1,250,000")
+    ui.share_effective_date_var = Value("1404/01/01")
+    ui.software_start_date_var = Value("1404/01/01")
+    ui.recorded_by_var = Value("test-operator")
     ui.window = Window()
     ui.on_registered = None
 
@@ -89,6 +93,15 @@ def test_company_registration_ui_commit_persists_company_binding_and_fiscal_cale
         calendar = verification.get(CanonicalCompanyFiscalCalendar, company.company_id)
         assert calendar is not None
         assert calendar.fiscal_year_start_month == 1
+        from src.models.canonical_share import CanonicalShareObservation, CompanySoftwareLifecycle
+        baseline = verification.scalar(select(CanonicalShareObservation).where(
+            CanonicalShareObservation.company_id == company.company_id,
+        ))
+        assert baseline.shares_outstanding == 1250000
+        assert (baseline.effective_jalali_year, baseline.effective_jalali_month,
+                baseline.effective_jalali_day) == (1404, 1, 1)
+        lifecycle = verification.get(CompanySoftwareLifecycle, company.company_id)
+        assert lifecycle.software_use_start_jalali_year == 1404
     engine.dispose()
 
 
