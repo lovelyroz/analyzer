@@ -370,3 +370,36 @@ This addendum supersedes earlier dated statements in this matrix where current s
 - G-05 is narrowed to legacy data disposition/retention and unverified external consumer policy. G-06 still needs real Market/FX feed profile and source revision/availability evidence. G-08 still needs owner confirmation of external/dynamic/deployed callers. Task 001 remains PARTIAL; W2 remains OPEN.
 
 No new tests were run by the implementer. All test counts above are owner-reported; no operational database, migration, SQL or data mutation was performed.
+
+
+## G-07 normalized ORM ↔ physical DDL comparison — source audit update (2026-12-18)
+
+**Evidence boundary:** Static review of current Base.metadata model declarations, src/migrations/runner.py, and src/tests/test_task001_compiled_metadata_parity.py. No test, migration, SQLite fixture, PRAGMA, or operational database was executed during this review.
+
+### What the current parity test proves — and does not prove
+
+The current test module proves (1) table/column inventory, primary-key shape and foreign-key shape against compiled metadata for clean v22 and historical-v9 v23 fixtures; and (2) equality of the two migration lineages' physical SQLite inventory after excluding the two documented historical-v9 raw_financial_facts columns. Its physical inventory includes column type/nullability/default, CHECK, UNIQUE, explicit/partial indexes, PK/FK, triggers and views.
+
+It does **not** compare that physical inventory to the ORM's declared CHECK/UNIQUE/index/server-default declarations. The test's own _sqlite_constraint_inventory docstring explicitly limits the comparison to clean-versus-historical lineage parity. Therefore, the 4-pass owner result is not evidence that G-07's normalized ORM-to-DDL comparison is complete.
+
+### Confirmed source-level difference classes for the normalized comparison
+
+| ID | ORM declaration | Migration / physical-schema source | Required disposition |
+|---|---|---|---|
+| G07-D01 | MarketDaily and FXRate declare Jalali month/day and all-or-none tuple CheckConstraints. | ALTER-added Jalali columns are not retrofitted with those CHECK clauses in the Market/FX migration path. Migration-owned INSERT/UPDATE triggers enforce tuple completeness and later date validity; partial unique indexes enforce natural keys. | Preserve as an explicit CHECK-vs-trigger difference. A comparator must not equate object shape; acceptance must compare effective rejection behavior and separately report the physical DDL difference. |
+| G07-D02 | CanonicalApproval.scope_json and is_active have SQLAlchemy client-side defaults but no ORM server_default. | Migration DDL supplies DEFAULT '{}' for scope_json and DEFAULT 1 for is_active. | Confirmed server-default metadata mismatch. Decide whether to add matching server_default declarations or formally retain migration-only defaults; do not silently allowlist without owner/architecture disposition. |
+| G07-D03 | CanonicalShareObservation.recorded_by and change_reason are nullable ORM columns to preserve legacy rows; no ORM declaration can express the new-insert audit requirement by itself. | Migration 22 / historical-v9 23 adds a SQLite BEFORE INSERT trigger requiring nonblank, bounded audit fields. | Intentional migration-owned enforcement. Keep nullable model fields for legacy compatibility, but include trigger requirement in the effective-contract comparison and test evidence. |
+| G07-D04 | IndustryCatalogSeedHistory ORM declares PK/CHECK shape, not append-only or monotonic mutation semantics. | Migration 21 / historical-v9 22 creates UPDATE/DELETE immutability and monotonic INSERT triggers. | Intentional migration-owned behavior; document as trigger-only contract, not ORM parity. |
+| G07-D05 | Several models use SQLAlchemy default= (for example ingestion counters, Company.status, mapping defaults and timestamps) rather than server_default=. | A metadata-created SQLite table does not necessarily encode a client-side Python default as a physical column default; migration-created DDL may also add defaults explicitly. | Comparator must classify client defaults separately from server defaults. The presence/absence of a physical DEFAULT must be compared only against server_default, while Python-side defaults are a separate application contract. |
+
+### Safe next implementation boundary
+
+A normalized comparator should produce three separate inventories rather than one boolean equality assertion:
+
+1. **ORM physical declarations:** columns, nullability, PK/FK, CHECK, UNIQUE, indexes/partial predicates, and server defaults compiled from Base.metadata.
+2. **Physical SQLite declarations:** the corresponding inspector/sqlite_master inventory from disposable clean-v22 and historical-v9-v23 fixtures.
+3. **Application/migration enforcement:** triggers and other migration-owned behavior, with explicit identifiers and expected effects.
+
+Every difference must be classified as either (a) unintended mismatch, (b) intentional migration-owned enforcement, (c) client-side-only default, or (d) unresolved. G07-D01 through D05 are the currently evidenced categories, not an exhaustive table-by-table diff. The repository has not yet supplied a normalized all-table result or a reviewed complete allowlist. In particular, P-A01's migration-2 FK omission and P-A06's nullable CHECK/preflight candidate remain separately tracked; this section does not close either finding.
+
+**Disposition:** G-07 remains PARTIAL. The source audit narrows the expected comparison contract and prevents the existing lineage-equality test from being overstated. The source audit does not claim a test rerun.
