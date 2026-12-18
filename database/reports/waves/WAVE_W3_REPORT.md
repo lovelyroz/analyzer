@@ -210,3 +210,8 @@ The 582-test run is regression evidence only. It does not establish installed-sc
 ## Status correction — 2026-12-17
 
 A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.
+
+
+## Owner clarification — manual shares and calendar (2026-12-18)
+
+Owner confirms changed share counts and history are managed manually by the user. A future Excel report may read shares; no deployed external consumer is confirmed. No fiscal-calendar changes are in scope; do not request a calendar-change policy. Source review identifies src/ui/share_history.py → record_share_observation in src/ingestion/share_history.py → CanonicalShareObservation. The service appends observations and explicitly supersedes corrections; UI owns commit. Canonical readers are separate from legacy ShareCountHistory. This is not evidence of actual historical rows, deployed consumers, or a CorporateAction writer. No automatic writer is authorized. Other installed/source evidence and formal acceptance authority remain unresolved; W3 remains OPEN and member tasks PARTIAL.
