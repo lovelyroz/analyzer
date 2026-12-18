@@ -32,7 +32,7 @@ def db(tmp_path):
 def market_csv(tmp_path, rows):
     path = tmp_path / "market.csv"
     path.write_text("J-Date,Ticker,Close,Volume,No,Value,Open,High,Low,Final\n" +
-                    "".join(",".join(map(str, row)) + ",bad,bad,bad,bad\n" for row in rows),
+                    "".join(",".join(map(str, row)) + ",10,30,5,999\n" for row in rows),
                     encoding="utf-8")
     return path
 
@@ -54,7 +54,11 @@ def test_market_valid_multirow_batch_and_independent_value(db, tmp_path):
         assert (result.status, result.records_inserted, result.records_duplicated) == ("COMPLETED", 2, 0)
         rows = session.query(MarketDaily).order_by(MarketDaily.jalali_day).all()
         assert [r.value for r in rows] == [Decimal("1000.00"), Decimal("1234.00")]
-        assert all(r.open_price is r.high_price is r.low_price is r.adjusted_close is None for r in rows)
+        assert all(
+            (r.open_price, r.high_price, r.low_price) ==
+            (Decimal("10.00"), Decimal("30.00"), Decimal("5.00"))
+            and r.adjusted_close is None for r in rows
+        )
 
 
 def test_market_invalid_row_rejects_whole_batch(db, tmp_path):
@@ -83,17 +87,23 @@ def test_market_ticker_codal_symbol_conflict_rejects_batch(db, tmp_path):
         assert "ROW_1_TICKER_IDENTITY_CONFLICT" in audit.error_log
 
 
-def test_market_inbatch_identical_duplicate_and_existing_replay_are_unchanged(db, tmp_path):
+def test_market_duplicate_keys_and_existing_replays_are_rejected(db, tmp_path):
     _, factory = db
     path = market_csv(tmp_path, [market_row(1), market_row(1)])
     with factory() as session:
-        first = ingest_ohlc_csv(session, path)
+        duplicate_batch = ingest_ohlc_csv(session, path)
+        assert duplicate_batch.status == "FAILED"
+        assert duplicate_batch.records_inserted == 0
+        assert duplicate_batch.records_duplicated == 0
+        assert session.query(MarketDaily).count() == 0
+    with factory() as session:
+        first = ingest_ohlc_csv(session, market_csv(tmp_path, [market_row(1)]))
         assert first.status == "COMPLETED" and first.records_inserted == 1
-        assert first.records_duplicated == 1
     with factory() as session:
         replay = ingest_ohlc_csv(session, market_csv(tmp_path, [market_row(1)]))
-        assert replay.status == "COMPLETED" and replay.records_inserted == 0
-        assert replay.records_duplicated == 1
+        assert replay.status == "FAILED" and replay.records_inserted == 0
+        assert replay.records_duplicated == 0
+        assert replay.records_invalid == 1
         assert session.query(MarketDaily).count() == 1
 
 
@@ -231,5 +241,7 @@ def test_two_independent_sessions_observe_replay_and_conflict(db, tmp_path):
         assert ingest_ohlc_csv(market_session_one, market_path).records_inserted == 1
     with factory() as market_session_two:
         replay = ingest_ohlc_csv(market_session_two, market_path)
-        assert replay.records_duplicated == 1 and replay.records_inserted == 0
+        assert replay.status == "FAILED"
+        assert replay.records_duplicated == 0 and replay.records_inserted == 0
+        assert replay.records_invalid == 1
 
