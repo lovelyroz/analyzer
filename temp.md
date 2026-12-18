@@ -4,8 +4,8 @@ F
 ====================================================== FAILURES =======================================================
 ___________________________ test_orm_vs_physical_contract_comparator_keeps_deltas_explicit ____________________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-254/test_orm_vs_physical_contract_0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002125F746660>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-255/test_orm_vs_physical_contract_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001FEC0C04B00>
 
     def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
         tmp_path, monkeypatch
@@ -51,4 +51,4 @@ E               assert not [{'table': 'report_versions', 'contract': 'indexes', 
 src\tests\test_task001_compiled_metadata_parity.py:443: AssertionError
 =============================================== short test summary info ===============================================
 FAILED src/tests/test_task001_compiled_metadata_parity.py::test_orm_vs_physical_contract_comparator_keeps_deltas_explicit - AssertionError: clean: unresolved ORM/physical contract deltas: [{'table': 'report_versions', 'contract': 'indexes'...
-1 failed, 4 passed in 2.48s
+1 failed, 4 passed in 2.24s
