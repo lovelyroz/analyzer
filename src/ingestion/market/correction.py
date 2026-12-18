@@ -14,10 +14,11 @@ _NUMERIC_FIELDS = {
     "open_price", "high_price", "low_price", "close_price",
     "adjusted_close", "value",
 }
+_INTEGER_FIELDS = {"volume", "trade_count"}
 _TEXT_FIELDS = {
     "source_jalali_date", "source_ticker", "source_name", "source",
 }
-_ALLOWED_FIELDS = _NUMERIC_FIELDS | _TEXT_FIELDS
+_ALLOWED_FIELDS = _NUMERIC_FIELDS | _INTEGER_FIELDS | _TEXT_FIELDS
 
 
 def _payload_expression(alias: str) -> str:
@@ -87,7 +88,7 @@ def correct_market_daily(
                 integer_digits = max(0, len(normalized.as_tuple().digits) + normalized.as_tuple().exponent)
                 if fractional_digits > scale or integer_digits > max_integer_digits:
                     raise ValueError("MARKET_CORRECTION_NUMERIC_PRECISION_EXCEEDED")
-        elif name in {"volume", "trade_count"}:
+        elif name in _INTEGER_FIELDS:
             if type(value) is not int or not 0 <= value <= 2_147_483_647:
                 raise ValueError("MARKET_CORRECTION_INVALID_INTEGER_VALUE")
         elif value is not None:
