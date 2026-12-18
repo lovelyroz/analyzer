@@ -8411,3 +8411,10 @@ A current-source recheck of `src/migrations/runner.py` after the Feed Profile, M
 The earlier owner-run normalized ORM-to-physical comparator result (5 passed, empty `ORM_DDL_AUDIT` difference arrays) was produced against clean-v22 / historical-v9-v23 fixtures. It remains valid historical evidence for those endpoints but is not evidence that the newly extended v26/v27 schemas pass. A focused owner rerun against the current fixtures, with review of both emitted audit summaries, is required before the comparator gate can be treated as current.
 
 Task001 remains PARTIAL and W2 remains OPEN. This update is static source/documentation reconciliation only; no tests, migrations, PRAGMAs, operational database access or data mutation were performed.
+
+
+### §9.297 — Task 001 current clean-v26 / historical-v9-v27 comparator verification — 2026-12-18
+
+The owner supplied the current focused comparator output in `temp.md`: `python -m pytest -s src/tests/test_task001_compiled_metadata_parity.py -q` — **5 passed in 2.72s**. Both current disposable lineage audit summaries report empty normalized ORM-to-physical `differences` arrays. Each lineage separately inventories 121 triggers and zero views; the normalized trigger/view policy inventories are exactly equal across clean v26 and historical-v9 v27, including object names, target tables and SQL definitions.
+
+This closes the focused current-endpoint comparator execution gate. It does not close G-07 or Task 001 as a whole. Remaining items include migration-policy dispositions (including P-A01/P-A06), legacy share-data disposition, external/deployed caller and live-connection scope, Feed Profile/source revision evidence, and authoritative Task Outcome/AC reconciliation. The tested local Git SHA was not supplied, so no commit-level attribution is inferred. This is owner-run disposable-fixture evidence only; no operational database was accessed or migrated by the assistant.
