@@ -2273,3 +2273,16 @@ Final cleanup: removed an unused typing import from catalog_mapping.py. Commit: 
 - **Commits:** `6695be1b320782682d1b1b0460b33ef956729630`; `dfa32972ec6e9327a6dce800ab701b63a29cc9dd`; `21ef5e8a76281aa18f782d3facf954fd142a874d`.
 - **Verification:** No tests run by assistant. Owner-run tests pending. No schema migration, operational DB access, production-data change, or Writer invocation.
 - **Baseline promotion:** Not proposed.
+
+
+## DB-WL-165 — Explicitly confirmed atomic Excel report persistence (2026-12-19)
+
+- **Task:** Desktop Excel report intake; final writer integration.
+- **Outcome:** The per-coordinate mapping window now keeps the final confirmation control disabled until the real adapter and live approval gate produce a `CANONICAL_PLAN_READY` plan. Changing a mapped selection invalidates the plan and disables confirmation. A distinct operator confirmation dialog precedes the call to `ingest_excel_source`.
+- **Write boundary:** The existing writer re-reads and rematches the workbook, repeats admission and approval validation, rechecks company readiness, and owns the durable ingestion audit plus atomic REPORT_VERSION transaction. The reviewed SHA-256 is passed as a required expected-source fingerprint. UI code performs no direct SQL writes.
+- **Success/failure UX:** Success shows ingestion ID, canonical version ID, inserted count and identical-duplicate count. Writer errors are surfaced as stable error codes.
+- **Fail-closed limitations:** UI support for approved zero-fallback, OTHER_ metric approvals and dimensions remains outstanding; all mapped coordinates currently share the explicitly entered report period. Admission/writer rejection remains authoritative; no values are inferred.
+- **Files:** `src/ui/report_import.py`; `src/tests/test_report_import_ui.py`.
+- **Commits:** code `ab08f723d9c3856935c4fba355fb385ca8fb4a44`; tests `1bb44d6aa6991c9761c77c153878608b53f563b3`.
+- **Verification:** Assistant did not run tests or access the operational DB. Owner should run the focused suite and verify one sanitized report end-to-end before treating the workflow as operational.
+- **Schema/migration/data:** No migration, operational DB access, or data mutation. Task status and dashboard percentages are unchanged.
