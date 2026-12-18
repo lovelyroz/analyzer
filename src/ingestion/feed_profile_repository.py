@@ -105,16 +105,22 @@ def _scope(profile: FeedProfile, version: FeedProfileVersion) -> dict[str, str]:
 
 
 def create_profile(
-    session: Session, *, domain: str, profile_key: str, created_by: str
+    session: Session, *, domain: str, profile_key: str, created_by: str,
+    company_id: int | None = None,
 ) -> FeedProfile:
     if domain not in {"MARKET", "FX"}:
         raise FeedProfileRepositoryError("FEED_PROFILE_DOMAIN_UNSUPPORTED")
+    if domain == "MARKET" and (type(company_id) is not int or company_id <= 0):
+        raise FeedProfileRepositoryError("FEED_PROFILE_MARKET_COMPANY_REQUIRED")
+    if domain == "FX" and company_id is not None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_FX_COMPANY_FORBIDDEN")
     try:
         profile_key = validate_profile_key(profile_key)
     except FeedProfileContractError as exc:
         raise FeedProfileRepositoryError(exc.code) from None
     profile = FeedProfile(
-        domain=domain, profile_key=profile_key, created_by=_actor(created_by, "FEED_PROFILE_ACTOR_INVALID")
+        domain=domain, profile_key=profile_key, company_id=company_id,
+        created_by=_actor(created_by, "FEED_PROFILE_ACTOR_INVALID")
     )
     session.add(profile)
     session.flush()
@@ -133,6 +139,8 @@ def create_draft_version(
     if profile is None:
         raise FeedProfileRepositoryError("FEED_PROFILE_NOT_FOUND")
     normalized = _validated_config(profile.domain, config)
+    if profile.domain == "MARKET" and normalized["company_id"] != profile.company_id:
+        raise FeedProfileRepositoryError("FEED_PROFILE_COMPANY_SCOPE_MISMATCH")
     actor = _actor(created_by, "FEED_PROFILE_ACTOR_INVALID")
 
     if supersedes_version_id is not None:
@@ -304,6 +312,8 @@ def resolve_profile(
     try:
         config = _validated_config(domain, json.loads(subtype.config_json))
         _assert_typed_config(domain, subtype, config)
+        if domain == "MARKET" and config["company_id"] != profile.company_id:
+            raise FeedProfileRepositoryError("FEED_PROFILE_COMPANY_SCOPE_MISMATCH")
         validate_config_digest(config, version.config_sha256)
         if canonical_config_json(config) != subtype.config_json:
             raise FeedProfileRepositoryError("FEED_PROFILE_CONFIG_NOT_CANONICAL")
