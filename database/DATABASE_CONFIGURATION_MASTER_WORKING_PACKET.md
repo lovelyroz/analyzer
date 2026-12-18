@@ -8603,3 +8603,17 @@ When admission and the live approval gate succeed, the UI renders a deterministi
 Files: `src/ui/report_import.py`, `src/tests/test_report_import_ui.py`.
 Commits: `6695be1b320782682d1b1b0460b33ef956729630`, `dfa32972ec6e9327a6dce800ab701b63a29cc9dd`, `21ef5e8a76281aa18f782d3facf954fd142a874d`.
 No tests were run by the implementer. No schema migration, operational DB access, data mutation, or writer invocation occurred. Owner-run focused UI and Excel integration tests are pending. Task status and progress percentages are unchanged.
+
+
+### §9.313 — Explicit confirmation and transactional persistence for Excel report intake (2026-12-19)
+
+Connected the successful per-coordinate catalog-mapping/admission stage to the existing `ingest_excel_source` transactional writer. A separate **«تأیید نهایی و ثبت اتمیک گزارش»** control remains disabled until all displayed coordinates have complete explicit mappings and the real adapter returns `CANONICAL_PLAN_READY` after the concrete approval gate. Any change to a mapping invalidates that admitted state and disables confirmation again.
+
+The final action requires a distinct operator confirmation dialog identifying the report version and reviewed source SHA-256. It calls the existing writer—not a UI-side SQL insert—which re-reads the workbook, re-resolves the approved template, repeats admission and live approval checks, enforces company readiness at the write boundary, and writes one report version in the writer-owned transaction. The original SHA-256 is passed as a mandatory expected-source fingerprint, so a changed file is rejected. The writer retains its durable ingestion audit lifecycle and all-or-nothing canonical fact persistence. On success, the UI displays ingestion/version IDs and inserted/duplicate counts; on failure, it displays a stable error code.
+
+This enables actual persistence only for plans that the current mapping UI can represent and the admission/writer boundaries accept. Deliberate limitations remain fail-closed: blank source cells still need explicit zero-fallback approval support in the UI; OTHER_ metrics need their dedicated approval; dimensions are not yet configurable in this UI; and the current UI applies one explicit report-level period to all mapped coordinates. Such cases are rejected rather than inferred or silently defaulted. No migration, operational DB access, data mutation, or assistant-side test execution occurred.
+
+Files: `src/ui/report_import.py`, `src/tests/test_report_import_ui.py`.
+Code commit: `ab08f723d9c3856935c4fba355fb385ca8fb4a44`.
+Test commit: `1bb44d6aa6991c9761c77c153878608b53f563b3`.
+Owner verification remains pending; task status and progress percentages are unchanged.
