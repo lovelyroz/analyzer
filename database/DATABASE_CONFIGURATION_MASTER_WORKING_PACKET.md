@@ -8425,3 +8425,8 @@ This closes the focused current-endpoint comparator execution gate. It does not 
 Current source review confirms that the two historical nullable/FK findings are no longer wholly unimplemented. P-A01 has a forward SQLite FK retrofit at clean v20 / historical-v9 v21, with a dedicated disposable-fixture test module covering FK definitions/actions, orphan preflight, object/data/sequence preservation, lineage ledger placement and rollback. P-A06 has nullable-integrity guards at clean v19 / historical-v9 v20, with dedicated direct-SQL INSERT/UPDATE tests for six NULL cases, specific guard-error attribution, valid controls and metadata-created/clean-v26/historical-v9-v27 fixture coverage.
 
 The current temp.md comparator run (5 passed in 2.72s) does not execute either dedicated module. Owner-run current-checkout results for test_migration_2_foreign_key_retrofit.py and test_schema_integrity_parity.py, including tested source SHA, remain outstanding. This section distinguishes implementation/source coverage from runtime acceptance and does not close P-A01, P-A06, Task001 or W2.
+
+
+### §9.299 — Owner verification of P-A01 / P-A06 regression modules — 2026-12-18
+
+Owner-reported local checkout: `fdf9026fd677c93eed66ef213e7b148a013d0b05`. Command: `python -m pytest -q src/tests/test_migration_2_foreign_key_retrofit.py src/tests/test_schema_integrity_parity.py`. Result: **57 passed in 9.35s**. This closes the focused owner-run execution gate for P-A01/P-A06 source regression coverage. It does not establish deployed/live database state or resolve remaining Task001 policy, legacy Share, Feed Profile/source revision, external caller/live-connection, and acceptance-reconciliation items. Task001 remains PARTIAL; W2 remains OPEN.
