@@ -970,3 +970,14 @@ No tests, migrations, PRAGMAs or operational database actions were performed by 
 - [x] Record that the tested local Git revision/SHA was not supplied; no revision attribution is inferred.
 
 Owner-reported disposable-fixture test evidence only. No operational database, migration, PRAGMA, or data mutation was performed.
+
+
+## 2026-12-18 — G-06 owner decisions: Market CSV and historical imports
+
+- [x] Owner confirmed one `market_identity` per company for V1; profile identity fields accepted.
+- [x] Owner designated repository file `saman_price_history.csv` as the standard real-world price-history CSV.
+- [x] Persist all CSV columns except `Final` and `Market`: `J-Date, Open, High, Low, Close, Volume, Value, No, Ticker, Name`. Reconcile parser, ORM and writer; prior non-persistence assumption for optional OHLC fields is superseded.
+- [x] Permit historical reports and missing-date backfills regardless of whether their dates precede the latest stored date; no latest-date watermark.
+- [x] Reject any already-existing economic key/date as duplicate-key error regardless of payload equality; never persist a Duplicate row/history entry.
+- [x] Route changed payload for an existing key only through approved correction workflow (prior-record reference, reason, authorized actor, server UTC recorded time).
+- [ ] Implement and test out-of-order historical imports, gap filling, duplicate-key rejection and correction flow. No code/schema/tests changed or executed by this decision record.
