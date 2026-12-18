@@ -124,12 +124,12 @@ def test_market_profile_exact_approval_and_resolution(session):
 def test_resolution_fails_closed_for_missing_or_revoked_approval(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.revoked", created_by="operator-a",
+        session, domain="MARKET", profile_key="market.revoked", actor=session.info["admin_principal"],
         company_id=company.company_id
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=market_config(company.company_id), created_by="operator-a",
+        config=market_config(company.company_id), actor=session.info["admin_principal"],
     )
     _add_approval(session, profile, version, active=False)
     with pytest.raises(ApprovalResolutionError, match="APPROVAL_REVOKED"):
@@ -142,12 +142,12 @@ def test_resolution_fails_closed_for_missing_or_revoked_approval(session):
 def test_approval_scope_is_bound_to_exact_config_digest(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.scope", created_by="operator-a",
+        session, domain="MARKET", profile_key="market.scope", actor=session.info["admin_principal"],
         company_id=company.company_id
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=market_config(company.company_id), created_by="operator-a",
+        config=market_config(company.company_id), actor=session.info["admin_principal"],
     )
     _add_approval(session, profile, version)
     approval = session.query(CanonicalApproval).one()
@@ -163,11 +163,11 @@ def test_approval_scope_is_bound_to_exact_config_digest(session):
 @pytest.mark.parametrize("rate_type", ["FREE_MARKET", "EXCHANGE_CENTER"])
 def test_fx_v1_profile_persists_only_approved_rate_contract(session, rate_type):
     profile = create_profile(
-        session, domain="FX", profile_key=f"fx.usd.{rate_type.lower()}", created_by="operator-a"
+        session, domain="FX", profile_key=f"fx.usd.{rate_type.lower()}", actor=session.info["admin_principal"]
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=fx_config(rate_type), created_by="operator-a",
+        config=fx_config(rate_type), actor=session.info["admin_principal"],
     )
     subtype = session.get(FeedProfileFxConfig, version.feed_profile_version_id)
     assert subtype.rate_type == rate_type
@@ -177,17 +177,17 @@ def test_fx_v1_profile_persists_only_approved_rate_contract(session, rate_type):
 def test_retired_version_is_not_resolvable(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.retired", created_by="operator-a",
+        session, domain="MARKET", profile_key="market.retired", actor=session.info["admin_principal"],
         company_id=company.company_id
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=market_config(company.company_id), created_by="operator-a",
+        config=market_config(company.company_id), actor=session.info["admin_principal"],
     )
     _add_approval(session, profile, version)
     approve_version(
         session, feed_profile_version_id=version.feed_profile_version_id,
-        approval_ref="feed-approval-1", approved_by="approver-a",
+        approval_ref="feed-approval-1", actor=session.info["admin_principal"],
     )
     retire_version(
         session, feed_profile_version_id=version.feed_profile_version_id,
@@ -210,23 +210,23 @@ def test_profile_resolution_requires_explicit_version_number(session):
 def test_new_approved_version_must_supersede_and_retires_previous_version(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.versioned", created_by="operator-a",
+        session, domain="MARKET", profile_key="market.versioned", actor=session.info["admin_principal"],
         company_id=company.company_id
     )
     first = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=market_config(company.company_id), created_by="operator-a",
+        config=market_config(company.company_id), actor=session.info["admin_principal"],
     )
     _add_approval(session, profile, first, ref="feed-approval-v1")
     approve_version(
         session, feed_profile_version_id=first.feed_profile_version_id,
-        approval_ref="feed-approval-v1", approved_by="approver-a",
+        approval_ref="feed-approval-v1", actor=session.info["admin_principal"],
     )
 
     second_config = dict(market_config(company.company_id), market_identity="TSE")
     second = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=second_config, created_by="operator-a",
+        config=second_config, actor=session.info["admin_principal"],
         supersedes_version_id=first.feed_profile_version_id,
     )
     _add_approval(session, profile, second, ref="feed-approval-v2")
@@ -248,23 +248,23 @@ def test_new_approved_version_must_supersede_and_retires_previous_version(sessio
 def test_approval_cannot_replace_active_version_without_explicit_supersession(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.no-implicit", created_by="operator-a",
+        session, domain="MARKET", profile_key="market.no-implicit", actor=session.info["admin_principal"],
         company_id=company.company_id
     )
     first = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=market_config(company.company_id), created_by="operator-a",
+        config=market_config(company.company_id), actor=session.info["admin_principal"],
     )
     _add_approval(session, profile, first, ref="feed-approval-first")
     approve_version(
         session, feed_profile_version_id=first.feed_profile_version_id,
-        approval_ref="feed-approval-first", approved_by="approver-a",
+        approval_ref="feed-approval-first", actor=session.info["admin_principal"],
     )
 
     second = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
         config=dict(market_config(company.company_id), market_identity="TSE"),
-        created_by="operator-a",
+        actor=session.info["admin_principal"],
     )
     _add_approval(session, profile, second, ref="feed-approval-second")
     with pytest.raises(FeedProfileRepositoryError, match="ACTIVE_VERSION_REQUIRES_SUPERSESSION"):
@@ -277,12 +277,12 @@ def test_approval_cannot_replace_active_version_without_explicit_supersession(se
 def test_feed_profile_approval_rejects_missing_or_viewer_principal(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.authz", created_by="operator-a",
+        session, domain="MARKET", profile_key="market.authz", actor=session.info["admin_principal"],
         company_id=company.company_id,
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=market_config(company.company_id), created_by="operator-a",
+        config=market_config(company.company_id), actor=session.info["admin_principal"],
     )
     _add_approval(session, profile, version, ref="feed-approval-authz")
     with pytest.raises(PermissionError):
