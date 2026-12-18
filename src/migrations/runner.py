@@ -2706,6 +2706,7 @@ def _apply_market_correction_workflow_connection(connection: Connection) -> None
         "NEW.reason IS NULL OR length(trim(NEW.reason))=0 OR length(NEW.reason)>500 OR "
         "NEW.authorized_actor IS NULL OR length(trim(NEW.authorized_actor))=0 OR length(NEW.authorized_actor)>120 OR "
         "NEW.prior_payload_json IS NULL OR NEW.corrected_payload_json IS NULL OR "
+        "NEW.recorded_at IS NOT CURRENT_TIMESTAMP OR "
         "NEW.prior_payload_json=NEW.corrected_payload_json OR NOT EXISTS ("
         "SELECT 1 FROM market_daily m WHERE m.market_data_id=NEW.market_data_id "
         f"AND NEW.prior_payload_json={payload('m')}) "
