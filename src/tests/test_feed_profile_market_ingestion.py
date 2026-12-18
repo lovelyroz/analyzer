@@ -39,6 +39,7 @@ def session():
 def _market_profile(session, company):
     profile = create_profile(
         session, domain="MARKET", profile_key="market.saman", created_by="operator",
+        company_id=company.company_id,
     )
     config = {
         "company_id": company.company_id,
