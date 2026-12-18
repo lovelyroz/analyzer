@@ -1,9 +1,9 @@
-"""Desktop Excel report selection, catalog mapping and non-persisting admission.
+"""Desktop Excel report selection, approved mapping, admission and atomic write.
 
-The window checks company readiness and the approved BANK template, previews
-owned source cells, collects explicit report/version metadata and Jalali
-periods, then resolves per-coordinate semantics against exact-scope approvals.
-It can prepare a canonical admission plan but never calls the persistence writer.
+The UI collects explicit report/version metadata and per-coordinate approved
+semantics. A successful admission enables a separate operator-confirmed call
+to the existing transactional writer; the writer repeats all source, approval
+and company-readiness checks before persisting a report version atomically.
 """
 from __future__ import annotations
 
@@ -27,7 +27,7 @@ from src.core.database import SessionLocal
 from src.core.jalali import validate_jalali_date
 from src.ingestion.approval_catalog import list_unambiguous_approvals
 from src.ingestion.canonical_admission import RevisionContext
-from src.ingestion.canonical_writer import ReportWriteMetadata
+from src.ingestion.canonical_writer import CanonicalWriteError, ReportWriteMetadata, ingest_excel_source
 from src.ingestion.excel.adapter import CANONICAL_PLAN_READY, adapt_excel_source
 from src.ingestion.excel.approval_gate import build_approval_gate
 from src.ingestion.excel.catalog_mapping import CatalogMappingError, build_catalog_backed_specs
@@ -605,6 +605,33 @@ def build_admission_review_summary(plan: object, *, source_sha256: str) -> str:
     return "\n".join(lines)
 
 
+def persist_admitted_excel_import(
+    *,
+    source_path: str,
+    company_id: str,
+    report_type_id: str,
+    selections_by_coordinate: dict[str, object],
+    revision: RevisionContext,
+    metadata: ReportWriteMetadata,
+    session_factory: Callable[[], Session],
+):
+    """Call the transactional writer with the exact source fingerprint reviewed."""
+    if not isinstance(selections_by_coordinate, dict) or not selections_by_coordinate:
+        raise ReportDraftValidationError("SEMANTIC_SELECTIONS_MISSING")
+    if revision.company_id != company_id or not is_sha256(revision.source_artifact_sha256):
+        raise ReportDraftValidationError("IMPORT_CONTEXT_INVALID")
+    return ingest_excel_source(
+        Path(source_path),
+        company_id=company_id,
+        report_type_id=report_type_id,
+        selections_by_coordinate=selections_by_coordinate,
+        revision=revision,
+        metadata=metadata,
+        session_factory=session_factory,
+        expected_source_sha256=revision.source_artifact_sha256,
+    )
+
+
 class CatalogMappingWindow:
     """Collect per-coordinate approved identities and run real admission without writing."""
 
@@ -624,6 +651,7 @@ class CatalogMappingWindow:
         self.period = period
         self.match = match
         self.coordinates = coordinates
+        self._validated_specs = None
         self.window = tk.Toplevel(parent)
         self.window.title("نگاشت معنایی سلول‌های گزارش")
         self.window.geometry("1120x760")
@@ -675,6 +703,11 @@ class CatalogMappingWindow:
                     "<<ComboboxSelected>>",
                     lambda _event, coord=coordinate: self._refresh_metric_scope(coord),
                 )
+                for field in ("source_unit", "source_currency", "source_scale", "period_mapping", "source_label", "source_header"):
+                    group[f"{field}_widget"].bind(
+                        "<<ComboboxSelected>>",
+                        lambda _event: self._invalidate_admission(),
+                    )
                 self.rows[coordinate] = group
             if not self.metric_choices:
                 ttk.Label(body, text="برای صنعت BANK هیچ شاخص مصوب یکتایی در کاتالوگ وجود ندارد.").grid(
@@ -684,11 +717,21 @@ class CatalogMappingWindow:
             session.close()
         actions = ttk.Frame(outer)
         actions.pack(fill="x", pady=(10, 0))
-        ttk.Button(actions, text="اعتبارسنجی نگاشت‌ها و اجرای Admission (بدون ثبت)", command=self._validate).pack(side="right")
+        ttk.Button(actions, text="اعتبارسنجی نگاشت‌ها و اجرای Admission", command=self._validate).pack(side="right")
+        self.confirm_button = ttk.Button(
+            actions, text="تأیید نهایی و ثبت اتمیک گزارش",
+            command=self._persist, state="disabled",
+        )
+        self.confirm_button.pack(side="right", padx=(0, 8))
         self.result = tk.Text(outer, height=8, wrap="word", state="disabled")
         self.result.pack(fill="x", pady=(8, 0))
 
+    def _invalidate_admission(self) -> None:
+        self._validated_specs = None
+        self.confirm_button.configure(state="disabled")
+
     def _refresh_metric_scope(self, coordinate: str) -> None:
+        self._invalidate_admission()
         row = self.rows[coordinate]
         metric_id = row["metric"].get()
         for key in ("source_unit", "source_currency", "source_scale", "period_mapping"):
@@ -743,6 +786,7 @@ class CatalogMappingWindow:
         self.result.configure(state="disabled")
 
     def _validate(self) -> None:
+        self._invalidate_admission()
         selections = {}
         for coordinate, row in self.rows.items():
             values = {
@@ -806,6 +850,58 @@ class CatalogMappingWindow:
             )
             return
         plan = adapted.admission_plan
-        self._set_result(build_admission_review_summary(
+        summary = build_admission_review_summary(
             plan, source_sha256=self.revision.source_artifact_sha256,
-        ))
+        )
+        self._validated_specs = specs
+        self.confirm_button.configure(state="normal")
+        self._set_result(
+            summary
+            + "\n\nوضعیت: آماده ثبت؛ هنوز هیچ داده‌ای نوشته نشده است."
+            + "\nبرای ثبت، دکمه «تأیید نهایی و ثبت اتمیک گزارش» را بزنید."
+        )
+
+    def _persist(self) -> None:
+        if not self._validated_specs:
+            self._set_result("ابتدا باید نگاشت‌ها با موفقیت اعتبارسنجی و Admission تکمیل شود.")
+            self.confirm_button.configure(state="disabled")
+            return
+        if not messagebox.askyesno(
+            "تأیید نهایی ثبت گزارش",
+            f"گزارش «{self.metadata.title}» با شناسه نسخه «{self.revision.report_version_id}» "
+            f"و اثرانگشت فایل {self.revision.source_artifact_sha256} ثبت اتمیک شود؟\n\n"
+            "این عملیات داده‌های مالی متعارف را در پایگاه داده ثبت می‌کند.",
+            parent=self.window,
+        ):
+            return
+        try:
+            _adapted, result = persist_admitted_excel_import(
+                source_path=self.source_path,
+                company_id=self.company_id,
+                report_type_id=self.report_type_id,
+                selections_by_coordinate=self._validated_specs,
+                revision=self.revision,
+                metadata=self.metadata,
+                session_factory=self.session_factory,
+            )
+        except CanonicalWriteError as exc:
+            self._set_result(
+                f"ثبت گزارش انجام نشد. کد خطا: {exc.code}\n"
+                "تراکنش حقایق مالی به‌صورت اتمیک رد شد؛ برای جزئیات فنی، گزارش ممیزی ورود بررسی شود."
+            )
+            return
+        self._validated_specs = None
+        self.confirm_button.configure(state="disabled")
+        self._set_result(
+            "ثبت گزارش با موفقیت تکمیل شد.\n"
+            f"شناسه اجرای ورود: {result.ingestion_id}\n"
+            f"شناسه نسخه ثبت‌شده: {result.report_version_id}\n"
+            f"تعداد واقعیت‌های جدید: {result.inserted_count}\n"
+            f"تعداد تکراری‌های همسان: {result.duplicate_count}"
+        )
+        messagebox.showinfo(
+            "ثبت گزارش تکمیل شد",
+            f"{result.inserted_count} واقعیت مالی جدید ثبت شد؛ "
+            f"{result.duplicate_count} مورد تکراری همسان بود.",
+            parent=self.window,
+        )
