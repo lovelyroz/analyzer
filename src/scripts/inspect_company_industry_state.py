@@ -13,20 +13,63 @@ import ast
 import json
 from pathlib import Path
 import sqlite3
-import sys
 from typing import Any
 
+from sqlalchemy.engine import make_url
+
+
 ROOT = Path(__file__).resolve().parents[2]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
-
-from src.scripts.inspect_database_migration_state import (
-    _configured_database_path,
-    _read_configured_database_url,
-)
-
+DATABASE_CONFIG = ROOT / "src" / "core" / "database.py"
 SEED_CONFIG = ROOT / "src" / "scripts" / "seed_data.py"
 LEGACY_COMPANY_FIELDS = ("national_id", "status", "is_active", "created_at")
+
+
+def _read_configured_database_url() -> str:
+    try:
+        tree = ast.parse(DATABASE_CONFIG.read_text(encoding="utf-8-sig"))
+    except (OSError, SyntaxError, UnicodeError) as exc:
+        raise RuntimeError(f"Cannot safely read {DATABASE_CONFIG}: {exc}") from exc
+
+    matches = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign) and any(
+            isinstance(target, ast.Name) and target.id == "DATABASE_URL"
+            for target in node.targets
+        ):
+            matches.append(node.value)
+        elif (
+            isinstance(node, ast.AnnAssign)
+            and isinstance(node.target, ast.Name)
+            and node.target.id == "DATABASE_URL"
+        ):
+            matches.append(node.value)
+    if len(matches) != 1:
+        raise RuntimeError("Expected exactly one static DATABASE_URL assignment.")
+    try:
+        value = ast.literal_eval(matches[0])
+    except (ValueError, TypeError) as exc:
+        raise RuntimeError("DATABASE_URL must be a literal string.") from exc
+    if not isinstance(value, str):
+        raise RuntimeError("DATABASE_URL is not a string.")
+    return value
+
+
+def _configured_database_path(url_text: str, cwd: Path) -> Path:
+    try:
+        url = make_url(url_text)
+    except Exception as exc:
+        raise RuntimeError(f"Configured DATABASE_URL is malformed: {exc}") from exc
+    if url.get_backend_name() != "sqlite":
+        raise RuntimeError("Configured DATABASE_URL is not a SQLite URL.")
+    if not url.database or url.database == ":memory:":
+        raise RuntimeError("Configured SQLite URL does not name a database file.")
+    path = Path(url.database).expanduser()
+    if not path.is_absolute():
+        path = cwd / path
+    try:
+        return path.resolve(strict=False)
+    except OSError as exc:
+        raise RuntimeError(f"Cannot resolve configured SQLite path: {exc}") from exc
 
 
 def _read_approved_catalog() -> list[dict[str, str]]:
