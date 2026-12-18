@@ -436,3 +436,18 @@ Every difference must be classified as either (a) unintended mismatch, (b) inten
 ### G-07 disposition
 
 G-07 remains **PARTIAL**. The next implementation increment is a normalized comparator that emits three independent result sets—(a) ORM-declared constraints/indexes/defaults, (b) physical SQLite objects for each supported lineage, and (c) explicit trigger-enforced policies—with discrepancy IDs attached to each delta. It must not use a broad allowlist that suppresses unclassified differences. The comparator itself still requires owner-run verification on disposable metadata, clean-v22, and historical-v9-v23 fixtures before G-07 can advance.
+
+
+## G-07 comparator implementation — 2026-12-18
+
+A source change now adds a normalized ORM-to-physical SQLite contract inventory to `src/tests/test_task001_compiled_metadata_parity.py`:
+
+- ORM layer: CHECK expressions, UNIQUE constraints, indexes (including SQLite partial predicates), and explicit `server_default` values.
+- Physical layer: the corresponding SQLite inspector objects for each migrated table.
+- Migration-policy layer: trigger/view SQL remains separately inventoried; triggers are not silently counted as equivalent CHECK constraints.
+- Difference output: each table/contract delta records `orm_only`, `physical_only`, and an initial `UNCLASSIFIED` disposition. No blanket allowlist is applied.
+- Client-side Python defaults are intentionally excluded from server-default comparison.
+
+The added test creates only a disposable clean-v22 SQLite fixture and exercises the comparator's inventory contract. It has **not** been run by the assistant or owner in this step. Historical-v9-v23 execution and owner review remain necessary. The first owner-run result must inspect the emitted differences and assign evidence-backed dispositions before any difference can be accepted.
+
+**Status:** G-07 remains PARTIAL. Comparator source is committed; runtime behavior and the actual delta register are not yet verified.
