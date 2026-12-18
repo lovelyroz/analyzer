@@ -942,7 +942,7 @@ The tested local Git revision/SHA was not supplied. These are owner-reported dis
 - [x] Declare the two Migration 12 `DerivedFinancialFactInput` partial unique indexes in ORM metadata with matching SQLite predicates.
 - [x] Normalize SQLite boolean predicate spellings `IS TRUE/IS FALSE` against `IS 1/IS 0` without dropping index identity, uniqueness, columns, or predicate from comparison.
 - [x] Make the comparator fail if any unexplained ORM/physical contract deltas remain after those explicit equivalence rules.
-- [ ] Owner-run focused verification on clean-v22 and historical-v9-v23 disposable fixtures; confirm `ORM_DDL_AUDIT` reports no differences. G-07 remains PARTIAL until this run passes.
+- [x] Owner-run focused verification on clean-v22 and historical-v9-v23 disposable fixtures: `pytest -s src/tests/test_task001_compiled_metadata_parity.py -q` — **5 passed in 2.35s**; both `ORM_DDL_AUDIT[clean]` and `ORM_DDL_AUDIT[historical_v9]` report `differences: []`. The tested local revision/SHA was not supplied.
 
 
 ### G-07 comparator predicate qualification correction — 2026-12-18
@@ -950,7 +950,18 @@ The tested local Git revision/SHA was not supplied. These are owner-reported dis
 - [x] Reconcile the latest owner-provided `temp.md` output: one repeated failure remains in `report_versions.uq_report_current_version`; four other tests passed (focused result: **1 failed, 4 passed**).
 - [x] Add table-specific normalization for SQLite partial-index predicates only; strip the exact current table qualifier without changing the predicate expression or other index signature fields.
 - [x] Keep general CHECK/default SQL normalization unchanged; do not introduce a broad qualifier-removal rule or allowlist.
-- [ ] Owner rerun after commit `4e63bdb5ca7843d737c4bceaeeb62c82cee3c6eb`; inspect both clean-v22 and historical-v9-v23 audit lines and confirm zero differences.
-- [ ] Keep G-07 and Task 001 PARTIAL until the updated owner run passes and all remaining Task 001 acceptance/evidence gates are reconciled.
+- [x] Reconcile the post-correction owner rerun: **5 passed in 2.35s**, with zero comparator differences on both clean-v22 and historical-v9-v23 fixtures; the `report_versions.uq_report_current_version` predicate mismatch is resolved.
+- [x] Close the focused normalized ORM↔physical comparator verification gate based on owner-reported disposable-fixture evidence. [ ] Keep overall G-07 and Task 001 PARTIAL pending remaining policy dispositions, owner-only evidence, and authoritative Task acceptance reconciliation.
 
 No tests, migrations, PRAGMAs or operational database actions were performed by this source update.
+
+
+## 2026-12-18 — G-07 comparator owner verification reconciliation
+
+- [x] Reconcile `temp.md`: `pytest -s src/tests/test_task001_compiled_metadata_parity.py -q` — **5 passed in 2.35s**.
+- [x] Confirm `ORM_DDL_AUDIT[clean]` and `ORM_DDL_AUDIT[historical_v9]` each report an empty `differences` array.
+- [x] Supersede the prior pending-rerun item and clear the focused normalized ORM-to-physical comparator verification gate.
+- [ ] Keep overall G-07 / Task 001 PARTIAL for remaining migration-policy/acceptance dispositions, external/deployed caller confirmation, legacy share-data disposition, actual Market/FX feed profile/revision evidence, and authoritative Task Outcome/AC reconciliation.
+- [x] Record that the tested local Git revision/SHA was not supplied; no revision attribution is inferred.
+
+Owner-reported disposable-fixture test evidence only. No operational database, migration, PRAGMA, or data mutation was performed.
