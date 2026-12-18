@@ -31,7 +31,7 @@ def test_share_history_ui_commits_start_date_and_observation_for_reopened_sessio
     from src.models.entity import Company, Industry
 
     engine = create_engine("sqlite:///:memory:")
-    assert MigrationRunner(engine).upgrade() == 21
+    assert MigrationRunner(engine).upgrade() == 22
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
@@ -67,6 +67,8 @@ def test_share_history_ui_commits_start_date_and_observation_for_reopened_sessio
     ui.count_var = Value("1250000")
     ui.effective_var = Value("1404-01-01")
     ui.supersedes_var = Value("")
+    ui.recorded_by_var = Value("owner-operator")
+    ui.reason_var = Value("manual share-count update")
     ui._company_changed = lambda: None
 
     monkeypatch.setattr(share_history.messagebox, "showinfo", lambda *args, **kwargs: None)
@@ -89,6 +91,8 @@ def test_share_history_ui_commits_start_date_and_observation_for_reopened_sessio
         ))
         assert observation is not None
         assert observation.shares_outstanding == 1_250_000
+        assert observation.recorded_by == "owner-operator"
+        assert observation.change_reason == "manual share-count update"
         assert (
             observation.effective_jalali_year,
             observation.effective_jalali_month,
