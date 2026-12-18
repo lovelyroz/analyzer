@@ -602,7 +602,7 @@ def build_admission_review_summary(plan: object, *, source_sha256: str) -> str:
         "هیچ گزارش، نسخه یا واقعیت مالی در پایگاه داده ثبت نشده است.",
         "اتصال Writer و تأیید نهایی اپراتور هنوز مرحله‌ای جداگانه است.",
     ))
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 
 class CatalogMappingWindow:
