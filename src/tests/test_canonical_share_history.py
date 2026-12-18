@@ -297,6 +297,8 @@ def _insert_observation(session, company_id, shares, effective, recorded, supers
         effective_jalali_month=effective[1],
         effective_jalali_day=effective[2],
         recorded_at=recorded,
+        recorded_by="test-operator",
+        change_reason="test observation",
         supersedes_observation_id=supersedes,
     )
     session.add(row)
