@@ -67,7 +67,7 @@ def test_application_shell_hosts_existing_screens_without_creating_another_root(
     )
 
     monkeypatch.setattr(application, "register_user_management_menu_action", lambda menu, parent, principal: registered.append(("users", menu, parent)))
-    principal = AuthenticatedPrincipal(1, "admin", "Admin", "ADMIN")
+    principal = AuthenticatedPrincipal(1, "admin", "Admin", "ADMIN", "test-session-token")
     application.AnalyzerApplication(root, principal)
 
     assert [item[0] for item in registered] == ["company", "fiscal_calendar", "shares", "users"]
