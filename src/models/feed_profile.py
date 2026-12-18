@@ -19,12 +19,21 @@ class FeedProfile(Base):
     feed_profile_id = Column(Integer, primary_key=True, autoincrement=True)
     domain = Column(String(16), nullable=False)
     profile_key = Column(String(120), nullable=False)
+    company_id = Column(Integer, ForeignKey("companies.company_id", ondelete="RESTRICT"), nullable=True)
     created_at = Column(DateTime, nullable=False, default=_utc_now_naive)
     created_by = Column(String(120), nullable=False)
 
     __table_args__ = (
         UniqueConstraint("domain", "profile_key", name="uq_feed_profile_domain_key"),
         CheckConstraint("domain IN ('MARKET','FX')", name="chk_feed_profile_domain"),
+        CheckConstraint(
+            "(domain='MARKET' AND company_id IS NOT NULL) OR (domain='FX' AND company_id IS NULL)",
+            name="chk_feed_profile_company_scope",
+        ),
+        Index(
+            "uq_feed_profile_market_company", "company_id", unique=True,
+            sqlite_where=text("domain = 'MARKET'"),
+        ),
         CheckConstraint("length(trim(profile_key)) BETWEEN 1 AND 120", name="chk_feed_profile_key"),
         CheckConstraint("length(trim(created_by)) BETWEEN 1 AND 120", name="chk_feed_profile_created_by"),
     )
