@@ -2227,3 +2227,9 @@ Files: `src/ui/application.py`, `src/ui/report_import.py`, `src/tests/test_appli
 Commits: `90f014814016f583bc91b7555723bdb40ffd4483`; `34cb94fa0da60635e44865b979ed4132487778ab`; `02a84ae02388934c8ab27e4d592b15c649030aa2`; `e5b778b5d3d5205caddc049975cf0c0854a704b1`.
 
 No tests were run by the implementer. Owner-run focused and desktop workflow verification are pending. Task status/dashboard percentages are unchanged.
+
+## DB-WL-162 — Template-owned source-cell preview in report selection UI (2026-12-19)
+
+Extended the read-only Excel preflight to display observed cells only when their coordinates are owned by exactly one approved extraction range on the matched worksheet. The preview includes coordinate, owner node, source value kind and literal source representation. Out-of-scope cells are omitted; BLANK is not silently treated as zero; native floats without an exact lexical token are marked precision-unavailable. Non-matching templates return no preview.
+
+No financial semantics are inferred and no candidate is admitted or persisted. The explicit mapping, report/version metadata and confirmation UI remain outstanding. Files: `src/ui/report_import.py`, `src/tests/test_report_import_ui.py`. Commits: `9a8e859e06d390bd638fd7369cc8e08bc845c1a8`, `765201a567d29feff081a5c3bedaa4e77c553a25`. No tests run by implementer, no migration or DB/data operation.
