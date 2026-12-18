@@ -8,19 +8,20 @@ from src.ingestion.fx.adapter import parse_fx_xlsx
 from src.preflight.market_fx import validate_fx, validate_market
 
 
-def test_market_allowlist_ignores_ohlc_and_final(tmp_path):
+def test_market_parser_persists_ohlc_and_ignores_final(tmp_path):
     path = tmp_path / "market.csv"
     with path.open("w", encoding="utf-8", newline="") as f:
         w = csv.writer(f)
         w.writerow(["J-Date", "Ticker", "Open", "High", "Low", "Close", "Final", "Volume", "No", "Value"])
-        w.writerow(["1405-08-10", "SAMAN", "bad", "bad", "bad", "20", "999", "3", "1", "60"])
+        w.writerow(["1405-08-10", "SAMAN", "10", "30", "5", "20", "999", "3", "1", "60"])
     result = load_ohlc_csv_rows(path)
     assert not result.errors
     assert len(result.rows) == 1
     row = result.rows[0]
     assert row.close_price == Decimal("20") and row.volume == 3 and row.trade_count == 1
     assert row.value == Decimal("60")
-    assert row.open_price is row.high_price is row.low_price is row.adjusted_close is None
+    assert (row.open_price, row.high_price, row.low_price) == (Decimal("10"), Decimal("30"), Decimal("5"))
+    assert row.adjusted_close is None
 
 
 def test_market_fractional_integer_fields_are_diagnosed(tmp_path):
