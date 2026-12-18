@@ -911,7 +911,7 @@ The tested local Git revision/SHA was not supplied. These are owner-reported dis
 ## 2026-12-18 — G-07 source audit refinement
 
 - [x] Review current compiled-metadata parity test boundary: structural table/column/PK/FK checks plus clean-v22 vs historical-v9-v23 physical inventory equality; no direct normalized ORM-to-physical comparison is currently implemented.
-- [x] Record source-evidenced G-07 difference classes in DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md: Market/FX CHECK-vs-trigger enforcement; CanonicalApproval server-default mismatch; migration-owned share-audit and Industry seed-history triggers; client-side defaults versus physical server defaults.
+- [x] Record source-evidenced G-07 difference classes in DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md: Market/FX CHECK-vs-trigger enforcement; migration-owned share-audit and Industry seed-history triggers; client-side defaults versus physical server defaults. CanonicalApproval server defaults are aligned in current ORM source (P-A03 corrected).
 - [ ] Implement and owner-verify normalized all-table ORM declaration ↔ physical DDL inventory for both disposable migration lineages, with a reviewed disposition for every delta.
 - [ ] Keep G-07 PARTIAL; do not treat clean-vs-historical lineage equality or the existing 4-pass owner run as ORM-vs-DDL equivalence.
 - [ ] Separately resolve/accept P-A01 migration-2 FK omission and P-A06 nullable CHECK/preflight candidate; this source audit does not close either.
