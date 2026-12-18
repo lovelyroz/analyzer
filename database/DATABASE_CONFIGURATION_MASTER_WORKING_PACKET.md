@@ -8591,3 +8591,15 @@ Files: src/ingestion/excel/catalog_mapping.py, src/ui/report_import.py, src/test
 Commits: 5bbec8a9b4b3208ba3b2ae0c05c9a845945e8ddd; 7475e589b1bf443d375c89add055f3be0771802e; c0f5a920726954beb1be9b81b1027b02eb7144d0; 32c0db479967287b865a1d754d12f4d0b19c7acc; 63af60116f1402445b54e9a04ec6eca61d0db455; 7c018111e2806e0e1f33b6173d1b12c79b94a326; 480f6c047c50dbb0eccbdcc12d46493a2de58e46; 9334423e2ed8a454ceac37898f56984019a5523f; 26a82f89e3e455546ab2732f18723d47996add59.
 Owner verification remains pending; task status and progress percentages are unchanged.
 
+
+
+
+## §9.312 — Source-fingerprint recheck and operator admission review (2026-12-19)
+
+The non-persisting Excel admission UI now passes the original matched workbook SHA-256 into the adapter as an expected fingerprint. If the selected file changes between structural preflight and semantic admission, the adapter rejects the source rather than building a plan against stale preview state.
+
+When admission and the live approval gate succeed, the UI renders a deterministic review of the exact admitted plan: report/version identities, source fingerprint, fact count, identical duplicate count, worksheet/coordinate, metric identity, Jalali period and basis, literal source amount, unit/currency/scale, value origin, and approved dimensions. The review is derived from the immutable plan, not from guessed workbook semantics. It explicitly states that no report/version/fact has been persisted and that Writer integration plus explicit operator confirmation remain separate work.
+
+Files: `src/ui/report_import.py`, `src/tests/test_report_import_ui.py`.
+Commits: `6695be1b320782682d1b1b0460b33ef956729630`, `dfa32972ec6e9327a6dce800ab701b63a29cc9dd`, `21ef5e8a76281aa18f782d3facf954fd142a874d`.
+No tests were run by the implementer. No schema migration, operational DB access, data mutation, or writer invocation occurred. Owner-run focused UI and Excel integration tests are pending. Task status and progress percentages are unchanged.
