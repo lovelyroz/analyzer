@@ -348,9 +348,11 @@ def _physical_orm_contract_inventory(engine):
                 column_names = tuple(
                     row[2] for row in index_columns if row[2] is not None
                 )
-                signature = (None, column_names)
-                if signature not in physical_unique_constraints:
-                    physical_unique_constraints.append(signature)
+                if not any(
+                    existing_columns == column_names
+                    for _, existing_columns in physical_unique_constraints
+                ):
+                    physical_unique_constraints.append((None, column_names))
         inventory[(table_name, "unique_constraints")] = tuple(sorted(
             physical_unique_constraints, key=repr
         ))
