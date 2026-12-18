@@ -1210,15 +1210,8 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
                         source_token=str(value), approval_references_json="[]",
                     ))
 
-        # The primary fixture already has the immutable software-use lifecycle.
-        # Add a historically recorded baseline observation for this PIT scenario.
-        session.add(CanonicalShareObservation(
-            company_id=company_id, shares_outstanding=1_234,
-            effective_jalali_year=1404, effective_jalali_month=1,
-            effective_jalali_day=1, recorded_at=datetime(2025, 3, 22),
-            recorded_by="integration-test",
-            change_reason="Initial software-use baseline",
-        ))
+        # The common fixture baseline is recorded before the PIT cutoff;
+        # do not insert a duplicate observation for the same effective date.
         target_start = jdatetime.date(1404, 7, 1).togregorian()
         target_end = jdatetime.date(1404, 9, 30).togregorian()
         target_period = FinancialPeriod(
