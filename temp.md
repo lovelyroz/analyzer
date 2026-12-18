@@ -1,5 +1,2878 @@
-(analyzer) PS D:\winprojects\analyzer> python -m pytest -s src/tests/test_task001_compiled_metadata_parity.py -q
-....ORM_DDL_AUDIT[clean]={"differences": [], "trigger_view_inventory": [["trigger", "trg_application_session_no_delete", "application_sessions", "create trigger trg_application_session_no_delete before delete on application_sessions begin select raise(abort,'application_session_delete_forbidden'); end"], ["trigger", "trg_application_session_update_guard", "application_sessions", "create trigger trg_application_session_update_guard before update on application_sessions when new.session_id!=old.session_id or new.user_id!=old.user_id or new.token_sha256!=old.token_sha256 or new.created_at!=old.created_at or new.expires_at!=old.expires_at or old.revoked_at is not null or new.revoked_at is null begin select raise(abort,'application_session_immutable'); end"], ["trigger", "trg_application_user_identity_immutable", "application_users", "create trigger trg_application_user_identity_immutable before update of username, display_name, password_salt, created_at on application_users begin select raise(abort,'application_user_identity_immutable'); end"], ["trigger", "trg_application_user_no_delete", "application_users", "create trigger trg_application_user_no_delete before delete on application_users begin select raise(abort,'application_user_delete_forbidden'); end"], ["trigger", "trg_canonical_fact_conversion_policy_insert", "canonical_financial_facts", "create trigger \"trg_canonical_fact_conversion_policy_insert\" before insert on canonical_financial_facts when not exists (select 1 from financial_metrics m where m.metric_id=new.metric_id and ((m.value_type='currency_irr' and new.value_conversion_policy='bank_monetary_million_rial_to_rial_v1') or (m.value_type in ('per_share_irr','percentage','shares','share_count','count','trade_count') and new.value_conversion_policy='bank_non_monetary_no_scale_v1'))) begin select raise(abort, 'canonical_value_conversion_policy_invalid'); end"], ["trigger", "trg_canonical_fact_conversion_policy_update", "canonical_financial_facts", "create trigger \"trg_canonical_fact_conversion_policy_update\" before update on canonical_financial_facts when not exists (select 1 from financial_metrics m where m.metric_id=new.metric_id and ((m.value_type='currency_irr' and new.value_conversion_policy='bank_monetary_million_rial_to_rial_v1') or (m.value_type in ('per_share_irr','percentage','shares','share_count','count','trade_count') and new.value_conversion_policy='bank_non_monetary_no_scale_v1'))) begin select raise(abort, 'canonical_value_conversion_policy_invalid'); end"], ["trigger", "trg_canonical_period_date_order_insert", "canonical_financial_periods", "create trigger trg_canonical_period_date_order_insert before insert on canonical_financial_periods when (new.start_year, new.start_month, new.start_day) > (new.end_year, new.end_month, new.end_day) begin select raise(abort, 'invalid_jalali_period_order'); end"], ["trigger", "trg_canonical_period_date_order_update", "canonical_financial_periods", "create trigger trg_canonical_period_date_order_update before update on canonical_financial_periods when (new.start_year, new.start_month, new.start_day) > (new.end_year, new.end_month, new.end_day) begin select raise(abort, 'invalid_jalali_period_order'); end"], ["trigger", "trg_canonical_period_end_jalali_valid_insert", "canonical_financial_periods", "create trigger \"trg_canonical_period_end_jalali_valid_insert\" before insert on \"canonical_financial_periods\" when not ((case when typeof(new.\"end_year\") = 'integer' and new.\"end_year\" between 1 and 9377 and typeof(new.\"end_month\") = 'integer' and new.\"end_month\" between 1 and 12 and typeof(new.\"end_day\") = 'integer' and new.\"end_day\" between 1 and 31 then case when new.\"end_month\" between 1 and 6 then 1 when new.\"end_month\" between 7 and 11 then case when new.\"end_day\" <= 30 then 1 else 0 end when new.\"end_month\" = 12 then case when new.\"end_day\" <= 29 or (new.\"end_day\" = 30 and ((new.\"end_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_canonical_period_end_jalali_valid_update", "canonical_financial_periods", "create trigger \"trg_canonical_period_end_jalali_valid_update\" before update on \"canonical_financial_periods\" when not ((case when typeof(new.\"end_year\") = 'integer' and new.\"end_year\" between 1 and 9377 and typeof(new.\"end_month\") = 'integer' and new.\"end_month\" between 1 and 12 and typeof(new.\"end_day\") = 'integer' and new.\"end_day\" between 1 and 31 then case when new.\"end_month\" between 1 and 6 then 1 when new.\"end_month\" between 7 and 11 then case when new.\"end_day\" <= 30 then 1 else 0 end when new.\"end_month\" = 12 then case when new.\"end_day\" <= 29 or (new.\"end_day\" = 30 and ((new.\"end_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_canonical_period_start_jalali_valid_insert", "canonical_financial_periods", "create trigger \"trg_canonical_period_start_jalali_valid_insert\" before insert on \"canonical_financial_periods\" when not ((case when typeof(new.\"start_year\") = 'integer' and new.\"start_year\" between 1 and 9377 and typeof(new.\"start_month\") = 'integer' and new.\"start_month\" between 1 and 12 and typeof(new.\"start_day\") = 'integer' and new.\"start_day\" between 1 and 31 then case when new.\"start_month\" between 1 and 6 then 1 when new.\"start_month\" between 7 and 11 then case when new.\"start_day\" <= 30 then 1 else 0 end when new.\"start_month\" = 12 then case when new.\"start_day\" <= 29 or (new.\"start_day\" = 30 and ((new.\"start_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_canonical_period_start_jalali_valid_update", "canonical_financial_periods", "create trigger \"trg_canonical_period_start_jalali_valid_update\" before update on \"canonical_financial_periods\" when not ((case when typeof(new.\"start_year\") = 'integer' and new.\"start_year\" between 1 and 9377 and typeof(new.\"start_month\") = 'integer' and new.\"start_month\" between 1 and 12 and typeof(new.\"start_day\") = 'integer' and new.\"start_day\" between 1 and 31 then case when new.\"start_month\" between 1 and 6 then 1 when new.\"start_month\" between 7 and 11 then case when new.\"start_day\" <= 30 then 1 else 0 end when new.\"start_month\" = 12 then case when new.\"start_day\" <= 29 or (new.\"start_day\" = 30 and ((new.\"start_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_canonical_report_type_delete_guard", "canonical_report_types", "create trigger trg_canonical_report_type_delete_guard before delete on canonical_report_types begin select raise(abort,'canonical_report_type_immutable'); end"], ["trigger", "trg_canonical_report_type_insert", "canonical_reports", "create trigger trg_canonical_report_type_insert before insert on canonical_reports when not exists (select 1 from canonical_report_types where report_type_id=new.report_type_id) begin select raise(abort, 'canonical_report_type_unsupported'); end"], ["trigger", "trg_canonical_report_type_update", "canonical_reports", "create trigger trg_canonical_report_type_update before update on canonical_reports when not exists (select 1 from canonical_report_types where report_type_id=new.report_type_id) begin select raise(abort, 'canonical_report_type_unsupported'); end"], ["trigger", "trg_canonical_report_type_update_guard", "canonical_report_types", "create trigger trg_canonical_report_type_update_guard before update on canonical_report_types begin select raise(abort,'canonical_report_type_immutable'); end"], ["trigger", "trg_company_use_start_immutable", "company_software_lifecycle", "create trigger trg_company_use_start_immutable before update on company_software_lifecycle when exists (select 1 from canonical_share_observations where company_id = old.company_id) begin select raise(abort, 'company_software_use_start_locked'); end"], ["trigger", "trg_company_use_start_no_delete", "company_software_lifecycle", "create trigger trg_company_use_start_no_delete before delete on company_software_lifecycle when exists (select 1 from canonical_share_observations where company_id = old.company_id) begin select raise(abort, 'company_software_use_start_locked'); end"], ["trigger", "trg_f02_approved_actor_insert", "company_table_template_version", "create trigger \"trg_f02_approved_actor_insert\" before insert on \"company_table_template_version\" when new.status='approved' and new.approved_by is null begin select raise(abort, 'f02_approved_actor_required'); end"], ["trigger", "trg_f02_approved_actor_update", "company_table_template_version", "create trigger \"trg_f02_approved_actor_update\" before update on \"company_table_template_version\" when new.status='approved' and new.approved_by is null begin select raise(abort, 'f02_approved_actor_required'); end"], ["trigger", "trg_f02_duration_basis_insert", "canonical_financial_facts", "create trigger \"trg_f02_duration_basis_insert\" before insert on \"canonical_financial_facts\" when new.temporal_type='duration' and new.duration_basis is null begin select raise(abort, 'f02_duration_basis_required'); end"], ["trigger", "trg_f02_duration_basis_update", "canonical_financial_facts", "create trigger \"trg_f02_duration_basis_update\" before update on \"canonical_financial_facts\" when new.temporal_type='duration' and new.duration_basis is null begin select raise(abort, 'f02_duration_basis_required'); end"], ["trigger", "trg_f02_industry_scope_code_insert", "company_table_template", "create trigger \"trg_f02_industry_scope_code_insert\" before insert on \"company_table_template\" when new.scope_type='industry' and new.industry_code is null begin select raise(abort, 'f02_industry_scope_code_required'); end"], ["trigger", "trg_f02_industry_scope_code_update", "company_table_template", "create trigger \"trg_f02_industry_scope_code_update\" before update on \"company_table_template\" when new.scope_type='industry' and new.industry_code is null begin select raise(abort, 'f02_industry_scope_code_required'); end"], ["trigger", "trg_f02_instant_months_length_insert", "canonical_financial_periods", "create trigger \"trg_f02_instant_months_length_insert\" before insert on \"canonical_financial_periods\" when new.temporal_type='instant' and new.months_length is null begin select raise(abort, 'f02_instant_months_length_required'); end"], ["trigger", "trg_f02_instant_months_length_update", "canonical_financial_periods", "create trigger \"trg_f02_instant_months_length_update\" before update on \"canonical_financial_periods\" when new.temporal_type='instant' and new.months_length is null begin select raise(abort, 'f02_instant_months_length_required'); end"], ["trigger", "trg_f02_retired_actor_insert", "company_table_template_version", "create trigger \"trg_f02_retired_actor_insert\" before insert on \"company_table_template_version\" when new.status='retired' and new.retired_by is null begin select raise(abort, 'f02_retired_actor_required'); end"], ["trigger", "trg_f02_retired_actor_update", "company_table_template_version", "create trigger \"trg_f02_retired_actor_update\" before update on \"company_table_template_version\" when new.status='retired' and new.retired_by is null begin select raise(abort, 'f02_retired_actor_required'); end"], ["trigger", "trg_f02_zero_fallback_value_insert", "canonical_financial_facts", "create trigger \"trg_f02_zero_fallback_value_insert\" before insert on \"canonical_financial_facts\" when new.value_state='zero_fallback' and new.value_integer is null begin select raise(abort, 'f02_zero_fallback_value_required'); end"], ["trigger", "trg_f02_zero_fallback_value_update", "canonical_financial_facts", "create trigger \"trg_f02_zero_fallback_value_update\" before update on \"canonical_financial_facts\" when new.value_state='zero_fallback' and new.value_integer is null begin select raise(abort, 'f02_zero_fallback_value_required'); end"], ["trigger", "trg_feed_fx_config_delete_guard", "feed_profile_fx_config", "create trigger trg_feed_fx_config_delete_guard before delete on feed_profile_fx_config when not exists (select 1 from feed_profile_versions v where v.feed_profile_version_id=old.feed_profile_version_id and v.status='draft') begin select raise(abort,'feed_profile_config_immutable'); end"], ["trigger", "trg_feed_fx_config_insert_guard", "feed_profile_fx_config", "create trigger trg_feed_fx_config_insert_guard before insert on feed_profile_fx_config when not exists (select 1 from feed_profile_versions v join feed_profiles p on p.feed_profile_id=v.feed_profile_id where v.feed_profile_version_id=new.feed_profile_version_id and v.status='draft' and p.domain='fx') begin select raise(abort,'feed_profile_config_not_draft_fx'); end"], ["trigger", "trg_feed_fx_config_update_guard", "feed_profile_fx_config", "create trigger trg_feed_fx_config_update_guard before update on feed_profile_fx_config when not exists (select 1 from feed_profile_versions v where v.feed_profile_version_id=old.feed_profile_version_id and v.status='draft' and new.feed_profile_version_id=old.feed_profile_version_id) begin select raise(abort,'feed_profile_config_immutable'); end"], ["trigger", "trg_feed_market_config_delete_guard", "feed_profile_market_config", "create trigger trg_feed_market_config_delete_guard before delete on feed_profile_market_config when not exists (select 1 from feed_profile_versions v where v.feed_profile_version_id=old.feed_profile_version_id and v.status='draft') begin select raise(abort,'feed_profile_config_immutable'); end"], ["trigger", "trg_feed_market_config_insert_guard", "feed_profile_market_config", "create trigger trg_feed_market_config_insert_guard before insert on feed_profile_market_config when not exists (select 1 from feed_profile_versions v join feed_profiles p on p.feed_profile_id=v.feed_profile_id where v.feed_profile_version_id=new.feed_profile_version_id and v.status='draft' and p.domain='market' and p.company_id=new.company_id) begin select raise(abort,'feed_profile_config_not_draft_market'); end"], ["trigger", "trg_feed_market_config_update_guard", "feed_profile_market_config", "create trigger trg_feed_market_config_update_guard before update on feed_profile_market_config when not exists (select 1 from feed_profile_versions v where v.feed_profile_version_id=old.feed_profile_version_id and v.status='draft' and new.feed_profile_version_id=old.feed_profile_version_id and exists (select 1 from feed_profiles p where p.feed_profile_id=v.feed_profile_id and p.domain='market' and p.company_id=new.company_id)) begin select raise(abort,'feed_profile_config_immutable'); end"], ["trigger", "trg_feed_profile_identity_immutable", "feed_profiles", "create trigger trg_feed_profile_identity_immutable before update on feed_profiles begin select raise(abort,'feed_profile_identity_immutable'); end"], ["trigger", "trg_feed_profile_identity_no_delete", "feed_profiles", "create trigger trg_feed_profile_identity_no_delete before delete on feed_profiles begin select raise(abort,'feed_profile_identity_immutable'); end"], ["trigger", "trg_feed_profile_version_approval_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_approval_guard before update of status on feed_profile_versions when old.status='draft' and new.status='approved' and (new.approval_ref is null or new.approved_by is null or length(trim(new.approved_by)) not between 1 and 120 or new.approved_at is null or not exists (select 1 from canonical_approvals a where a.approval_ref=new.approval_ref and a.approval_kind='feed_profile_version' and a.external_identity=cast(new.feed_profile_id as text)||':'||cast(new.version_number as text) and a.is_active=1 and a.scope_json = '{' || char(34) || 'config_sha256' || char(34) || ':' || char(34) || new.config_sha256 || char(34) || ',' || char(34) || 'domain' || char(34) || ':' || char(34) || (select domain from feed_profiles where feed_profile_id=new.feed_profile_id) || char(34) || ',' || char(34) || 'feed_profile_id' || char(34) || ':' || char(34) || cast(new.feed_profile_id as text) || char(34) || ',' || char(34) || 'version_number' || char(34) || ':' || char(34) || cast(new.version_number as text) || char(34) || '}') or not exists (select 1 from feed_profiles p where p.feed_profile_id=new.feed_profile_id and ((p.domain='market' and exists (select 1 from feed_profile_market_config m where m.feed_profile_version_id=new.feed_profile_version_id and m.company_id=p.company_id) and not exists (select 1 from feed_profile_fx_config f where f.feed_profile_version_id=new.feed_profile_version_id)) or (p.domain='fx' and exists (select 1 from feed_profile_fx_config f where f.feed_profile_version_id=new.feed_profile_version_id) and not exists (select 1 from feed_profile_market_config m where m.feed_profile_version_id=new.feed_profile_version_id)))) or (new.supersedes_version_id is not null and not exists (select 1 from feed_profile_versions old where old.feed_profile_version_id=new.supersedes_version_id and old.feed_profile_id=new.feed_profile_id and old.version_number<new.version_number and old.status in ('approved','retired')))) begin select raise(abort,'feed_profile_approval_scope_invalid'); end"], ["trigger", "trg_feed_profile_version_delete_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_delete_guard before delete on feed_profile_versions when old.status!='draft' begin select raise(abort,'feed_profile_version_immutable'); end"], ["trigger", "trg_feed_profile_version_insert_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_insert_guard before insert on feed_profile_versions when new.status!='draft' or new.approval_ref is not null or new.approved_by is not null or new.approved_at is not null or new.retired_by is not null or new.retired_at is not null begin select raise(abort,'feed_profile_version_must_start_draft'); end"], ["trigger", "trg_feed_profile_version_status_transition_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_status_transition_guard before update of status on feed_profile_versions when old.status='draft' and new.status not in ('draft','approved') begin select raise(abort,'feed_profile_invalid_status_transition'); end"], ["trigger", "trg_feed_profile_version_update_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_update_guard before update on feed_profile_versions when old.status!='draft' and not (old.status='approved' and new.status='retired' and new.feed_profile_id=old.feed_profile_id and new.version_number=old.version_number and new.config_schema_version=old.config_schema_version and new.config_sha256=old.config_sha256 and new.approval_ref=old.approval_ref and new.approved_by=old.approved_by and new.approved_at=old.approved_at and new.supersedes_version_id=old.supersedes_version_id and new.created_at=old.created_at and new.created_by=old.created_by and new.retired_by is not null and length(trim(new.retired_by)) between 1 and 120 and new.retired_at is not null) begin select raise(abort,'feed_profile_version_immutable'); end"], ["trigger", "trg_fx_jalali_identity_insert_complete", "fx_rates", "create trigger \"trg_fx_jalali_identity_insert_complete\" before insert on \"fx_rates\" when (new.jalali_year is null and (new.jalali_month is not null or new.jalali_day is not null)) or (new.jalali_month is null and (new.jalali_year is not null or new.jalali_day is not null)) or (new.jalali_day is null and (new.jalali_year is not null or new.jalali_month is not null)) begin select raise(abort, 'jalali_identity_incomplete'); end"], ["trigger", "trg_fx_jalali_identity_update_complete", "fx_rates", "create trigger \"trg_fx_jalali_identity_update_complete\" before update on \"fx_rates\" when (new.jalali_year is null and (new.jalali_month is not null or new.jalali_day is not null)) or (new.jalali_month is null and (new.jalali_year is not null or new.jalali_day is not null)) or (new.jalali_day is null and (new.jalali_year is not null or new.jalali_month is not null)) begin select raise(abort, 'jalali_identity_incomplete'); end"], ["trigger", "trg_fx_jalali_valid_insert", "fx_rates", "create trigger \"trg_fx_jalali_valid_insert\" before insert on \"fx_rates\" when not (new.\"jalali_year\" is null and new.\"jalali_month\" is null and new.\"jalali_day\" is null) and not ((case when typeof(new.\"jalali_year\") = 'integer' and new.\"jalali_year\" between 1 and 9377 and typeof(new.\"jalali_month\") = 'integer' and new.\"jalali_month\" between 1 and 12 and typeof(new.\"jalali_day\") = 'integer' and new.\"jalali_day\" between 1 and 31 then case when new.\"jalali_month\" between 1 and 6 then 1 when new.\"jalali_month\" between 7 and 11 then case when new.\"jalali_day\" <= 30 then 1 else 0 end when new.\"jalali_month\" = 12 then case when new.\"jalali_day\" <= 29 or (new.\"jalali_day\" = 30 and ((new.\"jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_fx_jalali_valid_update", "fx_rates", "create trigger \"trg_fx_jalali_valid_update\" before update on \"fx_rates\" when not (new.\"jalali_year\" is null and new.\"jalali_month\" is null and new.\"jalali_day\" is null) and not ((case when typeof(new.\"jalali_year\") = 'integer' and new.\"jalali_year\" between 1 and 9377 and typeof(new.\"jalali_month\") = 'integer' and new.\"jalali_month\" between 1 and 12 and typeof(new.\"jalali_day\") = 'integer' and new.\"jalali_day\" between 1 and 31 then case when new.\"jalali_month\" between 1 and 6 then 1 when new.\"jalali_month\" between 7 and 11 then case when new.\"jalali_day\" <= 30 then 1 else 0 end when new.\"jalali_month\" = 12 then case when new.\"jalali_day\" <= 29 or (new.\"jalali_day\" = 30 and ((new.\"jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_industry_catalog_seed_history_monotonic_insert", "industry_catalog_seed_history", "create trigger trg_industry_catalog_seed_history_monotonic_insert before insert on industry_catalog_seed_history when new.seed_version <= coalesce((select max(seed_version) from industry_catalog_seed_history), 0) begin select raise(abort, 'industry_seed_history_non_monotonic'); end"], ["trigger", "trg_industry_catalog_seed_history_no_delete", "industry_catalog_seed_history", "create trigger trg_industry_catalog_seed_history_no_delete before delete on industry_catalog_seed_history begin select raise(abort, 'industry_seed_history_immutable'); end"], ["trigger", "trg_industry_catalog_seed_history_no_update", "industry_catalog_seed_history", "create trigger trg_industry_catalog_seed_history_no_update before update on industry_catalog_seed_history begin select raise(abort, 'industry_seed_history_immutable'); end"], ["trigger", "trg_ingestion_run_profile_guard", "ingestion_runs", "create trigger trg_ingestion_run_profile_guard before insert on ingestion_runs when new.feed_profile_version_id is not null and not exists (select 1 from feed_profile_versions v join feed_profiles p on p.feed_profile_id=v.feed_profile_id where v.feed_profile_version_id=new.feed_profile_version_id and v.status='approved' and exists (select 1 from canonical_approvals a where a.approval_ref=v.approval_ref and a.is_active=1 and a.approval_kind='feed_profile_version' and a.external_identity=cast(v.feed_profile_id as text)||':'||cast(v.version_number as text) and a.scope_json = '{' || char(34) || 'config_sha256' || char(34) || ':' || char(34) || v.config_sha256 || char(34) || ',' || char(34) || 'domain' || char(34) || ':' || char(34) || p.domain || char(34) || ',' || char(34) || 'feed_profile_id' || char(34) || ':' || char(34) || cast(v.feed_profile_id as text) || char(34) || ',' || char(34) || 'version_number' || char(34) || ':' || char(34) || cast(v.version_number as text) || char(34) || '}') and ((new.source='ohlc' and p.domain='market') or (new.source='fx' and p.domain='fx'))) begin select raise(abort,'ingestion_feed_profile_not_approved_or_domain_mismatch'); end"], ["trigger", "trg_ingestion_run_profile_update_guard", "ingestion_runs", "create trigger trg_ingestion_run_profile_update_guard before update of feed_profile_version_id, source on ingestion_runs when new.feed_profile_version_id is not null and not exists (select 1 from feed_profile_versions v join feed_profiles p on p.feed_profile_id=v.feed_profile_id where v.feed_profile_version_id=new.feed_profile_version_id and v.status='approved' and exists (select 1 from canonical_approvals a where a.approval_ref=v.approval_ref and a.is_active=1 and a.approval_kind='feed_profile_version' and a.external_identity=cast(v.feed_profile_id as text)||':'||cast(v.version_number as text) and a.scope_json = '{' || char(34) || 'config_sha256' || char(34) || ':' || char(34) || v.config_sha256 || char(34) || ',' || char(34) || 'domain' || char(34) || ':' || char(34) || p.domain || char(34) || ',' || char(34) || 'feed_profile_id' || char(34) || ':' || char(34) || cast(v.feed_profile_id as text) || char(34) || ',' || char(34) || 'version_number' || char(34) || ':' || char(34) || cast(v.version_number as text) || char(34) || '}') and ((new.source='ohlc' and p.domain='market') or (new.source='fx' and p.domain='fx'))) begin select raise(abort,'ingestion_feed_profile_not_approved_or_domain_mismatch'); end"], ["trigger", "trg_market_correction_audit_insert_guard", "market_daily_corrections", "create trigger trg_market_correction_audit_insert_guard before insert on market_daily_corrections when new.reason is null or length(trim(new.reason))=0 or length(new.reason)>500 or new.authorized_actor is null or length(trim(new.authorized_actor))=0 or length(new.authorized_actor)>120 or new.prior_payload_json is null or new.corrected_payload_json is null or new.recorded_at is not current_timestamp or new.prior_payload_json=new.corrected_payload_json or not exists (select 1 from market_daily m where m.market_data_id=new.market_data_id and new.prior_payload_json=json_object('adjusted_close',cast(m.adjusted_close as text),'close_price',cast(m.close_price as text),'high_price',cast(m.high_price as text),'low_price',cast(m.low_price as text),'open_price',cast(m.open_price as text),'source',cast(m.source as text),'source_jalali_date',cast(m.source_jalali_date as text),'source_name',cast(m.source_name as text),'source_ticker',cast(m.source_ticker as text),'trade_count',cast(m.trade_count as text),'value',cast(m.value as text),'volume',cast(m.volume as text))) begin select raise(abort,'market_correction_audit_invalid'); end"], ["trigger", "trg_market_daily_correction_required", "market_daily", "create trigger trg_market_daily_correction_required before update on market_daily when json_object('adjusted_close',cast(old.adjusted_close as text),'close_price',cast(old.close_price as text),'high_price',cast(old.high_price as text),'low_price',cast(old.low_price as text),'open_price',cast(old.open_price as text),'source',cast(old.source as text),'source_jalali_date',cast(old.source_jalali_date as text),'source_name',cast(old.source_name as text),'source_ticker',cast(old.source_ticker as text),'trade_count',cast(old.trade_count as text),'value',cast(old.value as text),'volume',cast(old.volume as text))!=json_object('adjusted_close',cast(new.adjusted_close as text),'close_price',cast(new.close_price as text),'high_price',cast(new.high_price as text),'low_price',cast(new.low_price as text),'open_price',cast(new.open_price as text),'source',cast(new.source as text),'source_jalali_date',cast(new.source_jalali_date as text),'source_name',cast(new.source_name as text),'source_ticker',cast(new.source_ticker as text),'trade_count',cast(new.trade_count as text),'value',cast(new.value as text),'volume',cast(new.volume as text)) and not exists (select 1 from market_daily_corrections c where c.market_data_id=old.market_data_id and c.prior_payload_json=json_object('adjusted_close',cast(old.adjusted_close as text),'close_price',cast(old.close_price as text),'high_price',cast(old.high_price as text),'low_price',cast(old.low_price as text),'open_price',cast(old.open_price as text),'source',cast(old.source as text),'source_jalali_date',cast(old.source_jalali_date as text),'source_name',cast(old.source_name as text),'source_ticker',cast(old.source_ticker as text),'trade_count',cast(old.trade_count as text),'value',cast(old.value as text),'volume',cast(old.volume as text)) and c.corrected_payload_json=json_object('adjusted_close',cast(new.adjusted_close as text),'close_price',cast(new.close_price as text),'high_price',cast(new.high_price as text),'low_price',cast(new.low_price as text),'open_price',cast(new.open_price as text),'source',cast(new.source as text),'source_jalali_date',cast(new.source_jalali_date as text),'source_name',cast(new.source_name as text),'source_ticker',cast(new.source_ticker as text),'trade_count',cast(new.trade_count as text),'value',cast(new.value as text),'volume',cast(new.volume as text))) begin select raise(abort,'market_correction_required'); end"], ["trigger", "trg_market_daily_corrections_no_delete", "market_daily_corrections", "create trigger trg_market_daily_corrections_no_delete before delete on market_daily_corrections begin select raise(abort,'market_correction_audit_append_only'); end"], ["trigger", "trg_market_daily_corrections_no_update", "market_daily_corrections", "create trigger trg_market_daily_corrections_no_update before update on market_daily_corrections begin select raise(abort,'market_correction_audit_append_only'); end"], ["trigger", "trg_market_daily_identity_immutable", "market_daily", "create trigger trg_market_daily_identity_immutable before update on market_daily when old.market_data_id!=new.market_data_id or old.company_id!=new.company_id or old.trade_date is not new.trade_date or old.jalali_year is not new.jalali_year or old.jalali_month is not new.jalali_month or old.jalali_day is not new.jalali_day begin select raise(abort,'market_economic_key_immutable'); end"], ["trigger", "trg_market_jalali_identity_insert_complete", "market_daily", "create trigger \"trg_market_jalali_identity_insert_complete\" before insert on \"market_daily\" when (new.jalali_year is null and (new.jalali_month is not null or new.jalali_day is not null)) or (new.jalali_month is null and (new.jalali_year is not null or new.jalali_day is not null)) or (new.jalali_day is null and (new.jalali_year is not null or new.jalali_month is not null)) begin select raise(abort, 'jalali_identity_incomplete'); end"], ["trigger", "trg_market_jalali_identity_update_complete", "market_daily", "create trigger \"trg_market_jalali_identity_update_complete\" before update on \"market_daily\" when (new.jalali_year is null and (new.jalali_month is not null or new.jalali_day is not null)) or (new.jalali_month is null and (new.jalali_year is not null or new.jalali_day is not null)) or (new.jalali_day is null and (new.jalali_year is not null or new.jalali_month is not null)) begin select raise(abort, 'jalali_identity_incomplete'); end"], ["trigger", "trg_market_jalali_valid_insert", "market_daily", "create trigger \"trg_market_jalali_valid_insert\" before insert on \"market_daily\" when not (new.\"jalali_year\" is null and new.\"jalali_month\" is null and new.\"jalali_day\" is null) and not ((case when typeof(new.\"jalali_year\") = 'integer' and new.\"jalali_year\" between 1 and 9377 and typeof(new.\"jalali_month\") = 'integer' and new.\"jalali_month\" between 1 and 12 and typeof(new.\"jalali_day\") = 'integer' and new.\"jalali_day\" between 1 and 31 then case when new.\"jalali_month\" between 1 and 6 then 1 when new.\"jalali_month\" between 7 and 11 then case when new.\"jalali_day\" <= 30 then 1 else 0 end when new.\"jalali_month\" = 12 then case when new.\"jalali_day\" <= 29 or (new.\"jalali_day\" = 30 and ((new.\"jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_market_jalali_valid_update", "market_daily", "create trigger \"trg_market_jalali_valid_update\" before update on \"market_daily\" when not (new.\"jalali_year\" is null and new.\"jalali_month\" is null and new.\"jalali_day\" is null) and not ((case when typeof(new.\"jalali_year\") = 'integer' and new.\"jalali_year\" between 1 and 9377 and typeof(new.\"jalali_month\") = 'integer' and new.\"jalali_month\" between 1 and 12 and typeof(new.\"jalali_day\") = 'integer' and new.\"jalali_day\" between 1 and 31 then case when new.\"jalali_month\" between 1 and 6 then 1 when new.\"jalali_month\" between 7 and 11 then case when new.\"jalali_day\" <= 30 then 1 else 0 end when new.\"jalali_month\" = 12 then case when new.\"jalali_day\" <= 29 or (new.\"jalali_day\" = 30 and ((new.\"jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_share_effective_jalali_valid_insert", "canonical_share_observations", "create trigger \"trg_share_effective_jalali_valid_insert\" before insert on \"canonical_share_observations\" when not ((case when typeof(new.\"effective_jalali_year\") = 'integer' and new.\"effective_jalali_year\" between 1 and 9377 and typeof(new.\"effective_jalali_month\") = 'integer' and new.\"effective_jalali_month\" between 1 and 12 and typeof(new.\"effective_jalali_day\") = 'integer' and new.\"effective_jalali_day\" between 1 and 31 then case when new.\"effective_jalali_month\" between 1 and 6 then 1 when new.\"effective_jalali_month\" between 7 and 11 then case when new.\"effective_jalali_day\" <= 30 then 1 else 0 end when new.\"effective_jalali_month\" = 12 then case when new.\"effective_jalali_day\" <= 29 or (new.\"effective_jalali_day\" = 30 and ((new.\"effective_jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_share_effective_jalali_valid_update", "canonical_share_observations", "create trigger \"trg_share_effective_jalali_valid_update\" before update on \"canonical_share_observations\" when not ((case when typeof(new.\"effective_jalali_year\") = 'integer' and new.\"effective_jalali_year\" between 1 and 9377 and typeof(new.\"effective_jalali_month\") = 'integer' and new.\"effective_jalali_month\" between 1 and 12 and typeof(new.\"effective_jalali_day\") = 'integer' and new.\"effective_jalali_day\" between 1 and 31 then case when new.\"effective_jalali_month\" between 1 and 6 then 1 when new.\"effective_jalali_month\" between 7 and 11 then case when new.\"effective_jalali_day\" <= 30 then 1 else 0 end when new.\"effective_jalali_month\" = 12 then case when new.\"effective_jalali_day\" <= 29 or (new.\"effective_jalali_day\" = 30 and ((new.\"effective_jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_share_observation_insert_guard", "canonical_share_observations", "create trigger trg_share_observation_insert_guard before insert on canonical_share_observations when not exists (select 1 from company_software_lifecycle as lifecycle where lifecycle.company_id = new.company_id and (new.effective_jalali_year > lifecycle.software_use_start_jalali_year or (new.effective_jalali_year = lifecycle.software_use_start_jalali_year and new.effective_jalali_month > lifecycle.software_use_start_jalali_month) or (new.effective_jalali_year = lifecycle.software_use_start_jalali_year and new.effective_jalali_month = lifecycle.software_use_start_jalali_month and new.effective_jalali_day >= lifecycle.software_use_start_jalali_day))) begin select raise(abort, 'share_effective_date_before_software_use'); end"], ["trigger", "trg_share_observation_manual_audit_required", "canonical_share_observations", "create trigger trg_share_observation_manual_audit_required before insert on canonical_share_observations when new.recorded_by is null or length(trim(new.recorded_by)) = 0 or length(new.recorded_by) > 120 or new.change_reason is null or length(trim(new.change_reason)) = 0 or length(new.change_reason) > 500 begin select raise(abort, 'share_observation_audit_required'); end"], ["trigger", "trg_share_observation_supersedes_guard", "canonical_share_observations", "create trigger trg_share_observation_supersedes_guard before insert on canonical_share_observations when new.supersedes_observation_id is not null and (not exists (select 1 from canonical_share_observations as previous where previous.share_observation_id = new.supersedes_observation_id and previous.company_id = new.company_id and previous.effective_jalali_year = new.effective_jalali_year and previous.effective_jalali_month = new.effective_jalali_month and previous.effective_jalali_day = new.effective_jalali_day) or exists (select 1 from canonical_share_observations as successor where successor.supersedes_observation_id = new.supersedes_observation_id)) begin select raise(abort, 'share_supersession_identity_mismatch'); end"], ["trigger", "trg_share_observations_no_delete", "canonical_share_observations", "create trigger trg_share_observations_no_delete before delete on canonical_share_observations begin select raise(abort, 'share_observations_append_only'); end"], ["trigger", "trg_share_observations_no_update", "canonical_share_observations", "create trigger trg_share_observations_no_update before update on canonical_share_observations begin select raise(abort, 'share_observations_append_only'); end"], ["trigger", "trg_software_use_start_jalali_valid_insert", "company_software_lifecycle", "create trigger \"trg_software_use_start_jalali_valid_insert\" before insert on \"company_software_lifecycle\" when not ((case when typeof(new.\"software_use_start_jalali_year\") = 'integer' and new.\"software_use_start_jalali_year\" between 1 and 9377 and typeof(new.\"software_use_start_jalali_month\") = 'integer' and new.\"software_use_start_jalali_month\" between 1 and 12 and typeof(new.\"software_use_start_jalali_day\") = 'integer' and new.\"software_use_start_jalali_day\" between 1 and 31 then case when new.\"software_use_start_jalali_month\" between 1 and 6 then 1 when new.\"software_use_start_jalali_month\" between 7 and 11 then case when new.\"software_use_start_jalali_day\" <= 30 then 1 else 0 end when new.\"software_use_start_jalali_month\" = 12 then case when new.\"software_use_start_jalali_day\" <= 29 or (new.\"software_use_start_jalali_day\" = 30 and ((new.\"software_use_start_jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_software_use_start_jalali_valid_update", "company_software_lifecycle", "create trigger \"trg_software_use_start_jalali_valid_update\" before update on \"company_software_lifecycle\" when not ((case when typeof(new.\"software_use_start_jalali_year\") = 'integer' and new.\"software_use_start_jalali_year\" between 1 and 9377 and typeof(new.\"software_use_start_jalali_month\") = 'integer' and new.\"software_use_start_jalali_month\" between 1 and 12 and typeof(new.\"software_use_start_jalali_day\") = 'integer' and new.\"software_use_start_jalali_day\" between 1 and 31 then case when new.\"software_use_start_jalali_month\" between 1 and 6 then 1 when new.\"software_use_start_jalali_month\" between 7 and 11 then case when new.\"software_use_start_jalali_day\" <= 30 then 1 else 0 end when new.\"software_use_start_jalali_month\" = 12 then case when new.\"software_use_start_jalali_day\" <= 29 or (new.\"software_use_start_jalali_day\" = 30 and ((new.\"software_use_start_jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_template_body_range_delete_guard", "template_node_range", "create trigger trg_template_body_range_delete_guard before delete on template_node_range when old.range_role='body' and exists (select 1 from template_extraction_span s where s.node_id=old.node_id and not exists (select 1 from template_node_range r where r.range_id!=old.range_id and r.node_id=s.node_id and r.range_role='body' and r.min_row<=s.start_row and r.max_row>=s.end_row and r.min_column<=s.source_column_index and r.max_column>=s.source_column_index)) begin select raise(abort,'template_span_body_invalid'); end"], ["trigger", "trg_template_body_range_update_guard", "template_node_range", "create trigger trg_template_body_range_update_guard before update on template_node_range when old.range_role='body' and exists (select 1 from template_extraction_span s where s.node_id=old.node_id and not ((new.range_role='body' and new.node_id=s.node_id and new.min_row<=s.start_row and new.max_row>=s.end_row and new.min_column<=s.source_column_index and new.max_column>=s.source_column_index) or exists (select 1 from template_node_range r where r.range_id!=old.range_id and r.node_id=s.node_id and r.range_role='body' and r.min_row<=s.start_row and r.max_row>=s.end_row and r.min_column<=s.source_column_index and r.max_column>=s.source_column_index))) begin select raise(abort,'template_span_body_invalid'); end"], ["trigger", "trg_template_column_slot_draft_only_delete", "template_column_slot", "create trigger trg_template_column_slot_draft_only_delete before delete on template_column_slot when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_column_slot_draft_only_insert", "template_column_slot", "create trigger trg_template_column_slot_draft_only_insert before insert on template_column_slot when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_column_slot_draft_only_update", "template_column_slot", "create trigger trg_template_column_slot_draft_only_update before update on template_column_slot when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_column_slot_no_local_inherited_insert", "template_column_slot", "create trigger trg_template_column_slot_no_local_inherited_insert before insert on template_column_slot when 1=1 and exists (select 1 from template_header_binding b where b.node_id=new.node_id and b.binding_mode='inherit') begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_column_slot_no_local_inherited_update", "template_column_slot", "create trigger trg_template_column_slot_no_local_inherited_update before update on template_column_slot when 1=1 and exists (select 1 from template_header_binding b where b.node_id=new.node_id and b.binding_mode='inherit') begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_extraction_span_draft_only_delete", "template_extraction_span", "create trigger trg_template_extraction_span_draft_only_delete before delete on template_extraction_span when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_extraction_span_draft_only_insert", "template_extraction_span", "create trigger trg_template_extraction_span_draft_only_insert before insert on template_extraction_span when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_extraction_span_draft_only_update", "template_extraction_span", "create trigger trg_template_extraction_span_draft_only_update before update on template_extraction_span when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_binding_delete_guard", "template_header_binding", "create trigger trg_template_header_binding_delete_guard before delete on template_header_binding when exists (select 1 from template_extraction_span s where s.node_id=old.node_id) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_header_binding_draft_only_delete", "template_header_binding", "create trigger trg_template_header_binding_draft_only_delete before delete on template_header_binding when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_binding_draft_only_insert", "template_header_binding", "create trigger trg_template_header_binding_draft_only_insert before insert on template_header_binding when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_binding_draft_only_update", "template_header_binding", "create trigger trg_template_header_binding_draft_only_update before update on template_header_binding when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_binding_insert", "template_header_binding", "create trigger trg_template_header_binding_insert before insert on template_header_binding when new.binding_mode='inherit' and (not exists (select 1 from template_layout_node n join template_layout_node p on p.node_id=n.parent_node_id where n.node_id=new.node_id and n.node_kind='subtable' and p.node_kind='table' and new.source_node_id=p.node_id) or exists (select 1 from template_node_range r where r.node_id=new.node_id and r.range_role='header') or exists (select 1 from template_column_slot c where c.node_id=new.node_id)) begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_header_binding_update", "template_header_binding", "create trigger trg_template_header_binding_update before update on template_header_binding when new.binding_mode='inherit' and (not exists (select 1 from template_layout_node n join template_layout_node p on p.node_id=n.parent_node_id where n.node_id=new.node_id and n.node_kind='subtable' and p.node_kind='table' and new.source_node_id=p.node_id) or exists (select 1 from template_node_range r where r.node_id=new.node_id and r.range_role='header') or exists (select 1 from template_column_slot c where c.node_id=new.node_id)) begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_header_binding_update_guard", "template_header_binding", "create trigger trg_template_header_binding_update_guard before update on template_header_binding when exists (select 1 from template_extraction_span s join template_layout_node n on n.node_id=new.node_id where s.node_id=new.node_id and not ((new.binding_mode='own' and new.source_node_id is null and exists (select 1 from template_column_slot c where c.node_id=new.node_id and c.source_column_index=s.source_column_index)) or (new.binding_mode='inherit' and n.node_kind='subtable' and n.parent_node_id=new.source_node_id and exists (select 1 from template_column_slot c where c.node_id=new.source_node_id and c.source_column_index=s.source_column_index)))) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_header_cell_draft_only_delete", "template_header_cell", "create trigger trg_template_header_cell_draft_only_delete before delete on template_header_cell when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_cell_draft_only_insert", "template_header_cell", "create trigger trg_template_header_cell_draft_only_insert before insert on template_header_cell when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_cell_draft_only_update", "template_header_cell", "create trigger trg_template_header_cell_draft_only_update before update on template_header_cell when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_identity_delete_guard", "company_table_template", "create trigger trg_template_identity_delete_guard before delete on company_table_template begin select raise(abort,'template_identity_immutable'); end"], ["trigger", "trg_template_identity_immutable", "company_table_template", "create trigger trg_template_identity_immutable before update on company_table_template begin select raise(abort,'template_identity_immutable'); end"], ["trigger", "trg_template_layout_node_draft_only_delete", "template_layout_node", "create trigger trg_template_layout_node_draft_only_delete before delete on template_layout_node when exists (select 1 from company_table_template_version v where v.template_version_id=old.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_layout_node_draft_only_insert", "template_layout_node", "create trigger trg_template_layout_node_draft_only_insert before insert on template_layout_node when exists (select 1 from company_table_template_version v where v.template_version_id=new.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_layout_node_draft_only_update", "template_layout_node", "create trigger trg_template_layout_node_draft_only_update before update on template_layout_node when exists (select 1 from company_table_template_version v where v.template_version_id=new.template_version_id and v.status!='draft') or exists (select 1 from company_table_template_version v where v.template_version_id=old.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_node_parent_insert", "template_layout_node", "create trigger trg_template_node_parent_insert before insert on template_layout_node when new.parent_node_id is not null and not exists (select 1 from template_layout_node p where p.node_id=new.parent_node_id and p.worksheet_id=new.worksheet_id and p.template_version_id=new.template_version_id and p.node_kind='table' and new.node_kind='subtable' and new.min_row>=p.min_row and new.max_row<=p.max_row and new.min_column>=p.min_column and new.max_column<=p.max_column) begin select raise(abort,'template_node_parent_invalid'); end"], ["trigger", "trg_template_node_parent_update", "template_layout_node", "create trigger trg_template_node_parent_update before update on template_layout_node when new.parent_node_id is not null and not exists (select 1 from template_layout_node p where p.node_id=new.parent_node_id and p.worksheet_id=new.worksheet_id and p.template_version_id=new.template_version_id and p.node_kind='table' and new.node_kind='subtable' and new.min_row>=p.min_row and new.max_row<=p.max_row and new.min_column>=p.min_column and new.max_column<=p.max_column) begin select raise(abort,'template_node_parent_invalid'); end"], ["trigger", "trg_template_node_range_draft_only_delete", "template_node_range", "create trigger trg_template_node_range_draft_only_delete before delete on template_node_range when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_node_range_draft_only_insert", "template_node_range", "create trigger trg_template_node_range_draft_only_insert before insert on template_node_range when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_node_range_draft_only_update", "template_node_range", "create trigger trg_template_node_range_draft_only_update before update on template_node_range when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_node_range_no_local_inherited_insert", "template_node_range", "create trigger trg_template_node_range_no_local_inherited_insert before insert on template_node_range when new.range_role='header' and exists (select 1 from template_header_binding b where b.node_id=new.node_id and b.binding_mode='inherit') begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_node_range_no_local_inherited_update", "template_node_range", "create trigger trg_template_node_range_no_local_inherited_update before update on template_node_range when new.range_role='header' and exists (select 1 from template_header_binding b where b.node_id=new.node_id and b.binding_mode='inherit') begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_parent_bounds_update", "template_layout_node", "create trigger trg_template_parent_bounds_update before update on template_layout_node when new.node_kind='table' and exists (select 1 from template_layout_node c where c.parent_node_id=old.node_id and c.node_kind='subtable' and (c.min_row<new.min_row or c.max_row>new.max_row or c.min_column<new.min_column or c.max_column>new.max_column)) begin select raise(abort,'template_node_parent_invalid'); end"], ["trigger", "trg_template_slot_span_delete_guard", "template_column_slot", "create trigger trg_template_slot_span_delete_guard before delete on template_column_slot when exists (select 1 from template_extraction_span s where s.source_column_index=old.source_column_index and (s.node_id=old.node_id or exists (select 1 from template_header_binding b join template_layout_node child on child.node_id=b.node_id where b.binding_mode='inherit' and b.source_node_id=old.node_id and child.node_id=s.node_id)) and not exists (select 1 from template_column_slot replacement where replacement.node_id=old.node_id and replacement.source_column_index=old.source_column_index and replacement.column_slot_id!=old.column_slot_id)) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_slot_span_update_guard", "template_column_slot", "create trigger trg_template_slot_span_update_guard before update on template_column_slot when exists (select 1 from template_extraction_span s where s.source_column_index=old.source_column_index and (s.node_id=old.node_id or exists (select 1 from template_header_binding b join template_layout_node child on child.node_id=b.node_id where b.binding_mode='inherit' and b.source_node_id=old.node_id and child.node_id=s.node_id)) and not ((new.node_id=old.node_id and new.source_column_index=old.source_column_index) or exists (select 1 from template_column_slot replacement where replacement.node_id=old.node_id and replacement.source_column_index=old.source_column_index and replacement.column_slot_id!=old.column_slot_id))) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_span_body_insert", "template_extraction_span", "create trigger trg_template_span_body_insert before insert on template_extraction_span when not exists (select 1 from template_node_range r where r.node_id=new.node_id and r.range_role='body' and r.min_row<=new.start_row and r.max_row>=new.end_row and r.min_column<=new.source_column_index and r.max_column>=new.source_column_index) begin select raise(abort,'template_span_body_invalid'); end"], ["trigger", "trg_template_span_body_update", "template_extraction_span", "create trigger trg_template_span_body_update before update on template_extraction_span when not exists (select 1 from template_node_range r where r.node_id=new.node_id and r.range_role='body' and r.min_row<=new.start_row and r.max_row>=new.end_row and r.min_column<=new.source_column_index and r.max_column>=new.source_column_index) begin select raise(abort,'template_span_body_invalid'); end"], ["trigger", "trg_template_span_cross_node_insert", "template_extraction_span", "create trigger trg_template_span_cross_node_insert before insert on template_extraction_span when exists (select 1 from template_extraction_span s join template_layout_node existing_node on existing_node.node_id=s.node_id join template_layout_node new_node on new_node.node_id=new.node_id where s.node_id!=new.node_id and existing_node.worksheet_id=new_node.worksheet_id and existing_node.template_version_id=new_node.template_version_id and s.source_column_index=new.source_column_index and not (s.end_row<new.start_row or s.start_row>new.end_row)) begin select raise(abort,'template_span_ownership_overlap'); end"], ["trigger", "trg_template_span_cross_node_update", "template_extraction_span", "create trigger trg_template_span_cross_node_update before update on template_extraction_span when exists (select 1 from template_extraction_span s join template_layout_node existing_node on existing_node.node_id=s.node_id join template_layout_node new_node on new_node.node_id=new.node_id where s.node_id!=new.node_id and existing_node.worksheet_id=new_node.worksheet_id and existing_node.template_version_id=new_node.template_version_id and s.source_column_index=new.source_column_index and s.span_id!=old.span_id and not (s.end_row<new.start_row or s.start_row>new.end_row)) begin select raise(abort,'template_span_ownership_overlap'); end"], ["trigger", "trg_template_span_no_overlap_insert", "template_extraction_span", "create trigger trg_template_span_no_overlap_insert before insert on template_extraction_span when exists (select 1 from template_extraction_span s where s.node_id=new.node_id and s.source_column_index=new.source_column_index and not (s.end_row<new.start_row or s.start_row>new.end_row)) begin select raise(abort,'template_span_overlap'); end"], ["trigger", "trg_template_span_no_overlap_update", "template_extraction_span", "create trigger trg_template_span_no_overlap_update before update on template_extraction_span when exists (select 1 from template_extraction_span s where s.span_id!=old.span_id and s.node_id=new.node_id and s.source_column_index=new.source_column_index and not (s.end_row<new.start_row or s.start_row>new.end_row)) begin select raise(abort,'template_span_overlap'); end"], ["trigger", "trg_template_span_slot_insert", "template_extraction_span", "create trigger trg_template_span_slot_insert before insert on template_extraction_span when not exists (select 1 from template_header_binding b join template_layout_node n on n.node_id=b.node_id join template_column_slot c on c.node_id=case when b.binding_mode='inherit' then b.source_node_id else b.node_id end where b.node_id=new.node_id and c.source_column_index=new.source_column_index and ((b.binding_mode='own' and b.source_node_id is null) or (b.binding_mode='inherit' and n.node_kind='subtable' and n.parent_node_id=b.source_node_id))) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_span_slot_update", "template_extraction_span", "create trigger trg_template_span_slot_update before update on template_extraction_span when not exists (select 1 from template_header_binding b join template_layout_node n on n.node_id=b.node_id join template_column_slot c on c.node_id=case when b.binding_mode='inherit' then b.source_node_id else b.node_id end where b.node_id=new.node_id and c.source_column_index=new.source_column_index and ((b.binding_mode='own' and b.source_node_id is null) or (b.binding_mode='inherit' and n.node_kind='subtable' and n.parent_node_id=b.source_node_id))) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_supersedes_insert_guard", "company_table_template_version", "create trigger trg_template_supersedes_insert_guard before insert on company_table_template_version when (not exists (select 1 from company_table_template_version p where p.template_id=new.template_id) and (new.version_number!=1 or new.supersedes_version_id is not null)) or (exists (select 1 from company_table_template_version p where p.template_id=new.template_id) and (new.supersedes_version_id is null or new.version_number != (select max(p.version_number)+1 from company_table_template_version p where p.template_id=new.template_id))) or (new.supersedes_version_id is not null and not exists (select 1 from company_table_template_version p where p.template_version_id=new.supersedes_version_id and p.template_id=new.template_id and p.status!='draft' and p.version_number<new.version_number)) begin select raise(abort,'template_supersession_invalid'); end"], ["trigger", "trg_template_version_approval_guard", "company_table_template_version", "create trigger trg_template_version_approval_guard before update on company_table_template_version when old.status='draft' and new.status='approved' and not exists (select 1 from canonical_approvals a join company_table_template t on t.template_id=new.template_id where a.approval_ref=new.approval_ref and a.approval_kind='template' and a.is_active=1 and a.external_identity=(new.template_id || ':' || new.version_label || ':' || new.template_sha256) and json_extract(a.scope_json,'$.report_type_id')=t.report_type_id and json_extract(a.scope_json,'$.template_id')=new.template_id and json_extract(a.scope_json,'$.template_version')=new.version_label and lower(json_extract(a.scope_json,'$.template_sha256'))=lower(new.template_sha256) and ((t.scope_type='company' and exists (select 1 from canonical_identity_bindings b where b.internal_id=t.company_id and b.identity_kind='company' and b.is_active=1 and json_extract(a.scope_json,'$.company_id')=b.external_identity)) or (t.scope_type='industry' and json_extract(a.scope_json,'$.industry_code')=t.industry_code and exists (select 1 from canonical_identity_bindings ib join canonical_approvals ia on ia.approval_ref=ib.approval_ref join industries i on i.industry_id=ib.internal_id where ib.identity_kind='industry' and ib.external_identity=t.industry_code and i.industry_code=t.industry_code and ib.is_active=1 and ia.approval_kind='industry' and ia.external_identity=t.industry_code and ia.is_active=1 and ia.scope_json='{}')))) begin select raise(abort,'template_approval_invalid'); end"], ["trigger", "trg_template_version_delete_guard", "company_table_template_version", "create trigger trg_template_version_delete_guard before delete on company_table_template_version begin select raise(abort,'template_version_immutable'); end"], ["trigger", "trg_template_version_immutable", "company_table_template_version", "create trigger trg_template_version_immutable before update on company_table_template_version when old.template_id!=new.template_id or old.version_number!=new.version_number or old.version_label!=new.version_label or old.source_workbook_sha256!=new.source_workbook_sha256 or old.template_sha256!=new.template_sha256 or old.template_schema_version!=new.template_schema_version or old.created_at!=new.created_at or old.created_by!=new.created_by or old.supersedes_version_id is not new.supersedes_version_id or (old.status in ('approved','retired') and (old.approved_at is not new.approved_at or old.approved_by is not new.approved_by or old.approval_ref is not new.approval_ref)) or (old.status='retired' and (old.retired_at is not new.retired_at or old.retired_by is not new.retired_by)) begin select raise(abort,'template_version_immutable'); end"], ["trigger", "trg_template_version_lifecycle_transition", "company_table_template_version", "create trigger trg_template_version_lifecycle_transition before update on company_table_template_version when not ((old.status='draft' and new.status in ('approved','retired')) or (old.status='approved' and new.status='retired')) begin select raise(abort,'template_lifecycle_transition_invalid'); end"], ["trigger", "trg_template_worksheet_draft_only_delete", "template_worksheet", "create trigger trg_template_worksheet_draft_only_delete before delete on template_worksheet when exists (select 1 from company_table_template_version v where v.template_version_id=old.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_worksheet_draft_only_insert", "template_worksheet", "create trigger trg_template_worksheet_draft_only_insert before insert on template_worksheet when exists (select 1 from company_table_template_version v where v.template_version_id=new.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_worksheet_draft_only_update", "template_worksheet", "create trigger trg_template_worksheet_draft_only_update before update on template_worksheet when exists (select 1 from company_table_template_version v where v.template_version_id=new.template_version_id and v.status!='draft') or exists (select 1 from company_table_template_version v where v.template_version_id=old.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"]]}
-ORM_DDL_AUDIT[historical_v9]={"differences": [], "trigger_view_inventory": [["trigger", "trg_application_session_no_delete", "application_sessions", "create trigger trg_application_session_no_delete before delete on application_sessions begin select raise(abort,'application_session_delete_forbidden'); end"], ["trigger", "trg_application_session_update_guard", "application_sessions", "create trigger trg_application_session_update_guard before update on application_sessions when new.session_id!=old.session_id or new.user_id!=old.user_id or new.token_sha256!=old.token_sha256 or new.created_at!=old.created_at or new.expires_at!=old.expires_at or old.revoked_at is not null or new.revoked_at is null begin select raise(abort,'application_session_immutable'); end"], ["trigger", "trg_application_user_identity_immutable", "application_users", "create trigger trg_application_user_identity_immutable before update of username, display_name, password_salt, created_at on application_users begin select raise(abort,'application_user_identity_immutable'); end"], ["trigger", "trg_application_user_no_delete", "application_users", "create trigger trg_application_user_no_delete before delete on application_users begin select raise(abort,'application_user_delete_forbidden'); end"], ["trigger", "trg_canonical_fact_conversion_policy_insert", "canonical_financial_facts", "create trigger \"trg_canonical_fact_conversion_policy_insert\" before insert on canonical_financial_facts when not exists (select 1 from financial_metrics m where m.metric_id=new.metric_id and ((m.value_type='currency_irr' and new.value_conversion_policy='bank_monetary_million_rial_to_rial_v1') or (m.value_type in ('per_share_irr','percentage','shares','share_count','count','trade_count') and new.value_conversion_policy='bank_non_monetary_no_scale_v1'))) begin select raise(abort, 'canonical_value_conversion_policy_invalid'); end"], ["trigger", "trg_canonical_fact_conversion_policy_update", "canonical_financial_facts", "create trigger \"trg_canonical_fact_conversion_policy_update\" before update on canonical_financial_facts when not exists (select 1 from financial_metrics m where m.metric_id=new.metric_id and ((m.value_type='currency_irr' and new.value_conversion_policy='bank_monetary_million_rial_to_rial_v1') or (m.value_type in ('per_share_irr','percentage','shares','share_count','count','trade_count') and new.value_conversion_policy='bank_non_monetary_no_scale_v1'))) begin select raise(abort, 'canonical_value_conversion_policy_invalid'); end"], ["trigger", "trg_canonical_period_date_order_insert", "canonical_financial_periods", "create trigger trg_canonical_period_date_order_insert before insert on canonical_financial_periods when (new.start_year, new.start_month, new.start_day) > (new.end_year, new.end_month, new.end_day) begin select raise(abort, 'invalid_jalali_period_order'); end"], ["trigger", "trg_canonical_period_date_order_update", "canonical_financial_periods", "create trigger trg_canonical_period_date_order_update before update on canonical_financial_periods when (new.start_year, new.start_month, new.start_day) > (new.end_year, new.end_month, new.end_day) begin select raise(abort, 'invalid_jalali_period_order'); end"], ["trigger", "trg_canonical_period_end_jalali_valid_insert", "canonical_financial_periods", "create trigger \"trg_canonical_period_end_jalali_valid_insert\" before insert on \"canonical_financial_periods\" when not ((case when typeof(new.\"end_year\") = 'integer' and new.\"end_year\" between 1 and 9377 and typeof(new.\"end_month\") = 'integer' and new.\"end_month\" between 1 and 12 and typeof(new.\"end_day\") = 'integer' and new.\"end_day\" between 1 and 31 then case when new.\"end_month\" between 1 and 6 then 1 when new.\"end_month\" between 7 and 11 then case when new.\"end_day\" <= 30 then 1 else 0 end when new.\"end_month\" = 12 then case when new.\"end_day\" <= 29 or (new.\"end_day\" = 30 and ((new.\"end_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_canonical_period_end_jalali_valid_update", "canonical_financial_periods", "create trigger \"trg_canonical_period_end_jalali_valid_update\" before update on \"canonical_financial_periods\" when not ((case when typeof(new.\"end_year\") = 'integer' and new.\"end_year\" between 1 and 9377 and typeof(new.\"end_month\") = 'integer' and new.\"end_month\" between 1 and 12 and typeof(new.\"end_day\") = 'integer' and new.\"end_day\" between 1 and 31 then case when new.\"end_month\" between 1 and 6 then 1 when new.\"end_month\" between 7 and 11 then case when new.\"end_day\" <= 30 then 1 else 0 end when new.\"end_month\" = 12 then case when new.\"end_day\" <= 29 or (new.\"end_day\" = 30 and ((new.\"end_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_canonical_period_start_jalali_valid_insert", "canonical_financial_periods", "create trigger \"trg_canonical_period_start_jalali_valid_insert\" before insert on \"canonical_financial_periods\" when not ((case when typeof(new.\"start_year\") = 'integer' and new.\"start_year\" between 1 and 9377 and typeof(new.\"start_month\") = 'integer' and new.\"start_month\" between 1 and 12 and typeof(new.\"start_day\") = 'integer' and new.\"start_day\" between 1 and 31 then case when new.\"start_month\" between 1 and 6 then 1 when new.\"start_month\" between 7 and 11 then case when new.\"start_day\" <= 30 then 1 else 0 end when new.\"start_month\" = 12 then case when new.\"start_day\" <= 29 or (new.\"start_day\" = 30 and ((new.\"start_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_canonical_period_start_jalali_valid_update", "canonical_financial_periods", "create trigger \"trg_canonical_period_start_jalali_valid_update\" before update on \"canonical_financial_periods\" when not ((case when typeof(new.\"start_year\") = 'integer' and new.\"start_year\" between 1 and 9377 and typeof(new.\"start_month\") = 'integer' and new.\"start_month\" between 1 and 12 and typeof(new.\"start_day\") = 'integer' and new.\"start_day\" between 1 and 31 then case when new.\"start_month\" between 1 and 6 then 1 when new.\"start_month\" between 7 and 11 then case when new.\"start_day\" <= 30 then 1 else 0 end when new.\"start_month\" = 12 then case when new.\"start_day\" <= 29 or (new.\"start_day\" = 30 and ((new.\"start_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_canonical_report_type_delete_guard", "canonical_report_types", "create trigger trg_canonical_report_type_delete_guard before delete on canonical_report_types begin select raise(abort,'canonical_report_type_immutable'); end"], ["trigger", "trg_canonical_report_type_insert", "canonical_reports", "create trigger trg_canonical_report_type_insert before insert on canonical_reports when not exists (select 1 from canonical_report_types where report_type_id=new.report_type_id) begin select raise(abort, 'canonical_report_type_unsupported'); end"], ["trigger", "trg_canonical_report_type_update", "canonical_reports", "create trigger trg_canonical_report_type_update before update on canonical_reports when not exists (select 1 from canonical_report_types where report_type_id=new.report_type_id) begin select raise(abort, 'canonical_report_type_unsupported'); end"], ["trigger", "trg_canonical_report_type_update_guard", "canonical_report_types", "create trigger trg_canonical_report_type_update_guard before update on canonical_report_types begin select raise(abort,'canonical_report_type_immutable'); end"], ["trigger", "trg_company_use_start_immutable", "company_software_lifecycle", "create trigger trg_company_use_start_immutable before update on company_software_lifecycle when exists (select 1 from canonical_share_observations where company_id = old.company_id) begin select raise(abort, 'company_software_use_start_locked'); end"], ["trigger", "trg_company_use_start_no_delete", "company_software_lifecycle", "create trigger trg_company_use_start_no_delete before delete on company_software_lifecycle when exists (select 1 from canonical_share_observations where company_id = old.company_id) begin select raise(abort, 'company_software_use_start_locked'); end"], ["trigger", "trg_f02_approved_actor_insert", "company_table_template_version", "create trigger \"trg_f02_approved_actor_insert\" before insert on \"company_table_template_version\" when new.status='approved' and new.approved_by is null begin select raise(abort, 'f02_approved_actor_required'); end"], ["trigger", "trg_f02_approved_actor_update", "company_table_template_version", "create trigger \"trg_f02_approved_actor_update\" before update on \"company_table_template_version\" when new.status='approved' and new.approved_by is null begin select raise(abort, 'f02_approved_actor_required'); end"], ["trigger", "trg_f02_duration_basis_insert", "canonical_financial_facts", "create trigger \"trg_f02_duration_basis_insert\" before insert on \"canonical_financial_facts\" when new.temporal_type='duration' and new.duration_basis is null begin select raise(abort, 'f02_duration_basis_required'); end"], ["trigger", "trg_f02_duration_basis_update", "canonical_financial_facts", "create trigger \"trg_f02_duration_basis_update\" before update on \"canonical_financial_facts\" when new.temporal_type='duration' and new.duration_basis is null begin select raise(abort, 'f02_duration_basis_required'); end"], ["trigger", "trg_f02_industry_scope_code_insert", "company_table_template", "create trigger \"trg_f02_industry_scope_code_insert\" before insert on \"company_table_template\" when new.scope_type='industry' and new.industry_code is null begin select raise(abort, 'f02_industry_scope_code_required'); end"], ["trigger", "trg_f02_industry_scope_code_update", "company_table_template", "create trigger \"trg_f02_industry_scope_code_update\" before update on \"company_table_template\" when new.scope_type='industry' and new.industry_code is null begin select raise(abort, 'f02_industry_scope_code_required'); end"], ["trigger", "trg_f02_instant_months_length_insert", "canonical_financial_periods", "create trigger \"trg_f02_instant_months_length_insert\" before insert on \"canonical_financial_periods\" when new.temporal_type='instant' and new.months_length is null begin select raise(abort, 'f02_instant_months_length_required'); end"], ["trigger", "trg_f02_instant_months_length_update", "canonical_financial_periods", "create trigger \"trg_f02_instant_months_length_update\" before update on \"canonical_financial_periods\" when new.temporal_type='instant' and new.months_length is null begin select raise(abort, 'f02_instant_months_length_required'); end"], ["trigger", "trg_f02_retired_actor_insert", "company_table_template_version", "create trigger \"trg_f02_retired_actor_insert\" before insert on \"company_table_template_version\" when new.status='retired' and new.retired_by is null begin select raise(abort, 'f02_retired_actor_required'); end"], ["trigger", "trg_f02_retired_actor_update", "company_table_template_version", "create trigger \"trg_f02_retired_actor_update\" before update on \"company_table_template_version\" when new.status='retired' and new.retired_by is null begin select raise(abort, 'f02_retired_actor_required'); end"], ["trigger", "trg_f02_zero_fallback_value_insert", "canonical_financial_facts", "create trigger \"trg_f02_zero_fallback_value_insert\" before insert on \"canonical_financial_facts\" when new.value_state='zero_fallback' and new.value_integer is null begin select raise(abort, 'f02_zero_fallback_value_required'); end"], ["trigger", "trg_f02_zero_fallback_value_update", "canonical_financial_facts", "create trigger \"trg_f02_zero_fallback_value_update\" before update on \"canonical_financial_facts\" when new.value_state='zero_fallback' and new.value_integer is null begin select raise(abort, 'f02_zero_fallback_value_required'); end"], ["trigger", "trg_feed_fx_config_delete_guard", "feed_profile_fx_config", "create trigger trg_feed_fx_config_delete_guard before delete on feed_profile_fx_config when not exists (select 1 from feed_profile_versions v where v.feed_profile_version_id=old.feed_profile_version_id and v.status='draft') begin select raise(abort,'feed_profile_config_immutable'); end"], ["trigger", "trg_feed_fx_config_insert_guard", "feed_profile_fx_config", "create trigger trg_feed_fx_config_insert_guard before insert on feed_profile_fx_config when not exists (select 1 from feed_profile_versions v join feed_profiles p on p.feed_profile_id=v.feed_profile_id where v.feed_profile_version_id=new.feed_profile_version_id and v.status='draft' and p.domain='fx') begin select raise(abort,'feed_profile_config_not_draft_fx'); end"], ["trigger", "trg_feed_fx_config_update_guard", "feed_profile_fx_config", "create trigger trg_feed_fx_config_update_guard before update on feed_profile_fx_config when not exists (select 1 from feed_profile_versions v where v.feed_profile_version_id=old.feed_profile_version_id and v.status='draft' and new.feed_profile_version_id=old.feed_profile_version_id) begin select raise(abort,'feed_profile_config_immutable'); end"], ["trigger", "trg_feed_market_config_delete_guard", "feed_profile_market_config", "create trigger trg_feed_market_config_delete_guard before delete on feed_profile_market_config when not exists (select 1 from feed_profile_versions v where v.feed_profile_version_id=old.feed_profile_version_id and v.status='draft') begin select raise(abort,'feed_profile_config_immutable'); end"], ["trigger", "trg_feed_market_config_insert_guard", "feed_profile_market_config", "create trigger trg_feed_market_config_insert_guard before insert on feed_profile_market_config when not exists (select 1 from feed_profile_versions v join feed_profiles p on p.feed_profile_id=v.feed_profile_id where v.feed_profile_version_id=new.feed_profile_version_id and v.status='draft' and p.domain='market' and p.company_id=new.company_id) begin select raise(abort,'feed_profile_config_not_draft_market'); end"], ["trigger", "trg_feed_market_config_update_guard", "feed_profile_market_config", "create trigger trg_feed_market_config_update_guard before update on feed_profile_market_config when not exists (select 1 from feed_profile_versions v where v.feed_profile_version_id=old.feed_profile_version_id and v.status='draft' and new.feed_profile_version_id=old.feed_profile_version_id and exists (select 1 from feed_profiles p where p.feed_profile_id=v.feed_profile_id and p.domain='market' and p.company_id=new.company_id)) begin select raise(abort,'feed_profile_config_immutable'); end"], ["trigger", "trg_feed_profile_identity_immutable", "feed_profiles", "create trigger trg_feed_profile_identity_immutable before update on feed_profiles begin select raise(abort,'feed_profile_identity_immutable'); end"], ["trigger", "trg_feed_profile_identity_no_delete", "feed_profiles", "create trigger trg_feed_profile_identity_no_delete before delete on feed_profiles begin select raise(abort,'feed_profile_identity_immutable'); end"], ["trigger", "trg_feed_profile_version_approval_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_approval_guard before update of status on feed_profile_versions when old.status='draft' and new.status='approved' and (new.approval_ref is null or new.approved_by is null or length(trim(new.approved_by)) not between 1 and 120 or new.approved_at is null or not exists (select 1 from canonical_approvals a where a.approval_ref=new.approval_ref and a.approval_kind='feed_profile_version' and a.external_identity=cast(new.feed_profile_id as text)||':'||cast(new.version_number as text) and a.is_active=1 and a.scope_json = '{' || char(34) || 'config_sha256' || char(34) || ':' || char(34) || new.config_sha256 || char(34) || ',' || char(34) || 'domain' || char(34) || ':' || char(34) || (select domain from feed_profiles where feed_profile_id=new.feed_profile_id) || char(34) || ',' || char(34) || 'feed_profile_id' || char(34) || ':' || char(34) || cast(new.feed_profile_id as text) || char(34) || ',' || char(34) || 'version_number' || char(34) || ':' || char(34) || cast(new.version_number as text) || char(34) || '}') or not exists (select 1 from feed_profiles p where p.feed_profile_id=new.feed_profile_id and ((p.domain='market' and exists (select 1 from feed_profile_market_config m where m.feed_profile_version_id=new.feed_profile_version_id and m.company_id=p.company_id) and not exists (select 1 from feed_profile_fx_config f where f.feed_profile_version_id=new.feed_profile_version_id)) or (p.domain='fx' and exists (select 1 from feed_profile_fx_config f where f.feed_profile_version_id=new.feed_profile_version_id) and not exists (select 1 from feed_profile_market_config m where m.feed_profile_version_id=new.feed_profile_version_id)))) or (new.supersedes_version_id is not null and not exists (select 1 from feed_profile_versions old where old.feed_profile_version_id=new.supersedes_version_id and old.feed_profile_id=new.feed_profile_id and old.version_number<new.version_number and old.status in ('approved','retired')))) begin select raise(abort,'feed_profile_approval_scope_invalid'); end"], ["trigger", "trg_feed_profile_version_delete_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_delete_guard before delete on feed_profile_versions when old.status!='draft' begin select raise(abort,'feed_profile_version_immutable'); end"], ["trigger", "trg_feed_profile_version_insert_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_insert_guard before insert on feed_profile_versions when new.status!='draft' or new.approval_ref is not null or new.approved_by is not null or new.approved_at is not null or new.retired_by is not null or new.retired_at is not null begin select raise(abort,'feed_profile_version_must_start_draft'); end"], ["trigger", "trg_feed_profile_version_status_transition_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_status_transition_guard before update of status on feed_profile_versions when old.status='draft' and new.status not in ('draft','approved') begin select raise(abort,'feed_profile_invalid_status_transition'); end"], ["trigger", "trg_feed_profile_version_update_guard", "feed_profile_versions", "create trigger trg_feed_profile_version_update_guard before update on feed_profile_versions when old.status!='draft' and not (old.status='approved' and new.status='retired' and new.feed_profile_id=old.feed_profile_id and new.version_number=old.version_number and new.config_schema_version=old.config_schema_version and new.config_sha256=old.config_sha256 and new.approval_ref=old.approval_ref and new.approved_by=old.approved_by and new.approved_at=old.approved_at and new.supersedes_version_id=old.supersedes_version_id and new.created_at=old.created_at and new.created_by=old.created_by and new.retired_by is not null and length(trim(new.retired_by)) between 1 and 120 and new.retired_at is not null) begin select raise(abort,'feed_profile_version_immutable'); end"], ["trigger", "trg_fx_jalali_identity_insert_complete", "fx_rates", "create trigger \"trg_fx_jalali_identity_insert_complete\" before insert on \"fx_rates\" when (new.jalali_year is null and (new.jalali_month is not null or new.jalali_day is not null)) or (new.jalali_month is null and (new.jalali_year is not null or new.jalali_day is not null)) or (new.jalali_day is null and (new.jalali_year is not null or new.jalali_month is not null)) begin select raise(abort, 'jalali_identity_incomplete'); end"], ["trigger", "trg_fx_jalali_identity_update_complete", "fx_rates", "create trigger \"trg_fx_jalali_identity_update_complete\" before update on \"fx_rates\" when (new.jalali_year is null and (new.jalali_month is not null or new.jalali_day is not null)) or (new.jalali_month is null and (new.jalali_year is not null or new.jalali_day is not null)) or (new.jalali_day is null and (new.jalali_year is not null or new.jalali_month is not null)) begin select raise(abort, 'jalali_identity_incomplete'); end"], ["trigger", "trg_fx_jalali_valid_insert", "fx_rates", "create trigger \"trg_fx_jalali_valid_insert\" before insert on \"fx_rates\" when not (new.\"jalali_year\" is null and new.\"jalali_month\" is null and new.\"jalali_day\" is null) and not ((case when typeof(new.\"jalali_year\") = 'integer' and new.\"jalali_year\" between 1 and 9377 and typeof(new.\"jalali_month\") = 'integer' and new.\"jalali_month\" between 1 and 12 and typeof(new.\"jalali_day\") = 'integer' and new.\"jalali_day\" between 1 and 31 then case when new.\"jalali_month\" between 1 and 6 then 1 when new.\"jalali_month\" between 7 and 11 then case when new.\"jalali_day\" <= 30 then 1 else 0 end when new.\"jalali_month\" = 12 then case when new.\"jalali_day\" <= 29 or (new.\"jalali_day\" = 30 and ((new.\"jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_fx_jalali_valid_update", "fx_rates", "create trigger \"trg_fx_jalali_valid_update\" before update on \"fx_rates\" when not (new.\"jalali_year\" is null and new.\"jalali_month\" is null and new.\"jalali_day\" is null) and not ((case when typeof(new.\"jalali_year\") = 'integer' and new.\"jalali_year\" between 1 and 9377 and typeof(new.\"jalali_month\") = 'integer' and new.\"jalali_month\" between 1 and 12 and typeof(new.\"jalali_day\") = 'integer' and new.\"jalali_day\" between 1 and 31 then case when new.\"jalali_month\" between 1 and 6 then 1 when new.\"jalali_month\" between 7 and 11 then case when new.\"jalali_day\" <= 30 then 1 else 0 end when new.\"jalali_month\" = 12 then case when new.\"jalali_day\" <= 29 or (new.\"jalali_day\" = 30 and ((new.\"jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_industry_catalog_seed_history_monotonic_insert", "industry_catalog_seed_history", "create trigger trg_industry_catalog_seed_history_monotonic_insert before insert on industry_catalog_seed_history when new.seed_version <= coalesce((select max(seed_version) from industry_catalog_seed_history), 0) begin select raise(abort, 'industry_seed_history_non_monotonic'); end"], ["trigger", "trg_industry_catalog_seed_history_no_delete", "industry_catalog_seed_history", "create trigger trg_industry_catalog_seed_history_no_delete before delete on industry_catalog_seed_history begin select raise(abort, 'industry_seed_history_immutable'); end"], ["trigger", "trg_industry_catalog_seed_history_no_update", "industry_catalog_seed_history", "create trigger trg_industry_catalog_seed_history_no_update before update on industry_catalog_seed_history begin select raise(abort, 'industry_seed_history_immutable'); end"], ["trigger", "trg_ingestion_run_profile_guard", "ingestion_runs", "create trigger trg_ingestion_run_profile_guard before insert on ingestion_runs when new.feed_profile_version_id is not null and not exists (select 1 from feed_profile_versions v join feed_profiles p on p.feed_profile_id=v.feed_profile_id where v.feed_profile_version_id=new.feed_profile_version_id and v.status='approved' and exists (select 1 from canonical_approvals a where a.approval_ref=v.approval_ref and a.is_active=1 and a.approval_kind='feed_profile_version' and a.external_identity=cast(v.feed_profile_id as text)||':'||cast(v.version_number as text) and a.scope_json = '{' || char(34) || 'config_sha256' || char(34) || ':' || char(34) || v.config_sha256 || char(34) || ',' || char(34) || 'domain' || char(34) || ':' || char(34) || p.domain || char(34) || ',' || char(34) || 'feed_profile_id' || char(34) || ':' || char(34) || cast(v.feed_profile_id as text) || char(34) || ',' || char(34) || 'version_number' || char(34) || ':' || char(34) || cast(v.version_number as text) || char(34) || '}') and ((new.source='ohlc' and p.domain='market') or (new.source='fx' and p.domain='fx'))) begin select raise(abort,'ingestion_feed_profile_not_approved_or_domain_mismatch'); end"], ["trigger", "trg_ingestion_run_profile_update_guard", "ingestion_runs", "create trigger trg_ingestion_run_profile_update_guard before update of feed_profile_version_id, source on ingestion_runs when new.feed_profile_version_id is not null and not exists (select 1 from feed_profile_versions v join feed_profiles p on p.feed_profile_id=v.feed_profile_id where v.feed_profile_version_id=new.feed_profile_version_id and v.status='approved' and exists (select 1 from canonical_approvals a where a.approval_ref=v.approval_ref and a.is_active=1 and a.approval_kind='feed_profile_version' and a.external_identity=cast(v.feed_profile_id as text)||':'||cast(v.version_number as text) and a.scope_json = '{' || char(34) || 'config_sha256' || char(34) || ':' || char(34) || v.config_sha256 || char(34) || ',' || char(34) || 'domain' || char(34) || ':' || char(34) || p.domain || char(34) || ',' || char(34) || 'feed_profile_id' || char(34) || ':' || char(34) || cast(v.feed_profile_id as text) || char(34) || ',' || char(34) || 'version_number' || char(34) || ':' || char(34) || cast(v.version_number as text) || char(34) || '}') and ((new.source='ohlc' and p.domain='market') or (new.source='fx' and p.domain='fx'))) begin select raise(abort,'ingestion_feed_profile_not_approved_or_domain_mismatch'); end"], ["trigger", "trg_market_correction_audit_insert_guard", "market_daily_corrections", "create trigger trg_market_correction_audit_insert_guard before insert on market_daily_corrections when new.reason is null or length(trim(new.reason))=0 or length(new.reason)>500 or new.authorized_actor is null or length(trim(new.authorized_actor))=0 or length(new.authorized_actor)>120 or new.prior_payload_json is null or new.corrected_payload_json is null or new.recorded_at is not current_timestamp or new.prior_payload_json=new.corrected_payload_json or not exists (select 1 from market_daily m where m.market_data_id=new.market_data_id and new.prior_payload_json=json_object('adjusted_close',cast(m.adjusted_close as text),'close_price',cast(m.close_price as text),'high_price',cast(m.high_price as text),'low_price',cast(m.low_price as text),'open_price',cast(m.open_price as text),'source',cast(m.source as text),'source_jalali_date',cast(m.source_jalali_date as text),'source_name',cast(m.source_name as text),'source_ticker',cast(m.source_ticker as text),'trade_count',cast(m.trade_count as text),'value',cast(m.value as text),'volume',cast(m.volume as text))) begin select raise(abort,'market_correction_audit_invalid'); end"], ["trigger", "trg_market_daily_correction_required", "market_daily", "create trigger trg_market_daily_correction_required before update on market_daily when json_object('adjusted_close',cast(old.adjusted_close as text),'close_price',cast(old.close_price as text),'high_price',cast(old.high_price as text),'low_price',cast(old.low_price as text),'open_price',cast(old.open_price as text),'source',cast(old.source as text),'source_jalali_date',cast(old.source_jalali_date as text),'source_name',cast(old.source_name as text),'source_ticker',cast(old.source_ticker as text),'trade_count',cast(old.trade_count as text),'value',cast(old.value as text),'volume',cast(old.volume as text))!=json_object('adjusted_close',cast(new.adjusted_close as text),'close_price',cast(new.close_price as text),'high_price',cast(new.high_price as text),'low_price',cast(new.low_price as text),'open_price',cast(new.open_price as text),'source',cast(new.source as text),'source_jalali_date',cast(new.source_jalali_date as text),'source_name',cast(new.source_name as text),'source_ticker',cast(new.source_ticker as text),'trade_count',cast(new.trade_count as text),'value',cast(new.value as text),'volume',cast(new.volume as text)) and not exists (select 1 from market_daily_corrections c where c.market_data_id=old.market_data_id and c.prior_payload_json=json_object('adjusted_close',cast(old.adjusted_close as text),'close_price',cast(old.close_price as text),'high_price',cast(old.high_price as text),'low_price',cast(old.low_price as text),'open_price',cast(old.open_price as text),'source',cast(old.source as text),'source_jalali_date',cast(old.source_jalali_date as text),'source_name',cast(old.source_name as text),'source_ticker',cast(old.source_ticker as text),'trade_count',cast(old.trade_count as text),'value',cast(old.value as text),'volume',cast(old.volume as text)) and c.corrected_payload_json=json_object('adjusted_close',cast(new.adjusted_close as text),'close_price',cast(new.close_price as text),'high_price',cast(new.high_price as text),'low_price',cast(new.low_price as text),'open_price',cast(new.open_price as text),'source',cast(new.source as text),'source_jalali_date',cast(new.source_jalali_date as text),'source_name',cast(new.source_name as text),'source_ticker',cast(new.source_ticker as text),'trade_count',cast(new.trade_count as text),'value',cast(new.value as text),'volume',cast(new.volume as text))) begin select raise(abort,'market_correction_required'); end"], ["trigger", "trg_market_daily_corrections_no_delete", "market_daily_corrections", "create trigger trg_market_daily_corrections_no_delete before delete on market_daily_corrections begin select raise(abort,'market_correction_audit_append_only'); end"], ["trigger", "trg_market_daily_corrections_no_update", "market_daily_corrections", "create trigger trg_market_daily_corrections_no_update before update on market_daily_corrections begin select raise(abort,'market_correction_audit_append_only'); end"], ["trigger", "trg_market_daily_identity_immutable", "market_daily", "create trigger trg_market_daily_identity_immutable before update on market_daily when old.market_data_id!=new.market_data_id or old.company_id!=new.company_id or old.trade_date is not new.trade_date or old.jalali_year is not new.jalali_year or old.jalali_month is not new.jalali_month or old.jalali_day is not new.jalali_day begin select raise(abort,'market_economic_key_immutable'); end"], ["trigger", "trg_market_jalali_identity_insert_complete", "market_daily", "create trigger \"trg_market_jalali_identity_insert_complete\" before insert on \"market_daily\" when (new.jalali_year is null and (new.jalali_month is not null or new.jalali_day is not null)) or (new.jalali_month is null and (new.jalali_year is not null or new.jalali_day is not null)) or (new.jalali_day is null and (new.jalali_year is not null or new.jalali_month is not null)) begin select raise(abort, 'jalali_identity_incomplete'); end"], ["trigger", "trg_market_jalali_identity_update_complete", "market_daily", "create trigger \"trg_market_jalali_identity_update_complete\" before update on \"market_daily\" when (new.jalali_year is null and (new.jalali_month is not null or new.jalali_day is not null)) or (new.jalali_month is null and (new.jalali_year is not null or new.jalali_day is not null)) or (new.jalali_day is null and (new.jalali_year is not null or new.jalali_month is not null)) begin select raise(abort, 'jalali_identity_incomplete'); end"], ["trigger", "trg_market_jalali_valid_insert", "market_daily", "create trigger \"trg_market_jalali_valid_insert\" before insert on \"market_daily\" when not (new.\"jalali_year\" is null and new.\"jalali_month\" is null and new.\"jalali_day\" is null) and not ((case when typeof(new.\"jalali_year\") = 'integer' and new.\"jalali_year\" between 1 and 9377 and typeof(new.\"jalali_month\") = 'integer' and new.\"jalali_month\" between 1 and 12 and typeof(new.\"jalali_day\") = 'integer' and new.\"jalali_day\" between 1 and 31 then case when new.\"jalali_month\" between 1 and 6 then 1 when new.\"jalali_month\" between 7 and 11 then case when new.\"jalali_day\" <= 30 then 1 else 0 end when new.\"jalali_month\" = 12 then case when new.\"jalali_day\" <= 29 or (new.\"jalali_day\" = 30 and ((new.\"jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_market_jalali_valid_update", "market_daily", "create trigger \"trg_market_jalali_valid_update\" before update on \"market_daily\" when not (new.\"jalali_year\" is null and new.\"jalali_month\" is null and new.\"jalali_day\" is null) and not ((case when typeof(new.\"jalali_year\") = 'integer' and new.\"jalali_year\" between 1 and 9377 and typeof(new.\"jalali_month\") = 'integer' and new.\"jalali_month\" between 1 and 12 and typeof(new.\"jalali_day\") = 'integer' and new.\"jalali_day\" between 1 and 31 then case when new.\"jalali_month\" between 1 and 6 then 1 when new.\"jalali_month\" between 7 and 11 then case when new.\"jalali_day\" <= 30 then 1 else 0 end when new.\"jalali_month\" = 12 then case when new.\"jalali_day\" <= 29 or (new.\"jalali_day\" = 30 and ((new.\"jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_share_effective_jalali_valid_insert", "canonical_share_observations", "create trigger \"trg_share_effective_jalali_valid_insert\" before insert on \"canonical_share_observations\" when not ((case when typeof(new.\"effective_jalali_year\") = 'integer' and new.\"effective_jalali_year\" between 1 and 9377 and typeof(new.\"effective_jalali_month\") = 'integer' and new.\"effective_jalali_month\" between 1 and 12 and typeof(new.\"effective_jalali_day\") = 'integer' and new.\"effective_jalali_day\" between 1 and 31 then case when new.\"effective_jalali_month\" between 1 and 6 then 1 when new.\"effective_jalali_month\" between 7 and 11 then case when new.\"effective_jalali_day\" <= 30 then 1 else 0 end when new.\"effective_jalali_month\" = 12 then case when new.\"effective_jalali_day\" <= 29 or (new.\"effective_jalali_day\" = 30 and ((new.\"effective_jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_share_effective_jalali_valid_update", "canonical_share_observations", "create trigger \"trg_share_effective_jalali_valid_update\" before update on \"canonical_share_observations\" when not ((case when typeof(new.\"effective_jalali_year\") = 'integer' and new.\"effective_jalali_year\" between 1 and 9377 and typeof(new.\"effective_jalali_month\") = 'integer' and new.\"effective_jalali_month\" between 1 and 12 and typeof(new.\"effective_jalali_day\") = 'integer' and new.\"effective_jalali_day\" between 1 and 31 then case when new.\"effective_jalali_month\" between 1 and 6 then 1 when new.\"effective_jalali_month\" between 7 and 11 then case when new.\"effective_jalali_day\" <= 30 then 1 else 0 end when new.\"effective_jalali_month\" = 12 then case when new.\"effective_jalali_day\" <= 29 or (new.\"effective_jalali_day\" = 30 and ((new.\"effective_jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_share_observation_insert_guard", "canonical_share_observations", "create trigger trg_share_observation_insert_guard before insert on canonical_share_observations when not exists (select 1 from company_software_lifecycle as lifecycle where lifecycle.company_id = new.company_id and (new.effective_jalali_year > lifecycle.software_use_start_jalali_year or (new.effective_jalali_year = lifecycle.software_use_start_jalali_year and new.effective_jalali_month > lifecycle.software_use_start_jalali_month) or (new.effective_jalali_year = lifecycle.software_use_start_jalali_year and new.effective_jalali_month = lifecycle.software_use_start_jalali_month and new.effective_jalali_day >= lifecycle.software_use_start_jalali_day))) begin select raise(abort, 'share_effective_date_before_software_use'); end"], ["trigger", "trg_share_observation_manual_audit_required", "canonical_share_observations", "create trigger trg_share_observation_manual_audit_required before insert on canonical_share_observations when new.recorded_by is null or length(trim(new.recorded_by)) = 0 or length(new.recorded_by) > 120 or new.change_reason is null or length(trim(new.change_reason)) = 0 or length(new.change_reason) > 500 begin select raise(abort, 'share_observation_audit_required'); end"], ["trigger", "trg_share_observation_supersedes_guard", "canonical_share_observations", "create trigger trg_share_observation_supersedes_guard before insert on canonical_share_observations when new.supersedes_observation_id is not null and (not exists (select 1 from canonical_share_observations as previous where previous.share_observation_id = new.supersedes_observation_id and previous.company_id = new.company_id and previous.effective_jalali_year = new.effective_jalali_year and previous.effective_jalali_month = new.effective_jalali_month and previous.effective_jalali_day = new.effective_jalali_day) or exists (select 1 from canonical_share_observations as successor where successor.supersedes_observation_id = new.supersedes_observation_id)) begin select raise(abort, 'share_supersession_identity_mismatch'); end"], ["trigger", "trg_share_observations_no_delete", "canonical_share_observations", "create trigger trg_share_observations_no_delete before delete on canonical_share_observations begin select raise(abort, 'share_observations_append_only'); end"], ["trigger", "trg_share_observations_no_update", "canonical_share_observations", "create trigger trg_share_observations_no_update before update on canonical_share_observations begin select raise(abort, 'share_observations_append_only'); end"], ["trigger", "trg_software_use_start_jalali_valid_insert", "company_software_lifecycle", "create trigger \"trg_software_use_start_jalali_valid_insert\" before insert on \"company_software_lifecycle\" when not ((case when typeof(new.\"software_use_start_jalali_year\") = 'integer' and new.\"software_use_start_jalali_year\" between 1 and 9377 and typeof(new.\"software_use_start_jalali_month\") = 'integer' and new.\"software_use_start_jalali_month\" between 1 and 12 and typeof(new.\"software_use_start_jalali_day\") = 'integer' and new.\"software_use_start_jalali_day\" between 1 and 31 then case when new.\"software_use_start_jalali_month\" between 1 and 6 then 1 when new.\"software_use_start_jalali_month\" between 7 and 11 then case when new.\"software_use_start_jalali_day\" <= 30 then 1 else 0 end when new.\"software_use_start_jalali_month\" = 12 then case when new.\"software_use_start_jalali_day\" <= 29 or (new.\"software_use_start_jalali_day\" = 30 and ((new.\"software_use_start_jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_software_use_start_jalali_valid_update", "company_software_lifecycle", "create trigger \"trg_software_use_start_jalali_valid_update\" before update on \"company_software_lifecycle\" when not ((case when typeof(new.\"software_use_start_jalali_year\") = 'integer' and new.\"software_use_start_jalali_year\" between 1 and 9377 and typeof(new.\"software_use_start_jalali_month\") = 'integer' and new.\"software_use_start_jalali_month\" between 1 and 12 and typeof(new.\"software_use_start_jalali_day\") = 'integer' and new.\"software_use_start_jalali_day\" between 1 and 31 then case when new.\"software_use_start_jalali_month\" between 1 and 6 then 1 when new.\"software_use_start_jalali_month\" between 7 and 11 then case when new.\"software_use_start_jalali_day\" <= 30 then 1 else 0 end when new.\"software_use_start_jalali_month\" = 12 then case when new.\"software_use_start_jalali_day\" <= 29 or (new.\"software_use_start_jalali_day\" = 30 and ((new.\"software_use_start_jalali_year\" % 33) in (1,5,9,13,17,22,26,30))) then 1 else 0 end else 0 end else 0 end) = 1) begin select raise(abort, 'invalid_jalali_date'); end"], ["trigger", "trg_template_body_range_delete_guard", "template_node_range", "create trigger trg_template_body_range_delete_guard before delete on template_node_range when old.range_role='body' and exists (select 1 from template_extraction_span s where s.node_id=old.node_id and not exists (select 1 from template_node_range r where r.range_id!=old.range_id and r.node_id=s.node_id and r.range_role='body' and r.min_row<=s.start_row and r.max_row>=s.end_row and r.min_column<=s.source_column_index and r.max_column>=s.source_column_index)) begin select raise(abort,'template_span_body_invalid'); end"], ["trigger", "trg_template_body_range_update_guard", "template_node_range", "create trigger trg_template_body_range_update_guard before update on template_node_range when old.range_role='body' and exists (select 1 from template_extraction_span s where s.node_id=old.node_id and not ((new.range_role='body' and new.node_id=s.node_id and new.min_row<=s.start_row and new.max_row>=s.end_row and new.min_column<=s.source_column_index and new.max_column>=s.source_column_index) or exists (select 1 from template_node_range r where r.range_id!=old.range_id and r.node_id=s.node_id and r.range_role='body' and r.min_row<=s.start_row and r.max_row>=s.end_row and r.min_column<=s.source_column_index and r.max_column>=s.source_column_index))) begin select raise(abort,'template_span_body_invalid'); end"], ["trigger", "trg_template_column_slot_draft_only_delete", "template_column_slot", "create trigger trg_template_column_slot_draft_only_delete before delete on template_column_slot when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_column_slot_draft_only_insert", "template_column_slot", "create trigger trg_template_column_slot_draft_only_insert before insert on template_column_slot when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_column_slot_draft_only_update", "template_column_slot", "create trigger trg_template_column_slot_draft_only_update before update on template_column_slot when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_column_slot_no_local_inherited_insert", "template_column_slot", "create trigger trg_template_column_slot_no_local_inherited_insert before insert on template_column_slot when 1=1 and exists (select 1 from template_header_binding b where b.node_id=new.node_id and b.binding_mode='inherit') begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_column_slot_no_local_inherited_update", "template_column_slot", "create trigger trg_template_column_slot_no_local_inherited_update before update on template_column_slot when 1=1 and exists (select 1 from template_header_binding b where b.node_id=new.node_id and b.binding_mode='inherit') begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_extraction_span_draft_only_delete", "template_extraction_span", "create trigger trg_template_extraction_span_draft_only_delete before delete on template_extraction_span when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_extraction_span_draft_only_insert", "template_extraction_span", "create trigger trg_template_extraction_span_draft_only_insert before insert on template_extraction_span when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_extraction_span_draft_only_update", "template_extraction_span", "create trigger trg_template_extraction_span_draft_only_update before update on template_extraction_span when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_binding_delete_guard", "template_header_binding", "create trigger trg_template_header_binding_delete_guard before delete on template_header_binding when exists (select 1 from template_extraction_span s where s.node_id=old.node_id) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_header_binding_draft_only_delete", "template_header_binding", "create trigger trg_template_header_binding_draft_only_delete before delete on template_header_binding when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_binding_draft_only_insert", "template_header_binding", "create trigger trg_template_header_binding_draft_only_insert before insert on template_header_binding when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_binding_draft_only_update", "template_header_binding", "create trigger trg_template_header_binding_draft_only_update before update on template_header_binding when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_binding_insert", "template_header_binding", "create trigger trg_template_header_binding_insert before insert on template_header_binding when new.binding_mode='inherit' and (not exists (select 1 from template_layout_node n join template_layout_node p on p.node_id=n.parent_node_id where n.node_id=new.node_id and n.node_kind='subtable' and p.node_kind='table' and new.source_node_id=p.node_id) or exists (select 1 from template_node_range r where r.node_id=new.node_id and r.range_role='header') or exists (select 1 from template_column_slot c where c.node_id=new.node_id)) begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_header_binding_update", "template_header_binding", "create trigger trg_template_header_binding_update before update on template_header_binding when new.binding_mode='inherit' and (not exists (select 1 from template_layout_node n join template_layout_node p on p.node_id=n.parent_node_id where n.node_id=new.node_id and n.node_kind='subtable' and p.node_kind='table' and new.source_node_id=p.node_id) or exists (select 1 from template_node_range r where r.node_id=new.node_id and r.range_role='header') or exists (select 1 from template_column_slot c where c.node_id=new.node_id)) begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_header_binding_update_guard", "template_header_binding", "create trigger trg_template_header_binding_update_guard before update on template_header_binding when exists (select 1 from template_extraction_span s join template_layout_node n on n.node_id=new.node_id where s.node_id=new.node_id and not ((new.binding_mode='own' and new.source_node_id is null and exists (select 1 from template_column_slot c where c.node_id=new.node_id and c.source_column_index=s.source_column_index)) or (new.binding_mode='inherit' and n.node_kind='subtable' and n.parent_node_id=new.source_node_id and exists (select 1 from template_column_slot c where c.node_id=new.source_node_id and c.source_column_index=s.source_column_index)))) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_header_cell_draft_only_delete", "template_header_cell", "create trigger trg_template_header_cell_draft_only_delete before delete on template_header_cell when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_cell_draft_only_insert", "template_header_cell", "create trigger trg_template_header_cell_draft_only_insert before insert on template_header_cell when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_header_cell_draft_only_update", "template_header_cell", "create trigger trg_template_header_cell_draft_only_update before update on template_header_cell when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_identity_delete_guard", "company_table_template", "create trigger trg_template_identity_delete_guard before delete on company_table_template begin select raise(abort,'template_identity_immutable'); end"], ["trigger", "trg_template_identity_immutable", "company_table_template", "create trigger trg_template_identity_immutable before update on company_table_template begin select raise(abort,'template_identity_immutable'); end"], ["trigger", "trg_template_layout_node_draft_only_delete", "template_layout_node", "create trigger trg_template_layout_node_draft_only_delete before delete on template_layout_node when exists (select 1 from company_table_template_version v where v.template_version_id=old.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_layout_node_draft_only_insert", "template_layout_node", "create trigger trg_template_layout_node_draft_only_insert before insert on template_layout_node when exists (select 1 from company_table_template_version v where v.template_version_id=new.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_layout_node_draft_only_update", "template_layout_node", "create trigger trg_template_layout_node_draft_only_update before update on template_layout_node when exists (select 1 from company_table_template_version v where v.template_version_id=new.template_version_id and v.status!='draft') or exists (select 1 from company_table_template_version v where v.template_version_id=old.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_node_parent_insert", "template_layout_node", "create trigger trg_template_node_parent_insert before insert on template_layout_node when new.parent_node_id is not null and not exists (select 1 from template_layout_node p where p.node_id=new.parent_node_id and p.worksheet_id=new.worksheet_id and p.template_version_id=new.template_version_id and p.node_kind='table' and new.node_kind='subtable' and new.min_row>=p.min_row and new.max_row<=p.max_row and new.min_column>=p.min_column and new.max_column<=p.max_column) begin select raise(abort,'template_node_parent_invalid'); end"], ["trigger", "trg_template_node_parent_update", "template_layout_node", "create trigger trg_template_node_parent_update before update on template_layout_node when new.parent_node_id is not null and not exists (select 1 from template_layout_node p where p.node_id=new.parent_node_id and p.worksheet_id=new.worksheet_id and p.template_version_id=new.template_version_id and p.node_kind='table' and new.node_kind='subtable' and new.min_row>=p.min_row and new.max_row<=p.max_row and new.min_column>=p.min_column and new.max_column<=p.max_column) begin select raise(abort,'template_node_parent_invalid'); end"], ["trigger", "trg_template_node_range_draft_only_delete", "template_node_range", "create trigger trg_template_node_range_draft_only_delete before delete on template_node_range when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_node_range_draft_only_insert", "template_node_range", "create trigger trg_template_node_range_draft_only_insert before insert on template_node_range when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_node_range_draft_only_update", "template_node_range", "create trigger trg_template_node_range_draft_only_update before update on template_node_range when exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=new.node_id and v.status!='draft') or exists (select 1 from template_layout_node n join company_table_template_version v on v.template_version_id=n.template_version_id where n.node_id=old.node_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_node_range_no_local_inherited_insert", "template_node_range", "create trigger trg_template_node_range_no_local_inherited_insert before insert on template_node_range when new.range_role='header' and exists (select 1 from template_header_binding b where b.node_id=new.node_id and b.binding_mode='inherit') begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_node_range_no_local_inherited_update", "template_node_range", "create trigger trg_template_node_range_no_local_inherited_update before update on template_node_range when new.range_role='header' and exists (select 1 from template_header_binding b where b.node_id=new.node_id and b.binding_mode='inherit') begin select raise(abort,'template_header_inheritance_invalid'); end"], ["trigger", "trg_template_parent_bounds_update", "template_layout_node", "create trigger trg_template_parent_bounds_update before update on template_layout_node when new.node_kind='table' and exists (select 1 from template_layout_node c where c.parent_node_id=old.node_id and c.node_kind='subtable' and (c.min_row<new.min_row or c.max_row>new.max_row or c.min_column<new.min_column or c.max_column>new.max_column)) begin select raise(abort,'template_node_parent_invalid'); end"], ["trigger", "trg_template_slot_span_delete_guard", "template_column_slot", "create trigger trg_template_slot_span_delete_guard before delete on template_column_slot when exists (select 1 from template_extraction_span s where s.source_column_index=old.source_column_index and (s.node_id=old.node_id or exists (select 1 from template_header_binding b join template_layout_node child on child.node_id=b.node_id where b.binding_mode='inherit' and b.source_node_id=old.node_id and child.node_id=s.node_id)) and not exists (select 1 from template_column_slot replacement where replacement.node_id=old.node_id and replacement.source_column_index=old.source_column_index and replacement.column_slot_id!=old.column_slot_id)) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_slot_span_update_guard", "template_column_slot", "create trigger trg_template_slot_span_update_guard before update on template_column_slot when exists (select 1 from template_extraction_span s where s.source_column_index=old.source_column_index and (s.node_id=old.node_id or exists (select 1 from template_header_binding b join template_layout_node child on child.node_id=b.node_id where b.binding_mode='inherit' and b.source_node_id=old.node_id and child.node_id=s.node_id)) and not ((new.node_id=old.node_id and new.source_column_index=old.source_column_index) or exists (select 1 from template_column_slot replacement where replacement.node_id=old.node_id and replacement.source_column_index=old.source_column_index and replacement.column_slot_id!=old.column_slot_id))) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_span_body_insert", "template_extraction_span", "create trigger trg_template_span_body_insert before insert on template_extraction_span when not exists (select 1 from template_node_range r where r.node_id=new.node_id and r.range_role='body' and r.min_row<=new.start_row and r.max_row>=new.end_row and r.min_column<=new.source_column_index and r.max_column>=new.source_column_index) begin select raise(abort,'template_span_body_invalid'); end"], ["trigger", "trg_template_span_body_update", "template_extraction_span", "create trigger trg_template_span_body_update before update on template_extraction_span when not exists (select 1 from template_node_range r where r.node_id=new.node_id and r.range_role='body' and r.min_row<=new.start_row and r.max_row>=new.end_row and r.min_column<=new.source_column_index and r.max_column>=new.source_column_index) begin select raise(abort,'template_span_body_invalid'); end"], ["trigger", "trg_template_span_cross_node_insert", "template_extraction_span", "create trigger trg_template_span_cross_node_insert before insert on template_extraction_span when exists (select 1 from template_extraction_span s join template_layout_node existing_node on existing_node.node_id=s.node_id join template_layout_node new_node on new_node.node_id=new.node_id where s.node_id!=new.node_id and existing_node.worksheet_id=new_node.worksheet_id and existing_node.template_version_id=new_node.template_version_id and s.source_column_index=new.source_column_index and not (s.end_row<new.start_row or s.start_row>new.end_row)) begin select raise(abort,'template_span_ownership_overlap'); end"], ["trigger", "trg_template_span_cross_node_update", "template_extraction_span", "create trigger trg_template_span_cross_node_update before update on template_extraction_span when exists (select 1 from template_extraction_span s join template_layout_node existing_node on existing_node.node_id=s.node_id join template_layout_node new_node on new_node.node_id=new.node_id where s.node_id!=new.node_id and existing_node.worksheet_id=new_node.worksheet_id and existing_node.template_version_id=new_node.template_version_id and s.source_column_index=new.source_column_index and s.span_id!=old.span_id and not (s.end_row<new.start_row or s.start_row>new.end_row)) begin select raise(abort,'template_span_ownership_overlap'); end"], ["trigger", "trg_template_span_no_overlap_insert", "template_extraction_span", "create trigger trg_template_span_no_overlap_insert before insert on template_extraction_span when exists (select 1 from template_extraction_span s where s.node_id=new.node_id and s.source_column_index=new.source_column_index and not (s.end_row<new.start_row or s.start_row>new.end_row)) begin select raise(abort,'template_span_overlap'); end"], ["trigger", "trg_template_span_no_overlap_update", "template_extraction_span", "create trigger trg_template_span_no_overlap_update before update on template_extraction_span when exists (select 1 from template_extraction_span s where s.span_id!=old.span_id and s.node_id=new.node_id and s.source_column_index=new.source_column_index and not (s.end_row<new.start_row or s.start_row>new.end_row)) begin select raise(abort,'template_span_overlap'); end"], ["trigger", "trg_template_span_slot_insert", "template_extraction_span", "create trigger trg_template_span_slot_insert before insert on template_extraction_span when not exists (select 1 from template_header_binding b join template_layout_node n on n.node_id=b.node_id join template_column_slot c on c.node_id=case when b.binding_mode='inherit' then b.source_node_id else b.node_id end where b.node_id=new.node_id and c.source_column_index=new.source_column_index and ((b.binding_mode='own' and b.source_node_id is null) or (b.binding_mode='inherit' and n.node_kind='subtable' and n.parent_node_id=b.source_node_id))) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_span_slot_update", "template_extraction_span", "create trigger trg_template_span_slot_update before update on template_extraction_span when not exists (select 1 from template_header_binding b join template_layout_node n on n.node_id=b.node_id join template_column_slot c on c.node_id=case when b.binding_mode='inherit' then b.source_node_id else b.node_id end where b.node_id=new.node_id and c.source_column_index=new.source_column_index and ((b.binding_mode='own' and b.source_node_id is null) or (b.binding_mode='inherit' and n.node_kind='subtable' and n.parent_node_id=b.source_node_id))) begin select raise(abort,'template_span_slot_invalid'); end"], ["trigger", "trg_template_supersedes_insert_guard", "company_table_template_version", "create trigger trg_template_supersedes_insert_guard before insert on company_table_template_version when (not exists (select 1 from company_table_template_version p where p.template_id=new.template_id) and (new.version_number!=1 or new.supersedes_version_id is not null)) or (exists (select 1 from company_table_template_version p where p.template_id=new.template_id) and (new.supersedes_version_id is null or new.version_number != (select max(p.version_number)+1 from company_table_template_version p where p.template_id=new.template_id))) or (new.supersedes_version_id is not null and not exists (select 1 from company_table_template_version p where p.template_version_id=new.supersedes_version_id and p.template_id=new.template_id and p.status!='draft' and p.version_number<new.version_number)) begin select raise(abort,'template_supersession_invalid'); end"], ["trigger", "trg_template_version_approval_guard", "company_table_template_version", "create trigger trg_template_version_approval_guard before update on company_table_template_version when old.status='draft' and new.status='approved' and not exists (select 1 from canonical_approvals a join company_table_template t on t.template_id=new.template_id where a.approval_ref=new.approval_ref and a.approval_kind='template' and a.is_active=1 and a.external_identity=(new.template_id || ':' || new.version_label || ':' || new.template_sha256) and json_extract(a.scope_json,'$.report_type_id')=t.report_type_id and json_extract(a.scope_json,'$.template_id')=new.template_id and json_extract(a.scope_json,'$.template_version')=new.version_label and lower(json_extract(a.scope_json,'$.template_sha256'))=lower(new.template_sha256) and ((t.scope_type='company' and exists (select 1 from canonical_identity_bindings b where b.internal_id=t.company_id and b.identity_kind='company' and b.is_active=1 and json_extract(a.scope_json,'$.company_id')=b.external_identity)) or (t.scope_type='industry' and json_extract(a.scope_json,'$.industry_code')=t.industry_code and exists (select 1 from canonical_identity_bindings ib join canonical_approvals ia on ia.approval_ref=ib.approval_ref join industries i on i.industry_id=ib.internal_id where ib.identity_kind='industry' and ib.external_identity=t.industry_code and i.industry_code=t.industry_code and ib.is_active=1 and ia.approval_kind='industry' and ia.external_identity=t.industry_code and ia.is_active=1 and ia.scope_json='{}')))) begin select raise(abort,'template_approval_invalid'); end"], ["trigger", "trg_template_version_delete_guard", "company_table_template_version", "create trigger trg_template_version_delete_guard before delete on company_table_template_version begin select raise(abort,'template_version_immutable'); end"], ["trigger", "trg_template_version_immutable", "company_table_template_version", "create trigger trg_template_version_immutable before update on company_table_template_version when old.template_id!=new.template_id or old.version_number!=new.version_number or old.version_label!=new.version_label or old.source_workbook_sha256!=new.source_workbook_sha256 or old.template_sha256!=new.template_sha256 or old.template_schema_version!=new.template_schema_version or old.created_at!=new.created_at or old.created_by!=new.created_by or old.supersedes_version_id is not new.supersedes_version_id or (old.status in ('approved','retired') and (old.approved_at is not new.approved_at or old.approved_by is not new.approved_by or old.approval_ref is not new.approval_ref)) or (old.status='retired' and (old.retired_at is not new.retired_at or old.retired_by is not new.retired_by)) begin select raise(abort,'template_version_immutable'); end"], ["trigger", "trg_template_version_lifecycle_transition", "company_table_template_version", "create trigger trg_template_version_lifecycle_transition before update on company_table_template_version when not ((old.status='draft' and new.status in ('approved','retired')) or (old.status='approved' and new.status='retired')) begin select raise(abort,'template_lifecycle_transition_invalid'); end"], ["trigger", "trg_template_worksheet_draft_only_delete", "template_worksheet", "create trigger trg_template_worksheet_draft_only_delete before delete on template_worksheet when exists (select 1 from company_table_template_version v where v.template_version_id=old.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_worksheet_draft_only_insert", "template_worksheet", "create trigger trg_template_worksheet_draft_only_insert before insert on template_worksheet when exists (select 1 from company_table_template_version v where v.template_version_id=new.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"], ["trigger", "trg_template_worksheet_draft_only_update", "template_worksheet", "create trigger trg_template_worksheet_draft_only_update before update on template_worksheet when exists (select 1 from company_table_template_version v where v.template_version_id=new.template_version_id and v.status!='draft') or exists (select 1 from company_table_template_version v where v.template_version_id=old.template_version_id and v.status!='draft') begin select raise(abort,'template_layout_immutable'); end"]]}
-.
-5 passed in 2.72s
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2E0E060>
+cursor = <sqlite3.Cursor object at 0x000002C2B1FC1E40>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2D3FFB0>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+______________ ERROR at setup of test_correction_appends_a_report_version_and_pit_uses_publication_time _______________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2AEBC0B60>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1D03740>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1BE2150>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B1BE2C60>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1D03740>
+cursor = <sqlite3.Cursor object at 0x000002C2B2DC22C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1BE2150>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_correction_appends_a_repo0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1D03740>
+cursor = <sqlite3.Cursor object at 0x000002C2B2DC22C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1BE2150>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+__________ ERROR at setup of test_pit_quality_order_prefers_audited_initial_over_later_unaudited_restatement __________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B1E2CE60>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1E2E900>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1F5F590>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B1BE1310>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1E2E900>
+cursor = <sqlite3.Cursor object at 0x000002C2B1C1EB40>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1F5F590>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_pit_quality_order_prefers0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1E2E900>
+cursor = <sqlite3.Cursor object at 0x000002C2B1C1EB40>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1F5F590>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+____________________ ERROR at setup of test_canonical_query_fails_closed_on_unresolved_version_tie ____________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B1C5F5C0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1C5F500>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2E09040>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B2E09580>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1C5F500>
+cursor = <sqlite3.Cursor object at 0x000002C2B43643C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2E09040>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_canonical_query_fails_clo0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1C5F500>
+cursor = <sqlite3.Cursor object at 0x000002C2B43643C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2E09040>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+_______________ ERROR at setup of test_generate_forecast_runs_real_canonical_query_adapter_and_service ________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B2E138C0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2E126C0>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2491970>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B2491670>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2E126C0>
+cursor = <sqlite3.Cursor object at 0x000002C2B226BA40>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2491970>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_generate_forecast_runs_re0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2E126C0>
+cursor = <sqlite3.Cursor object at 0x000002C2B226BA40>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2491970>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+__________________ ERROR at setup of test_canonical_read_query_supports_explicit_report_type_filter ___________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B2498DD0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B249A060>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2443080>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B2442510>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B249A060>
+cursor = <sqlite3.Cursor object at 0x000002C2B25E6B40>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2443080>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_canonical_read_query_supp0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B249A060>
+cursor = <sqlite3.Cursor object at 0x000002C2B25E6B40>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2443080>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+_____________ ERROR at setup of test_stage5_loader_requires_approved_company_calendar_and_metric_bindings _____________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B24491F0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B244B740>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B24EED80>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B24EEA50>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B244B740>
+cursor = <sqlite3.Cursor object at 0x000002C2B22699C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B24EED80>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_stage5_loader_requires_ap0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B244B740>
+cursor = <sqlite3.Cursor object at 0x000002C2B22699C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B24EED80>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+_____________________ ERROR at setup of test_invalid_fact_rolls_back_entire_report_version_batch ______________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B4599FA0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B459B4A0>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B45AA540>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B45A9F40>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B459B4A0>
+cursor = <sqlite3.Cursor object at 0x000002C2B24448C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B45AA540>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_invalid_fact_rolls_back_e0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B459B4A0>
+cursor = <sqlite3.Cursor object at 0x000002C2B24448C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B45AA540>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+_______ ERROR at setup of test_database_fact_identity_and_value_state_constraints_reject_null_dimension_bypass ________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B24EDB80>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B24EDC10>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2443200>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B24430B0>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B24EDC10>
+cursor = <sqlite3.Cursor object at 0x000002C2B1A2BDC0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2443200>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_database_fact_identity_an0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B24EDC10>
+cursor = <sqlite3.Cursor object at 0x000002C2B1A2BDC0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2443200>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+____________________ ERROR at setup of test_writer_scales_only_monetary_metrics_and_records_policy ____________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B2492630>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2441D00>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2E10BF0>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B2E13A40>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2441D00>
+cursor = <sqlite3.Cursor object at 0x000002C2B1BB41C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2E10BF0>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_writer_scales_only_moneta0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2441D00>
+cursor = <sqlite3.Cursor object at 0x000002C2B1BB41C0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2E10BF0>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+______________ ERROR at setup of test_writer_rejects_unknown_metric_value_type_and_scaled_int64_overflow ______________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B2E121B0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2E11BE0>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1F5F590>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B1C5F320>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2E11BE0>
+cursor = <sqlite3.Cursor object at 0x000002C2B2446FC0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1F5F590>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_writer_rejects_unknown_me0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B2E11BE0>
+cursor = <sqlite3.Cursor object at 0x000002C2B2446FC0>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1F5F590>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+_______________ ERROR at setup of test_database_rejects_conversion_policy_inconsistent_with_metric_type _______________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B1E62720>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1E62B40>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1E3BE00>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B1E3A030>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1E62B40>
+cursor = <sqlite3.Cursor object at 0x000002C2B2258140>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1E3BE00>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_database_rejects_conversi0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1E62B40>
+cursor = <sqlite3.Cursor object at 0x000002C2B2258140>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B1E3BE00>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+____________________ ERROR at setup of test_writer_rounds_after_million_rial_scaling_with_half_up _____________________
+
+self = <sqlalchemy.engine.base.Connection object at 0x000002C2B1BE3AD0>
+dialect = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1E2DBB0>
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2D4FCB0>
+statement = <sqlalchemy.dialects.sqlite.base.SQLiteCompiler object at 0x000002C2B2D4D910>
+parameters = [(1, 1000, 1404, 1, 1, 'test-fixture', ...)]
+
+    def _exec_single_context(
+        self,
+        dialect: Dialect,
+        context: ExecutionContext,
+        statement: Union[str, Compiled],
+        parameters: Optional[_AnyMultiExecuteParams],
+    ) -> CursorResult[Any]:
+        """continue the _execute_context() method for a single DBAPI
+        cursor.execute() or cursor.executemany() call.
+
+        """
+        if dialect.bind_typing is BindTyping.SETINPUTSIZES:
+            generic_setinputsizes = context._prepare_set_input_sizes()
+
+            if generic_setinputsizes:
+                try:
+                    dialect.do_set_input_sizes(
+                        context.cursor, generic_setinputsizes, context
+                    )
+                except BaseException as e:
+                    self._handle_dbapi_exception(
+                        e, str(statement), parameters, None, context
+                    )
+
+        cursor, str_statement, parameters = (
+            context.cursor,
+            context.statement,
+            context.parameters,
+        )
+
+        effective_parameters: Optional[_AnyExecuteParams]
+
+        if not context.executemany:
+            effective_parameters = parameters[0]
+        else:
+            effective_parameters = parameters
+
+        if self._has_events or self.engine._has_events:
+            for fn in self.dispatch.before_cursor_execute:
+                str_statement, effective_parameters = fn(
+                    self,
+                    cursor,
+                    str_statement,
+                    effective_parameters,
+                    context,
+                    context.executemany,
+                )
+
+        if self._echo:
+            self._log_info(str_statement)
+
+            stats = context._get_cache_stats()
+
+            if not self.engine.hide_parameters:
+                self._log_info(
+                    "[%s] %r",
+                    stats,
+                    sql_util._repr_params(
+                        effective_parameters,
+                        batches=10,
+                        ismulti=context.executemany,
+                    ),
+                )
+            else:
+                self._log_info(
+                    "[%s] [SQL parameters hidden due to hide_parameters=True]",
+                    stats,
+                )
+
+        evt_handled: bool = False
+        try:
+            if context.execute_style is ExecuteStyle.EXECUTEMANY:
+                effective_parameters = cast(
+                    "_CoreMultiExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_executemany:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_executemany(
+                        cursor,
+                        str_statement,
+                        effective_parameters,
+                        context,
+                    )
+            elif not effective_parameters and context.no_parameters:
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute_no_params:
+                        if fn(cursor, str_statement, context):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+                    self.dialect.do_execute_no_params(
+                        cursor, str_statement, context
+                    )
+            else:
+                effective_parameters = cast(
+                    "_CoreSingleExecuteParams", effective_parameters
+                )
+                if self.dialect._has_events:
+                    for fn in self.dialect.dispatch.do_execute:
+                        if fn(
+                            cursor,
+                            str_statement,
+                            effective_parameters,
+                            context,
+                        ):
+                            evt_handled = True
+                            break
+                if not evt_handled:
+>                   self.dialect.do_execute(
+                        cursor, str_statement, effective_parameters, context
+                    )
+
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1E2DBB0>
+cursor = <sqlite3.Cursor object at 0x000002C2B31B6D40>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2D4FCB0>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlite3.IntegrityError: SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+
+The above exception was the direct cause of the following exception:
+
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-268/test_writer_rounds_after_milli0')
+
+    @pytest.fixture
+    def db(tmp_path):
+        engine = create_engine(f"sqlite:///{tmp_path / 'canonical.sqlite'}")
+
+        @event.listens_for(engine, "connect")
+        def enable_foreign_keys(connection, _record):
+            connection.execute("PRAGMA foreign_keys=ON")
+
+        assert MigrationRunner(engine).upgrade() == 26
+        factory = sessionmaker(bind=engine, expire_on_commit=False)
+        with factory.begin() as session:
+            industry = Industry(industry_code="BANK", industry_name="Bank")
+            session.add(industry)
+            session.flush()
+            company = Company(ticker="TST", company_name="Test Bank", industry_id=industry.industry_id,
+                              codal_symbol="company-1")
+            session.add(company)
+            session.flush()
+            session.add(CompanySoftwareLifecycle(
+                company_id=company.company_id, software_use_start_jalali_year=1404,
+                software_use_start_jalali_month=1, software_use_start_jalali_day=1,
+            ))
+            session.add(CanonicalShareObservation(
+                company_id=company.company_id, shares_outstanding=1000,
+                effective_jalali_year=1404, effective_jalali_month=1,
+                effective_jalali_day=1, recorded_by="test-fixture",
+                change_reason="initial test baseline",
+            ))
+            fiscal_approval = CanonicalApproval(
+                approval_kind="fiscal_year_start_month", external_identity="company-1:1",
+                approval_ref="approval-fiscal-start-1", is_active=True,
+                scope_json=json.dumps({"company_id": "company-1", "industry_code": "BANK"}, sort_keys=True, separators=(",", ":")),
+            )
+            session.add(fiscal_approval)
+>           session.flush()
+
+src\tests\test_canonical_writer.py:90:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4353: in flush
+    self._flush(objects)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4488: in _flush
+    with util.safe_reraise():
+         ^^^^^^^^^^^^^^^^^^^
+.venv\Lib\site-packages\sqlalchemy\util\langhelpers.py:122: in __exit__
+    raise exc_value.with_traceback(exc_tb)
+.venv\Lib\site-packages\sqlalchemy\orm\session.py:4449: in _flush
+    flush_context.execute()
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:465: in execute
+    rec.execute(self)
+.venv\Lib\site-packages\sqlalchemy\orm\unitofwork.py:641: in execute
+    util.preloaded.orm_persistence.save_obj(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:94: in save_obj
+    _emit_insert_statements(
+.venv\Lib\site-packages\sqlalchemy\orm\persistence.py:1234: in _emit_insert_statements
+    result = connection.execute(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1421: in execute
+    return meth(
+.venv\Lib\site-packages\sqlalchemy\sql\elements.py:526: in _execute_on_connection
+    return connection._execute_clauseelement(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1643: in _execute_clauseelement
+    ret = self._execute_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1848: in _execute_context
+    return self._exec_single_context(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1988: in _exec_single_context
+    self._handle_dbapi_exception(
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:2365: in _handle_dbapi_exception
+    raise sqlalchemy_exception.with_traceback(exc_info[2]) from e
+.venv\Lib\site-packages\sqlalchemy\engine\base.py:1969: in _exec_single_context
+    self.dialect.do_execute(
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <sqlalchemy.dialects.sqlite.pysqlite.SQLiteDialect_pysqlite object at 0x000002C2B1E2DBB0>
+cursor = <sqlite3.Cursor object at 0x000002C2B31B6D40>
+statement = 'INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_mon... change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at'
+parameters = (1, 1000, 1404, 1, 1, 'test-fixture', ...)
+context = <sqlalchemy.dialects.sqlite.base.SQLiteExecutionContext object at 0x000002C2B2D4FCB0>
+
+    def do_execute(self, cursor, statement, parameters, context=None):
+>       cursor.execute(statement, parameters)
+E       sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+E       [SQL: INSERT INTO canonical_share_observations (company_id, shares_outstanding, effective_jalali_year, effective_jalali_month, effective_jalali_day, recorded_by, change_reason, supersedes_observation_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING share_observation_id, recorded_at]
+E       [parameters: (1, 1000, 1404, 1, 1, 'test-fixture', 'initial test baseline', None)]
+E       (Background on this error at: https://sqlalche.me/e/20/gkpj)
+
+.venv\Lib\site-packages\sqlalchemy\engine\default.py:952: IntegrityError
+=============================================== short test summary info ===============================================
+ERROR src/tests/test_canonical_writer.py::test_writer_rejects_company_without_initial_share_baseline - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_migration_ten_is_repeatable_and_preserves_supported_legacy_rows - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_migration_ten_adds_jalali_keys_scope_and_source_token_and_is_idempotent - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_migration_nine_enforces_unique_company_symbols_but_allows_missing_codal_symbol - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_shared_bank_template_root_is_industry_scoped_and_unique_per_report_type - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_shared_bank_template_approval_trigger_uses_industry_scope - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_same_shared_bank_template_version_resolves_for_two_banks - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_writer_keeps_company_identity_while_reusing_one_bank_template_version - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_writer_persists_jalali_ytd_integer_fact_and_exact_provenance - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_writer_rejects_impossible_jalali_date_without_partial_rows - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_monthly_activity_ytd_is_not_subject_to_periodic_quarter_alignment - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_monthly_activity_ytd_rejects_start_outside_company_fiscal_month - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_monthly_activity_ytd_rejects_period_crossing_company_fiscal_year - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_monthly_activity_ytd_fails_closed_without_company_fiscal_calendar - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_periodic_financial_ytd_still_requires_three_six_nine_or_twelve_months - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_writer_rejects_standalone_duration_for_bank_periodic_report - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_writer_accepts_explicit_non_calendar_fiscal_start_and_ytd_period - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_writer_persists_only_approved_blank_zero_fallback_as_fallback - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_identical_version_replay_is_duplicate_and_changed_payload_conflicts - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_correction_appends_a_report_version_and_pit_uses_publication_time - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_pit_quality_order_prefers_audited_initial_over_later_unaudited_restatement - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_canonical_query_fails_closed_on_unresolved_version_tie - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_generate_forecast_runs_real_canonical_query_adapter_and_service - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_canonical_read_query_supports_explicit_report_type_filter - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_stage5_loader_requires_approved_company_calendar_and_metric_bindings - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_invalid_fact_rolls_back_entire_report_version_batch - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_database_fact_identity_and_value_state_constraints_reject_null_dimension_bypass - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_writer_scales_only_monetary_metrics_and_records_policy - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_writer_rejects_unknown_metric_value_type_and_scaled_int64_overflow - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_database_rejects_conversion_policy_inconsistent_with_metric_type - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+ERROR src/tests/test_canonical_writer.py::test_writer_rounds_after_million_rial_scaling_with_half_up - sqlalchemy.exc.IntegrityError: (sqlite3.IntegrityError) SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE
+50 passed, 32 errors in 28.66s
