@@ -334,7 +334,9 @@ def resolve_plan_approvals(
     try:
         company = require_company_report_readiness(session, company_id)
     except CompanyConfigurationError as exc:
-        raise CanonicalWriteError("COMPANY_PRE_REGISTRATION_INCOMPLETE") from exc
+        # Preserve stable, specific configuration diagnostics (for example,
+        # FISCAL_YEAR_START_UNKNOWN) while keeping the writer fail-closed.
+        raise CanonicalWriteError(str(exc)) from exc
     industry = session.get(Industry, company.industry_id)
     if industry is None or industry.industry_code != "BANK":
         raise CanonicalWriteError("INDUSTRY_OUT_OF_SCOPE")
