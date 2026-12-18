@@ -107,7 +107,7 @@ def _scope(profile: FeedProfile, version: FeedProfileVersion) -> dict[str, str]:
 
 
 def create_profile(
-    session: Session, *, domain: str, profile_key: str, created_by: str,
+    session: Session, *, domain: str, profile_key: str, actor: AuthenticatedPrincipal,
     company_id: int | None = None,
 ) -> FeedProfile:
     if domain not in {"MARKET", "FX"}:
@@ -122,9 +122,10 @@ def create_profile(
         profile_key = validate_profile_key(profile_key)
     except FeedProfileContractError as exc:
         raise FeedProfileRepositoryError(exc.code) from None
+    actor_id = require_permission_actor(session, actor, permission="feed_profile.manage")
     profile = FeedProfile(
         domain=domain, profile_key=profile_key, company_id=company_id,
-        created_by=_actor(created_by, "FEED_PROFILE_ACTOR_INVALID")
+        created_by=actor_id
     )
     session.add(profile)
     session.flush()
@@ -136,7 +137,7 @@ def create_draft_version(
     *,
     feed_profile_id: int,
     config: Mapping[str, Any],
-    created_by: str,
+    actor: AuthenticatedPrincipal,
     supersedes_version_id: int | None = None,
 ) -> FeedProfileVersion:
     profile = session.get(FeedProfile, feed_profile_id)
@@ -145,7 +146,7 @@ def create_draft_version(
     normalized = _validated_config(profile.domain, config)
     if profile.domain == "MARKET" and normalized["company_id"] != profile.company_id:
         raise FeedProfileRepositoryError("FEED_PROFILE_COMPANY_SCOPE_MISMATCH")
-    actor = _actor(created_by, "FEED_PROFILE_ACTOR_INVALID")
+    actor_id = require_permission_actor(session, actor, permission="feed_profile.manage")
 
     if supersedes_version_id is not None:
         predecessor = session.get(FeedProfileVersion, supersedes_version_id)
@@ -168,7 +169,7 @@ def create_draft_version(
         config_sha256=config_sha256(normalized),
         status="DRAFT",
         supersedes_version_id=supersedes_version_id,
-        created_by=actor,
+        created_by=actor_id,
     )
     session.add(version)
     session.flush()
