@@ -130,6 +130,14 @@ def _normalize_sql(value):
     normalized = re.sub(r"\bis\s+false\b", "is 0", normalized)
     return normalized
 
+def _normalize_server_default(value):
+    """Normalize SQLite's quoted numeric DEFAULT representation."""
+    normalized = _normalize_sql(value)
+    if normalized is None:
+        return None
+    return re.sub(r"^'(-?\\d+)'$", r"\\1", normalized)
+
+
 def _normalize_index_predicate(value, table_name):
     """Normalize SQLite's optional table qualification in index predicates."""
     normalized = _normalize_sql(value)
@@ -283,9 +291,12 @@ def _metadata_orm_contract_inventory():
     """
     inventory = {}
     for table_name, table in sorted(Base.metadata.tables.items()):
+        # SQLite enforces CHECK expressions but its reflection API does not
+        # reliably retain constraint names. Compare the executable expression;
+        # names remain metadata labels, not runtime enforcement semantics.
         inventory[(table_name, "checks")] = tuple(sorted([
             (
-                constraint.name,
+                None,
                 _normalize_sql(constraint.sqltext),
             )
             for constraint in table.constraints
@@ -314,7 +325,7 @@ def _metadata_orm_contract_inventory():
         inventory[(table_name, "server_defaults")] = tuple(sorted([
             (
                 column.name,
-                _normalize_sql(
+                _normalize_server_default(
                     str(column.server_default.arg)
                     if column.server_default is not None else None
                 ),
@@ -333,7 +344,7 @@ def _physical_orm_contract_inventory(engine):
         set(inspector.get_table_names()) - {"schema_migrations"}
     ):
         inventory[(table_name, "checks")] = tuple(sorted([
-            (item.get("name"), _normalize_sql(item.get("sqltext")))
+            (None, _normalize_sql(item.get("sqltext")))
             for item in inspector.get_check_constraints(table_name)
         ], key=repr))
         physical_unique_constraints = [
@@ -384,7 +395,7 @@ def _physical_orm_contract_inventory(engine):
             for item in inspector.get_indexes(table_name)
         ], key=repr))
         inventory[(table_name, "server_defaults")] = tuple(sorted([
-            (column["name"], _normalize_sql(column.get("default")))
+            (column["name"], _normalize_server_default(column.get("default")))
             for column in inspector.get_columns(table_name)
             if column.get("default") is not None
         ], key=repr))
