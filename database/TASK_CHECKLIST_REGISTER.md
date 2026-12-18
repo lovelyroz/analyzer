@@ -916,3 +916,12 @@ The tested local Git revision/SHA was not supplied. These are owner-reported dis
 - [ ] Keep G-07 PARTIAL; do not treat clean-vs-historical lineage equality or the existing 4-pass owner run as ORM-vs-DDL equivalence.
 - [ ] Separately resolve/accept P-A01 migration-2 FK omission and P-A06 nullable CHECK/preflight candidate; this source audit does not close either.
 - No tests, migrations, PRAGMAs or operational database actions were performed for this source audit.
+
+
+### G-07 source reconciliation — 2026-12-18
+
+- Corrected the current ORM parity matrix: the prior P-A03 CanonicalApproval server-default mismatch is resolved in current `src/models/canonical.py` because both `scope_json` and `is_active` now declare `server_default` matching migration DDL. Do not retain P-A03 as an open current-source discrepancy.
+- Reconfirmed current migration endpoints: clean lineage v22; historical-v9 continuation v23. Older v19/v20 references in historical report sections are superseded for current execution.
+- G-07 remains PARTIAL: existing tests compare structural shape and cross-lineage physical inventories, but do not yet provide a complete normalized comparison of ORM CHECK/UNIQUE/INDEX/server-default declarations against physical DDL plus a separately classified trigger-policy inventory.
+- Known distinctions remain separately tracked: Market/FX Jalali CHECK-vs-trigger enforcement; canonical share audit trigger with nullable legacy-compatible columns; IndustryCatalogSeedHistory mutation guards; P-A01 legacy FK retrofit/pre-v2 fixture; P-A06 nullable CHECK/preflight behavior.
+- No test, migration, PRAGMA, or operational database was executed or inspected during this source-only reconciliation. Owner-run verification is still required for any new comparator implementation.
