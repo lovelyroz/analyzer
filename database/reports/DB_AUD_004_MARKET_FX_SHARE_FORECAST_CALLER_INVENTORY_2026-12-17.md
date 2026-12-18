@@ -317,3 +317,56 @@ The current migration runner has clean-install migrations 1–22 and a separate 
 Owner must approve logical profile key/scope semantics, required market_identity policy, exact field/unit JSON schema and canonicalization, approval authority/actor identity, and whether source_identity is a controlled catalog FK or immutable external label. The schema above is a technical proposal; it does not authorize implementation, DDL, migration execution, seeding or profile activation.
 
 **Disposition:** target schema and forward migration contract documented only. No ORM/code/migration/database/test/data changed. G-06 and Tasks 009/025 remain PARTIAL.
+
+
+## Feed Profile scope and approval contract refinement (design only, 2026-12-18)
+
+This refinement is grounded in the current CanonicalApproval, resolve_approval(), canonical_scope_json(), template catalog, MarketDaily, FXRate and IngestionRun implementations.
+
+### Approval binding — reuse the authoritative resolver
+
+src/ingestion/approval_catalog.py already provides deterministic JSON serialization (UTF-8 preserved, sorted keys, compact separators) and exact active approval resolution by (approval_kind, external_identity, scope_json). A supplied approval_ref is checked against all three identity/scope dimensions and must remain active; multiple matching active rows are rejected as ambiguous.
+
+Recommended Feed Profile approval contract:
+- approval_kind = 'feed_profile_version'.
+- external_identity = '<feed_profile_id>:<version_number>' (stable catalog identity; do not use a mutable display label).
+- scope_json exact keys: domain, feed_profile_id, version_number, config_sha256.
+- approval_ref stored on the approved version and resolved through existing resolve_approval() with the exact expected scope.
+- Approval reference and approval actor/timestamp are lifecycle evidence, not part of config_sha256. The digest covers only immutable business configuration: domain, stable scope identity, schema version, and normalized typed subtype values/contract payloads. This avoids a digest/approval circular dependency.
+- Revocation (CanonicalApproval.is_active=False) must make a formerly approved version unavailable for new ingestion, while historical IngestionRun FK remains valid as evidence. Existing completed runs are not retroactively rewritten.
+
+This reuses the established exact-scope security model; no second approval table or weaker “approval_ref exists” check is proposed.
+
+### Scope resolution — recommended controlled keys
+
+**Market V1**
+- Stable profile scope: one profile per (company_id, market_identity, ticker); company_id is the authoritative internal entity, ticker is an immutable approved external symbol, market_identity is a controlled non-empty identifier.
+- The upload's ticker must exactly match the version's ticker; it is not an entity lookup key and cannot redirect company_id.
+- Since current MarketDaily does not persist market_identity, V1 should reject non-default market identities until MarketDaily key/model semantics explicitly support multiple markets. Do not silently store distinct markets under the same (company_id, Jalali date) uniqueness key.
+- Existing MarketDaily parser currently emits OHLC fields and validation requires ticker, Jalali date, close, value, volume and trade_count; optional open/high/low are present in the model but the current persistence mapping shown does not populate them. Therefore field_contract must explicitly distinguish parsed, required, persisted and ignored fields; do not assume every ORM column is currently admitted.
+
+**FX V1**
+- Stable profile scope: (source_identity, rate_type, currency_from, currency_to, quote_side).
+- V1 constraints: currency_from=USD, currency_to=IRR, quote_side=SELL, rate_type in {FREE_MARKET, EXCHANGE_CENTER}.
+- Unit contract: FREE_MARKET TOMAN_PER_USD ×10 to canonical Rial; EXCHANGE_CENTER RIAL_PER_USD ×1.
+- The generic FX model/service continues to support all six existing rate types. V1 profile scope is an admission restriction only and must not narrow generic persistence.
+
+### Configuration canonicalization and field contracts
+
+- Use existing canonical_scope_json() serialization rules as the JSON canonicalization baseline, but define a versioned Feed Profile canonicalization function that normalizes Decimal/integer/enum values before serialization. No floats; no locale-dependent numeric strings; reject duplicate JSON keys and unknown keys.
+- Include config schema version and every behavior-affecting field in the digest. Exclude created/approved/retired timestamps, actors, approval_ref, ingestion run identifiers and upload artifact hash.
+- For Market field contracts, define separate allowlists for parsed_fields, required_fields, persisted_fields, and ignored_fields; require disjointness where appropriate and reject unsupported/unclassified input columns.
+- For FX, keep all semantically critical fields relational and enumerated rather than user-defined JSON.
+
+### Owner-only decisions reduced to explicit choices
+
+The source supports the following conservative implementation defaults, but these remain proposals pending owner approval:
+1. market_identity: V1 supports only the single currently represented/default market until MarketDaily has a market dimension; reject other values.
+2. Approval authority: reuse CanonicalApproval with approval_kind='feed_profile_version'; require an active exact-scope row and record the actor in approved_by.
+3. Market contract: start with actual current parser/validator/persistence behavior, and document unpersisted optional OHLC fields as unsupported until a separate change.
+4. source_identity: immutable controlled string in the profile scope for V1; promote to a referenced source catalog only if multiple governed publishers and source metadata lifecycle are introduced.
+5. Profile key: opaque stable owner-assigned key; enforce unique (domain, profile_key); no implicit selection by “latest version”.
+
+Owner must still confirm these defaults, the controlled vocabulary for market_identity/source_identity, and the authorized approver identity source. No source evidence establishes the business meaning of multiple market identities, a publisher registry, or an authenticated actor provider.
+
+**Disposition:** resolver/approval and scope semantics refined from source; implementation defaults documented but not owner-approved. No ORM/code/migration/database/test/data changed. G-06 and Tasks 009/025 remain PARTIAL.
