@@ -36,7 +36,7 @@ def _migration_sequence(lineage: str):
     if lineage == "clean":
         return tuple(_migration_list())
     if lineage == "historical-v9":
-        # The recovery list intentionally contains only v10-v20. Source
+        # The recovery list intentionally contains only v10-v27. Source
         # validation needs the complete historical ledger prefix v1-v9 too.
         clean_prefix = tuple(_migration_list())[:8]
         legacy_v9_marker = Migration(
