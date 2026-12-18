@@ -8356,3 +8356,10 @@ The previously owner-approved correction policy now has a source-level implement
 5. Added focused tests for valid correction, required reason/actor, no-op rejection, ordinary direct-update rejection, economic-key immutability and append-only history.
 
 **Important boundary:** `authorized_actor` is injected by the caller and is not authenticated by this repository service. A host-authenticated principal and permission check are still required before production activation. Migration definitions and tests are source-only evidence: migrations have not been applied/rehearsed and tests have not been executed. No operational database was changed. G-06 and Tasks 009/025 remain PARTIAL.
+
+
+### §9.292 — Market correction host-authorization boundary — 2026-12-18
+
+The Market correction service contract was hardened: `correct_market_daily` no longer accepts `authorized_actor` as a free-form input. It requires a `MarketCorrectionAuthorizer` protocol implementation and obtains the actor ID by calling `authorize_market_correction(session, market_data_id=...)`. Authorization denial aborts the transaction; blank or invalid actor identity fails closed. The protocol is exported from `src.ingestion.market`. Tests cover denied authorization, blank actor identity and rejection of caller-forged actor input.
+
+**Repository boundary:** inspection of the current desktop application shell and core database module found no authentication, authenticated session, role, or permission service to bind to. No fake login, local actor picker, or hard-coded approver was introduced. The repository therefore contains the required authorization interface and fail-closed service integration, but not a production authorizer implementation. Host authentication and permission integration remains a mandatory production activation gate. Tests and migration rehearsals remain unexecuted; G-06 stays PARTIAL.
