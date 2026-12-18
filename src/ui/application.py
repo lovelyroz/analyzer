@@ -11,6 +11,7 @@ from tkinter import ttk, messagebox
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
 from src.ui.company_registration import register_company_menu_action
 from src.ui.share_history import register_share_history_menu_action
+from src.ui.report_import import register_report_import_menu_action
 from src.authentication import AuthenticatedPrincipal, revoke_session, validate_principal
 from src.core.database import SessionLocal
 from src.ui.login import LoginDialog
@@ -35,6 +36,10 @@ class AnalyzerApplication:
 
     def _build_menu(self) -> None:
         menu_bar = tk.Menu(self.root)
+
+        reports_menu = tk.Menu(menu_bar, tearoff=False)
+        register_report_import_menu_action(reports_menu, self.root)
+        menu_bar.add_cascade(label="گزارش‌ها", menu=reports_menu)
 
         if self.principal.role == "ADMIN":
             management_menu = tk.Menu(menu_bar, tearoff=False)
@@ -87,8 +92,9 @@ class AnalyzerApplication:
         ttk.Label(
             frame,
             text=(
-                "از منوی «مدیریت» برای ثبت شرکت، مشاهده و اصلاح صریح تقویم مالی، "
-                "یا مدیریت تاریخچه تعداد کل سهام استفاده کنید."
+                "از منوی «گزارش‌ها» برای انتخاب فایل اکسل و بررسی انطباق آن با قالب تأییدشده استفاده کنید. "
+                "ثبت اطلاعات مالی فقط پس از تکمیل نگاشت‌ها و تأییدهای لازم انجام خواهد شد. "
+                "امکانات ثبت شرکت و تنظیمات پایه در منوی «مدیریت» قرار دارند."
             ),
             wraplength=680,
             justify="center",
