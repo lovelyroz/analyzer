@@ -20,6 +20,7 @@ class MarketDaily(Base):
     volume = Column(Integer, nullable=True)
     value = Column(Numeric(precision=24, scale=2), nullable=True)
     trade_count = Column(Integer, nullable=True)
+    source_jalali_date = Column(String(20), nullable=True)
     source_ticker = Column(String(100), nullable=True)
     source_name = Column(String(200), nullable=True)
     source = Column(String(100), nullable=True)
