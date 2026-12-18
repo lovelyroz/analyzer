@@ -70,6 +70,35 @@ def test_default_stage5_share_reader_uses_manual_canonical_history(share_session
     assert result.input_refs[0].source == "canonical_share_history"
 
 
+def test_default_stage5_share_reader_does_not_fall_back_when_manual_coverage_is_missing(
+        share_session):
+    import jdatetime
+
+    session, company_id = share_session
+    start = jdatetime.date(1404, 1, 1).togregorian()
+    end = jdatetime.date(1404, 1, 31).togregorian()
+    period = FinancialPeriod(
+        company_id=company_id, period_type="MONTH",
+        start_date=start, end_date=end, fiscal_year=1404,
+        fiscal_quarter=None, months_length=1, is_ytd=False,
+    )
+    session.add(period)
+    session.flush()
+    receipt = record_share_observation(
+        session, company_id=company_id, shares_outstanding=1250,
+        effective_jalali_date=(1404, 2, 1),
+    )
+    cutoff = datetime.fromisoformat(receipt.recorded_at_utc) + timedelta(seconds=1)
+
+    result = _load_manual_share_base(
+        session, company_id, period.period_id, cutoff,
+    )
+
+    assert result is not None
+    assert result.status == "UNAVAILABLE"
+    assert result.reason == "CANONICAL_SHARE_COVERAGE_START_MISSING"
+
+
 def test_default_stage5_share_reader_does_not_select_future_recorded_history(
         share_session):
     session, company_id = share_session
