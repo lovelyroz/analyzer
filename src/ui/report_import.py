@@ -194,7 +194,7 @@ def register_report_import_menu_action(menu: tk.Menu, root: tk.Misc) -> None:
 
 
 class ReportImportWindow:
-    """Select a pre-registered BANK company and inspect an XLSX without writing."""
+    """Select a pre-registered BANK company and complete approved Excel intake."""
 
     def __init__(
         self,
@@ -633,7 +633,7 @@ def persist_admitted_excel_import(
 
 
 class CatalogMappingWindow:
-    """Collect per-coordinate approved identities and run real admission without writing."""
+    """Collect approved identities, admit the batch and gate the atomic writer."""
 
     def __init__(
         self, parent: tk.Misc, *, session_factory: Callable[[], Session],
