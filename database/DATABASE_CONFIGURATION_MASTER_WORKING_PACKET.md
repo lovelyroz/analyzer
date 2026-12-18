@@ -8380,3 +8380,16 @@ Owner selected in-app authentication. The following source implementation is now
 Migration endpoints are clean v26 and historical-v9 v27. The versioned migration owns `application_users` and `application_sessions`; the legacy metadata initializer excludes them. Focused authentication and UI tests are added, and Task001 parity expectations are advanced.
 
 **Operational/security boundary:** no migration has been applied/rehearsed and no test has been executed by the assistant. Owner must run the one-time bootstrap on the intended local database after reviewing database-file OS permissions and backup policy. There is no password-reset/recovery workflow, MFA, remote identity provider, or Market correction UI yet. The local SQLite file and host operating-system account remain part of the trust boundary. G-06 and Tasks 009/025 remain PARTIAL.
+
+
+### 9.294 G-06 — Feed Profile service authorization integration (2026-12-18)
+
+A service-boundary review after the desktop authentication increment identified that Feed Profile lifecycle methods still accepted caller-supplied actor strings. The repository contract has now been tightened:
+
+- `create_profile` and `create_draft_version` require a database-live `AuthenticatedPrincipal` with `feed_profile.manage` (ADMIN only).
+- `approve_version` and `retire_version` require a database-live principal with `feed_profile.approve` (ADMIN or MARKET_APPROVER).
+- The shared permission check verifies the persisted session-token digest, non-revoked and unexpired session, active user, current username and current role. The actor persisted in audit fields is derived from the authenticated user row (`user:<id>:<username>`), not accepted as a caller string.
+- VIEWER has no Feed Profile permissions. MARKET_APPROVER may approve/retire but cannot create profiles or drafts. ADMIN may manage and approve.
+- Feed Profile repository tests now establish real database-backed ADMIN sessions and include VIEWER denial and MARKET_APPROVER least-privilege coverage.
+
+This increment secures the repository/service boundary; it does not add a Feed Profile administration UI. The modified tests have not yet been executed by the assistant. Owner must run focused authentication, Feed Profile repository and application-shell tests, then migration rehearsals, parity comparison and full pytest, recording the tested source SHA. G-06 remains PARTIAL until those checks and remaining operational evidence are complete.
