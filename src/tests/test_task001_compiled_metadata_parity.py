@@ -43,7 +43,7 @@ def _upgrade_historical_v9(engine, monkeypatch):
     monkeypatch.setattr(
         migration_runner, "_migration_list", lambda: migrations
     )
-    assert MigrationRunner(engine).upgrade() == 26
+    assert MigrationRunner(engine).upgrade() == 27
 
 
 def _foreign_key_signature(inspector, table_name):
