@@ -193,3 +193,69 @@ def test_profile_resolution_requires_explicit_version_number(session):
         resolve_profile(
             session, domain="MARKET", profile_key="missing", version_number=0,
         )
+
+
+
+def test_new_approved_version_must_supersede_and_retires_previous_version(session):
+    company = session.query(Company).one()
+    profile = create_profile(
+        session, domain="MARKET", profile_key="market.versioned", created_by="operator-a"
+    )
+    first = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=market_config(company.company_id), created_by="operator-a",
+    )
+    _add_approval(session, profile, first, ref="feed-approval-v1")
+    approve_version(
+        session, feed_profile_version_id=first.feed_profile_version_id,
+        approval_ref="feed-approval-v1", approved_by="approver-a",
+    )
+
+    second_config = dict(market_config(company.company_id), market_identity="TSE")
+    second = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=second_config, created_by="operator-a",
+        supersedes_version_id=first.feed_profile_version_id,
+    )
+    _add_approval(session, profile, second, ref="feed-approval-v2")
+    approve_version(
+        session, feed_profile_version_id=second.feed_profile_version_id,
+        approval_ref="feed-approval-v2", approved_by="approver-b",
+    )
+
+    session.refresh(first)
+    assert first.status == "RETIRED"
+    assert first.retired_by == "approver-b"
+    assert second.status == "APPROVED"
+    resolved = resolve_profile(
+        session, domain="MARKET", profile_key="market.versioned", version_number=2,
+    )
+    assert resolved.config["market_identity"] == "TSE"
+
+
+def test_approval_cannot_replace_active_version_without_explicit_supersession(session):
+    company = session.query(Company).one()
+    profile = create_profile(
+        session, domain="MARKET", profile_key="market.no-implicit", created_by="operator-a"
+    )
+    first = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=market_config(company.company_id), created_by="operator-a",
+    )
+    _add_approval(session, profile, first, ref="feed-approval-first")
+    approve_version(
+        session, feed_profile_version_id=first.feed_profile_version_id,
+        approval_ref="feed-approval-first", approved_by="approver-a",
+    )
+
+    second = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=dict(market_config(company.company_id), market_identity="TSE"),
+        created_by="operator-a",
+    )
+    _add_approval(session, profile, second, ref="feed-approval-second")
+    with pytest.raises(FeedProfileRepositoryError, match="ACTIVE_VERSION_REQUIRES_SUPERSESSION"):
+        approve_version(
+            session, feed_profile_version_id=second.feed_profile_version_id,
+            approval_ref="feed-approval-second", approved_by="approver-b",
+        )
