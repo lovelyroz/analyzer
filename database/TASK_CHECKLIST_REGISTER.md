@@ -862,7 +862,7 @@ Fourth segment completed in static source documentation: canonical approvals, id
 - [x] Add reproducible disposable compiled Base.metadata ↔ migration structural-parity and clean/historical-v9 constraint-inventory tests; owner-reported `test_task001_compiled_metadata_parity.py`: **4 passed in 29.79s** (2026-12-18).
 - [ ] Complete normalized physical-constraint inventory ↔ compiled ORM declaration comparison and document each intentional migration-owned difference; G-07 remains PARTIAL.
 - [ ] Finish Market/FX/Share/Forecast repository-wide reader/writer/import/downstream caller inventory; separate static findings from dynamic/external deployment callers.
-- [ ] Obtain only remaining owner evidence: live process DB identity/additional deployment scope; approved legacy share-data disposition and writer policy; actual Market/FX feed profile and revision/availability evidence.
+- [ ] Owner evidence still required: live process DB identity/additional deployment scope; explicit G-05 decision resolving §9.50 canonical-only versus §9.278/current-code legacy fallback and legacy retention; G-06 front-end Feed Profile linkage plus changed-payload/revision and time semantics. External publisher/URL proof and a separate FREE_MARKET schema/parser are NOT prerequisites under §9.31; FREE_MARKET sample bytes may still be supplied as an owner-run test fixture.
 - [ ] Map final evidence to the authoritative Task 001 Outcome/AC source and reconcile all closure criteria. Task 001 remains PARTIAL.
 
 - [x] Map static in-repository MarketDaily, FXRate, legacy/canonical ShareHistory and Forecast read/write callers; see DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md.
