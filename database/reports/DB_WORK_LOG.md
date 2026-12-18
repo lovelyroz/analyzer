@@ -2233,3 +2233,13 @@ No tests were run by the implementer. Owner-run focused and desktop workflow ver
 Extended the read-only Excel preflight to display observed cells only when their coordinates are owned by exactly one approved extraction range on the matched worksheet. The preview includes coordinate, owner node, source value kind and literal source representation. Out-of-scope cells are omitted; BLANK is not silently treated as zero; native floats without an exact lexical token are marked precision-unavailable. Non-matching templates return no preview.
 
 No financial semantics are inferred and no candidate is admitted or persisted. The explicit mapping, report/version metadata and confirmation UI remain outstanding. Files: `src/ui/report_import.py`, `src/tests/test_report_import_ui.py`. Commits: `9a8e859e06d390bd638fd7369cc8e08bc845c1a8`, `765201a567d29feff081a5c3bedaa4e77c553a25`. No tests run by implementer, no migration or DB/data operation.
+
+## DB-WL-163 — Report metadata, revision identity and Jalali-period draft UI (2026-12-19)
+
+Added a non-persisting report-draft stage to the desktop Excel import window. It collects explicit report ID/version ID, title, version number, timezone-aware publication timestamp, source and revision identities, audited/restated flags, scenario, extraction-standard identity, temporal type and Jalali period endpoints. Scenario and extraction-standard choices are sourced from active canonical approvals; scenario choices are restricted to ACTUAL/FORECAST/PLAN, extraction-standard choices are restricted to the exact BANK + selected report-type scope, and duplicate identity/scope approvals are not offered. Pure validation constructs RevisionContext, ReportWriteMetadata and JalaliPeriod DTOs and rejects invalid identities, version number, timestamp, Jalali dates/ranges, and non-YTD BANK PERIODIC_FINANCIAL duration.
+
+This stage deliberately does not invoke adapter admission, approval gate or writer. It is not yet a complete import workflow: explicit per-coordinate metric/unit/currency/scale/period-mapping and conditional source-label/header/dimension/fallback approvals are still outstanding, followed by full adapter+approval-gate validation and final operator confirmation. No migration, operational DB access, data mutation or tests were performed by the assistant.
+
+Files: src/ui/report_import.py, src/tests/test_report_import_ui.py, database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md.
+Commits: 3842e604ac332c6f692e895cde478d4da4695721; 5e45ab4743df2ed4a68363a4c3c3530bf14541f7; 49717387663ba008f4cabb51ae0b9a327041dd4a.
+Owner test and desktop verification pending.
