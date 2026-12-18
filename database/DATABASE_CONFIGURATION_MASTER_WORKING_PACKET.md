@@ -8502,3 +8502,9 @@ The first implementation slice is now committed in source:
 No schema migration was added: the readiness state is derived from existing company, canonical identity/calendar, lifecycle and share-observation records. This is intentional for the current implementation slice.
 
 **Verification status:** code and test changes are committed, but no tests were run by the implementer. Owner-run regression execution is required before marking the gate verified. In particular, owner should run the company registration UI, Stage 1 CODAL, canonical writer, and canonical share-history test modules. Also verify the actual desktop workflow after pulling the branch. This source audit covers the in-repository CODAL and canonical Excel writer boundaries; it does not prove that external or deployed ingestion wrappers do not exist.
+
+**Owner-run verification command (pending):**
+```powershell
+python -m pytest -q src/tests/test_company_registration_ui.py src/tests/test_stage1_rules.py src/tests/test_canonical_writer.py src/tests/test_canonical_share_history.py
+```
+Expected evidence: complete pass/fail summary and the exact local `git rev-parse HEAD`. Then manually open the desktop app and confirm that a company cannot be activated without all mandatory inputs, that a completed registration stores the initial share baseline, and that CODAL/Excel report intake rejects a company that lacks the baseline.
