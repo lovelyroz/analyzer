@@ -5,6 +5,9 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from src.core.database import Base
+from src.authentication import authenticate, create_initial_admin
+from src.models.application_session import ApplicationSession
+from src.models.application_user import ApplicationUser
 from src.ingestion.approval_catalog import canonical_scope_json
 from src.ingestion.feed_profile_repository import create_draft_version, create_profile
 from src.ingestion.market.ingestion import ingest_ohlc_csv_for_profile
@@ -32,14 +35,22 @@ def session():
         )
         db.add(company)
         db.commit()
+        create_initial_admin(
+            db, username="feed.admin", display_name="Feed Admin",
+            password="feed-profile-test-password",
+        )
+        db.commit()
+        db.info["principal"] = authenticate(
+            db, username="feed.admin", password="feed-profile-test-password",
+        )
         yield db, company
     engine.dispose()
 
 
 def _market_profile(session, company):
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.saman", created_by="operator",
-        company_id=company.company_id,
+        session, domain="MARKET", profile_key="market.saman",
+        actor=session.info["principal"], company_id=company.company_id,
     )
     config = {
         "company_id": company.company_id,
@@ -55,7 +66,7 @@ def _market_profile(session, company):
     }
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=config, created_by="operator",
+        config=config, actor=session.info["principal"],
     )
     scope = {
         "config_sha256": version.config_sha256,
@@ -74,7 +85,7 @@ def _market_profile(session, company):
     from src.ingestion.feed_profile_repository import approve_version
     approve_version(
         session, feed_profile_version_id=version.feed_profile_version_id,
-        approval_ref="market-approved-v1", approved_by="approver",
+        approval_ref="market-approved-v1", actor=session.info["principal"],
     )
     session.commit()
     return profile, version
