@@ -1085,3 +1085,11 @@ No Feed Profile administration UI was added. These source and test changes have 
 - [x] Close the focused current-endpoint comparator execution gate; prior v22/v23 evidence is superseded for current endpoint verification.
 - [ ] Keep G-07 / Task 001 PARTIAL for remaining migration-policy dispositions, P-A01/P-A06, owner-only data/feed/caller/live-connection evidence, and authoritative Outcome/AC reconciliation.
 - Tested local Git SHA was not supplied; no revision attribution is inferred. Owner-run disposable-fixture test only; no operational DB access, migration or data mutation.
+
+
+## 2026-12-18 — P-A01 / P-A06 source coverage reconciliation
+
+- [x] Confirm P-A01 forward retrofit exists as clean v20 / historical-v9 v21; current dedicated tests cover all three FK definitions/actions, orphan preflight, object/data/sequence preservation, clean/historical migration ledger placement and interruption rollback on disposable fixtures.
+- [x] Confirm P-A06 nullable-integrity guards exist as clean v19 / historical-v9 v20; dedicated tests cover six exact NULL cases with direct-SQL INSERT/UPDATE, trigger-specific error attribution, valid controls, metadata-created/clean-v26/historical-v9-v27 fixtures, and preflight no-partial-install behavior.
+- [ ] Obtain owner-run current-checkout results for pytest -q src/tests/test_migration_2_foreign_key_retrofit.py and pytest -q src/tests/test_schema_integrity_parity.py, with tested source SHA. The latest temp.md comparator result (5 passed) does not cover these modules.
+- Implementation/source coverage is reconciled; do not mark P-A01/P-A06 runtime acceptance closed until the dedicated owner-run evidence and remaining Task001 acceptance dispositions are complete. Task001 PARTIAL; W2 OPEN.
