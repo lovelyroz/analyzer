@@ -11,7 +11,7 @@ from src.migrations.runner import MigrationRunner
 @pytest.fixture
 def migrated_db(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'migration12.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 21
+    assert MigrationRunner(engine).upgrade() == 26
     yield engine
     engine.dispose()
 
@@ -64,6 +64,10 @@ def test_migration12_fails_closed_on_preexisting_duplicate_inputs(
     assert MigrationRunner(engine).upgrade() == 11
     other = "derived_input_fact_id" if source_column == "normalized_fact_id" else "normalized_fact_id"
     with engine.begin() as connection:
+        # Recreate the pre-migration-12 schema state; active ORM metadata
+        # already declares the partial unique indexes installed by migration 12.
+        connection.exec_driver_sql("DROP INDEX IF EXISTS uq_derived_input_normalized_source_role")
+        connection.exec_driver_sql("DROP INDEX IF EXISTS uq_derived_input_derived_source_role")
         connection.execute(text(
             f"INSERT INTO derived_financial_fact_inputs "
             f"(derived_fact_id,{source_column},{other},input_role) VALUES "
@@ -227,11 +231,11 @@ def test_migration12_is_idempotent_and_preserves_prior_rows_and_schema(tmp_path,
             "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
         )).all())
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 21
-    assert MigrationRunner(engine).upgrade() == 21
+    assert MigrationRunner(engine).upgrade() == 26
+    assert MigrationRunner(engine).upgrade() == 26
     with engine.connect() as connection:
         assert connection.execute(text("SELECT COUNT(*) FROM market_daily WHERE company_id=601")).scalar_one() == 1
-        assert connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all() == list(range(1, 22))
+        assert connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all() == list(range(1, 27))
         after_objects = dict(connection.execute(text(
             "SELECT type || ':' || name, sql FROM sqlite_master "
             "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
