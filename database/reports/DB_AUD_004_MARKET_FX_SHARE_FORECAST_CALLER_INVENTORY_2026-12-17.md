@@ -370,3 +370,65 @@ The source supports the following conservative implementation defaults, but thes
 Owner must still confirm these defaults, the controlled vocabulary for market_identity/source_identity, and the authorized approver identity source. No source evidence establishes the business meaning of multiple market identities, a publisher registry, or an authenticated actor provider.
 
 **Disposition:** resolver/approval and scope semantics refined from source; implementation defaults documented but not owner-approved. No ORM/code/migration/database/test/data changed. G-06 and Tasks 009/025 remain PARTIAL.
+
+
+## Feed Profile implementation test plan and migration harness mapping (design only, 2026-12-18)
+
+### Existing test infrastructure confirmed
+
+- src/tests/test_template_catalog_repository.py provides disposable SQLite sessions, migration-backed fixtures, lifecycle helpers, FK/constraint assertions and historical fixture construction.
+- src/tests/test_excel_template_catalog.py exercises deterministic resolution and rejection cases.
+- src/tests/test_approval_catalog.py covers exact-scope approval resolution, missing/revoked/mismatched/ambiguous approvals.
+- src/tests/test_task001_compiled_metadata_parity.py compares compiled ORM shape and constraint/index/trigger/view inventories across metadata, clean and historical-v9 lineages. Its current expected endpoints are clean v22 and historical-v9 v23.
+- src/scripts/rehearse_sqlite_migration_candidate.py validates source lineage ledger, copies only to a new disposable candidate, applies migrations there and checks integrity/FK status. It currently models historical-v9 recovery through _legacy_v9_recovery_migration_list() and must be extended with the new historical-v9 migration.
+- src/migrations/runner.py has distinct clean _migration_list() and historical _legacy_v9_recovery_migration_list(); do not assume one list or a single migration number serves both paths.
+
+### Required focused test modules
+
+1. src/tests/test_feed_profile_canonicalization.py
+   - deterministic digest for reordered equivalent mappings;
+   - digest changes for every behavior-affecting field;
+   - approval metadata and upload artifact hash do not affect config digest;
+   - reject floats, duplicate JSON keys, unknown keys, invalid enum/Decimal encodings and malformed digest.
+2. src/tests/test_feed_profile_approval.py
+   - exact approval kind, external identity and scope accepted;
+   - missing, inactive/revoked, foreign-scope, stale digest and ambiguous active approval rejected;
+   - approval actor/timestamp recorded separately from config digest.
+3. src/tests/test_feed_profile_repository.py
+   - create DRAFT; approve only with exact active approval and exactly one matching subtype;
+   - reject second APPROVED version, cross-profile supersession, second successor, self-supersession, invalid lifecycle transitions and mutation of approved parent/child configuration;
+   - retirement preserves approval evidence; new version is explicit and immutable.
+4. src/tests/test_feed_profile_market.py
+   - profile company_id is authoritative; upload ticker mismatch fails before writes;
+   - reject unsupported market_identity while canonical key has no market dimension;
+   - assert parsed/required/persisted/ignored field contract, including optional OHLC persistence behavior.
+5. src/tests/test_feed_profile_fx.py
+   - admit only FREE_MARKET and EXCHANGE_CENTER under V1;
+   - verify USD/IRR SELL and TOMAN×10 versus RIAL×1 exact conversion;
+   - reject wrong pair, side, unit, multiplier, Jalali policy and cross-profile source identity;
+   - explicitly retain generic six-rate-type FX service regression coverage.
+6. src/tests/test_ingestion_run_feed_profile_binding.py
+   - each new V1 Market/FX run binds exact approved version ID;
+   - no implicit latest-version selection;
+   - legacy/CODAL/other existing ingestion paths may remain NULL;
+   - historical runs are not backfilled and version FK is RESTRICT.
+
+### Migration and parity acceptance additions
+
+- Extend clean lineage from v22 to v23 and historical-v9 continuation from v23 to v24, with distinct migration names and matching logical schema.
+- Extend test_task001_compiled_metadata_parity.py expected endpoints to clean v23 and historical-v9 v24; compare table/column/PK/FK/CHECK/unique/index/default/trigger/view inventories.
+- Extend rehearsal script lineage sequence and verify exact ledger prefixes; run disposable candidates from both supported source lineages. Preserve source read-only behavior.
+- Add migration-specific tests for fresh install, upgrade from current clean-v22 and historical-v9-v23, idempotent runner behavior, interruption/transaction rollback, FK ON DELETE RESTRICT, subtype/lifecycle/immutability triggers, partial unique index and absence of seeded/backfilled rows.
+- Include PRAGMA foreign_key_check, PRAGMA integrity_check, migration ledger continuity, trigger/view inventory, ORM metadata comparator and all existing relevant regression tests.
+- Run targeted tests first, then full pytest suite. Record exact source commit SHA, command, fixture lineage, output and exit status; owner supplies execution evidence. Do not mark tests passed based on test-plan creation.
+
+### Implementation ordering / stop gates
+
+A. Owner confirms the outstanding scope/authority defaults from §9.287.
+B. Implement ORM models and metadata import/exclusion; add pure canonicalization tests.
+C. Implement both forward migrations and schema guard triggers; run disposable lineage tests and parity before repository/service work.
+D. Implement repository/lifecycle and exact-scope approval resolver integration.
+E. Implement Market/FX V1 admission facades and IngestionRun binding; run regression and compatibility tests.
+F. Only after owner supplies passing evidence and actual approved profile definitions, activate profiles. No migration seeds, auto-approves or backfills.
+
+**Disposition:** test architecture and acceptance matrix documented from existing harnesses. No tests were executed in this review; no ORM/code/migration/database/test/data changed. G-06 and Tasks 009/025 remain PARTIAL.
