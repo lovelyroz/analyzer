@@ -1,7 +1,7 @@
 """Append-only, company-total canonical share observations."""
 from sqlalchemy import (
     BigInteger, CheckConstraint, Column, DateTime, ForeignKey, Index, Integer,
-    UniqueConstraint, text,
+    String, UniqueConstraint, text,
 )
 
 from src.core.database import Base
@@ -18,6 +18,10 @@ class CanonicalShareObservation(Base):
     effective_jalali_day = Column(Integer, nullable=False)
     recorded_at = Column(DateTime, nullable=False,
                          server_default=text("CURRENT_TIMESTAMP"))
+    # Nullable only for historical rows predating migration 22; new inserts are
+    # guarded by a database trigger requiring both audit fields.
+    recorded_by = Column(String(120), nullable=True)
+    change_reason = Column(String(500), nullable=True)
     supersedes_observation_id = Column(
         Integer,
         ForeignKey("canonical_share_observations.share_observation_id"),
