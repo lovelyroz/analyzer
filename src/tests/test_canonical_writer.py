@@ -75,6 +75,9 @@ def db(tmp_path):
             company_id=company.company_id, software_use_start_jalali_year=1404,
             software_use_start_jalali_month=1, software_use_start_jalali_day=1,
         ))
+        # The share-observation insert guard requires the lifecycle row to
+        # exist before the initial baseline is inserted.
+        session.flush()
         session.add(CanonicalShareObservation(
             company_id=company.company_id, shares_outstanding=1000,
             effective_jalali_year=1404, effective_jalali_month=1,
