@@ -293,7 +293,7 @@ def test_migration_runner_upgrades_empty_database_and_is_idempotent():
     assert runner.current_version() == 26
     tables = set(inspect(migration_engine).get_table_names())
     assert {"schema_migrations", "mapping_rules", "derived_financial_facts", "normalized_financial_fact_inputs"}.issubset(tables)
-    assert runner.upgrade() == 18
+    assert runner.upgrade() == 26
     with migration_engine.connect() as connection:
         migration_rows = connection.execute(text("SELECT COUNT(*) FROM schema_migrations")).scalar_one()
         versions = connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all()
