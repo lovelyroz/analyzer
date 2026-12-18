@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from src.authentication import AuthenticationError, authenticate, create_initial_admin\nfrom src.ingestion.approval_catalog import ApprovalResolutionError, canonical_scope_json
+from src.authentication import authenticate, create_initial_admin, create_user_as_admin\nfrom src.ingestion.approval_catalog import ApprovalResolutionError, canonical_scope_json
 from src.ingestion.feed_profile_repository import (
     FeedProfileRepositoryError,
     approve_version,
@@ -283,12 +283,16 @@ def test_feed_profile_approval_rejects_missing_or_viewer_principal(session):
             session, feed_profile_version_id=version.feed_profile_version_id,
             approval_ref="feed-approval-authz", actor=None,
         )
-    viewer = ApplicationUser(
-        username="read.only", display_name="Read Only", password_salt="0" * 48,
-        password_hash="0" * 64, role="VIEWER", is_active=True,
+    create_user_as_admin(
+        session, actor=session.info["admin_principal"], username="read.only",
+        display_name="Read Only", password="viewer-long-password", role="VIEWER",
     )
-    session.add(viewer)
     session.commit()
     viewer_principal = authenticate(
-        session, username="read.only", password="not-the-password",
+        session, username="read.only", password="viewer-long-password",
     )
+    with pytest.raises(PermissionError, match="APPLICATION_PERMISSION_DENIED"):
+        approve_version(
+            session, feed_profile_version_id=version.feed_profile_version_id,
+            approval_ref="feed-approval-authz", actor=viewer_principal,
+        )
