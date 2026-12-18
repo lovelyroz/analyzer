@@ -23,6 +23,8 @@ through ``build_financial_context`` exactly once and is never recalculated.
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
+import jdatetime
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from src.forecast.adapter import build_financial_context
@@ -64,6 +66,45 @@ EPS_ATTRIBUTABLE_PROVENANCE_KEY = "eps_attributable_basis"
 
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
+
+def _load_manual_share_base(
+    session: Session,
+    company_id: int,
+    forecast_period_id: int,
+    cutoff: datetime,
+):
+    """Use user-managed canonical observations when this company has any.
+
+    Legacy ShareCountHistory remains the compatibility path for companies that
+    have not started recording canonical observations. Once canonical history
+    exists, incomplete coverage is returned as unavailable (never silently
+    replaced by stale legacy counts).
+    """
+    from src.forecast.canonical_adapter import load_canonical_weighted_shares
+    from src.models.canonical_share import CanonicalShareObservation
+    from src.models.period import FinancialPeriod
+
+    period = session.get(FinancialPeriod, forecast_period_id)
+    if period is None or period.company_id != company_id:
+        raise ValueError(
+            f"forecast period {forecast_period_id} does not belong to company {company_id}"
+        )
+    has_manual_history = session.scalar(
+        select(CanonicalShareObservation.share_observation_id)
+        .where(CanonicalShareObservation.company_id == company_id)
+        .limit(1)
+    )
+    if has_manual_history is None:
+        return None
+
+    start = jdatetime.date.fromgregorian(date=period.start_date)
+    end = jdatetime.date.fromgregorian(date=period.end_date)
+    return load_canonical_weighted_shares(
+        session, company_id,
+        target_period_start_jalali=(start.year, start.month, start.day),
+        target_period_end_jalali=(end.year, end.month, end.day),
+        cutoff=normalize_datetime(cutoff),
+    )
 
 
 def _to_context(
@@ -380,8 +421,13 @@ def generate_forecast(
             metric_codes=DEFAULT_FACT_METRICS,
         )
         canonical_mode = False
-        canonical_share_result = None
-        canonical_share_refs = []
+        canonical_share_result = _load_manual_share_base(
+            session, company_id, forecast_period_id, data_cutoff_datetime,
+        )
+        canonical_share_refs = (
+            list(canonical_share_result.input_refs)
+            if canonical_share_result is not None else []
+        )
     else:
         # Supplying the mapping is the explicit opt-in. Invalid/empty canonical
         # input raises a stable error; this branch never falls back to legacy
@@ -419,11 +465,15 @@ def generate_forecast(
     # canonical share contribution an explicit final position.
     input_refs = [*input_refs, *derived_refs, *canonical_share_refs]
     if not canonical_mode:
-        history, actions = load_share_history(
-            session, company_id, cutoff=data_cutoff_datetime,
-        )
-        weighted_shares = build_weighted_average_shares(history, actions,
-                                                        cutoff=data_cutoff_datetime)
+        if canonical_share_result is not None:
+            weighted_shares = canonical_share_result.shares
+        else:
+            history, actions = load_share_history(
+                session, company_id, cutoff=data_cutoff_datetime,
+            )
+            weighted_shares = build_weighted_average_shares(
+                history, actions, cutoff=data_cutoff_datetime,
+            )
 
     financial_context: Dict[str, Any] = {}
     # Preserve the explicit read-mode boundary for the engine. Canonical BANK
@@ -471,7 +521,7 @@ def generate_forecast(
         model_version=model_version,
     )
 
-    if canonical_mode and canonical_share_result is not None:
+    if canonical_share_result is not None:
         share_audit = canonical_share_result.audit_detail()
         forecast.assumptions["canonical_share_history"] = share_audit
         for chain in (
