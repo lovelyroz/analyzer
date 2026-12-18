@@ -130,6 +130,20 @@ def _normalize_sql(value):
     normalized = re.sub(r"\bis\s+false\b", "is 0", normalized)
     return normalized
 
+def _normalize_index_predicate(value, table_name):
+    """Normalize SQLite's optional table qualification in index predicates."""
+    normalized = _normalize_sql(value)
+    if normalized is None:
+        return None
+    # SQLite may return an unqualified predicate while SQLAlchemy compiles
+    # the same predicate with its table name. Remove only this table's
+    # identifier qualifier; retain the predicate expression itself.
+    return re.sub(
+        rf"\b{re.escape(table_name.casefold())}\s*\.\s*",
+        "",
+        normalized,
+    )
+
 
 def _sqlite_constraint_inventory(engine, allow_historical_v9_columns=False):
     """Capture SQLite-enforced schema objects beyond ORM table shape.
@@ -290,8 +304,9 @@ def _metadata_orm_contract_inventory():
                 index.name,
                 bool(index.unique),
                 tuple(expression.name for expression in index.expressions),
-                _normalize_sql(
-                    index.dialect_options.get("sqlite", {}).get("where")
+                _normalize_index_predicate(
+                    index.dialect_options.get("sqlite", {}).get("where"),
+                    table_name,
                 ),
             )
             for index in table.indexes
@@ -361,8 +376,9 @@ def _physical_orm_contract_inventory(engine):
                 item.get("name"),
                 bool(item.get("unique")),
                 tuple(item.get("column_names") or ()),
-                _normalize_sql(
-                    item.get("dialect_options", {}).get("sqlite_where")
+                _normalize_index_predicate(
+                    item.get("dialect_options", {}).get("sqlite_where"),
+                    table_name,
                 ),
             )
             for item in inspector.get_indexes(table_name)
