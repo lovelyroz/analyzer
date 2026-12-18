@@ -73,8 +73,8 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         migration_runner, "_legacy_v9_recovery_migration_list",
         lambda: legacy_migrations,
     )
-    assert MigrationRunner(engine).upgrade() == 22
-    assert MigrationRunner(engine).upgrade() == 22
+    assert MigrationRunner(engine).upgrade() == 27
+    assert MigrationRunner(engine).upgrade() == 27
 
     with engine.connect() as connection:
         ledger = connection.execute(text(
@@ -171,20 +171,20 @@ def test_unknown_historical_v9_lineage_fails_closed(tmp_path, monkeypatch):
 
 def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 21
+    assert MigrationRunner(engine).upgrade() == 26
     first_ledger = None
     with engine.connect() as connection:
         first_ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
-    assert MigrationRunner(engine).upgrade() == 21
+    assert MigrationRunner(engine).upgrade() == 26
     with engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
-    assert ledger[-2] == (20, "migration_2_foreign_key_retrofit")
-    assert len(ledger) == 21
-    assert [version for version, _name in ledger] == list(range(1, 22))
+    assert ledger[19] == (20, "migration_2_foreign_key_retrofit")
+    assert len(ledger) == 26
+    assert [version for version, _name in ledger] == list(range(1, 27))
     assert ledger[:13] == first_ledger[:13]
     assert {"canonical_report_types", "company_table_template_version", "template_layout_node"}.issubset(
         set(inspect(engine).get_table_names()))
@@ -248,7 +248,7 @@ def test_clean_lineage_rejects_missing_intermediate_migration_before_applying(tm
         versions = connection.execute(text(
             "SELECT version FROM schema_migrations ORDER BY version"
         )).scalars().all()
-    assert versions == [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]
+    assert versions == [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26]
     engine.dispose()
 
 
