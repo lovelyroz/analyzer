@@ -84,3 +84,103 @@ def test_owned_cell_preview_fails_closed_for_non_matching_template():
     match = type("Match", (), {"status": "TEMPLATE_AMBIGUOUS"})()
 
     assert report_import.build_owned_cell_preview(observation, match) == ()
+
+
+
+def _valid_report_draft_values():
+    return {
+        "title": "گزارش مالی دوره‌ای",
+        "report_id": "parsian-1404-q1",
+        "report_version_id": "parsian-1404-q1-v1",
+        "version_number": "1",
+        "publication_datetime": "2025-07-22T10:30:00+03:30",
+        "source_identity": "local-xlsx-upload",
+        "revision_identity": "parsian-1404-q1-rev1",
+        "is_audited": "خیر",
+        "is_restated": "خیر",
+        "scenario": "ACTUAL",
+        "scenario_approval_ref": "approved-actual",
+        "extraction_standard_id": "excel-literal-v1",
+        "extraction_standard_approval_ref": "approved-excel-literal",
+        "temporal_type": "DURATION",
+        "period_start": "1404/01/01",
+        "period_end": "1404/03/31",
+        "duration_basis": "YTD",
+    }
+
+
+def test_report_import_draft_builds_explicit_revision_metadata_and_jalali_period():
+    from src.ui.report_import import build_report_import_draft
+
+    revision, metadata, period = build_report_import_draft(
+        company_id="parsian",
+        report_type_id="PERIODIC_FINANCIAL",
+        source_sha256="a" * 64,
+        values=_valid_report_draft_values(),
+    )
+
+    assert revision.report_id == "parsian-1404-q1"
+    assert revision.report_version_id == "parsian-1404-q1-v1"
+    assert revision.company_id == "parsian"
+    assert revision.source_artifact_sha256 == "a" * 64
+    assert revision.extraction_standard_approval_ref == "approved-excel-literal"
+    assert metadata.version_number == 1
+    assert metadata.publication_datetime.utcoffset() is not None
+    assert metadata.scenario == "ACTUAL"
+    assert period.start == (1404, 1, 1)
+    assert period.end == (1404, 3, 31)
+    assert period.duration_basis.value == "YTD"
+
+
+def test_report_import_draft_rejects_periodic_financial_standalone_duration():
+    import pytest
+    from src.ui.report_import import ReportDraftValidationError, build_report_import_draft
+
+    values = _valid_report_draft_values()
+    values["duration_basis"] = "STANDALONE"
+
+    with pytest.raises(ReportDraftValidationError) as error:
+        build_report_import_draft(
+            company_id="parsian",
+            report_type_id="PERIODIC_FINANCIAL",
+            source_sha256="a" * 64,
+            values=values,
+        )
+
+    assert error.value.code == "BANK_PERIODIC_DURATION_MUST_BE_YTD"
+
+
+def test_report_import_draft_rejects_timezone_naive_publication_datetime():
+    import pytest
+    from src.ui.report_import import ReportDraftValidationError, build_report_import_draft
+
+    values = _valid_report_draft_values()
+    values["publication_datetime"] = "2025-07-22T10:30:00"
+
+    with pytest.raises(ReportDraftValidationError) as error:
+        build_report_import_draft(
+            company_id="parsian",
+            report_type_id="PERIODIC_FINANCIAL",
+            source_sha256="a" * 64,
+            values=values,
+        )
+
+    assert error.value.code == "PUBLICATION_TIMEZONE_REQUIRED"
+
+
+def test_report_import_draft_rejects_invalid_jalali_calendar_date():
+    import pytest
+    from src.ui.report_import import ReportDraftValidationError, build_report_import_draft
+
+    values = _valid_report_draft_values()
+    values["period_start"] = "1404/12/31"
+
+    with pytest.raises(ReportDraftValidationError) as error:
+        build_report_import_draft(
+            company_id="parsian",
+            report_type_id="PERIODIC_FINANCIAL",
+            source_sha256="a" * 64,
+            values=values,
+        )
+
+    assert error.value.code == "JALALI_DATE_INVALID"
