@@ -1030,3 +1030,23 @@ G-06 and Tasks 009/025 remain PARTIAL. Source implementation does not constitute
 - [ ] Do not enable correction workflow in production before concrete host authorization exists.
 
 Current repository shell has no authentication/session/role subsystem. The protocol is an integration boundary only, not production authentication evidence. G-06 remains PARTIAL.
+
+
+## 2026-12-18 — In-app authentication foundation for G-06
+
+- [x] Add local application-user model with PBKDF2-HMAC-SHA256 salted password hashes.
+- [x] Add database-backed random 8-hour login sessions; persist only token SHA-256 digests.
+- [x] Add five-failure / 15-minute account lockout.
+- [x] Add one-time first-ADMIN bootstrap command with hidden password prompt and migration upgrade.
+- [x] Add modal desktop login before exposing the application shell.
+- [x] Add ADMIN-only user provisioning UI with ADMIN / MARKET_APPROVER / VIEWER roles.
+- [x] Revalidate live session, active account and current role for user provisioning and Market correction authorization.
+- [x] Add logout revocation and database guards for immutable session identity/expiry and one-way revocation.
+- [x] Register clean migration v26 and historical-v9 continuation v27; exclude auth tables from metadata bootstrap.
+- [x] Add authentication and UI tests; advance migration parity expectations.
+- [ ] Owner runs authentication/UI/correction focused tests, both migration rehearsals, parity comparison and full pytest; record tested SHA/results.
+- [ ] Owner performs first-admin bootstrap only after verifying SQLite file permissions and backup/recovery procedure.
+- [ ] Add password reset/recovery and account disable/role-change workflows with audit trail before broader operational rollout.
+- [ ] Add the Market correction UI; the correction service is authorized but not yet exposed as an application screen.
+
+G-06 remains PARTIAL. The code is not yet validated by an executed test run or migration rehearsal.
