@@ -126,8 +126,8 @@ def _normalize_sql(value):
         return None
     normalized = " ".join(str(value).split()).casefold()
     # SQLite stores boolean partial-index predicates as integer literals.
-    normalized = re.sub(r"\\bis\\s+true\\b", "is 1", normalized)
-    normalized = re.sub(r"\\bis\\s+false\\b", "is 0", normalized)
+    normalized = re.sub(r"\bis\s+true\b", "is 1", normalized)
+    normalized = re.sub(r"\bis\s+false\b", "is 0", normalized)
     return normalized
 
 
@@ -436,12 +436,12 @@ def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
             ), lineage
             assert audit["trigger_view_inventory"], lineage
 
-            # Every difference remains visible until an evidence-backed
-            # disposition is approved; no broad allowlist swallows drift.
-            assert all(
-                item["disposition"] == "UNCLASSIFIED"
-                for item in audit["differences"]
-            ), lineage
+            # The known SQLite representation differences are normalized
+            # above; any remaining ORM/DDL delta is a real unresolved mismatch.
+            assert not audit["differences"], (
+                f"{lineage}: unresolved ORM/physical contract deltas: "
+                f"{audit['differences']!r}"
+            )
 
             # ORM server defaults are compared separately from client defaults.
             approval_defaults = dict(
