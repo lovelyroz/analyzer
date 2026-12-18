@@ -3,7 +3,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from src.ingestion.approval_catalog import (
-    ApprovalResolutionError, canonical_scope_json, resolve_approval,
+    ApprovalResolutionError, canonical_scope_json, list_unambiguous_approvals, resolve_approval,
 )
 from src.models.canonical import CanonicalApproval
 
@@ -68,3 +68,73 @@ def test_rejects_ambiguous_active_approvals_even_if_one_reference_was_supplied(s
     with pytest.raises(ApprovalResolutionError, match="APPROVAL_AMBIGUOUS"):
         resolve_approval(session, approval_kind="metric", external_identity="metric-revenue",
                           approval_ref="approved-1", expected_scope=expected)
+
+
+def test_lists_only_active_approvals_for_exact_scope(session):
+    expected = {"industry_code": "BANK", "report_type_id": "PERIODIC_FINANCIAL"}
+    row = CanonicalApproval(
+        approval_ref="approved-bank-periodic",
+        approval_kind="extraction_standard",
+        external_identity="excel-literal-v1",
+        scope_json=canonical_scope_json(expected),
+        is_active=True,
+    )
+    foreign = CanonicalApproval(
+        approval_ref="approved-bank-monthly",
+        approval_kind="extraction_standard",
+        external_identity="excel-literal-v1",
+        scope_json=canonical_scope_json({"industry_code": "BANK", "report_type_id": "MONTHLY_ACTIVITY"}),
+        is_active=True,
+    )
+    revoked = CanonicalApproval(
+        approval_ref="revoked",
+        approval_kind="extraction_standard",
+        external_identity="old-standard",
+        scope_json=canonical_scope_json(expected),
+        is_active=False,
+    )
+    session.add_all((row, foreign, revoked))
+    session.flush()
+
+    result = list_unambiguous_approvals(
+        session, approval_kind="extraction_standard", expected_scope=expected,
+    )
+
+    assert [(item.external_identity, item.approval_ref) for item in result.choices] == [
+        ("excel-literal-v1", "approved-bank-periodic"),
+    ]
+    assert result.ambiguous_identities == ()
+
+
+def test_withholds_duplicate_approval_identity_and_reports_ambiguity(session):
+    expected = {"industry_code": "BANK"}
+    _approval(session, "approved-1", scope=expected)
+    _approval(session, "approved-2", scope=expected)
+
+    result = list_unambiguous_approvals(
+        session, approval_kind="metric", expected_scope=expected,
+    )
+
+    assert result.choices == ()
+    assert result.ambiguous_identities == ("metric-revenue",)
+
+
+def test_approved_choice_listing_does_not_mix_approval_kinds_or_scopes(session):
+    expected = {"industry_code": "BANK"}
+    _approval(session, scope=expected)
+    other_kind = CanonicalApproval(
+        approval_ref="approved-company",
+        approval_kind="company",
+        external_identity="company-1",
+        scope_json=canonical_scope_json(expected),
+        is_active=True,
+    )
+    session.add(other_kind)
+    session.flush()
+
+    result = list_unambiguous_approvals(
+        session, approval_kind="metric", expected_scope={"industry_code": "OTHER"},
+    )
+
+    assert result.choices == ()
+    assert result.ambiguous_identities == ()
