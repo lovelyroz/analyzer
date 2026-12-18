@@ -328,9 +328,13 @@ def resolve_plan_approvals(
            or item.extraction_standard_approval_ref != plan.extraction_standard_approval_ref
            for item in plan.facts):
         raise CanonicalWriteError("PLAN_IDENTITY_MISMATCH")
-    company = session.get(Company, company_id)
-    if company is None:
-        raise CanonicalWriteError("COMPANY_NOT_FOUND")
+    from src.companies.service import (
+        CompanyConfigurationError, require_company_report_readiness,
+    )
+    try:
+        company = require_company_report_readiness(session, company_id)
+    except CompanyConfigurationError as exc:
+        raise CanonicalWriteError("COMPANY_PRE_REGISTRATION_INCOMPLETE") from exc
     industry = session.get(Industry, company.industry_id)
     if industry is None or industry.industry_code != "BANK":
         raise CanonicalWriteError("INDUSTRY_OUT_OF_SCOPE")
