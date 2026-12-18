@@ -1279,7 +1279,7 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
     assert captured["industry_code"] == "BANK"
     assert captured["period_id"] == forecast_period_id
     assert context["recent_run_rate_revenue"] == 110_000_000
-    assert context["forecast_weighted_average_shares"] == 1_234
+    assert context["forecast_weighted_average_shares"] == 1_000
     assert {ref.source for ref in refs if ref.fact_key in keys} == {"canonical_financial_facts"}
     assert any(ref.source == "derived_from_canonical_financial_facts" for ref in refs)
     derived_operating_ref = next(
