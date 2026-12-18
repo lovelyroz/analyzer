@@ -13,6 +13,7 @@ from src.ui.company_registration import register_company_menu_action
 from src.ui.share_history import register_share_history_menu_action
 from src.authentication import AuthenticatedPrincipal
 from src.ui.login import LoginDialog
+from src.ui.user_management import register_user_management_menu_action
 
 
 class AnalyzerApplication:
@@ -37,6 +38,7 @@ class AnalyzerApplication:
             register_company_menu_action(management_menu, self.root)
             register_company_fiscal_calendar_menu_action(management_menu, self.root)
             register_share_history_menu_action(management_menu, self.root)
+            register_user_management_menu_action(management_menu, self.root, self.principal)
             menu_bar.add_cascade(label="مدیریت", menu=management_menu)
 
         application_menu = tk.Menu(menu_bar, tearoff=False)
