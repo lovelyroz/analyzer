@@ -564,6 +564,47 @@ class ReportImportWindow:
 
 
 
+def build_admission_review_summary(plan: object, *, source_sha256: str) -> str:
+    """Render a deterministic operator review from an admitted, non-persisted plan."""
+    if not is_sha256(source_sha256):
+        raise ReportDraftValidationError("SOURCE_FINGERPRINT_INVALID")
+    facts = getattr(plan, "facts", None)
+    if not isinstance(facts, tuple) or not facts:
+        raise ReportDraftValidationError("ADMISSION_PLAN_EMPTY")
+    report_id = getattr(plan, "report_id", None)
+    version_id = getattr(plan, "report_version_id", None)
+    if not isinstance(report_id, str) or not report_id or not isinstance(version_id, str) or not version_id:
+        raise ReportDraftValidationError("ADMISSION_PLAN_IDENTITY_INVALID")
+    lines = [
+        "بازبینی نهایی برنامه ورود — فقط پیش‌نمایش، بدون ثبت",
+        f"شناسه گزارش: {report_id}",
+        f"شناسه نسخه: {version_id}",
+        f"SHA-256 فایل: {source_sha256}",
+        f"تعداد واقعیت‌های مالی: {len(facts)}",
+        f"تکراری‌های همسان: {getattr(plan, 'duplicate_count', 0)}",
+        "",
+        "جزئیات (مختصات | شاخص | دوره | مقدار منبع | واحد | ارز | مقیاس | منشأ):",
+    ]
+    for fact in sorted(facts, key=lambda item: (item.worksheet_ordinal, item.source_coordinate, item.metric_id)):
+        period_kind, start, end = fact.period_identity
+        period = f"{period_kind}:{start[0]:04d}/{start[1]:02d}/{start[2]:02d}-{end[0]:04d}/{end[1]:02d}/{end[2]:02d}"
+        if fact.duration_basis:
+            period += f"/{fact.duration_basis}"
+        dimensions = ",".join(f"{key}={value}" for key, value in fact.dimensions) or "بدون‌بُعد"
+        lines.append(
+            f"{fact.worksheet_name}!{fact.source_coordinate} | {fact.metric_id} | {period} | "
+            f"{fact.source_value_decimal} | {fact.source_unit} | {fact.source_currency} | "
+            f"{fact.source_scale} | {fact.value_origin.value} | {dimensions}"
+        )
+    lines.extend((
+        "",
+        "وضعیت: CANONICAL_PLAN_READY و تأیید کاتالوگ موفق.",
+        "هیچ گزارش، نسخه یا واقعیت مالی در پایگاه داده ثبت نشده است.",
+        "اتصال Writer و تأیید نهایی اپراتور هنوز مرحله‌ای جداگانه است.",
+    ))
+    return "\\n".join(lines)
+
+
 class CatalogMappingWindow:
     """Collect per-coordinate approved identities and run real admission without writing."""
 
@@ -739,6 +780,7 @@ class CatalogMappingWindow:
                 company_id=self.company_id,
                 report_type_id=self.report_type_id,
                 selections_by_coordinate=specs,
+                expected_source_sha256=self.revision.source_artifact_sha256,
                 admit=True,
                 revision=self.revision,
                 approval_validator=gate,
@@ -764,10 +806,6 @@ class CatalogMappingWindow:
             )
             return
         plan = adapted.admission_plan
-        self._set_result(
-            "اعتبارسنجی کامل شد؛ برنامه ثبت canonical آماده است، اما هنوز ثبت انجام نشده است.\n"
-            f"تعداد واقعیت‌های مالی: {len(plan.facts)}\n"
-            f"تکراری‌های همسان: {plan.duplicate_count}\n"
-            f"شناسه نسخه: {plan.report_version_id}\n"
-            "گام بعدی: خلاصه نهایی، تأیید صریح اپراتور و سپس اتصال به Writer تراکنشی."
-        )
+        self._set_result(build_admission_review_summary(
+            plan, source_sha256=self.revision.source_artifact_sha256,
+        ))
