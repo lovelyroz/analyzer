@@ -11,7 +11,8 @@ from tkinter import ttk
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
 from src.ui.company_registration import register_company_menu_action
 from src.ui.share_history import register_share_history_menu_action
-from src.authentication import AuthenticatedPrincipal
+from src.authentication import AuthenticatedPrincipal, revoke_session
+from src.core.database import SessionLocal
 from src.ui.login import LoginDialog
 from src.ui.user_management import register_user_management_menu_action
 
@@ -46,10 +47,18 @@ class AnalyzerApplication:
             label=f"کاربر: {self.principal.display_name} ({self.principal.role})",
             state="disabled",
         )
-        application_menu.add_command(label="خروج", command=self.root.destroy)
+        application_menu.add_command(label="خروج", command=self._logout)
         menu_bar.add_cascade(label="برنامه", menu=application_menu)
 
         self.root.configure(menu=menu_bar)
+
+    def _logout(self) -> None:
+        session = SessionLocal()
+        try:
+            revoke_session(session, self.principal)
+        finally:
+            session.close()
+        self.root.destroy()
 
     def _build_home(self) -> None:
         frame = ttk.Frame(self.root, padding=28)
