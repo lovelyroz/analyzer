@@ -13,6 +13,7 @@ from typing import Any, Mapping
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from src.authentication import AuthenticatedPrincipal, require_permission_actor
 from src.ingestion.approval_catalog import resolve_approval
 from src.ingestion.feed_profile_contract import (
     FeedProfileContractError,
@@ -205,7 +206,7 @@ def approve_version(
     *,
     feed_profile_version_id: int,
     approval_ref: str,
-    approved_by: str,
+    actor: AuthenticatedPrincipal,
 ) -> FeedProfileVersion:
     version = session.get(FeedProfileVersion, feed_profile_version_id)
     if version is None:
@@ -243,7 +244,7 @@ def approve_version(
     except FeedProfileContractError as exc:
         raise FeedProfileRepositoryError(exc.code) from None
 
-    actor = _actor(approved_by, "FEED_PROFILE_ACTOR_INVALID")
+    actor_id = require_permission_actor(session, actor, permission="feed_profile.approve")
     approval_time = _now_utc_naive()
     active_version = session.scalar(select(FeedProfileVersion).where(
         FeedProfileVersion.feed_profile_id == profile.feed_profile_id,
@@ -253,12 +254,12 @@ def approve_version(
         if version.supersedes_version_id != active_version.feed_profile_version_id:
             raise FeedProfileRepositoryError("FEED_PROFILE_ACTIVE_VERSION_REQUIRES_SUPERSESSION")
         active_version.status = "RETIRED"
-        active_version.retired_by = actor
+        active_version.retired_by = actor_id
         active_version.retired_at = approval_time
         session.flush()
 
     version.approval_ref = approval.approval_ref
-    version.approved_by = actor
+    version.approved_by = actor_id
     version.approved_at = approval_time
     version.status = "APPROVED"
     session.flush()
@@ -266,15 +267,16 @@ def approve_version(
 
 
 def retire_version(
-    session: Session, *, feed_profile_version_id: int, retired_by: str,
+    session: Session, *, feed_profile_version_id: int, actor: AuthenticatedPrincipal,
 ) -> FeedProfileVersion:
     version = session.get(FeedProfileVersion, feed_profile_version_id)
     if version is None:
         raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_NOT_FOUND")
     if version.status != "APPROVED":
         raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_NOT_APPROVED")
+    actor_id = require_permission_actor(session, actor, permission="feed_profile.approve")
     version.status = "RETIRED"
-    version.retired_by = _actor(retired_by, "FEED_PROFILE_ACTOR_INVALID")
+    version.retired_by = actor_id
     version.retired_at = _now_utc_naive()
     session.flush()
     return version
