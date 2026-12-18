@@ -214,7 +214,7 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
             historical_engine, allow_historical_v9_columns=True
         )
         assert clean == historical, (
-            "clean v21 and historical-v9 v22 SQLite constraint inventories differ; "
+            clean v22 and historical-v9 v23 SQLite constraint inventories differ; "
             f"clean-only={sorted(set(clean.items()) - set(historical.items()), key=repr)}, "
             f"historical-only={sorted(set(historical.items()) - set(clean.items()), key=repr)}"
         )
@@ -371,33 +371,44 @@ def _orm_vs_physical_contract_diff(engine):
     }
 
 
-def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(tmp_path):
-    """Exercise all three layers without masking expected migration deltas."""
-    engine = create_engine(
-        f"sqlite:///{tmp_path / 'task001_orm_ddl_audit.sqlite'}"
-    )
+def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
+    tmp_path, monkeypatch
+):
+    """Exercise both migration lineages without masking expected deltas."""
+    engines = {
+        "clean": create_engine(
+            f"sqlite:///{tmp_path / 'task001_orm_ddl_clean.sqlite'}"
+        ),
+        "historical_v9": create_engine(
+            f"sqlite:///{tmp_path / 'task001_orm_ddl_historical_v9.sqlite'}"
+        ),
+    }
     try:
-        assert MigrationRunner(engine).upgrade() == 22
-        audit = _orm_vs_physical_contract_diff(engine)
+        assert MigrationRunner(engines["clean"]).upgrade() == 22
+        _upgrade_historical_v9(engines["historical_v9"], monkeypatch)
 
-        # The comparator must report all contract dimensions independently.
-        assert set(audit["orm_inventory"]) == set(
-            audit["physical_inventory"]
-        )
-        assert audit["trigger_view_inventory"]
+        for lineage, engine in engines.items():
+            audit = _orm_vs_physical_contract_diff(engine)
 
-        # Every difference remains visible until an evidence-backed disposition
-        # is approved. This prevents a broad allowlist from swallowing drift.
-        assert all(
-            item["disposition"] == "UNCLASSIFIED"
-            for item in audit["differences"]
-        )
+            # The comparator must report all contract dimensions independently.
+            assert set(audit["orm_inventory"]) == set(
+                audit["physical_inventory"]
+            ), lineage
+            assert audit["trigger_view_inventory"], lineage
 
-        # ORM server defaults must be compared separately from client defaults.
-        approval_defaults = dict(
-            audit["orm_inventory"][("canonical_approvals", "server_defaults")]
-        )
-        assert "scope_json" in approval_defaults
-        assert "is_active" in approval_defaults
+            # Every difference remains visible until an evidence-backed
+            # disposition is approved; no broad allowlist swallows drift.
+            assert all(
+                item["disposition"] == "UNCLASSIFIED"
+                for item in audit["differences"]
+            ), lineage
+
+            # ORM server defaults are compared separately from client defaults.
+            approval_defaults = dict(
+                audit["orm_inventory"][("canonical_approvals", "server_defaults")]
+            )
+            assert "scope_json" in approval_defaults
+            assert "is_active" in approval_defaults
     finally:
-        engine.dispose()
+        for engine in engines.values():
+            engine.dispose()
