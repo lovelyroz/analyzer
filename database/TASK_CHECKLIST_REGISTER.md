@@ -931,6 +931,6 @@ The tested local Git revision/SHA was not supplied. These are owner-reported dis
 
 - Added a normalized ORM-vs-physical SQLite inventory helper to `src/tests/test_task001_compiled_metadata_parity.py`: CHECKs, UNIQUE constraints, indexes/partial predicates, and server defaults are compared independently.
 - Trigger/view SQL remains a separate physical policy inventory; it is not treated as an equivalent CHECK constraint.
-- Deltas remain explicitly `UNCLASSIFIED` until evidence-based disposition; no broad allowlist was introduced.
+- Deltas remain explicitly `UNCLASSIFIED` until evidence-based disposition; no broad allowlist was introduced. The test prints categorized JSON audit lines for both lineages; use `pytest -s` to capture them.
 - Added a disposable comparator test for both clean-v22 and historical-v9-v23 fixtures. It has not been run in this increment; owner review of emitted differences remains pending.
 - G-07 remains PARTIAL until the owner runs the focused parity suite, reviews every emitted delta, and approves or corrects the individual dispositions.
