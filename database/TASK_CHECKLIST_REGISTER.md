@@ -132,7 +132,7 @@
 - [x] Owner-approved MarketDaily field/unit and FX conversion rules recorded.
 - [x] Revalidated current source: Migration10/11 and models provide EXCHANGE_CENTER plus unique partial Jalali indexes; current Market/FX adapters enforce the approved V1 fields/types.
 - [ ] Resolve publication/availability and revision/correction contracts.
-- [ ] Obtain FREE_MARKET sample and close calendar/provenance evidence.
+- [ ] G-06: complete front-end Feed Profile linkage and owner-approved revision/time semantics; run owner preflight on tracked Market/EXCHANGE_CENTER artifacts (FREE_MARKET sample is a test fixture, not a distinct schema prerequisite under §9.31). Resolve lower-level ingest_fx_rates/model allowance of OPERATIONAL/OFFICIAL/ESTIMATED/MANUAL_OPERATOR versus V1's two-type Feed Profile (restrict with authorization or formally retain as legacy-only).
 - [ ] Define ShareCountHistory/CorporateAction entry and effective/publication semantics.
 - [ ] Reconcile model/readers/writers, legacy migration constraints and atomicity.
 - [ ] Reconcile original ACs.
