@@ -10,6 +10,7 @@ from src.ingestion.share_history import ShareObservationError, record_share_obse
 from src.ingestion import share_history as share_history_service
 from src.forecast.canonical_adapter import load_canonical_weighted_shares
 from src.forecast.canonical_queries import load_canonical_share_history
+from src.forecast.service import _load_manual_share_base
 from src.models.canonical_share import CanonicalShareObservation, CompanySoftwareLifecycle
 from src.models.entity import Company, Industry
 from src.models.period import FinancialPeriod
@@ -37,6 +38,47 @@ def share_session():
         session.flush()
         yield session, company.company_id
     engine.dispose()
+
+
+def test_default_stage5_share_reader_uses_manual_canonical_history(share_session):
+    import jdatetime
+
+    session, company_id = share_session
+    start = jdatetime.date(1404, 1, 1).togregorian()
+    end = jdatetime.date(1404, 3, 31).togregorian()
+    period = FinancialPeriod(
+        company_id=company_id, period_type="QUARTER",
+        start_date=start, end_date=end, fiscal_year=1404,
+        fiscal_quarter=1, months_length=3, is_ytd=False,
+    )
+    session.add(period)
+    session.flush()
+    record_share_observation(
+        session, company_id=company_id, shares_outstanding=1250,
+        effective_jalali_date=(1404, 1, 1),
+    )
+
+    result = _load_manual_share_base(
+        session, company_id, period.period_id,
+        datetime(2025, 7, 1, tzinfo=timezone.utc),
+    )
+
+    assert result is not None
+    assert result.status == "AVAILABLE"
+    assert result.shares == 1250
+    assert result.observations_used[0][2] == 1250
+    assert result.input_refs[0].source == "canonical_share_history"
+
+
+def test_default_stage5_share_reader_keeps_legacy_mode_without_visible_manual_history(
+        share_session):
+    session, company_id = share_session
+    # No canonical observation means legacy ShareCountHistory remains eligible;
+    # no forecast-period lookup is needed on this compatibility path.
+    assert _load_manual_share_base(
+        session, company_id, 999,
+        datetime(2025, 7, 1, tzinfo=timezone.utc),
+    ) is None
 
 
 def test_manual_observation_accepts_zero_and_uses_server_utc_timestamp(share_session):
