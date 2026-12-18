@@ -170,7 +170,6 @@ def approve_version(
     feed_profile_version_id: int,
     approval_ref: str,
     approved_by: str,
-    approved_at: datetime | None = None,
 ) -> FeedProfileVersion:
     version = session.get(FeedProfileVersion, feed_profile_version_id)
     if version is None:
@@ -206,7 +205,7 @@ def approve_version(
         raise FeedProfileRepositoryError(exc.code) from None
 
     actor = _actor(approved_by, "FEED_PROFILE_ACTOR_INVALID")
-    approval_time = approved_at or _now_utc_naive()
+    approval_time = _now_utc_naive()
     active_version = session.scalar(select(FeedProfileVersion).where(
         FeedProfileVersion.feed_profile_id == profile.feed_profile_id,
         FeedProfileVersion.status == "APPROVED",
@@ -229,7 +228,6 @@ def approve_version(
 
 def retire_version(
     session: Session, *, feed_profile_version_id: int, retired_by: str,
-    retired_at: datetime | None = None,
 ) -> FeedProfileVersion:
     version = session.get(FeedProfileVersion, feed_profile_version_id)
     if version is None:
@@ -238,7 +236,7 @@ def retire_version(
         raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_NOT_APPROVED")
     version.status = "RETIRED"
     version.retired_by = _actor(retired_by, "FEED_PROFILE_ACTOR_INVALID")
-    version.retired_at = retired_at or _now_utc_naive()
+    version.retired_at = _now_utc_naive()
     session.flush()
     return version
 
