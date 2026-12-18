@@ -2754,13 +2754,15 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
          "CREATE TRIGGER trg_feed_market_config_insert_guard BEFORE INSERT ON feed_profile_market_config "
          "WHEN NOT EXISTS (SELECT 1 FROM feed_profile_versions v JOIN feed_profiles p "
          "ON p.feed_profile_id=v.feed_profile_id WHERE v.feed_profile_version_id=NEW.feed_profile_version_id "
-         "AND v.status='DRAFT' AND p.domain='MARKET') "
+         "AND v.status='DRAFT' AND p.domain='MARKET' AND p.company_id=NEW.company_id) "
          "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_NOT_DRAFT_MARKET'); END"),
         ("trg_feed_market_config_update_guard",
          "CREATE TRIGGER trg_feed_market_config_update_guard BEFORE UPDATE ON feed_profile_market_config "
          "WHEN NOT EXISTS (SELECT 1 FROM feed_profile_versions v WHERE "
          "v.feed_profile_version_id=OLD.feed_profile_version_id AND v.status='DRAFT' "
-         "AND NEW.feed_profile_version_id=OLD.feed_profile_version_id) "
+         "AND NEW.feed_profile_version_id=OLD.feed_profile_version_id AND EXISTS ("
+         "SELECT 1 FROM feed_profiles p WHERE p.feed_profile_id=v.feed_profile_id "
+         "AND p.domain='MARKET' AND p.company_id=NEW.company_id)) "
          "BEGIN SELECT RAISE(ABORT,'FEED_PROFILE_CONFIG_IMMUTABLE'); END"),
         ("trg_feed_market_config_delete_guard",
          "CREATE TRIGGER trg_feed_market_config_delete_guard BEFORE DELETE ON feed_profile_market_config "
@@ -2815,7 +2817,7 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
     # Validate that the nullable audit binding and all catalog tables match the contract.
     inspector = inspect(connection)
     expected_columns = {
-        "feed_profiles": {"feed_profile_id", "domain", "profile_key", "created_at", "created_by"},
+        "feed_profiles": {"feed_profile_id", "domain", "profile_key", "company_id", "created_at", "created_by"},
         "feed_profile_versions": {"feed_profile_version_id", "feed_profile_id", "version_number",
             "config_schema_version", "config_sha256", "status", "approval_ref", "approved_by",
             "approved_at", "retired_by", "retired_at", "supersedes_version_id", "created_at", "created_by"},
