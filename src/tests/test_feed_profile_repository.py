@@ -303,3 +303,37 @@ def test_feed_profile_approval_rejects_missing_or_viewer_principal(session):
             session, feed_profile_version_id=version.feed_profile_version_id,
             approval_ref="feed-approval-authz", actor=viewer_principal,
         )
+
+
+def test_market_approver_can_approve_but_cannot_manage_profiles(session):
+    create_user_as_admin(
+        session, actor=session.info["admin_principal"], username="market.approver",
+        display_name="Market Approver", password="approver-long-password",
+        role="MARKET_APPROVER",
+    )
+    session.commit()
+    approver = authenticate(
+        session, username="market.approver", password="approver-long-password",
+    )
+    company = session.query(Company).one()
+    with pytest.raises(PermissionError, match="APPLICATION_PERMISSION_DENIED"):
+        create_profile(
+            session, domain="MARKET", profile_key="market.denied",
+            actor=approver, company_id=company.company_id,
+        )
+    profile = create_profile(
+        session, domain="MARKET", profile_key="market.approved",
+        actor=session.info["admin_principal"], company_id=company.company_id,
+    )
+    version = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=market_config(company.company_id),
+        actor=session.info["admin_principal"],
+    )
+    _add_approval(session, profile, version, ref="feed-approval-market-approver")
+    approved = approve_version(
+        session, feed_profile_version_id=version.feed_profile_version_id,
+        approval_ref="feed-approval-market-approver", actor=approver,
+    )
+    assert approved.status == "APPROVED"
+    assert approved.approved_by.startswith("user:")
