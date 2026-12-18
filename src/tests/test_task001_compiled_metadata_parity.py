@@ -43,7 +43,7 @@ def _upgrade_historical_v9(engine, monkeypatch):
     monkeypatch.setattr(
         migration_runner, "_migration_list", lambda: migrations
     )
-    assert MigrationRunner(engine).upgrade() == 25
+    assert MigrationRunner(engine).upgrade() == 26
 
 
 def _foreign_key_signature(inspector, table_name):
@@ -228,14 +228,14 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
         f"sqlite:///{tmp_path / 'task001_constraints_historical_v9.sqlite'}"
     )
     try:
-        assert MigrationRunner(clean_engine).upgrade() == 24
+        assert MigrationRunner(clean_engine).upgrade() == 25
         _upgrade_historical_v9(historical_engine, monkeypatch)
         clean = _sqlite_constraint_inventory(clean_engine)
         historical = _sqlite_constraint_inventory(
             historical_engine, allow_historical_v9_columns=True
         )
         assert clean == historical, (
-            f"clean v24 and historical-v9 v25 SQLite constraint inventories differ; "
+            f"clean v25 and historical-v9 v26 SQLite constraint inventories differ; "
             f"clean-only={sorted(set(clean.items()) - set(historical.items()), key=repr)}, "
             f"historical-only={sorted(set(historical.items()) - set(clean.items()), key=repr)}"
         )
@@ -247,7 +247,7 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
 def test_compiled_base_metadata_matches_clean_migration_lineage(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'task001_clean.sqlite'}")
     try:
-        assert MigrationRunner(engine).upgrade() == 24
+        assert MigrationRunner(engine).upgrade() == 25
         _assert_metadata_shape_matches(engine, "clean")
     finally:
         engine.dispose()
@@ -435,7 +435,7 @@ def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
         ),
     }
     try:
-        assert MigrationRunner(engines["clean"]).upgrade() == 24
+        assert MigrationRunner(engines["clean"]).upgrade() == 25
         _upgrade_historical_v9(engines["historical_v9"], monkeypatch)
 
         for lineage, engine in engines.items():
