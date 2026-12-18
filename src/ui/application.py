@@ -6,12 +6,12 @@ Database lifecycle remains an explicit operational responsibility.
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import ttk
+from tkinter import ttk, messagebox
 
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
 from src.ui.company_registration import register_company_menu_action
 from src.ui.share_history import register_share_history_menu_action
-from src.authentication import AuthenticatedPrincipal, revoke_session
+from src.authentication import AuthenticatedPrincipal, revoke_session, validate_principal
 from src.core.database import SessionLocal
 from src.ui.login import LoginDialog
 from src.ui.user_management import register_user_management_menu_action
@@ -30,6 +30,8 @@ class AnalyzerApplication:
         self.root.minsize(760, 480)
         self._build_menu()
         self._build_home()
+        if hasattr(self.root, "after"):
+            self.root.after(60_000, self._check_session)
 
     def _build_menu(self) -> None:
         menu_bar = tk.Menu(self.root)
@@ -52,13 +54,25 @@ class AnalyzerApplication:
 
         self.root.configure(menu=menu_bar)
 
+    def _check_session(self) -> None:
+        session = SessionLocal()
+        try:
+            validate_principal(session, self.principal)
+        except PermissionError:
+            messagebox.showwarning("پایان نشست", "نشست شما منقضی یا غیرفعال شده است.", parent=self.root)
+            self.root.destroy()
+            return
+        finally:
+            session.close()
+        self.root.after(60_000, self._check_session)
+
     def _logout(self) -> None:
         session = SessionLocal()
         try:
             revoke_session(session, self.principal)
         finally:
             session.close()
-        self.root.destroy()
+            self.root.destroy()
 
     def _build_home(self) -> None:
         frame = ttk.Frame(self.root, padding=28)
