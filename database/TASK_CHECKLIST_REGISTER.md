@@ -818,7 +818,8 @@ The historical final-reconciliation checklist entries above that mark W2, W3, W4
 
 This entry supersedes the older CLOSED / RECONCILED checklist statements for W2–W5; it does not delete or rewrite the historical records.
 
-- [ ] Owner-run updated W2 Part 1 and migration-lineage modules after Sync; prior 324-pass / 19-module and 116-pass / 6-module results predate these migrations/tests.
+- [x] Owner-run corrected W2 modules reconciled: `test_migration_2_foreign_key_retrofit.py` **7 passed in 22.40s**, `test_canonical_writer.py` **37 passed in 189.77s**, and `test_task001_compiled_metadata_parity.py` **4 passed in 29.79s** (owner-reported 2026-12-18; tested revision/SHA not supplied).
+- [ ] Remaining Task 001 acceptance evidence and owner decisions; do not rerun these corrected modules solely to restate their passing results.
 
 
 ## Task 001 — Company / Industry crosswalk segment (2026-12-17)
@@ -858,7 +859,8 @@ Fourth segment completed in static source documentation: canonical approvals, id
 
 - [x] Complete current-source entity crosswalk segments for Company/Industry, FinancialPeriod/Report/ReportVersion, financial/mapping/provenance, Canonical/Template Catalog, and Market/FX/Share/Forecast in DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
 - [x] Consolidate historical ORM/DDL discrepancy dispositions against W1 owner-verified F-01/F-02/F-03 corrections; do not carry resolved findings as open defects.
-- [ ] Produce one reproducible compiled Base.metadata ↔ migration DDL parity artifact for clean and historical-v9 disposable fixtures.
+- [x] Add reproducible disposable compiled Base.metadata ↔ migration structural-parity and clean/historical-v9 constraint-inventory tests; owner-reported `test_task001_compiled_metadata_parity.py`: **4 passed in 29.79s** (2026-12-18).
+- [ ] Complete normalized physical-constraint inventory ↔ compiled ORM declaration comparison and document each intentional migration-owned difference; G-07 remains PARTIAL.
 - [ ] Finish Market/FX/Share/Forecast repository-wide reader/writer/import/downstream caller inventory; separate static findings from dynamic/external deployment callers.
 - [ ] Obtain only remaining owner evidence: live process DB identity/additional deployment scope; approved legacy share-data disposition and writer policy; actual Market/FX feed profile and revision/availability evidence.
 - [ ] Map final evidence to the authoritative Task 001 Outcome/AC source and reconcile all closure criteria. Task 001 remains PARTIAL.
@@ -880,7 +882,8 @@ Fourth segment completed in static source documentation: canonical approvals, id
 - [x] Correct Migration-2 test expectation: baseline seed-history table exists before Migration 21; guard triggers are the Migration-21 delta.
 - [x] Correct Migration-9 duplicate fixture to use distinct globally unique tickers with duplicate CODAL symbols.
 - [x] Correct Task001 clean/historical-v9 parity to explicitly allow only the two documented historical-v9 raw_financial_facts source metadata columns.
-- [ ] Owner rerun of the three corrected test modules pending.
+- [x] Owner rerun reconciled for all three corrected modules: Migration-2 retrofit **7 passed in 22.40s**; canonical writer **37 passed in 189.77s**; Task001 compiled metadata parity **4 passed in 29.79s**.
+- [x] No duplicate rerun requested; results are owner-reported and tested local revision/SHA was not supplied.
 - Status unchanged: Task001 PARTIAL; W2 OPEN. No operational database operation performed.
 
 
@@ -892,3 +895,14 @@ Fourth segment completed in static source documentation: canonical approvals, id
 - [x] No operational database migration, backup/restore, or data mutation is implied or recorded.
 
 The tested local Git revision/SHA was not supplied; no revision attribution is inferred.
+
+
+## 2026-12-18 — W2 corrected-module owner verification reconciliation
+
+- [x] Reconcile owner-reported corrected Migration-2 retrofit result: **7 passed in 22.40s**.
+- [x] Reconcile owner-reported corrected canonical-writer result: **37 passed in 189.77s**.
+- [x] Reconcile owner-reported corrected Task001 compiled metadata parity result: **4 passed in 29.79s**.
+- [x] Supersede the prior pending-rerun checklist item; no duplicate run is requested for these same corrected modules.
+- [ ] Keep Task 001 PARTIAL / W2 OPEN for remaining ORM/DDL difference dispositions, external/deployed caller evidence, share policy and feed profile/revision evidence, and authoritative Task outcome reconciliation.
+
+The tested local Git revision/SHA was not supplied. These are owner-reported disposable-test results only; no operational database was accessed or changed.
