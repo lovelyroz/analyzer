@@ -230,9 +230,8 @@ def test_writer_rejects_company_without_initial_share_baseline(db):
     with factory.begin() as session:
         company_id = session.scalar(select(Company.company_id).where(
             Company.codal_symbol == "company-1"))
-        session.query(CanonicalShareObservation).filter_by(
-            company_id=company_id,
-        ).delete()
+        lifecycle = session.get(CompanySoftwareLifecycle, company_id)
+        session.delete(lifecycle)
 
     with pytest.raises(CanonicalWriteError) as exc:
         write_canonical_plan(_plan(), _metadata(), factory)
