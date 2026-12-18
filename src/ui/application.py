@@ -59,7 +59,7 @@ class AnalyzerApplication:
         try:
             validate_principal(session, self.principal)
         except Exception:
-            messagebox.showwarning("پایان نشست", "نشست شما منقضی یا غیرفعال شده است.", parent=self.root)
+            messagebox.showwarning("پایان نشست", "نشست معتبر نیست یا پایگاه داده در دسترس نیست؛ برنامه بسته می‌شود.", parent=self.root)
             self.root.destroy()
             return
         finally:
