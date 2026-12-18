@@ -1093,3 +1093,10 @@ No Feed Profile administration UI was added. These source and test changes have 
 - [x] Confirm P-A06 nullable-integrity guards exist as clean v19 / historical-v9 v20; dedicated tests cover six exact NULL cases with direct-SQL INSERT/UPDATE, trigger-specific error attribution, valid controls, metadata-created/clean-v26/historical-v9-v27 fixtures, and preflight no-partial-install behavior.
 - [ ] Obtain owner-run current-checkout results for pytest -q src/tests/test_migration_2_foreign_key_retrofit.py and pytest -q src/tests/test_schema_integrity_parity.py, with tested source SHA. The latest temp.md comparator result (5 passed) does not cover these modules.
 - Implementation/source coverage is reconciled; do not mark P-A01/P-A06 runtime acceptance closed until the dedicated owner-run evidence and remaining Task001 acceptance dispositions are complete. Task001 PARTIAL; W2 OPEN.
+
+
+## 2026-12-18 — P-A01 / P-A06 owner regression evidence
+
+- [x] Owner-run dedicated regression modules on checkout `fdf9026fd677c93eed66ef213e7b148a013d0b05`: `python -m pytest -q src/tests/test_migration_2_foreign_key_retrofit.py src/tests/test_schema_integrity_parity.py` — **57 passed in 9.35s**.
+- [x] Focused runtime evidence gate for P-A01/P-A06 source regression coverage satisfied on the stated local checkout.
+- [ ] Remaining Task001/G-07 policy, legacy Share, Feed Profile/source revision, external/deployed caller/live-connection scope, and authoritative Outcome/acceptance-criteria reconciliation remain open. Task001 PARTIAL; W2 OPEN.
