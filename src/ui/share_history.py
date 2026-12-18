@@ -61,6 +61,8 @@ class ShareHistoryWindow:
         self.count_var = tk.StringVar()
         self.effective_var = tk.StringVar()
         self.supersedes_var = tk.StringVar()
+        self.recorded_by_var = tk.StringVar()
+        self.reason_var = tk.StringVar()
         self._build()
         self._load_companies()
 
@@ -81,26 +83,31 @@ class ShareHistoryWindow:
         ttk.Entry(frame, textvariable=self.count_var, width=24).grid(row=2, column=1, sticky="w", pady=4)
         ttk.Label(frame, text="تاریخ مؤثر (جلالی YYYY-MM-DD)").grid(row=3, column=0, sticky="w")
         ttk.Entry(frame, textvariable=self.effective_var, width=24).grid(row=3, column=1, sticky="w", pady=4)
-        ttk.Label(frame, text="اصلاح رکورد (اختیاری)").grid(row=4, column=0, sticky="w")
+        ttk.Label(frame, text="شناسه اپراتور (الزامی)").grid(row=4, column=0, sticky="w")
+        ttk.Entry(frame, textvariable=self.recorded_by_var, width=54).grid(row=4, column=1, columnspan=3, sticky="ew", pady=4)
+        ttk.Label(frame, text="دلیل ثبت / اصلاح (الزامی)").grid(row=5, column=0, sticky="w")
+        ttk.Entry(frame, textvariable=self.reason_var, width=54).grid(row=5, column=1, columnspan=3, sticky="ew", pady=4)
+        ttk.Label(frame, text="اصلاح رکورد (اختیاری)").grid(row=6, column=0, sticky="w")
         self.correction_box = ttk.Combobox(frame, textvariable=self.supersedes_var,
                                            state="readonly", width=54)
-        self.correction_box.grid(row=4, column=1, columnspan=3, sticky="ew", pady=4)
-        ttk.Button(frame, text="ثبت مشاهده", command=self._save_observation).grid(row=5, column=1, sticky="w", pady=8)
+        self.correction_box.grid(row=6, column=1, columnspan=3, sticky="ew", pady=4)
+        ttk.Button(frame, text="ثبت مشاهده", command=self._save_observation).grid(row=7, column=1, sticky="w", pady=8)
 
         self.history = ttk.Treeview(
-            frame, columns=("id", "effective", "shares", "recorded", "supersedes"),
+            frame, columns=("id", "effective", "shares", "recorded", "operator", "reason", "supersedes"),
             show="headings", height=15,
         )
         for key, title, width in (
             ("id", "شناسه", 70), ("effective", "تاریخ مؤثر جلالی", 150),
             ("shares", "تعداد سهام", 150), ("recorded", "ثبت‌شده در UTC", 210),
+            ("operator", "شناسه اپراتور", 130), ("reason", "دلیل", 220),
             ("supersedes", "اصلاح رکورد", 90),
         ):
             self.history.heading(key, text=title)
             self.history.column(key, width=width, anchor="center")
-        self.history.grid(row=6, column=0, columnspan=4, sticky="nsew", pady=8)
+        self.history.grid(row=8, column=0, columnspan=4, sticky="nsew", pady=8)
         frame.columnconfigure(1, weight=1)
-        frame.rowconfigure(6, weight=1)
+        frame.rowconfigure(8, weight=1)
 
     def _selected_company_id(self) -> int | None:
         return self.companies.get(self.company_var.get())
@@ -167,6 +174,7 @@ class ShareHistoryWindow:
             self.history.insert("", "end", values=(
                 row.share_observation_id, "%04d-%02d-%02d" % effective,
                 row.shares_outstanding, row.recorded_at.isoformat() + "Z",
+                row.recorded_by or "(legacy)", row.change_reason or "(legacy)",
                 row.supersedes_observation_id or "",
             ))
             if row.share_observation_id not in superseded_ids:
@@ -210,6 +218,8 @@ class ShareHistoryWindow:
                     session, company_id=company_id,
                     shares_outstanding=count,
                     effective_jalali_date=effective,
+                    recorded_by=self.recorded_by_var.get(),
+                    change_reason=self.reason_var.get(),
                     supersedes_observation_id=parent_id,
                 )
                 session.commit()
