@@ -205,9 +205,23 @@ def approve_version(
     except FeedProfileContractError as exc:
         raise FeedProfileRepositoryError(exc.code) from None
 
+    actor = _actor(approved_by, "FEED_PROFILE_ACTOR_INVALID")
+    approval_time = approved_at or _now_utc_naive()
+    active_version = session.scalar(select(FeedProfileVersion).where(
+        FeedProfileVersion.feed_profile_id == profile.feed_profile_id,
+        FeedProfileVersion.status == "APPROVED",
+    ))
+    if active_version is not None:
+        if version.supersedes_version_id != active_version.feed_profile_version_id:
+            raise FeedProfileRepositoryError("FEED_PROFILE_ACTIVE_VERSION_REQUIRES_SUPERSESSION")
+        active_version.status = "RETIRED"
+        active_version.retired_by = actor
+        active_version.retired_at = approval_time
+        session.flush()
+
     version.approval_ref = approval.approval_ref
-    version.approved_by = _actor(approved_by, "FEED_PROFILE_ACTOR_INVALID")
-    version.approved_at = approved_at or _now_utc_naive()
+    version.approved_by = actor
+    version.approved_at = approval_time
     version.status = "APPROVED"
     session.flush()
     return version
