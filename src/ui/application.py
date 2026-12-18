@@ -11,13 +11,18 @@ from tkinter import ttk
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
 from src.ui.company_registration import register_company_menu_action
 from src.ui.share_history import register_share_history_menu_action
+from src.authentication import AuthenticatedPrincipal
+from src.ui.login import LoginDialog
 
 
 class AnalyzerApplication:
     """Host the currently implemented desktop screens in one Tk root."""
 
-    def __init__(self, root: tk.Tk) -> None:
+    def __init__(self, root: tk.Tk, principal: AuthenticatedPrincipal) -> None:
+        if not isinstance(principal, AuthenticatedPrincipal):
+            raise TypeError("AUTHENTICATED_PRINCIPAL_REQUIRED")
         self.root = root
+        self.principal = principal
         self.root.title("سامانه تحلیل مالی")
         self.root.geometry("900x600")
         self.root.minsize(760, 480)
@@ -28,13 +33,17 @@ class AnalyzerApplication:
         menu_bar = tk.Menu(self.root)
         management_menu = tk.Menu(menu_bar, tearoff=False)
 
-        register_company_menu_action(management_menu, self.root)
-        register_company_fiscal_calendar_menu_action(management_menu, self.root)
-        register_share_history_menu_action(management_menu, self.root)
-
-        menu_bar.add_cascade(label="مدیریت", menu=management_menu)
+        if self.principal.role == "ADMIN":
+            register_company_menu_action(management_menu, self.root)
+            register_company_fiscal_calendar_menu_action(management_menu, self.root)
+            register_share_history_menu_action(management_menu, self.root)
+            menu_bar.add_cascade(label="مدیریت", menu=management_menu)
 
         application_menu = tk.Menu(menu_bar, tearoff=False)
+        application_menu.add_command(
+            label=f"کاربر: {self.principal.display_name} ({self.principal.role})",
+            state="disabled",
+        )
         application_menu.add_command(label="خروج", command=self.root.destroy)
         menu_bar.add_cascade(label="برنامه", menu=application_menu)
 
@@ -64,7 +73,13 @@ class AnalyzerApplication:
 def main() -> None:
     """Start the desktop event loop exactly once."""
     root = tk.Tk()
-    AnalyzerApplication(root)
+    root.withdraw()
+    login = LoginDialog(root)
+    if login.principal is None:
+        root.destroy()
+        return
+    root.deiconify()
+    AnalyzerApplication(root, login.principal)
     root.mainloop()
 
 
