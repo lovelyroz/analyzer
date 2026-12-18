@@ -39,15 +39,24 @@ def record_share_observation(
     company_id: int,
     shares_outstanding: int,
     effective_jalali_date: tuple[int, int, int],
+    recorded_by: str,
+    change_reason: str,
     supersedes_observation_id: int | None = None,
 ) -> ShareObservationReceipt:
     """Append a company-total observation; corrections must name their parent.
 
     ``recorded_at`` is deliberately not accepted from callers. The service
-    generates it in UTC with microsecond precision, storing it UTC-naive to
-    match this SQLite/SQLAlchemy model's convention. The caller owns the
-    Session transaction and must commit after the containing UI action succeeds.
+    generates it in UTC. ``recorded_by`` is an operator-supplied identifier,
+    not an authenticated principal: this standalone UI has no auth provider.
+    ``change_reason`` is mandatory for every observation/correction. The caller
+    owns the Session transaction and must commit after the UI action succeeds.
     """
+    if type(recorded_by) is not str or not recorded_by.strip() or len(recorded_by.strip()) > 120:
+        raise ShareObservationError("SHARE_RECORDED_BY_REQUIRED")
+    if type(change_reason) is not str or not change_reason.strip() or len(change_reason.strip()) > 500:
+        raise ShareObservationError("SHARE_CHANGE_REASON_REQUIRED")
+    recorded_by = recorded_by.strip()
+    change_reason = change_reason.strip()
     if type(company_id) is not int or company_id <= 0:
         raise ShareObservationError("SHARE_COMPANY_ID_INVALID")
     if type(shares_outstanding) is not int or not 0 <= shares_outstanding <= MAX_SHARES:
@@ -110,6 +119,8 @@ def record_share_observation(
         effective_jalali_month=effective[1],
         effective_jalali_day=effective[2],
         recorded_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        recorded_by=recorded_by,
+        change_reason=change_reason,
         supersedes_observation_id=supersedes_observation_id,
     )
     session.add(row)
