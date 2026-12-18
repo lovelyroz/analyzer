@@ -162,3 +162,42 @@ The reviewed forecast query/service and market service modules did not expose a 
 **Recommended safe boundary (no implementation authorized by this review):** preserve the six-value generic persistence contract for compatibility until all callers and FXConversionRule rows have an approved disposition. Enforce the two-value V1 restriction at the Feed Profile / front-end admission boundary and pass the validated profile/type into the service, rather than silently narrowing the shared generic enum. If the owner instead wants the generic service restricted, first approve a breaking compatibility change, inventory persisted FXRate/FXConversionRule values and all callers, define migration handling, and replace the OPERATIONAL regression contract deliberately. Current code has no demonstrated Feed Profile parameter on ingest_fx_rates, so the profile-to-service enforcement point remains an implementation gap.
 
 **G-06 next acceptance gate:** distinguish (1) V1 file adapter allowlist — source verified; (2) generic service compatibility contract — OPERATIONAL explicitly tested; (3) Feed Profile enforcement at the front-end/service boundary — not yet implemented/proven. Keep the mismatch recorded, but do not describe it as a defect that should be fixed by simply removing four enum values.
+
+
+## Feed Profile → ingestion-service contract design (2026-12-18)
+
+### Source-backed boundary
+
+The tracked source tree contains no FeedProfile ORM model, table, repository, API DTO, or UI selection implementation. DB-STD-004 §3–5 nevertheless requires an active, versioned profile to be resolved and validated server-side before ingestion; a client selection is intent, not authority. Current adapters enforce file-format boundaries, but neither the Market nor FX persistence entry point receives a profile identity/version. The generic FX service also intentionally preserves six rate types, including OPERATIONAL, as covered by regression tests.
+
+### Proposed contract (design only; no implementation or owner decision implied)
+
+1. **Resolve, do not trust:** UI submits a profile identifier plus file and user-selected context. A server-side profile resolver loads the authoritative profile and verifies active=true, supported domain, immutable version, and any required company/source binding. Client-supplied rate type, ticker/company mapping, unit, calendar, conversion factor, or source identity must not override profile values.
+2. **Freeze one ingestion context:** after resolution, construct an immutable, server-owned ResolvedFeedContext for exactly one domain and profile version. It carries profile ID/version, domain, source label/identity, and domain-specific binding. The context is passed through a V1 admission facade; the facade revalidates it rather than trusting UI checks.
+3. **FX V1 binding:** profile fixes rate_type ∈ {FREE_MARKET, EXCHANGE_CENTER}, pair USD/IRR, sell-side observation, Jalali date policy, and unit/conversion semantics. FREE_MARKET input is Toman/USD and canonical conversion is exactly ×10; EXCHANGE_CENTER input is Rial/USD and conversion is ×1. Reject a mismatch before persistence. The XLSX parser remains format-only and receives the resolved profile's rate type; it must not infer or auto-reclassify the type.
+4. **Market V1 binding:** profile fixes the company identity, approved ticker/CODAL symbol, market identity where required, calendar, and field/unit contract. The file ticker must match the profile's company binding; never resolve a different company merely because the file contains another known ticker. Preserve the approved parser allowlist and reject profile/file mismatch before persistence.
+5. **Keep generic persistence separate:** ingest_fx_rates remains a compatibility/core persistence API accepting the six currently supported values. It is not a front-end admission endpoint. Only the V1 facade may be exposed to UI/API callers; direct external access to the generic function must be prevented by application routing/call-site policy, not by deleting OPERATIONAL/OFFICIAL/ESTIMATED/MANUAL_OPERATOR. Existing generic regression tests and ORM/migration constraints remain unchanged absent separate owner authorization.
+6. **Fail closed and audit:** missing/inactive/unsupported profile, stale version, domain mismatch, company/ticker mismatch, invalid unit/rate type, or missing required provenance/revision evidence rejects the entire ingestion unit before canonical writes. The resolved profile ID/version and effective configuration fingerprint should be attached to the ingestion audit/provenance record. This may require a separately approved schema change; do not silently overload existing fields.
+7. **Changed-payload semantics:** same economic key with changed payload must not be resolved by last-write-wins. The profile contract must define what operator-supplied correction/revision identifier and effective/recorded timestamps are mandatory; until owner decision and implementation, changed-payload ingestion remains fail-closed.
+
+### Suggested API shape (illustrative, not an existing class or callable)
+
+- resolve_active_feed_profile(profile_id) → authoritative profile snapshot
+- admit_market_v1(session, *, profile_snapshot, path, ...)
+- admit_fx_v1(session, *, profile_snapshot, path, ...)
+- each admission facade validates domain/version/bindings, parses using profile-controlled parameters, then delegates to the existing atomic persistence core.
+- No ORM FeedProfile model/table, API endpoint, UI screen, or callable is asserted to exist today. A future implementation must first select the authoritative profile store (configuration registry versus persisted model) and receive owner approval for any schema/provenance changes.
+
+### Acceptance tests required before enabling a profile
+
+- inactive, unknown, stale-version, and cross-domain profile requests are rejected with no canonical rows;
+- FX V1 rejects all four non-V1 rate types while generic core still accepts its explicitly supported compatibility values;
+- FX profile/type/unit mismatch is rejected; FREE_MARKET applies ×10 once, EXCHANGE_CENTER ×1;
+- Market file ticker/company mismatch is rejected and cannot redirect persistence to another company;
+- UI/API cannot override profile-owned fields;
+- entire batch remains atomic on any validation failure;
+- audit identifies the exact profile version/configuration used;
+- changed-payload replay requires the approved correction/revision semantics;
+- owner-run isolated tests and owner acceptance evidence are recorded before any profile is marked active.
+
+**Disposition:** this is a concrete implementation contract proposal grounded in DB-STD-004 and current source. It is not an owner-approved profile schema or authorization to implement UI/API/ORM/migrations. G-06 and Task 009/025 remain PARTIAL. No code, tests, ORM, schema, migration, database, feed activation, or source artifact changed in this design step.
