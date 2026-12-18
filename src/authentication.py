@@ -42,8 +42,8 @@ class AuthenticatedPrincipal:
 
     def has_permission(self, permission: str) -> bool:
         permissions = {
-            "ADMIN": {"market.correction", "users.manage", "company.manage"},
-            "MARKET_APPROVER": {"market.correction"},
+            "ADMIN": {"market.correction", "users.manage", "company.manage", "feed_profile.approve"},
+            "MARKET_APPROVER": {"market.correction", "feed_profile.approve"},
             "VIEWER": set(),
         }
         return permission in permissions.get(self.role, set())
@@ -167,6 +167,15 @@ def _require_live_principal(
     if permission is not None and not principal.has_permission(permission):
         raise PermissionError("APPLICATION_PERMISSION_DENIED")
     return user
+
+
+
+def require_permission_actor(
+    session: Session, principal: AuthenticatedPrincipal, *, permission: str
+) -> str:
+    """Return a stable actor ID only after validating the live session and permission."""
+    user = _require_live_principal(session, principal, permission=permission)
+    return f"user:{user.user_id}:{user.username}"
 
 
 def validate_principal(session: Session, principal: AuthenticatedPrincipal) -> None:
