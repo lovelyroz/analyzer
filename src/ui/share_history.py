@@ -55,7 +55,7 @@ class ShareHistoryWindow:
         self.companies: dict[str, int] = {}
         self.window = tk.Toplevel(root)
         self.window.title("تاریخچه تعداد کل سهام شرکت")
-        self.window.geometry("850x560")
+        self.window.geometry("1100x680")
         self.company_var = tk.StringVar()
         self.start_var = tk.StringVar()
         self.count_var = tk.StringVar()
