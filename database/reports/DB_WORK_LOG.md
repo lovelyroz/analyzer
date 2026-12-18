@@ -2204,3 +2204,9 @@ Commits: 7dd5e2ea43667dfa60e8497054b600df676d3f30; 959c9b8507676a737cb3708a5d889
 Owner-run focused suite reported 77 passed, 5 failed. Corrected the test that attempted to delete an immutable lifecycle row after a share observation: it now builds a separate company with valid identity, fiscal calendar and lifecycle but no share baseline, then checks the shared readiness guard. Added missing lifecycle flushes to two second-company fixtures. Preserved FISCAL_YEAR_START_UNKNOWN instead of masking it as generic onboarding incomplete. Removed duplicate lifecycle insertion from the forecast integration fixture and retained its PIT-dated share observation.
 
 Commits: 0dec372946bf03016ea1f1cfbc39792f4530cb5d; ce5bfc2113929ddacff7ae5f9bce6ce436c56fcc; 2cb86128a4299cf7392c65973787cb8f765b59c1. No trigger, migration, operational DB or data changes. Tests not rerun; owner verification pending.
+
+## DB-WL-159 — Fix remaining two onboarding regression failures (2026-12-18)
+
+Owner-run focused suite reported 80 passed, 2 failed. Canonical writer had collapsed all readiness errors to COMPANY_PRE_REGISTRATION_INCOMPLETE; it now preserves the stable specific CompanyConfigurationError code, including FISCAL_YEAR_START_UNKNOWN, in CanonicalWriteError. Forecast integration test duplicated the common fixture's initial share observation at the same effective date; removed that insert and made the common fixture's recorded_at timestamp deterministic and before the PIT cutoff.
+
+Commits: 1e2720b734cf85d02194ce430e50f6de445855c0; 9dbd9efc5bd2ab7340b42403ed64f867791b01bc; da17a8255cb8a610a0af8b17117692bb1fc1d15a. No migrations, triggers, operational DB or production data changed. Tests have not been rerun; owner verification pending.
