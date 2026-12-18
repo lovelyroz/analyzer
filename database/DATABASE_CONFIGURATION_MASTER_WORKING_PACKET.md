@@ -8343,3 +8343,16 @@ Implemented source:
 Migration registrations: clean v23 versioned_feed_profile_catalog and v24 market_csv_source_columns; historical-v9 continuation v24 and v25 respectively. Metadata parity expected endpoints updated to clean v24 and historical-v9 v25. These are forward-only source registrations, not migration execution evidence.
 
 Remaining gates: authenticated host approver integration; UI/entrypoint registration; production profile definitions and owner evidence; disposable migration rehearsal for both lineages; owner-run focused and full pytest evidence; correction workflow for changed payload on an existing Market key; activation only after those gates. No profile seeds or historical ingestion-run backfills. G-06 and Tasks 009/025 remain PARTIAL. No tests or migrations were executed by this update.
+
+ 
+### §9.291 — G-06 Market correction workflow implementation increment — 2026-12-18
+
+The previously owner-approved correction policy now has a source-level implementation:
+
+1. Added `MarketDailyCorrection`, an append-only audit table referencing the exact prior `market_data_id`. Each correction stores prior and corrected payload snapshots, mandatory reason, authorized actor string, and server-generated UTC `recorded_at`.
+2. Added `correct_market_daily` as the explicit correction service. It loads the referenced record, rejects missing targets, empty/oversized reason or actor, unsupported fields and no-op payloads, then inserts the audit and applies the payload change in one transaction. Company/date/Jalali economic identity is not part of the writable field set.
+3. SQLite guards reject direct MarketDaily payload updates unless an audit row matches the exact target and both OLD/NEW payload snapshots. Separate guards make the economic key immutable and correction history append-only (no UPDATE/DELETE). Normal ingestion remains duplicate-key rejecting and is not changed to overwrite.
+4. Registered clean migration v25 `market_daily_correction_workflow` and historical-v9 continuation v26 `market_daily_correction_workflow_after_legacy_v9`. Baseline bootstrap excludes the correction table so it is introduced by its versioned migration. Task001 parity expected endpoints are now clean v25 / historical-v9 v26.
+5. Added focused tests for valid correction, required reason/actor, no-op rejection, ordinary direct-update rejection, economic-key immutability and append-only history.
+
+**Important boundary:** `authorized_actor` is injected by the caller and is not authenticated by this repository service. A host-authenticated principal and permission check are still required before production activation. Migration definitions and tests are source-only evidence: migrations have not been applied/rehearsed and tests have not been executed. No operational database was changed. G-06 and Tasks 009/025 remain PARTIAL.
