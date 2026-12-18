@@ -8534,3 +8534,9 @@ The owner reran the focused suite after §9.305: **77 passed, 5 failed**. The fi
 Source commits: 0dec372946bf03016ea1f1cfbc39792f4530cb5d (preserve fiscal diagnostic), ce5bfc2113929ddacff7ae5f9bce6ce436c56fcc (fixture corrections), 2cb86128a4299cf7392c65973787cb8f765b59c1 (complete missing-baseline test setup and specific exception assertion).
 
 No database trigger was weakened, no migration or operational DB operation was performed, and tests have not yet been rerun. Verification remains pending.
+
+## §9.307 — Resolve second owner-run onboarding regression (2026-12-18)
+
+The next owner-run focused suite reported 80 passed and 2 failed. Both were corrected. The canonical writer had translated every CompanyConfigurationError into COMPANY_PRE_REGISTRATION_INCOMPLETE, masking the specific FISCAL_YEAR_START_UNKNOWN diagnostic; it now preserves the stable underlying readiness code in CanonicalWriteError while remaining fail-closed. The forecast integration test inserted a second CanonicalShareObservation for the same company and effective Jalali date already supplied by the common fixture; the duplicate insert was removed. The common fixture baseline now has a deterministic recorded_at timestamp before the point-in-time cutoff.
+
+Commits: 1e2720b734cf85d02194ce430e50f6de445855c0 (writer diagnostic), 9dbd9efc5bd2ab7340b42403ed64f867791b01bc and da17a8255cb8a610a0af8b17117692bb1fc1d15a (PIT fixture). No migration, trigger, operational database or production data changed. Owner rerun remains pending.
