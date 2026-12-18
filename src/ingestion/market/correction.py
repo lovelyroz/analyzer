@@ -1,7 +1,6 @@
 """Formal, audited corrections for existing MarketDaily economic keys."""
 from __future__ import annotations
 
-from datetime import datetime, timezone
 from decimal import Decimal
 from typing import Any
 
@@ -102,7 +101,6 @@ def correct_market_daily(
             corrected_payload_json=corrected_json,
             reason=reason.strip(),
             authorized_actor=authorized_actor.strip(),
-            recorded_at=datetime.now(timezone.utc).replace(tzinfo=None),
         )
         session.add(correction)
         session.flush()
@@ -110,6 +108,7 @@ def correct_market_daily(
         for name, value in corrected_values.items():
             setattr(row, name, value)
         session.flush()
+        session.refresh(correction)
         session.commit()
         return correction
     except Exception:
