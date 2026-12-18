@@ -3,8 +3,8 @@
 ====================================================== FAILURES =======================================================
 ________________________ test_generate_forecast_runs_real_canonical_query_adapter_and_service _________________________
 
-db = (Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-271\test_generate_forecast_runs_re0\canonical...p\pytest-of-Papa\pytest-271\test_generate_forecast_runs_re0\canonical.sqlite), autoflush=True, expire_on_commit=False))
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000002114B8088F0>
+db = (Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-272\test_generate_forecast_runs_re0\canonical...p\pytest-of-Papa\pytest-272\test_generate_forecast_runs_re0\canonical.sqlite), autoflush=True, expire_on_commit=False))
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001F41A1CB4A0>
 
     def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, monkeypatch):
         """Exercise the real SQLite read path through the Forecast service boundary."""
@@ -231,4 +231,4 @@ E       assert 1000.0 == 1234
 src\tests\test_canonical_writer.py:1282: AssertionError
 =============================================== short test summary info ===============================================
 FAILED src/tests/test_canonical_writer.py::test_generate_forecast_runs_real_canonical_query_adapter_and_service - assert 1000.0 == 1234
-1 failed, 81 passed in 12.25s
+1 failed, 81 passed in 11.59s
