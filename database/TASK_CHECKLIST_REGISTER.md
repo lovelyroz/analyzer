@@ -36,7 +36,7 @@
 - [x] Reconcile the current static in-repository Market/FX/Share/Forecast caller inventory and desktop entrypoint wiring; checked-in desktop shell exposes Company, Fiscal Calendar and Share History only, while ingestion APIs remain package callables. [ ] Obtain owner confirmation for separate CLI/scheduler/external host/deployed downstream callers (or explicit out-of-scope confirmation); static repository search cannot prove their absence.
 - [x] Record owner-supplied read-only inventory for the declared local SQLite database. [ ] Resolve only remaining live-process connection identity/additional deployment scope; do not repeat the same local inventory request.
 - [x] Reconcile W1 owner-verified F-01/F-02/F-03 corrections and final 198-pass suite as evidence for the relevant migration/constraint controls. [ ] Map remaining evidence to the authoritative Task 001 Outcome/AC source and reconcile all original ACs.
-- [ ] Rerun the focused normalized ORM↔physical comparator against the current disposable clean-v26 and historical-v9-v27 fixtures, and review both `ORM_DDL_AUDIT` summaries. The prior 5-pass / empty-delta result covered v22/v23 only; the parity test source has since advanced with Feed Profile, Market correction and application-authentication migrations.
+- [x] Owner-run current focused normalized ORM↔physical comparator against disposable clean-v26 and historical-v9-v27 fixtures: **5 passed in 2.72s**; both `ORM_DDL_AUDIT` summaries report `differences: []`. Each lineage emitted 121 triggers / 0 views; the two normalized trigger/view inventories are exactly equal. Owner output is in `temp.md` (2026-12-18); tested SHA not supplied.
 
 ### Task 002 — DB-AUD-002 — FinancialPeriod and Report/Period audit
 **Formal status:** PARTIAL · **Wave:** W3
@@ -1075,3 +1075,13 @@ No Feed Profile administration UI was added. These source and test changes have 
 - [x] Confirm the parity test source now targets clean-v26 / historical-v9-v27 disposable fixtures.
 - [ ] Obtain the focused owner-run normalized comparator result for these current endpoints. The prior 5-pass / empty-delta output is retained as historical v22/v23 evidence and is not promoted to v26/v27 verification.
 - Task 001 remains PARTIAL; W2 remains OPEN. Static source inspection only; no tests, migrations, PRAGMAs or operational database actions were performed.
+
+
+## 2026-12-18 — Task 001 current v26/v27 comparator owner verification
+
+- [x] Reconcile owner-run `python -m pytest -s src/tests/test_task001_compiled_metadata_parity.py -q`: **5 passed in 2.72s**.
+- [x] Confirm clean-v26 and historical-v9-v27 `ORM_DDL_AUDIT` summaries both report empty `differences` arrays.
+- [x] Confirm each lineage emits 121 triggers and zero views, and both normalized trigger/view inventories are exactly equal.
+- [x] Close the focused current-endpoint comparator execution gate; prior v22/v23 evidence is superseded for current endpoint verification.
+- [ ] Keep G-07 / Task 001 PARTIAL for remaining migration-policy dispositions, P-A01/P-A06, owner-only data/feed/caller/live-connection evidence, and authoritative Outcome/AC reconciliation.
+- Tested local Git SHA was not supplied; no revision attribution is inferred. Owner-run disposable-fixture test only; no operational DB access, migration or data mutation.
