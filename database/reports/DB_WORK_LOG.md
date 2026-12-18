@@ -2210,3 +2210,8 @@ Commits: 0dec372946bf03016ea1f1cfbc39792f4530cb5d; ce5bfc2113929ddacff7ae5f9bce6
 Owner-run focused suite reported 80 passed, 2 failed. Canonical writer had collapsed all readiness errors to COMPANY_PRE_REGISTRATION_INCOMPLETE; it now preserves the stable specific CompanyConfigurationError code, including FISCAL_YEAR_START_UNKNOWN, in CanonicalWriteError. Forecast integration test duplicated the common fixture's initial share observation at the same effective date; removed that insert and made the common fixture's recorded_at timestamp deterministic and before the PIT cutoff.
 
 Commits: 1e2720b734cf85d02194ce430e50f6de445855c0; 9dbd9efc5bd2ab7340b42403ed64f867791b01bc; da17a8255cb8a610a0af8b17117692bb1fc1d15a. No migrations, triggers, operational DB or production data changed. Tests have not been rerun; owner verification pending.
+
+
+## DB-WL-160 — Align forecast integration assertion with canonical initial baseline (2026-12-18)
+
+Owner rerun of the focused onboarding suite reported 81 passed and one failure in `test_generate_forecast_runs_real_canonical_query_adapter_and_service`: the test expected weighted-average shares of 1,234 although the canonical fixture now contains only the mandatory initial baseline of 1,000. The prior 1,234 value came from an additional same-effective-date observation that was removed to avoid violating the canonical share observation uniqueness/initial-baseline contract. Updated the assertion to 1,000, matching the actual PIT query result from the remaining initial observation. No production forecast behavior, migration, trigger, operational database or data changed. Awaiting owner rerun. Commit: 5b8da557e5c3a56e3fc302959a2e4a63b59c9e44.
