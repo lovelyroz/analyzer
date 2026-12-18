@@ -8520,3 +8520,17 @@ Corrected src/tests/test_canonical_writer.py and src/tests/test_stage1_rules.py 
 ```powershell
 .\\.venv\\Scripts\\python.exe -m pytest -q src/tests/test_company_registration_ui.py src/tests/test_stage1_rules.py src/tests/test_canonical_writer.py src/tests/test_canonical_share_history.py
 ```
+
+
+## §9.306 — Follow-up fixes from second onboarding regression run (2026-12-18)
+
+The owner reran the focused suite after §9.305: **77 passed, 5 failed**. The five failures exposed independent fixture/diagnostic issues:
+
+1. The prior test attempted to delete CompanySoftwareLifecycle after a canonical share observation existed; the immutable lifecycle trigger correctly rejected deletion. Replaced this with a separate complete-identity/calendar/lifecycle company that has no initial share observation, and directly asserts the shared readiness guard rejects it. The test name now reflects the readiness boundary rather than claiming it exercises the writer.
+2. Two second-company template fixtures again needed an explicit flush after lifecycle insertion and before the share observation.
+3. The readiness guard was masking the established FISCAL_YEAR_START_UNKNOWN diagnostic as generic COMPANY_PRE_REGISTRATION_INCOMPLETE. It now preserves the fiscal-calendar diagnostic while still failing closed.
+4. The forecast integration fixture attempted to insert a second lifecycle row for the primary company. It now reuses the lifecycle already supplied by the common fixture and adds only the PIT-dated share observation.
+
+Source commits: 0dec372946bf03016ea1f1cfbc39792f4530cb5d (preserve fiscal diagnostic), ce5bfc2113929ddacff7ae5f9bce6ce436c56fcc (fixture corrections), 2cb86128a4299cf7392c65973787cb8f765b59c1 (complete missing-baseline test setup and specific exception assertion).
+
+No database trigger was weakened, no migration or operational DB operation was performed, and tests have not yet been rerun. Verification remains pending.
