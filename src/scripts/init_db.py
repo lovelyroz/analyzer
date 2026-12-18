@@ -18,6 +18,7 @@ from src.models.normalized_provenance import NormalizedFinancialFactInput
 from src.models.fx import FXRate, FXConversionRule
 from src.models.market import MarketDaily, MarketDailyCorrection
 from src.models.application_user import ApplicationUser
+from src.models.application_session import ApplicationSession
 from src.models.share_action import ShareCountHistory, CorporateAction
 from src.models.audit import IngestionRun
 
@@ -28,7 +29,7 @@ def init_db():
     # Keep metadata bootstrap from bypassing the append-only trigger installation.
     tables = [
         table for table in Base.metadata.sorted_tables
-        if table.name not in {"industry_catalog_seed_history", "application_users", "market_daily_corrections"}
+        if table.name not in {"industry_catalog_seed_history", "application_users", "application_sessions", "market_daily_corrections"}
     ]
     Base.metadata.create_all(bind=engine, tables=tables)
     print("جداول با موفقیت ساخته شدند.")
