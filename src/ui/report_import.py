@@ -550,6 +550,17 @@ class ReportImportWindow:
             coordinates=self.owned_coordinates,
         )
 
+    @staticmethod
+    def _source_summary(file_name: str | None, byte_length: int, sha256: str) -> str:
+        return (
+            "فایل خوانده شد اما قرارداد منبع را رعایت نمی‌کند.\n"
+            f"نام فایل: {file_name or 'نامشخص'}\n"
+            f"حجم فایل: {byte_length:,} بایت\n"
+            f"SHA-256: {sha256}"
+        )
+
+
+
 class CatalogMappingWindow:
     """Collect per-coordinate approved identities and run real admission without writing."""
 
@@ -756,15 +767,4 @@ class CatalogMappingWindow:
             f"تکراری‌های همسان: {plan.duplicate_count}\n"
             f"شناسه نسخه: {plan.report_version_id}\n"
             "گام بعدی: خلاصه نهایی، تأیید صریح اپراتور و سپس اتصال به Writer تراکنشی."
-        )
-
-
-
-    @staticmethod
-    def _source_summary(file_name: str | None, byte_length: int, sha256: str) -> str:
-        return (
-            "فایل خوانده شد اما قرارداد منبع را رعایت نمی‌کند.\n"
-            f"نام فایل: {file_name or 'نامشخص'}\n"
-            f"حجم فایل: {byte_length:,} بایت\n"
-            f"SHA-256: {sha256}"
         )
