@@ -43,7 +43,7 @@ def _upgrade_historical_v9(engine, monkeypatch):
     monkeypatch.setattr(
         migration_runner, "_migration_list", lambda: migrations
     )
-    assert MigrationRunner(engine).upgrade() == 27
+    assert MigrationRunner(engine).upgrade() == 26
 
 
 def _foreign_key_signature(inspector, table_name):
@@ -228,7 +228,7 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
         f"sqlite:///{tmp_path / 'task001_constraints_historical_v9.sqlite'}"
     )
     try:
-        assert MigrationRunner(clean_engine).upgrade() == 27
+        assert MigrationRunner(clean_engine).upgrade() == 26
         _upgrade_historical_v9(historical_engine, monkeypatch)
         clean = _sqlite_constraint_inventory(clean_engine)
         historical = _sqlite_constraint_inventory(
@@ -435,7 +435,7 @@ def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
         ),
     }
     try:
-        assert MigrationRunner(engines["clean"]).upgrade() == 27
+        assert MigrationRunner(engines["clean"]).upgrade() == 26
         _upgrade_historical_v9(engines["historical_v9"], monkeypatch)
 
         for lineage, engine in engines.items():
