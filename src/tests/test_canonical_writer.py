@@ -225,6 +225,22 @@ def _metadata(version=1, publication=datetime(2025, 4, 1, tzinfo=timezone.utc),
                               scenario="ACTUAL")
 
 
+def test_writer_rejects_company_without_initial_share_baseline(db):
+    _engine, factory = db
+    with factory.begin() as session:
+        company_id = session.scalar(select(Company.company_id).where(
+            Company.codal_symbol == "company-1"))
+        session.query(CanonicalShareObservation).filter_by(
+            company_id=company_id,
+        ).delete()
+
+    with pytest.raises(CanonicalWriteError) as exc:
+        write_canonical_plan(_plan(), _metadata(), factory)
+    assert exc.value.code == "COMPANY_PRE_REGISTRATION_INCOMPLETE"
+    with factory() as verification:
+        assert verification.scalar(select(CanonicalReport.canonical_report_id)) is None
+
+
 def test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback(db):
     _engine, factory = db
     workbook = Workbook()
