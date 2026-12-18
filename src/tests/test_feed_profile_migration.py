@@ -121,8 +121,8 @@ def test_database_rejects_non_draft_version_insert():
         assert MigrationRunner(engine).upgrade() == 24
         with engine.begin() as connection:
             connection.exec_driver_sql(
-                "INSERT INTO feed_profiles(domain,profile_key,created_at,created_by) "
-                "VALUES ('MARKET','blocked','2026-12-18 00:00:00','test')"
+                "INSERT INTO feed_profiles(domain,profile_key,company_id,created_at,created_by) "
+                "VALUES ('FX','blocked',NULL,'2026-12-18 00:00:00','test')"
             )
             profile_id = connection.exec_driver_sql(
                 "SELECT feed_profile_id FROM feed_profiles WHERE profile_key='blocked'"
