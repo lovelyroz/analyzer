@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from src.ingestion.approval_catalog import canonical_scope_json
+from src.ingestion.approval_catalog import ApprovalResolutionError, canonical_scope_json
 from src.ingestion.feed_profile_repository import (
     FeedProfileRepositoryError,
     approve_version,
@@ -123,7 +123,7 @@ def test_resolution_fails_closed_for_missing_or_revoked_approval(session):
         config=market_config(company.company_id), created_by="operator-a",
     )
     _add_approval(session, profile, version, active=False)
-    with pytest.raises(Exception, match="APPROVAL_REVOKED"):
+    with pytest.raises(ApprovalResolutionError, match="APPROVAL_REVOKED"):
         approve_version(
             session, feed_profile_version_id=version.feed_profile_version_id,
             approval_ref="feed-approval-1", approved_by="approver-a",
@@ -143,7 +143,7 @@ def test_approval_scope_is_bound_to_exact_config_digest(session):
     approval = session.query(CanonicalApproval).one()
     approval.scope_json = canonical_scope_json({"feed_profile_id": "wrong"})
     session.flush()
-    with pytest.raises(Exception, match="APPROVAL_SCOPE_MISMATCH"):
+    with pytest.raises(ApprovalResolutionError, match="APPROVAL_SCOPE_MISMATCH"):
         approve_version(
             session, feed_profile_version_id=version.feed_profile_version_id,
             approval_ref="feed-approval-1", approved_by="approver-a",
