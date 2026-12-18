@@ -499,3 +499,39 @@ These mechanisms do not authenticate or persist the source artifact lineage. Fee
 The actual local artifacts remain bounded by the source dossier: Market CSV SHA-256 d94f27405f257b4010e1d2b7db4a554311484a6dde2b35a9c81c548f381c1413 and FX workbook SHA-256 eb85250100438335accb06ca1fdf364304887a71e361258b93836d3a90dd6fcf are observed, but publisher record identity, revision, publication/availability and acquisition transformation are UNKNOWN/BLOCKED. The FX sample is owner-designated EXCHANGE_CENTER but has no official export/profile linkage; no representative FREE_MARKET artifact is established.
 
 G-06 disposition: reclassify the remaining gap as real-artifact provenance/temporal lineage, not missing versioned profile configuration. Owner must provide the original non-secret acquisition script/configuration and invocation or manifest linking artifact hash to source endpoint/parameters; publisher record IDs/archive and source-issued publication/availability/revision metadata where available; and a representative FREE_MARKET artifact if that feed is in current operational scope. Otherwise explicitly scope FREE_MARKET out. No source authenticity is inferred from profile approval or config hash.
+
+## G-05 — canonical-versus-legacy Stage 5 policy decision record (2026-12-18)
+
+### Verified current behavior
+
+Static inspection of `src/forecast/service.py::_load_manual_share_base`, `src/forecast/queries.py::load_share_history`, `src/forecast/canonical_queries.py::load_canonical_share_history`, the two share ORM models and `test_canonical_share_history.py` confirms:
+
+1. The default Stage 5 path checks whether a canonical observation is visible for the company at the requested recorded-at cutoff.
+2. If at least one such observation is visible, Stage 5 uses the canonical PIT/Jalali path; incomplete canonical coverage fails closed and does not fall back.
+3. If no canonical observation is visible, Stage 5 calls the legacy `load_share_history` reader, which selects `ShareCountHistory` and `CorporateAction` by effective date and applies announcement-date cutoff to actions.
+4. The manual UI/service writes `CanonicalShareObservation` and `CompanySoftwareLifecycle`; no migration/backfill or dual-write to the legacy tables was found. No active `CorporateAction` writer was identified in the reviewed source.
+5. The canonical model stores company-total shares, Jalali effective date, UTC recorded-at, supersession, and operator-entered recorded_by/change_reason. The legacy `ShareCountHistory` additionally stores Gregorian effective_date, capital and source; `CorporateAction` stores action type, announcement/effective dates, old/new share counts, ratio and source. These are distinct data contracts; a simple row copy would not be a lossless semantic conversion.
+
+### Acceptance conflict — not resolved by implementation
+
+Master Packet §9.50 states the accepted DB-IMPL-003 outcome as canonical-only Stage 5 and explicitly prohibits fallback to `ShareCountHistory`/`CorporateAction`. Master Packet §9.278 records the later implementation as canonical-at-cutoff when available and legacy compatibility when absent. The current service implements the latter. No explicit owner decision was found that formally supersedes §9.50. A later implementation note or passing regression test does not amend the acceptance contract by itself.
+
+### Owner decision required
+
+Select one of the following Stage 5 policies:
+
+- **A — Canonical-only (matches §9.50):** Stage 5 never reads `ShareCountHistory` or `CorporateAction`, including for companies with no canonical observations. Such companies receive an explicit unavailable/missing-share result until canonical history is entered with valid coverage. Legacy tables/rows remain preserved and read-disabled pending a separate archive/retention decision.
+- **B — Compatibility fallback (matches current code / §9.278):** Stage 5 reads canonical observations when any are visible at the forecast cutoff; if none are visible, it reads legacy share history/actions. Once canonical history is visible, incomplete canonical coverage fails closed and never falls back. This preserves current mixed-population behavior but means legacy records remain an active Stage 5 input for companies not yet onboarded to canonical history.
+
+Separately decide the legacy-data lifecycle; this is independent of the reader choice:
+
+- **Retain in place, read-disabled** (if A);
+- **Retain and continue compatibility reads** (if B);
+- **Archive** under an approved, verified export/retention procedure, with exact archive location, integrity evidence and retention owner;
+- **Retire/delete only after** an approved retention/legal review and owner-supplied inventory/backup/restore evidence. No deletion is proposed or authorized by this audit.
+
+The owner should also confirm whether the legacy `capital`, `source` and CorporateAction fields have any independent reporting, reconciliation or external-consumer purpose that must be preserved. The repository inventory cannot establish external consumers or deployed processes.
+
+### Implementation boundary and closure gates
+
+No code change, migration, backfill, dual-write, data export, archive or deletion is authorized by this record. After the owner selects A/B and a retention disposition, implementation must update the Stage 5 reader and tests only as required by that decision; any archival/retirement must be a separate approved work item. Then obtain owner-run focused regression output on the resulting checkout SHA and reconcile DB-IMPL-003 / G-05 acceptance. Until then G-05 remains OPEN and Task 001 remains PARTIAL.
