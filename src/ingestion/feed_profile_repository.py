@@ -23,6 +23,7 @@ from src.ingestion.feed_profile_contract import (
     validate_market_config,
     validate_profile_key,
 )
+from src.models.entity import Company
 from src.models.feed_profile import (
     FeedProfile,
     FeedProfileFxConfig,
@@ -114,6 +115,8 @@ def create_profile(
         raise FeedProfileRepositoryError("FEED_PROFILE_MARKET_COMPANY_REQUIRED")
     if domain == "FX" and company_id is not None:
         raise FeedProfileRepositoryError("FEED_PROFILE_FX_COMPANY_FORBIDDEN")
+    if domain == "MARKET" and session.get(Company, company_id) is None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_COMPANY_NOT_FOUND")
     try:
         profile_key = validate_profile_key(profile_key)
     except FeedProfileContractError as exc:
