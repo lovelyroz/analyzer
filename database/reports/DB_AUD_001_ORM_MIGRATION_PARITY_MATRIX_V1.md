@@ -563,3 +563,45 @@ Owner supplied the following local checkout evidence:
 This run directly covers the dedicated Migration-2 foreign-key retrofit and nullable-integrity regression modules on the stated checkout. It closes the outstanding focused owner-run execution gate for P-A01/P-A06 source regression coverage. It does not establish operational/deployed database state, external caller scope, migration-policy approval, legacy Share disposition, Feed Profile/source revision evidence, or complete Task001 acceptance reconciliation.
 
 **Disposition:** P-A01/P-A06 focused source regression verification PASSED on owner-reported local checkout `fdf9026fd677c93eed66ef213e7b148a013d0b05`. Task 001 remains PARTIAL and W2 remains OPEN pending the other explicitly listed acceptance/evidence items. No tests or database operations were executed by the assistant.
+
+## G-06 — Feed Profile implementation versus source-provenance evidence (2026-12-18)
+
+A static review of current src/models/feed_profile.py, src/ingestion/feed_profile_contract.py, src/ingestion/feed_profile_repository.py, the Market/FX profile ingestion entrypoints and their focused tests establishes the following boundary.
+
+### What the current Feed Profile implementation proves
+
+- Feed Profiles are versioned, approval-gated configuration records. A profile version stores a deterministic configuration digest, lifecycle/approval state and a typed MARKET or FX configuration.
+- MARKET V1 fixes the Jalali CSV contract to the exact source header sequence and ignored columns; its typed config binds company, ticker, market identity and a caller-supplied source_identity.
+- FX V1 fixes USD/IRR SELL semantics, rate type, units and multiplier. Both FREE_MARKET and EXCHANGE_CENTER are supported by the contract.
+- Profile ingestion resolves an exact approved version, checks the parsed header/ticker or FX conversion semantics, and writes its profile-version ID into IngestionRun. Synthetic tests exercise these controls and audit binding.
+
+### What it does not prove or persist
+
+The current profile/config and ingestion models do not provide evidence fields for the acquired artifact itself:
+
+- no source-issued record/publication ID or source revision/correction ID;
+- no source_published_at or source_available_at;
+- no artifact SHA-256 / immutable acquisition-manifest reference on IngestionRun or MarketDaily/FXRate;
+- no verified download/export URL, request parameters, or transformation lineage;
+- no per-row linkage to a publisher record/revision.
+
+The configuration digest is a hash of the approved profile configuration, not a hash of the CSV/XLSX artifact and not a publisher revision identifier. The ingestion profile-version FK proves which approved configuration was selected for a run; it does not authenticate where the workbook/CSV came from.
+
+### Focused test evidence boundary
+
+The Market and FX profile ingestion tests construct temporary CSV/XLSX files and synthetic approved profiles. They prove contract enforcement and transactional/audit behavior, not provenance of the owner's real saman_price_history.csv or dollar-history.xlsx. The existing source-provenance dossier remains authoritative for those artifacts: their local hashes are observed, but publisher record identity, revision, publication/availability timestamps and acquisition transformation remain UNKNOWN/BLOCKED. In particular, FREE_MARKET has no representative real artifact in the current dossier; the existing FX workbook is owner-designated EXCHANGE_CENTER but not linked to an official export/profile.
+
+### G-06 disposition
+
+Feed Profile configuration/versioning is implemented and its synthetic contract tests exist. The remaining G-06 blocker is now more precisely classified as artifact/source provenance and temporal lineage, not absence of a versioned configuration catalog. Do not equate profile approval or config_sha256 with source authenticity.
+
+A future schema/design increment should decide whether to add an immutable ingestion-artifact/acquisition-manifest entity (artifact hash, media type, byte length, acquisition URI/parameters or protected manifest reference, acquired_at, publisher identity/record ID, published_at, first_available_at, source revision/correction ID, transformation version, and row-to-source-record linkage where available). Do not implement this schema without the relevant owner/architecture decision because some publishers may not expose all fields; unavailable publisher fields must remain explicitly UNKNOWN rather than fabricated.
+
+Owner evidence required to advance the current artifacts: (1) the exact non-secret acquisition script/configuration and invocation, or an acquisition manifest, linking the observed SHA-256 to source endpoint and parameters; (2) publisher record IDs/archive/export for the dates represented; (3) source-issued publication/availability/revision/correction metadata if supplied; (4) for FREE_MARKET, a representative original artifact and its source acquisition chain if that feed is claimed as supported in current operations. Task 025 / G-06 remains OPEN until the owner evidence is supplied or the feed is explicitly scoped out.
+
+
+## G-05 / G-07 status correction after owner verification (2026-12-18)
+
+- P-A01 / P-A06: focused owner-run regression evidence is recorded in this matrix: 57 passed in 9.35s on checkout fdf9026fd677c93eed66ef213e7b148a013d0b05. The dedicated implementation/source-regression execution gate is PASSED; do not retain earlier stale statements that these findings remain unimplemented or lack focused owner execution. This does not resolve unrelated operational/deployment acceptance.
+- G-07: current clean-v26 / historical-v9-v27 comparator verification is recorded above: 5 passed in 2.72s, empty normalized differences on both paths, and equal 121-trigger/zero-view inventories. This closes the focused current-endpoint comparator gate, not all policy dispositions.
+- G-05: the owner-selected manual audited-action option A is implemented: new canonical share observations require operator-supplied recorded_by/change_reason, with UTC recorded_at, append-only supersession and caller-owned transaction. This is a manual workflow; it does not authenticate the manually entered actor, backfill legacy ShareCountHistory/CorporateAction, dual-write, or establish external consumer behavior. Remaining G-05 scope is legacy retention/data disposition and confirmation of external consumers, not an unselected A/B writer policy.
