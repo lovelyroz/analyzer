@@ -2118,3 +2118,8 @@ Owner execution is pending; the helper has not been run against the configured d
 - No call to `seed_initial_data()` was located in desktop startup, metadata DB bootstrap or CI test execution. The seed remains directly executable via its `__main__` guard; the checked repository has no automatic startup/test invocation.
 - External deployment wrappers, scheduled jobs and operator procedures are not represented in the checked repository; no claim is made about those systems.
 - Updated the Task 003 caller inventory and W2 report. Task 003 remains PARTIAL; W2 remains OPEN. Static source review only; no tests, migrations, database access or data mutation.
+ 
+
+## DB-WL-148 — Task 001 current migration endpoint refresh (2026-12-18)
+
+Re-read the current migration registry after the Feed Profile, Market CSV, Market correction and application-authentication increments. The registered terminal endpoints are now clean v26 and historical-v9 v27 (continuation v10–v27). Confirmed that `test_task001_compiled_metadata_parity.py` has advanced its disposable fixture comparison to clean-v26 / historical-v9-v27. The previously recorded owner-run 5-pass normalized ORM↔physical comparator result, with empty audit deltas, was for clean-v22 / historical-v9-v23 only and is not runtime verification of the new endpoints. Updated the Task001 parity matrix and checklist to require a focused owner rerun on v26/v27 and review of both audit summaries. No tests, migrations, PRAGMAs or operational database actions were performed. Task001 remains PARTIAL; W2 remains OPEN.
