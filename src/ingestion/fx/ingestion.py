@@ -9,6 +9,7 @@ from sqlalchemy.orm import Session
 
 from src.ingestion.fx.adapter import load_fx_xlsx_inputs
 from src.ingestion.service import FxIngestionResult, FxRateInput, ingest_fx_rates
+from src.ingestion.feed_profile_repository import resolve_profile
 
 
 def ingest_fx_xlsx(
@@ -30,4 +31,64 @@ def ingest_fx_xlsx(
     return ingest_fx_rates(session, inputs, source_label=label)
 
 
-__all__ = ["FxRateInput", "FxIngestionResult", "ingest_fx_rates", "ingest_fx_xlsx"]
+def ingest_fx_xlsx_for_profile(
+    session: Session,
+    path: Union[str, Path],
+    *,
+    profile_key: str,
+    version_number: int,
+) -> FxIngestionResult:
+    """V1 FX admission path: type, USD/IRR, sell side and unit come from profile."""
+    from src.ingestion.fx.adapter import parse_fx_xlsx
+
+    profile = resolve_profile(
+        session, domain="FX", profile_key=profile_key,
+        version_number=version_number,
+    )
+    config = profile.config
+    try:
+        parsed = parse_fx_xlsx(
+            path,
+            rate_type=config["rate_type"],
+            source_label=config["source_identity"],
+        )
+    except Exception:
+        return ingest_fx_rates(
+            session, [], source_label=config["source_identity"],
+            _prevalidation_errors=("FX_WORKBOOK_READ_FAILED",),
+            _records_found=0,
+            _feed_profile_version_id=profile.feed_profile_version_id,
+        )
+
+    if parsed["conversion_factor"] != str(config["multiplier"]):
+        parsed["errors"].append("FX_PROFILE_CONVERSION_MISMATCH")
+    for item in parsed["inputs"]:
+        if (
+            item.rate_type != config["rate_type"]
+            or item.currency_from != config["currency_from"]
+            or item.currency_to != config["currency_to"]
+            or item.source != config["source_identity"]
+        ):
+            parsed["errors"].append("FX_PROFILE_INPUT_MISMATCH")
+            break
+
+    identical_duplicates = sum("identical duplicate" in error for error in parsed["errors"])
+    hard_errors = tuple(
+        error for error in parsed["errors"]
+        if "identical duplicate" not in error
+    )
+    return ingest_fx_rates(
+        session,
+        parsed["inputs"],
+        source_label=config["source_identity"],
+        _prevalidation_errors=hard_errors,
+        _records_found=parsed["records_found"],
+        _parser_duplicate_count=identical_duplicates,
+        _feed_profile_version_id=profile.feed_profile_version_id,
+    )
+
+
+__all__ = [
+    "FxRateInput", "FxIngestionResult", "ingest_fx_rates",
+    "ingest_fx_xlsx", "ingest_fx_xlsx_for_profile",
+]
