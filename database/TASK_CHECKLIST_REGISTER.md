@@ -866,7 +866,9 @@ Fourth segment completed in static source documentation: canonical approvals, id
 - [x] Map static in-repository MarketDaily, FXRate, legacy/canonical ShareHistory and Forecast read/write callers; see DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md.
 - [ ] Obtain owner confirmation for external hosts, dynamic imports, scheduled jobs and deployed downstream consumers not visible in repository source.
 - [x] Implement the owner-authorized Stage 5 default reader selection: use canonical manual observations visible at the forecast cutoff; retain the legacy ShareCountHistory/CorporateAction path only when no canonical observation is visible; fail closed on incomplete canonical coverage. Focused owner run: 24 passed in 3.03s (2026-12-18).
-- [ ] Obtain explicit Task 010 A/B disposition for the manual action lifecycle and decide whether actor identity/correction reason must be captured; no active CorporateAction writer was found. Do not add IngestionRun lifecycle, schema fields, backfill or dual-write without that decision.
+- [x] Owner selected Task 010 option A: manual audited share action outside the feed/IngestionRun lifecycle; require operator identifier, reason and service-generated UTC time; caller/UI owns transaction.
+- [x] Add `recorded_by` and `change_reason`, database insert guard (clean migration 22 / historical-v9 migration 23), UI inputs/display, service validation and focused regression tests. Operator identifier is manually supplied, not authenticated; no active CorporateAction writer was found.
+- [ ] Owner-run verification of the new migration, service validation and UI tests pending. Task 010 remains PARTIAL; do not claim authenticated attribution.
 
 - [x] Add disposable clean-v21 versus historical-v9-v22 SQLite constraint inventory comparison covering defaults, CHECK/UNIQUE, indexes, PK/FK, triggers and views; owner-run verification pending.
 - [ ] Compare normalized physical constraint inventory directly against compiled ORM declarations and document each intentional migration-owned difference; retain G-07 PARTIAL until reconciled.
