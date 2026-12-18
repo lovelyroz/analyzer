@@ -550,3 +550,16 @@ A static review of current src/migrations/runner.py, src/tests/test_migration_2_
 ### Current disposition
 
 The earlier descriptions of P-A01/P-A06 as wholly unimplemented are stale: both have forward migration guards/retrofit code and dedicated regression coverage. Their implementation/source-coverage work is substantially addressed; the remaining evidence gate is owner-run execution of the dedicated test modules on the current checkout, with tested SHA recorded. Neither finding is closed solely by static inspection. Task 001 and W2 remain PARTIAL / OPEN.
+
+
+## P-A01 / P-A06 — owner-run focused regression verification (2026-12-18)
+
+Owner supplied the following local checkout evidence:
+
+- Tested Git HEAD: `fdf9026fd677c93eed66ef213e7b148a013d0b05`
+- Command: `python -m pytest -q src/tests/test_migration_2_foreign_key_retrofit.py src/tests/test_schema_integrity_parity.py`
+- Result: **57 passed in 9.35s**.
+
+This run directly covers the dedicated Migration-2 foreign-key retrofit and nullable-integrity regression modules on the stated checkout. It closes the outstanding focused owner-run execution gate for P-A01/P-A06 source regression coverage. It does not establish operational/deployed database state, external caller scope, migration-policy approval, legacy Share disposition, Feed Profile/source revision evidence, or complete Task001 acceptance reconciliation.
+
+**Disposition:** P-A01/P-A06 focused source regression verification PASSED on owner-reported local checkout `fdf9026fd677c93eed66ef213e7b148a013d0b05`. Task 001 remains PARTIAL and W2 remains OPEN pending the other explicitly listed acceptance/evidence items. No tests or database operations were executed by the assistant.
