@@ -1,9 +1,4 @@
-"""Transactional repository operations for approved, versioned Feed Profiles.
-
-Actor identifiers are injected by the host application. This module does not
-pretend to authenticate an operator; production approval must pass the actor
-from the host's authenticated principal.
-"""
+"""Transactional Feed Profile operations guarded by live application sessions."""
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -49,12 +44,6 @@ class ResolvedFeedProfile:
     config_sha256: str
     approval_ref: str
     config: Mapping[str, Any]
-
-
-def _actor(value: str, code: str) -> str:
-    if not isinstance(value, str) or not value.strip() or len(value.strip()) > 120:
-        raise FeedProfileRepositoryError(code)
-    return value.strip()
 
 
 def _now_utc_naive() -> datetime:
