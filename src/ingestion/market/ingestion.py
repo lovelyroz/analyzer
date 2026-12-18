@@ -149,7 +149,9 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     invalid_count += 1
                     issue_codes.append(f"ROW_{index}_PROFILE_TICKER_MISMATCH")
                     continue
-                if (not row.ticker or len(row.ticker) > 100
+                if (not row.ticker or len(row.ticker) > 50
+                        or (row.source_name is not None and len(row.source_name) > 200)
+                        or (row.source_jalali_date is None or len(row.source_jalali_date) > 20)
                         or not is_valid_jalali_components(row.jalali_year, row.jalali_month, row.jalali_day)
                         or row.close_price is None or not _fits_numeric(row.close_price, max_integer_digits=16, scale=2)
                         or any(value is not None and not _fits_numeric(value, max_integer_digits=16, scale=2)
