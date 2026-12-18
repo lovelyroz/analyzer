@@ -2688,11 +2688,11 @@ def _apply_market_correction_workflow_connection(connection: Connection) -> None
     Base.metadata.create_all(bind=connection, tables=[
         Base.metadata.tables["market_daily_corrections"],
     ])
-    payload_columns = (
+    payload_columns = tuple(sorted((
         "open_price", "high_price", "low_price", "close_price", "adjusted_close",
         "volume", "value", "trade_count", "source_jalali_date", "source_ticker",
         "source_name", "source",
-    )
+    )))
     def payload(alias: str) -> str:
         pairs = []
         for column in payload_columns:
