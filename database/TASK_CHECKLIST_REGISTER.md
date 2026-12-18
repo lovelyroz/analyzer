@@ -1050,3 +1050,16 @@ Current repository shell has no authentication/session/role subsystem. The proto
 - [ ] Add the Market correction UI; the correction service is authorized but not yet exposed as an application screen.
 
 G-06 remains PARTIAL. The code is not yet validated by an executed test run or migration rehearsal.
+
+
+## 2026-12-18 — Feed Profile service authorization integration
+
+- [x] Require a live ADMIN principal for Feed Profile creation and draft-version creation (`feed_profile.manage`).
+- [x] Require a live ADMIN or MARKET_APPROVER principal for approval and retirement (`feed_profile.approve`).
+- [x] Derive Feed Profile audit actor IDs from the current database user; do not accept caller-asserted actor strings for lifecycle operations.
+- [x] Revalidate session digest, expiry, revocation, account active state and current role at each privileged repository operation.
+- [x] Add/adjust repository tests for missing principal, VIEWER denial and MARKET_APPROVER least-privilege behavior.
+- [ ] Owner runs `pytest -q src/tests/test_authentication.py src/tests/test_feed_profile_repository.py src/tests/test_application_shell.py` and reports output plus tested source SHA.
+- [ ] Owner runs clean/historical migration rehearsals, parity comparison and full pytest after focused tests pass.
+
+No Feed Profile administration UI was added. These source and test changes have not been executed by the assistant. G-06 remains PARTIAL.
