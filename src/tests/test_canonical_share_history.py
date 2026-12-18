@@ -70,6 +70,20 @@ def test_default_stage5_share_reader_uses_manual_canonical_history(share_session
     assert result.input_refs[0].source == "canonical_share_history"
 
 
+def test_default_stage5_share_reader_does_not_select_future_recorded_history(
+        share_session):
+    session, company_id = share_session
+    receipt = record_share_observation(
+        session, company_id=company_id, shares_outstanding=1250,
+        effective_jalali_date=(1404, 1, 1),
+    )
+    before_recorded = datetime.fromisoformat(receipt.recorded_at_utc) - timedelta(seconds=1)
+
+    assert _load_manual_share_base(
+        session, company_id, 999, before_recorded,
+    ) is None
+
+
 def test_default_stage5_share_reader_keeps_legacy_mode_without_visible_manual_history(
         share_session):
     session, company_id = share_session
