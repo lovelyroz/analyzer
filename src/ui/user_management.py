@@ -6,7 +6,7 @@ from tkinter import messagebox, ttk
 
 from sqlalchemy.exc import IntegrityError, SQLAlchemyError
 
-from src.authentication import AuthenticatedPrincipal, create_user
+from src.authentication import AuthenticatedPrincipal, create_user_as_admin
 from src.core.database import SessionLocal
 
 
@@ -56,13 +56,8 @@ class UserManagementWindow:
     def _save(self) -> None:
         session = SessionLocal()
         try:
-            # Revalidate the initiating administrator against current database state.
-            from src.models.application_user import ApplicationUser
-            current = session.get(ApplicationUser, self.principal.user_id)
-            if current is None or not current.is_active or current.role != "ADMIN":
-                raise PermissionError("USERS_MANAGE_PERMISSION_DENIED")
-            create_user(
-                session, username=self.username.get(),
+            create_user_as_admin(
+                session, actor=self.principal, username=self.username.get(),
                 display_name=self.display_name.get(),
                 password=self.password.get(), role=self.role.get(),
             )
