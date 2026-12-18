@@ -8578,3 +8578,16 @@ A shared exact-scope approval-catalog listing helper was added. It returns only 
 Files: src/ui/report_import.py, src/ingestion/approval_catalog.py, src/tests/test_report_import_ui.py, src/tests/test_approval_catalog.py.
 Commits: 3842e604ac332c6f692e895cde478d4da4695721; 5e45ab4743df2ed4a68363a4c3c3530bf14541f7; 49717387663ba008f4cabb51ae0b9a327041dd4a; b077c09818ec8e68bbbd13d89af5c5ca457fef9a; fe9e6a3cc6006b24e9eb46295b6a83f540bb759b; 73ab16511e1d3b3b977e64680a9bae59841ae095; 6509817dd7858a713b171b60d6b96a7008e79d1b; 7046e2a21c1de5aa73d652ae305ee3f60acae0e7; e4bd45b5e468b1f6b818bc41b600ed663974c49d.
 Owner verification remains pending. Task status and progress percentages are unchanged.
+
+### §9.311 — Per-coordinate catalog mapping and non-persisting admission UI (2026-12-19)
+
+Added an exact-scope mapping builder at src/ingestion/excel/catalog_mapping.py. It creates CanonicalInputSpec values only after resolving active, unique CanonicalApproval rows for company, controlled report type, report version, BANK metric, metric-scoped unit/currency/scale, period mapping scoped to report type + temporal type + duration basis, and optional source label/header scoped to the exact template identity/version/SHA-256. Missing, revoked, duplicate, or foreign-scope approvals fail closed. No identity or approval reference is inferred.
+
+The report-import UI now opens a per-coordinate mapping window after report metadata and period validation. It offers only unique active BANK metric approvals; selecting a metric loads its exact-scope unit/currency/scale options, the applicable period mapping options, and optional exact-template label/header choices. The submit action invokes the real Excel adapter with admission enabled and the concrete Approval Gate. A successful outcome produces a CANONICAL_PLAN_READY plan and displays the candidate count, but never calls the canonical writer and never persists financial data.
+
+Known remaining limits are intentional: blank cells still require an explicit approved zero-fallback path; OTHER_ metrics require their dedicated approval; dimensions are not yet exposed in this UI; all owned coordinates currently share the explicitly entered period. These cases remain rejected by the existing candidate/admission boundary rather than being guessed or silently defaulted. Final review and operator confirmation plus transactional writer integration remain outstanding. No migration, operational DB access, data mutation or assistant-side test execution occurred.
+
+Files: src/ingestion/excel/catalog_mapping.py, src/ui/report_import.py, src/tests/test_excel_catalog_mapping.py.
+Commits: 5bbec8a9b4b3208ba3b2ae0c05c9a845945e8ddd; 7475e589b1bf443d375c89add055f3be0771802e; c0f5a920726954beb1be9b81b1027b02eb7144d0; 32c0db479967287b865a1d754d12f4d0b19c7acc; 63af60116f1402445b54e9a04ec6eca61d0db455; 7c018111e2806e0e1f33b6173d1b12c79b94a326; 480f6c047c50dbb0eccbdcc12d46493a2de58e46; 9334423e2ed8a454ceac37898f56984019a5523f.
+Owner verification remains pending; task status and progress percentages are unchanged.
+
