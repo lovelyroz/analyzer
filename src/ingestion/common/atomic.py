@@ -24,12 +24,18 @@ def _summary(*, duplicate_count: int, invalid_count: int, codes: list[str]) -> s
     return "; ".join(parts)
 
 
-def create_started_run(session: Session, source: str, records_found: int) -> tuple[int, bool]:
+def create_started_run(
+    session: Session, source: str, records_found: int, *,
+    feed_profile_version_id: int | None = None,
+) -> tuple[int, bool]:
     """Commit STARTED independently; return (audit id, can_continue)."""
     if session.new or session.dirty or session.deleted:
         raise IngestionAuditError("session has pending caller changes; ingestion boundary refused")
     session.rollback()
-    run = IngestionRun(source=source, status="STARTED", records_found=records_found)
+    run = IngestionRun(
+        source=source, status="STARTED", records_found=records_found,
+        feed_profile_version_id=feed_profile_version_id,
+    )
     try:
         session.add(run)
         session.flush()
@@ -39,6 +45,7 @@ def create_started_run(session: Session, source: str, records_found: int) -> tup
     except Exception:
         session.rollback()
     failed = IngestionRun(source=source, status="FAILED", records_found=records_found,
+                          feed_profile_version_id=feed_profile_version_id,
                           records_failed=records_found,
                           error_log="STARTED_AUDIT_FAILED; " + _summary(duplicate_count=0,
                                                                        invalid_count=0,
