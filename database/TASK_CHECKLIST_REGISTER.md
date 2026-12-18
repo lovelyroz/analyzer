@@ -868,7 +868,8 @@ Fourth segment completed in static source documentation: canonical approvals, id
 - [x] Implement the owner-authorized Stage 5 default reader selection: use canonical manual observations visible at the forecast cutoff; retain the legacy ShareCountHistory/CorporateAction path only when no canonical observation is visible; fail closed on incomplete canonical coverage. Focused owner run: 24 passed in 3.03s (2026-12-18).
 - [x] Owner selected Task 010 option A: manual audited share action outside the feed/IngestionRun lifecycle; require operator identifier, reason and service-generated UTC time; caller/UI owns transaction.
 - [x] Add `recorded_by` and `change_reason`, database insert guard (clean migration 22 / historical-v9 migration 23), UI inputs/display, service validation and focused regression tests. Operator identifier is manually supplied, not authenticated; no active CorporateAction writer was found.
-- [ ] Owner-run verification of the new migration, service validation and UI tests pending. Task 010 remains PARTIAL; do not claim authenticated attribution.
+- [x] Owner-run focused verification of migration lineage, service validation and UI tests: **32 passed in 4.17s** across `test_canonical_share_history.py`, `test_share_history_ui.py`, and `test_task001_compiled_metadata_parity.py` (owner-reported 2026-12-18; tested revision/SHA not supplied).
+- [ ] Remaining cross-feed lifecycle/retry acceptance and owner-only evidence; Task 010 remains PARTIAL. Operator identifier is manually supplied, not authenticated.
 
 - [x] Add disposable clean-v22 versus historical-v9-v23 SQLite constraint inventory comparison covering defaults, CHECK/UNIQUE, indexes, PK/FK, triggers and views; owner-run verification pending.
 - [ ] Compare normalized physical constraint inventory directly against compiled ORM declarations and document each intentional migration-owned difference; retain G-07 PARTIAL until reconciled.
@@ -881,3 +882,13 @@ Fourth segment completed in static source documentation: canonical approvals, id
 - [x] Correct Task001 clean/historical-v9 parity to explicitly allow only the two documented historical-v9 raw_financial_facts source metadata columns.
 - [ ] Owner rerun of the three corrected test modules pending.
 - Status unchanged: Task001 PARTIAL; W2 OPEN. No operational database operation performed.
+
+
+## 2026-12-18 — Task 010 manual share audit verification
+
+- [x] Owner-reported focused verification: **32 passed in 4.17s** across canonical share history, share-history UI, and Task 001 compiled metadata parity modules.
+- [x] Clear the focused migration/service/UI test gate for the clean-v22 / historical-v9-v23 manual audit implementation.
+- [ ] Retain Task 010 PARTIAL for remaining cross-feed lifecycle/retry acceptance and owner-only evidence; manually entered operator identifiers are not authenticated.
+- [x] No operational database migration, backup/restore, or data mutation is implied or recorded.
+
+The tested local Git revision/SHA was not supplied; no revision attribution is inferred.
