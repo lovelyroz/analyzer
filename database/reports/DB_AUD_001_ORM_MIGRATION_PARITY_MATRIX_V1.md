@@ -445,7 +445,7 @@ A source change now adds a normalized ORM-to-physical SQLite contract inventory 
 - ORM layer: CHECK expressions, UNIQUE constraints, indexes (including SQLite partial predicates), and explicit `server_default` values.
 - Physical layer: the corresponding SQLite inspector objects for each migrated table.
 - Migration-policy layer: trigger/view SQL remains separately inventoried; triggers are not silently counted as equivalent CHECK constraints.
-- Difference output: each table/contract delta records `orm_only`, `physical_only`, and an initial `UNCLASSIFIED` disposition. No blanket allowlist is applied.
+- Difference output: each table/contract delta records `orm_only`, `physical_only`, and an initial `UNCLASSIFIED` disposition. No blanket allowlist is applied. The test emits the categorized delta and trigger/view inventory as `ORM_DDL_AUDIT[clean]` and `ORM_DDL_AUDIT[historical_v9]` JSON lines; run with `pytest -s` to retain the audit output.
 - Client-side Python defaults are intentionally excluded from server-default comparison.
 
 The added test creates disposable clean-v22 and historical-v9-v23 SQLite fixtures and exercises the comparator's inventory contract on both supported migration paths. It has **not** been run by the assistant or owner in this step. The first owner-run result must inspect the emitted differences and assign evidence-backed dispositions before any difference can be accepted.
