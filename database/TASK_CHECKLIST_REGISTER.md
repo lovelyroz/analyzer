@@ -62,6 +62,8 @@
 - [ ] Complete dynamic/external API/DTO/deployment caller inventory and owner-supplied catalog/field-population evidence.
 - [x] Record W2 regression evidence: Part 2 passed 84 tests across Company onboarding, fiscal-calendar and canonical-writer modules; this is historical evidence for the prior revision and does not verify the newly added metadata assertion.
 - [x] Include Company symbol metadata parity assertion in the updated W2 Part 1 owner-run partition; verification is pending under the combined item above.
+- [x] Add privacy-safe, read-only Company/Industry evidence collector and disposable SQLite tests: `src/scripts/inspect_company_industry_state.py` / `src/tests/test_inspect_company_industry_state.py`. This is tooling only, not a database observation.
+- [ ] Owner runs the collector after Sync and supplies its aggregate JSON output; separately confirms seed-script deployment scope.
 - [ ] Obtain evidence of actual catalog/data state from the owner.
 - [x] Resolve legacy-field retention and lifecycle questions through explicit owner decisions; any physical removal/change still requires a separate approved migration plan.
 - [ ] Reconcile all original ACs.
