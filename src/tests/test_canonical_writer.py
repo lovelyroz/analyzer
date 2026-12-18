@@ -1362,7 +1362,9 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
             session, company_id, forecast_period_id, trend_result=None,
             data_cutoff_datetime=cutoff, calculation_timestamp=cutoff,
         )
-    assert legacy_calls == ["facts", "periods", "shares"]
+    # Canonical share observations take precedence over the legacy
+    # ShareCountHistory/CorporateAction reader, even in default financial mode.
+    assert legacy_calls == ["facts", "periods"]
 
 
 def test_canonical_read_query_supports_explicit_report_type_filter(db):
