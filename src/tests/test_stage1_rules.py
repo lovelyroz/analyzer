@@ -26,6 +26,7 @@ from src.models.normalized import (
 from src.models.period import FinancialPeriod
 from src.models.report import Report, ReportVersion
 from src.models.share_action import CorporateAction, ShareCountHistory
+from src.models.canonical_share import CanonicalShareObservation, CompanySoftwareLifecycle
 from src.migrations.runner import MigrationRunner
 
 
@@ -63,6 +64,19 @@ def seed_company(session):
         codal_symbol="TEST",
     )
     session.add(company)
+    session.flush()
+    session.add(CompanySoftwareLifecycle(
+        company_id=company.company_id,
+        software_use_start_jalali_year=1403,
+        software_use_start_jalali_month=1,
+        software_use_start_jalali_day=1,
+    ))
+    session.add(CanonicalShareObservation(
+        company_id=company.company_id, shares_outstanding=1_000_000,
+        effective_jalali_year=1403, effective_jalali_month=1,
+        effective_jalali_day=1, recorded_by="test-fixture",
+        change_reason="initial test baseline",
+    ))
     session.flush()
     return company, industry
 
@@ -283,6 +297,33 @@ def test_codal_ingestion_timestamps_are_frozen_naive_utc(db_session, monkeypatch
     assert run.finished_at == frozen
     assert run.started_at.tzinfo is None
     assert run.finished_at.tzinfo is None
+
+
+
+
+def test_codal_report_ingestion_rejects_company_without_pre_registration_baseline(db_session):
+    industry = Industry(industry_code="INSUFFICIENT", industry_name="Incomplete")
+    db_session.add(industry)
+    db_session.flush()
+    incomplete = Company(
+        ticker="INCOMPLETE", company_name="Incomplete Company",
+        industry_id=industry.industry_id, codal_symbol="INCOMPLETE",
+    )
+    db_session.add(incomplete)
+    db_session.flush()
+    period = seed_period(db_session, incomplete.company_id)
+
+    with pytest.raises(ValueError, match="COMPANY_PRE_REGISTRATION_INCOMPLETE"):
+        ingest_codal_report(
+            db_session,
+            company_id=incomplete.company_id,
+            period_id=period.period_id,
+            report_type="QUARTERLY",
+            title="Must be blocked",
+            publication_datetime=datetime(2024, 4, 15, 10, 0),
+            raw_lines=[],
+        )
+    assert db_session.query(ReportVersion).count() == 0
 
 
 def test_migration_runner_upgrades_empty_database_and_is_idempotent():
