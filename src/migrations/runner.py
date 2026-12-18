@@ -2657,6 +2657,24 @@ def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
 
 
 
+def _apply_market_csv_source_columns_connection(connection: Connection) -> None:
+    """Persist all approved Market CSV fields except the explicitly ignored columns."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("MARKET_CSV_SOURCE_COLUMNS_UNSUPPORTED_DIALECT")
+    if "market_daily" not in set(inspect(connection).get_table_names()):
+        raise RuntimeError("MARKET_CSV_SOURCE_COLUMNS_SCHEMA_INCOMPLETE")
+    columns = {column["name"] for column in inspect(connection).get_columns("market_daily")}
+    if "source_ticker" not in columns:
+        connection.exec_driver_sql("ALTER TABLE market_daily ADD COLUMN source_ticker VARCHAR(100)")
+    if "source_name" not in columns:
+        connection.exec_driver_sql("ALTER TABLE market_daily ADD COLUMN source_name VARCHAR(200)")
+    actual = {column["name"] for column in inspect(connection).get_columns("market_daily")}
+    if not {"open_price", "high_price", "low_price", "close_price", "volume", "value",
+            "trade_count", "source_ticker", "source_name", "jalali_year", "jalali_month",
+            "jalali_day"}.issubset(actual):
+        raise RuntimeError("MARKET_CSV_SOURCE_COLUMNS_SCHEMA_MISMATCH")
+
+
 def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
     """Create the immutable, approval-gated Feed Profile catalog (G-06)."""
     if connection.dialect.name != "sqlite":
@@ -2962,6 +2980,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(21, "industry_catalog_seed_history", apply_connection=_apply_industry_catalog_seed_history_connection),
         Migration(22, "manual_share_observation_audit", apply_connection=_apply_manual_share_observation_audit_connection),
         Migration(23, "versioned_feed_profile_catalog", apply_connection=_apply_feed_profile_catalog_connection),
+        Migration(24, "market_csv_source_columns", apply_connection=_apply_market_csv_source_columns_connection),
     )
 
 
@@ -2983,6 +3002,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(22, "industry_catalog_seed_history_after_legacy_v9", apply_connection=_apply_industry_catalog_seed_history_connection),
         Migration(23, "manual_share_observation_audit_after_legacy_v9", apply_connection=_apply_manual_share_observation_audit_connection),
         Migration(24, "versioned_feed_profile_catalog_after_legacy_v9", apply_connection=_apply_feed_profile_catalog_connection),
+        Migration(25, "market_csv_source_columns_after_legacy_v9", apply_connection=_apply_market_csv_source_columns_connection),
     )
 
 
