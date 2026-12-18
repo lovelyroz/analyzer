@@ -535,3 +535,12 @@ The owner should also confirm whether the legacy `capital`, `source` and Corpora
 ### Implementation boundary and closure gates
 
 No code change, migration, backfill, dual-write, data export, archive or deletion is authorized by this record. After the owner selects A/B and a retention disposition, implementation must update the Stage 5 reader and tests only as required by that decision; any archival/retirement must be a separate approved work item. Then obtain owner-run focused regression output on the resulting checkout SHA and reconcile DB-IMPL-003 / G-05 acceptance. Until then G-05 remains OPEN and Task 001 remains PARTIAL.
+
+
+## Owner decision addendum — initial share baseline is mandatory before report intake (2026-12-18)
+
+The owner has settled the onboarding prerequisite: each company must complete a pre-registration/initial-setup step before it can submit any reports. The first setup must include the initial company-total share count and its Jalali effective date, alongside company name, ticker, Industry, user-entered CODAL identity and fiscal-year start month. The initial count is to be stored as the first manual CanonicalShareObservation under the existing V1 rules; it must not be inferred from report contents, capital or CorporateAction. National ID remains optional.
+
+Until this setup is complete and validated, all report upload/import/ingestion and ReportVersion creation must be rejected at service/writer boundaries, not merely hidden in the UI. Existing companies are subject to the same eligibility gate before new report intake. This requirement addresses new intake eligibility; it does not authorize legacy share-data deletion, archival, backfill or a blanket rewrite of historical forecasts. Legacy data retention and external-consumer disposition remain separate.
+
+Current implementation gap is confirmed in src/forecast/service.py and the company onboarding source: manual canonical share observations are separate from Company registration, and registration does not create the initial share observation. The report-intake boundary inventory and implementation plan remain to be completed.
