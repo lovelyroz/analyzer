@@ -28,7 +28,7 @@ from src.models.share_action import CorporateAction, ShareCountHistory  # noqa: 
 from src.models.forecast import LegacyForecastBase
 
 
-def test_clean_install_migrations_reach_version_twenty_one_without_forecast_tables():
+def test_clean_install_migrations_reach_current_head_without_forecast_tables():
     engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(engine)
 
