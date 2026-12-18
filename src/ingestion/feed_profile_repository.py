@@ -1,0 +1,290 @@
+"""Transactional repository operations for approved, versioned Feed Profiles.
+
+Actor identifiers are injected by the host application. This module does not
+pretend to authenticate an operator; production approval must pass the actor
+from the host's authenticated principal.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timezone
+from typing import Any, Mapping
+
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
+
+from src.ingestion.approval_catalog import resolve_approval
+from src.ingestion.feed_profile_contract import (
+    FeedProfileContractError,
+    canonical_config_json,
+    config_sha256,
+    validate_config_digest,
+    validate_fx_config,
+    validate_market_config,
+    validate_profile_key,
+)
+from src.models.feed_profile import (
+    FeedProfile,
+    FeedProfileFxConfig,
+    FeedProfileMarketConfig,
+    FeedProfileVersion,
+)
+
+
+class FeedProfileRepositoryError(ValueError):
+    def __init__(self, code: str):
+        self.code = code
+        super().__init__(code)
+
+
+@dataclass(frozen=True)
+class ResolvedFeedProfile:
+    feed_profile_id: int
+    feed_profile_version_id: int
+    domain: str
+    profile_key: str
+    version_number: int
+    config_sha256: str
+    approval_ref: str
+    config: Mapping[str, Any]
+
+
+def _actor(value: str, code: str) -> str:
+    if not isinstance(value, str) or not value.strip() or len(value.strip()) > 120:
+        raise FeedProfileRepositoryError(code)
+    return value.strip()
+
+
+def _now_utc_naive() -> datetime:
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
+
+def _validated_config(domain: str, config: Mapping[str, Any]) -> dict[str, Any]:
+    try:
+        if domain == "MARKET":
+            return validate_market_config(config)
+        if domain == "FX":
+            return validate_fx_config(config)
+    except FeedProfileContractError as exc:
+        raise FeedProfileRepositoryError(exc.code) from None
+    raise FeedProfileRepositoryError("FEED_PROFILE_DOMAIN_UNSUPPORTED")
+
+
+def _scope(profile: FeedProfile, version: FeedProfileVersion) -> dict[str, str]:
+    return {
+        "config_sha256": version.config_sha256,
+        "domain": profile.domain,
+        "feed_profile_id": str(profile.feed_profile_id),
+        "version_number": str(version.version_number),
+    }
+
+
+def create_profile(
+    session: Session, *, domain: str, profile_key: str, created_by: str
+) -> FeedProfile:
+    if domain not in {"MARKET", "FX"}:
+        raise FeedProfileRepositoryError("FEED_PROFILE_DOMAIN_UNSUPPORTED")
+    try:
+        profile_key = validate_profile_key(profile_key)
+    except FeedProfileContractError as exc:
+        raise FeedProfileRepositoryError(exc.code) from None
+    profile = FeedProfile(
+        domain=domain, profile_key=profile_key, created_by=_actor(created_by, "FEED_PROFILE_ACTOR_INVALID")
+    )
+    session.add(profile)
+    session.flush()
+    return profile
+
+
+def create_draft_version(
+    session: Session,
+    *,
+    feed_profile_id: int,
+    config: Mapping[str, Any],
+    created_by: str,
+    supersedes_version_id: int | None = None,
+) -> FeedProfileVersion:
+    profile = session.get(FeedProfile, feed_profile_id)
+    if profile is None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_NOT_FOUND")
+    normalized = _validated_config(profile.domain, config)
+    actor = _actor(created_by, "FEED_PROFILE_ACTOR_INVALID")
+
+    if supersedes_version_id is not None:
+        predecessor = session.get(FeedProfileVersion, supersedes_version_id)
+        if (
+            predecessor is None
+            or predecessor.feed_profile_id != profile.feed_profile_id
+            or predecessor.status not in {"APPROVED", "RETIRED"}
+        ):
+            raise FeedProfileRepositoryError("FEED_PROFILE_SUPERSESSION_INVALID")
+
+    next_number = session.scalar(
+        select(func.coalesce(func.max(FeedProfileVersion.version_number), 0))
+        .where(FeedProfileVersion.feed_profile_id == profile.feed_profile_id)
+    ) + 1
+    serialized = canonical_config_json(normalized)
+    version = FeedProfileVersion(
+        feed_profile_id=profile.feed_profile_id,
+        version_number=next_number,
+        config_schema_version=1,
+        config_sha256=config_sha256(normalized),
+        status="DRAFT",
+        supersedes_version_id=supersedes_version_id,
+        created_by=actor,
+    )
+    session.add(version)
+    session.flush()
+
+    if profile.domain == "MARKET":
+        session.add(FeedProfileMarketConfig(
+            feed_profile_version_id=version.feed_profile_version_id,
+            company_id=normalized["company_id"],
+            ticker=normalized["ticker"],
+            market_identity=normalized["market_identity"],
+            source_identity=normalized["source_identity"],
+            calendar=normalized["calendar"],
+            config_json=serialized,
+        ))
+    else:
+        session.add(FeedProfileFxConfig(
+            feed_profile_version_id=version.feed_profile_version_id,
+            source_identity=normalized["source_identity"],
+            rate_type=normalized["rate_type"],
+            currency_from=normalized["currency_from"],
+            currency_to=normalized["currency_to"],
+            quote_side=normalized["quote_side"],
+            input_unit=normalized["input_unit"],
+            canonical_unit=normalized["canonical_unit"],
+            multiplier=normalized["multiplier"],
+            calendar=normalized["calendar"],
+            config_json=serialized,
+        ))
+    session.flush()
+    return version
+
+
+def approve_version(
+    session: Session,
+    *,
+    feed_profile_version_id: int,
+    approval_ref: str,
+    approved_by: str,
+    approved_at: datetime | None = None,
+) -> FeedProfileVersion:
+    version = session.get(FeedProfileVersion, feed_profile_version_id)
+    if version is None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_NOT_FOUND")
+    if version.status != "DRAFT":
+        raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_NOT_DRAFT")
+    profile = session.get(FeedProfile, version.feed_profile_id)
+    if profile is None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_NOT_FOUND")
+
+    if profile.domain == "MARKET":
+        subtype = session.get(FeedProfileMarketConfig, version.feed_profile_version_id)
+    else:
+        subtype = session.get(FeedProfileFxConfig, version.feed_profile_version_id)
+    if subtype is None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_CONFIG_MISSING")
+
+    try:
+        import json
+        stored_config = json.loads(subtype.config_json)
+        normalized = _validated_config(profile.domain, stored_config)
+        validate_config_digest(normalized, version.config_sha256)
+        if canonical_config_json(normalized) != subtype.config_json:
+            raise FeedProfileRepositoryError("FEED_PROFILE_CONFIG_NOT_CANONICAL")
+        approval = resolve_approval(
+            session,
+            approval_kind="feed_profile_version",
+            external_identity=f"{profile.feed_profile_id}:{version.version_number}",
+            expected_scope=_scope(profile, version),
+            approval_ref=approval_ref,
+        )
+    except FeedProfileContractError as exc:
+        raise FeedProfileRepositoryError(exc.code) from None
+
+    version.approval_ref = approval.approval_ref
+    version.approved_by = _actor(approved_by, "FEED_PROFILE_ACTOR_INVALID")
+    version.approved_at = approved_at or _now_utc_naive()
+    version.status = "APPROVED"
+    session.flush()
+    return version
+
+
+def retire_version(
+    session: Session, *, feed_profile_version_id: int, retired_by: str,
+    retired_at: datetime | None = None,
+) -> FeedProfileVersion:
+    version = session.get(FeedProfileVersion, feed_profile_version_id)
+    if version is None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_NOT_FOUND")
+    if version.status != "APPROVED":
+        raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_NOT_APPROVED")
+    version.status = "RETIRED"
+    version.retired_by = _actor(retired_by, "FEED_PROFILE_ACTOR_INVALID")
+    version.retired_at = retired_at or _now_utc_naive()
+    session.flush()
+    return version
+
+
+def resolve_profile(
+    session: Session, *, domain: str, profile_key: str, version_number: int
+) -> ResolvedFeedProfile:
+    """Resolve an exact approved version; deliberately never selects 'latest'."""
+    if type(version_number) is not int or version_number <= 0:
+        raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_REQUIRED")
+    try:
+        profile_key = validate_profile_key(profile_key)
+    except FeedProfileContractError as exc:
+        raise FeedProfileRepositoryError(exc.code) from None
+
+    profile = session.scalar(select(FeedProfile).where(
+        FeedProfile.domain == domain, FeedProfile.profile_key == profile_key
+    ))
+    if profile is None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_NOT_FOUND")
+    version = session.scalar(select(FeedProfileVersion).where(
+        FeedProfileVersion.feed_profile_id == profile.feed_profile_id,
+        FeedProfileVersion.version_number == version_number,
+    ))
+    if version is None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_NOT_FOUND")
+    if version.status != "APPROVED" or not version.approval_ref:
+        raise FeedProfileRepositoryError("FEED_PROFILE_VERSION_NOT_APPROVED")
+
+    subtype = (
+        session.get(FeedProfileMarketConfig, version.feed_profile_version_id)
+        if domain == "MARKET"
+        else session.get(FeedProfileFxConfig, version.feed_profile_version_id)
+    )
+    if subtype is None:
+        raise FeedProfileRepositoryError("FEED_PROFILE_CONFIG_MISSING")
+
+    import json
+    try:
+        config = _validated_config(domain, json.loads(subtype.config_json))
+        validate_config_digest(config, version.config_sha256)
+        if canonical_config_json(config) != subtype.config_json:
+            raise FeedProfileRepositoryError("FEED_PROFILE_CONFIG_NOT_CANONICAL")
+        approval = resolve_approval(
+            session,
+            approval_kind="feed_profile_version",
+            external_identity=f"{profile.feed_profile_id}:{version.version_number}",
+            expected_scope=_scope(profile, version),
+            approval_ref=version.approval_ref,
+        )
+    except FeedProfileContractError as exc:
+        raise FeedProfileRepositoryError(exc.code) from None
+
+    return ResolvedFeedProfile(
+        feed_profile_id=profile.feed_profile_id,
+        feed_profile_version_id=version.feed_profile_version_id,
+        domain=profile.domain,
+        profile_key=profile.profile_key,
+        version_number=version.version_number,
+        config_sha256=version.config_sha256,
+        approval_ref=approval.approval_ref,
+        config=config,
+    )
