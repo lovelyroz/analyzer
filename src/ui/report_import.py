@@ -8,6 +8,8 @@ remain separate explicit steps before persistence can be enabled.
 from __future__ import annotations
 
 from pathlib import Path
+from datetime import datetime
+import json
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable
@@ -23,6 +25,11 @@ from src.companies.service import (
     require_company_report_readiness,
 )
 from src.core.database import SessionLocal
+from src.core.jalali import validate_jalali_date
+from src.ingestion.canonical_admission import RevisionContext
+from src.ingestion.canonical_writer import ReportWriteMetadata
+from src.ingestion.excel.canonical_input import DurationBasis, JalaliPeriod, TemporalType
+from src.ingestion.common.sha256 import is_sha256
 from src.ingestion.excel.deterministic_matcher import match_template
 from src.ingestion.excel.reader import (
     ExcelSourceContractError,
@@ -32,6 +39,7 @@ from src.ingestion.excel.reader import (
 from src.ingestion.excel.report_types import MONTHLY_ACTIVITY, PERIODIC_FINANCIAL
 from src.ingestion.excel.template_catalog import TemplateResolutionError
 from src.ingestion.excel.template_repository import TemplateCatalogRepository
+from src.models.canonical import CanonicalApproval
 from src.models.entity import Company, Industry
 
 
@@ -39,6 +47,103 @@ REPORT_TYPES = {
     "گزارش فعالیت ماهانه": MONTHLY_ACTIVITY,
     "گزارش مالی دوره‌ای": PERIODIC_FINANCIAL,
 }
+
+class ReportDraftValidationError(ValueError):
+    """Stable, user-safe validation failure for the non-persisting report draft."""
+
+    def __init__(self, code: str) -> None:
+        self.code = code
+        super().__init__(code)
+
+
+def _required_text(values: dict[str, str], key: str) -> str:
+    value = values.get(key, "")
+    if not isinstance(value, str) or not value.strip():
+        raise ReportDraftValidationError(f"{key.upper()}_MISSING")
+    return value.strip()
+
+
+def _jalali_input(value: str, label: str) -> tuple[int, int, int]:
+    try:
+        parts = tuple(int(part) for part in value.strip().replace("-", "/").split("/"))
+        return validate_jalali_date(parts, label=label)
+    except (TypeError, ValueError) as exc:
+        raise ReportDraftValidationError("JALALI_DATE_INVALID") from exc
+
+
+def build_report_import_draft(
+    *, company_id: str, report_type_id: str, source_sha256: str,
+    values: dict[str, str],
+) -> tuple[RevisionContext, ReportWriteMetadata, JalaliPeriod]:
+    """Validate explicit report identity, version metadata and period; never persist."""
+    if report_type_id not in {MONTHLY_ACTIVITY, PERIODIC_FINANCIAL}:
+        raise ReportDraftValidationError("REPORT_TYPE_INVALID")
+    if not is_sha256(source_sha256):
+        raise ReportDraftValidationError("SOURCE_FINGERPRINT_INVALID")
+    report_id = _required_text(values, "report_id")
+    report_version_id = _required_text(values, "report_version_id")
+    source_identity = _required_text(values, "source_identity")
+    revision_identity = _required_text(values, "revision_identity")
+    extraction_standard_id = _required_text(values, "extraction_standard_id")
+    extraction_standard_approval_ref = _required_text(values, "extraction_standard_approval_ref")
+    title = _required_text(values, "title")
+    scenario = _required_text(values, "scenario")
+    scenario_approval_ref = _required_text(values, "scenario_approval_ref")
+    try:
+        version_number = int(_required_text(values, "version_number"))
+    except ValueError as exc:
+        raise ReportDraftValidationError("VERSION_NUMBER_INVALID") from exc
+    if version_number < 1:
+        raise ReportDraftValidationError("VERSION_NUMBER_INVALID")
+    try:
+        publication_datetime = datetime.fromisoformat(_required_text(values, "publication_datetime"))
+    except ValueError as exc:
+        raise ReportDraftValidationError("PUBLICATION_DATETIME_INVALID") from exc
+    if publication_datetime.tzinfo is None or publication_datetime.utcoffset() is None:
+        raise ReportDraftValidationError("PUBLICATION_TIMEZONE_REQUIRED")
+    flags = {}
+    for key in ("is_audited", "is_restated"):
+        raw = values.get(key)
+        if raw not in {"بله", "خیر"}:
+            raise ReportDraftValidationError(f"{key.upper()}_INVALID")
+        flags[key] = raw == "بله"
+    temporal_raw = _required_text(values, "temporal_type")
+    try:
+        temporal = TemporalType(temporal_raw)
+    except ValueError as exc:
+        raise ReportDraftValidationError("TEMPORAL_TYPE_INVALID") from exc
+    start = _jalali_input(_required_text(values, "period_start"), "period_start")
+    end = _jalali_input(_required_text(values, "period_end"), "period_end")
+    basis_raw = values.get("duration_basis", "")
+    if temporal is TemporalType.INSTANT:
+        if start != end or basis_raw:
+            raise ReportDraftValidationError("INSTANT_PERIOD_INVALID")
+        basis = None
+    else:
+        if start >= end:
+            raise ReportDraftValidationError("DURATION_PERIOD_INVALID")
+        try:
+            basis = DurationBasis(basis_raw)
+        except ValueError as exc:
+            raise ReportDraftValidationError("DURATION_BASIS_REQUIRED") from exc
+        if report_type_id == PERIODIC_FINANCIAL and basis is not DurationBasis.YTD:
+            raise ReportDraftValidationError("BANK_PERIODIC_DURATION_MUST_BE_YTD")
+    revision = RevisionContext(
+        report_id=report_id, report_version_id=report_version_id, company_id=company_id,
+        source_identity=source_identity, revision_identity=revision_identity,
+        source_artifact_sha256=source_sha256,
+        extraction_standard_id=extraction_standard_id,
+        extraction_standard_approval_ref=extraction_standard_approval_ref,
+    )
+    metadata = ReportWriteMetadata(
+        title=title, version_number=version_number,
+        publication_datetime=publication_datetime,
+        is_audited=flags["is_audited"], is_restated=flags["is_restated"],
+        scenario_approval_ref=scenario_approval_ref, scenario=scenario,
+    )
+    period = JalaliPeriod(temporal, start, end, basis)
+    return revision, metadata, period
+
 
 
 def _coordinate_in_range(coordinate: str, bounds: str) -> bool:
@@ -96,10 +201,17 @@ class ReportImportWindow:
         self.session_factory = session_factory
         self.window = tk.Toplevel(root)
         self.window.title("انتخاب و بررسی گزارش اکسل")
-        self.window.geometry("760x620")
-        self.window.minsize(650, 500)
+        self.window.geometry("900x980")
+        self.window.minsize(760, 700)
         self.company_rows: dict[str, Company] = {}
         self.file_path: str | None = None
+        self.source_sha256: str | None = None
+        self.match_status: str | None = None
+        self.selected_company_external_id: str | None = None
+        self.selected_report_type_id: str | None = None
+        self.scenario_options: dict[str, tuple[str, str]] = {}
+        self.extraction_standard_options: dict[str, tuple[str, str]] = {}
+        self.draft_vars: dict[str, tk.StringVar] = {}
         self.company_var = tk.StringVar(master=self.window)
         self.report_type_var = tk.StringVar(master=self.window)
         self.file_var = tk.StringVar(master=self.window)
@@ -147,12 +259,60 @@ class ReportImportWindow:
             frame,
             text=(
                 "این مرحله فقط فایل را می‌خواند و ساختار آن را با قالب تأییدشده مقایسه می‌کند؛ "
-                "هیچ داده مالی ثبت یا تغییر داده نمی‌شود. ورود نهایی پس از تکمیل نگاشت‌های "
-                "معنایی، تعیین دوره و نسخه گزارش و تأییدهای لازم فعال خواهد شد."
+                "هیچ داده مالی ثبت یا تغییر داده نمی‌شود."
             ),
-            wraplength=700,
+            wraplength=840,
             justify="right",
         ).grid(row=6, column=0, columnspan=3, sticky="ew", pady=(12, 0))
+
+        metadata = ttk.LabelFrame(frame, text="فراداده گزارش و دوره مالی — ورود صریح اپراتور", padding=10)
+        metadata.grid(row=7, column=0, columnspan=3, sticky="ew", pady=(12, 0))
+        metadata.columnconfigure(1, weight=1)
+        metadata.columnconfigure(3, weight=1)
+        fields = (
+            ("title", "عنوان گزارش", ""),
+            ("report_id", "شناسه پایدار گزارش", ""),
+            ("report_version_id", "شناسه پایدار نسخه", ""),
+            ("version_number", "شماره نسخه", "1"),
+            ("publication_datetime", "زمان انتشار (ISO با منطقه زمانی)", ""),
+            ("source_identity", "شناسه منبع", ""),
+            ("revision_identity", "شناسه بازنگری منبع", ""),
+            ("is_audited", "حسابرسی‌شده؟", "خیر"),
+            ("is_restated", "تجدیدنظرشده؟", "خیر"),
+            ("scenario", "سناریو مصوب", ""),
+            ("extraction_standard_id", "استاندارد استخراج", ""),
+            ("temporal_type", "نوع دوره", "DURATION"),
+            ("period_start", "شروع دوره شمسی (YYYY/MM/DD)", ""),
+            ("period_end", "پایان دوره شمسی (YYYY/MM/DD)", ""),
+            ("duration_basis", "مبنای دوره", "YTD"),
+        )
+        self.draft_widgets: dict[str, ttk.Widget] = {}
+        for index, (key, label, default) in enumerate(fields):
+            row, side = divmod(index, 2)
+            col = side * 2
+            ttk.Label(metadata, text=label).grid(row=row, column=col, sticky="w", padx=5, pady=4)
+            variable = tk.StringVar(master=self.window, value=default)
+            self.draft_vars[key] = variable
+            if key in {"is_audited", "is_restated"}:
+                widget = ttk.Combobox(metadata, textvariable=variable, state="readonly",
+                                      values=("خیر", "بله"), width=28)
+            elif key == "scenario":
+                widget = ttk.Combobox(metadata, textvariable=variable, state="readonly", width=28)
+            elif key == "extraction_standard_id":
+                widget = ttk.Combobox(metadata, textvariable=variable, state="readonly", width=28)
+            elif key == "temporal_type":
+                widget = ttk.Combobox(metadata, textvariable=variable, state="readonly",
+                                      values=("DURATION", "INSTANT"), width=28)
+            elif key == "duration_basis":
+                widget = ttk.Combobox(metadata, textvariable=variable, state="readonly",
+                                      values=("YTD", "STANDALONE", ""), width=28)
+            else:
+                widget = ttk.Entry(metadata, textvariable=variable, width=31)
+            widget.grid(row=row, column=col + 1, sticky="ew", padx=5, pady=4)
+            self.draft_widgets[key] = widget
+        ttk.Button(metadata, text="اعتبارسنجی فراداده و دوره", command=self._validate_draft).grid(
+            row=8, column=0, columnspan=4, sticky="e", padx=5, pady=(10, 4)
+        )
 
     def _set_result(self, value: str) -> None:
         self.result.configure(state="normal")
@@ -183,6 +343,26 @@ class ReportImportWindow:
                 choices[label] = row
             self.company_rows = choices
             self.company_box.configure(values=tuple(choices))
+            approvals = session.scalars(select(CanonicalApproval).where(
+                CanonicalApproval.is_active.is_(True)
+            ).order_by(CanonicalApproval.approval_kind, CanonicalApproval.external_identity)).all()
+            self.scenario_options = {}
+            self.extraction_standard_options = {}
+            for approval in approvals:
+                try:
+                    scope = json.loads(approval.scope_json or "{}")
+                except (TypeError, ValueError):
+                    continue
+                if approval.approval_kind == "scenario" and scope == {}:
+                    label = approval.external_identity
+                    self.scenario_options[label] = (approval.external_identity, approval.approval_ref)
+                elif (approval.approval_kind == "extraction_standard"
+                      and scope.get("industry_code") == "BANK"
+                      and scope.get("report_type_id") in {MONTHLY_ACTIVITY, PERIODIC_FINANCIAL}):
+                    label = f"{approval.external_identity} [{scope['report_type_id']}]"
+                    self.extraction_standard_options[label] = (approval.external_identity, approval.approval_ref)
+            self.draft_widgets["scenario"].configure(values=tuple(self.scenario_options))
+            self.draft_widgets["extraction_standard_id"].configure(values=tuple(self.extraction_standard_options))
             self.company_var.set("")
             if not choices:
                 self._set_result(
@@ -202,6 +382,10 @@ class ReportImportWindow:
         )
         if selected:
             self.file_path = selected
+            self.source_sha256 = None
+            self.match_status = None
+            self.selected_company_external_id = None
+            self.selected_report_type_id = None
             self.file_var.set(selected)
             self._set_result("فایل انتخاب شد. برای بررسی ساختار، «بررسی فایل و قالب» را بزنید.")
 
@@ -218,6 +402,10 @@ class ReportImportWindow:
             messagebox.showwarning("فایل گزارش", "ابتدا فایل XLSX را انتخاب کنید.", parent=self.window)
             return
 
+        self.source_sha256 = None
+        self.match_status = None
+        self.selected_company_external_id = None
+        self.selected_report_type_id = None
         session = self.session_factory()
         try:
             require_company_report_readiness(session, company.company_id)
@@ -239,6 +427,10 @@ class ReportImportWindow:
                 )
                 return
             match = match_template(template, observation)
+            self.source_sha256 = observation.source.sha256
+            self.match_status = match.status
+            self.selected_company_external_id = company.codal_symbol
+            self.selected_report_type_id = report_type_id
             lines = [
                 "خواندن فایل: موفق",
                 f"نام فایل: {observation.source.file_name or Path(self.file_path).name}",
@@ -274,6 +466,44 @@ class ReportImportWindow:
             self._set_result("بررسی قالب به علت خطای پایگاه داده انجام نشد.")
         finally:
             session.close()
+
+
+    def _validate_draft(self) -> None:
+        if (self.match_status != "MATCHED" or not self.source_sha256
+                or not self.selected_company_external_id or not self.selected_report_type_id):
+            self._set_result("ابتدا باید فایل با قالب فعال و تأییدشده تطبیق موفق داشته باشد.")
+            return
+        values = {key: variable.get() for key, variable in self.draft_vars.items()}
+        scenario = self.scenario_options.get(values.get("scenario", ""))
+        extraction = self.extraction_standard_options.get(values.get("extraction_standard_id", ""))
+        if scenario is None or extraction is None:
+            self._set_result("سناریو یا استاندارد استخراجِ دارای تأیید فعال برای این دامنه انتخاب نشده است.")
+            return
+        values["scenario"], values["scenario_approval_ref"] = scenario
+        values["extraction_standard_id"], values["extraction_standard_approval_ref"] = extraction
+        try:
+            revision, metadata, period = build_report_import_draft(
+                company_id=self.selected_company_external_id,
+                report_type_id=self.selected_report_type_id,
+                source_sha256=self.source_sha256,
+                values=values,
+            )
+        except ReportDraftValidationError as exc:
+            self._set_result(f"فراداده یا دوره ناقص/نامعتبر است. کد: {exc.code}")
+            return
+        self._set_result(
+            "فراداده و دوره مالی از نظر ساختاری معتبرند؛ هنوز هیچ داده‌ای ثبت نشده است.\n"
+            f"شناسه گزارش: {revision.report_id}\n"
+            f"شناسه نسخه: {revision.report_version_id}\n"
+            f"نسخه: {metadata.version_number}\n"
+            f"زمان انتشار: {metadata.publication_datetime.isoformat()}\n"
+            f"وضعیت: {'حسابرسی‌شده' if metadata.is_audited else 'حسابرسی‌نشده'} / "
+            f"{'تجدیدنظرشده' if metadata.is_restated else 'اولیه'}\n"
+            f"دوره شمسی: {period.start} تا {period.end} / {period.temporal_type.value}"
+            + (f" / {period.duration_basis.value}" if period.duration_basis else "")
+            + "\nگام‌های بعدی: نگاشت هر مختصات به شاخص و واحد/ارز/مقیاس و تأییدهای دقیق کاتالوگ؛ "
+              "سپس اجرای مسیر admission و کنترل تأییدها، بدون ثبت تا تأیید نهایی اپراتور."
+        )
 
     @staticmethod
     def _source_summary(file_name: str | None, byte_length: int, sha256: str) -> str:
