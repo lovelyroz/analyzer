@@ -184,3 +184,42 @@ def test_report_import_draft_rejects_invalid_jalali_calendar_date():
         )
 
     assert error.value.code == "JALALI_DATE_INVALID"
+
+
+def test_report_import_draft_rejects_uncontrolled_scenario_identity():
+    import pytest
+    from src.ui.report_import import ReportDraftValidationError, build_report_import_draft
+
+    values = _valid_report_draft_values()
+    values["scenario"] = "UNAPPROVED_SCENARIO"
+
+    with pytest.raises(ReportDraftValidationError) as error:
+        build_report_import_draft(
+            company_id="parsian",
+            report_type_id="PERIODIC_FINANCIAL",
+            source_sha256="a" * 64,
+            values=values,
+        )
+
+    assert error.value.code == "SCENARIO_INVALID"
+
+
+def test_report_import_draft_requires_single_date_and_no_basis_for_instant_period():
+    import pytest
+    from src.ui.report_import import ReportDraftValidationError, build_report_import_draft
+
+    values = _valid_report_draft_values()
+    values["temporal_type"] = "INSTANT"
+    values["period_start"] = "1404/03/31"
+    values["period_end"] = "1404/04/01"
+    values["duration_basis"] = ""
+
+    with pytest.raises(ReportDraftValidationError) as error:
+        build_report_import_draft(
+            company_id="parsian",
+            report_type_id="PERIODIC_FINANCIAL",
+            source_sha256="a" * 64,
+            values=values,
+        )
+
+    assert error.value.code == "INSTANT_PERIOD_INVALID"
