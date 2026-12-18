@@ -62,6 +62,7 @@ def _fx_profile(session, rate_type):
         session, feed_profile_version_id=version.feed_profile_version_id,
         approval_ref="fx-approved-" + rate_type.lower(), approved_by="approver",
     )
+    session.commit()
     return profile, version
 
 
