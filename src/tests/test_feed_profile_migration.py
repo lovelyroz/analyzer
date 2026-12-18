@@ -1,6 +1,7 @@
 from sqlalchemy import create_engine, inspect, text
 from sqlalchemy.orm import sessionmaker
 
+from src.authentication import authenticate, create_initial_admin
 from src.core.database import Base
 from src.ingestion.approval_catalog import canonical_scope_json
 from src.ingestion.feed_profile_repository import approve_version, create_draft_version, create_profile
@@ -52,9 +53,18 @@ def test_migration_guards_profile_approval_and_revoked_run_binding():
             )
             session.add(company)
             session.flush()
+            create_initial_admin(
+                session, username="migration.admin", display_name="Migration Admin",
+                password="migration-admin-long-password",
+            )
+            session.commit()
+            principal = authenticate(
+                session, username="migration.admin",
+                password="migration-admin-long-password",
+            )
             profile = create_profile(
                 session, domain="MARKET", profile_key="market.saman",
-                created_by="operator", company_id=company.company_id,
+                actor=principal, company_id=company.company_id,
             )
             version = create_draft_version(
                 session, feed_profile_id=profile.feed_profile_id,
@@ -70,7 +80,7 @@ def test_migration_guards_profile_approval_and_revoked_run_binding():
                     ],
                     "ignored_columns": ["Final", "Market"],
                 },
-                created_by="operator",
+                actor=principal,
             )
             scope = {
                 "config_sha256": version.config_sha256,
@@ -89,7 +99,7 @@ def test_migration_guards_profile_approval_and_revoked_run_binding():
             session.flush()
             approve_version(
                 session, feed_profile_version_id=version.feed_profile_version_id,
-                approval_ref=approval.approval_ref, approved_by="approver",
+                approval_ref=approval.approval_ref, actor=principal,
             )
             run = IngestionRun(
                 source="OHLC", status="STARTED",
