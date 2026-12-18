@@ -209,7 +209,11 @@ def register_company(
         software_use_start_jalali_day=software_start[2],
     ))
     session.flush()
-    from src.ingestion.share_history import record_share_observation, ShareObservationError
+    from src.ingestion.share_history import (
+        MAX_SHARES, record_share_observation, ShareObservationError,
+    )
+    if initial_shares_outstanding > MAX_SHARES:
+        raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_COUNT_INVALID")
     try:
         record_share_observation(
             session,
