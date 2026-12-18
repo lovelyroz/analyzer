@@ -42,7 +42,7 @@ class AuthenticatedPrincipal:
 
     def has_permission(self, permission: str) -> bool:
         permissions = {
-            "ADMIN": {"market.correction", "users.manage", "company.manage", "feed_profile.approve"},
+            "ADMIN": {"market.correction", "users.manage", "company.manage", "feed_profile.approve", "feed_profile.manage"},
             "MARKET_APPROVER": {"market.correction", "feed_profile.approve"},
             "VIEWER": set(),
         }
