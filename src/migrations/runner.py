@@ -11,6 +11,7 @@ from src.core.database import Base
 
 # Import all models before metadata-based bootstrap or table creation.
 from src.models.audit import IngestionRun  # noqa: F401
+from src.models.application_user import ApplicationUser  # noqa: F401
 from src.models import feed_profile as _feed_profile  # noqa: F401
 from src.models.entity import Company, Industry  # noqa: F401
 from src.models.fx import FXConversionRule, FXRate  # noqa: F401
@@ -96,7 +97,7 @@ def _apply_baseline(engine: Engine) -> None:
         "industry_catalog_seed_history",
         "feed_profiles", "feed_profile_versions",
         "feed_profile_market_config", "feed_profile_fx_config",
-        "market_daily_corrections",
+        "market_daily_corrections", "application_users",
     }
     Base.metadata.create_all(
         bind=engine,
@@ -3031,6 +3032,33 @@ def _apply_industry_catalog_seed_history_connection(connection: Connection) -> N
 
 
 
+def _apply_application_authentication_connection(connection: Connection) -> None:
+    """Create local desktop user accounts and authentication lockout state."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("APPLICATION_AUTH_UNSUPPORTED_DIALECT")
+    Base.metadata.create_all(bind=connection, tables=[
+        Base.metadata.tables["application_users"],
+    ])
+    columns = {column["name"] for column in inspect(connection).get_columns("application_users")}
+    required = {
+        "user_id", "username", "display_name", "password_salt", "password_hash",
+        "role", "is_active", "failed_login_attempts", "locked_until",
+        "created_at", "updated_at", "last_login_at",
+    }
+    if not required.issubset(columns):
+        raise RuntimeError("APPLICATION_AUTH_SCHEMA_MISMATCH")
+    connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_application_user_identity_immutable "
+        "BEFORE UPDATE OF username, display_name, password_salt, created_at ON application_users "
+        "BEGIN SELECT RAISE(ABORT,'APPLICATION_USER_IDENTITY_IMMUTABLE'); END"
+    )
+    connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_application_user_no_delete "
+        "BEFORE DELETE ON application_users "
+        "BEGIN SELECT RAISE(ABORT,'APPLICATION_USER_DELETE_FORBIDDEN'); END"
+    )
+
+
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
@@ -3059,6 +3087,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(23, "versioned_feed_profile_catalog", apply_connection=_apply_feed_profile_catalog_connection),
         Migration(24, "market_csv_source_columns", apply_connection=_apply_market_csv_source_columns_connection),
         Migration(25, "market_daily_correction_workflow", apply_connection=_apply_market_correction_workflow_connection),
+        Migration(26, "application_user_authentication", apply_connection=_apply_application_authentication_connection),
     )
 
 
@@ -3082,6 +3111,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(24, "versioned_feed_profile_catalog_after_legacy_v9", apply_connection=_apply_feed_profile_catalog_connection),
         Migration(25, "market_csv_source_columns_after_legacy_v9", apply_connection=_apply_market_csv_source_columns_connection),
         Migration(26, "market_daily_correction_workflow_after_legacy_v9", apply_connection=_apply_market_correction_workflow_connection),
+        Migration(27, "application_user_authentication_after_legacy_v9", apply_connection=_apply_application_authentication_connection),
     )
 
 
