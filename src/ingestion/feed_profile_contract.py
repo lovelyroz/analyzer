@@ -107,9 +107,11 @@ def validate_market_config(config: Mapping[str, Any]) -> dict[str, Any]:
     )
     if config.get("calendar") != "JALALI":
         raise FeedProfileContractError("MARKET_PROFILE_CALENDAR_UNSUPPORTED")
-    if tuple(config.get("input_columns", ())) != MARKET_CSV_COLUMNS:
+    input_columns = config.get("input_columns")
+    ignored_columns = config.get("ignored_columns")
+    if not isinstance(input_columns, (list, tuple)) or tuple(input_columns) != MARKET_CSV_COLUMNS:
         raise FeedProfileContractError("MARKET_PROFILE_INPUT_COLUMNS_MISMATCH")
-    if tuple(config.get("ignored_columns", ())) != MARKET_IGNORED_COLUMNS:
+    if not isinstance(ignored_columns, (list, tuple)) or tuple(ignored_columns) != MARKET_IGNORED_COLUMNS:
         raise FeedProfileContractError("MARKET_PROFILE_IGNORED_COLUMNS_MISMATCH")
     # Return a fresh normalized structure; caller-owned mutable objects are not retained.
     return {
@@ -132,7 +134,7 @@ def validate_fx_config(config: Mapping[str, Any]) -> dict[str, Any]:
         config.get("source_identity"), "FX_PROFILE_SOURCE_IDENTITY_INVALID", maximum=120
     )
     rate_type = config.get("rate_type")
-    if rate_type not in V1_FX_RATE_TYPES:
+    if not isinstance(rate_type, str) or rate_type not in V1_FX_RATE_TYPES:
         raise FeedProfileContractError("FX_PROFILE_RATE_TYPE_UNSUPPORTED")
     if config.get("currency_from") != V1_FX_CURRENCY_FROM or config.get("currency_to") != V1_FX_CURRENCY_TO:
         raise FeedProfileContractError("FX_PROFILE_CURRENCY_PAIR_UNSUPPORTED")
@@ -146,7 +148,10 @@ def validate_fx_config(config: Mapping[str, Any]) -> dict[str, Any]:
         if rate_type == "FREE_MARKET"
         else ("RIAL", "RIAL", 1)
     )
-    actual = (config.get("input_unit"), config.get("canonical_unit"), config.get("multiplier"))
+    multiplier = config.get("multiplier")
+    if type(multiplier) is not int:
+        raise FeedProfileContractError("FX_PROFILE_UNIT_CONVERSION_MISMATCH")
+    actual = (config.get("input_unit"), config.get("canonical_unit"), multiplier)
     if actual != expected:
         raise FeedProfileContractError("FX_PROFILE_UNIT_CONVERSION_MISMATCH")
     return {
