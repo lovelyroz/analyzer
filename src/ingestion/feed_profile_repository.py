@@ -225,6 +225,8 @@ def approve_version(
         stored_config = json.loads(subtype.config_json)
         normalized = _validated_config(profile.domain, stored_config)
         _assert_typed_config(profile.domain, subtype, normalized)
+        if profile.domain == "MARKET" and normalized["company_id"] != profile.company_id:
+            raise FeedProfileRepositoryError("FEED_PROFILE_COMPANY_SCOPE_MISMATCH")
         validate_config_digest(normalized, version.config_sha256)
         if canonical_config_json(normalized) != subtype.config_json:
             raise FeedProfileRepositoryError("FEED_PROFILE_CONFIG_NOT_CANONICAL")
