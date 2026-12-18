@@ -12,6 +12,8 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable
 
+from openpyxl.utils.cell import coordinate_to_tuple, range_boundaries
+
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
@@ -37,6 +39,41 @@ REPORT_TYPES = {
     "گزارش فعالیت ماهانه": MONTHLY_ACTIVITY,
     "گزارش مالی دوره‌ای": PERIODIC_FINANCIAL,
 }
+
+
+def _coordinate_in_range(coordinate: str, bounds: str) -> bool:
+    row, column = coordinate_to_tuple(coordinate)
+    left, top, right, bottom = range_boundaries(bounds)
+    return left <= column <= right and top <= row <= bottom
+
+
+def build_owned_cell_preview(observation: object, match: object) -> tuple[tuple[str, str, str, str], ...]:
+    """Return exact template-owned literal cells; never infer metric semantics."""
+    if getattr(match, "status", None) != "MATCHED":
+        return ()
+    worksheet_ordinal = match.worksheet_ordinal
+    rows = []
+    for cell in observation.cells:
+        if cell.cell_ref.worksheet_ordinal != worksheet_ordinal:
+            continue
+        owners = tuple(
+            owner for owner, bounds in match.owned_coordinate_map
+            if _coordinate_in_range(cell.cell_ref.coordinate, bounds)
+        )
+        if len(owners) != 1:
+            continue
+        if cell.value_kind.value == "PRESENT_TEXT":
+            literal = cell.text_value or ""
+        elif cell.value_kind.value == "PRESENT_NUMBER":
+            literal = cell.numeric_lexical
+            if literal is None:
+                literal = str(cell.numeric_value) if type(cell.numeric_value) is int else "[عدد با دقت لفظی ناموجود]"
+        elif cell.value_kind.value == "BLANK":
+            literal = "[خالی]"
+        else:
+            literal = "[مقدار غیرمجاز]"
+        rows.append((cell.cell_ref.coordinate, owners[0], cell.value_kind.value, literal))
+    return tuple(sorted(rows, key=lambda item: (coordinate_to_tuple(item[0]), item[0])))
 
 
 def register_report_import_menu_action(menu: tk.Menu, root: tk.Misc) -> None:
@@ -215,6 +252,13 @@ class ReportImportWindow:
             if match.status == "MATCHED":
                 lines.append("نتیجه: ساختار فایل با قالب تأییدشده منطبق است.")
                 lines.append("این نتیجه به‌تنهایی به معنی تأیید محتوای مالی یا مجوز ثبت نیست.")
+                owned_cells = build_owned_cell_preview(observation, match)
+                lines.append(f"تعداد سلول‌های دارای مالکیت استخراج تأییدشده: {len(owned_cells)}")
+                lines.append("")
+                lines.append("پیش‌نمایش سلول‌های تحت پوشش قالب (مختصات | بخش | نوع | مقدار لفظی):")
+                lines.extend(" | ".join(item) for item in owned_cells)
+                if not owned_cells:
+                    lines.append("هیچ سلول مشاهده‌شده‌ای در محدوده‌های استخراج قالب پیدا نشد.")
             else:
                 codes = [item.code for item in match.diagnostics]
                 lines.append("نتیجه: فایل برای ورود گزارش پذیرفته نشد.")
