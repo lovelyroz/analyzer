@@ -12,7 +12,7 @@ from typing import Any
 from sqlalchemy.orm import Session
 
 from src.ingestion.approval_catalog import ApprovalResolutionError, resolve_approval
-from src.ingestion.common.sha256 import normalize_sha256
+from src.ingestion.common.sha256 import is_sha256, normalize_sha256
 from src.ingestion.excel.canonical_input import (
     ApprovedSelection,
     CanonicalInputSpec,
@@ -81,7 +81,7 @@ def build_catalog_backed_specs(
         raise CatalogMappingError("REPORT_TYPE_UNSUPPORTED")
     if industry_code != "BANK":
         raise CatalogMappingError("INDUSTRY_OUT_OF_SCOPE")
-    if not isinstance(template_sha256, str) or len(template_sha256) != 64:
+    if not is_sha256(template_sha256):
         raise CatalogMappingError("TEMPLATE_HASH_INVALID")
     if not isinstance(period, JalaliPeriod) or period.temporal_type is None:
         raise CatalogMappingError("PERIOD_MISSING")
