@@ -90,6 +90,24 @@ def test_company_industry_inspector_emits_aggregate_counts_and_catalog_drift():
         connection.close()
 
 
+
+def test_company_industry_inspector_flags_approved_code_name_drift():
+    connection = _database()
+    try:
+        connection.execute(
+            "UPDATE industries SET industry_name = 'Changed name' "
+            "WHERE industry_code = 'BANK'"
+        )
+        result = _collect_company_industry_evidence(connection, CATALOG)
+        bank = next(
+            item for item in result["industry_catalog"]["approved_v1"]
+            if item["industry_code"] == "BANK"
+        )
+        assert bank["observed_row_count"] == 1
+        assert bank["observed_name_matches_approved"] is False
+    finally:
+        connection.close()
+
 def test_company_industry_inspector_reports_absent_optional_columns():
     connection = sqlite3.connect(":memory:")
     connection.row_factory = sqlite3.Row
