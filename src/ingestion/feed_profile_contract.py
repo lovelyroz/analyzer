@@ -102,12 +102,12 @@ def validate_market_config(config: Mapping[str, Any]) -> dict[str, Any]:
     company_id = config.get("company_id")
     if type(company_id) is not int or company_id <= 0:
         raise FeedProfileContractError("MARKET_PROFILE_COMPANY_INVALID")
-    ticker = _require_text(config.get("ticker"), "MARKET_PROFILE_TICKER_INVALID", maximum=100)
+    ticker = _require_text(config.get("ticker"), "MARKET_PROFILE_TICKER_INVALID", maximum=50)
     market_identity = _require_text(
         config.get("market_identity"), "MARKET_PROFILE_MARKET_IDENTITY_INVALID", maximum=80
     )
     source_identity = _require_text(
-        config.get("source_identity"), "MARKET_PROFILE_SOURCE_IDENTITY_INVALID", maximum=120
+        config.get("source_identity"), "MARKET_PROFILE_SOURCE_IDENTITY_INVALID", maximum=100
     )
     if config.get("calendar") != "JALALI":
         raise FeedProfileContractError("MARKET_PROFILE_CALENDAR_UNSUPPORTED")
@@ -135,7 +135,7 @@ def validate_fx_config(config: Mapping[str, Any]) -> dict[str, Any]:
         raise FeedProfileContractError("FX_PROFILE_CONFIG_KEYS_INVALID")
     _reject_non_json_numbers(config)
     source_identity = _require_text(
-        config.get("source_identity"), "FX_PROFILE_SOURCE_IDENTITY_INVALID", maximum=120
+        config.get("source_identity"), "FX_PROFILE_SOURCE_IDENTITY_INVALID", maximum=100
     )
     rate_type = config.get("rate_type")
     if not isinstance(rate_type, str) or rate_type not in V1_FX_RATE_TYPES:
