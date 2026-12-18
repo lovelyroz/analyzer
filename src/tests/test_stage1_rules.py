@@ -26,6 +26,9 @@ from src.models.normalized import (
 from src.models.period import FinancialPeriod
 from src.models.report import Report, ReportVersion
 from src.models.share_action import CorporateAction, ShareCountHistory
+from src.models.canonical import (
+    CanonicalApproval, CanonicalCompanyFiscalCalendar, CanonicalIdentityBinding,
+)
 from src.models.canonical_share import CanonicalShareObservation, CompanySoftwareLifecycle
 from src.migrations.runner import MigrationRunner
 
@@ -65,6 +68,29 @@ def seed_company(session):
     )
     session.add(company)
     session.flush()
+    company_approval = CanonicalApproval(
+        approval_ref="test-company-approval", approval_kind="company",
+        external_identity="TEST", scope_json='{"industry_code":"BANK"}',
+        is_active=True,
+    )
+    fiscal_approval = CanonicalApproval(
+        approval_ref="test-fiscal-approval", approval_kind="fiscal_year_start_month",
+        external_identity="TEST:1", scope_json='{"company_id":"TEST","industry_code":"BANK"}',
+        is_active=True,
+    )
+    session.add_all([company_approval, fiscal_approval])
+    session.flush()
+    session.add_all([
+        CanonicalIdentityBinding(
+            identity_kind="company", external_identity="TEST",
+            internal_id=company.company_id, approval_ref="test-company-approval",
+            is_active=True,
+        ),
+        CanonicalCompanyFiscalCalendar(
+            company_id=company.company_id, fiscal_year_start_month=1,
+            source_identity="TEST", approval_ref="test-fiscal-approval",
+        ),
+    ])
     session.add(CompanySoftwareLifecycle(
         company_id=company.company_id,
         software_use_start_jalali_year=1403,
