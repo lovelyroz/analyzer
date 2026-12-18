@@ -544,3 +544,14 @@ The owner has settled the onboarding prerequisite: each company must complete a 
 Until this setup is complete and validated, all report upload/import/ingestion and ReportVersion creation must be rejected at service/writer boundaries, not merely hidden in the UI. Existing companies are subject to the same eligibility gate before new report intake. This requirement addresses new intake eligibility; it does not authorize legacy share-data deletion, archival, backfill or a blanket rewrite of historical forecasts. Legacy data retention and external-consumer disposition remain separate.
 
 Current implementation gap is confirmed in src/forecast/service.py and the company onboarding source: manual canonical share observations are separate from Company registration, and registration does not create the initial share observation. The report-intake boundary inventory and implementation plan remain to be completed.
+
+## Report intake eligibility — persistence-boundary audit (2026-12-18)
+
+Two in-repository report persistence boundaries were inspected:
+
+- Legacy CODAL: src/ingestion/codal/ingestion.py delegates to src/ingestion/service.py::ingest_codal_report. The service validates that the FinancialPeriod belongs to the supplied company, then writes Report, ReportVersion and RawFinancialFact. It currently has no prerequisite check for a canonical initial share observation or CompanySoftwareLifecycle.
+- Canonical Excel: src/ingestion/canonical_writer.py::write_canonical_plan persists through _write_in_transaction. resolve_plan_approvals verifies the active company binding, Company/Industry, approvals and fiscal calendar, but currently does not require the first CanonicalShareObservation or CompanySoftwareLifecycle.
+
+Therefore both legacy CODAL and canonical Excel writer paths currently lack the owner-approved pre-registration gate. The guard must live inside each transactional persistence boundary (preferably through one shared readiness service); UI-only or adapter-only checks are insufficient. The canonical writer must recheck inside its transaction, and the CODAL service must reject before creating Report/ReportVersion rows. The pre-registration completion transaction must create the initial share observation and lifecycle coherently with Company identity/fiscal setup.
+
+This is a bounded in-repository source audit, not proof about external/deployed callers. No code, tests, migration, database or data was changed.
