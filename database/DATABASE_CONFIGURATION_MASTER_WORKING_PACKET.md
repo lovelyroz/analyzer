@@ -8430,3 +8430,12 @@ The current temp.md comparator run (5 passed in 2.72s) does not execute either d
 ### §9.299 — Owner verification of P-A01 / P-A06 regression modules — 2026-12-18
 
 Owner-reported local checkout: `fdf9026fd677c93eed66ef213e7b148a013d0b05`. Command: `python -m pytest -q src/tests/test_migration_2_foreign_key_retrofit.py src/tests/test_schema_integrity_parity.py`. Result: **57 passed in 9.35s**. This closes the focused owner-run execution gate for P-A01/P-A06 source regression coverage. It does not establish deployed/live database state or resolve remaining Task001 policy, legacy Share, Feed Profile/source revision, external caller/live-connection, and acceptance-reconciliation items. Task001 remains PARTIAL; W2 remains OPEN.
+
+
+### §9.300 — Feed Profile V1 does not close Market/FX artifact provenance — 2026-12-18
+
+Current source has a versioned, approval-gated Feed Profile catalog. MARKET V1 validates the exact CSV column contract and binds company/ticker/market/source identity; FX V1 validates USD/IRR SELL, rate type and unit conversion. Profile-ingestion paths resolve an exact approved version and link its ID to IngestionRun. Focused tests use synthetic temporary files and establish configuration enforcement, not authenticity of the owner's real artifacts.
+
+The configuration digest is over profile JSON, not the acquired CSV/XLSX. IngestionRun, MarketDaily and FXRate do not currently persist artifact SHA-256/acquisition-manifest reference, publisher record/revision ID, source publication/availability timestamps or transformation lineage. The source dossier's local Market CSV and FX workbook hashes are observed, but publisher identity, revision/time and acquisition transformation remain UNKNOWN/BLOCKED. The FX workbook is owner-designated EXCHANGE_CENTER without verified official export linkage; no representative FREE_MARKET artifact is established.
+
+G-06 is therefore an artifact-provenance/temporal-lineage evidence gap, not an absent versioned configuration catalog. Owner must supply non-secret acquisition script/configuration and invocation or manifest linking artifact hash to endpoint/parameters, publisher record/archive and available publication/availability/revision metadata, and either a representative FREE_MARKET artifact or an explicit out-of-scope decision. Any immutable acquisition-manifest schema is a future architecture decision; no code/schema change or ingestion authorization is implied. G-06 remains OPEN; Task001 PARTIAL; W2 OPEN.
