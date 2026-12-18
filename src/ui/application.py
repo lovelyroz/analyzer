@@ -58,7 +58,7 @@ class AnalyzerApplication:
         session = SessionLocal()
         try:
             validate_principal(session, self.principal)
-        except PermissionError:
+        except Exception:
             messagebox.showwarning("پایان نشست", "نشست شما منقضی یا غیرفعال شده است.", parent=self.root)
             self.root.destroy()
             return
