@@ -525,3 +525,28 @@ Result: **5 passed in 2.72s**. Both current disposable lineage summaries report 
 Each lineage emitted a separate trigger/view policy inventory containing **121 triggers and zero views**. The two inventories are exactly equal by normalized record, including names, target tables and SQL definitions. This is a separate policy inventory and is not conflated with the ORM-declaration difference list.
 
 This owner result closes the focused current-endpoint comparator execution gate for clean v26 / historical-v9 v27. It does not by itself close all of G-07 or Task 001: outstanding policy dispositions (including P-A01/P-A06), legacy share-data decision, external/deployed caller and live-connection scope, Feed Profile/source revision evidence, and authoritative Task Outcome/AC reconciliation remain open. The local tested Git SHA was not included in `temp.md`; no commit-level attribution is inferred. This is owner-run disposable-fixture evidence, not an operational database migration or live-database inspection.
+
+
+## P-A01 / P-A06 — current implementation and test-coverage reconciliation (2026-12-18)
+
+A static review of current src/migrations/runner.py, src/tests/test_migration_2_foreign_key_retrofit.py, and src/tests/test_schema_integrity_parity.py narrows the remaining status of the two historical high-priority findings.
+
+### P-A01 — Migration-2 foreign-key retrofit
+
+- The original Migration 2 gap is addressed by the forward-only SQLite retrofit registered as clean migration v20 and historical-v9 continuation v21.
+- The current dedicated test module constructs pre-retrofit tables with the three FK columns present but without FK declarations; it verifies the three FK definitions, ON DELETE SET NULL for financial_metrics.parent_metric_id, NO ACTION for the two normalized-fact references, row/index/trigger/view/sequence preservation, orphan rejection before rebuild, and rollback of schema plus migration ledger on interruption.
+- The same module verifies the clean lineage reaches v26 and historical-v9 reaches v27, with the retrofit entries in their expected ledger positions.
+
+**Boundary:** this is strong disposable-fixture implementation and source-test coverage. The latest temp.md does not contain an owner-run result for test_migration_2_foreign_key_retrofit.py; no runtime pass is claimed from the comparator's 5-pass output. A focused owner result for the dedicated retrofit module remains outstanding unless a separately supplied run artifact is added.
+
+### P-A06 — nullable CHECK / UNKNOWN cases
+
+- The nullable-integrity guard is registered as clean migration v19 and historical-v9 continuation v20.
+- Current tests exercise six exact cases (INSTANT months length, DURATION basis, ZERO_FALLBACK value, INDUSTRY code, APPROVED actor, RETIRED actor) with direct-SQL INSERT and UPDATE rejection. The tests assert the specific F02_*_REQUIRED trigger error, remove unrelated lifecycle guards in isolated fixtures where needed to attribute the rejection, and include valid control inserts.
+- The dedicated F-02 lineage fixture covers metadata-created, clean-v26 and historical-v9-v27 schemas. Migration preflight tests also verify existing violations and conflicting reserved trigger names fail without partial guard installation.
+
+**Boundary:** source-level coverage is present across all three schema paths. The latest temp.md contains only the focused ORM/DDL comparator command and does not provide an owner-run result for the full test_schema_integrity_parity.py module. Do not treat the comparator's 5-pass output as P-A06 runtime evidence.
+
+### Current disposition
+
+The earlier descriptions of P-A01/P-A06 as wholly unimplemented are stale: both have forward migration guards/retrofit code and dedicated regression coverage. Their implementation/source-coverage work is substantially addressed; the remaining evidence gate is owner-run execution of the dedicated test modules on the current checkout, with tested SHA recorded. Neither finding is closed solely by static inspection. Task 001 and W2 remain PARTIAL / OPEN.
