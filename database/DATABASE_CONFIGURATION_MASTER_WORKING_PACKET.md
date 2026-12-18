@@ -8568,3 +8568,13 @@ Files: `src/ui/report_import.py`, `src/tests/test_report_import_ui.py`.
 Commit: `9a8e859e06d390bd638fd7369cc8e08bc845c1a8`; test commit: `765201a567d29feff081a5c3bedaa4e77c553a25`.
 
 Tests were not run by the implementer. No schema migration, operational DB, or production data was touched. No formal Task status or progress percentage is changed.
+
+### §9.310 — Explicit report/version metadata and Jalali-period draft (2026-12-19)
+
+Extended the desktop report-import flow with a non-persisting metadata stage. After a successful approved-template match, the operator can explicitly enter the stable report and version identities, title, version number, publication timestamp with timezone, source/revision identities, audited/restated flags, temporal type and Jalali period endpoints. Scenario and extraction-standard choices are loaded from active CanonicalApproval rows; only the supported scenario identities and exact BANK/report-type extraction-standard scopes are exposed. Ambiguous duplicate approval rows are excluded from the selectable list. The report draft validator rejects missing identities, invalid version numbers, timezone-naive publication timestamps, invalid Jalali dates, invalid instant/duration ranges, and BANK PERIODIC_FINANCIAL duration periods that are not explicitly YTD.
+
+The draft constructs the existing RevisionContext, ReportWriteMetadata and JalaliPeriod DTOs but does not call adapt_excel_source, the approval gate, or the canonical writer. This is intentionally not an import-ready state: each owned coordinate still requires explicit approved metric, unit, currency, scale, period-mapping and any applicable label/header/dimension/fallback selections. Final approval validation and operator confirmation remain mandatory before the atomic writer can be connected. No schema migration, operational DB access, data mutation or assistant-side test execution occurred.
+
+Files: src/ui/report_import.py, src/tests/test_report_import_ui.py.
+Commits: 3842e604ac332c6f692e895cde478d4da4695721; 5e45ab4743df2ed4a68363a4c3c3530bf14541f7; 49717387663ba008f4cabb51ae0b9a327041dd4a.
+Owner verification remains pending. Task status and progress percentages are unchanged.
