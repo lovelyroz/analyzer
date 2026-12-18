@@ -8297,3 +8297,14 @@ The target logical schema and constraints are specified in DB_AUD_004, section �
 Migration is forward-only and must be represented in both migration lineages. Clean-v22 and historical-v9-v23 disposable rehearsals must establish safe SQLite FK/add-column or rebuild behavior, trigger/view compatibility, migration-prefix integrity and ORM/DDL parity before rollout. No historical run backfill or profile seeding is permitted.
 
 Open owner approvals: profile key/scope semantics, Market market_identity policy, exact JSON field/unit schemas and canonicalization, approval actor/authority, and source_identity representation. This is design only; no ORM/code/migration/DDL/database/test/data changes. G-06 and Tasks 009/025 remain PARTIAL.
+
+
+### §9.287 — Feed Profile scope and approval contract refinement — 2026-12-18
+
+Source review confirms that src/ingestion/approval_catalog.py already supplies canonical scope JSON and exact active approval resolution. Feed Profile versions should reuse it with approval_kind='feed_profile_version', stable external identity <profile_id>:<version_number>, and exact scope keys domain, feed_profile_id, version_number, config_sha256. The config digest excludes approval metadata and covers only normalized behavior-affecting configuration, avoiding circularity. Revoked approval blocks future use; historical ingestion bindings remain audit evidence.
+
+Recommended Market V1 scope is company_id + ticker + market_identity, but current MarketDaily uniqueness does not include market_identity. Therefore non-default/multiple markets must be rejected until the canonical fact key explicitly supports them. Market field contracts must distinguish parsed, required, persisted and ignored columns; current source implementation does not persist all optional OHLC fields.
+
+Recommended FX V1 scope is source_identity + rate_type + USD/IRR pair + SELL side, with only FREE_MARKET TOMAN×10 and EXCHANGE_CENTER RIAL×1. The generic six-type FX persistence contract remains unchanged.
+
+Conservative implementation defaults (still awaiting owner approval): default/single Market identity only; exact-scope CanonicalApproval reuse; derive initial Market field contract from actual current parser and persistence; immutable controlled source_identity string; opaque owner-assigned profile_key and no “latest version” selection. Owner must confirm market/source controlled vocabularies and authorized approver identity source. No ORM/code/migration/database/test/data changes; G-06 and Tasks 009/025 remain PARTIAL.
