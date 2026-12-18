@@ -143,7 +143,7 @@ def authenticate(session: Session, *, username: str, password: str) -> Authentic
 
 
 def _require_live_principal(
-    session: Session, principal: AuthenticatedPrincipal, *, permission: str
+    session: Session, principal: AuthenticatedPrincipal, *, permission: str | None
 ) -> ApplicationUser:
     if not isinstance(principal, AuthenticatedPrincipal):
         raise PermissionError("APPLICATION_PRINCIPAL_REQUIRED")
@@ -164,9 +164,13 @@ def _require_live_principal(
         raise PermissionError("APPLICATION_SESSION_INVALID_OR_EXPIRED")
     if user.username != principal.username or user.role != principal.role:
         raise PermissionError("APPLICATION_PRINCIPAL_STALE")
-    if not principal.has_permission(permission):
+    if permission is not None and not principal.has_permission(permission):
         raise PermissionError("APPLICATION_PERMISSION_DENIED")
     return user
+
+
+def validate_principal(session: Session, principal: AuthenticatedPrincipal) -> None:
+    _require_live_principal(session, principal, permission=None)
 
 
 class PrincipalMarketCorrectionAuthorizer:
