@@ -28,6 +28,9 @@ from src.core.jalali import validate_jalali_date
 from src.ingestion.approval_catalog import list_unambiguous_approvals
 from src.ingestion.canonical_admission import RevisionContext
 from src.ingestion.canonical_writer import ReportWriteMetadata
+from src.ingestion.excel.adapter import CANONICAL_PLAN_READY, adapt_excel_source
+from src.ingestion.excel.approval_gate import build_approval_gate
+from src.ingestion.excel.catalog_mapping import CatalogMappingError, build_catalog_backed_specs
 from src.ingestion.excel.canonical_input import DurationBasis, JalaliPeriod, TemporalType
 from src.ingestion.common.sha256 import is_sha256
 from src.ingestion.excel.deterministic_matcher import match_template
@@ -213,6 +216,11 @@ class ReportImportWindow:
         self.scenario_options: dict[str, tuple[str, str]] = {}
         self.extraction_standard_options: dict[str, tuple[str, str, str]] = {}
         self.draft_vars: dict[str, tk.StringVar] = {}
+        self.last_observation = None
+        self.last_match = None
+        self.last_template_record = None
+        self.last_company = None
+        self.owned_coordinates: tuple[str, ...] = ()
         self.company_var = tk.StringVar(master=self.window)
         self.report_type_var = tk.StringVar(master=self.window)
         self.file_var = tk.StringVar(master=self.window)
@@ -389,6 +397,11 @@ class ReportImportWindow:
         if selected:
             self.file_path = selected
             self.source_sha256 = None
+            self.last_observation = None
+            self.last_match = None
+            self.last_template_record = None
+            self.last_company = None
+            self.owned_coordinates = ()
             self.match_status = None
             self.selected_company_external_id = None
             self.selected_report_type_id = None
@@ -433,6 +446,11 @@ class ReportImportWindow:
                 )
                 return
             match = match_template(template, observation)
+            self.last_observation = observation
+            self.last_match = match
+            self.last_template_record = template_record
+            self.last_company = company
+            self.owned_coordinates = tuple(item[0] for item in build_owned_cell_preview(observation, match))
             self.source_sha256 = observation.source.sha256
             self.match_status = match.status
             self.selected_company_external_id = company.codal_symbol
@@ -508,18 +526,234 @@ class ReportImportWindow:
             self._set_result(f"فراداده یا دوره ناقص/نامعتبر است. کد: {exc.code}")
             return
         self._set_result(
-            "فراداده و دوره مالی از نظر ساختاری معتبرند؛ هنوز هیچ داده‌ای ثبت نشده است.\n"
-            f"شناسه گزارش: {revision.report_id}\n"
-            f"شناسه نسخه: {revision.report_version_id}\n"
-            f"نسخه: {metadata.version_number}\n"
-            f"زمان انتشار: {metadata.publication_datetime.isoformat()}\n"
-            f"وضعیت: {'حسابرسی‌شده' if metadata.is_audited else 'حسابرسی‌نشده'} / "
-            f"{'تجدیدنظرشده' if metadata.is_restated else 'اولیه'}\n"
+            "فراداده و دوره مالی معتبر است. مرحله بعد، نگاشت صریح هر سلول به کاتالوگ تأییدشده است.\n"
+            f"شناسه گزارش: {revision.report_id} | شناسه نسخه: {revision.report_version_id}\n"
             f"دوره شمسی: {period.start} تا {period.end} / {period.temporal_type.value}"
             + (f" / {period.duration_basis.value}" if period.duration_basis else "")
-            + "\nگام‌های بعدی: نگاشت هر مختصات به شاخص و واحد/ارز/مقیاس و تأییدهای دقیق کاتالوگ؛ "
-              "سپس اجرای مسیر admission و کنترل تأییدها، بدون ثبت تا تأیید نهایی اپراتور."
+            + f"\nتعداد مختصات نیازمند نگاشت: {len(self.owned_coordinates)}"
+            + "\nپنجره نگاشت کاتالوگی باز می‌شود؛ هیچ داده‌ای در این مرحله ثبت نخواهد شد."
         )
+        if self.last_observation is None or self.last_match is None or self.last_company is None:
+            self._set_result("پیش‌نمایش فایل در دسترس نیست؛ فایل را دوباره بررسی کنید.")
+            return
+        CatalogMappingWindow(
+            self.window,
+            session_factory=self.session_factory,
+            source_path=self.file_path,
+            company_id=self.selected_company_external_id,
+            report_type_id=self.selected_report_type_id,
+            revision=revision,
+            metadata=metadata,
+            period=period,
+            match=self.last_match,
+            company_name=self.last_company.company_name,
+            coordinates=self.owned_coordinates,
+        )
+
+class CatalogMappingWindow:
+    """Collect per-coordinate approved identities and run real admission without writing."""
+
+    def __init__(
+        self, parent: tk.Misc, *, session_factory: Callable[[], Session],
+        source_path: str, company_id: str, report_type_id: str,
+        revision: RevisionContext, metadata: ReportWriteMetadata,
+        period: JalaliPeriod, match: object, company_name: str,
+        coordinates: tuple[str, ...],
+    ) -> None:
+        self.session_factory = session_factory
+        self.source_path = source_path
+        self.company_id = company_id
+        self.report_type_id = report_type_id
+        self.revision = revision
+        self.metadata = metadata
+        self.period = period
+        self.match = match
+        self.coordinates = coordinates
+        self.window = tk.Toplevel(parent)
+        self.window.title("نگاشت معنایی سلول‌های گزارش")
+        self.window.geometry("1120x760")
+        self.window.minsize(850, 560)
+        self.rows: dict[str, dict[str, object]] = {}
+        self.metric_choices: tuple[str, ...] = ()
+        self._build(company_name)
+
+    def _build(self, company_name: str) -> None:
+        outer = ttk.Frame(self.window, padding=12)
+        outer.pack(fill="both", expand=True)
+        ttk.Label(
+            outer,
+            text=f"{company_name} | {self.report_type_id} | تعداد مختصات: {len(self.coordinates)}",
+        ).pack(anchor="e", pady=(0, 8))
+        canvas_frame = ttk.Frame(outer)
+        canvas_frame.pack(fill="both", expand=True)
+        canvas = tk.Canvas(canvas_frame, highlightthickness=0)
+        scrollbar = ttk.Scrollbar(canvas_frame, orient="vertical", command=canvas.yview)
+        canvas.configure(yscrollcommand=scrollbar.set)
+        scrollbar.pack(side="right", fill="y")
+        canvas.pack(side="left", fill="both", expand=True)
+        body = ttk.Frame(canvas)
+        body_window = canvas.create_window((0, 0), window=body, anchor="nw")
+        body.bind("<Configure>", lambda _event: canvas.configure(scrollregion=canvas.bbox("all")))
+        canvas.bind("<Configure>", lambda event: canvas.itemconfigure(body_window, width=event.width))
+        headers = ("مختصات", "شاخص مالی", "واحد", "ارز", "مقیاس", "نگاشت دوره", "برچسب (اختیاری)", "سربرگ (اختیاری)")
+        for col, header in enumerate(headers):
+            ttk.Label(body, text=header).grid(row=0, column=col, padx=3, pady=4, sticky="ew")
+        session = self.session_factory()
+        try:
+            metrics = list_unambiguous_approvals(
+                session, approval_kind="metric", expected_scope={"industry_code": "BANK"},
+            )
+            self.metric_choices = tuple(item.external_identity for item in metrics.choices)
+            for row_index, coordinate in enumerate(self.coordinates, start=1):
+                group = {"coordinate": coordinate}
+                ttk.Label(body, text=coordinate).grid(row=row_index, column=0, padx=3, pady=3)
+                for col, key in enumerate(("metric", "source_unit", "source_currency", "source_scale", "period_mapping", "source_label", "source_header"), start=1):
+                    variable = tk.StringVar(master=self.window)
+                    widget = ttk.Combobox(body, textvariable=variable, state="readonly", width=18)
+                    widget.grid(row=row_index, column=col, padx=3, pady=3, sticky="ew")
+                    group[key] = variable
+                    group[f"{key}_widget"] = widget
+                group["metric_widget"].configure(values=self.metric_choices)
+                group["source_label_widget"].configure(values=("",))
+                group["source_header_widget"].configure(values=("",))
+                group["metric_widget"].bind(
+                    "<<ComboboxSelected>>",
+                    lambda _event, coord=coordinate: self._refresh_metric_scope(session, coord),
+                )
+                self.rows[coordinate] = group
+            if not self.metric_choices:
+                ttk.Label(body, text="برای صنعت BANK هیچ شاخص مصوب یکتایی در کاتالوگ وجود ندارد.").grid(
+                    row=len(self.coordinates) + 1, column=0, columnspan=8, sticky="e", pady=8,
+                )
+        finally:
+            session.close()
+        actions = ttk.Frame(outer)
+        actions.pack(fill="x", pady=(10, 0))
+        ttk.Button(actions, text="اعتبارسنجی نگاشت‌ها و اجرای Admission (بدون ثبت)", command=self._validate).pack(side="right")
+        self.result = tk.Text(outer, height=8, wrap="word", state="disabled")
+        self.result.pack(fill="x", pady=(8, 0))
+
+    def _refresh_metric_scope(self, session: Session, coordinate: str) -> None:
+        row = self.rows[coordinate]
+        metric_id = row["metric"].get()
+        for key in ("source_unit", "source_currency", "source_scale"):
+            row[key].set("")
+            row[f"{key}_widget"].configure(values=())
+        if not metric_id:
+            return
+        scopes = {
+            "source_unit": "source_unit",
+            "source_currency": "source_currency",
+            "source_scale": "source_scale",
+        }
+        for field, kind in scopes.items():
+            choices = list_unambiguous_approvals(
+                session, approval_kind=kind, expected_scope={"metric_id": metric_id},
+            )
+            row[f"{field}_widget"].configure(values=tuple(item.external_identity for item in choices.choices))
+        period_scope = {
+            "report_type_id": self.report_type_id,
+            "temporal_type": self.period.temporal_type.value,
+            "duration_basis": (
+                self.period.duration_basis.value
+                if self.period.temporal_type is TemporalType.DURATION and self.period.duration_basis
+                else "INSTANT"
+            ),
+        }
+        period_choices = list_unambiguous_approvals(
+            session, approval_kind="period_mapping", expected_scope=period_scope,
+        )
+        row["period_mapping_widget"].configure(values=tuple(item.external_identity for item in period_choices.choices))
+        template_scope = {
+            "report_type_id": self.report_type_id,
+            "template_id": self.match.template_id,
+            "template_version": self.match.template_version,
+            "template_sha256": self.match.template_sha256.lower(),
+        }
+        for field, kind in (("source_label", "source_label"), ("source_header", "source_header")):
+            choices = list_unambiguous_approvals(
+                session, approval_kind=kind, expected_scope=template_scope,
+            )
+            row[f"{field}_widget"].configure(values=("",) + tuple(item.external_identity for item in choices.choices))
+
+    def _set_result(self, value: str) -> None:
+        self.result.configure(state="normal")
+        self.result.delete("1.0", "end")
+        self.result.insert("1.0", value)
+        self.result.configure(state="disabled")
+
+    def _validate(self) -> None:
+        selections = {}
+        for coordinate, row in self.rows.items():
+            values = {
+                key: row[key].get()
+                for key in ("metric", "source_unit", "source_currency", "source_scale", "period_mapping")
+            }
+            if any(not value for value in values.values()):
+                self._set_result(f"نگاشت مختصات {coordinate} ناقص است؛ همه فیلدهای الزامی باید انتخاب شوند.")
+                return
+            for optional in ("source_label", "source_header"):
+                value = row[optional].get()
+                if value:
+                    values[optional] = value
+            selections[coordinate] = values
+        session = self.session_factory()
+        try:
+            specs = build_catalog_backed_specs(
+                session,
+                company_id=self.company_id,
+                report_type_id=self.report_type_id,
+                report_version_id=self.revision.report_version_id,
+                industry_code="BANK",
+                template_id=self.match.template_id,
+                template_version=self.match.template_version,
+                template_sha256=self.match.template_sha256,
+                period=self.period,
+                selections_by_coordinate=selections,
+            )
+            repository = TemplateCatalogRepository(session)
+            gate = build_approval_gate(self.session_factory, self.metadata)
+            adapted = adapt_excel_source(
+                Path(self.source_path),
+                template_repository=repository,
+                template_session=session,
+                company_id=self.company_id,
+                report_type_id=self.report_type_id,
+                selections_by_coordinate=specs,
+                admit=True,
+                revision=self.revision,
+                approval_validator=gate,
+            )
+        except CatalogMappingError as exc:
+            self._set_result(f"نگاشت به علت نبود/ابهام تأییدیه رد شد. کد: {exc.code} | مختصات: {exc.coordinate or 'عمومی'}")
+            return
+        except (SQLAlchemyError, TemplateResolutionError) as exc:
+            code = getattr(exc, "code", "CATALOG_RESOLUTION_FAILED")
+            self._set_result(f"خواندن کاتالوگ یا قالب انجام نشد. کد: {code}")
+            return
+        finally:
+            session.close()
+        if adapted.status != CANONICAL_PLAN_READY or adapted.admission_plan is None:
+            diagnostics = ", ".join(
+                f"{item.code}{'@' + item.coordinate if item.coordinate else ''}"
+                for item in adapted.diagnostics
+            )
+            self._set_result(
+                f"Admission کامل نشد. وضعیت: {adapted.status}\n"
+                f"تشخیص‌ها: {diagnostics or 'بدون جزئیات'}\n"
+                "هیچ داده مالی ثبت نشده است."
+            )
+            return
+        plan = adapted.admission_plan
+        self._set_result(
+            "اعتبارسنجی کامل شد؛ برنامه ثبت canonical آماده است، اما هنوز ثبت انجام نشده است.\n"
+            f"تعداد واقعیت‌های مالی: {len(plan.facts)}\n"
+            f"تکراری‌های همسان: {plan.duplicate_count}\n"
+            f"شناسه نسخه: {plan.report_version_id}\n"
+            "گام بعدی: خلاصه نهایی، تأیید صریح اپراتور و سپس اتصال به Writer تراکنشی."
+        )
+
+
 
     @staticmethod
     def _source_summary(file_name: str | None, byte_length: int, sha256: str) -> str:
