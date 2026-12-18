@@ -146,3 +146,19 @@ No tests, migration, configured DB, live database, operational process, or exter
 A current-source recheck confirms the XLSX adapter boundary in src/ingestion/fx/adapter.py and src/ingestion/service.py::ingest_fx_xlsx accepts only FREE_MARKET and EXCHANGE_CENTER. However, the lower-level public ingest_fx_rates(session, inputs) still validates against VALID_FX_RATE_TYPES, and current src/models/fx.py CheckConstraints also admit OPERATIONAL, OFFICIAL, ESTIMATED and MANUAL_OPERATOR. Existing src/tests/test_ingestion_fx.py explicitly exercises OPERATIONAL persistence and separation from FREE_MARKET.
 
 This means the front-end XLSX adapter is aligned to the owner-approved V1 two-type list, but callers that invoke the lower-level service directly can persist legacy/non-V1 rate types. The behavior may be retained for compatibility, but it is a real boundary mismatch against the V1 Feed Profile. Do not silently remove these values or rewrite historical data without an owner-approved compatibility decision. Required disposition: either enforce the V1 allowlist at the service boundary (and revise tests/schema migration as authorized), or explicitly document the additional rate types as retained legacy-only values that cannot be selected by V1 Feed Profiles. This discrepancy is part of G-06/Task 009 and Task 025; no code, ORM, migration or data was changed in this review.
+
+
+## FX V1 allowlist versus generic persistence — compatibility impact review (2026-12-18)
+
+The six-value enum must not be described wholesale as obsolete/legacy. The current source establishes:
+
+- src/ingestion/fx/adapter.py::parse_fx_xlsx and ingest_fx_xlsx explicitly restrict the V1 file path to FREE_MARKET and EXCHANGE_CENTER.
+- src/ingestion/common/validation.py::VALID_FX_RATE_TYPES and src/ingestion/service.py::ingest_fx_rates allow six values: FREE_MARKET, EXCHANGE_CENTER, OPERATIONAL, OFFICIAL, ESTIMATED, MANUAL_OPERATOR.
+- src/models/fx.py applies the same six-value CHECK to both FXRate and FXConversionRule; Migration 10/11 introduced EXCHANGE_CENTER support but did not narrow the other values.
+- src/tests/test_ingestion_fx.py deliberately asserts that FREE_MARKET and OPERATIONAL can coexist for the same Jalali date/pair, that OPERATIONAL never defaults to FREE_MARKET, and that both can be recorded in one audited ingestion run. This is explicit regression intent, not accidental dead enum residue.
+
+The reviewed forecast query/service and market service modules did not expose a rate_type reader in the inspected excerpts; no complete repository-wide consumer proof is claimed. In particular, absence of a reader found in this bounded pass does not authorize removal of existing values or conversion-rule rows.
+
+**Recommended safe boundary (no implementation authorized by this review):** preserve the six-value generic persistence contract for compatibility until all callers and FXConversionRule rows have an approved disposition. Enforce the two-value V1 restriction at the Feed Profile / front-end admission boundary and pass the validated profile/type into the service, rather than silently narrowing the shared generic enum. If the owner instead wants the generic service restricted, first approve a breaking compatibility change, inventory persisted FXRate/FXConversionRule values and all callers, define migration handling, and replace the OPERATIONAL regression contract deliberately. Current code has no demonstrated Feed Profile parameter on ingest_fx_rates, so the profile-to-service enforcement point remains an implementation gap.
+
+**G-06 next acceptance gate:** distinguish (1) V1 file adapter allowlist — source verified; (2) generic service compatibility contract — OPERATIONAL explicitly tested; (3) Feed Profile enforcement at the front-end/service boundary — not yet implemented/proven. Keep the mismatch recorded, but do not describe it as a defect that should be fixed by simply removing four enum values.
