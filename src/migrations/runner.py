@@ -96,6 +96,7 @@ def _apply_baseline(engine: Engine) -> None:
         "industry_catalog_seed_history",
         "feed_profiles", "feed_profile_versions",
         "feed_profile_market_config", "feed_profile_fx_config",
+        "market_daily_corrections",
     }
     Base.metadata.create_all(
         bind=engine,
