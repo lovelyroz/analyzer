@@ -397,9 +397,12 @@ def generate_forecast(
     current UTC instant is used. The service reads source inputs through the
     caller-owned Session and returns the result without persisting it.
 
-    Canonical mode is opted into with ``canonical_metric_bindings`` and needs
-    an explicit Jalali share-window start and end. Legacy mode continues to
-    derive its inputs and weighted-share window through its existing readers.
+    Canonical financial mode is opted into with ``canonical_metric_bindings``
+    and needs an explicit Jalali share-window start and end. In the default
+    financial mode, user-managed canonical share observations are preferred
+    when visible at the data cutoff and are weighted over the selected
+    FinancialPeriod; companies without visible canonical observations retain
+    the legacy ShareCountHistory/CorporateAction reader.
 
     Returns the runtime engine result. Its scenario records and input
     provenance remain available in memory through ``records()``.
