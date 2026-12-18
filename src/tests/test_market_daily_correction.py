@@ -5,6 +5,9 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from src.ingestion.market.correction import correct_market_daily
+from src.migrations.runner import MigrationRunner
+from src.models.entity import Company, Industry
+from src.models.market import MarketDaily, MarketDailyCorrection
 
 
 class _AllowMarketCorrection:
@@ -21,9 +24,6 @@ class _DenyMarketCorrection:
 class _MissingActorMarketCorrection:
     def authorize_market_correction(self, _session, *, market_data_id):
         return " "
-from src.migrations.runner import MigrationRunner
-from src.models.entity import Company, Industry
-from src.models.market import MarketDaily, MarketDailyCorrection
 
 
 @pytest.fixture
