@@ -2191,3 +2191,9 @@ Owner verification command is:
 python -m pytest -q src/tests/test_company_registration_ui.py src/tests/test_stage1_rules.py src/tests/test_canonical_writer.py src/tests/test_canonical_share_history.py
 ```
 Request the complete result and exact local HEAD SHA; then perform a desktop workflow check.
+
+## DB-WL-157 — Correct lifecycle/share fixture ordering (2026-12-18)
+
+Reviewed owner-run output from temp.md: 50 passed, 32 errors. The repeated failure was SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE during canonical writer fixture setup. Inspection of the actual SQLite trigger showed same-day share effective date is valid; the fixture was inserting lifecycle and initial share observation in one flush without an ORM ordering dependency. Added an explicit flush after CompanySoftwareLifecycle creation and before CanonicalShareObservation creation in both src/tests/test_canonical_writer.py and src/tests/test_stage1_rules.py.
+
+Commits: 7dd5e2ea43667dfa60e8497054b600df676d3f30; 959c9b8507676a737cb3708a5d88966e027ccda1. No production code, migration, operational DB or data changed. Tests have not yet been rerun; owner verification remains pending.
