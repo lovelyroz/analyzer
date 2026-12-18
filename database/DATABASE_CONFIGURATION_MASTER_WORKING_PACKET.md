@@ -8540,3 +8540,8 @@ No database trigger was weakened, no migration or operational DB operation was p
 The next owner-run focused suite reported 80 passed and 2 failed. Both were corrected. The canonical writer had translated every CompanyConfigurationError into COMPANY_PRE_REGISTRATION_INCOMPLETE, masking the specific FISCAL_YEAR_START_UNKNOWN diagnostic; it now preserves the stable underlying readiness code in CanonicalWriteError while remaining fail-closed. The forecast integration test inserted a second CanonicalShareObservation for the same company and effective Jalali date already supplied by the common fixture; the duplicate insert was removed. The common fixture baseline now has a deterministic recorded_at timestamp before the point-in-time cutoff.
 
 Commits: 1e2720b734cf85d02194ce430e50f6de445855c0 (writer diagnostic), 9dbd9efc5bd2ab7340b42403ed64f867791b01bc and da17a8255cb8a610a0af8b17117692bb1fc1d15a (PIT fixture). No migration, trigger, operational database or production data changed. Owner rerun remains pending.
+
+
+### 9.307 — Forecast integration fixture after mandatory initial-share baseline (2026-12-18)
+
+The owner-run focused suite reported 81 passed and one failure: the forecast integration test expected 1,234 weighted-average shares while the canonical fixture's only eligible initial share observation is 1,000. The former 1,234 value depended on a duplicate observation at the same effective date, removed to preserve the one-initial-baseline contract and unique effective-date rule. The test expectation now matches the canonical PIT result (1,000); no production forecast logic was changed. Commit: 5b8da557e5c3a56e3fc302959a2e4a63b59c9e44. Owner rerun pending.
