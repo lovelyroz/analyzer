@@ -8450,3 +8450,27 @@ This conflicts with §9.50, whose DB-IMPL-003 acceptance explicitly requires can
 Owner must select: **A)** canonical-only Stage 5, with companies lacking canonical coverage receiving an explicit unavailable result and legacy rows retained but never read; or **B)** current compatibility behavior, canonical when visible and legacy only when no canonical observation is visible, with incomplete canonical coverage still failing closed. Independently decide legacy lifecycle: retain read-disabled, retain read-enabled, archive under a verified retention procedure, or separately approve retirement/deletion after retention/legal and backup/restore review. Confirm whether legacy capital/source and CorporateAction action/ratio/announcement fields have independent consumer requirements. These legacy fields are not semantically represented by CanonicalShareObservation, so no automatic row-copy is presumed lossless.
 
 No implementation, migration, data movement, dual-write, archive or deletion is authorized by this audit. G-05 remains OPEN until explicit owner policy and legacy-data disposition are recorded; any subsequent code change requires focused owner-run regression evidence on the resulting SHA. Task 001 remains PARTIAL; W2 remains OPEN.
+
+
+## §9.302 — Owner decision: mandatory company pre-registration before report intake (2026-12-18)
+
+The owner has explicitly settled the company onboarding rule; do not re-ask a canonical-versus-legacy A/B question as a substitute for this requirement.
+
+**Required workflow:** every company must first pass a dedicated **pre-registration / initial setup** step. The user enters the company's required base information once. Until that setup is complete and validated, the company must not be eligible for any report upload, import, ingestion, or report-version creation.
+
+**Minimum required initial information, aligned with the current Company and canonical share contracts:**
+- company name;
+- trading ticker;
+- Industry selection;
+- user-entered CODAL symbol/identity (the current system does not externally verify it);
+- fiscal-year starting month;
+- initial total shares outstanding; and
+- the Jalali effective date for that initial share-count observation.
+
+The initial share count must be recorded as the first CanonicalShareObservation, using the existing V1 contract (whole-company integer count, Jalali effective date, server-generated UTC recorded-at). Do not infer it from a financial report, legacy CorporateAction, capital amount, or an assumed conversion. The optional national ID remains optional; it is not promoted to a required field by this decision.
+
+**Lifecycle and enforcement:** model pre-registration separately from a company that is fully configured/eligible. A company may exist in an incomplete/pre-registration state, but it must remain blocked from every report intake path until all required fields and the initial share observation are present and valid. The final completion transition must be atomic with the required canonical share observation and company/fiscal identity setup; a failed step must leave the company ineligible. All report-import surfaces and service/writer entry points must enforce the same eligibility rule server-side; hiding or disabling a UI button alone is insufficient. Existing companies must also be checked against this gate before accepting new reports.
+
+**Scope boundary:** this owner decision settles the new-company onboarding and report-admission prerequisite. It does not authorize deleting, backfilling, archiving, or bulk-converting legacy ShareCountHistory/CorporateAction data, nor does it by itself rewrite historical forecast behavior for already stored reports. The separate legacy retention/consumer disposition remains a distinct audit item.
+
+**Implementation status:** requirement accepted; implementation is not yet claimed. Current src/ui/company_registration.py immediately invokes register_company() and has no initial-share-count/effective-date fields; current register_company() creates the Company, canonical identity binding and fiscal calendar but does not create the first share observation. A separate static caller/admission audit is required to enumerate every report intake boundary before implementation. No source code, schema, migration, operational DB or data was changed for this decision record.
