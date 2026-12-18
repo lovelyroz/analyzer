@@ -2,7 +2,8 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from src.authentication import authenticate, create_initial_admin, create_user_as_admin\nfrom src.ingestion.approval_catalog import ApprovalResolutionError, canonical_scope_json
+from src.authentication import authenticate, create_initial_admin, create_user_as_admin
+from src.ingestion.approval_catalog import ApprovalResolutionError, canonical_scope_json
 from src.ingestion.feed_profile_repository import (
     FeedProfileRepositoryError,
     approve_version,
@@ -11,7 +12,9 @@ from src.ingestion.feed_profile_repository import (
     resolve_profile,
     retire_version,
 )
-from src.models.application_session import ApplicationSession\nfrom src.models.application_user import ApplicationUser\nfrom src.models.canonical import CanonicalApproval
+from src.models.application_session import ApplicationSession
+from src.models.application_user import ApplicationUser
+from src.models.canonical import CanonicalApproval
 from src.models.entity import Company, Industry
 from src.models.feed_profile import (
     FeedProfile,
@@ -28,6 +31,7 @@ def session():
         Industry.__table__, Company.__table__, CanonicalApproval.__table__,
         FeedProfile.__table__, FeedProfileVersion.__table__,
         FeedProfileMarketConfig.__table__, FeedProfileFxConfig.__table__,
+        ApplicationUser.__table__, ApplicationSession.__table__,
     ):
         table.create(engine)
     factory = sessionmaker(bind=engine)
@@ -39,6 +43,9 @@ def session():
             ticker="SAMAN", company_name="Saman", industry_id=industry.industry_id,
         ))
         db.commit()
+        create_initial_admin(db, username="root.admin", display_name="Root Admin", password="a-very-long-password")
+        db.commit()
+        db.info["admin_principal"] = authenticate(db, username="root.admin", password="a-very-long-password")
         yield db
     engine.dispose()
 
@@ -128,7 +135,7 @@ def test_resolution_fails_closed_for_missing_or_revoked_approval(session):
     with pytest.raises(ApprovalResolutionError, match="APPROVAL_REVOKED"):
         approve_version(
             session, feed_profile_version_id=version.feed_profile_version_id,
-            approval_ref="feed-approval-1", approved_by="approver-a",
+            approval_ref="feed-approval-1", actor=session.info["admin_principal"],
         )
 
 
@@ -263,7 +270,7 @@ def test_approval_cannot_replace_active_version_without_explicit_supersession(se
     with pytest.raises(FeedProfileRepositoryError, match="ACTIVE_VERSION_REQUIRES_SUPERSESSION"):
         approve_version(
             session, feed_profile_version_id=second.feed_profile_version_id,
-            approval_ref="feed-approval-second", approved_by="approver-b",
+            approval_ref="feed-approval-second", actor=session.info["admin_principal"],
         )
 
 
