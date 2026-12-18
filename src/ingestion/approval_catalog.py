@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+from dataclasses import dataclass
 from typing import Mapping
 
 from sqlalchemy import select
@@ -21,6 +22,44 @@ def canonical_scope_json(scope: Mapping[str, str] | None = None) -> str:
     if any(not isinstance(key, str) or not isinstance(item, str) for key, item in value.items()):
         raise ApprovalResolutionError("APPROVAL_SCOPE_INVALID")
     return json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+
+
+@dataclass(frozen=True, slots=True)
+class ApprovedChoice:
+    external_identity: str
+    approval_ref: str
+
+
+@dataclass(frozen=True, slots=True)
+class ApprovedChoiceList:
+    choices: tuple[ApprovedChoice, ...]
+    ambiguous_identities: tuple[str, ...]
+
+
+def list_unambiguous_approvals(
+    session: Session,
+    *,
+    approval_kind: str,
+    expected_scope: Mapping[str, str] | None,
+) -> ApprovedChoiceList:
+    """List exact-scope active identities, withholding any identity with duplicate approvals."""
+    if not isinstance(approval_kind, str) or not approval_kind.strip():
+        raise ApprovalResolutionError("APPROVAL_IDENTITY_MISSING")
+    scope_json = canonical_scope_json(expected_scope)
+    rows = session.scalars(select(CanonicalApproval).where(
+        CanonicalApproval.approval_kind == approval_kind,
+        CanonicalApproval.scope_json == scope_json,
+        CanonicalApproval.is_active.is_(True),
+    ).order_by(CanonicalApproval.external_identity, CanonicalApproval.approval_id)).all()
+    grouped: dict[str, list[CanonicalApproval]] = {}
+    for row in rows:
+        grouped.setdefault(row.external_identity, []).append(row)
+    choices = tuple(
+        ApprovedChoice(identity, items[0].approval_ref)
+        for identity, items in sorted(grouped.items()) if len(items) == 1
+    )
+    ambiguous = tuple(sorted(identity for identity, items in grouped.items() if len(items) > 1))
+    return ApprovedChoiceList(choices=choices, ambiguous_identities=ambiguous)
 
 
 def resolve_approval(
