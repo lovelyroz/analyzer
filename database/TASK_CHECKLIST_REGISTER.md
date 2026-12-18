@@ -25,11 +25,11 @@
 **Formal status:** PARTIAL · **Wave:** W2
 - [x] Initial ORM/schema and migration inventory; selected downstream consumer review recorded.
 - [x] Reused existing Packages A/B and final consolidation decision; retained formal PARTIAL status.
-- [x] Updated Package A/B and final consolidation to clean v1–19 / historical-v9 v10–20; corrected Migration10/11 vs Migration12/13 Jalali enforcement attribution.
+- [x] Updated Package A/B and final consolidation to the current registered clean v1–v22 / historical-v9 v1–v23 endpoints; corrected Migration10/11 vs Migration12/13 Jalali enforcement attribution. Older endpoint references in historical report sections are superseded by the dated current-source reconciliation.
 - [x] Reconciled current Task013 F-02 six-case direct-SQL matrix, F-03 defaults parity and F-04 Jalali tests across the supported schema fixtures.
 - [x] Obtain owner-run result for the expanded Task 001 parity/lineage matrix: W2 Part 1 passed **116 tests, 0 failed** across six schema/lineage/architecture modules (2026-12-15), including all four parity/lineage overlap modules. Historical result remains scoped to its exact six-module revision.
-- [x] Correct Package A's stale migration endpoints using current runner source: clean v1–v21; historical-v9 v1–v22 (continuation v10–v22). The FK retrofit remains clean v20 / historical-v9 v21; seed-history migration is clean v21 / historical-v9 v22. See DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md.
-- [ ] Owner-run updated W2 Part 1 (ten modules) after Sync; includes the Industry seed test and `test_task001_compiled_metadata_parity.py`; prior 116-pass result does not include these additions.
+- [x] Correct Package A's stale migration endpoints using current runner source: clean v1–v22; historical-v9 v1–v23 (continuation v10–v23). The FK retrofit remains clean v20 / historical-v9 v21; seed-history migration is clean v21 / historical-v9 v22; manual-share audit is clean v22 / historical-v9 v23. See DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md and the 2026-12-18 current-source reconciliation in DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
+- [x] Supersede the pending updated W2 Part 1 request with the owner-reported repository-wide run on 2026-12-18: `python -m pytest -q` — **2768 passed in 102.05s**. This includes the then-current test suite; no separate partition timing or tested SHA is inferred, and no duplicate partition rerun is requested.
 - [x] Complete the five current-source entity-level ORM ↔ DDL ↔ lineage crosswalk segments; see DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
 - [x] Add disposable SQLite structural parity tests for Base.metadata vs clean v21 and historical-v9 v22 table/column/PK/FK signatures in `src/tests/test_task001_compiled_metadata_parity.py`.
 - [x] Owner-run the focused normalized ORM-to-physical comparator on disposable clean-v22 and historical-v9-v23 fixtures: 5 passed in 2.35s; both audit difference arrays are empty (owner-reported `temp.md`, 2026-12-18; tested SHA not supplied). Trigger/view policy remains separately inventoried. This closes the focused comparator verification gate only; it does not close G-07 or Task 001.
@@ -866,7 +866,7 @@ Fourth segment completed in static source documentation: canonical approvals, id
 - [x] Complete current-source entity crosswalk segments for Company/Industry, FinancialPeriod/Report/ReportVersion, financial/mapping/provenance, Canonical/Template Catalog, and Market/FX/Share/Forecast in DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
 - [x] Consolidate historical ORM/DDL discrepancy dispositions against W1 owner-verified F-01/F-02/F-03 corrections; do not carry resolved findings as open defects.
 - [x] Add reproducible disposable compiled Base.metadata ↔ migration structural-parity and clean/historical-v9 constraint-inventory tests; owner-reported `test_task001_compiled_metadata_parity.py`: **4 passed in 29.79s** (2026-12-18).
-- [ ] Complete normalized physical-constraint inventory ↔ compiled ORM declaration comparison and document each intentional migration-owned difference; G-07 remains PARTIAL.
+- [x] Complete and owner-verify the focused normalized physical-constraint inventory ↔ compiled ORM declaration comparator on disposable clean-v22 and historical-v9-v23 fixtures: **5 passed**, both `differences` arrays empty. Trigger/view policies remain a separate inventory. Overall G-07 remains PARTIAL for policy and acceptance dispositions.
 - [ ] Finish Market/FX/Share/Forecast repository-wide reader/writer/import/downstream caller inventory; separate static findings from dynamic/external deployment callers.
 - [ ] Owner evidence still required: live process DB identity/additional deployment scope; explicit G-05 decision resolving §9.50 canonical-only versus §9.278/current-code legacy fallback and legacy retention; G-06 front-end Feed Profile linkage plus changed-payload/revision and time semantics. External publisher/URL proof and a separate FREE_MARKET schema/parser are NOT prerequisites under §9.31; FREE_MARKET sample bytes may still be supplied as an owner-run test fixture.
 - [ ] Map final evidence to the authoritative Task 001 Outcome/AC source and reconcile all closure criteria. Task 001 remains PARTIAL.
@@ -879,8 +879,8 @@ Fourth segment completed in static source documentation: canonical approvals, id
 - [x] Owner-run focused verification of migration lineage, service validation and UI tests: **32 passed in 4.17s** across `test_canonical_share_history.py`, `test_share_history_ui.py`, and `test_task001_compiled_metadata_parity.py` (owner-reported 2026-12-18; tested revision/SHA not supplied).
 - [ ] Remaining cross-feed lifecycle/retry acceptance and owner-only evidence; Task 010 remains PARTIAL. Operator identifier is manually supplied, not authenticated.
 
-- [x] Add disposable clean-v22 versus historical-v9-v23 SQLite constraint inventory comparison covering defaults, CHECK/UNIQUE, indexes, PK/FK, triggers and views; owner-run verification pending.
-- [ ] Compare normalized physical constraint inventory directly against compiled ORM declarations and document each intentional migration-owned difference; retain G-07 PARTIAL until reconciled.
+- [x] Add and owner-verify disposable clean-v22 versus historical-v9-v23 SQLite constraint inventory comparison covering defaults, CHECK/UNIQUE, indexes, PK/FK, triggers and views; focused comparator result is 5 passed in 2.35s, with both ORM_DDL_AUDIT difference arrays empty.
+- [x] Compare normalized physical constraint inventory directly against compiled ORM declarations; focused owner verification passed with no unresolved ORM/physical deltas in either disposable lineage. Retain G-07 PARTIAL for migration-policy disposition and remaining owner acceptance evidence.
 
 ## 2026-12-18 — W2 owner test remediation
 
