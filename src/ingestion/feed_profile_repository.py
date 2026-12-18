@@ -70,6 +70,31 @@ def _validated_config(domain: str, config: Mapping[str, Any]) -> dict[str, Any]:
     raise FeedProfileRepositoryError("FEED_PROFILE_DOMAIN_UNSUPPORTED")
 
 
+def _assert_typed_config(domain: str, subtype: Any, config: Mapping[str, Any]) -> None:
+    if domain == "MARKET":
+        expected = {
+            "company_id": config["company_id"],
+            "ticker": config["ticker"],
+            "market_identity": config["market_identity"],
+            "source_identity": config["source_identity"],
+            "calendar": config["calendar"],
+        }
+    else:
+        expected = {
+            "source_identity": config["source_identity"],
+            "rate_type": config["rate_type"],
+            "currency_from": config["currency_from"],
+            "currency_to": config["currency_to"],
+            "quote_side": config["quote_side"],
+            "input_unit": config["input_unit"],
+            "canonical_unit": config["canonical_unit"],
+            "multiplier": config["multiplier"],
+            "calendar": config["calendar"],
+        }
+    if any(getattr(subtype, key) != value for key, value in expected.items()):
+        raise FeedProfileRepositoryError("FEED_PROFILE_TYPED_CONFIG_MISMATCH")
+
+
 def _scope(profile: FeedProfile, version: FeedProfileVersion) -> dict[str, str]:
     return {
         "config_sha256": version.config_sha256,
@@ -191,6 +216,7 @@ def approve_version(
         import json
         stored_config = json.loads(subtype.config_json)
         normalized = _validated_config(profile.domain, stored_config)
+        _assert_typed_config(profile.domain, subtype, normalized)
         validate_config_digest(normalized, version.config_sha256)
         if canonical_config_json(normalized) != subtype.config_json:
             raise FeedProfileRepositoryError("FEED_PROFILE_CONFIG_NOT_CANONICAL")
@@ -277,6 +303,7 @@ def resolve_profile(
     import json
     try:
         config = _validated_config(domain, json.loads(subtype.config_json))
+        _assert_typed_config(domain, subtype, config)
         validate_config_digest(config, version.config_sha256)
         if canonical_config_json(config) != subtype.config_json:
             raise FeedProfileRepositoryError("FEED_PROFILE_CONFIG_NOT_CANONICAL")
