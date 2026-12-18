@@ -870,7 +870,7 @@ Fourth segment completed in static source documentation: canonical approvals, id
 - [x] Add `recorded_by` and `change_reason`, database insert guard (clean migration 22 / historical-v9 migration 23), UI inputs/display, service validation and focused regression tests. Operator identifier is manually supplied, not authenticated; no active CorporateAction writer was found.
 - [ ] Owner-run verification of the new migration, service validation and UI tests pending. Task 010 remains PARTIAL; do not claim authenticated attribution.
 
-- [x] Add disposable clean-v21 versus historical-v9-v22 SQLite constraint inventory comparison covering defaults, CHECK/UNIQUE, indexes, PK/FK, triggers and views; owner-run verification pending.
+- [x] Add disposable clean-v22 versus historical-v9-v23 SQLite constraint inventory comparison covering defaults, CHECK/UNIQUE, indexes, PK/FK, triggers and views; owner-run verification pending.
 - [ ] Compare normalized physical constraint inventory directly against compiled ORM declarations and document each intentional migration-owned difference; retain G-07 PARTIAL until reconciled.
 
 ## 2026-12-18 — W2 owner test remediation
