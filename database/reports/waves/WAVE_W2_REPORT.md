@@ -276,7 +276,7 @@ Added `DB_AUD_004_MARKET_FX_SHARE_FORECAST_CALLER_INVENTORY_2026-12-17.md`. Stat
 
 ## Task 001 — Cross-lineage constraint inventory test added (2026-12-17)
 
-Extended `src/tests/test_task001_compiled_metadata_parity.py` with a clean-v21 versus historical-v9-v22 disposable SQLite comparison covering column types/nullability/defaults, CHECK/UNIQUE constraints, explicit/partial indexes, PK/FK signatures, and trigger/view definitions. This verifies inspected final-schema convergence across the two supported migration paths, not full ORM-to-DDL equivalence. Owner run pending. G-07 remains PARTIAL; Task 001 remains PARTIAL; W2 remains OPEN. No tests or database operations were performed by the assistant.
+Extended `src/tests/test_task001_compiled_metadata_parity.py` with a clean-v22 versus historical-v9-v23 disposable SQLite comparison covering column types/nullability/defaults, CHECK/UNIQUE constraints, explicit/partial indexes, PK/FK signatures, and trigger/view definitions. This verifies inspected final-schema convergence across the two supported migration paths, not full ORM-to-DDL equivalence. Owner run pending. G-07 remains PARTIAL; Task 001 remains PARTIAL; W2 remains OPEN. No tests or database operations were performed by the assistant.
 
 ## Owner-run W2 test feedback and source corrections (2026-12-18)
 
@@ -312,3 +312,12 @@ Added focused tests in src/tests/test_canonical_share_history.py for canonical d
 ## Owner-run verification — Stage 5 manual-share reader (2026-12-18)
 
 Owner reports successful execution of `pytest -q src/tests/test_canonical_share_history.py`: **24 passed in 3.03s**. This verifies the focused canonical share-history test module in the owner's environment. It does not establish that the full W2 suite passed, close Task 001, or close W2. W2 remains OPEN pending the remaining Task 001 reconciliation and acceptance evidence.
+
+
+## Task 001 / Task 010 — manual share audit schema and verification (2026-12-18)
+
+The owner-approved option A is implemented: manual share observations remain outside the feed / `IngestionRun` lifecycle; the UI captures a required operator-supplied identifier and change reason, while the service generates UTC `recorded_at` and the UI owns the transaction. New rows are guarded by the database insert trigger. The identifier is not authenticated, and legacy rows may retain NULL audit metadata. The clean lineage is now v22 and the historical-v9 continuation v23.
+
+Owner reported **32 passed in 4.17s** across `test_canonical_share_history.py`, `test_share_history_ui.py`, and `test_task001_compiled_metadata_parity.py`. This focused result verifies the relevant disposable migration, service, UI and parity tests in the owner's environment. It is a separate command result, not an additive test count with the earlier 24-pass Stage 5 result or the W2 corrected-module results. The exact local revision/SHA tested was not supplied.
+
+Task 001 remains PARTIAL and W2 remains OPEN: G-07 still needs explicit normalized ORM-versus-physical constraint difference dispositions; G-05/G-06 and G-08 retain owner policy, feed/revision, and external/deployed caller evidence requirements. No operational database migration or data mutation is implied.
