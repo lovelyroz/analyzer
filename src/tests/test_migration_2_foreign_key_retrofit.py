@@ -263,8 +263,11 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
-        assert ledger[-1] == (
+        assert ledger[21] == (
             22, "industry_catalog_seed_history_after_legacy_v9"
+        )
+        assert ledger[-1] == (
+            27, "application_user_authentication_after_legacy_v9"
         )
         assert [row[0] for row in ledger] == list(range(1, 28))
         assert ledger[20] == (21, "migration_2_foreign_key_retrofit_after_legacy_v9")
