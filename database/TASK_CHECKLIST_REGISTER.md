@@ -981,3 +981,24 @@ Owner-reported disposable-fixture test evidence only. No operational database, m
 - [x] Reject any already-existing economic key/date as duplicate-key error regardless of payload equality; never persist a Duplicate row/history entry.
 - [x] Route changed payload for an existing key only through approved correction workflow (prior-record reference, reason, authorized actor, server UTC recorded time).
 - [ ] Implement and test out-of-order historical imports, gap filling, duplicate-key rejection and correction flow. No code/schema/tests changed or executed by this decision record.
+
+
+## 2026-12-18 — G-06 implementation increment: Feed Profile and Market/FX V1
+
+- [x] Add FeedProfile / FeedProfileVersion ORM catalog and typed Market/FX subtype models.
+- [x] Enforce one logical Market profile per company, immutable profile identity, one approved version, explicit same-profile supersession, and immutable approved config.
+- [x] Add deterministic config canonicalization/fingerprint and exact-scope CanonicalApproval lifecycle/resolver. Resolution requires explicit version number; no implicit latest selection.
+- [x] Add server-generated UTC approval/retirement timestamps and actor injection contract. Authenticated host-principal integration remains OPEN; repository does not authenticate actor strings.
+- [x] Add nullable IngestionRun profile-version FK and SQLite guards for approved, non-revoked profile/domain binding. Legacy rows remain NULL; no backfill or profile seeding.
+- [x] Add profile-bound Market CSV and FX XLSX V1 entrypoints. Market profile company_id is authoritative and ticker mismatch rejects without redirect. FX V1 permits only FREE_MARKET/EXCHANGE_CENTER USD/IRR SELL with TOMAN×10 / RIAL×1; generic six-type FX contract preserved.
+- [x] Reconcile Market CSV persistence: raw J-Date and Jalali components, Open/High/Low/Close, Volume, Value, No, Ticker, Name; Final and Market excluded. Add MarketDaily source_jalali_date/source_ticker/source_name.
+- [x] Normal Market ingestion rejects every existing economic key regardless of payload equality and still accepts historical missing-key dates without a latest-date watermark.
+- [x] Add tests for pure contract, repository/approval/supersession, Market/FX profile admission, historical backfill, duplicate rejection and migration guards.
+- [x] Register clean migrations v23-v24 and historical-v9 continuation v24-v25; update metadata-parity endpoints to clean v24 / historical-v9 v25.
+- [ ] Run disposable migration rehearsals on both clean and historical-v9 lineages; record FK/integrity checks, ledger continuity and trigger inventory.
+- [ ] Owner-run focused Feed Profile, Market/FX and Task001 parity tests, then full pytest suite; record tested source SHA and outputs. No tests have been run in this increment.
+- [ ] Integrate authenticated approver principal and UI/entrypoint registration.
+- [ ] Implement approved changed-payload correction workflow for existing Market keys (prior-row reference, reason, authorized actor, server UTC time).
+- [ ] Supply actual approved profile definitions and activation evidence; no profile seeds or historical run backfill are authorized.
+
+G-06 and Tasks 009/025 remain PARTIAL. Source implementation is not migration execution, test pass, authenticated approval, or production activation evidence.
