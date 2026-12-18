@@ -475,9 +475,16 @@ class ReportImportWindow:
 
 
     def _validate_draft(self) -> None:
+        current_company = self.company_rows.get(self.company_var.get())
+        current_report_type = REPORT_TYPES.get(self.report_type_var.get())
         if (self.match_status != "MATCHED" or not self.source_sha256
-                or not self.selected_company_external_id or not self.selected_report_type_id):
-            self._set_result("ابتدا باید فایل با قالب فعال و تأییدشده تطبیق موفق داشته باشد.")
+                or current_company is None or current_report_type is None
+                or current_company.codal_symbol != self.selected_company_external_id
+                or current_report_type != self.selected_report_type_id):
+            self._set_result(
+                "ابتدا فایل را برای همین شرکت و نوع گزارش فعلی دوباره بررسی کنید؛ "
+                "تطبیق قبلی برای انتخاب دیگری معتبر نیست."
+            )
             return
         values = {key: variable.get() for key, variable in self.draft_vars.items()}
         scenario = self.scenario_options.get(values.get("scenario", ""))
