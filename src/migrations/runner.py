@@ -2791,7 +2791,10 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
          "WHEN NEW.feed_profile_version_id IS NOT NULL AND NOT EXISTS ("
          "SELECT 1 FROM feed_profile_versions v JOIN feed_profiles p ON p.feed_profile_id=v.feed_profile_id "
          "WHERE v.feed_profile_version_id=NEW.feed_profile_version_id AND v.status='APPROVED' "
-         "AND EXISTS (SELECT 1 FROM canonical_approvals a WHERE a.approval_ref=v.approval_ref AND a.is_active=1) "
+         "AND EXISTS (SELECT 1 FROM canonical_approvals a WHERE a.approval_ref=v.approval_ref "
+         "AND a.is_active=1 AND a.approval_kind='feed_profile_version' "
+         "AND a.external_identity=CAST(v.feed_profile_id AS TEXT)||':'||CAST(v.version_number AS TEXT) "
+         "AND a.scope_json = '{' || char(34) || 'config_sha256' || char(34) || ':' || char(34) || v.config_sha256 || char(34) || ',' || char(34) || 'domain' || char(34) || ':' || char(34) || p.domain || char(34) || ',' || char(34) || 'feed_profile_id' || char(34) || ':' || char(34) || CAST(v.feed_profile_id AS TEXT) || char(34) || ',' || char(34) || 'version_number' || char(34) || ':' || char(34) || CAST(v.version_number AS TEXT) || char(34) || '}') "
          "AND ((NEW.source='OHLC' AND p.domain='MARKET') OR (NEW.source='FX' AND p.domain='FX'))) "
          "BEGIN SELECT RAISE(ABORT,'INGESTION_FEED_PROFILE_NOT_APPROVED_OR_DOMAIN_MISMATCH'); END"),
         ("trg_ingestion_run_profile_update_guard",
@@ -2799,7 +2802,10 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
          "WHEN NEW.feed_profile_version_id IS NOT NULL AND NOT EXISTS ("
          "SELECT 1 FROM feed_profile_versions v JOIN feed_profiles p ON p.feed_profile_id=v.feed_profile_id "
          "WHERE v.feed_profile_version_id=NEW.feed_profile_version_id AND v.status='APPROVED' "
-         "AND EXISTS (SELECT 1 FROM canonical_approvals a WHERE a.approval_ref=v.approval_ref AND a.is_active=1) "
+         "AND EXISTS (SELECT 1 FROM canonical_approvals a WHERE a.approval_ref=v.approval_ref "
+         "AND a.is_active=1 AND a.approval_kind='feed_profile_version' "
+         "AND a.external_identity=CAST(v.feed_profile_id AS TEXT)||':'||CAST(v.version_number AS TEXT) "
+         "AND a.scope_json = '{' || char(34) || 'config_sha256' || char(34) || ':' || char(34) || v.config_sha256 || char(34) || ',' || char(34) || 'domain' || char(34) || ':' || char(34) || p.domain || char(34) || ',' || char(34) || 'feed_profile_id' || char(34) || ':' || char(34) || CAST(v.feed_profile_id AS TEXT) || char(34) || ',' || char(34) || 'version_number' || char(34) || ':' || char(34) || CAST(v.version_number AS TEXT) || char(34) || '}') "
          "AND ((NEW.source='OHLC' AND p.domain='MARKET') OR (NEW.source='FX' AND p.domain='FX'))) "
          "BEGIN SELECT RAISE(ABORT,'INGESTION_FEED_PROFILE_NOT_APPROVED_OR_DOMAIN_MISMATCH'); END"),
     )
