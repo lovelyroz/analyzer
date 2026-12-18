@@ -107,6 +107,11 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (20, "nullable_check_integrity_guards_after_legacy_v9"),
         (21, "migration_2_foreign_key_retrofit_after_legacy_v9"),
         (22, "industry_catalog_seed_history_after_legacy_v9"),
+        (23, "manual_share_observation_audit_after_legacy_v9"),
+        (24, "versioned_feed_profile_catalog_after_legacy_v9"),
+        (25, "market_csv_source_columns_after_legacy_v9"),
+        (26, "market_daily_correction_workflow_after_legacy_v9"),
+        (27, "application_user_authentication_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
@@ -237,7 +242,7 @@ def test_template_catalog_preflight_rolls_back_unsupported_report_type(tmp_path,
 def test_clean_lineage_rejects_missing_intermediate_migration_before_applying(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'clean_gap.sqlite'}")
     runner = MigrationRunner(engine)
-    assert runner.upgrade() == 21
+    assert runner.upgrade() == 26
     with engine.begin() as connection:
         connection.execute(text("DELETE FROM schema_migrations WHERE version=7"))
 
