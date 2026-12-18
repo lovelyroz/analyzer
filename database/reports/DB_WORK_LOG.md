@@ -2262,3 +2262,14 @@ Owner test and desktop verification pending.
 
 
 Final cleanup: removed an unused typing import from catalog_mapping.py. Commit: 26a82f89e3e455546ab2732f18723d47996add59. Master Packet update: ff0a6fb563759d74da4cf126fa12965283f74856.
+
+
+## DB-WL-163 — Excel admission review and source fingerprint guard (2026-12-19)
+
+- **Task:** Desktop Excel report intake; report admission workflow.
+- **Outcome:** The semantic admission stage now rechecks the original matched workbook SHA-256 while invoking the real adapter. A file changed after structural preflight is rejected instead of reusing stale mapping state. Successful non-persisting admission now renders a deterministic review from the exact canonical plan, including report/version IDs, fingerprint, fact count, duplicate count, source worksheet/coordinate, metric, Jalali period/basis, source value, unit/currency/scale, value origin, and dimensions.
+- **Safety boundary:** This remains a review-only stage. The canonical writer is not called, and no financial facts are persisted. Explicit operator confirmation and writer integration remain separate.
+- **Files:** `src/ui/report_import.py`; `src/tests/test_report_import_ui.py`.
+- **Commits:** `6695be1b320782682d1b1b0460b33ef956729630`; `dfa32972ec6e9327a6dce800ab701b63a29cc9dd`; `21ef5e8a76281aa18f782d3facf954fd142a874d`.
+- **Verification:** No tests run by assistant. Owner-run tests pending. No schema migration, operational DB access, production-data change, or Writer invocation.
+- **Baseline promotion:** Not proposed.
