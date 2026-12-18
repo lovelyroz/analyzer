@@ -7,7 +7,6 @@ The canonical writer repeats all approval and binding checks before persistence.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from typing import Any
 
 from sqlalchemy.orm import Session
 
