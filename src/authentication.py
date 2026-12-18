@@ -68,7 +68,7 @@ def _create_user(
     session: Session, *, username: str, display_name: str,
     password: str, role: str,
 ) -> ApplicationUser:
-    username = username.strip() if isinstance(username, str) else ""
+    username = username.strip().lower() if isinstance(username, str) else ""
     display_name = display_name.strip() if isinstance(display_name, str) else ""
     if not _USERNAME.fullmatch(username):
         raise AuthenticationError("USERNAME_FORMAT_INVALID")
