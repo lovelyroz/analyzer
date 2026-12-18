@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, DateTime
+from sqlalchemy import Column, Integer, String, DateTime, ForeignKey
 from datetime import datetime, timezone
 from src.core.database import Base
 
@@ -13,6 +13,11 @@ class IngestionRun(Base):
 
     ingestion_id = Column(Integer, primary_key=True, autoincrement=True)
     source = Column(String(50), nullable=False)  # CODAL, OHLC, FX
+    feed_profile_version_id = Column(
+        Integer,
+        ForeignKey("feed_profile_versions.feed_profile_version_id", ondelete="RESTRICT"),
+        nullable=True,
+    )
     started_at = Column(DateTime, nullable=False, default=_utc_now_naive)
     finished_at = Column(DateTime, nullable=True)
     status = Column(String(20), nullable=False)  # STARTED, COMPLETED, FAILED
