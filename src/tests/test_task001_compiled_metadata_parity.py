@@ -7,6 +7,8 @@ All three databases are disposable files under tmp_path:
 
 This test never reads the configured application database.
 """
+import json
+
 from sqlalchemy import create_engine, inspect, text
 
 from src.core.database import Base
@@ -389,6 +391,13 @@ def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
 
         for lineage, engine in engines.items():
             audit = _orm_vs_physical_contract_diff(engine)
+            print(
+                f"ORM_DDL_AUDIT[{lineage}]="
+                + json.dumps({
+                    "differences": audit["differences"],
+                    "trigger_view_inventory": audit["trigger_view_inventory"],
+                }, ensure_ascii=False, default=str, sort_keys=True)
+            )
 
             # The comparator must report all contract dimensions independently.
             assert set(audit["orm_inventory"]) == set(
