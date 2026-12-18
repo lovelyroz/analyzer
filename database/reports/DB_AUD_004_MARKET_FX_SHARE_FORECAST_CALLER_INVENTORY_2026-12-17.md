@@ -555,3 +555,14 @@ Two in-repository report persistence boundaries were inspected:
 Therefore both legacy CODAL and canonical Excel writer paths currently lack the owner-approved pre-registration gate. The guard must live inside each transactional persistence boundary (preferably through one shared readiness service); UI-only or adapter-only checks are insufficient. The canonical writer must recheck inside its transaction, and the CODAL service must reject before creating Report/ReportVersion rows. The pre-registration completion transaction must create the initial share observation and lifecycle coherently with Company identity/fiscal setup.
 
 This is a bounded in-repository source audit, not proof about external/deployed callers. No code, tests, migration, database or data was changed.
+
+## Pre-registration gate — implementation checkpoint (2026-12-18)
+
+Implementation is now committed:
+- UI captures initial total shares, Jalali share effective date, software-use start date and operator identifier in addition to company identity, Industry and fiscal month.
+- Company registration writes Company + canonical binding + fiscal calendar + CompanySoftwareLifecycle + first CanonicalShareObservation in one caller-owned transaction.
+- Shared readiness guard requires active company identity/configuration, Industry, matching active binding, fiscal calendar, valid lifecycle start and valid initial share observation.
+- CODAL legacy persistence and canonical Excel writer both call the guard at the server-side persistence boundary.
+- Regression fixtures were updated; tests were added for incomplete-company rejection in CODAL and canonical Excel paths.
+
+No migration or operational DB action was performed. No tests were run by the implementer; owner-run execution is pending. External/deployed wrappers remain outside this bounded source audit.
