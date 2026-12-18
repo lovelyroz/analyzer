@@ -106,7 +106,7 @@ def test_market_profile_exact_approval_and_resolution(session):
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
-        config=market_config(company.company_id), created_by="operator-a",
+        config=market_config(company.company_id), actor=session.info["admin_principal"],
     )
     _add_approval(session, profile, version)
     approve_version(
@@ -156,7 +156,7 @@ def test_approval_scope_is_bound_to_exact_config_digest(session):
     with pytest.raises(ApprovalResolutionError, match="APPROVAL_SCOPE_MISMATCH"):
         approve_version(
             session, feed_profile_version_id=version.feed_profile_version_id,
-            approval_ref="feed-approval-1", approved_by="approver-a",
+            approval_ref="feed-approval-1", actor=session.info["admin_principal"],
         )
 
 
