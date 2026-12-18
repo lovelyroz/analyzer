@@ -25,6 +25,10 @@ MARKET_CSV_COLUMNS = (
     "Volume", "Value", "No", "Ticker", "Name",
 )
 MARKET_IGNORED_COLUMNS = ("Final", "Market")
+MARKET_CSV_SOURCE_COLUMNS = (
+    "J-Date", "Open", "High", "Low", "Close", "Final",
+    "Volume", "Value", "No", "Ticker", "Name", "Market",
+)
 V1_FX_RATE_TYPES = frozenset({"FREE_MARKET", "EXCHANGE_CENTER"})
 V1_FX_CURRENCY_FROM = "USD"
 V1_FX_CURRENCY_TO = "IRR"
