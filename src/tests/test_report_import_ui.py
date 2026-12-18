@@ -223,3 +223,54 @@ def test_report_import_draft_requires_single_date_and_no_basis_for_instant_perio
         )
 
     assert error.value.code == "INSTANT_PERIOD_INVALID"
+
+
+
+def test_admission_review_summary_lists_exact_plan_identity_and_source_provenance():
+    from decimal import Decimal
+    from types import SimpleNamespace
+    from src.ui.report_import import build_admission_review_summary
+
+    fact = SimpleNamespace(
+        worksheet_ordinal=1,
+        worksheet_name="Sheet1",
+        source_coordinate="D17",
+        metric_id="cash-and-equivalents",
+        period_identity=("DURATION", (1404, 1, 1), (1404, 3, 31)),
+        duration_basis="YTD",
+        source_value_decimal=Decimal("1250.75"),
+        source_unit="RIAL",
+        source_currency="IRR",
+        source_scale="MILLION",
+        value_origin=SimpleNamespace(value="SOURCE_REPORTED"),
+        dimensions=(("company_scope", "consolidated"),),
+    )
+    plan = SimpleNamespace(
+        report_id="parsian-1404-q1",
+        report_version_id="parsian-1404-q1-v1",
+        facts=(fact,),
+        duplicate_count=2,
+    )
+
+    summary = build_admission_review_summary(plan, source_sha256="a" * 64)
+
+    assert "parsian-1404-q1-v1" in summary
+    assert "a" * 64 in summary
+    assert "Sheet1!D17" in summary
+    assert "cash-and-equivalents" in summary
+    assert "1250.75" in summary
+    assert "YTD" in summary
+    assert "هیچ گزارش، نسخه یا واقعیت مالی" in summary
+
+
+def test_admission_review_summary_rejects_empty_plan():
+    import pytest
+    from src.ui.report_import import ReportDraftValidationError, build_admission_review_summary
+
+    with pytest.raises(ReportDraftValidationError) as error:
+        build_admission_review_summary(
+            SimpleNamespace(report_id="r1", report_version_id="v1", facts=(), duplicate_count=0),
+            source_sha256="a" * 64,
+        )
+
+    assert error.value.code == "ADMISSION_PLAN_EMPTY"
