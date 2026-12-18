@@ -69,4 +69,6 @@ class MarketDailyCorrection(Base):
                         name="chk_market_correction_actor"),
         CheckConstraint("prior_payload_json != corrected_payload_json",
                         name="chk_market_correction_changes_payload"),
+        UniqueConstraint("market_data_id", "prior_payload_json",
+                         name="uq_market_correction_prior_payload"),
     )
