@@ -32,7 +32,7 @@
 - [ ] Owner-run updated W2 Part 1 (ten modules) after Sync; includes the Industry seed test and `test_task001_compiled_metadata_parity.py`; prior 116-pass result does not include these additions.
 - [x] Complete the five current-source entity-level ORM ↔ DDL ↔ lineage crosswalk segments; see DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md.
 - [x] Add disposable SQLite structural parity tests for Base.metadata vs clean v21 and historical-v9 v22 table/column/PK/FK signatures in `src/tests/test_task001_compiled_metadata_parity.py`.
-- [ ] Owner-run the new structural parity tests; then extend the normalized comparison to CHECK/UNIQUE/index/server-default/trigger parity.
+- [x] Owner-run the focused normalized ORM-to-physical comparator on disposable clean-v22 and historical-v9-v23 fixtures: 5 passed in 2.35s; both audit difference arrays are empty (owner-reported `temp.md`, 2026-12-18; tested SHA not supplied). Trigger/view policy remains separately inventoried. This closes the focused comparator verification gate only; it does not close G-07 or Task 001.
 - [ ] Complete remaining Market/FX/Share/Forecast read/write/import/caller/downstream inventory, including dynamic/external references.
 - [x] Record owner-supplied read-only inventory for the declared local SQLite database. [ ] Resolve only remaining live-process connection identity/additional deployment scope; do not repeat the same local inventory request.
 - [x] Reconcile W1 owner-verified F-01/F-02/F-03 corrections and final 198-pass suite as evidence for the relevant migration/constraint controls. [ ] Map remaining evidence to the authoritative Task 001 Outcome/AC source and reconcile all original ACs.
