@@ -14,6 +14,10 @@ from src.ingestion.common.atomic import (
 )
 from src.ingestion.common.identity import find_market_daily_existing
 from src.ingestion.market.adapter import load_ohlc_csv_rows
+from src.ingestion.feed_profile_repository import (
+    ResolvedFeedProfile, resolve_profile,
+)
+from src.ingestion.feed_profile_contract import MARKET_CSV_SOURCE_COLUMNS
 from src.models.audit import IngestionRun
 from src.models.entity import Company
 from src.models.market import MarketDaily
@@ -34,7 +38,10 @@ class OhlcIngestionResult:
 
 
 def _payload(row) -> tuple:
-    return (row.close_price, row.volume, row.trade_count, row.value)
+    return (
+        row.open_price, row.high_price, row.low_price, row.close_price,
+        row.volume, row.value, row.trade_count, row.ticker, row.source_name,
+    )
 
 
 def _existing_payload(row) -> tuple:
@@ -88,7 +95,8 @@ def _safe_parse_codes(errors: list[str]) -> tuple[int, list[str], int]:
 
 
 def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
-                    source_label: str = "CSV_OHLC") -> OhlcIngestionResult:
+                    source_label: str = "CSV_OHLC",
+                    feed_profile: ResolvedFeedProfile | None = None) -> OhlcIngestionResult:
     """Validate the complete CSV and persist all new observations in one transaction."""
     parsed = None
     parse_failed = False
@@ -99,7 +107,17 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
         records_found = 0
         parse_failed = True
 
-    run_id, can_continue = create_started_run(session, "OHLC", records_found)
+    if feed_profile is not None:
+        if feed_profile.domain != "MARKET":
+            raise ValueError("FEED_PROFILE_DOMAIN_MISMATCH")
+        source_label = feed_profile.config["source_identity"]
+
+    run_id, can_continue = create_started_run(
+        session, "OHLC", records_found,
+        feed_profile_version_id=(
+            feed_profile.feed_profile_version_id if feed_profile is not None else None
+        ),
+    )
     if not can_continue:
         return OhlcIngestionResult(run_id, records_found, 0, 0, records_found, "FAILED", 0, 0)
 
@@ -110,6 +128,10 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
     if parsed is None or records_found == 0:
         invalid_count = max(1, invalid_count)
         issue_codes.append("EMPTY_OR_INVALID_BATCH")
+    if feed_profile is not None and parsed is not None:
+        if tuple(parsed.source_columns) != MARKET_CSV_SOURCE_COLUMNS:
+            invalid_count += 1
+            issue_codes.append("MARKET_PROFILE_CSV_HEADER_MISMATCH")
 
     prepared: list[MarketDaily] = []
     seen: dict[tuple, tuple] = {}
@@ -123,9 +145,15 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
             for index, row in enumerate(parsed.rows, 1):
                 key = (row.ticker, row.jalali_year, row.jalali_month, row.jalali_day)
                 payload = _payload(row)
+                if feed_profile is not None and row.ticker != feed_profile.config["ticker"]:
+                    invalid_count += 1
+                    issue_codes.append(f"ROW_{index}_PROFILE_TICKER_MISMATCH")
+                    continue
                 if (not row.ticker or len(row.ticker) > 100
                         or not is_valid_jalali_components(row.jalali_year, row.jalali_month, row.jalali_day)
                         or row.close_price is None or not _fits_numeric(row.close_price, max_integer_digits=16, scale=2)
+                        or any(value is not None and not _fits_numeric(value, max_integer_digits=16, scale=2)
+                               for value in (row.open_price, row.high_price, row.low_price))
                         or row.value is None or not _fits_numeric(row.value, max_integer_digits=22, scale=2)
                         or type(row.volume) is not int or not 0 <= row.volume <= 2_147_483_647
                         or type(row.trade_count) is not int or not 0 <= row.trade_count <= 2_147_483_647):
@@ -141,15 +169,29 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     issue_codes.append(f"ROW_{index}_IN_BATCH_DUPLICATE_KEY")
                     continue
                 seen[key] = payload
-                company, identity_error = _resolve_company(session, row.ticker)
-                if identity_error:
-                    invalid_count += 1
-                    issue_codes.append(f"ROW_{index}_{identity_error}")
-                    continue
-                if company is None:
-                    invalid_count += 1
-                    issue_codes.append(f"ROW_{index}_COMPANY_NOT_FOUND")
-                    continue
+                if feed_profile is not None:
+                    company = session.get(Company, feed_profile.config["company_id"])
+                    if company is None:
+                        invalid_count += 1
+                        issue_codes.append(f"ROW_{index}_PROFILE_COMPANY_NOT_FOUND")
+                        continue
+                    if row.ticker != feed_profile.config["ticker"] or not (
+                        company.ticker == feed_profile.config["ticker"]
+                        or company.codal_symbol == feed_profile.config["ticker"]
+                    ):
+                        invalid_count += 1
+                        issue_codes.append(f"ROW_{index}_PROFILE_COMPANY_IDENTITY_MISMATCH")
+                        continue
+                else:
+                    company, identity_error = _resolve_company(session, row.ticker)
+                    if identity_error:
+                        invalid_count += 1
+                        issue_codes.append(f"ROW_{index}_{identity_error}")
+                        continue
+                    if company is None:
+                        invalid_count += 1
+                        issue_codes.append(f"ROW_{index}_COMPANY_NOT_FOUND")
+                        continue
                 existing = find_market_daily_existing(session, company_id=company.company_id,
                     jy=row.jalali_year, jm=row.jalali_month, jd=row.jalali_day)
                 if existing is not None:
@@ -158,8 +200,11 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     continue
                 prepared.append(MarketDaily(company_id=company.company_id, trade_date=None,
                     jalali_year=row.jalali_year, jalali_month=row.jalali_month,
-                    jalali_day=row.jalali_day, close_price=row.close_price,
+                    jalali_day=row.jalali_day,
+                    open_price=row.open_price, high_price=row.high_price,
+                    low_price=row.low_price, close_price=row.close_price,
                     volume=row.volume, value=row.value, trade_count=row.trade_count,
+                    source_ticker=row.ticker, source_name=row.source_name,
                     source=source_label))
 
         if invalid_count:
@@ -186,3 +231,16 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
             codes=issue_codes + ["CANONICAL_TRANSACTION_FAILED"])
         return OhlcIngestionResult(run_id, records_found, 0, 0, records_found,
                                    "FAILED", 0, invalid_count)
+
+
+
+def ingest_ohlc_csv_for_profile(
+    session: Session, path: Union[str, Path], *,
+    profile_key: str, version_number: int,
+) -> OhlcIngestionResult:
+    """V1 admission path: resolve an exact approved Market profile before parsing."""
+    profile = resolve_profile(
+        session, domain="MARKET", profile_key=profile_key,
+        version_number=version_number,
+    )
+    return ingest_ohlc_csv(session, path, feed_profile=profile)
