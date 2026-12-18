@@ -8508,3 +8508,15 @@ No schema migration was added: the readiness state is derived from existing comp
 python -m pytest -q src/tests/test_company_registration_ui.py src/tests/test_stage1_rules.py src/tests/test_canonical_writer.py src/tests/test_canonical_share_history.py
 ```
 Expected evidence: complete pass/fail summary and the exact local `git rev-parse HEAD`. Then manually open the desktop app and confirm that a company cannot be activated without all mandatory inputs, that a completed registration stores the initial share baseline, and that CODAL/Excel report intake rejects a company that lacks the baseline.
+
+## §9.305 — Correct canonical share fixture insert ordering (2026-12-18)
+
+Owner-run regression output in temp.md reported 50 passed and 32 setup errors, all in the canonical writer fixture, with SQLite raising SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE while inserting the initial CanonicalShareObservation. Source inspection of the migration trigger confirms that an observation effective on the same Jalali date as software-use start is permitted. The actual defect was fixture ordering: CompanySoftwareLifecycle and CanonicalShareObservation were added to the ORM session and flushed together, but there is no ORM dependency guaranteeing the lifecycle row is inserted first. The database guard therefore saw no lifecycle row when the observation INSERT ran.
+
+Corrected src/tests/test_canonical_writer.py and src/tests/test_stage1_rules.py to flush the lifecycle row before adding the initial share observation. This is a test-fixture ordering correction; it does not weaken or alter the database trigger, change the accepted same-day policy, or modify production data. Commits: 7dd5e2ea43667dfa60e8497054b600df676d3f30 (canonical writer fixture), 959c9b8507676a737cb3708a5d88966e027ccda1 (Stage 1 fixture).
+
+**Verification status:** fix is committed to master but has not yet been rerun by the owner. Re-run the focused onboarding/regression command below after pulling the latest master; inspect any new failure independently rather than assuming all 32 setup errors are resolved.
+
+```powershell
+.\\.venv\\Scripts\\python.exe -m pytest -q src/tests/test_company_registration_ui.py src/tests/test_stage1_rules.py src/tests/test_canonical_writer.py src/tests/test_canonical_share_history.py
+```
