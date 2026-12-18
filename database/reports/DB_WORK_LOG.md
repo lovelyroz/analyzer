@@ -2260,3 +2260,5 @@ Files: src/ingestion/excel/catalog_mapping.py; src/ui/report_import.py; src/test
 Commits: 5bbec8a9b4b3208ba3b2ae0c05c9a845945e8ddd; 7475e589b1bf443d375c89add055f3be0771802e; c0f5a920726954beb1be9b81b1027b02eb7144d0; 32c0db479967287b865a1d754d12f4d0b19c7acc; 63af60116f1402445b54e9a04ec6eca61d0db455; 7c018111e2806e0e1f33b6173d1b12c79b94a326; 480f6c047c50dbb0eccbdcc12d46493a2de58e46; 9334423e2ed8a454ceac37898f56984019a5523f.
 Owner test and desktop verification pending.
 
+
+Final cleanup: removed an unused typing import from catalog_mapping.py. Commit: 26a82f89e3e455546ab2732f18723d47996add59. Master Packet update: ff0a6fb563759d74da4cf126fa12965283f74856.
