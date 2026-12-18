@@ -106,12 +106,13 @@ def load_ohlc_csv_rows(path: Union[str, Path]) -> OhlcCsvParseResult:
                 continue
             volume, trade_count = int(volume_n), int(count_n)
             key = (ticker, jy, jm, jd)
-            payload = (close_p, volume, trade_count, value)
             if key in seen:
-                kind = "identical" if seen[key][0] == payload else "conflicting"
-                result.errors.append(f"line {line_no}: {kind} duplicate for {ticker} {jdate_raw}; prior line {seen[key][1]}")
+                result.errors.append(
+                    f"line {line_no}: duplicate economic key for {ticker} {jdate_raw}; "
+                    f"prior line {seen[key]}"
+                )
                 continue
-            seen[key] = (payload, line_no)
+            seen[key] = line_no
 
             result.rows.append(
                 OhlcRow(
