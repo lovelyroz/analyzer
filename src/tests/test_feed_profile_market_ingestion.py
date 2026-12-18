@@ -76,6 +76,7 @@ def _market_profile(session, company):
         session, feed_profile_version_id=version.feed_profile_version_id,
         approval_ref="market-approved-v1", approved_by="approver",
     )
+    session.commit()
     return profile, version
 
 
