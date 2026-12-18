@@ -8308,3 +8308,12 @@ Recommended Market V1 scope is company_id + ticker + market_identity, but curren
 Recommended FX V1 scope is source_identity + rate_type + USD/IRR pair + SELL side, with only FREE_MARKET TOMAN×10 and EXCHANGE_CENTER RIAL×1. The generic six-type FX persistence contract remains unchanged.
 
 Conservative implementation defaults (still awaiting owner approval): default/single Market identity only; exact-scope CanonicalApproval reuse; derive initial Market field contract from actual current parser and persistence; immutable controlled source_identity string; opaque owner-assigned profile_key and no “latest version” selection. Owner must confirm market/source controlled vocabularies and authorized approver identity source. No ORM/code/migration/database/test/data changes; G-06 and Tasks 009/025 remain PARTIAL.
+
+
+### §9.288 — Feed Profile implementation test plan and migration harness mapping — 2026-12-18
+
+Source test inventory confirms reusable patterns in template catalog repository/lifecycle tests, exact-scope approval tests, Task001 ORM/DDL parity tests, and disposable SQLite migration-candidate rehearsal. Clean and historical-v9 paths are distinct: current endpoints are clean v22 and historical-v9 v23. The proposed Feed Profile forward migration therefore targets clean v23 and historical-v9 v24, subject to confirming no intervening migration.
+
+DB_AUD_004 contains the required focused test modules, cases and acceptance sequence: deterministic config digest; exact-scope/revocation approval; immutable lifecycle/supersession; Market ticker/company/field contract; FX two-type/unit conversion while preserving generic six-type service; IngestionRun exact-version FK and historical NULL compatibility; dual-lineage migration parity and disposable candidate rehearsal with FK/integrity/ledger/trigger/view checks.
+
+Implementation order is owner approval → ORM and pure canonicalization tests → both forward migrations and parity → repository/approval lifecycle → Market/FX admission and audit binding → owner-run full regression evidence → profile activation. No profile seeding, auto-approval or historical backfill. Test-plan creation is not test execution. No ORM/code/migration/database/test/data changed; G-06 and Tasks 009/025 remain PARTIAL.
