@@ -5,6 +5,7 @@ import hashlib
 import hmac
 import os
 import re
+import secrets
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 
@@ -12,10 +13,12 @@ from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from src.models.application_user import ApplicationUser
+from src.models.application_session import ApplicationSession
 
 _PASSWORD_ITERATIONS = 310_000
 _LOCK_AFTER_FAILURES = 5
 _LOCK_DURATION = timedelta(minutes=15)
+_SESSION_DURATION = timedelta(hours=8)
 _USERNAME = re.compile(r"^[A-Za-z0-9_.-]{3,80}$")
 
 
@@ -35,10 +38,11 @@ class AuthenticatedPrincipal:
     username: str
     display_name: str
     role: str
+    session_token: str
 
     def has_permission(self, permission: str) -> bool:
         permissions = {
-            "ADMIN": {"market.correction", "users.manage"},
+            "ADMIN": {"market.correction", "users.manage", "company.manage"},
             "MARKET_APPROVER": {"market.correction"},
             "VIEWER": set(),
         }
@@ -54,13 +58,13 @@ def create_initial_admin(
 ) -> None:
     if session.scalar(select(func.count()).select_from(ApplicationUser)):
         raise AuthenticationError("INITIAL_ADMIN_ALREADY_EXISTS")
-    create_user(
+    _create_user(
         session, username=username, display_name=display_name,
         password=password, role="ADMIN",
     )
 
 
-def create_user(
+def _create_user(
     session: Session, *, username: str, display_name: str,
     password: str, role: str,
 ) -> ApplicationUser:
@@ -85,12 +89,24 @@ def create_user(
     return user
 
 
+def create_user_as_admin(
+    session: Session, *, actor: AuthenticatedPrincipal,
+    username: str, display_name: str, password: str, role: str,
+) -> ApplicationUser:
+    if not isinstance(actor, AuthenticatedPrincipal):
+        raise PermissionError("USERS_MANAGE_PERMISSION_DENIED")
+    _require_live_principal(session, actor, permission="users.manage")
+    return _create_user(
+        session, username=username, display_name=display_name,
+        password=password, role=role,
+    )
+
+
 def authenticate(session: Session, *, username: str, password: str) -> AuthenticatedPrincipal:
     username = username.strip() if isinstance(username, str) else ""
     user = session.scalar(
         select(ApplicationUser).where(ApplicationUser.username == username)
     )
-    # Perform a real PBKDF2 calculation for unknown users as well.
     if user is None:
         _password_material(password if isinstance(password, str) else "", b"\0" * 24)
         raise AuthenticationError("INVALID_CREDENTIALS")
@@ -112,15 +128,49 @@ def authenticate(session: Session, *, username: str, password: str) -> Authentic
     user.failed_login_attempts = 0
     user.locked_until = None
     user.last_login_at = now
+    raw_token = secrets.token_urlsafe(32)
+    session.add(ApplicationSession(
+        user_id=user.user_id,
+        token_sha256=hashlib.sha256(raw_token.encode("ascii")).hexdigest(),
+        expires_at=now + _SESSION_DURATION,
+    ))
     session.commit()
     return AuthenticatedPrincipal(
         user_id=user.user_id, username=user.username,
         display_name=user.display_name, role=user.role,
+        session_token=raw_token,
     )
 
 
+def _require_live_principal(
+    session: Session, principal: AuthenticatedPrincipal, *, permission: str
+) -> ApplicationUser:
+    if not isinstance(principal, AuthenticatedPrincipal):
+        raise PermissionError("APPLICATION_PRINCIPAL_REQUIRED")
+    try:
+        token_hash = hashlib.sha256(principal.session_token.encode("ascii")).hexdigest()
+    except (AttributeError, UnicodeEncodeError):
+        raise PermissionError("APPLICATION_SESSION_INVALID_OR_EXPIRED")
+    auth_session = session.scalar(
+        select(ApplicationSession).where(
+            ApplicationSession.user_id == principal.user_id,
+            ApplicationSession.token_sha256 == token_hash,
+            ApplicationSession.revoked_at.is_(None),
+            ApplicationSession.expires_at > _utcnow(),
+        )
+    )
+    user = session.get(ApplicationUser, principal.user_id)
+    if auth_session is None or user is None or not user.is_active:
+        raise PermissionError("APPLICATION_SESSION_INVALID_OR_EXPIRED")
+    if user.username != principal.username or user.role != principal.role:
+        raise PermissionError("APPLICATION_PRINCIPAL_STALE")
+    if not principal.has_permission(permission):
+        raise PermissionError("APPLICATION_PERMISSION_DENIED")
+    return user
+
+
 class PrincipalMarketCorrectionAuthorizer:
-    """Bind correction permission to a principal produced by authenticate()."""
+    """Bind correction permission to a live, database-backed login session."""
 
     def __init__(self, principal: AuthenticatedPrincipal):
         if not isinstance(principal, AuthenticatedPrincipal):
@@ -128,11 +178,21 @@ class PrincipalMarketCorrectionAuthorizer:
         self.principal = principal
 
     def authorize_market_correction(self, session: Session, *, market_data_id: int) -> str:
-        if not self.principal.has_permission("market.correction"):
-            raise PermissionError("MARKET_CORRECTION_PERMISSION_DENIED")
-        user = session.get(ApplicationUser, self.principal.user_id)
-        if user is None or not user.is_active or user.username != self.principal.username:
-            raise PermissionError("APPLICATION_ACCOUNT_INACTIVE")
-        if user.role != self.principal.role or not self.principal.has_permission("market.correction"):
-            raise PermissionError("MARKET_CORRECTION_PERMISSION_DENIED")
+        user = _require_live_principal(
+            session, self.principal, permission="market.correction"
+        )
         return f"user:{user.user_id}:{user.username}"
+
+
+def revoke_session(session: Session, principal: AuthenticatedPrincipal) -> None:
+    token_hash = hashlib.sha256(principal.session_token.encode("ascii")).hexdigest()
+    auth_session = session.scalar(
+        select(ApplicationSession).where(
+            ApplicationSession.user_id == principal.user_id,
+            ApplicationSession.token_sha256 == token_hash,
+            ApplicationSession.revoked_at.is_(None),
+        )
+    )
+    if auth_session is not None:
+        auth_session.revoked_at = _utcnow()
+        session.commit()
