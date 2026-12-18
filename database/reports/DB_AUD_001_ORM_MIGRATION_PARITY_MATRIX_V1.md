@@ -494,3 +494,16 @@ The audit output retains trigger/view inventory separately from ORM CHECK/UNIQUE
 **Disposition:** the focused normalized ORM-to-physical comparator verification gate is **PASSED on owner-reported disposable SQLite fixtures**. The tested local Git revision/SHA was not included in `temp.md`; no revision attribution is inferred. This does not prove deployed/operational schema parity and does not close G-07 or Task 001: remaining migration-policy/acceptance dispositions and owner-only evidence remain open.
 
 No operational database, migration, PRAGMA, or data mutation was performed as part of this documentation reconciliation.
+
+
+## Task 001 — migration endpoint refresh after Feed Profile, Market correction and authentication increments (2026-12-18)
+
+A fresh static read of `src/migrations/runner.py` confirms the current registered endpoints have advanced beyond the v22/v23 endpoints used by the earlier G-07 owner verification:
+
+- Clean-install lineage: **v1–v26**, terminal migration `application_user_authentication`.
+- Historical-v9 continuation: **v1–v27**, with continuation migrations v10–v27, terminal migration `application_user_authentication_after_legacy_v9`.
+- The intervening clean migrations are v23 `versioned_feed_profile_catalog`, v24 `market_csv_source_columns`, v25 `market_daily_correction_workflow`, and v26 `application_user_authentication`; the corresponding historical-v9 continuation is v24–v27.
+
+The current `test_task001_compiled_metadata_parity.py` source has already been advanced to build and compare clean-v26 and historical-v9-v27 fixtures. This is a source-level test-scope update only. The previously recorded owner result of 5 passed with empty audit deltas was against disposable clean-v22 / historical-v9-v23 fixtures and **must not be carried forward as runtime verification of the new v26/v27 endpoint**. The normalized ORM-to-physical comparator therefore requires one focused owner rerun on the current endpoints, including review of both emitted audit summaries. No test, migration, PRAGMA, or operational database was executed during this static endpoint refresh.
+
+**Disposition:** current source endpoints are reconciled; current v26/v27 comparator execution remains pending. Task 001 and W2 remain PARTIAL / OPEN.
