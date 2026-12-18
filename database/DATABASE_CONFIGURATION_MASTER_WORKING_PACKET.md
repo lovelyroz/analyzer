@@ -8545,3 +8545,15 @@ Commits: 1e2720b734cf85d02194ce430e50f6de445855c0 (writer diagnostic), 9dbd9efc5
 ### 9.307 — Forecast integration fixture after mandatory initial-share baseline (2026-12-18)
 
 The owner-run focused suite reported 81 passed and one failure: the forecast integration test expected 1,234 weighted-average shares while the canonical fixture's only eligible initial share observation is 1,000. The former 1,234 value depended on a duplicate observation at the same effective date, removed to preserve the one-initial-baseline contract and unique effective-date rule. The test expectation now matches the canonical PIT result (1,000); no production forecast logic was changed. Commit: 5b8da557e5c3a56e3fc302959a2e4a63b59c9e44. Owner rerun pending.
+
+### §9.308 — Desktop Excel report selection and approved-template preflight (2026-12-19)
+
+Added a user-facing Reports menu to the authenticated desktop shell for every signed-in role, plus a dedicated Excel report selection window. The user can choose an active, fully pre-registered BANK company, one of the two controlled report types (MONTHLY_ACTIVITY or PERIODIC_FINANCIAL), and a local `.xlsx` file. The window rechecks the shared company-readiness guard, resolves the active industry-owned approved template, reads the workbook under the existing literal-value/resource contract, and runs the deterministic structural matcher. The preview reports file fingerprint, worksheet count, template/version and diagnostic codes; it does not display financial cell payloads.
+
+**Safety boundary:** this milestone is intentionally read-only. A structural MATCHED result is not financial-content approval and does not authorize persistence. Semantic metric/unit/currency/scale/period mappings, report/version metadata and their approval references are not yet collected by this UI; therefore no writer is called and no canonical facts are inserted. The next implementation slice must provide explicit mapping/period/version confirmation and only then connect the existing atomic `ingest_excel_source` writer. No schema migration, operational DB access, data mutation, or assistant-side test execution occurred.
+
+**Files:** `src/ui/application.py`, new `src/ui/report_import.py`, `src/tests/test_application_shell.py`, new `src/tests/test_report_import_ui.py`.
+
+**Commits:** `90f014814016f583bc91b7555723bdb40ffd4483`; `34cb94fa0da60635e44865b979ed4132487778ab`; `02a84ae02388934c8ab27e4d592b15c649030aa2`; `e5b778b5d3d5205caddc049975cf0c0854a704b1`.
+
+**Verification:** tests have not been run by the implementer. Owner should run the focused UI tests and then launch the desktop application to verify that the Reports menu is visible to both ADMIN and non-ADMIN users, that only complete BANK registrations are selectable, and that a known matching XLSX reports MATCHED without writing financial data. Task status and project percentages are unchanged.
