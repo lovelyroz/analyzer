@@ -3066,6 +3066,15 @@ def _apply_application_authentication_connection(connection: Connection) -> None
         "BEGIN SELECT RAISE(ABORT,'APPLICATION_USER_DELETE_FORBIDDEN'); END"
     )
     connection.exec_driver_sql(
+        "CREATE TRIGGER IF NOT EXISTS trg_application_session_update_guard "
+        "BEFORE UPDATE ON application_sessions WHEN "
+        "NEW.session_id!=OLD.session_id OR NEW.user_id!=OLD.user_id "
+        "OR NEW.token_sha256!=OLD.token_sha256 OR NEW.created_at!=OLD.created_at "
+        "OR NEW.expires_at!=OLD.expires_at OR OLD.revoked_at IS NOT NULL "
+        "OR NEW.revoked_at IS NULL "
+        "BEGIN SELECT RAISE(ABORT,'APPLICATION_SESSION_IMMUTABLE'); END"
+    )
+    connection.exec_driver_sql(
         "CREATE TRIGGER IF NOT EXISTS trg_application_session_no_delete "
         "BEFORE DELETE ON application_sessions "
         "BEGIN SELECT RAISE(ABORT,'APPLICATION_SESSION_DELETE_FORBIDDEN'); END"
