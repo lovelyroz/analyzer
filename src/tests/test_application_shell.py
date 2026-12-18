@@ -96,6 +96,11 @@ def test_application_shell_exit_command_closes_host_root(monkeypatch):
     principal = AuthenticatedPrincipal(1, "admin", "Admin", "ADMIN")
     application.AnalyzerApplication(root, principal)
 
+    class FakeSession:
+        def close(self):
+            pass
+    monkeypatch.setattr(application, "SessionLocal", lambda: FakeSession())
+    monkeypatch.setattr(application, "revoke_session", lambda *_args: None)
     application_menu = menus[2]
     exit_command = next(command for command in application_menu.commands if command["label"] == "خروج")
     exit_command["command"]()
