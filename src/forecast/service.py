@@ -84,11 +84,6 @@ def _load_manual_share_base(
     from src.models.canonical_share import CanonicalShareObservation
     from src.models.period import FinancialPeriod
 
-    period = session.get(FinancialPeriod, forecast_period_id)
-    if period is None or period.company_id != company_id:
-        raise ValueError(
-            f"forecast period {forecast_period_id} does not belong to company {company_id}"
-        )
     has_manual_history = session.scalar(
         select(CanonicalShareObservation.share_observation_id)
         .where(CanonicalShareObservation.company_id == company_id)
@@ -97,6 +92,11 @@ def _load_manual_share_base(
     if has_manual_history is None:
         return None
 
+    period = session.get(FinancialPeriod, forecast_period_id)
+    if period is None or period.company_id != company_id:
+        raise ValueError(
+            f"forecast period {forecast_period_id} does not belong to company {company_id}"
+        )
     start = jdatetime.date.fromgregorian(date=period.start_date)
     end = jdatetime.date.fromgregorian(date=period.end_date)
     return load_canonical_weighted_shares(
