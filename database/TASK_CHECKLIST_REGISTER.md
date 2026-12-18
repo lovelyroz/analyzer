@@ -1002,3 +1002,18 @@ Owner-reported disposable-fixture test evidence only. No operational database, m
 - [ ] Supply actual approved profile definitions and activation evidence; no profile seeds or historical run backfill are authorized.
 
 G-06 and Tasks 009/025 remain PARTIAL. Source implementation is not migration execution, test pass, authenticated approval, or production activation evidence.
+
+ 
+## 2026-12-18 — G-06 audited Market correction workflow source increment
+
+- [x] Add append-only `MarketDailyCorrection` referencing the exact prior MarketDaily row.
+- [x] Capture exact prior/corrected payload snapshots, mandatory reason, injected authorized actor and server-generated UTC recorded time.
+- [x] Add explicit `correct_market_daily` transaction service; normal ingestion remains duplicate-key rejecting.
+- [x] Add SQLite guards for exact audited payload updates, immutable economic identity and append-only correction history.
+- [x] Register clean migration v25 and historical-v9 continuation v26; exclude correction table from baseline bootstrap.
+- [x] Add focused correction tests and advance Task001 parity endpoints.
+- [ ] Integrate host authentication and authorization for the actor principal; current actor is caller-injected, not authenticated.
+- [ ] Run owner-side focused correction/profile tests, both disposable migration rehearsals, parity comparison and full pytest; record exact tested SHA/results. No tests or migrations have been executed for this increment.
+- [ ] Review complete diff and resolve any owner-run failures before considering G-06 closure.
+
+G-06 and Tasks 009/025 remain PARTIAL. Source implementation does not constitute migration execution, test pass, authenticated approval or production activation.
