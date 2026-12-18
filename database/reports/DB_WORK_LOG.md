@@ -2197,3 +2197,10 @@ Request the complete result and exact local HEAD SHA; then perform a desktop wor
 Reviewed owner-run output from temp.md: 50 passed, 32 errors. The repeated failure was SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE during canonical writer fixture setup. Inspection of the actual SQLite trigger showed same-day share effective date is valid; the fixture was inserting lifecycle and initial share observation in one flush without an ORM ordering dependency. Added an explicit flush after CompanySoftwareLifecycle creation and before CanonicalShareObservation creation in both src/tests/test_canonical_writer.py and src/tests/test_stage1_rules.py.
 
 Commits: 7dd5e2ea43667dfa60e8497054b600df676d3f30; 959c9b8507676a737cb3708a5d88966e027ccda1. No production code, migration, operational DB or data changed. Tests have not yet been rerun; owner verification remains pending.
+
+
+## DB-WL-158 — Follow-up fixes after 77-pass/5-fail onboarding run (2026-12-18)
+
+Owner-run focused suite reported 77 passed, 5 failed. Corrected the test that attempted to delete an immutable lifecycle row after a share observation: it now builds a separate company with valid identity, fiscal calendar and lifecycle but no share baseline, then checks the shared readiness guard. Added missing lifecycle flushes to two second-company fixtures. Preserved FISCAL_YEAR_START_UNKNOWN instead of masking it as generic onboarding incomplete. Removed duplicate lifecycle insertion from the forecast integration fixture and retained its PIT-dated share observation.
+
+Commits: 0dec372946bf03016ea1f1cfbc39792f4530cb5d; ce5bfc2113929ddacff7ae5f9bce6ce436c56fcc; 2cb86128a4299cf7392c65973787cb8f765b59c1. No trigger, migration, operational DB or data changes. Tests not rerun; owner verification pending.
