@@ -8402,3 +8402,12 @@ The owner supplied the privacy-safe collector output in `temp.md`. The owner-run
 A static invocation-path cross-check covered `src/scripts/seed_data.py`, `src/scripts/init_db.py`, `src/ui/application.py`, root `run_app.py` and `.github/workflows/tests.yml`. The seed function is invoked under the seed file's direct-execution guard; no call was located in desktop startup, generic DB metadata bootstrap or CI test execution. Therefore the checked repository does not automatically seed the catalog during ordinary application startup or CI. This cannot rule out a separately maintained deployment wrapper, scheduled job or operator procedure outside the repository.
 
 The four passing tests are scoped to the privacy-safe collector. They do not establish owner execution of the seed-history migration/immutability test suite on the same revision. Task 003 remains PARTIAL: external/deployment caller scope and reconciliation against any complete authoritative numbered Task AC set remain unresolved; the current Master Packet Phase A definition does not supply a complete numbered acceptance denominator. W2 remains OPEN. No migration or database write was performed; the database inspection and four tests were owner-run.
+
+
+### §9.296 — Task 001 migration endpoint refresh — 2026-12-18
+
+A current-source recheck of `src/migrations/runner.py` after the Feed Profile, Market CSV, Market correction and application-authentication increments establishes the registered terminal migration versions as clean **v26** and historical-v9 **v27** (historical continuation v10–v27). The current Task001 parity test source targets disposable clean-v26 and historical-v9-v27 fixtures.
+
+The earlier owner-run normalized ORM-to-physical comparator result (5 passed, empty `ORM_DDL_AUDIT` difference arrays) was produced against clean-v22 / historical-v9-v23 fixtures. It remains valid historical evidence for those endpoints but is not evidence that the newly extended v26/v27 schemas pass. A focused owner rerun against the current fixtures, with review of both emitted audit summaries, is required before the comparator gate can be treated as current.
+
+Task001 remains PARTIAL and W2 remains OPEN. This update is static source/documentation reconciliation only; no tests, migrations, PRAGMAs, operational database access or data mutation were performed.
