@@ -227,3 +227,10 @@ Added focused reader integration tests in src/tests/test_canonical_share_history
 ## Owner-run verification — Stage 5 manual-share consumer (2026-12-18)
 
 Owner reports successful execution of `pytest -q src/tests/test_canonical_share_history.py`: **24 passed in 3.03s**. This verifies the focused canonical share-history test module in the owner's environment. It is not a full W3 suite run and does not by itself satisfy all Task 010 acceptance/baseline items. W3 and Task 010 remain OPEN / PARTIAL pending the remaining formal evidence and acceptance.
+
+
+## Source audit follow-up — manual share action and CorporateAction boundary (2026-12-18)
+
+The owner has confirmed that share-count changes and history are entered and managed manually, and separately authorized those entries to feed Stage 5. The current source implements that Stage 5 reader connection; the owner reports **24 passed in 3.03s** for `src/tests/test_canonical_share_history.py`. Static inspection confirms the UI is the canonical share-history caller and owns the Session commit. `record_share_observation` generates UTC `recorded_at`, appends a row, and requires explicit supersession for a correction. The current model/UI do not persist an actor identity or correction reason. No active CorporateAction writer/caller was found in the reviewed source paths; `CorporateAction` remains a legacy Stage 5 reader input.
+
+This supports the boundary that share observations are manually managed rather than an automated market/CODAL feed, but it does not by itself satisfy Task 010's formal A/B choice or a requirement for actor/reason audit fields. The owner has not explicitly selected whether to formalize the manual action as an audited non-feed operation (with caller identity/reason controls) or as an Ingestion Unit. No such lifecycle or schema change is made without that decision. Task 010 remains PARTIAL; W3 remains OPEN.
