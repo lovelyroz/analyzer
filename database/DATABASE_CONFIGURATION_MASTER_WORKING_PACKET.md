@@ -8363,3 +8363,20 @@ The previously owner-approved correction policy now has a source-level implement
 The Market correction service contract was hardened: `correct_market_daily` no longer accepts `authorized_actor` as a free-form input. It requires a `MarketCorrectionAuthorizer` protocol implementation and obtains the actor ID by calling `authorize_market_correction(session, market_data_id=...)`. Authorization denial aborts the transaction; blank or invalid actor identity fails closed. The protocol is exported from `src.ingestion.market`. Tests cover denied authorization, blank actor identity and rejection of caller-forged actor input.
 
 **Repository boundary:** inspection of the current desktop application shell and core database module found no authentication, authenticated session, role, or permission service to bind to. No fake login, local actor picker, or hard-coded approver was introduced. The repository therefore contains the required authorization interface and fail-closed service integration, but not a production authorizer implementation. Host authentication and permission integration remains a mandatory production activation gate. Tests and migration rehearsals remain unexecuted; G-06 stays PARTIAL.
+
+
+### §9.293 — In-app authentication and role foundation — 2026-12-18
+
+Owner selected in-app authentication. The following source implementation is now registered:
+
+- `ApplicationUser`: unique username, display name, role, active state, PBKDF2-HMAC-SHA256 password hash with per-user random salt (310,000 iterations), failed-login counter and lock timestamp. No plaintext password is stored.
+- `ApplicationSession`: random 256-bit bearer token generated at login; only SHA-256 token digest is persisted. Session expires after eight hours. Logout revokes the session. SQLite guards make session identity/token/expiry immutable, permit only one-way revocation, and prohibit session deletion.
+- Authentication policy: five failed attempts cause a 15-minute lock; successful authentication resets the counter and records login time.
+- Roles: `ADMIN` (application administration, user provisioning and market correction), `MARKET_APPROVER` (market correction), `VIEWER` (no write permissions). Administrative desktop screens are shown only to ADMIN.
+- Desktop launch now requires a modal username/password login. ADMIN receives a user-management screen to create accounts and assign roles; the account-creation service checks the administrator's current database-backed session and role.
+- Initial administrator bootstrap is deliberately one-time and uses a hidden password prompt: `python -m src.scripts.manage_users bootstrap-admin`. The command runs registered migrations before creating the first ADMIN; subsequent bootstrap attempts are rejected.
+- `PrincipalMarketCorrectionAuthorizer` checks the current session token, expiry, revocation state, active account and current role against the database. The correction service therefore no longer relies on caller-asserted actor identity.
+
+Migration endpoints are clean v26 and historical-v9 v27. The versioned migration owns `application_users` and `application_sessions`; the legacy metadata initializer excludes them. Focused authentication and UI tests are added, and Task001 parity expectations are advanced.
+
+**Operational/security boundary:** no migration has been applied/rehearsed and no test has been executed by the assistant. Owner must run the one-time bootstrap on the intended local database after reviewing database-file OS permissions and backup policy. There is no password-reset/recovery workflow, MFA, remote identity provider, or Market correction UI yet. The local SQLite file and host operating-system account remain part of the trust boundary. G-06 and Tasks 009/025 remain PARTIAL.
