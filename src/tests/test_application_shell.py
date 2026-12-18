@@ -1,4 +1,5 @@
 from src.ui import application
+from src.authentication import AuthenticatedPrincipal
 
 
 class _FakeMenu:
@@ -65,9 +66,11 @@ def test_application_shell_hosts_existing_screens_without_creating_another_root(
         lambda menu, parent: registered.append(("shares", menu, parent)),
     )
 
-    application.AnalyzerApplication(root)
+    monkeypatch.setattr(application, "register_user_management_menu_action", lambda menu, parent, principal: registered.append(("users", menu, parent)))
+    principal = AuthenticatedPrincipal(1, "admin", "Admin", "ADMIN")
+    application.AnalyzerApplication(root, principal)
 
-    assert [item[0] for item in registered] == ["company", "fiscal_calendar", "shares"]
+    assert [item[0] for item in registered] == ["company", "fiscal_calendar", "shares", "users"]
     assert all(item[2] is root for item in registered)
     assert ("title", "سامانه تحلیل مالی") in root.calls
     assert any(call[0] == "configure" for call in root.calls)
@@ -89,7 +92,9 @@ def test_application_shell_exit_command_closes_host_root(monkeypatch):
     monkeypatch.setattr(application, "register_company_fiscal_calendar_menu_action", lambda *_args: None)
     monkeypatch.setattr(application, "register_share_history_menu_action", lambda *_args: None)
 
-    application.AnalyzerApplication(root)
+    monkeypatch.setattr(application, "register_user_management_menu_action", lambda *_args: None)
+    principal = AuthenticatedPrincipal(1, "admin", "Admin", "ADMIN")
+    application.AnalyzerApplication(root, principal)
 
     application_menu = menus[2]
     exit_command = next(command for command in application_menu.commands if command["label"] == "خروج")
