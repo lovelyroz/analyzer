@@ -94,7 +94,8 @@ def _add_approval(session, profile, version, *, ref="feed-approval-1", active=Tr
 def test_market_profile_exact_approval_and_resolution(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.saman", created_by="operator-a"
+        session, domain="MARKET", profile_key="market.saman", created_by="operator-a",
+        company_id=company.company_id
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
@@ -116,7 +117,8 @@ def test_market_profile_exact_approval_and_resolution(session):
 def test_resolution_fails_closed_for_missing_or_revoked_approval(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.revoked", created_by="operator-a"
+        session, domain="MARKET", profile_key="market.revoked", created_by="operator-a",
+        company_id=company.company_id
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
@@ -133,7 +135,8 @@ def test_resolution_fails_closed_for_missing_or_revoked_approval(session):
 def test_approval_scope_is_bound_to_exact_config_digest(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.scope", created_by="operator-a"
+        session, domain="MARKET", profile_key="market.scope", created_by="operator-a",
+        company_id=company.company_id
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
@@ -167,7 +170,8 @@ def test_fx_v1_profile_persists_only_approved_rate_contract(session, rate_type):
 def test_retired_version_is_not_resolvable(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.retired", created_by="operator-a"
+        session, domain="MARKET", profile_key="market.retired", created_by="operator-a",
+        company_id=company.company_id
     )
     version = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
@@ -199,7 +203,8 @@ def test_profile_resolution_requires_explicit_version_number(session):
 def test_new_approved_version_must_supersede_and_retires_previous_version(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.versioned", created_by="operator-a"
+        session, domain="MARKET", profile_key="market.versioned", created_by="operator-a",
+        company_id=company.company_id
     )
     first = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
@@ -236,7 +241,8 @@ def test_new_approved_version_must_supersede_and_retires_previous_version(sessio
 def test_approval_cannot_replace_active_version_without_explicit_supersession(session):
     company = session.query(Company).one()
     profile = create_profile(
-        session, domain="MARKET", profile_key="market.no-implicit", created_by="operator-a"
+        session, domain="MARKET", profile_key="market.no-implicit", created_by="operator-a",
+        company_id=company.company_id
     )
     first = create_draft_version(
         session, feed_profile_id=profile.feed_profile_id,
