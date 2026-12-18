@@ -251,10 +251,9 @@ def require_company_report_readiness(session: Session, company_id: int) -> Compa
     ))
     if binding is None:
         raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE")
-    try:
-        require_company_fiscal_year_start_month(session, company_id)
-    except CompanyConfigurationError as exc:
-        raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE") from exc
+    # Preserve the fiscal-calendar diagnostic for callers and existing
+    # writer contracts; readiness still fails closed when the calendar is absent.
+    require_company_fiscal_year_start_month(session, company_id)
 
     lifecycle = session.get(CompanySoftwareLifecycle, company_id)
     if lifecycle is None:
