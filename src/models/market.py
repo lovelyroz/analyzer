@@ -1,4 +1,5 @@
-from sqlalchemy import Column, Integer, Date, Numeric, ForeignKey, UniqueConstraint, String, CheckConstraint, Index, text
+from sqlalchemy import Column, Integer, Date, Numeric, ForeignKey, UniqueConstraint, String, CheckConstraint, Index, text, DateTime
+from datetime import datetime, timezone
 from src.core.database import Base
 
 
@@ -43,4 +44,30 @@ class MarketDaily(Base):
         Index("uq_market_daily_jalali_identity", "company_id", "jalali_year", "jalali_month", "jalali_day",
               unique=True,
               sqlite_where=text("jalali_year IS NOT NULL AND jalali_month IS NOT NULL AND jalali_day IS NOT NULL")),
+    )
+
+
+class MarketDailyCorrection(Base):
+    """Append-only audit record authorizing one exact MarketDaily payload correction."""
+
+    __tablename__ = "market_daily_corrections"
+
+    correction_id = Column(Integer, primary_key=True, autoincrement=True)
+    market_data_id = Column(
+        Integer, ForeignKey("market_daily.market_data_id", ondelete="RESTRICT"),
+        nullable=False, index=True,
+    )
+    prior_payload_json = Column(String, nullable=False)
+    corrected_payload_json = Column(String, nullable=False)
+    reason = Column(String(500), nullable=False)
+    authorized_actor = Column(String(120), nullable=False)
+    recorded_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+
+    __table_args__ = (
+        CheckConstraint("length(trim(reason)) > 0 AND length(reason) <= 500",
+                        name="chk_market_correction_reason"),
+        CheckConstraint("length(trim(authorized_actor)) > 0 AND length(authorized_actor) <= 120",
+                        name="chk_market_correction_actor"),
+        CheckConstraint("prior_payload_json != corrected_payload_json",
+                        name="chk_market_correction_changes_payload"),
     )
