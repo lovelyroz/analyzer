@@ -16,13 +16,15 @@ import sqlite3
 import sys
 from typing import Any
 
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
 from src.scripts.inspect_database_migration_state import (
     _configured_database_path,
     _read_configured_database_url,
 )
 
-
-ROOT = Path(__file__).resolve().parents[2]
 SEED_CONFIG = ROOT / "src" / "scripts" / "seed_data.py"
 LEGACY_COMPANY_FIELDS = ("national_id", "status", "is_active", "created_at")
 
@@ -121,11 +123,10 @@ def _collect_company_industry_evidence(
     ]
     expected_by_code = {item["industry_code"]: item["industry_name"]
                         for item in approved_catalog}
-    by_code: dict[str, int] = {}
+    by_code: dict[str | None, int] = {}
     for row in observed:
         code = row["industry_code"]
-        if code is not None:
-            by_code[code] = by_code.get(code, 0) + row["row_count"]
+        by_code[code] = by_code.get(code, 0) + row["row_count"]
 
     industry_columns = _columns(connection, "industries")
     company_columns = _columns(connection, "companies")
@@ -191,7 +192,8 @@ def _collect_company_industry_evidence(
             ),
         })
     unexpected_codes = sorted(
-        code for code in by_code if code not in expected_by_code
+        (code for code in by_code if code not in expected_by_code),
+        key=lambda code: "" if code is None else code,
     )
     return {
         "industry_catalog": {
