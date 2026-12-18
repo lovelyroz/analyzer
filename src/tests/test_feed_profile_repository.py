@@ -2,7 +2,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from src.ingestion.approval_catalog import ApprovalResolutionError, canonical_scope_json
+from src.authentication import AuthenticationError, authenticate, create_initial_admin\nfrom src.ingestion.approval_catalog import ApprovalResolutionError, canonical_scope_json
 from src.ingestion.feed_profile_repository import (
     FeedProfileRepositoryError,
     approve_version,
@@ -11,7 +11,7 @@ from src.ingestion.feed_profile_repository import (
     resolve_profile,
     retire_version,
 )
-from src.models.canonical import CanonicalApproval
+from src.models.application_session import ApplicationSession\nfrom src.models.application_user import ApplicationUser\nfrom src.models.canonical import CanonicalApproval
 from src.models.entity import Company, Industry
 from src.models.feed_profile import (
     FeedProfile,
@@ -104,7 +104,7 @@ def test_market_profile_exact_approval_and_resolution(session):
     _add_approval(session, profile, version)
     approve_version(
         session, feed_profile_version_id=version.feed_profile_version_id,
-        approval_ref="feed-approval-1", approved_by="approver-a",
+        approval_ref="feed-approval-1", actor=session.info["admin_principal"],
     )
     resolved = resolve_profile(
         session, domain="MARKET", profile_key="market.saman", version_number=1,
@@ -184,7 +184,7 @@ def test_retired_version_is_not_resolvable(session):
     )
     retire_version(
         session, feed_profile_version_id=version.feed_profile_version_id,
-        retired_by="approver-a",
+        actor=session.info["admin_principal"],
     )
     with pytest.raises(FeedProfileRepositoryError, match="VERSION_NOT_APPROVED"):
         resolve_profile(
@@ -225,12 +225,12 @@ def test_new_approved_version_must_supersede_and_retires_previous_version(sessio
     _add_approval(session, profile, second, ref="feed-approval-v2")
     approve_version(
         session, feed_profile_version_id=second.feed_profile_version_id,
-        approval_ref="feed-approval-v2", approved_by="approver-b",
+        approval_ref="feed-approval-v2", actor=session.info["admin_principal"],
     )
 
     session.refresh(first)
     assert first.status == "RETIRED"
-    assert first.retired_by == "approver-b"
+    assert first.retired_by.startswith("user:")
     assert second.status == "APPROVED"
     resolved = resolve_profile(
         session, domain="MARKET", profile_key="market.versioned", version_number=2,
@@ -265,3 +265,30 @@ def test_approval_cannot_replace_active_version_without_explicit_supersession(se
             session, feed_profile_version_id=second.feed_profile_version_id,
             approval_ref="feed-approval-second", approved_by="approver-b",
         )
+
+
+def test_feed_profile_approval_rejects_missing_or_viewer_principal(session):
+    company = session.query(Company).one()
+    profile = create_profile(
+        session, domain="MARKET", profile_key="market.authz", created_by="operator-a",
+        company_id=company.company_id,
+    )
+    version = create_draft_version(
+        session, feed_profile_id=profile.feed_profile_id,
+        config=market_config(company.company_id), created_by="operator-a",
+    )
+    _add_approval(session, profile, version, ref="feed-approval-authz")
+    with pytest.raises(PermissionError):
+        approve_version(
+            session, feed_profile_version_id=version.feed_profile_version_id,
+            approval_ref="feed-approval-authz", actor=None,
+        )
+    viewer = ApplicationUser(
+        username="read.only", display_name="Read Only", password_salt="0" * 48,
+        password_hash="0" * 64, role="VIEWER", is_active=True,
+    )
+    session.add(viewer)
+    session.commit()
+    viewer_principal = authenticate(
+        session, username="read.only", password="not-the-password",
+    )
