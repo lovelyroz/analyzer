@@ -1,5 +1,4 @@
 from sqlalchemy import Column, Integer, Date, Numeric, ForeignKey, UniqueConstraint, String, CheckConstraint, Index, text, DateTime
-from datetime import datetime, timezone
 from src.core.database import Base
 
 
@@ -61,7 +60,7 @@ class MarketDailyCorrection(Base):
     corrected_payload_json = Column(String, nullable=False)
     reason = Column(String(500), nullable=False)
     authorized_actor = Column(String(120), nullable=False)
-    recorded_at = Column(DateTime, nullable=False, default=lambda: datetime.now(timezone.utc).replace(tzinfo=None))
+    recorded_at = Column(DateTime, nullable=False, server_default=text("CURRENT_TIMESTAMP"))
 
     __table_args__ = (
         CheckConstraint("length(trim(reason)) > 0 AND length(reason) <= 500",
