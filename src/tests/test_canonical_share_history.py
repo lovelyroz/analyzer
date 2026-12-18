@@ -56,6 +56,7 @@ def test_default_stage5_share_reader_uses_manual_canonical_history(share_session
     receipt = record_share_observation(
         session, company_id=company_id, shares_outstanding=1250,
         effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="test entry",
     )
 
     cutoff = datetime.fromisoformat(receipt.recorded_at_utc) + timedelta(seconds=1)
@@ -87,6 +88,7 @@ def test_default_stage5_share_reader_does_not_fall_back_when_manual_coverage_is_
     receipt = record_share_observation(
         session, company_id=company_id, shares_outstanding=1250,
         effective_jalali_date=(1404, 2, 1),
+        recorded_by="test-operator", change_reason="test entry",
     )
     cutoff = datetime.fromisoformat(receipt.recorded_at_utc) + timedelta(seconds=1)
 
@@ -105,6 +107,7 @@ def test_default_stage5_share_reader_does_not_select_future_recorded_history(
     receipt = record_share_observation(
         session, company_id=company_id, shares_outstanding=1250,
         effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="test entry",
     )
     before_recorded = datetime.fromisoformat(receipt.recorded_at_utc) - timedelta(seconds=1)
 
@@ -129,6 +132,7 @@ def test_manual_observation_accepts_zero_and_uses_server_utc_timestamp(share_ses
     receipt = record_share_observation(
         session, company_id=company_id, shares_outstanding=0,
         effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="test entry",
     )
     assert receipt.shares_outstanding == 0
     assert receipt.effective_jalali_date == (1404, 1, 1)
@@ -154,10 +158,12 @@ def test_service_recording_precision_preserves_pit_correction_visibility(
     original = record_share_observation(
         session, company_id=company_id, shares_outstanding=100,
         effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="test entry",
     )
     correction = record_share_observation(
         session, company_id=company_id, shares_outstanding=120,
         effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="test entry",
         supersedes_observation_id=original.share_observation_id,
     )
     original_time = datetime.fromisoformat(original.recorded_at_utc)
@@ -185,10 +191,12 @@ def test_correction_appends_and_requires_the_latest_same_company_date(share_sess
     original = record_share_observation(
         session, company_id=company_id, shares_outstanding=100,
         effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="test entry",
     )
     correction = record_share_observation(
         session, company_id=company_id, shares_outstanding=120,
         effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="test entry",
         supersedes_observation_id=original.share_observation_id,
     )
     rows = session.scalars(select(CanonicalShareObservation).order_by(
@@ -199,6 +207,7 @@ def test_correction_appends_and_requires_the_latest_same_company_date(share_sess
         record_share_observation(
             session, company_id=company_id, shares_outstanding=150,
             effective_jalali_date=(1404, 1, 1),
+            recorded_by="test-operator", change_reason="test entry",
             supersedes_observation_id=original.share_observation_id,
         )
 
@@ -210,6 +219,7 @@ def test_manual_share_count_rejects_non_whole_nonnegative_values(share_session, 
         record_share_observation(
             session, company_id=company_id, shares_outstanding=shares,
             effective_jalali_date=(1404, 1, 1),
+            recorded_by="test-operator", change_reason="test entry",
         )
 
 
@@ -219,11 +229,13 @@ def test_manual_share_date_must_be_valid_jalali_and_company_must_exist(share_ses
         record_share_observation(
             session, company_id=company_id, shares_outstanding=1,
             effective_jalali_date=(1404, 12, 30),
+            recorded_by="test-operator", change_reason="test entry",
         )
     with pytest.raises(ShareObservationError, match="SHARE_COMPANY_NOT_FOUND_OR_INACTIVE"):
         record_share_observation(
             session, company_id=999, shares_outstanding=1,
             effective_jalali_date=(1404, 1, 1),
+            recorded_by="test-operator", change_reason="test entry",
         )
 
 
@@ -233,6 +245,7 @@ def test_manual_share_date_cannot_precede_explicit_software_start(share_session)
         record_share_observation(
             session, company_id=company_id, shares_outstanding=1,
             effective_jalali_date=(1403, 12, 29),
+            recorded_by="test-operator", change_reason="test entry",
         )
 
 
@@ -240,7 +253,7 @@ def test_migration_eleven_adds_empty_append_only_canonical_store():
     engine = create_engine("sqlite:///:memory:")
     # Migration 11 creates the canonical share store; upgrade() continues to
     # the current clean-install schema head, which includes migrations 12–21.
-    assert MigrationRunner(engine).upgrade() == 21
+    assert MigrationRunner(engine).upgrade() == 22
     tables = set(inspect(engine).get_table_names())
     assert "canonical_share_observations" in tables
     assert "company_software_lifecycle" in tables
@@ -255,6 +268,10 @@ def test_migration_eleven_adds_empty_append_only_canonical_store():
     assert {"trg_share_observations_no_update", "trg_share_observations_no_delete",
             "trg_share_observation_insert_guard", "trg_share_observation_supersedes_guard"}.issubset(triggers)
     assert "share_count_history" in tables and "corporate_actions" in tables
+    assert {"recorded_by", "change_reason"}.issubset(
+        {column["name"] for column in inspect(engine).get_columns("canonical_share_observations")}
+    )
+    assert "trg_share_observation_manual_audit_required" in triggers
     engine.dispose()
 
 
@@ -263,6 +280,7 @@ def test_migration_eleven_rejects_in_place_share_update(share_session):
     receipt = record_share_observation(
         session, company_id=company_id, shares_outstanding=100,
         effective_jalali_date=(1404, 1, 1),
+        recorded_by="test-operator", change_reason="test entry",
     )
     with pytest.raises(DBAPIError, match="SHARE_OBSERVATIONS_APPEND_ONLY"):
         session.execute(text(
@@ -479,3 +497,34 @@ def test_canonical_weighted_shares_fail_closed_when_start_follows_end(share_sess
     )
     assert result.status == "UNAVAILABLE"
     assert result.reason == "CANONICAL_SHARE_TARGET_PERIOD_REVERSED"
+
+
+def test_migration_22_rejects_new_observations_without_manual_audit_fields(share_session):
+    from sqlalchemy.exc import IntegrityError
+
+    session, company_id = share_session
+    row = CanonicalShareObservation(
+        company_id=company_id, shares_outstanding=100,
+        effective_jalali_year=1404, effective_jalali_month=1,
+        effective_jalali_day=1,
+    )
+    session.add(row)
+    with pytest.raises(IntegrityError, match="SHARE_OBSERVATION_AUDIT_REQUIRED"):
+        session.flush()
+    session.rollback()
+
+
+def test_manual_share_service_requires_operator_and_reason(share_session):
+    session, company_id = share_session
+    with pytest.raises(ShareObservationError, match="SHARE_RECORDED_BY_REQUIRED"):
+        record_share_observation(
+            session, company_id=company_id, shares_outstanding=100,
+            effective_jalali_date=(1404, 1, 1), recorded_by=" ",
+            change_reason="valid reason",
+        )
+    with pytest.raises(ShareObservationError, match="SHARE_CHANGE_REASON_REQUIRED"):
+        record_share_observation(
+            session, company_id=company_id, shares_outstanding=100,
+            effective_jalali_date=(1404, 1, 1), recorded_by="operator",
+            change_reason=" ",
+        )
