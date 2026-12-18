@@ -80,3 +80,8 @@ The existing W4 read-only inventory's aggregate counts (1 Company / 7 Industries
 ## Safety / status
 
 No source code, ORM, migration, workbook, candidate JSON, operational database or data was changed for this inventory. No pytest or migration was run. Task 003 remains PARTIAL and W2 remains OPEN; static caller inventory is improved, but owner catalog/data and external-caller evidence remain outstanding.
+
+
+## Addendum — seed invocation-path cross-check (2026-12-18)
+
+A follow-up static check traced the desktop launcher and automation entrypoints: repository root `run_app.py` imports and calls only `src.ui.application.main()`; `src/scripts/init_db.py` calls only `init_db()` under its direct-execution guard and does not import or call `seed_initial_data()`; the inspected `src/ui/application.py` entrypoint does not invoke the seed function; and `.github/workflows/tests.yml` installs dependencies and runs `pytest src/tests -v` without invoking the seed script. Combined with the direct-execution guard in `src/scripts/seed_data.py`, no automatic seed invocation was located in the repository's desktop startup, DB bootstrap or CI test paths. This supports a repository-local conclusion only; external deployment wrappers, scheduled jobs and operator runbooks remain outside the checked repository and cannot be inferred. No code, tests, database or data were changed or executed during this static cross-check.
