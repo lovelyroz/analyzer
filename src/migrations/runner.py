@@ -2741,7 +2741,7 @@ def _apply_feed_profile_catalog_connection(connection: Connection) -> None:
          "AND a.is_active=1 AND a.scope_json = '{' || char(34) || 'config_sha256' || char(34) || ':' || char(34) || NEW.config_sha256 || char(34) || ',' || char(34) || 'domain' || char(34) || ':' || char(34) || (SELECT domain FROM feed_profiles WHERE feed_profile_id=NEW.feed_profile_id) || char(34) || ',' || char(34) || 'feed_profile_id' || char(34) || ':' || char(34) || CAST(NEW.feed_profile_id AS TEXT) || char(34) || ',' || char(34) || 'version_number' || char(34) || ':' || char(34) || CAST(NEW.version_number AS TEXT) || char(34) || '}') "
          "OR NOT EXISTS (SELECT 1 FROM feed_profiles p WHERE p.feed_profile_id=NEW.feed_profile_id "
          "AND ((p.domain='MARKET' AND EXISTS (SELECT 1 FROM feed_profile_market_config m "
-         "WHERE m.feed_profile_version_id=NEW.feed_profile_version_id) AND NOT EXISTS "
+         "WHERE m.feed_profile_version_id=NEW.feed_profile_version_id AND m.company_id=p.company_id) AND NOT EXISTS "
          "(SELECT 1 FROM feed_profile_fx_config f WHERE f.feed_profile_version_id=NEW.feed_profile_version_id)) "
          "OR (p.domain='FX' AND EXISTS (SELECT 1 FROM feed_profile_fx_config f "
          "WHERE f.feed_profile_version_id=NEW.feed_profile_version_id) AND NOT EXISTS "
