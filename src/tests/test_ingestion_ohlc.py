@@ -275,7 +275,7 @@ def test_same_month_across_years(session, tmp_path):
     assert month12[0].jalali_year == 1402
 
 
-def test_ingest_ohlc_replay_is_unchanged(session, tmp_path):
+def test_ingest_ohlc_replay_rejects_existing_economic_keys(session, tmp_path):
     csv_content = (
         "J-Date,Open,High,Low,Close,Final,Volume,Value,No,Ticker,Name,Market\n"
         "1402-01-08,3022,3022,3022,3022,3022,14738930,44541046460,263,سامان,بانک سامان,پایه زرد\n"
@@ -295,10 +295,11 @@ def test_ingest_ohlc_replay_is_unchanged(session, tmp_path):
     assert first_selection is not None
 
     r2 = ingest_ohlc_csv(session, p)
-    assert r2.status == "COMPLETED"
-    assert session.query(MarketDaily).count() == 2  # no uncontrolled duplicates
+    assert r2.status == "FAILED"
+    assert session.query(MarketDaily).count() == 2
     assert r2.records_updated == 0
-    assert r2.records_duplicated == 2
+    assert r2.records_duplicated == 0
+    assert r2.records_invalid == 2
     selected = select_market_price_as_of(session, company.company_id, (1402, 1, 9))
     assert selected is not None
     assert selected == first_selection
@@ -306,8 +307,8 @@ def test_ingest_ohlc_replay_is_unchanged(session, tmp_path):
     assert selected.price == Decimal("3112")
 
     runs = session.query(IngestionRun).filter_by(source="OHLC").all()
-    assert len(runs) >= 2
-    assert all(run.status == "COMPLETED" for run in runs)
+    assert len(runs) == 2
+    assert [run.status for run in runs] == ["COMPLETED", "FAILED"]
 
 
 def test_migration_5_adds_jalali_columns():
