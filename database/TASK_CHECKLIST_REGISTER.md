@@ -1017,3 +1017,16 @@ G-06 and Tasks 009/025 remain PARTIAL. Source implementation is not migration ex
 - [ ] Review complete diff and resolve any owner-run failures before considering G-06 closure.
 
 G-06 and Tasks 009/025 remain PARTIAL. Source implementation does not constitute migration execution, test pass, authenticated approval or production activation.
+
+
+## 2026-12-18 — G-06 correction authorization boundary
+
+- [x] Remove free-form `authorized_actor` argument from Market correction service.
+- [x] Require `MarketCorrectionAuthorizer` protocol and derive actor identity from its authorization call.
+- [x] Fail closed on denied authorization and blank actor identity.
+- [x] Add tests for authorization denial, missing actor identity and caller-forged actor argument.
+- [ ] Implement a concrete authorizer backed by the host's authenticated principal and permission policy.
+- [ ] Run focused tests, migration rehearsals, parity comparison and full pytest; record tested source SHA.
+- [ ] Do not enable correction workflow in production before concrete host authorization exists.
+
+Current repository shell has no authentication/session/role subsystem. The protocol is an integration boundary only, not production authentication evidence. G-06 remains PARTIAL.
