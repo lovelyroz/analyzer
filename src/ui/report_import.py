@@ -618,7 +618,7 @@ class CatalogMappingWindow:
                 group["source_header_widget"].configure(values=("",))
                 group["metric_widget"].bind(
                     "<<ComboboxSelected>>",
-                    lambda _event, coord=coordinate: self._refresh_metric_scope(session, coord),
+                    lambda _event, coord=coordinate: self._refresh_metric_scope(coord),
                 )
                 self.rows[coordinate] = group
             if not self.metric_choices:
@@ -633,48 +633,53 @@ class CatalogMappingWindow:
         self.result = tk.Text(outer, height=8, wrap="word", state="disabled")
         self.result.pack(fill="x", pady=(8, 0))
 
-    def _refresh_metric_scope(self, session: Session, coordinate: str) -> None:
+    def _refresh_metric_scope(self, coordinate: str) -> None:
         row = self.rows[coordinate]
         metric_id = row["metric"].get()
-        for key in ("source_unit", "source_currency", "source_scale"):
+        for key in ("source_unit", "source_currency", "source_scale", "period_mapping"):
             row[key].set("")
             row[f"{key}_widget"].configure(values=())
+        row["source_label"].set("")
+        row["source_header"].set("")
         if not metric_id:
             return
-        scopes = {
-            "source_unit": "source_unit",
-            "source_currency": "source_currency",
-            "source_scale": "source_scale",
-        }
-        for field, kind in scopes.items():
-            choices = list_unambiguous_approvals(
-                session, approval_kind=kind, expected_scope={"metric_id": metric_id},
+        session = self.session_factory()
+        try:
+            for field, kind in (
+                ("source_unit", "source_unit"),
+                ("source_currency", "source_currency"),
+                ("source_scale", "source_scale"),
+            ):
+                choices = list_unambiguous_approvals(
+                    session, approval_kind=kind, expected_scope={"metric_id": metric_id},
+                )
+                row[f"{field}_widget"].configure(values=tuple(item.external_identity for item in choices.choices))
+            period_scope = {
+                "report_type_id": self.report_type_id,
+                "temporal_type": self.period.temporal_type.value,
+                "duration_basis": (
+                    self.period.duration_basis.value
+                    if self.period.temporal_type is TemporalType.DURATION and self.period.duration_basis
+                    else "INSTANT"
+                ),
+            }
+            period_choices = list_unambiguous_approvals(
+                session, approval_kind="period_mapping", expected_scope=period_scope,
             )
-            row[f"{field}_widget"].configure(values=tuple(item.external_identity for item in choices.choices))
-        period_scope = {
-            "report_type_id": self.report_type_id,
-            "temporal_type": self.period.temporal_type.value,
-            "duration_basis": (
-                self.period.duration_basis.value
-                if self.period.temporal_type is TemporalType.DURATION and self.period.duration_basis
-                else "INSTANT"
-            ),
-        }
-        period_choices = list_unambiguous_approvals(
-            session, approval_kind="period_mapping", expected_scope=period_scope,
-        )
-        row["period_mapping_widget"].configure(values=tuple(item.external_identity for item in period_choices.choices))
-        template_scope = {
-            "report_type_id": self.report_type_id,
-            "template_id": self.match.template_id,
-            "template_version": self.match.template_version,
-            "template_sha256": self.match.template_sha256.lower(),
-        }
-        for field, kind in (("source_label", "source_label"), ("source_header", "source_header")):
-            choices = list_unambiguous_approvals(
-                session, approval_kind=kind, expected_scope=template_scope,
-            )
-            row[f"{field}_widget"].configure(values=("",) + tuple(item.external_identity for item in choices.choices))
+            row["period_mapping_widget"].configure(values=tuple(item.external_identity for item in period_choices.choices))
+            template_scope = {
+                "report_type_id": self.report_type_id,
+                "template_id": self.match.template_id,
+                "template_version": self.match.template_version,
+                "template_sha256": self.match.template_sha256.lower(),
+            }
+            for field, kind in (("source_label", "source_label"), ("source_header", "source_header")):
+                choices = list_unambiguous_approvals(
+                    session, approval_kind=kind, expected_scope=template_scope,
+                )
+                row[f"{field}_widget"].configure(values=("",) + tuple(item.external_identity for item in choices.choices))
+        finally:
+            session.close()
 
     def _set_result(self, value: str) -> None:
         self.result.configure(state="normal")
