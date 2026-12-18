@@ -2169,3 +2169,11 @@ The first total-share value must be persisted as the first manual CanonicalShare
 Static source comparison confirms the current CompanyRegistrationWindow does not collect the initial share count/effective date, and register_company() does not write the initial canonical share observation. This is an accepted requirement, not an implementation claim. The separate legacy ShareCountHistory/CorporateAction retention and historical-forecast disposition remains distinct and is not authorized by this decision.
 
 Updated Master Packet §9.302 and the Company/Industry and Market/FX/Share caller inventories. No code, test, migration, operational database or data was changed; no test was run. Next assistant-executable step: enumerate all report intake/admission/writer entrypoints and design one shared server-side company-eligibility guard before changing code.
+
+## DB-WL-155 — Pre-registration report-writer boundary audit (2026-12-18)
+
+Inspected the two located report persistence paths. Legacy CODAL facade src/ingestion/codal/ingestion.py delegates to src/ingestion/service.py::ingest_codal_report, which persists Report, ReportVersion and RawFinancialFact after validating only the FinancialPeriod/company relationship; no initial canonical share/lifecycle readiness check exists. Canonical Excel persistence in src/ingestion/canonical_writer.py::write_canonical_plan resolves company identity, Company/Industry, approvals and fiscal calendar, but does not require a canonical initial share observation or CompanySoftwareLifecycle.
+
+Both transactional writers therefore need the same shared server-side company-readiness guard. UI/adapter checks alone are not sufficient. The guard must run before report/version/fact writes and reject incomplete legacy and canonical company intake. The initial pre-registration completion must atomically establish Company identity/configuration, software-use lifecycle and first canonical share observation.
+
+Updated Master Packet §9.303 and DB_AUD_004. Static source review only; no code, tests, migration, operational DB or data changed. Next step is to design the shared readiness contract and atomic onboarding transaction, then implement both writers and the registration UI with regression coverage.
