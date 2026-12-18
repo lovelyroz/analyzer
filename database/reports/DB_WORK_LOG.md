@@ -2215,3 +2215,15 @@ Commits: 1e2720b734cf85d02194ce430e50f6de445855c0; 9dbd9efc5bd2ab7340b42403ed64f
 ## DB-WL-160 — Align forecast integration assertion with canonical initial baseline (2026-12-18)
 
 Owner rerun of the focused onboarding suite reported 81 passed and one failure in `test_generate_forecast_runs_real_canonical_query_adapter_and_service`: the test expected weighted-average shares of 1,234 although the canonical fixture now contains only the mandatory initial baseline of 1,000. The prior 1,234 value came from an additional same-effective-date observation that was removed to avoid violating the canonical share observation uniqueness/initial-baseline contract. Updated the assertion to 1,000, matching the actual PIT query result from the remaining initial observation. No production forecast behavior, migration, trigger, operational database or data changed. Awaiting owner rerun. Commit: 5b8da557e5c3a56e3fc302959a2e4a63b59c9e44.
+
+## DB-WL-161 — Desktop Excel report selection and read-only preflight (2026-12-19)
+
+Added a Reports menu available to all authenticated roles and a dedicated Tkinter window to select a pre-registered BANK company, controlled report type, and local XLSX file. The window filters out companies that fail the mandatory shared pre-registration/readiness guard, resolves the approved active BANK template, invokes the existing literal-value XLSX reader, and displays deterministic structural-match status plus source fingerprint and diagnostic codes. It does not persist observations or financial facts and does not call the canonical writer.
+
+This is the first UI milestone only. Explicit semantic selections, Jalali period assignment, report/version metadata and approval collection remain required before the existing atomic `ingest_excel_source` pipeline can safely be enabled. No migration, operational DB, or production data was touched.
+
+Files: `src/ui/application.py`, `src/ui/report_import.py`, `src/tests/test_application_shell.py`, `src/tests/test_report_import_ui.py`.
+
+Commits: `90f014814016f583bc91b7555723bdb40ffd4483`; `34cb94fa0da60635e44865b979ed4132487778ab`; `02a84ae02388934c8ab27e4d592b15c649030aa2`; `e5b778b5d3d5205caddc049975cf0c0854a704b1`.
+
+No tests were run by the implementer. Owner-run focused and desktop workflow verification are pending. Task status/dashboard percentages are unchanged.
