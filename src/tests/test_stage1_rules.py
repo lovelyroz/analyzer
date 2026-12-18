@@ -97,6 +97,7 @@ def seed_company(session):
         software_use_start_jalali_month=1,
         software_use_start_jalali_day=1,
     ))
+    session.flush()
     session.add(CanonicalShareObservation(
         company_id=company.company_id, shares_outstanding=1_000_000,
         effective_jalali_year=1403, effective_jalali_month=1,
