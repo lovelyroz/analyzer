@@ -36,7 +36,7 @@ def test_company_registration_ui_commit_persists_company_binding_and_fiscal_cale
     from src.models.entity import Company, Industry
 
     engine = create_engine("sqlite:///:memory:")
-    assert MigrationRunner(engine).upgrade() == 26
+    assert MigrationRunner(engine).upgrade() == 27
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory() as session:
         industry = Industry(industry_code="BANK", industry_name="Bank")
