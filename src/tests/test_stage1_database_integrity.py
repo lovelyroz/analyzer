@@ -158,7 +158,7 @@ def test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows():
 def test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen():
     engine = create_engine("sqlite:///:memory:")
     runner = MigrationRunner(engine)
-    assert runner.upgrade() == 27
+    assert runner.upgrade() == 28
     with engine.begin() as connection:
         # Use the runner's exact legacy-v9 history names for the shared suffix.
         connection.execute(text(
@@ -197,13 +197,13 @@ def test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen():
             "source_report_version_id, quality_status) "
             "VALUES (1, 1, 1, 1, 789, 1, 'VALID')"
         ))
-    assert runner.upgrade() == 27
-    assert runner.upgrade() == 27
+    assert runner.upgrade() == 28
+    assert runner.upgrade() == 28
     assert not ({"forecast_versions", "forecast_input_refs"} & set(inspect(engine).get_table_names()))
     with engine.connect() as connection:
         assert connection.execute(text(
             "SELECT version FROM schema_migrations ORDER BY version"
-        )).scalars().all() == list(range(1, 28))
+        )).scalars().all() == list(range(1, 29))
         assert connection.execute(text(
             "SELECT name FROM schema_migrations WHERE version=19"
         )).scalar_one() == "forecast_output_persistence_removed_final_after_legacy_v9"
