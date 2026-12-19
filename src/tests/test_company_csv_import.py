@@ -17,7 +17,7 @@ def _csv(rows):
 
 def _setup():
     engine = create_engine("sqlite:///:memory:")
-    assert MigrationRunner(engine).upgrade() == 26
+    assert MigrationRunner(engine).upgrade() == 27
     factory = sessionmaker(bind=engine, expire_on_commit=False)
     with factory() as session:
         session.add(Industry(industry_code="BANK", industry_name="Bank"))
