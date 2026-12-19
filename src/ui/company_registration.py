@@ -154,7 +154,13 @@ class CompanyRegistrationWindow:
                 )
                 return
             names = "\n".join(
-                f"• {row.ticker} — {row.company_name}" for row in preview.rows[:20]
+                f"• {row.ticker} — {row.company_name} | صنعت: {row.industry_code} | "
+                f"شروع سال مالی: {row.fiscal_year_start_month} | سهام: "
+                f"{row.initial_shares_outstanding} | تاریخ سهام: "
+                f"{row.initial_share_effective_jalali_date[0]:04d}/"
+                f"{row.initial_share_effective_jalali_date[1]:02d}/"
+                f"{row.initial_share_effective_jalali_date[2]:02d}"
+                for row in preview.rows[:20]
             )
             if len(preview.rows) > 20:
                 names += f"\n... و {len(preview.rows) - 20} شرکت دیگر"
