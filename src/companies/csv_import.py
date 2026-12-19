@@ -106,7 +106,6 @@ def _issue_detail(code: str) -> str:
         "INITIAL_SHARES_OUTSTANDING_INVALID": "تعداد سهام باید عدد صحیح نامنفی باشد؛ اعشار و قالب علمی مجاز نیست.",
         "INITIAL_SHARE_DATE_INVALID": "تاریخ مؤثر سهام باید تاریخ شمسی معتبر با قالب YYYY/MM/DD باشد.",
         "SOFTWARE_START_DATE_INVALID": "تاریخ شروع استفاده باید تاریخ شمسی معتبر با قالب YYYY/MM/DD باشد.",
-        "INITIAL_SHARE_DATE_BEFORE_SOFTWARE_START": "تاریخ مؤثر سهام نمی‌تواند قبل از تاریخ شروع استفاده از نرم‌افزار باشد.",
     }
     if code.startswith("CSV_DUPLICATE_"):
         return "این شناسه در ردیف دیگری از همین فایل تکرار شده است."
@@ -174,8 +173,6 @@ def preview_company_csv(session: Session, source: str) -> CompanyCsvPreview:
                         raise ValueError("INITIAL_SHARES_OUTSTANDING_INVALID")
                     share_date = _date(values["initial_share_effective_jalali_date"], "INITIAL_SHARE_DATE")
                     software_date = _date(values["software_use_start_jalali_date"], "SOFTWARE_START_DATE")
-                    if share_date < software_date:
-                        raise ValueError("INITIAL_SHARE_DATE_BEFORE_SOFTWARE_START")
                 except ValueError as exc:
                     code = str(exc) or "CSV_ROW_INVALID"
                     issues.append(_make_issue(line, code))
