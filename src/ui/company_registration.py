@@ -143,7 +143,8 @@ class CompanyRegistrationWindow:
             preview = preview_company_csv(session, source)
             if not preview.can_import:
                 details = "\n".join(
-                    f"ردیف {issue.line_number}: {issue.code}" for issue in preview.issues[:30]
+                    f"ردیف {issue.line_number}: {issue.code} — {issue.detail}"
+                    for issue in preview.issues[:30]
                 )
                 if len(preview.issues) > 30:
                     details += f"\n... و {len(preview.issues) - 30} خطای دیگر"
