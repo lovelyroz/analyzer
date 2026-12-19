@@ -79,7 +79,7 @@ class CompanyRegistrationWindow:
         required_fields = (
             ("تعداد اولیه کل سهام", self.initial_shares_var),
             ("تاریخ مؤثر تعداد اولیه سهام (شمسی: 1404/01/01)", self.share_effective_date_var),
-            ("تاریخ شروع استفاده از نرم‌افزار (شمسی)", self.software_start_date_var),
+            ("تاریخ شروع ثبت اطلاعات شرکت در Analyzer (شمسی)", self.software_start_date_var),
             ("نام/شناسه ثبت‌کننده اطلاعات", self.recorded_by_var),
         )
         for offset, (label, variable) in enumerate(required_fields, start=6):
@@ -89,7 +89,7 @@ class CompanyRegistrationWindow:
             )
         ttk.Label(
             frame,
-            text="تمام موارد پایه الزامی‌اند. تا تکمیل ثبت شرکت و اطلاعات اولیه سهام، ورود گزارش مجاز نیست. شناسه CODAL توسط کاربر وارد می‌شود و صحت آن از CODAL استعلام نمی‌شود.",
+            text="تمام موارد پایه الزامی‌اند. تاریخ شروع ثبت در Analyzer فقط مرز زمانی نگهداری اطلاعات توسط نرم‌افزار است و می‌تواند بعد از تاریخ مؤثر تاریخی سهام باشد. تا تکمیل ثبت شرکت و اطلاعات اولیه سهام، ورود گزارش مجاز نیست. شناسه CODAL توسط کاربر وارد می‌شود و صحت آن از CODAL استعلام نمی‌شود.",
             wraplength=620,
         ).grid(row=10, column=0, columnspan=2, sticky="w", pady=(12, 4))
         ttk.Button(
