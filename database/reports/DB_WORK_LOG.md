@@ -2357,3 +2357,7 @@ Resolved the stale contradictory sentence in the prompt's `companies_owner_input
 - **فایل‌ها:** `src/migrations/runner.py`، `src/tests/test_migration_12_constraints.py`، `src/tests/test_schema_integrity_parity.py`، `src/tests/test_stage1_database_integrity.py`، `src/tests/test_migration_2_foreign_key_retrofit.py`.
 - **کامیت‌ها:** `8e125d0a0037bca4038bc425743911b4fa1b8d77`، `6208d324c9be8fbf23c9a3539018ebc777ae119d`، `8c513bc1eff8e147bc7ffcfc3e67eaedffb6fcff`، `23212b1399df4f2c35015791ceed6afe5b0b55d1`، `a8cce0ebdb151ff970f008191e47a51c58b8dfbb`، `d0695c956bf1d0c76c7dd9527b8ee887f7e87413`، `487ff26883edf2ad5f1b5c45b251834d86f13c42`، `201509c192947acdf59e5708aa9049d4e550f6c5`.
 - **وضعیت راستی‌آزمایی:** تست‌ها توسط پیاده‌ساز اجرا نشده‌اند؛ اجرای مالک پس از pull لازم است. به دیتابیس عملیاتی دسترسی داده نشد و هیچ داده عملیاتی تغییر نکرد.
+
+### DB-WL-172 follow-up
+
+Migration-test idempotency coverage now explicitly permits the one intentional replacement of `trg_share_observation_insert_guard` while requiring all unrelated pre-existing schema objects to remain unchanged. Corrected both lineage suites so clean installs terminate at version 27 and legacy-v9 recovery terminates at version 28. Commits: `31e2d7170b81c35b790c816e80a3df122d2b5346`, `6959e6bd3aa0b5a6417d8595066763e77b529911`, `14d552a992d586a19489667a9ee32ee5325a0dbc`, `e161829d054d45c599288cd45af88aabd69a8904`, `47c318c5cb89a9d9ecd1f595bd0af8e551067828`. Tests remain unexecuted by the implementer.
