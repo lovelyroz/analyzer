@@ -94,6 +94,7 @@ def _integer(value: str, field: str) -> int:
 def _issue_detail(code: str) -> str:
     details = {
         "CSV_EMPTY": "فایل خالی است.",
+        "CSV_PARSE_ERROR": "ساختار CSV یا کوتیشن‌گذاری فایل معتبر نیست.",
         "CSV_HEADER_MISMATCH": "سرستون‌ها باید دقیقاً مطابق قرارداد ثبت شرکت و با همان ترتیب باشند.",
         "CSV_NO_DATA_ROWS": "فایل فقط سرستون دارد و هیچ شرکتی در آن ثبت نشده است.",
         "CSV_EXTRA_COLUMNS": "تعداد مقادیر این ردیف از تعداد سرستون‌ها بیشتر است؛ جداکننده یا نقل‌قول‌ها را بررسی کن.",
@@ -123,7 +124,7 @@ def preview_company_csv(session: Session, source: str) -> CompanyCsvPreview:
     if not isinstance(source, str) or not source.strip():
         return CompanyCsvPreview((), (_make_issue(1, "CSV_EMPTY"),))
     try:
-        reader = csv.DictReader(io.StringIO(source.lstrip("\ufeff"), newline=""))
+        reader = csv.DictReader(io.StringIO(source.lstrip("\ufeff"), newline=""), strict=True)
         if tuple(reader.fieldnames or ()) != CSV_COLUMNS:
             return CompanyCsvPreview((), (_make_issue(1, "CSV_HEADER_MISMATCH"),))
         industry_codes = {
