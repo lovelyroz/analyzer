@@ -170,17 +170,18 @@ No code changed, so no test command applies and no tests were run.
 
 **Next step:** obtain owner decisions on OD-03 evidence acceptance and OD-05 architecture/Session ownership before gated implementation.
 
-## Active Wave — Awaiting a Dependency-Cleared Scope
+## Active Work Package — Task 038 continuation
 
-- **Wave ID / title:** Not assigned; do not reuse S5-FU or pre-empt the reserved S6 scope.
-- **Checkpoint date:** 2026-12-19
-- **Official starting statuses:** Task 029 PARTIAL (4/8); Tasks 020/032/036 BLOCKED; Task 043 OPEN; OD-03 and OD-05 PENDING. Master Packet remains authoritative.
-- **Current disposition:** S5-FU documentary review is complete. Do not repeat it without new evidence, code changes, or owner decisions. No qualifying independent implementation task was established.
-- **Entry gates:** (1) OD-03 owner-approved evidence-acceptance contract plus authentic source/vintage/calibration/benchmark artifacts as applicable; and/or (2) OD-05 owner choice of Path A/B, with Session/transaction owner and Stage 9 result destination specified for Path A; or a different formally defined Task whose dependencies are already cleared.
-- **Next execution rule:** Before assigning a Wave ID, select the earliest dependency-cleared Task from the Master Packet, list its exact AC and source/test scope, and verify that no owner decision or unapproved data contract is required. If no such Task exists, stop and report the specific gate; do not invent a Task or change status.
-- **Files/callers reviewed or changed:** Record only during an authorized next wave.
-- **Code/tests and owner test evidence:** Record actual changes and user-supplied test command/output; never claim an unrun test.
-- **Reconciliation:** ChatGPT alone updates Master Packet statuses; preserve all completed-wave history.
+- **Package:** Package 5 — Valuation Boundary Hardening.
+- **Parent Task:** 038 · S7-PLAN-004 — PARTIAL. This is a continuation package, not a new Task or Wave ID.
+- **Checkpoint date:** 2026-12-19.
+- **Scope:** Adversarial review of existing ValuationEngine input/output contracts and the existing Stage 7→9 service handoff; fix only independently provable defects under already-approved contracts and add regression tests.
+- **Explicit exclusions:** no new coordinator/UI path, Session/transaction ownership, EPS/P/E historical selector, latest-complete fallback, parameter evidence/vintages/calibration, financial formula/threshold/weight changes, schema/database/migration changes.
+- **Official statuses:** Task 038 remains PARTIAL; Task 021 remains OPEN; Task 029 PARTIAL (4/8); Tasks 020/032/036 BLOCKED; Task 043 OPEN; OD-03/OD-05 PENDING. Master Packet remains authoritative.
+- **Agent permissions:** may edit scoped code/tests and this Wave Report; may not run tests, Git commands, migrations or DB operations; may not edit Master Packet or WORKFLOW_RULES.
+- **Required evidence:** invariant-to-function-to-test coverage matrix, exact fixes and regression tests (if any), PowerShell test commands for owner, and explicit residual blockers.
+- **Completion rule:** no Task/AC/status changes from this package. If no independent defect exists, return the detailed coverage matrix; do not manufacture a refactor or claim Task 038 complete.
+- **Next execution:** owner runs the proposed tests and supplies output; ChatGPT reconciles evidence with Master Packet.
 
 ### Reset rule
 
