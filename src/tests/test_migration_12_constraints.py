@@ -222,9 +222,8 @@ def test_direct_sql_insert_and_update_guards_cover_each_jalali_table(
     migrated_db, table, insert_sql, update_sql,
 ):
     with migrated_db.begin() as connection:
-        # Share observations are valid only on/after the company's recorded
-        # software-use start date. Seed that prerequisite before testing the
-        # independent Jalali INSERT/UPDATE guards.
+        # A lifecycle row is mandatory for observations. The effective date is
+        # independently checked by the Jalali INSERT/UPDATE guards.
         if table == "canonical_share_observations":
             connection.execute(text(
                 "INSERT INTO company_software_lifecycle "
