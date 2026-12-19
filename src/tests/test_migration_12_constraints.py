@@ -11,9 +11,41 @@ from src.migrations.runner import MigrationRunner
 @pytest.fixture
 def migrated_db(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'migration12.sqlite'}")
-    assert MigrationRunner(engine).upgrade() == 26
+    assert MigrationRunner(engine).upgrade() == 27
     yield engine
     engine.dispose()
+
+
+
+def test_historical_share_effective_date_may_precede_software_onboarding(migrated_db):
+    with migrated_db.begin() as connection:
+        connection.execute(text(
+            "INSERT INTO company_software_lifecycle "
+            "(company_id,software_use_start_jalali_year,software_use_start_jalali_month,"
+            "software_use_start_jalali_day) VALUES (901,1405,9,28)"
+        ))
+        connection.execute(text(
+            "INSERT INTO canonical_share_observations "
+            "(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,"
+            "effective_jalali_day,recorded_by,change_reason) "
+            "VALUES (901,1000000,1404,8,20,'test-operator','Historical legal baseline')"
+        ))
+        row = connection.execute(text(
+            "SELECT effective_jalali_year,effective_jalali_month,effective_jalali_day "
+            "FROM canonical_share_observations WHERE company_id=901"
+        )).one()
+        assert tuple(row) == (1404, 8, 20)
+
+
+def test_historical_share_guard_still_requires_lifecycle_row(migrated_db):
+    with pytest.raises(DBAPIError, match="COMPANY_SOFTWARE_USE_START_REQUIRED"):
+        with migrated_db.begin() as connection:
+            connection.execute(text(
+                "INSERT INTO canonical_share_observations "
+                "(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,"
+                "effective_jalali_day,recorded_by,change_reason) "
+                "VALUES (902,1000000,1404,8,20,'test-operator','Missing lifecycle')"
+            ))
 
 
 def _migration_prefix(monkeypatch, count):
@@ -235,7 +267,7 @@ def test_migration12_is_idempotent_and_preserves_prior_rows_and_schema(tmp_path,
     assert MigrationRunner(engine).upgrade() == 26
     with engine.connect() as connection:
         assert connection.execute(text("SELECT COUNT(*) FROM market_daily WHERE company_id=601")).scalar_one() == 1
-        assert connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all() == list(range(1, 27))
+        assert connection.execute(text("SELECT version FROM schema_migrations ORDER BY version")).scalars().all() == list(range(1, 28))
         after_objects = dict(connection.execute(text(
             "SELECT type || ':' || name, sql FROM sqlite_master "
             "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
