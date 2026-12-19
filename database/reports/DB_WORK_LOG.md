@@ -2361,3 +2361,13 @@ Resolved the stale contradictory sentence in the prompt's `companies_owner_input
 ### DB-WL-172 follow-up
 
 Migration-test idempotency coverage now explicitly permits the one intentional replacement of `trg_share_observation_insert_guard` while requiring all unrelated pre-existing schema objects to remain unchanged. Corrected both lineage suites so clean installs terminate at version 27 and legacy-v9 recovery terminates at version 28. Commits: `31e2d7170b81c35b790c816e80a3df122d2b5346`, `6959e6bd3aa0b5a6417d8595066763e77b529911`, `14d552a992d586a19489667a9ee32ee5325a0dbc`, `e161829d054d45c599288cd45af88aabd69a8904`, `47c318c5cb89a9d9ecd1f595bd0af8e551067828`. Tests remain unexecuted by the implementer.
+
+
+### DB-WL-172 follow-up 2 — همگام‌سازی انتظار نسخه migration در تست‌ها
+
+- **گزارش مبنا:** اجرای مالک در `temp.md` پس از اصلاح Trigger: `16 failed, 119 passed, 12 errors`.
+- **علت ریشه‌ای:** تعدادی از fixtureهای تست هنوز نسخه 26 را برای نصب تمیز انتظار داشتند، در حالی که lineage تمیز اکنون به‌درستی در نسخه 27 پایان می‌یابد. دو helper مربوط به بازیابی historical-v9 نیز نسخه 27 را انتظار داشتند، در حالی که نسخه صحیح این lineage برابر 28 است. همین assertionهای قدیمی باعث شکست و خطای setup شده بودند.
+- **اصلاح:** انتظار نسخه clean به 27 در تست‌های CSV، canonical share history و UI ثبت شرکت تغییر کرد. انتظار هر دو helper تاریخی در `test_schema_integrity_parity.py` به 28 تغییر یافت؛ انتظارهای clean در همان فایل 27 باقی ماندند.
+- **فایل‌ها:** `src/tests/test_company_csv_import.py`، `src/tests/test_canonical_share_history.py`، `src/tests/test_company_registration_ui.py`، `src/tests/test_schema_integrity_parity.py`.
+- **کامیت‌ها:** `a42107bb040e66ef09c5687e0b9d540099979610`، `d68d3d04da15c487ac13ddd2147e310e8dc6295a`، `62e06dceaee61b2adec7527edd531743db27a448`، `c8f4843ea04737f517f4e4780697e01aa0c6f60e`.
+- **وضعیت راستی‌آزمایی:** این اصلاحات هنوز در اجرای مجدد تست‌ها تأیید نشده‌اند. اجرای مجدد همان مجموعه تست لازم است. به دیتابیس عملیاتی دسترسی داده نشد و هیچ داده عملیاتی تغییر نکرد.
