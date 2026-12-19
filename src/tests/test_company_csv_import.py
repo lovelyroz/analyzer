@@ -1,0 +1,91 @@
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import Session, sessionmaker
+
+from src.companies.csv_import import (
+    CSV_COLUMNS,
+    preview_company_csv,
+    register_company_csv_batch,
+)
+from src.migrations.runner import MigrationRunner
+from src.models.canonical_share import CanonicalShareObservation
+from src.models.entity import Company, Industry
+
+
+def _csv(rows):
+    return ",".join(CSV_COLUMNS) + "\n" + "\n".join(",".join(row) for row in rows) + "\n"
+
+
+def _setup():
+    engine = create_engine("sqlite:///:memory:")
+    assert MigrationRunner(engine).upgrade() == 26
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+    with factory() as session:
+        session.add(Industry(industry_code="BANK", industry_name="Bank"))
+        session.commit()
+    return engine, factory
+
+
+def _row(ticker, codal):
+    return [
+        ticker, f"{ticker} Bank", codal, "", "BANK", "1", "1000000",
+        "1404/01/01", "1404/01/01", "operator",
+    ]
+
+
+def test_company_csv_requires_exact_current_registration_contract():
+    engine, factory = _setup()
+    try:
+        with factory() as session:
+            preview = preview_company_csv(session, "ticker,company_name\nABC,Alpha\n")
+        assert preview.rows == ()
+        assert preview.issues[0].code == "CSV_HEADER_MISMATCH"
+    finally:
+        engine.dispose()
+
+
+def test_company_csv_preview_rejects_duplicate_and_unknown_industry_rows():
+    engine, factory = _setup()
+    try:
+        source = _csv([_row("AAA", "codal-a"), _row("AAA", "codal-b")])
+        with factory() as session:
+            preview = preview_company_csv(session, source)
+        assert not preview.can_import
+        assert any(issue.code == "CSV_DUPLICATE_TICKER" for issue in preview.issues)
+    finally:
+        engine.dispose()
+
+
+def test_company_csv_batch_registers_all_canonical_onboarding_records():
+    engine, factory = _setup()
+    try:
+        with factory() as session:
+            preview = preview_company_csv(
+                session, _csv([_row("AAA", "codal-a"), _row("BBB", "codal-b")]),
+            )
+            assert preview.can_import
+            ids = register_company_csv_batch(session, preview)
+            session.commit()
+            assert len(ids) == 2
+        with Session(engine) as verify:
+            companies = verify.scalars(select(Company).order_by(Company.ticker)).all()
+            assert [row.ticker for row in companies] == ["AAA", "BBB"]
+            observations = verify.scalars(select(CanonicalShareObservation)).all()
+            assert len(observations) == 2
+            assert all(row.shares_outstanding == 1000000 for row in observations)
+    finally:
+        engine.dispose()
+
+
+def test_company_csv_preview_rejects_existing_company_conflicts_without_overwrite():
+    engine, factory = _setup()
+    try:
+        with factory() as session:
+            preview = preview_company_csv(session, _csv([_row("AAA", "codal-a")]))
+            register_company_csv_batch(session, preview)
+            session.commit()
+            conflicting = preview_company_csv(session, _csv([_row("AAA", "codal-other")]))
+            assert not conflicting.can_import
+            assert conflicting.issues[0].code == "EXISTING_COMPANY_CONFLICT_TICKER"
+            assert session.scalar(select(Company).where(Company.ticker == "AAA")).codal_symbol == "codal-a"
+    finally:
+        engine.dispose()
