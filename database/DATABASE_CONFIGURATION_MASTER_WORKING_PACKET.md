@@ -8727,3 +8727,15 @@ Verification status: code and migration tests have been updated, but tests have 
 
 
 §9.320 follow-up 2: the next owner-run test output in `temp.md` showed that the remaining failures were stale test expectations, not migration/runtime defects. Clean-install fixtures still expected version 26 although the clean lineage now correctly ends at 27; two historical-v9 helpers expected 27 although that lineage correctly ends at 28. Updated the setup expectations in CSV import, canonical share history, and company-registration UI tests to 27, and corrected both historical-v9 helper expectations in schema-integrity parity tests to 28. The observed run reported 16 failed, 119 passed, and 12 setup errors; the failures/errors were attributable to these outdated migration-head assertions. The focused suite has not yet been rerun after this correction. No operational database was accessed or modified. Commits: `a42107bb040e66ef09c5687e0b9d540099979610`, `d68d3d04da15c487ac13ddd2147e310e8dc6295a`, `62e06dceaee61b2adec7527edd531743db27a448`, `c8f4843ea04737f517f4e4780697e01aa0c6f60e`.
+
+### §9.321 — آماده‌سازی داده‌های ثبت اولیه سه بانک پس از تثبیت Migration (2026-12-19)
+
+پس از تأیید مالک مبنی بر موفقیت 147 تست، مرحله بعد به آماده‌سازی بسته ورود سه بانک سامان، وبملت و وپارس اختصاص یافت. بررسی مخزن نشان داد `companies.csv` شامل مقادیر اولیه‌ای بود که گزارش پژوهش موجود آن‌ها را با شواهد رسمی تأیید نمی‌کرد؛ بنابراین برای جلوگیری از ورود اطلاعات اثبات‌نشده، فایل ورود به header دقیق 10 ستونی قرارداد محدود شد و فعلاً هیچ ردیف آماده‌ای ندارد.
+
+در `companies_owner_inputs.csv` سه ردیف مالک‌محور تکمیل شد: تاریخ شروع ثبت اطلاعات برای روز اجرای این عملیات، 2026-12-19، به شمسی برابر `1405/09/28` ثبت شد؛ `recorded_by=AI` و `owner_action_required=NO` درج شدند. این تاریخ، مرز شروع نگهداری اطلاعات در Analyzer است و جایگزین تاریخ مؤثر تاریخی سهام نیست.
+
+`companies_research_report.csv` به قالب 12 ستونی provenance ارتقا یافت و برای هر یک از سه شرکت، 10 فیلد در مجموع 30 ردیف ثبت شد. شواهد ثانویه و سرنخ‌های اطلاعیه افزایش سرمایه از داده‌های رسمیِ مستقیم تفکیک شدند. مواردی که فقط سرمایه ثبتی را نشان می‌دهند، به‌عنوان اثبات تعداد صریح سهام پذیرفته نشدند؛ شناسه‌های ملی فاقد منبع اولیه/دارای تعارض نیز خالی باقی ماندند. در نتیجه در این مرحله تعداد شرکت‌های آماده ورود صفر و تعداد شرکت‌های متوقف‌شده سه است.
+
+کنترل ساختاری با parser CSV انجام شد: `companies.csv` دارای header ده‌ستونی و صفر ردیف داده؛ `companies_owner_inputs.csv` دارای header شش‌ستونی و سه ردیف؛ `companies_research_report.csv` دارای header دوازده‌ستونی و 30 ردیف است. تمام ردیف‌ها تعداد ستون یکسان دارند. این کنترل، تست برنامه‌ای محسوب نمی‌شود.
+
+فایل‌های تغییرکرده: `companies.csv`، `companies_owner_inputs.csv`، `companies_research_report.csv`. هیچ کد برنامه، migration، دیتابیس عملیاتی یا داده عملیاتی تغییر نکرده است. ثبت شرکت‌ها هنوز انجام نشده و تا تکمیل شواهد اولیه مجاز نیست.
