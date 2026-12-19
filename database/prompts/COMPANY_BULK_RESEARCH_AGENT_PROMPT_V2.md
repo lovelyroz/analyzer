@@ -94,7 +94,7 @@ ticker,company_name,codal_symbol,national_id,industry_code,fiscal_year_start_mon
 دقیقاً سه ردیف، برای همان سه نماد، با ستون‌های زیر:
 `ticker,company_name,software_use_start_jalali_date,recorded_by,owner_action_required,validation_note`
 
-دو فیلد ورودی مالک را خالی بگذار و در `owner_action_required` دقیقاً توضیح بده که مالک باید چه چیزی را وارد کند. اگر مالک قبلاً مقدار صریحی در همین کار جاری ارائه نکرده، هیچ مقدار قبلی را فرض نکن.
+برای هر سه شرکت، تاریخ روز اجرای عملیات را به شمسی در `software_use_start_jalali_date` و مقدار `AI` را در `recorded_by` درج کن؛ `owner_action_required` برابر `NO` باشد و `validation_note` منشأ این دو مقدار را توضیح دهد.
 
 ## کنترل نهایی پیش از تحویل
 
