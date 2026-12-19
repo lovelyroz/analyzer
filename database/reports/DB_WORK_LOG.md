@@ -2323,3 +2323,10 @@ Reviewed the current root-level `companies_research_report.csv`. It covers only 
 Created `database/prompts/COMPANY_BULK_RESEARCH_AGENT_PROMPT_V2.md`. The prompt directs the local agent to produce exactly three separate files: `companies.csv` using the exact ten-column application header and only complete verified rows; `companies_research_report.csv` with field-level direct official evidence and unresolved conflicts; and `companies_owner_inputs.csv` with blank owner-only values pending explicit input. It explicitly forbids guessing, using secondary sources as proof of legal identity/share data, calculating shares from capital, adding provenance columns to the import CSV, modifying code/database, or registering companies. Header-only `companies.csv` is required if no company is fully ready.
 
 The owner reported **13 passed in 1.98s** for the focused CSV-import and company-registration UI tests after the latest validation hardening. This confirms that test subset only; it does not validate research facts or the desktop workflow. No code, schema, migration, operational DB or production data changed. Await agent deliverables before reviewing or importing.
+
+
+## DB-WL-170 — Owner correction: ticker equals CODAL symbol (2026-12-19)
+
+Owner clarified that for the three banks in the current research scope (سامان، وبملت، وپارس), `ticker` and `codal_symbol` are identical. Corrected `database/prompts/COMPANY_BULK_RESEARCH_AGENT_PROMPT_V2.md`: the research agent should verify the market ticker once and copy it exactly into both columns, without a separate CODAL lookup or false conflict. This rule is explicitly scoped to these three companies and must not be generalized to unrelated issuers. Research report notes should identify this as the owner's explicit project rule.
+
+The CSV's ten-column structure and importer code remain unchanged. The correction does not resolve or waive the need to verify other required fields such as company name, fiscal start month, initial share count/effective date, and optional national ID. No code, schema, migration or operational DB changed.
