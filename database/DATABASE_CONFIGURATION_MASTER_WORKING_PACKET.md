@@ -8662,3 +8662,17 @@ The preview stage validates required fields, industry code, fiscal month, non-ne
 
 Files: `src/companies/csv_import.py`, `src/ui/company_registration.py`, `src/tests/test_company_csv_import.py`.
 Commits: `1828e6c9fc7f15a9e1fb9dd0fc44d699e805e347`, `a18fe71832d20e4a67213a450794b23a6edf9330`, `a3858de8627d311d0a785c2c070ffac4922005f9`, `1ff5f7cbe415d500dcf49aeb6686a615399f02a8`, `d9998e189f8f816c624deca80bbbcd4b10b660d5`, `b4311096d0fef49e9a48afb5d468cc43c4b1187b`.
+
+
+
+### §9.316 — Fail-closed validation hardening for company CSV onboarding (2026-12-19)
+
+The company CSV preview now rejects placeholder/unverified tokens (including common English and Persian forms) in required registration fields instead of treating non-empty text as verified data. It rejects formula-like values, malformed row widths, malformed CSV quoting, header-only files and rows with missing columns. Validation issues now carry actionable Persian explanations and the registration UI displays both stable error code and explanation.
+
+Locale-safe numeric/date input is supported without relaxing the data contract: Persian and Arabic-Indic digits are normalized; fiscal month and share count remain integers only; share count may use correctly grouped thousands separators; dates remain validated Jalali dates. Decimal, scientific-notation, signed or malformed numeric values are rejected. Existing-company identity collision checks are case-insensitive for ticker, CODAL symbol and national ID. All issues continue to block the entire batch; no partial subset is imported. The existing service's temporal invariant (initial share effective date must not precede software-use start date) remains enforced.
+
+Added tests cover placeholder rejection, Persian digits and grouped share count, header-only/extra-column rejection, and case-insensitive existing ticker conflict. No source/provenance fields were added to the registration CSV, no schema/migration changed, and no operational database was accessed or modified. The separately maintained research report remains outside the import contract.
+
+Files: `src/companies/csv_import.py`, `src/ui/company_registration.py`, `src/tests/test_company_csv_import.py`.
+Commits: `387c276f6820feb0cfc3cc943a7cd13e9e245518`, `ca0d7359f6a7247711638c4848f79faa29ece9d6`, `5e503425a7b1f28d8ded0e09b871f6a8674f9f8f`, `a9a23103f0b44de56bd98e8a4ad3ddd608b1e113`.
+Verification: The owner previously reported 8 passing tests for the pre-hardening implementation. The new focused tests have not yet been run by the owner. No DB migration or operational data change.
