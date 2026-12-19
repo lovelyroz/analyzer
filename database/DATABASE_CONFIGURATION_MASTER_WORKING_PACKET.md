@@ -8676,3 +8676,12 @@ Added tests cover placeholder rejection, Persian digits and grouped share count,
 Files: `src/companies/csv_import.py`, `src/ui/company_registration.py`, `src/tests/test_company_csv_import.py`.
 Commits: `387c276f6820feb0cfc3cc943a7cd13e9e245518`, `ca0d7359f6a7247711638c4848f79faa29ece9d6`, `5e503425a7b1f28d8ded0e09b871f6a8674f9f8f`, `a9a23103f0b44de56bd98e8a4ad3ddd608b1e113`, `ce303d431b4606665864c52249208c94baeb6caf`, `fdf7e09a975f01923194706592c7cc657c418a79`.
 Verification: The owner previously reported 8 passing tests for the pre-hardening implementation. The new focused tests have not yet been run by the owner. No DB migration or operational data change.
+
+
+### §9.317 — Durable research-agent instructions for company bulk onboarding (2026-12-19)
+
+After reviewing the existing `companies_research_report.csv`, confirmed that it is a field-by-field research-status report, not an import-ready company file. For the three scoped banks (سامان, وبملت, وپارس), the report leaves CODAL identity, national ID, fiscal-year start month, initial share count/effective date and owner-provided software-use start date unresolved; it also explicitly records unresolved national-ID conflict for وپارس. No company is currently demonstrated to be import-ready.
+
+Created `database/prompts/COMPANY_BULK_RESEARCH_AGENT_PROMPT_V2.md` as the durable, exact-scope instruction for the local research agent. It requires three separate deliverables: (1) `companies.csv` with the exact ten-column application contract and only fully verified/import-ready rows; (2) a field-by-field evidence report with direct official source URLs, publication/effective dates, excerpts and conflict status; and (3) `companies_owner_inputs.csv` containing the two owner-only values, software-use start date and recorded_by, left blank until explicitly supplied. It prohibits guessing, secondary-source substitution for official identity/legal evidence, deriving share counts from capital, code/DB changes and operational registration. If no company satisfies all requirements, the import CSV must contain only its exact header.
+
+No application code, schema, migration, operational database or company data changed. The owner-reported 13 passing tests cover the CSV import and registration UI after validation hardening; this does not verify research data or desktop import. Await the local agent's three artifacts for evidence and schema review before any CSV upload/registration.
