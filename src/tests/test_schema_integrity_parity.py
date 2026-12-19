@@ -195,7 +195,7 @@ def _upgrade_historical_v9(engine, monkeypatch):
             "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
         ))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 27
+    assert MigrationRunner(engine).upgrade() == 28
 
 
 @pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
@@ -294,7 +294,7 @@ def _upgrade_historical_v9_for_f02(engine, monkeypatch):
             "VALUES (9,'codal_excel_source_metadata','2026-11-07 11:15:36')"
         ))
     monkeypatch.setattr(migration_runner, "_migration_list", lambda: migrations)
-    assert MigrationRunner(engine).upgrade() == 27
+    assert MigrationRunner(engine).upgrade() == 28
 
 
 @pytest.fixture(params=("metadata", "clean", "historical_v9"))
