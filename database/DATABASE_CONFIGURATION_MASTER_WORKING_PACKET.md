@@ -8674,5 +8674,5 @@ Locale-safe numeric/date input is supported without relaxing the data contract: 
 Added tests cover placeholder rejection, Persian digits and grouped share count, header-only/extra-column rejection, and case-insensitive existing ticker conflict. No source/provenance fields were added to the registration CSV, no schema/migration changed, and no operational database was accessed or modified. The separately maintained research report remains outside the import contract.
 
 Files: `src/companies/csv_import.py`, `src/ui/company_registration.py`, `src/tests/test_company_csv_import.py`.
-Commits: `387c276f6820feb0cfc3cc943a7cd13e9e245518`, `ca0d7359f6a7247711638c4848f79faa29ece9d6`, `5e503425a7b1f28d8ded0e09b871f6a8674f9f8f`, `a9a23103f0b44de56bd98e8a4ad3ddd608b1e113`.
+Commits: `387c276f6820feb0cfc3cc943a7cd13e9e245518`, `ca0d7359f6a7247711638c4848f79faa29ece9d6`, `5e503425a7b1f28d8ded0e09b871f6a8674f9f8f`, `a9a23103f0b44de56bd98e8a4ad3ddd608b1e113`, `ce303d431b4606665864c52249208c94baeb6caf`, `fdf7e09a975f01923194706592c7cc657c418a79`.
 Verification: The owner previously reported 8 passing tests for the pre-hardening implementation. The new focused tests have not yet been run by the owner. No DB migration or operational data change.
