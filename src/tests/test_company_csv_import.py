@@ -89,3 +89,36 @@ def test_company_csv_preview_rejects_existing_company_conflicts_without_overwrit
             assert session.scalar(select(Company).where(Company.ticker == "AAA")).codal_symbol == "codal-a"
     finally:
         engine.dispose()
+
+
+def test_company_csv_batch_rolls_back_every_row_when_a_registration_fails(monkeypatch):
+    from src.companies import csv_import
+
+    engine, factory = _setup()
+    real_register = csv_import.register_company
+    calls = {"count": 0}
+
+    def fail_on_second(session, **kwargs):
+        calls["count"] += 1
+        if calls["count"] == 2:
+            raise RuntimeError("SIMULATED_BATCH_FAILURE")
+        return real_register(session, **kwargs)
+
+    monkeypatch.setattr(csv_import, "register_company", fail_on_second)
+    try:
+        with factory() as session:
+            preview = preview_company_csv(
+                session, _csv([_row("AAA", "codal-a"), _row("BBB", "codal-b")]),
+            )
+            assert preview.can_import
+            try:
+                register_company_csv_batch(session, preview)
+            except RuntimeError as exc:
+                assert str(exc) == "SIMULATED_BATCH_FAILURE"
+            else:
+                raise AssertionError("batch failure was not propagated")
+        with Session(engine) as verify:
+            assert verify.scalars(select(Company)).all() == []
+            assert verify.scalars(select(CanonicalShareObservation)).all() == []
+    finally:
+        engine.dispose()
