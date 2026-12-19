@@ -258,7 +258,7 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
         migration_runner, "_legacy_v9_recovery_migration_list",
         lambda: legacy_migrations,
     )
-    assert MigrationRunner(legacy_engine).upgrade() == 27
+    assert MigrationRunner(legacy_engine).upgrade() == 28
     with legacy_engine.connect() as connection:
         ledger = connection.execute(text(
             "SELECT version,name FROM schema_migrations ORDER BY version"
@@ -267,13 +267,13 @@ def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp
             22, "industry_catalog_seed_history_after_legacy_v9"
         )
         assert ledger[-1] == (
-            27, "application_user_authentication_after_legacy_v9"
+            28, "historical_share_effective_dates_before_onboarding_after_legacy_v9"
         )
-        assert [row[0] for row in ledger] == list(range(1, 28))
+        assert [row[0] for row in ledger] == list(range(1, 29))
         assert ledger[20] == (21, "migration_2_foreign_key_retrofit_after_legacy_v9")
         assert "industry_catalog_seed_history" in inspect(legacy_engine).get_table_names()
         _assert_industry_seed_history_schema(connection)
-    assert MigrationRunner(legacy_engine).upgrade() == 27
+    assert MigrationRunner(legacy_engine).upgrade() == 28
     legacy_engine.dispose()
 
 
