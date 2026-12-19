@@ -73,11 +73,12 @@ def record_share_observation(
     lifecycle = session.get(CompanySoftwareLifecycle, company_id)
     if lifecycle is None:
         raise ShareObservationError("COMPANY_SOFTWARE_USE_START_REQUIRED")
-    start = (lifecycle.software_use_start_jalali_year,
-             lifecycle.software_use_start_jalali_month,
-             lifecycle.software_use_start_jalali_day)
     try:
-        start = validate_jalali_date(start, label="software_use_start_jalali")
+        validate_jalali_date((
+            lifecycle.software_use_start_jalali_year,
+            lifecycle.software_use_start_jalali_month,
+            lifecycle.software_use_start_jalali_day,
+        ), label="software_use_start_jalali")
     except ValueError as exc:
         raise ShareObservationError("COMPANY_SOFTWARE_USE_START_INVALID") from exc
     # Lifecycle start records when Analyzer began maintaining the issuer;
