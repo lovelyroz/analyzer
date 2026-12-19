@@ -195,8 +195,8 @@ def register_company(
         )
     except ValueError as exc:
         raise CompanyConfigurationError("COMPANY_INITIAL_JALALI_DATE_INVALID") from exc
-    if share_effective < software_start:
-        raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_DATE_BEFORE_SOFTWARE_START")
+    # Analyzer lifecycle start is an onboarding/audit boundary, not a lower
+    # bound for historical legal effective dates in the share register.
     if type(initial_shares_outstanding) is not int or initial_shares_outstanding < 0:
         raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_COUNT_INVALID")
     if not isinstance(recorded_by, str) or not recorded_by.strip():
@@ -282,7 +282,7 @@ def require_company_report_readiness(session: Session, company_id: int) -> Compa
             ), label="initial_share_effective_date")
         except ValueError:
             continue
-        if effective >= software_start and type(row.shares_outstanding) is int and row.shares_outstanding >= 0:
+        if type(row.shares_outstanding) is int and row.shares_outstanding >= 0:
             valid_baseline = True
             break
     if not valid_baseline:
