@@ -2955,6 +2955,36 @@ def _apply_manual_share_observation_audit_connection(connection: Connection) -> 
         raise RuntimeError("SHARE_OBSERVATION_AUDIT_TRIGGER_MISMATCH")
 
 
+
+def _apply_historical_share_effective_dates_connection(connection: Connection) -> None:
+    """Allow legal share observations to predate Analyzer onboarding.
+
+    The lifecycle row remains mandatory. The software-use date is an onboarding
+    boundary, not a lower bound for historical effective dates. Date validity
+    and append-only/supersession rules remain enforced independently.
+    """
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("Historical share-date migration currently supports SQLite only.")
+    trigger_name = "trg_share_observation_insert_guard"
+    connection.exec_driver_sql(f'DROP TRIGGER IF EXISTS "{trigger_name}"')
+    connection.exec_driver_sql(
+        f'CREATE TRIGGER "{trigger_name}" '
+        "BEFORE INSERT ON canonical_share_observations "
+        "WHEN NOT EXISTS (SELECT 1 FROM company_software_lifecycle "
+        "WHERE company_id = NEW.company_id) "
+        "BEGIN SELECT RAISE(ABORT, 'COMPANY_SOFTWARE_USE_START_REQUIRED'); END"
+    )
+    trigger = connection.exec_driver_sql(
+        "SELECT sql FROM sqlite_master WHERE type='trigger' AND name=?",
+        (trigger_name,),
+    ).scalar_one_or_none()
+    normalized = " ".join((trigger or "").upper().split())
+    if ("BEFORE INSERT ON CANONICAL_SHARE_OBSERVATIONS" not in normalized
+            or "COMPANY_SOFTWARE_USE_START_REQUIRED" not in normalized
+            or "EFFECTIVE_JALALI_YEAR" in normalized):
+        raise RuntimeError("SHARE_EFFECTIVE_DATE_TRIGGER_MISMATCH")
+
+
 def _apply_industry_catalog_seed_history_connection(connection: Connection) -> None:
     """Create append-only history for approved Industry catalog seed definitions."""
     connection.execute(text(
@@ -3112,6 +3142,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(24, "market_csv_source_columns", apply_connection=_apply_market_csv_source_columns_connection),
         Migration(25, "market_daily_correction_workflow", apply_connection=_apply_market_correction_workflow_connection),
         Migration(26, "application_user_authentication", apply_connection=_apply_application_authentication_connection),
+        Migration(27, "historical_share_effective_dates_before_onboarding", apply_connection=_apply_historical_share_effective_dates_connection),
     )
 
 
@@ -3136,6 +3167,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(25, "market_csv_source_columns_after_legacy_v9", apply_connection=_apply_market_csv_source_columns_connection),
         Migration(26, "market_daily_correction_workflow_after_legacy_v9", apply_connection=_apply_market_correction_workflow_connection),
         Migration(27, "application_user_authentication_after_legacy_v9", apply_connection=_apply_application_authentication_connection),
+        Migration(28, "historical_share_effective_dates_before_onboarding_after_legacy_v9", apply_connection=_apply_historical_share_effective_dates_connection),
     )
 
 
