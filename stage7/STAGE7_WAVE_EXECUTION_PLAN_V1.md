@@ -1,7 +1,7 @@
 # Stage 7 — Wave Execution Plan
 
 **مرجعیت:** Master Packet تنها مرجع Task identity/status/Outcome/AC/dependency است. این سند برنامهٔ اجرا و gateها را تعیین می‌کند؛ حق بازتعریف Task یا AC ندارد.  
-**آخرین بازنگری:** 2026-12-15
+**آخرین بازنگری:** 2026-12-19
 
 ## قواعد تخصیص و اجرا
 - موج‌ها بر اساس dependency واقعی، مرز تغییر کد/قرارداد و امکان اثبات مستقل تعریف می‌شوند.
@@ -20,7 +20,7 @@
 | S1 | Parameter materiality/version enforcement | Task 029، فقط معیار version enforcement | OD-06 resolved | **COMPLETED 2026-12-15**؛ owner 148 passed در 3.31s؛ Task 029 = PARTIAL 4/8 |
 | S2 | Evidence/status reconciliation | Task 027، 021 و operation 053-10 | Master Packet و evidence جاری | **COMPLETED 2026-12-14**؛ 027 BLOCKED، 021 OPEN، 053-10 DONE |
 | S3-A | EPS identity & period contract | Task 023 و وابستگی‌ها | OD-01 + canonical source readiness | **PARTIALLY READY؛ implementation BLOCKED**؛ workbook برای تحلیل تأیید شده و A41 فقط candidate است؛ تأیید معنای EPS، source/publication/version، attribution، مبنای دوره و بازه، و سیاست TTM همچنان لازم است |
-| S5-FU | Owner Decision Readiness & Independent Progress | Task 029 / OD-03; production path / OD-05; independent work scan | Documentary evidence and owner decisions | **REVIEW COMPLETED 2026-12-19**; four Task 029 criteria remain open; OD-05 options prepared for owner decision; no qualifying independent task found; no code or tests changed |
+| S5-FU | Owner Decision Readiness & Independent Progress | Task 029 / OD-03; production path / OD-05; independent work scan | Documentary evidence and owner decisions | **REVIEW COMPLETED 2026-12-19**; four Task 029 criteria remain open; OD-05 options prepared for owner decision; no qualifying independent task found; no code or tests changed; statuses unchanged |
 
 
 
@@ -59,6 +59,7 @@
 این نگاشت AC رسمی را تغییر نمی‌دهد. policy، owner approval یا fingerprint test به‌تنهایی runtime/vintage/calibration را نمی‌بندد.
 
 ## Carry-forward و gateهای توقف
+- **Current checkpoint (2026-12-19):** S5-FU is complete as a documentary review only. Do not repeat its audit without new source evidence, code changes, or an owner decision. No new Wave ID is assigned until a dependency-cleared Task or an owner-approved OD-03/OD-05 path is available.
 - After S5-FU, OD-03 still requires an approved evidence-acceptance contract and authentic vintage, calibration, and benchmark artifacts; Task 029 remains PARTIAL (4/8).
 - OD-05 still requires the owner's choice between paths A/B and a decision on Session/transaction ownership and the Stage 9 result destination; Tasks 020/032/036 remain BLOCKED and Task 043 remains OPEN.
 
