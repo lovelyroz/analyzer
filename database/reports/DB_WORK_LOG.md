@@ -2341,3 +2341,7 @@ The CSV's ten-column structure and importer code remain unchanged. The correctio
 - **Files:** `src/companies/service.py`, `src/ingestion/share_history.py`, `src/companies/csv_import.py`, `src/ui/company_registration.py`, `src/tests/test_company_csv_import.py`, `src/tests/test_canonical_share_history.py`, `database/prompts/COMPANY_BULK_RESEARCH_AGENT_PROMPT_V2.md`, `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`.
 - **Commits:** `cba592c9045348e30525c4dad3b882f457005271`; `893e9786c5297d46af17bdd3468119265bf6cd6d`; `4be18f98e42606fc645348ff7832e27d338188bb`; `b99cdee90e0936ae8a32e0677f3adb25953b32f8`; `ba84f6d9dd62a5960fb17e6859d1f8743af0468d`; `2b091d3ed6121b081ed30f9fc6ac268b5b3b8187`; `fb20e11bcd6df93fd1e1b41791cf67b726db2ca2`; Master Packet: `0be4d99598d17a1469320df9ce01511ef50b1985`.
 - **Database boundary:** No schema migration, operational DB access, or operational data changes.
+
+### DB-WL-171 follow-up
+
+Resolved the stale contradictory sentence in the prompt's `companies_owner_inputs.csv` subsection. The owner-input file now uses the same automatically generated Jalali execution date and `AI` value as `companies.csv`, with `owner_action_required=NO`. Removed unused validation-result locals while preserving lifecycle-date validation. Commits: `9665ffb35b184e9467c1208d40dec401a8459865`; `5687d5fc1ec4c2bab510e480c55903702e253c9d`; `5c81f5191b19a29fee681a2f9b1e94119e70dd0b`.
