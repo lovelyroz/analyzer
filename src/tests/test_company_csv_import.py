@@ -206,3 +206,26 @@ def test_company_csv_rejects_placeholder_even_in_optional_national_id():
         assert preview.issues[0].code == "CSV_PLACEHOLDER_VALUE"
     finally:
         engine.dispose()
+
+
+def test_company_csv_accepts_historical_share_date_before_analyzer_start():
+    engine, factory = _setup()
+    try:
+        row = _row("HIST", "codal-hist")
+        row[7] = "1404/08/20"
+        row[8] = "1405/09/28"
+        with factory() as session:
+            preview = preview_company_csv(session, _csv([row]))
+            assert preview.can_import
+            ids = register_company_csv_batch(session, preview)
+            session.commit()
+        with Session(engine) as verify:
+            company = verify.scalar(select(Company).where(Company.ticker == "HIST"))
+            observation = verify.scalar(select(CanonicalShareObservation).where(
+                CanonicalShareObservation.company_id == company.company_id,
+            ))
+            assert (observation.effective_jalali_year, observation.effective_jalali_month,
+                    observation.effective_jalali_day) == (1404, 8, 20)
+            assert len(ids) == 1
+    finally:
+        engine.dispose()
