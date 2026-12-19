@@ -259,7 +259,7 @@ def require_company_report_readiness(session: Session, company_id: int) -> Compa
     if lifecycle is None:
         raise CompanyConfigurationError("COMPANY_PRE_REGISTRATION_INCOMPLETE")
     try:
-        software_start = validate_jalali_date((
+        validate_jalali_date((
             lifecycle.software_use_start_jalali_year,
             lifecycle.software_use_start_jalali_month,
             lifecycle.software_use_start_jalali_day,
