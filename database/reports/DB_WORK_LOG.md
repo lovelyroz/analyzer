@@ -2302,3 +2302,15 @@ Implemented strict company CSV parsing and batch registration. Exact ordered hea
 The preview rejects malformed/missing fields, unknown industries, invalid fiscal month/share count/Jalali dates, duplicate identities within the file, and conflicts with existing ticker/CODAL/national ID. Any issue blocks the full batch. UI requires explicit confirmation and calls the existing register_company service for every row in one transaction; exceptions roll back the batch. Manual single-company registration remains intact.
 
 Files: src/companies/csv_import.py, src/ui/company_registration.py, src/tests/test_company_csv_import.py. Commits: 1828e6c9fc7f15a9e1fb9dd0fc44d699e805e347; a18fe71832d20e4a67213a450794b23a6edf9330; a3858de8627d311d0a785c2c070ffac4922005f9; 1ff5f7cbe415d500dcf49aeb6686a615399f02a8; d9998e189f8f816c624deca80bbbcd4b10b660d5; b4311096d0fef49e9a48afb5d468cc43c4b1187b. No migration or operational DB changes. Owner-run test and desktop verification pending.
+
+
+
+## DB-WL-168 — Fail-closed validation hardening for company CSV onboarding (2026-12-19)
+
+- **Task:** Prevent incomplete or placeholder research output from being mistaken for valid company pre-registration data.
+- **Outcome:** Required fields now reject common English/Persian placeholders such as UNVERIFIED, N/A and «نامشخص»; formula-like values are rejected; malformed CSV quoting, extra/missing columns and header-only files fail closed. Persian/Arabic-Indic digits and correctly grouped integer share counts are accepted; decimals, scientific notation and malformed grouping are rejected. Existing-company ticker/CODAL/national-ID conflicts are checked case-insensitively.
+- **UX:** The registration UI shows stable issue codes plus actionable Persian explanations. Any issue blocks the entire batch.
+- **Invariant:** The existing service rule that the initial share observation date cannot precede software-use start remains in force. Research provenance remains in the separate research report, never in the registration CSV.
+- **Files:** `src/companies/csv_import.py`, `src/ui/company_registration.py`, `src/tests/test_company_csv_import.py`.
+- **Commits:** `387c276f6820feb0cfc3cc943a7cd13e9e245518`, `ca0d7359f6a7247711638c4848f79faa29ece9d6`, `5e503425a7b1f28d8ded0e09b871f6a8674f9f8f`, `a9a23103f0b44de56bd98e8a4ad3ddd608b1e113`.
+- **Verification:** Owner reported 8 passing tests before this hardening. New tests are pending owner execution; assistant did not run tests or access the operational database. No schema migration or DB data change.
