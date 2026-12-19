@@ -155,10 +155,11 @@ def preview_company_csv(session: Session, source: str) -> CompanyCsvPreview:
                 if missing:
                     issues.append(_make_issue(line, f"{missing[0].upper()}_REQUIRED"))
                     continue
-                if any(_is_placeholder(values[field]) for field in required):
+                checked_fields = required + (("national_id",) if values["national_id"] else ())
+                if any(_is_placeholder(values[field]) for field in checked_fields):
                     issues.append(_make_issue(line, "CSV_PLACEHOLDER_VALUE"))
                     continue
-                if any(values[field].startswith(("=", "+", "@")) for field in required):
+                if any(values[field].startswith(("=", "+", "@")) for field in checked_fields):
                     issues.append(_make_issue(line, "CSV_FORMULA_VALUE"))
                     continue
                 if values["industry_code"] not in industry_codes:
