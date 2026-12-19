@@ -1,91 +1,157 @@
-# Stage 7 — Dependency-Cleared Execution & Narrow Implementation
+# Stage 7 — Package 5: Valuation Boundary Hardening
 
 Repository: `lovelyroz/analyzer`  
 Branch: `master`  
-Checkpoint: 2026-12-19
+Package date: 2026-12-19  
+Official parent Task: **038 · S7-PLAN-004 — Final Valuation Engine Review (PARTIAL)**  
+Supporting test Task: **021 · S7-TEST-005 — OA1 tests (OPEN; do not change status)**
 
-## بلوک Agent — دستور اجرا
+## مأموریت
 
-### هدف
+این بار فقط ممیزی و توقف مستنداتی نمی‌خواهم. یک بستهٔ فنی واقعی برای ادامهٔ Task 038 اجرا کن: مرزهای ورودی/خروجی Valuation و handoff موجود Stage 7→9 را به‌صورت adversarial بررسی کن، نقص‌های اجرایی مستقل و قابل اثبات را اصلاح کن و برای هر اصلاح regression test اضافه کن.
 
-ادامهٔ Stage 7 از وضعیت رسمی فعلی، بدون تکرار ممیزی S5-FU و بدون دور زدن dependencyها. ابتدا فقط Taskهای رسمی Master Packet را از نظر امکان اجرای واقعی بررسی کن؛ اگر یک Task با AC روشن، dependency رفع‌شده و بدون نیاز به تصمیم مالک وجود دارد، همان را تا حد کاملِ مجاز اجرا کن. اگر چنین Taskی وجود ندارد، کار را متوقف کن و دقیقاً gate مانع را گزارش بده.
+هدف، سخت‌سازی correctness و fail-closed behavior در قراردادهای موجود است؛ نه طراحی قابلیت جدید. Task 038 پس از این بسته همچنان PARTIAL می‌ماند مگر اینکه تمام dependencyهای رسمی آن با شواهد مستقل رفع شده باشند. این بسته مجوز بستن Task 038، Task 021 یا هیچ Task دیگری نیست.
 
-### فایل‌های الزامی برای شروع
+## مرجع‌های الزامی
 
-ابتدا فقط این فایل‌ها را بخوان:
+ابتدا این اسناد را بخوان:
 
-1. `stage7/STAGE7_MASTER_WORKING_PACKET.md`
-2. `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
-3. `stage7/STAGE7_WAVE_REPORT.md`
-4. `WORKFLOW_RULES.md`
+1. `WORKFLOW_RULES.md`
+2. `stage7/STAGE7_MASTER_WORKING_PACKET.md`
+3. `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
+4. `stage7/STAGE7_WAVE_REPORT.md`
 5. `07_Stage7_Valuation.md`
 
-Master Packet تنها مرجع Task identity، Outcome، AC، dependency و status است. Wave Plan فقط ترتیب و gateها را تعیین می‌کند؛ Wave Report فقط سابقه و شواهد است.
+Master Packet مرجع یگانهٔ Task/AC/dependency/status است. اگر بین این prompt و Master Packet تعارضی دیدی، Master Packet و Rule Register مقدم‌اند؛ مورد تعارض را گزارش کن و از محدودهٔ ممنوع عبور نکن.
 
-### Task 1 — استخراج وضعیت و انتخاب scope
+## محدودهٔ فنی مجاز
 
-- وضعیت Taskها و dependencyها را مستقیماً از Master Packet استخراج کن؛ به گزارش قبلی یا حافظه تکیه نکن.
-- نقطهٔ شروع را با checkpoint مورخ 2026-12-19 در Wave Plan و Wave Report تطبیق بده.
-- S5-FU را دوباره ممیزی نکن. فقط در صورت وجود تصمیم جدید مالک، artifact جدید، تغییر کد مرتبط یا شاهد تازه، همان تغییر را بررسی کن.
-- از میان Taskهای رسمی، فقط Taskی را انتخاب کن که تمام این شروط را داشته باشد:
-  1. Task و AC رسمی و قابل آزمون دارد.
-  2. همهٔ dependencyهای آن رفع شده‌اند.
-  3. به OD یا تصمیم باز مالک وابسته نیست.
-  4. داده، قرارداد مالی یا منبع تأییدنشده لازم ندارد.
-  5. با Taskهای DONE و Rule Register تعارض ندارد.
-- اولویت را به نزدیک‌ترین Task قابل اجرا در ترتیب رسمی Master Packet بده؛ Task دلخواه انتخاب نکن.
-- اگر هیچ Taskی واجد شرایط نیست، هیچ Task یا AC جدیدی نساز و به Task بعدی نرو؛ نتیجه را با دلیل مشخص اعلام کن.
+فایل‌های زیر را بررسی کن؛ در صورت نیاز به فایل دیگری، قبل از بازکردن آن، مسیر و دلیل را در ابتدای `reply.md` ثبت کن:
 
-### Task 2 — بررسی فنی محدود و اجرای scope واجد شرایط
+**Core**
+- `src/valuation/engine.py`
+- `src/valuation/service.py`
+- `src/valuation/schema.py`
+- `src/valuation/models.py`
+- `src/valuation/parameters.py`
+- `src/forecast/schema.py`
+- `src/decision/service.py`
+- `src/decision/engine.py`
 
-- فقط پس از انتخاب Task واجد شرایط، source، caller و regression testهای مستقیم همان Task را بررسی کن.
-- پیش از بازکردن هر فایل اضافی، در `reply.md` مسیر دقیق فایل و دلیل فنی کوتاه نیاز به آن را ثبت کن؛ سپس فقط برای همان scope بخوان.
-- اگر نقص اجرایی مشخص و قابل اثباتی وجود دارد، کد و regression test متناظر را در همان scope اصلاح کن.
-- اگر مانع از جنس تصمیم مالک، دادهٔ واقعی، قرارداد یا dependency است، implementation نکن.
-- Taskهای DONE را باز نکن؛ Taskهای BLOCKED را اجرا نکن؛ صرفاً برای سبزکردن تست، caller، داده یا orchestrator مصنوعی نساز.
-- هیچ AC، فرمول، threshold، داده، provenance، تاریخ یا رفتار مالی را حدس نزن.
-- هر تغییر باید به زنجیرهٔ Task/AC → Source → Change → Regression Test متصل باشد.
+**Regression**
+- `src/tests/test_stage7_valuation.py`
+- `src/tests/test_stage789_service_interface.py`
+- تست‌های مستقیم valuation/decision که با همین قراردادها مرتبط‌اند؛ فقط پس از ثبت مسیر و دلیل.
 
-### Task 3 — محدودیت‌های OD-03 و OD-05
+## Workstream A — ValuationEngine input contract
 
-این تصمیم‌ها در checkpoint فعلی همچنان PENDING هستند، مگر اینکه شواهد جدید مالک در فایل‌های جاری ثبت شده باشد:
+تمام ورودی‌های عمومی `ValuationEngine.calculate_valuation` را از نظر این موارد بررسی کن:
 
-- OD-03: بدون قرارداد پذیرش evidence و artifact واقعی، چهار معیار باز Task 029 را پیاده‌سازی‌شده یا اثبات‌شده اعلام نکن. vintage مصنوعی، calibration ساختگی یا تاریخ‌های استنباطی ممنوع‌اند.
-- OD-05: بدون انتخاب مسیر از سوی مالک و تعیین مالکیت Session/transaction و مقصد نتیجه برای Path A، coordinator تولیدی یا مسیر E2E نساز.
-- Taskهای 020، 032 و 036 تا رفع gate رسمی BLOCKED می‌مانند؛ Task 043 را صرف ثبت شکاف DONE نکن.
-- اگر تصمیم/مدرک جدیدی پیدا شد، دقیقاً منبع و دامنهٔ اثر آن را گزارش کن؛ تفسیر فراتر از متن مالک ممنوع است.
+- identity شرکت و دورهٔ Forecast و سازگاری آن با درخواست؛
+- نوع، دامنه و رفتار ورودی‌های عددی، None، NaN، ±inf و مقادیر خارج از محدودهٔ float؛
+- رفتار collectionها و mappingهای اختیاری و دادهٔ malformed؛
+- probability evidence و scenario multiple adjustment؛
+- forecast input refs، availability timestamp و cutoff؛
+- parameter registry، explicit version و as-of selection؛
+- عدم نشت یا alias شدن mutable data به خروجی/metadata؛
+- خروجی‌های finite، deterministic و قابل serialize در قرارداد موجود.
 
-### Task 4 — مستندسازی و کنترل تغییر
+برای هر مورد، سه حالت را تفکیک کن: رفتار صحیح و پوشش‌داده‌شده، رفتار صحیح ولی فاقد regression، و نقص واقعی. صرف نبود تست را bug تلقی نکن.
 
-- `WORKFLOW_RULES.md` و `stage7/STAGE7_MASTER_WORKING_PACKET.md` خارج از محدودهٔ ویرایش تو هستند؛ هرگز آن‌ها را تغییر نده.
-- در صورت تغییر کد، regression test و Wave Report را با شواهد واقعی به‌روز کن؛ Wave Plan را فقط در صورت تغییر واقعی ترتیب یا gate اصلاح کن.
-- اگر هیچ کار اجرایی واجد شرایط یا هیچ تغییر قابل اثباتی وجود ندارد، اسناد مدیریتی را صرفاً برای ایجاد فعالیت دوباره ننویس.
-- فایل مدیریتی جدید، Task یا AC جدید ایجاد نکن.
-- هیچ Git command، commit، push یا merge اجرا نکن.
-- هیچ تستی اجرا نکن؛ تست‌ها را مالک اجرا می‌کند.
-- migration اجرا نکن و به دیتابیس عملیاتی متصل نشو یا آن را تغییر نده.
-- اگر کد تغییر کرد، فرمان دقیق PowerShell تست‌های مرتبط را پیشنهاد بده و بگو هر فرمان چه چیزی را پوشش می‌دهد. نتیجهٔ تست اجرا‌نشده را PASS اعلام نکن.
-- فقط روی `master` کار کن.
+## Workstream B — Stage 7 service / Stage 9 handoff
 
-### قالب الزامی گزارش در reply.md
+مرزهای موجود را بررسی کن، نه یک coordinator جدید:
 
-گزارش باید دقیقاً همین Task numberها و عنوان‌ها را داشته باشد:
+- انتخاب قیمت مجاز تا تاریخ جلالی تحلیل و گزارش تاریخ واقعی مشاهده؛
+- رد قیمت آینده یا نبود قیمت eligible؛
+- propagation هویت شرکت/دوره و cutoff؛
+- انتقال نتیجهٔ واقعی Valuation به Decision؛
+- رفتار در برابر Fundamental/Market با identity ناسازگار یا evidence ناکافی؛
+- خطاها و جلوگیری از اجرای downstream در نبود ورودی لازم؛
+- حفظ Rule R-05: هیچ خروجی محاسباتی/تحلیلی در جداول DB persist نشود.
 
-1. **Task 1 — وضعیت رسمی و انتخاب scope:** Taskهای بررسی‌شده، status، dependency و دلیل انتخاب یا توقف.
-2. **Task 2 — بررسی فنی و اجرا:** فایل‌های بازشده (با دلیل)، تغییرات دقیق، ACهای پوشش‌داده‌شده، regression testها و موارد انجام‌نشده.
-3. **Task 3 — OD-03 / OD-05 و gateها:** فقط تغییرات تازه نسبت به checkpoint؛ اگر چیزی جدید نیست، صریحاً «بدون تغییر» بنویس.
-4. **Task 4 — مستندات و کنترل تغییر:** فایل‌های تغییرکرده، عدم تغییر Master Packet/WORKFLOW_RULES، عدم اجرای تست/Git/DB و فرمان‌های پیشنهادی مالک.
+تست‌های موجود `test_stage789_service_interface.py` مسیر تولیدی کامل Stage 3/4/5/8 را اثبات نمی‌کنند. در گزارش هیچ‌وقت این تست‌ها را E2E واقعی کل برنامه ننام.
 
-در پایان فقط یک قدم بعدی پیشنهاد بده. اگر تصمیم یا ورودی از مالک لازم است، سؤال‌ها را کوتاه و هرکدام را به یک تصمیم مشخص محدود کن.
+## Workstream C — اصلاح و regression
 
-اصل نهایی: اگر هیچ کار رسمیِ آماده‌ای وجود ندارد، توقفِ مستدل نتیجهٔ معتبر است؛ برای مشغول نگه‌داشتن ایجنت، scope یا Task جدید اختراع نکن.
+- هر نقصی را اصلاح کن که از قرارداد مصوب فعلی و کد موجود به‌طور قطعی قابل اثبات باشد و برای رفعش به تصمیم مالک، دادهٔ واقعی، mapping جدید یا قرارداد جدید نیاز نباشد.
+- برای هر fix حداقل یک regression test هدفمند اضافه کن که قبل از fix شکست می‌خورد و بعد از fix باید پاس شود.
+- اگر تست موجود کافی است، تست تکراری نساز؛ به آن ارجاع بده.
+- در صورت نیاز، تست‌های property/boundary را با ورودی‌های deterministic و مستقل اضافه کن؛ از fuzz تصادفی و flaky test استفاده نکن.
+- تغییرات را به صورت یک بستهٔ منسجم انجام بده، نه فهرستی از refactorهای ظاهری.
+- اگر هیچ نقص مستقلی پیدا نشد، کد را صرفاً برای نمایش فعالیت تغییر نده؛ در عوض ماتریس کامل پوشش و دقیق‌ترین blocker را تحویل بده.
 
----
+## محدودیت‌های سخت — هیچ‌کدام قابل نقض نیست
 
-## بلوک User — کاری که از ایجنت می‌خواهم
+1. **فرمول‌ها، آستانه‌ها، وزن‌ها، precision، قواعد گردکردن، Target P/E، benchmark policy و معانی خروجی را تغییر نده.**
+2. Industry P/E را وارد مسیر فعال valuation/relative assessment نکن.
+3. historical P/E عددی بدون provenance را معتبر نکن؛ ادعای PIT/full PIT نساز.
+4. EPS را دوباره محاسبه یا از دادهٔ خام استخراج نکن؛ mapping یا period policy جدید نساز.
+5. برای OA1.5، latest-complete fallback یا historical P/E selector پیاده‌سازی نکن؛ Taskهای 022/023/024/027 همچنان gate دارند.
+6. برای OD-03، effective-date evidence، vintage یا calibration جعلی نساز و parameter date را backdate نکن.
+7. برای OD-05، coordinator، UI flow یا Session/transaction owner جدید نساز؛ تصمیم مالک هنوز gate است.
+8. Taskهای DONE را باز نکن و status/AC/dependency هیچ Taskی را تغییر نده.
+9. Master Packet و `WORKFLOW_RULES.md` را ویرایش نکن.
+10. migration یا تغییر schema/database انجام نده.
+11. تست اجرا نکن؛ اجرای تست با مالک است. فقط تست‌های جدید و فرمان دقیق را تحویل بده.
+12. Git command، commit، push، merge یا branch operation اجرا نکن.
+13. از mock برای اثبات production E2E استفاده نکن.
+14. فایل‌های خارج از محدوده را صرفاً برای جست‌وجوی گسترده باز نکن؛ دلیل هر فایل اضافی باید در report ثبت شود.
 
-1. وضعیت جاری Stage 7 را از Master Packet استخراج کن و فقط یک Task رسمیِ واقعاً آماده را انتخاب کن.
-2. در صورت وجود scope مستقل، نقص را همراه regression test اصلاح کن؛ در غیر این صورت با ذکر gate دقیق متوقف شو.
-3. فقط اسناد مجاز Wave را با شواهد جدید به‌روز کن و گزارش کامل را در `reply.md` تحویل بده.
+## مستندسازی
 
-**خروجی مورد انتظار:** یک اصلاح محدود و قابل آزمون در صورت وجود Task آماده؛ وگرنه گزارش توقف مستدل، بدون تغییر ساختگی در کد یا وضعیت Taskها.
+- کد و regression testها را مستقیم در working tree اصلاح کن.
+- `reply.md` را با گزارش کامل این بسته جایگزین/به‌روز کن؛ گزارش S5-FU قبلی را در صورت نیاز به تاریخچه حفظ کن و آن را حذف نکن.
+- اگر کد تغییر کرد، یک خلاصهٔ کوتاه و factual به انتهای بخش Completed Waves در `stage7/STAGE7_WAVE_REPORT.md` اضافه کن؛ آن را به‌عنوان **Package 5 / continuation of Task 038** ثبت کن، نه Wave ID یا Task جدید.
+- Wave Plan را فقط اگر gate/ترتیب رسمی واقعاً تغییر کرده باشد اصلاح کن؛ در این بسته انتظار تغییر gate رسمی نداریم.
+- Master Packet را تغییر نده؛ پس از دریافت گزارش و اجرای تست توسط مالک، ChatGPT شواهد را با Master Packet reconcile می‌کند.
+- هیچ نتیجهٔ تستی را PASS اعلام نکن؛ چون تو تست اجرا نمی‌کنی.
+
+## خروجی الزامی در reply.md
+
+### 1. Scope and official status
+- Task 038 و Task 021: وضعیت قبل/بعد؛ باید بدون تغییر بماند.
+- dependencyهایی که مانع بسته‌شدن نهایی 038 هستند.
+- فهرست دقیق فایل‌های بررسی‌شده و دلیل هر فایل اضافی.
+
+### 2. Coverage matrix
+برای هر گروه از Workstream A و B جدول بده:
+- contract/invariant؛
+- source function؛
+- existing test(s)؛
+- gap یا defect؛
+- اقدام انجام‌شده یا دلیل عدم اقدام.
+
+### 3. Code changes
+برای هر فایل:
+- نقص دقیق و شرایط بازتولید؛
+- تغییر انجام‌شده؛
+- چرا با قرارداد فعلی سازگار است؛
+- AC/بخش Task 038 که پشتیبانی می‌کند؛
+- دلیل اینکه فرمول یا رفتار مالی تغییر نکرده است.
+
+### 4. Regression tests
+- نام دقیق هر تست جدید/اصلاح‌شده؛
+- رفتار قبل/بعد مورد انتظار؛
+- تست‌های موجودی که پوشش را تکمیل می‌کنند؛
+- فرمان‌های PowerShell دقیق برای اجرای مالک.
+
+### 5. Residual blockers
+OD-03، OD-05، Taskهای 022/023/024/027 و هر dependency حل‌نشده را فقط در حد اثر واقعی این بسته فهرست کن. آن‌ها را با hardening مستقل مخلوط نکن.
+
+### 6. Change-control statement
+صریحاً تأیید کن:
+- هیچ Task/AC/status تغییر نکرد؛
+- Master Packet و WORKFLOW_RULES تغییر نکرد؛
+- هیچ تست، migration، DB یا Git command اجرا نشد؛
+- هیچ فرمول/پارامتر/threshold/financial policy تغییر نکرد.
+
+## معیار موفقیت این بسته
+
+این بسته زمانی خروجی باارزش دارد که یا:
+1. یک یا چند نقص مستقل واقعی را با fix و regression test اصلاح کرده باشد؛ یا
+2. یک coverage matrix کامل و مستند تحویل دهد که نشان دهد چرا هیچ fix مستقلی باقی نمانده است.
+
+گزارش کلی مثل «همه‌چیز بررسی شد و کاری ممکن نبود» قابل قبول نیست. باید هر invariant مهم را به تابع و تست مشخص وصل کنی. هیچ فعالیت ساختگی، refactor بی‌دلیل یا تغییر سیاست مالی پذیرفته نیست.
+
+**نکتهٔ اجرایی:** این بسته ادامهٔ فنی Task 038 است؛ یک کار واقعی و محدود برای جلو بردن Stage 7، نه تلاشی برای دور زدن Gateهای OD-03/OD-05 یا بستن Stage 7.
