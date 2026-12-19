@@ -2286,3 +2286,11 @@ Final cleanup: removed an unused typing import from catalog_mapping.py. Commit: 
 - **Commits:** code `ab08f723d9c3856935c4fba355fb385ca8fb4a44`; tests `1bb44d6aa6991c9761c77c153878608b53f563b3`.
 - **Verification:** Assistant did not run tests or access the operational DB. Owner should run the focused suite and verify one sanitized report end-to-end before treating the workflow as operational.
 - **Schema/migration/data:** No migration, operational DB access, or data mutation. Task status and dashboard percentages are unchanged.
+
+## DB-WL-166 — ثبت تصمیم ورود گروهی شرکت‌ها از CSV (2026-12-19)
+
+ثبت شد تصمیم مالک محصول برای افزودن مسیر ورود گروهی شرکت‌ها از CSV در پنجره ثبت شرکت، در کنار حفظ فرم دستی. الزام اصلی این است که قرارداد CSV دقیقاً با داده‌های ورودی پیش‌ثبت‌نام فعلی و سرویس `register_company` منطبق باشد؛ CSV نباید ستون‌های پژوهشی اضافه مانند `source_url` یا `source_as_of_date` داشته باشد. منابع و تعارض‌های پژوهش در گزارش همراه جداگانه نگهداری می‌شوند. قرارداد ثبت‌شده شامل ticker، company_name، codal_symbol، national_id اختیاری، industry_code با نگاشت داخلی به industry_id، fiscal_year_start_month، initial_shares_outstanding، initial_share_effective_date، software_use_start_date و recorded_by است. تاریخ‌ها شمسی و با قالب YYYY/MM/DD هستند.
+
+الزامات ثبت‌شده: استخراج بدون حدس، اعتبارسنجی کامل پیش از نوشتن، پیش‌نمایش و تشخیص duplicate/conflict، عدم ادغام یا overwrite خودکار، تأیید صریح اپراتور، استفاده از مسیر canonical موجود، ثبت تراکنشی all-or-nothing و حفظ فرم دستی. تاریخ شروع استفاده از نرم‌افزار تصمیم عملیاتی صریح است و نباید از اینترنت حدس زده شود. این commit صرفاً نیازمندی را مستند می‌کند؛ کد قابلیت CSV، schema، DB و داده عملیاتی تغییری نکرده‌اند.
+
+Master Packet: §9.314. Implementation pending.
