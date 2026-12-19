@@ -1,4 +1,1 @@
-﻿ticker,company_name,codal_symbol,national_id,industry_code,fiscal_year_start_month,initial_shares_outstanding,initial_share_effective_jalali_date,software_use_start_jalali_date,recorded_by
-سامان,بانک سامان,سامان,10101972093,BANK,1,158000000000,1404/08/20,,
-وپارس,بانک پارسیان,وپارس,10102203401,BANK,1,500000000000,1405/06/16,,
-وبملت,بانک ملت,وبملت,10100834967,BANK,1,3382000000000,1405/01/22,,
+ticker,company_name,codal_symbol,national_id,industry_code,fiscal_year_start_month,initial_shares_outstanding,initial_share_effective_jalali_date,software_use_start_jalali_date,recorded_by
