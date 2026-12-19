@@ -192,3 +192,17 @@ def test_company_csv_detects_case_insensitive_existing_ticker_conflict():
         assert conflicting.issues[0].code == "EXISTING_COMPANY_CONFLICT_TICKER"
     finally:
         engine.dispose()
+
+
+
+def test_company_csv_rejects_placeholder_even_in_optional_national_id():
+    engine, factory = _setup()
+    try:
+        row = _row("AAA", "codal-a")
+        row[3] = "N/A"
+        with factory() as session:
+            preview = preview_company_csv(session, _csv([row]))
+        assert not preview.can_import
+        assert preview.issues[0].code == "CSV_PLACEHOLDER_VALUE"
+    finally:
+        engine.dispose()
