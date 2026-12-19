@@ -82,3 +82,39 @@ Obtain the owner’s OD-03 evidence-acceptance decision and OD-05 architecture/S
 1. Do you approve the proposed OD-03 evidence requirements and provide authentic historical, calibration, and benchmark artifacts?
 2. For OD-05, do you choose Path A (real application execution) or Path B (record the gap until later)? If A, which component should own the Session/transaction and where should the result appear?
 
+
+# Current Prompt Execution — Dependency-Cleared Execution & Narrow Implementation
+Checkpoint reviewed: 2026-12-19
+
+## Task 1 — Official status and scope selection
+The Master Packet is the authoritative source for Task status and dependencies. Its current dashboard reports 36 DONE, 3 PARTIAL, 5 OPEN, and 9 BLOCKED across 53 tasks (70.75%, rounded to 71%).
+
+No task meets all conditions for implementation:
+- 021 · S7-TEST-005 is OPEN, but its OA1 regression tests follow implementation of the underlying behaviors; it is not an independent implementation task.
+- 022 · S7-T013, 023 · S7-T014, 024 · S7-T015, and 027 · S7-T018 are BLOCKED by missing approved EPS/period and temporal-pairing contracts, authentic market/evidence inputs, or upstream dependencies.
+- 029 · S7-T007 is PARTIAL (4/8). Its remaining criteria require OD-03 evidence acceptance and authentic vintage, calibration, and benchmark evidence.
+- 030 · S7-T008 is PARTIAL (6/8). The remaining D6 definitions require approved owner evidence, and OA1.5 depends on Tasks 023/024/052.
+- 020 · S7-TEST-004, 032 · S7-T010, and 036 · S7-PLAN-002 are BLOCKED by the missing production coordinator, upstream execution path, and Session/transaction ownership.
+- 033 · S7-T011 is BLOCKED pending upstream dependencies. 034 · S7-T012 is an exit review; 035 · S7-PLAN-001 requires approved contracts/evidence; 037 · S7-PLAN-003 follows implementation and owner testing; 038 · S7-PLAN-004 remains PARTIAL pending dependencies.
+- 043 · S7-EXIT-004 remains OPEN: the production path is unproven and the required owner decision remains pending.
+
+No scope was selected, and no Task or AC was invented. Implementation stopped at these gates. S5-FU was not re-audited.
+
+## Task 2 — Technical review and execution
+No task passed Task 1, so no additional source, caller, or regression-test files were opened. No code or test changes were made; no regression test was added or run. No new AC was covered. No upstream behavior, caller, data, or orchestrator was fabricated.
+
+## Task 3 — OD-03 / OD-05 and gates
+No new owner decision, artifact, related code change, or fresh evidence was found in the required documents. OD-03 and OD-05 remain PENDING. Task 029 remains PARTIAL (4/8); Tasks 020/032/036 remain BLOCKED; Task 043 remains OPEN.
+
+## Task 4 — Documents and change control
+Reviewed:
+- `stage7/STAGE7_MASTER_WORKING_PACKET.md`
+- `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
+- `stage7/STAGE7_WAVE_REPORT.md`
+- `WORKFLOW_RULES.md`
+- `07_Stage7_Valuation.md`
+
+No repository files were changed in this run. The Master Packet and `WORKFLOW_RULES.md` were not edited. No tests, Git commands, migrations, or operational database access were performed. Since code did not change, no test command is proposed.
+
+**Single next step:** obtain the pending owner decisions and authentic evidence/contracts for OD-03 and OD-05; then select the earliest Task whose dependencies have been cleared.
+
