@@ -8707,3 +8707,18 @@ Commits: `cba592c9045348e30525c4dad3b882f457005271`, `893e9786c5297d46af17bdd346
 
 
 §9.319 follow-up: corrected a stale sentence in the `companies_owner_inputs.csv` subsection so it now consistently requires the owner-authorized execution-date/`AI` values, with `owner_action_required=NO`. Removed unused validation-result locals while retaining mandatory Jalali lifecycle-date validation. Follow-up commits: `9665ffb35b184e9467c1208d40dec401a8459865`, `5687d5fc1ec4c2bab510e480c55903702e253c9d`, `5c81f5191b19a29fee681a2f9b1e94119e70dd0b`.
+
+
+### §9.320 — Database-trigger correction for historical share-effective dates (2026-12-19)
+
+The owner-run test output in `temp.md` exposed that the prior §9.319 correction removed the invalid temporal rule from Python services and CSV validation but left the equivalent SQLite trigger in place. The trigger `trg_share_observation_insert_guard`, introduced with canonical share history, still rejected any share observation whose legal effective date preceded the company's Analyzer onboarding date. This caused the two reported failures with SQLite error `SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE`.
+
+Added a forward-only migration that replaces that trigger. The revised database guard requires a `company_software_lifecycle` row to exist, but no longer compares the share observation's effective date with the Analyzer onboarding date. This preserves the lifecycle prerequisite while allowing historical share observations to retain their actual legal effective dates. Jalali date validity remains independently enforced by the existing date-integrity triggers; append-only, audit-field, supersession, and other share-history constraints remain in place.
+
+Migration lineage: clean-install databases receive migration 27; the legacy-v9 recovery lineage receives its corresponding migration 28. Existing migration history is not rewritten. Tests were added for (1) accepting a historical share-effective date before onboarding and (2) continuing to reject an observation when no lifecycle row exists. Migration-version expectations in the affected test suites were advanced accordingly.
+
+Files: `src/migrations/runner.py`, `src/tests/test_migration_12_constraints.py`, `src/tests/test_schema_integrity_parity.py`, `src/tests/test_stage1_database_integrity.py`, `src/tests/test_migration_2_foreign_key_retrofit.py`.
+
+Commits: `8e125d0a0037bca4038bc425743911b4fa1b8d77`, `6208d324c9be8fbf23c9a3539018ebc777ae119d`, `8c513bc1eff8e147bc7ffcfc3e67eaedffb6fcff`, `23212b1399df4f2c35015791ceed6afe5b0b55d1`, `a8cce0ebdb151ff970f008191e47a51c58b8dfbb`, `d0695c956bf1d0c76c7dd9527b8ee887f7e87413`, `487ff26883edf2ad5f1b5c45b251834d86f13c42`, `201509c192947acdf59e5708aa9049d4e550f6c5`.
+
+Verification status: code and migration tests have been updated, but tests have not been executed by the implementer. The owner must pull the commits and run the focused test command. No operational database was accessed or modified by this implementation.
