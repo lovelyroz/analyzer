@@ -271,7 +271,15 @@ def test_migration12_is_idempotent_and_preserves_prior_rows_and_schema(tmp_path,
             "SELECT type || ':' || name, sql FROM sqlite_master "
             "WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'"
         )).all())
-    assert all(after_objects.get(name) == ddl for name, ddl in before_objects.items())
+    assert all(
+        after_objects.get(name) == ddl
+        for name, ddl in before_objects.items()
+        if name != "trigger:trg_share_observation_insert_guard"
+    )
+    assert "trigger:trg_share_observation_insert_guard" in after_objects
+    assert "COMPANY_SOFTWARE_USE_START_REQUIRED" in after_objects[
+        "trigger:trg_share_observation_insert_guard"
+    ]
     with engine.connect() as connection:
         triggers = set(connection.execute(text(
             "SELECT name FROM sqlite_master WHERE type='trigger'"
