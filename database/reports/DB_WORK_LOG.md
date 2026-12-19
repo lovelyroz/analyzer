@@ -2345,3 +2345,15 @@ The CSV's ten-column structure and importer code remain unchanged. The correctio
 ### DB-WL-171 follow-up
 
 Resolved the stale contradictory sentence in the prompt's `companies_owner_inputs.csv` subsection. The owner-input file now uses the same automatically generated Jalali execution date and `AI` value as `companies.csv`, with `owner_action_required=NO`. Removed unused validation-result locals while preserving lifecycle-date validation. Commits: `9665ffb35b184e9467c1208d40dec401a8459865`; `5687d5fc1ec4c2bab510e480c55903702e253c9d`; `5c81f5191b19a29fee681a2f9b1e94119e70dd0b`.
+
+
+## DB-WL-172 — رفع تعارض Trigger تاریخ مؤثر سهام با تاریخ شروع Analyzer (2026-12-19)
+
+- **گزارش مبنا:** اجرای تست‌های مالک در `temp.md` نشان داد ۳۸ تست موفق و ۲ تست ناموفق بوده‌اند. هر دو شکست با خطای SQLite یعنی `SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE` از Trigger قدیمی ثبت مشاهده سهام ایجاد شده بودند.
+- **علت ریشه‌ای:** اصلاح قبلی فقط اعتبارسنجی Python و CSV را تغییر داده بود؛ Trigger دیتابیس هنوز تاریخ مؤثر سهام را به تاریخ شروع استفاده از Analyzer محدود می‌کرد.
+- **اصلاح:** تابع migration جدید Trigger را به‌صورت forward-only جایگزین می‌کند. اکنون وجود ردیف lifecycle الزامی است، اما تاریخ مؤثر سهام می‌تواند پیش از تاریخ شروع Analyzer باشد. اعتبارسنجی مستقل تاریخ شمسی، append-only، audit fields و قواعد supersession حفظ شده‌اند.
+- **نسخه migration:** نسخه 27 در lineage نصب تمیز و نسخه 28 در lineage بازیابی legacy-v9.
+- **تست‌ها:** دو تست جدید برای پذیرش تاریخ تاریخی و رد observation بدون lifecycle اضافه شد. انتظار نسخه migration در تست‌های مرتبط نیز به‌روزرسانی شد.
+- **فایل‌ها:** `src/migrations/runner.py`، `src/tests/test_migration_12_constraints.py`، `src/tests/test_schema_integrity_parity.py`، `src/tests/test_stage1_database_integrity.py`، `src/tests/test_migration_2_foreign_key_retrofit.py`.
+- **کامیت‌ها:** `8e125d0a0037bca4038bc425743911b4fa1b8d77`، `6208d324c9be8fbf23c9a3539018ebc777ae119d`، `8c513bc1eff8e147bc7ffcfc3e67eaedffb6fcff`، `23212b1399df4f2c35015791ceed6afe5b0b55d1`، `a8cce0ebdb151ff970f008191e47a51c58b8dfbb`، `d0695c956bf1d0c76c7dd9527b8ee887f7e87413`، `487ff26883edf2ad5f1b5c45b251834d86f13c42`، `201509c192947acdf59e5708aa9049d4e550f6c5`.
+- **وضعیت راستی‌آزمایی:** تست‌ها توسط پیاده‌ساز اجرا نشده‌اند؛ اجرای مالک پس از pull لازم است. به دیتابیس عملیاتی دسترسی داده نشد و هیچ داده عملیاتی تغییر نکرد.
