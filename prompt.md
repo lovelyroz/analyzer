@@ -1,175 +1,164 @@
-# Stage 7 — S3-A / OD-01: Direct Analysis of the Owner-Confirmed Parsian Workbook
+# Stage 7 — Consolidated S4/S5 Execution Wave
+Repository: `analyzer`  
+Branch: `master`
 
-Repository: `lovelyroz/analyzer`  
-Branch: `master`  
-Authoritative workbook: `excel/parsian_periodic.xlsx`
+## هدف موج
 
-## Owner clarification
+کارهای مستقل و قابل پیشبرد باقی‌مانده را در یک موج اجرا کن. کارهای قبلی را تکرار نکن. هرجا وابستگی واقعی به تصمیم مالک، داده یا قرارداد مفقود وجود دارد، فقط همان بخش را BLOCKED نگه دار و شواهد دقیق مانع را ثبت کن.
 
-The owner explicitly confirms that `excel/parsian_periodic.xlsx` is the corrected Parsian workbook and the only available revision.
+**این موج نباید به بازبینی یا استخراج مجدد فایل `excel/parsian_periodic.xlsx` برگردد.** استخراج‌های قبلی و ساخت دیتابیس خارج از محدودهٔ این موج‌اند. هیچ workbook جدیدی درخواست نکن.
 
-Treat this exact file as the authoritative available sample. Do not request another workbook or block analysis because its hash differs from a historical review note.
+## اسناد مرجع و قواعد
 
-The current repository artifact has SHA-256:
+ابتدا این سه سند را کامل بخوان:
 
-`55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`
+1. `stage7/STAGE7_MASTER_WORKING_PACKET.md`
+2. `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
+3. `stage7/STAGE7_WAVE_REPORT.md`
 
-A different hash in an older structural-review document is a historical provenance discrepancy, not an active file-replacement requirement.
+همچنین `WORKFLOW_RULES.md` و قرارداد فنی `07_Stage7_Valuation.md` را بررسی کن.
 
-## Objective
+Master Packet مرجع یگانهٔ Task identity، AC و status است. هیچ AC یا تصمیم مالک را تغییر نده. شواهد قبلی و نتایج تست مالک را دوباره اجرا یا بازنویسی نکن.
 
-Directly inspect the owner-confirmed XLSX and determine the strongest EPS semantic and temporal contract that the available evidence supports.
+## بخش اول — Task 029 / S7-T007: معیارهای باز
 
-This is an evidence and contract-resolution task. Do not start speculative EPS implementation.
+چهار معیار باز Task 029 را جداگانه بررسی کن:
 
-## 1. Inspect the actual workbook
+1. Runtime validation برای evidence تاریخ `effective_from` و جلوگیری از backdating.
+2. وجود و اعتبار historical vintages واقعی.
+3. Calibration/validation evidence.
+4. Temporal provenance، validation و linkage برای Benchmark P/E.
 
-Open the exact workbook using the repository's existing Excel-reading dependencies and inspect the actual retained worksheet, not merely Markdown descriptions or old extracted reports.
+فایل‌های اصلی:
+- `src/valuation/parameters.py`
+- `src/valuation/engine.py`
+- `src/valuation/__init__.py`
+- `src/tests/test_stage7_valuation.py`
+- فایل‌ها و قراردادهای مرتبط با benchmark و historical observations.
 
-At minimum inspect:
+برای هر معیار:
+- AC رسمی و dependency را از Master Packet استخراج کن.
+- implementation فعلی، callerها و تست‌های واقعی را بررسی کن.
+- مشخص کن نقص implementation وجود دارد یا فقط evidence خارجی/مالک مفقود است.
+- اگر نقص روشن و قابل اثباتی در کد، تحت قراردادهای مصوب موجود است، اصلاح و regression test اضافه کن.
+- برای vintage، calibration یا benchmark تاریخی، دادهٔ مصنوعی را جایگزین evidence واقعی نکن.
+- OD-03 را خودسرانه تصمیم‌گیری نکن؛ فقط شواهد لازم برای تصمیم را مشخص کن.
+- ادعای full PIT یا persistence ایجاد نکن.
 
-- Workbook metadata, sheet names, hidden sheets, merged ranges and relevant defined names.
-- `A8:A12`
-- `A9`
-- `A35:A42`
-- `B10:B11`
-- `C10:C11`
-- `D10:D11`
-- `A41`, `B41`, `D41`
-- Relevant row/column styles, fills, formulas and number formats.
+Task 029 فقط در صورت احراز تمام دامنهٔ رسمی می‌تواند DONE شود؛ سبز بودن تست‌ها به‌تنهایی کافی نیست.
 
-Verify the workbook hash independently.
+## بخش دوم — S5 / مسیر تولیدی تا Stage 9
 
-Reconcile the direct XLSX contents with:
+موضوعات مرتبط را با وضعیت فعلی سورس بررسی کن:
 
-- `database/reports/DB_DES_016_PARSIAN_T01_INCOME_STATEMENT_MAPPING_PROOF.md`
-- `database/reports/PARSIAN_PERIODIC_REPORT_3_STRUCTURAL_REVIEW.md`
-- Existing Parsian source/report metadata and ingestion evidence.
+- `020 · S7-TEST-004`
+- `032 · S7-T010`
+- `036 · S7-PLAN-002`
+- `043 · S7-EXIT-004`
+- `OD-05`
 
-Distinguish direct workbook observations from historical report claims.
+هدف، تعیین وضعیت واقعی مسیر production از Stage 3/4/5/7/8 تا Stage 9 است.
 
-## 2. Resolve EPS semantics
+بررسی کن:
+- آیا application entrypoint یا coordinator واقعی وجود دارد؟
+- آیا caller تولیدی Stage 5 به Stage 7 متصل است؟
+- Session ownership و transaction lifecycle در مسیر واقعی مشخص است؟
+- آیا Stage 8 و Stage 9 در همان execution path واقعی فراخوانی می‌شوند؟
+- آیا خروجی Stage 9 توسط caller واقعی مصرف می‌شود؟
+- چه تستی از مسیر واقعی استفاده می‌کند و کدام تست فقط service integration یا fixture مصنوعی است؟
 
-Determine, with evidence, whether A41 represents:
+Audit DONE قبلی Task 031 را تکرار نکن؛ فقط تغییر یا شاهد جدید را بررسی کن.
 
-- Basic EPS or diluted EPS.
-- Net profit per share or another per-share measure.
-- Consolidated or standalone reporting context, if the workbook/report establishes this.
-- Rial per share or another unit/scale.
+**ممنوع:**
+- ساخت orchestrator یا caller مصنوعی برای سبزکردن تست.
+- استفاده از mock یا دادهٔ fixture به‌عنوان اثبات E2E واقعی.
+- ادعای production readiness بدون شاهد.
+- تغییر قرارداد مالکیت Session یا transaction بدون تصمیم معتبر.
 
-Pay particular attention to the A35 section heading and the A41 row label. Do not infer diluted EPS merely because the model supports it.
+اگر مسیر واقعی وجود ندارد، شکاف را با فایل‌ها، callerهای بررسی‌شده، اثر فنی و تصمیم لازم مالک ثبت کن. Taskهای E2E مستقل را صرفاً با ثبت gap، DONE نکن.
 
-Do not infer attributable-profit basis, weighted-average share methodology, or a specific accounting formula unless the source supports it.
+## بخش سوم — کارهای وابسته و قابل carry-forward
 
-For each conclusion, record the exact cell, label, workbook metadata, or supporting source.
+این موارد را فقط از نظر dependency و وضعیت جاری تطبیق بده؛ implementation آن‌ها را دور نزن:
 
-## 3. Resolve period semantics
+- `OD-01 / S3-A`: نتیجهٔ فعلی PARTIALLY READY است؛ implementation همچنان BLOCKED. فایل Parsian را دوباره بازبینی نکن.
+- `OD-02`: تصمیم publication/availability و temporal semantics قیمت بازار هنوز pending است.
+- `S3-B`: تا رفع dependencyهای OD-01، OD-02 و قراردادهای لازم، BLOCKED بماند.
+- `022–027 / S7-T013 تا S7-T018`: فقط کار مستقل و مجاز را از کار وابسته جدا کن. هیچ historical P/E از دادهٔ فاقد provenance تولید نکن.
+- `030 / S7-T008`: OA1.5 و Driverهای sector-specific را بدون قرارداد و dependency معتبر پیاده‌سازی نکن.
+- `021 / S7-TEST-005`: اگر AC رسمی و مستقل در Master Packet موجود نیست، آن را جعل یا بازتعریف نکن؛ OPEN باقی بماند و ابهام ثبت شود.
+- `038 / S7-PLAN-004` و `033 / S7-T011`: بازنگری نهایی Engine را تا تعیین تکلیف dependencyهای رسمی جلو نبر.
 
-Inspect B and D headers and all available report context.
+Taskهای DONE و operationهای DONE را بازگشایی نکن.
 
-Determine:
+## بخش چهارم — اصلاح خرابی encoding اسناد
 
-- Exact reporting-period end date.
-- Whether the source explicitly identifies the period as YTD, standalone, annual, or another basis.
-- Whether B is unaudited.
-- Whether D is a restated comparative and audited.
-- Whether the workbook establishes the actual period start date.
-- Whether any standalone-quarter or TTM value is actually reported.
+Agent قبلی گزارش کرده که بخشی از متن فارسی در سه سند مدیریتی به `????` تبدیل شده است.
 
-Do not manufacture standalone or TTM values from period-end labels alone.
-
-If the basis cannot be proven, retain it as unresolved and specify the exact missing source fact.
-
-## 4. Resolve source and version identity
-
-Inspect all available evidence for:
-
-- Company/report identity.
-- Source system or CODAL identifier.
-- Publication timestamp.
-- Report revision identity.
-- Audited/restated status.
-- Supersession or correction relationships.
-
-Do not treat an audited/restated header as a complete ReportVersion identity.
-
-Separate facts directly present in the workbook from metadata that is absent.
-
-## 5. Contract decision
-
-Produce a field-level decision table:
-
-`Field | Proposed value | Evidence | Confidence | Status`
-
-Include at least:
-
-- Metric identity
-- EPS type
-- Profit attribution/consolidation basis
-- Per-share unit
-- Monetary scale applicability
-- Temporal type
-- Duration basis
-- Period interval
-- Audit status
-- Restatement status
-- Source identity
-- ReportVersion/publication identity
-- TTM treatment
-
-Classify every field as:
-
-- ESTABLISHED
-- STRONGLY SUPPORTED
-- UNRESOLVED
-- NOT APPLICABLE
-
-Then make an OD-01 decision:
-
-- READY: enough evidence exists to define and implement the bounded EPS contract.
-- PARTIALLY READY: some fields are established, but indispensable fields remain unresolved.
-- DEFER: no defensible contract can be established.
-
-A partially ready result must still preserve every established field so future work does not repeat the analysis.
-
-## 6. Implementation boundary
-
-If the evidence establishes a safe, bounded contract, propose the exact implementation scope and tests.
-
-Do not implement fields whose semantics remain unresolved.
-
-Do not add fabricated canonical facts, source identities, publication timestamps, TTM calculations, or restatement preferences.
-
-Do not modify migrations or production data.
-
-Do not run pytest on the owner's behalf.
-
-If implementation is justified, provide one consolidated owner verification command.
-
-## 7. Management files
-
-Update only:
+در همین موج این مشکل را اصلاح کن:
 
 - `stage7/STAGE7_MASTER_WORKING_PACKET.md`
 - `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
 - `stage7/STAGE7_WAVE_REPORT.md`
 
-Preserve historical wave summaries. Do not recreate deleted management files.
+الزامات:
+1. ابتدا محتوای فعلی هر سه فایل را با UTF-8 بخوان.
+2. محل‌های خراب را دقیق شناسایی کن.
+3. متن معتبر را از شواهد تاریخی و نسخه‌های قابل اتکای موجود بازیابی کن؛ متن سالم را بازنویسی نکن.
+4. هیچ تاریخچه، Task، AC، تصمیم یا شاهدی را حذف نکن.
+5. هر سه فایل را UTF-8 واقعی ذخیره کن.
+6. بعد از نوشتن، هر سه فایل را دوباره fetch/read کن و صحت متن فارسی و نبود `????` در بخش‌های اصلاح‌شده را بررسی کن.
+7. تغییرات را محدود و قابل بازبینی نگه دار.
 
-Do not request another workbook. Record the owner confirmation and the exact artifact hash.
+فایل مدیریت چهارمی ایجاد نکن.
 
-## 8. Final deliverable
+## بخش پنجم — گزارش و به‌روزرسانی موج
 
-Return:
+فقط همین سه سند مدیریتی را به‌روزرسانی کن.
 
-1. Direct XLSX inspection results.
-2. EPS semantic decisions with cell-level evidence.
-3. Period and version findings.
-4. Field-level contract decision table.
-5. OD-01 readiness decision.
-6. Exact implementation scope, if justified.
-7. Owner test command, if code changed.
-8. Remaining blockers.
-9. Files changed and verification evidence.
+در Wave Report ثبت کن:
+- Wave ID و عنوان واقعی موج.
+- Task IDهای بررسی‌شده و status قبل/بعد.
+- فایل‌ها و callerهای بررسی‌شده.
+- تغییرات کد و تست، در صورت وجود.
+- ACهای اثبات‌شده، باز و BLOCKED.
+- شواهد جدید و owner-only evidence موردنیاز.
+- نتیجهٔ بررسی production path.
+- اصلاح encoding و روش verification.
+- مواردی که عمداً به‌دلیل dependency اجرا نشدند.
 
-Do not mark S3-A DONE merely because the workbook was inspected. Closure requires the applicable acceptance evidence and owner verification.
+در Master Packet فقط status یا evidence معیارهایی را تغییر بده که واقعاً اثبات شده‌اند.
+
+در Wave Plan:
+- dependencyهای واقعی را حفظ کن.
+- وضعیت S3-B و S3-C را با gateهایشان مشخص نگه دار.
+- موج بعدی را بر اساس خروجی واقعی این موج تنظیم کن.
+- هیچ موجی را صرفاً با تغییر نام، تکمیل‌شده معرفی نکن.
+
+بخش موج فعال Wave Report را پس از ثبت نتیجه reset کن.
+
+## محدودیت اجرای مالک
+
+- pytest اجرا نکن.
+- migration اجرا نکن.
+- به دیتابیس عملیاتی متصل نشو و آن را تغییر نده.
+- Git command، push یا merge اجرا نکن.
+- اگر کد تغییر کرد، یک فرمان PowerShell تجمیع‌شده برای تست‌های مرتبط ارائه بده.
+- اگر تستی اجرا نشده، صریحاً اجرا‌نشده ثبت کن.
+
+## قالب تحویل
+
+در پایان دقیقاً این موارد را گزارش کن:
+
+1. Wave ID و دامنهٔ نهایی.
+2. فهرست Taskها با status قبل و بعد.
+3. تغییرات کد و فایل‌ها.
+4. ACهای اثبات‌شده با مسیر تست/شاهد.
+5. ACهای باز یا BLOCKED و dependency دقیق.
+6. نتیجهٔ S5 و وضعیت واقعی production path.
+7. وضعیت OD-01، OD-02، OD-03 و OD-05 بدون اختراع تصمیم.
+8. نتیجهٔ اصلاح encoding و verification سه سند.
+9. فرمان واحد PowerShell برای owner verification، در صورت نیاز.
+10. دقیقاً یک پیشنهاد برای قدم بعدی.
+
+**DONE را فقط با evidence اعلام کن.** گزارش مستنداتی، تست اجرا‌نشده یا نبودن خطا در یک audit به‌تنهایی معیار پذیرش را نمی‌بندد.

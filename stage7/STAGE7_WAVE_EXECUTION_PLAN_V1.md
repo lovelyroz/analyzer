@@ -19,18 +19,21 @@
 | S0 | Discovery & owner decisions | OD-01 تا OD-06 | شواهد منبع و اختیار تصمیم | Discovery انجام شد؛ OD-06 حل‌شده، OD-01 تا OD-05 به‌جز آن همچنان pending/blocked مطابق evidence |
 | S1 | Parameter materiality/version enforcement | Task 029، فقط معیار version enforcement | OD-06 resolved | **COMPLETED 2026-12-15**؛ owner 148 passed در 3.31s؛ Task 029 = PARTIAL 4/8 |
 | S2 | Evidence/status reconciliation | Task 027، 021 و operation 053-10 | Master Packet و evidence جاری | **COMPLETED 2026-12-14**؛ 027 BLOCKED، 021 OPEN، 053-10 DONE |
-| S3-A | EPS identity & period contract | Task 023 ? dependencies | OD-01 + canonical source readiness | **PARTIALLY READY? implementation BLOCKED**? ?????? ?????? artifact ???????? ????? ??: A35/A40 basic EPS ?? ????? ???????? ???????? A41 net EPS candidate ?? ???? ????/???? B/C/D ????????? ????/??/??? ????/??/??? ????/??/?? ?????? B ???????????? ? C/D ???????????/??????????????????. attribution? YTD/standalone ? start date? source/report-version/publication ? TTM policy ???????????? hash??? ????? blocker ?????? |
+| S3-A | EPS identity & period contract | Task 023 و وابستگی‌ها | OD-01 + canonical source readiness | **PARTIALLY READY؛ implementation BLOCKED**؛ workbook برای تحلیل تأیید شده و A41 فقط candidate است؛ تأیید معنای EPS، source/publication/version، attribution، مبنای دوره و بازه، و سیاست TTM همچنان لازم است |
+
+
 | S3-B | Candidate contract & temporal pairing | Task 024، 022 و Task 052 | OD-01 و OD-02 + S3-A + market availability evidence | WAITING؛ temporal pairing، candidate completeness و fallback |
 | S3-C | P/E integration & verification | Taskهای valuation وابسته و OA1.5/Task 030 در حد AC رسمی | S3-B پذیرفته‌شده؛ داده و contract آماده | WAITING؛ implementation/test محدود به AC |
-| S4 | Parameter evidence audit & runtime controls | Task 029، evidence date، vintage، calibration و Benchmark provenance | OD-03 + evidence واقعی | WAITING؛ هر AC جداگانه PASS / NOT EVIDENCED / BLOCKED |
-| S5 | Production path & architecture gap | Task 020، 032، 036 و EXIT-004 / Task 043 | OD-05 | WAITING؛ مسیر واقعی با تست معتبر یا شکاف و اثر/تصمیم مالک |
+| S4 | ممیزی شواهد پارامتر و کنترل‌های زمانی | Task 029؛ evidence date، vintage، calibration و provenance benchmark | OD-03 + evidence واقعی | **ممیزی ایستا تکمیل شد 2026-12-15**؛ چهار معیار باقی‌مانده اثبات نشدند و Task 029 روی PARTIAL (4/8) می‌ماند؛ بدون تغییر کد یا اجرای تست |
+| S5 | مسیر تولیدی و شکاف معماری | Task 020، 032، 036 و EXIT-004 / Task 043 | OD-05 | **ممیزی مسیر تکمیل شد 2026-12-15**؛ مسیر واقعی تا Stage 9 اثبات نشد؛ Taskهای 020/032/036 BLOCKED و 043 OPEN می‌مانند تا تصمیم OD-05؛ بدون تغییر کد یا اجرای تست |
 | S6 | Engine final review & Stage exit | Task 038، 033، 037، 034 و معیارهای خروج | S3 تا S5 reconciled؛ dependencies تعیین تکلیف | WAITING؛ Stage 7 تا احراز تمام gateها OPEN می‌ماند |
 
 ## تصمیم‌ها و gateهای مالک
 
 | ID | موضوع | وضعیت | اثر |
 |---|---|---|---|
-| OD-01 | EPS identity? period basis? TTM ? ???? ????? A41 | **PARTIALLY READY; implementation blocked** | hash ? ??????? workbook ???????? ???????? ??????? ????? A41 basic net EPS ? IRR/share ????? ???????? ??????? ??? metric approval? attribution? duration basis/interval? source/publication/version linkage ? TTM rule ???????????. ???? C value ???? (?225) ??? ??? mapping proof ??????? extraction convention ???? ???? ?? ingest ????? S3-A/S3-B ?? ??? ??? gate?? ????? ???????? |
+| OD-01 | هویت EPS، مبنای دوره و TTM برای candidate A41 | **PARTIALLY READY؛ implementation BLOCKED** | هویت workbook برای تحلیل روشن است؛ A41 mapping مصوب نیست. تعریف metric، attribution، مبنای دوره و بازه، lineage انتشار/نسخه و قاعدهٔ TTM حل‌نشده‌اند؛ اختلاف hash تاریخی فقط در سابقه حفظ می‌شود |
+
 | OD-02 | publication/availability و temporal semantics قیمت بازار | PENDING | S3-B/S4 |
 | OD-03 | معیار پذیرش evidence برای effective date، vintage، calibration و provenance | PENDING | S4؛ تصمیم به‌تنهایی evidence تولید نمی‌کند |
 | OD-04 | Driverها و فرمول‌های sector-specific در D6؛ تصویب یا deferred رسمی | PENDING | S6 / Task 030 |

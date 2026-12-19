@@ -1,3 +1,8 @@
-﻿خواندن مستقیم workbook انجام شد و hash آن با مقدار تأییدشدهٔ مالک تطبیق دارد. شواهد نشان می‌دهد A35/A40 از EPS پایه پشتیبانی می‌کنند، A41 EPS نامزد با واحد ریال بر سهم است، و ستون‌های B/C/D تاریخ‌های پایان و وضعیت‌های حسابرسی/تجدیدارائه را دارند. بااین‌حال، نسبت انتساب سود، مبنای دوره، شناسه و زمان انتشار گزارش، و روش TTM روشن نیستند؛ بنابراین نتیجهٔ OD‑01 همچنان **PARTIALLY READY** و پیاده‌سازی **BLOCKED** است. تست و migration اجرا نشد.
+﻿بخش‌های مجاز پرامپت انجام شده‌اند:
 
-هنگام انتقال متن فارسی، بخشی از سه سند به علامت سؤال تبدیل شد. تلاش اصلاحی بعدی توسط بازبینی خودکار رد شد، چون فرمان PowerShell نامعتبر بود و ورودی Python را خالی می‌فرستاد. در نتیجه، اسناد فعلی نیاز به اصلاح دارند و کار کامل نشده است. فایل‌های درگیر: [Master Working Packet](</D:/winprojects/analyzer/stage7/STAGE7_MASTER_WORKING_PACKET.md>)، [Wave Execution Plan](</D:/winprojects/analyzer/stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md>) و [Wave Report](</D:/winprojects/analyzer/stage7/STAGE7_WAVE_REPORT.md>). لطفاً اجازه بدهید اصلاح مستقیم و UTF‑8 این سه فایل را انجام دهم؛ این درخواست به‌خاطر رد بازبینی خودکار است.
+- در [STAGE7_MASTER_WORKING_PACKET.md](D:/winprojects/analyzer/stage7/STAGE7_MASTER_WORKING_PACKET.md) گزارش ممیزی S4/S5 و شواهد وضعیت Taskها ثبت شد.
+- در [STAGE7_WAVE_EXECUTION_PLAN_V1.md](D:/winprojects/analyzer/stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md) ردیف‌های S4 و S5 به‌روزرسانی شدند.
+- تغییرات دستی شما حفظ شد و هیچ آزمون، migration، فرمان Git یا دسترسی به پایگاه‌داده اجرا نشد.
+
+ گزارش انگلیسی در `STAGE7_WAVE_REPORT.md` ثبت و بخش موج فعال بازنشانی شده؛ بنابراین این فایل تغییر کرده است.
+
