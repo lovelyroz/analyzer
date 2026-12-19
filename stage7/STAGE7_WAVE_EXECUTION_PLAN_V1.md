@@ -20,6 +20,8 @@
 | S1 | Parameter materiality/version enforcement | Task 029، فقط معیار version enforcement | OD-06 resolved | **COMPLETED 2026-12-15**؛ owner 148 passed در 3.31s؛ Task 029 = PARTIAL 4/8 |
 | S2 | Evidence/status reconciliation | Task 027، 021 و operation 053-10 | Master Packet و evidence جاری | **COMPLETED 2026-12-14**؛ 027 BLOCKED، 021 OPEN، 053-10 DONE |
 | S3-A | EPS identity & period contract | Task 023 و وابستگی‌ها | OD-01 + canonical source readiness | **PARTIALLY READY؛ implementation BLOCKED**؛ workbook برای تحلیل تأیید شده و A41 فقط candidate است؛ تأیید معنای EPS، source/publication/version، attribution، مبنای دوره و بازه، و سیاست TTM همچنان لازم است |
+| S5-FU | Owner Decision Readiness & Independent Progress | Task 029 / OD-03; production path / OD-05; independent work scan | Documentary evidence and owner decisions | **REVIEW COMPLETED 2026-12-19**; four Task 029 criteria remain open; OD-05 options prepared for owner decision; no qualifying independent task found; no code or tests changed |
+
 
 
 | S3-B | Candidate contract & temporal pairing | Task 024، 022 و Task 052 | OD-01 و OD-02 + S3-A + market availability evidence | WAITING؛ temporal pairing، candidate completeness و fallback |
@@ -57,6 +59,9 @@
 این نگاشت AC رسمی را تغییر نمی‌دهد. policy، owner approval یا fingerprint test به‌تنهایی runtime/vintage/calibration را نمی‌بندد.
 
 ## Carry-forward و gateهای توقف
+- After S5-FU, OD-03 still requires an approved evidence-acceptance contract and authentic vintage, calibration, and benchmark artifacts; Task 029 remains PARTIAL (4/8).
+- OD-05 still requires the owner's choice between paths A/B and a decision on Session/transaction ownership and the Stage 9 result destination; Tasks 020/032/036 remain BLOCKED and Task 043 remains OPEN.
+
 - Task 027 همچنان BLOCKED؛ guardهای legacy fail-closed، محاسبهٔ historical P/E از raw EPS/market observations را اثبات نمی‌کنند.
 - Task 021 همچنان OPEN؛ AC مستقل باید از Master Packet استخراج شود و صرف reconciliation آن را نمی‌بندد.
 - Task 053 و operation 053-10 DONE؛ بدون regression مستند بازگشایی نشوند.

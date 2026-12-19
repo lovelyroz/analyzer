@@ -129,6 +129,46 @@ No evidenced production coordinator/caller connects Stages 3/4/5/7/8 through Sta
 Obtain the required OD-03 evidence contract and authentic supporting evidence, and obtain the owner's OD-05 decision on the production orchestration path or gap disposition before scheduling dependent implementation work.
 
 ---
+## Completed Wave — S5-FU Owner Decision Readiness & Independent Progress | 2026-12-19
+
+### Scope and result
+- Reviewed the four remaining Task 029 criteria, OD-03 evidence needs, OD-05 architecture choices, independent Stage 7 work, and UTF-8 quality of the three management documents.
+- No code or tests changed. No pytest, migration, operational database, or Git command was run.
+- WORKFLOW_RULES.md reserves Master Packet edits and task-status changes to ChatGPT. The Master Packet was reviewed but left unchanged.
+
+### OD-03 / Task 029 — remaining criteria
+1. **Effective-date evidence and anti-backdating:** `parameters.py` type-checks `effective_from`, enforces interval consistency and immutable material content by version key; dated resolution fails closed if the evidence contract is absent. This does not authenticate first-recorded, publication, or availability times, or support for retroactive dates. Required evidence: immutable source reference/fingerprint, version identity, interval, distinct timestamps, and authorized approval/reason for retroactive dating. No independent defect is established without an approved contract.
+2. **Authentic historical vintages:** none established. Synthetic-date tests verify guards, not authenticity. Required evidence: source-linked historical versions and original publication/availability records.
+3. **Calibration/validation:** no approved reproducible artifact established; Genesis parameters remain unapproved for financial use. Required evidence: authentic versioned inputs, methodology, reproducible results, review/approval, and owner-set thresholds.
+4. **Benchmark P/E provenance:** outputs disclose `point_in_time_claim=False` and `valuation_eligible=False`; numeric arrays lack verified company, period, source-version, observation, and publication/availability linkage. Tests establish disclosure and non-influence, not source evidence. Required evidence: traceable EPS and market versions, periods, observations, revisions, and publication/availability times.
+
+**OD-03 recommendation:** approve an evidence-acceptance contract requiring immutable source references/fingerprints, version identity, effective interval, separate publication/availability/first-recorded timestamps, and approver/reason for retroactive dating. Define calibration artifact, review, and threshold requirements, plus benchmark linkage for each claim. The contract itself is not proof; authentic artifacts must still be provided and validated.
+
+### OD-05 — production-path comparison
+The Tk application has no production analysis coordinator or Stage 9 result consumer. Stage 3/4 expose calculation boundaries; Stage 5/7/8 use caller-owned Sessions or prepared inputs; Stage 9 consumes precomputed outputs. Interface tests that construct helper outputs do not prove production E2E.
+
+| Path | Scope and cost | Effect and risk | Acceptance evidence |
+|---|---|---|---|
+| A — real application execution | Add a coordinator connected to the actual UI entrypoint and result consumer; medium-high effort across UI, coordinator, adapters/services, and integration coverage. | Creates an actual flow; requires owner decisions on Session/transaction lifecycle, input selection, and result destination. | Actual isolated-database run with genuine source rows; company/cutoff propagation; future data excluded; Stage 9 result consumed; session/error handling; no prohibited analytics writes. |
+| B — document current gap | Documentation-only, low effort. | No complete analysis/display capability; Tasks 020/032/036 remain blocked and Task 043 remains open. | No production E2E/readiness claim; dependent tasks remain open/blocked. |
+
+The owner must choose A or B. For A, the owner must define Session/transaction ownership and the Stage 9 result destination. No option is selected here; Tasks 020, 032, 036, and 043 are not closed.
+
+### Independent work, status, and encoding
+No independent implementation task met all gates: official Task/AC, cleared dependencies, no owner decision, no conflict with DONE work, and no unapproved data or contract dependency. No Task or AC was invented.
+
+| Item | Before | After |
+|---|---|---|
+| Task 029 | PARTIAL (4/8) | PARTIAL (4/8) |
+| Tasks 020/032/036 | BLOCKED | BLOCKED |
+| Task 043 | OPEN | OPEN |
+| OD-03 / OD-05 | PENDING | PENDING |
+
+The three Stage 7 management files were read as UTF-8. No U+FFFD or corrupted Persian prose was found. The literal `????` in the existing report describes the corruption marker; it is not damaged content. No encoding repair was needed.
+
+No code changed, so no test command applies and no tests were run.
+
+**Next step:** obtain owner decisions on OD-03 evidence acceptance and OD-05 architecture/Session ownership before gated implementation.
 
 ## Active Wave — Ready for the Next Execution
 
