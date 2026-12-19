@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 import tkinter as tk
-from tkinter import messagebox, ttk
+from tkinter import filedialog, messagebox, ttk
 from typing import Callable
 
 from sqlalchemy import select
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
+from src.companies.csv_import import preview_company_csv, register_company_csv_batch
 from src.companies.service import (
     CompanyConfigurationError,
     JALALI_MONTH_NAMES,
@@ -94,6 +95,9 @@ class CompanyRegistrationWindow:
         ttk.Button(
             frame, text="تکمیل پیش‌ثبت‌نام و فعال‌سازی شرکت", command=self._save,
         ).grid(row=11, column=1, sticky="e", pady=14)
+        ttk.Button(
+            frame, text="ورود گروهی شرکت‌ها از CSV", command=self._import_csv,
+        ).grid(row=12, column=1, sticky="e", pady=6)
         frame.columnconfigure(1, weight=1)
 
     def _load_industries(self) -> None:
@@ -116,6 +120,73 @@ class CompanyRegistrationWindow:
             )
         finally:
             session.close()
+
+    def _import_csv(self) -> None:
+        path = filedialog.askopenfilename(
+            parent=self.window,
+            title="انتخاب فایل CSV شرکت‌ها",
+            filetypes=(("CSV", "*.csv"),),
+        )
+        if not path:
+            return
+        try:
+            with open(path, "r", encoding="utf-8-sig", newline="") as handle:
+                source = handle.read()
+        except (OSError, UnicodeError) as exc:
+            messagebox.showerror(
+                "خطای فایل CSV", f"خواندن فایل ممکن نشد: {exc}", parent=self.window,
+            )
+            return
+
+        session = self.session_factory()
+        try:
+            preview = preview_company_csv(session, source)
+            if not preview.can_import:
+                details = "\n".join(
+                    f"ردیف {issue.line_number}: {issue.code}" for issue in preview.issues[:30]
+                )
+                if len(preview.issues) > 30:
+                    details += f"\n... و {len(preview.issues) - 30} خطای دیگر"
+                messagebox.showerror(
+                    "اعتبارسنجی CSV ناموفق",
+                    f"هیچ شرکتی ثبت نمی‌شود.\n{details}",
+                    parent=self.window,
+                )
+                return
+            names = "\n".join(
+                f"• {row.ticker} — {row.company_name}" for row in preview.rows[:20]
+            )
+            if len(preview.rows) > 20:
+                names += f"\n... و {len(preview.rows) - 20} شرکت دیگر"
+            approved = messagebox.askyesno(
+                "تأیید ثبت گروهی",
+                f"{len(preview.rows)} شرکت اعتبارسنجی شدند.\n\n{names}\n\n"
+                "با تأیید شما تمام شرکت‌ها در یک تراکنش ثبت می‌شوند. ادامه می‌دهید؟",
+                parent=self.window,
+            )
+            if not approved:
+                return
+            company_ids = register_company_csv_batch(session, preview)
+            session.commit()
+        except Exception as exc:
+            session.rollback()
+            messagebox.showerror(
+                "ثبت گروهی ناموفق",
+                f"تراکنش کامل بازگردانی شد.\n{getattr(exc, 'code', type(exc).__name__)}",
+                parent=self.window,
+            )
+            return
+        finally:
+            session.close()
+
+        messagebox.showinfo(
+            "ثبت گروهی انجام شد",
+            f"{len(company_ids)} شرکت با موفقیت ثبت شدند.",
+            parent=self.window,
+        )
+        if self.on_registered is not None:
+            for company_id in company_ids:
+                self.on_registered(company_id)
 
     def _save(self) -> None:
         industry_id = self.industry_ids.get(self.industry_var.get())
