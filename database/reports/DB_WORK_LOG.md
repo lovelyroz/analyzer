@@ -2314,3 +2314,12 @@ Files: src/companies/csv_import.py, src/ui/company_registration.py, src/tests/te
 - **Files:** `src/companies/csv_import.py`, `src/ui/company_registration.py`, `src/tests/test_company_csv_import.py`.
 - **Commits:** `387c276f6820feb0cfc3cc943a7cd13e9e245518`, `ca0d7359f6a7247711638c4848f79faa29ece9d6`, `5e503425a7b1f28d8ded0e09b871f6a8674f9f8f`, `a9a23103f0b44de56bd98e8a4ad3ddd608b1e113`, `ce303d431b4606665864c52249208c94baeb6caf`, `fdf7e09a975f01923194706592c7cc657c418a79`.
 - **Verification:** Owner reported 8 passing tests before this hardening. New tests are pending owner execution; assistant did not run tests or access the operational database. No schema migration or DB data change.
+
+
+## DB-WL-169 — Durable V2 research-agent prompt and import-readiness gate (2026-12-19)
+
+Reviewed the current root-level `companies_research_report.csv`. It covers only سامان، وبملت and وپارس and confirms that required official evidence remains missing: CODAL issuer identity, national ID, fiscal-year start month, explicit initial share count and its legal effective date. It also records an unresolved national-ID conflict for وپارس. Software-use start date and recorded_by are owner/operator inputs, not researchable facts. Therefore the existing report is not an import file and no company is currently established as ready for registration.
+
+Created `database/prompts/COMPANY_BULK_RESEARCH_AGENT_PROMPT_V2.md`. The prompt directs the local agent to produce exactly three separate files: `companies.csv` using the exact ten-column application header and only complete verified rows; `companies_research_report.csv` with field-level direct official evidence and unresolved conflicts; and `companies_owner_inputs.csv` with blank owner-only values pending explicit input. It explicitly forbids guessing, using secondary sources as proof of legal identity/share data, calculating shares from capital, adding provenance columns to the import CSV, modifying code/database, or registering companies. Header-only `companies.csv` is required if no company is fully ready.
+
+The owner reported **13 passed in 1.98s** for the focused CSV-import and company-registration UI tests after the latest validation hardening. This confirms that test subset only; it does not validate research facts or the desktop workflow. No code, schema, migration, operational DB or production data changed. Await agent deliverables before reviewing or importing.
