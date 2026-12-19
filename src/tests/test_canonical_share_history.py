@@ -239,14 +239,14 @@ def test_manual_share_date_must_be_valid_jalali_and_company_must_exist(share_ses
         )
 
 
-def test_manual_share_date_cannot_precede_explicit_software_start(share_session):
+def test_manual_share_date_may_precede_explicit_software_start(share_session):
     session, company_id = share_session
-    with pytest.raises(ShareObservationError, match="SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE"):
-        record_share_observation(
-            session, company_id=company_id, shares_outstanding=1,
-            effective_jalali_date=(1403, 12, 29),
-            recorded_by="test-operator", change_reason="test entry",
-        )
+    receipt = record_share_observation(
+        session, company_id=company_id, shares_outstanding=1,
+        effective_jalali_date=(1403, 12, 29),
+        recorded_by="test-operator", change_reason="historical baseline",
+    )
+    assert receipt.effective_jalali_date == (1403, 12, 29)
 
 
 def test_migration_eleven_adds_empty_append_only_canonical_store():
