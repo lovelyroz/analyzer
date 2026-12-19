@@ -80,8 +80,8 @@ def record_share_observation(
         start = validate_jalali_date(start, label="software_use_start_jalali")
     except ValueError as exc:
         raise ShareObservationError("COMPANY_SOFTWARE_USE_START_INVALID") from exc
-    if effective < start:
-        raise ShareObservationError("SHARE_EFFECTIVE_DATE_BEFORE_SOFTWARE_USE")
+    # Lifecycle start records when Analyzer began maintaining the issuer;
+    # historical share-effective dates may legitimately precede that date.
 
     same_date = (
         CanonicalShareObservation.company_id == company_id,
