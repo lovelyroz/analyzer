@@ -170,19 +170,17 @@ No code changed, so no test command applies and no tests were run.
 
 **Next step:** obtain owner decisions on OD-03 evidence acceptance and OD-05 architecture/Session ownership before gated implementation.
 
-## Active Wave — Ready for the Next Execution
+## Active Wave — Awaiting a Dependency-Cleared Scope
 
-- **Wave ID / title:** Not assigned
-- **Review date:** Not started
-- **Task IDs and official starting statuses:** To be taken from the Master Packet at the start of the next wave
-- **Scope and objective:** Select only work whose dependencies and evidence gates are satisfied
-- **Owner-only inputs and gates:** Confirm from the Master Packet and applicable owner decisions
-- **Files/callers reviewed or changed:** Record during the next wave
-- **Code and tests changed:** Record during the next wave; otherwise state “None”
-- **Owner test command and exact output:** Record if supplied; do not claim an unrun test
-- **Proven, open, and blocked criteria:** Record against official acceptance criteria
-- **Reconciliation decision:** Record in the Master Packet only when supported by evidence
-- **Blockers and next action:** Record the specific dependency and evidence needed
+- **Wave ID / title:** Not assigned; do not reuse S5-FU or pre-empt the reserved S6 scope.
+- **Checkpoint date:** 2026-12-19
+- **Official starting statuses:** Task 029 PARTIAL (4/8); Tasks 020/032/036 BLOCKED; Task 043 OPEN; OD-03 and OD-05 PENDING. Master Packet remains authoritative.
+- **Current disposition:** S5-FU documentary review is complete. Do not repeat it without new evidence, code changes, or owner decisions. No qualifying independent implementation task was established.
+- **Entry gates:** (1) OD-03 owner-approved evidence-acceptance contract plus authentic source/vintage/calibration/benchmark artifacts as applicable; and/or (2) OD-05 owner choice of Path A/B, with Session/transaction owner and Stage 9 result destination specified for Path A; or a different formally defined Task whose dependencies are already cleared.
+- **Next execution rule:** Before assigning a Wave ID, select the earliest dependency-cleared Task from the Master Packet, list its exact AC and source/test scope, and verify that no owner decision or unapproved data contract is required. If no such Task exists, stop and report the specific gate; do not invent a Task or change status.
+- **Files/callers reviewed or changed:** Record only during an authorized next wave.
+- **Code/tests and owner test evidence:** Record actual changes and user-supplied test command/output; never claim an unrun test.
+- **Reconciliation:** ChatGPT alone updates Master Packet statuses; preserve all completed-wave history.
 
 ### Reset rule
 
