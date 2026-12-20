@@ -2512,3 +2512,14 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - DB-DES-033 و G1-LEGACY-PREFIX همچنان باز/مسدودند. نسخه پشتیبان فعلی صرفاً هم‌تاریخچه بودن با دیتابیس عملیاتی را نشان می‌دهد و artifact تاریخیِ اثبات‌کننده نام‌های اصلی v1–v8 محسوب نمی‌شود.
 - طبقه‌بندی continuity و forward schema-upgrade hold بدون تغییر باقی می‌ماند؛ historical-v9 v29 تخصیص/اجرا نمی‌شود. استفاده عادی از برنامه و داده‌های ثبت‌شده مشمول این hold نیست.
 - جزئیات فنی: DB-DES-053 Addendum 7، DB-DES-052 Addendum 12 و Master Packet §9.331. هیچ کد، migration، دیتابیس یا تستی توسط دستیار تغییر/اجرا نشد.
+
+
+## DB-WL-184 — بازیابی منبع تاریخی واقعی legacy-v9 prefix (2026-12-21)
+
+- commit تاریخی: `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`؛ فایل `src/migrations/runner.py`؛ blob: `ac30993810182898b0333ab9eb744bc43b520149`.
+- Runner تاریخی دقیقاً migrationهای v1–v8 و نام‌های ثبت‌شده در ledger مالک را تعریف می‌کند.
+- Git compare با recovery commit `3c76860cd8d27a87c4441ddcec70b23c4629793b`، همان commit تاریخی را merge-base نشان می‌دهد؛ recovery در همان ancestry با 996 commit جلوتر قرار دارد.
+- frozen schema module و DB-AUD-019 در parent recovery نیز commit تاریخی را pin کرده‌اند.
+- هر هشت زوج version/name با ledger دیتابیس عملیاتی و backup مالک منطبق‌اند. G1-LEGACY-PREFIX اکنون SOURCE-VERIFIED / CLOSED است.
+- این closure فقط اصالت منبع prefix است؛ Phase B، schema/data/snapshot/runtime preflight و authorization همچنان gateهای مستقل‌اند. forward migration hold پابرجاست؛ v29 اجرا یا تخصیص نشده است.
+- هیچ source code، migration، database یا test توسط دستیار تغییر/اجرا نشد.
