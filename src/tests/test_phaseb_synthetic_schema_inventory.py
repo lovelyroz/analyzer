@@ -14,8 +14,10 @@ def _fixture() -> sqlite3.Connection:
     connection.executescript(
         """
         CREATE TABLE parent (
-            parent_id INTEGER PRIMARY KEY,
-            code TEXT NOT NULL UNIQUE
+            parent_a INTEGER NOT NULL,
+            parent_b INTEGER NOT NULL,
+            code TEXT NOT NULL UNIQUE,
+            PRIMARY KEY(parent_a, parent_b)
         );
         CREATE TABLE child (
             child_id INTEGER PRIMARY KEY,
