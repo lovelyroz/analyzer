@@ -19,6 +19,7 @@ from src.models.canonical import (
     CanonicalIdentityBinding,
 )
 from src.models.entity import Company, Industry
+from src.models.canonical_share import CanonicalShareObservation, CompanySoftwareLifecycle
 
 
 @pytest.fixture
@@ -35,6 +36,8 @@ def company_session():
         CanonicalApproval.__table__,
         CanonicalIdentityBinding.__table__,
         CanonicalCompanyFiscalCalendar.__table__,
+        CanonicalShareObservation.__table__,
+        CompanySoftwareLifecycle.__table__,
     ]
     from src.core.database import Base
     Base.metadata.create_all(engine, tables=tables)
@@ -46,6 +49,15 @@ def company_session():
     session.close()
     engine.dispose()
 
+
+
+def _registration_fields():
+    return {
+        "initial_shares_outstanding": 1000,
+        "initial_share_effective_jalali_date": (1404, 1, 1),
+        "software_use_start_jalali_date": (1405, 9, 29),
+        "recorded_by": "test-fixture",
+    }
 
 def _create_company(session, industry_id, *, ticker="TST", name="Test Bank"):
     return create_company(
@@ -159,6 +171,7 @@ def test_register_company_creates_company_binding_and_fiscal_calendar_together(c
         industry_id=industry_id,
         codal_symbol="codal-new",
         fiscal_year_start_month=1,
+        **_registration_fields(),
     )
 
     binding = session.scalar(select(CanonicalIdentityBinding).where(
@@ -223,6 +236,7 @@ def test_register_company_rejects_missing_fiscal_month_before_creating_company(c
             industry_id=industry_id,
             codal_symbol="codal-month",
             fiscal_year_start_month=13,
+            **_registration_fields(),
         )
 
     assert exc.value.code == "FISCAL_YEAR_START_MONTH_INVALID"
