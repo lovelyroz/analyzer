@@ -183,7 +183,12 @@ python -m pytest src/tests/test_stage7_valuation.py -q
 
 python -m pytest src/tests/test_stage789_service_interface.py -q
 
-## Package 6 implementation addendum (2026-12-20)
+.....                                                                                                            [100%]
+5 passed in 1.93s
+
+```
+
+# Package 6 implementation addendum (2026-12-20)
 
 The following bounded changes were applied after the field-by-field audit:
 
@@ -210,6 +215,7 @@ Owner commands:
 ```powershell
 python -m pytest src/tests/test_stage7_valuation.py -q
 python -m pytest src/tests/test_stage789_service_interface.py -q
+```
 
 (analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage789_service_interface.py -q
 .....                                                                                                            [100%]
@@ -319,6 +325,7 @@ No tests were run. Owner commands:
 ```powershell
 python -m pytest src/tests/test_stage7_valuation.py -q
 python -m pytest src/tests/test_stage789_service_interface.py -q
+```
 
 (analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py -q
 ................................................................................................................ [ 73%]
@@ -352,4 +359,101 @@ The current repository contains the following scoped changes recorded in `stage7
 - Task 038 remains PARTIAL; Task 021 remains OPEN. No official status, AC, or dependency is changed by this reconciliation.
 - The earlier Package 5 test output remains separately recorded and is not reused as Package 6 verification.
 - The field-by-field matrix required by Package 6 is not present in the prior `reply.md` execution report. Package 7 explicitly completes that missing evidence rather than claiming Package 6's full audit was finished.
+
+## Package 7 — Valuation Result Boundary Completion (Task 038 continuation) | 2026-12-20
+
+### Scope and status
+
+- Task 038 remains `PARTIAL`.
+- Task 021 remains `OPEN`.
+- No Task, AC, dependency, official status, Master Packet, or WORKFLOW_RULES change was made.
+- Package 6 changes remain present: `current_price: Optional[float]`, finite arithmetic guards, and finite NAV metadata.
+- No new independently provable production defect was found in the completed field, serialization, metadata, and aliasing audit.
+
+### Complete `ScenarioValuation` field matrix
+
+| Field | Declared type | Runtime construction | None/non-finite behavior | Mutability/aliasing | Existing evidence | Action |
+|---|---|---|---|---|---|---|
+| `scenario_name` | `str` | Engine loop key (`bear`, `base`, `bull`) | Always a controlled string | Immutable value | Scenario construction and golden tests | No change |
+| `target_pe` | `Optional[float]` | Selected target P/E plus bounded scenario adjustment, rounded to configured precision | `None` when no eligible benchmark; invalid adjustment rejected before construction | Scalar | Benchmark and scenario multiple tests | No change |
+| `eps_forecast` | `Optional[float]` | `_finite_or_none(chain.eps)` | NaN, infinity, overflow, or invalid conversion becomes `None` | Scalar | Non-finite EPS and missing-EPS tests | No change |
+| `forward_pe` | `Optional[float]` | `calculate_forward_pe(eps, price)` and configured rounding | Invalid operands or arithmetic overflow return `None` | Scalar | P5 finite-output tests and Package 6 overflow regression | No change |
+| `fair_value` | `Optional[float]` | `calculate_forward_pe_fair_value(eps, target_pe)` | Invalid operands or arithmetic overflow return `None` | Scalar | Fair-value and Package 6 overflow regression | No change |
+| `upside_downside_pct` | `Optional[float]` | `calculate_margin_of_safety(fair_value, price)` | Missing operands or arithmetic overflow return `None` | Scalar | Missing-price, scenario, and Package 6 overflow tests | No change |
+| `probability` | `float` | `_resolve_probabilities`; normalized scenario weights | Evidence scores must be finite and in range; output is normalized and finite | Scalar | Probability evidence tests | No change |
+| `flags` | `List[str]` | Fresh list from EPS and sign checks | Controlled strings; no numeric non-finite path | Fresh list per scenario | Flag and sign-change tests | No change |
+
+### Complete `ValuationResult` field matrix
+
+| Field | Declared type | Runtime construction | None/non-finite behavior | Mutability/aliasing | Existing evidence | Action |
+|---|---|---|---|---|---|---|
+| `company_id` | `int` | Service/engine request identity | Identity mismatch raises; no coercion | Scalar | Identity tests | No change |
+| `period_id` | `int` | Service/engine request identity | Identity mismatch raises; no coercion | Scalar | Identity tests | No change |
+| `current_price` | `Optional[float]` | `_finite_or_none(current_price)` | Invalid/non-finite input becomes `None`; non-positive price is not used in calculations | Scalar | P5 tests; schema now matches runtime | No change |
+| `expected_fair_value` | `Optional[float]` | Weighted sum of three scenario fair values | `None` unless all three scenario fair values exist; inputs are finite guarded values | Scalar | Expected-value and missing-data tests | No change |
+| `margin_of_safety_pct` | `Optional[float]` | `calculate_margin_of_safety(expected_fair_value, price)` | `None` for missing/invalid/overflow arithmetic | Scalar | Margin and finite-output tests | No change |
+| `valuation_status` | `str` | Threshold classifier or insufficient-data path | Controlled status string | Immutable value | Status boundary tests | No change |
+| `valuation_confidence` | `float` | Bounded confidence calculation, rounded | Inputs are sanitized and output is clamped to configured bounds | Scalar | Confidence and adversarial score tests | No change |
+| `valuation_risk_level` | `str` | Risk classifier | Controlled risk string | Immutable value | Risk tests | No change |
+| `scenarios` | `Dict[str, ScenarioValuation]` | Fresh mapping and fresh scenario records | Keys are controlled; nested numeric fields are guarded | Fresh outer and nested objects | Scenario/determinism tests | No change |
+| `model_version` | `str` | Consumed parameter set | Controlled immutable string | Immutable value | Contract tests | No change |
+| `calculation_timestamp` | `datetime` | `datetime.now(timezone.utc)` | Always aware UTC; intentionally varies by run | Immutable datetime object | UTC timestamp tests | No change |
+| `valuation_date` | `Optional[datetime]` | `normalize_datetime` | Invalid/missing input becomes `None` or raises according to normalization contract | Immutable datetime object | Datetime normalization tests | No change |
+| `market_price_date` | `Optional[datetime]` | `normalize_datetime` or service boundary | Invalid/missing input becomes `None` or raises according to normalization contract | Immutable datetime object | Service handoff tests | No change |
+| `data_cutoff_datetime` | `Optional[datetime]` | Caller cutoff or forecast cutoff | Normalized UTC datetime or `None` | Immutable datetime object | Cutoff and provenance tests | No change |
+| `target_pe_source` | `str` | Target selector result | `INSUFFICIENT_DATA` when no eligible benchmark | Immutable value | Benchmark fail-closed tests | No change |
+| `historical_median_pe` | `Optional[float]` | Current authoritative selector boundary | Current selector leaves it `None`; no non-finite source is used | Scalar | Benchmark non-influence tests | No change |
+| `industry_forward_pe_median` | `Optional[float]` | Informational benchmark boundary | Current authoritative path leaves it `None` | Scalar | Industry isolation tests | No change |
+| `industry_ttm_pe_median` | `Optional[float]` | Informational benchmark boundary | Current authoritative path leaves it `None` | Scalar | Industry TTM tests | No change |
+| `industry_peer_count` | `int` | Valid normalized forward benchmark count | Current authoritative path is zero | Scalar | Industry benchmark tests | No change |
+| `forecast_reliability_score` | `Optional[float]` | `_finite_or_none(forecast_reliability_score)` | Non-finite or invalid input becomes `None` | Scalar | Reliability adversarial tests | No change |
+| `probability_confidence` | `float` | Sanitized input or parameter default | Non-finite/missing input falls back to configured default | Scalar | Probability-confidence tests | No change |
+| `valuation_confidence_label` | `str` | Confidence classifier | Controlled label | Immutable value | Confidence tests | No change |
+| `valuation_risk_flags` | `List[str]` | `sorted(set(flags))` | Controlled strings | Fresh list | Risk/alert tests | No change |
+| `alerts` | `List[str]` | Engine alert builder; service may add date warning | Controlled strings | Fresh list; service copies before update | Alert and service tests | No change |
+| `valuation_driver_ranking` | `List[str]` | Driver analysis | Empty when driver inputs are unavailable | Fresh list | Driver tests | No change |
+| `driver_impact` | `Dict[str, float]` | Driver analysis with bounded scores | Empty or finite bounded values | Fresh mapping | Driver and finite-output tests | No change |
+| `driver_uncertainty` | `Dict[str, float]` | Driver analysis with bounded scores | Empty or finite bounded values | Fresh mapping | Driver and finite-output tests | No change |
+| `review_priority` | `Dict[str, float]` | Driver analysis | Empty or finite bounded values | Fresh mapping | Driver and finite-output tests | No change |
+| `valuation_data_quality` | `float` | `_clamp_score` | Missing/non-finite/out-of-range input uses default or bounds | Scalar | Data-quality adversarial tests | No change |
+| `contract_version` | `str` | Consumed parameter set | Controlled immutable string | Immutable value | Golden contract tests | No change |
+| `metadata` | `Dict[str, object]` | Engine builds a fresh mapping; service shallow-copies before adding observation | Numeric boundary values are guarded where applicable; nested audit structures are detached by their builders | Fresh outer mapping; nested structures are fresh at construction | Metadata, snapshot, asdict, and aliasing tests | No change |
+
+### Complete metadata inventory
+
+| Key | Type/shape | Construction source | Contract/test evidence |
+|---|---|---|---|
+| `industry_code` | `str` | Engine input | Construction and golden output tests |
+| `industry_benchmark_fields_are_legacy_informational` | `bool` | Constant `True` | Benchmark non-influence tests |
+| `expected_upside` | `Optional[float]` | Expected margin calculation | Finite-output and expected-value tests |
+| `scenario_dispersion` | `Optional[float]` | Scenario fair-value dispersion | Dispersion threshold tests |
+| `scenario_dependency` | `dict` with measure/score/flag | Engine audit record | Metadata assertions |
+| `legacy_industry_peer_minimum` | `int` | Parameter set | Parameter snapshot/metadata tests |
+| `scenario_probability_sum` | `float` | Sum of resolved probabilities | Probability tests |
+| `probability_adjustments_applied` | `dict` | Empty V1 audit record | Metadata assertions |
+| `probability_evidence` | `dict` | `_resolve_probabilities` audit output | Evidence-family tests |
+| `probability_evidence_families` | `list[str]` | Parameter set | Evidence-family tests |
+| `scenario_multiple_policy` | `dict` | `_resolve_scenario_multiple_adjustments` audit output | Scenario multiple tests |
+| `parameter_set_version` | `str` | Consumed parameter set | Parameter-selection tests |
+| `parameter_snapshot` | Detached nested `dict` | `params.snapshot()` | Snapshot immutability/deepcopy tests |
+| `parameter_selection` | `dict` | Selection metadata plus normalized cutoff fields | Explicit-version and dated-selection tests |
+| `parameter_consumption` | `dict` with lists | Consumed parameter registry | Consumption and snapshot tests |
+| `nav_per_share_received` | `Optional[float]` | `_finite_or_none(nav_per_share)` | Package 6 non-finite metadata regression |
+| `pit_inputs_required` | `bool` | Constant `True` | Provenance metadata tests |
+| `forecast_input_provenance` | `dict` with copied lists | `_forecast_provenance_metadata` | Provenance and service tests |
+| `benchmark_input_provenance` | `dict` with normalized series | `_benchmark_input_provenance` | Benchmark disclosure/non-influence tests |
+| `market_price_observation` | `dict` added by service only | `calculate_valuation_as_of_jalali` | Service handoff and date-warning tests |
+
+### Serialization and aliasing conclusion
+
+`dataclasses.asdict` preserves nested dataclass structure and datetime objects under the current contract. The current contract does not promise direct JSON serialization of the full result. Scenario lists, alert lists, driver mappings, metadata outer mappings, parameter snapshots, provenance lists, and service-added market observations are constructed as independent objects. Existing tests cover deterministic representations, deep-copy behavior, parameter snapshot isolation, service metadata isolation, and nested result structures. No additional production fix is justified by this audit.
+
+### Owner verification commands
+
+The agent did not run tests, as required by the prompt. The owner should run:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```
 
