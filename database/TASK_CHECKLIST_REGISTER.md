@@ -2,7 +2,7 @@
 
 **Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
 
-**Baseline:** Master Packet reconciled on 2026-12-21. It declares 40 Tasks: 13 DONE / 27 PARTIAL / 0 OPEN. Task 039 = DB-IMPL-004 is DONE (8/8 AC); Task 040 = DB-TEST-001 is PARTIAL (Master Packet §9.340). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
+**Baseline:** Master Packet reconciled on 2026-12-21. It declares 40 Tasks: 14 DONE / 26 PARTIAL / 0 OPEN. Task 039 = DB-IMPL-004 is DONE (8/8 AC); Task 040 = DB-TEST-001 is DONE (4/4 AC; Master Packet §9.340–§9.341). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
 
 ## Common control checklist — applies to every Task
 
@@ -1121,15 +1121,17 @@ No Feed Profile administration UI was added. These source and test changes have 
 
 
 ### Task 040 — DB-TEST-001 — Current Migration Head and Company Pre-registration Test Reconciliation
-**Formal status:** PARTIAL · **Wave:** CI contract reconciliation
+**Formal status:** DONE · **AC: 4/4** · **Wave:** CI contract reconciliation
 - [x] Inventory stale migration-head assertions; preserve intermediate-version tests.
 - [x] Update clean/historical expected endpoints to clean-v27 / historical-v9-v28 where they target current heads.
 - [x] Update register_company tests with explicit required onboarding/share fields and required fixture tables.
 - [x] Update successful CODAL ingestion fixtures to use complete user-entered company pre-registration.
 - [x] Preserve negative readiness tests and validation-order/atomicity assertions.
-- [x] Add a dedicated CI step for the 12 affected modules.
-- [x] Run 14 affected focused test modules; dedicated CI step succeeded on commit 8b92dae93048f20c0ec1efbefc8d3964e583c905.
-- [ ] Run full repository suite; record exact tested commit and result (currently in progress).
-- [ ] Confirm no production behavior was weakened and reconcile all four ACs.
+- [x] Add a dedicated CI step for the 14 affected modules.
+- [x] Focused modules: 163 passed in 17.69s on commit 8b92dae93048f20c0ec1efbefc8d3964e583c905.
+- [x] Full repository suite: 2835 passed, 13 warnings in 62.32s on the same commit.
+- [x] Confirm no production behavior was weakened; no production service/model/migration code changed.
+
+**Boundary:** test/fixture/CI reconciliation only. No operational DB/backup/snapshot/WAL/SHM access or migration execution.
 
 **Explicit boundary:** tests/fixtures only unless a separately evidenced source defect is found. No operational DB/backup/snapshot/WAL/SHM access or migration execution.
