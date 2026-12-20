@@ -2,7 +2,7 @@
 
 **Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
 
-**Baseline:** Master Packet reconciled on 2026-12-21. It declares 39 Tasks: 12 DONE / 27 PARTIAL / 0 OPEN. Task 039 = DB-IMPL-004 (synthetic-only SQLite Schema Inventory prototype; Master Packet §9.338) is newly registered PARTIAL. Tasks 036 and 037 remain the previously registered implementation workstreams. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
+**Baseline:** Master Packet reconciled on 2026-12-21. It declares 39 Tasks: 13 DONE / 26 PARTIAL / 0 OPEN. Task 039 = DB-IMPL-004 (synthetic-only SQLite Schema Inventory prototype; Master Packet §9.338–§9.339) is DONE (8/8 AC). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
 
 ## Common control checklist — applies to every Task
 
@@ -1103,7 +1103,7 @@ No Feed Profile administration UI was added. These source and test changes have 
 
 
 ### Task 039 — DB-IMPL-004 — Synthetic SQLite Schema Inventory Prototype
-**Formal status:** PARTIAL · **Wave:** Phase B tooling foundation (synthetic-only)
+**Formal status:** DONE · **Wave:** Phase B tooling foundation (synthetic-only) · **AC: 8/8**
 - [x] Freeze DB-DES-059 implementation contract and explicit exclusions.
 - [x] Implement capability profile from the active SQLite connection.
 - [x] Implement read-only catalog inventory API with fixed SQL and safe identifier quoting.
@@ -1111,8 +1111,10 @@ No Feed Profile administration UI was added. These source and test changes have 
 - [x] Separate integrity_check and foreign_key_check diagnostics.
 - [x] Implement bounded no-input CLI using only a self-created disposable fixture.
 - [x] Add deterministic report serialization and fail-closed unsupported-capability behavior.
-- [x] Add synthetic-only safety/regression tests; enforce in-memory/private-temp connection scope and reject user-supplied DB paths.
-- [ ] Run exact focused owner/agent test command, record tested commit and result.
-- [ ] Review complete diff and reconcile all eight ACs. Full-suite CI currently also exercises the new tests; the focused result is still pending.
+- [x] Add synthetic-only safety/regression tests; enforce in-memory/private-temp connection scope and reject user-supplied DB paths and ATTACH.
+- [x] Focused GitHub Actions step succeeded on tested commit 2f12786b8debfa022d732399467db84c4bf9d5f9; 14 tests in the module.
+- [x] Review complete Task 039 diff and reconcile all eight ACs against DB-DES-059 and §9.339.
+
+**Boundary:** this DONE status applies only to the synthetic prototype. No project DB/backup/snapshot/WAL/SHM, filesystem discovery, data invariant execution, virtual-table content reads, migration, restore, Recovery or production Phase B acceptance. G1–G10 and historical-v9 v28 forward-upgrade hold remain unchanged.
 
 **Explicit boundary:** no project database, backup, snapshot, WAL/SHM, filesystem discovery, data invariant execution, virtual-table content read, migration, restore, Recovery or production Phase B acceptance. G1–G10 and historical-v9 v28 forward-upgrade hold remain unchanged.
