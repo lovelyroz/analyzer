@@ -2,7 +2,7 @@
 
 **Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
 
-**Baseline:** Master Packet reconciled on 2026-12-13. It declares 38 Tasks: 12 DONE / 26 PARTIAL. All 38 numeric identities are now accounted for: Task 036 = DB-IMPL-001 (canonical database and Excel Writer; Master Packet §9.45–§9.49) and Task 037 = DB-IMPL-003 (canonical share history; §9.50). These two PARTIAL workstreams were already included in the 26 PARTIAL dashboard count; registering their missing numeric identities does not change the denominator or status score. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
+**Baseline:** Master Packet reconciled on 2026-12-21. It declares 39 Tasks: 12 DONE / 27 PARTIAL / 0 OPEN. Task 039 = DB-IMPL-004 (synthetic-only SQLite Schema Inventory prototype; Master Packet §9.338) is newly registered PARTIAL. Tasks 036 and 037 remain the previously registered implementation workstreams. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
 
 ## Common control checklist — applies to every Task
 
