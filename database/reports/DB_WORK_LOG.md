@@ -2443,3 +2443,15 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - validator prefix، v1–v8 historical-v9 را با نام‌های clean تطبیق می‌دهد؛ این با DB-DES-033 که prefix تاریخی را بدون artifact معتبر غیرقابل‌اثبات می‌داند، تعارض policy دارد. مسیر auto-adopt برای `legacy_baseline` نیز هنوز در کد وجود دارد.
 - این یادداشت فقط ممیزی سورس است؛ هیچ کد، migration، ORM، دیتابیس یا داده عملیاتی تغییر نکرد و هیچ تستی اجرا نشد. هیچ Task یا درصد پیشرفتی بسته/تغییر داده نشد.
 - گام بعدی: حل policy تاریخچه، hardening transaction executor و تست‌های disposable SQLite، سپس logical migration registry. Migration بعدی Semantic Mapping تا عبور از این گیت‌ها شروع نمی‌شود.
+
+## DB-WL-180 — سخت‌سازی Transaction Executor و تست‌های adversarial (2026-12-21)
+
+- سند: `database/reports/DB_DES_051_MIGRATION_TRANSACTION_EXECUTOR_HARDENING_2026-12-21.md`.
+- Runner commit: `48f86ac0d5c06da8b176b1e75dd0b513199e73bf`.
+- Test commit: `7ee729c7b6897af36e88af798ce44f41a15633af`.
+- Executor اکنون شروع فیزیکی `BEGIN IMMEDIATE` را در سطح DBAPI verify می‌کند؛ PRAGMA `foreign_keys` را پیش/پس از تغییر read-back می‌کند؛ در صورت cleanup ناموفق اتصال را invalidate می‌کند؛ و وضعیت ambiguous commit و committed-but-cleanup-failed را با کدهای مجزا گزارش می‌دهد.
+- پنج سناریوی تست جدید: rollback در failure درج ledger، تک‌بار بودن BEGIN IMMEDIATE، restore FK پس از commit، restore FK پس از callback failure، و invalidate اتصال پس از restore failure.
+- تمام تست‌ها بر اساس temporary SQLite و بدون استفاده از دیتابیس عملیاتی طراحی شده‌اند.
+- هنگام ثبت این یادداشت، GitHub Actions اجرای کامل `pytest src/tests -v` را آغاز کرده بود ولی نتیجه نهایی هنوز در دسترس نبود؛ نتیجه باید پس از اتمام run ثبت شود.
+- **مرز تغییر:** هیچ migration جدید، شماره نسخه، logical registry، تغییر lineage validator، تغییر auto-adopt baseline، ORM، schema، trigger، catalog، approval یا داده عملیاتی ایجاد/تغییر نشد. Task status و درصد پیشرفت تغییر نکرد.
+
