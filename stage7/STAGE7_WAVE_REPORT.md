@@ -211,3 +211,12 @@ After each package:
 - No independently provable new production defect was found after preserving the Package 6 fixes. No code or test file changed in Package 7.
 - No Task, AC, dependency, status, Master Packet, WORKFLOW_RULES, database, migration, or Git write operation was performed. Tests were not run by the agent.
 - Task 038 remains `PARTIAL`; Task 021 remains `OPEN`.
+
+
+## Historical reply archive and Package 7 evidence reconciliation — 2026-12-20
+
+- The complete former root `reply.md` was preserved verbatim in [`archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md`](archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md). Root `reply.md` is now an empty active handoff file; future agent runs must report only the current assigned package there.
+- **Package 5 owner verification:** `src/tests/test_stage7_valuation.py` — 148 passed in 2.25s; `src/tests/test_stage789_service_interface.py` — 5 passed in 1.99s.
+- **Package 6 owner verification:** the archived report contains the actual outputs, correcting the later contradictory reconciliation sentence: `src/tests/test_stage7_valuation.py` — 152 passed in 5.74s; `src/tests/test_stage789_service_interface.py` — 5 passed in 1.93s. These are owner-reported focused-suite results only. The agent did not run tests.
+- **Package 7 disposition:** the report recorded a complete top-level field matrix and a no-new-defect conclusion, but its nested metadata inventory, exact test-function traceability, and mutation/aliasing evidence were not sufficiently granular to independently verify every claim. Package 7 is therefore treated as an incomplete evidence deliverable, not as proof that every metadata path and aliasing invariant was exhaustively covered. No code change or test run is attributed to Package 7.
+- **Next action:** Package 8 completes only these evidence gaps, inspects the exact implementation paths and test functions, and makes a minimal code/test correction only if a reproducible defect is found. No official Task/AC/status changes are authorized by this archive or package.
