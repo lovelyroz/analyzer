@@ -8970,3 +8970,9 @@ No operational database, backup, snapshot, WAL/SHM, project DB path, or owner da
 **Gate disposition:** Task 039 is DONE only as a synthetic prototype. G1–G10 are not closed by this task; Phase B remains NOT READY; historical-v9 v28 forward-upgrade hold remains unchanged. Ordinary application use and existing data remain unaffected.
 
 **Dashboard after closure:** 13 DONE / 26 PARTIAL / 0 OPEN across 39 Tasks. Weighted progress = (13 + 0.5 × 26) / 39 = 66.67% (≈67%).
+
+### §9.339 — Final CI result addendum
+
+The dedicated focused step on commit 2f12786b8debfa022d732399467db84c4bf9d5f9 completed with **14 passed, 13 warnings in 0.11s** using the exact command pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py. All 14 test names also passed when included in the subsequent full-suite step.
+
+The full repository suite on the same commit completed with **43 failed, 2747 passed, 13 warnings, 45 errors in 40.02s**. Failures are in other test areas, including legacy migration-head assertions and Company/readiness fixtures; no baseline run of the parent revision was made, so they are not classified as pre-existing. Repository-wide CI remains non-green. The focused Task 039 acceptance command is green and the failures do not originate from the Task 039 test module.
