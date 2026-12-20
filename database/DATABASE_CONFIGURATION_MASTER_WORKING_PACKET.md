@@ -8836,3 +8836,16 @@ Verification status: code and migration tests have been updated, but tests have 
 
 **نتیجه CI پس از اجرا:** GitHub Actions run `50680315250` با نتیجه کلی failure پایان یافت: ۲۷۳۳ passed، ۴۳ failed و ۴۵ errors. هر پنج تست جدید transaction در همین اجرا PASSED شدند. خطاهای کل suite عمدتاً شامل انتظار نسخه‌های قدیمی clean v26/historical-v9 v27 در برابر head فعلی v27/v28 و نیز شکست fixtureهای ثبت شرکت/readiness در فایل‌های تست خارج از دامنه تغییر بودند. چون اجرای baseline از parent commit انجام نشده، این موارد «شکست‌های مشاهده‌شده خارج از دامنه» هستند و به‌طور قطعی pre-existing اعلام نمی‌شوند. CI کل مخزن سبز نیست؛ جزئیات در DB-DES-051 ثبت شده است.
 
+### §9.329 — وضعیت تداوم دیتابیس Historical-v9 موجود و توقف ارتقای بعدی
+
+DB-DES-052 طبقه‌بندی موقت دیتابیس محلی گزارش‌شده توسط مالک را ثبت می‌کند: `OWNER_REPORTED_HISTORICAL_V9_V28 — EXISTING_SCHEMA_CONTINUITY — PREFIX_EVIDENCE_UNVERIFIED`.
+
+- اجرای موفق نسخهٔ 28 در محیط مالک ثابت می‌کند Runner فعلی مسیر تعریف‌شدهٔ خود را پذیرفته و اجرا کرده است؛ اما اصالت تاریخی نام‌های v1–v8 را مستقل اثبات نمی‌کند.
+- سورس فعلی برای historical-v9 نام‌های v1–v8 را از CLEAN قرض می‌گیرد؛ DB-DES-033 می‌گوید شواهد Git کافی برای این انتساب وجود ندارد.
+- تا بازیابی artifact تاریخی معتبر یا تصویب سیاست تداوم مستقل و evidence-backed، اجرای schema upgrade بعدی روی دیتابیس مالک متوقف بماند. نسخهٔ v29 برای historical-v9 فعلاً تخصیص/پیاده‌سازی نشود.
+- دیتابیس و ledger موجود بدون هیچ بازنویسی حفظ شوند. این hold صرفاً ناظر به schema upgrade و ادعاهای lineage/recovery است؛ استفادهٔ عادی از برنامه و داده‌های ثبت‌شده را به‌خودی‌خود متوقف نمی‌کند.
+- این hold فعلاً سیاست مستند است و در Runner enforce نشده؛ پیاده‌سازی fail-closed آن نیازمند تغییر کد جداگانه است.
+- برای ادامهٔ بررسی، خروجی دقیق ledger فقط از backup/copy پایدار و به‌صورت read-only گرفته شود؛ query و provenance در DB-DES-052 تعریف شده‌اند.
+
+هیچ کد، Migration، دیتابیس، ledger، Task/Gate status یا درصد پیشرفت تغییر نکرده است.
+
