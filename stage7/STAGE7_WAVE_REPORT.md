@@ -181,27 +181,18 @@ No code changed, so no test command applies and no tests were run.
 
 ## Active Work Package — Task 038 continuation
 
-- **Package:** Package 7 — Valuation Result Boundary Completion.
+- **Package:** Package 8 — Valuation Metadata, Test Traceability & Aliasing Evidence Closure.
 - **Parent Task:** 038 · S7-PLAN-004 — PARTIAL. Continuation only; no new Task or Wave ID.
 - **Supporting Task:** 021 · S7-TEST-005 — OPEN; status unchanged.
 - **Checkpoint:** 2026-12-20.
-- **Reason for Package 7:** Package 6 implementation changes are present, but its required complete field-by-field output matrix and metadata inventory are not recorded in `reply.md`. Package 7 closes that evidence gap and checks remaining serialization/mutability contracts without repeating completed fixes.
-- **Scope:** every field in `ScenarioValuation` and `ValuationResult`; every Engine metadata key/path; runtime type and finite/None behavior; nested collection ownership/aliasing; dataclass serialization and datetime representation; exact regression coverage.
-- **Carry-forward fixes to preserve:** `ValuationResult.current_price: Optional[float]`; overflow guards in valuation helpers; `metadata.nav_per_share_received` normalization through `_finite_or_none`.
-- **Explicit exclusions:** no financial formula/policy changes; no EPS or historical P/E implementation; no latest-complete fallback; no OD-03 evidence/vintage/calibration work; no OD-05 coordinator/UI/Session work; no DB schema or migrations.
-- **Agent permissions:** may inspect and edit scoped valuation code/tests and update `reply.md`; may append a factual Package 7 completion note here if code/tests change. May not run tests, Git, migrations, or operational DB actions; may not edit Master Packet or WORKFLOW_RULES.
-- **Required evidence:** complete per-field matrix for both dataclasses; inventory of all generated metadata keys; precise serialization and aliasing findings; regression tests only for proven uncovered invariants; owner-run PowerShell commands.
-- **Official status:** Task 038 PARTIAL; Task 021 OPEN; Task 029 PARTIAL (4/8); Tasks 020/032/036 BLOCKED; Task 043 OPEN; OD-03/OD-05 PENDING. Confirm current status in Master Packet at execution time; do not copy this checkpoint if it has since changed.
-- **Completion rule:** no Task/AC/status changes. A no-defect result is acceptable only with the full field matrix and metadata inventory. Do not claim Task 038 complete.
-
-### Reset rule
-
-After each package:
-1. Preserve its execution report in `reply.md`.
-2. Append factual evidence to Completed Work in this report when code/tests changed.
-3. Reconcile only evidence-backed criteria against the Master Packet.
-4. Keep this active section accurate for the next package.
-5. Preserve completed history.
+- **Purpose:** close the evidence gaps left by Package 7: exhaustive nested metadata path inventory (including the full parameter snapshot), exact test-function-to-invariant mapping, and code/test-backed mutation and aliasing conclusions.
+- **Required files and scope:** see root `prompt.md`; valuation schema, engine, models, service, parameters and the two focused valuation/service-interface test files.
+- **Carry-forward fixes:** `current_price: Optional[float]`; finite arithmetic guards in valuation helpers; finite normalization of `metadata.nav_per_share_received`; Package 5 finite normalization of `current_price`.
+- **Owner-reported focused verification:** Package 5 valuation 148 passed in 2.25s and service-interface 5 passed in 1.99s; Package 6 valuation 152 passed in 5.74s and service-interface 5 passed in 1.93s. These are historical owner results, not Package 8 test results.
+- **Agent permissions:** may inspect scoped files, edit narrowly scoped valuation code/tests only for proven defects or missing regression coverage, write the current Package 8 report to `reply.md`, and append factual Package 8 evidence here. No tests, Git, migrations, DB actions, Task/status changes, Master Packet edits, or WORKFLOW_RULES edits.
+- **Required evidence:** all metadata nested paths and snapshot keys; exact test function names and assertion mapping for every field/path; mutability/aliasing matrix with VERIFIED/PARTIALLY VERIFIED/NOT VERIFIED conclusions; owner-run commands only.
+- **Official status:** Task 038 PARTIAL; Task 021 OPEN. Other carried statuses remain as in the Master Packet. Do not infer or change them.
+- **Archive:** prior accumulated `reply.md` is preserved verbatim in `stage7/archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md`; root `reply.md` is the empty active report file.
 
 ## Completed Package 7 — Valuation Result Boundary Completion (Task 038 continuation) | 2026-12-20
 
