@@ -176,3 +176,7 @@ Following owner delegation of technical decisions, Task 039 / DB-IMPL-004 was re
 ## Addendum — Task 039 synthetic prototype closure (2026-12-21)
 
 Task 039 / DB-IMPL-004 is DONE (8/8) strictly for the synthetic SQLite Schema Inventory prototype. Dedicated CI run 50685265790 on commit 2f12786b8debfa022d732399467db84c4bf9d5f9 reports **14 passed, 13 warnings in 0.11s** for the focused module. The same run's full repository suite is not green (43 failed, 2747 passed, 45 errors); failures are outside Task 039's test module and are not classified as pre-existing without a parent baseline. This closure does not change any G1–G10 gate, Phase B readiness or Recovery authorization. No project database or backup was accessed.
+
+## Addendum — latest CI re-verification of Tasks 039/040 (2026-12-21)
+
+Run 50687060482 on commit b765d051758af3d4782fe04a0e47805ddb6e3542 passed the Task 039 focused module (14 passed in 0.10s), Task 040 focused modules (163 passed in 19.25s), and the full repository suite (2835 passed in 65.72s, zero warnings/failures/errors). This does not change G1–G10 evidence classification or Phase B readiness; both Tasks remain closed only within their documented synthetic-prototype and test-fixture scopes.
