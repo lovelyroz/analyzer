@@ -2523,3 +2523,12 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - هر هشت زوج version/name با ledger دیتابیس عملیاتی و backup مالک منطبق‌اند. G1-LEGACY-PREFIX اکنون SOURCE-VERIFIED / CLOSED است.
 - این closure فقط اصالت منبع prefix است؛ Phase B، schema/data/snapshot/runtime preflight و authorization همچنان gateهای مستقل‌اند. forward migration hold پابرجاست؛ v29 اجرا یا تخصیص نشده است.
 - هیچ source code، migration، database یا test توسط دستیار تغییر/اجرا نشد.
+
+
+## DB-WL-185 — موجودی source-level نامزدهای Data Invariant برای G2 (2026-12-21)
+
+- ORMهای فعلی master بازبینی و CHECK/UNIQUE/partial UNIQUE/FKهای قابل مشاهده از candidateهای بین‌جدولی/تجاری تفکیک شدند.
+- candidateها شامل company ownership cross-consistency، report current-version cardinality، supersedes graph، mapping/provenance completeness، approval active/scope، fiscal period alignment، market OHLC، FX rate semantics، ingestion count reconciliation و dimension-set cardinality هستند.
+- هیچ candidate به invariant اجرایی تبدیل نشده؛ semantics و exceptionها هنوز نیازمند evidence از migration DDL/service/writer یا تصمیم مالک‌اند.
+- G2 OPEN/BLOCKED باقی است؛ هیچ query_id/SQL/expected result یا comparator ثبت نشد.
+- DB-DES-054 ایجاد شد؛ هیچ دیتابیس، کد، migration یا تستی توسط دستیار تغییر/اجرا نشد.
