@@ -47,6 +47,10 @@ def test_company_fiscal_calendar_ui_loads_and_explicitly_updates_saved_month(mon
             industry_id=industry.industry_id,
             codal_symbol="calendar-ui-codal",
             fiscal_year_start_month=1,
+            initial_shares_outstanding=1000,
+            initial_share_effective_jalali_date=(1404, 1, 1),
+            software_use_start_jalali_date=(1404, 1, 1),
+            recorded_by="test-fixture",
         )
         session.commit()
         company_id = company.company_id
