@@ -9027,3 +9027,12 @@ GitHub Actions run 50686640027 on commit 8b92dae93048f20c0ec1efbefc8d3964e583c90
 This was test/fixture/CI reconciliation only. No project DB, backup, snapshot, WAL/SHM, migration, restore or Recovery operation was performed. No production behavior was weakened or bypassed.
 
 **Dashboard after closure:** 14 DONE / 26 PARTIAL / 0 OPEN across 40 Tasks. Weighted progress = (14 + 0.5 × 26) / 40 = 67.50% (≈68%).
+
+### §9.339 — Final re-verification after runtime metadata warning cleanup (2026-12-21)
+
+Latest source verification: GitHub Actions run 50687060482, tested commit b765d051758af3d4782fe04a0e47805ddb6e3542:
+- Task 039 focused module: **14 passed in 0.10s**, no warnings.
+- Task 040 focused modules: **163 passed in 19.25s**.
+- Full repository suite: **2835 passed in 65.72s**, no failures, errors or warnings.
+
+The deprecated sqlite3.version access was removed; runtime identity now records Python version and SQLite runtime version. This is the final tested implementation for Task 039 and Task 040.
