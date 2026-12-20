@@ -2473,3 +2473,13 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - گام evidence بعدی: capture فقط‌خواندنی زوج‌های دقیق `schema_migrations` از backup/copy پایدار به‌همراه hash و provenance؛ این capture به‌تنهایی اصالت تاریخی را ثابت نمی‌کند.
 - هیچ Task/Gate status یا درصد پیشرفت تغییر نکرد.
 
+
+
+## DB-WL-182 — دریافت و تطبیق ledger دیتابیس Historical-v9 (2026-12-21)
+
+- مالک خروجی read-only جدول `schema_migrations` را ارائه کرد؛ exact output در DB-DES-053 ثبت شد.
+- ردیف‌های نسخه ۱ تا ۲۸ پیوسته‌اند و زوج‌های version/name با validator فعلی historical-v9 تطابق دارند: CLEAN names در v1–v8، marker در v9 و continuation مخصوص از v10 تا v28.
+- این نتیجه consistency دفتر ثبت فعلی با قرارداد سورس را تأیید می‌کند؛ اصالت تاریخی نام‌های v1–v8 را مستقل اثبات نمی‌کند.
+- provenance capture، منشأ فایل (operational یا backup/copy)، SHA-256 و نسخه SQLite مشخص نشده است؛ گیت تاریخی DB-DES-033 همچنان باز است.
+- طبقه‌بندی continuity بدون تغییر حفظ شد؛ forward schema-upgrade hold صرفاً با این خروجی برداشته نشد. هیچ ledger، دیتابیس یا کدی تغییر نکرد و هیچ تستی اجرا نشد.
+- سند: `database/reports/DB_DES_053_OWNER_SUPPLIED_HISTORICAL_V9_LEDGER_CAPTURE_2026-12-21.md`.
