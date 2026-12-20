@@ -129,3 +129,8 @@ No project database path, backup hash, or operational snapshot approval is reque
 - Phase B: NOT READY.
 - G2: OPEN.
 - Historical-v9 v28 forward-upgrade hold: unchanged.
+
+
+## Addendum — Owner delegation and Task registration (2026-12-21)
+
+The owner delegated technical decisions to the assistant. The proposal is therefore superseded as a proposal-only document: Task 039 / DB-IMPL-004 was registered in Master Packet §9.338 and Task Checklist. DB-DES-059 freezes the synthetic-only implementation contract. Initial API, bounded CLI and synthetic tests are now present in source. Task status remains PARTIAL pending test execution/review and AC evidence. The hard fixture connection boundary additionally requires an in-memory connection or a file under the private analyzer-synthetic-sqlite-* temporary namespace; all other file connections and attached databases are blocked. No project DB/backup/snapshot/WAL/SHM was accessed.
