@@ -20,7 +20,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-13** — the formal status register is 12 DONE / 26 PARTIAL / 0 OPEN across 38 Tasks; the previously unlinked PARTIAL workstreams are now registered as Task 036 / DB-IMPL-001 and Task 037 / DB-IMPL-003, giving a status-weighted score of **65.79%** (rounded to 66%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
+**Latest calculation: 2026-12-21** — the formal status register is 12 DONE / 27 PARTIAL / 0 OPEN across 39 Tasks. Task 039 / DB-IMPL-004 is the newly registered synthetic-only SQLite Schema Inventory prototype (PARTIAL); status-weighted score is **65.38%** (rounded to 65%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
 | بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -28,10 +28,11 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 | ممیزی وضع موجود (DB-AUD) | **63%** | 2 | 6 | 0 | 0 |
 | طراحی قراردادها (DB-DES) | **64%** | 2 | 5 | 0 | 0 |
 | Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
+| Phase B tooling foundation (synthetic-only) | **50%** | 0 | 1 | 0 | 0 |
 | Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
 | Recovery Artifact Validation (DB-IMPL) | **100%** | 1 | 0 | 0 | 0 |
-| **Total (38 Tasks)** | **66%** | **12** | **26** | **0** | **0** |
+| **Total (39 Tasks)** | **65.38%** | **12** | **27** | **0** | **0** |
 
 **روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند. دو workstream اجراییِ قبلاً بدون شماره در این داشبورد اکنون به‌صورت Task 036 / DB-IMPL-001 (ارجاع §9.45–§9.49) و Task 037 / DB-IMPL-003 (ارجاع §9.50) ثبت شده‌اند؛ هر دو PARTIAL هستند و قبلاً در 26 PARTIAL منظور شده بودند. ردیف Migration / physical implementation شامل Taskهای 011، 012، 013، 036 و 037 است؛ هیچ Task یا status جدیدی به مخرج داشبورد اضافه نشده است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
 
@@ -55,7 +56,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 
 **وضعیت تست W1:** خروجی اولیهٔ **166 passed / 13 failed / 179 total** (2026-12-13) و شکست‌های fixture آن در §9.229 با اجرای اصلاح‌شدهٔ مالک، **179 passed / 0 failed in 3092.75s** (2026-12-14), superseded شد. نتیجهٔ تازه همچنان evidence برای Task subset/موج است و به‌تنهایی وضعیت PARTIAL یا درصد پذیرشِ NOT BASELINED را تغییر نمی‌دهد؛ جزئیات attribution و محدودیت‌ها در §9.229 است.
 
-**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه همچنان **65.79%** (12 DONE، 26 PARTIAL، صفر OPEN از 38 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
+**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه **65.38%** (12 DONE، 27 PARTIAL، صفر OPEN از 39 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
 
 ### پیشرفت معیارمحور در Taskهای فعال
 
