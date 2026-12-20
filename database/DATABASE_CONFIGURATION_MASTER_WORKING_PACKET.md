@@ -8834,3 +8834,5 @@ Verification status: code and migration tests have been updated, but tests have 
 
 **مرز دامنه:** هیچ migration جدید یا شماره‌ای ایجاد نشد؛ validator lineage، historical-v9 v1–v8 و مسیر auto-adopt برای `legacy_baseline` تغییر نکردند. هیچ دیتابیس عملیاتی یا داده‌ای دست‌کاری نشد. گیت‌های lineage پیش از افزودن migration Semantic Mapping همچنان باز هستند.
 
+**نتیجه CI پس از اجرا:** GitHub Actions run `50680315250` با نتیجه کلی failure پایان یافت: ۲۷۳۳ passed، ۴۳ failed و ۴۵ errors. هر پنج تست جدید transaction در همین اجرا PASSED شدند. خطاهای کل suite عمدتاً شامل انتظار نسخه‌های قدیمی clean v26/historical-v9 v27 در برابر head فعلی v27/v28 و نیز شکست fixtureهای ثبت شرکت/readiness در فایل‌های تست خارج از دامنه تغییر بودند. چون اجرای baseline از parent commit انجام نشده، این موارد «شکست‌های مشاهده‌شده خارج از دامنه» هستند و به‌طور قطعی pre-existing اعلام نمی‌شوند. CI کل مخزن سبز نیست؛ جزئیات در DB-DES-051 ثبت شده است.
+
