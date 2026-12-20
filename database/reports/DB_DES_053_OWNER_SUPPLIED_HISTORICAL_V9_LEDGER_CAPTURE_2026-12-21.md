@@ -14,7 +14,7 @@ FROM schema_migrations
 ORDER BY version;
 ```
 
-The owner supplied the following terminal output. The owner clarified that a separate copy of `tehran_stock.db` was created at another location before running the command, as a precautionary backup. However, the supplied command used the relative path `tehran_stock.db` while PowerShell was at `D:\\winprojects\\analyzer`; therefore the query read the project-working-directory database, not the separate backup copy. The backup's exact path, SHA-256, SQLite version, and capture metadata have not been supplied. Accordingly, the output is an owner-supplied read-only capture of the operational database's ledger, while the separate backup is known to exist but has not itself been queried or authenticated.
+The owner first supplied the operational database output, then separately queried `tehran_stock_backup.db` from `D:\\winprojects\\analyzer` using SQLite URI `mode=ro`. The owner also supplied the backup file's SHA-256. The backup ledger is identical to the operational ledger across all 28 rows, including each `version`, `name`, and `applied_at` value. The backup's hash is recorded in Addendum 7. The SQLite library version and exact backup creation timestamp were not supplied; the query was read-only.
 
 ## 2. Exact owner-supplied output
 
@@ -80,3 +80,23 @@ To strengthen provenance, owner should confirm whether the output was collected 
 ## 6. Non-actions
 
 This report records supplied output and performs a source-contract comparison only. No local database was accessed by the assistant. No source code, migration, schema, trigger, fixture, test, ledger row, or operational data was changed. No tests or scripts were run.
+
+
+## 7. Addendum — read-only backup ledger and hash comparison (2026-12-21)
+
+The owner placed the backup at:
+
+`D:\\winprojects\\analyzer\\tehran_stock_backup.db`
+
+The owner ran `Get-FileHash .\\tehran_stock_backup.db -Algorithm SHA256` and supplied:
+
+- Algorithm: `SHA256`
+- Hash: `C74089CBCB3A73AA4720C7F02943356BC7146D103C6ED049983A5EF788B84EEF`
+
+The owner then queried this exact backup via a SQLite read-only URI (`mode=ro`) and supplied the complete ordered `schema_migrations` output. Comparison against the earlier owner-supplied operational database output found an exact match for all 28 rows: identical version numbers, migration names, and `applied_at` timestamps. Versions 1–28 are contiguous in both captures.
+
+**Finding:** the backup and operational database have identical recorded migration ledgers at the time of capture. This establishes ledger equality between the two supplied captures, not byte-for-byte equality of the database files and not historical authenticity of the v1–v8 migration identities. The SHA-256 identifies the backup file as hashed by the owner's local PowerShell command; the assistant did not access or hash the local file independently.
+
+The historical source archaeology limitation in DB-DES-033 remains. The forward schema-upgrade hold is therefore unchanged; do not infer authorization for historical-v9 v29 or run a further schema upgrade on the operational database from this comparison alone.
+
+No database was opened by the assistant. The owner performed the read-only backup query and hash calculation. No schema, ledger row, operational data, code, migration, or test was changed or executed by the assistant.
