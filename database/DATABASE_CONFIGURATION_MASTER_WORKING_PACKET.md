@@ -8890,3 +8890,10 @@ DB-DES-052 طبقه‌بندی موقت دیتابیس محلی گزارش‌ش�
 بازبینی source مدل‌های ORM در DB-DES-054 انجام شد. CHECK/UNIQUE/partial UNIQUE/FKهای قابل مشاهده از نامزدهای نیازمند بررسی بین‌جدولی یا policy تجاری تفکیک شدند. نامزدها شامل cross-entity ownership، cardinality نسخه جاری report و provenance، چرخه supersedes، approval activity/scope، تطبیق period با fiscal calendar، OHLC/FX semantics و reconciliation شمارنده‌های ingestion هستند.
 
 این‌ها هنوز query اجرایی یا invariant مصوب نیستند؛ semantics، exceptionهای تاریخی و expected result باید از migration DDL و service/writer code یا تصمیم مالک استخراج شوند. G2 باز می‌ماند؛ هیچ SQL، query registry اجرایی، دیتابیس، schema یا کدی تغییر نکرد. جزئیات: DB-DES-054 و Addendum 10 در DB-DES-041.
+
+
+### §9.334 — تطبیق candidateهای G2 با service/write-path policy (2026-12-21)
+
+DB-DES-055 مدل‌های candidate را با service/writer code تطبیق داد. قواعد قطعی write-path شامل تطبیق شرکت و دوره در CODAL، company readiness، version append-only/current transition، approval فعال با scope دقیق، YTD/fiscal alignment برای BANK periodic، هویت correction در share observations، admission تاریخ/کلید/مقادیر Market و نرخ مثبت/تاریخ معتبر FX است.
+
+این قواعد، policy مسیرهای write را نشان می‌دهند و نباید بدون cutoff و legacy exception به همه داده‌های تاریخی تعمیم داده شوند. partial unique current-version فقط حداکثر یک را تضمین می‌کند؛ Market OHLC algebraic relation در ingest enforce نشده؛ audit counter semantics per-source است. G2 همچنان باز و فاقد query registry اجرایی است. جزئیات: DB-DES-055.
