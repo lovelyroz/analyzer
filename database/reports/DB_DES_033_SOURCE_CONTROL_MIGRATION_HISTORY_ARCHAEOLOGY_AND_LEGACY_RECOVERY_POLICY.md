@@ -110,3 +110,20 @@ DB-DES-031 ماتریس fixtureها را همچنان به‌عنوان قرار
 ## 8. تأیید GitHub
 
 - Commit ایجاد سند: `dd2db2c75fddde70b1bb60afdc68b462ec0a368e`.
+
+
+## 9. Addendum — بازیابی منبع تاریخی واقعی برای prefix نسخه‌های ۱ تا ۸ (2026-12-21)
+
+یافتهٔ جدید، نتیجهٔ محدودیت §2.3 و شرط §3 را به‌روزرسانی می‌کند:
+
+- commit منبع تاریخی: `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`.
+- فایل واقعی `src/migrations/runner.py` در همان commit، تابع `_migration_list()` و زوج‌های دقیق version/name برای v1 تا v8 را تعریف می‌کند.
+- blob فایل Runner در آن commit: `ac30993810182898b0333ab9eb744bc43b520149`.
+- نام‌های ثبت‌شده در این Runner دقیقاً عبارت‌اند از: `baseline_schema`, `mapping_and_derived_schema`, `normalized_fact_multi_source_provenance`, `one_current_report_version`, `market_daily_jalali_components`, `fx_rates_jalali_components`, `forecast_version_repository`, `remove_forecast_output_persistence`.
+- Git compare بین commit تاریخی و commit معرفی‌کنندهٔ recovery یعنی `3c76860cd8d27a87c4441ddcec70b23c4629793b)، همان commit تاریخی را به‌عنوان merge-base نشان می‌دهد؛ recovery commit با 996 commit جلوتر در همان زنجیره قرار دارد. پس artifact تاریخی، جدّ واقعی مسیر recovery است، نه یک فایل موازی یا حدسی.
+- در commit recovery، parent برابر `baaf0f14fb23c12c180e2712d48b6de56fed9a3e` است و tree آن، فایل `src/migrations/historical_v1_v8_schema.py` و گزارش `DB_AUD_019_HISTORICAL_V1_V8_SCHEMA_BASELINE.md` را نیز در بر دارد. ماژول frozen schema، همان commit تاریخی را در `HISTORICAL_COMMIT` pin کرده است.
+- ledger عملیاتی و backup که مالک ارائه کرده، هر هشت زوج v1–v8 را دقیقاً با همین Runner تاریخی منطبق می‌کند؛ v9 marker و v10+ continuation نیز جداگانه با recovery lineage منطبق‌اند.
+
+**Disposition:** شکاف شواهد منبع برای نام‌های legacy-v9 v1–v8 بسته شد؛ prefix اکنون SOURCE-VERIFIED است. این نتیجه به‌تنهایی schema inventory، data invariants، snapshot qualification، runtime capabilities یا مجوز اجرای migration را تأیید نمی‌کند. بنابراین فقط evidence gate مربوط به اصالت prefix بسته می‌شود؛ مجوز upgrade یا recovery صادر نمی‌شود.
+
+DB-DES-040 و DB-DES-052 باید بر همین مبنا خوانده شوند. بندهای قدیمی این سند که بازیابی artifact v1–v8 را هنوز شرط آینده می‌دانند، با این Addendum superseded هستند.
