@@ -2604,3 +2604,8 @@ Run 50684677511 روی commit 447e4683bf69fc4a76edf1bdabc0034948feeb6f نشان 
 ### DB-WL-190 Addendum 3 — همهٔ تست‌های inventory در CI پاس شدند و فرمان متمرکز به CI افزوده شد (2026-12-21)
 
 Run 50684874367 روی commit 34f6449fc45aa4d1cff937f8948cd2ea1e68203f نشان داد هر **10 تست** از ماژول test_phaseb_synthetic_schema_inventory PASSED شدند؛ این شامل capability، catalog، object metadata، composite FK، generated column، integrity/FK diagnostics، read-only، deterministic serialization، CLI و مرز مسیر fixture است. کل suite همان run به‌علت 43 failed و 45 errors در تست‌های دیگر repository شکست خورد (2743 passed، 41.83s). موارد قابل مشاهده شامل assertionهای migration head قدیمی clean 26/historical-v9 27 و fixtureهای Company/readiness است؛ بدون baseline از parent نمی‌توان آن‌ها را قطعی pre-existing نامید. برای داشتن شاهد مستقل و دقیق، CI workflow اکنون قبل از full suite یک step متمرکز با دستور pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py اجرا می‌کند. نتیجهٔ این step در run جدید pending است. هیچ‌یک از تست‌های این ماژول به DB عملیاتی یا backup دسترسی ندارد.
+
+
+### DB-WL-190 Addendum 4 — اجرای متمرکز CI و پوشش ATTACH (2026-12-21)
+
+GitHub Actions run 50685130312 روی commit 093d49e3024128a1220190e4fe6d364d073be1a9، step مستقل «Run Task 039 synthetic inventory tests» را با conclusion=success تکمیل کرد. این step دقیقاً دستور متمرکز pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py را اجرا کرد. تست منفی جداگانه برای ATTACH database نیز افزوده شد تا هر اتصال دارای attached DB پیش از query_only و inventory با BLOCKED متوقف شود؛ اجرای CI این تست جدید در run 50685170185 pending است. Full-suite همان workflow هنوز در حال اجراست و نتیجه نهایی آن جداگانه ثبت می‌شود.
