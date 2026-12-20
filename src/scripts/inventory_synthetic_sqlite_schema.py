@@ -5,6 +5,7 @@ removed by this command; this is not a project database audit utility.
 """
 from __future__ import annotations
 
+import argparse
 import json
 from pathlib import Path
 import sqlite3
@@ -16,7 +17,8 @@ from src.preflight.sqlite_schema_inventory import (
 )
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
+    argparse.ArgumentParser(description=__doc__).parse_args(argv)
     with tempfile.TemporaryDirectory(prefix="analyzer-synthetic-sqlite-") as directory:
         fixture = Path(directory) / "synthetic_fixture.db"
         writer = sqlite3.connect(fixture)
