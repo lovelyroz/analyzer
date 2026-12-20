@@ -2562,3 +2562,13 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - تصمیم: روی operational DB یا backup فعلی اجرا نشود؛ hash/path/ledger constants برای force-pass تغییر نکنند.
 - DB-DES-057 ثبت شد؛ Phase B برای ابزار مستقل versioned نیازمند Task/authorization جداگانه است و NOT READY باقی ماند.
 - هیچ دیتابیس، backup، script یا test اجرا نشد؛ هیچ کد یا schema تغییر نکرد.
+
+
+## DB-WL-189 — پیشنهاد اجرای محدود synthetic-only برای Schema Inventory (2026-12-21)
+
+- پس از بررسی DB-DES-034/036/037/047، مشخص شد implementation حتی برای prototype نیازمند Task اجرایی ثبت‌شده و authorization مستقل است؛ Phase B و Recovery از آن نتیجه نمی‌شوند.
+- DB-DES-058 به‌عنوان proposal برای prototype schema/catalog inventory فقط روی synthetic/in-memory/disposable fixtures تهیه شد.
+- scope پیشنهادی شامل capability probes، catalog/raw DDL، table/index/FK introspection، integrity/FK checks مستقل، fixture-only hash stability و deterministic fail-closed report است.
+- تمام project DB/backup/snapshot/WAL/SHM، filesystem discovery، data invariant query، virtual-table content reads، Phase B production acceptance و Recovery خارج از scope هستند.
+- Task رسمی یا شناسه رسمی ثبت نشد؛ Task Checklist/Master Packet formal task status تغییر نکرد؛ implementation authorization داده نشد.
+- هیچ کد، تست، fixture، دیتابیس، backup، snapshot یا migration ساخته/باز/اجرا/تغییر نشد.
