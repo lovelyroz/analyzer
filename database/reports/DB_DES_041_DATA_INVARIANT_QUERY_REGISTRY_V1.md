@@ -122,3 +122,10 @@ G2 فقط زمانی قابل بستن است که:
 | Version | Date | Change | Approval |
 |---|---|---|---|
 | 1.0.0-draft | 2026-12-10 | Evidence review; no executable query entries | Not approved |
+
+
+## 10. Addendum — candidate inventory از ORM فعلی (2026-12-21)
+
+DB-DES-054 با بازبینی source مدل‌های فعلی master تهیه شد. این inventory، کنترل‌های native قابل مشاهده (CHECK/UNIQUE/partial UNIQUE/FK) را از نامزدهای بین‌جدولی/تجاری جدا می‌کند. مواردی مانند cross-entity ownership، حداقل cardinality برای current report version و provenance، چرخه supersedes، approval activity/scope، period/fiscal alignment، OHLC/FX semantics و reconciliation شمارنده‌های ingestion صرفاً candidate هستند و تا تعیین semantics/exceptionها query اجرایی نمی‌گیرند.
+
+هیچ query_id، SQL، parameter/result schema، expected result یا comparator ثبت/تصویب نشده است. G2 همچنان OPEN/BLOCKED است. ORM source به‌تنهایی اثبات schema واقعی فایل SQLite نیست؛ migration DDL، triggerها و service/writer code باید در مرحله بعد تطبیق داده شوند. جزئیات در DB-DES-054 آمده است.
