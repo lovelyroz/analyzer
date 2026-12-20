@@ -2599,3 +2599,8 @@ GitHub Actions run 50684296829 روی commit c85dffbda575a1494c3cbc4151c0b9cfbfb
 ### DB-WL-190 Addendum 2 — نتیجه دومین CI و اصلاح فراخوانی CLI در تست (2026-12-21)
 
 Run 50684677511 روی commit 447e4683bf69fc4a76edf1bdabc0034948feeb6f نشان داد چهار تست اصلی inventory، generated-column، composite-FK/index، read-only، fail-closed، serialization و تست مرز فایل خارج از temp namespace PASSED شدند. تنها تست CLI fail شد، چون main() درون pytest آرگومان‌های خود pytest را از sys.argv دریافت کرد و argparse آن‌ها را به‌درستی رد کرد. خود CLI در اجرای مستقیم باید آرگومان‌ها را رد کند؛ اصلاح فقط در تست انجام شد تا main([]) را برای فراخوانی درون‌پردازه‌ای صدا بزند. تست مستقل ردکردن آرگومان path همچنان برقرار است. CI نهایی روی commit اصلاح‌شده pending است.
+
+
+### DB-WL-190 Addendum 3 — همهٔ تست‌های inventory در CI پاس شدند و فرمان متمرکز به CI افزوده شد (2026-12-21)
+
+Run 50684874367 روی commit 34f6449fc45aa4d1cff937f8948cd2ea1e68203f نشان داد هر **10 تست** از ماژول test_phaseb_synthetic_schema_inventory PASSED شدند؛ این شامل capability، catalog، object metadata، composite FK، generated column، integrity/FK diagnostics، read-only، deterministic serialization، CLI و مرز مسیر fixture است. کل suite همان run به‌علت 43 failed و 45 errors در تست‌های دیگر repository شکست خورد (2743 passed، 41.83s). موارد قابل مشاهده شامل assertionهای migration head قدیمی clean 26/historical-v9 27 و fixtureهای Company/readiness است؛ بدون baseline از parent نمی‌توان آن‌ها را قطعی pre-existing نامید. برای داشتن شاهد مستقل و دقیق، CI workflow اکنون قبل از full suite یک step متمرکز با دستور pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py اجرا می‌کند. نتیجهٔ این step در run جدید pending است. هیچ‌یک از تست‌های این ماژول به DB عملیاتی یا backup دسترسی ندارد.
