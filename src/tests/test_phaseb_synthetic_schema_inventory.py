@@ -160,7 +160,7 @@ def test_serialization_is_deterministic_and_rejects_production_status() -> None:
 def test_cli_creates_and_inventories_only_its_own_synthetic_fixture(capsys) -> None:
     from src.scripts.inventory_synthetic_sqlite_schema import main
 
-    assert main() == 0
+    assert main([]) == 0
     output = capsys.readouterr().out.splitlines()
     report = json.loads(output[0])
     assert report["scope"] == "SYNTHETIC_FIXTURE_ONLY"
