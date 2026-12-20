@@ -2572,3 +2572,15 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - تمام project DB/backup/snapshot/WAL/SHM، filesystem discovery، data invariant query، virtual-table content reads، Phase B production acceptance و Recovery خارج از scope هستند.
 - Task رسمی یا شناسه رسمی ثبت نشد؛ Task Checklist/Master Packet formal task status تغییر نکرد؛ implementation authorization داده نشد.
 - هیچ کد، تست، fixture، دیتابیس، backup، snapshot یا migration ساخته/باز/اجرا/تغییر نشد.
+
+
+## DB-WL-190 — ثبت Task 039 و آغاز prototype موجودی Schema مصنوعی (2026-12-21)
+
+- با تفویض تصمیمات فنی از سوی مالک، پیشنهاد DB-DES-058 به Task رسمی 039 / DB-IMPL-004 تبدیل شد؛ وضعیت PARTIAL و 8 معیار پذیرش در Master Packet §9.338 و Task Checklist ثبت شد.
+- قرارداد اجرایی DB-DES-059 تثبیت شد: API فقط روی اتصال SQLite از پیش بازشده، CLI بدون ورودی و متکی به fixture موقت خودساخته، PRAGMA query_only اجباری، queryهای ثابت/allowlist، catalog و table/index/FK metadata، integrity/FK diagnostics مستقل، گزارش deterministic و statusهای محدود.
+- پیاده‌سازی اولیه در src/preflight/sqlite_schema_inventory.py و CLI در src/scripts/inventory_synthetic_sqlite_schema.py ثبت شد.
+- تست‌های synthetic در src/tests/test_phaseb_synthetic_schema_inventory.py اضافه شدند: runtime/catalog، read-only، composite FK، partial/expression index، generated column، FK violation، fail-closed capability، deterministic serialization و ردکردن path ورودی CLI.
+- چند اصلاح source/test پس از بازبینی ایستا ثبت شد: حذف sqlite_ internal tables از فهرست ساختاری، معتبرسازی composite-FK fixture، هماهنگ‌سازی trigger fixture، ردکردن هر آرگومان CLI و سازگاری با حذف احتمالی sqlite3.version.
+- GitHub Actions برای pushهای پی‌درپی آغاز شده است؛ در زمان این ثبت نتیجه نهایی تست‌ها هنوز در دسترس نیست. هیچ نتیجه PASS ادعا نمی‌شود.
+- تمام کد و تست‌ها محدود به synthetic/in-memory/temp fixtures هستند. هیچ operational DB، backup، snapshot، WAL/SHM، migration، data invariant query یا Recovery باز/اجرا/تغییر نشد.
+- Task 039 همچنان PARTIAL تا دریافت نتیجه CI نهایی، بازبینی آن و تکمیل traceability هر AC. Phase B NOT READY؛ G1–G10 مستقل باقی می‌مانند؛ hold ارتقای historical-v9 v28 بدون تغییر.
