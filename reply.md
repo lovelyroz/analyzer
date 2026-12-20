@@ -158,21 +158,34 @@ Checkpoint: 2026-12-19
 | Stage 7 result and identity must be passed to Stage 9; insufficient evidence must remain visible | `calculate_decision_as_of_jalali` | Stage 7→9 handoff, unsupported P/E, future-price and insufficient-market tests | Service validates Forecast, Fundamental, and Market company identity and sends its calculated Valuation result to Decision. Tests document that they do not prove full production E2E. | No change needed. |
 | No analytical result persistence | Reviewed service and engine boundaries | In-memory service-interface tests | No analytical-result persistence was found in the reviewed paths. The tests are not evidence of full application E2E. | No change needed. |
 
-## 3. Code changes
+## 3. Code changes — owner-applied implementation
 
-No change was applied because the filesystem rejected code writes.
+The agent identified the defect and supplied the code/test changes. The owner applied those changes to the working repository. The earlier statement that the filesystem rejected code writes was an inaccurate execution note and is superseded by this owner-confirmed record.
 
-**Defect identified:** `calculate_valuation` converts `current_price` through `_finite_or_none` for calculations, but passes the original argument into `ValuationResult.current_price`. As a result, NaN, infinity, or an integer too large to convert to float can remain in the returned result even though the calculations correctly fail closed. The existing helper assertion `_assert_all_p5_outputs_finite_or_none` does not inspect `result.current_price`, which is why the regression was not caught.
+**Defect:** `calculate_valuation` normalized `current_price` through `_finite_or_none` for calculations but passed the original raw argument into `ValuationResult.current_price`. Consequently, NaN, positive/negative infinity, or an integer outside the float-conversion range could leak into the returned result even though downstream calculations failed closed.
 
-**Proposed fix:** return `_finite_or_none(current_price)` in the `current_price` result field. This enforces the existing finite-output boundary and does not change formulas, thresholds, valid financial calculations, or financial policy.
+**Applied fix:** the result constructor now sets `current_price=_finite_or_none(current_price)` (current `src/valuation/engine.py`, line 310 in the reviewed repository snapshot). This applies the existing finite-value boundary to the exposed result field. It does not change formulas, thresholds, valid financial values, parameter selection, or financial policy.
 
-## 4. Regression tests
+**Ownership:** the agent prepared the implementation; the owner applied it. The agent did not run tests.
 
-The proposed regression extends the existing test `test_p5_nonfinite_price_yields_null_outputs` to assert that `result.current_price is None` for NaN, positive/negative infinity, and `None`.
+## 4. Regression tests and owner verification
 
-It also extends `test_p5_numeric_values_outside_float_range_are_guarded` to assert that `bad_price.current_price is None` for the out-of-float-range input.
+The agent extended the existing regression coverage:
 
-Expected behavior: before the fix, the calculations fail closed but the invalid raw price leaks into the result field; after the fix, the result field is `None`. No tests were run.
+- `test_p5_nonfinite_price_yields_null_outputs`: verifies `result.current_price is None` for None, NaN, and positive/negative infinity.
+- `test_p5_numeric_values_outside_float_range_are_guarded`: verifies `bad_price.current_price is None` for an out-of-float-range numeric input.
+
+The owner then ran these commands locally and supplied the results:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+# 148 passed in 2.25s
+
+python -m pytest src/tests/test_stage789_service_interface.py -q
+# 5 passed in 1.99s
+```
+
+These results are owner-run evidence for the two named suites only. They are not a full-repository test result and do not resolve Task 038's upstream dependencies. No tests were run by the agent.
 ### changed files:
 src\tests\test_stage7_valuation.py
 src\valuation\engine.py
