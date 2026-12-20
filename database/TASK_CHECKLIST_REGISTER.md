@@ -1104,15 +1104,15 @@ No Feed Profile administration UI was added. These source and test changes have 
 
 ### Task 039 — DB-IMPL-004 — Synthetic SQLite Schema Inventory Prototype
 **Formal status:** PARTIAL · **Wave:** Phase B tooling foundation (synthetic-only)
-- [ ] Freeze DB-DES-059 implementation contract and explicit exclusions.
-- [ ] Implement capability profile from the active SQLite connection.
-- [ ] Implement read-only catalog inventory API with fixed SQL and safe identifier quoting.
-- [ ] Capture table/index/FK metadata using supported introspection interfaces.
-- [ ] Separate integrity_check and foreign_key_check diagnostics.
-- [ ] Implement bounded no-input CLI using only a self-created disposable fixture.
-- [ ] Add deterministic report serialization and fail-closed unsupported-capability behavior.
-- [ ] Add synthetic-only safety/regression tests; prove no project DB/backup/WAL/SHM path access.
+- [x] Freeze DB-DES-059 implementation contract and explicit exclusions.
+- [x] Implement capability profile from the active SQLite connection.
+- [x] Implement read-only catalog inventory API with fixed SQL and safe identifier quoting.
+- [x] Capture table/index/FK metadata using supported introspection interfaces.
+- [x] Separate integrity_check and foreign_key_check diagnostics.
+- [x] Implement bounded no-input CLI using only a self-created disposable fixture.
+- [x] Add deterministic report serialization and fail-closed unsupported-capability behavior.
+- [x] Add synthetic-only safety/regression tests; enforce in-memory/private-temp connection scope and reject user-supplied DB paths.
 - [ ] Run exact focused owner/agent test command, record tested commit and result.
-- [ ] Review complete diff and reconcile all eight ACs.
+- [ ] Review complete diff and reconcile all eight ACs. Full-suite CI currently also exercises the new tests; the focused result is still pending.
 
 **Explicit boundary:** no project database, backup, snapshot, WAL/SHM, filesystem discovery, data invariant execution, virtual-table content read, migration, restore, Recovery or production Phase B acceptance. G1–G10 and historical-v9 v28 forward-upgrade hold remain unchanged.
