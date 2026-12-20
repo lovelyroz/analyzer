@@ -2622,3 +2622,14 @@ GitHub Actions run 50685130312 روی commit 093d49e3024128a1220190e4fe6d364d073
 - Full repository CI on the same commit: **43 failed, 2747 passed, 13 warnings, 45 errors in 40.02s**. The observed failures are outside the Task 039 files (including migration-head expectation drift and Company/readiness fixtures). No parent baseline was run; therefore they are recorded as observed unrelated failures, not asserted pre-existing.
 - All 8 Task 039 acceptance criteria are met for the synthetic-only prototype. Master Packet §9.338–§9.339 and Task Checklist mark Task 039 DONE.
 - No operational DB/backup/snapshot/WAL/SHM access, no project database operations, no migrations or Recovery. Phase B remains NOT READY, G1–G10 remain independently open/blocked, historical-v9 v28 forward-upgrade hold unchanged.
+
+
+## DB-WL-191 — آغاز Task 040: تطبیق test fixtures با migration head و pre-registration فعلی (2026-12-21)
+
+- از روی CI run 50685265790، شکست‌های full suite به سه خوشهٔ روشن تقسیم شدند: endpoint assertions قدیمی clean-v26/historical-v9-v27، فراخوانی‌های ناقص register_company، و CODAL fixtures موفق که Company را بدون pre-registration کامل ایجاد می‌کردند.
+- Task 040 / DB-TEST-001 در Master Packet §9.340 و Task Checklist ثبت شد؛ دامنه فقط تست/fixture و CI است و production behavior نباید تضعیف شود.
+- Migration expectations در فایل‌های test_canonical_writer، company_fiscal_calendar_ui، feed_profile_migration، historical_v9_recovery_lineage، rehearse_sqlite_migration_candidate، share_history_ui، stage1_rules، task001_compiled_metadata_parity، task017_model_constraints و template_catalog_repository با تفکیک clean-v27 و historical-v9-v28 تطبیق داده شدند. Intermediate migration tests حفظ شدند.
+- test_company_fiscal_calendar.py اکنون برای register_company فیلدهای الزامی share baseline، legal effective date، software-use start و recorded_by را می‌دهد و schema fixture شامل canonical share/lifecycle tables است.
+- test_codal_extraction.py از helper صریح _register_test_company استفاده می‌کند تا fixtureهای ingestion موفق، identity binding، fiscal calendar، lifecycle و initial share observation داشته باشند. تست‌های منفی readiness حذف یا تضعیف نشده‌اند.
+- CI workflow یک step متمرکز برای 12 ماژول متأثر از Task 040 اضافه کرد. نتیجه اجرای این step و full suite هنوز pending است.
+- هیچ production service/model/migration code تغییر نکرد؛ هیچ DB عملیاتی/backup/snapshot/WAL/SHM باز یا migrate نشد.
