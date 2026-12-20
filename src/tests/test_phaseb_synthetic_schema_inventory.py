@@ -189,3 +189,15 @@ def test_file_connection_outside_private_fixture_namespace_is_blocked(tmp_path) 
         assert connection.execute("PRAGMA query_only").fetchone()[0] == 0
     finally:
         connection.close()
+
+
+def test_attached_database_connection_is_blocked_before_query_only() -> None:
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.execute("ATTACH DATABASE ':memory:' AS attached_fixture")
+        report = inventory.inventory_connection(connection)
+        assert report["status"] == "BLOCKED"
+        assert report["diagnostics"] == ["FIXTURE_CONNECTION_OUTSIDE_ALLOWED_SCOPE"]
+        assert connection.execute("PRAGMA query_only").fetchone()[0] == 0
+    finally:
+        connection.close()
