@@ -26,7 +26,7 @@ def _fixture() -> sqlite3.Connection:
             amount INTEGER,
             amount_twice INTEGER GENERATED ALWAYS AS (amount * 2) VIRTUAL,
             FOREIGN KEY(parent_a, parent_b)
-                REFERENCES parent(parent_id, parent_id)
+                REFERENCES parent(parent_a, parent_b)
         );
         CREATE INDEX ix_child_partial_expr
             ON child(parent_a, amount + 1) WHERE amount IS NOT NULL;
@@ -66,7 +66,7 @@ def test_inventory_enables_and_verifies_query_only() -> None:
         report = inventory.inventory_connection(connection)
         assert report["capabilities"]["query_only_enforced"] is True
         with pytest.raises(sqlite3.OperationalError):
-            connection.execute("INSERT INTO parent(parent_id, code) VALUES (1, 'x')")
+            connection.execute("INSERT INTO parent(parent_a, parent_b, code) VALUES (1, 1, 'x')")
     finally:
         connection.close()
 
