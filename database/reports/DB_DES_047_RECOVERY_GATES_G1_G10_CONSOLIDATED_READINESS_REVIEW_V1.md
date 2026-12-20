@@ -167,3 +167,8 @@ DB-DES-057 reviewed `src/scripts/audit_historical_v9_recovery_candidate.py`. It 
 DB-DES-058 proposes a separately registered, synthetic-fixture-only implementation task for a prototype SQLite schema/catalog inventory engine. It explicitly excludes all project DBs/backups/snapshots/WAL/SHM, filesystem discovery outside test-owned fixtures, data-invariant execution, virtual-table content reads, production Phase B acceptance, and Recovery. It proposes capability probes, catalog/table/index/FK metadata, separate integrity/FK checks, fixture-only stability tests, deterministic prototype reports and fail-closed behavior.
 
 This is proposal only: no formal Task identity was assigned, Task Checklist/Master Packet status was not changed, no implementation authorization was granted, and no code/tests/fixtures were created. G1–G10 blockers remain independent; Phase B remains NOT READY.
+
+
+## Addendum — Task 039 registration and synthetic-only implementation start (2026-12-21)
+
+Following owner delegation of technical decisions, Task 039 / DB-IMPL-004 was registered as PARTIAL in Master Packet §9.338 and Task Checklist. DB-DES-059 defines the bounded contract. The initial Python API, no-input disposable-fixture CLI and synthetic regression module are present. The API now enforces connection identity before inventory: only in-memory or private temp-namespace fixtures are accepted; attached databases and arbitrary file paths are BLOCKED before query_only is changed. CI is still pending at this addendum. This work does not close any G1–G10 gate or make Phase B ready; operational DB/backup/snapshot/WAL/SHM access and Recovery remain excluded.
