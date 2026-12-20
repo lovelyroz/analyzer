@@ -20,22 +20,22 @@ def test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate(tmp_path)
     candidate = tmp_path / "candidate-clean.db"
     engine = create_engine(f"sqlite:///{source.as_posix()}")
     try:
-        assert MigrationRunner(engine).upgrade() == 26
+        assert MigrationRunner(engine).upgrade() == 27
     finally:
         engine.dispose()
 
     source_before = source.read_bytes()
     result = rehearse_candidate(source, candidate, lineage="clean")
 
-    assert result["final_version"] == 26
-    assert result["candidate_ledger"][-1] == (26, "application_user_authentication")
+    assert result["final_version"] == 28
+    assert result["candidate_ledger"][-1] == (27, "historical_share_effective_dates_before_onboarding")
     assert candidate.is_file()
     assert source.read_bytes() == source_before
 
 
-def test_historical_v9_v13_source_rehearses_forward_to_v27_on_candidate(tmp_path, monkeypatch):
+def test_historical_v9_v13_source_rehearses_forward_to_v28_on_candidate(tmp_path, monkeypatch):
     source = tmp_path / "source-historical-v9-v13.db"
-    candidate = tmp_path / "candidate-historical-v9-v27.db"
+    candidate = tmp_path / "candidate-historical-v9-v28.db"
     clean_migrations = tuple(migration_runner._migration_list())
     legacy_migrations = tuple(migration_runner._legacy_v9_recovery_migration_list())
 
@@ -78,7 +78,7 @@ def test_historical_v9_v13_source_rehearses_forward_to_v27_on_candidate(tmp_path
     source_before = source.read_bytes()
     result = rehearse_candidate(source, candidate, lineage="historical-v9")
 
-    assert result["final_version"] == 27
+    assert result["final_version"] == 28
     assert result["source_ledger"][-1] == (
         13, "valid_jalali_and_derived_input_guards_after_legacy_v9"
     )
@@ -110,7 +110,7 @@ def test_candidate_rehearsal_refuses_wrong_lineage_without_creating_candidate(tm
     candidate = tmp_path / "candidate.db"
     engine = create_engine(f"sqlite:///{source.as_posix()}")
     try:
-        assert MigrationRunner(engine).upgrade() == 26
+        assert MigrationRunner(engine).upgrade() == 27
     finally:
         engine.dispose()
 
@@ -125,7 +125,7 @@ def test_candidate_rehearsal_refuses_existing_destination(tmp_path):
     candidate = tmp_path / "candidate.db"
     engine = create_engine(f"sqlite:///{source.as_posix()}")
     try:
-        assert MigrationRunner(engine).upgrade() == 26
+        assert MigrationRunner(engine).upgrade() == 27
     finally:
         engine.dispose()
     candidate.write_bytes(b"preserve-me")
