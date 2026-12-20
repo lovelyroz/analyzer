@@ -2633,3 +2633,8 @@ GitHub Actions run 50685130312 روی commit 093d49e3024128a1220190e4fe6d364d073
 - test_codal_extraction.py از helper صریح _register_test_company استفاده می‌کند تا fixtureهای ingestion موفق، identity binding، fiscal calendar، lifecycle و initial share observation داشته باشند. تست‌های منفی readiness حذف یا تضعیف نشده‌اند.
 - CI workflow یک step متمرکز برای 12 ماژول متأثر از Task 040 اضافه کرد. نتیجه اجرای این step و full suite هنوز pending است.
 - هیچ production service/model/migration code تغییر نکرد؛ هیچ DB عملیاتی/backup/snapshot/WAL/SHM باز یا migrate نشد.
+
+
+### DB-WL-191 Addendum 1 — نتیجه نخستین اجرای Task 040 و اصلاح fixture UI (2026-12-21)
+
+Run 50686340725 برای 12 ماژول متمرکز، **153 passed / 1 failed in 21.40s** گزارش کرد. تنها شکست در test_company_fiscal_calendar_ui بود؛ آن fixture نیز یک register_company call بدون چهار فیلد الزامی داشت. این fixture اکنون initial share count، effective date، software-use start و recorded_by صریح دریافت می‌کند. هیچ production code تغییر نکرد. اجرای مجدد Task 040 focused step روی commit بعدی pending است.
