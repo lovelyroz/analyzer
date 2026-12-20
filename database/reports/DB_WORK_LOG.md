@@ -2589,3 +2589,8 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 ### DB-WL-190 Addendum — تقویت مرز اتصال fixture (2026-12-21)
 
 بازبینی ایمنی نشان داد API صرفاً با دریافت connection نمی‌تواند synthetic بودن فایل متصل را فرض کند. بنابراین پیش از تغییر query_only یا خواندن catalog، PRAGMA database_list به allowlist ثابت اضافه شد: فقط main in-memory یا فایل واقع در یک پوشه مستقیم با پیشوند analyzer-synthetic-sqlite- زیر temp root پذیرفته می‌شود. اتصال دارای attachment یا فایل خارج از این namespace با FIXTURE_CONNECTION_OUTSIDE_ALLOWED_SCOPE متوقف می‌شود. تست منفی اضافه شد که ثابت می‌کند اتصال خارج از namespace نه inventory می‌شود و نه query_only آن تغییر می‌کند. قرارداد DB-DES-059 نیز با این شرط به‌روزرسانی شد.
+
+
+### DB-WL-190 Addendum — نتیجه نخستین CI و اصلاح fixture (2026-12-21)
+
+GitHub Actions run 50684296829 روی commit c85dffbda575a1494c3cbc4151c0b9cfbfb7344 کل suite را با 43 failed، 2733 passed و 45 errors گزارش کرد. چهار تست تازهٔ inventory نیز fail شدند؛ علت در fixture ترکیبی FK بود: پس از تبدیل parent به composite primary key، عبارت REFERENCES هنوز به نام ستون‌های قبلی اشاره می‌کرد و SQLite در foreign_key_check آن را mismatch می‌دانست. تعریف FK به parent_a,parent_b و کنترل read-only به نام‌های صحیح اصلاح شد. سایر شکست‌های همان CI شامل assertهای قدیمی migration head (clean 26 در برابر 27 و historical-v9 27 در برابر 28) و fixtureهای Company/readiness بود؛ این‌ها خارج از دامنه تغییرات Task 039 هستند، اما بدون baseline parent نمی‌توان آن‌ها را قطعی pre-existing نامید. نتیجه اجرای commit اصلاح‌شده هنوز pending است؛ هیچ PASS برای تست‌های جدید اعلام نمی‌شود.
