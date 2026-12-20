@@ -2614,3 +2614,11 @@ GitHub Actions run 50685130312 روی commit 093d49e3024128a1220190e4fe6d364d073
 ### DB-WL-190 Addendum 5 — گسترش ماتریس capability output-shape (2026-12-21)
 
 سه regression مصنوعی دیگر افزوده شد: حذف فیلد الزامی از table_list باید BLOCKED شود؛ افزودن ستون ناشناخته به خروجی table_list باید با قرارداد forward-compatible پذیرفته شود؛ حذف فیلد الزامی از table_xinfo باید BLOCKED شود. این موارد مرزهای تغییر نسخه SQLite را بدون حدس‌زدن خروجی PRAGMA پوشش می‌دهند. CI برای commit این تست‌ها هنوز pending است؛ تست‌های قبلی در focused CI موفق شده‌اند.
+
+### DB-WL-190 Final acceptance — Task 039 closed (2026-12-21)
+
+- Dedicated CI step in run 50685265790, tested commit 2f12786b8debfa022d732399467db84c4bf9d5f9: pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py — **14 passed, 13 warnings in 0.11s**.
+- All 14 tests also passed within the subsequent full-suite step.
+- Full repository CI on the same commit: **43 failed, 2747 passed, 13 warnings, 45 errors in 40.02s**. The observed failures are outside the Task 039 files (including migration-head expectation drift and Company/readiness fixtures). No parent baseline was run; therefore they are recorded as observed unrelated failures, not asserted pre-existing.
+- All 8 Task 039 acceptance criteria are met for the synthetic-only prototype. Master Packet §9.338–§9.339 and Task Checklist mark Task 039 DONE.
+- No operational DB/backup/snapshot/WAL/SHM access, no project database operations, no migrations or Recovery. Phase B remains NOT READY, G1–G10 remain independently open/blocked, historical-v9 v28 forward-upgrade hold unchanged.
