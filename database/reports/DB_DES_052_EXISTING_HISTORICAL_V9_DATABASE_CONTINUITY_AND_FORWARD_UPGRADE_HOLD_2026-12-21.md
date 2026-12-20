@@ -125,3 +125,12 @@ The rows are contiguous from 1 through 28. Their names match the current Runner'
 It does not independently establish that the v1–v8 names are historically authentic for the original database lineage. The source-control archaeology limitation in DB-DES-033 therefore remains. The output's capture origin is not yet attested as a stable backup/copy, so it must not be treated as a chain-of-custody artifact or used alone to lift the forward-upgrade hold.
 
 No ledger rows were changed. No source code, schema, migration, or operational database was changed. No tests were run.
+
+
+## 11. Addendum — clarification of capture source and precautionary backup (2026-12-21)
+
+The owner clarified that a separate copy of `tehran_stock.db` was created elsewhere before executing the read-only query. The command supplied earlier used the relative database path `tehran_stock.db` from PowerShell's project directory `D:\\winprojects\\analyzer`; therefore the returned ledger output came from the project-working-directory operational database, not from the separate backup copy.
+
+This establishes the source of the owner-supplied ledger output. The existence of a separate precautionary backup is also owner-reported, but its exact path, hash, SQLite version, and capture metadata have not been supplied. DB-DES-053 has been updated accordingly. The output remains a valid record of the ledger currently stored in the operational database; it is not independent evidence of the original historical source code for v1–v8.
+
+No additional database access or query was performed by the assistant. No schema, ledger row, or operational data was changed. The historical authenticity limitation and forward schema-upgrade hold remain unchanged.
