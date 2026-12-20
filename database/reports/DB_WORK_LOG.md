@@ -2483,3 +2483,11 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - provenance capture، منشأ فایل (operational یا backup/copy)، SHA-256 و نسخه SQLite مشخص نشده است؛ گیت تاریخی DB-DES-033 همچنان باز است.
 - طبقه‌بندی continuity بدون تغییر حفظ شد؛ forward schema-upgrade hold صرفاً با این خروجی برداشته نشد. هیچ ledger، دیتابیس یا کدی تغییر نکرد و هیچ تستی اجرا نشد.
 - سند: `database/reports/DB_DES_053_OWNER_SUPPLIED_HISTORICAL_V9_LEDGER_CAPTURE_2026-12-21.md`.
+
+
+### تکمیل DB-WL-182 — روشن‌شدن منشأ capture
+
+- مالک تأیید کرد پیش از اجرای دستور از `tehran_stock.db` یک کپی پشتیبان در مسیر دیگری تهیه کرده است.
+- دستور با مسیر نسبی `tehran_stock.db` از PowerShell در ریشه پروژه اجرا شده؛ بنابراین خروجی ledger از دیتابیس عملیاتی `D:\\winprojects\\analyzer\\tehran_stock.db` است، نه از backup.
+- وجود backup گزارش شده، اما مسیر دقیق و SHA-256 آن هنوز ارائه نشده است.
+- DB-DES-053 و DB-DES-052 و Master Packet با این توضیح تکمیل شدند. این clarification اصالت تاریخی v1–v8 را اثبات نمی‌کند و hold ارتقای schema را تغییر نمی‌دهد.
