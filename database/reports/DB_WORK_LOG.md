@@ -2594,3 +2594,8 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 ### DB-WL-190 Addendum — نتیجه نخستین CI و اصلاح fixture (2026-12-21)
 
 GitHub Actions run 50684296829 روی commit c85dffbda575a1494c3cbc4151c0b9cfbfb7344 کل suite را با 43 failed، 2733 passed و 45 errors گزارش کرد. چهار تست تازهٔ inventory نیز fail شدند؛ علت در fixture ترکیبی FK بود: پس از تبدیل parent به composite primary key، عبارت REFERENCES هنوز به نام ستون‌های قبلی اشاره می‌کرد و SQLite در foreign_key_check آن را mismatch می‌دانست. تعریف FK به parent_a,parent_b و کنترل read-only به نام‌های صحیح اصلاح شد. سایر شکست‌های همان CI شامل assertهای قدیمی migration head (clean 26 در برابر 27 و historical-v9 27 در برابر 28) و fixtureهای Company/readiness بود؛ این‌ها خارج از دامنه تغییرات Task 039 هستند، اما بدون baseline parent نمی‌توان آن‌ها را قطعی pre-existing نامید. نتیجه اجرای commit اصلاح‌شده هنوز pending است؛ هیچ PASS برای تست‌های جدید اعلام نمی‌شود.
+
+
+### DB-WL-190 Addendum 2 — نتیجه دومین CI و اصلاح فراخوانی CLI در تست (2026-12-21)
+
+Run 50684677511 روی commit 447e4683bf69fc4a76edf1bdabc0034948feeb6f نشان داد چهار تست اصلی inventory، generated-column، composite-FK/index، read-only، fail-closed، serialization و تست مرز فایل خارج از temp namespace PASSED شدند. تنها تست CLI fail شد، چون main() درون pytest آرگومان‌های خود pytest را از sys.argv دریافت کرد و argparse آن‌ها را به‌درستی رد کرد. خود CLI در اجرای مستقیم باید آرگومان‌ها را رد کند؛ اصلاح فقط در تست انجام شد تا main([]) را برای فراخوانی درون‌پردازه‌ای صدا بزند. تست مستقل ردکردن آرگومان path همچنان برقرار است. CI نهایی روی commit اصلاح‌شده pending است.
