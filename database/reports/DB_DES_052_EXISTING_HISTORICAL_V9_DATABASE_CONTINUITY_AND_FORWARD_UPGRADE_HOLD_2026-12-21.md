@@ -143,3 +143,15 @@ The owner supplied a second read-only ledger capture from `D:\\winprojects\\anal
 The ordered `schema_migrations` output from this backup matches the previously supplied operational database output exactly across all 28 rows, including `version`, `name`, and `applied_at`. Thus the backup and operational database have matching recorded migration ledgers. This is not a byte-for-byte file comparison and does not prove historical authenticity of v1–v8. The hash is owner-supplied; the assistant did not access the local file.
 
 This strengthens confidence that the backup preserves the same recorded migration history as the operational database. It does not resolve the DB-DES-033 source archaeology gap. Accordingly, the continuity classification and forward schema-upgrade hold remain unchanged. No v29 is authorized or allocated by this evidence.
+
+
+## 13. Addendum — رفع ابهام منبع تاریخی prefix و بازتعریف علت hold (2026-12-21)
+
+در commit تاریخی `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`، Runner اصلی با blob `ac30993810182898b0333ab9eb744bc43b520149` هشت زوج version/name v1–v8 را تعریف می‌کند. Git compare ثابت کرد این commit، merge-base commit معرفی‌کنندهٔ recovery `3c76860cd8d27a87c4441ddcec70b23c4629793b` است؛ بنابراین artifact به همان lineage تعلق دارد. فایل frozen schema و DB-AUD-019 نیز در parent recovery، همین commit را pin کرده‌اند. هر هشت زوج با ledger عملیاتی و backup مالک تطبیق دقیق دارند.
+
+**به‌روزرسانی classification:**
+`OWNER_REPORTED_HISTORICAL_V9_V28 — EXISTING_SCHEMA_CONTINUITY — PREFIX_SOURCE_VERIFIED`.
+
+محدودیت قبلی `PREFIX_EVIDENCE_UNVERIFIED` رفع شد. بنابراین علت تاریخیِ hold دیگر فقدان منبع v1–v8 نیست. بااین‌حال، hold اجرای forward migration فعلاً برقرار می‌ماند، اما اکنون به دلیل مستقل بودن سایر شروط پذیرش عملیاتی است: Phase B هنوز طبق DB-DES-047 آماده نیست؛ schema snapshot qualification، data invariant coverage، runtime capability profile و authorization gates تکمیل/تأیید نشده‌اند. یافتن source prefix، هیچ‌یک از این شروط را جایگزین نمی‌کند.
+
+هیچ v29 تخصیص یا اجرا نمی‌شود تا Preflight و authorization مستقل طبق Registry/Recovery policy کامل و مالک صریحاً اجرای آن را مجاز کند. استفاده عادی از برنامه و داده‌های ثبت‌شده همچنان مسدود نیست.
