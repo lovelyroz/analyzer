@@ -8897,3 +8897,10 @@ DB-DES-052 طبقه‌بندی موقت دیتابیس محلی گزارش‌ش�
 DB-DES-055 مدل‌های candidate را با service/writer code تطبیق داد. قواعد قطعی write-path شامل تطبیق شرکت و دوره در CODAL، company readiness، version append-only/current transition، approval فعال با scope دقیق، YTD/fiscal alignment برای BANK periodic، هویت correction در share observations، admission تاریخ/کلید/مقادیر Market و نرخ مثبت/تاریخ معتبر FX است.
 
 این قواعد، policy مسیرهای write را نشان می‌دهند و نباید بدون cutoff و legacy exception به همه داده‌های تاریخی تعمیم داده شوند. partial unique current-version فقط حداکثر یک را تضمین می‌کند؛ Market OHLC algebraic relation در ingest enforce نشده؛ audit counter semantics per-source است. G2 همچنان باز و فاقد query registry اجرایی است. جزئیات: DB-DES-055.
+
+
+### §9.335 — migration introduction/cutoff crosswalk برای G2 (2026-12-21)
+
+DB-DES-056، migrationهای مرتبط با candidateهای G2 را در دو lineage تطبیق داد. نقاط کلیدی: market/FX identity و approval scope در clean v10 / historical-v9 v11؛ share history در v11/v12؛ valid Jalali و derived-input guards در v12/v13؛ template catalog/hardening در v13–15 / v14–16؛ FK retrofit در v20/v21؛ و اصلاح تاریخ مؤثر سهام پیش از onboarding در v27/v28.
+
+این‌ها تاریخ معرفی در source هستند، نه اثبات وجود trigger/index در دیتابیس زنده یا سلامت retroactive داده‌های تاریخی. تاریخ policy سرویس، تاریخ enforcement در SQLite، زمان ایجاد ردیف و وضعیت snapshot باید جدا بمانند. G2 باز است و hold ارتقای historical-v9 v28 تغییر نکرده است. مرجع: DB-DES-056.
