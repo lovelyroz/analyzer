@@ -10,12 +10,29 @@ from sqlalchemy.orm import sessionmaker
 from src.core.database import Base
 from src.core.point_in_time import select_report_version
 from src.ingestion.service import RawLineInput, ingest_codal_report
+from src.companies.service import register_company
 from src.migrations.runner import MigrationRunner
 from src.models.audit import IngestionRun
 from src.models.entity import Company, Industry
 from src.models.normalized import RawFinancialFact
 from src.models.period import FinancialPeriod
 from src.models.report import Report, ReportVersion
+
+
+def _register_test_company(session, *, ticker: str, company_name: str, codal_symbol: str):
+    industry = session.query(Industry).filter_by(industry_code="BANK").one()
+    return register_company(
+        session,
+        ticker=ticker,
+        company_name=company_name,
+        industry_id=industry.industry_id,
+        codal_symbol=codal_symbol,
+        fiscal_year_start_month=1,
+        initial_shares_outstanding=1000,
+        initial_share_effective_jalali_date=(1404, 1, 1),
+        software_use_start_jalali_date=(1404, 1, 1),
+        recorded_by="test-fixture",
+    )
 
 
 @pytest.fixture
@@ -27,9 +44,9 @@ def session():
     industry = Industry(industry_code="BANK", industry_name="Bank")
     session.add(industry)
     session.flush()
-    company = Company(ticker="TEST", company_name="Test Co", industry_id=industry.industry_id, codal_symbol="TEST")
-    session.add(company)
-    session.flush()
+    company = _register_test_company(
+        session, ticker="TEST", company_name="Test Co", codal_symbol="TEST",
+    )
     period = FinancialPeriod(
         company_id=company.company_id,
         period_type="QUARTER",
@@ -125,9 +142,9 @@ def test_later_publication_preserves_version_history_and_point_in_time_selection
 
 def test_wrong_company_period_fails_without_partial_business_rows(session):
     industry = session.query(Industry).one()
-    other = Company(ticker="OTHER", company_name="Other Co", industry_id=industry.industry_id, codal_symbol="OTHER")
-    session.add(other)
-    session.flush()
+    other = _register_test_company(
+        session, ticker="OTHER", company_name="Other Co", codal_symbol="OTHER",
+    )
     other_period = FinancialPeriod(
         company_id=other.company_id, period_type="QUARTER", start_date=date(2024, 1, 1),
         end_date=date(2024, 3, 31), fiscal_year=1403, fiscal_quarter=1, months_length=3, is_ytd=False,
@@ -147,9 +164,9 @@ def test_wrong_company_period_fails_without_partial_business_rows(session):
 def test_tracking_id_cannot_be_reused_for_another_company_or_period(session):
     _ingest(session, published=datetime(2024, 4, 15), lines=[RawLineInput(item_name="row")], tracking="CODAL-IDENTITY")
     industry = session.query(Industry).one()
-    other = Company(ticker="OTHER", company_name="Other Co", industry_id=industry.industry_id, codal_symbol="OTHER")
-    session.add(other)
-    session.flush()
+    other = _register_test_company(
+        session, ticker="OTHER", company_name="Other Co", codal_symbol="OTHER",
+    )
     period = FinancialPeriod(
         company_id=other.company_id, period_type="QUARTER", start_date=date(2024, 1, 1),
         end_date=date(2024, 3, 31), fiscal_year=1403, fiscal_quarter=1, months_length=3, is_ytd=False,
