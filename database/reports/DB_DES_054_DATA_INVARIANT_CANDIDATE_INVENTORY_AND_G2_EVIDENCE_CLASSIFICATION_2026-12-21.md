@@ -96,3 +96,10 @@ ORM declaration یک شاهد source-level برای طراحی schema است؛ �
 - DB-DES-034 — Controlled Recovery Preflight and Manifest Contract.
 - Current master ORM sources listed in §2.
 
+
+
+## 9. Addendum — service/write-path reconciliation
+
+DB-DES-055، candidateهای این سند را با service/writer code تطبیق داد. شواهد قطعی write-path شامل company-period ownership در CODAL، readiness gate، current-version transition و append-only/supersession در report writer، active exact-scope approval resolution، YTD/fiscal alignment محدود به BANK periodic، share correction identity، Market date/key/value admission و FX positive-rate/date validation است.
+
+این‌ها admission policy برای مسیرهای جدیدند و به‌تنهایی invariant سراسری برای تمام داده‌های تاریخی نیستند. خصوصاً current-version partial unique فقط حداکثر یک نسخه جاری را تضمین می‌کند؛ market ingestion رابطه ریاضی OHLC را صریحاً enforce نمی‌کند؛ و ingestion audit شمارنده‌ها semantics متفاوت per-source دارند. G2 همچنان OPEN است. جزئیات و مرزهای استنتاج در DB-DES-055 آمده‌اند.
