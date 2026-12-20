@@ -8800,3 +8800,20 @@ Verification status: code and migration tests have been updated, but tests have 
 **مرز تأیید:** این تأیید بر گزارش و بررسی محلی مالک متکی است؛ دستیار به فایل SQLite محلی دسترسی نداشته و ادعای اجرای query یا تست محلی ندارد. این رخداد به‌تنهایی هیچ Task فنی مربوط به Template/Semantic Mapping را DONE نمی‌کند.
 
 **گام بعدی و مانع ورود گزارش مالی:** ادامه کار به مسیر گزارش‌های مالی دوره‌ای BANK مربوط است. پرونده Parsian در DB-ING-006 هنوز یک تعریف ساختاری candidate است و ثبت/تأیید نشده؛ ماتریس معنایی 459 سلولی DB-ING-010 نیز candidate است و برای همه سلول‌ها Metric/Dimension canonical تأییدشده ندارد. DB-ING-012 فقط crosswalk شواهد دوره است. بنابراین در وضعیت فعلی هیچ گزارش مالی نباید از مسیر canonical به دیتابیس عملیاتی وارد شود. گام بعدی، تکمیل و تصویب قرارداد Semantic Mapping نسخه‌دار و سپس ایجاد/تأیید Catalog و اجرای پذیرش روی یک Workbook مستقلِ دوره بعد است؛ نه بارگذاری مستقیم فایل نمونه فعلی.
+
+
+### §9.327 — تطبیق وضعیت فعلی MigrationRunner پیش از Semantic Mapping (2026-12-21)
+
+ممیزی فقط‌خواندنی سورس فعلی در `database/reports/DB_DES_050_CURRENT_RUNNER_PHASE0_RECONCILIATION_2026-12-21.md` انجام شد. این سند، snapshotهای قدیمی‌تر DB-DES-028/029/030/031/032 را با کد فعلی reconcile می‌کند.
+
+یافته‌های اصلی:
+- مسیر clean اکنون تا v27 است؛ اولین شماره آزاد آن v28 است.
+- مسیر historical-v9 اکنون تا v28 است؛ اولین شماره آزاد آن v29 است. این با خروجی محلی مالک برای ارتقای دیتابیس به v28 سازگار است.
+- تمام Migrationهای موجود در هر دو فهرست فعلی، callback از نوع `apply_connection` دارند؛ بنابراین توصیف قدیمی مبنی بر باقی‌ماندن Migrationهای Engine-bound دیگر به‌روز نیست.
+- Runner هنوز hardening کامل تراکنش را اثبات نمی‌کند: شروع فیزیکی تراکنش و رفتار SQLAlchemy/DBAPI به ماتریس نسخه‌ای نیاز دارد؛ PRAGMA پس از restore read-back نمی‌شود؛ شکست restore موجب invalidate صریح اتصال نمی‌شود؛ و دو تست فعلی فقط rollback پس از DDL و commit روی یک checkout را پوشش می‌دهند.
+- exact-prefix validator اکنون پیوستگی و نام‌ها را بررسی می‌کند، اما برای historical-v9 نام‌های v1–v8 را از clean lineage قرض می‌گیرد؛ این با سیاست سخت‌گیرانه DB-DES-033 درباره نبود مدرک معتبر برای prefix تاریخی تعارض دارد. این یافته، ادعای خرابی دیتابیس مالک نیست و هیچ history موجودی نباید خودکار بازنویسی شود.
+- مسیر خودکار `legacy_baseline` نیز هنوز در upgrade وجود دارد، در حالی که سیاست بعدی DB-DES-033 آن را به recovery کنترل‌شده منتقل می‌کند.
+
+**قاعده تخصیص آینده:** نخستین Migration منطقی جدید، در صورت عبور از گیت‌های بالا، باید clean v28 / historical-v9 v29 باشد؛ نه v20/v21 که در تخمین قدیمی DB-DES-028 آمده بود. این ممیزی شماره‌ای را اجرا یا رزرو نمی‌کند.
+
+**گام بعدی:** حل policy مربوط به prefix historical-v9 و legacy_baseline، سپس سخت‌سازی transaction executor و افزودن تست‌های SQLite موقت، و بعد ایجاد logical migration registry. تا آن زمان پیاده‌سازی ORM/DDL و rebuildهای Semantic Mapping آغاز نمی‌شود.
