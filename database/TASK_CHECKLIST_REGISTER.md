@@ -1122,11 +1122,12 @@ No Feed Profile administration UI was added. These source and test changes have 
 
 ### Task 040 — DB-TEST-001 — Current Migration Head and Company Pre-registration Test Reconciliation
 **Formal status:** PARTIAL · **Wave:** CI contract reconciliation
-- [ ] Inventory every stale migration-head assertion; distinguish current heads from intentional intermediate-version tests.
-- [ ] Update clean/historical expected endpoints to clean-v27 / historical-v9-v28 only where appropriate.
-- [ ] Update register_company tests with explicit required onboarding/share fields and required fixture tables.
-- [ ] Update successful CODAL ingestion fixtures to use complete user-entered company pre-registration.
-- [ ] Preserve negative readiness tests and validation-order/atomicity assertions.
+- [x] Inventory stale migration-head assertions; preserve intermediate-version tests.
+- [x] Update clean/historical expected endpoints to clean-v27 / historical-v9-v28 where they target current heads.
+- [x] Update register_company tests with explicit required onboarding/share fields and required fixture tables.
+- [x] Update successful CODAL ingestion fixtures to use complete user-entered company pre-registration.
+- [x] Preserve negative readiness tests and validation-order/atomicity assertions.
+- [x] Add a dedicated CI step for the 12 affected modules.
 - [ ] Run affected focused test modules and inspect all failures.
 - [ ] Run full repository suite; record exact tested commit and result.
 - [ ] Confirm no production behavior was weakened and reconcile all four ACs.
