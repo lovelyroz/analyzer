@@ -155,3 +155,8 @@ Steps may be prepared in parallel where there is no dependency or file conflict,
 - DB-DES-046 — SQLite Capability Support Matrix Evidence Review.
 - DB-DES-038 — Milestone A Recovery Artifact Validator Implementation Contract.
 - DB-DES-039 — V1 Recovery Artifact Schema Supplement, Amendments 1–9.
+
+
+## Addendum — Phase B applicability check for existing audit script (2026-12-21)
+
+DB-DES-057 reviewed `src/scripts/audit_historical_v9_recovery_candidate.py`. It is pinned to old staging paths, fixed hashes, a historical-v9 ledger only through v13, fixed object sets and a specific 505-row raw-fact expectation. It is not a generic schema inventory and is not applicable to the owner's current historical-v9 v28 backup. Do not run it against the current operational DB or backup, and do not edit its constants to force a pass. A separate versioned Phase B inventory requires independent Task/authorization and must follow DB-DES-034/036/037 snapshot/WAL/capability/read-only constraints. Phase B remains NOT READY.
