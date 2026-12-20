@@ -48,7 +48,8 @@ def test_inventory_reports_runtime_catalog_and_clean_integrity() -> None:
         assert report["status"] in {
             "INVENTORY_COMPLETE_FOR_FIXTURE", "INDETERMINATE"
         }
-        assert report["runtime"]["sqlite_version"] == sqlite3.sqlite_version
+        assert report["runtime"]["python_version"]
+        assert report["runtime"]["sqlite_runtime_version"] == sqlite3.sqlite_version
         assert report["runtime"]["sqlite_source_id"]
         assert report["capabilities"]["query_only_enforced"] is True
         assert report["integrity_check"] == ["ok"]
