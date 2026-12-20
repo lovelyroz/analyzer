@@ -15,7 +15,7 @@ DB-DES-050 identified that the current Runner validates the historical-v9 prefix
 3. Current source defines the historical-v9 continuation at versions 10–28. Its current head is 28; the next continuation version, if later authorized, would be 29.
 4. The current `_validate_migration_history_prefix` constructs historical-v9 expected names by borrowing CLEAN names for versions 1–8, then using the historical marker at v9 and the historical continuation names thereafter.
 5. DB-DES-033 found no sufficient historical artifact in the accessible Git evidence to establish the actual historical-v9 v1–v8 version/name pairs.
-6. The owner has not supplied a read-only export of the local database's exact `schema_migrations` rows in this review. Therefore, the exact row contents of the owner database are not asserted here.
+6. On 2026-12-21, the owner supplied the exact terminal output of a read-only query against `schema_migrations` (recorded in DB-DES-053). The owner did not state whether the query was run against the operational database or a stable backup/disposable copy; database-copy hash, capture timestamp metadata, SQLite version, and provenance are therefore not yet established.
 
 The successful v28 upgrade is evidence that the current Runner accepted and applied its defined path in the owner's environment. It is not independent proof that the v1–v8 historical names are historically authentic.
 
@@ -83,3 +83,45 @@ No source code, migration identity, migration number, ORM, schema, trigger, fixt
 ## 9. Decision required before implementation
 
 This document recommends preserving the existing database and holding only forward schema upgrades while historical-v9 prefix evidence remains unproven. Enforcing this hold in `MigrationRunner` is a separate code change and must not be mixed with any history rewrite or recovery execution.
+
+
+## 10. Addendum — owner-supplied ledger output (2026-12-21)
+
+The owner supplied the ordered rows from a read-only query. The 28 recorded pairs are:
+
+| Version | Recorded migration name |
+|---:|---|
+| 1 | `baseline_schema` |
+| 2 | `mapping_and_derived_schema` |
+| 3 | `normalized_fact_multi_source_provenance` |
+| 4 | `one_current_report_version` |
+| 5 | `market_daily_jalali_components` |
+| 6 | `fx_rates_jalali_components` |
+| 7 | `forecast_version_repository` |
+| 8 | `remove_forecast_output_persistence` |
+| 9 | `codal_excel_source_metadata` |
+| 10 | `canonical_jalali_excel_writer_after_legacy_v9` |
+| 11 | `market_fx_approval_scope_schema_after_legacy_v9` |
+| 12 | `canonical_share_history_after_legacy_v9` |
+| 13 | `valid_jalali_and_derived_input_guards_after_legacy_v9` |
+| 14 | `company_report_template_catalog_after_legacy_v9` |
+| 15 | `template_catalog_guard_hardening_after_legacy_v9` |
+| 16 | `template_catalog_mutation_hardening_after_legacy_v9` |
+| 17 | `canonical_value_conversion_policy_after_legacy_v9` |
+| 18 | `shared_bank_template_scope_after_legacy_v9` |
+| 19 | `forecast_output_persistence_removed_final_after_legacy_v9` |
+| 20 | `nullable_check_integrity_guards_after_legacy_v9` |
+| 21 | `migration_2_foreign_key_retrofit_after_legacy_v9` |
+| 22 | `industry_catalog_seed_history_after_legacy_v9` |
+| 23 | `manual_share_observation_audit_after_legacy_v9` |
+| 24 | `versioned_feed_profile_catalog_after_legacy_v9` |
+| 25 | `market_csv_source_columns_after_legacy_v9` |
+| 26 | `market_daily_correction_workflow_after_legacy_v9` |
+| 27 | `application_user_authentication_after_legacy_v9` |
+| 28 | `historical_share_effective_dates_before_onboarding_after_legacy_v9` |
+
+The rows are contiguous from 1 through 28. Their names match the current Runner's expected historical-v9 prefix and continuation: CLEAN names at v1–v8, the historical marker at v9, and the `_after_legacy_v9` continuation at v10–v28. This establishes **recorded-ledger/source-validator consistency** for the supplied output.
+
+It does not independently establish that the v1–v8 names are historically authentic for the original database lineage. The source-control archaeology limitation in DB-DES-033 therefore remains. The output's capture origin is not yet attested as a stable backup/copy, so it must not be treated as a chain-of-custody artifact or used alone to lift the forward-upgrade hold.
+
+No ledger rows were changed. No source code, schema, migration, or operational database was changed. No tests were run.
