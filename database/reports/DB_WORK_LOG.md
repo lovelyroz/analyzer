@@ -2584,3 +2584,8 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - GitHub Actions برای pushهای پی‌درپی آغاز شده است؛ در زمان این ثبت نتیجه نهایی تست‌ها هنوز در دسترس نیست. هیچ نتیجه PASS ادعا نمی‌شود.
 - تمام کد و تست‌ها محدود به synthetic/in-memory/temp fixtures هستند. هیچ operational DB، backup، snapshot، WAL/SHM، migration، data invariant query یا Recovery باز/اجرا/تغییر نشد.
 - Task 039 همچنان PARTIAL تا دریافت نتیجه CI نهایی، بازبینی آن و تکمیل traceability هر AC. Phase B NOT READY؛ G1–G10 مستقل باقی می‌مانند؛ hold ارتقای historical-v9 v28 بدون تغییر.
+
+
+### DB-WL-190 Addendum — تقویت مرز اتصال fixture (2026-12-21)
+
+بازبینی ایمنی نشان داد API صرفاً با دریافت connection نمی‌تواند synthetic بودن فایل متصل را فرض کند. بنابراین پیش از تغییر query_only یا خواندن catalog، PRAGMA database_list به allowlist ثابت اضافه شد: فقط main in-memory یا فایل واقع در یک پوشه مستقیم با پیشوند analyzer-synthetic-sqlite- زیر temp root پذیرفته می‌شود. اتصال دارای attachment یا فایل خارج از این namespace با FIXTURE_CONNECTION_OUTSIDE_ALLOWED_SCOPE متوقف می‌شود. تست منفی اضافه شد که ثابت می‌کند اتصال خارج از namespace نه inventory می‌شود و نه query_only آن تغییر می‌کند. قرارداد DB-DES-059 نیز با این شرط به‌روزرسانی شد.
