@@ -2609,3 +2609,8 @@ Run 50684874367 روی commit 34f6449fc45aa4d1cff937f8948cd2ea1e68203f نشان 
 ### DB-WL-190 Addendum 4 — اجرای متمرکز CI و پوشش ATTACH (2026-12-21)
 
 GitHub Actions run 50685130312 روی commit 093d49e3024128a1220190e4fe6d364d073be1a9، step مستقل «Run Task 039 synthetic inventory tests» را با conclusion=success تکمیل کرد. این step دقیقاً دستور متمرکز pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py را اجرا کرد. تست منفی جداگانه برای ATTACH database نیز افزوده شد تا هر اتصال دارای attached DB پیش از query_only و inventory با BLOCKED متوقف شود؛ اجرای CI این تست جدید در run 50685170185 pending است. Full-suite همان workflow هنوز در حال اجراست و نتیجه نهایی آن جداگانه ثبت می‌شود.
+
+
+### DB-WL-190 Addendum 5 — گسترش ماتریس capability output-shape (2026-12-21)
+
+سه regression مصنوعی دیگر افزوده شد: حذف فیلد الزامی از table_list باید BLOCKED شود؛ افزودن ستون ناشناخته به خروجی table_list باید با قرارداد forward-compatible پذیرفته شود؛ حذف فیلد الزامی از table_xinfo باید BLOCKED شود. این موارد مرزهای تغییر نسخه SQLite را بدون حدس‌زدن خروجی PRAGMA پوشش می‌دهند. CI برای commit این تست‌ها هنوز pending است؛ تست‌های قبلی در focused CI موفق شده‌اند.
