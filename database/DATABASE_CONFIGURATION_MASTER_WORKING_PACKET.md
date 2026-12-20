@@ -8928,7 +8928,7 @@ DB-DES-058 یک پیشنهاد محدود برای پیاده‌سازی prototy
 
 ### Scope and acceptance criteria
 
-1. **Capability profile:** capture SQLite runtime version, sqlite_source_id(), Python sqlite module/runtime versions, compile options and required PRAGMA/table-valued introspection availability. Missing required capability fails closed.
+1. **Capability profile:** capture SQLite runtime version, sqlite_source_id(), Python runtime version, SQLite runtime version, compile options and required PRAGMA/table-valued introspection availability. Missing required capability fails closed.
 2. **Read-only inventory API:** inspect a caller-supplied SQLite connection without executing arbitrary SQL, mutating schema/data, loading extensions, attaching databases or reading arbitrary table contents. Set and verify query_only; preserve raw catalog DDL.
 3. **Catalog completeness:** deterministic inventory of user tables, indexes, triggers and views from the SQLite catalog, with stable ordering and explicit object counts.
 4. **Structural metadata:** collect table_list, table_xinfo, index_list, index_xinfo and foreign_key_list using fixed, safely quoted identifiers; preserve composite key/order/partial/expression/hidden/generated metadata available from runtime.
