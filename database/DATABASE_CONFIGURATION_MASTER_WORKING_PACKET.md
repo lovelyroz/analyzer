@@ -8817,3 +8817,20 @@ Verification status: code and migration tests have been updated, but tests have 
 **قاعده تخصیص آینده:** نخستین Migration منطقی جدید، در صورت عبور از گیت‌های بالا، باید clean v28 / historical-v9 v29 باشد؛ نه v20/v21 که در تخمین قدیمی DB-DES-028 آمده بود. این ممیزی شماره‌ای را اجرا یا رزرو نمی‌کند.
 
 **گام بعدی:** حل policy مربوط به prefix historical-v9 و legacy_baseline، سپس سخت‌سازی transaction executor و افزودن تست‌های SQLite موقت، و بعد ایجاد logical migration registry. تا آن زمان پیاده‌سازی ORM/DDL و rebuildهای Semantic Mapping آغاز نمی‌شود.
+
+### §9.328 — سخت‌سازی Transaction Executor و پوشش تستی (2026-12-21)
+
+پیاده‌سازی محدود DB-DES-051 در سورس انجام شد: `src/migrations/runner.py::_execute_connection_migration` و تست‌های disposable SQLite در `src/tests/test_migration_connection_transactions.py`.
+
+- شروع فیزیکی تراکنش SQLite با `BEGIN IMMEDIATE` در callback از نظر فعال‌بودن تراکنش DBAPI بررسی می‌شود.
+- وضعیت PRAGMA `foreign_keys` قبل از تغییر خوانده می‌شود؛ وضعیت OFF هنگام migration و مقدار اصلی پس از پایان، read-back و verify می‌شود.
+- اگر restore قابل‌تأیید نباشد، اتصال DBAPI invalidate می‌شود تا با وضعیت نامطمئن به pool بازنگردد.
+- خطای commit به‌صورت `MIGRATION_COMMIT_OUTCOME_UNKNOWN` گزارش می‌شود؛ اتصال invalidate می‌شود و قبل از retry باید ledger بررسی شود.
+- اگر commit موفق باشد ولی restore شکست بخورد، خطای مجزای `MIGRATION_COMMITTED_CLEANUP_FAILED` اعلام می‌شود؛ این وضعیت به‌اشتباه rollback معرفی نمی‌شود.
+- خطای اصلی migration در کنار خطای cleanup حفظ می‌شود.
+- تست‌های جدید failure پس از DDL/ledger، تعداد BEGIN IMMEDIATE، وضعیت FK در موفقیت و rollback، و invalidate پس از restore failure را پوشش می‌دهند.
+
+جزئیات و مرزهای آزمون در `database/reports/DB_DES_051_MIGRATION_TRANSACTION_EXECUTOR_HARDENING_2026-12-21.md` آمده است. نتیجه نهایی GitHub Actions هنگام ثبت این بند هنوز در حال اجرا بود و باید پس از تکمیل CI به‌روزرسانی شود.
+
+**مرز دامنه:** هیچ migration جدید یا شماره‌ای ایجاد نشد؛ validator lineage، historical-v9 v1–v8 و مسیر auto-adopt برای `legacy_baseline` تغییر نکردند. هیچ دیتابیس عملیاتی یا داده‌ای دست‌کاری نشد. گیت‌های lineage پیش از افزودن migration Semantic Mapping همچنان باز هستند.
+
