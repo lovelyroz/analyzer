@@ -2553,3 +2553,12 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - برای هر candidate، تفاوت source introduction، service admission policy، SQLite enforcement و historical row creation توضیح داده شد.
 - DB-DES-056 ایجاد شد و DB-DES-041 و Master Packet به‌روزرسانی شدند.
 - G2 باز است؛ هیچ query اجرایی، SQLite connection، دیتابیس، migration، code change یا test اجرا نشد. hold ارتقای historical-v9 v28 برقرار است.
+
+
+## DB-WL-188 — بررسی تناسب ابزار audit موجود برای backup فعلی (2026-12-21)
+
+- `src/scripts/audit_historical_v9_recovery_candidate.py` بررسی شد.
+- اسکریپت به hash/pathهای ثابت staging، ledger تا historical-v9 v13، object set ثابت و expectation خاص 505 raw facts وابسته است؛ برای backup فعلی v28 generic یا معتبر نیست.
+- تصمیم: روی operational DB یا backup فعلی اجرا نشود؛ hash/path/ledger constants برای force-pass تغییر نکنند.
+- DB-DES-057 ثبت شد؛ Phase B برای ابزار مستقل versioned نیازمند Task/authorization جداگانه است و NOT READY باقی ماند.
+- هیچ دیتابیس، backup، script یا test اجرا نشد؛ هیچ کد یا schema تغییر نکرد.
