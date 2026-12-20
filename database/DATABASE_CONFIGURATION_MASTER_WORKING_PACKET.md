@@ -8911,3 +8911,10 @@ DB-DES-056، migrationهای مرتبط با candidateهای G2 را در دو l
 DB-DES-057 بررسی کرد که `src/scripts/audit_historical_v9_recovery_candidate.py` به path/hashهای ثابت staging، ledger تا historical-v9 v13، object set ثابت و انتظار 505 raw facts وابسته است. این ابزار generic schema inventory نیست و برای backup فعلی مالک تا v28 معتبر نیست. روی operational DB یا backup فعلی اجرا نشود و constants آن برای عبور از precondition تغییر نکند.
 
 گام بعدی به ابزار مستقل و versioned Phase B با رعایت قرارداد snapshot/WAL، capability، catalog allowlist و read-only نیاز دارد؛ اما پیاده‌سازی آن مجوز مستقل می‌خواهد. Phase B همچنان NOT READY، G2 باز و hold ارتقای historical-v9 v28 بدون تغییر است. مرجع: DB-DES-057.
+
+
+### §9.337 — پیشنهاد Task مستقل برای prototype موجودی Schema فقط روی Fixture مصنوعی (2026-12-21)
+
+DB-DES-058 یک پیشنهاد محدود برای پیاده‌سازی prototype از SQLite schema/catalog inventory ارائه می‌کند. دامنه پیشنهادی فقط synthetic/in-memory/disposable fixtures است: capability probes، catalog و raw DDL، table/column/index/FK metadata، integrity/FK checks مستقل، hash stability کنترل‌شده و گزارش deterministic با fail-closed behavior.
+
+تمام دیتابیس‌ها، backupها و snapshotهای پروژه، WAL/SHM واقعی، filesystem discovery، data-invariant execution، virtual-table content read، production Phase B acceptance و Recovery خارج از scope هستند. این سند proposal است، نه مجوز اجرا: Task رسمی ثبت نشده، شناسه رسمی تعیین نشده، Task Checklist و وضعیت رسمی تغییر نکرده و کد/تست/fixture ساخته نشده است. برای شروع، تأیید صریح مالک روی scope و تصمیم درباره ثبت Task مستقل لازم است. Phase B همچنان NOT READY و hold ارتقای historical-v9 v28 برقرار است.
