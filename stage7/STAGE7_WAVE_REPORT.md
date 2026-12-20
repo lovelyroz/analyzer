@@ -181,14 +181,14 @@ No code changed, so no test command applies and no tests were run.
 
 ## Active Work Package — Task 038 continuation
 
-- **Package:** Package 5 — Valuation Boundary Hardening.
+- **Package:** Package 6 — Valuation Result Contract Audit.
 - **Parent Task:** 038 · S7-PLAN-004 — PARTIAL. This is a continuation package, not a new Task or Wave ID.
 - **Checkpoint date:** 2026-12-19.
 - **Scope:** Adversarial review of existing ValuationEngine input/output contracts and the existing Stage 7→9 service handoff; fix only independently provable defects under already-approved contracts and add regression tests.
 - **Explicit exclusions:** no new coordinator/UI path, Session/transaction ownership, EPS/P/E historical selector, latest-complete fallback, parameter evidence/vintages/calibration, financial formula/threshold/weight changes, schema/database/migration changes.
 - **Official statuses:** Task 038 remains PARTIAL; Task 021 remains OPEN; Task 029 PARTIAL (4/8); Tasks 020/032/036 BLOCKED; Task 043 OPEN; OD-03/OD-05 PENDING. Master Packet remains authoritative.
 - **Agent permissions:** may edit scoped code/tests and this Wave Report; may not run tests, Git commands, migrations or DB operations; may not edit Master Packet or WORKFLOW_RULES.
-- **Required evidence:** invariant-to-function-to-test coverage matrix, exact fixes and regression tests (if any), PowerShell test commands for owner, and explicit residual blockers.
+- **Required evidence:** field-by-field output matrix mapping every schema field to its construction path, expected type, finite/None behavior, mutability/aliasing and existing tests; exact fixes and regression tests (if any), PowerShell test commands for owner, and explicit residual blockers.
 - **Completion rule:** no Task/AC/status changes from this package. If no independent defect exists, return the detailed coverage matrix; do not manufacture a refactor or claim Task 038 complete.
 - **Next execution:** owner runs the proposed tests and supplies output; ChatGPT reconciles evidence with Master Packet.
 
