@@ -2653,3 +2653,11 @@ GitHub Actions run 50686640027 روی commit 8b92dae93048f20c0ec1efbefc8d3964e58
 - Task 040 is DONE (4/4) for test/fixture/CI reconciliation. No production service/model/migration logic changed.
 - Overall dashboard: 14 DONE / 26 PARTIAL / 0 OPEN across 40 Tasks; weighted progress 67.50%.
 - No operational DB/backup/snapshot/WAL/SHM access or migration/Recovery operation occurred. Phase B remains NOT READY; G1–G10 remain independently governed; historical-v9 v28 forward-upgrade hold unchanged.
+
+### DB-WL-190/191 Final CI re-verification (2026-12-21)
+
+Latest GitHub Actions run 50687060482 on commit b765d051758af3d4782fe04a0e47805ddb6e3542:
+- Task 039 focused suite: **14 passed in 0.10s**, no warnings.
+- Task 040 affected modules: **163 passed in 19.25s**.
+- Full repository suite: **2835 passed in 65.72s**, zero failures, zero errors, zero warnings.
+The sqlite3.version deprecation warning was eliminated by recording platform.python_version() and sqlite3.sqlite_version instead. Task 039 remains DONE (8/8), Task 040 remains DONE (4/4). Dashboard remains 14 DONE / 26 PARTIAL / 0 OPEN across 40 Tasks.
