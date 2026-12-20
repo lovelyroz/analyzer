@@ -8874,3 +8874,12 @@ DB-DES-052 طبقه‌بندی موقت دیتابیس محلی گزارش‌ش�
 هر ۲۸ ردیف نسخه پشتیبان با خروجی قبلی دیتابیس عملیاتی دقیقاً یکسان است؛ شامل `version`، `name` و `applied_at`. بنابراین دو capture از نظر ledger ثبت‌شده منطبق‌اند. این مقایسه byte-for-byte بودن دو فایل یا اصالت تاریخی نام‌های v1–v8 را ثابت نمی‌کند. هش و خروجی‌ها از سوی مالک ارائه شده‌اند و دستیار به فایل محلی دسترسی مستقیم نداشته است.
 
 **اثر بر تصمیم:** این شاهد، حفظ همان تاریخچه ثبت‌شده در backup را تأیید می‌کند، اما شکاف تاریخی DB-DES-033 را نمی‌بندد. طبقه‌بندی continuity و توقف schema upgrade بعدی بدون تغییر باقی می‌ماند؛ تخصیص یا اجرای historical-v9 v29 مجاز نشده است. جزئیات در DB-DES-053 و Addendum 12 از DB-DES-052 ثبت شده است.
+
+
+### §9.332 — بازیابی و احراز منبع تاریخی prefix مربوط به legacy-v9 (2026-12-21)
+
+منبع تاریخی واقعی v1–v8 پیدا شد: commit `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`، فایل `src/migrations/runner.py`، blob `ac30993810182898b0333ab9eb744bc43b520149`. این فایل هشت زوج دقیق version/name را تعریف می‌کند. commit تاریخی merge-base commit معرفی‌کنندهٔ recovery `3c76860cd8d27a87c4441ddcec70b23c4629793b` است (996 commit ahead)، و frozen schema موجود در parent recovery نیز همین commit را pin کرده است. هر هشت زوج با ledger ۲۸ ردیفی ارائه‌شده از دیتابیس عملیاتی و backup دقیقاً تطبیق دارند.
+
+در نتیجه، G1-LEGACY-PREFIX از BLOCKED به SOURCE-VERIFIED / CLOSED تغییر می‌کند و classification continuity از `PREFIX_EVIDENCE_UNVERIFIED` به `PREFIX_SOURCE_VERIFIED` ارتقا می‌یابد. این تغییر فقط اصالت منبع prefix را پوشش می‌دهد؛ Phase B و سایر شروط schema/data/snapshot/runtime/authorization همچنان باز هستند. forward migration hold باقی است و v29 مجاز یا اجرا نشده است. استفاده عادی از برنامه و داده‌ها مسدود نیست.
+
+جزئیات: DB-DES-033 Addendum 9، DB-DES-040 Addendum 9 و DB-DES-052 Addendum 13.
