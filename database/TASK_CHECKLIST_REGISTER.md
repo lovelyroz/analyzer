@@ -1112,7 +1112,7 @@ No Feed Profile administration UI was added. These source and test changes have 
 - [x] Implement bounded no-input CLI using only a self-created disposable fixture.
 - [x] Add deterministic report serialization and fail-closed unsupported-capability behavior.
 - [x] Add synthetic-only safety/regression tests; enforce in-memory/private-temp connection scope and reject user-supplied DB paths and ATTACH.
-- [x] Focused GitHub Actions step succeeded on tested commit 2f12786b8debfa022d732399467db84c4bf9d5f9; 14 tests in the module.
+- [x] Latest GitHub Actions run 50687060482 on commit b765d051758af3d4782fe04a0e47805ddb6e3542: 14 passed in 0.10s, no warnings.
 - [x] Review complete Task 039 diff and reconcile all eight ACs against DB-DES-059 and §9.339.
 
 **Boundary:** this DONE status applies only to the synthetic prototype. No project DB/backup/snapshot/WAL/SHM, filesystem discovery, data invariant execution, virtual-table content reads, migration, restore, Recovery or production Phase B acceptance. G1–G10 and historical-v9 v28 forward-upgrade hold remain unchanged.
@@ -1128,8 +1128,8 @@ No Feed Profile administration UI was added. These source and test changes have 
 - [x] Update successful CODAL ingestion fixtures to use complete user-entered company pre-registration.
 - [x] Preserve negative readiness tests and validation-order/atomicity assertions.
 - [x] Add a dedicated CI step for the 14 affected modules.
-- [x] Focused modules: 163 passed in 17.69s on commit 8b92dae93048f20c0ec1efbefc8d3964e583c905.
-- [x] Full repository suite: 2835 passed, 13 warnings in 62.32s on the same commit.
+- [x] Latest focused modules: 163 passed in 19.25s on commit b765d051758af3d4782fe04a0e47805ddb6e3542.
+- [x] Full repository suite: 2835 passed in 65.72s, zero warnings/failures/errors on the same commit.
 - [x] Confirm no production behavior was weakened; no production service/model/migration code changed.
 
 **Boundary:** test/fixture/CI reconciliation only. No operational DB/backup/snapshot/WAL/SHM access or migration execution.
