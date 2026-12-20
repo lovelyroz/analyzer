@@ -2532,3 +2532,15 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - هیچ candidate به invariant اجرایی تبدیل نشده؛ semantics و exceptionها هنوز نیازمند evidence از migration DDL/service/writer یا تصمیم مالک‌اند.
 - G2 OPEN/BLOCKED باقی است؛ هیچ query_id/SQL/expected result یا comparator ثبت نشد.
 - DB-DES-054 ایجاد شد؛ هیچ دیتابیس، کد، migration یا تستی توسط دستیار تغییر/اجرا نشد.
+
+
+## DB-WL-186 — تطبیق G2 با service/write-path evidence (2026-12-21)
+
+- CODAL service: company/financial-period ownership equality و company readiness را enforce می‌کند.
+- Report services/writer: version append-only، current-version transition، same-report supersession و canonical report identity را کنترل می‌کنند؛ partial unique فقط حداکثر یک current را تضمین می‌کند.
+- Canonical writer: exact-scope active approvals و BANK periodic YTD/fiscal alignment را برای writeهای جدید کنترل می‌کند.
+- Share service: correction باید به observation همان company/date متصل شود و predecessor قبلاً superseded نشده باشد.
+- Market ingest: Jalali date/key/company identity، required close/value، integer nonnegative volume/trade_count و no-overwrite را کنترل می‌کند؛ رابطه algebraic OHLC از کد دیده‌شده ثابت نیست.
+- FX ingest: rate مثبت finite، rate_type/date/currency identity معتبر و batch conflict policy را enforce می‌کند.
+- Audit count semantics بین CODAL/MARKET/FX/EXCEL یکسان فرض نمی‌شود. Admission rules بدون cutoff/legacy exception به کل تاریخ تعمیم نمی‌یابند.
+- DB-DES-055 ایجاد شد؛ G2 همچنان OPEN و بدون executable query است. هیچ دیتابیس، کد، migration یا تستی اجرا/تغییر نشد.
