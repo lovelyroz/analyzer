@@ -8918,3 +8918,29 @@ DB-DES-057 بررسی کرد که `src/scripts/audit_historical_v9_recovery_cand
 DB-DES-058 یک پیشنهاد محدود برای پیاده‌سازی prototype از SQLite schema/catalog inventory ارائه می‌کند. دامنه پیشنهادی فقط synthetic/in-memory/disposable fixtures است: capability probes، catalog و raw DDL، table/column/index/FK metadata، integrity/FK checks مستقل، hash stability کنترل‌شده و گزارش deterministic با fail-closed behavior.
 
 تمام دیتابیس‌ها، backupها و snapshotهای پروژه، WAL/SHM واقعی، filesystem discovery، data-invariant execution، virtual-table content read، production Phase B acceptance و Recovery خارج از scope هستند. این سند proposal است، نه مجوز اجرا: Task رسمی ثبت نشده، شناسه رسمی تعیین نشده، Task Checklist و وضعیت رسمی تغییر نکرده و کد/تست/fixture ساخته نشده است. برای شروع، تأیید صریح مالک روی scope و تصمیم درباره ثبت Task مستقل لازم است. Phase B همچنان NOT READY و hold ارتقای historical-v9 v28 برقرار است.
+
+
+## §9.338 — Task 039 · DB-IMPL-004 — Synthetic SQLite Schema Inventory Prototype (2026-12-21)
+
+**Formal status: PARTIAL · New Task 039 of 39.** Outcome: deliver a deterministic, read-only SQLite schema/catalog inventory prototype with a Python API and a bounded CLI, verified exclusively against test-owned synthetic SQLite databases. The prototype is explicitly not a production Phase B verifier and cannot emit project snapshot acceptance, EXACT_MATCH, or Recovery authorization.
+
+### Scope and acceptance criteria
+
+1. **Capability profile:** capture SQLite runtime version, sqlite_source_id(), Python sqlite module/runtime versions, compile options and required PRAGMA/table-valued introspection availability. Missing required capability fails closed.
+2. **Read-only inventory API:** inspect a caller-supplied SQLite connection without executing arbitrary SQL, mutating schema/data, loading extensions, attaching databases or reading arbitrary table contents. Set and verify query_only; preserve raw catalog DDL.
+3. **Catalog completeness:** deterministic inventory of user tables, indexes, triggers and views from the SQLite catalog, with stable ordering and explicit object counts.
+4. **Structural metadata:** collect table_list, table_xinfo, index_list, index_xinfo and foreign_key_list using fixed, safely quoted identifiers; preserve composite key/order/partial/expression/hidden/generated metadata available from runtime.
+5. **Integrity diagnostics:** report integrity_check and foreign_key_check separately; distinguish SQLite integrity failure, FK violations, unsupported capabilities and query errors.
+6. **Bounded CLI:** provide a no-input demo command that creates its own disposable synthetic fixture, closes its writer, reopens read-only, inventories it and emits deterministic JSON. No user-supplied database path or repository DB discovery.
+7. **Deterministic report contract:** versioned JSON shape, stable ordering, explicit limitations, and statuses limited to INVENTORY_COMPLETE_FOR_FIXTURE / INDETERMINATE / BLOCKED / MISMATCH. EXACT_MATCH and VALID are forbidden.
+8. **Regression and safety evidence:** tests cover supported/unsupported capabilities, read-only enforcement, all catalog object kinds, composite FK, indexes, generated/hidden columns where supported, integrity/FK diagnostics, deterministic serialization and no project-path access. All tests use in-memory or pytest temporary fixtures.
+
+### Explicit exclusions
+
+No operational database, backup, snapshot, WAL/SHM, project path discovery, data-invariant registry execution, virtual-table content reads, semantic DDL canonicalization, Manifest comparison, production SQLite support-range approval, migration, restore, Recovery or Phase B acceptance. G1–G10 remain independently governed by DB-DES-047. Historical-v9 v28 forward-upgrade hold is unchanged.
+
+### Execution plan and evidence boundary
+
+Implementation contract: DB-DES-059. Synthetic tests must be run by the agent only in isolated test fixtures; owner-run verification command and tested commit will be recorded after implementation. No test result may be extrapolated to a project database or production Phase B.
+
+**Dashboard:** 12 DONE / 27 PARTIAL / 0 OPEN across 39 Tasks. Weighted progress = (12 + 0.5 × 27) / 39 = 65.38% (≈65%). This is a new PARTIAL Task; no existing Task or gate is closed.
