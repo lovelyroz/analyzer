@@ -42,7 +42,7 @@ Identifiers are quoted by doubling embedded double-quotes. PRAGMA names are cons
 
 ## 4. Capability policy
 
-Capture Python sqlite module version, SQLite runtime version, sqlite_source_id and sorted compile options from the active connection. table_list and table_xinfo are required. If a required interface is unavailable or has an unexpected result shape, return BLOCKED with a stable diagnostic. Optional introspection failures produce INDETERMINATE and an explicit limitation; they must never be silently omitted.
+Capture Python runtime version, SQLite runtime version, sqlite_source_id and sorted compile options from the active connection. table_list and table_xinfo are required. If a required interface is unavailable or has an unexpected result shape, return BLOCKED with a stable diagnostic. Optional introspection failures produce INDETERMINATE and an explicit limitation; they must never be silently omitted.
 
 Do not assert a global supported SQLite version range. The report describes only the runtime used by that synthetic test.
 
