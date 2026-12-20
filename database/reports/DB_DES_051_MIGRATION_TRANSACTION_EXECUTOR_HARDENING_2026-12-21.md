@@ -54,3 +54,24 @@ No local test suite or owner database was executed by the assistant. The owner s
 
 - Runner hardening: `48f86ac0d5c06da8b176b1e75dd0b513199e73bf`.
 - Adversarial transaction tests: `7ee729c7b6897af36e88af798ce44f41a15633af`.
+
+## 7. CI result — full suite
+
+GitHub Actions run `50680315250` (workflow run 3891, commit `7ee729c7b6897af36e88af798ce44f41a15633af`) completed with conclusion **failure**:
+
+```text
+43 failed, 2733 passed, 45 errors in 46.18s
+```
+
+All five tests added in this changeset passed in that full run:
+
+- `test_connection_migration_rolls_back_when_ledger_insert_fails`
+- `test_sqlite_migration_uses_one_begin_immediate_and_active_dbapi_transaction`
+- `test_foreign_keys_are_disabled_for_migration_and_restored_after_commit`
+- `test_foreign_keys_are_restored_after_callback_failure`
+- `test_foreign_key_restore_failure_invalidates_connection_after_commit`
+
+The wider suite failure is not a clean pass. The observed failure groups include numerous stale migration-head assertions expecting clean v26 / historical-v9 v27 while current source returns clean v27 / historical-v9 v28, plus company-registration/readiness fixture failures in tests outside the changed files. Because no baseline run of the parent commit was executed, these are classified as **out-of-scope failures observed in CI**, not formally proven pre-existing failures. The transaction-focused tests themselves passed in the full run.
+
+The next validation should be a baseline comparison or separately targeted run once CI supports selecting the transaction test module. Do not mark the repository's full CI green based on this result.
+
