@@ -181,31 +181,24 @@ No code changed, so no test command applies and no tests were run.
 
 ## Active Work Package — Task 038 continuation
 
-- **Package:** Package 6 — Valuation Result Contract Audit.
-- **Parent Task:** 038 · S7-PLAN-004 — PARTIAL. This is a continuation package, not a new Task or Wave ID.
-- **Checkpoint date:** 2026-12-19.
-- **Scope:** Adversarial review of existing ValuationEngine input/output contracts and the existing Stage 7→9 service handoff; fix only independently provable defects under already-approved contracts and add regression tests.
-- **Explicit exclusions:** no new coordinator/UI path, Session/transaction ownership, EPS/P/E historical selector, latest-complete fallback, parameter evidence/vintages/calibration, financial formula/threshold/weight changes, schema/database/migration changes.
-- **Official statuses:** Task 038 remains PARTIAL; Task 021 remains OPEN; Task 029 PARTIAL (4/8); Tasks 020/032/036 BLOCKED; Task 043 OPEN; OD-03/OD-05 PENDING. Master Packet remains authoritative.
-- **Agent permissions:** may edit scoped code/tests and this Wave Report; may not run tests, Git commands, migrations or DB operations; may not edit Master Packet or WORKFLOW_RULES.
-- **Required evidence:** field-by-field output matrix mapping every schema field to its construction path, expected type, finite/None behavior, mutability/aliasing and existing tests; exact fixes and regression tests (if any), PowerShell test commands for owner, and explicit residual blockers.
-- **Completion rule:** no Task/AC/status changes from this package. If no independent defect exists, return the detailed coverage matrix; do not manufacture a refactor or claim Task 038 complete.
-- **Next execution:** owner runs the proposed tests and supplies output; ChatGPT reconciles evidence with Master Packet.
+- **Package:** Package 7 — Valuation Result Boundary Completion.
+- **Parent Task:** 038 · S7-PLAN-004 — PARTIAL. Continuation only; no new Task or Wave ID.
+- **Supporting Task:** 021 · S7-TEST-005 — OPEN; status unchanged.
+- **Checkpoint:** 2026-12-20.
+- **Reason for Package 7:** Package 6 implementation changes are present, but its required complete field-by-field output matrix and metadata inventory are not recorded in `reply.md`. Package 7 closes that evidence gap and checks remaining serialization/mutability contracts without repeating completed fixes.
+- **Scope:** every field in `ScenarioValuation` and `ValuationResult`; every Engine metadata key/path; runtime type and finite/None behavior; nested collection ownership/aliasing; dataclass serialization and datetime representation; exact regression coverage.
+- **Carry-forward fixes to preserve:** `ValuationResult.current_price: Optional[float]`; overflow guards in valuation helpers; `metadata.nav_per_share_received` normalization through `_finite_or_none`.
+- **Explicit exclusions:** no financial formula/policy changes; no EPS or historical P/E implementation; no latest-complete fallback; no OD-03 evidence/vintage/calibration work; no OD-05 coordinator/UI/Session work; no DB schema or migrations.
+- **Agent permissions:** may inspect and edit scoped valuation code/tests and update `reply.md`; may append a factual Package 7 completion note here if code/tests change. May not run tests, Git, migrations, or operational DB actions; may not edit Master Packet or WORKFLOW_RULES.
+- **Required evidence:** complete per-field matrix for both dataclasses; inventory of all generated metadata keys; precise serialization and aliasing findings; regression tests only for proven uncovered invariants; owner-run PowerShell commands.
+- **Official status:** Task 038 PARTIAL; Task 021 OPEN; Task 029 PARTIAL (4/8); Tasks 020/032/036 BLOCKED; Task 043 OPEN; OD-03/OD-05 PENDING. Confirm current status in Master Packet at execution time; do not copy this checkpoint if it has since changed.
+- **Completion rule:** no Task/AC/status changes. A no-defect result is acceptable only with the full field matrix and metadata inventory. Do not claim Task 038 complete.
 
 ### Reset rule
 
-After each wave:
-1. Add its final summary under “Completed Waves.”
-2. Reconcile evidence with the official acceptance criteria in the Master Packet; change only statuses or criteria actually proven.
-3. Update the next wave and its gates in the Wave Plan.
-4. Clear this active section for the next wave.
-5. Preserve completed-wave history.
-
-## Completed Package 6 implementation addendum — Valuation Result Contract Audit | 2026-12-20
-
-- `src/valuation/schema.py`: `ValuationResult.current_price` now declares `Optional[float]`, matching the existing fail-closed engine behavior.
-- `src/valuation/models.py`: the three existing valuation helpers keep their formulas and rounding, but return `None` when finite inputs overflow to a non-finite result.
-- `src/valuation/engine.py`: `metadata["nav_per_share_received"]` now passes through `_finite_or_none`.
-- `src/tests/test_stage7_valuation.py`: focused regressions cover arithmetic overflow, non-finite NAV metadata, and `current_price` in the finite-output helper.
-- No task, AC, dependency, status, Master Packet, WORKFLOW_RULES, database, or migration change was made. No Git write, commit, push, merge, or branch operation was performed. Tests were not run by the agent. Task 038 remains PARTIAL and Task 021 remains OPEN.
-
+After each package:
+1. Preserve its execution report in `reply.md`.
+2. Append factual evidence to Completed Work in this report when code/tests changed.
+3. Reconcile only evidence-backed criteria against the Master Packet.
+4. Keep this active section accurate for the next package.
+5. Preserve completed history.
