@@ -33,7 +33,7 @@ def _fixture() -> sqlite3.Connection:
         CREATE VIEW child_view AS SELECT child_id, parent_a FROM child;
         CREATE TRIGGER child_audit
             AFTER INSERT ON child
-            BEGIN UPDATE parent SET code = code WHERE parent_id = NEW.parent_a; END;
+            BEGIN UPDATE parent SET code = code WHERE parent_a = NEW.parent_a AND parent_b = NEW.parent_b; END;
         """
     )
     connection.commit()
