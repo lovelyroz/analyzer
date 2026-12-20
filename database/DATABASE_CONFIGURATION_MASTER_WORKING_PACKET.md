@@ -20,7 +20,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-21** — the formal status register is 13 DONE / 27 PARTIAL / 0 OPEN across 40 Tasks. Task 039 / DB-IMPL-004 completed its synthetic-only SQLite Schema Inventory prototype; Task 040 / DB-TEST-001 is the active CI fixture/contract reconciliation task. Status-weighted score is **66.25%** (rounded to 66%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
+**Latest calculation: 2026-12-21** — the formal status register is 14 DONE / 26 PARTIAL / 0 OPEN across 40 Tasks. Task 039 / DB-IMPL-004 and Task 040 / DB-TEST-001 are both DONE within their bounded scopes. Status-weighted score is **67.50%** (rounded to 68%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
 | بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -29,13 +29,13 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 | طراحی قراردادها (DB-DES) | **64%** | 2 | 5 | 0 | 0 |
 | Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
 | Phase B tooling foundation (synthetic-only) | **100%** | 1 | 0 | 0 | 0 |
-| CI contract / fixture reconciliation | **50%** | 0 | 1 | 0 | 0 |
+| CI contract / fixture reconciliation | **100%** | 1 | 0 | 0 | 0 |
 | Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
 | Recovery Artifact Validation (DB-IMPL) | **100%** | 1 | 0 | 0 | 0 |
-| **Total (40 Tasks)** | **66.25%** | **13** | **27** | **0** | **0** |
+| **Total (40 Tasks)** | **67.50%** | **14** | **26** | **0** | **0** |
 
-**روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند. دو workstream اجراییِ قبلاً بدون شماره اکنون به‌صورت Task 036 / DB-IMPL-001 (ارجاع §9.45–§9.49) و Task 037 / DB-IMPL-003 (ارجاع §9.50) ثبت شده‌اند؛ هر دو PARTIAL بوده و پیش‌تر در 26 PARTIAL منظور شده بودند. Task 039 / DB-IMPL-004 در §9.338–§9.339 با 8/8 معیار پذیرش بسته شد. Task 040 / DB-TEST-001 در §9.340 برای تطبیق تست‌های قدیمی با migration head و قرارداد pre-registration فعلی به‌صورت PARTIAL ثبت شد؛ این Task صرفاً تست‌ها و fixtureها را هدف می‌گیرد و نباید رفتار production را تضعیف کند. ردیف Migration / physical implementation همچنان شامل Taskهای 011، 012، 013، 036 و 037 است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
+**روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند. دو workstream اجراییِ قبلاً بدون شماره اکنون به‌صورت Task 036 / DB-IMPL-001 (ارجاع §9.45–§9.49) و Task 037 / DB-IMPL-003 (ارجاع §9.50) ثبت شده‌اند؛ هر دو PARTIAL بوده و پیش‌تر در 26 PARTIAL منظور شده بودند. Task 039 / DB-IMPL-004 در §9.338–§9.339 با 8/8 معیار پذیرش بسته شد. Task 040 / DB-TEST-001 در §9.340–§9.341 برای تطبیق تست‌های قدیمی با migration head و قرارداد pre-registration فعلی ثبت و با 4/4 معیار بسته شد؛ دامنه آن صرفاً تست‌ها و fixtureها بود و رفتار production تغییر نکرد. ردیف Migration / physical implementation همچنان شامل Taskهای 011، 012، 013، 036 و 037 است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
 
 ### پیشرفت پذیرش در سطح Waveها
 
@@ -57,7 +57,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 
 **وضعیت تست W1:** خروجی اولیهٔ **166 passed / 13 failed / 179 total** (2026-12-13) و شکست‌های fixture آن در §9.229 با اجرای اصلاح‌شدهٔ مالک، **179 passed / 0 failed in 3092.75s** (2026-12-14), superseded شد. نتیجهٔ تازه همچنان evidence برای Task subset/موج است و به‌تنهایی وضعیت PARTIAL یا درصد پذیرشِ NOT BASELINED را تغییر نمی‌دهد؛ جزئیات attribution و محدودیت‌ها در §9.229 است.
 
-**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه **66.25%** (13 DONE، 27 PARTIAL، صفر OPEN از 40 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
+**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه **67.50%** (14 DONE، 26 PARTIAL، صفر OPEN از 40 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
 
 ### پیشرفت معیارمحور در Taskهای فعال
 
@@ -8981,7 +8981,7 @@ The full repository suite on the same commit completed with **43 failed, 2747 pa
 
 ## §9.340 — Task 040 · DB-TEST-001 — Current Migration Head and Company Pre-registration Test Reconciliation (2026-12-21)
 
-**Formal status: PARTIAL · Task 040 of 40.** Outcome: restore truthful, current-contract test coverage by reconciling stale migration-head assertions and incomplete Company/CODAL fixtures with the actual current source contract. Production behavior must not be weakened to satisfy old tests.
+**Formal status: DONE · 4/4 acceptance criteria · Task 040 of 40.** Outcome: restore truthful, current-contract test coverage by reconciling stale migration-head assertions and incomplete Company/CODAL fixtures with the actual current source contract. Production behavior must not be weakened to satisfy old tests.
 
 ### Acceptance criteria
 
@@ -9004,3 +9004,26 @@ CI run 50685265790 on commit 2f12786b8debfa022d732399467db84c4bf9d5f9:
 
 No existing Task or gate is closed by registering Task 040.
 **Dashboard:** 13 DONE / 27 PARTIAL / 0 OPEN across 40 Tasks. Weighted progress = (13 + 0.5 × 27) / 40 = 66.25%.
+
+
+## §9.341 — Task 040 final acceptance — Migration Head and Company Pre-registration Test Reconciliation (2026-12-21)
+
+**Task 040 / DB-TEST-001: DONE · 4/4 acceptance criteria.**
+
+### Changes delivered
+- Updated clean-lineage full-head expectations from v26 to v27 and historical-v9 full-head expectations from v27 to v28 only in tests targeting current heads; intermediate-version assertions remain unchanged.
+- Updated register_company test fixtures with explicit initial shares, legal effective date, software-use start date and recorded_by, including required share/lifecycle tables.
+- Updated successful CODAL ingestion fixtures to use the public register_company path, producing identity binding, fiscal calendar, lifecycle and initial share observation. Negative readiness checks were preserved.
+- Updated company fiscal calendar UI fixture with complete onboarding inputs.
+- Added focused CI step covering all 14 affected modules before the full suite. No production service/model/migration logic changed.
+
+### Verification
+GitHub Actions run 50686640027 on commit 8b92dae93048f20c0ec1efbefc8d3964e583c905:
+- Task 039 focused module: successful.
+- Task 040 focused modules: **163 passed in 17.69s**.
+- Full repository suite: **2835 passed, 13 warnings in 62.32s**; no failures or errors.
+
+### Scope and safety
+This was test/fixture/CI reconciliation only. No project DB, backup, snapshot, WAL/SHM, migration, restore or Recovery operation was performed. No production behavior was weakened or bypassed.
+
+**Dashboard after closure:** 14 DONE / 26 PARTIAL / 0 OPEN across 40 Tasks. Weighted progress = (14 + 0.5 × 26) / 40 = 67.50% (≈68%).
