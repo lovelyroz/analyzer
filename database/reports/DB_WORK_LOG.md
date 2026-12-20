@@ -2544,3 +2544,12 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - FX ingest: rate مثبت finite، rate_type/date/currency identity معتبر و batch conflict policy را enforce می‌کند.
 - Audit count semantics بین CODAL/MARKET/FX/EXCEL یکسان فرض نمی‌شود. Admission rules بدون cutoff/legacy exception به کل تاریخ تعمیم نمی‌یابند.
 - DB-DES-055 ایجاد شد؛ G2 همچنان OPEN و بدون executable query است. هیچ دیتابیس، کد، migration یا تستی اجرا/تغییر نشد.
+
+
+## DB-WL-187 — تطبیق migration introduction برای candidateهای G2 (2026-12-21)
+
+- migration runner در master و دو lineage clean / historical-v9 بررسی شد.
+- crosswalk شماره‌ها ثبت شد: market/FX scope clean10/hist11؛ share history clean11/hist12؛ Jalali/derived guards clean12/hist13؛ template catalog/hardening clean13–15/hist14–16؛ FK retrofit clean20/hist21؛ historical share-date correction clean27/hist28.
+- برای هر candidate، تفاوت source introduction، service admission policy، SQLite enforcement و historical row creation توضیح داده شد.
+- DB-DES-056 ایجاد شد و DB-DES-041 و Master Packet به‌روزرسانی شدند.
+- G2 باز است؛ هیچ query اجرایی، SQLite connection، دیتابیس، migration، code change یا test اجرا نشد. hold ارتقای historical-v9 v28 برقرار است.
