@@ -2501,3 +2501,14 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - این نتیجه برابری ledger ثبت‌شده را ثابت می‌کند، نه byte-for-byte بودن فایل‌ها یا اصالت تاریخی نام‌های v1–v8. هش و query توسط مالک اجرا شده‌اند؛ دستیار فایل محلی را مستقلاً نخوانده است.
 - محدودیت DB-DES-033 و forward schema-upgrade hold پابرجاست؛ v29 تخصیص/اجرا نمی‌شود. هیچ دیتابیس، کد، migration یا تستی توسط دستیار تغییر/اجرا نشد.
 - جزئیات: DB-DES-053 Addendum 7 و DB-DES-052 Addendum 12.
+
+
+## DB-WL-183 — تطبیق read-only نسخه پشتیبان با دیتابیس عملیاتی (2026-12-21)
+
+- فایل بررسی‌شده از سوی مالک: `D:\\winprojects\\analyzer\\tehran_stock_backup.db`؛ query با SQLite URI دارای `mode=ro` اجرا شده است.
+- SHA-256 اعلام‌شده از PowerShell مالک: `C74089CBCB3A73AA4720C7F02943356BC7146D103C6ED049983A5EF788B84EEF`.
+- خروجی کامل `schema_migrations` در نسخه پشتیبان با capture دیتابیس عملیاتی دقیقاً در هر ۲۸ ردیف منطبق است؛ هر سه ستون version/name/applied_at یکسان‌اند.
+- نتیجه فقط برابری ledger ثبت‌شده را ثابت می‌کند؛ نه برابری بایت‌به‌بایت فایل‌ها و نه اصالت تاریخی prefix v1–v8 را. دستیار به فایل محلی دسترسی مستقیم نداشته و hash/query توسط مالک اجرا شده‌اند.
+- DB-DES-033 و G1-LEGACY-PREFIX همچنان باز/مسدودند. نسخه پشتیبان فعلی صرفاً هم‌تاریخچه بودن با دیتابیس عملیاتی را نشان می‌دهد و artifact تاریخیِ اثبات‌کننده نام‌های اصلی v1–v8 محسوب نمی‌شود.
+- طبقه‌بندی continuity و forward schema-upgrade hold بدون تغییر باقی می‌ماند؛ historical-v9 v29 تخصیص/اجرا نمی‌شود. استفاده عادی از برنامه و داده‌های ثبت‌شده مشمول این hold نیست.
+- جزئیات فنی: DB-DES-053 Addendum 7، DB-DES-052 Addendum 12 و Master Packet §9.331. هیچ کد، migration، دیتابیس یا تستی توسط دستیار تغییر/اجرا نشد.
