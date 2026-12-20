@@ -36,7 +36,7 @@ def _rows(connection: sqlite3.Connection, sql: str,
 def _pragma_rows(connection: sqlite3.Connection, pragma: str,
                  identifier: str | None = None) -> list[dict[str, Any]]:
     if pragma not in {
-        "compile_options", "table_list", "table_xinfo", "index_list",
+        "compile_options", "database_list", "table_list", "table_xinfo", "index_list",
         "index_xinfo", "foreign_key_list", "integrity_check",
         "foreign_key_check",
     }:
