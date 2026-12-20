@@ -170,6 +170,15 @@ No code changed, so no test command applies and no tests were run.
 
 **Next step:** obtain owner decisions on OD-03 evidence acceptance and OD-05 architecture/Session ownership before gated implementation.
 
+### Completed Package 5 — Valuation Boundary Hardening (Task 038 continuation) | 2026-12-20
+
+- **Scope:** hardened the public Valuation result boundary for invalid `current_price` values. The defect was that calculation inputs were normalized through `_finite_or_none`, while the raw value could still be exposed as `ValuationResult.current_price`.
+- **Implementation:** the agent supplied the narrow fix and regression assertions; the owner applied the changes. The result field now uses `_finite_or_none(current_price)`. No financial formula, threshold, weight, precision, rounding rule, parameter policy, or output meaning was changed.
+- **Regression coverage:** `test_p5_nonfinite_price_yields_null_outputs` now checks the result field for None/NaN/±infinity; `test_p5_numeric_values_outside_float_range_are_guarded` checks an out-of-float-range input.
+- **Owner verification:** `python -m pytest src/tests/test_stage7_valuation.py -q` — **148 passed in 2.25s**; `python -m pytest src/tests/test_stage789_service_interface.py -q` — **5 passed in 1.99s**. These are owner-supplied results for the two focused suites only; no full-suite claim is made. The agent did not run tests.
+- **Change control:** no Task, AC, dependency, or formal status was changed. Task 038 remains PARTIAL; Task 021 remains OPEN; Task 029 remains PARTIAL (4/8); Tasks 020/032/036 remain BLOCKED; Task 043 remains OPEN; OD-03/OD-05 remain PENDING. Master Packet and WORKFLOW_RULES were not edited.
+- **Disposition:** this package supplies a verified narrow correctness fix, but it does not satisfy Task 038's final-review criterion because the upstream S7-T007 through S7-T018 dependencies remain unresolved.
+
 ## Active Work Package — Task 038 continuation
 
 - **Package:** Package 5 — Valuation Boundary Hardening.
