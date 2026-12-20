@@ -8904,3 +8904,10 @@ DB-DES-055 مدل‌های candidate را با service/writer code تطبیق د
 DB-DES-056، migrationهای مرتبط با candidateهای G2 را در دو lineage تطبیق داد. نقاط کلیدی: market/FX identity و approval scope در clean v10 / historical-v9 v11؛ share history در v11/v12؛ valid Jalali و derived-input guards در v12/v13؛ template catalog/hardening در v13–15 / v14–16؛ FK retrofit در v20/v21؛ و اصلاح تاریخ مؤثر سهام پیش از onboarding در v27/v28.
 
 این‌ها تاریخ معرفی در source هستند، نه اثبات وجود trigger/index در دیتابیس زنده یا سلامت retroactive داده‌های تاریخی. تاریخ policy سرویس، تاریخ enforcement در SQLite، زمان ایجاد ردیف و وضعیت snapshot باید جدا بمانند. G2 باز است و hold ارتقای historical-v9 v28 تغییر نکرده است. مرجع: DB-DES-056.
+
+
+### §9.336 — عدم تناسب audit script قدیمی با snapshot فعلی v28 (2026-12-21)
+
+DB-DES-057 بررسی کرد که `src/scripts/audit_historical_v9_recovery_candidate.py` به path/hashهای ثابت staging، ledger تا historical-v9 v13، object set ثابت و انتظار 505 raw facts وابسته است. این ابزار generic schema inventory نیست و برای backup فعلی مالک تا v28 معتبر نیست. روی operational DB یا backup فعلی اجرا نشود و constants آن برای عبور از precondition تغییر نکند.
+
+گام بعدی به ابزار مستقل و versioned Phase B با رعایت قرارداد snapshot/WAL، capability، catalog allowlist و read-only نیاز دارد؛ اما پیاده‌سازی آن مجوز مستقل می‌خواهد. Phase B همچنان NOT READY، G2 باز و hold ارتقای historical-v9 v28 بدون تغییر است. مرجع: DB-DES-057.
