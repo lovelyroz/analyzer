@@ -2491,3 +2491,13 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - دستور با مسیر نسبی `tehran_stock.db` از PowerShell در ریشه پروژه اجرا شده؛ بنابراین خروجی ledger از دیتابیس عملیاتی `D:\\winprojects\\analyzer\\tehran_stock.db` است، نه از backup.
 - وجود backup گزارش شده، اما مسیر دقیق و SHA-256 آن هنوز ارائه نشده است.
 - DB-DES-053 و DB-DES-052 و Master Packet با این توضیح تکمیل شدند. این clarification اصالت تاریخی v1–v8 را اثبات نمی‌کند و hold ارتقای schema را تغییر نمی‌دهد.
+
+
+### تکمیل DB-WL-182 — تطبیق نسخه پشتیبان با دیتابیس عملیاتی
+
+- مالک فایل `D:\\winprojects\\analyzer\\tehran_stock_backup.db` را با URI فقط‌خواندنی SQLite بررسی و خروجی کامل `schema_migrations` را ارائه کرد.
+- SHA-256 اعلام‌شده توسط مالک: `C74089CBCB3A73AA4720C7F02943356BC7146D103C6ED049983A5EF788B84EEF`.
+- هر ۲۸ ردیف ledger نسخه پشتیبان با capture قبلی دیتابیس عملیاتی دقیقاً منطبق است؛ version، name و applied_at همگی یکسان‌اند.
+- این نتیجه برابری ledger ثبت‌شده را ثابت می‌کند، نه byte-for-byte بودن فایل‌ها یا اصالت تاریخی نام‌های v1–v8. هش و query توسط مالک اجرا شده‌اند؛ دستیار فایل محلی را مستقلاً نخوانده است.
+- محدودیت DB-DES-033 و forward schema-upgrade hold پابرجاست؛ v29 تخصیص/اجرا نمی‌شود. هیچ دیتابیس، کد، migration یا تستی توسط دستیار تغییر/اجرا نشد.
+- جزئیات: DB-DES-053 Addendum 7 و DB-DES-052 Addendum 12.
