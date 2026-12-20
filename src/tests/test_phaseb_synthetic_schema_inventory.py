@@ -55,6 +55,8 @@ def test_inventory_reports_runtime_catalog_and_clean_integrity() -> None:
         assert report["foreign_key_check"] == []
         kinds = {item["type"] for item in report["catalog"]}
         assert {"table", "index", "view", "trigger"}.issubset(kinds)
+        assert report["catalog_counts"]["table"] >= 2
+        assert report["catalog_counts"]["view"] == 1
         assert all("sql" in item for item in report["catalog"])
     finally:
         connection.close()
