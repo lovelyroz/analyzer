@@ -2432,3 +2432,14 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - **مرز شواهد:** اجرای migration و بررسی دیتابیس توسط مالک گزارش شده است. دستیار به دیتابیس محلی دسترسی نداشته و اجرای محلی یا query مستقل را ادعا نمی‌کند.
 - **گام بعدی:** آماده‌سازی ingestion گزارش مالی دوره‌ای BANK. Parsian Template در DB-ING-006 هنوز candidate و ثبت/تأییدنشده است؛ semantic matrix 459 سلولی DB-ING-010 نیز candidate است و canonical Metric/Dimension mapping کامل و مصوب نیست. DB-ING-012 crosswalk دوره را مستند می‌کند اما مجوز ingestion نیست. بنابراین تا تکمیل قرارداد Semantic Mapping نسخه‌دار، تصویب Template/Mapping و پذیرش Workbook مستقل دوره بعد، ورود canonical گزارش مالی متوقف می‌ماند.
 - **مرز تغییر:** این یادداشت صرفاً وضعیت عملیاتی گزارش‌شده و گام بعدی را ثبت می‌کند؛ هیچ Task status، AC، درصد پیشرفت، ORM، schema، migration، approval، Catalog یا داده مالی تغییر نمی‌کند.
+
+
+## DB-WL-179 — ممیزی فعلی MigrationRunner و تعیین گیت پیش از Semantic Mapping (2026-12-21)
+
+- سند جدید: `database/reports/DB_DES_050_CURRENT_RUNNER_PHASE0_RECONCILIATION_2026-12-21.md`؛ commit: `2b4d0f717fde5e9fc17f3cc24f5fd7029a9e90de`.
+- سورس فعلی، مسیر clean را تا v27 و مسیر historical-v9 را تا v28 تعریف می‌کند؛ بنابراین اولین شماره آزاد برای migration منطقی آینده به‌ترتیب clean v28 و historical-v9 v29 خواهد بود.
+- تمام callbackهای migration در دو فهرست فعلی connection-native هستند؛ متن قدیمی DB-DES-029 که بخشی از Migrationها را Engine-bound معرفی می‌کرد، superseded است.
+- transaction executor هنوز کامل harden نشده: PRAGMA restore بدون read-back و invalidate صریح اتصال است؛ exact BEGIN/DBAPI transaction behavior و ambiguous commit نیازمند تست‌اند؛ تست موجود فقط دو سناریوی synthetic را پوشش می‌دهد.
+- validator prefix، v1–v8 historical-v9 را با نام‌های clean تطبیق می‌دهد؛ این با DB-DES-033 که prefix تاریخی را بدون artifact معتبر غیرقابل‌اثبات می‌داند، تعارض policy دارد. مسیر auto-adopt برای `legacy_baseline` نیز هنوز در کد وجود دارد.
+- این یادداشت فقط ممیزی سورس است؛ هیچ کد، migration، ORM، دیتابیس یا داده عملیاتی تغییر نکرد و هیچ تستی اجرا نشد. هیچ Task یا درصد پیشرفتی بسته/تغییر داده نشد.
+- گام بعدی: حل policy تاریخچه، hardening transaction executor و تست‌های disposable SQLite، سپس logical migration registry. Migration بعدی Semantic Mapping تا عبور از این گیت‌ها شروع نمی‌شود.
