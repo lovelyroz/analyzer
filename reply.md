@@ -118,3 +118,74 @@ No repository files were changed in this run. The Master Packet and `WORKFLOW_RU
 
 **Single next step:** obtain the pending owner decisions and authentic evidence/contracts for OD-03 and OD-05; then select the earliest Task whose dependencies have been cleared.
 
+
+
+# Package 5 — Valuation Boundary Hardening
+Checkpoint: 2026-12-19
+
+## 1. Scope and official status
+
+- **038 · S7-PLAN-004:** PARTIAL before and after this review. This package does not close Task 038.
+- **021 · S7-TEST-005:** OPEN before and after; its status was not changed.
+- The Master Packet remains the authority for Task status and dependencies.
+- Relevant unresolved dependencies include Task 029’s remaining evidence criteria, blocked Tasks 022/023/024/027, and the production-path blockers 020/032/036. These prevent final completion of Task 038.
+- Files reviewed:
+  - `src/valuation/engine.py` — public valuation input handling, calculation, output and metadata.
+  - `src/valuation/service.py` — market-price selection and Stage 7 service boundary.
+  - `src/valuation/schema.py` — valuation result field types.
+  - `src/valuation/models.py` — calculation helpers.
+  - `src/valuation/parameters.py` — parameter selection and consumption.
+  - `src/forecast/schema.py` — forecast identity and input-reference structure.
+  - `src/decision/service.py` — Stage 7 to Stage 9 handoff and identity checks.
+  - `src/decision/engine.py` — downstream decision input consumption.
+  - `src/tests/test_stage7_valuation.py` — direct valuation and service regression coverage.
+  - `src/tests/test_stage789_service_interface.py` — Stage 7 to Stage 9 handoff coverage.
+- No files outside the prompt’s listed scope were opened.
+
+## 2. Coverage matrix
+
+| Contract/invariant | Source function or boundary | Existing tests | Finding | Action |
+|---|---|---|---|---|
+| Forecast company and period must match the valuation request | `ValuationEngine.calculate_valuation` | `test_valuation_engine_rejects_forecast_identity_mismatch` | Guard exists and is covered. | No change needed. |
+| Numeric calculation inputs must not propagate NaN, infinity, or float overflow into calculations | `_finite_or_none`, `ValuationEngine.calculate_valuation` | P5 non-finite, missing EPS, and out-of-float-range tests | Calculation values are guarded, but the raw `current_price` is still copied to `ValuationResult.current_price`. | Defect found; proposed narrow fix and regression assertion below. |
+| Optional benchmark arrays cannot affect valuation without provenance | Benchmark handling and `_benchmark_input_provenance` | `test_unproven_historical_pe_does_not_affect_authoritative_valuation`, benchmark fail-closed and service handoff tests | Arrays are disclosed as ineligible and do not affect authoritative results. | No change needed. |
+| Probability evidence must use approved families, complete scenario data, finite scores in range, and positive totals | `_resolve_probabilities` | Family-level probability and NaN evidence tests | Invalid or incomplete evidence is rejected; family distributions are normalized under the existing policy. | No independent defect established. |
+| Scenario multiple adjustments require recognized scenarios, finite bounded values, and rationale | `_resolve_scenario_multiple_adjustments` | Scenario adjustment rationale/bounds and non-finite tests | Existing validation and tests cover the contract. | No change needed. |
+| Forecast references must be coercible and must not be undated or later than the effective cutoff when one exists | `_coerce_forecast_input_ref`, `_reject_unverifiable_forecast_refs`, `_forecast_provenance_metadata` | P32/P53 cutoff, availability, and provenance tests | Guards and truthful coverage limitations are present. They do not claim full PIT. | No change needed. |
+| Parameter choice must follow the explicit version or applicable as-of rules without an unsupported fallback | Parameter selection in `calculate_valuation` and parameter registry | P35/D9 selection, ambiguity, and fail-closed tests | Existing behavior fails closed for unsupported dated selection; explicit version selection is disclosed without a PIT claim. | No change needed. |
+| Result stability and mutable-data isolation | Valuation result construction and parameter snapshot path | Repeated calculation, snapshot, immutability, and aliasing tests | Existing tests cover determinism and parameter snapshot isolation. | No independent defect established in reviewed scope. |
+| Eligible market price and actual observation date must be passed through the Stage 7 service | `calculate_valuation_as_of_jalali` | Latest eligible price, actual date, future-price exclusion, and missing-price tests | The service selects the latest eligible stored observation and fails closed when none exists. | No change needed. |
+| Stage 7 result and identity must be passed to Stage 9; insufficient evidence must remain visible | `calculate_decision_as_of_jalali` | Stage 7→9 handoff, unsupported P/E, future-price and insufficient-market tests | Service validates Forecast, Fundamental, and Market company identity and sends its calculated Valuation result to Decision. Tests document that they do not prove full production E2E. | No change needed. |
+| No analytical result persistence | Reviewed service and engine boundaries | In-memory service-interface tests | No analytical-result persistence was found in the reviewed paths. The tests are not evidence of full application E2E. | No change needed. |
+
+## 3. Code changes
+
+No change was applied because the filesystem rejected code writes.
+
+**Defect identified:** `calculate_valuation` converts `current_price` through `_finite_or_none` for calculations, but passes the original argument into `ValuationResult.current_price`. As a result, NaN, infinity, or an integer too large to convert to float can remain in the returned result even though the calculations correctly fail closed. The existing helper assertion `_assert_all_p5_outputs_finite_or_none` does not inspect `result.current_price`, which is why the regression was not caught.
+
+**Proposed fix:** return `_finite_or_none(current_price)` in the `current_price` result field. This enforces the existing finite-output boundary and does not change formulas, thresholds, valid financial calculations, or financial policy.
+
+## 4. Regression tests
+
+The proposed regression extends the existing test `test_p5_nonfinite_price_yields_null_outputs` to assert that `result.current_price is None` for NaN, positive/negative infinity, and `None`.
+
+It also extends `test_p5_numeric_values_outside_float_range_are_guarded` to assert that `bad_price.current_price is None` for the out-of-float-range input.
+
+Expected behavior: before the fix, the calculations fail closed but the invalid raw price leaks into the result field; after the fix, the result field is `None`. No tests were run.
+### changed files:
+src\tests\test_stage7_valuation.py
+src\valuation\engine.py
+
+Owner commands:
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage789_service_interface.py -q
+.....                                                                                                            [100%]
+5 passed in 1.99s
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py -q
+................................................................................................................ [ 75%]
+....................................                                                                             [100%]
+148 passed in 2.25s

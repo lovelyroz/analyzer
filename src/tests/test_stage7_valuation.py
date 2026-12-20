@@ -949,6 +949,7 @@ def test_p5_nonfinite_price_yields_null_outputs(monkeypatch):
             assert scenario.upside_downside_pct is None
         assert result.margin_of_safety_pct is None
         assert result.valuation_status == "INSUFFICIENT_DATA"
+        assert result.current_price is None
         # Fair value (EPS x target P/E) needs no price and stays valid.
         assert result.scenarios["base"].fair_value == 1260.0
         _assert_all_p5_outputs_finite_or_none(result)
@@ -1044,6 +1045,7 @@ def test_p5_numeric_values_outside_float_range_are_guarded():
     assert bad_price.scenarios["base"].forward_pe is None
     assert bad_price.scenarios["base"].upside_downside_pct is None
     assert bad_price.valuation_status == "INSUFFICIENT_DATA"
+    assert bad_price.current_price is None
     _assert_all_p5_outputs_finite_or_none(bad_price)
 
     bad_eps = engine.calculate_valuation(

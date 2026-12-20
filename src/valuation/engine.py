@@ -307,7 +307,7 @@ class ValuationEngine:
         return ValuationResult(
             company_id=company_id,
             period_id=period_id,
-            current_price=current_price,
+            current_price=_finite_or_none(current_price),
             expected_fair_value=expected_fv,
             margin_of_safety_pct=expected_upside,
             valuation_status=status,
