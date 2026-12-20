@@ -166,3 +166,10 @@ def test_cli_creates_and_inventories_only_its_own_synthetic_fixture(capsys) -> N
         "INVENTORY_COMPLETE_FOR_FIXTURE", "INDETERMINATE"
     }
     assert output[1] == "SYNTHETIC_FIXTURE_ONLY=1"
+
+
+def test_cli_rejects_any_user_supplied_database_path() -> None:
+    from src.scripts.inventory_synthetic_sqlite_schema import main
+
+    with pytest.raises(SystemExit):
+        main([r"D:\\winprojects\\analyzer\\tehran_stock.db"])
