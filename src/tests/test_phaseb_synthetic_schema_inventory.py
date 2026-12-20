@@ -173,3 +173,17 @@ def test_cli_rejects_any_user_supplied_database_path() -> None:
 
     with pytest.raises(SystemExit):
         main([r"D:\\winprojects\\analyzer\\tehran_stock.db"])
+
+
+def test_file_connection_outside_private_fixture_namespace_is_blocked(tmp_path) -> None:
+    database = tmp_path / "not_a_synthetic_fixture.db"
+    connection = sqlite3.connect(database)
+    try:
+        connection.execute("CREATE TABLE sample(id INTEGER PRIMARY KEY)")
+        connection.commit()
+        report = inventory.inventory_connection(connection)
+        assert report["status"] == "BLOCKED"
+        assert report["diagnostics"] == ["FIXTURE_CONNECTION_OUTSIDE_ALLOWED_SCOPE"]
+        assert connection.execute("PRAGMA query_only").fetchone()[0] == 0
+    finally:
+        connection.close()
