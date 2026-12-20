@@ -2455,3 +2455,11 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - هنگام ثبت این یادداشت، GitHub Actions اجرای کامل `pytest src/tests -v` را آغاز کرده بود ولی نتیجه نهایی هنوز در دسترس نبود؛ نتیجه باید پس از اتمام run ثبت شود.
 - **مرز تغییر:** هیچ migration جدید، شماره نسخه، logical registry، تغییر lineage validator، تغییر auto-adopt baseline، ORM، schema، trigger، catalog، approval یا داده عملیاتی ایجاد/تغییر نشد. Task status و درصد پیشرفت تغییر نکرد.
 
+### تکمیل DB-WL-180 — نتیجه CI
+
+- GitHub Actions run: `50680315250`، workflow run 3891، commit آزموده‌شده `7ee729c7b6897af36e88af798ce44f41a15633af`.
+- نتیجه کل suite: **43 failed, 2733 passed, 45 errors**؛ بنابراین CI کلی failure است.
+- هر پنج تست جدید در `test_migration_connection_transactions.py` موفق شدند.
+- شکست‌های خارج از فایل‌های تغییر‌یافته عمدتاً شامل assertionهای قدیمی head نسخه Migration (انتظار clean 26 و historical-v9 27، در حالی که کد فعلی 27 و 28 برمی‌گرداند) و fixtureهای company registration/readiness است. بدون baseline run از parent commit، این‌ها pre-existing قطعی اعلام نمی‌شوند.
+- نتیجه: transaction-specific coverage در اجرای کامل PASSED؛ اما کل CI سبز نیست و این تفاوت باید در هر گزارش بعدی حفظ شود.
+
