@@ -199,6 +199,7 @@ def test_register_company_accepts_user_entered_codal_identity_without_external_a
         industry_id=industry_id,
         codal_symbol="codal-user-entered",
         fiscal_year_start_month=1,
+        **_registration_fields(),
     )
 
     binding = session.scalar(select(CanonicalIdentityBinding).where(
@@ -298,6 +299,7 @@ def test_register_company_ignores_inactive_external_approval_for_user_entered_id
         industry_id=industry_id,
         codal_symbol="codal-inactive",
         fiscal_year_start_month=1,
+        **_registration_fields(),
     )
 
     binding = session.scalar(select(CanonicalIdentityBinding).where(
