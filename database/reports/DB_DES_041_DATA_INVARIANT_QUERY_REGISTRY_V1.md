@@ -136,3 +136,10 @@ DB-DES-054 با بازبینی source مدل‌های فعلی master تهیه �
 DB-DES-055 candidateهای DB-DES-054 را با service/writer code فعلی master تطبیق داد. تعدادی از قواعد، write-path policy قطعی دارند: CODAL company-period ownership، readiness، report-version append-only/current transition، canonical active exact-scope approvals، BANK periodic YTD alignment، share correction identity، Market date/key/value admission و FX positive-rate/date admission.
 
 این evidence به معنی سلامت همه رکوردهای تاریخی نیست؛ باید cutoff معرفی policy و legacy exceptions مشخص شوند. current-version index حداکثر یک را تضمین می‌کند، نه دقیقاً یک را؛ Market ingest قاعده algebraic OHLC را enforce نمی‌کند؛ audit counters نیز per-source هستند و معادله عمومی ندارند. هیچ query اجرایی ثبت نشده و G2 باز می‌ماند. مرجع: DB-DES-055.
+
+
+## 12. Addendum — migration introduction/cutoff crosswalk (2026-12-21)
+
+DB-DES-056 maps relevant migration introduction points across clean and historical-v9 lineages. Key offsets: Market/FX approval scope and Jalali identity is clean v10 / historical-v9 v11; canonical share history clean v11 / historical-v9 v12; valid Jalali and derived-input guards clean v12 / historical-v9 v13; template catalog and subsequent hardening clean v13–15 / historical-v9 v14–16; migration-2 FK retrofit clean v20 / historical-v9 v21; share effective-date-before-onboarding correction clean v27 / historical-v9 v28.
+
+This is source introduction evidence only, not live sqlite_master proof or retroactive historical compliance. For each candidate, admission-policy date, SQLite enforcement date, row creation date and current snapshot state remain distinct. No invariant query is promoted; G2 remains OPEN. See DB-DES-056.
