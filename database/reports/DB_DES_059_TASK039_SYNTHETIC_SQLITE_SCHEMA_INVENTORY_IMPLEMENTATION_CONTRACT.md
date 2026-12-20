@@ -19,7 +19,7 @@ Forbidden: project DB/backup/snapshot/WAL/SHM access, filesystem discovery, data
 - CLI: python -m src.scripts.inventory_synthetic_sqlite_schema
 - Tests: src/tests/test_phaseb_synthetic_schema_inventory.py
 
-The API accepts an already-open sqlite3 connection. It does not open paths, inspect environment variables, infer configured database URLs, enumerate directories or create files. The caller must pass a connection to a test-owned synthetic fixture. The API sets PRAGMA query_only=ON and verifies it before any inventory query. Failure is BLOCKED; no fallback.
+The API accepts an already-open sqlite3 connection. It does not open paths, inspect environment variables, infer configured database URLs, enumerate directories or create files. The caller must pass a connection to a test-owned synthetic fixture. Before any inventory query or connection mutation, the API reads PRAGMA database_list and permits only an in-memory main database or a file directly inside a private analyzer-synthetic-sqlite-* directory under the system temporary root. Attached databases and all other file paths are BLOCKED. It then sets PRAGMA query_only=ON and verifies it. Failure is BLOCKED; no fallback.
 
 The CLI accepts no database path or input SQL. It creates a private temporary directory and a built-in synthetic fixture itself, closes the writer, reopens the fixture via mode=ro URI, runs the API, closes the connection and removes the temporary directory.
 
@@ -36,7 +36,7 @@ Only fixed SQL and fixed PRAGMA families are permitted:
 - PRAGMA foreign_key_list(quoted_identifier)
 - PRAGMA integrity_check
 - PRAGMA foreign_key_check
-- PRAGMA query_only (read-back after setting ON)
+- PRAGMA database_list (fixed source-identity gate); PRAGMA query_only (read-back after setting ON)
 
 Identifiers are quoted by doubling embedded double-quotes. PRAGMA names are constants; no identifier or SQL comes from a manifest/user string. No arbitrary table row reads or row counts.
 
