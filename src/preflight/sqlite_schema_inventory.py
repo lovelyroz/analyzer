@@ -70,7 +70,7 @@ def inventory_connection(connection: sqlite3.Connection) -> dict[str, Any]:
         version = _rows(connection, "SELECT sqlite_version() AS sqlite_version, "
                                     "sqlite_source_id() AS sqlite_source_id")[0]
         runtime = {
-            "python_sqlite_module_version": sqlite3.version,
+            "python_sqlite_module_version": getattr(sqlite3, "version", None),
             "python_sqlite_runtime_version": sqlite3.sqlite_version,
             "sqlite_version": version["sqlite_version"],
             "sqlite_source_id": version["sqlite_source_id"],
