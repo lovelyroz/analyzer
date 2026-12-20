@@ -2,7 +2,7 @@
 
 **Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
 
-**Baseline:** Master Packet reconciled on 2026-12-21. It declares 39 Tasks: 13 DONE / 26 PARTIAL / 0 OPEN. Task 039 = DB-IMPL-004 (synthetic-only SQLite Schema Inventory prototype; Master Packet §9.338–§9.339) is DONE (8/8 AC). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
+**Baseline:** Master Packet reconciled on 2026-12-21. It declares 40 Tasks: 13 DONE / 27 PARTIAL / 0 OPEN. Task 039 = DB-IMPL-004 is DONE (8/8 AC); Task 040 = DB-TEST-001 is PARTIAL (Master Packet §9.340). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
 
 ## Common control checklist — applies to every Task
 
@@ -1118,3 +1118,17 @@ No Feed Profile administration UI was added. These source and test changes have 
 **Boundary:** this DONE status applies only to the synthetic prototype. No project DB/backup/snapshot/WAL/SHM, filesystem discovery, data invariant execution, virtual-table content reads, migration, restore, Recovery or production Phase B acceptance. G1–G10 and historical-v9 v28 forward-upgrade hold remain unchanged.
 
 **Explicit boundary:** no project database, backup, snapshot, WAL/SHM, filesystem discovery, data invariant execution, virtual-table content read, migration, restore, Recovery or production Phase B acceptance. G1–G10 and historical-v9 v28 forward-upgrade hold remain unchanged.
+
+
+### Task 040 — DB-TEST-001 — Current Migration Head and Company Pre-registration Test Reconciliation
+**Formal status:** PARTIAL · **Wave:** CI contract reconciliation
+- [ ] Inventory every stale migration-head assertion; distinguish current heads from intentional intermediate-version tests.
+- [ ] Update clean/historical expected endpoints to clean-v27 / historical-v9-v28 only where appropriate.
+- [ ] Update register_company tests with explicit required onboarding/share fields and required fixture tables.
+- [ ] Update successful CODAL ingestion fixtures to use complete user-entered company pre-registration.
+- [ ] Preserve negative readiness tests and validation-order/atomicity assertions.
+- [ ] Run affected focused test modules and inspect all failures.
+- [ ] Run full repository suite; record exact tested commit and result.
+- [ ] Confirm no production behavior was weakened and reconcile all four ACs.
+
+**Explicit boundary:** tests/fixtures only unless a separately evidenced source defect is found. No operational DB/backup/snapshot/WAL/SHM access or migration execution.
