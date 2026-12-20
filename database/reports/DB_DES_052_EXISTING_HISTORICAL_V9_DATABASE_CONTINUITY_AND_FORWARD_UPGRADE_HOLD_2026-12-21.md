@@ -134,3 +134,12 @@ The owner clarified that a separate copy of `tehran_stock.db` was created elsewh
 This establishes the source of the owner-supplied ledger output. The existence of a separate precautionary backup is also owner-reported, but its exact path, hash, SQLite version, and capture metadata have not been supplied. DB-DES-053 has been updated accordingly. The output remains a valid record of the ledger currently stored in the operational database; it is not independent evidence of the original historical source code for v1–v8.
 
 No additional database access or query was performed by the assistant. No schema, ledger row, or operational data was changed. The historical authenticity limitation and forward schema-upgrade hold remain unchanged.
+
+
+## 12. Addendum — backup ledger equality confirmed (2026-12-21)
+
+The owner supplied a second read-only ledger capture from `D:\\winprojects\\analyzer\\tehran_stock_backup.db`. The backup file SHA-256, calculated locally by the owner, is `C74089CBCB3A73AA4720C7F02943356BC7146D103C6ED049983A5EF788B84EEF`.
+
+The ordered `schema_migrations` output from this backup matches the previously supplied operational database output exactly across all 28 rows, including `version`, `name`, and `applied_at`. Thus the backup and operational database have matching recorded migration ledgers. This is not a byte-for-byte file comparison and does not prove historical authenticity of v1–v8. The hash is owner-supplied; the assistant did not access the local file.
+
+This strengthens confidence that the backup preserves the same recorded migration history as the operational database. It does not resolve the DB-DES-033 source archaeology gap. Accordingly, the continuity classification and forward schema-upgrade hold remain unchanged. No v29 is authorized or allocated by this evidence.
