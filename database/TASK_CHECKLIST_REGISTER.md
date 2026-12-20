@@ -1128,8 +1128,8 @@ No Feed Profile administration UI was added. These source and test changes have 
 - [x] Update successful CODAL ingestion fixtures to use complete user-entered company pre-registration.
 - [x] Preserve negative readiness tests and validation-order/atomicity assertions.
 - [x] Add a dedicated CI step for the 12 affected modules.
-- [ ] Run affected focused test modules and inspect all failures.
-- [ ] Run full repository suite; record exact tested commit and result.
+- [x] Run 14 affected focused test modules; dedicated CI step succeeded on commit 8b92dae93048f20c0ec1efbefc8d3964e583c905.
+- [ ] Run full repository suite; record exact tested commit and result (currently in progress).
 - [ ] Confirm no production behavior was weakened and reconcile all four ACs.
 
 **Explicit boundary:** tests/fixtures only unless a separately evidenced source defect is found. No operational DB/backup/snapshot/WAL/SHM access or migration execution.
