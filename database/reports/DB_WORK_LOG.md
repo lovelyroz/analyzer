@@ -2463,3 +2463,13 @@ Migration-test idempotency coverage now explicitly permits the one intentional r
 - شکست‌های خارج از فایل‌های تغییر‌یافته عمدتاً شامل assertionهای قدیمی head نسخه Migration (انتظار clean 26 و historical-v9 27، در حالی که کد فعلی 27 و 28 برمی‌گرداند) و fixtureهای company registration/readiness است. بدون baseline run از parent commit، این‌ها pre-existing قطعی اعلام نمی‌شوند.
 - نتیجه: transaction-specific coverage در اجرای کامل PASSED؛ اما کل CI سبز نیست و این تفاوت باید در هر گزارش بعدی حفظ شود.
 
+## DB-WL-181 — Historical-v9 موجود: طبقه‌بندی تداوم و توقف ارتقای بعدی (2026-12-21)
+
+- سند: `database/reports/DB_DES_052_EXISTING_HISTORICAL_V9_DATABASE_CONTINUITY_AND_FORWARD_UPGRADE_HOLD_2026-12-21.md`.
+- مالک قبلاً گزارش کرده که دیتابیس محلی به v28 ارتقا یافته و ثبت 13 شرکت در آن مشاهده شده است. این گزارش به‌عنوان evidence اجرای موفق مسیر فعلی ثبت می‌شود، نه اثبات اصالت تاریخی prefix v1–v8.
+- Runner فعلی برای historical-v9، نام v1–v8 را از CLEAN می‌گیرد؛ DB-DES-033 این انتساب را فاقد شواهد تاریخی کافی می‌داند.
+- سیاست موقت پیشنهادی/ثبت‌شده: عدم اجرای schema upgrade بعدی روی دیتابیس مالک تا بازیابی evidence یا تصویب continuity route مستقل؛ عدم تخصیص v29؛ عدم بازنویسی ledger؛ حفظ استفادهٔ عادی از برنامه.
+- این hold در سورس enforce نشده و هیچ کد یا دیتابیسی تغییر نکرده است.
+- گام evidence بعدی: capture فقط‌خواندنی زوج‌های دقیق `schema_migrations` از backup/copy پایدار به‌همراه hash و provenance؛ این capture به‌تنهایی اصالت تاریخی را ثابت نمی‌کند.
+- هیچ Task/Gate status یا درصد پیشرفت تغییر نکرد.
+
