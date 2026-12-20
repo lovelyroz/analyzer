@@ -103,6 +103,8 @@ def inventory_connection(connection: sqlite3.Connection) -> dict[str, Any]:
         tables: list[dict[str, Any]] = []
         limitations: list[str] = []
         for table in table_list:
+            if str(table.get("name", "")).startswith("sqlite_"):
+                continue
             object_type = table.get("type")
             if object_type not in {"table", "virtual"}:
                 if object_type == "shadow":
