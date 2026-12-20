@@ -327,3 +327,29 @@ python -m pytest src/tests/test_stage789_service_interface.py -q
 (analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage789_service_interface.py -q
 .....                                                                                                            [100%]
 5 passed in 1.93s
+
+# Package 6 — Valuation Result Contract Audit | 2026-12-20
+
+## Reconciliation of repository evidence
+
+The current repository contains the following scoped changes recorded in `stage7/STAGE7_WAVE_REPORT.md`:
+- `src/valuation/schema.py`: `ValuationResult.current_price` is typed as `Optional[float]`.
+- `src/valuation/models.py`: `calculate_forward_pe`, `calculate_forward_pe_fair_value`, and `calculate_margin_of_safety` return `None` when finite inputs produce a non-finite arithmetic result.
+- `src/valuation/engine.py`: `metadata["nav_per_share_received"]` is normalized through `_finite_or_none`.
+- `src/tests/test_stage7_valuation.py`: regression coverage was added for arithmetic overflow, non-finite NAV metadata, and the finite-output helper's treatment of `current_price`.
+
+## Verification status
+
+- The changes are present in the repository source reviewed for this reconciliation.
+- The Package 6 prompt required the owner to run tests; no Package 6-specific owner test output is recorded in the current `reply.md` or the active Wave Report addendum.
+- Therefore, no PASS claim is made for Package 6. The owner should run the commands below (or confirm the exact commands and outputs already run):
+
+```powershell
+.venv\Scripts\python.exe -m pytest src/tests/test_stage7_valuation.py -q
+.venv\Scripts\python.exe -m pytest src/tests/test_stage789_service_interface.py -q
+```
+
+- Task 038 remains PARTIAL; Task 021 remains OPEN. No official status, AC, or dependency is changed by this reconciliation.
+- The earlier Package 5 test output remains separately recorded and is not reused as Package 6 verification.
+- The field-by-field matrix required by Package 6 is not present in the prior `reply.md` execution report. Package 7 explicitly completes that missing evidence rather than claiming Package 6's full audit was finished.
+
