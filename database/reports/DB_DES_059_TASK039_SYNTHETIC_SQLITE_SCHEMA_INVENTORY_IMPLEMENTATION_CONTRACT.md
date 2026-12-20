@@ -48,7 +48,7 @@ Do not assert a global supported SQLite version range. The report describes only
 
 ## 5. Inventory semantics
 
-- Catalog inventory includes user tables, indexes, triggers and views; preserve raw SQL exactly as returned.
+- Catalog inventory includes user tables, indexes, triggers and views; preserve raw SQL exactly as returned and emit deterministic object counts grouped by type.
 - Exclude SQLite internal objects whose names begin sqlite_.
 - table_list rows are retained; ordinary/virtual table structures are introspected with table_xinfo/index_list/foreign_key_list. Shadow objects are classified but their content is never read.
 - Each index is introspected with index_xinfo. Preserve partial flag and origin from index_list; expression/auxiliary rows remain represented as returned by SQLite.
