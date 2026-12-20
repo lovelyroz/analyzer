@@ -256,6 +256,7 @@ def test_register_company_rejects_already_registered_external_identity(company_s
             industry_id=industry_id,
             codal_symbol="codal-tst",
             fiscal_year_start_month=1,
+            **_registration_fields(),
         )
 
     assert exc.value.code == "COMPANY_IDENTITY_ALREADY_BOUND"
@@ -273,6 +274,7 @@ def test_register_company_rejects_invalid_industry_id_before_lookup(company_sess
             industry_id=industry_id,
             codal_symbol="codal-invalid-industry",
             fiscal_year_start_month=1,
+            **_registration_fields(),
         )
     assert exc.value.code == "COMPANY_INDUSTRY_INVALID"
     assert session.scalar(select(Company).where(Company.ticker == "BAD")) is None
@@ -318,6 +320,7 @@ def test_register_company_validates_company_fields_before_creating_internal_refe
             industry_id=industry_id,
             codal_symbol="codal-invalid-ticker",
             fiscal_year_start_month=1,
+            **_registration_fields(),
         )
 
     assert exc.value.code == "COMPANY_TICKER_REQUIRED"
