@@ -8883,3 +8883,10 @@ DB-DES-052 طبقه‌بندی موقت دیتابیس محلی گزارش‌ش�
 در نتیجه، G1-LEGACY-PREFIX از BLOCKED به SOURCE-VERIFIED / CLOSED تغییر می‌کند و classification continuity از `PREFIX_EVIDENCE_UNVERIFIED` به `PREFIX_SOURCE_VERIFIED` ارتقا می‌یابد. این تغییر فقط اصالت منبع prefix را پوشش می‌دهد؛ Phase B و سایر شروط schema/data/snapshot/runtime/authorization همچنان باز هستند. forward migration hold باقی است و v29 مجاز یا اجرا نشده است. استفاده عادی از برنامه و داده‌ها مسدود نیست.
 
 جزئیات: DB-DES-033 Addendum 9، DB-DES-040 Addendum 9 و DB-DES-052 Addendum 13.
+
+
+### §9.333 — موجودی نامزدهای Data Invariant و تفکیک کنترل‌های native (2026-12-21)
+
+بازبینی source مدل‌های ORM در DB-DES-054 انجام شد. CHECK/UNIQUE/partial UNIQUE/FKهای قابل مشاهده از نامزدهای نیازمند بررسی بین‌جدولی یا policy تجاری تفکیک شدند. نامزدها شامل cross-entity ownership، cardinality نسخه جاری report و provenance، چرخه supersedes، approval activity/scope، تطبیق period با fiscal calendar، OHLC/FX semantics و reconciliation شمارنده‌های ingestion هستند.
+
+این‌ها هنوز query اجرایی یا invariant مصوب نیستند؛ semantics، exceptionهای تاریخی و expected result باید از migration DDL و service/writer code یا تصمیم مالک استخراج شوند. G2 باز می‌ماند؛ هیچ SQL، query registry اجرایی، دیتابیس، schema یا کدی تغییر نکرد. جزئیات: DB-DES-054 و Addendum 10 در DB-DES-041.
