@@ -6,7 +6,9 @@ sqlite3 connection to a test-owned synthetic fixture.
 from __future__ import annotations
 
 import json
+from pathlib import Path
 import sqlite3
+import tempfile
 from typing import Any
 
 
@@ -63,6 +65,24 @@ def _blocked(diagnostic: str, *, runtime: dict[str, Any] | None = None) -> dict[
     }
 
 
+def _fixture_scope_ok(connection: sqlite3.Connection) -> bool:
+    """Allow only in-memory DBs or files in this CLI's private temp namespace."""
+    databases = _pragma_rows(connection, "database_list")
+    if len(databases) != 1 or databases[0].get("name") != "main":
+        return False
+    filename = databases[0].get("file") or ""
+    if not filename:
+        return True
+    try:
+        resolved = Path(str(filename)).resolve(strict=True)
+        temp_root = Path(tempfile.gettempdir()).resolve(strict=True)
+        if resolved.parent.parent != temp_root:
+            return False
+        return resolved.parent.name.startswith("analyzer-synthetic-sqlite-")
+    except (OSError, RuntimeError):
+        return False
+
+
 def inventory_connection(connection: sqlite3.Connection) -> dict[str, Any]:
     """Inventory schema metadata on an already-open synthetic SQLite connection."""
     runtime: dict[str, Any] = {}
@@ -75,6 +95,8 @@ def inventory_connection(connection: sqlite3.Connection) -> dict[str, Any]:
             "sqlite_version": version["sqlite_version"],
             "sqlite_source_id": version["sqlite_source_id"],
         }
+        if not _fixture_scope_ok(connection):
+            return _blocked("FIXTURE_CONNECTION_OUTSIDE_ALLOWED_SCOPE", runtime=runtime)
         connection.execute("PRAGMA query_only=ON")
         query_only = _rows(connection, "PRAGMA query_only")
         if not query_only or query_only[0].get("query_only") != 1:
