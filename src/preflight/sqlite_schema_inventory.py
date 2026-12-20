@@ -6,6 +6,7 @@ sqlite3 connection to a test-owned synthetic fixture.
 from __future__ import annotations
 
 import json
+import platform
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -91,8 +92,8 @@ def inventory_connection(connection: sqlite3.Connection) -> dict[str, Any]:
         version = _rows(connection, "SELECT sqlite_version() AS sqlite_version, "
                                     "sqlite_source_id() AS sqlite_source_id")[0]
         runtime = {
-            "python_sqlite_module_version": getattr(sqlite3, "version", None),
-            "python_sqlite_runtime_version": sqlite3.sqlite_version,
+            "python_version": platform.python_version(),
+            "sqlite_runtime_version": sqlite3.sqlite_version,
             "sqlite_version": version["sqlite_version"],
             "sqlite_source_id": version["sqlite_source_id"],
         }
