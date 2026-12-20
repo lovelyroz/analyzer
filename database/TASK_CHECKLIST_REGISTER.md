@@ -1100,3 +1100,19 @@ No Feed Profile administration UI was added. These source and test changes have 
 - [x] Owner-run dedicated regression modules on checkout `fdf9026fd677c93eed66ef213e7b148a013d0b05`: `python -m pytest -q src/tests/test_migration_2_foreign_key_retrofit.py src/tests/test_schema_integrity_parity.py` — **57 passed in 9.35s**.
 - [x] Focused runtime evidence gate for P-A01/P-A06 source regression coverage satisfied on the stated local checkout.
 - [ ] Remaining Task001/G-07 policy, legacy Share, Feed Profile/source revision, external/deployed caller/live-connection scope, and authoritative Outcome/acceptance-criteria reconciliation remain open. Task001 PARTIAL; W2 OPEN.
+
+
+### Task 039 — DB-IMPL-004 — Synthetic SQLite Schema Inventory Prototype
+**Formal status:** PARTIAL · **Wave:** Phase B tooling foundation (synthetic-only)
+- [ ] Freeze DB-DES-059 implementation contract and explicit exclusions.
+- [ ] Implement capability profile from the active SQLite connection.
+- [ ] Implement read-only catalog inventory API with fixed SQL and safe identifier quoting.
+- [ ] Capture table/index/FK metadata using supported introspection interfaces.
+- [ ] Separate integrity_check and foreign_key_check diagnostics.
+- [ ] Implement bounded no-input CLI using only a self-created disposable fixture.
+- [ ] Add deterministic report serialization and fail-closed unsupported-capability behavior.
+- [ ] Add synthetic-only safety/regression tests; prove no project DB/backup/WAL/SHM path access.
+- [ ] Run exact focused owner/agent test command, record tested commit and result.
+- [ ] Review complete diff and reconcile all eight ACs.
+
+**Explicit boundary:** no project database, backup, snapshot, WAL/SHM, filesystem discovery, data invariant execution, virtual-table content read, migration, restore, Recovery or production Phase B acceptance. G1–G10 and historical-v9 v28 forward-upgrade hold remain unchanged.
