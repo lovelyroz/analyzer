@@ -193,3 +193,14 @@ G1 در سطح design registry ساختارمند شده، اما به‌علت 
 |---|---|---|---|
 | 1.0.0-draft | 2026-12-10 | Initial evidence-gated lineage registry | Not approved |
 
+
+
+## 9. Addendum — وضعیت جدید G1-LEGACY-PREFIX (2026-12-21)
+
+**Status: SOURCE-VERIFIED / PREFIX EVIDENCE CLOSED.**
+
+Artifact دقیق: commit `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`، فایل `src/migrations/runner.py`، blob `ac30993810182898b0333ab9eb744bc43b520149`. این Runner هشت زوج version/name واقعی را تعریف می‌کند و commit مذکور merge-base دقیق commit recovery `3c76860cd8d27a87c4441ddcec70b23c4629793b` است (996 commit ahead). ماژول frozen schema در parent recovery نیز همین commit را به‌عنوان `HISTORICAL_COMMIT` pin کرده است.
+
+هر هشت زوج v1–v8 با ledger ارائه‌شده از دیتابیس عملیاتی و backup تطبیق دقیق دارند. بنابراین شرط source artifact برای prefix برآورده شده است؛ prefix CLEAN به‌صورت حدسی کپی نشده، بلکه از منبع تاریخی lineage بازیابی شده است.
+
+**مرز:** این closure فقط G1-LEGACY-PREFIX را می‌بندد. آن را با G1 کلی، Phase B، schema/data preflight، snapshot qualification یا authorization نهایی یکی نگیرید. هیچ manifest اجرایی یا مجوز migration صادر نشده است. G1-CLEAN، G1-ADOPTED و G1-CONTROLLED-RECOVERY طبق وضعیت‌های مستقل خود باقی می‌مانند.
