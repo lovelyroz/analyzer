@@ -14,7 +14,7 @@ FROM schema_migrations
 ORDER BY version;
 ```
 
-The owner supplied the following terminal output. The conversation does not establish whether the database path was the operational database or a stable backup/disposable copy. No database-copy SHA-256, SQLite version, capture metadata, or chain-of-custody details were supplied. Accordingly, this is an owner-supplied record of query output, not an independently authenticated historical artifact.
+The owner supplied the following terminal output. The owner clarified that a separate copy of `tehran_stock.db` was created at another location before running the command, as a precautionary backup. However, the supplied command used the relative path `tehran_stock.db` while PowerShell was at `D:\\winprojects\\analyzer`; therefore the query read the project-working-directory database, not the separate backup copy. The backup's exact path, SHA-256, SQLite version, and capture metadata have not been supplied. Accordingly, the output is an owner-supplied read-only capture of the operational database's ledger, while the separate backup is known to exist but has not itself been queried or authenticated.
 
 ## 2. Exact owner-supplied output
 
