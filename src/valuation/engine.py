@@ -355,7 +355,7 @@ class ValuationEngine:
                 "parameter_snapshot": params.snapshot(),
                 "parameter_selection": parameter_selection,
                 "parameter_consumption": parameter_consumption,
-                "nav_per_share_received": nav_per_share,
+                "nav_per_share_received": _finite_or_none(nav_per_share),
                 "pit_inputs_required": True,
                 "forecast_input_provenance": forecast_provenance,
                 "benchmark_input_provenance": self._benchmark_input_provenance(

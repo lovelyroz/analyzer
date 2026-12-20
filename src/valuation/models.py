@@ -1,3 +1,4 @@
+import math
 from statistics import median
 from typing import Iterable, Optional
 
@@ -6,14 +7,16 @@ def calculate_forward_pe(eps_forecast: Optional[float], current_price: Optional[
     """Forward P/E = current market price / forecast EPS."""
     if eps_forecast is None or current_price is None or eps_forecast <= 0 or current_price <= 0:
         return None
-    return current_price / eps_forecast
+    result = current_price / eps_forecast
+    return result if math.isfinite(result) else None
 
 
 def calculate_forward_pe_fair_value(eps_forecast: Optional[float], target_pe: Optional[float]) -> Optional[float]:
     """Fair value from forecast EPS and target P/E."""
     if eps_forecast is None or target_pe is None or eps_forecast <= 0 or target_pe <= 0:
         return None
-    return round(eps_forecast * target_pe, 2)
+    result = round(eps_forecast * target_pe, 2)
+    return result if math.isfinite(result) else None
 
 
 def calculate_nav_fair_value(nav_per_share: Optional[float], target_p_nav: float) -> Optional[float]:
@@ -27,7 +30,8 @@ def calculate_margin_of_safety(fair_value: Optional[float], current_price: Optio
     """Percentage upside/downside from current price to fair value."""
     if fair_value is None or current_price is None or current_price <= 0:
         return None
-    return round(((fair_value - current_price) / current_price) * 100.0, 2)
+    result = round(((fair_value - current_price) / current_price) * 100.0, 2)
+    return result if math.isfinite(result) else None
 
 
 def median_valid(values: Iterable[Optional[float]]) -> Optional[float]:

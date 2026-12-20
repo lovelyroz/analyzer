@@ -19,7 +19,7 @@ class ScenarioValuation:
 class ValuationResult:
     company_id: int
     period_id: int
-    current_price: float
+    current_price: Optional[float]
     expected_fair_value: Optional[float]
     margin_of_safety_pct: Optional[float]
     valuation_status: str

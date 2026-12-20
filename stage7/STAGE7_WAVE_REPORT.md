@@ -201,3 +201,11 @@ After each wave:
 4. Clear this active section for the next wave.
 5. Preserve completed-wave history.
 
+## Completed Package 6 implementation addendum — Valuation Result Contract Audit | 2026-12-20
+
+- `src/valuation/schema.py`: `ValuationResult.current_price` now declares `Optional[float]`, matching the existing fail-closed engine behavior.
+- `src/valuation/models.py`: the three existing valuation helpers keep their formulas and rounding, but return `None` when finite inputs overflow to a non-finite result.
+- `src/valuation/engine.py`: `metadata["nav_per_share_received"]` now passes through `_finite_or_none`.
+- `src/tests/test_stage7_valuation.py`: focused regressions cover arithmetic overflow, non-finite NAV metadata, and `current_price` in the finite-output helper.
+- No task, AC, dependency, status, Master Packet, WORKFLOW_RULES, database, or migration change was made. No Git write, commit, push, merge, or branch operation was performed. Tests were not run by the agent. Task 038 remains PARTIAL and Task 021 remains OPEN.
+

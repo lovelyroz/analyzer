@@ -185,6 +185,20 @@ def test_valuation_models():
     assert calculate_forward_pe(0.0, 1000.0) is None
 
 
+def test_valuation_models_return_none_when_finite_inputs_overflow():
+    assert calculate_forward_pe(1e-308, 1e308) is None
+    assert calculate_forward_pe_fair_value(1e308, 2.0) is None
+    assert calculate_margin_of_safety(1e308, 1e-308) is None
+
+
+@pytest.mark.parametrize("nav_per_share", [float("nan"), float("inf"), -float("inf")])
+def test_nav_per_share_metadata_is_finite_or_none(nav_per_share):
+    result = ValuationEngine().calculate_valuation(
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), nav_per_share=nav_per_share
+    )
+    assert result.metadata["nav_per_share_received"] is None
+
+
 def test_valuation_engine_forward_pe_and_expected_fair_value(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     result = ValuationEngine().calculate_valuation(
@@ -911,6 +925,7 @@ def _assert_all_p5_outputs_finite_or_none(result):
     import math
 
     values = [
+        result.current_price,
         result.expected_fair_value,
         result.margin_of_safety_pct,
         result.valuation_confidence,

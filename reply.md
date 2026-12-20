@@ -182,6 +182,22 @@ python -m pytest src/tests/test_stage7_valuation.py -q
 # 148 passed in 2.25s
 
 python -m pytest src/tests/test_stage789_service_interface.py -q
+
+## Package 6 implementation addendum (2026-12-20)
+
+The following bounded changes were applied after the field-by-field audit:
+
+1. `src/valuation/schema.py`, `ValuationResult.current_price`: changed the annotation from `float` to `Optional[float]`. The engine already converts invalid prices to `None`, so the schema now matches the actual contract.
+2. `src/valuation/models.py`, `calculate_forward_pe`, `calculate_forward_pe_fair_value`, and `calculate_margin_of_safety`: preserved the existing formulas and rounding, then return `None` when the computed result is non-finite after overflow.
+3. `src/valuation/engine.py`, metadata key `nav_per_share_received`: changed the assignment to `_finite_or_none(nav_per_share)` so NaN and infinity cannot leak into the result metadata.
+4. `src/tests/test_stage7_valuation.py`: added focused regressions for finite-input overflow, non-finite NAV metadata, and included `current_price` in the finite-output helper.
+
+No formula, threshold, weight, precision, parameter policy, PIT claim, task status, database, migration, Master Packet, or WORKFLOW_RULES change was made. No Git write, commit, push, merge, or branch operation was performed. Tests were not run by the agent. Owner commands:
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```
 # 5 passed in 1.99s
 ```
 
@@ -202,3 +218,112 @@ python -m pytest src/tests/test_stage789_service_interface.py -q
 ................................................................................................................ [ 75%]
 ....................................                                                                             [100%]
 148 passed in 2.25s
+
+
+# Package 6 — Valuation Result Contract Audit
+Date: 2026-12-20
+Parent Task: 038 · S7-PLAN-004 — PARTIAL
+Supporting Task: 021 · S7-TEST-005 — OPEN
+
+## Task 1 — Scope and status
+
+Task 038 remains PARTIAL (4/5, 80%); Task 021 remains OPEN. No Task, AC, dependency, or status changed.
+
+Reviewed the five required references and all five initially authorized technical/test files:
+- `WORKFLOW_RULES.md` — ownership and change-control rules.
+- `stage7/STAGE7_MASTER_WORKING_PACKET.md` — authoritative status and Task 038 criteria.
+- `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md` — current execution gates.
+- `stage7/STAGE7_WAVE_REPORT.md` — prior package history and checkpoint.
+- `07_Stage7_Valuation.md` — existing Stage 7 output and datetime contracts.
+- `src/valuation/schema.py` — output dataclass types.
+- `src/valuation/engine.py` — all ValuationResult and ScenarioValuation construction.
+- `src/valuation/models.py` — numeric output helpers.
+- `src/tests/test_stage7_valuation.py` — finite, None, determinism, serialization, and aliasing coverage.
+- `src/tests/test_stage789_service_interface.py` — existing Stage 7→9 handoff coverage.
+
+No additional files were opened.
+
+## Task 2 — Output field matrix
+
+### ScenarioValuation
+
+| Field | Source and expected type | None/finite behavior and aliasing | Existing coverage and finding |
+|---|---|---|---|
+| `scenario_name` | Engine scenario key; `str` | Constant key; no mutable alias. | Scenario valuation tests; no issue found. |
+| `target_pe` | Engine target selection and scenario adjustment; `Optional[float]` | `None` when no eligible target; rounded when present. | Target-selection and adjustment tests; no source-backed target is currently promoted. |
+| `eps_forecast` | Forecast chain through `_finite_or_none`; `Optional[float]` | Invalid/non-finite EPS becomes `None`. | Missing, negative, NaN, and oversized EPS tests; no output leak found. |
+| `forward_pe` | `calculate_forward_pe`; `Optional[float]` | Missing/non-positive inputs return `None`; finite operands can still overflow during division. | Existing tests cover ordinary and invalid inputs, but not finite-operand arithmetic overflow. Defect found. |
+| `fair_value` | `calculate_forward_pe_fair_value`; `Optional[float]` | `None` without eligible target; multiplication lacks a post-operation finite guard. | Golden and missing-input tests; no overflow regression. Guard is needed if this existing helper receives finite operands whose product overflows. |
+| `upside_downside_pct` | `calculate_margin_of_safety`; `Optional[float]` | `None` for missing/non-positive price; percentage arithmetic lacks a post-operation finite guard. | Existing ordinary and missing-price tests; no extreme finite-operand regression. |
+| `probability` | `_resolve_probabilities`; `float` | Scenario values are normalized and finite under the selected parameter set. | Probability-family and invalid-evidence tests; no issue found. |
+| `flags` | Per-scenario list assembled by the engine; `List[str]` | New list per scenario; no caller collection is reused. | Scenario flag tests; no alias found. |
+
+### ValuationResult
+
+| Field | Source and expected type | None/finite behavior and aliasing | Existing coverage and finding |
+|---|---|---|---|
+| `company_id` | Request identity; `int` | Passed through after Forecast identity check. | Identity-mismatch test; no issue found. |
+| `period_id` | Request identity; `int` | Passed through after Forecast period check. | Identity-mismatch test; no issue found. |
+| `current_price` | `_finite_or_none(current_price)`; currently annotated `float` | Invalid/non-finite/overflowing input becomes `None`. | P5 tests now assert this behavior. Schema mismatch: the dataclass annotation must be `Optional[float]`. |
+| `expected_fair_value` | `_expected_fair_value`; `Optional[float]` | `None` unless all three scenario fair values exist; weighted result has no final finite guard. | Determinism/golden tests use ordinary values; no extreme weighted-output test. |
+| `margin_of_safety_pct` | `calculate_margin_of_safety`; `Optional[float]` | Can become non-finite from finite operands whose ratio overflows. | Ordinary and missing-price coverage exists; no extreme finite-operand regression. |
+| `valuation_status` | Engine status selection; `str` | Finite-independent status string. | Golden/status-boundary tests; no issue found. |
+| `valuation_confidence` | `_valuation_confidence`, then rounding; `float` | Score components are clamped from finite inputs and result is bounded by parameter score bounds. | Confidence and boundary tests; no issue found. |
+| `valuation_risk_level` | `_valuation_risk`; `str` | Risk category string. | Risk tests; no issue found. |
+| `scenarios` | Fresh `Dict[str, ScenarioValuation]` | New mapping and scenario objects per call. Nested numeric behavior is covered by scenario rows above. | Scenario and determinism tests; no alias found. |
+| `model_version` | Consumed parameter set; `str` | Immutable string. | Parameter-selection tests; no issue found. |
+| `calculation_timestamp` | `datetime.now(timezone.utc)`; aware `datetime` | Intentionally varies per call. | UTC-aware timestamp test. |
+| `valuation_date` | `normalize_datetime`; `Optional[datetime]` | Normalized to UTC or `None`. | Datetime normalization test. |
+| `market_price_date` | `normalize_datetime`; `Optional[datetime]` | Normalized to UTC or `None`. | Datetime normalization test. |
+| `data_cutoff_datetime` | Effective cutoff/Forecast cutoff; `Optional[datetime]` | Normalized cutoff is returned; no mutable alias. | Cutoff inheritance and timezone tests. |
+| `target_pe_source` | Target selector; `str` | Current no-eligible-target path returns `INSUFFICIENT_DATA`. | Benchmark fail-closed tests; no issue found. |
+| `historical_median_pe` | Engine benchmark selection; `Optional[float]` | `None`; unproven numeric arrays are not authoritative. | Benchmark non-influence tests. |
+| `industry_forward_pe_median` | Engine benchmark selection; `Optional[float]` | `None`; disclosure-only inputs do not drive valuation. | Industry input isolation tests. |
+| `industry_ttm_pe_median` | Engine benchmark selection; `Optional[float]` | `None`; disclosure-only inputs do not drive valuation. | Industry input isolation tests. |
+| `industry_peer_count` | Engine; `int` | Current authoritative count is 0. | Industry benchmark tests. |
+| `forecast_reliability_score` | `_finite_or_none`; `Optional[float]` | Non-finite values become `None`; no mutable alias. | Reliability tests. |
+| `probability_confidence` | `_finite_or_none` plus parameter default; `float` | Non-finite/missing values fall back to the default. | Probability-confidence tests. |
+| `valuation_confidence_label` | Confidence classifier; `str` | Label string. | Confidence tests. |
+| `valuation_risk_flags` | `sorted(set(flags))`; `List[str]` | Fresh list. | Alert and risk tests; no alias found. |
+| `alerts` | Engine alert builder; `List[str]` | Fresh list. Service creates a further copy before adding market-date warning. | Alert and service tests; no alias found. |
+| `valuation_driver_ranking` | Driver analysis; `List[str]` | Fresh list. | Driver tests. |
+| `driver_impact` | Driver analysis; `Dict[str, float]` | Fresh mapping; derived values are finite for covered ordinary inputs. | Driver tests and finite helper; helper does not inspect metadata mappings. |
+| `driver_uncertainty` | Driver analysis; `Dict[str, float]` | Fresh mapping; finite under bounded score parameters. | Driver tests and finite helper. |
+| `review_priority` | Driver analysis; `Dict[str, float]` | Fresh mapping; finite under bounded score parameters. | Driver tests and finite helper. |
+| `valuation_data_quality` | `_clamp_score`; `float` | Clamped to configured score bounds. | Missing, NaN, out-of-range, and oversized input tests. |
+| `contract_version` | Consumed parameter set; `str` | Immutable string. | Golden contract test. |
+| `metadata` | Engine builds a new outer mapping and nested audit structures | Parameter snapshots are detached. However `nav_per_share_received` directly echoes input, so NaN/infinity and malformed mutable objects can leak into or alias metadata. | Snapshot aliasing tests cover parameter snapshots, not all metadata values. Defect and coverage gap found. |
+
+The P5 helper `_assert_all_p5_outputs_finite_or_none` checks scenario numeric fields and three driver mappings, but omits `current_price` and all numeric leaves in `metadata`. The current-price-specific tests do assert `None`; the helper itself is not comprehensive.
+
+Existing tests use `dataclasses.asdict` for stable representation and determinism. Datetime fields intentionally remain `datetime` objects under the current schema; no whole-result JSON serializer contract was found. Parameter snapshots have separate JSON-compatibility tests.
+
+## Task 3 — Defects and code changes
+
+The initial audit identified the following limited changes. They are now applied and summarized again in the Package 6 implementation addendum below:
+
+1. **Schema mismatch:** change `ValuationResult.current_price` from `float` to `Optional[float]`. The engine and existing P5 tests already produce and expect `None` for invalid price input.
+2. **Finite arithmetic output:** add finite-result guards to `calculate_forward_pe`, `calculate_forward_pe_fair_value`, and `calculate_margin_of_safety`. Finite operands can overflow during division, multiplication, or percentage calculation. Return `None` for a non-finite computed result; keep all formulas unchanged.
+3. **Metadata numeric output and alias:** change `nav_per_share_received=nav_per_share` to `nav_per_share_received=_finite_or_none(nav_per_share)`. This keeps the field compatible with its optional numeric input and prevents NaN/infinity or malformed mutable objects from leaking into metadata.
+
+Package 5’s `current_price=_finite_or_none(current_price)` fix is present and must remain unchanged.
+
+## Task 4 — Regression and owner commands
+
+Applied deterministic regressions:
+- The finite-output helper now includes `result.current_price`.
+- Added direct overflow cases for Forward P/E, fair value, and margin calculations.
+- Added metadata cases for NaN and infinities in `nav_per_share`.
+
+No tests were run. Owner commands:
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage7_valuation.py -q
+................................................................................................................ [ 73%]
+........................................                                                                         [100%]
+152 passed in 5.74s
+(analyzer) PS D:\winprojects\analyzer> python -m pytest src/tests/test_stage789_service_interface.py -q
+.....                                                                                                            [100%]
+5 passed in 1.93s
