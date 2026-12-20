@@ -112,6 +112,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (25, "market_csv_source_columns_after_legacy_v9"),
         (26, "market_daily_correction_workflow_after_legacy_v9"),
         (27, "application_user_authentication_after_legacy_v9"),
+        (28, "historical_share_effective_dates_before_onboarding_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
