@@ -1,157 +1,104 @@
-# Stage 7 — Package 5: Valuation Boundary Hardening
+# Stage 7 — Package 6: Valuation Result Contract Audit
 
-Repository: `lovelyroz/analyzer`  
-Branch: `master`  
-Package date: 2026-12-19  
+Repository: `lovelyroz/analyzer` | Branch: `master` | Date: 2026-12-20  
 Official parent Task: **038 · S7-PLAN-004 — Final Valuation Engine Review (PARTIAL)**  
-Supporting test Task: **021 · S7-TEST-005 — OA1 tests (OPEN; do not change status)**
+Supporting Task: **021 · S7-TEST-005 — OA1 tests (OPEN; status must not change)**
 
-## مأموریت
+## بلوک Agent — مأموریت اجرایی
 
-این بار فقط ممیزی و توقف مستنداتی نمی‌خواهم. یک بستهٔ فنی واقعی برای ادامهٔ Task 038 اجرا کن: مرزهای ورودی/خروجی Valuation و handoff موجود Stage 7→9 را به‌صورت adversarial بررسی کن، نقص‌های اجرایی مستقل و قابل اثبات را اصلاح کن و برای هر اصلاح regression test اضافه کن.
+Package 5 نقص نشت مقدار نامعتبر `current_price` به `ValuationResult` را اصلاح کرد؛ مالک تغییرات را اعمال و دو مجموعه تست متمرکز را اجرا کرد. اکنون یک ممیزی field-by-field از قرارداد خروجی Valuation انجام بده. هدف، اثبات صحت type، finite بودن فیلدهای عددی، رفتار None، عدم alias شدن داده mutable و سازگاری representation با schema موجود است. این کار ادامهٔ Task 038 است، نه Task یا Wave جدید.
 
-هدف، سخت‌سازی correctness و fail-closed behavior در قراردادهای موجود است؛ نه طراحی قابلیت جدید. Task 038 پس از این بسته همچنان PARTIAL می‌ماند مگر اینکه تمام dependencyهای رسمی آن با شواهد مستقل رفع شده باشند. این بسته مجوز بستن Task 038، Task 021 یا هیچ Task دیگری نیست.
-
-## مرجع‌های الزامی
-
-ابتدا این اسناد را بخوان:
-
+### 1) مراجع الزامی
+ابتدا بخوان:
 1. `WORKFLOW_RULES.md`
 2. `stage7/STAGE7_MASTER_WORKING_PACKET.md`
 3. `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
 4. `stage7/STAGE7_WAVE_REPORT.md`
 5. `07_Stage7_Valuation.md`
 
-Master Packet مرجع یگانهٔ Task/AC/dependency/status است. اگر بین این prompt و Master Packet تعارضی دیدی، Master Packet و Rule Register مقدم‌اند؛ مورد تعارض را گزارش کن و از محدودهٔ ممنوع عبور نکن.
+Master Packet و Rule Register مقدم‌اند. در تعارض، از scope خارج نشو و تعارض را گزارش کن.
 
-## محدودهٔ فنی مجاز
-
-فایل‌های زیر را بررسی کن؛ در صورت نیاز به فایل دیگری، قبل از بازکردن آن، مسیر و دلیل را در ابتدای `reply.md` ثبت کن:
-
+### 2) فایل‌های اولیهٔ مجاز
 **Core**
-- `src/valuation/engine.py`
-- `src/valuation/service.py`
-- `src/valuation/schema.py`
-- `src/valuation/models.py`
-- `src/valuation/parameters.py`
-- `src/forecast/schema.py`
-- `src/decision/service.py`
-- `src/decision/engine.py`
+- `src/valuation/schema.py` — schema فیلدهای `ValuationResult` و `ScenarioValuation`.
+- `src/valuation/engine.py` — مسیرهای construction و assignment خروجی.
+- `src/valuation/models.py` — helperهای تولید/normalize مقادیر خروجی.
 
 **Regression**
-- `src/tests/test_stage7_valuation.py`
-- `src/tests/test_stage789_service_interface.py`
-- تست‌های مستقیم valuation/decision که با همین قراردادها مرتبط‌اند؛ فقط پس از ثبت مسیر و دلیل.
+- `src/tests/test_stage7_valuation.py` — finite-output، serialization، deterministic result، nested collection و aliasing.
+- `src/tests/test_stage789_service_interface.py` — سازگاری handoff موجود.
 
-## Workstream A — ValuationEngine input contract
+اگر فایل دیگری لازم شد، پیش از بازکردن، مسیر و دلیل فنی را در ابتدای `reply.md` ثبت کن. این مجوز فقط برای خواندن است؛ تغییر خارج از scope مجاز نیست.
 
-تمام ورودی‌های عمومی `ValuationEngine.calculate_valuation` را از نظر این موارد بررسی کن:
+### 3) Workstream A — بررسی همهٔ فیلدهای خروجی
+تمام فیلدهای `ValuationResult` و `ScenarioValuation` را از schema تا محل construction بررسی کن. برای هر فیلد ثبت کن:
+- source و تابع سازنده؛
+- نوع واقعی و سازگاری با schema؛
+- رفتار None، NaN، ±inf، overflow و malformed input، در صورت کاربرد؛
+- امکان نشت non-finite به هر فیلد عددی؛
+- استقلال list/dict/metadata از ورودی mutable یا state داخلی؛
+- سازگاری با representation پایدار موجود، با رعایت قرارداد datetime.
 
-- identity شرکت و دورهٔ Forecast و سازگاری آن با درخواست؛
-- نوع، دامنه و رفتار ورودی‌های عددی، None، NaN، ±inf و مقادیر خارج از محدودهٔ float؛
-- رفتار collectionها و mappingهای اختیاری و دادهٔ malformed؛
-- probability evidence و scenario multiple adjustment؛
-- forecast input refs، availability timestamp و cutoff؛
-- parameter registry، explicit version و as-of selection؛
-- عدم نشت یا alias شدن mutable data به خروجی/metadata؛
-- خروجی‌های finite، deterministic و قابل serialize در قرارداد موجود.
+`current_price` و اصلاح Package 5 را به‌طور خاص در تمام مسیرها بررسی کن؛ fix قبلی نباید حذف یا تضعیف شود.
 
-برای هر مورد، سه حالت را تفکیک کن: رفتار صحیح و پوشش‌داده‌شده، رفتار صحیح ولی فاقد regression، و نقص واقعی. صرف نبود تست را bug تلقی نکن.
+### 4) Workstream B — کیفیت regression
+- helper فعلی `_assert_all_p5_outputs_finite_or_none` را بررسی کن. آیا همهٔ فیلدهای عددی عمومی، از جمله `current_price`، فیلدهای عددی nested و mapping values را پوشش می‌دهد؟
+- تست‌های موجود dataclasses.asdict، serialization، determinism و aliasing را بررسی کن؛ تست تکراری نساز.
+- اگر invariant مهمی پوشش ندارد، regression deterministic و هدفمند اضافه کن.
+- اگر نقص اجرایی قطعی و قابل بازتولید است، کمترین fix سازگار با قرارداد موجود را انجام بده و تستی اضافه کن که پیش از fix شکست می‌خورد.
+- نبود تست به‌تنهایی مجوز تغییر production code نیست.
+- اگر نقصی نیست، کد تولیدی را تغییر نده و ماتریس کامل را تحویل بده.
 
-## Workstream B — Stage 7 service / Stage 9 handoff
+### 5) تغییرات مجاز
+فقط اصلاح نقص قطعی در این موارد:
+- خروجی عددی non-finite یا نوع ناسازگار با schema؛
+- mutable aliasing قابل بازتولید؛
+- serialization/representation در صورت نقض قرارداد موجود؛
+- regression test مربوط به موارد فوق.
 
-مرزهای موجود را بررسی کن، نه یک coordinator جدید:
-
-- انتخاب قیمت مجاز تا تاریخ جلالی تحلیل و گزارش تاریخ واقعی مشاهده؛
-- رد قیمت آینده یا نبود قیمت eligible؛
-- propagation هویت شرکت/دوره و cutoff؛
-- انتقال نتیجهٔ واقعی Valuation به Decision؛
-- رفتار در برابر Fundamental/Market با identity ناسازگار یا evidence ناکافی؛
-- خطاها و جلوگیری از اجرای downstream در نبود ورودی لازم؛
-- حفظ Rule R-05: هیچ خروجی محاسباتی/تحلیلی در جداول DB persist نشود.
-
-تست‌های موجود `test_stage789_service_interface.py` مسیر تولیدی کامل Stage 3/4/5/8 را اثبات نمی‌کنند. در گزارش هیچ‌وقت این تست‌ها را E2E واقعی کل برنامه ننام.
-
-## Workstream C — اصلاح و regression
-
-- هر نقصی را اصلاح کن که از قرارداد مصوب فعلی و کد موجود به‌طور قطعی قابل اثبات باشد و برای رفعش به تصمیم مالک، دادهٔ واقعی، mapping جدید یا قرارداد جدید نیاز نباشد.
-- برای هر fix حداقل یک regression test هدفمند اضافه کن که قبل از fix شکست می‌خورد و بعد از fix باید پاس شود.
-- اگر تست موجود کافی است، تست تکراری نساز؛ به آن ارجاع بده.
-- در صورت نیاز، تست‌های property/boundary را با ورودی‌های deterministic و مستقل اضافه کن؛ از fuzz تصادفی و flaky test استفاده نکن.
-- تغییرات را به صورت یک بستهٔ منسجم انجام بده، نه فهرستی از refactorهای ظاهری.
-- اگر هیچ نقص مستقلی پیدا نشد، کد را صرفاً برای نمایش فعالیت تغییر نده؛ در عوض ماتریس کامل پوشش و دقیق‌ترین blocker را تحویل بده.
-
-## محدودیت‌های سخت — هیچ‌کدام قابل نقض نیست
-
-1. **فرمول‌ها، آستانه‌ها، وزن‌ها، precision، قواعد گردکردن، Target P/E، benchmark policy و معانی خروجی را تغییر نده.**
+### 6) محدودیت‌های سخت
+1. فرمول، threshold، وزن، precision، rounding، Target P/E، benchmark policy یا معنای خروجی را تغییر نده.
 2. Industry P/E را وارد مسیر فعال valuation/relative assessment نکن.
-3. historical P/E عددی بدون provenance را معتبر نکن؛ ادعای PIT/full PIT نساز.
-4. EPS را دوباره محاسبه یا از دادهٔ خام استخراج نکن؛ mapping یا period policy جدید نساز.
-5. برای OA1.5، latest-complete fallback یا historical P/E selector پیاده‌سازی نکن؛ Taskهای 022/023/024/027 همچنان gate دارند.
-6. برای OD-03، effective-date evidence، vintage یا calibration جعلی نساز و parameter date را backdate نکن.
-7. برای OD-05، coordinator، UI flow یا Session/transaction owner جدید نساز؛ تصمیم مالک هنوز gate است.
-8. Taskهای DONE را باز نکن و status/AC/dependency هیچ Taskی را تغییر نده.
-9. Master Packet و `WORKFLOW_RULES.md` را ویرایش نکن.
-10. migration یا تغییر schema/database انجام نده.
-11. تست اجرا نکن؛ اجرای تست با مالک است. فقط تست‌های جدید و فرمان دقیق را تحویل بده.
-12. Git command، commit، push، merge یا branch operation اجرا نکن.
-13. از mock برای اثبات production E2E استفاده نکن.
-14. فایل‌های خارج از محدوده را صرفاً برای جست‌وجوی گسترده باز نکن؛ دلیل هر فایل اضافی باید در report ثبت شود.
+3. ادعای PIT/full PIT یا provenance تاریخی جدید ایجاد نکن.
+4. Tasks 022/023/024/027 را پیاده‌سازی نکن؛ EPS mapping، historical P/E، candidate selector یا latest-complete fallback نساز.
+5. برای OD-03 evidence/vintage/calibration یا تاریخ مؤثر جعلی نساز.
+6. برای OD-05 coordinator/UI/Session ownership جدید نساز.
+7. Task/AC/dependency/status را تغییر نده؛ 038 همچنان PARTIAL و 021 همچنان OPEN است.
+8. `stage7/STAGE7_MASTER_WORKING_PACKET.md` و `WORKFLOW_RULES.md` را تغییر نده.
+9. DB، schema، migration یا operational data را تغییر نده.
+10. تست اجرا نکن؛ مالک تست‌ها را اجرا می‌کند.
+11. Git command، commit، push، merge یا branch operation اجرا نکن.
+12. Mock را production E2E معرفی نکن.
+13. Refactor ظاهری انجام نده و assertionهای مالی را تضعیف نکن.
 
-## مستندسازی
+### 7) تحویل و مستندسازی
+- تغییرات کد/تست را در working tree آماده کن؛ اگر امکان نوشتن نداری، diff کامل و قابل اعمال بده. مالک تغییرات را اعمال می‌کند.
+- `reply.md` را با گزارش کامل Package 6 به‌روز کن و history قبلی را حفظ کن.
+- اگر کد یا تست تغییر کرد، خلاصه factual با عنوان **Package 6 / continuation of Task 038** به Completed Waves در `stage7/STAGE7_WAVE_REPORT.md` اضافه کن.
+- Wave Plan را تغییر نده مگر gate رسمی واقعاً تغییر کرده باشد؛ این بسته مجوز تغییر gate نیست.
+- هیچ PASS ادعا نکن. فرمان‌های دقیق PowerShell را برای مالک بنویس.
 
-- کد و regression testها را مستقیم در working tree اصلاح کن.
-- `reply.md` را با گزارش کامل این بسته جایگزین/به‌روز کن؛ گزارش S5-FU قبلی را در صورت نیاز به تاریخچه حفظ کن و آن را حذف نکن.
-- اگر کد تغییر کرد، یک خلاصهٔ کوتاه و factual به انتهای بخش Completed Waves در `stage7/STAGE7_WAVE_REPORT.md` اضافه کن؛ آن را به‌عنوان **Package 5 / continuation of Task 038** ثبت کن، نه Wave ID یا Task جدید.
-- Wave Plan را فقط اگر gate/ترتیب رسمی واقعاً تغییر کرده باشد اصلاح کن؛ در این بسته انتظار تغییر gate رسمی نداریم.
-- Master Packet را تغییر نده؛ پس از دریافت گزارش و اجرای تست توسط مالک، ChatGPT شواهد را با Master Packet reconcile می‌کند.
-- هیچ نتیجهٔ تستی را PASS اعلام نکن؛ چون تو تست اجرا نمی‌کنی.
+### 8) قالب گزارش الزامی
+**Task 1 — Scope and status:** وضعیت قبل/بعد Task 038 و 021 (بدون تغییر)، فایل‌های بررسی‌شده و دلیل فایل اضافی.
 
-## خروجی الزامی در reply.md
+**Task 2 — Output field matrix:** برای تک‌تک فیلدهای schema، field، source/function، expected type، finite/None behavior، aliasing، existing test و finding/action.
 
-### 1. Scope and official status
-- Task 038 و Task 021: وضعیت قبل/بعد؛ باید بدون تغییر بماند.
-- dependencyهایی که مانع بسته‌شدن نهایی 038 هستند.
-- فهرست دقیق فایل‌های بررسی‌شده و دلیل هر فایل اضافی.
+**Task 3 — Defects and code changes:** ورودی بازتولیدکننده، نقص، fix، سازگاری با قرارداد، فایل/تابع.
 
-### 2. Coverage matrix
-برای هر گروه از Workstream A و B جدول بده:
-- contract/invariant؛
-- source function؛
-- existing test(s)؛
-- gap یا defect؛
-- اقدام انجام‌شده یا دلیل عدم اقدام.
+**Task 4 — Regression and owner commands:** نام تست‌ها، invariant، تست‌های موجود مکمل و فرمان دقیق PowerShell.
 
-### 3. Code changes
-برای هر فایل:
-- نقص دقیق و شرایط بازتولید؛
-- تغییر انجام‌شده؛
-- چرا با قرارداد فعلی سازگار است؛
-- AC/بخش Task 038 که پشتیبانی می‌کند؛
-- دلیل اینکه فرمول یا رفتار مالی تغییر نکرده است.
+**Task 5 — Residual blockers:** فقط اثر واقعی dependencyهای حل‌نشده؛ بدون ساختن راه‌حل یا داده.
 
-### 4. Regression tests
-- نام دقیق هر تست جدید/اصلاح‌شده؛
-- رفتار قبل/بعد مورد انتظار؛
-- تست‌های موجودی که پوشش را تکمیل می‌کنند؛
-- فرمان‌های PowerShell دقیق برای اجرای مالک.
+**Task 6 — Change control:** تأیید کن Task/AC/status، Master Packet، WORKFLOW_RULES، formula/policy، DB/schema/migration و Git تغییر نکرده و Agent تست اجرا نکرده است.
 
-### 5. Residual blockers
-OD-03، OD-05، Taskهای 022/023/024/027 و هر dependency حل‌نشده را فقط در حد اثر واقعی این بسته فهرست کن. آن‌ها را با hardening مستقل مخلوط نکن.
+### معیار موفقیت
+یا نقص واقعی با fix و regression برطرف شود، یا ماتریس کامل نشان دهد تمام فیلدها به construction path و تست/قرارداد مشخص وصل‌اند و هیچ اصلاح مستقلی باقی نمانده است. گزارش کلی بدون ماتریس کامل پذیرفته نیست.
 
-### 6. Change-control statement
-صریحاً تأیید کن:
-- هیچ Task/AC/status تغییر نکرد؛
-- Master Packet و WORKFLOW_RULES تغییر نکرد؛
-- هیچ تست، migration، DB یا Git command اجرا نشد؛
-- هیچ فرمول/پارامتر/threshold/financial policy تغییر نکرد.
+---
 
-## معیار موفقیت این بسته
+## بلوک User — کارهای مالک
+1. تغییرات پیشنهادی Agent را بررسی و در صورت تأیید اعمال کن.
+2. تست‌های پیشنهادی Agent را خودت اجرا کن.
+3. خروجی تست‌ها و `reply.md` نهایی را برای reconciliation بفرست.
 
-این بسته زمانی خروجی باارزش دارد که یا:
-1. یک یا چند نقص مستقل واقعی را با fix و regression test اصلاح کرده باشد؛ یا
-2. یک coverage matrix کامل و مستند تحویل دهد که نشان دهد چرا هیچ fix مستقلی باقی نمانده است.
-
-گزارش کلی مثل «همه‌چیز بررسی شد و کاری ممکن نبود» قابل قبول نیست. باید هر invariant مهم را به تابع و تست مشخص وصل کنی. هیچ فعالیت ساختگی، refactor بی‌دلیل یا تغییر سیاست مالی پذیرفته نیست.
-
-**نکتهٔ اجرایی:** این بسته ادامهٔ فنی Task 038 است؛ یک کار واقعی و محدود برای جلو بردن Stage 7، نه تلاشی برای دور زدن Gateهای OD-03/OD-05 یا بستن Stage 7.
+**خروجی مورد انتظار:** ممیزی اجرایی و کامل قرارداد خروجی Valuation، با اصلاح محدود و regression در صورت اثبات نقص؛ بدون تغییر سیاست مالی یا وضعیت رسمی Taskها.
