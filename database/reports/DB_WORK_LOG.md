@@ -2643,3 +2643,13 @@ Run 50686340725 برای 12 ماژول متمرکز، **153 passed / 1 failed in
 ### DB-WL-191 Addendum 2 — اجرای متمرکز 14 ماژول Task 040 موفق شد (2026-12-21)
 
 GitHub Actions run 50686640027 روی commit 8b92dae93048f20c0ec1efbefc8d3964e583c905، هر دو step متمرکز Task 039 و Task 040 را با conclusion=success گذراند. Task 040 اکنون 14 ماژول شامل authentication و market_daily_correction را نیز پوشش می‌دهد؛ این دو ماژول در نخستین فهرست متمرکز جا افتاده بودند و assertionهای clean head آن‌ها به v27 اصلاح شد. Full repository suite در همین run هنوز در حال اجراست؛ Task 040 تا ثبت نتیجه آن PARTIAL باقی می‌ماند.
+
+
+## DB-WL-191 Final acceptance — Task 040 closed (2026-12-21)
+
+- Run 50686640027 on commit 8b92dae93048f20c0ec1efbefc8d3964e583c905: dedicated Task 040 focused step across 14 modules — **163 passed in 17.69s**.
+- The same run's full repository suite — **2835 passed, 13 warnings in 62.32s**, zero failures/errors.
+- The 13 warnings were traced to deprecated sqlite3.version usage in the new inventory runtime profile. This was removed in favor of Python runtime version plus SQLite runtime version; the API contract and test assertion were updated. A subsequent CI run is verifying that warning cleanup and Task 039 focused tests.
+- Task 040 is DONE (4/4) for test/fixture/CI reconciliation. No production service/model/migration logic changed.
+- Overall dashboard: 14 DONE / 26 PARTIAL / 0 OPEN across 40 Tasks; weighted progress 67.50%.
+- No operational DB/backup/snapshot/WAL/SHM access or migration/Recovery operation occurred. Phase B remains NOT READY; G1–G10 remain independently governed; historical-v9 v28 forward-upgrade hold unchanged.
