@@ -57,6 +57,7 @@ def _blocked(diagnostic: str, *, runtime: dict[str, Any] | None = None) -> dict[
         "runtime": runtime or {},
         "capabilities": {},
         "catalog": [],
+        "catalog_counts": {},
         "tables": [],
         "integrity_check": [],
         "foreign_key_check": [],
@@ -180,6 +181,10 @@ def inventory_connection(connection: sqlite3.Connection) -> dict[str, Any]:
         if limitations and status != "MISMATCH":
             status = "INDETERMINATE"
 
+        catalog_counts = {
+            kind: sum(1 for item in catalog if item.get("type") == kind)
+            for kind in sorted({str(item.get("type")) for item in catalog})
+        }
         report = {
             "schema_version": REPORT_SCHEMA_VERSION,
             "scope": SCOPE,
@@ -196,6 +201,7 @@ def inventory_connection(connection: sqlite3.Connection) -> dict[str, Any]:
                 "foreign_key_check": True,
             },
             "catalog": catalog,
+            "catalog_counts": catalog_counts,
             "tables": sorted(tables, key=lambda item: item["definition"]["name"]),
             "integrity_check": integrity_values,
             "foreign_key_check": fk_rows,
