@@ -100,3 +100,10 @@ The owner then queried this exact backup via a SQLite read-only URI (`mode=ro`) 
 The historical source archaeology limitation in DB-DES-033 remains. The forward schema-upgrade hold is therefore unchanged; do not infer authorization for historical-v9 v29 or run a further schema upgrade on the operational database from this comparison alone.
 
 No database was opened by the assistant. The owner performed the read-only backup query and hash calculation. No schema, ledger row, operational data, code, migration, or test was changed or executed by the assistant.
+
+
+## 8. Addendum — تطبیق ledger با Runner تاریخی بازیابی‌شده (2026-12-21)
+
+در بررسی Git، منبع تاریخی دقیق prefix پیدا شد: commit `5c0608e5e06dd6934c4fdb2196160ccfc39faa87` و فایل `src/migrations/runner.py` با blob `ac30993810182898b0333ab9eb744bc43b520149`. فهرست مهاجرت آن commit دقیقاً v1–v8 را با همان نام‌هایی تعریف می‌کند که در هر دو ledger مالک ثبت شده‌اند. commit مذکور merge-base commit recovery `3c76860cd8d27a87c4441ddcec70b23c4629793b` است؛ frozen schema و DB-AUD-019 در parent recovery نیز به همین commit اشاره می‌کنند.
+
+نتیجه: تطبیق ledger دیگر صرفاً با validator فعلی نیست؛ زوج‌های v1–v8 با منبع تاریخی واقعی و ancestor همان recovery lineage تطبیق دارند. G1-LEGACY-PREFIX از نظر source evidence بسته می‌شود. این امر به‌تنهایی تطبیق schema فعلی، data invariants، Phase B یا مجوز migration را ثابت نمی‌کند. hold اجرای forward migration به علت سایر gateهای باز برقرار است.
