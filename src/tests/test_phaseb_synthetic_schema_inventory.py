@@ -201,3 +201,70 @@ def test_attached_database_connection_is_blocked_before_query_only() -> None:
         assert connection.execute("PRAGMA query_only").fetchone()[0] == 0
     finally:
         connection.close()
+
+
+def test_table_list_missing_required_output_field_fails_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection = _fixture()
+    original = inventory._pragma_rows
+
+    def malformed_table_list(conn: sqlite3.Connection, pragma: str,
+                              identifier: str | None = None):
+        if pragma == "table_list":
+            return [{"schema": "main", "name": "sample", "type": "table"}]
+        return original(conn, pragma, identifier)
+
+    monkeypatch.setattr(inventory, "_pragma_rows", malformed_table_list)
+    try:
+        report = inventory.inventory_connection(connection)
+        assert report["status"] == "BLOCKED"
+        assert report["diagnostics"] == [
+            "REQUIRED_CAPABILITY_TABLE_LIST_UNAVAILABLE_OR_INVALID"
+        ]
+    finally:
+        connection.close()
+
+
+def test_additive_table_list_output_field_is_forward_compatible(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection = _fixture()
+    original = inventory._pragma_rows
+
+    def additive_table_list(conn: sqlite3.Connection, pragma: str,
+                             identifier: str | None = None):
+        rows = original(conn, pragma, identifier)
+        if pragma == "table_list":
+            return [dict(row, future_extension_column="ignored") for row in rows]
+        return rows
+
+    monkeypatch.setattr(inventory, "_pragma_rows", additive_table_list)
+    try:
+        report = inventory.inventory_connection(connection)
+        assert report["status"] in {
+            "INVENTORY_COMPLETE_FOR_FIXTURE", "INDETERMINATE"
+        }
+    finally:
+        connection.close()
+
+
+def test_table_xinfo_missing_required_field_fails_closed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    connection = _fixture()
+    original = inventory._pragma_rows
+
+    def malformed_table_xinfo(conn: sqlite3.Connection, pragma: str,
+                               identifier: str | None = None):
+        if pragma == "table_xinfo":
+            return [{"cid": 0, "name": "partial"}]
+        return original(conn, pragma, identifier)
+
+    monkeypatch.setattr(inventory, "_pragma_rows", malformed_table_xinfo)
+    try:
+        report = inventory.inventory_connection(connection)
+        assert report["status"] == "BLOCKED"
+        assert report["diagnostics"] == ["TABLE_XINFO_RESULT_SHAPE_INVALID"]
+    finally:
+        connection.close()
