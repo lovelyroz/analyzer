@@ -2621,25 +2621,71 @@ def _apply_migration_2_foreign_key_retrofit_connection(connection: Connection) -
 
 
 def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
-    """Atomically apply one connection-native migration and record its ledger row."""
+    """Atomically apply one connection-native migration and record its ledger row.
+
+    SQLite's SQLAlchemy transaction is the logical transaction boundary; the
+    explicit BEGIN IMMEDIATE is the single physical DBAPI transaction start.
+    Foreign-key PRAGMA changes are made outside that transaction and are
+    restored and verified before the checked-out connection can return to pool.
+    """
     if migration.apply_connection is None:
         raise ValueError("MIGRATION_CONNECTION_CALLBACK_REQUIRED")
+
     with engine.connect() as connection:
         raw_dbapi = connection.connection.driver_connection
         original_foreign_keys = None
         if migration.sqlite_foreign_keys_off:
             if connection.dialect.name != "sqlite":
                 raise RuntimeError("MIGRATION_FOREIGN_KEYS_TOGGLE_REQUIRES_SQLITE")
-            original_foreign_keys = int(
-                raw_dbapi.execute("PRAGMA foreign_keys").fetchone()[0]
-            )
-            # SQLite only permits this PRAGMA outside a transaction. Use the
-            # checked-out DBAPI connection before SQLAlchemy begins the unit.
-            raw_dbapi.execute("PRAGMA foreign_keys=OFF")
-        transaction = connection.begin()
+            try:
+                original_foreign_keys = int(
+                    raw_dbapi.execute("PRAGMA foreign_keys").fetchone()[0]
+                )
+                raw_dbapi.execute("PRAGMA foreign_keys=OFF")
+                actual = int(
+                    raw_dbapi.execute("PRAGMA foreign_keys").fetchone()[0]
+                )
+                if actual != 0:
+                    raise RuntimeError(
+                        "MIGRATION_FOREIGN_KEYS_DISABLE_VERIFICATION_FAILED"
+                    )
+            except Exception as exc:
+                if original_foreign_keys is not None:
+                    try:
+                        raw_dbapi.execute(
+                            f"PRAGMA foreign_keys={original_foreign_keys}"
+                        )
+                        restored = int(
+                            raw_dbapi.execute("PRAGMA foreign_keys").fetchone()[0]
+                        )
+                        if restored != original_foreign_keys:
+                            raise RuntimeError(
+                                "MIGRATION_FOREIGN_KEYS_RESTORE_VERIFICATION_FAILED"
+                            )
+                    except Exception as cleanup_exc:
+                        connection.invalidate()
+                        exc.add_note(
+                            "Foreign-key PRAGMA cleanup also failed; "
+                            f"the DBAPI connection was invalidated: {cleanup_exc!r}"
+                        )
+                raise
+
+        transaction = None
+        primary_error = None
+        primary_traceback = None
+        cleanup_error = None
+        commit_attempted = False
+        committed = False
+        invalidated = False
+
         try:
+            transaction = connection.begin()
             if connection.dialect.name == "sqlite":
                 connection.exec_driver_sql("BEGIN IMMEDIATE")
+                if not bool(getattr(raw_dbapi, "in_transaction", True)):
+                    raise RuntimeError(
+                        "MIGRATION_SQLITE_BEGIN_IMMEDIATE_NOT_ACTIVE"
+                    )
             migration.apply_connection(connection)
             connection.execute(
                 _INSERT_MIGRATION,
@@ -2649,16 +2695,71 @@ def _execute_connection_migration(engine: Engine, migration: Migration) -> None:
                     "applied_at": _utc_now_naive(),
                 },
             )
+            commit_attempted = True
             transaction.commit()
-        except Exception:
-            if transaction.is_active:
-                transaction.rollback()
-            raise
-        finally:
-            if original_foreign_keys is not None:
+            committed = True
+        except Exception as exc:
+            primary_error = exc
+            primary_traceback = exc.__traceback__
+            if commit_attempted:
+                # A DBAPI commit exception can be raised after SQLite has
+                # committed. Never return this connection to the pool or claim
+                # that the migration definitely rolled back.
+                connection.invalidate()
+                invalidated = True
+                primary_error = RuntimeError(
+                    "MIGRATION_COMMIT_OUTCOME_UNKNOWN: connection invalidated; "
+                    "inspect schema_migrations before retrying."
+                )
+                primary_error.__cause__ = exc
+                primary_traceback = primary_error.__traceback__
+            elif transaction is not None and transaction.is_active:
+                try:
+                    transaction.rollback()
+                except Exception as rollback_exc:
+                    connection.invalidate()
+                    invalidated = True
+                    exc.add_note(
+                        "Rollback also failed; the DBAPI connection was "
+                        f"invalidated: {rollback_exc!r}"
+                    )
+
+        if original_foreign_keys is not None and not invalidated:
+            try:
                 raw_dbapi.execute(
                     f"PRAGMA foreign_keys={original_foreign_keys}"
                 )
+                restored = int(
+                    raw_dbapi.execute("PRAGMA foreign_keys").fetchone()[0]
+                )
+                if restored != original_foreign_keys:
+                    raise RuntimeError(
+                        "MIGRATION_FOREIGN_KEYS_RESTORE_VERIFICATION_FAILED"
+                    )
+            except Exception as exc:
+                cleanup_error = exc
+                connection.invalidate()
+                invalidated = True
+
+        if primary_error is not None:
+            if cleanup_error is not None:
+                primary_error.add_note(
+                    "Foreign-key PRAGMA restoration also failed; "
+                    f"the DBAPI connection was invalidated: {cleanup_error!r}"
+                )
+            raise primary_error.with_traceback(primary_traceback)
+
+        if cleanup_error is not None:
+            if committed:
+                raise RuntimeError(
+                    "MIGRATION_COMMITTED_CLEANUP_FAILED: migration and ledger "
+                    "row committed, but the connection was invalidated because "
+                    "foreign-key PRAGMA restoration could not be verified."
+                ) from cleanup_error
+            raise RuntimeError(
+                "MIGRATION_CLEANUP_FAILED: connection invalidated after "
+                "foreign-key PRAGMA restoration failure."
+            ) from cleanup_error
 
 
 
