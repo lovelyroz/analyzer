@@ -8849,3 +8849,14 @@ DB-DES-052 طبقه‌بندی موقت دیتابیس محلی گزارش‌ش�
 
 هیچ کد، Migration، دیتابیس، ledger، Task/Gate status یا درصد پیشرفت تغییر نکرده است.
 
+
+
+### §9.330 — دریافت و تطبیق خروجی واقعی schema_migrations (2026-12-21)
+
+خروجی read-only جدول `schema_migrations` از سوی مالک دریافت و در DB-DES-053 ثبت شد. نسخه‌های ۱ تا ۲۸ پیوسته‌اند؛ نام‌های v1–v8 با نام‌های CLEAN مورد انتظار validator فعلی، v9 با marker تاریخی `codal_excel_source_metadata` و v10–v28 با continuation دارای پسوند `_after_legacy_v9` مطابقت دارند.
+
+این نتیجه **تطابق ledger ثبت‌شده با validator فعلی** را نشان می‌دهد و مغایرتی در زوج‌های version/name خروجی ارائه‌شده مشاهده نمی‌شود. بااین‌حال، منشأ capture (دیتابیس عملیاتی یا backup/copy)، SHA-256، نسخه SQLite و زنجیره provenance اعلام نشده است؛ مهم‌تر اینکه خود ledger اصالت تاریخی callbackهای v1–v8 را مستقل اثبات نمی‌کند. محدودیت تاریخی DB-DES-033 همچنان باز است.
+
+طبقه‌بندی قبلی حفظ می‌شود: `OWNER_REPORTED_HISTORICAL_V9_V28 — EXISTING_SCHEMA_CONTINUITY — PREFIX_EVIDENCE_UNVERIFIED`. هیچ ردیف ledger یا دیتابیس تغییر نکرده و hold ارتقای schema بعدی صرفاً با این خروجی برداشته نمی‌شود. استفاده عادی از برنامه و داده‌های ثبت‌شده مسدود نیست.
+
+سند evidence capture: `database/reports/DB_DES_053_OWNER_SUPPLIED_HISTORICAL_V9_LEDGER_CAPTURE_2026-12-21.md`. این مرحله فقط مستندسازی و تطبیق read-only است؛ هیچ کد، migration یا تستی تغییر/اجرا نشده است.
