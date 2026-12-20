@@ -20,7 +20,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-21** — the formal status register is 12 DONE / 27 PARTIAL / 0 OPEN across 39 Tasks. Task 039 / DB-IMPL-004 is the newly registered synthetic-only SQLite Schema Inventory prototype (PARTIAL); status-weighted score is **65.38%** (rounded to 65%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
+**Latest calculation: 2026-12-21** — the formal status register is 13 DONE / 26 PARTIAL / 0 OPEN across 39 Tasks. Task 039 / DB-IMPL-004 completed its synthetic-only SQLite Schema Inventory prototype acceptance; status-weighted score is **66.67%** (rounded to 67%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
 | بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -28,13 +28,13 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 | ممیزی وضع موجود (DB-AUD) | **63%** | 2 | 6 | 0 | 0 |
 | طراحی قراردادها (DB-DES) | **64%** | 2 | 5 | 0 | 0 |
 | Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
-| Phase B tooling foundation (synthetic-only) | **50%** | 0 | 1 | 0 | 0 |
+| Phase B tooling foundation (synthetic-only) | **100%** | 1 | 0 | 0 | 0 |
 | Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
 | Recovery Artifact Validation (DB-IMPL) | **100%** | 1 | 0 | 0 | 0 |
-| **Total (39 Tasks)** | **65.38%** | **12** | **27** | **0** | **0** |
+| **Total (39 Tasks)** | **66.67%** | **13** | **26** | **0** | **0** |
 
-**روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند. دو workstream اجراییِ قبلاً بدون شماره اکنون به‌صورت Task 036 / DB-IMPL-001 (ارجاع §9.45–§9.49) و Task 037 / DB-IMPL-003 (ارجاع §9.50) ثبت شده‌اند؛ هر دو PARTIAL بوده و پیش‌تر در 26 PARTIAL منظور شده بودند. Task 039 / DB-IMPL-004 در §9.338 به‌عنوان Task جدید PARTIAL برای prototype موجودی Schema فقط روی fixture مصنوعی ثبت شده و در ردیف مستقل Phase B tooling foundation شمرده می‌شود؛ به همین دلیل مخرج داشبورد از 38 به 39 و تعداد PARTIAL از 26 به 27 افزایش یافته است. ردیف Migration / physical implementation همچنان شامل Taskهای 011، 012، 013، 036 و 037 است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
+**روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند. دو workstream اجراییِ قبلاً بدون شماره اکنون به‌صورت Task 036 / DB-IMPL-001 (ارجاع §9.45–§9.49) و Task 037 / DB-IMPL-003 (ارجاع §9.50) ثبت شده‌اند؛ هر دو PARTIAL بوده و پیش‌تر در 26 PARTIAL منظور شده بودند. Task 039 / DB-IMPL-004 در §9.338 به‌عنوان Task جدید برای prototype موجودی Schema فقط روی fixture مصنوعی ثبت و سپس با 8/8 معیار پذیرش بسته شد؛ در ردیف مستقل Phase B tooling foundation به‌صورت DONE شمرده می‌شود. ثبت Task مخرج داشبورد را از 38 به 39 افزایش داد و تکمیل آن تعداد DONE را به 13 رساند. ردیف Migration / physical implementation همچنان شامل Taskهای 011، 012، 013، 036 و 037 است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
 
 ### پیشرفت پذیرش در سطح Waveها
 
@@ -56,7 +56,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 
 **وضعیت تست W1:** خروجی اولیهٔ **166 passed / 13 failed / 179 total** (2026-12-13) و شکست‌های fixture آن در §9.229 با اجرای اصلاح‌شدهٔ مالک، **179 passed / 0 failed in 3092.75s** (2026-12-14), superseded شد. نتیجهٔ تازه همچنان evidence برای Task subset/موج است و به‌تنهایی وضعیت PARTIAL یا درصد پذیرشِ NOT BASELINED را تغییر نمی‌دهد؛ جزئیات attribution و محدودیت‌ها در §9.229 است.
 
-**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه **65.38%** (12 DONE، 27 PARTIAL، صفر OPEN از 39 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
+**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه **66.67%** (13 DONE، 26 PARTIAL، صفر OPEN از 39 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
 
 ### پیشرفت معیارمحور در Taskهای فعال
 
@@ -8923,7 +8923,7 @@ DB-DES-058 یک پیشنهاد محدود برای پیاده‌سازی prototy
 
 ## §9.338 — Task 039 · DB-IMPL-004 — Synthetic SQLite Schema Inventory Prototype (2026-12-21)
 
-**Formal status: PARTIAL · New Task 039 of 39.** Outcome: deliver a deterministic, read-only SQLite schema/catalog inventory prototype with a Python API and a bounded CLI, verified exclusively against test-owned synthetic SQLite databases. The prototype is explicitly not a production Phase B verifier and cannot emit project snapshot acceptance, EXACT_MATCH, or Recovery authorization.
+**Formal status: DONE · 8/8 acceptance criteria · Task 039 of 39.** Outcome: deliver a deterministic, read-only SQLite schema/catalog inventory prototype with a Python API and a bounded CLI, verified exclusively against test-owned synthetic SQLite databases. The prototype is explicitly not a production Phase B verifier and cannot emit project snapshot acceptance, EXACT_MATCH, or Recovery authorization.
 
 ### Scope and acceptance criteria
 
@@ -8942,6 +8942,31 @@ No operational database, backup, snapshot, WAL/SHM, project path discovery, data
 
 ### Execution plan and evidence boundary
 
-Implementation contract: DB-DES-059. Synthetic tests must be run by the agent only in isolated test fixtures; owner-run verification command and tested commit will be recorded after implementation. No test result may be extrapolated to a project database or production Phase B.
+Implementation contract: DB-DES-059. The focused CI step ran the complete synthetic inventory module successfully; run and tested SHA are recorded in §9.339. This acceptance is strictly limited to the prototype and synthetic fixtures; no result is extrapolated to a project database or production Phase B.
 
-**Dashboard:** 12 DONE / 27 PARTIAL / 0 OPEN across 39 Tasks. Weighted progress = (12 + 0.5 × 27) / 39 = 65.38% (≈65%). This is a new PARTIAL Task; no existing Task or gate is closed.
+**Task 039 result:** 8/8 criteria DONE. The separate repository-wide suite remains non-green due to failures outside the new inventory module; those failures are recorded without attribution as pre-existing. No existing gate was closed.
+
+
+## §9.339 — Task 039 final acceptance — Synthetic SQLite Schema Inventory Prototype (2026-12-21)
+
+**Task 039 / DB-IMPL-004: DONE · 8/8 acceptance criteria.**
+
+### Implementation delivered
+- Python API: src/preflight/sqlite_schema_inventory.py
+- No-input disposable-fixture CLI: src/scripts/inventory_synthetic_sqlite_schema.py
+- Synthetic regression module: src/tests/test_phaseb_synthetic_schema_inventory.py
+- CI focused step: .github/workflows/tests.yml runs pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py before the full suite.
+- Contract: DB-DES-059.
+
+### Focused acceptance evidence
+GitHub Actions run 50685265790, commit 2f12786b8debfa022d732399467db84c4bf9d5f9: the dedicated “Run Task 039 synthetic inventory tests” step completed successfully. The module at this revision contains 14 synthetic tests covering runtime/capability probes, required and additive PRAGMA result shapes, catalog counts/raw DDL, query_only, composite FK, partial/expression indexes, generated columns, integrity/FK diagnostics, deterministic serialization, no-input CLI, rejection of user DB path arguments, rejection of external file connections, and rejection of ATTACH databases. The focused step's successful exit is the acceptance evidence; the exact per-test output is retained in the Actions run.
+
+### Repository-wide CI limitation
+The same run's later full-suite step was still running when this closure record was drafted. Earlier full-suite run 50684874367 on the immediately preceding tested implementation had all 10 then-current inventory tests PASSED, but the overall suite failed with 43 failed / 45 errors / 2743 passed in 41.83s. Observed failures include old migration-head assertions and Company/readiness fixtures outside the Task 039 files. Without a baseline run from the parent revision, these failures are not labeled pre-existing. They do not invalidate the dedicated successful Task 039 focused step; full repository CI remains non-green and is not represented as green.
+
+### Safety and exclusions
+No operational database, backup, snapshot, WAL/SHM, project DB path, or owner data was opened. No migration, DDL/DML on a project DB, restore, Recovery, or data-invariant execution occurred. The API accepts only in-memory connections or files under its private synthetic temp namespace; attached databases and arbitrary file paths fail closed before query_only is changed. The CLI creates and removes its own fixture and accepts no user-supplied path.
+
+**Gate disposition:** Task 039 is DONE only as a synthetic prototype. G1–G10 are not closed by this task; Phase B remains NOT READY; historical-v9 v28 forward-upgrade hold remains unchanged. Ordinary application use and existing data remain unaffected.
+
+**Dashboard after closure:** 13 DONE / 26 PARTIAL / 0 OPEN across 39 Tasks. Weighted progress = (13 + 0.5 × 26) / 39 = 66.67% (≈67%).
