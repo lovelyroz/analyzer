@@ -1,0 +1,66 @@
+"""Run the built-in synthetic SQLite schema inventory demo.
+
+No input paths are accepted. A private disposable fixture is created and
+removed by this command; this is not a project database audit utility.
+"""
+from __future__ import annotations
+
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+
+from src.preflight.sqlite_schema_inventory import (
+    inventory_connection,
+    serialize_report,
+)
+
+
+def main() -> int:
+    with tempfile.TemporaryDirectory(prefix="analyzer-synthetic-sqlite-") as directory:
+        fixture = Path(directory) / "synthetic_fixture.db"
+        writer = sqlite3.connect(fixture)
+        try:
+            writer.execute("PRAGMA foreign_keys=ON")
+            writer.executescript(
+                """
+                CREATE TABLE parent (
+                    parent_id INTEGER PRIMARY KEY,
+                    label TEXT NOT NULL
+                );
+                CREATE TABLE child (
+                    child_id INTEGER PRIMARY KEY,
+                    parent_id INTEGER NOT NULL,
+                    amount INTEGER CHECK(amount >= 0),
+                    FOREIGN KEY(parent_id) REFERENCES parent(parent_id)
+                );
+                CREATE INDEX ix_child_parent_amount
+                    ON child(parent_id, amount) WHERE amount IS NOT NULL;
+                CREATE VIEW child_view AS
+                    SELECT child_id, parent_id FROM child;
+                CREATE TRIGGER child_no_negative
+                    BEFORE INSERT ON child
+                    WHEN NEW.amount < 0
+                    BEGIN SELECT RAISE(ABORT, 'negative amount'); END;
+                """
+            )
+            writer.commit()
+        finally:
+            writer.close()
+
+        uri = fixture.resolve().as_uri() + "?mode=ro"
+        reader = sqlite3.connect(uri, uri=True)
+        try:
+            report = inventory_connection(reader)
+        finally:
+            reader.close()
+
+    print(serialize_report(report))
+    print("SYNTHETIC_FIXTURE_ONLY=1")
+    return 0 if report["status"] in {
+        "INVENTORY_COMPLETE_FOR_FIXTURE", "INDETERMINATE"
+    } else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
