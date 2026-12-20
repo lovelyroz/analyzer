@@ -129,3 +129,10 @@ G2 فقط زمانی قابل بستن است که:
 DB-DES-054 با بازبینی source مدل‌های فعلی master تهیه شد. این inventory، کنترل‌های native قابل مشاهده (CHECK/UNIQUE/partial UNIQUE/FK) را از نامزدهای بین‌جدولی/تجاری جدا می‌کند. مواردی مانند cross-entity ownership، حداقل cardinality برای current report version و provenance، چرخه supersedes، approval activity/scope، period/fiscal alignment، OHLC/FX semantics و reconciliation شمارنده‌های ingestion صرفاً candidate هستند و تا تعیین semantics/exceptionها query اجرایی نمی‌گیرند.
 
 هیچ query_id، SQL، parameter/result schema، expected result یا comparator ثبت/تصویب نشده است. G2 همچنان OPEN/BLOCKED است. ORM source به‌تنهایی اثبات schema واقعی فایل SQLite نیست؛ migration DDL، triggerها و service/writer code باید در مرحله بعد تطبیق داده شوند. جزئیات در DB-DES-054 آمده است.
+
+
+## 11. Addendum — service-level evidence refinement (2026-12-21)
+
+DB-DES-055 candidateهای DB-DES-054 را با service/writer code فعلی master تطبیق داد. تعدادی از قواعد، write-path policy قطعی دارند: CODAL company-period ownership، readiness، report-version append-only/current transition، canonical active exact-scope approvals، BANK periodic YTD alignment، share correction identity، Market date/key/value admission و FX positive-rate/date admission.
+
+این evidence به معنی سلامت همه رکوردهای تاریخی نیست؛ باید cutoff معرفی policy و legacy exceptions مشخص شوند. current-version index حداکثر یک را تضمین می‌کند، نه دقیقاً یک را؛ Market ingest قاعده algebraic OHLC را enforce نمی‌کند؛ audit counters نیز per-source هستند و معادله عمومی ندارند. هیچ query اجرایی ثبت نشده و G2 باز می‌ماند. مرجع: DB-DES-055.
