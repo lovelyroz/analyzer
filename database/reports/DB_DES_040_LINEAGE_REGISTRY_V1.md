@@ -172,11 +172,11 @@ Registry سه مفهوم را جدا نگه می‌دارد:
 | Gate | Status | Closure condition |
 |---|---|---|
 | G1-CLEAN | DESIGN-COMPLETE; runtime evidence pending | مستقل‌سازی source evidence و تأیید Manifest دقیق/نسخه‌دار برای matching واقعی |
-| G1-LEGACY-PREFIX | BLOCKED | بازیابی evidence واقعی v1–v8 مطابق §3.2 |
+| G1-LEGACY-PREFIX | SOURCE-VERIFIED / CLOSED (Addendum 9) | commit تاریخی `5c0608e5e06dd6934c4fdb2196160ccfc39faa87` و Runner واقعی؛ merge-base با recovery commit تأیید شده است |
 | G1-ADOPTED | DESIGN-DECIDED; implementation not authorized | هر تغییر Runner آینده نیازمند Task و مجوز مستقل؛ Recovery موردی نیز evidence/approval خودش را می‌خواهد |
 | G1-CONTROLLED-RECOVERY | PER-RECOVERY | stable ID و provenance پس از Recovery مشخص و تأییدشده |
 
-G1 در سطح design registry ساختارمند شده، اما به‌علت G1-LEGACY-PREFIX و نیاز به approval/evidence عملیاتی، به‌طور کامل بسته نیست.
+G1-LEGACY-PREFIX با Addendum 9 بسته شده است؛ اما G1 کلی همچنان به سایر شواهد مستقل Preflight و approval/evidence عملیاتی نیاز دارد و به‌طور کامل بسته نیست.
 
 ## 7. ممنوعیت‌ها و عدم مجوز
 
