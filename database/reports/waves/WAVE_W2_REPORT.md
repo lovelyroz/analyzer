@@ -2796,3 +2796,10 @@ Current source inspection establishes that the legacy tables are not dead schema
 **Technical disposition:** retain both tables and the legacy Stage 5 compatibility reader for now. Removing either table, or removing the fallback, would be a behavior change with potential impact on companies that have no visible canonical observation. The canonical manual-observation workflow is the preferred path for newly onboarded/maintained companies, but current source does not establish that all historical companies have canonical coverage or that legacy rows can be discarded. No data bridge, backfill, table drop, or compatibility-path removal is authorized by this audit.
 
 **Owner-only evidence still required:** whether the installed operational database contains legacy share-history/corporate-action rows for companies that do not yet have canonical observations, and whether the owner wants those existing records retained as a supported fallback or explicitly plans a separately verified transition. Static source review cannot answer the installed-data question. G-05 remains OPEN pending that evidence/disposition. No operational database was accessed or changed.
+
+
+### G-05 — owner confirmation on installed legacy rows (2026-12-22)
+
+The owner confirms that the current database does **not** contain old share-count or capital-increase records awaiting migration into canonical share history. This resolves the installed-data question for the legacy records described in the preceding audit; it is owner confirmation, not an independently inspected database result.
+
+This confirmation does not make the legacy tables or compatibility reader dead code. Current source still reads them when no canonical observation is visible at the requested cutoff, and migration metadata/tests retain the tables. No table drop, reader removal, backfill, or data bridge is authorized. The remaining G-05 question is therefore narrowed to the explicit retention/transition policy for the still-active compatibility path. Until that behavior is deliberately retired and tested, retain the tables and reader. No operational database was accessed or changed.
