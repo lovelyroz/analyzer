@@ -3,7 +3,7 @@
 **Role:** Rolling execution log for Database work performed by the assistant.  
 **Authority:** Informational only. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` is the sole authority for Task status, acceptance, dependencies and project progress.  
 **Current cycle:** Cycle 02 — opened 2026-12-12.  
-**Previous cycle:** Cycle 01 archived verbatim at `database/reports/DB_WORK_LOG_ARCHIVE_2026-12-12_CYCLE_01.md` and reconciled into Master Packet §9.219.
+**Previous cycle:** Cycle 01 archived verbatim at `database/reports/بخش Cycle 01 در همین Work Log` and reconciled into Master Packet §9.219.
 
 ## Operating rules
 
@@ -1263,7 +1263,7 @@
 
 ## DB-WL-062 — Consolidate Database documentation and current-state guide (2026-12-13)
 
-- **Outcome:** Created `database/DATABASE_CURRENT_STATE.md` as the concise entry point for the database project. It summarizes the official status dashboard, verified completed outcomes, major remaining work, technical boundaries, source-of-truth hierarchy, and next starting point.
+- **Outcome:** Created `database/Master Packet §1.1` as the concise entry point for the database project. It summarizes the official status dashboard, verified completed outcomes, major remaining work, technical boundaries, source-of-truth hierarchy, and next starting point.
 - **Authority preserved:** `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` remains the only official Task status/acceptance register; `12_Database_Architecture_V1.1.md` remains the architecture contract; `DB_WORK_LOG.md` remains execution history. Added a navigation link from the Master Packet and simplified `database/README.md`.
 - **Documentation reconciliation:** The previous outcome-first redesign blueprint and Task 001 A/B/C execution-checklist file were control documents that duplicated or confused the authority/sequence. Their valid evidence remains in the parity matrix, coverage/risk matrix, final closure report, Master Packet and Work Log. The two superseded control files are removed after this consolidation.
 - **Preserved:** Technical audit reports, source evidence, candidate artifacts, the accepted Task Design experiment/rationale, the historical Work Log archive and the old architecture archive. They remain supporting evidence, not parallel status authorities.
@@ -1292,7 +1292,7 @@
 ## DB-WL-065 — Task 013 architecture and execution-prompt redesign (2026-12-13)
 
 - **Task:** 013 / DB-MIG-003.
-- **Outcome:** Created DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md as the single task-specific design reference, consolidating Outcome, authority, F-01 decision gate, F-02 NULL matrix, F-03 server-default parity, F-04 Jalali parity, AC1–AC6, dependencies, safety, execution sequence, owner command and reusable prompt contract.
+- **Outcome:** Created قرارداد جذب‌شدهٔ Task 013 در W1 Report as the single task-specific design reference, consolidating Outcome, authority, F-01 decision gate, F-02 NULL matrix, F-03 server-default parity, F-04 Jalali parity, AC1–AC6, dependencies, safety, execution sequence, owner command and reusable prompt contract.
 - **Architecture decision:** F-01 remains BLOCKED pending an explicit owner decision for any actual SQLite FK retrofit/rebuild. F-02–F-04 remain independently actionable. A trigger is not accepted as an actual FK substitute.
 - **Lineage reconciliation:** source-defined clean endpoint is v19; historical-v9 endpoint is v20. The historical-v9 ledger assertion now includes v19 forecast_output_persistence_removed_final_after_legacy_v9 and v20 nullable_check_integrity_guards_after_legacy_v9. Architecture §15 now states clean 1–19 and historical-v9 10–20.
 - **Official status:** Task 013 remains PARTIAL. No acceptance criterion or dashboard count was advanced by this design/documentation update.
@@ -1354,7 +1354,7 @@
 ## 2026-12-13 — W1 Discovery baseline
 
 - Began W1 Discovery for Tasks 013 and 017 as a coordinated review batch while preserving separate Task Outcomes and acceptance scopes.
-- Task 013: confirmed authoritative AC1–AC6 in `DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md`. Owner-reported `pytest src/tests/test_schema_integrity_parity.py -q` result is 13 passed in 4.66s; the agent did not run pytest.
+- Task 013: confirmed authoritative AC1–AC6 in `قرارداد جذب‌شدهٔ Task 013 در W1 Report`. Owner-reported `pytest src/tests/test_schema_integrity_parity.py -q` result is 13 passed in 4.66s; the agent did not run pytest.
 - Task 013 AC1/F-01 remains BLOCKED pending explicit owner decision for actual SQLite FK retrofit/rebuild. F-02–F-04 have focused owner-run test evidence; AC5 lineage/source review and final AC reconciliation remain pending.
 - Task 017: confirmed PARTIAL status, source test module, task-specific report, residual Jalali/supported-schema/production limitations, and Master Packet owner-run result of 23 passed in 76.32s.
 - Task 017's current authoritative records do not expose a complete numbered AC set; no acceptance denominator or percentage was fabricated.
@@ -1384,7 +1384,7 @@
 - **F-01 boundary:** Remains BLOCKED pending the owner's separate decision on a real forward-only SQLite FK retrofit/rebuild. No Migration 2 edit, table rebuild, orphan repair, data rewrite, or trigger-as-FK substitution was made.
 - **Owner verification:** One consolidated command is recorded in database/reports/waves/WAVE_W1_REPORT.md. Prior owner results (Task 013: 13 passed; Task 017: 23 passed) predate the expanded test revision and do not verify it. Owner rerun is pending.
 - **Progress:** W1 Discovery 7/7; Delivery 6/6; Reconcile 4/6. Acceptance percentage remains NOT BASELINED because Task 017 has no numbered AC denominator in the current authoritative records.
-- **Changed artifacts:** src/tests/test_schema_integrity_parity.py; database/reports/waves/WAVE_W1_REPORT.md; database/TASK_CHECKLIST_REGISTER.md; this Work Log.
+- **Changed artifacts:** src/tests/test_schema_integrity_parity.py; database/reports/waves/WAVE_W1_REPORT.md; database/گزارش موج مربوط در `reports/waves/`; this Work Log.
 - **Verification boundary:** Static source review only. The agent did not run pytest, migrations, SQLite operations or access any operational/persistent/backup/staging/recovery database. No production code, ORM model, migration or database file changed. No push/merge performed.
 
 
@@ -1398,7 +1398,7 @@
 - **Owner request:** Owner-run read-only installed schema/catalog/data evidence for relevant environments; non-sensitive Company/Industry counts and duplicate/blank ticker evidence; and an approved representative Excel/CSV source with source/revision identity. Existing 2026-11-19 owner decisions are not re-asked.
 - **Owner verification:** One consolidated test command is recorded in database/reports/waves/WAVE_W2_REPORT.md. No tests were run by the agent. No operational/persistent/backup/staging/recovery database was opened or inspected.
 - **Progress:** W2 Discovery 6/6; Delivery 5/5; Reconcile 4/6. Acceptance progress remains NOT BASELINED because no complete formal numbered AC denominator exists for all member Tasks and owner evidence is pending.
-- **Changed artifacts:** database/reports/waves/WAVE_W2_REPORT.md; database/reports/DB_AUD_013_EXCEL_CANONICAL_PERSISTENCE_READINESS.md (current-source addendum); database/TASK_CHECKLIST_REGISTER.md; this Work Log.
+- **Changed artifacts:** database/reports/waves/WAVE_W2_REPORT.md; database/reports/DB_AUD_013_EXCEL_CANONICAL_PERSISTENCE_READINESS.md (current-source addendum); database/گزارش موج مربوط در `reports/waves/`; this Work Log.
 - **Safety boundary:** No source, ORM, test, schema, migration, database or data changed. No pytest, migration, SQLite/PRAGMA or runtime command was run. No push/merge performed.
 
 ## DB-WL-071 — W3 Report/Period/PIT/atomicity crosswalk (2026-12-13)
@@ -1407,7 +1407,7 @@
 - Task 002/008: revalidated legacy Gregorian FinancialPeriod and mandatory Report.financial_period_id against the newer canonical per-Fact Jalali period path. Excel period assignment requires explicit evidence-backed groups and exact coordinate coverage; canonical writer validates company fiscal calendar and persists a period per CanonicalFinancialFact. CanonicalFinancialPeriod direct-SQL CHECKs do not independently enforce month-specific Jalali day/leap validity; writer validation is not schema enforcement.
 - Task 004: current canonical query filters publication cutoff then ranks audited/restated quality and publication time, failing closed on equal rank/time. Legacy point_in_time.select_report_version and forecast._latest_per_metric still omit the owner-approved quality rank and deterministic equal-publication tie handling. Legacy CODAL still lacks stable-ID/payload-fingerprint replay and makes latest ingestion current. Canonical query grouping key and UNKNOWN metadata representation require further verification.
 - Task 010: current Market/FX code now uses durable STARTED and whole-batch rollback/FAILED for hard errors; current Excel canonical orchestration persists the whole report version transactionally. These findings supersede older DB-DES-005 partial-acceptance and DB_TEST-002 no-writer statements. Legacy CODAL still does not commit STARTED independently or transition the same Run; manual ShareHistory has a caller-owned transaction without IngestionRun, and no CorporateAction batch writer was established.
-- Updated supporting crosswalks: DB_DES_003_REPORT_PERIOD_CONTRACT.md; DB_DES_005_INGESTION_ATOMICITY_CONTRACT.md; DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md; DB_TEST_002_INGESTION_PIT_TESTS.md. Updated TASK_CHECKLIST_REGISTER.md and WAVE_W3_REPORT.md.
+- Updated supporting crosswalks: DB_DES_003_REPORT_PERIOD_CONTRACT.md; DB_DES_005_INGESTION_ATOMICITY_CONTRACT.md; DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md; DB_TEST_002_INGESTION_PIT_TESTS.md. Updated گزارش موج مربوط در `reports/waves/` and WAVE_W3_REPORT.md.
 - Owner verification: one consolidated command is in database/reports/waves/WAVE_W3_REPORT.md. No tests were run by the agent; prior owner results remain bounded to their dated test revisions and temporary SQLite fixtures.
 - Progress: W3 Discovery 6/6; Delivery 5/5; Reconcile 4/6. Acceptance progress remains NOT BASELINED because formal numbered AC denominators are not registered for all member Tasks and owner-only evidence is pending.
 - Safety boundary: no source, ORM, test, schema, migration, database or data changed. No pytest, migration, SQLite/PRAGMA or runtime command was run. No operational/persistent/backup/staging/recovery database was accessed. No push/merge performed.
@@ -1417,7 +1417,7 @@
 - **Task 005:** Current application URL remains relative SQLite and therefore depends on working directory. Owner §9.59 records controlled restore to historical-v9 v13; §9.60 records a bounded numeric audit of 505 raw values (497 INTEGER, 8 REAL). This does not establish resolved application path, full schema_migrations ledger, all schema objects, or inventory across every environment.
 - **Task 011:** Updated DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md from the old v1–12 / historical-v9 v10–13 snapshot to current source clean v1–19 / historical-v9 v10–20. Added preservation gates for Migration 18 clean / 19 historical forecast_versions and forecast_input_refs DROP, which checks dependencies but has no populated-row preflight; and Migration 17 clean / 18 historical company_table_template SQLite rebuild.
 - **Task 012:** Owner-run recovery/restoration evidence remains through historical-v9 v13. Current source now includes later v14–v19 clean / v14–v20 historical migrations, but owner-run target/rehearsal evidence for these versions was not located. No assumption that the restored operational database is at v20 was made.
-- **Master/current-state reconciliation:** Updated Master Packet task descriptions for 002/004/005/008/010/011/012/027 with current source facts while preserving all formal statuses and dashboard counts. Updated Architecture's source-lineage snapshot to v19/v20 and DATABASE_CURRENT_STATE.md to v19/v20 source lineages and W1–W4 execution position. Updated TASK_CHECKLIST_REGISTER.md and WAVE_W4_REPORT.md.
+- **Master/current-state reconciliation:** Updated Master Packet task descriptions for 002/004/005/008/010/011/012/027 with current source facts while preserving all formal statuses and dashboard counts. Updated Architecture's source-lineage snapshot to v19/v20 and Master Packet §1.1 to v19/v20 source lineages and W1–W4 execution position. Updated گزارش موج مربوط در `reports/waves/` and WAVE_W4_REPORT.md.
 - **Owner request:** Full read-only inventory per environment from the actual application connection; explicit row counts/disposition for forecast_versions and forecast_input_refs before any future Migration 18/19; target-specific Migration 17/18 rebuild evidence; owner-run current-lineage rehearsal and tests for clean v14–v19 / historical-v9 v14–v20.
 - **Progress:** W4 Discovery 6/6; Delivery 5/5; Reconcile 4/6. Acceptance percentage remains NOT BASELINED because no complete numbered Master Packet AC denominator exists for all three Tasks and owner evidence/approval is pending.
 - **Verification boundary:** Static source/document review only. No pytest, migration, SQLite/PRAGMA or operational/staging/recovery database action was performed. No source, migration definition, schema or data changed. No push/merge performed.
@@ -1431,7 +1431,7 @@
 - **Owner request:** Resolve the monthly semantic cases and approve/reject the 18/7 register; provide authenticated independent 3/9/12-month BANK workbooks, corrected hash-linked Parsian workbook geometry, restatement bridge, supplementary/multilevel scope, comprehensive-income output reproduction and Postbank issuer identity; separately authorize a policy-compliant route for the blocked DB-ING-010 candidate update. Do not re-review the same samples or infer metric identities.
 - **Owner verification:** One consolidated regression command is recorded in WAVE_W5_REPORT.md. The agent did not run tests or open any XLSX/CSV workbook.
 - **Progress:** W5 Discovery 6/6; Delivery 5/5; Reconcile 4/6. Acceptance percentage remains NOT BASELINED because no complete formal numbered AC denominator exists for the three Tasks.
-- **Changed artifacts:** WAVE_W5_REPORT.md; DB_STD_002_003_CROSS_TASK_RECONCILIATION_2026-11-19.md addendum; Master Packet descriptions for Tasks 007/022/023; TASK_CHECKLIST_REGISTER.md; this Work Log.
+- **Changed artifacts:** WAVE_W5_REPORT.md; DB_STD_002_003_CROSS_TASK_RECONCILIATION_2026-11-19.md addendum; Master Packet descriptions for Tasks 007/022/023; گزارش موج مربوط در `reports/waves/`; this Work Log.
 - **Safety boundary:** No workbook, candidate JSON, source, ORM, test, schema, migration, database or data changed. No tests, migrations or database operations were run. No push/merge performed.
 ## DB-WL-074 — W6 shared BANK Template and Excel Adapter discovery (2026-12-13)
 
@@ -1451,7 +1451,7 @@
 - **New remaining implementation gap:** generic ingest_fx_rates accepts OPERATIONAL/OFFICIAL/ESTIMATED/MANUAL_OPERATOR in addition to the two owner-approved V1 feed types. The file adapter is narrower than the generic DTO/service boundary; a Feed-profile guard or explicit owner disposition is required.
 - **Task 021/025 evidence:** MarketDaily owner mapping and J-Date are approved; publication/availability and revision/correction remain open. EXCHANGE_CENTER artifact is observed/hash-verified but source-profile linkage and timestamps remain unverified. FREE_MARKET sample remains absent. ShareCountHistory/CorporateAction intake method and temporal/provenance semantics remain open.
 - **Task 009:** physical Jalali indexes and EXCHANGE_CENTER source gaps are superseded by Migration10/11; source/profile/revision, Share/CorporateAction and full caller crosswalk remain open.
-- **Updated artifacts:** DB_DES_004_MARKET_FX_SHARE_CONTRACT.md addendum; DB_ING_008_MARKET_FX_ATOMIC_INGESTION.md addendum; DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md addendum; Master Packet §9.33 and Task 009/025 descriptions; W0 report; W7 report; TASK_CHECKLIST_REGISTER.md.
+- **Updated artifacts:** DB_DES_004_MARKET_FX_SHARE_CONTRACT.md addendum; DB_ING_008_MARKET_FX_ATOMIC_INGESTION.md addendum; DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md addendum; Master Packet §9.33 and Task 009/025 descriptions; W0 report; W7 report; گزارش موج مربوط در `reports/waves/`.
 - **Owner verification:** The 13-pass Task035 run is dated 2026-11-20 and predates Migration10/11. A post-migration owner-run regression/concurrency command and full installed-schema inventory are recorded as pending in WAVE_W7_REPORT.md. No tests were run by the agent.
 - **Progress:** W7 Discovery 6/6; Delivery 5/5; Reconcile 4/6. Acceptance percentage remains NOT BASELINED because no complete formal numbered AC denominator exists for all four member Tasks.
 - **Safety boundary:** No code, ORM, test, migration, schema, database or data changed. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database operations were run. No push/merge performed.
@@ -1464,7 +1464,7 @@
 - **Master Packet:** Updated Task026 descriptive source facts and added current Task019 gap subscore/Task020 exit reassessment; no formal Task status or dashboard count changed.
 - **Progress:** W8 Discovery 6/6; Delivery 5/5; Reconcile 4/6. Acceptance percentage remains NOT BASELINED because Task019's eight-gap register is not its formal AC denominator, Task020's ten global exit criteria are not a Task AC denominator, and Task026 has no numbered Master Packet AC set.
 - **Owner request:** Resolve BANK Stage5 G2 semantic input/approval; execute/verify Migration16/17 only under approved controlled deployment; provide production Template/Metric mapping and independent workbook; complete CODAL-specific caller and installed schema/data evidence; re-evaluate ten global exit criteria after W0–W7 owner gates close.
-- **Changed artifacts:** DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md; DB_DES_006_CODAL_CANONICAL_INGESTION_PIPELINE.md; DB_EXIT_001_FINAL_ASSESSMENT.md; Master Packet Task026/Task019/Task020 updates; TASK_CHECKLIST_REGISTER.md; WAVE_W8_REPORT.md; this Work Log.
+- **Changed artifacts:** DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md; DB_DES_006_CODAL_CANONICAL_INGESTION_PIPELINE.md; DB_EXIT_001_FINAL_ASSESSMENT.md; Master Packet Task026/Task019/Task020 updates; گزارش موج مربوط در `reports/waves/`; WAVE_W8_REPORT.md; this Work Log.
 - **Safety boundary:** No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database actions were run. No source, schema, migration definition, database or data was changed. No push/merge performed.
 ## DB-WL-077 — W8 evidence precision and owner package consolidation (2026-12-13)
 
@@ -1493,7 +1493,7 @@
 - **Identity mapping:** Task 036 = DB-IMPL-001; Task 037 = DB-IMPL-003; Task 038 remains DB-IMPL-002. DB-DES-036/037 remain design-document IDs and were not used as Task identities.
 - **Wave placement:** Task 037 added to W7 (Market/FX/Share); Task 036 added to W8 (canonical database/Excel Writer and downstream exit). W7 now has five members; W8 has four. Existing Task outcomes/statuses remain PARTIAL.
 - **Inventory/dashboard:** W0 closed. All 38 Task identities now reconcile: 12 DONE + 26 PARTIAL + 0 OPEN. The two workstreams were already included in the 26 PARTIAL and in the Migration/physical implementation category; dashboard denominator and 65.79% status-weighted score do not change.
-- **Updated artifacts:** Master Packet §1.1 and §5; TASK_CHECKLIST_REGISTER.md; WAVE_EXECUTION_PLAN_V1.md; WAVE_W0_REPORT.md; WAVE_W7_REPORT.md; WAVE_W8_REPORT.md; waves/README.md; DATABASE_CURRENT_STATE.md; this Work Log.
+- **Updated artifacts:** Master Packet §1.1 and §5; گزارش موج مربوط در `reports/waves/`; WAVE_EXECUTION_PLAN_V1.md; WAVE_W0_REPORT.md; WAVE_W7_REPORT.md; WAVE_W8_REPORT.md; waves/README.md; Master Packet §1.1; this Work Log.
 - **Verification boundary:** Static document/source review only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database actions were run. No source, ORM, schema, migration definition, database or data changed; no push/merge performed.
 ## DB-WL-080 — W7 Task 037 canonical share-history wave registration (2026-12-13)
 - **Wave / Task:** W7 now has five members: 009, 021, 025, 035 and 037. Task 037 / DB-IMPL-003 remains PARTIAL.
@@ -1530,7 +1530,7 @@
 - **Task 013:** AC2–AC4 now have successful owner-run evidence; AC5 retains the static clean/historical lineage crosswalk and successful test evidence; AC6 records the exact command/result. AC1 remains BLOCKED pending the explicit owner decision on any forward-only SQLite FK retrofit/rebuild. Task 013 remains PARTIAL.
 - **Task 017:** Consolidated run includes its model/migration tests and passed. FinancialPeriod Jalali, complete supported-schema and production-behavior limitations remain. Authoritative §9.39 still has no numbered AC denominator; Task 017 remains PARTIAL and percentage NOT BASELINED.
 - **Wave:** Owner verification received; W1 reconciliation 6/6 administrative items complete after recording the NOT BASELINED disposition for Task 017's missing numbered AC denominator. Wave acceptance remains NOT BASELINED because Task 017 lacks a numbered authoritative AC denominator. No formal Task status, Outcome or AC changed.
-- **Updated artifacts:** `database/reports/waves/WAVE_W1_REPORT.md`, `database/TASK_CHECKLIST_REGISTER.md`, this Work Log.
+- **Updated artifacts:** `database/reports/waves/WAVE_W1_REPORT.md`, `database/گزارش موج مربوط در `reports/waves/``, this Work Log.
 - **Safety:** Documentation-only reconciliation. No tests, migrations, database access, schema or production code were executed or changed by the assistant.
 
 
@@ -1555,7 +1555,7 @@
 
 ## DB-WL-085 — Register permanent Wave prompt protocol and assess next-wave eligibility (2026-12-14)
 
-- **Registration:** Promoted `PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md` from draft to governing standard for all remaining Database Waves. Added the pre-execution design gate and AC traceability matrix, one comprehensive delivery prompt/one owner command target, owner-action specifications, one conditional corrective cycle, objective closure rules, and denominator-based progress reporting.
+- **Registration:** Promoted `بخش کنترل اجرای Wave در همین Wave Plan` from draft to governing standard for all remaining Database Waves. Added the pre-execution design gate and AC traceability matrix, one comprehensive delivery prompt/one owner command target, owner-action specifications, one conditional corrective cycle, objective closure rules, and denominator-based progress reporting.
 - **Project records:** Linked the standard and its gate in the Master Working Packet, Wave Plan, Task Checklist Register and Database Current State. Added a dated eligibility note to the W3 report.
 - **W2 protection:** Left W2 report, test command and implementation/test files untouched; current owner verification is preserved as in progress per the active instruction.
 - **Next-wave assessment:** W3 is next in the ordered plan, but its delivery is already complete and its owner verification remains pending. Its AC denominator is also NOT BASELINED. No new delivery or corrective prompt is eligible before owner evidence; no additional execution prompt was created to avoid repeating delivery or pre-authoring a corrective cycle.
@@ -2690,7 +2690,7 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 
 ## DB-WL-195 — ثبت Task 041 برای Synthetic Market/FX Jalali Query Harness (2026-12-21)
 
-- Task 041 / DB-IMPL-005 در Master Working Packet §9.342 و database/TASK_CHECKLIST_REGISTER.md ثبت شد؛ وضعیت آغازین OPEN و 0/8 AC است.
+- Task 041 / DB-IMPL-005 در Master Working Packet §9.342 و database/گزارش موج مربوط در `reports/waves/` ثبت شد؛ وضعیت آغازین OPEN و 0/8 AC است.
 - دامنه Task به harness مصنوعی current-state محدود است: فقط SQLite in-memory disposable، query ثابت و allowlisted، بدون caller SQL/path/connection و بدون operational DB/backup/snapshot/WAL/SHM.
 - DB-DES-062 و DB-DES-064 باید در یک نسخه immutable جدید تلفیق شوند؛ دو سند قبلی overwrite نمی‌شوند.
 - F-04 هنوز مانع ورود به implementation است: enum و semantics comparator باید با allowlist authoritative تطبیق داده شود و cross-reference میان DB-DES-041 §5 و DB-DES-039 §3.5 روشن شود. اگر منبع authoritative قابل اثبات نباشد، implementation متوقف می‌ماند.
@@ -2748,7 +2748,7 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 
 ## DB-WL-200 — هم‌ترازی Checklist با هشت AC رسمی Task 041 (2026-12-21)
 
-- چک‌لیست Task 041 در `database/TASK_CHECKLIST_REGISTER.md` بازآرایی شد تا دقیقاً با 8 معیار رسمی Master Packet هم‌تراز باشد؛ comparator reconciliation زیر AC1/contract consolidation ادغام شد و focused CI/verification از runtime read-only proof جدا شد.
+- چک‌لیست Task 041 در `database/گزارش موج مربوط در `reports/waves/`` بازآرایی شد تا دقیقاً با 8 معیار رسمی Master Packet هم‌تراز باشد؛ comparator reconciliation زیر AC1/contract consolidation ادغام شد و focused CI/verification از runtime read-only proof جدا شد.
 - وضعیت رسمی همچنان OPEN · 1/8 است. فقط قرارداد consolidated DB-DES-068 بسته شده؛ implementation، isolation، semantics، tests، read-only runtime proof، CI verification و independent review هنوز برای پذیرش نهایی evidence لازم دارند.
 - هیچ کد یا دیتابیسی در این مرحله تغییر نکرد؛ هیچ operational DB/backup/WAL/SHM/snapshot باز نشد.
 
@@ -2796,7 +2796,7 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 
 ## DB-WL-205 — Documentation authority and status reconciliation (2026-12-21)
 
-- Updated `DATABASE_CURRENT_STATE.md`, `database/README.md` and `reports/waves/README.md` to establish a single document hierarchy and reflect the 41-Task dashboard, the current Task 041 gate, and the separate W0–W8 versus Task 039–041 scopes.
+- Updated `Master Packet §1.1`, `database/README.md` and `فهرست موج‌ها در همین Wave Plan` to establish a single document hierarchy and reflect the 41-Task dashboard, the current Task 041 gate, and the separate W0–W8 versus Task 039–041 scopes.
 - Reconciled the Master Packet's top dashboard and criterion-progress row with its latest Task 041 record: 14 DONE / 26 PARTIAL / 1 OPEN; Task 041 OPEN · 7/8 AC. Corrected W1–W5 and W7–W8 descriptions to OPEN where member Task Outcomes/ACs remain incomplete; preserved W6 at 10/15 (66.7%) and W0 as the original inventory/control wave.
 - Corrected the Checklist Register's baseline, which incorrectly said Task 041 was 1/8 despite its detailed 7/8 checklist. Explicitly retained the verification boundary: C14 correction commits `abd62883dff9aa682c0f543c47359c58d4238587` / `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7` still require focused/full tests and CI on the corrected head; prior passing results are tied to `fcd46fd665363b82c84567ccc0826f265554ff72` only.
 - No Task identity, Outcome, AC, dependency, Wave allocation or formal Task status was changed. No new report, checklist or work log was created; the existing Work Log received this single consolidated entry.
