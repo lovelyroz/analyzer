@@ -4,27 +4,31 @@ Each Wave has one living report file. The report is the operational source for t
 
 ## Approved allocation
 
-See [Database Configuration Wave Execution Plan V1](../../WAVE_EXECUTION_PLAN_V1.md) for the reconciled 38-ID allocation, DONE carry-forward rules, Task 035 placement, Task 036/037 registration and W7/W8 assignments.
+See [Database Configuration Wave Execution Plan V1](../../WAVE_EXECUTION_PLAN_V1.md) for the W0–W8 allocation. Tasks 039–041 were added later as separate synthetic/CI/G2 workstreams and are not included in the W0–W8 percentage denominator.
 
 ## Allocation note
 
-W0 is CLOSED after reconciling all 38 Task identities: 12 DONE carry-forwards + 26 PARTIAL Tasks. The two previously unnumbered workstreams are registered as Task 036 / DB-IMPL-001 (W8) and Task 037 / DB-IMPL-003 (W7); both were already included in the 26 PARTIAL count. Task 035 remains a W7 delivery member (W0 preflight only). DB-DES-036/037 remain design-document IDs, not task identities.
+W0 reconciled the original W0–W8 allocation, including Task 036 / DB-IMPL-001 (W8) and Task 037 / DB-IMPL-003 (W7). The current formal project register has since grown to 41 Tasks through separately tracked Tasks 039–041. Those later Tasks must not be silently folded into the original Wave denominator. DB-DES-036/037 remain design-document IDs, not task identities.
 
-## Current execution status (2026-12-17)
+## Current execution status (2026-12-21)
 
-| Wave | Current status | Member Tasks still requiring completion |
+آخرین داشبورد Master Packet: **14 DONE / 26 PARTIAL / 1 OPEN از 41 Task**؛ امتیاز وضعیت‌وزنی 65.85%. این عدد به Waveها قابل تعمیم نیست.
+
+| Wave | وضعیت پذیرش | توضیح |
 |---|---|---|
-| W0 | CLOSED | Carry-forward inventory reconciled |
-| W1 | OPEN | 013, 017 |
-| W2 | OPEN | 001, 003, 027 |
-| W3 | OPEN | 002, 004, 008, 010 |
-| W4 | OPEN | 005, 011, 012 |
-| W5 | OPEN | 007, 022, 023 |
-| W6 | OPEN / owner-gated | 016, 033 |
-| W7–W8 | Separate later workstreams | Preserve their own Wave reports and Master Packet authority |
+| W0 | CLOSED | موج inventory/control؛ درصد پذیرش ندارد. |
+| W1 | NOT BASELINED | تحویل گزارش شده؛ Taskهای عضو و شواهد/معیارهای رسمی هنوز بازند. |
+| W2 | NOT BASELINED | تحویل گزارش شده؛ شواهد محیط/کاتالوگ و پذیرش مالک باقی است. |
+| W3 | NOT BASELINED | نتایج تست مالک ثبت شده‌اند؛ baseline رسمی و شواهد/تصمیم‌های پذیرش باقی است. |
+| W4 | NOT BASELINED | شواهد فنی موجود است؛ inventory محیط و گیت‌های migration مالک باقی است. |
+| W5 | NOT BASELINED | استانداردها و mapping بررسی شده‌اند؛ تأیید معنایی و شواهد مستقل باقی است. |
+| W6 | 10/15 AC (66.7%) | تنها Wave با denominator رسمی کامل در آخرین داشبورد؛ Discovery 6/6، Delivery 0/5، Reconcile 0/6. |
+| W7 | NOT BASELINED | source/feed provenance، Share/CorporateAction و نصب/تأیید مالک باقی است. |
+| W8 | NOT BASELINED | canonical integration و گیت‌های نصب، mapping/approval و خروج نهایی باقی است. |
 
-A Wave is not complete merely because its administrative checklist or regression run is complete. It remains OPEN while any member Task is PARTIAL/OPEN or any authoritative Outcome/AC is unmet. Owner-only decisions are blockers to the relevant Task, not grounds for administrative closure. Test evidence is retained but does not replace Task acceptance.
+Taskهای 039–041 جداگانه ثبت شده‌اند: Task 039 DONE در محدودهٔ synthetic schema inventory، Task 040 DONE در محدودهٔ test/fixture/CI reconciliation و Task 041 OPEN · 7/8 AC در محدودهٔ synthetic Market/FX Jalali query harness. این Taskها در درصد W0–W8 ادغام نمی‌شوند.
 
+A Wave is not complete merely because its administrative checklist or regression run is complete. It remains open while any member Task is PARTIAL/OPEN or any authoritative Outcome/AC is unmet. NOT BASELINED means no complete authoritative denominator is available; it does not mean zero progress or failure.
 ## Reports
 - [W0 — inventory and baseline reconciliation](WAVE_W0_REPORT.md)
 - [W1 — integrity parity and model/migration tests](WAVE_W1_REPORT.md)
@@ -46,4 +50,4 @@ A Wave is not complete merely because its administrative checklist or regression
 - Each report carries a dated reconciliation history. The latest verified state is the current state; prior entries remain as history.
 
 ## Authority
-The Task Checklist Register is [TASK_CHECKLIST_REGISTER.md](../../TASK_CHECKLIST_REGISTER.md). The formal Task register is [DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md](../../DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md). The global execution rules are [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](../../PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md).
+The Task Checklist Register is [TASK_CHECKLIST_REGISTER.md](../../TASK_CHECKLIST_REGISTER.md). Wave Reports are the operational evidence source used to reconcile that checklist. The formal Task/AC/status authority is [DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md](../../DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md). The global execution rules are [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](../../PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md).
