@@ -2751,3 +2751,12 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - چک‌لیست Task 041 در `database/TASK_CHECKLIST_REGISTER.md` بازآرایی شد تا دقیقاً با 8 معیار رسمی Master Packet هم‌تراز باشد؛ comparator reconciliation زیر AC1/contract consolidation ادغام شد و focused CI/verification از runtime read-only proof جدا شد.
 - وضعیت رسمی همچنان OPEN · 1/8 است. فقط قرارداد consolidated DB-DES-068 بسته شده؛ implementation، isolation، semantics، tests، read-only runtime proof، CI verification و independent review هنوز برای پذیرش نهایی evidence لازم دارند.
 - هیچ کد یا دیتابیسی در این مرحله تغییر نکرد؛ هیچ operational DB/backup/WAL/SHM/snapshot باز نشد.
+
+## DB-WL-201 — Task 041 owner verification and current CI reconciliation (2026-12-21)
+
+- Owner-run on the updated local checkout: python -m pytest -q src/tests/test_market_fx_jalali_query.py — **25 passed in 0.60s**.
+- Owner-run full suite: python -m pytest -q src/tests — **2861 passed in 119.22s**.
+- Corrected the syntax error in src/preflight/market_fx_jalali_query.py (initialized table_results as an empty list); correction commit: 1cac72f002125c21faaca87ee5eb01a7adb69d50.
+- GitHub Actions run **50762891684** on the exact correction commit completed successfully. Focused Task 041 step: **25 passed in 0.08s**; full repository suite: **2860 passed in 63.37s**. No pytest failures. Runner emitted a Node.js 20 deprecation warning for workflow actions.
+- Reconcile AC2–AC7 as complete for the fixed synthetic-only implementation, expected-result tests, runtime read-only/isolation checks, and dedicated CI verification. Task 041 is now **OPEN · 7/8 AC**; AC8 independent review and DB-DES-060 admission reconciliation remains open.
+- No operational database, backup, snapshot, WAL/SHM, owner data, migration, restore or Recovery was accessed or changed. G2 OPEN; Registry admission NOT APPROVED; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
