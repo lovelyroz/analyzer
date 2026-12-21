@@ -4372,3 +4372,11 @@ This dated navigation/status summary is retained as historical provenance only; 
 - Owner confirms that the current installed environment has no deployment script, scheduled job, background service, or separate external application connecting to the database beyond manual desktop-app use.
 - This satisfies the owner confirmation for those external installed-caller categories. It does not by itself exclude in-process dynamic imports or undocumented wrappers within the desktop application; source inventory remains necessary before G-08 can be treated as globally closed.
 - No operational database, schema, migration, or user data was accessed or changed.
+
+
+## DB-WL-212 — Task 001 G-05 legacy share consumer audit (2026-12-22)
+
+- Source inspection confirms `ShareCountHistory` and `CorporateAction` remain active Stage 5 compatibility inputs: `forecast.queries.load_share_history` reads both; `forecast.builder.build_weighted_average_shares` consumes the records; and `forecast.service` selects the legacy reader when no canonical observation is visible at the data cutoff.
+- The canonical path is preferred when visible and does not silently fall back on incomplete canonical coverage. Both legacy models remain imported into migration metadata, and a regression test asserts the legacy tables remain present.
+- Technical disposition: retain both tables and the compatibility reader for now. Do not drop tables, bridge/backfill data, or remove fallback absent a separately verified transition. Source review cannot establish whether the installed database contains legacy rows or whether every historical company has canonical coverage.
+- G-05 remains open pending owner evidence/disposition about installed legacy rows and the desired retention/transition policy. No operational database, schema, migration, or user data was accessed or changed.
