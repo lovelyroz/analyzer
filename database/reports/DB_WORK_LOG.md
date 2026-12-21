@@ -2801,3 +2801,11 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - Corrected the Checklist Register's baseline, which incorrectly said Task 041 was 1/8 despite its detailed 7/8 checklist. Explicitly retained the verification boundary: C14 correction commits `abd62883dff9aa682c0f543c47359c58d4238587` / `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7` still require focused/full tests and CI on the corrected head; prior passing results are tied to `fcd46fd665363b82c84567ccc0826f265554ff72` only.
 - No Task identity, Outcome, AC, dependency, Wave allocation or formal Task status was changed. No new report, checklist or work log was created; the existing Work Log received this single consolidated entry.
 - Verification boundary: documentation edits and read-back only. No tests, source code, migration, SQLite/operational database, backup, WAL/SHM, restore or Recovery operation was performed.
+
+
+## DB-WL-206 — Wave plan and disposition reconciliation (2026-12-21)
+
+- Updated `WAVE_EXECUTION_PLAN_V1.md` to distinguish the 41-Task project dashboard (14 DONE / 26 PARTIAL / 1 OPEN) from the original 38-Task W0–W8 allocation. Tasks 039–041 remain separately tracked and are not inserted into Wave denominators.
+- Added the current W0–W8 disposition snapshot: W0/W1 CLOSED; W2–W5 and W7–W8 OPEN; W6 10/15 AC (66.7%).
+- Clarified the W6/W7/W8 report state lines as OPEN where delivery or final owner evidence remains outstanding. No Task Outcome, AC, dependency, or formal Task status changed.
+- Preserved specialized audit/test reports because they contain distinct historical evidence; no report was deleted or archived. No tests, migrations, operational database, backup, WAL/SHM, restore, or Recovery operations were performed.
