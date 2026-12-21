@@ -2721,3 +2721,14 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - داشبورد وضعیت اکنون 14 DONE / 26 PARTIAL / 1 OPEN از 41 Task و امتیاز وزنی 65.85% (≈66%) است. Task 041 در ردیف معیارمحور 1/8 (12.5%) دارد.
 - هیچ query implementation، SQL execution، test، CI یا Registry entry ساخته/اجرا نشد. هیچ operational DB/backup/snapshot/WAL/SHM یا owner data باز/تغییر داده نشد.
 - F-01 تا F-04 در سطح قرارداد حل شده‌اند؛ F-05 باز است. G2 OPEN؛ Registry admission NOT APPROVED؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
+
+
+## DB-WL-198 — تثبیت نسخهٔ واحد DB-DES-068 و تحویل اولیهٔ synthetic harness (2026-12-21)
+
+- به‌دلیل ناسازگاری شماره نسخه در draft.3، سند immutable جدید DB-DES-068 منتشر شد؛ query_version در تمام ارجاعات آن به‌صورت یکنواخت 1.0.0-draft.4 است و draftهای DB-DES-066/067 بدون تغییر به‌عنوان تاریخچه باقی ماندند.
+- ماژول `src/preflight/market_fx_jalali_query.py` ایجاد شد. API عمومی بدون argument است؛ connection داخلی `:memory:` می‌سازد، schema/type را بررسی می‌کند، فقط SELECT ثابت اجرا می‌کند، از validator اصلی Jalali استفاده می‌کند و result را fail-closed می‌سازد.
+- تست‌های مستقل C01–C14 در `src/tests/test_market_fx_jalali_query.py` اضافه شدند؛ شامل boundary/leap year، TEXT/REAL، schema blockers، exception/truncation/duplicate/BLOB، ordering، read-only authorizer و رد ورودی SQL/path/connection.
+- CI workflow در `.github/workflows/tests.yml` یک focused step مستقل برای Task 041 اضافه کرد.
+- این تغییرات هنوز runtime-verified نیستند؛ هیچ pytest محلی اجرا نشده و نتیجهٔ GitHub Actions هنوز باید بررسی شود. بنابراین فقط AC1 بسته است و Task همچنان OPEN با 1/8 AC می‌ماند.
+- هیچ operational DB/backup/snapshot/WAL/SHM، فایل دیتابیس، migration یا داده‌ای باز یا تغییر داده نشد. فقط fixtureهای SQLite in-memory در کد/test تعریف شده‌اند.
+- G2 OPEN؛ Registry admission NOT APPROVED؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
