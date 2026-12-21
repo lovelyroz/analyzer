@@ -285,7 +285,7 @@ def _evaluate_connection(
             raise _Blocked("CONNECTION_OUTSIDE_PRIVATE_MEMORY_SCOPE")
         _install_read_only_guards(connection)
 
-        table_results: list[dict[str, Any]] =
+        table_results: list[dict[str, Any]] = []
         total_violations = 0
         for table_name, _stable_key in _TABLES:
             _verify_schema(connection, table_name)
