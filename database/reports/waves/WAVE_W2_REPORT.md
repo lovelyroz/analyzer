@@ -2782,3 +2782,17 @@ The following remain genuinely outside what the repository source and current di
 ### G-08 — owner confirmation of installed external callers (2026-12-22)
 
 The owner confirms that, at present, the installed environment has no deployment script, scheduled job, background service, or separate external application connecting to the database beyond manual use of the desktop application. This resolves the owner-environment confirmation requested for those caller categories. It does not independently prove the absence of in-process dynamic imports or undocumented wrappers inside the desktop application; those remain subject to repository/source inventory. G-08 is therefore owner-confirmed for external installed callers, not globally closed. No operational database was accessed or changed.
+
+
+### G-05 — legacy share-table consumer audit (2026-12-22)
+
+Current source inspection establishes that the legacy tables are not dead schema:
+- `src/models/share_action.py` still declares `ShareCountHistory` (`share_count_history`) and `CorporateAction` (`corporate_actions`).
+- `src/forecast/queries.py::load_share_history` actively queries both tables, applying effective-date and announcement-date cutoff rules.
+- `src/forecast/builder.py::build_weighted_average_shares` consumes those rows to establish the share-count series and apply share-changing corporate actions.
+- `src/forecast/service.py` selects this legacy reader in the default Stage 5 path when no canonical share observation is visible at the requested cutoff. When canonical observations are visible, it uses the canonical weighted-share path and does not silently fall back if canonical coverage is incomplete.
+- `src/migrations/runner.py` imports both models into the migration metadata, and the canonical-share migration regression test asserts that both legacy tables remain present.
+
+**Technical disposition:** retain both tables and the legacy Stage 5 compatibility reader for now. Removing either table, or removing the fallback, would be a behavior change with potential impact on companies that have no visible canonical observation. The canonical manual-observation workflow is the preferred path for newly onboarded/maintained companies, but current source does not establish that all historical companies have canonical coverage or that legacy rows can be discarded. No data bridge, backfill, table drop, or compatibility-path removal is authorized by this audit.
+
+**Owner-only evidence still required:** whether the installed operational database contains legacy share-history/corporate-action rows for companies that do not yet have canonical observations, and whether the owner wants those existing records retained as a supported fallback or explicitly plans a separately verified transition. Static source review cannot answer the installed-data question. G-05 remains OPEN pending that evidence/disposition. No operational database was accessed or changed.
