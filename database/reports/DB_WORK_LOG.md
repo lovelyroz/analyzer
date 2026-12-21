@@ -497,8 +497,7 @@
   - `report_types.py` — controlled report-type constants shared with runtime layers and migration trigger/table contract; no DB/session dependency.
 - **Adapter orchestration (1):**
   - `adapter.py` — connects Reader, approved-template matcher, candidate builder and optional admission callback; module states no persistence/logging. It accepts an injected template session/repository boundary and verifies repository/session identity, so its collaborators—not this adapter—own catalog reads or persistence.
-- **DB-bound approval read boundary (1):**
-  - `approval_gate.py` — injected SQLAlchemy session factory; opens a short session/transaction and calls `resolve_plan_approvals` to read the canonical approval catalog. It explicitly does not persist data and owns no long-lived session.
+- **DB-bound approval read boundary (1):**  - `approval_gate.py` — injected SQLAlchemy session factory; opens a short session/transaction and calls `resolve_plan_approvals` to read the canonical approval catalog. It explicitly does not persist data and owns no long-lived session.
 - **Task 001 implications:** The Excel path separates observation/DTO/structural matching/transient candidate creation from approval lookup and later persistence. These files alone do not prove the complete path is production reachable or that a workbook has been accepted end-to-end. The approval gate is a DB read caller; the remaining seven modules are non-persisting runtime components/contracts.
 - **Source blob identities:** `adapter.py` `de2f4320484738855f4b61b27a198810594977f2`; `approval_gate.py` `0785f600eb4c798ff13c76cc7daeb52f8735f4a0`; `canonical_input.py` `431b3ad69415ce4ef397ec7ca46e5620ed87b9f1`; `deterministic_matcher.py` `96d6fc1a63471654116cf649256afcb83b5788b1`; `dto.py` `179243dcade1dc1693f63f9ad879e80da3801263`; `period_assignment.py` `74d53fae227e953e252dc9d98b4c1155584b0b34`; `reader.py` `25c5418050afec8e96492fea13c6d9f5120b7d26`; `report_types.py` `a1816359d0f482475d742f7357e65e63068d18c4`.
 - **Disposition:** Adds an explicit Excel source/transform/approval classification tranche; no Task status or acceptance checkbox changes.
@@ -997,8 +996,7 @@
 - uq_industry_template_report_type [industry_code, report_type_id] WHERE scope_type = 'INDUSTRY' (unique) @L54
 - uq_company_template_one_approved [template_id] WHERE status = 'APPROVED' (unique) @L126
 - ix_company_template_version_status [template_id, status, version_number] (non-unique) @L132
-- ix_template_extraction_span_column_row [node_id, source_column_index, start_row] (non-unique) @L298
-- Source-level check names and counts reconcile to 75 CheckConstraint declarations, 38 UniqueConstraint declarations and 9 explicit Index declarations. This is a declaration inventory; it does not evaluate every CHECK predicate's semantic correctness or prove migration parity.
+- ix_template_extraction_span_column_row [node_id, source_column_index, start_row] (non-unique) @L298- Source-level check names and counts reconcile to 75 CheckConstraint declarations, 38 UniqueConstraint declarations and 9 explicit Index declarations. This is a declaration inventory; it does not evaluate every CHECK predicate's semantic correctness or prove migration parity.
 - Corrections required when reusing earlier summaries: replace “16 inline unique=True” with “9 Column(unique=True) declarations; seven additional unique=True occurrences belong to Index declarations.” The total number of unique indexes remains seven across the nine explicit Index declarations.
 - Remaining exact review: compare each CHECK expression and each named UNIQUE/index column set and partial predicate against the DDL in clean-install v1–v18 and legacy-v9 v10–v19; include migration-only indexes/triggers and owner-provided physical schema. No physical-schema inference is permitted.
 - Source identity: current 13 model blobs as recorded in DB-WL-042; current MigrationRunner blob aa22b39f6509f2e876cccca48c030fdfc4d2c217.
@@ -1498,7 +1496,6 @@
 - **Updated artifacts:** Master Packet §1.1 and §5; TASK_CHECKLIST_REGISTER.md; WAVE_EXECUTION_PLAN_V1.md; WAVE_W0_REPORT.md; WAVE_W7_REPORT.md; WAVE_W8_REPORT.md; waves/README.md; DATABASE_CURRENT_STATE.md; this Work Log.
 - **Verification boundary:** Static document/source review only. No tests, migrations, SQLite/PRAGMA or operational/staging/recovery database actions were run. No source, ORM, schema, migration definition, database or data changed; no push/merge performed.
 ## DB-WL-080 — W7 Task 037 canonical share-history wave registration (2026-12-13)
-
 - **Wave / Task:** W7 now has five members: 009, 021, 025, 035 and 037. Task 037 / DB-IMPL-003 remains PARTIAL.
 - **Implementation evidence:** Owner-approved manual total-share-only model, clean Migration11 / historical-v9 Migration12, append-only observation and software-use lifecycle, service, UTC recorded-at PIT query, explicit correction/supersession, Stage5 weighted-share adapter and explicit Jalali target range. Owner-run regression: 405 passed in 712.59s (2026-11-29).
 - **Installed-target boundary:** Master Packet §9.59 owner inventory through historical-v9 v13 reports canonical share-history tables absent. The owner 405-pass suite is fixture regression, not proof that Migration12 is installed. No target migration was run or inferred.
@@ -1998,7 +1995,6 @@ This closes the owner-run disposable recovery-drill test gate. It does not const
 
 
 ## DB-WL-129 — Task 003 Company/Industry caller inventory (2026-12-17)
-
 - Created `database/reports/DB_AUD_003_COMPANY_INDUSTRY_CALLER_INVENTORY_2026-12-17.md` with static Company/Industry write/read paths, UI consumers, template lifecycle, forecast/KPI branches, model FKs and legacy field usage.
 - Confirmed current code writes optional national_id during Company registration, reads Company.is_active in fiscal-calendar UI, persists user-entered codal_symbol as canonical external identity, and uses Industry code in BANK template and Stage 5 selection.
 - No REST/API router or Industry administration UI was found in the inspected src tree. The report separates static repository evidence from dynamic/external caller and live catalog/data evidence.
@@ -2597,7 +2593,6 @@ GitHub Actions run 50684296829 روی commit c85dffbda575a1494c3cbc4151c0b9cfbfb
 
 
 ### DB-WL-190 Addendum 2 — نتیجه دومین CI و اصلاح فراخوانی CLI در تست (2026-12-21)
-
 Run 50684677511 روی commit 447e4683bf69fc4a76edf1bdabc0034948feeb6f نشان داد چهار تست اصلی inventory، generated-column، composite-FK/index، read-only، fail-closed، serialization و تست مرز فایل خارج از temp namespace PASSED شدند. تنها تست CLI fail شد، چون main() درون pytest آرگومان‌های خود pytest را از sys.argv دریافت کرد و argparse آن‌ها را به‌درستی رد کرد. خود CLI در اجرای مستقیم باید آرگومان‌ها را رد کند؛ اصلاح فقط در تست انجام شد تا main([]) را برای فراخوانی درون‌پردازه‌ای صدا بزند. تست مستقل ردکردن آرگومان path همچنان برقرار است. CI نهایی روی commit اصلاح‌شده pending است.
 
 
@@ -2680,4 +2675,14 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - قرارداد فقط وضعیت فعلی fixture مصنوعی را پوشش می‌دهد و migration v12/v13 را cutoff ردیف‌ها تلقی نمی‌کند؛ هیچ ادعای تاریخی/عملیاتی ندارد.
 - result envelope، reason codes، ordering قطعی، status derivation، comparator پیشنهادی و 14 گروه synthetic regression تعریف شد. comparator تا تطبیق با allowlist DB-DES-039 و review مستقل pending است.
 - این مرحله صرفاً مستندسازی contract است: هیچ SQL یا تست اجرا نشد، هیچ implementation یا Registry executable ساخته نشد، هیچ DB/backup/WAL/SHM/snapshot باز نشد و هیچ کد/داده/migration تغییر نکرد.
+- G2 OPEN؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
+
+## DB-WL-194 — تکمیل Expected Results برای Query مصنوعی Market/FX Jalali (2026-12-21)
+
+- DB-DES-064 به‌عنوان supplement مستقل DB-DES-062 ایجاد شد و semantics شمارش را اصلاح کرد: ردیف‌های all-NULL در predicate انتخاب نمی‌شوند؛ بنابراین `not_applicable_count` از result حذف شد و `rows_scanned` فقط ردیف‌های دارای حداقل یک جزء غیرNULL را می‌شمارد.
+- نوع ستون اعلام‌شدهٔ ناسازگار به BLOCKED تفکیک شد؛ runtime storage class غیر INTEGER در ردیف به VIOLATION با reason code مستقل `JALALI_COMPONENT_TYPE_INVALID` تبدیل شد. محدودیت SQLite در تفکیک Boolean از INTEGER مستند شد؛ هیچ coercion مجاز نیست.
+- comparator پیشنهادی `EXACT_VIOLATION_SET` با enum مجاز `SET_EQUALS` در DB-DES-041 §5 جایگزین شد؛ ordering مستقل از comparator بررسی می‌شود. تطبیق نهایی با DB-DES-039 §3.5 هنوز لازم است.
+- برای هر 14 گروه regression، status و expected counts/violation tuples دقیق ثبت شد؛ برای BLOCKED/ERROR انتشار partial result ممنوع شد.
+- F-01 تا F-03 در سطح طراحی برطرف شدند؛ F-04 جزئاً برطرف است؛ F-05 تا ساخت و اجرای harness مصنوعی read-only باز می‌ماند.
+- این مرحله فقط مستندسازی است: هیچ SQL یا تست اجرا نشد، هیچ implementation/Registry entry ساخته نشد، و هیچ operational DB/backup/WAL/SHM/snapshot باز یا تغییر داده نشد.
 - G2 OPEN؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
