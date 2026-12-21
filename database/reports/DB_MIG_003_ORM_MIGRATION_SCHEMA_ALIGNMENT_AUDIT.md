@@ -1,6 +1,6 @@
 # DB-MIG-003 â€” ORM / migration / schema-contract alignment audit
 
-**Review date: 2026-12-02. Status: PARTIAL.** This report reconciles owner-verified historical-v9 recovery, migrations 10-13, the independent candidate audit and controlled restoration recorded in Master Packet section 9.59. Owner evidence records the restored application database at historical migration version 13. Current source also supports a clean-install path through version 12. The matrix and implementation conformance review below are source-based; no database was opened in this review.
+**Historical review baseline: 2026-12-02 — PARTIAL. Current disposition: Task 013 / DB-MIG-003 is DONE; W1 is CLOSED under Master Packet §9.257 and the final W1 report.** This file remains the historical ORM/migration/schema-alignment audit and preserves its dated findings, source snapshots, owner evidence and follow-up history. Its older PARTIAL statements describe the state at the time they were written; they are not the current Task status. The report's original scope reconciled owner-verified historical-v9 recovery, migrations 10–13, the independent candidate audit and controlled restoration recorded in Master Packet §9.59. No live database was opened in this report's source-review sections.
 
 ## Current discrepancy and evidence matrix
 
