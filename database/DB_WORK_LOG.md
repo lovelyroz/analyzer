@@ -4380,3 +4380,11 @@ This dated navigation/status summary is retained as historical provenance only; 
 - The canonical path is preferred when visible and does not silently fall back on incomplete canonical coverage. Both legacy models remain imported into migration metadata, and a regression test asserts the legacy tables remain present.
 - Technical disposition: retain both tables and the compatibility reader for now. Do not drop tables, bridge/backfill data, or remove fallback absent a separately verified transition. Source review cannot establish whether the installed database contains legacy rows or whether every historical company has canonical coverage.
 - G-05 remains open pending owner evidence/disposition about installed legacy rows and the desired retention/transition policy. No operational database, schema, migration, or user data was accessed or changed.
+
+
+## DB-WL-213 — Task 001 G-05 owner confirmation on installed legacy rows (2026-12-22)
+
+- Owner confirms the current database contains no old share-count or capital-increase records awaiting migration into canonical share history.
+- This resolves the installed-data question for those legacy records as owner-provided evidence; the database was not independently accessed.
+- The source audit still finds active Stage 5 compatibility reads from `share_count_history` and `corporate_actions` when no canonical observation is visible. The tables and reader remain in place; no drop, fallback removal, backfill, or data bridge is authorized.
+- G-05 is narrowed to the retention/transition policy for the still-active compatibility path. No operational database, schema, migration, or user data was accessed or changed.
