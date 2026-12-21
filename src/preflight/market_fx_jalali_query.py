@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import math
 import sqlite3
+from types import MappingProxyType
 from typing import Any
 
 from src.core.jalali import is_valid_jalali_components
@@ -29,7 +30,7 @@ _COMPONENTS = ("jalali_year", "jalali_month", "jalali_day")
 _REQUIRED_COLUMNS = {
     table: (key, *_COMPONENTS) for table, key in _TABLES
 }
-_FIXED_SELECTS = {
+_FIXED_SELECTS = MappingProxyType({
     "market_daily": (
         "SELECT market_data_id, jalali_year, jalali_month, jalali_day "
         "FROM market_daily "
@@ -42,13 +43,13 @@ _FIXED_SELECTS = {
         "WHERE jalali_year IS NOT NULL OR jalali_month IS NOT NULL "
         "OR jalali_day IS NOT NULL ORDER BY fx_rate_id ASC"
     ),
-}
-_QUERY_ALLOWLIST = {
-    (QUERY_ID, QUERY_VERSION): {
+})
+_QUERY_ALLOWLIST = MappingProxyType({
+    (QUERY_ID, QUERY_VERSION): MappingProxyType({
         "statement_id": STATEMENT_ID,
         "statements": _FIXED_SELECTS,
-    }
-}
+    })
+})
 
 _DENIED_ACTION_NAMES = (
     "SQLITE_INSERT", "SQLITE_UPDATE", "SQLITE_DELETE",
