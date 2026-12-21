@@ -40,7 +40,7 @@
 - [x] Prepare one consolidated owner-run regression command and separate owner-only read-only inventory request; agent did not run either.
 
 ## RECONCILE checklist
-- [x] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
+- [x] Update each Task's checklist state and evidence in گزارش موج مربوط در `reports/waves/`.
 - [x] Leave Task percentages unchanged because complete formal AC denominators are not registered.
 - [ ] Recalculate Wave % only after authoritative denominator reconciliation.
 - [x] Reconcile the complete W4 regression module set against the successful W2 owner partitions (7/7 modules covered; 324 passed / 0 failed overall; 2026-12-15). No duplicate W4 test run is required.
