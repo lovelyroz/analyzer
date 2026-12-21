@@ -4212,13 +4212,13 @@ This dated navigation/status summary is retained as historical provenance only; 
 
 برای ادامهٔ کار، این مراجع را به‌ترتیب بخوانید:
 
-1. [این سند — وضعیت فعلی Database](DATABASE_CURRENT_STATE.md): خلاصهٔ مدیریتی و نقطهٔ شروع.
+1. [این سند — وضعیت فعلی Database](Master Packet §§1.1–1.3): خلاصهٔ مدیریتی و نقطهٔ شروع.
 2. [Database Architecture](../12_Database_Architecture_V1.1.md): قراردادها و تصمیم‌های معماری مصوب.
 3. [Master Working Packet](DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md): تنها مرجع رسمی Outcome، AC، وابستگی و وضعیت Taskها.
-4. [Task Checklist Register](TASK_CHECKLIST_REGISTER.md): چک‌لیست اجرایی Taskها؛ بدون اختیار تغییر وضعیت رسمی.
+4. [Task Checklist Register](legacy checklist snapshot in this Work Log; live checklists are in Wave Reports): چک‌لیست اجرایی Taskها؛ بدون اختیار تغییر وضعیت رسمی.
 5. [Wave Execution Plan](WAVE_EXECUTION_PLAN_V1.md): تخصیص و ترتیب Waveها.
-6. [Wave Reports](reports/waves/README.md): شواهد و تاریخچهٔ اجرای هر Wave.
-7. [DB Work Log](reports/DB_WORK_LOG.md): تاریخچهٔ عملیات؛ نه مرجع وضعیت یا پذیرش.
+6. [Wave Reports](Wave Plan §5): شواهد و تاریخچهٔ اجرای هر Wave.
+7. [DB Work Log](DB_WORK_LOG.md in database root): تاریخچهٔ عملیات؛ نه مرجع وضعیت یا پذیرش.
 
 **قاعده:** اگر این خلاصه با Architecture یا Master Packet اختلاف داشت، Architecture برای قرارداد مصوب و Master Packet برای وضعیت رسمی Taskها مرجع است. گزارش‌های دیگر فقط شواهد تخصصی‌اند.
 
@@ -4290,8 +4290,8 @@ This dated navigation/status summary is retained as historical provenance only; 
 |---|---|
 | `12_Database_Architecture_V1.1.md` | قرارداد معماری مصوب |
 | `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` | وضعیت و پذیرش رسمی Taskها |
-| `database/DATABASE_CURRENT_STATE.md` | خلاصهٔ قابل‌فهم وضعیت فعلی |
-| `database/reports/DB_WORK_LOG.md` | تاریخچهٔ عملیات و شواهد پیشرفت |
+| `database/Master Packet §§1.1–1.3` | خلاصهٔ قابل‌فهم وضعیت فعلی |
+| `database/DB_WORK_LOG.md in database root` | تاریخچهٔ عملیات و شواهد پیشرفت |
 | `database/dictionaries/header_dictionary.json` | دیکشنری ساختاری Header |
 
 ### گزارش‌های تخصصی که باید حفظ شوند
@@ -4299,7 +4299,7 @@ This dated navigation/status summary is retained as historical provenance only; 
 
 ### اسناد تاریخی
 - `database/archive/` برای معماری‌های جایگزین‌شده و تاریخی است.
-- `DB_WORK_LOG_ARCHIVE_2026-12-12_CYCLE_01.md` سابقهٔ ثبت‌شده است و نباید با Work Log جاری ادغام یا حذف شود.
+- `Cycle 01 archive section in DB_WORK_LOG.md` سابقهٔ ثبت‌شده است و نباید با Work Log جاری ادغام یا حذف شود.
 - گزارش بازنشستگی PDF و ممیزی‌های مرتبط صرفاً سابقهٔ تصمیم‌اند؛ PDF دیگر پیش‌نیاز کار جاری نیست.
 
 ### اسناد کنترلی منسوخ‌شده
@@ -4320,9 +4320,9 @@ This dated navigation/status summary is retained as historical provenance only; 
 **نقطهٔ شروع اجرایی فعلی (بازبینی 2026-12-21):** گیت جاری Task 041 / DB-IMPL-005 است. قرارداد DB-DES-068 با query version 1.0.0-draft.4 و synthetic harness برای C01–C14 ثبت شده‌اند. Master Packet و Checklist Register وضعیت OPEN · 7/8 AC را نشان می‌دهند. AC8 به independent reviewer sign-off نیاز دارد. اصلاح C14 برای بازگرداندن BLOCKED envelope در source ثبت شده، اما اجرای focused/full tests و CI روی commit اصلاحی هنوز در اسناد وضعیت جاری اثبات نشده است؛ نتایج اجرای قبلی را به commit جدید نسبت ندهید. گام بعدی، ثبت نتیجهٔ تست و CI روی head اصلاح‌شده و سپس تکمیل independent review است. G2 باز، Registry admission تأییدنشده، Phase B آماده‌نشده و ارتقای historical-v9 v28 همچنان HOLD است. Taskهای 039–041 workstreamهای مستقل‌اند و نباید به‌زور داخل درصد W0–W8 ادغام شوند.
 ## 8. کنترل سراسری اجرا با Wave و Task Checklist
 
-- چارچوب اجرا در [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) است.
-- [TASK_CHECKLIST_REGISTER.md](TASK_CHECKLIST_REGISTER.md) چک‌لیست Taskها را نگه می‌دارد؛ [WAVE_EXECUTION_PLAN_V1.md](WAVE_EXECUTION_PLAN_V1.md) تخصیص و ترتیب موج‌ها را.
-- گزارش‌های زندهٔ W0–W8 در [reports/waves/README.md](reports/waves/README.md) فهرست شده‌اند. Wave Report منبع اجرایی شواهد برای به‌روزرسانی Checklist Register است؛ پس از reconciliation، وضعیت رسمی فقط در Master Packet تعیین می‌شود.
+- چارچوب اجرا در [Wave Plan §5](Wave Plan §5) است.
+- [legacy checklist snapshot in this Work Log; live checklists are in Wave Reports](legacy checklist snapshot in this Work Log; live checklists are in Wave Reports) چک‌لیست Taskها را نگه می‌دارد؛ [WAVE_EXECUTION_PLAN_V1.md](WAVE_EXECUTION_PLAN_V1.md) تخصیص و ترتیب موج‌ها را.
+- گزارش‌های زندهٔ W0–W8 در [Wave Plan §5](Wave Plan §5) فهرست شده‌اند. Wave Report منبع اجرایی شواهد برای به‌روزرسانی Checklist Register است؛ پس از reconciliation، وضعیت رسمی فقط در Master Packet تعیین می‌شود.
 - آخرین داشبورد رسمی: W0 و W1 بسته‌اند؛ W1 همچنان از نظر درصد پذیرش NOT BASELINED است، اما Taskهای 013 و 017 طبق §9.257 DONE هستند. W2–W5 و W7–W8 نیز NOT BASELINED و بازند؛ W6 برابر 10/15 AC (66.7%) است. جزئیات و محدودیت محاسبه در Master Packet و Wave README است.
 - Taskهای 039–041 workstreamهای جداگانه‌اند و نباید به‌زور داخل درصد W0–W8 ادغام شوند.
 - تست، تکمیل چک‌لیست یا بسته‌شدن اداری Wave به‌تنهایی معیار پذیرش Task نیست. عدد درصد فقط با denominator رسمی و قابل‌ردیابی منتشر می‌شود.
