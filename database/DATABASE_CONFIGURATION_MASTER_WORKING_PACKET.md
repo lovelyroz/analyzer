@@ -68,7 +68,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
 | 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
 | 038 · DB-IMPL-002 | 8 | 8 | **100%** | Milestone A artifact-only validator؛ هر هشت معیار رسمی بسته شد. مرزهای semantic registry، trusted Authorization و Recovery همچنان خارج از دامنه‌اند؛ جزئیات و شواهد در §9.220 |
-| 041 · DB-IMPL-005 | 1 | 8 | **12.5%** | انتشار قرارداد consolidated immutable در DB-DES-067؛ 7 معیار باقی‌مانده شامل implementation ثابت، synthetic isolation، semantics، C01–C14 runtime tests، read-only proof، CI و independent review |
+| 041 · DB-IMPL-005 | 1 | 8 | **12.5%** | انتشار قرارداد consolidated immutable در DB-DES-068؛ 7 معیار باقی‌مانده شامل implementation ثابت، synthetic isolation، semantics، C01–C14 runtime tests، read-only proof، CI و independent review |
 
 **یادداشت نهایی Task 038 (2026-12-12):** پس از تکمیل closed-world structural schemas، clause-to-code mapping برای DB-DES-039 Amendment 2 §§14.1–14.10، G8/G9، raw bundle orchestration، cross-artifact binding و V01–V14 traceability، مالک نتیجهٔ 204 passed در 19.57s را گزارش کرد. هر هشت معیار رسمی بر اساس دامنهٔ لفظی Task و شواهد متناظر بسته شدند؛ Task DONE است. عدم وجود G1–G7/G10 semantic registries، trusted identity/time، اجرای supervisor بیرونی، Phase B و Recovery همچنان صریح و خارج از این Task باقی می‌ماند؛ این محدودیت‌ها به‌معنی نقص در معیارهای artifact-only نیستند.
 
@@ -9041,11 +9041,11 @@ The deprecated sqlite3.version access was removed; runtime identity now records 
 
 ## §9.342 — Task 041 · DB-IMPL-005 — Synthetic Market/FX Jalali Query Harness (2026-12-21)
 
-**Formal status: OPEN · 1/8 acceptance criteria · Task 041 of 41.** Purpose: implement the DB-DES-067 consolidated contract as a fixed, allowlisted, synthetic-only query harness and produce runtime evidence for the read-only boundary. This task does not authorize operational inspection or historical compliance claims.
+**Formal status: OPEN · 1/8 acceptance criteria · Task 041 of 41.** Purpose: implement the DB-DES-068 consolidated contract as a fixed, allowlisted, synthetic-only query harness and produce runtime evidence for the read-only boundary. This task does not authorize operational inspection or historical compliance claims.
 
 ### Governing contract and unresolved design reconciliation
 
-- DB-DES-062 and DB-DES-064 remain unchanged source drafts; DB-DES-067 is the consolidated immutable contract at query version 1.0.0-draft.3 and supersedes DB-DES-066 draft.2. It defines exact envelope, 14 expected case families/subcases, declared/runtime type semantics, fixed query shape, SET_EQUALS comparator, ordering and fail-closed behavior.
+- DB-DES-062 and DB-DES-064 remain unchanged source drafts; DB-DES-068 is the consolidated immutable contract at query version 1.0.0-draft.4 and supersedes DB-DES-066 draft.2. It defines exact envelope, 14 expected case families/subcases, declared/runtime type semantics, fixed query shape, SET_EQUALS comparator, ordering and fail-closed behavior.
 - F-04 is reconciled at contract level by DB-DES-065: SET_EQUALS is explicitly present in DB-DES-039 §3.5 and DB-DES-041 §5; DB-DES-039 §14.6 requires the exact comparator to be bound by the immutable query-registry entry. Query-specific semantics remain exact violation-tuple set equality, with deterministic row ordering asserted separately. This does not constitute Registry admission.
 - Historical cutoff, retroactivity and legacy coverage are not defined. The query is limited to SYNTHETIC_CURRENT_STATE; any request to infer historical coverage/cutoff must return INDETERMINATE, not PASS.
 
@@ -9067,6 +9067,6 @@ The deprecated sqlite3.version access was removed; runtime identity now records 
 - No claim about live trigger presence, current owner data, historical completeness, or operational readiness.
 - INDETERMINATE remains mandatory wherever temporal/lineage evidence is absent.
 
-**Current design state:** DB-DES-067 consolidated contract published; F-01–F-04 resolved at contract level; F-05 remains open pending actual synthetic harness and runtime read-only evidence. Task 041 AC1 is complete (1/8); no operational query, database access or Registry admission is authorized.
+**Current design state:** DB-DES-068 consolidated contract published; fixed synthetic-only implementation and focused C01–C14 tests have been added, but no runtime evidence is yet attributed. F-01–F-04 resolved at contract level; F-05 remains open pending successful runtime read-only and regression evidence. Task 041 AC1 is complete (1/8); no operational query, database access or Registry admission is authorized.
 
 **Dashboard after registration:** 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks. Weighted progress = (14 + 0.5 × 26) / 41 = 65.85% (≈66%). G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
