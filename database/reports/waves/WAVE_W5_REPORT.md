@@ -40,7 +40,7 @@
 - [x] Prepare a consolidated regression command and one owner semantic/source evidence package; agent did not run tests or open workbooks.
 
 ## RECONCILE checklist
-- [x] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
+- [x] Update each Task's checklist state and evidence in گزارش موج مربوط در `reports/waves/`.
 - [x] Leave Task percentages unchanged because no complete formal numbered denominator exists.
 - [x] Reconcile Wave % as NOT BASELINED; no numeric percentage is valid until authoritative Task AC denominators are established.
 - [x] Reuse owner-run W2/W3 evidence for all 11 W5 regression modules; no duplicate test run is required.
