@@ -4338,3 +4338,13 @@ This dated navigation/status summary is retained as historical provenance only; 
 - The standalone reports directory now contains only the `waves/` directory. The three root-level database control documents remain the Master Working Packet, Wave Execution Plan, and DB Work Log.
 - Two PNG screenshots remain in `database/review/`: binary visual evidence cannot be meaningfully merged as text. They were not deleted to avoid losing evidence; they are not standalone report documents.
 - No Task/AC/status/denominator was changed. No source code, database, migration, test, backup, WAL/SHM or recovery operation was performed.
+
+## DB-WL-208 — W2 company pre-registration and report-intake reconciliation (2026-12-21)
+
+- Re-reviewed current Company onboarding, bulk CSV registration, desktop report-import UI, canonical Excel writer, and legacy CODAL persistence against the W2 Task 003 / Task 027 residuals.
+- Confirmed that mandatory company pre-registration is implemented as one caller-owned transaction: company identity, Industry, fiscal calendar, software-use lifecycle, and the initial canonical total-share observation are all required before report intake.
+- Confirmed that the report-import UI filters and rechecks company readiness, and both canonical Excel persistence and legacy CODAL persistence repeat the readiness check at their writer boundary.
+- Added test_incomplete_company_pre_registration_cannot_create_codal_report_version to src/tests/test_codal_extraction.py to cover the legacy CODAL intake gate and assert no partial Report, ReportVersion, or RawFinancialFact rows remain.
+- Reconciled W2's stale source description: the desktop Excel report-import entrypoint and full company pre-registration workflow now exist. W2 remains OPEN because Task 001 current clean-v27 / historical-v9-v28 verification and remaining policy/deployment evidence, Task 003 external/deployment and legacy-field disposition, and Task 027 representative source/revision acceptance are not yet closed.
+- No operational database, migration, PRAGMA, workbook, or data was accessed or changed. The new regression test has not yet been owner-run.
+
