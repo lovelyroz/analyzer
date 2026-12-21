@@ -43,7 +43,7 @@
 - [x] Prepare one consolidated owner-run regression command and explicit source/schema evidence request.
 
 ## RECONCILE checklist
-- [x] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md, including the newly registered Task 037 / DB-IMPL-003.
+- [x] Update each Task's checklist state and evidence in گزارش موج مربوط در `reports/waves/`, including the newly registered Task 037 / DB-IMPL-003.
 - [x] Leave Task percentages unchanged because no complete formal numbered AC denominator is registered for all members.
 - [ ] Recalculate Wave % only after authoritative denominator reconciliation.
 - [ ] Record post-Migration-10 owner test output and date when supplied; command is prepared below.
