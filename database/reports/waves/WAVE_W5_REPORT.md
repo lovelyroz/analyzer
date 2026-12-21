@@ -7364,3 +7364,2239 @@ This update incorporates DB-ING-009/010/011 and the current canonical approval/w
 - Exact metric identities, dimension identities/values, reusable cross-presentation reconciliation and executable cell mappings remain incomplete. Task 007 stays PARTIAL.
 
 **Status unchanged:** Tasks 007, 022 and 023 remain PARTIAL. No candidate JSON, workbook, code, ORM, schema, migration, database or data was changed by this update. No tests or workbook inspection were performed.
+
+
+## Absorbed source reports — owner inputs and cross-wave decisions
+
+The following owner-decision reconciliation, consolidated owner-input package and source-workbook/owner-reply materials are consolidated verbatim. Owner-provided observations and decisions retain their original scope; no unstated approval is inferred from a sample file or draft package.
+
+
+---
+
+### Absorbed: DB_W5_OWNER_DECISION_RECONCILIATION_2026-12-16.md
+
+# W5 Owner Decision Reconciliation — 2026-12-16
+
+**Status:** Owner policy inputs recorded; W5 acceptance remains NOT BASELINED and Tasks 007/022/023 remain PARTIAL.  
+**Authority:** Owner statements in the 2026-12-16 conversation, reconciled against the current Master Working Packet and the existing Parsian evidence chain.  
+**Scope:** BANK periodic financial statements and the monetary-unit convention. This record does not approve semantic Metric/Dimension identities or authorize ingestion.
+
+## 1. Owner decisions recorded
+
+The owner explicitly confirmed:
+
+1. BANK periodic / interim financial statements (the 3-, 6-, 9- and 12-month family) follow one shared standard across banks. The fully analyzed Parsian workbook is the reference template for this shared structure; bank identity alone does not create a separate template.
+2. The monetary reporting unit used in bank reports is **million Rial**.
+3. Remaining technical implementation, source reconciliation, code, tests and documentation are delegated to the engineering workstream. Questions are to be raised only where a genuine owner-level economic or policy decision is missing.
+
+These statements are recorded as owner-provided scope and unit policy. They do not imply approval of every row-level economic identity or of the candidate's production lifecycle state.
+
+## 2. Authoritative current Parsian structural evidence
+
+The current structural evidence chain is tied to:
+
+- Workbook: `excel/parsian_periodic.xlsx`
+- SHA-256: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`
+- Worksheet: `Recovered_Sheet1`
+- Used range: `A1:L411`
+- Structural inventory: 17 table nodes, 15 subtable partitions, 94 non-empty header anchors, 60 exact extraction spans, and 459 owned extraction cells.
+- Machine-readable structural candidate: `database/reports/parsian_bank_periodic_template_definition_candidate.json`
+- Primary current-source evidence: DB-ING-005, DB-ING-006 and DB-ING-007; semantic/temporal evidence: DB-ING-009 through DB-ING-013.
+
+The existing Markdown reports are the primary review artifacts. The XLSX is retained as the fingerprinted source and is not to be re-audited from scratch absent a specific contradiction or a new source revision.
+
+### Provenance boundary
+
+The older `parsian_periodic_report_1.md`, `parsian_periodic_report_2.md`, `parsian_periodic_report_3.md`, annotation draft and structural review are historical audit evidence. Reports 2/3 identify an earlier workbook package hash (`69186f...`); the annotation draft records an intermediate corrected package hash (`95f94e...`). Those are not the current `552667...` package fingerprint. Do not silently attribute every historical OOXML/color/border finding to the current package. Current exact extraction and structural candidate claims must be grounded in DB-ING-005/006/007 and their current-hash-linked JSON artifacts. Historical reports remain useful for explaining prior review decisions and known exclusions.
+
+The three Parsian report files are successive audits/reviews of the same sample workbook, not three independent reporting-period workbooks. They do not satisfy independent-period acceptance.
+
+## 3. Unit policy and exceptions
+
+For BANK periodic reports:
+
+- Monetary amount and balance facts use `million_Rial`.
+- This includes foreign-currency-denominated balances when the source reports their value under the workbook's Rial monetary convention; preserve denomination/currency as a separate semantic attribute where evidenced.
+- Non-monetary measures retain their actual unit and must not be coerced to million Rial. Existing source examples include EPS in Rial/share, percentage/rate fields, ratios, ownership percentages, capital-adequacy measures and counts/quantities.
+- A source unit note and row/field semantics remain authoritative for classifying a particular value as amount, rate, ratio, per-share amount, quantity or other measure.
+- The owner decision resolves the BANK monetary scale convention; it does not turn every numeric cell into an amount or approve a canonical Metric.
+
+## 4. Input-family boundary
+
+The shared-template decision applies to `BANK / PERIODIC_FINANCIAL` (interim and annual periodic financial statements). It does not merge that family with one-month bank activity reports. The six-category taxonomy for monthly activity remains a separate standard and must not be applied to 3/6/9/12-month periodic statements.
+
+## 5. Effect on open Tasks and implementation
+
+### Task 007 — DB-DES-002
+
+Resolved by this owner input:
+- BANK monetary unit/scale convention: million Rial.
+- Shared periodic BANK structural scope: one common reference template rather than a separate template per bank.
+
+Still open:
+- Final canonical Metric identities and stable IDs.
+- Dimension definitions and controlled values, including economic meaning and aggregation behavior.
+- Versioned, scoped SemanticMappingRule/Approval records and complete row/column mappings.
+- Reconciliation rules preventing summary/detail, repeated profit, subtotal and component double counting.
+
+The 17 Standard Headers remain structural table identities, not 17 Metrics. The current 459-cell candidate still assigns zero canonical Metric IDs.
+
+### Task 023 — DB-STD-003
+
+Resolved by this owner input:
+- One shared BANK periodic standard is intended across banks.
+- Million Rial is the monetary reporting unit.
+
+Still open:
+- Independent 3-, 9- and 12-month source workbooks or equivalent independently authenticated examples where required by the formal acceptance criteria.
+- A later-period workbook accepted end-to-end through the actual Adapter and canonical Writer.
+- Any outstanding source-specific restatement bridge, supplementary/multi-level, comprehensive-income defect and institution-identity evidence.
+- Final semantic mapping/approval. The three historical Parsian audit reports are not independent samples.
+
+### Task 022 — DB-STD-002
+
+No change is made to the monthly bank activity standard by this decision record. Its economic classification rules and unresolved monthly-specific approvals must be assessed against monthly-activity evidence, not inferred from the periodic Parsian template.
+
+### Tasks 016 and 033 — DB-ING-003 / DB-ING-006
+
+The owner decision establishes the intended shared BANK periodic scope, but it does not itself:
+- create or approve a persistent Catalog TemplateVersion;
+- create a Catalog Approval;
+- convert the 459-cell candidate into executable semantic mappings;
+- establish a later-period Adapter→Admission→Writer readback;
+- authorize any operational database or migration action.
+
+The current candidate remains `CANDIDATE_ONLY_NOT_APPROVED`. Tasks 016 and 033 remain PARTIAL at the existing formally recorded 4/7 and 6/8 criteria respectively.
+
+## 6. Locked semantic matrix and no-bypass rule
+
+The DB-ING-010 machine-readable 459-cell matrix remains the existing candidate snapshot. DB-ING-011 records a subsequent read-only review of the remaining cells and identifies the D211 misclassification; DB-ING-012 adds a period crosswalk. The report states that an automatic approval review blocked overwriting the candidate JSON. Therefore:
+
+- Do not overwrite or replace the locked matrix through an alternate file, renamed artifact, or bypass.
+- Do not report the DB-ING-011 review classifications as persisted in the matrix.
+- D211 remains a known candidate-matrix defect until a policy-compliant update route is available.
+- No canonical Metric IDs, Dimension approvals, or executable mappings are fabricated by this owner-decision record.
+
+This is an explicit preservation of the approval boundary, not a technical claim that the semantic review is complete.
+
+## 7. Next engineering actions
+
+1. Reconcile all current-hash-linked Markdown/JSON artifacts against the shared-template and million-Rial decisions without rewriting the locked semantic matrix.
+2. Inspect and document the existing Template Catalog, matcher, period assignment, Admission and Writer contracts against the shared BANK scope; reuse implemented behavior rather than duplicating it.
+3. Build a deterministic, evidence-linked semantic gap register that separates: (a) already evidenced measure/unit/row/temporal facts, (b) canonical Metric/Dimension identity requiring approval, and (c) genuinely missing source evidence.
+4. Implement only technical behavior that is fully determined by the approved contracts. Do not invent financial identities or period values.
+5. Keep independent-workbook acceptance and persistent owner approval as explicit exit gates. Obtain owner-run test results for any changed code; no tests are claimed by this record.
+
+## 8. Non-actions
+
+No workbook was modified. No candidate JSON was overwritten. No Metric/Dimension catalog or approval was created. No ORM, schema, migration, operational database, ingestion or application runtime was changed or executed. No tests were run as part of this reconciliation.
+
+
+## 9. Current source-code audit — shared BANK scope
+
+The owner-confirmed shared-template policy is already represented by the current implementation; a parallel catalog or per-bank template path is not needed.
+
+- `src/models/template_catalog.py` permits an industry-scoped template root with `scope_type='INDUSTRY'`, `industry_code='BANK'`, and a controlled report type; company-scoped legacy rows remain a distinct compatibility scope.
+- `src/ingestion/excel/template_repository.py` resolves the incoming company's industry, then selects the industry-scoped BANK root. `create_draft()` creates/reuses an industry root with `company_id=None`; it does not create one root per bank.
+- `src/ingestion/excel/template_catalog.py`'s in-memory resolver receives the requesting company identity, but the persistent repository materializes the same industry-owned template version for each eligible BANK company.
+- `src/ingestion/canonical_writer.py` independently validates that the approved template root is industry-scoped and BANK-compatible while preserving the actual company identity on the report/facts.
+- `src/tests/test_template_catalog_repository.py::test_all_bank_companies_resolve_the_same_industry_template_version` directly exercises two BANK company identities resolving to the same industry-owned version.
+- Existing owner-run evidence recorded in DB-ING-003 §“Owner-run BANK shared-template regression acceptance” reports 21 repository tests, 27 adapter/matcher/integration tests and 46 catalog/input/DTO tests passing (94 focused tests total; all included in the separately reported 2,287-test full suite). This is historical owner evidence, not a test run performed for this reconciliation.
+
+**Audit result:** the code architecture already matches the shared BANK scope decision. No code change is justified merely to make the template common across banks. The remaining production gate is to register and approve the exact current-hash-linked Parsian definition in the persistent Catalog under the BANK industry scope, then prove a genuinely independent workbook through Adapter → Admission → Writer and readback. The candidate JSON is not an approval record.
+
+
+
+---
+
+### Absorbed: W2_W5_CONSOLIDATED_OWNER_INPUT_PACKAGE.md
+
+# W2 + W5 — Consolidated owner input package
+
+**Date:** 2026-12-17  
+**Waves:** W2 (Tasks 001, 003, 027) and W5 (Tasks 007, 022, 023)  
+**Status:** Evidence/decision request only. W2 and W5 remain OPEN; all member Tasks remain PARTIAL.
+
+## Purpose
+
+This package consolidates the remaining owner-only inputs for the coordinated W2/W5 workstream. It avoids repeating already supplied decisions and regression results. Responses and artifacts may be supplied incrementally; incomplete evidence does not imply acceptance.
+
+## Decisions already recorded — do not re-answer
+
+- Company V1 fixed identity fields are company_id, company_name, ticker and industry_id; codal_symbol and fiscal_year_end are retained V1 extras. national_id, status, is_active and created_at are outside the target V1 field set. No physical removal is authorized without consumer/data inventory and a separate migration plan.
+- Industry V1 has the seven approved codes BANK, INVESTMENT, PETROCHEMICAL, METALS, CEMENT, FOOD and PHARMACEUTICAL. Industry has no active/status field; seed definitions must be versioned, idempotent and immutable once used.
+- Company ticker is globally unique. Migration 9 already creates uq_company_ticker and the partial uq_company_codal_symbol index with duplicate preflight. ORM metadata parity has now been corrected in src/models/entity.py; its new assertion is pending owner test verification.
+- BANK periodic/interim statements at 3/6/9/12 months share one structural standard, using the current-hash-linked Parsian workbook as reference. Monetary values are standardized to million Rial; non-monetary units retain their actual units.
+- Monthly BANK activity reports remain a separate report family with their approved six-category taxonomy.
+- No canonical Metric/Dimension identity, semantic mapping, TemplateVersion approval or ingestion authorization is inferred from candidate material.
+
+## A. Task 003 — Company/Industry catalog and legacy-field evidence
+
+Provide a sanitized, read-only snapshot; do not upload operational database files or sensitive rows.
+
+1. Confirm the seven catalog code/name pairs and the actual count of Industry rows by code, including any unrecognized code.
+2. Provide counts only for Company rows with blank/NULL ticker and, if available, duplicate ticker values. Also provide whether the expected unique indexes uq_company_ticker and uq_company_codal_symbol exist on the inspected target.
+3. For the legacy fields national_id, status, is_active and created_at, provide row-population counts and identify known readers/writers or API/DTO consumers. For industries.parent_industry_id, provide populated-row count and known consumers.
+4. Identify whether the seed script is used only for development/bootstrap or also in deployed environments, and whether any existing catalog name/code drift has been observed.
+
+No row-level personal/company-sensitive values are requested. The installed-schema inventory already supplied under W4 must not be repeated unless the application target scope changes.
+
+**Read-only collection helper now available:** after syncing `master`, run this from the same PowerShell working directory used to launch the application:
+```powershell
+.\\.venv\\Scripts\\python.exe src\\scripts\\inspect_company_industry_state.py
+```
+It opens the already-existing configured SQLite file with `mode=ro` and `PRAGMA query_only=ON`, then prints only the approved Industry catalog names and aggregate counts: rows by code/name, unexpected codes, blank/null ticker rows, duplicate ticker/CODAL-symbol groups, legacy-field non-NULL counts, hierarchy population and the two expected index definitions. It does not print company names, ticker values, national IDs or row-level data, and it does not create an output file. Paste the terminal JSON output; separately confirm whether the seed script is used only for development/bootstrap or also in deployed environments. The helper's regression tests have been added but still require owner execution.
+
+## B. Task 027 — Representative Excel/CSV ingestion evidence
+
+Provide one sanitized representative BANK source for the actual supported ingestion path (monthly or periodic), with:
+
+- source identity and revision identity;
+- SHA-256 of the exact sanitized file;
+- publication datetime and report family;
+- expected fiscal/temporal period group(s);
+- workbook and worksheet names plus redacted header/row-label geometry;
+- the owner-run ingestion result or failure output from the supported entrypoint, including the resulting audit/run identity and high-level admission/readback outcome.
+
+The file may use pseudonymous issuer identity and redacted financial values, but must preserve workbook structure, headers, merged cells, row/column positions, formulas/types and period layout relevant to extraction. The Parsian reference-template workbook is not, by itself, evidence of a real report-ingestion run.
+
+## C. Task 007 — Canonical Metric/Dimension approval
+
+For each candidate to be promoted, provide an explicit approve/reject decision for:
+
+- stable Metric identity/code and display name;
+- Dimension identity and allowed values;
+- unit and scale (including monetary vs per-share, percentage, ratio and count);
+- sign convention and economic nature;
+- applicable BANK report family, statement/category and temporal scope;
+- version/effective-date policy and reusable reconciliation identity.
+
+Candidate labels and proposed mappings are not canonical IDs. No IDs or executable mappings will be generated from implicit approval.
+
+## D. Task 022 — Monthly BANK semantic decisions
+
+Resolve these cases explicitly, or mark each unresolved (which keeps the affected mapping non-executable):
+
+1. A28/A29: economic nature and whether either is a subtotal, flow, stock or memorandum item.
+2. Financial expense: operating vs non-operating classification and any bank-specific treatment.
+3. Profit/loss: natural sign convention and whether the same Metric supports dual positive/negative economic meaning.
+4. FX: distinguish realized/unrealized FX income from net open position and rate-date/measurement basis.
+5. Net movement vs gross activity: confirm which source lines are net changes and which are gross flows/turnover.
+6. Source-specific adjustments: identify whether each adjustment is a separate Metric, a Dimension/qualifier, or excluded from canonical mapping.
+
+The existing six-category taxonomy remains unchanged unless an explicit new decision is recorded.
+
+## E. Task 023 — Periodic BANK source and coverage evidence
+
+Provide, where available:
+
+1. Independent authenticated 3-month and 9-month periodic workbooks; 12-month evidence where needed to establish annual coverage. Include exact file SHA-256, issuer identity, publication datetime, report revision/restatement state and redacted worksheet geometry.
+2. A corrected Parsian source revision only if the current reference file is superseded or its worksheet geometry is wrong; include the new hash and a concise change description.
+3. Restatement Bridge evidence linking initial and amended/restated statements without exposing sensitive row values.
+4. An explicit scope decision for supplementary statements and multi-level/nested subtables.
+5. A reproducible example of the Comprehensive Income extraction/output defect, with sheet/cell coordinates and expected vs actual structural result.
+6. Authenticated Postbank issuer identity/source evidence before any issuer-specific mapping is approved.
+
+The D211 correction and nine temporal resolutions remain report-only until the approved candidate-update route is explicitly authorized. Do not edit the locked machine-readable candidate JSON or bypass its approval gate.
+
+## F. Acceptance-baseline authority (optional governance input)
+
+The current Task records for 001/003/007/022/023 do not provide a complete numbered acceptance denominator. If a formal percentage is required, provide the authoritative numbered AC source or approve a narrowly scoped clarification for the relevant Task. Until then, keep Task/Wave acceptance NOT BASELINED rather than inventing a denominator.
+
+## Verification and safety boundary
+
+- Existing owner-run evidence remains historical evidence for the exact modules/revisions recorded in the W2/W3/W4 reports. Do not rerun overlapping W5 modules solely to create a duplicate W5 total.
+- The newly added Company symbol metadata parity assertion is in src/tests/test_stage1_database_architecture.py, already part of W2 Part 1. Owner verification is pending after Sync. The coordinated W2 regression partitions should be run once after the current source batch is ready; no isolated preliminary run is requested.
+- No operational database access, backup/restore, migration, SQL/data mutation, workbook mutation or candidate JSON update is authorized by this package.
+
+
+
+---
+
+### Absorbed: postbank_periodic_report_1.md
+
+# Postbank Quarterly Workbook Inspection — DB-STD-003
+
+> **Source/title discrepancy:** The required title says Parsian, while the inspected file is `postbank_periodic.xlsx`; workbook title and subject metadata are blank. The title is retained as required. Findings describe this Postbank-named file; issuer identity needs confirmation.
+
+## 1. Executive summary
+
+The workbook contains one worksheet with primary financial statements and three pages of management interpretive disclosures. Income, comprehensive income and cash-flow statements compare current period ending at the date in B10/B60/B176 with restated prior-year comparable period and restated prior full year (headers C10:D10, C60:D60, C176:D176). Supplemental headers explicitly identify current nine-month values (C302, D313, C336). The best-supported interpretation is current nine-month YTD, prior-year nine-month YTD, and prior full year. No actual standalone-quarter value column is identified. The balance sheet presents point-in-time balances at the dates in B79:D79. Supplementary tables mix balances, flows, forecasts, rates, counts, ratios and narrative.
+
+## 2. Workbook inventory
+
+| File/format | Worksheet order and state | Used range | Structure |
+|---|---|---|---|
+| `postbank_periodic.xlsx` / XLSX | 1. `Recovered_Sheet1` — visible | `A1:L416` (416 x 12) | 158 merged ranges; no formulas, named ranges, hidden rows/columns, charts or images; no freeze panes. |
+
+Workbook title and subject are blank; creator is Papa; created/modified properties are 2026-11-12. The sheet contains one report package. The recovered sheet name suggests a recovery/export, but completeness cannot be established from this file alone. The 158 merged ranges chiefly affect layout; they are not individually listed.
+
+## 3. Report identity and period evidence
+
+| Topic | Evidence and conclusion |
+|---|---|
+| Issuer/ticker | Filename says Postbank. Investee names at A361 and A363 refer to Postbank-related entities, but do not prove reporting-issuer identity. No verified issuer/ticker appears in metadata. Confirm against filing cover/exchange record. |
+| Report type | Quarterly Financial Report sample per task; content is an interim nine-month package with management forecasts. No explicit report-type field found. |
+| Current reporting date | Persian/Jalali date is preserved in B10, B60, B79 and B176. |
+| Current flow duration | Nine months is explicit in C302, D313 and C336; core flow headers omit duration. Aligned supplemental labels support nine-month YTD, but no standalone-quarter figures are shown. |
+| Flow comparatives | C10:D10, C60:D60 and C176:D176 label restated prior comparative and prior full-year periods. Supplemental evidence identifies the prior comparable as nine months. |
+| Balance comparatives | C79:D79 show restated prior year-end and prior-year opening dates; both are point-in-time values. |
+| Fiscal basis | Equity rows A131 and A151 show opening and closing dates for the represented year. This supports the source's year-start/year-end labels only; do not convert to Gregorian or generalize. |
+| Restatement | Restated wording occurs in comparative headers and equity rows A134/A151. Reasons and adjustment bridges are absent. |
+
+## 4. Financial statement and major-table inventory
+
+| Worksheet range | Table | Structure, data and temporal/unit evidence |
+|---|---|---|
+| A3:E48, title A8 | Income statement | Row labels A; B:D values; E change percentage; data rows 12-42; explanation headings 44, 46, 48. Million rials at A9; current nine-month package, prior nine months, prior full year; statuses row 11. Net income row 34; EPS in rial/share row 41; capital row 42. |
+| A53:E68, title A58 | Comprehensive income | Components rows 62-67; total row 68; same periods/status pattern; million rials at A59. Net income row 62 ties to income statement row 34; annual comprehensive total differs due to OCI. |
+| A72:E119, title A77 | Statement of financial position | Assets/liabilities/equity rows 81-119; point-in-time dates B:D; million rials at A78; status row 80. Assets total row 94; equity row 107; liabilities subtotals 116/118; balancing total 119. |
+| A123:L165, title A128 | Changes in equity | Components B:K and total L; rows 131-165; million rials at A129. Opening, restated opening, movements, prior close and current-period close; column headers row 130. |
+| A169:E225, title A174 | Cash flows | Rows 178-213; values B:D, change E; explanatory headings 221/223/225; million rials at A175. Same flow-period/status pattern. Opening/change/FX/closing cash rows 209-212; 'year' wording is imprecise for nine-month columns. |
+| A230:K285 | Management disclosures, page 1 | Summary/limitation (A230/A235); loan balances/reserves (A236:A254); rate/policy estimates (A255:A262); deposits (A264:A276); off-balance items (A277:A283); material-change note (A284:A285). Monetary tables specify million rials; balances and forward-looking narrative coexist. |
+| A289:F341 | Management disclosures, page 2 | Summary/limitation (A289/A294); employee/branch counts (A295:A299); fee/capital adequacy (A300:A308); strategy (A309:A310); lending/deposit income and rates (A311:A333); investment profit/loss (A334:A341). Mixed annual, nine-month, forecast, ratio and count fields. |
+| A345:L416 | Management disclosures, page 3 | Summary/limitation (A345/A350); investees (A351:A363); operating income/expenses (A364:A377); net other income/expenses (A378:A388); admin expenses (A389:A397); finance costs (A398:A407); dividend plan (A408:A410); other plans (A411:A413); explanations (A414:A416). Mixed monetary, percentage, date, narrative and forecast fields. |
+
+Key relationships: net income B34:D34 repeats in comprehensive-income row 62; assets total row 94 equals liabilities/equity row 119; ending equity L165 ties to balance-sheet B107. Current cash reconciles: B210 (opening 39,678,831) + B209 (change 12,262,969) + B211 (FX 0) = B212 (closing 51,941,800), which ties to balance-sheet cash. Cash labels say beginning/end of year even in nine-month columns.
+
+## 5. Complete source Header/text inventory
+
+The source has many multi-level headers, labels and narrative cells. This appendix indexes every nonempty textual cell (486 total) with exact worksheet address and original text, grouped by row. It includes row/column headers, subheaders, units, titles, footnotes and narrative; numeric-only cells are not headers. Role follows section 4 context. Persian wording, spelling and digits are copied directly from the workbook. Merged blank cells are omitted.
+
+
+**`Recovered_Sheet1`, row 3:**
+- `A3` — صورت سود و زیان
+
+**`Recovered_Sheet1`, row 8:**
+- `A8` — صورت سود و زیان
+
+**`Recovered_Sheet1`, row 9:**
+- `A9` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 10:**
+- `A10` — شرح
+- `B10` — دوره منتهي به ۱۴۰۱/۰۹/۳۰
+- `C10` — تجدید ارائه شده ۱۴۰۰/۰۹/۳۰
+- `D10` — تجدید ارائه شده ۱۴۰۰/۱۲/۲۹
+- `E10` — درصد تغییرات
+
+**`Recovered_Sheet1`, row 11:**
+- `B11` — حسابرسی نشده
+- `C11` — حسابرسی نشده
+- `D11` — حسابرسی شده
+
+**`Recovered_Sheet1`, row 12:**
+- `A12` — عملیات در حال تداوم: 
+
+**`Recovered_Sheet1`, row 13:**
+- `A13` — درآمد تسهيلات اعطايي و سپرده گذاری و اوراق بدهی 
+
+**`Recovered_Sheet1`, row 14:**
+- `A14` — هزينه سود سپرده‌ها 
+
+**`Recovered_Sheet1`, row 15:**
+- `A15` — خالص درآمد تسهیلات و سپرده گذاری 
+
+**`Recovered_Sheet1`, row 16:**
+- `A16` — درآمد کارمزد 
+
+**`Recovered_Sheet1`, row 17:**
+- `A17` — هزينه کارمزد 
+
+**`Recovered_Sheet1`, row 18:**
+- `A18` — خالص درآمد کارمزد 
+
+**`Recovered_Sheet1`, row 19:**
+- `A19` — خالص سود (زیان) سرمایه گذاری‌ها 
+
+**`Recovered_Sheet1`, row 20:**
+- `A20` — خالص سود (زيان) مبادلات و معاملات ارزي 
+
+**`Recovered_Sheet1`, row 21:**
+- `A21` — ساير درآمدها و هزینه های عملياتي 
+
+**`Recovered_Sheet1`, row 22:**
+- `A22` — جمع درآمدهاي عملياتي 
+
+**`Recovered_Sheet1`, row 23:**
+- `A23` — خالص ساير درآمدها و هزینه‌ها 
+
+**`Recovered_Sheet1`, row 24:**
+- `A24` — هزينه‌هاي اداري و عمومي 
+
+**`Recovered_Sheet1`, row 25:**
+- `A25` — هزينه مطالبات مشکوک الوصول 
+
+**`Recovered_Sheet1`, row 26:**
+- `A26` — هزينه‌هاي مالي 
+
+**`Recovered_Sheet1`, row 27:**
+- `A27` — هزينه استهلاک 
+
+**`Recovered_Sheet1`, row 28:**
+- `A28` — سود(زیان) عملیات در حال تداوم قبل از مالیات 
+
+**`Recovered_Sheet1`, row 29:**
+- `A29` — ماليات بر درآمد سال جاری 
+
+**`Recovered_Sheet1`, row 30:**
+- `A30` — ماليات بر درآمد سال های قبل 
+
+**`Recovered_Sheet1`, row 31:**
+- `A31` — سود (زيان) خالص عملیات در حال تداوم 
+
+**`Recovered_Sheet1`, row 32:**
+- `A32` — عملیات متوقف شده: 
+
+**`Recovered_Sheet1`, row 33:**
+- `A33` — سود(زیان) خالص عملیات متوقف شده 
+
+**`Recovered_Sheet1`, row 34:**
+- `A34` — سود(زیان) خالص 
+
+**`Recovered_Sheet1`, row 35:**
+- `A35` — سود (زیان)پایه هر سهم (ريال) 
+
+**`Recovered_Sheet1`, row 36:**
+- `A36` — عملياتي (ريال) 
+
+**`Recovered_Sheet1`, row 37:**
+- `A37` — غيرعملياتي(ريال) 
+
+**`Recovered_Sheet1`, row 38:**
+- `A38` — ناشی از عملیات در حال تداوم(ریال) 
+
+**`Recovered_Sheet1`, row 39:**
+- `A39` — ناشي از عمليات متوقف شده(ريال) 
+
+**`Recovered_Sheet1`, row 40:**
+- `A40` — سود(زیان) پایه هر سهم (ریال) 
+
+**`Recovered_Sheet1`, row 41:**
+- `A41` — سود (زیان) خالص هر سهم– ریال 
+
+**`Recovered_Sheet1`, row 42:**
+- `A42` — سرمایه 
+
+**`Recovered_Sheet1`, row 44:**
+- `A44` — دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۱/۰۹/۳۰ 
+
+**`Recovered_Sheet1`, row 46:**
+- `A46` — دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۰/۰۹/۳۰ 
+
+**`Recovered_Sheet1`, row 48:**
+- `A48` — دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۰/۱۲/۲۹ 
+
+**`Recovered_Sheet1`, row 53:**
+- `A53` — صورت سود و زیان جامع
+
+**`Recovered_Sheet1`, row 58:**
+- `A58` — صورت سود و زیان جامع
+
+**`Recovered_Sheet1`, row 59:**
+- `A59` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 60:**
+- `A60` — شرح
+- `B60` — دوره منتهي به ۱۴۰۱/۰۹/۳۰
+- `C60` — تجدید ارائه شده ۱۴۰۰/۰۹/۳۰
+- `D60` — تجدید ارائه شده ۱۴۰۰/۱۲/۲۹
+- `E60` — درصد تغییر
+
+**`Recovered_Sheet1`, row 61:**
+- `B61` — حسابرسی نشده
+- `C61` — حسابرسی نشده
+- `D61` — حسابرسی شده
+
+**`Recovered_Sheet1`, row 62:**
+- `A62` — سود(زیان) خالص 
+
+**`Recovered_Sheet1`, row 63:**
+- `A63` — سایر اقلام سود و زیان جامع: 
+
+**`Recovered_Sheet1`, row 64:**
+- `A64` — مازاد تجديد ارزيابي دارايي‌ها 
+
+**`Recovered_Sheet1`, row 65:**
+- `A65` — تفاوت تسعیر ارز عملیات خارجی 
+
+**`Recovered_Sheet1`, row 66:**
+- `A66` — مالیات مربوط به سایر اقلام سود و زیان جامع 
+
+**`Recovered_Sheet1`, row 67:**
+- `A67` — سایر اقلام سود و زیان جامع سال پس از کسر مالیات 
+
+**`Recovered_Sheet1`, row 68:**
+- `A68` — سود(زيان) جامع سال 
+
+**`Recovered_Sheet1`, row 72:**
+- `A72` — صورت وضعیت مالی
+
+**`Recovered_Sheet1`, row 77:**
+- `A77` — صورت وضعیت مالی
+
+**`Recovered_Sheet1`, row 78:**
+- `A78` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 79:**
+- `A79` — شرح
+- `B79` — دوره منتهي به ۱۴۰۱/۰۹/۳۰
+- `C79` — تجدید ارائه شده ۱۴۰۰/۱۲/۲۹
+- `D79` — تجدید ارائه شده ۱۴۰۰/۰۱/۰۱
+- `E79` — درصد تغییرات
+
+**`Recovered_Sheet1`, row 80:**
+- `B80` — حسابرسی نشده
+- `C80` — حسابرسی شده
+- `D80` — حسابرسی نشده
+
+**`Recovered_Sheet1`, row 81:**
+- `A81` — دارایی ها 
+
+**`Recovered_Sheet1`, row 82:**
+- `A82` — موجودي نقد 
+
+**`Recovered_Sheet1`, row 83:**
+- `A83` — مطالبات از بانک ها و ساير موسسات اعتباري 
+
+**`Recovered_Sheet1`, row 84:**
+- `A84` — مطالبات از دولت 
+
+**`Recovered_Sheet1`, row 85:**
+- `A85` — تسهيلات اعطايي و مطالبات از اشخاص دولتي 
+
+**`Recovered_Sheet1`, row 86:**
+- `A86` — تسهيلات اعطايي و مطالبات از اشخاص غير دولتي 
+
+**`Recovered_Sheet1`, row 87:**
+- `A87` — سرمایه‌گذاری در سهام و ساير اوراق بهادار 
+
+**`Recovered_Sheet1`, row 88:**
+- `A88` — مطالبات از شرکت‌های فرعی و وابسته 
+
+**`Recovered_Sheet1`, row 89:**
+- `A89` — ساير حسابهاي دريافتني 
+
+**`Recovered_Sheet1`, row 90:**
+- `A90` — دارایی‌هاي ثابت مشهود 
+
+**`Recovered_Sheet1`, row 91:**
+- `A91` — دارایی‌هاي نا مشهود 
+
+**`Recovered_Sheet1`, row 92:**
+- `A92` — سپرده قانونی 
+
+**`Recovered_Sheet1`, row 93:**
+- `A93` — ساير دارایی‌ها 
+
+**`Recovered_Sheet1`, row 94:**
+- `A94` — جمع دارایی‌ها 
+
+**`Recovered_Sheet1`, row 95:**
+- `A95` — حقوق مالکانه و بدهی‌ها 
+- `B95` — دوره منتهی به ۱۴۰۱/۰۹/۳۰ 
+- `C95` — تجدید ارائه شده ۱۴۰۰/۱۲/۲۹ 
+- `D95` — تجدید ارائه شده۱۴۰۰/۰۱/۰۱ 
+- `E95` — درصد تغییرات 
+
+**`Recovered_Sheet1`, row 96:**
+- `A96` — حقوق مالکانه 
+
+**`Recovered_Sheet1`, row 97:**
+- `A97` — سرمايه 
+
+**`Recovered_Sheet1`, row 98:**
+- `A98` — افزايش سرمايه در جريان 
+
+**`Recovered_Sheet1`, row 99:**
+- `A99` — صرف سهام 
+
+**`Recovered_Sheet1`, row 100:**
+- `A100` — اندوخته صرف سهام 
+
+**`Recovered_Sheet1`, row 101:**
+- `A101` — اندوخته قانوني 
+
+**`Recovered_Sheet1`, row 102:**
+- `A102` — ساير اندوخته‌ها 
+
+**`Recovered_Sheet1`, row 103:**
+- `A103` — مازاد تجديد ارزيابي دارايي‌ها 
+
+**`Recovered_Sheet1`, row 104:**
+- `A104` — تفاوت تسعیر ارز 
+
+**`Recovered_Sheet1`, row 105:**
+- `A105` — سود (زيان) انباشته 
+
+**`Recovered_Sheet1`, row 106:**
+- `A106` — سهام خزانه 
+
+**`Recovered_Sheet1`, row 107:**
+- `A107` — جمع حقوق مالکانه 
+
+**`Recovered_Sheet1`, row 108:**
+- `A108` — بدهی‌ها 
+
+**`Recovered_Sheet1`, row 109:**
+- `A109` — بدهي به بانكها و ساير موسسات اعتباري 
+
+**`Recovered_Sheet1`, row 110:**
+- `A110` — سپرده‌هاي مشتریان 
+
+**`Recovered_Sheet1`, row 111:**
+- `A111` — سود سهام پرداختني 
+
+**`Recovered_Sheet1`, row 112:**
+- `A112` — اوراق بدهی 
+
+**`Recovered_Sheet1`, row 113:**
+- `A113` — ذخيره ماليات عملکرد 
+
+**`Recovered_Sheet1`, row 114:**
+- `A114` — ذخاير و ساير بدهی‌ها 
+
+**`Recovered_Sheet1`, row 115:**
+- `A115` — ذخيره مزاياي پايان خدمت و تعهدات بازنشستگی کارکنان 
+
+**`Recovered_Sheet1`, row 116:**
+- `A116` — جمع بدهی های قبل از حقوق صاحبان سپرده های سرمایه گذاری 
+
+**`Recovered_Sheet1`, row 117:**
+- `A117` — حقوق صاحبان سپرده‌های سرمایه‌گذاری 
+
+**`Recovered_Sheet1`, row 118:**
+- `A118` — جمع بدهی‌ها 
+
+**`Recovered_Sheet1`, row 119:**
+- `A119` — جمع بدهی‌ها و حقوق مالکانه 
+
+**`Recovered_Sheet1`, row 123:**
+- `A123` — صورت تغییرات در حقوق مالکانه
+
+**`Recovered_Sheet1`, row 128:**
+- `A128` — صورت تغییرات در حقوق مالکانه
+
+**`Recovered_Sheet1`, row 129:**
+- `A129` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 130:**
+- `A130` — شرح
+- `B130` — سرمایه
+- `C130` — افزایش سرمایه در جریان
+- `D130` — صرف سهام
+- `E130` — صرف سهام خزانه
+- `F130` — اندوخته قانونی
+- `G130` — سایر اندوخته‌ها
+- `H130` — مازاد تجدید ارزیابی دارایی‌ها
+- `I130` — تفاوت تسعیر ارز عملیات خارجی
+- `J130` — سود انباشته
+- `K130` — سهام خزانه
+- `L130` — جمع کل
+
+**`Recovered_Sheet1`, row 131:**
+- `A131` — مانده در ۱۴۰۰/۰۱/۰۱ 
+
+**`Recovered_Sheet1`, row 132:**
+- `A132` — اصلاح اشتباهات 
+
+**`Recovered_Sheet1`, row 133:**
+- `A133` — تغییر در رویه‌های حسابداری 
+
+**`Recovered_Sheet1`, row 134:**
+- `A134` — مانده تجدید ارائه شده در ۱۴۰۰/۰۱/۰۱ 
+
+**`Recovered_Sheet1`, row 135:**
+- `A135` — تغییرات حقوق مالکانه در سال ۱۴۰۰/۱۲/۲۹ 
+
+**`Recovered_Sheet1`, row 136:**
+- `A136` — سود(زيان) خالص گزارش شده در صورت‌هاي مالي سال ۱۴۰۰/۱۲/۲۹ 
+
+**`Recovered_Sheet1`, row 137:**
+- `A137` — اصلاح اشتباهات 
+
+**`Recovered_Sheet1`, row 138:**
+- `A138` — تغییر در رویه‌های حسابداری 
+
+**`Recovered_Sheet1`, row 139:**
+- `A139` — سود خالص تجدید ارائه شده سال ۱۴۰۰/۱۲/۲۹ 
+
+**`Recovered_Sheet1`, row 140:**
+- `A140` — سایر اقلام سود و زیان جامع پس از کسر مالیات 
+
+**`Recovered_Sheet1`, row 141:**
+- `A141` — سود(زيان) جامع سال ۱۴۰۰/۱۲/۲۹ 
+
+**`Recovered_Sheet1`, row 142:**
+- `A142` — سود سهام مصوب 
+
+**`Recovered_Sheet1`, row 143:**
+- `A143` — افزایش سرمایه 
+
+**`Recovered_Sheet1`, row 144:**
+- `A144` — افزایش سرمایه در جریان 
+
+**`Recovered_Sheet1`, row 145:**
+- `A145` — خرید سهام خزانه 
+
+**`Recovered_Sheet1`, row 146:**
+- `A146` — فروش سهام خزانه 
+
+**`Recovered_Sheet1`, row 147:**
+- `A147` — سود (زیان) حاصل از فروش سهام خزانه 
+
+**`Recovered_Sheet1`, row 148:**
+- `A148` — انتقال از سایر اقلام حقوق مالکانه به سود و زیان انباشته 
+
+**`Recovered_Sheet1`, row 149:**
+- `A149` — تخصیص به اندوخته قانونی 
+
+**`Recovered_Sheet1`, row 150:**
+- `A150` — تخصیص به سایر اندوخته‌ها 
+
+**`Recovered_Sheet1`, row 151:**
+- `A151` — مانده تجدید ارائه شده در ۱۴۰۰/۱۲/۲۹ 
+
+**`Recovered_Sheet1`, row 152:**
+- `A152` — تغییرات حقوق مالکانه در سال ۱۴۰۱/۰۹/۳۰ 
+
+**`Recovered_Sheet1`, row 153:**
+- `A153` — سود خالص ۱۴۰۱/۰۹/۳۰ 
+
+**`Recovered_Sheet1`, row 154:**
+- `A154` — سایر اقلام سود و زیان جامع پس از کسر مالیات 
+
+**`Recovered_Sheet1`, row 155:**
+- `A155` — سود(زيان) جامع در ۱۴۰۱/۰۹/۳۰ 
+
+**`Recovered_Sheet1`, row 156:**
+- `A156` — سود(زيان) سهام مصوب 
+
+**`Recovered_Sheet1`, row 157:**
+- `A157` — افزایش سرمایه 
+
+**`Recovered_Sheet1`, row 158:**
+- `A158` — افزایش سرمایه در جریان 
+
+**`Recovered_Sheet1`, row 159:**
+- `A159` — خرید سهام خزانه 
+
+**`Recovered_Sheet1`, row 160:**
+- `A160` — فروش سهام خزانه 
+
+**`Recovered_Sheet1`, row 161:**
+- `A161` — سود (زیان) حاصل از فروش سهام خزانه 
+
+**`Recovered_Sheet1`, row 162:**
+- `A162` — انتقال از سایر اقلام حقوق مالکانه به سود و زیان انباشته 
+
+**`Recovered_Sheet1`, row 163:**
+- `A163` — تخصیص به اندوخته قانونی 
+
+**`Recovered_Sheet1`, row 164:**
+- `A164` — تخصیص به سایر اندوخته‌ها 
+
+**`Recovered_Sheet1`, row 165:**
+- `A165` — مانده در ۱۴۰۱/۰۹/۳۰ 
+
+**`Recovered_Sheet1`, row 169:**
+- `A169` — صورت جریان های نقدی
+
+**`Recovered_Sheet1`, row 174:**
+- `A174` — صورت جریان های نقدی
+
+**`Recovered_Sheet1`, row 175:**
+- `A175` — کلیه مبالغ به میلیون ریال است
+
+**`Recovered_Sheet1`, row 176:**
+- `A176` — شرح
+- `B176` — دوره منتهي به ۱۴۰۱/۰۹/۳۰
+- `C176` — تجدید ارائه شده۱۴۰۰/۰۹/۳۰
+- `D176` — تجدید ارائه شده۱۴۰۰/۱۲/۲۹
+- `E176` — درصد تغییر
+
+**`Recovered_Sheet1`, row 177:**
+- `B177` — حسابرسی نشده
+- `C177` — حسابرسی نشده
+- `D177` — حسابرسی شده
+
+**`Recovered_Sheet1`, row 178:**
+- `A178` — جریان­های نقدی حاصل از فعاليت‌هاي عملياتي: 
+
+**`Recovered_Sheet1`, row 179:**
+- `A179` — نقد حاصل از عملیات 
+
+**`Recovered_Sheet1`, row 180:**
+- `A180` — پرداخت‌های نقدی بابت مالیات بر درآمد 
+- `E180` — -Infinity 
+
+**`Recovered_Sheet1`, row 181:**
+- `A181` — جريان ‌خالص ‌ورود‌ (خروج) ‌نقد حاصل از فعاليت‌هاي ‌عملياتي 
+
+**`Recovered_Sheet1`, row 182:**
+- `A182` — فعاليت‌هاي سرمایه‌گذاری 
+
+**`Recovered_Sheet1`, row 183:**
+- `A183` — وجوه پرداختي بابت تحصیل دارایی‌هاي ثابت مشهود 
+
+**`Recovered_Sheet1`, row 184:**
+- `A184` — وجوه دریافتی بابت فروش دارایی‌هاي ثابت مشهود 
+
+**`Recovered_Sheet1`, row 185:**
+- `A185` — وجوه پرداختي بابت تحصیل دارایی‌هاي نامشهود 
+- `E185` — -Infinity 
+
+**`Recovered_Sheet1`, row 186:**
+- `A186` — وجوه دریافتی بابت فروش دارایی‌هاي نامشهود 
+
+**`Recovered_Sheet1`, row 187:**
+- `A187` — وجوه پرداختي بابت تحصیل املاک و مستغلات غیر عملیاتی 
+
+**`Recovered_Sheet1`, row 188:**
+- `A188` — وجوه دریافتی بابت فروش املاک و مستغلات غیر عملیاتی 
+
+**`Recovered_Sheet1`, row 189:**
+- `A189` — جريان خالص ورود (خروج) وجه نقد ناشی از فعاليت‌هاي سرمایه‌گذاری 
+
+**`Recovered_Sheet1`, row 190:**
+- `A190` — جريان خالص ورود (خروج) وجه نقد قبل از فعالیت‌های تامین مالی 
+
+**`Recovered_Sheet1`, row 191:**
+- `A191` — فعاليت‌هاي تأمين مالي 
+
+**`Recovered_Sheet1`, row 192:**
+- `A192` — دریافت‌های نقدی حاصل از افزايش سرمايه 
+
+**`Recovered_Sheet1`, row 193:**
+- `A193` — دریافت‌های نقدی حاصل از صرف سهام 
+
+**`Recovered_Sheet1`, row 194:**
+- `A194` — دریافت‌های نقدی حاصل از فروش سهام خزانه 
+
+**`Recovered_Sheet1`, row 195:**
+- `A195` — پرداخت‌های نقدی برای خرید سهام خزانه 
+
+**`Recovered_Sheet1`, row 196:**
+- `A196` — دریافت‌های نقدی حاصل از تسهيلات 
+
+**`Recovered_Sheet1`, row 197:**
+- `A197` — پرداخت‌های نقدی بابت اصل تسهيلات 
+
+**`Recovered_Sheet1`, row 198:**
+- `A198` — پرداخت‌های نقدی بابت سود تسهيلات 
+
+**`Recovered_Sheet1`, row 199:**
+- `A199` — دریافت‌های نقدی حاصل از انتشار اوراق مشارکت 
+
+**`Recovered_Sheet1`, row 200:**
+- `A200` — پرداخت‌های نقدی بابت اصل اوراق مشارکت 
+
+**`Recovered_Sheet1`, row 201:**
+- `A201` — پرداخت‌های نقدی بابت سود اوراق مشارکت 
+
+**`Recovered_Sheet1`, row 202:**
+- `A202` — دریافت‌های نقدی حاصل از انتشار اوراق خرید دین 
+
+**`Recovered_Sheet1`, row 203:**
+- `A203` — پرداخت‌های نقدی بابت اصل اوراق خرید دین 
+
+**`Recovered_Sheet1`, row 204:**
+- `A204` — پرداخت‌های نقدی بابت سود اوراق خرید دین 
+
+**`Recovered_Sheet1`, row 205:**
+- `A205` — پرداخت‌های نقدی بابت اصل اقساط اجاره سرمایه‌ای 
+
+**`Recovered_Sheet1`, row 206:**
+- `A206` — پرداخت‌های نقدی بابت سود اجاره سرمایه‌ای 
+
+**`Recovered_Sheet1`, row 207:**
+- `A207` — پرداخت‌های نقدی بابت سود سهام 
+
+**`Recovered_Sheet1`, row 208:**
+- `A208` — جريان خالص ورود (خروج) نقد حاصل از فعاليت‌هاي تامين مالي 
+
+**`Recovered_Sheet1`, row 209:**
+- `A209` — خالص افزايش (کاهش) در موجودی نقد 
+
+**`Recovered_Sheet1`, row 210:**
+- `A210` — مانده موجودی نقد در ابتدای سال 
+
+**`Recovered_Sheet1`, row 211:**
+- `A211` — تاثير تغييرات نرخ ارز 
+
+**`Recovered_Sheet1`, row 212:**
+- `A212` — مانده موجودی نقد در پايان سال 
+
+**`Recovered_Sheet1`, row 213:**
+- `A213` — معاملات غيرنقدي 
+
+**`Recovered_Sheet1`, row 221:**
+- `A221` — دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۱/۰۹/۳۰ 
+
+**`Recovered_Sheet1`, row 223:**
+- `A223` — دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۰/۰۹/۳۰ 
+
+**`Recovered_Sheet1`, row 225:**
+- `A225` — دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۰/۱۲/۲۹ 
+
+**`Recovered_Sheet1`, row 230:**
+- `A230` — خلاصه اطلاعات گزارش تفسیری - صفحه 1
+
+**`Recovered_Sheet1`, row 235:**
+- `A235` — اطلاعات این فرم گزیده ای از اطلاعات گزارش تفسیری مدیریت می باشد که هیئت مدیره شرکت مطابق با مفاد دستورالعمل اجرایی افشای اطلاعات شرکتهای ثبت شده نزد سازمان موظف به ارائه آن در پیوست این اطلاعیه می باشد و این اطلاعات جایگزین گزارش مذکور نیست. 
+
+**`Recovered_Sheet1`, row 236:**
+- `A236` — مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول:
+
+**`Recovered_Sheet1`, row 237:**
+- `A237` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 238:**
+- `A238` — شرح
+- `B238` — در تاریخ ۱۴۰۰/۱۲/۲۹
+- `C238` — در تاریخ ۱۴۰۱/۰۹/۳۰
+- `D238` — در تاریخ ۱۴۰۰/۱۲/۲۹
+- `E238` — در تاریخ ۱۴۰۱/۰۹/۳۰
+- `F238` — در تاریخ ۱۴۰۰/۱۲/۲۹
+- `G238` — در تاریخ ۱۴۰۱/۰۹/۳۰
+- `H238` — در تاریخ ۱۴۰۰/۱۲/۲۹
+- `I238` — در تاریخ ۱۴۰۱/۰۹/۳۰
+- `J238` — در تاریخ ۱۴۰۰/۱۲/۲۹
+- `K238` — در تاریخ ۱۴۰۱/۰۹/۳۰
+
+**`Recovered_Sheet1`, row 239:**
+- `B239` — جاری
+- `D239` — سررسید گذشته
+- `F239` — معوق
+- `H239` — مشکوک الوصول
+- `J239` — جمع
+
+**`Recovered_Sheet1`, row 240:**
+- `A240` — تسهیلات اعطایی و مطالبات از اشخاص دولتی 
+
+**`Recovered_Sheet1`, row 241:**
+- `A241` — تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ریالی 
+
+**`Recovered_Sheet1`, row 242:**
+- `A242` — تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ارزی 
+
+**`Recovered_Sheet1`, row 243:**
+- `A243` — جمع 
+
+**`Recovered_Sheet1`, row 244:**
+- `A244` — کسر می شود: 
+
+**`Recovered_Sheet1`, row 245:**
+- `A245` — سود سالهای آتی 
+
+**`Recovered_Sheet1`, row 246:**
+- `A246` — سایر 
+
+**`Recovered_Sheet1`, row 247:**
+- `A247` — مانده تسهیلات پایان دوره 
+
+**`Recovered_Sheet1`, row 248:**
+- `A248` — ارزش وثایق دریافتی 
+
+**`Recovered_Sheet1`, row 249:**
+- `A249` — مانده مبنای محاسبه ذخیره اختصاصی 
+
+**`Recovered_Sheet1`, row 250:**
+- `A250` — ضریب مبنای احتساب ذخیره اختصاصی (درصد) 
+
+**`Recovered_Sheet1`, row 251:**
+- `A251` — ذخیره اختصاصی مطالبات مشکوک الوصول 
+
+**`Recovered_Sheet1`, row 252:**
+- `A252` — مانده مبنای محاسبه ذخیره عمومی 
+
+**`Recovered_Sheet1`, row 253:**
+- `A253` — ذخیره عمومی مطالبات مشکوک الوصول 
+
+**`Recovered_Sheet1`, row 254:**
+- `A254` — جمع 
+
+**`Recovered_Sheet1`, row 255:**
+- `A255` — برآورد شرکت از تغییرات در نرخ سود تسهیلات اعطایی :
+
+**`Recovered_Sheet1`, row 256:**
+- `A256` — دوره ۳ ماهه منتهي به ۱۴۰۱/۱۲/۲۹ 
+- `C256` — نرخ سود تسهیلات اعطایی همواره وفق بخشنامه های ابلاغی بانک مرکزی صورت می پذیرد. 
+
+**`Recovered_Sheet1`, row 257:**
+- `A257` — دوره ۳ ماهه منتهي به ۱۴۰۲/۰۳/۳۱ 
+- `C257` — نرخ سود تسهیلات اعطایی همواره وفق بخشنامه های ابلاغی بانک مرکزی صورت می پذیرد. 
+
+**`Recovered_Sheet1`, row 258:**
+- `A258` — برآورد شرکت از تغییرات در مانده تسهیلات :
+
+**`Recovered_Sheet1`, row 259:**
+- `A259` — دوره ۳ ماهه منتهي به ۱۴۰۱/۱۲/۲۹ 
+- `C259` — سیاست های بانک در تخصیص منابع در چارچوب ایجاد پرتفوی اعتباری بهینه و همسو با سیاست های کلان اقتصادی کشور می باشد که در این راستا تخصیص منابع به بخشهای صنعتی ، تولیدی، کشاورزی ،بازرگانی و خدمات در جهت تامین مالی پروژه ها و سرمایه در گردش متقاضیان تسهیلات صورت می پذیرد. 
+
+**`Recovered_Sheet1`, row 260:**
+- `A260` — دوره ۳ ماهه منتهي به ۱۴۰۲/۰۳/۳۱ 
+- `C260` — سیاست های بانک در تخصیص منابع در چارچوب ایجاد پرتفوی اعتباری بهینه و همسو با سیاست های کلان اقتصادی کشور می باشد که در این راستا تخصیص منابع به بخشهای صنعتی ، تولیدی، کشاورزی ،بازرگانی و خدمات در جهت تامین مالی پروژه ها و سرمایه در گردش متقاضیان تسهیلات صورت می پذیرد. 
+
+**`Recovered_Sheet1`, row 261:**
+- `A261` — برآورد شرکت از تغییرات در مانده ذخایر مطالبات مشکوک الوصول :
+
+**`Recovered_Sheet1`, row 262:**
+- `A262` — دوره ۳ ماهه منتهي به ۱۴۰۱/۱۲/۲۹ 
+- `C262` — بر اساس سیاست ها و خط مشی های اعتباری تدوین شده و با توجه به اعتبار سنجی انجام شده درخصوص مشتریان اعتباری و همچنین تضامین و وثایق دریافتی از مشتریان کاهش ریسک اعتباری مشتریان و متعاقباً کاهش هزینه مطالبات مشکوک الوصول از سیاست های بانک می باشد. 
+
+**`Recovered_Sheet1`, row 263:**
+- `A263` — دوره ۳ ماهه منتهي به ۱۴۰۲/۰۳/۳۱ 
+- `C263` — بر اساس سیاست ها و خط مشی های اعتباری تدوین شده و با توجه به اعتبار سنجی انجام شده درخصوص مشتریان اعتباری و همچنین تضامین و وثایق دریافتی از مشتریان کاهش ریسک اعتباری مشتریان و متعاقباً کاهش هزینه مطالبات مشکوک الوصول از سیاست های بانک می باشد. 
+
+**`Recovered_Sheet1`, row 264:**
+- `A264` — مانده سپرده های دریافتی از مشتریان :
+
+**`Recovered_Sheet1`, row 265:**
+- `A265` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 266:**
+- `A266` — شرح
+- `B266` — مانده سپرده ها
+- `D266` — متوسط نرخ سود مانده سپرده ها
+- `F266` — برآورد مدیریت از تغییر در نرخ سود سپرده ها و تغییر در مانده سپرده های دریافتی از مشتریان
+
+**`Recovered_Sheet1`, row 267:**
+- `B267` — در تاریخ ۱۴۰۰/۱۲/۲۹
+- `C267` — در تاریخ ۱۴۰۱/۰۹/۳۰
+- `D267` — در تاریخ ۱۴۰۰/۱۲/۲۹
+- `E267` — در تاریخ ۱۴۰۱/۰۹/۳۰
+
+**`Recovered_Sheet1`, row 268:**
+- `A268` — سپرده های ریالی: 
+
+**`Recovered_Sheet1`, row 269:**
+- `A269` — سپرده های کوتاه مدت 
+
+**`Recovered_Sheet1`, row 270:**
+- `A270` — سپرده های کوتاه مدت ویژه 
+
+**`Recovered_Sheet1`, row 271:**
+- `A271` — سپرده های بلند مدت 
+
+**`Recovered_Sheet1`, row 272:**
+- `A272` — جمع سپرده های هزینه زا 
+
+**`Recovered_Sheet1`, row 273:**
+- `A273` — سپرده های غیر هزینه زا 
+
+**`Recovered_Sheet1`, row 274:**
+- `A274` — جمع سپرده های ریالی 
+
+**`Recovered_Sheet1`, row 275:**
+- `A275` — سپرده های ارزی 
+
+**`Recovered_Sheet1`, row 276:**
+- `A276` — جمع سپرده های دریافتی 
+
+**`Recovered_Sheet1`, row 277:**
+- `A277` — اقلام زیر خط:
+
+**`Recovered_Sheet1`, row 278:**
+- `A278` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 279:**
+- `A279` — شرح
+- `B279` — ۱۴۰۱/۰۹/۳۰
+- `C279` — ۱۴۰۰/۱۲/۲۹
+- `D279` — شرح
+- `E279` — ۱۴۰۱/۰۹/۳۰
+- `F279` — ۱۴۰۰/۱۲/۲۹
+
+**`Recovered_Sheet1`, row 280:**
+- `A280` — تعهدات مشتریان بابت اعتبارات اسنادی 
+- `D280` — تعهدات بانک بابت اعتبارات اسنادی 
+
+**`Recovered_Sheet1`, row 281:**
+- `A281` — تعهدات مشتریان بابت ضمانت نامه های صادره 
+- `D281` — تعهدات بانک بابت ضمانت نامه های صادره 
+
+**`Recovered_Sheet1`, row 282:**
+- `A282` — ساير تعهدات مشتريان بانک 
+- `D282` — سایر تعهدات بانک 
+
+**`Recovered_Sheet1`, row 283:**
+- `A283` — وجوه اداره شده و موارد مشابه 
+- `D283` — وجوه اداره شده و موارد مشابه 
+
+**`Recovered_Sheet1`, row 284:**
+- `A284` — توضیحات در خصوص تغییرات بااهمیت: 
+
+**`Recovered_Sheet1`, row 285:**
+- `A285` — «جملات آینده‌نگر نشان‌دهنده انتظارات، باورها یا پیش‌بینی‌های جاری از رویدادها و عملکرد مالی است. این جملات در معرض ریسک‌ها، عدم‌قطعیت‌ها و مفروضات غیرقطعی قرار دارند. بنابراین نتایج واقعی ممکن است متفاوت از نتایج مورد انتظار باشند.» 
+
+**`Recovered_Sheet1`, row 289:**
+- `A289` — خلاصه اطلاعات گزارش تفسیری - صفحه 2
+
+**`Recovered_Sheet1`, row 294:**
+- `A294` — اطلاعات این فرم گزیده ای از اطلاعات گزارش تفسیری مدیریت می باشد که هیئت مدیره شرکت مطابق با مفاد دستورالعمل اجرایی افشای اطلاعات شرکتهای ثبت شده نزد سازمان موظف به ارائه آن در پیوست این اطلاعیه می باشد و این اطلاعات جایگزین گزارش مذکور نیست. 
+
+**`Recovered_Sheet1`, row 295:**
+- `A295` — وضعیت کارکنان:
+
+**`Recovered_Sheet1`, row 296:**
+- `A296` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 297:**
+- `A297` — شرح
+- `B297` — در تاریخ ۱۴۰۰/۱۲/۲۹
+- `C297` — در تاریخ ۱۴۰۱/۰۹/۳۰
+- `D297` — برآورد در تاریخ ۱۴۰۱/۱۲/۲۹
+- `E297` — برآورد در تاریخ ۱۴۰۲/۰۳/۳۱
+
+**`Recovered_Sheet1`, row 298:**
+- `A298` — تعداد شعب 
+
+**`Recovered_Sheet1`, row 299:**
+- `A299` — تعداد کارکنان 
+
+**`Recovered_Sheet1`, row 300:**
+- `A300` — اطلاعات حق الوکاله و کفایت سرمایه
+
+**`Recovered_Sheet1`, row 301:**
+- `A301` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 302:**
+- `A302` — شرح
+- `B302` — سال مالی منتهی به۱۴۰۰/۱۲/۲۹
+- `C302` — دوره ۹ ماهه منتهی به ۱۴۰۱/۰۹/۳۰
+- `D302` — برآورد تغییر روند در دوره ۳ ماهه منتهی به ۱۴۰۱/۱۲/۲۹
+- `F302` — برآورد تغییر روند در دوره ۳ ماهه منتهی به ۱۴۰۲/۰۳/۳۱
+
+**`Recovered_Sheet1`, row 303:**
+- `A303` — سهم بانک از درآمدهای مشاع 
+
+**`Recovered_Sheet1`, row 304:**
+- `A304` — سهم سپرده گذاران از درآمدهای مشاع 
+
+**`Recovered_Sheet1`, row 305:**
+- `A305` — نرخ حق الوکاله اعلام شده 
+- `F305` — نرخ حق الوکاله بانک معادل ۳% تصویب و از طریق روزنامه های کثیرالانتشار اعلام گردیده است. 
+
+**`Recovered_Sheet1`, row 306:**
+- `A306` — مبلغ حق الوکاله اعمال شده 
+
+**`Recovered_Sheet1`, row 307:**
+- `A307` — مابه التفاوت سود قابل پرداخت (مازاد سود پرداختی) به سپرده گذاران 
+
+**`Recovered_Sheet1`, row 308:**
+- `A308` — نسبت کفایت سرمایه 
+
+**`Recovered_Sheet1`, row 309:**
+- `A309` — اهداف و راهبردهای آتی مدیریت در خصوص فعالیت شرکت:
+
+**`Recovered_Sheet1`, row 310:**
+- `A310` — اهداف و راهبردهای آتی مدیریت در خصوص فعالیت شرکت: 
+- `B310` — مدیریت و توسعه منابع انسانی،ارتقاء بهره وری، رضایت مشتری،توسعه خدمات خرده بانکداری،توسعه بانکداری الکترونیک،کمک به کاهش مسافرتهای شهری و روستایی و هزینه های مربوط وانضباط مالی و مدیریت نقدینگی 
+
+**`Recovered_Sheet1`, row 311:**
+- `A311` — درآمد حاصل از تسهيلات اعطايي و سپرده گذاري
+
+**`Recovered_Sheet1`, row 312:**
+- `A312` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 313:**
+- `A313` — شرح
+- `B313` — سال مالی منتهی به ۱۴۰۰/۱۲/۲۹
+- `C313` — متوسط نرخ سود سال مالی منتهی به ۱۴۰۰/۱۲/۲۹ (درصد)
+- `D313` — دوره ۹ ماهه منتهی به ۱۴۰۱/۰۹/۳۰
+- `E313` — متوسط نرخ سود دوره ۹ ماهه منتهی به ۱۴۰۱/۰۹/۳۰ (درصد)
+- `F313` — برآورد تغییر روند در دوره ۳ ماهه منتهی به ۱۴۰۱/۱۲/۲۹
+- `H313` — برآورد تغییر روند در دوره ۳ ماهه منتهی به ۱۴۰۲/۰۳/۳۱
+
+**`Recovered_Sheet1`, row 314:**
+- `A314` — درآمد تسهیلات اعطایی: 
+
+**`Recovered_Sheet1`, row 315:**
+- `A315` — فروش اقساطی 
+
+**`Recovered_Sheet1`, row 316:**
+- `A316` — جعاله 
+
+**`Recovered_Sheet1`, row 317:**
+- `A317` — اجاره به شرط تملیک 
+
+**`Recovered_Sheet1`, row 318:**
+- `A318` — سلف 
+
+**`Recovered_Sheet1`, row 319:**
+- `A319` — مضاربه 
+
+**`Recovered_Sheet1`, row 320:**
+- `A320` — مشارکت مدنی 
+
+**`Recovered_Sheet1`, row 321:**
+- `A321` — خرید دین 
+
+**`Recovered_Sheet1`, row 322:**
+- `A322` — بدهکاران بابت اعتبارات اسنادی پرداخت شده 
+
+**`Recovered_Sheet1`, row 323:**
+- `A323` — بدهکاران بابت ضمانت نامه های پرداخت شده 
+
+**`Recovered_Sheet1`, row 324:**
+- `A324` — تسهیلات ارزی 
+
+**`Recovered_Sheet1`, row 325:**
+- `A325` — تسهیلات قرض الحسنه 
+
+**`Recovered_Sheet1`, row 326:**
+- `A326` — سایر درآمد تسهیلات اعطایی 
+
+**`Recovered_Sheet1`, row 327:**
+- `A327` — جمع درآمد حاصل از تسهیلات اعطایی 
+
+**`Recovered_Sheet1`, row 328:**
+- `A328` — جایزه سپرده قانونی 
+
+**`Recovered_Sheet1`, row 329:**
+- `A329` — سود حاصل از سپرده گذاری در بانکها 
+
+**`Recovered_Sheet1`, row 330:**
+- `A330` — جمع سود حاصل از سپرده گذاری ها 
+
+**`Recovered_Sheet1`, row 331:**
+- `A331` — درآمد اوراق بدهی و سایر درآمدهای ناشی از سپرده گذاری 
+
+**`Recovered_Sheet1`, row 332:**
+- `A332` — درآمد حاصل ازتسهیلات اعطایی و سپرده‌گذاری‌ها 
+
+**`Recovered_Sheet1`, row 333:**
+- `A333` — ارائه توضیحات در خصوص نحوه محاسبه متوسط نرخ سود تسهیلات: 
+- `C333` — متوسط نرخ سود تسهیلات بر اساس ضوابط ابلاغی بانک مرکزی جمهوری اسلامی ایران و نرخ ابلاغی شورای پول و اعتبار محاسبه شده است. 
+
+**`Recovered_Sheet1`, row 334:**
+- `A334` — خالص سود (زیان) سرمایه گذاری‌ ها
+
+**`Recovered_Sheet1`, row 335:**
+- `A335` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 336:**
+- `A336` — شرح
+- `B336` — سال مالی منتهی به۱۴۰۰/۱۲/۲۹
+- `C336` — دوره ۹ ماهه منتهی به ۱۴۰۱/۰۹/۳۰
+- `D336` — برآورد تغییر روند در دوره ۳ ماهه منتهی به ۱۴۰۱/۱۲/۲۹
+- `F336` — برآورد تغییر روند در دوره ۳ ماهه منتهی به ۱۴۰۲/۰۳/۳۱
+
+**`Recovered_Sheet1`, row 337:**
+- `A337` — درآمد حاصل از سرمایه گذاری در سهام 
+
+**`Recovered_Sheet1`, row 338:**
+- `A338` — سود(زیان) حاصل از فروش سرمایه گذاری 
+
+**`Recovered_Sheet1`, row 339:**
+- `A339` — سود (زیان) تعدیل ذخیره کاهش ارزش سرمایه گذاریها 
+
+**`Recovered_Sheet1`, row 340:**
+- `A340` — جمع درآمدهای حاصل از سرمایه گذاری 
+
+**`Recovered_Sheet1`, row 341:**
+- `A341` — «جملات آینده‌نگر نشان‌دهنده انتظارات، باورها یا پیش‌بینی‌های جاری از رویدادها و عملکرد مالی است. این جملات در معرض ریسک‌ها، عدم‌قطعیت‌ها و مفروضات غیرقطعی قرار دارند. بنابراین نتایج واقعی ممکن است متفاوت از نتایج مورد انتظار باشند.» 
+
+**`Recovered_Sheet1`, row 345:**
+- `A345` — خلاصه اطلاعات گزارش تفسیری - صفحه 3
+
+**`Recovered_Sheet1`, row 350:**
+- `A350` — اطلاعات اين فرم گزيده اي از اطلاعات گزارش تفسيري مديريت مي باشد که هيئت مديره شرکت مطابق با مفاد دستورالعمل اجرايي افشاي اطلاعات شرکتهاي ثبت شده نزد سازمان موظف به ارائه آن در پيوست اين اطلاعيه مي باشد و اين اطلاعات جايگزين گزارش مذکور نيست. 
+
+**`Recovered_Sheet1`, row 351:**
+- `A351` — وضعیت شرکتهای سرمایه پذیر:
+
+**`Recovered_Sheet1`, row 352:**
+- `A352` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 353:**
+- `A353` — نام شرکت
+- `C353` — سال مالي منتهي به ۱۴۰۰/۱۲/۲۹
+- `G353` — دوره ۹ ماهه منتهي به ۱۴۰۱/۰۹/۳۰
+- `J353` — تشريح آخرين وضعيت و برنامه هاي آتي شرکت در شرکت سرمايه پذير
+
+**`Recovered_Sheet1`, row 354:**
+- `C354` — درصد مالکيت
+- `D354` — بهاي تمام شده
+- `E354` — سال مالي شرکت سرمايه پذير
+- `F354` — درآمد سرمايه گذاري
+- `G354` — درصد مالکيت
+- `H354` — بهاي تمام شده
+- `I354` — درآمد سرمايه گذاري
+
+**`Recovered_Sheet1`, row 355:**
+- `A355` — بيمه تجارت نو 
+- `E355` — ۱۴۰۰/۱۲/۲۹ 
+- `J355` — در راستای اجرای قانون رفع موانع تولید رقابت پذیر و ارتقای مالی کشور فروش سهام مزبور در حال پیگیری می باشد. 
+
+**`Recovered_Sheet1`, row 356:**
+- `A356` — شبکه الکترونيکي پرداخت کارت شاپرک 
+- `E356` — ۱۴۰۰/۰۹/۳۰ 
+- `J356` — تکلیفی می باشد. 
+
+**`Recovered_Sheet1`, row 357:**
+- `A357` — ساماندهي مطالبات معوق 
+- `E357` — ۱۴۰۰/۱۲/۲۹ 
+- `J357` — تکلیفی می باشد. 
+
+**`Recovered_Sheet1`, row 358:**
+- `A358` — سامانه هاي کاربردي کلان همگام 
+- `E358` — ۱۴۰۰/۰۹/۳۰ 
+
+**`Recovered_Sheet1`, row 359:**
+- `A359` — صرافي فراز اعتماد 
+- `E359` — ۱۴۰۰/۱۲/۲۹ 
+
+**`Recovered_Sheet1`, row 360:**
+- `A360` — بورس اوراق بهادار تهران 
+- `E360` — ۱۴۰۰/۱۲/۲۹ 
+- `J360` — در راستای اجرای قانون رفع موانع تولید رقابت پذیر و ارتقای نظام مالی کشور فروش سهام مزبور در حال پیگیری می باشد. 
+
+**`Recovered_Sheet1`, row 361:**
+- `A361` — اختصاصي بازارگرداني پست بانك ايران 
+- `E361` — ۱۴۰۰/۰۸/۳۰ 
+- `J361` — بر اساس دستورالعمل پذیرش بانک ملزم به داشتن بازارگردان می باشد. 
+
+**`Recovered_Sheet1`, row 362:**
+- `A362` — مديريت بازار متشکل معاملات ارز ايران 
+- `E362` — ۱۴۰۰/۱۲/۲۹ 
+- `J362` — تکلیفی می باشد. 
+
+**`Recovered_Sheet1`, row 363:**
+- `A363` — توسعه پست بانك 
+- `E363` — ۱۴۰۰/۰۹/۳۰ 
+- `J363` — فروخته شد. 
+
+**`Recovered_Sheet1`, row 364:**
+- `A364` — ساير درآمدها و هزینه های عملياتي:
+
+**`Recovered_Sheet1`, row 365:**
+- `A365` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 366:**
+- `A366` — شرح
+- `B366` — ۱۴۰۰/۱۲/۲۹
+- `C366` — ۱۴۰۱/۰۹/۳۰
+
+**`Recovered_Sheet1`, row 367:**
+- `A367` — ساير درآمدهاي عملياتي: 
+
+**`Recovered_Sheet1`, row 368:**
+- `A368` — ساير درآمدهاي عملياتي 
+
+**`Recovered_Sheet1`, row 370:**
+- `A370` — جمع ساير درآمدهاي عملياتي 
+
+**`Recovered_Sheet1`, row 371:**
+- `A371` — ساير هزينه هاي عملياتي: 
+
+**`Recovered_Sheet1`, row 373:**
+- `A373` — جمع ساير هزينه هاي عملياتي 
+
+**`Recovered_Sheet1`, row 374:**
+- `A374` — جمع ساير درآمدها و هزينه هاي عملياتي 
+
+**`Recovered_Sheet1`, row 375:**
+- `A375` — برآورد شرکت از تغییرات خالص سایر درآمدها (هزینه ها)ی عملیاتی:
+
+**`Recovered_Sheet1`, row 376:**
+- `A376` — دوره ۳ ماهه منتهي به ۱۴۰۱/۱۲/۲۹ 
+- `C376` — مطابق نه ماهه اول سالجاری برآورد می شود. 
+
+**`Recovered_Sheet1`, row 377:**
+- `A377` — دوره ۳ ماهه منتهي به ۱۴۰۲/۰۳/۳۱ 
+- `C377` — مطابق رویه سالجاری پیش بینی می شود. 
+
+**`Recovered_Sheet1`, row 378:**
+- `A378` — خالص ساير درآمدها و هزینه ها:
+
+**`Recovered_Sheet1`, row 379:**
+- `A379` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 380:**
+- `A380` — خالص ساير درآمدها و هزينه ها
+- `B380` — ۱۴۰۰/۱۲/۲۹
+- `C380` — ۱۴۰۱/۰۹/۳۰
+
+**`Recovered_Sheet1`, row 381:**
+- `A381` — سود حاصل از فروش داراييهاي ثابت و نامشهود 
+
+**`Recovered_Sheet1`, row 382:**
+- `A382` — درآمد حاصل از فروش اموال تمليکي 
+
+**`Recovered_Sheet1`, row 383:**
+- `A383` — ساير 
+
+**`Recovered_Sheet1`, row 385:**
+- `A385` — جمع خالص ساير درآمدها و هزينه ها 
+
+**`Recovered_Sheet1`, row 386:**
+- `A386` — برآورد شرکت از تغییرات خالص ساير درآمدها و هزینه ها :
+
+**`Recovered_Sheet1`, row 387:**
+- `A387` — دوره ۳ ماهه منتهي به ۱۴۰۱/۱۲/۲۹ 
+- `C387` — مطابق نه ماهه اول سالجاری برآورد می شود. 
+
+**`Recovered_Sheet1`, row 388:**
+- `A388` — دوره ۳ ماهه منتهي به ۱۴۰۲/۰۳/۳۱ 
+- `C388` — مطابق رویه سالجاری پیش بینی می شود. 
+
+**`Recovered_Sheet1`, row 389:**
+- `A389` — هزینه های اداری و عمومی:
+
+**`Recovered_Sheet1`, row 390:**
+- `A390` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 391:**
+- `A391` — هزينه هاي اداري و عمومي
+- `B391` — ۱۴۰۰/۱۲/۲۹
+- `C391` — ۱۴۰۱/۰۹/۳۰
+
+**`Recovered_Sheet1`, row 392:**
+- `A392` — هزينه هاي اداري و عمومي 
+
+**`Recovered_Sheet1`, row 394:**
+- `A394` — جمع هزينه هاي اداري و عمومي 
+
+**`Recovered_Sheet1`, row 395:**
+- `A395` — برآورد شرکت از تغییرات هزینه های اداری و عمومی :
+
+**`Recovered_Sheet1`, row 396:**
+- `A396` — دوره ۳ ماهه منتهي به ۱۴۰۱/۱۲/۲۹ 
+- `C396` — مطابق نه ماهه اول سالجاری برآورد می شود. 
+
+**`Recovered_Sheet1`, row 397:**
+- `A397` — دوره ۳ ماهه منتهي به ۱۴۰۲/۰۳/۳۱ 
+- `C397` — مطابق عملکرد سالجاری پیش بینی می شود. 
+
+**`Recovered_Sheet1`, row 398:**
+- `A398` — هزینه مالی:
+
+**`Recovered_Sheet1`, row 399:**
+- `A399` — کلیه مبالغ درج شده به میلیون ریال می باشد
+
+**`Recovered_Sheet1`, row 400:**
+- `A400` — هزينه‌هاي مالي
+- `B400` — ۱۴۰۰/۱۲/۲۹
+- `C400` — ۱۴۰۱/۰۹/۳۰
+
+**`Recovered_Sheet1`, row 401:**
+- `A401` — هزينه مالي تسهيلات دريافتي از ساير بانکها و موسسات اعتباري 
+
+**`Recovered_Sheet1`, row 402:**
+- `A402` — جريمه اضافه برداشت از بانک مرکزي 
+
+**`Recovered_Sheet1`, row 403:**
+- `A403` — ساير هزينه هاي مالي 
+
+**`Recovered_Sheet1`, row 404:**
+- `A404` — جمع هزينه‌هاي مالي 
+
+**`Recovered_Sheet1`, row 405:**
+- `A405` — برآورد شرکت از تغییرات هزینه های مالی :
+
+**`Recovered_Sheet1`, row 406:**
+- `A406` — دوره ۳ ماهه منتهي به ۱۴۰۱/۱۲/۲۹ 
+- `C406` — مطابق نه ماهه اول سالجاری برآورد می شود. 
+
+**`Recovered_Sheet1`, row 407:**
+- `A407` — دوره ۳ ماهه منتهي به ۱۴۰۲/۰۳/۳۱ 
+- `C407` — مطابق عملکرد سالجاری پیش بینی می شود. 
+
+**`Recovered_Sheet1`, row 408:**
+- `A408` — برنامه شرکت در خصوص تقسیم سود
+
+**`Recovered_Sheet1`, row 409:**
+- `A409` — مبلغ سود (زيان) انباشته پايان سال مالي گذشته
+- `B409` — سود سهام پيشنهادي هيئت مديره در سال مالي گذشته
+- `C409` — مبلغ سود (زيان) خالص سال مالي گذشته
+- `D409` — سود سهام مصوب مجمع سال مالي گذشته
+- `E409` — پيشنهاد هيئت مديره درخصوص درصد تقسيم سود سال مالي جاري
+
+**`Recovered_Sheet1`, row 411:**
+- `A411` — سایر برنامه های با اهمیت شرکت
+
+**`Recovered_Sheet1`, row 412:**
+- `A412` — دوره ۳ ماهه منتهي به ۱۴۰۱/۱۲/۲۹ 
+- `B412` — رعایت دستورالعملها و بخشنامه های ابلاغی از سوی بانک مرکزی و سازمان بورس اوراق بهادار و پیگیری مستمر وصول مطالبات مشکوک الوصول بانک 
+
+**`Recovered_Sheet1`, row 413:**
+- `A413` — دوره ۳ ماهه منتهي به ۱۴۰۲/۰۳/۳۱ 
+- `B413` — رعایت دستورالعملها و بخشنامه های ابلاغی از سوی بانک مرکزی و سازمان بورس اوراق بهادار و پیگیری مستمر وصول مطالبات مشکوک الوصول بانک همانند رویه جاری 
+
+**`Recovered_Sheet1`, row 414:**
+- `A414` — سایر توضیحات با اهمیت
+
+**`Recovered_Sheet1`, row 415:**
+- `A415` — هرگونه تغییر در دستورالعمل ها و بخشنامه های ابلاغی از سوی بانک مرکزی بر سود و زیان دوره های آتی بانک اثرگذار خواهدبود. 
+
+**`Recovered_Sheet1`, row 416:**
+- `A416` — «جملات آينده‌نگر نشان‌دهنده انتظارات، باورها يا پيش‌بيني‌هاي جاري از رويدادها و عملکرد مالي است. اين جملات در معرض ريسک‌ها، عدم‌قطعيت‌ها و مفروضات غيرقطعي قرار دارند. بنابراين نتايج واقعي ممکن است متفاوت از نتايج مورد انتظار باشند.» 
+
+## 6. Temporal classification matrix
+
+| Source header/location | Column/group | Classification | Evidence and limits |
+|---|---|---|---|
+| B10, B60, B176: current-period-end headers | B | Current flow; nine-month cumulative is best supported | Supplemental explicit nine-month headers C302, D313, C336; core duration omitted. Do not calculate standalone quarter. |
+| C10, C60, C176: restated prior-date headers | C | Restated prior-period comparative flow; prior nine months supported | Same-date supplemental nine-month evidence; adjustment details absent. |
+| D10, D60, D176: restated year-end headers | D | Restated prior full-year flow | Equity schedule supports year-end interpretation; audited status at rows 11/61/177. |
+| B79:D79 date headers | B/C/D | Current balance / prior year-end balance / prior opening balance | Point-in-time statement; C and D are marked restated. |
+| Equity labels A131/A134/A151/A152/A165 | B:L | Opening; restated opening; prior close; current movements; closing balance | Row labels distinguish stocks and movements. |
+| Cash labels A209:A212 | B:D | Change during period; opening stock; FX effect; closing stock | B/C nine-month, D annual. 'Year' wording conflicts with B/C durations. |
+| Loan headers B238:K254 | Paired groups | Point-in-time balances by credit status | Multi-level dates/status headers at rows 238-239; verify merged grouping before mapping. |
+| Three-month forecast labels, e.g. A256/A259/A262/A377/A388/A397/A407/A413 | Adjacent cells | Forecast horizon, mainly narrative | Future periods are forecasts, not actual quarter results. |
+| Deposits A266:E276 | B:C / D:E | Dated balances / associated average rates | Dates row 267; estimate narrative in F. |
+| Off-balance A279:F283 | B:C and E:F | Dated item values; meaning depends on row | Two side-by-side description groups. |
+| Staff A297:E299 | B:C / D:E | Dated counts / forecast counts | Quantity values despite broad unit note A296. |
+| Fee/capital adequacy A302:F308 | B/C / D/F | Annual and nine-month measures / forecast trends | Metric nature varies by row; headers B302/C302/D302/F302. |
+| Lending/deposit income A313:H332 | B / D / F,H | Prior annual / current nine-month / forecast quarters | D313 explicitly nine months; E is average rate. |
+| Investments A336:F340 | B/C / D,F | Prior annual / current nine-month / forecast quarters | Period headers at row 336. |
+| Date-only sections A366:C377, A380:C388, A391:C397, A400:C407 | B:C | Prior/current date; flow duration unclear | Date alone does not establish duration. |
+| Dividend plan A409:E410 | A:E | Mixed retained-earnings stock, proposed/approved dividends, prior net income and proposed payout ratio | Different natures and statuses in one table. |
+
+No actual standalone-quarter result column was identified. Current date-only flow schedules do not disclose duration and need clarification. Keep forecast quarters distinct from actuals.
+
+## 7. Financial nature, hierarchy and double-counting
+
+- **Flows:** revenue, expenses, net profit, OCI, cash movements, investment income and dividend activity where described as period amounts (A12:A42, A62:A68, A178:A209).
+- **Stocks:** assets, liabilities, equity, loans/reserves, deposits, opening and closing cash (A81:A119, A131:L165, A240:A254, A268:A276, A210:A212).
+- **Ratios/derived measures:** change percentages, EPS (A41), average rates (A313:E332), capital adequacy (A308), ownership (A353:I363) and payout percentage (E409). Do not assign monetary units.
+- **Quantities:** employee/branch counts (A297:A299); the broad unit note at A296 does not make them monetary.
+- **Descriptive disclosures:** strategy, credit policy, estimates, material-change explanations and forward-looking disclaimers (A235, A255:A262, A309:A310, A341, A350, A413, A416).
+- Totals are nested: assets row 94 and liabilities/equity row 119; net income repeats in comprehensive income; loan total row 254 aggregates statuses. Do not add totals to child rows.
+- Supplementary values repeat statement concepts: lending income row 332 corresponds to statement income; net income repeats in comprehensive income/dividend schedule. Treat as cross-presentations unless proven otherwise. Investee detail may overlap investment-income totals; no reconciliation is supplied.
+- Comparative figures are marked restated, but no bridge is provided. No formulas exist to validate subtotal or percentage logic. Literal `-Infinity` may occur in zero-denominator change cells; preserve and flag the source representation.
+
+## 8. Ambiguities requiring clarification
+
+1. Confirm issuer/ticker from filing cover or exchange record; required title says Parsian, filename says Postbank, and investee names do not establish issuer.
+2. Confirm core current flow duration; supplemental headers support nine months, but core headers state only period end. No standalone-quarter values found.
+3. Confirm current-period duration in date-only sections A366:C377, A380:C388, A391:C397 and A400:C407.
+4. Obtain restatement/reclassification basis and adjustment bridge for comparative values marked restated.
+5. Confirm merged date/status grouping and reserve definitions in loan schedule A238:K254.
+6. Clarify broad unit labels where monetary, count, rate, ratio and narrative fields coexist.
+7. Clarify representation of literal zero-denominator changes such as `-Infinity`.
+8. Confirm recovered sheet completeness and obtain source notes for issuer identity, accounting policies and restatement explanations.
+
+## 9. Recommended next inspection step
+
+Compare this worksheet with the original exchange filing/PDF or authenticated export to verify issuer, duration, restatement notes and merged headers. Review it with the other quarterly sample before proposing DB-STD-003 rules. Do not infer standalone-quarter amounts or declare the standard complete from this workbook alone.
+
+
+
+
+---
+
+### Absorbed: saderat_seasonal_report_2.md
+
+# Saderat Fiscal-Year Periodic Financial Report Workbook Inspection — DB-STD-003
+
+## 1. Executive summary
+
+The current `excel/saderat_seasonal.xlsx` is an interim financial-report workbook whose filename suggests Saderat. The workbook itself does not identify the company by name; its metadata identifies a six-month report ending ۱۴۰۳/۰۶/۳۱; `Recovered_Sheet1!A262` begins the customer-deposit schedule, not a company identity field. No company name or ticker was found in the workbook content. The current-period columns are marked unaudited in the main income and cash-flow statements (`B11`, `B175`); comparative columns are marked audited. The sheet contains five main statement areas and extensive supplemental management schedules and narrative disclosures.
+
+Flow statements show a current six-month period ending ۱۴۰۳/۰۶/۳۱, a confirmed corresponding six-month comparative ending ۱۴۰۲/۰۶/۳۱, and a confirmed prior full-year comparison ending ۱۴۰۲/۱۲/۲۹. The owner confirmed these column interpretations. The balance sheet uses point-in-time dates. The comprehensive-income area contains an application error message at A58 and lacks extractable statement values. No standalone-quarter amounts are calculated. No DB-STD-003 standard is finalized here.
+
+## Terminology alignment with DB-STD-003
+
+This workbook is assessed under **Fiscal-Year Periodic Financial Reports** (Persian: «گزارش‌های مالی دوره‌ای سال مالی (تجمعی)»). It is a six-month interim report ending ۱۴۰۳/۰۶/۳۱. The reporting family covers fiscal-year checkpoints such as 3, 6, 9, and 12 months; the 12-month member is the annual report, not an interim report.
+
+“Cumulative/YTD” describes the temporal basis of applicable flow values, not every value in the workbook. Balance-sheet figures remain point-in-time balances at their stated dates. The periodic-report family classification therefore does not determine the temporal meaning of every table column.
+
+## 2. Workbook inventory
+
+| Property | Evidence |
+|---|---|
+| File and format | `excel/saderat_seasonal.xlsx`, XLSX, 35,157 bytes. |
+| Worksheets | One worksheet in order: `Recovered_Sheet1`, visible. |
+| Used range | `A1:L410`, 410 rows by 12 columns, with merged display regions and blank spacing. |
+| Workbook metadata | Title exactly: `صورت‌های مالی میاندوره‌ای 6 ماهه منتهی به 1403/06/31`; creator `Papa`; subject empty; created/modified `2026-11-11 08:32:04`. File timestamps do not establish publication date. |
+| Structural features | 99 merged ranges; no formulas, defined names, charts, images, comments, hidden rows, or hidden columns detected. |
+| Workbook contents | One filing workbook with statements and supplementary management-report tables/disclosures; not separate files or report types. |
+
+## 3. Identity and period evidence
+
+- Company identity: the owner confirmed that the workbook belongs to Bank Saderat Iran. The name and ticker are not stated inside the workbook; company identity is supplied by the user's selection/ingestion context, not inferred from an in-workbook name.
+- Current report: metadata title says six-month interim period. Current endpoint ۱۴۰۳/۰۶/۳۱ appears in `B10`, `B77`, and `B174`.
+- Audit/restatement status in the main flow statements: B is unaudited and current; C and D are audited and marked restated. Other schedules may use different statuses; preserve their exact headers.
+- Fiscal year: the owner confirmed the company's fiscal year begins on ۱۴۰۳/۰۱/۰۱ and ends at the end of Esfand; the prior fiscal year ended on ۱۴۰۲/۱۲/۲۹. The report's exact Jalali dates remain authoritative for each period.
+- Comparative dates: flow headers `C10`/`C174` end ۱۴۰۲/۰۶/۳۱; D headers `D10`/`D174` end ۱۴۰۲/۱۲/۲۹. Balance sheet dates are in `B77:D77`: current date, restated year-end, and restated opening date. All dates are retained as presented.
+- No ticker or publication date appears in the inspected workbook metadata or visible sheet.
+
+## 4. Financial statements and major tables
+
+| Worksheet range | Table / evidence | Structure, unit and data character |
+|---|---|---|
+| `A3:E48` | Income statement (`A3`, `A8`) | Headers `A10:E11`; rows 12:42; explanatory blocks at 44, 46, 48. Million rials (`A9`); EPS rows use rials. Flows, subtotals, EPS/derived values, capital. |
+| `A53:E69` | Comprehensive income title at `A53` | `A58` contains an application error message; unit note A60 and other-info labels A64:A65 appear, but no usable numeric statement is exposed. Do not treat as zero. |
+| `A70:E117` | Financial position (`A70`, `A75`) | Headers 77:78; balance lines 79:117; million rials (`A76`); point-in-time balances and percentage-change column. |
+| `A121:L163` | Changes in equity (`A121`, `A126`) | Unit A127; component headers A128:L128; dated opening/restatement/prior-year/current movement rows 129:163; million rials. |
+| `A167:E233` | Cash flows (`A167`, `A172`) | Headers 174:175; cash-flow rows 176:211; explanatory blocks from 219 onward. Million rials (`A173`); current/comparative period flows and percentage change. |
+| `A228:K252` | Management summary and loans/allowance schedule | Intro/limitation at A228/A233; schedule title A234, unit A235, headers A236:A237; credit-quality categories and allowance calculations through row 252. Amounts million rials; rates are percentages. |
+| `A253:I260` | Management estimates | Loan-rate, loan-balance, doubtful-receivable reserve estimates; forecast period/narrative at rows 254, 257, 260. Descriptive outlook, not realized amounts. |
+| `A262:F274` | Customer-deposit status | Unit A263; multi-level headers 264:265; deposit categories and totals 266:274. D/E average rates; F forecast narrative. Balances dated ۱۴۰۲/۱۲/۲۹ and ۱۴۰۳/۰۶/۳۱. |
+| `A275:F281` | Off-balance-sheet items | Unit A276; paired customer/bank obligations and managed funds by dates in row 277. Descriptive categories with monetary point-in-time values. |
+| `A282:I283` | Significant changes / forward-looking caveat | Heading A282 and cautionary text A283. Narrative. |
+| `A287:K292` | Management interpretive-report summary, page 2 | Page heading A287; limitation text A292. |
+| `A293:D297` | Branch and employee status | Headers A295:D295; counts, historical/current/forecast dates; quantities, not money. |
+| `A298:D306` | Agency fee and capital adequacy | Headers row 300; income/fee amounts, rates, capital-adequacy ratio and forecast narratives. Mixed measures. |
+| `A307:F331` | Strategy and facility/deposit income | Headers row 311; annual and six-month income by product, average rates, forecast text; explanation A331. Money in million rials; rates in percent. |
+| `A332:D339` | Investment profit/loss | Header row 334; investment income, sale gain/loss, impairment adjustment, total and outlook. |
+| `A343:J356` | Investee companies | Headers rows 351:352; ownership, cost, investee fiscal-year end, income and outlook narrative. Mixed stocks, flows, ratios and descriptive data. |
+| `A357:C372` | Other operating income/expenses | Date headers row 359; detailed income/costs, totals and estimate at 371:372. |
+| `A374:C381` | Net other income/expenses | Header row 376; comparison, total and forecast text. |
+| `A383:C390` | Administrative/general expense | Header row 385; expense/total and outlook. |
+| `A392:C400` | Financial expense | Header row 394; expense categories/total and outlook. |
+| `A402:E404` | Profit distribution plan | Header row 403; prior-year retained earnings, dividends and net profit, proposed current distribution percentage. |
+| `A405:B406` | Other significant plans | Forecast period and narrative plan. |
+| `A408:I410` | Other significant explanations | Narrative and forward-looking caution text. |
+
+## 5. Complete source Header inventory
+
+Appendix A inventories every nonempty string-valued cell in the sheet, with source address and a readable contextual classification. It includes exact Persian wording for headers, row labels, units, titles and narrative/descriptive cells; numeric cells are not included. This broad inventory avoids silently omitting candidate headers in the supplemental pages. Text in merged cells is recorded at its stored anchor cell.
+
+## 6. Temporal classification matrix
+
+| Source header / address | Classification | Evidence and status |
+|---|---|---|
+| `B10` and `B174`, ending ۱۴۰۳/۰۶/۳۱ | Current six-month flow | Six-month metadata title and current equity movement schedule. Current columns are marked unaudited in rows 11 and 175. |
+| `C10` and `C174`, ending ۱۴۰۲/۰۶/۳۱ | Corresponding six-month comparative flow | Confirmed by owner; marked audited and restated. |
+| `D10` and `D174`, ending ۱۴۰۲/۱۲/۲۹ | Prior full-year flow | Confirmed by owner; marked audited and restated. |
+| `B77:D77` | Point-in-time balances | Explicit current, restated year-end, and restated opening dates. |
+| `E10`, `E77`, `E174` | Percentage change / derived measure | Main statement E values generally match B-versus-C percentage changes; not monetary. |
+| `A129`, `A132`; `A149`; `A150:A163` | Equity opening stock, restatement, movements, current closing stock | Dates and movement labels are row-based; the fiscal-year convention was confirmed by the owner. |
+| `B208:D210` | Opening cash, net cash change, closing cash | Each column reconciles arithmetically; cross-check details below. |
+| Schedules with headers such as row 264, 277, 295, 300, 311, 334, 351, 359, 376, 385, 394 and 403 | Mixed: historical annual, current six-month, dated balance, forecast, rate, count, or narrative | Interpret each header independently; Appendix A preserves exact wording. Do not apply a single temporal meaning to all columns. |
+
+Cash reconciliation: B opening 810,361,408 plus change -37,741,397 equals closing 772,620,011; these match balance-sheet C80 and B80 respectively. C opening 348,012,225 plus change -20,215,766 equals 327,796,459; opening matches balance D80. D opening 348,012,225 plus change 462,349,183 equals closing 810,361,408; these match balance D80 and C80. This supports D as a full prior-year flow; C as a corresponding six-month period remains inferred because its closing balance is not a separate financial-position column.
+
+Every numeric E percentage in the core statements was checked against rounded `(B-C)/abs(C)*100` for nonzero C; populated values match. Examples: income row 13 gives 56%; balance row 80 gives -5%; cash row 207 gives -87%. Some E cells are blank when C is zero. In other supplemental tables, percentage columns may instead be rates or ownership shares, as their exact headers specify.
+
+No standalone-quarter value is calculated. The main statements provide six-month values and comparisons, not a separately labeled three-month column.
+
+## 7. Financial nature and row hierarchy
+
+- Income statement rows 13:34 contain revenue, expense, operating/nonoperating result, taxes and net results; rows 36:41 present overlapping per-share measures; row 42 is capital. Treat intermediate sums and final results as totals, not additional components.
+- Financial position rows 80:117 contain point-in-time assets, equity and liabilities. Totals aggregate component rows.
+- Equity schedule columns B:K are equity components; L is total. Opening, corrections, prior-year/current movements and closing balances form a roll-forward. Do not double count total L or movement rows as independent income.
+- Cash-flow rows 177:210 contain operating, investing and financing flows plus cash reconciliation. Subtotals A179, A187:A188, A206:A207 aggregate lower-level flows.
+- The income summary row 13 is supported by detailed facility/deposit/debt-security income at rows 309:330; row 19 investment result has further details at 332:338 and investee data at 349:356. These may overlap and need reconciliation before aggregation.
+- Customer-deposit totals at rows 270, 272, 274 aggregate categories. Rates and balances are separate measures.
+- Credit-risk schedule rows 238:252 contains exposure by status, collateral, reserve bases, rates and specific/general allowances. These are related but distinct measures; rates are not amounts.
+- Supplemental schedules include nonfinancial counts (branches/workers), ratios, forecasts and narrative disclosures. Do not convert narrative forecasts into numeric metrics.
+- The comprehensive-income system error at A58 is a technical limitation, not a zero or an absent economic item.
+
+## 8. Remaining ambiguities requiring clarification
+
+The owner has confirmed the company identity (Bank Saderat Iran), fiscal-year start (۱۴۰۳/۰۱/۰۱; year-end at the end of Esfand), and the temporal meaning of columns B, C, and D in the main flow statements. These items are resolved and are not open questions.
+
+3. Recover the comprehensive-income table from the original filing or source export; A58 currently shows a system error.
+4. Explain why comparative amounts are marked restated and provide the absent explanation text in the merged reason-for-change blocks.
+5. Confirm forecast-period semantics: estimates include six-month periods ending . Preserve those source dates; do not infer whether they indicate a second-half forecast or a full-year horizon.
+6. Confirm intended parent-child mapping for multi-tier loan/allowance, deposit, investee, and off-balance-sheet tables.
+7. Keep money, EPS, rates, ratios, counts and narrative as separate measurement types; units are not uniform across all schedules.
+8. Confirm whether management interpretive-report summaries are in scope for DB-STD-003 as supplementary disclosures within the same report.
+
+## 9. Recommended next inspection step
+
+Compare this workbook with the original published filing/export, especially the comprehensive-income error area, the reason/support for the restated comparative columns, and multi-tier supplementary tables. The owner confirmations for fiscal-year start and the meanings of columns B/C/D are complete; use them as fixed sample facts when drafting the temporal mapping. This is evidence for review and does not declare DB-STD-003 complete.
+
+## Appendix A. Complete source string-cell inventory
+
+
+**Inventory count: 447 populated text cells.** All stored textual content is listed, including exact Persian labels, explanatory narratives, and forecast language; numeric cells are excluded. This is intentionally broader than labels alone.
+| Cell | Contextual classification | Exact source text |
+|---|---|---|
+| `A3` | Statement or table title | `صورت سود و زیان` |
+| `A8` | Statement or table title | `صورت سود و زیان` |
+| `A9` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A10` | Column header or subheader | `شرح` |
+| `B10` | Column header or subheader | `دوره منتهي به ۱۴۰۳/۰۶/۳۱` |
+| `C10` | Column header or subheader | `تجدید ارائه شده ۱۴۰۲/۰۶/۳۱` |
+| `D10` | Column header or subheader | `تجدید ارائه شده ۱۴۰۲/۱۲/۲۹` |
+| `E10` | Column header or subheader | `درصد تغييرات` |
+| `B11` | Column header or subheader | `حسابرسی نشده` |
+| `C11` | Column header or subheader | `حسابرسی شده` |
+| `D11` | Column header or subheader | `حسابرسی شده` |
+| `A12` | Row label or section heading | `عملیات در حال تداوم: ` |
+| `A13` | Row label or section heading | `درآمد تسهيلات اعطايي و سپرده گذاری و اوراق بدهی ` |
+| `A14` | Row label or section heading | `هزينه سود سپرده‌ها ` |
+| `A15` | Row label or section heading | `خالص درآمد تسهیلات و سپرده گذاری ` |
+| `A16` | Row label or section heading | `درآمد کارمزد ` |
+| `A17` | Row label or section heading | `هزينه کارمزد ` |
+| `A18` | Row label or section heading | `خالص درآمد کارمزد ` |
+| `A19` | Row label or section heading | `خالص سود (زیان) سرمایه گذاری‌ها ` |
+| `A20` | Row label or section heading | `خالص سود (زيان) مبادلات و معاملات ارزي ` |
+| `A21` | Row label or section heading | `ساير درآمدها و هزینه های عملياتي ` |
+| `A22` | Row label or section heading | `جمع درآمدهاي عملياتي ` |
+| `A23` | Row label or section heading | `خالص ساير درآمدها و هزینه‌ها ` |
+| `A24` | Row label or section heading | `هزينه‌هاي اداري و عمومي ` |
+| `A25` | Row label or section heading | `هزينه مطالبات مشکوک الوصول ` |
+| `A26` | Row label or section heading | `هزينه‌هاي مالي ` |
+| `A27` | Row label or section heading | `هزينه استهلاک ` |
+| `A28` | Row label or section heading | `سود(زیان) عملیات در حال تداوم قبل از مالیات ` |
+| `A29` | Row label or section heading | `ماليات بر درآمد سال جاری ` |
+| `A30` | Row label or section heading | `ماليات بر درآمد سال های قبل ` |
+| `A31` | Row label or section heading | `سود (زيان) خالص عملیات در حال تداوم ` |
+| `A32` | Row label or section heading | `عملیات متوقف شده: ` |
+| `A33` | Row label or section heading | `سود(زیان) خالص عملیات متوقف شده ` |
+| `A34` | Row label or section heading | `سود(زیان) خالص ` |
+| `A35` | Row label or section heading | `سود (زیان)پایه هر سهم (ريال) ` |
+| `A36` | Row label or section heading | `عملياتي (ريال) ` |
+| `A37` | Row label or section heading | `غيرعملياتي(ريال) ` |
+| `A38` | Row label or section heading | `ناشی از عملیات در حال تداوم(ریال) ` |
+| `A39` | Row label or section heading | `ناشي از عمليات متوقف شده(ريال) ` |
+| `A40` | Row label or section heading | `سود(زیان) پایه هر سهم (ریال) ` |
+| `A41` | Row label or section heading | `سود (زیان) خالص هر سهم– ریال ` |
+| `A42` | Row label or section heading | `سرمایه ` |
+| `A44` | Row label or section heading | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۳/۰۶/۳۱ ` |
+| `A46` | Row label or section heading | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۲/۰۶/۳۱ ` |
+| `A48` | Row label or section heading | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۲/۱۲/۲۹ ` |
+| `A53` | Statement or table title | `صورت سود و زیان جامع` |
+| `A58` | Row label or section heading | `عملیات با اشکال مواجه گردید. لطفا مدیر سیستم را در جریان قرار دهید` |
+| `A60` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A64` | Row label or section heading | `سایر اطلاعات:` |
+| `A65` | Row label or section heading | `lblCoverText` |
+| `A70` | Statement or table title | `صورت وضعیت مالی` |
+| `A75` | Statement or table title | `صورت وضعیت مالی` |
+| `A76` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A77` | Column header or subheader | `شرح` |
+| `B77` | Column header or subheader | `دوره منتهي به ۱۴۰۳/۰۶/۳۱` |
+| `C77` | Column header or subheader | `تجدید ارائه شده ۱۴۰۲/۱۲/۲۹` |
+| `D77` | Column header or subheader | `تجدید ارائه شده ۱۴۰۲/۰۱/۰۱` |
+| `E77` | Column header or subheader | `درصد تغييرات` |
+| `B78` | Column header or subheader | `حسابرسی نشده` |
+| `C78` | Column header or subheader | `حسابرسی شده` |
+| `D78` | Column header or subheader | `حسابرسی نشده` |
+| `A79` | Row label or section heading | `دارایی ها ` |
+| `A80` | Row label or section heading | `موجودي نقد ` |
+| `A81` | Row label or section heading | `مطالبات از بانک ها و ساير موسسات اعتباري ` |
+| `A82` | Row label or section heading | `مطالبات از دولت ` |
+| `A83` | Row label or section heading | `تسهيلات اعطايي و مطالبات از اشخاص دولتي ` |
+| `A84` | Row label or section heading | `تسهيلات اعطايي و مطالبات از اشخاص غير دولتي ` |
+| `A85` | Row label or section heading | `سرمایه‌گذاری در سهام و ساير اوراق بهادار ` |
+| `A86` | Row label or section heading | `مطالبات از شرکت‌های فرعی و وابسته ` |
+| `A87` | Row label or section heading | `ساير حسابهاي دريافتني ` |
+| `A88` | Row label or section heading | `دارایی‌هاي ثابت مشهود ` |
+| `A89` | Row label or section heading | `دارایی‌هاي نا مشهود ` |
+| `A90` | Row label or section heading | `سپرده قانونی ` |
+| `A91` | Row label or section heading | `ساير دارایی‌ها ` |
+| `A92` | Row label or section heading | `جمع دارایی‌ها ` |
+| `A93` | Column header or subheader | `حقوق مالکانه و بدهی‌ها ` |
+| `B93` | Column header or subheader | `دوره منتهی به ۱۴۰۳/۰۶/۳۱ ` |
+| `C93` | Column header or subheader | `تجدید ارائه شده ۱۴۰۲/۱۲/۲۹ ` |
+| `D93` | Column header or subheader | `تجدید ارائه شده۱۴۰۲/۰۱/۰۱ ` |
+| `E93` | Column header or subheader | `درصد تغييرات ` |
+| `A94` | Row label or section heading | `حقوق مالکانه ` |
+| `A95` | Row label or section heading | `سرمايه ` |
+| `A96` | Row label or section heading | `افزايش سرمايه در جريان ` |
+| `A97` | Row label or section heading | `صرف سهام ` |
+| `A98` | Row label or section heading | `اندوخته صرف سهام ` |
+| `A99` | Row label or section heading | `اندوخته قانوني ` |
+| `A100` | Row label or section heading | `ساير اندوخته‌ها ` |
+| `A101` | Row label or section heading | `مازاد تجديد ارزيابي دارايي‌ها ` |
+| `A102` | Row label or section heading | `تفاوت تسعیر ارز ` |
+| `A103` | Row label or section heading | `سود (زيان) انباشته ` |
+| `A104` | Row label or section heading | `سهام خزانه ` |
+| `A105` | Row label or section heading | `جمع حقوق مالکانه ` |
+| `A106` | Row label or section heading | `بدهی‌ها ` |
+| `A107` | Row label or section heading | `بدهي به بانكها و ساير موسسات اعتباري ` |
+| `A108` | Row label or section heading | `سپرده‌هاي مشتریان ` |
+| `A109` | Row label or section heading | `سود سهام پرداختني ` |
+| `A110` | Row label or section heading | `اوراق بدهی ` |
+| `A111` | Row label or section heading | `ذخيره ماليات عملکرد ` |
+| `A112` | Row label or section heading | `ذخاير و ساير بدهی‌ها ` |
+| `A113` | Row label or section heading | `ذخيره مزاياي پايان خدمت و تعهدات بازنشستگی کارکنان ` |
+| `A114` | Row label or section heading | `جمع بدهی های قبل از حقوق صاحبان سپرده های سرمایه گذاری ` |
+| `A115` | Row label or section heading | `حقوق صاحبان سپرده‌های سرمایه‌گذاری ` |
+| `A116` | Row label or section heading | `جمع بدهی‌ها ` |
+| `A117` | Row label or section heading | `جمع بدهی‌ها و حقوق مالکانه ` |
+| `A121` | Statement or table title | `صورت تغییرات در حقوق مالکانه` |
+| `A126` | Statement or table title | `صورت تغییرات در حقوق مالکانه` |
+| `A127` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A128` | Column header or subheader | `شرح` |
+| `B128` | Column header or subheader | `سرمایه` |
+| `C128` | Column header or subheader | `افزایش سرمایه در جریان` |
+| `D128` | Column header or subheader | `صرف سهام` |
+| `E128` | Column header or subheader | `صرف سهام خزانه` |
+| `F128` | Column header or subheader | `اندوخته قانونی` |
+| `G128` | Column header or subheader | `سایر اندوخته‌ها` |
+| `H128` | Column header or subheader | `مازاد تجدید ارزیابی دارایی‌ها` |
+| `I128` | Column header or subheader | `تفاوت تسعیر ارز عملیات خارجی` |
+| `J128` | Column header or subheader | `سود انباشته` |
+| `K128` | Column header or subheader | `سهام خزانه` |
+| `L128` | Column header or subheader | `جمع کل` |
+| `A129` | Row label or section heading | `مانده در ۱۴۰۲/۰۱/۰۱ ` |
+| `A130` | Row label or section heading | `اصلاح اشتباهات ` |
+| `A131` | Row label or section heading | `تغییر در رویه‌های حسابداری ` |
+| `A132` | Row label or section heading | `مانده تجدید ارائه شده در ۱۴۰۲/۰۱/۰۱ ` |
+| `A133` | Row label or section heading | `تغییرات حقوق مالکانه در سال ۱۴۰۲/۱۲/۲۹ ` |
+| `A134` | Row label or section heading | `سود(زيان) خالص گزارش شده در صورت‌هاي مالي سال ۱۴۰۲/۱۲/۲۹ ` |
+| `A135` | Row label or section heading | `اصلاح اشتباهات ` |
+| `A136` | Row label or section heading | `تغییر در رویه‌های حسابداری ` |
+| `A137` | Row label or section heading | `سود خالص تجدید ارائه شده سال ۱۴۰۲/۱۲/۲۹ ` |
+| `A138` | Row label or section heading | `سایر اقلام سود و زیان جامع پس از کسر مالیات ` |
+| `A139` | Row label or section heading | `سود(زيان) جامع سال ۱۴۰۲/۱۲/۲۹ ` |
+| `A140` | Row label or section heading | `سود سهام مصوب ` |
+| `A141` | Row label or section heading | `افزایش سرمایه ` |
+| `A142` | Row label or section heading | `افزایش سرمایه در جریان ` |
+| `A143` | Row label or section heading | `خرید سهام خزانه ` |
+| `A144` | Row label or section heading | `فروش سهام خزانه ` |
+| `A145` | Row label or section heading | `سود (زیان) حاصل از فروش سهام خزانه ` |
+| `A146` | Row label or section heading | `انتقال از سایر اقلام حقوق مالکانه به سود و زیان انباشته ` |
+| `A147` | Row label or section heading | `تخصیص به اندوخته قانونی ` |
+| `A148` | Row label or section heading | `تخصیص به سایر اندوخته‌ها ` |
+| `A149` | Row label or section heading | `مانده تجدید ارائه شده در ۱۴۰۲/۱۲/۲۹ ` |
+| `A150` | Row label or section heading | `تغییرات حقوق مالکانه در سال ۱۴۰۳/۰۶/۳۱ ` |
+| `A151` | Row label or section heading | `سود خالص ۱۴۰۳/۰۶/۳۱ ` |
+| `A152` | Row label or section heading | `سایر اقلام سود و زیان جامع پس از کسر مالیات ` |
+| `A153` | Row label or section heading | `سود(زيان) جامع در ۱۴۰۳/۰۶/۳۱ ` |
+| `A154` | Row label or section heading | `سود(زيان) سهام مصوب ` |
+| `A155` | Row label or section heading | `افزایش سرمایه ` |
+| `A156` | Row label or section heading | `افزایش سرمایه در جریان ` |
+| `A157` | Row label or section heading | `خرید سهام خزانه ` |
+| `A158` | Row label or section heading | `فروش سهام خزانه ` |
+| `A159` | Row label or section heading | `سود (زیان) حاصل از فروش سهام خزانه ` |
+| `A160` | Row label or section heading | `انتقال از سایر اقلام حقوق مالکانه به سود و زیان انباشته ` |
+| `A161` | Row label or section heading | `تخصیص به اندوخته قانونی ` |
+| `A162` | Row label or section heading | `تخصیص به سایر اندوخته‌ها ` |
+| `A163` | Row label or section heading | `مانده در ۱۴۰۳/۰۶/۳۱ ` |
+| `A167` | Statement or table title | `صورت جریان های نقدی` |
+| `A172` | Statement or table title | `صورت جریان های نقدی` |
+| `A173` | Unit note | `کلیه مبالغ به میلیون ریال است` |
+| `A174` | Column header or subheader | `شرح` |
+| `B174` | Column header or subheader | `دوره منتهي به ۱۴۰۳/۰۶/۳۱` |
+| `C174` | Column header or subheader | `تجدید ارائه شده۱۴۰۲/۰۶/۳۱` |
+| `D174` | Column header or subheader | `تجدید ارائه شده۱۴۰۲/۱۲/۲۹` |
+| `E174` | Column header or subheader | `درصد تغییر` |
+| `B175` | Column header or subheader | `حسابرسی نشده` |
+| `C175` | Column header or subheader | `حسابرسی شده` |
+| `D175` | Column header or subheader | `حسابرسی شده` |
+| `A176` | Row label or section heading | `جریان­های نقدی حاصل از فعاليت‌هاي عملياتي: ` |
+| `A177` | Row label or section heading | `نقد حاصل از عملیات ` |
+| `A178` | Row label or section heading | `پرداخت‌های نقدی بابت مالیات بر درآمد ` |
+| `A179` | Row label or section heading | `جريان ‌خالص ‌ورود‌ (خروج) ‌نقد حاصل از فعاليت‌هاي ‌عملياتي ` |
+| `A180` | Row label or section heading | `فعاليت‌هاي سرمایه‌گذاری ` |
+| `A181` | Row label or section heading | `وجوه پرداختي بابت تحصیل دارایی‌هاي ثابت مشهود ` |
+| `A182` | Row label or section heading | `وجوه دریافتی بابت فروش دارایی‌هاي ثابت مشهود ` |
+| `A183` | Row label or section heading | `وجوه پرداختي بابت تحصیل دارایی‌هاي نامشهود ` |
+| `A184` | Row label or section heading | `وجوه دریافتی بابت فروش دارایی‌هاي نامشهود ` |
+| `A185` | Row label or section heading | `وجوه پرداختي بابت تحصیل املاک و مستغلات غیر عملیاتی ` |
+| `A186` | Row label or section heading | `وجوه دریافتی بابت فروش املاک و مستغلات غیر عملیاتی ` |
+| `A187` | Row label or section heading | `جريان خالص ورود (خروج) وجه نقد ناشی از فعاليت‌هاي سرمایه‌گذاری ` |
+| `A188` | Row label or section heading | `جريان خالص ورود (خروج) وجه نقد قبل از فعالیت‌های تامین مالی ` |
+| `A189` | Row label or section heading | `فعاليت‌هاي تأمين مالي ` |
+| `A190` | Row label or section heading | `دریافت‌های نقدی حاصل از افزايش سرمايه ` |
+| `A191` | Row label or section heading | `دریافت‌های نقدی حاصل از صرف سهام ` |
+| `A192` | Row label or section heading | `دریافت‌های نقدی حاصل از فروش سهام خزانه ` |
+| `A193` | Row label or section heading | `پرداخت‌های نقدی برای خرید سهام خزانه ` |
+| `A194` | Row label or section heading | `دریافت‌های نقدی حاصل از تسهيلات ` |
+| `A195` | Row label or section heading | `پرداخت‌های نقدی بابت اصل تسهيلات ` |
+| `A196` | Row label or section heading | `پرداخت‌های نقدی بابت سود تسهيلات ` |
+| `A197` | Row label or section heading | `دریافت‌های نقدی حاصل از انتشار اوراق مشارکت ` |
+| `A198` | Row label or section heading | `پرداخت‌های نقدی بابت اصل اوراق مشارکت ` |
+| `A199` | Row label or section heading | `پرداخت‌های نقدی بابت سود اوراق مشارکت ` |
+| `A200` | Row label or section heading | `دریافت‌های نقدی حاصل از انتشار اوراق خرید دین ` |
+| `A201` | Row label or section heading | `پرداخت‌های نقدی بابت اصل اوراق خرید دین ` |
+| `A202` | Row label or section heading | `پرداخت‌های نقدی بابت سود اوراق خرید دین ` |
+| `A203` | Row label or section heading | `پرداخت‌های نقدی بابت اصل اقساط اجاره سرمایه‌ای ` |
+| `A204` | Row label or section heading | `پرداخت‌های نقدی بابت سود اجاره سرمایه‌ای ` |
+| `A205` | Row label or section heading | `پرداخت‌های نقدی بابت سود سهام ` |
+| `A206` | Row label or section heading | `جريان خالص ورود (خروج) نقد حاصل از فعاليت‌هاي تامين مالي ` |
+| `A207` | Row label or section heading | `خالص افزايش (کاهش) در موجودی نقد ` |
+| `A208` | Row label or section heading | `مانده موجودی نقد در ابتدای سال ` |
+| `A209` | Row label or section heading | `تاثير تغييرات نرخ ارز ` |
+| `A210` | Row label or section heading | `مانده موجودی نقد در پايان سال ` |
+| `A211` | Row label or section heading | `معاملات غيرنقدي ` |
+| `A219` | Row label or section heading | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۳/۰۶/۳۱ ` |
+| `A221` | Row label or section heading | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۲/۰۶/۳۱ ` |
+| `A223` | Row label or section heading | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۲/۱۲/۲۹ ` |
+| `A228` | Statement or table title | `خلاصه اطلاعات گزارش تفسیری - صفحه 1` |
+| `A233` | Row label or section heading | `اطلاعات این فرم گزیده ای از اطلاعات گزارش تفسیری مدیریت می باشد که هیئت مدیره شرکت مطابق با مفاد دستورالعمل اجرایی افشای اطلاعات شرکتهای ثبت شده نزد سازمان موظف به ارائه آن در پیوست این اطلاعیه می باشد و این اطلاعات جایگزین گزارش مذکور نیست. ` |
+| `A234` | Statement or table title | `مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول:` |
+| `A235` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A236` | Column header or subheader | `شرح` |
+| `B236` | Column header or subheader | `در تاریخ ۱۴۰۲/۱۲/۲۹` |
+| `C236` | Column header or subheader | `در تاریخ ۱۴۰۳/۰۶/۳۱` |
+| `D236` | Column header or subheader | `در تاریخ ۱۴۰۲/۱۲/۲۹` |
+| `E236` | Column header or subheader | `در تاریخ ۱۴۰۳/۰۶/۳۱` |
+| `F236` | Column header or subheader | `در تاریخ ۱۴۰۲/۱۲/۲۹` |
+| `G236` | Column header or subheader | `در تاریخ ۱۴۰۳/۰۶/۳۱` |
+| `H236` | Column header or subheader | `در تاریخ ۱۴۰۲/۱۲/۲۹` |
+| `I236` | Column header or subheader | `در تاریخ ۱۴۰۳/۰۶/۳۱` |
+| `J236` | Column header or subheader | `در تاریخ ۱۴۰۲/۱۲/۲۹` |
+| `K236` | Column header or subheader | `در تاریخ ۱۴۰۳/۰۶/۳۱` |
+| `B237` | Column header or subheader | `جاری` |
+| `D237` | Column header or subheader | `سررسید گذشته` |
+| `F237` | Column header or subheader | `معوق` |
+| `H237` | Column header or subheader | `مشکوک الوصول` |
+| `J237` | Column header or subheader | `جمع` |
+| `A238` | Row label or section heading | `تسهیلات اعطایی و مطالبات از اشخاص دولتی ` |
+| `A239` | Row label or section heading | `تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ریالی ` |
+| `A240` | Row label or section heading | `تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ارزی ` |
+| `A241` | Row label or section heading | `جمع ` |
+| `A242` | Row label or section heading | `کسر می شود: ` |
+| `A243` | Row label or section heading | `سود سالهای آتی ` |
+| `A244` | Row label or section heading | `سایر ` |
+| `A245` | Row label or section heading | `مانده تسهیلات پایان دوره ` |
+| `A246` | Row label or section heading | `ارزش وثایق دریافتی ` |
+| `A247` | Row label or section heading | `مانده مبنای محاسبه ذخیره اختصاصی ` |
+| `A248` | Row label or section heading | `ضریب مبنای احتساب ذخیره اختصاصی (درصد) ` |
+| `A249` | Row label or section heading | `ذخیره اختصاصی مطالبات مشکوک الوصول ` |
+| `A250` | Row label or section heading | `مانده مبنای محاسبه ذخیره عمومی ` |
+| `A251` | Row label or section heading | `ذخیره عمومی مطالبات مشکوک الوصول ` |
+| `A252` | Row label or section heading | `جمع ` |
+| `A253` | Row label or section heading | `برآورد شرکت از تغییرات در نرخ سود تسهیلات اعطایی :` |
+| `A254` | Row label or section heading | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` |
+| `C254` | Descriptive, forecast, or explanatory text | `تغییر نرخ سود تسهیلات بر اساس مصوبات شورای پول و اعتبار و بخشنامه های بانک مرکزی ج.ا.ا صورت می پذیرد. ` |
+| `A256` | Row label or section heading | `برآورد شرکت از تغییرات در مانده تسهیلات :` |
+| `A257` | Row label or section heading | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` |
+| `C257` | Descriptive, forecast, or explanatory text | `از آنجا که عزم مدیریت بانک بر دست یابی به سود عملیاتی و سود خالص می باشد، در نتیجه افزایش پرداخت تسهیلات و بهبود پرتفوی تسهیلاتی در دستور کار قرار دارد. آمار تسهیلات پرداختی نیز موید این رویکرد می باشد. ` |
+| `A259` | Row label or section heading | `برآورد شرکت از تغییرات در مانده ذخایر مطالبات مشکوک الوصول :` |
+| `A260` | Row label or section heading | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` |
+| `C260` | Descriptive, forecast, or explanatory text | `هدف مدیریت بانک در این خصوص کاهش مطالبات غیر جاری می باشد ` |
+| `A262` | Row label or section heading | `مانده سپرده های دریافتی از مشتریان :` |
+| `A263` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A264` | Column header or subheader | `شرح` |
+| `B264` | Column header or subheader | `مانده سپرده ها` |
+| `D264` | Column header or subheader | `متوسط نرخ سود مانده سپرده ها` |
+| `F264` | Column header or subheader | `برآورد مدیریت از تغییر در نرخ سود سپرده ها و تغییر در مانده سپرده های دریافتی از مشتریان` |
+| `B265` | Column header or subheader | `در تاریخ ۱۴۰۲/۱۲/۲۹` |
+| `C265` | Column header or subheader | `در تاریخ ۱۴۰۳/۰۶/۳۱` |
+| `D265` | Column header or subheader | `در تاریخ ۱۴۰۲/۱۲/۲۹` |
+| `E265` | Column header or subheader | `در تاریخ ۱۴۰۳/۰۶/۳۱` |
+| `A266` | Row label or section heading | `سپرده های ریالی: ` |
+| `A267` | Row label or section heading | `سپرده های کوتاه مدت ` |
+| `F267` | Descriptive, forecast, or explanatory text | `تغییر نرخ سپرده ها تابع سیاست های بانک مرکزی می باشد ` |
+| `A268` | Row label or section heading | `سپرده های کوتاه مدت ویژه ` |
+| `F268` | Descriptive, forecast, or explanatory text | `تغییر نرخ سپرده ها تابع سیاست های بانک مرکزی می باشد ` |
+| `A269` | Row label or section heading | `سپرده های بلند مدت ` |
+| `F269` | Descriptive, forecast, or explanatory text | `تغییر نرخ سپرده ها تابع سیاست های بانک مرکزی می باشد ` |
+| `A270` | Row label or section heading | `جمع سپرده های هزینه زا ` |
+| `A271` | Row label or section heading | `سپرده های غیر هزینه زا ` |
+| `A272` | Row label or section heading | `جمع سپرده های ریالی ` |
+| `A273` | Row label or section heading | `سپرده های ارزی ` |
+| `F273` | Descriptive, forecast, or explanatory text | `تغییر نرخ سپرده ها تابع سیاست های بانک مرکزی می باشد ` |
+| `A274` | Row label or section heading | `جمع سپرده های دریافتی ` |
+| `A275` | Row label or section heading | `اقلام زیر خط:` |
+| `A276` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A277` | Column header or subheader | `شرح` |
+| `B277` | Column header or subheader | `۱۴۰۳/۰۶/۳۱` |
+| `C277` | Column header or subheader | `۱۴۰۲/۱۲/۲۹` |
+| `D277` | Column header or subheader | `شرح` |
+| `E277` | Column header or subheader | `۱۴۰۳/۰۶/۳۱` |
+| `F277` | Column header or subheader | `۱۴۰۲/۱۲/۲۹` |
+| `A278` | Row label or section heading | `تعهدات مشتریان بابت اعتبارات اسنادی ` |
+| `D278` | Descriptive, forecast, or explanatory text | `تعهدات بانک بابت اعتبارات اسنادی ` |
+| `A279` | Row label or section heading | `تعهدات مشتریان بابت ضمانت نامه های صادره ` |
+| `D279` | Descriptive, forecast, or explanatory text | `تعهدات بانک بابت ضمانت نامه های صادره ` |
+| `A280` | Row label or section heading | `ساير تعهدات مشتريان بانک ` |
+| `D280` | Descriptive, forecast, or explanatory text | `سایر تعهدات بانک ` |
+| `A281` | Row label or section heading | `وجوه اداره شده و موارد مشابه ` |
+| `D281` | Descriptive, forecast, or explanatory text | `وجوه اداره شده و موارد مشابه ` |
+| `A282` | Row label or section heading | `توضیحات در خصوص تغییرات بااهمیت: ` |
+| `A283` | Row label or section heading | `«جملات آینده‌نگر نشان‌دهنده انتظارات، باورها یا پیش‌بینی‌های جاری از رویدادها و عملکرد مالی است. این جملات در معرض ریسک‌ها، عدم‌قطعیت‌ها و مفروضات غیرقطعی قرار دارند. بنابراین نتایج واقعی ممکن است متفاوت از نتایج مورد انتظار باشند.» ` |
+| `A287` | Statement or table title | `خلاصه اطلاعات گزارش تفسیری - صفحه 2` |
+| `A292` | Row label or section heading | `اطلاعات این فرم گزیده ای از اطلاعات گزارش تفسیری مدیریت می باشد که هیئت مدیره شرکت مطابق با مفاد دستورالعمل اجرایی افشای اطلاعات شرکتهای ثبت شده نزد سازمان موظف به ارائه آن در پیوست این اطلاعیه می باشد و این اطلاعات جایگزین گزارش مذکور نیست. ` |
+| `A293` | Row label or section heading | `وضعیت کارکنان:` |
+| `A294` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A295` | Column header or subheader | `شرح` |
+| `B295` | Column header or subheader | `در تاریخ ۱۴۰۲/۱۲/۲۹` |
+| `C295` | Column header or subheader | `در تاریخ ۱۴۰۳/۰۶/۳۱` |
+| `D295` | Column header or subheader | `برآورد در تاریخ ۱۴۰۳/۱۲/۳۰` |
+| `A296` | Row label or section heading | `تعداد شعب ` |
+| `A297` | Row label or section heading | `تعداد کارکنان ` |
+| `A298` | Row label or section heading | `اطلاعات حق الوکاله و کفایت سرمایه` |
+| `A299` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A300` | Column header or subheader | `شرح` |
+| `B300` | Column header or subheader | `سال مالی منتهی به۱۴۰۲/۱۲/۲۹` |
+| `C300` | Column header or subheader | `دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱` |
+| `D300` | Column header or subheader | `برآورد تغییر روند در دوره ۶ ماهه منتهی به ۱۴۰۳/۱۲/۳۰` |
+| `A301` | Row label or section heading | `سهم بانک از درآمدهای مشاع ` |
+| `D301` | Descriptive, forecast, or explanatory text | `مابه التفاوت سود قابل پرداخت به سپرده گذاران بر اساس بخشنامه بانک مرکزی محاسبه می گردد ` |
+| `A302` | Row label or section heading | `سهم سپرده گذاران از درآمدهای مشاع ` |
+| `D302` | Descriptive, forecast, or explanatory text | `مابه التفاوت سود قابل پرداخت به سپرده گذاران بر اساس بخشنامه بانک مرکزی محاسبه می گردد ` |
+| `A303` | Row label or section heading | `نرخ حق الوکاله اعلام شده ` |
+| `A304` | Row label or section heading | `مبلغ حق الوکاله اعمال شده ` |
+| `A305` | Row label or section heading | `مابه التفاوت سود قابل پرداخت (مازاد سود پرداختی) به سپرده گذاران ` |
+| `D305` | Descriptive, forecast, or explanatory text | `مابه التفاوت سود قابل پرداخت به سپرده گذاران بر اساس بخشنامه بانک مرکزی محاسبه می گردد ` |
+| `A306` | Row label or section heading | `نسبت کفایت سرمایه ` |
+| `D306` | Descriptive, forecast, or explanatory text | `در صورت تحقق هدف ترسیمی در خصوص کسب سود، انتظار می رود این نسبت بهبود یابد ` |
+| `A307` | Row label or section heading | `اهداف و راهبردهای آتی مدیریت در خصوص فعالیت شرکت:` |
+| `A308` | Row label or section heading | `اهداف و راهبردهای آتی مدیریت در خصوص فعالیت شرکت: ` |
+| `A309` | Row label or section heading | `درآمد حاصل از تسهيلات اعطايي و سپرده گذاري` |
+| `A310` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A311` | Column header or subheader | `شرح` |
+| `B311` | Column header or subheader | `سال مالی منتهی به ۱۴۰۲/۱۲/۲۹` |
+| `C311` | Column header or subheader | `متوسط نرخ سود سال مالی منتهی به ۱۴۰۲/۱۲/۲۹ (درصد)` |
+| `D311` | Column header or subheader | `دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱` |
+| `E311` | Column header or subheader | `متوسط نرخ سود دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱ (درصد)` |
+| `F311` | Column header or subheader | `برآورد تغییر روند در دوره ۶ ماهه منتهی به ۱۴۰۳/۱۲/۳۰` |
+| `A312` | Row label or section heading | `درآمد تسهیلات اعطایی: ` |
+| `A313` | Row label or section heading | `فروش اقساطی ` |
+| `A314` | Row label or section heading | `جعاله ` |
+| `A315` | Row label or section heading | `اجاره به شرط تملیک ` |
+| `A316` | Row label or section heading | `سلف ` |
+| `A317` | Row label or section heading | `مضاربه ` |
+| `A318` | Row label or section heading | `مشارکت مدنی ` |
+| `A319` | Row label or section heading | `خرید دین ` |
+| `A320` | Row label or section heading | `بدهکاران بابت اعتبارات اسنادی پرداخت شده ` |
+| `A321` | Row label or section heading | `بدهکاران بابت ضمانت نامه های پرداخت شده ` |
+| `A322` | Row label or section heading | `تسهیلات ارزی ` |
+| `A323` | Row label or section heading | `تسهیلات قرض الحسنه ` |
+| `A324` | Row label or section heading | `سایر درآمد تسهیلات اعطایی ` |
+| `A325` | Row label or section heading | `جمع درآمد حاصل از تسهیلات اعطایی ` |
+| `A326` | Row label or section heading | `جایزه سپرده قانونی ` |
+| `A327` | Row label or section heading | `سود حاصل از سپرده گذاری در بانکها ` |
+| `A328` | Row label or section heading | `جمع سود حاصل از سپرده گذاری ها ` |
+| `A329` | Row label or section heading | `درآمد اوراق بدهی و سایر درآمدهای ناشی از سپرده گذاری ` |
+| `A330` | Row label or section heading | `درآمد حاصل ازتسهیلات اعطایی و سپرده‌گذاری‌ها ` |
+| `A331` | Row label or section heading | `ارائه توضیحات در خصوص نحوه محاسبه متوسط نرخ سود تسهیلات: ` |
+| `C331` | Descriptive, forecast, or explanatory text | `براساس میانگین هفتگی تسهیلات و سود دریافتی نرخ بازده تسهیلات محاسبه گردیده است ` |
+| `A332` | Row label or section heading | `خالص سود (زیان) سرمایه گذاری‌ ها` |
+| `A333` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A334` | Column header or subheader | `شرح` |
+| `B334` | Column header or subheader | `سال مالی منتهی به۱۴۰۲/۱۲/۲۹` |
+| `C334` | Column header or subheader | `دوره ۶ ماهه منتهی به ۱۴۰۳/۰۶/۳۱` |
+| `D334` | Column header or subheader | `برآورد تغییر روند در دوره ۶ ماهه منتهی به ۱۴۰۳/۱۲/۳۰` |
+| `A335` | Row label or section heading | `درآمد حاصل از سرمایه گذاری در سهام ` |
+| `D335` | Descriptive, forecast, or explanatory text | `واگذاری شرکت ها در دستور کار قرار دارد. ` |
+| `A336` | Row label or section heading | `سود(زیان) حاصل از فروش سرمایه گذاری ` |
+| `D336` | Descriptive, forecast, or explanatory text | `واگذاری شرکت ها در دستور کار قرار دارد. ` |
+| `A337` | Row label or section heading | `سود (زیان) تعدیل ذخیره کاهش ارزش سرمایه گذاریها ` |
+| `A338` | Row label or section heading | `جمع درآمدهای حاصل از سرمایه گذاری ` |
+| `A339` | Row label or section heading | `«جملات آینده‌نگر نشان‌دهنده انتظارات، باورها یا پیش‌بینی‌های جاری از رویدادها و عملکرد مالی است. این جملات در معرض ریسک‌ها، عدم‌قطعیت‌ها و مفروضات غیرقطعی قرار دارند. بنابراین نتایج واقعی ممکن است متفاوت از نتایج مورد انتظار باشند.» ` |
+| `A343` | Statement or table title | `خلاصه اطلاعات گزارش تفسیری - صفحه 3` |
+| `A348` | Row label or section heading | `اطلاعات اين فرم گزيده اي از اطلاعات گزارش تفسيري مديريت مي باشد که هيئت مديره شرکت مطابق با مفاد دستورالعمل اجرايي افشاي اطلاعات شرکتهاي ثبت شده نزد سازمان موظف به ارائه آن در پيوست اين اطلاعيه مي باشد و اين اطلاعات جايگزين گزارش مذکور نيست. ` |
+| `A349` | Row label or section heading | `وضعیت شرکتهای سرمایه پذیر:` |
+| `A350` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A351` | Column header or subheader | `نام شرکت` |
+| `C351` | Column header or subheader | `سال مالي منتهي به ۱۴۰۲/۱۲/۲۹` |
+| `G351` | Column header or subheader | `دوره ۶ ماهه منتهي به ۱۴۰۳/۰۶/۳۱` |
+| `J351` | Column header or subheader | `تشريح آخرين وضعيت و برنامه هاي آتي شرکت در شرکت سرمايه پذير` |
+| `C352` | Column header or subheader | `درصد مالکيت` |
+| `D352` | Column header or subheader | `بهاي تمام شده` |
+| `E352` | Column header or subheader | `سال مالي شرکت سرمايه پذير` |
+| `F352` | Column header or subheader | `درآمد سرمايه گذاري` |
+| `G352` | Column header or subheader | `درصد مالکيت` |
+| `H352` | Column header or subheader | `بهاي تمام شده` |
+| `I352` | Column header or subheader | `درآمد سرمايه گذاري` |
+| `A353` | Row label or section heading | `هلدينگ غدير ` |
+| `E353` | Descriptive, forecast, or explanatory text | `۱۴۰۳/۱۲/۳۰ ` |
+| `J353` | Descriptive, forecast, or explanatory text | `واگذاری سرمایه گذاری ها در دستور کار قرار دارد. ` |
+| `A354` | Row label or section heading | `فولاد مبارکه اصفهان ` |
+| `E354` | Descriptive, forecast, or explanatory text | `۱۴۰۳/۱۲/۳۰ ` |
+| `J354` | Descriptive, forecast, or explanatory text | `واگذاری سرمایه گذاری ها در دستور کار قرار دارد. ` |
+| `A355` | Row label or section heading | `سرمايه گذاري گروه مالي سپهر صادرات ` |
+| `E355` | Descriptive, forecast, or explanatory text | `۱۴۰۳/۱۲/۳۰ ` |
+| `J355` | Descriptive, forecast, or explanatory text | `واگذاری سرمایه گذاری ها در دستور کار قرار دارد. ` |
+| `A356` | Row label or section heading | `ساير شرکتهاي خارج از بورس ` |
+| `E356` | Descriptive, forecast, or explanatory text | `۱۴۰۳/۱۲/۳۰ ` |
+| `J356` | Descriptive, forecast, or explanatory text | `واگذاری سرمایه گذاری ها در دستور کار قرار دارد. ` |
+| `A357` | Row label or section heading | `ساير درآمدها و هزینه های عملياتي:` |
+| `A358` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A359` | Column header or subheader | `شرح` |
+| `B359` | Column header or subheader | `۱۴۰۲/۱۲/۲۹` |
+| `C359` | Column header or subheader | `۱۴۰۳/۰۶/۳۱` |
+| `A360` | Row label or section heading | `ساير درآمدهاي عملياتي: ` |
+| `A361` | Row label or section heading | `وجه التزام دريافتي از محل ساير مطالبات ` |
+| `A362` | Row label or section heading | `درآمد شعب خارج از کشور ` |
+| `A363` | Row label or section heading | `ساير ` |
+| `A365` | Row label or section heading | `جمع ساير درآمدهاي عملياتي ` |
+| `A366` | Row label or section heading | `ساير هزينه هاي عملياتي: ` |
+| `A367` | Row label or section heading | `ساير هزينه ها ` |
+| `A369` | Row label or section heading | `جمع ساير هزينه هاي عملياتي ` |
+| `A370` | Row label or section heading | `جمع ساير درآمدها و هزينه هاي عملياتي ` |
+| `A371` | Row label or section heading | `برآورد شرکت از تغییرات خالص سایر درآمدها (هزینه ها)ی عملیاتی:` |
+| `A372` | Row label or section heading | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` |
+| `C372` | Descriptive, forecast, or explanatory text | `بهبود درآمد مورد انتظار است ` |
+| `A374` | Row label or section heading | `خالص ساير درآمدها و هزینه ها:` |
+| `A375` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A376` | Column header or subheader | `خالص ساير درآمدها و هزينه ها` |
+| `B376` | Column header or subheader | `۱۴۰۲/۱۲/۲۹` |
+| `C376` | Column header or subheader | `۱۴۰۳/۰۶/۳۱` |
+| `A377` | Row label or section heading | `ساير درامدها و هزينه ها ` |
+| `A379` | Row label or section heading | `جمع خالص ساير درآمدها و هزينه ها ` |
+| `A380` | Row label or section heading | `برآورد شرکت از تغییرات خالص ساير درآمدها و هزینه ها :` |
+| `A381` | Row label or section heading | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` |
+| `C381` | Descriptive, forecast, or explanatory text | `بهبود درآمد مورد انتظار است ` |
+| `A383` | Row label or section heading | `هزینه های اداری و عمومی:` |
+| `A384` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A385` | Column header or subheader | `هزينه هاي اداري و عمومي` |
+| `B385` | Column header or subheader | `۱۴۰۲/۱۲/۲۹` |
+| `C385` | Column header or subheader | `۱۴۰۳/۰۶/۳۱` |
+| `A386` | Row label or section heading | `هزينه هاي اداري و عمومي ` |
+| `A388` | Row label or section heading | `جمع هزينه هاي اداري و عمومي ` |
+| `A389` | Row label or section heading | `برآورد شرکت از تغییرات هزینه های اداری و عمومی :` |
+| `A390` | Row label or section heading | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` |
+| `C390` | Descriptive, forecast, or explanatory text | `مدیریت هزینه ها در این بخش مورد توجه و تاکید می باشد. ` |
+| `A392` | Row label or section heading | `هزینه مالی:` |
+| `A393` | Unit note | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| `A394` | Column header or subheader | `هزينه‌هاي مالي` |
+| `B394` | Column header or subheader | `۱۴۰۲/۱۲/۲۹` |
+| `C394` | Column header or subheader | `۱۴۰۳/۰۶/۳۱` |
+| `A395` | Row label or section heading | `هزينه مالي تسهيلات دريافتي از ساير بانکها و موسسات اعتباري ` |
+| `A396` | Row label or section heading | `جريمه اضافه برداشت از بانک مرکزي ` |
+| `A397` | Row label or section heading | `ساير هزينه هاي مالي ` |
+| `A398` | Row label or section heading | `جمع هزينه‌هاي مالي ` |
+| `A399` | Row label or section heading | `برآورد شرکت از تغییرات هزینه های مالی :` |
+| `A400` | Row label or section heading | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` |
+| `C400` | Descriptive, forecast, or explanatory text | `با توجه به شرایط موجود کنترل هزینه ها بیش از پیش مورد انتظار است. ` |
+| `A402` | Row label or section heading | `برنامه شرکت در خصوص تقسیم سود` |
+| `A403` | Column header or subheader | `مبلغ سود (زيان) انباشته پايان سال مالي گذشته` |
+| `B403` | Column header or subheader | `سود سهام پيشنهادي هيئت مديره در سال مالي گذشته` |
+| `C403` | Column header or subheader | `مبلغ سود (زيان) خالص سال مالي گذشته` |
+| `D403` | Column header or subheader | `سود سهام مصوب مجمع سال مالي گذشته` |
+| `E403` | Column header or subheader | `پيشنهاد هيئت مديره درخصوص درصد تقسيم سود سال مالي جاري` |
+| `A405` | Row label or section heading | `سایر برنامه های با اهمیت شرکت` |
+| `A406` | Column header or subheader | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` |
+| `B406` | Column header or subheader | `افزایش سهم بازار، بهبود ترکیب منابع سپرده ای، افزایش سهم بازار منابع ارزان قیمت، کاهش بهای تمام شده پول، کاهش مطالبات غیر جاری، افزایش عملیات بانکداری الکترونیک. ` |
+| `A408` | Row label or section heading | `سایر توضیحات با اهمیت` |
+| `A409` | Row label or section heading | `افزایش سهم بازار، بهبود ترکیب منابع سپرده ای، افزایش سهم بازار منابع ارزان قیمت، کاهش بهای تمام شده پول، کاهش مطالبات غیر جاری، افزایش عملیات بانکداری الکترونیک. ` |
+| `A410` | Row label or section heading | `«جملات آينده‌نگر نشان‌دهنده انتظارات، باورها يا پيش‌بيني‌هاي جاري از رويدادها و عملکرد مالي است. اين جملات در معرض ريسک‌ها، عدم‌قطعيت‌ها و مفروضات غيرقطعي قرار دارند. بنابراين نتايج واقعي ممکن است متفاوت از نتايج مورد انتظار باشند.» ` |
+
+
+
+---
+
+### Absorbed: saman_reply_1.md
+
+## ۱. خلاصه
+
+بخش تسهیلات در فایل `excel/saman.xlsx`، Sheet `Recovered_Sheet1`، در محدودهٔ A17:L33 قرار دارد. عنوان بخش در A17 است؛ هیچ سلول ادغام‌شده‌ای داخل این محدوده نیست. محدودهٔ ادغام‌شدهٔ A16:F16 بلافاصله بالای آن قرار دارد و جزو جدول تسهیلات نیست.
+
+در A17:L33 تعداد **۱۸۲ سلول غیرخالی** وجود دارد. سلول‌های عددی مقدار صحیح ذخیره می‌کنند؛ فرمولی در این محدوده نیست. مقادیر جمع ردیف ۳۳ با جمع ردیف‌های ۲۰ تا ۳۲ در هر ستون برابرند. درآمد خلاصهٔ A11 نیز برای هر پنج دوره با درآمد کل ردیف ۳۳ تطبیق دارد. این تطبیق‌ها رابطهٔ عددی و کنترل جمع را نشان می‌دهند، اما به‌تنهایی تعریف حسابداری اقلام را اثبات نمی‌کنند.
+
+## ۲. نقشهٔ دقیق سرستون‌ها
+
+ردیف ۱۹ تنها ردیف سرستون است؛ سرستون چندسطحی یا ادغام‌شده در این بخش وجود ندارد.
+
+| سلول | متن دقیق |
+|---|---|
+| A19 | `شرح` |
+| B19 | `مانده اول ماه تسهيلات` |
+| C19 | `اصلاحات` |
+| D19 | `مانده اول ماه تسهيلات - اصلاح شده` |
+| E19 | `تسهيلات اعطايي طي دوره` |
+| F19 | `تسهيلات وصولي طي دوره` |
+| G19 | `مانده تسهيلات اعطايي پايان دوره` |
+| H19 | `درآمد تسهیلات - از ابتدای سال مالی تا پایان ۱۴۰۵/۰۶/۳۱` |
+| I19 | `اصلاحات` |
+| J19 | `درآمد تسهيلات - از ابتداي سال مالي تا پايان ۱۴۰۵/۰۶/۳۱- اصلاح شده` |
+| K19 | `درآمد تسهيلات اعطايي طي دوره يک ماهه منتهي به ۱۴۰۵/۰۷/۳۰` |
+| L19 | `جمع درآمد تسهيلات اعطايي از ابتداي سال مالي تا پايان ماه جاري` |
+
+## ۳. نقشهٔ عنوان‌ها
+
+A17 شامل عنوان بخش `وضعیت تسهیلات اعطایی` است. A18 واحد را چنین اعلام می‌کند: `کلیه مبالغ به میلیون ریال است`.
+
+| سلول | متن دقیق |
+|---|---|
+| A20 | `فروش اقساطي ` |
+| A21 | `جعاله ` |
+| A22 | `مرابحه ` |
+| A23 | `اجاره به شرط تمليک ` |
+| A24 | `سلف ` |
+| A25 | `مضاربه ` |
+| A26 | `مشارکت مدني ` |
+| A27 | `خريد دين ` |
+| A28 | `بدهکاران بابت اعتبارات اسنادي پرداخت شده ` |
+| A29 | `بدهکاران بابت ضمانت نامه هاي پرداخت شده ` |
+| A30 | `تسهيلات ارزي ` |
+| A31 | `تسهيلات قرض الحسنه ` |
+| A32 | `ساير تسهيلات ` |
+| A33 | `جمع ` |
+
+عنوان‌های A20:A33 در منبع با یک فاصلهٔ ASCII در انتها ذخیره شده‌اند؛ فاصله را در نقل بالا حفظ کرده‌ام.
+
+## ۴. شواهد سلولی A17:L33
+
+در ماتریس زیر هر عدد زیر ستون خودش قرار دارد؛ مثلاً مقدار ستون C در ردیف ۲۰، مقدار C20 است. همهٔ مقادیر ذخیره‌شده با مقدار قابل‌خواندن در حالت `data_only` برابرند؛ هیچ‌کدام فرمول نیستند. مقدارها را بدون جداکنندهٔ هزارگان نشان داده‌ام.
+
+| ردیف | B | C | D | E | F | G | H | I | J | K | L |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 20 | 141946426 | 261 | 141946687 | 5638161 | -4774412 | 142810436 | 12849403 | 292 | 12849695 | 2405975 | 15255670 |
+| 21 | 531782776 | 10 | 531782786 | 112079610 | -99468974 | 544393422 | 44913846 | 10 | 44913856 | 10064631 | 54978487 |
+| 22 | 3077041938 | -1106218 | 3075935720 | 500712057 | -211656911 | 3364990866 | 312563996 | -1299171 | 311264825 | 74779458 | 386044283 |
+| 23 | 3278750 | 432 | 3279182 | 279013 | -142300 | 3415895 | 614467 | 437 | 614904 | 114829 | 729733 |
+| 24 | 49912 | 0 | 49912 | 0 | 0 | 49912 | 0 | 0 | 0 | 0 | 0 |
+| 25 | 4171165 | -62058 | 4109107 | 3384 | -14503 | 4097988 | 365368 | -61976 | 303392 | 11647 | 315039 |
+| 26 | 421567448 | -1047684 | 420519764 | 199310065 | -192818008 | 427011821 | 42364425 | -880558 | 41483867 | 7210555 | 48694422 |
+| 27 | 193673065 | -5373121 | 188299944 | 41345586 | -45553285 | 184092245 | 16118971 | -5373121 | 10745850 | 2978266 | 13724116 |
+| 28 | 1506167 | 0 | 1506167 | 54813 | -171001 | 1389979 | 1232259 | -776 | 1231483 | 1241030 | 2472513 |
+| 29 | 4933825 | 0 | 4933825 | 12474677 | -1317927 | 16090575 | 1005976 | 0 | 1005976 | 11489 | 1017465 |
+| 30 | 133807424 | 0 | 133807424 | 10778375 | -226494 | 144359305 | 8429752 | 0 | 8429752 | 2178296 | 10608048 |
+| 31 | 105114556 | 0 | 105114556 | 9679436 | -582978 | 114211014 | 0 | 0 | 0 | 0 | 0 |
+| 32 | 17117802 | 0 | 17117802 | 65297715 | -40876481 | 41539036 | 0 | 0 | 0 | 0 | 0 |
+| 33 | 4635991254 | -7588378 | 4628402876 | 957652892 | -597603274 | 4988452494 | 440458463 | -7614863 | 432843600 | 100996176 | 533839776 |
+
+قالب سلول‌های عددی عموماً `[$-3000401]#,##0` است: عدد صحیح بدون رقم اعشار و با جداکنندهٔ گروهی در نمایش Excel. قالب `[$-3000401]0` در این سلول‌ها به‌کار رفته است: C20, C21, C23, C24, C28:C32, E24, F24, H24, H31:H32, I20:I21, I23:I24, I28:I32, J24, J31:J32, K24, K31:K32, L24, L31:L32. سایر خانه‌های عددی B20:L33 قالب گروه‌بندی‌شده دارند. خانه‌های متنی A17:A33 قالب `General` دارند؛ متن سرستون‌ها در A19:L19 نیز `General` است.
+
+## ۵. تفسیر ستون‌ها بر پایهٔ متن و اعداد
+
+| ستون | تفسیر محتمل | شواهد | اطمینان و محدودیت |
+|---|---|---|---|
+| B | مانده آغاز ماه | عنوان B19: `مانده اول ماه تسهيلات` | صریح؛ تاریخ روز آغاز ماه در این سرستون نیامده است. |
+| C | اصلاح مانده آغاز ماه | عنوان C19: `اصلاحات`؛ D20 = B20 + C20 و همین رابطه در ردیف‌های ۲۰ تا ۳۳ برقرار است | الگوی عددی پشتیبان است؛ شرح A115 در بخش دیگری از فایل اصلاحات را ناشی از اسناد حسابداری تعدیلی می‌داند. |
+| D | مانده آغاز ماه پس از اصلاح | عنوان D19 | صریح؛ مقادیر با B+C سازگارند. |
+| E | مبلغ تسهیلات اعطایی طی دوره | عنوان E19 | صریحاً مبلغ است؛ واحد میلیون ریال. |
+| F | مبلغ تسهیلات وصولی طی دوره | عنوان F19 | عنوان صریح است. مقادیر مشاهده‌شده منفی یا صفرند؛ احتمالاً جهت علامت برای کسر از مانده به‌کار رفته، اما قاعدهٔ علامت در خود سرستون توضیح داده نشده است. |
+| G | مانده تسهیلات در پایان دوره | عنوان G19 | صریح؛ در همهٔ ردیف‌ها مقدار G با D+E+F برابر است. این رابطهٔ عددی، تعریف کامل فرایند حسابداری را ثابت نمی‌کند. |
+| H | درآمد تجمعی از ابتدای سال مالی تا ۱۴۰۵/۰۶/۳۱، پیش از اصلاح | عنوان H19 | دوره و ماهیت درآمد از سرستون مشخص است؛ تاریخ شروع سال مالی مشخص نشده است. |
+| I | اصلاح درآمد تجمعی قبلی | عنوان I19 و رابطهٔ J=H+I در ردیف‌های ۲۰ تا ۳۳ | «اصلاحات» عنوانی کلی است؛ رابطهٔ عددی با J سازگار است. |
+| J | درآمد تجمعی تا ۱۴۰۵/۰۶/۳۱ پس از اصلاح | عنوان J19 | صریح. |
+| K | درآمد طی دورهٔ یک‌ماههٔ منتهی به ۱۴۰۵/۰۷/۳۰ | عنوان K19 | صریحاً یک‌ماهه؛ روز آغاز دوره درج نشده است. |
+| L | درآمد تجمعی از ابتدای سال مالی تا پایان ماه جاری | عنوان L19 | صریحاً تجمعی تا پایان ماه جاری؛ با J+K برابر است. تاریخ پایان ۱۴۰۵/۰۷/۳۰ در K19 و خلاصهٔ F11 روشن است. |
+
+## ۶. واحد و دوره
+
+واحد بخش طبق A18، **میلیون ریال** است؛ پس اعداد این جدول بر مبنای میلیون ریال گزارش شده‌اند. A30 فقط عنوان `تسهيلات ارزي` دارد و هیچ ارز یا مبلغ اسمی به تفکیک ارز در A17:L33 نشان داده نشده است. بنابراین واحدهای عددی این سطر هم طبق واحد بخش میلیون ریال‌اند؛ مبلغ ارزی به واحد پول خارجی در این قسمت جداگانه ارائه نشده است.
+
+K19 دورهٔ یک‌ماههٔ منتهی به ۱۴۰۵/۰۷/۳۰ را مشخص می‌کند. H19 و J19 دورهٔ تجمعی تا ۱۴۰۵/۰۶/۳۱ را مشخص می‌کنند. L19 و F11 تجمعی تا پایان ماه جاری را می‌رسانند و F11 تاریخ ۱۴۰۵/۰۷/۳۰ را صریح می‌آورد. تاریخ دقیق شروع سال مالی و روز شروع ماه در جدول تصریح نشده‌اند؛ این موارد **نامشخص** می‌مانند.
+
+## ۷. رابطهٔ خلاصه، جزئیات و جمع
+
+A11 درآمد تسهیلات در جدول خلاصه است. تطبیق ستون‌به‌ستون چنین است:
+
+| خلاصه | جمع بخش تسهیلات | مقدار هر دو سلول |
+|---|---|---:|
+| B11 | H33 | 440458463 |
+| C11 | I33 | -7614863 |
+| D11 | J33 | 432843600 |
+| E11 | K33 | 100996176 |
+| F11 | L33 | 533839776 |
+
+همچنین مقدار هر ستون B:L در ردیف ۳۳ دقیقاً برابر مجموع همان ستون در ردیف‌های ۲۰:۳۲ است. پس A11 و درآمد تفصیلی H:L از نظر مقادیر و دوره‌ها با هم سازگارند؛ نباید هر دو سطح را با هم جمع زد. ردیف ۳۳ از نظر عددی جمع کنترلی ردیف‌های جزئی است. سلول‌های ردیف ۳۳ مقدار ثابت دارند و فرمول Excel نیستند؛ بنابراین «جمع کنترل‌شده از نظر مقدار» دقیق‌تر از «فرمول جمع» است.
+
+## ۸. ابهام‌ها و استثناها
+
+- **ردیف‌های ۲۸–۲۹:** عنوان‌ها می‌گویند «بدهکاران بابت» اعتبارات اسنادی و ضمانت‌نامه‌های پرداخت‌شده. جدول آن‌ها را در وضعیت تسهیلات می‌آورد و H:L زیر سرستون درآمد تسهیلات قرار دارند؛ اعداد H:L نیز در جمع درآمد A11/H33 وارد شده‌اند. با این شواهد، گزارش آن‌ها را به‌عنوان درآمد تسهیلات ثبت کرده، اما ماهیت اقتصادی‌شان (سود، کارمزد، بازیافت طلب یا مورد دیگر) از عنوان ردیف به‌تنهایی روشن نیست و باید از مالک پرسیده شود.
+- **ردیف ۳۰:** ارز به‌صورت ردیف مستقل `تسهيلات ارزي` آمده؛ تفکیک بر اساس دلار، یورو یا ارز دیگر در این بخش وجود ندارد.
+- **ردیف ۳۲:** ترکیب `ساير تسهيلات` افشا نشده است.
+- **منفی‌ها و صفرها:** مقادیر منفی در C، F و I دیده می‌شوند. صفرهای A24 و بخش‌هایی از ردیف‌های ۳۱–۳۲ مقدار عددی صریح‌اند؛ هیچ خانهٔ خالی در A17:L33 وجود ندارد. علامت منفی را بدون قاعدهٔ مالک به ماهیت جدید تبدیل نکنید.
+- **اصلاحات:** C و I ستون‌های اصلاح‌اند؛ مقادیر اصلاح‌شده در D و J آمده‌اند. مقدار اصلاح را دوباره به مقدار اصلاح‌شده اضافه نکنید.
+- **روابط حسابی مشاهده‌شده:** در تمام ردیف‌های ۲۰:۳۳، D=B+C، G=D+E+F، J=H+I و L=J+K از نظر عددی برقرارند. در F مقادیر منفی یا صفرند. این‌ها روابط عددی تکرارشونده‌اند؛ برای نهایی‌کردن معنای «وصولی» و جهت علامت، تأیید مالک لازم است.
+- در محدودهٔ A17:L33 سلول فرمول‌دار یا سلول خالی مشاهده نشد.
+
+## ۹. پیشنهاد Metric و Dimension
+
+| عنصر | پیشنهاد | دلیل |
+|---|---|---|
+| A20:A32، انواع تسهیلات | Dimension / بُعد | عنوان‌های طبقه‌بندی محصول یا نوع تسهیلات‌اند؛ به‌تنهایی مقدار کمی نیستند. |
+| B:G، مانده و اعطا/وصول | Metric / سنجه‌های مبلغی | مانده‌های آغاز/پایان و مبالغ عملیات؛ همگی میلیون ریال. بهتر است سنجه‌های مانده و جریان جدا بمانند. |
+| H:L، درآمد تسهیلات | Metric / سنجه‌های مبلغی | درآمد در دوره‌های YTD قبلی، اصلاح‌شده، ماهانه و YTD جاری. |
+| C و I، اصلاحات | ویژگی/نسخهٔ تعدیل یا سنجهٔ تعدیل‌شده | ستون تعدیل به قلم متناظر تعلق دارد؛ به‌عنوان درآمد/عملیات مستقل مدل نشود. |
+| A17 و A19:L19 | عنوان و metadata | نام بخش و تعریف ستون‌ها، نه Metric یا Dimension اقتصادی. |
+| A18 | metadata واحد | واحد اندازه‌گیری کل بخش است. |
+| A33 و B33:L33 | Metric جمع کنترلی | برای تطبیق و نمایش جمع؛ با سنجه‌های ردیف‌های جزئی هم‌زمان جمع نشود. |
+| A11:F11 | Metric خلاصه | سطح خلاصهٔ درآمد تسهیلات؛ با H:L در ریزهای جدول هم‌پوشان است. |
+| A28:A29، A32 | Dimension با تعریف ناقص | عنوان‌ها زیرنوع/موضوع را مشخص می‌کنند، اما ماهیت اقتصادی یا ترکیب کامل برای نگاشت مطمئن کافی نیست. |
+
+## ۱۰. تصمیم‌های لازم از مالک پروژه
+
+1. ماهیت درآمدهای H:L در ردیف‌های ۲۸–۲۹ و نگاشت آن‌ها به دستهٔ مصوب.
+2. تعریف دقیق علامت ستون F برای مبالغ وصولی و تأیید روابط D=B+C، G=D+E+F، J=H+I و L=J+K به‌عنوان قواعد کسب‌وکار.
+3. اینکه محصول/سنجهٔ خلاصه A11 یا جزئیات H:L در مصرف‌های بعدی مرجع باشد؛ جمع هم‌زمان هر دو سطح دوباره‌شماری ایجاد می‌کند.
+4. آیا برای A30 (تسهیلات ارزی) تفکیک ارز در منبع دیگری وجود دارد و آیا برای A32 (سایر تسهیلات) تعریف اجزا لازم است.
+5. تاریخ دقیق شروع سال مالی و شروع دورهٔ یک‌ماهه، اگر استاندارد استخراج به این دقت نیاز دارد؛ در این Workbook فقط تاریخ پایان ماه و پایان YTD قبلی صریح است.
