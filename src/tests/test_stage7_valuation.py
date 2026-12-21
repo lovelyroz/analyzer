@@ -1345,6 +1345,59 @@ def test_p6_repeat_runs_identical_on_full_contract():
     assert first == second
 
 
+def test_p8_result_collections_and_caller_inputs_do_not_alias():
+    probability_evidence = {
+        "FUNDAMENTAL_DIRECTION": {"bear": 0.2, "base": 0.6, "bull": 0.2},
+    }
+    scenario_adjustments = {"bear": -0.10, "base": 0.0, "bull": 0.10}
+    scenario_rationales = {
+        "bear": "Higher risk reduces justified multiple.",
+        "base": "Neutral benchmark remains unchanged.",
+        "bull": "Improved quality supports a modest premium.",
+    }
+    result = ValuationEngine().calculate_valuation(
+        1,
+        101,
+        "PETROCHEMICAL",
+        1000.0,
+        make_forecast(),
+        probability_evidence=probability_evidence,
+        scenario_pe_adjustments=scenario_adjustments,
+        scenario_pe_rationales=scenario_rationales,
+    )
+    second = ValuationEngine().calculate_valuation(
+        1,
+        101,
+        "PETROCHEMICAL",
+        1000.0,
+        make_forecast(),
+        probability_evidence=probability_evidence,
+        scenario_pe_adjustments=scenario_adjustments,
+        scenario_pe_rationales=scenario_rationales,
+    )
+
+    result.scenarios["base"].flags.append("MUTATED")
+    result.alerts.append("MUTATED")
+    result.valuation_risk_flags.append("MUTATED")
+    result.valuation_driver_ranking.append("MUTATED")
+    result.driver_impact["MUTATED"] = 1.0
+    result.metadata["probability_evidence"]["MUTATED"] = True
+
+    assert "MUTATED" not in second.scenarios["base"].flags
+    assert "MUTATED" not in second.alerts
+    assert "MUTATED" not in second.valuation_risk_flags
+    assert "MUTATED" not in second.valuation_driver_ranking
+    assert "MUTATED" not in second.driver_impact
+    assert "MUTATED" not in second.metadata["probability_evidence"]
+
+    probability_evidence["FUNDAMENTAL_DIRECTION"]["bear"] = 0.99
+    scenario_adjustments["bull"] = -0.20
+    scenario_rationales["bull"] = "MUTATED"
+    assert result.metadata["probability_evidence"]["family_distributions"]["FUNDAMENTAL_DIRECTION"]["bear"] != 0.99
+    assert result.metadata["scenario_multiple_policy"]["adjustments"]["bull"] == 0.10
+    assert result.metadata["scenario_multiple_policy"]["rationales"]["bull"] != "MUTATED"
+
+
 def test_p6_regression_prior_behavior_preserved(monkeypatch):
     _install_test_only_target_pe(monkeypatch)
     engine = ValuationEngine()

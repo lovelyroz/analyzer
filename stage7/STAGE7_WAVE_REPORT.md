@@ -211,3 +211,11 @@ No code changed, so no test command applies and no tests were run.
 - **Package 6 owner verification:** the archived report contains the actual outputs, correcting the later contradictory reconciliation sentence: `src/tests/test_stage7_valuation.py` — 152 passed in 5.74s; `src/tests/test_stage789_service_interface.py` — 5 passed in 1.93s. These are owner-reported focused-suite results only. The agent did not run tests.
 - **Package 7 disposition:** the report recorded a complete top-level field matrix and a no-new-defect conclusion, but its nested metadata inventory, exact test-function traceability, and mutation/aliasing evidence were not sufficiently granular to independently verify every claim. Package 7 is therefore treated as an incomplete evidence deliverable, not as proof that every metadata path and aliasing invariant was exhaustively covered. No code change or test run is attributed to Package 7.
 - **Next action:** Package 8 completes only these evidence gaps, inspects the exact implementation paths and test functions, and makes a minimal code/test correction only if a reproducible defect is found. No official Task/AC/status changes are authorized by this archive or package.
+## Completed Package 8 — Valuation Metadata, Test Traceability & Aliasing Evidence Closure | 2026-12-20
+
+- Audited runtime metadata paths from engine and service, including nested parameter selection, parameter consumption, parameter snapshot, probability evidence, scenario multiple policy, forecast provenance, benchmark provenance, and market observation paths.
+- Mapped field and metadata invariants to exact test function names and marked direct, indirect, and uncovered evidence.
+- Confirmed Package 5 and Package 6 production fixes remain present.
+- Added test_p8_result_collections_and_caller_inputs_do_not_alias to cover cross-result collection independence and caller-input mutation isolation.
+- No production valuation code changed. No Task, AC, dependency, status, Master Packet, WORKFLOW_RULES, database, migration, or Git write operation was performed. Tests were not run by the agent.
+- Task 038 remains PARTIAL; Task 021 remains OPEN.
