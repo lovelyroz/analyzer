@@ -19,6 +19,7 @@ SCOPE = "SYNTHETIC_CURRENT_STATE"
 EVIDENCE_CLASS = "SYNTHETIC_ONLY"
 SELECTION_SCOPE = "NON_NULL_JALALI_TUPLE_ONLY"
 COMPARATOR = "SET_EQUALS"
+STATEMENT_ID = "stmt.market_fx_jalali_current_state.v1"
 
 _TABLES: tuple[tuple[str, str], ...] = (
     ("market_daily", "market_data_id"),
@@ -41,6 +42,12 @@ _FIXED_SELECTS = {
         "WHERE jalali_year IS NOT NULL OR jalali_month IS NOT NULL "
         "OR jalali_day IS NOT NULL ORDER BY fx_rate_id ASC"
     ),
+}
+_QUERY_ALLOWLIST = {
+    (QUERY_ID, QUERY_VERSION): {
+        "statement_id": STATEMENT_ID,
+        "statements": _FIXED_SELECTS,
+    }
 }
 
 _DENIED_ACTION_NAMES = (
@@ -265,11 +272,14 @@ def _evaluate_connection(
 ) -> tuple[dict[str, Any], str | None]:
     """Private test seam; public callers cannot supply a connection."""
     try:
+        allowlist_entry = _QUERY_ALLOWLIST.get((QUERY_ID, QUERY_VERSION))
+        if allowlist_entry is None or allowlist_entry.get("statement_id") != STATEMENT_ID:
+            raise _Blocked("QUERY_ID_VERSION_NOT_ALLOWLISTED")
         if not _is_private_memory_database(connection):
             raise _Blocked("CONNECTION_OUTSIDE_PRIVATE_MEMORY_SCOPE")
         _install_read_only_guards(connection)
 
-        table_results: list[dict[str, Any]] = []
+        table_results: list[dict[str, Any]] =
         total_violations = 0
         for table_name, _stable_key in _TABLES:
             _verify_schema(connection, table_name)
