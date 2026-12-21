@@ -1,6 +1,6 @@
 # W8 — Canonical end-to-end and exit assessment
 
-**State:** DELIVERY COMPLETE — FINAL EXIT / OWNER EVIDENCE PENDING  
+**State:** OPEN — DELIVERY CHECKLIST COMPLETE; FINAL EXIT / OWNER EVIDENCE PENDING  
 **Member Tasks:** 026, 019, 020, 036  
 **Purpose:** Prove canonical ingestion, downstream semantic preservation and final Database Configuration exit criteria.
 
