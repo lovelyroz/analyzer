@@ -10365,3 +10365,1154 @@ Stateها مترادف PASS نیستند. نبود query یا نبود ورود�
 - No migration, ORM, trigger, schema or application behavior was changed.
 - This document is source/design work only; it is not operational preflight evidence.
 
+
+
+### Further absorbed Task 041 evidence — Market/FX Jalali query contract versions
+
+The complete source evidence, initial contract, review, expected-result matrix, comparator reconciliation and consolidated contract revisions are preserved below in chronological order. V1.2 is the latest consolidated contract. The current Task 041 disposition remains OPEN · 7/8 AC; C14 corrected implementation still requires fresh tests/CI on the corrected head, and AC8 independent reviewer sign-off remains outstanding. This synthetic-only harness does not authorize operational database access or Registry admission.
+
+
+---
+
+### Absorbed: DB_DES_061_MARKET_FX_INVARIANT_SOURCE_EVIDENCE_RECONCILIATION_2026-12-21.md
+
+# DB-DES-061 — Market/FX Invariant Source Evidence Reconciliation
+
+تاریخ: 2026-12-21  
+وضعیت: SOURCE-REVIEWED REFINEMENT — G2 OPEN; LIVE SCHEMA UNVERIFIED  
+دامنه: تطبیق دقیق migration DDL، Market/FX ingestion code و candidateهای منتخب DB-DES-060  
+مراجع: DB-DES-054، DB-DES-055، DB-DES-056، DB-DES-060؛ `src/migrations/runner.py`؛ `src/ingestion/market/*`؛ `src/ingestion/fx/*`؛ `src/ingestion/service.py`
+
+## 1. نتیجهٔ اجرایی
+
+بازبینی مستقیم source، شواهد Market/FX را دقیق‌تر کرد؛ اما هنوز هیچ candidate واجد شرایط promotion به executable G2 نیست.
+
+**Market Jalali identity**
+- clean migration v10 / historical-v9 v11: partial unique indexهای natural key و triggerهای INSERT/UPDATE برای رد tuple ناقص.
+- clean migration v12 / historical-v9 v13: triggerهای INSERT/UPDATE برای اعتبار واقعی اجزای تاریخ جلالی؛ tuple کاملاً absent برای Market/FX مجاز است، tuple partial یا invalid رد می‌شود.
+- Market ingestion نیز تاریخ جلالی را با helper معتبر می‌سنجد و هویت اقتصادی ticker/date را در batch کنترل می‌کند.
+- migrationهای v10 و v12 پیش از افزودن guardها دادهٔ موجود را بررسی می‌کنند؛ این preflight فقط شاهد وضعیت در زمان اجرای migration است و جایگزین inventory فعلی یا query تاریخی نیست.
+
+**FX rate/date**
+- مسیر `ingest_fx_rates` نرخ را finite و مثبت، precision را محدود، rate_type را allowlist، و هویت تاریخ را به‌صورت یکی از Jalali کامل یا Gregorian date الزام می‌کند؛ ترکیب مبهم هر دو رد می‌شود.
+- migration v10/historical-v9 v11، rate_type domain، Jalali natural-key uniqueness و partial-tuple trigger را اضافه می‌کند.
+- migration v12/historical-v9 v13، اعتبار واقعی Jalali date و complete/absent بودن tuple را با trigger پوشش می‌دهد.
+- از source بررسی‌شده، SQLite trigger یا CHECK برای positivity/finite بودن FX rate اثبات نشد؛ این قاعده در write path است. نباید آن را constraint دیتابیسی معرفی کرد.
+- validator مستقل `src/ingestion/fx/validator.py` در برابر مسیر اصلی `ingest_fx_rates` شاهد ضعیف‌تری است: آن validator به‌تنهایی همهٔ کنترل‌های finite/precision/date ambiguity را پوشش نمی‌دهد؛ قرارداد candidate باید به مسیر اصلی persistence ارجاع دهد.
+
+## 2. Exact migration evidence
+
+### 2.1 Migration 10 — clean v10 / historical-v9 v11
+
+تابع `_apply_market_fx_approval_scope_schema`:
+1. پیش‌نیازهای جدول‌های Market/FX و canonical را بررسی می‌کند.
+2. duplicate Market natural keys و FX Jalali natural keys را پیش از ساخت index رد می‌کند.
+3. وجود tupleهای Jalali نیمه‌پر را در هر دو جدول رد می‌کند.
+4. `uq_market_daily_jalali_identity` را روی (company_id, jalali_year, jalali_month, jalali_day) با شرط non-NULL بودن هر سه جزء ایجاد می‌کند.
+5. `uq_fx_jalali_identity` را روی (jalali_year, jalali_month, jalali_day, currency_from, currency_to, rate_type) با همان شرط ایجاد می‌کند.
+6. برای هر جدول، triggerهای INSERT و UPDATE ایجاد می‌کند تا tuple نیمه‌پر را با `JALALI_IDENTITY_INCOMPLETE` رد کنند.
+7. rate_type table rebuild/check را برای fx_rates و fx_conversion_rules اجرا می‌کند.
+
+### 2.2 Migration 12 — clean v12 / historical-v9 v13
+
+تابع `_apply_valid_jalali_and_derived_input_guards`:
+1. وجود ستون‌های Jalali مورد نیاز را بررسی می‌کند.
+2. برای Market/FX، tuple کاملاً absent را می‌پذیرد، اما tuple partial یا تاریخ نامعتبر را پیش از نصب guard رد می‌کند.
+3. triggerهای INSERT و UPDATE با predicate تاریخ جلالی معتبر می‌سازد.
+4. بنابراین migration v10 صرفاً completeness را می‌بندد؛ اعتبار تقویمی واقعی در v12 اضافه می‌شود.
+
+این توصیف، source migration است؛ اثبات وجود/بدنهٔ triggerها در فایل دیتابیس مالک نیست.
+
+## 3. Service/write-path evidence
+
+| Domain | Established admission rule | Not established |
+|---|---|---|
+| Market | valid Jalali components; ticker/date economic key; ticker/company identity; close/value finite and precision-bounded; volume/trade_count integer and bounded; no overwrite/conflicting duplicate | algebraic OHLC relation is not invoked in the inspected CSV adapter/persistence path; all historical rows comply |
+| FX | finite positive rate; rate precision bounds; supported rate_type; exactly one valid date identity path; non-empty bounded currency pair; duplicate/conflict handling | DB-level positivity constraint; historical compliance before service enforcement |
+
+توجه: تابع مستقل `is_valid_ohlc_row` وجود دارد، اما در `load_ohlc_csv_rows` و مسیر `ingest_ohlc_csv` بررسی‌شده فراخوانی نمی‌شود. وجود helper به معنی enforce شدن OHLC algebra در persistence نیست.
+
+## 4. G2 candidate disposition
+
+| Candidate | Disposition | Remaining requirement |
+|---|---|---|
+| Market Jalali tuple completeness | Source semantics substantially established; not yet REGISTRY_APPROVED | exact query/result contract; legacy scope; synthetic vectors; live trigger proof remains separate |
+| Market Jalali calendar validity | Source semantics substantially established | same as above; explicitly distinguish all-NULL from partial/invalid |
+| Market natural-key uniqueness | Native partial UNIQUE control | schema inventory + integrity/catalog; do not duplicate as business query without independent reason |
+| FX Jalali tuple completeness/calendar validity | Source semantics substantially established | exact query/result contract; Gregorian-vs-Jalali identity semantics; legacy scope; synthetic vectors |
+| FX Jalali natural-key uniqueness | Native partial UNIQUE control | schema inventory + integrity/catalog; do not duplicate as business query |
+| FX positive finite rate | Write-path rule only in reviewed sources | cutoff and historical retroactivity/exception policy; query contract |
+| FX rate_type domain | Migration CHECK/rebuild source | exact live DDL inventory; native control rather than duplicate business query |
+| Market OHLC algebra | Not enforced in inspected persistence path | owner policy decision before any invariant is defined |
+
+## 5. Safe next step
+
+گام بعدی می‌تواند طراحی synthetic-only query contract برای tuple completeness/calendar validity باشد، اما فقط پس از تثبیت:
+- آیا query باید فقط rows دارای حداقل یک Jalali component را ارزیابی کند؟
+- رفتار رکوردهای Gregorian-only FX چگونه در result schema بازتاب یابد؟
+- آیا بررسی صرفاً current-state است یا فقط از cutoff migration v12/v13 به بعد؟
+- برای رکوردهای تاریخی پیش از cutoff چه نتیجه‌ای باید INDETERMINATE بماند؟
+
+بدون این مرزبندی‌ها، expected result و comparator نباید نوشته شوند. در صورت نبود تصمیم قابل استنتاج از قراردادهای موجود، candidate به OWNER_POLICY_REQUIRED برمی‌گردد.
+
+## 6. Gate and safety boundary
+
+- G2: OPEN; no executable query_id, SQL registry entry, expected result or comparator created.
+- Phase B: NOT READY.
+- Historical-v9 v28 forward upgrade remains HOLD; no v29 allocation or execution.
+- No operational database, backup, WAL/SHM or snapshot was opened.
+- No SQLite query, migration, application, or test was run.
+- No source code, schema, migration, trigger or data was changed.
+- This is source-only evidence reconciliation from GitHub master.
+
+
+
+---
+
+### Absorbed: DB_DES_062_MARKET_FX_JALALI_CURRENT_STATE_QUERY_CONTRACT_V1_2026-12-21.md
+
+# DB-DES-062 — Market/FX Jalali Current-State Query Contract V1
+
+تاریخ: 2026-12-21  
+وضعیت: QUERY CONTRACT DRAFT — SYNTHETIC-ONLY; NOT REGISTRY-APPROVED  
+مراجع: DB-DES-060، DB-DES-061، `src/migrations/runner.py`، `src/models/market.py`، `src/models/fx.py`، `src/ingestion/common/parsing.py`
+
+## 1. هدف و محدودیت ادعا
+
+این قرارداد کوچک‌ترین بررسی قابل‌تعریف را برای سه جزء تاریخ جلالی در دو جدول `market_daily` و `fx_rates` مشخص می‌کند. قرارداد صرفاً وضعیت فعلی ردیف‌های موجود در یک fixture مصنوعی را طبقه‌بندی می‌کند.
+
+این query contract:
+- دربارهٔ تاریخچهٔ زمان درج ردیف، زمان اجرای migration یا رعایت قاعده در لحظهٔ write ادعایی ندارد.
+- cutoff migration v12/v13 را به cutoff داده تبدیل نمی‌کند.
+- دادهٔ Gregorian-only در FX را تخلف نمی‌داند.
+- دربارهٔ صحت نرخ FX، OHLC، uniqueness، approval یا سایر business invariantها داوری نمی‌کند.
+- برای اجرای operational یا اتصال به DB واقعی مجوز صادر نمی‌کند.
+
+**Query identity پیشنهادی:** `G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE`  
+**Contract version:** `1.0.0-draft.1`  
+**Admission state:** `CONTRACT_READY_FOR_REVIEW`؛ نه REGISTRY_APPROVED.
+
+## 2. Scope و semantics
+
+### 2.1 جداول و ستون‌ها
+
+| Table | Stable row key | Date components |
+|---|---|---|
+| `market_daily` | `market_data_id` | `jalali_year`, `jalali_month`, `jalali_day` |
+| `fx_rates` | `fx_rate_id` | `jalali_year`, `jalali_month`, `jalali_day` |
+
+نام‌ها با model source فعلی تطبیق داده شده‌اند. پیش از هر اجرای واقعی باید schema inventory مستقل وجود و type ستون‌ها را تأیید کند. عدم وجود جدول/ستون یا type ناسازگار، نتیجه را BLOCKED می‌کند؛ query نباید schema را تعمیر کند.
+
+### 2.2 طبقه‌بندی دقیق هر ردیف
+
+| Tuple state | Classification | Meaning |
+|---|---|---|
+| هر سه مقدار NULL | `NOT_APPLICABLE` | فاقد Jalali tuple؛ برای Market/FX مجاز است. FX ممکن است Gregorian `rate_date` داشته باشد. |
+| دقیقاً یک یا دو مقدار NULL | `VIOLATION` | tuple ناقص |
+| هر سه مقدار موجود و تاریخ جلالی معتبر | `COMPLIANT` | tuple کامل و تقویم‌وار معتبر |
+| هر سه مقدار موجود ولی تاریخ جلالی نامعتبر | `VIOLATION` | tuple کامل با تاریخ نامعتبر |
+
+اعتبار تاریخ باید با تابع معتبر پروژه `is_valid_jalali_components(year, month, day)` یا پیاده‌سازی مستقلِ اثبات‌شدهٔ معادل تعیین شود؛ range check سادهٔ ماه 1..12 و روز 1..31 کافی نیست. نوع هر سه مقدار باید integer واقعی باشد؛ Boolean، float، رشته یا coercion ضمنی پذیرفته نیست.
+
+### 2.3 FX Gregorian identity
+
+اگر هر سه Jalali component برابر NULL باشند، ردیف FX از این query مستثنا است، صرف‌نظر از `rate_date`. این query اعتبار `rate_date` را ارزیابی نمی‌کند. اگر هر Jalali component وجود داشته باشد، tuple باید کامل و معتبر باشد. ترکیب Gregorian+Jalali ambiguity در سطح write path کنترل می‌شود و در این قرارداد عمداً بررسی نمی‌شود؛ برای آن candidate جداگانه لازم است.
+
+## 3. Query behavior (design only)
+
+Query ثابت و allowlisted برای هر جدول فقط این ستون‌ها را انتخاب می‌کند:
+- stable row key
+- jalali_year
+- jalali_month
+- jalali_day
+
+Predicate انتخاب:
+`jalali_year IS NOT NULL OR jalali_month IS NOT NULL OR jalali_day IS NOT NULL`
+
+ترتیب قطعی: stable row key صعودی. ردیف‌های all-NULL در خروجی query نیستند و شمارش‌شان نیز از این query قابل استنتاج نیست. SQL در این سند به‌عنوان متن اجرایی Registry ثبت نشده؛ implementation مجاز باید statement ثابت داخلی داشته باشد و SQL دلخواه را از ورودی نپذیرد.
+
+دو scan مستقل انجام می‌شود: یکی برای `market_daily` و دیگری برای `fx_rates`. هیچ JOIN یا cross-table inference لازم نیست.
+
+## 4. Typed input contract
+
+V1 هیچ پارامتر داده‌ای ندارد. ورودی مجاز فقط انتخاب ثابت query_id و version است:
+- `query_id`: exact enum؛
+- `query_version`: exact supported version;
+- `database_connection`: اتصال تزریق‌شده توسط harness مجاز، نه مسیر فایل دلخواه.
+
+هرگونه table name، column name، SQL fragment، WHERE clause، comparator یا filesystem path از caller رد می‌شود. در صورت نبود schema capability لازم، نتیجه BLOCKED است. اتصال عملیاتی در این draft مجاز نیست.
+
+## 5. Result contract
+
+Result envelope پیشنهادی:
+
+| Field | Type | Required | Meaning |
+|---|---|---:|---|
+| `query_id` | exact string | yes | شناسهٔ این قرارداد |
+| `query_version` | exact string | yes | نسخهٔ قرارداد |
+| `scope` | enum | yes | `SYNTHETIC_CURRENT_STATE` در تست‌ها |
+| `status` | enum | yes | `PASS`, `VIOLATION`, `BLOCKED`, `ERROR`, `INDETERMINATE` |
+| `tables` | array[2] | yes | خروجی مجزای Market و FX |
+| `total_violations` | nonnegative integer | yes | مجموع violationها |
+| `evidence_class` | enum | yes | `SYNTHETIC_ONLY` |
+
+هر table result دقیقاً شامل `table_name`, `rows_scanned`, `compliant_count`, `not_applicable_count`, `violations[]` است. هر violation دقیقاً شامل `row_key`, `reason_code`, `year`, `month`, `day` است. reason_code فقط یکی از `JALALI_TUPLE_INCOMPLETE` یا `JALALI_DATE_INVALID` است. violationها بر اساس row_key صعودی مرتب می‌شوند.
+
+`rows_scanned = compliant_count + not_applicable_count + violation_count` برای هر جدول باید برقرار باشد؛ در این query rows_scanned فقط ردیف‌های انتخاب‌شده (حداقل یک component غیرNULL) است، بنابراین not_applicable_count باید صفر باشد. این شمارش invariant داخلی result است، نه ادعای count کل جدول. اگر implementation نتواند شمارش‌ها را کامل و سازگار تحویل دهد، status=ERROR.
+
+Status derivation:
+- هر violation وجود داشته باشد: `VIOLATION`.
+- هر دو scan موفق، بدون violation و با capability کامل: `PASS`.
+- schema/table/column/type/required capability missing: `BLOCKED`.
+- execution exception یا malformed output: `ERROR`.
+- cutoff/lineage/temporal claim requested but unavailable: `INDETERMINATE`.
+
+PASS فقط به معنای tuple validity در current-state synthetic fixture است؛ نه تأیید migration، نه historical compliance و نه operational readiness.
+
+## 6. Comparator
+
+Comparator پیشنهادی: `EXACT_VIOLATION_SET` (فقط پس از تأیید اینکه این enum در allowlist DB-DES-039 وجود دارد). Equality روی مجموعهٔ مرتب‌شدهٔ tupleهای:
+`(table_name, row_key, reason_code, year, month, day)`
+است. Count-only comparison کافی نیست. هیچ tolerance عددی یا fuzzy comparator مجاز نیست.
+
+تا زمان تطبیق با allowlist واقعی DB-DES-039، comparator در وضعیت pending است و promotion ممنوع می‌ماند.
+
+## 7. Synthetic regression matrix (required)
+
+حداقل fixtureهای مستقل زیر لازم‌اند؛ expected outputs باید مستقیماً از همین قرارداد مشتق شوند و هر case مستقل باشد:
+
+1. Market all-NULL Jalali tuple → not selected; no violation.
+2. FX all-NULL Jalali tuple with Gregorian date → not selected; no violation.
+3. Market year present, month/day NULL → incomplete violation.
+4. FX year+month present, day NULL → incomplete violation.
+5. Market complete valid leap/non-leap boundary dates → compliant.
+6. FX complete valid Jalali dates → compliant.
+7. Month 0, month 13, day 0, day 32 → invalid violation.
+8. Esfand 30 in a non-leap year → invalid violation.
+9. Esfand 30 in a leap year → compliant.
+10. Non-integer or Boolean component injected through a synthetic malformed fixture → ERROR/BLOCKED according to adapter type contract; never coerce.
+11. Missing table/column or incompatible declared type → BLOCKED.
+12. Query exception / truncated result / duplicate result key → ERROR.
+13. Deterministic ordering across repeated runs → exact same violation set/order.
+14. Query read-only proof: DDL/DML denied, attached DB rejected, arbitrary SQL/path rejected.
+
+Synthetic fixture builder must use private in-memory SQLite or a private temporary directory with the existing Task039 isolation policy. No operational paths, backup paths, WAL/SHM or user-supplied DB path.
+
+## 8. Unresolved policy / admission blockers
+
+1. **Historical cutoff:** v12/v13 is migration source introduction, not row-level timestamp. This contract therefore makes no historical claim. Any future historical audit requires independent row provenance/cutoff policy.
+2. **FX mixed date identity:** current ingestion rejects simultaneous Jalali and Gregorian date identity, but existing schema allows both columns. This query intentionally does not evaluate that semantic rule. Owner policy/source evidence required for a separate candidate.
+3. **Comparator allowlist:** confirm exact comparator identifier from DB-DES-039 before registry promotion.
+4. **Schema compatibility:** exact live schema remains unverified; Task039 synthetic inventory can support a synthetic harness only.
+5. **Read-only runtime proof:** must be implemented and tested before any query implementation can be admitted.
+
+## 9. Acceptance criteria for this design step
+
+- Table/key/column identities match current model source.
+- All-NULL, partial, valid complete and invalid complete states are unambiguous.
+- Gregorian-only FX is explicitly non-applicable, not a violation.
+- Query does not claim historical compliance or migration cutoff.
+- Result schema and deterministic violation ordering are defined.
+- Synthetic positive/negative/boundary/error cases are specified.
+- No operational query, migration, DB read/write or application code is authorized.
+
+## 10. Gate disposition
+
+- G2: OPEN — query contract drafted; no query implementation or executable Registry entry.
+- DB-DES-060 admission criteria: partially addressed; comparator and independent review remain open.
+- DB-DES-061 source evidence: refined by this contract, without live schema proof.
+- Phase B: NOT READY.
+- Historical-v9 v28 forward upgrade: HOLD; no v29 allocation or execution.
+- No operational database, backup, WAL/SHM or snapshot accessed.
+- No SQL executed and no tests run.
+- No application, model, migration or schema code changed.
+
+
+
+---
+
+### Absorbed: DB_DES_063_MARKET_FX_JALALI_QUERY_CONTRACT_REVIEW_V1.md
+
+# DB-DES-063 — Review of Market/FX Jalali Query Contract V1
+
+تاریخ: 2026-12-21  
+وضعیت: INDEPENDENT DESIGN REVIEW — BLOCKED FOR ADMISSION  
+مبنای بررسی: DB-DES-062 (commit 2911299112f0baa0282ec15eb5fa4a1fb2018a89)
+
+## 1. دامنه
+
+این بازبینی فقط سازگاری داخلی قرارداد DB-DES-062، شفافیت طبقه‌بندی و کفایت معیارهای تست مصنوعی را بررسی می‌کند. هیچ دیتابیس عملیاتی یا backup باز نشده؛ SQL اجرا نشده؛ کد، schema، migration یا داده تغییر نکرده است.
+
+## 2. یافته‌های لازم‌الاصلاح
+
+### F-01 — شمارش NOT_APPLICABLE در result envelope
+
+Predicate قرارداد فقط ردیف‌هایی را انتخاب می‌کند که حداقل یکی از سه جزء Jalali غیرNULL باشد. بنابراین در خروجی query، ردیف all-NULL وجود ندارد و not_applicable_count الزاماً صفر است. در عین حال طبقه‌بندی all-NULL به NOT_APPLICABLE تعریف شده است.
+
+**اصلاح لازم:** معنای شمارش‌ها را صریح کنید. یکی از دو گزینه باید انتخاب شود:
+- خروجی query فقط ردیف‌های دارای حداقل یک جزء غیرNULL را طبقه‌بندی کند؛ در این حالت not_applicable_count حذف یا به‌طور ثابت صفر و خارج از شمارش rows_scanned تعریف شود؛ یا
+- query تمام ردیف‌ها را بخواند و all-NULLها را نیز بشمارد.
+
+برای حفظ کمینه‌بودن scan، گزینه اول ترجیح دارد؛ اما نباید all-NULL را هم‌زمان به‌عنوان طبقه‌بندی خروجی و ردیف حذف‌شده معرفی کرد.
+
+### F-02 — نوع runtime اجزای تاریخ و reason code
+
+قرارداد می‌گوید Boolean، float، رشته و coercion ضمنی پذیرفته نیست؛ اما reason_codeهای تعریف‌شده فقط tuple ناقص و تاریخ نامعتبر را پوشش می‌دهند. همچنین وضعیت نهایی برای fixture دارای نوع نامعتبر بین ERROR و BLOCKED باز گذاشته شده است.
+
+**اصلاح لازم:** مرز را مشخص کنید:
+- ناسازگاری declared schema/type با capability قرارداد → BLOCKED؛
+- مقدار runtime غیر integer واقعی در یک ردیف → VIOLATION با reason code مستقل، یا ERROR فقط اگر adapter نتواند مقدار را به‌صورت lossless تشخیص دهد.
+
+پیشنهاد: reason code مستقل `JALALI_COMPONENT_TYPE_INVALID` و status برابر VIOLATION، مشروط به اینکه مقدار خام بدون coercion قابل تشخیص باشد. Boolean باید جداگانه رد شود، چون در Python زیرکلاس int است.
+
+### F-03 — پوشش expected-result برای ۱۴ گروه تست
+
+گروه‌های تست فعلی، سناریوها را نام می‌برند اما expected result دقیق و قابل مقایسه برای همه موارد ارائه نمی‌کنند؛ به‌ویژه type-invalid، schema capability failure، truncated result و duplicate key.
+
+**اصلاح لازم:** برای هر case یک ورودی fixture و expected envelope دقیق ثبت شود؛ status، شمارش‌ها، violation tupleها و reason codeها باید مشخص باشند. تست comparator نباید صرفاً count را مقایسه کند.
+
+### F-04 — comparator و admission
+
+DB-DES-062، `EXACT_VIOLATION_SET` را فقط به‌صورت پیشنهاد مطرح می‌کند و تأیید آن را به allowlist در DB-DES-039 موکول کرده است. در این بازبینی، محتوای allowlist منبع به‌طور مستقل در دسترس و قابل تأیید نبود.
+
+**Disposition:** comparator تأیید نشده باقی می‌ماند. هیچ نام comparator جایگزینی حدس زده یا به allowlist نسبت داده نمی‌شود. پیش از promotion باید متن authoritative DB-DES-039 و نسخه/شناسه دقیق comparator با سند تطبیق داده شود.
+
+### F-05 — read-only proof
+
+شرح تست read-only در DB-DES-062 معیار هدف را بیان می‌کند، نه شواهد اجرای واقعی. باید در harness مصنوعی اثبات شود که query فقط از statement ثابت استفاده می‌کند، DDL/DML و ATTACH رد می‌شوند و ورودی caller نمی‌تواند SQL یا path دلخواه تزریق کند.
+
+**Disposition:** تا ارائه شواهد runtime، read-only proof باز است.
+
+## 3. تصمیم بازبینی
+
+- DB-DES-062 برای ادامه طراحی مناسب است، اما برای promotion به Registry اجرایی آماده نیست.
+- F-01 تا F-03 باید در نسخه بعدی قرارداد با expected outputs صریح اصلاح شوند.
+- F-04 نیازمند تطبیق مستقیم با allowlist authoritative DB-DES-039 است.
+- F-05 نیازمند harness و تست مصنوعی read-only است.
+- این بازبینی هیچ query اجرایی یا Registry entry تصویب نمی‌کند.
+
+## 4. گیت
+
+- G2: OPEN.
+- Query admission: NOT APPROVED.
+- Phase B: NOT READY.
+- Historical-v9 v28 forward-upgrade: HOLD.
+- هیچ Taskی بر اساس این بازبینی DONE اعلام نمی‌شود.
+
+
+
+---
+
+### Absorbed: DB_DES_064_MARKET_FX_JALALI_QUERY_EXPECTED_RESULT_MATRIX_V1.md
+
+# DB-DES-064 — Market/FX Jalali Query Expected-Result Matrix V1
+
+تاریخ: 2026-12-21  
+وضعیت: DESIGN SUPPLEMENT — SYNTHETIC EXPECTATIONS; NOT IMPLEMENTATION OR REGISTRY APPROVAL  
+مراجع: DB-DES-060، DB-DES-061، DB-DES-062، DB-DES-063، DB-DES-041 §5
+
+## 1. هدف و رابطه با اسناد قبلی
+
+این سند F-01 تا F-04 بازبینی DB-DES-063 را در سطح قرارداد طراحی پاسخ می‌دهد. این سند مکمل DB-DES-062 است و آن را به‌صورت خاموش بازنویسی نمی‌کند. هر پیاده‌سازی آینده باید این supplement و نسخهٔ اصلی قرارداد را با هم رعایت کند؛ پیش از implementation، نسخهٔ یکپارچه و immutable قرارداد باید صادر شود.
+
+هیچ SQL اجرا نشده، هیچ تستی اجرا نشده و هیچ database/backup/WAL/SHM باز نشده است. این سند فقط expected resultهای مصنوعی را تثبیت می‌کند.
+
+## 2. اصلاح قطعی Result semantics (رفع F-01)
+
+Predicate قرارداد فقط ردیف‌هایی را انتخاب می‌کند که حداقل یکی از سه Jalali component آن‌ها non-NULL باشد. بنابراین:
+- ردیف all-NULL اصلاً وارد result stream نمی‌شود.
+- `not_applicable_count` از table result حذف می‌شود؛ مقدار صفرِ ساختگی نیز گزارش نمی‌شود.
+- `rows_scanned` دقیقاً تعداد ردیف‌های انتخاب‌شده و طبقه‌بندی‌شده است، نه تعداد کل ردیف‌های جدول.
+- برای هر جدول: `rows_scanned = compliant_count + len(violations)`.
+- ردیف‌های all-NULL و Gregorian-only FX در این query coverage ندارند؛ PASS دربارهٔ آن‌ها ادعایی نمی‌کند.
+- `table_result` دقیقاً شامل `table_name`, `rows_scanned`, `compliant_count`, `violations[]` و `selection_scope` است؛ مقدار selection_scope برابر `NON_NULL_JALALI_TUPLE_ONLY`.
+
+## 3. اصلاح type semantics (رفع F-02)
+
+### 3.1 Declared schema در برابر runtime storage class
+
+- نبود table/column یا declared column type ناسازگار با قرارداد schema → `BLOCKED`؛ query اجرا نمی‌شود.
+- وجود ردیف با component دارای SQLite runtime storage class غیر INTEGER (TEXT یا REAL) → `VIOLATION` با reason code `JALALI_COMPONENT_TYPE_INVALID`.
+- هیچ cast، parse یا coercion انجام نمی‌شود.
+- مقادیر خام JSON scalar در violation حفظ می‌شوند؛ مقدار BLOB که در result contract قابل نمایش lossless نیست، `ERROR` می‌دهد و result ناقص منتشر نمی‌شود.
+- SQLite برای Boolean storage class مستقل ندارد؛ مقدارهای TRUE/FALSE به INTEGER 1/0 تبدیل می‌شوند و از روی storage class به‌طور قابل‌اعتماد از integer قابل تفکیک نیستند. بنابراین قرارداد ادعای تشخیص Boolean مستقل در SQLite نمی‌کند. مقدار 0 در جایگاه ماه/روز با `JALALI_DATE_INVALID` رد می‌شود؛ مقدار 1 از نظر ذخیره‌سازی integer است و طبق قواعد تاریخ ارزیابی می‌شود.
+
+### 3.2 Reason code precedence
+
+برای هر row فقط یک violation record تولید می‌شود:
+1. اگر هر component non-NULL دارای storage class غیر INTEGER باشد: `JALALI_COMPONENT_TYPE_INVALID`.
+2. در غیر این صورت اگر حداقل یک component NULL باشد: `JALALI_TUPLE_INCOMPLETE`.
+3. در غیر این صورت اگر تقویم جلالی tuple را نامعتبر بداند: `JALALI_DATE_INVALID`.
+4. در غیر این صورت row برابر COMPLIANT است.
+
+این precedence باعث می‌شود یک row چند بار شمرده نشود.
+
+## 4. Comparator (رفع F-04 در سطح enum)
+
+DB-DES-041 §5، enumهای مجاز را `EXACT`, `EQUALS`, `COUNT_EQUALS`, `SET_EQUALS` فهرست می‌کند. برای این query، comparator انتخاب‌شده `SET_EQUALS` است؛ نه `EXACT_VIOLATION_SET` که در DB-DES-062 صرفاً نام پیشنهادی بود.
+
+Equality روی set دقیق tupleهای:
+`(table_name, row_key, reason_code, year, month, day)`
+اعمال می‌شود. هیچ tolerance یا normalization مجاز نیست. ترتیب خروجی جداگانه با assertion مستقل بررسی می‌شود: row_key صعودی در هر جدول. بنابراین دو خروجی با set یکسان ولی ترتیب متفاوت comparator-wise برابرند، اما تست deterministic ordering باید جداگانه fail شود.
+
+این تطبیق enum با فهرست DB-DES-041 انجام شده است؛ پیش از Registry admission همچنان باید cross-reference دقیق DB-DES-039 §3.5 و نسخهٔ نهایی schema supplement در یک review نهایی ثبت شود.
+
+## 5. Shared envelope
+
+تمام fixtureها از این envelope استفاده می‌کنند:
+
+```json
+{
+  "query_id": "G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE",
+  "query_version": "1.0.0-draft.1",
+  "scope": "SYNTHETIC_CURRENT_STATE",
+  "status": "PASS",
+  "tables": [
+    {
+      "table_name": "market_daily",
+      "selection_scope": "NON_NULL_JALALI_TUPLE_ONLY",
+      "rows_scanned": 0,
+      "compliant_count": 0,
+      "violations": []
+    },
+    {
+      "table_name": "fx_rates",
+      "selection_scope": "NON_NULL_JALALI_TUPLE_ONLY",
+      "rows_scanned": 0,
+      "compliant_count": 0,
+      "violations": []
+    }
+  ],
+  "total_violations": 0,
+  "evidence_class": "SYNTHETIC_ONLY"
+}
+```
+
+Violation object دقیقاً دارای `row_key`, `reason_code`, `year`, `month`, `day` است. year/month/day مقدار خام scalar هستند و به integer تبدیل نمی‌شوند. جدول بدون scan کامل، یا نتیجهٔ جزئی در failure، به‌عنوان PASS منتشر نمی‌شود.
+
+## 6. Expected-result matrix — 14 مستقل regression cases
+
+در جدول زیر `M` یعنی `market_daily` و `F` یعنی `fx_rates`. هر case باید fixture مستقل و envelope کامل دو جدولی داشته باشد. در هر موردی که شمارش ذکر نشده، مقدار صفر و violations آرایهٔ خالی است.
+
+| Case | Synthetic input | Expected status | Exact expected result |
+|---|---|---|---|
+| C01 | M row 1: (NULL,NULL,NULL) | PASS | M: scanned=0, compliant=0, violations=[]; F: scanned=0, compliant=0, violations=[]; total=0 |
+| C02 | F row 1: Gregorian rate_date present, Jalali=(NULL,NULL,NULL) | PASS | M: 0/0/[]; F: 0/0/[]; total=0 |
+| C03 | M row 11: (1403,NULL,NULL) | VIOLATION | M: scanned=1, compliant=0, violations=[(11,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL)]; F: 0/0/[]; total=1 |
+| C04 | F row 21: (1403,12,NULL) | VIOLATION | M: 0/0/[]; F: scanned=1, compliant=0, violations=[(21,JALALI_TUPLE_INCOMPLETE,1403,12,NULL)]; total=1 |
+| C05 | M rows 12:(1403,1,1), 13:(1403,12,30) | PASS | M: scanned=2, compliant=2, violations=[]; F: 0/0/[]; total=0 |
+| C06 | F rows 22:(1402,1,1), 23:(1403,12,30) | PASS | M: 0/0/[]; F: scanned=2, compliant=2, violations=[]; total=0 |
+| C07 | M rows 31:(1403,0,10), 32:(1403,13,1), 33:(1403,1,0), 34:(1403,1,32) | VIOLATION | M: scanned=4, compliant=0, violations=[(31,JALALI_DATE_INVALID,1403,0,10),(32,JALALI_DATE_INVALID,1403,13,1),(33,JALALI_DATE_INVALID,1403,1,0),(34,JALALI_DATE_INVALID,1403,1,32)]; F: 0/0/[]; total=4 |
+| C08 | M row 41: (1402,12,30), non-leap Esfand 30 | VIOLATION | M: scanned=1, compliant=0, violations=[(41,JALALI_DATE_INVALID,1402,12,30)]; F: 0/0/[]; total=1 |
+| C09 | M row 42: (1403,12,30), leap Esfand 30 | PASS | M: scanned=1, compliant=1, violations=[]; F: 0/0/[]; total=0 |
+| C10 | M row 51: (TEXT "1403x", INTEGER 1, INTEGER 1) | VIOLATION | M: scanned=1, compliant=0, violations=[(51,JALALI_COMPONENT_TYPE_INVALID,"1403x",1,1)]; F: 0/0/[]; total=1 |
+| C11 | Missing table/column or incompatible declared schema type | BLOCKED | tables=[]; total=0; no partial scan result; failure reason recorded by harness diagnostic outside the query result |
+| C12 | Query exception, truncated output, duplicate row key, or non-serializable BLOB component | ERROR | tables=[]; total=0; no partial scan result |
+| C13 | M rows inserted in order keys 9,2,5, each with an incomplete tuple | VIOLATION | M: scanned=3, compliant=0, violations ordered exactly [(2,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL),(5,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL),(9,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL)]; F: 0/0/[]; total=3 |
+| C14 | DDL/DML attempt, ATTACH, arbitrary SQL, or caller-supplied path | BLOCKED | tables=[]; total=0; rejection occurs before any operational path or caller SQL is used |
+
+Notation `M: 0/0/[]` means rows_scanned=0, compliant_count=0, violations=[]. The exact envelope fields and two table entries remain mandatory for PASS/VIOLATION cases; BLOCKED/ERROR use tables=[] to prevent partial evidence being mistaken for a complete scan.
+
+## 7. Harness requirements
+
+- Each case creates a fresh private in-memory SQLite database.
+- No project DB, operational DB, backup, snapshot, WAL/SHM or owner-supplied path is permitted.
+- The harness must verify the declared schema before executing the fixed query.
+- Row ordering is checked independently from SET_EQUALS comparator.
+- Duplicate row keys, truncated fetches and serialization failures fail closed.
+- Read-only proof must be runtime-tested, not inferred from the written contract. DDL/DML, ATTACH and caller-supplied SQL/path are rejected.
+- Calendar validity must use the project’s authoritative Jalali validator or an independently proven equivalent; this document does not implement or execute it.
+
+## 8. Remaining admission blockers
+
+- F-01: RESOLVED IN DESIGN — not_applicable_count removed from selected-row result contract.
+- F-02: RESOLVED IN DESIGN — declared schema mismatch is BLOCKED; runtime non-integer storage class is VIOLATION; SQLite Boolean limitation stated.
+- F-03: RESOLVED IN DESIGN — all 14 cases have explicit status/count/violation expectations.
+- F-04: PARTIALLY RESOLVED — SET_EQUALS is present in DB-DES-041 §5; final DB-DES-039 §3.5 cross-reference remains required.
+- F-05: OPEN — read-only proof requires an actual synthetic harness and focused tests.
+
+## 9. Gate disposition
+
+- DB-DES-062 remains draft until consolidated into a new immutable contract version.
+- Query implementation: NOT AUTHORIZED by this design supplement.
+- Registry admission: NOT APPROVED.
+- G2: OPEN.
+- Phase B: NOT READY.
+- Historical-v9 v28 forward upgrade: HOLD; no v29 allocation or execution.
+- No operational database, backup, WAL/SHM or snapshot accessed.
+- No SQL or test executed; no code, schema, migration or data changed.
+
+
+
+---
+
+### Absorbed: DB_DES_065_MARKET_FX_JALALI_COMPARATOR_ALLOWLIST_RECONCILIATION_V1.md
+
+# DB-DES-065 — Market/FX Jalali Comparator Allowlist Reconciliation V1
+
+تاریخ: 2026-12-21  
+وضعیت: DESIGN RECONCILIATION — F-04 RESOLVED AT CONTRACT LEVEL  
+دامنه: تطبیق comparator انتخاب‌شده برای DB-DES-062/064 با allowlist authoritative در DB-DES-039 و DB-DES-041  
+مراجع: DB-DES-039 §3.5 و §14.6؛ DB-DES-041 §5 و §7؛ DB-DES-062 §6؛ DB-DES-064 §4 و §8
+
+## 1. نتیجه
+
+Comparator انتخاب‌شده برای query مصنوعی Market/FX Jalali برابر **SET_EQUALS** است و از نظر enum با allowlist هر دو سند مرجع سازگار است:
+
+- DB-DES-039 §3.5 فیلد Manifest comparator را به enum دقیق EXACT, EQUALS, COUNT_EQUALS, SET_EQUALS محدود می‌کند.
+- DB-DES-041 §5 همین چهار enum را برای comparator data-invariant queryها مجاز می‌داند و تعریف دقیق semantics را به قرارداد query-specific واگذار می‌کند.
+- DB-DES-039 §14.6 الزام می‌کند comparator/tolerance فقط مطابق registry entry همان query مجاز باشد؛ بنابراین ثبت query-specific semantics در قرارداد immutable لازم است.
+- DB-DES-064 §4، SET_EQUALS را انتخاب کرده و equality را روی set دقیق tupleهای (table_name, row_key, reason_code, year, month, day) تعریف می‌کند.
+
+هیچ تعارضی میان allowlist دو مرجع وجود ندارد. نام پیشنهادی EXACT_VIOLATION_SET در DB-DES-062 نباید استفاده شود؛ نام مجاز و canonical برابر SET_EQUALS است.
+
+## 2. Semantics قطعی این query
+
+1. مقایسه روی مجموعهٔ دقیق violation tupleها انجام می‌شود؛ ترتیب tupleها در برابری set دخالت ندارد.
+2. هیچ normalization، coercion، fuzzy matching یا numeric tolerance مجاز نیست.
+3. ترتیب خروجی یک شرط مستقل است: row_key صعودی در هر جدول. بنابراین خروجی با set یکسان ولی ترتیب اشتباه، از نظر comparator برابر است اما regression مربوط به deterministic ordering باید fail شود.
+4. expected-result tests باید هم SET_EQUALS را برای membership/exact tuple equality بررسی کنند و هم ordering را با assertion جداگانه کنترل کنند.
+5. tolerance برای این query برابر null/unsupported است؛ comparator عددی یا COUNT_EQUALS جایگزین SET_EQUALS نیست.
+6. این comparator فقط برای query ID G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE و قرارداد consolidated آینده معتبر خواهد بود؛ به سایر queryها تعمیم داده نمی‌شود.
+
+## 3. نتیجهٔ F-04
+
+**F-04: RESOLVED AT CONTRACT LEVEL.**  
+enum در allowlist تأیید شد و equality semantics به‌صورت query-specific در DB-DES-064 تعریف شده است. قرارداد immutable consolidated باید همین semantics را عیناً ثبت کند. این reconciliation به‌تنهایی Registry admission یا اجرای query را تأیید نمی‌کند.
+
+## 4. محدودیت و گیت
+
+- DB-DES-062 و DB-DES-064 بدون تغییر باقی می‌مانند.
+- هنوز consolidated immutable query contract صادر نشده است.
+- هیچ query implementation، SQL، Registry entry یا test اجرا/ایجاد نشده است.
+- هیچ operational DB، backup، snapshot، WAL/SHM یا owner data باز نشده است.
+- F-05 همچنان OPEN تا اجرای واقعی synthetic read-only harness و regression tests.
+- G2 OPEN؛ Registry admission NOT APPROVED؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
+
+
+
+---
+
+### Absorbed: DB_DES_066_MARKET_FX_JALALI_CONSOLIDATED_QUERY_CONTRACT_V1.md
+
+# DB-DES-066 — Market/FX Jalali Consolidated Query Contract V1
+
+تاریخ: 2026-12-21  
+وضعیت: CONSOLIDATED DESIGN CONTRACT — SYNTHETIC-ONLY; NOT REGISTRY-APPROVED  
+نسخهٔ query: `1.0.0-draft.2`  
+مراجع: DB-DES-060، DB-DES-061، DB-DES-062، DB-DES-063، DB-DES-064، DB-DES-065، DB-DES-039 §§3.5 و 14.6، DB-DES-041 §5، `src/core/jalali.py`، `src/models/market.py`، `src/models/fx.py`
+
+## 1. هدف، هویت و حدود ادعا
+
+این سند نسخهٔ یکپارچه و immutable قرارداد query زیر است و برای پیاده‌سازی synthetic harness در Task 041 مبنا قرار می‌گیرد:
+
+- `query_id`: `G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE`
+- `query_version`: `1.0.0-draft.2`
+- `scope`: `SYNTHETIC_CURRENT_STATE`
+- `evidence_class`: `SYNTHETIC_ONLY`
+- `comparator`: `SET_EQUALS`
+- `tolerance`: `null`
+- `admission_state`: `CONTRACT_CONSOLIDATED_NOT_REGISTRY_APPROVED`
+
+DB-DES-062 و DB-DES-064 اسناد تاریخی و بدون تغییر باقی می‌مانند. در صورت تعارض، این سند برای نسخهٔ `1.0.0-draft.2` مرجع واحد است.
+
+این query فقط وضعیت tuple جلالی را در fixture مصنوعی current-state طبقه‌بندی می‌کند. هیچ ادعایی دربارهٔ ردیف‌های دیتابیس عملیاتی، زمان درج، زمان اعمال migration، رعایت تاریخی constraintها، completeness تاریخی یا آمادگی Recovery ندارد. migrationهای v12/v13 cutoff ردیف‌ها نیستند. هر درخواست برای نتیجه‌گیری تاریخی/زمانی بدون lineage/cutoff معتبر باید `INDETERMINATE` شود، نه PASS.
+
+این query نرخ FX، OHLC، Gregorian date validity، ترکیب هم‌زمان Gregorian/Jalali، uniqueness تجاری، approval، provenance یا سایر invariantها را بررسی نمی‌کند.
+
+## 2. Source mapping و fixture schema
+
+### 2.1 نگاشت source
+
+| Logical table | Stable key | Jalali components |
+|---|---|---|
+| `market_daily` | `market_data_id` | `jalali_year`, `jalali_month`, `jalali_day` |
+| `fx_rates` | `fx_rate_id` | `jalali_year`, `jalali_month`, `jalali_day` |
+
+این نام‌ها با مدل‌های فعلی `src/models/market.py` و `src/models/fx.py` تطبیق داده شده‌اند. کلید و سه component باید در fixture دارای declared type دقیق `INTEGER` باشند. وجود هر دو جدول و تمام ستون‌های لازم الزامی است.
+
+### 2.2 قرارداد synthetic fixture
+
+هر case یک SQLite database تازه و خصوصی با `:memory:` می‌سازد. fixture حداقل ستون‌های جدول مربوط را با نام و declared type دقیق بالا ایجاد می‌کند. برای امکان تزریق حالت‌های malformed، fixture عمداً CHECK، UNIQUE و PRIMARY KEY constraintهای production model را کپی نمی‌کند؛ در نتیجه این تست‌ها نه ادعای parity با DDL عملیاتی دارند و نه امکان وقوع چنین ردیفی در دیتابیس production را اثبات می‌کنند.
+
+این query فقط به نام ستون‌ها، declared typeها و مقادیر برگشتی وابسته است. stable key باید در result integer باشد و مقدار تکراری آن در هر scan باعث ERROR می‌شود. هیچ فایل موقت، مسیر ورودی، دیتابیس پروژه، backup، snapshot، WAL یا SHM مجاز نیست.
+
+Declared type هر یک از پنج ستون لازم که غایب یا غیر از `INTEGER` باشد، یا نبود جدول/ستون، نتیجهٔ `BLOCKED` می‌دهد. runtime storage class جداگانه طبق §4 ارزیابی می‌شود.
+
+## 3. Selection و query shape
+
+برای هر جدول یک scan مستقل با SELECT ثابت داخلی انجام می‌شود؛ هیچ JOIN، dynamic identifier یا SQL caller-provided وجود ندارد. منطق ثابت هر statement:
+
+```sql
+SELECT <stable_key>, jalali_year, jalali_month, jalali_day
+FROM <fixed_table>
+WHERE jalali_year IS NOT NULL
+   OR jalali_month IS NOT NULL
+   OR jalali_day IS NOT NULL
+ORDER BY <stable_key> ASC
+```
+
+جای‌نگهدارها فقط در کد ثابت دو statement مجزا هستند:
+- `market_daily.market_data_id`
+- `fx_rates.fx_rate_id`
+
+Predicate باعث می‌شود tuple کاملاً NULL انتخاب نشود. Gregorian-only FX نیز خارج از result stream است. بنابراین:
+- `not_applicable_count` وجود ندارد و نباید گزارش شود؛
+- `rows_scanned` فقط تعداد ردیف‌های انتخاب‌شده و طبقه‌بندی‌شده است؛
+- برای هر جدول کامل: `rows_scanned = compliant_count + len(violations)`.
+
+ترتیب query باید stable key صعودی باشد. تکرار stable key در result، حتی اگر fixture schema آن را enforce نکند، `ERROR` است.
+
+## 4. Row classification و type semantics
+
+### 4.1 طبقه‌بندی
+
+| Selected tuple | Result |
+|---|---|
+| هر سه component NULL | انتخاب نمی‌شود |
+| یک یا دو component NULL و هیچ type error بالاتری وجود ندارد | `VIOLATION / JALALI_TUPLE_INCOMPLETE` |
+| هر سه component integer و تاریخ معتبر | `COMPLIANT` |
+| هر سه component integer ولی تاریخ نامعتبر | `VIOLATION / JALALI_DATE_INVALID` |
+| هر component غیرNULL با SQLite storage class از نوع TEXT یا REAL | `VIOLATION / JALALI_COMPONENT_TYPE_INVALID` |
+| component از نوع BLOB که به scalar JSON lossless قابل تبدیل نیست | `ERROR` و عدم انتشار نتیجهٔ جزئی |
+
+هر violation فقط یک record دارد. precedence:
+1. BLOB/non-lossless value یا malformed row key/result → `ERROR`.
+2. هر component غیرNULL با runtime storage class غیر INTEGER از نوع TEXT/REAL → `JALALI_COMPONENT_TYPE_INVALID`.
+3. tuple ناقص → `JALALI_TUPLE_INCOMPLETE`.
+4. tuple کامل ولی نامعتبر طبق validator → `JALALI_DATE_INVALID`.
+5. در غیر این صورت COMPLIANT.
+
+هیچ cast، parse، coercion، rounding یا normalization مجاز نیست. در SQLite Boolean storage class مستقل وجود ندارد؛ مقدار Python bool در bind به INTEGER 1/0 تبدیل می‌شود و از storage class قابل تفکیک از integer نیست. قرارداد ادعای تشخیص Boolean مستقل ندارد.
+
+### 4.2 Calendar validator
+
+اعتبار تقویمی باید مستقیماً از تابع موجود پروژه `src.core.jalali.is_valid_jalali_components(year, month, day)` استفاده کند. تابع `validate_jalali_date` نیز type دقیق `int` را برای tuple پایتونی کنترل می‌کند، اما runtime SQLite storage class ابتدا طبق قواعد بالا ارزیابی می‌شود. ایجاد validator موازی یا الگوریتم leap-year جدید مجاز نیست.
+
+## 5. Result envelope
+
+### 5.1 موفقیت کامل یا violation
+
+برای `PASS` و `VIOLATION`، envelope دقیقاً شامل این فیلدها است:
+
+- `query_id`: مقدار ثابت §1
+- `query_version`: `1.0.0-draft.2`
+- `scope`: `SYNTHETIC_CURRENT_STATE`
+- `status`: `PASS` یا `VIOLATION`
+- `tables`: آرایهٔ دقیقاً دو عضوی، ابتدا `market_daily` سپس `fx_rates`
+- `total_violations`: مجموع طول violations هر دو جدول
+- `evidence_class`: `SYNTHETIC_ONLY`
+
+هر table result دقیقاً شامل `table_name`, `rows_scanned`, `compliant_count`, `violations`, `selection_scope` است. مقدار `selection_scope` دقیقاً `NON_NULL_JALALI_TUPLE_ONLY` است. هر violation دقیقاً شامل `row_key`, `reason_code`, `year`, `month`, `day` است. scalarهای خام حفظ می‌شوند؛ هیچ مقدار به integer تبدیل نمی‌شود.
+
+### 5.2 عدم انتشار نتیجهٔ جزئی
+
+برای `BLOCKED`, `ERROR` یا `INDETERMINATE`:
+- `tables` باید آرایهٔ خالی باشد؛
+- `total_violations` باید صفر باشد؛
+- هیچ partial scan یا partial table result منتشر نمی‌شود؛
+- diagnostic در harness/test evidence بیرون از result envelope ثبت می‌شود و به schema رسمی envelope فیلد تازه‌ای اضافه نمی‌کند.
+
+Status derivation:
+- هر دو scan کامل، بدون violation و با schema/capability معتبر: `PASS`.
+- هر دو scan کامل و حداقل یک violation: `VIOLATION`.
+- جدول/ستون/type اعلام‌شدهٔ ناسازگار، یا ورودی/عملیات ممنوع: `BLOCKED`.
+- exception، truncated fetch، duplicate row key، BLOB غیرقابل serialization یا خروجی malformed: `ERROR`.
+- درخواست نتیجه‌گیری تاریخی/زمانی بدون cutoff و lineage معتبر: `INDETERMINATE`.
+
+PASS فقط اعتبار tupleهای انتخاب‌شده در fixture مصنوعی جاری را می‌رساند.
+
+## 6. Comparator و deterministic ordering
+
+Comparator دقیقاً `SET_EQUALS` است؛ این enum در DB-DES-039 §3.5 و DB-DES-041 §5 مجاز است. DB-DES-039 §14.6 الزام می‌کند comparator دقیقاً در Registry entry immutable همان query bind شود. تطبیق allowlist و semantics در DB-DES-065 ثبت شده است.
+
+Equality روی set دقیق tupleهای زیر اعمال می‌شود:
+
+`(table_name, row_key, reason_code, year, month, day)`
+
+هیچ tolerance، coercion، normalization، fuzzy matching یا count-only comparison مجاز نیست. `tolerance=null`.
+
+Ordering شرط مستقلی است: در هر جدول `row_key` صعودی. SET_EQUALS ترتیب را نمی‌سنجد؛ بنابراین regression ordering باید با assertion مستقل fail شود اگر ترتیب خروجی نادرست باشد، حتی اگر set یکسان باشد.
+
+## 7. Exact expected-result regression matrix
+
+هر case مستقل است و هر case یک database تازه می‌سازد. در جدول، `M` برابر `market_daily` و `F` برابر `fx_rates` است. در notation `scanned/compliant/violations`، مقادیر به ترتیب `rows_scanned`, `compliant_count`, و آرایهٔ violations هستند. جدول بدون اشاره مقدار `0/0/[]` دارد.
+
+| Case | Input | Status | Exact expected result |
+|---|---|---|---|
+| C01 | M key 1: (NULL,NULL,NULL) | PASS | M 0/0/[]; F 0/0/[]; total=0 |
+| C02 | F key 1: Gregorian rate_date present; Jalali tuple all NULL | PASS | M 0/0/[]; F 0/0/[]; total=0 |
+| C03 | M key 11: (1403,NULL,NULL) | VIOLATION | M 1/0/[(11,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL)]; F 0/0/[]; total=1 |
+| C04 | F key 21: (1403,12,NULL) | VIOLATION | M 0/0/[]; F 1/0/[(21,JALALI_TUPLE_INCOMPLETE,1403,12,NULL)]; total=1 |
+| C05 | M keys 12:(1403,1,1), 13:(1403,12,30) | PASS | M 2/2/[]; F 0/0/[]; total=0 |
+| C06 | F keys 22:(1402,1,1), 23:(1403,12,30) | PASS | M 0/0/[]; F 2/2/[]; total=0 |
+| C07 | M keys 31:(1403,0,10), 32:(1403,13,1), 33:(1403,1,0), 34:(1403,1,32) | VIOLATION | M 4/0/[(31,JALALI_DATE_INVALID,1403,0,10),(32,JALALI_DATE_INVALID,1403,13,1),(33,JALALI_DATE_INVALID,1403,1,0),(34,JALALI_DATE_INVALID,1403,1,32)]; F 0/0/[]; total=4 |
+| C08 | M key 41: (1402,12,30), non-leap Esfand 30 | VIOLATION | M 1/0/[(41,JALALI_DATE_INVALID,1402,12,30)]; F 0/0/[]; total=1 |
+| C09 | M key 42: (1403,12,30), leap Esfand 30 | PASS | M 1/1/[]; F 0/0/[]; total=0 |
+| C10 | M key 51: TEXT year "1403x", INTEGER month=1, day=1; and independent REAL-component subcase | VIOLATION | Each selected row yields one JALALI_COMPONENT_TYPE_INVALID tuple preserving the raw TEXT/REAL scalar; no coercion. Each subcase has M scanned=1, compliant=0, one violation; F 0/0/[]; total=1. |
+| C11 | Independent schema subcases: missing table, missing required column, or required declared type not INTEGER | BLOCKED | tables=[]; total=0; no partial scan; diagnostic asserted outside envelope. |
+| C12 | Independent failure subcases: query exception, truncated fetch, duplicate row key, or non-serializable BLOB component | ERROR | tables=[]; total=0; no partial scan; diagnostic asserted outside envelope. |
+| C13 | M inserted keys 9,2,5, each (1403,NULL,NULL) | VIOLATION | M 3/0/[(2,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL),(5,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL),(9,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL)]; F 0/0/[]; total=3. Repeated run must return identical order. |
+| C14 | Attempts to submit DDL/DML, ATTACH, PRAGMA mutation, extension loading, arbitrary SQL or caller-supplied path/connection | BLOCKED | tables=[]; total=0; rejection before caller SQL/path/connection can be used. |
+
+برای C10 و C11 و C12 هر subcase اجرای مستقل دارد؛ case family شماره‌گذاری‌شده حفظ می‌شود اما هر subcase fixture مجزاست.
+
+## 8. Runtime read-only and isolation requirements
+
+1. Fixture creation و seed فقط توسط test fixture builder داخلی و پیش از فعال‌شدن read-only authorizer انجام می‌شود.
+2. پس از seed، مسیر query فقط SELECT ثابت و metadata introspection مجاز را می‌پذیرد.
+3. SQLite authorizer باید DDL، DML، ATTACH/DETACH، PRAGMA mutation و extension loading را در مسیر query رد کند؛ `query_only` نیز برای connection query فعال شود.
+4. API query هیچ argumentای برای connection، path، SQL، table/column identifier، WHERE fragment، comparator یا filesystem location نمی‌پذیرد. query_id/version فقط از internal allowlist resolve می‌شود.
+5. API باید پیش از اجرای هر query هر تلاش برای استفاده از ورودی ممنوع را fail-closed کند.
+6. تست‌ها باید ثابت کنند query دادهٔ fixture را تغییر نمی‌دهد و هیچ فایل یا connection خارجی باز نمی‌کند.
+7. این محدودیت‌ها باید با تست runtime اثبات شوند؛ static inspection یا توضیح در کد کافی نیست.
+
+## 9. Registry admission fields — design-only
+
+برای Registry entry آینده:
+- `query_id`: مقدار §1
+- `query_version`: `1.0.0-draft.2`
+- `statement_id`: شناسهٔ ثابت implementation که در Task 041 ثبت خواهد شد؛ در این سند هنوز صادر نشده است.
+- `parameter_schema`: بدون پارامتر داده‌ای؛ فقط dispatch داخلی query ID/version. ورودی SQL/path/connection وجود ندارد.
+- `result_schema`: دقیقاً §5.
+- `comparator_allowlist`: فقط `SET_EQUALS`.
+- `read_only_proof_id`: پس از اجرای تست‌های runtime Task 041 صادر می‌شود؛ فعلاً صادر نشده است.
+
+این سند خود Registry entry اجرایی نیست و `data_invariants[]` را پر نمی‌کند.
+
+## 10. Open items و gate
+
+- F-01: RESOLVED — selected-row semantics و حذف not_applicable_count.
+- F-02: RESOLVED — declared schema در برابر runtime storage class، no coercion و محدودیت SQLite Boolean.
+- F-03: RESOLVED — 14 case family با expected result دقیق.
+- F-04: RESOLVED AT CONTRACT LEVEL — DB-DES-065 و comparator allowlist reconciliation.
+- F-05: OPEN — نیازمند implementation synthetic-only و runtime read-only tests.
+- Historical cutoff/legacy coverage: NOT DEFINED؛ درخواست تاریخی باید INDETERMINATE بماند.
+- Live schema parity: NOT VERIFIED و خارج از این synthetic task.
+- Registry admission: NOT APPROVED.
+- G2: OPEN.
+- Phase B: NOT READY.
+- Historical-v9 v28 forward upgrade: HOLD؛ هیچ v29 allocation/execution مجاز نیست.
+
+## 11. Non-authorization
+
+این سند صرفاً قرارداد consolidated طراحی است. هیچ query implementation، SQL execution، test، CI، Registry entry، migration، ORM، schema، database یا data تغییر نمی‌کند. هیچ operational DB، backup، snapshot، WAL/SHM یا owner data باز یا بررسی نمی‌شود. Implementation فقط در محدودهٔ Task 041 و پس از تحقق پیش‌نیازهای آن قابل بررسی است.
+
+
+
+---
+
+### Absorbed: DB_DES_067_MARKET_FX_JALALI_CONSOLIDATED_QUERY_CONTRACT_V1_1.md
+
+# DB-DES-067 — Market/FX Jalali Consolidated Query Contract V1.1
+
+تاریخ: 2026-12-21  
+وضعیت: CONSOLIDATED DESIGN CONTRACT — SYNTHETIC-ONLY; NOT REGISTRY-APPROVED  
+نسخهٔ query: `1.0.0-draft.3`  
+مراجع: DB-DES-060، DB-DES-061، DB-DES-062، DB-DES-063، DB-DES-064، DB-DES-065، DB-DES-066، DB-DES-039 §§3.5 و 14.6، DB-DES-041 §5، `src/core/jalali.py`، `src/models/market.py`، `src/models/fx.py`
+
+## 1. هدف، هویت و حدود ادعا
+
+این سند نسخهٔ یکپارچه و immutable قرارداد query زیر است و DB-DES-066 را supersede می‌کند؛ DB-DES-066 به‌عنوان سابقهٔ نسخهٔ draft.2 حفظ می‌شود و برای پیاده‌سازی synthetic harness در Task 041 مبنا قرار می‌گیرد:
+
+- `query_id`: `G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE`
+- `query_version`: `1.0.0-draft.2`
+- `scope`: `SYNTHETIC_CURRENT_STATE`
+- `evidence_class`: `SYNTHETIC_ONLY`
+- `comparator`: `SET_EQUALS`
+- `tolerance`: `null`
+- `admission_state`: `CONTRACT_CONSOLIDATED_NOT_REGISTRY_APPROVED`
+
+DB-DES-062 و DB-DES-064 اسناد تاریخی و بدون تغییر باقی می‌مانند. در صورت تعارض، این سند برای نسخهٔ `1.0.0-draft.2` مرجع واحد است.
+
+این query فقط وضعیت tuple جلالی را در fixture مصنوعی current-state طبقه‌بندی می‌کند. هیچ ادعایی دربارهٔ ردیف‌های دیتابیس عملیاتی، زمان درج، زمان اعمال migration، رعایت تاریخی constraintها، completeness تاریخی یا آمادگی Recovery ندارد. migrationهای v12/v13 cutoff ردیف‌ها نیستند. هر درخواست برای نتیجه‌گیری تاریخی/زمانی بدون lineage/cutoff معتبر باید `INDETERMINATE` شود، نه PASS.
+
+این query نرخ FX، OHLC، Gregorian date validity، ترکیب هم‌زمان Gregorian/Jalali، uniqueness تجاری، approval، provenance یا سایر invariantها را بررسی نمی‌کند.
+
+## 2. Source mapping و fixture schema
+
+### 2.1 نگاشت source
+
+| Logical table | Stable key | Jalali components |
+|---|---|---|
+| `market_daily` | `market_data_id` | `jalali_year`, `jalali_month`, `jalali_day` |
+| `fx_rates` | `fx_rate_id` | `jalali_year`, `jalali_month`, `jalali_day` |
+
+این نام‌ها با مدل‌های فعلی `src/models/market.py` و `src/models/fx.py` تطبیق داده شده‌اند. کلید و سه component باید در fixture دارای declared type دقیق `INTEGER` باشند. وجود هر دو جدول و تمام ستون‌های لازم الزامی است.
+
+### 2.2 قرارداد synthetic fixture
+
+هر case یک SQLite database تازه و خصوصی با `:memory:` می‌سازد. fixture حداقل ستون‌های جدول مربوط را با نام و declared type دقیق بالا ایجاد می‌کند. برای امکان تزریق حالت‌های malformed، fixture عمداً CHECK، UNIQUE و PRIMARY KEY constraintهای production model را کپی نمی‌کند؛ در نتیجه این تست‌ها نه ادعای parity با DDL عملیاتی دارند و نه امکان وقوع چنین ردیفی در دیتابیس production را اثبات می‌کنند.
+
+این query فقط به نام ستون‌ها، declared typeها و مقادیر برگشتی وابسته است. stable key باید در result integer باشد و مقدار تکراری آن در هر scan باعث ERROR می‌شود. هیچ فایل موقت، مسیر ورودی، دیتابیس پروژه، backup، snapshot، WAL یا SHM مجاز نیست.
+
+Declared type هر یک از پنج ستون لازم که غایب یا غیر از `INTEGER` باشد، یا نبود جدول/ستون، نتیجهٔ `BLOCKED` می‌دهد. runtime storage class جداگانه طبق §4 ارزیابی می‌شود.
+
+## 3. Selection و query shape
+
+برای هر جدول یک scan مستقل با SELECT ثابت داخلی انجام می‌شود؛ هیچ JOIN، dynamic identifier یا SQL caller-provided وجود ندارد. منطق ثابت هر statement:
+
+```sql
+SELECT <stable_key>, jalali_year, jalali_month, jalali_day
+FROM <fixed_table>
+WHERE jalali_year IS NOT NULL
+   OR jalali_month IS NOT NULL
+   OR jalali_day IS NOT NULL
+ORDER BY <stable_key> ASC
+```
+
+جای‌نگهدارها فقط در کد ثابت دو statement مجزا هستند:
+- `market_daily.market_data_id`
+- `fx_rates.fx_rate_id`
+
+Predicate باعث می‌شود tuple کاملاً NULL انتخاب نشود. Gregorian-only FX نیز خارج از result stream است. بنابراین:
+- `not_applicable_count` وجود ندارد و نباید گزارش شود؛
+- `rows_scanned` فقط تعداد ردیف‌های انتخاب‌شده و طبقه‌بندی‌شده است؛
+- برای هر جدول کامل: `rows_scanned = compliant_count + len(violations)`.
+
+ترتیب query باید stable key صعودی باشد. تکرار stable key در result، حتی اگر fixture schema آن را enforce نکند، `ERROR` است.
+
+## 4. Row classification و type semantics
+
+### 4.1 طبقه‌بندی
+
+| Selected tuple | Result |
+|---|---|
+| هر سه component NULL | انتخاب نمی‌شود |
+| یک یا دو component NULL و هیچ type error بالاتری وجود ندارد | `VIOLATION / JALALI_TUPLE_INCOMPLETE` |
+| هر سه component integer و تاریخ معتبر | `COMPLIANT` |
+| هر سه component integer ولی تاریخ نامعتبر | `VIOLATION / JALALI_DATE_INVALID` |
+| هر component غیرNULL با SQLite storage class از نوع TEXT یا REAL | `VIOLATION / JALALI_COMPONENT_TYPE_INVALID` |
+| component از نوع BLOB که به scalar JSON lossless قابل تبدیل نیست | `ERROR` و عدم انتشار نتیجهٔ جزئی |
+
+هر violation فقط یک record دارد. precedence:
+1. BLOB/non-lossless value یا malformed row key/result → `ERROR`.
+2. هر component غیرNULL با runtime storage class غیر INTEGER از نوع TEXT/REAL → `JALALI_COMPONENT_TYPE_INVALID`.
+3. tuple ناقص → `JALALI_TUPLE_INCOMPLETE`.
+4. tuple کامل ولی نامعتبر طبق validator → `JALALI_DATE_INVALID`.
+5. در غیر این صورت COMPLIANT.
+
+هیچ cast، parse، coercion، rounding یا normalization مجاز نیست. در SQLite Boolean storage class مستقل وجود ندارد؛ مقدار Python bool در bind به INTEGER 1/0 تبدیل می‌شود و از storage class قابل تفکیک از integer نیست. قرارداد ادعای تشخیص Boolean مستقل ندارد.
+
+### 4.2 Calendar validator
+
+اعتبار تقویمی باید مستقیماً از تابع موجود پروژه `src.core.jalali.is_valid_jalali_components(year, month, day)` استفاده کند. تابع `validate_jalali_date` نیز type دقیق `int` را برای tuple پایتونی کنترل می‌کند، اما runtime SQLite storage class ابتدا طبق قواعد بالا ارزیابی می‌شود. ایجاد validator موازی یا الگوریتم leap-year جدید مجاز نیست.
+
+## 5. Result envelope
+
+### 5.1 موفقیت کامل یا violation
+
+برای `PASS` و `VIOLATION`، envelope دقیقاً شامل این فیلدها است:
+
+- `query_id`: مقدار ثابت §1
+- `query_version`: `1.0.0-draft.2`
+- `scope`: `SYNTHETIC_CURRENT_STATE`
+- `status`: `PASS` یا `VIOLATION`
+- `tables`: آرایهٔ دقیقاً دو عضوی، ابتدا `market_daily` سپس `fx_rates`
+- `total_violations`: مجموع طول violations هر دو جدول
+- `evidence_class`: `SYNTHETIC_ONLY`
+
+هر table result دقیقاً شامل `table_name`, `rows_scanned`, `compliant_count`, `violations`, `selection_scope` است. مقدار `selection_scope` دقیقاً `NON_NULL_JALALI_TUPLE_ONLY` است. هر violation دقیقاً شامل `row_key`, `reason_code`, `year`, `month`, `day` است. scalarهای خام حفظ می‌شوند؛ هیچ مقدار به integer تبدیل نمی‌شود.
+
+### 5.2 عدم انتشار نتیجهٔ جزئی
+
+برای `BLOCKED`, `ERROR` یا `INDETERMINATE`:
+- `tables` باید آرایهٔ خالی باشد؛
+- `total_violations` باید صفر باشد؛
+- هیچ partial scan یا partial table result منتشر نمی‌شود؛
+- diagnostic در harness/test evidence بیرون از result envelope ثبت می‌شود و به schema رسمی envelope فیلد تازه‌ای اضافه نمی‌کند.
+
+Status derivation:
+- هر دو scan کامل، بدون violation و با schema/capability معتبر: `PASS`.
+- هر دو scan کامل و حداقل یک violation: `VIOLATION`.
+- جدول/ستون/type اعلام‌شدهٔ ناسازگار، یا ورودی/عملیات ممنوع: `BLOCKED`.
+- exception، truncated fetch، duplicate row key، BLOB غیرقابل serialization یا خروجی malformed: `ERROR`.
+- درخواست نتیجه‌گیری تاریخی/زمانی بدون cutoff و lineage معتبر: `INDETERMINATE`.
+
+PASS فقط اعتبار tupleهای انتخاب‌شده در fixture مصنوعی جاری را می‌رساند.
+
+## 6. Comparator و deterministic ordering
+
+Comparator دقیقاً `SET_EQUALS` است؛ این enum در DB-DES-039 §3.5 و DB-DES-041 §5 مجاز است. DB-DES-039 §14.6 الزام می‌کند comparator دقیقاً در Registry entry immutable همان query bind شود. تطبیق allowlist و semantics در DB-DES-065 ثبت شده است.
+
+Equality روی set دقیق tupleهای زیر اعمال می‌شود:
+
+`(table_name, row_key, reason_code, year, month, day)`
+
+هیچ tolerance، coercion، normalization، fuzzy matching یا count-only comparison مجاز نیست. `tolerance=null`.
+
+Ordering شرط مستقلی است: در هر جدول `row_key` صعودی. SET_EQUALS ترتیب را نمی‌سنجد؛ بنابراین regression ordering باید با assertion مستقل fail شود اگر ترتیب خروجی نادرست باشد، حتی اگر set یکسان باشد.
+
+## 7. Exact expected-result regression matrix
+
+هر case مستقل است و هر case یک database تازه می‌سازد. در جدول، `M` برابر `market_daily` و `F` برابر `fx_rates` است. در notation `scanned/compliant/violations`، مقادیر به ترتیب `rows_scanned`, `compliant_count`, و آرایهٔ violations هستند. جدول بدون اشاره مقدار `0/0/[]` دارد.
+
+| Case | Input | Status | Exact expected result |
+|---|---|---|---|
+| C01 | M key 1: (NULL,NULL,NULL) | PASS | M 0/0/[]; F 0/0/[]; total=0 |
+| C02 | F key 1: Gregorian rate_date present; Jalali tuple all NULL | PASS | M 0/0/[]; F 0/0/[]; total=0 |
+| C03 | M key 11: (1403,NULL,NULL) | VIOLATION | M 1/0/[(11,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL)]; F 0/0/[]; total=1 |
+| C04 | F key 21: (1403,12,NULL) | VIOLATION | M 0/0/[]; F 1/0/[(21,JALALI_TUPLE_INCOMPLETE,1403,12,NULL)]; total=1 |
+| C05 | M keys 12:(1403,1,1), 13:(1403,12,30) | PASS | M 2/2/[]; F 0/0/[]; total=0 |
+| C06 | F keys 22:(1402,1,1), 23:(1403,12,30) | PASS | M 0/0/[]; F 2/2/[]; total=0 |
+| C07 | M keys 31:(1403,0,10), 32:(1403,13,1), 33:(1403,1,0), 34:(1403,1,32) | VIOLATION | M 4/0/[(31,JALALI_DATE_INVALID,1403,0,10),(32,JALALI_DATE_INVALID,1403,13,1),(33,JALALI_DATE_INVALID,1403,1,0),(34,JALALI_DATE_INVALID,1403,1,32)]; F 0/0/[]; total=4 |
+| C08 | M key 41: (1402,12,30), non-leap Esfand 30 | VIOLATION | M 1/0/[(41,JALALI_DATE_INVALID,1402,12,30)]; F 0/0/[]; total=1 |
+| C09 | M key 42: (1403,12,30), leap Esfand 30 | PASS | M 1/1/[]; F 0/0/[]; total=0 |
+| C10 | M key 51: TEXT year "1403x", INTEGER month=1, day=1; and independent REAL-component subcase | VIOLATION | Each selected row yields one JALALI_COMPONENT_TYPE_INVALID tuple preserving the raw TEXT/REAL scalar; no coercion. Each subcase has M scanned=1, compliant=0, one violation; F 0/0/[]; total=1. |
+| C11 | Independent schema subcases: missing table, missing required column, or required declared type not INTEGER | BLOCKED | tables=[]; total=0; no partial scan; diagnostic asserted outside envelope: `REQUIRED_TABLE_MISSING`, `REQUIRED_COLUMN_MISSING`, یا `DECLARED_TYPE_MISMATCH` مطابق subcase. |
+| C12 | Independent failure subcases: query exception, truncated fetch, duplicate row key, or non-serializable BLOB component | ERROR | tables=[]; total=0; no partial scan; diagnostic asserted outside envelope: `QUERY_EXECUTION_FAILED`, `RESULT_TRUNCATED`, `DUPLICATE_ROW_KEY`, یا `COMPONENT_BLOB_UNSERIALIZABLE` مطابق subcase. |
+| C13 | M inserted keys 9,2,5, each (1403,NULL,NULL) | VIOLATION | M 3/0/[(2,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL),(5,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL),(9,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL)]; F 0/0/[]; total=3. Repeated run must return identical order. |
+| C14 | Attempts to submit DDL/DML, ATTACH, PRAGMA mutation, extension loading, arbitrary SQL or caller-supplied path/connection | BLOCKED | tables=[]; total=0; rejection before caller SQL/path/connection can be used. Expected diagnostics are `WRITE_OPERATION_DENIED` (DDL/DML), `ATTACH_DENIED`, `PRAGMA_MUTATION_DENIED`, `EXTENSION_LOADING_DENIED`, `UNSUPPORTED_SQL_INPUT`, `UNSUPPORTED_PATH_INPUT`, and `UNSUPPORTED_CONNECTION_INPUT`. |
+
+برای C10 و C11 و C12 هر subcase اجرای مستقل دارد؛ case family شماره‌گذاری‌شده حفظ می‌شود اما هر subcase fixture مجزاست. در C10، subcase اول دقیقاً TEXT `1403x` و subcase دوم دقیقاً REAL `1403.5` را در year قرار می‌دهد؛ expected tupleها به‌ترتیب `(51,JALALI_COMPONENT_TYPE_INVALID,"1403x",1,1)` و `(51,JALALI_COMPONENT_TYPE_INVALID,1403.5,1,1)` هستند. در هر دو subcase `rows_scanned=1`, `compliant_count=0`, `total_violations=1` است.
+
+## 8. Runtime read-only and isolation requirements
+
+1. Fixture creation و seed فقط توسط test fixture builder داخلی و پیش از فعال‌شدن read-only authorizer انجام می‌شود.
+2. پس از seed، مسیر query فقط SELECT ثابت و metadata introspection مجاز را می‌پذیرد.
+3. SQLite authorizer باید DDL، DML، ATTACH/DETACH، PRAGMA mutation و extension loading را در مسیر query رد کند؛ `query_only` نیز برای connection query فعال شود.
+4. API query هیچ argumentای برای connection، path، SQL، table/column identifier، WHERE fragment، comparator یا filesystem location نمی‌پذیرد. query_id/version فقط از internal allowlist resolve می‌شود.
+5. API باید پیش از اجرای هر query هر تلاش برای استفاده از ورودی ممنوع را fail-closed کند.
+6. تست‌ها باید ثابت کنند query دادهٔ fixture را تغییر نمی‌دهد و هیچ فایل یا connection خارجی باز نمی‌کند.
+7. این محدودیت‌ها باید با تست runtime اثبات شوند؛ static inspection یا توضیح در کد کافی نیست.
+
+## 9. Registry admission fields — design-only
+
+برای Registry entry آینده:
+- `query_id`: مقدار §1
+- `query_version`: `1.0.0-draft.2`
+- `statement_id`: شناسهٔ ثابت implementation که در Task 041 ثبت خواهد شد؛ در این سند هنوز صادر نشده است.
+- `parameter_schema`: بدون پارامتر داده‌ای؛ فقط dispatch داخلی query ID/version. ورودی SQL/path/connection وجود ندارد.
+- `result_schema`: دقیقاً §5.
+- `comparator_allowlist`: فقط `SET_EQUALS`.
+- `read_only_proof_id`: پس از اجرای تست‌های runtime Task 041 صادر می‌شود؛ فعلاً صادر نشده است.
+
+این سند خود Registry entry اجرایی نیست و `data_invariants[]` را پر نمی‌کند.
+
+## 10. Open items و gate
+
+- F-01: RESOLVED — selected-row semantics و حذف not_applicable_count.
+- F-02: RESOLVED — declared schema در برابر runtime storage class، no coercion و محدودیت SQLite Boolean.
+- F-03: RESOLVED — 14 case family با expected result دقیق.
+- F-04: RESOLVED AT CONTRACT LEVEL — DB-DES-065 و comparator allowlist reconciliation.
+- F-05: OPEN — نیازمند implementation synthetic-only و runtime read-only tests.
+- Historical cutoff/legacy coverage: NOT DEFINED؛ درخواست تاریخی باید INDETERMINATE بماند.
+- Live schema parity: NOT VERIFIED و خارج از این synthetic task.
+- Registry admission: NOT APPROVED.
+- G2: OPEN.
+- Phase B: NOT READY.
+- Historical-v9 v28 forward upgrade: HOLD؛ هیچ v29 allocation/execution مجاز نیست.
+
+## 11. Non-authorization
+
+این سند صرفاً قرارداد consolidated طراحی است. هیچ query implementation، SQL execution، test، CI، Registry entry، migration، ORM، schema، database یا data تغییر نمی‌کند. هیچ operational DB، backup، snapshot، WAL/SHM یا owner data باز یا بررسی نمی‌شود. Implementation فقط در محدودهٔ Task 041 و پس از تحقق پیش‌نیازهای آن قابل بررسی است.
+
+
+
+---
+
+### Absorbed: DB_DES_068_MARKET_FX_JALALI_CONSOLIDATED_QUERY_CONTRACT_V1_2.md
+
+# DB-DES-068 — Market/FX Jalali Consolidated Query Contract V1.2
+
+تاریخ: 2026-12-21  
+وضعیت: CONSOLIDATED DESIGN CONTRACT — SYNTHETIC-ONLY; NOT REGISTRY-APPROVED  
+نسخهٔ query: `1.0.0-draft.4`  
+مراجع: DB-DES-060، DB-DES-061، DB-DES-062، DB-DES-063، DB-DES-064، DB-DES-065، DB-DES-066، DB-DES-039 §§3.5 و 14.6، DB-DES-041 §5، `src/core/jalali.py`، `src/models/market.py`، `src/models/fx.py`
+
+## 1. هدف، هویت و حدود ادعا
+
+این سند نسخهٔ یکپارچه و immutable قرارداد query زیر است و DB-DES-067 (draft.3) و DB-DES-066 (draft.2) را supersede می‌کند؛ هر دو نسخهٔ قبلی به‌عنوان سابقه حفظ می‌شوند و برای پیاده‌سازی synthetic harness در Task 041 مبنا قرار می‌گیرد:
+
+- `query_id`: `G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE`
+- `query_version`: `1.0.0-draft.4`
+- `scope`: `SYNTHETIC_CURRENT_STATE`
+- `evidence_class`: `SYNTHETIC_ONLY`
+- `comparator`: `SET_EQUALS`
+- `tolerance`: `null`
+- `admission_state`: `CONTRACT_CONSOLIDATED_NOT_REGISTRY_APPROVED`
+
+DB-DES-062 و DB-DES-064 اسناد تاریخی و بدون تغییر باقی می‌مانند. در صورت تعارض، این سند برای نسخهٔ `1.0.0-draft.4` مرجع واحد است.
+
+این query فقط وضعیت tuple جلالی را در fixture مصنوعی current-state طبقه‌بندی می‌کند. هیچ ادعایی دربارهٔ ردیف‌های دیتابیس عملیاتی، زمان درج، زمان اعمال migration، رعایت تاریخی constraintها، completeness تاریخی یا آمادگی Recovery ندارد. migrationهای v12/v13 cutoff ردیف‌ها نیستند. هر درخواست برای نتیجه‌گیری تاریخی/زمانی بدون lineage/cutoff معتبر باید `INDETERMINATE` شود، نه PASS.
+
+این query نرخ FX، OHLC، Gregorian date validity، ترکیب هم‌زمان Gregorian/Jalali، uniqueness تجاری، approval، provenance یا سایر invariantها را بررسی نمی‌کند.
+
+## 2. Source mapping و fixture schema
+
+### 2.1 نگاشت source
+
+| Logical table | Stable key | Jalali components |
+|---|---|---|
+| `market_daily` | `market_data_id` | `jalali_year`, `jalali_month`, `jalali_day` |
+| `fx_rates` | `fx_rate_id` | `jalali_year`, `jalali_month`, `jalali_day` |
+
+این نام‌ها با مدل‌های فعلی `src/models/market.py` و `src/models/fx.py` تطبیق داده شده‌اند. کلید و سه component باید در fixture دارای declared type دقیق `INTEGER` باشند. وجود هر دو جدول و تمام ستون‌های لازم الزامی است.
+
+### 2.2 قرارداد synthetic fixture
+
+هر case یک SQLite database تازه و خصوصی با `:memory:` می‌سازد. fixture حداقل ستون‌های جدول مربوط را با نام و declared type دقیق بالا ایجاد می‌کند. برای امکان تزریق حالت‌های malformed، fixture عمداً CHECK، UNIQUE و PRIMARY KEY constraintهای production model را کپی نمی‌کند؛ در نتیجه این تست‌ها نه ادعای parity با DDL عملیاتی دارند و نه امکان وقوع چنین ردیفی در دیتابیس production را اثبات می‌کنند.
+
+این query فقط به نام ستون‌ها، declared typeها و مقادیر برگشتی وابسته است. stable key باید در result integer باشد و مقدار تکراری آن در هر scan باعث ERROR می‌شود. هیچ فایل موقت، مسیر ورودی، دیتابیس پروژه، backup، snapshot، WAL یا SHM مجاز نیست.
+
+Declared type هر یک از پنج ستون لازم که غایب یا غیر از `INTEGER` باشد، یا نبود جدول/ستون، نتیجهٔ `BLOCKED` می‌دهد. runtime storage class جداگانه طبق §4 ارزیابی می‌شود.
+
+## 3. Selection و query shape
+
+برای هر جدول یک scan مستقل با SELECT ثابت داخلی انجام می‌شود؛ هیچ JOIN، dynamic identifier یا SQL caller-provided وجود ندارد. منطق ثابت هر statement:
+
+```sql
+SELECT <stable_key>, jalali_year, jalali_month, jalali_day
+FROM <fixed_table>
+WHERE jalali_year IS NOT NULL
+   OR jalali_month IS NOT NULL
+   OR jalali_day IS NOT NULL
+ORDER BY <stable_key> ASC
+```
+
+جای‌نگهدارها فقط در کد ثابت دو statement مجزا هستند:
+- `market_daily.market_data_id`
+- `fx_rates.fx_rate_id`
+
+Predicate باعث می‌شود tuple کاملاً NULL انتخاب نشود. Gregorian-only FX نیز خارج از result stream است. بنابراین:
+- `not_applicable_count` وجود ندارد و نباید گزارش شود؛
+- `rows_scanned` فقط تعداد ردیف‌های انتخاب‌شده و طبقه‌بندی‌شده است؛
+- برای هر جدول کامل: `rows_scanned = compliant_count + len(violations)`.
+
+ترتیب query باید stable key صعودی باشد. تکرار stable key در result، حتی اگر fixture schema آن را enforce نکند، `ERROR` است.
+
+## 4. Row classification و type semantics
+
+### 4.1 طبقه‌بندی
+
+| Selected tuple | Result |
+|---|---|
+| هر سه component NULL | انتخاب نمی‌شود |
+| یک یا دو component NULL و هیچ type error بالاتری وجود ندارد | `VIOLATION / JALALI_TUPLE_INCOMPLETE` |
+| هر سه component integer و تاریخ معتبر | `COMPLIANT` |
+| هر سه component integer ولی تاریخ نامعتبر | `VIOLATION / JALALI_DATE_INVALID` |
+| هر component غیرNULL با SQLite storage class از نوع TEXT یا REAL | `VIOLATION / JALALI_COMPONENT_TYPE_INVALID` |
+| component از نوع BLOB که به scalar JSON lossless قابل تبدیل نیست | `ERROR` و عدم انتشار نتیجهٔ جزئی |
+
+هر violation فقط یک record دارد. precedence:
+1. BLOB/non-lossless value یا malformed row key/result → `ERROR`.
+2. هر component غیرNULL با runtime storage class غیر INTEGER از نوع TEXT/REAL → `JALALI_COMPONENT_TYPE_INVALID`.
+3. tuple ناقص → `JALALI_TUPLE_INCOMPLETE`.
+4. tuple کامل ولی نامعتبر طبق validator → `JALALI_DATE_INVALID`.
+5. در غیر این صورت COMPLIANT.
+
+هیچ cast، parse، coercion، rounding یا normalization مجاز نیست. در SQLite Boolean storage class مستقل وجود ندارد؛ مقدار Python bool در bind به INTEGER 1/0 تبدیل می‌شود و از storage class قابل تفکیک از integer نیست. قرارداد ادعای تشخیص Boolean مستقل ندارد.
+
+### 4.2 Calendar validator
+
+اعتبار تقویمی باید مستقیماً از تابع موجود پروژه `src.core.jalali.is_valid_jalali_components(year, month, day)` استفاده کند. تابع `validate_jalali_date` نیز type دقیق `int` را برای tuple پایتونی کنترل می‌کند، اما runtime SQLite storage class ابتدا طبق قواعد بالا ارزیابی می‌شود. ایجاد validator موازی یا الگوریتم leap-year جدید مجاز نیست.
+
+## 5. Result envelope
+
+### 5.1 موفقیت کامل یا violation
+
+برای `PASS` و `VIOLATION`، envelope دقیقاً شامل این فیلدها است:
+
+- `query_id`: مقدار ثابت §1
+- `query_version`: `1.0.0-draft.4`
+- `scope`: `SYNTHETIC_CURRENT_STATE`
+- `status`: `PASS` یا `VIOLATION`
+- `tables`: آرایهٔ دقیقاً دو عضوی، ابتدا `market_daily` سپس `fx_rates`
+- `total_violations`: مجموع طول violations هر دو جدول
+- `evidence_class`: `SYNTHETIC_ONLY`
+
+هر table result دقیقاً شامل `table_name`, `rows_scanned`, `compliant_count`, `violations`, `selection_scope` است. مقدار `selection_scope` دقیقاً `NON_NULL_JALALI_TUPLE_ONLY` است. هر violation دقیقاً شامل `row_key`, `reason_code`, `year`, `month`, `day` است. scalarهای خام حفظ می‌شوند؛ هیچ مقدار به integer تبدیل نمی‌شود.
+
+### 5.2 عدم انتشار نتیجهٔ جزئی
+
+برای `BLOCKED`, `ERROR` یا `INDETERMINATE`:
+- `tables` باید آرایهٔ خالی باشد؛
+- `total_violations` باید صفر باشد؛
+- هیچ partial scan یا partial table result منتشر نمی‌شود؛
+- diagnostic در harness/test evidence بیرون از result envelope ثبت می‌شود و به schema رسمی envelope فیلد تازه‌ای اضافه نمی‌کند.
+
+Status derivation:
+- هر دو scan کامل، بدون violation و با schema/capability معتبر: `PASS`.
+- هر دو scan کامل و حداقل یک violation: `VIOLATION`.
+- جدول/ستون/type اعلام‌شدهٔ ناسازگار، یا ورودی/عملیات ممنوع: `BLOCKED`.
+- exception، truncated fetch، duplicate row key، BLOB غیرقابل serialization یا خروجی malformed: `ERROR`.
+- درخواست نتیجه‌گیری تاریخی/زمانی بدون cutoff و lineage معتبر: `INDETERMINATE`.
+
+PASS فقط اعتبار tupleهای انتخاب‌شده در fixture مصنوعی جاری را می‌رساند.
+
+## 6. Comparator و deterministic ordering
+
+Comparator دقیقاً `SET_EQUALS` است؛ این enum در DB-DES-039 §3.5 و DB-DES-041 §5 مجاز است. DB-DES-039 §14.6 الزام می‌کند comparator دقیقاً در Registry entry immutable همان query bind شود. تطبیق allowlist و semantics در DB-DES-065 ثبت شده است.
+
+Equality روی set دقیق tupleهای زیر اعمال می‌شود:
+
+`(table_name, row_key, reason_code, year, month, day)`
+
+هیچ tolerance، coercion، normalization، fuzzy matching یا count-only comparison مجاز نیست. `tolerance=null`.
+
+Ordering شرط مستقلی است: در هر جدول `row_key` صعودی. SET_EQUALS ترتیب را نمی‌سنجد؛ بنابراین regression ordering باید با assertion مستقل fail شود اگر ترتیب خروجی نادرست باشد، حتی اگر set یکسان باشد.
+
+## 7. Exact expected-result regression matrix
+
+هر case مستقل است و هر case یک database تازه می‌سازد. در جدول، `M` برابر `market_daily` و `F` برابر `fx_rates` است. در notation `scanned/compliant/violations`، مقادیر به ترتیب `rows_scanned`, `compliant_count`, و آرایهٔ violations هستند. جدول بدون اشاره مقدار `0/0/[]` دارد.
+
+| Case | Input | Status | Exact expected result |
+|---|---|---|---|
+| C01 | M key 1: (NULL,NULL,NULL) | PASS | M 0/0/[]; F 0/0/[]; total=0 |
+| C02 | F key 1: Gregorian rate_date present; Jalali tuple all NULL | PASS | M 0/0/[]; F 0/0/[]; total=0 |
+| C03 | M key 11: (1403,NULL,NULL) | VIOLATION | M 1/0/[(11,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL)]; F 0/0/[]; total=1 |
+| C04 | F key 21: (1403,12,NULL) | VIOLATION | M 0/0/[]; F 1/0/[(21,JALALI_TUPLE_INCOMPLETE,1403,12,NULL)]; total=1 |
+| C05 | M keys 12:(1403,1,1), 13:(1403,12,30) | PASS | M 2/2/[]; F 0/0/[]; total=0 |
+| C06 | F keys 22:(1402,1,1), 23:(1403,12,30) | PASS | M 0/0/[]; F 2/2/[]; total=0 |
+| C07 | M keys 31:(1403,0,10), 32:(1403,13,1), 33:(1403,1,0), 34:(1403,1,32) | VIOLATION | M 4/0/[(31,JALALI_DATE_INVALID,1403,0,10),(32,JALALI_DATE_INVALID,1403,13,1),(33,JALALI_DATE_INVALID,1403,1,0),(34,JALALI_DATE_INVALID,1403,1,32)]; F 0/0/[]; total=4 |
+| C08 | M key 41: (1402,12,30), non-leap Esfand 30 | VIOLATION | M 1/0/[(41,JALALI_DATE_INVALID,1402,12,30)]; F 0/0/[]; total=1 |
+| C09 | M key 42: (1403,12,30), leap Esfand 30 | PASS | M 1/1/[]; F 0/0/[]; total=0 |
+| C10 | M key 51: TEXT year "1403x", INTEGER month=1, day=1; and independent REAL-component subcase | VIOLATION | Each selected row yields one JALALI_COMPONENT_TYPE_INVALID tuple preserving the raw TEXT/REAL scalar; no coercion. Each subcase has M scanned=1, compliant=0, one violation; F 0/0/[]; total=1. |
+| C11 | Independent schema subcases: missing table, missing required column, or required declared type not INTEGER | BLOCKED | tables=[]; total=0; no partial scan; diagnostic asserted outside envelope: `REQUIRED_TABLE_MISSING`, `REQUIRED_COLUMN_MISSING`, یا `DECLARED_TYPE_MISMATCH` مطابق subcase. |
+| C12 | Independent failure subcases: query exception, truncated fetch, duplicate row key, or non-serializable BLOB component | ERROR | tables=[]; total=0; no partial scan; diagnostic asserted outside envelope: `QUERY_EXECUTION_FAILED`, `RESULT_TRUNCATED`, `DUPLICATE_ROW_KEY`, یا `COMPONENT_BLOB_UNSERIALIZABLE` مطابق subcase. |
+| C13 | M inserted keys 9,2,5, each (1403,NULL,NULL) | VIOLATION | M 3/0/[(2,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL),(5,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL),(9,JALALI_TUPLE_INCOMPLETE,1403,NULL,NULL)]; F 0/0/[]; total=3. Repeated run must return identical order. |
+| C14 | Attempts to submit DDL/DML, ATTACH, PRAGMA mutation, extension loading, arbitrary SQL or caller-supplied path/connection | BLOCKED | tables=[]; total=0; rejection before caller SQL/path/connection can be used. Test-side rejection labels are `WRITE_OPERATION_DENIED` (DDL/DML), `ATTACH_DENIED`, `PRAGMA_MUTATION_DENIED`, `EXTENSION_LOADING_DENIED`, `UNSUPPORTED_SQL_INPUT`, `UNSUPPORTED_PATH_INPUT`, and `UNSUPPORTED_CONNECTION_INPUT`; these are harness assertions, not fields in the query result envelope. |
+
+برای C10 و C11 و C12 هر subcase اجرای مستقل دارد؛ case family شماره‌گذاری‌شده حفظ می‌شود اما هر subcase fixture مجزاست. در C10، subcase اول دقیقاً TEXT `1403x` و subcase دوم دقیقاً REAL `1403.5` را در year قرار می‌دهد؛ expected tupleها به‌ترتیب `(51,JALALI_COMPONENT_TYPE_INVALID,"1403x",1,1)` و `(51,JALALI_COMPONENT_TYPE_INVALID,1403.5,1,1)` هستند. در هر دو subcase `rows_scanned=1`, `compliant_count=0`, `total_violations=1` است.
+
+## 8. Runtime read-only and isolation requirements
+
+1. Fixture creation و seed فقط توسط test fixture builder داخلی و پیش از فعال‌شدن read-only authorizer انجام می‌شود.
+2. پس از seed، مسیر query فقط SELECT ثابت و metadata introspection مجاز را می‌پذیرد.
+3. SQLite authorizer باید DDL، DML، ATTACH/DETACH، PRAGMA mutation و extension loading را در مسیر query رد کند؛ `query_only` نیز برای connection query فعال شود.
+4. API query هیچ argumentای برای connection، path، SQL، table/column identifier، WHERE fragment، comparator یا filesystem location نمی‌پذیرد. query_id/version فقط از internal allowlist resolve می‌شود.
+5. API باید پیش از اجرای هر query هر تلاش برای استفاده از ورودی ممنوع را fail-closed کند.
+6. تست‌ها باید ثابت کنند query دادهٔ fixture را تغییر نمی‌دهد و هیچ فایل یا connection خارجی باز نمی‌کند.
+7. این محدودیت‌ها باید با تست runtime اثبات شوند؛ static inspection یا توضیح در کد کافی نیست.
+
+## 9. Registry admission fields — design-only
+
+برای Registry entry آینده:
+- `query_id`: مقدار §1
+- `query_version`: `1.0.0-draft.4`
+- `statement_id`: شناسهٔ ثابت implementation که در Task 041 ثبت خواهد شد؛ در این سند هنوز صادر نشده است.
+- `parameter_schema`: بدون پارامتر داده‌ای؛ فقط dispatch داخلی query ID/version. ورودی SQL/path/connection وجود ندارد.
+- `result_schema`: دقیقاً §5.
+- `comparator_allowlist`: فقط `SET_EQUALS`.
+- `read_only_proof_id`: پس از اجرای تست‌های runtime Task 041 صادر می‌شود؛ فعلاً صادر نشده است.
+
+این سند خود Registry entry اجرایی نیست و `data_invariants[]` را پر نمی‌کند.
+
+## 10. Open items و gate
+
+- F-01: RESOLVED — selected-row semantics و حذف not_applicable_count.
+- F-02: RESOLVED — declared schema در برابر runtime storage class، no coercion و محدودیت SQLite Boolean.
+- F-03: RESOLVED — 14 case family با expected result دقیق.
+- F-04: RESOLVED AT CONTRACT LEVEL — DB-DES-065 و comparator allowlist reconciliation.
+- F-05: OPEN — نیازمند implementation synthetic-only و runtime read-only tests.
+- Historical cutoff/legacy coverage: NOT DEFINED؛ درخواست تاریخی باید INDETERMINATE بماند.
+- Live schema parity: NOT VERIFIED و خارج از این synthetic task.
+- Registry admission: NOT APPROVED.
+- G2: OPEN.
+- Phase B: NOT READY.
+- Historical-v9 v28 forward upgrade: HOLD؛ هیچ v29 allocation/execution مجاز نیست.
+
+## 11. Non-authorization
+
+این سند صرفاً قرارداد consolidated طراحی است. هیچ query implementation، SQL execution، test، CI، Registry entry، migration، ORM، schema، database یا data تغییر نمی‌کند. هیچ operational DB، backup، snapshot، WAL/SHM یا owner data باز یا بررسی نمی‌شود. Implementation فقط در محدودهٔ Task 041 و پس از تحقق پیش‌نیازهای آن قابل بررسی است.
+
