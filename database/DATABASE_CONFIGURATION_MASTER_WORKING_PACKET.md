@@ -9111,3 +9111,603 @@ The deprecated sqlite3.version access was removed; runtime identity now records 
 **DB-DES-060 admission reconciliation review (2026-12-21; assistant-side source/contract review, not independent sign-off):** Located and reviewed `database/reports/DB_DES_060_G2_QUERY_REGISTRATION_ADMISSION_CONTRACT_2026-12-21.md` §4 (14 mandatory admission requirements) against DB-DES-068 V1.2, the implementation, tests and latest CI/owner evidence. Disposition: (1) invariant identity — fixed query identity and synthetic Jalali tuple predicate are explicit; (2) temporal scope — explicitly SYNTHETIC_CURRENT_STATE only; historical cutoff/lineage is absent and historical claims remain INDETERMINATE; (3) legacy policy — intentionally not asserted for synthetic fixtures; unresolved for any operational promotion; (4) object dependency — exact required tables/columns and INTEGER declared types are checked fail-closed; (5) implementation identity — fixed statement ID, query/version allowlist and fixed SQL are present; mapping proxies prevent ordinary mutation; (6) read-only proof — runtime tests exercise authorizer denials, query_only, external/attached/caller-created connections and no-partial-result behavior; (7) typed parameters — zero data parameters by contract; dispatch is internal query ID/version only; (8) result contract — exact envelope, ordering, counts and failure envelopes are specified and tested; (9) expected-result provenance — DB-DES-068's explicit C01–C14 matrix is the normative expected-result source, with focused tests asserting it; (10) comparator — SET_EQUALS is allowlisted and bound in the fixed implementation, with ordering separately asserted; (11) failure semantics — BLOCKED/ERROR fail closed with empty tables; historical requests remain INDETERMINATE; (12) regression vectors — C01–C14 and subcases are covered by 26 focused tests; (13) version immutability — versioned contract and immutable prior drafts retained; (14) independent review — source/contract review performed in this work item, but a separate independent reviewer sign-off is not evidenced and is not claimed. **Open finding:** C14 specifies a BLOCKED result envelope for caller-supplied SQL/path/connection attempts. Current public zero-argument Python function rejects extra positional/keyword arguments with Python `TypeError` before function entry; tests assert that rejection, not a BLOCKED envelope. This is fail-closed and prevents use of the input, but does not exactly satisfy C14's stated envelope. No silent equivalence is assumed. AC8 remains open pending explicit C14 disposition and independent sign-off. DB-DES-060 §4 temporal/legacy requirements also preclude any Registry promotion: this harness remains synthetic-only, not a candidate for operational admission.
 
 **C14 implementation disposition (2026-12-21; implementation committed, verification pending):** The public query boundary now catches positional/keyword attempts to supply SQL, path or connection and returns the exact DB-DES-068 failure envelope `status=BLOCKED`, `tables=[]`, `total_violations=0`. Rejected values are never opened, executed, forwarded or used to create a connection; a private test-side classifier retains the C14 diagnostic labels outside the result envelope. This replaces Python's former pre-entry TypeError behavior. Implementation commit: `abd62883dff9aa682c0f543c47359c58d4238587`; regression-test commit: `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7`. The new head has not yet been verified by focused/full tests or CI, so AC2–AC7 evidence must be re-confirmed on this head. AC8 remains open because separate independent reviewer sign-off is still absent. Formal status remains OPEN · 7/8; Registry admission NOT APPROVED; G2 OPEN; Phase B NOT READY; historical-v9 v28 HOLD.
+
+
+## §9.343 — Supporting contracts absorbed for Tasks 039–041 (2026-12-21)
+
+The complete supporting source/audit reports below are consolidated verbatim into the Master Packet because Tasks 039–041 are separate workstreams outside W0–W8. These appendices preserve their technical evidence; formal Task status, acceptance and current safety boundaries remain governed by the dashboard and latest Task entries above.
+
+
+---
+
+### Absorbed: DB_DES_050_CURRENT_RUNNER_PHASE0_RECONCILIATION_2026-12-21.md
+
+# DB-DES-050 — Current MigrationRunner Phase-0 Reconciliation
+
+**Date:** 2026-12-21  
+**Status:** READ-ONLY SOURCE AUDIT — no implementation or operational database authorization.  
+**Scope:** Current `src/migrations/runner.py`, both migration lineages, connection transaction executor, exact-prefix validation and implications for the next Semantic Mapping migration.
+
+## 1. Purpose
+
+Earlier DB-DES-028/029/030/031/032 records describe earlier snapshots of the migration runner. The current master source has advanced materially since those snapshots. This note reconciles the actual current source so that the next Semantic Mapping design does not allocate migration numbers from a stale baseline or claim incomplete transaction guarantees.
+
+Source reviewed: current master `src/migrations/runner.py` and `src/tests/test_migration_connection_transactions.py`. This was a GitHub source inspection only. No local test, migration, SQLite database, backup, or runtime was executed by the assistant.
+
+## 2. Current physical migration heads
+
+The current source defines these exact lineages:
+
+### 2.1 Clean-install lineage
+
+- Physical versions: **1–27**.
+- Terminal migration: v27 `historical_share_effective_dates_before_onboarding`.
+- First unused physical version: **28**.
+
+### 2.2 Historical-v9 recovery lineage
+
+- v9 marker: `codal_excel_source_metadata`.
+- Physical versions: **1–28**, with the legacy-v9 continuation beginning at v10.
+- Terminal migration: v28 `historical_share_effective_dates_before_onboarding_after_legacy_v9`.
+- First unused physical version: **29**.
+
+The owner-reported operational database is on the historical-v9 lineage and the owner confirmed that the local runner completed at v28. This report does not independently inspect that local database.
+
+**Allocation consequence:** any future shared logical migration must be assigned clean v28 / historical-v9 v29, not clean v20 / historical-v9 v21 as stated in the older DB-DES-028 estimate. No new migration number is allocated by this audit.
+
+## 3. Connection-native conversion status
+
+Every migration returned by both current source functions — `_migration_list()` and `_legacy_v9_recovery_migration_list()` — supplies `apply_connection`. Current lists contain no Engine-only migration callback. The current source therefore supersedes the older DB-DES-029 §10 statement that clean v9–19 and historical-v9 v10–20 remain Engine-bound.
+
+The current `Migration` dataclass still retains the optional legacy `apply: Callable[[Engine], None]` field, and `MigrationRunner.upgrade()` still contains an Engine-callback fallback branch. That fallback is not used by the current two migration lists, but it remains part of the runner surface and should be removed or explicitly fenced when the logical registry is introduced.
+
+## 4. Current transaction executor — remaining issues
+
+The current `_execute_connection_migration()`:
+- checks out one SQLAlchemy Connection;
+- captures the DBAPI connection;
+- for PRAGMA-sensitive migrations, reads and sets `PRAGMA foreign_keys` before transaction start;
+- creates a SQLAlchemy transaction, then issues SQLite `BEGIN IMMEDIATE`;
+- invokes the connection-native migration callback;
+- inserts the matching `schema_migrations` row using that same Connection;
+- commits the transaction once;
+- restores the original FK PRAGMA in `finally`.
+
+This is a significant improvement over the older Engine-owned callback path. However, source inspection does **not** close the full transaction contract:
+
+1. **Transaction-start compatibility:** the combination of SQLAlchemy `connection.begin()` and explicit `BEGIN IMMEDIATE` is not proven across the project's supported Python/sqlite3/SQLAlchemy runtime matrix. The existing test module does not instrument the physical BEGIN count or SQLAlchemy/DBAPI state transition.
+2. **PRAGMA restore failure:** if restoration in `finally` raises after a successful commit, the executor does not explicitly invalidate/discard the DBAPI connection or return a typed committed-but-cleanup-failed state. A caller could receive an exception even though the migration and ledger row have committed.
+3. **PRAGMA verification:** the executor sets the original value back but does not read it back and assert equality.
+4. **Failure precedence:** a PRAGMA restoration error can mask the original migration exception. The original exception and cleanup failure should both remain observable.
+5. **Adversarial coverage:** the current `test_migration_connection_transactions.py` contains two synthetic tests: rollback after injected DDL failure, and successful DDL+ledger insertion on one checkout. It does not cover failure after history insertion, exact BEGIN behavior, FK PRAGMA success/failure/restore, connection invalidation, pool reuse, or ambiguous commit handling.
+
+Accordingly, do not describe the transaction executor as fully hardened or the full DB-DES-029 acceptance matrix as passed.
+
+## 5. Exact-prefix validation and lineage-policy mismatch
+
+The current `_validate_migration_history_prefix()` checks:
+- contiguous version numbers from 1 through MAX;
+- exact version/name pairs against the selected branch;
+- the special `legacy_baseline` marker only when a pre-existing schema is detected.
+
+This supersedes the old claim that the validator only checked present post-v9 names.
+
+A remaining mismatch exists between current code and DB-DES-033:
+- for historical-v9, the validator builds expected v1–v8 names from the clean-install migration list;
+- DB-DES-033 explicitly says historical-v9 v1–v8 names are not proven by current source-control archaeology and must not be copied from clean lineage or guessed;
+- current code therefore validates a legacy-v9 prefix more permissively than the later recovery policy allows.
+
+This audit does not retroactively invalidate the owner's already completed v28 migration or assert that the local ledger is corrupt. It identifies a future-upgrade policy gap. Before another migration is added to the historical-v9 path, the project must either supply a genuine historical v1–v8 artifact/manifest or define a separately approved, evidence-backed adoption/recovery contract for the existing deployed lineage. Do not silently rewrite the owner's migration history.
+
+The automatic `legacy_baseline` adoption branch also remains in `upgrade()`, although DB-DES-033's later policy says ordinary upgrade should stop on schema-without-history and use controlled recovery instead. This path requires explicit reconciliation before being considered safe.
+
+## 6. Logical migration registry and next version mapping
+
+No stable logical migration registry is present. The two physical lists duplicate names and callbacks with different version numbers and suffixes. The next design should map a single immutable logical identity to:
+- clean physical version 28 and its exact clean name;
+- historical-v9 physical version 29 and its exact legacy name.
+
+The registry must not renumber or rewrite any existing history. It should reject missing/duplicate branch mappings and prove that the selected physical migration is the next exact prefix extension.
+
+## 7. Recommended bounded next work
+
+Before implementing Semantic Mapping tables or rebuilding HeaderBinding/ColumnSlot:
+
+1. Resolve the legacy-v9 prefix evidence/policy and the automatic legacy-baseline adoption conflict.
+2. Harden the transaction executor: one documented transaction-start mechanism, PRAGMA readback, connection invalidation on restore failure, and explicit committed/unknown outcome handling.
+3. Add disposable-SQLite tests for failure after DDL, after data copy, after ledger insert, PRAGMA restore failure, pool reuse, and exact DBAPI connection/transaction identity.
+4. Add the stable logical migration registry with clean v28 / historical-v9 v29 mapping.
+5. Only then freeze the first Semantic Mapping migration dependency order and table rebuild plan.
+
+All test fixtures must use temporary SQLite files. Do not use `tehran_stock.db`, the owner's operational DB, or any copied production data in automated tests.
+
+## 8. Non-actions and evidence boundary
+
+- No source code, ORM, migration, trigger, DDL, catalog, approval, data or database was changed.
+- No tests or scripts were run by the assistant.
+- No local operational database was opened, inspected, backed up or modified.
+- No Task status, acceptance percentage, or workbook-ingestion readiness was changed.
+- Stage 7 remains outside scope and untouched.
+
+## 9. Source references
+
+- `src/migrations/runner.py` — `_migration_list`, `_legacy_v9_recovery_migration_list`, `_validate_migration_history_prefix`, `_execute_connection_migration`, `MigrationRunner.upgrade`.
+- `src/tests/test_migration_connection_transactions.py` — current two synthetic transaction tests.
+- DB-DES-028 through DB-DES-033 — prior implementation estimate, transaction contract, lineage archaeology and recovery policy.
+
+
+
+---
+
+### Absorbed: DB_DES_051_MIGRATION_TRANSACTION_EXECUTOR_HARDENING_2026-12-21.md
+
+# DB-DES-051 — Migration Transaction Executor Hardening
+
+**Date:** 2026-12-21  
+**Status:** IMPLEMENTATION COMMITTED — CI RESULT PENDING AT DOCUMENT CREATION  
+**Scope:** `src/migrations/runner.py::_execute_connection_migration` and disposable-SQLite tests in `src/tests/test_migration_connection_transactions.py`.
+
+## 1. Scope and safety boundary
+
+This implementation follows the bounded authorization to harden the connection-native transaction executor and its tests. It does not change migration identities, migration numbers, the history validator, the historical-v9 prefix policy, the `legacy_baseline` adoption branch, ORM models, schema definitions, operational databases, or financial data.
+
+The unresolved DB-DES-050/DB-DES-033 lineage-policy conflict remains open. In particular, no existing `schema_migrations` row is rewritten, and no claim is made that the historical-v9 v1–v8 prefix has been independently proven.
+
+## 2. Executor changes
+
+The executor now:
+
+1. documents the SQLAlchemy logical transaction boundary and the single physical SQLite `BEGIN IMMEDIATE` start;
+2. verifies that SQLite reports an active DBAPI transaction after `BEGIN IMMEDIATE`;
+3. retains one checked-out SQLAlchemy/DBAPI connection for the migration callback and matching ledger insert;
+4. distinguishes a commit exception as `MIGRATION_COMMIT_OUTCOME_UNKNOWN`, invalidates the connection, and instructs the operator to inspect `schema_migrations` before retrying;
+5. reads the original `PRAGMA foreign_keys`, disables it outside the transaction when requested, and verifies that the disabled state took effect;
+6. restores the original foreign-key setting after the transaction and reads it back to verify restoration;
+7. invalidates the DBAPI connection if restoration cannot be completed or verified, preventing a connection with uncertain PRAGMA state from returning to the pool;
+8. preserves the primary migration exception when rollback/PRAGMA cleanup also fails, adding cleanup details rather than silently replacing the primary error;
+9. reports a distinct `MIGRATION_COMMITTED_CLEANUP_FAILED` condition when the migration and ledger have committed but PRAGMA restoration failed. This is intentionally not reported as a rollback.
+
+## 3. Added disposable-SQLite coverage
+
+The transaction test module adds coverage for:
+
+- failure of the ledger insert after migration DDL, asserting that both DDL and ledger effects roll back;
+- exactly one observed `BEGIN IMMEDIATE` and active DBAPI transaction state inside the callback;
+- foreign keys disabled during a migration and restored after successful commit;
+- foreign keys restored after callback failure and transaction rollback;
+- failed PRAGMA restoration after commit, asserting connection invalidation, committed DDL/ledger state, and a fresh pooled connection with foreign keys enabled.
+
+All tests use temporary SQLite files under pytest's `tmp_path`. No `tehran_stock.db`, production backup, or copied operational data is used.
+
+## 4. Verification boundary
+
+The commits were pushed to `master`. GitHub Actions workflow `Tests` was observed running the repository's full `pytest src/tests -v` suite at the time this document was authored. Its final conclusion was not yet available at document creation; this document must be amended with the observed result before treating CI verification as complete.
+
+No local test suite or owner database was executed by the assistant. The owner should still pull the commits and run the project's normal local suite in their own environment if they require local-environment confirmation.
+
+## 5. Explicit non-actions
+
+- No migration number was allocated and no new migration was added.
+- No logical migration registry was introduced.
+- No lineage history or baseline-adoption policy was changed.
+- No ORM, schema, trigger, catalog, approval, operational data, or operational database was changed.
+- No Stage 7 task/status or acceptance percentage was changed.
+
+## 6. Commits
+
+- Runner hardening: `48f86ac0d5c06da8b176b1e75dd0b513199e73bf`.
+- Adversarial transaction tests: `7ee729c7b6897af36e88af798ce44f41a15633af`.
+
+## 7. CI result — full suite
+
+GitHub Actions run `50680315250` (workflow run 3891, commit `7ee729c7b6897af36e88af798ce44f41a15633af`) completed with conclusion **failure**:
+
+```text
+43 failed, 2733 passed, 45 errors in 46.18s
+```
+
+All five tests added in this changeset passed in that full run:
+
+- `test_connection_migration_rolls_back_when_ledger_insert_fails`
+- `test_sqlite_migration_uses_one_begin_immediate_and_active_dbapi_transaction`
+- `test_foreign_keys_are_disabled_for_migration_and_restored_after_commit`
+- `test_foreign_keys_are_restored_after_callback_failure`
+- `test_foreign_key_restore_failure_invalidates_connection_after_commit`
+
+The wider suite failure is not a clean pass. The observed failure groups include numerous stale migration-head assertions expecting clean v26 / historical-v9 v27 while current source returns clean v27 / historical-v9 v28, plus company-registration/readiness fixture failures in tests outside the changed files. Because no baseline run of the parent commit was executed, these are classified as **out-of-scope failures observed in CI**, not formally proven pre-existing failures. The transaction-focused tests themselves passed in the full run.
+
+The next validation should be a baseline comparison or separately targeted run once CI supports selecting the transaction test module. Do not mark the repository's full CI green based on this result.
+
+
+
+
+---
+
+### Absorbed: DB_DES_052_EXISTING_HISTORICAL_V9_DATABASE_CONTINUITY_AND_FORWARD_UPGRADE_HOLD_2026-12-21.md
+
+# DB-DES-052 — Existing Historical-v9 Database: Continuity Classification and Forward-Upgrade Hold
+
+**Date:** 2026-12-21  
+**Status:** TECHNICAL POLICY PROPOSAL — NO RUNNER OR DATABASE CHANGE  
+**Scope:** Reconcile the current source validator, the historical-v9 evidence gap, and the owner-reported local database at version 28.
+
+## 1. Purpose
+
+DB-DES-050 identified that the current Runner validates the historical-v9 prefix v1–v8 using the CLEAN lineage names. DB-DES-033 established that the available Git archaeology does not prove those names for the historical-v9 lineage. This document defines a safe interim treatment for an already-existing database without rewriting its history or treating successful prior execution as historical proof.
+
+## 2. Facts and evidence boundary
+
+1. The owner reported that the local `tehran_stock.db` was upgraded successfully to schema version 28 using the module-form migration command and subsequently verified that the 13 company registrations were persisted.
+2. Current source defines CLEAN versions 1–27. Its next clean version, if later authorized, would be 28.
+3. Current source defines the historical-v9 continuation at versions 10–28. Its current head is 28; the next continuation version, if later authorized, would be 29.
+4. The current `_validate_migration_history_prefix` constructs historical-v9 expected names by borrowing CLEAN names for versions 1–8, then using the historical marker at v9 and the historical continuation names thereafter.
+5. DB-DES-033 found no sufficient historical artifact in the accessible Git evidence to establish the actual historical-v9 v1–v8 version/name pairs.
+6. On 2026-12-21, the owner supplied the exact terminal output of a read-only query against `schema_migrations` (recorded in DB-DES-053). The owner did not state whether the query was run against the operational database or a stable backup/disposable copy; database-copy hash, capture timestamp metadata, SQLite version, and provenance are therefore not yet established.
+
+The successful v28 upgrade is evidence that the current Runner accepted and applied its defined path in the owner's environment. It is not independent proof that the v1–v8 historical names are historically authentic.
+
+## 3. Interim classification
+
+For project tracking, the owner-reported database is classified as:
+
+`OWNER_REPORTED_HISTORICAL_V9_V28 — EXISTING_SCHEMA_CONTINUITY — PREFIX_EVIDENCE_UNVERIFIED`
+
+This is a continuity classification, not a new lineage identity, not a recovery manifest, and not an approval to claim the historical prefix as proven.
+
+The existing database and its recorded history are preserved exactly as they are. No row is renamed, inserted, deleted, reordered, or backfilled by this policy.
+
+## 4. Forward-upgrade hold
+
+Until the historical-v9 prefix evidence is recovered or a separately approved, evidence-backed continuity policy is established:
+
+- Do not run another schema upgrade against the owner database.
+- Do not allocate or implement historical-v9 v29.
+- Do not reinterpret the existing database as CLEAN.
+- Do not rewrite or normalize its existing `schema_migrations` ledger.
+- Do not use a schema fingerprint or successful prior upgrade as a substitute for missing historical migration identities.
+- Do not block ordinary application use or company/report data operations solely because the prefix evidence is incomplete; this hold concerns future schema upgrades and recovery claims only.
+- Any test or investigation must use a disposable copy/fixture, never the owner's operational database.
+
+This is an operational policy hold only. The current Runner has not yet been changed to enforce it, so the code still contains the behavior documented in DB-DES-050. A separate implementation task and explicit authorization are required to make the hold fail-closed in code.
+
+## 5. Evidence needed to lift the hold
+
+Priority order:
+
+1. Recover a genuine historical Runner/source artifact that contains the actual v1–v8 version/name pairs, with immutable locator, blob/commit identity, SHA-256, and provenance.
+2. Alternatively, recover an authentic historical `schema_migrations` snapshot from a database of the same lineage, with provenance and a defensible chain of custody.
+3. Compare the recovered evidence against a read-only export of the owner's exact ledger rows, captured from a stable backup/copy.
+4. Reconcile all versions 1–28 as exact ordered pairs; separately confirm schema/object/data postconditions on a disposable snapshot.
+5. Only after independent review may a versioned historical-v9 manifest be considered. A positive manifest cannot be created by copying the current Runner's guessed prefix.
+
+If the original v1–v8 evidence cannot be recovered, the project must retain the limitation and decide a separately versioned continuity/recovery route. That route must not relabel the old database as CLEAN or manufacture historical names.
+
+## 6. Required read-only evidence capture
+
+The next evidence collection should be performed against a stable backup or disposable copy. The minimum ledger query is:
+
+```sql
+SELECT version, name, applied_at
+FROM schema_migrations
+ORDER BY version;
+```
+
+The capture must retain the exact raw output, database-copy SHA-256, capture timestamp, SQLite version, and provenance. The operational database must not be modified. This query alone cannot prove the historical prefix; it only establishes what the current database records.
+
+## 7. Relationship to existing design
+
+- DB-DES-033 remains authoritative for the absence of sufficient Git evidence and the no-auto-adoption policy.
+- DB-DES-034 remains authoritative for controlled preflight/recovery; no recovery is authorized by this document.
+- DB-DES-040 continues to mark the historical-v9 prefix evidence as BLOCKED.
+- DB-DES-047 continues to mark G1 and operational recovery readiness as BLOCKED.
+- DB-DES-050 remains the current source audit; its findings are not superseded.
+- DB-DES-051 transaction hardening remains independent and its five new tests passed, while full CI remains failed.
+
+## 8. Non-actions
+
+No source code, migration identity, migration number, ORM, schema, trigger, fixture, test, database, ledger row, operational data, approval, Task status, Gate status, or progress percentage was changed. No local database was opened. No tests or scripts were executed.
+
+## 9. Decision required before implementation
+
+This document recommends preserving the existing database and holding only forward schema upgrades while historical-v9 prefix evidence remains unproven. Enforcing this hold in `MigrationRunner` is a separate code change and must not be mixed with any history rewrite or recovery execution.
+
+
+## 10. Addendum — owner-supplied ledger output (2026-12-21)
+
+The owner supplied the ordered rows from a read-only query. The 28 recorded pairs are:
+
+| Version | Recorded migration name |
+|---:|---|
+| 1 | `baseline_schema` |
+| 2 | `mapping_and_derived_schema` |
+| 3 | `normalized_fact_multi_source_provenance` |
+| 4 | `one_current_report_version` |
+| 5 | `market_daily_jalali_components` |
+| 6 | `fx_rates_jalali_components` |
+| 7 | `forecast_version_repository` |
+| 8 | `remove_forecast_output_persistence` |
+| 9 | `codal_excel_source_metadata` |
+| 10 | `canonical_jalali_excel_writer_after_legacy_v9` |
+| 11 | `market_fx_approval_scope_schema_after_legacy_v9` |
+| 12 | `canonical_share_history_after_legacy_v9` |
+| 13 | `valid_jalali_and_derived_input_guards_after_legacy_v9` |
+| 14 | `company_report_template_catalog_after_legacy_v9` |
+| 15 | `template_catalog_guard_hardening_after_legacy_v9` |
+| 16 | `template_catalog_mutation_hardening_after_legacy_v9` |
+| 17 | `canonical_value_conversion_policy_after_legacy_v9` |
+| 18 | `shared_bank_template_scope_after_legacy_v9` |
+| 19 | `forecast_output_persistence_removed_final_after_legacy_v9` |
+| 20 | `nullable_check_integrity_guards_after_legacy_v9` |
+| 21 | `migration_2_foreign_key_retrofit_after_legacy_v9` |
+| 22 | `industry_catalog_seed_history_after_legacy_v9` |
+| 23 | `manual_share_observation_audit_after_legacy_v9` |
+| 24 | `versioned_feed_profile_catalog_after_legacy_v9` |
+| 25 | `market_csv_source_columns_after_legacy_v9` |
+| 26 | `market_daily_correction_workflow_after_legacy_v9` |
+| 27 | `application_user_authentication_after_legacy_v9` |
+| 28 | `historical_share_effective_dates_before_onboarding_after_legacy_v9` |
+
+The rows are contiguous from 1 through 28. Their names match the current Runner's expected historical-v9 prefix and continuation: CLEAN names at v1–v8, the historical marker at v9, and the `_after_legacy_v9` continuation at v10–v28. This establishes **recorded-ledger/source-validator consistency** for the supplied output.
+
+It does not independently establish that the v1–v8 names are historically authentic for the original database lineage. The source-control archaeology limitation in DB-DES-033 therefore remains. The output's capture origin is not yet attested as a stable backup/copy, so it must not be treated as a chain-of-custody artifact or used alone to lift the forward-upgrade hold.
+
+No ledger rows were changed. No source code, schema, migration, or operational database was changed. No tests were run.
+
+
+## 11. Addendum — clarification of capture source and precautionary backup (2026-12-21)
+
+The owner clarified that a separate copy of `tehran_stock.db` was created elsewhere before executing the read-only query. The command supplied earlier used the relative database path `tehran_stock.db` from PowerShell's project directory `D:\\winprojects\\analyzer`; therefore the returned ledger output came from the project-working-directory operational database, not from the separate backup copy.
+
+This establishes the source of the owner-supplied ledger output. The existence of a separate precautionary backup is also owner-reported, but its exact path, hash, SQLite version, and capture metadata have not been supplied. DB-DES-053 has been updated accordingly. The output remains a valid record of the ledger currently stored in the operational database; it is not independent evidence of the original historical source code for v1–v8.
+
+No additional database access or query was performed by the assistant. No schema, ledger row, or operational data was changed. The historical authenticity limitation and forward schema-upgrade hold remain unchanged.
+
+
+## 12. Addendum — backup ledger equality confirmed (2026-12-21)
+
+The owner supplied a second read-only ledger capture from `D:\\winprojects\\analyzer\\tehran_stock_backup.db`. The backup file SHA-256, calculated locally by the owner, is `C74089CBCB3A73AA4720C7F02943356BC7146D103C6ED049983A5EF788B84EEF`.
+
+The ordered `schema_migrations` output from this backup matches the previously supplied operational database output exactly across all 28 rows, including `version`, `name`, and `applied_at`. Thus the backup and operational database have matching recorded migration ledgers. This is not a byte-for-byte file comparison and does not prove historical authenticity of v1–v8. The hash is owner-supplied; the assistant did not access the local file.
+
+This strengthens confidence that the backup preserves the same recorded migration history as the operational database. It does not resolve the DB-DES-033 source archaeology gap. Accordingly, the continuity classification and forward schema-upgrade hold remain unchanged. No v29 is authorized or allocated by this evidence.
+
+
+## 13. Addendum — رفع ابهام منبع تاریخی prefix و بازتعریف علت hold (2026-12-21)
+
+در commit تاریخی `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`، Runner اصلی با blob `ac30993810182898b0333ab9eb744bc43b520149` هشت زوج version/name v1–v8 را تعریف می‌کند. Git compare ثابت کرد این commit، merge-base commit معرفی‌کنندهٔ recovery `3c76860cd8d27a87c4441ddcec70b23c4629793b` است؛ بنابراین artifact به همان lineage تعلق دارد. فایل frozen schema و DB-AUD-019 نیز در parent recovery، همین commit را pin کرده‌اند. هر هشت زوج با ledger عملیاتی و backup مالک تطبیق دقیق دارند.
+
+**به‌روزرسانی classification:**
+`OWNER_REPORTED_HISTORICAL_V9_V28 — EXISTING_SCHEMA_CONTINUITY — PREFIX_SOURCE_VERIFIED`.
+
+محدودیت قبلی `PREFIX_EVIDENCE_UNVERIFIED` رفع شد. بنابراین علت تاریخیِ hold دیگر فقدان منبع v1–v8 نیست. بااین‌حال، hold اجرای forward migration فعلاً برقرار می‌ماند، اما اکنون به دلیل مستقل بودن سایر شروط پذیرش عملیاتی است: Phase B هنوز طبق DB-DES-047 آماده نیست؛ schema snapshot qualification، data invariant coverage، runtime capability profile و authorization gates تکمیل/تأیید نشده‌اند. یافتن source prefix، هیچ‌یک از این شروط را جایگزین نمی‌کند.
+
+هیچ v29 تخصیص یا اجرا نمی‌شود تا Preflight و authorization مستقل طبق Registry/Recovery policy کامل و مالک صریحاً اجرای آن را مجاز کند. استفاده عادی از برنامه و داده‌های ثبت‌شده همچنان مسدود نیست.
+
+
+
+---
+
+### Absorbed: DB_DES_053_OWNER_SUPPLIED_HISTORICAL_V9_LEDGER_CAPTURE_2026-12-21.md
+
+# DB-DES-053 — Owner-Supplied Historical-v9 Ledger Capture
+
+**Date:** 2026-12-21  
+**Status:** EVIDENCE CAPTURE — READ-ONLY QUERY OUTPUT; PROVENANCE INCOMPLETE  
+**Scope:** Record the owner-supplied ordered `schema_migrations` rows and compare them with the current Runner's expected historical-v9 ledger.
+
+## 1. Capture method reported in conversation
+
+The owner executed a read-only SQLite query through Python:
+
+```sql
+SELECT version, name, applied_at
+FROM schema_migrations
+ORDER BY version;
+```
+
+The owner first supplied the operational database output, then separately queried `tehran_stock_backup.db` from `D:\\winprojects\\analyzer` using SQLite URI `mode=ro`. The owner also supplied the backup file's SHA-256. The backup ledger is identical to the operational ledger across all 28 rows, including each `version`, `name`, and `applied_at` value. The backup's hash is recorded in Addendum 7. The SQLite library version and exact backup creation timestamp were not supplied; the query was read-only.
+
+## 2. Exact owner-supplied output
+
+```text
+version | name | applied_at
+1 | baseline_schema | 2026-11-07 11:15:33.002433
+2 | mapping_and_derived_schema | 2026-11-07 11:15:33.284333
+3 | normalized_fact_multi_source_provenance | 2026-11-07 11:15:33.552182
+4 | one_current_report_version | 2026-11-07 11:15:33.861452
+5 | market_daily_jalali_components | 2026-11-07 11:15:34.147308
+6 | fx_rates_jalali_components | 2026-11-07 11:15:34.434280
+7 | forecast_version_repository | 2026-11-07 11:15:35.767386
+8 | remove_forecast_output_persistence | 2026-11-07 11:15:36.573913
+9 | codal_excel_source_metadata | 2026-11-07 11:15:36.865524
+10 | canonical_jalali_excel_writer_after_legacy_v9 | 2026-12-01 15:37:50.862518
+11 | market_fx_approval_scope_schema_after_legacy_v9 | 2026-12-01 15:37:51.926967
+12 | canonical_share_history_after_legacy_v9 | 2026-12-01 15:37:55.579199
+13 | valid_jalali_and_derived_input_guards_after_legacy_v9 | 2026-12-01 15:38:01.890965
+14 | company_report_template_catalog_after_legacy_v9 | 2026-12-18 14:00:40.985410
+15 | template_catalog_guard_hardening_after_legacy_v9 | 2026-12-18 14:00:41.121419
+16 | template_catalog_mutation_hardening_after_legacy_v9 | 2026-12-18 14:00:41.205755
+17 | canonical_value_conversion_policy_after_legacy_v9 | 2026-12-18 14:00:41.308508
+18 | shared_bank_template_scope_after_legacy_v9 | 2026-12-18 14:00:41.406372
+19 | forecast_output_persistence_removed_final_after_legacy_v9 | 2026-12-18 14:00:41.498698
+20 | nullable_check_integrity_guards_after_legacy_v9 | 2026-12-18 14:00:41.589901
+21 | migration_2_foreign_key_retrofit_after_legacy_v9 | 2026-12-18 14:00:41.676980
+22 | industry_catalog_seed_history_after_legacy_v9 | 2026-12-18 14:00:41.767008
+23 | manual_share_observation_audit_after_legacy_v9 | 2026-12-18 14:00:41.871852
+24 | versioned_feed_profile_catalog_after_legacy_v9 | 2026-12-18 14:00:41.987024
+25 | market_csv_source_columns_after_legacy_v9 | 2026-12-18 14:00:42.108716
+26 | market_daily_correction_workflow_after_legacy_v9 | 2026-12-18 14:00:42.194402
+27 | application_user_authentication_after_legacy_v9 | 2026-12-18 14:00:42.285523
+28 | historical_share_effective_dates_before_onboarding_after_legacy_v9 | 2026-12-20 16:35:09.910813
+```
+
+## 3. Reconciliation against current Runner
+
+- Versions 1–28 are contiguous; no gap or duplicate version is present in the supplied output.
+- Versions 1–8 use the CLEAN names currently borrowed by the historical-v9 validator.
+- Version 9 is exactly `codal_excel_source_metadata`, the historical-v9 marker.
+- Versions 10–28 match the historical-v9 continuation names defined by current source, including the v28 migration already reported by the owner as successfully applied.
+- Therefore, the supplied rows are consistent with the current Runner's expected historical-v9 prefix and continuation.
+
+This is a finding of **recorded-ledger/source-validator consistency**, not proof of historical authenticity. DB-DES-033's source archaeology found no genuine historical artifact proving that v1–v8 were originally named this way for this lineage. A database ledger records what was applied/accepted by the software that wrote it; it does not by itself prove the historical source identity or provenance of those migration callbacks.
+
+## 4. Continuity classification and safety
+
+Retain the existing classification:
+
+`OWNER_REPORTED_HISTORICAL_V9_V28 — EXISTING_SCHEMA_CONTINUITY — PREFIX_EVIDENCE_UNVERIFIED`
+
+- Preserve all current schema and ledger rows.
+- Do not rewrite, relabel, insert, delete, or reorder migration history.
+- Do not infer that the database is corrupt; no such finding follows from this comparison.
+- Do not lift the forward schema-upgrade hold solely on this terminal output.
+- Ordinary application use and existing company data remain outside the scope of the schema-upgrade hold.
+- No v29 is allocated or implemented by this evidence capture.
+
+## 5. Remaining evidence needed
+
+To strengthen provenance, owner should confirm whether the output was collected from a stable backup/disposable copy or from the operational database. If a separate stable copy is available, capture its SHA-256, SQLite version, capture timestamp, and exact ledger output. For historical authenticity, the priority remains a genuine historical Runner/source artifact or a same-lineage historical database snapshot with defensible provenance. A current database copy alone still cannot recreate missing original migration source evidence.
+
+## 6. Non-actions
+
+This report records supplied output and performs a source-contract comparison only. No local database was accessed by the assistant. No source code, migration, schema, trigger, fixture, test, ledger row, or operational data was changed. No tests or scripts were run.
+
+
+## 7. Addendum — read-only backup ledger and hash comparison (2026-12-21)
+
+The owner placed the backup at:
+
+`D:\\winprojects\\analyzer\\tehran_stock_backup.db`
+
+The owner ran `Get-FileHash .\\tehran_stock_backup.db -Algorithm SHA256` and supplied:
+
+- Algorithm: `SHA256`
+- Hash: `C74089CBCB3A73AA4720C7F02943356BC7146D103C6ED049983A5EF788B84EEF`
+
+The owner then queried this exact backup via a SQLite read-only URI (`mode=ro`) and supplied the complete ordered `schema_migrations` output. Comparison against the earlier owner-supplied operational database output found an exact match for all 28 rows: identical version numbers, migration names, and `applied_at` timestamps. Versions 1–28 are contiguous in both captures.
+
+**Finding:** the backup and operational database have identical recorded migration ledgers at the time of capture. This establishes ledger equality between the two supplied captures, not byte-for-byte equality of the database files and not historical authenticity of the v1–v8 migration identities. The SHA-256 identifies the backup file as hashed by the owner's local PowerShell command; the assistant did not access or hash the local file independently.
+
+The historical source archaeology limitation in DB-DES-033 remains. The forward schema-upgrade hold is therefore unchanged; do not infer authorization for historical-v9 v29 or run a further schema upgrade on the operational database from this comparison alone.
+
+No database was opened by the assistant. The owner performed the read-only backup query and hash calculation. No schema, ledger row, operational data, code, migration, or test was changed or executed by the assistant.
+
+
+## 8. Addendum — تطبیق ledger با Runner تاریخی بازیابی‌شده (2026-12-21)
+
+در بررسی Git، منبع تاریخی دقیق prefix پیدا شد: commit `5c0608e5e06dd6934c4fdb2196160ccfc39faa87` و فایل `src/migrations/runner.py` با blob `ac30993810182898b0333ab9eb744bc43b520149`. فهرست مهاجرت آن commit دقیقاً v1–v8 را با همان نام‌هایی تعریف می‌کند که در هر دو ledger مالک ثبت شده‌اند. commit مذکور merge-base commit recovery `3c76860cd8d27a87c4441ddcec70b23c4629793b` است؛ frozen schema و DB-AUD-019 در parent recovery نیز به همین commit اشاره می‌کنند.
+
+نتیجه: تطبیق ledger دیگر صرفاً با validator فعلی نیست؛ زوج‌های v1–v8 با منبع تاریخی واقعی و ancestor همان recovery lineage تطبیق دارند. G1-LEGACY-PREFIX از نظر source evidence بسته می‌شود. این امر به‌تنهایی تطبیق schema فعلی، data invariants، Phase B یا مجوز migration را ثابت نمی‌کند. hold اجرای forward migration به علت سایر gateهای باز برقرار است.
+
+
+
+---
+
+### Absorbed: DB_DES_054_DATA_INVARIANT_CANDIDATE_INVENTORY_AND_G2_EVIDENCE_CLASSIFICATION_2026-12-21.md
+
+# DB-DES-054 — Data Invariant Candidate Inventory and G2 Evidence Classification
+
+تاریخ: 2026-12-21  
+وضعیت: SOURCE-REVIEWED CANDIDATE INVENTORY — NOT AN EXECUTABLE REGISTRY; G2 OPEN  
+دامنه: استخراج محدودیت‌های قابل مشاهده در ORM فعلی و طبقه‌بندی نامزدهای invariant برای طراحی G2  
+مراجع: DB-DES-041، DB-DES-047، DB-DES-034، مدل‌های فعلی `src/models/*.py` در master
+
+## 1. نتیجه اجرایی
+
+بازبینی source مدل‌ها نشان می‌دهد بخشی از قواعد داده در سطح SQLite به‌صورت CHECK، UNIQUE، partial UNIQUE، FK و index تعریف شده‌اند. این قواعد را می‌توان از مسیر `PRAGMA integrity_check`، `PRAGMA foreign_key_check` و inventory دقیق schema پوشش داد؛ آن‌ها به‌خودی‌خود نیازمند Data Invariant Query نیستند.
+
+در مقابل، چند خانواده invariant بین‌ردیفی/بین‌جدولی یا معنایی وجود دارد که constraintهای مدل به‌تنهایی آن‌ها را تضمین نمی‌کنند. این موارد فقط **نامزد بررسی و تصمیم‌گیری** هستند. از روی مدل نمی‌توان expected result، دامنه مجاز، exceptionهای تاریخی یا tolerance آن‌ها را حدس زد.
+
+بنابراین:
+- هیچ query_id، SQL، parameter schema، expected result یا comparator اجرایی ایجاد/تأیید نشده است.
+- G2 همچنان OPEN/BLOCKED می‌ماند.
+- هیچ دیتابیس، snapshot یا فایل SQLite باز نشده؛ هیچ query یا تستی اجرا نشده است.
+- این سند صرفاً inventory مبتنی بر source فعلی است و اثبات نمی‌کند schema عملیاتی دقیقاً با ORM فعلی منطبق است.
+
+## 2. روش و محدودیت شواهد
+
+منابع، فایل‌های ORM فعلی در master هستند: `audit.py`, `canonical.py`, `canonical_share.py`, `entity.py`, `feed_profile.py`, `fx.py`, `market.py`, `normalized.py`, `normalized_provenance.py`, `period.py`, `report.py`, `share_action.py`, `template_catalog.py`.
+
+ORM declaration یک شاهد source-level برای طراحی schema است؛ برای ادعای وجود constraint در فایل SQLite باید inventory همان snapshot و migration DDL تطبیق داده شود. همچنین برخی triggerها در migrationها تعریف می‌شوند و الزاماً در مدل ORM دیده نمی‌شوند. این سند هیچ‌یک را از روی حدس تکمیل نمی‌کند.
+
+## 3. کنترل‌هایی که عمدتاً با SQLite integrity/catalog پوشش داده می‌شوند
+
+| حوزه | شاهد source-level | پوشش native محتمل | مرز |
+|---|---|---|---|
+| Company identity | `Company`: unique ticker، partial unique codal_symbol، unique nullable national_id؛ FK به industries | UNIQUE/FK checks | مقدار NULL برای codal_symbol و national_id مجاز است؛ uniqueness آن‌ها به معنی completeness نیست. |
+| Financial periods | `FinancialPeriod`: end_date >= start_date، period_type domain، unique company/fiscal_year/type/end_date | CHECK/UNIQUE/FK | هم‌خوانی با fiscal calendar شرکت یا طول واقعی دوره را اثبات نمی‌کند. |
+| Reports/versions | `ReportVersion`: unique report/version_number و partial unique current version per report؛ FKها | UNIQUE/FK checks | وجود حداقل یک current version برای هر report از partial unique به‌تنهایی تضمین نمی‌شود. |
+| Market daily | `MarketDaily`: unique company/trade_date و partial unique Jalali identity؛ تکمیل هم‌زمان اجزای Jalali و دامنه ماه/روز | CHECK/UNIQUE/FK | صحت قیمت‌ها، OHLC relation و معنای تاریخ/منبع را تضمین نمی‌کند. |
+| FX rates | `FXRate`: unique Gregorian identity و partial unique Jalali identity؛ rate_type domain و تکمیل Jalali identity | CHECK/UNIQUE | positivity، جهت نرخ و سازگاری تاریخی/منبعی از این constraints قابل استنتاج نیست. |
+| Normalized facts | `NormalizedFinancialFact`: unique business key و quality_status domain | CHECK/UNIQUE/FK | company/period/metric/report-version cross-consistency و provenance completeness جداست. |
+| Canonical facts | `CanonicalFinancialFact`: unique fact identity؛ value_state/value_integer/value_origin، temporal_type/duration_basis، scenario domain | CHECK/UNIQUE/FK | سازگاری شرکت report version با company دوره و metric، یا semantic validity مقدار را تضمین نمی‌کند. |
+| Canonical periods | `CanonicalFinancialPeriod`: temporal domain، component ranges، order/range، months_length semantics و unique identity | CHECK/UNIQUE/FK | تقویم جلالی واقعی و صحت روزهای ماه/کبیسه را از range روز 1..31 اثبات نمی‌کند. |
+| Canonical shares | `CanonicalShareObservation`: nonnegative shares، Jalali component ranges، unique root identity، unique successor | CHECK/UNIQUE/FK | زنجیره supersedes بدون cycle و وجود یک root جاری در هر شرکت/تاریخ نیازمند بررسی جداگانه است؛ triggerهای تاریخی باید از DDL inventory شوند. |
+| Template catalog | `template_catalog.py`: status/lifecycle, scope, bounds, order, unique keys, composite FKs و hash shape | CHECK/UNIQUE/FK | چرخه‌های supersedes، اتصال صحیح همه range/bindingها و semantics layout ممکن است فراتر از constraintهای محلی باشند. |
+| Mapping/provenance | `normalized.py`, `normalized_provenance.py`: domain checks، unique keys، FKها و mutually-exclusive derived input source | CHECK/UNIQUE/FK | APPROVED بودن mapping برای fact، reviewer policy و completeness ورودی‌ها را کامل تضمین نمی‌کند. |
+
+## 4. نامزدهای Data Invariant برای تصمیم و evidence بیشتر
+
+این جدول query registry نیست و به معنی الزام قطعی اجرای همه موارد نیست.
+
+| Candidate family | سؤال دقیقِ نیازمند تصمیم | چرا native constraints کافی نیستند؟ | وضعیت |
+|---|---|---|---|
+| Cross-entity ownership | آیا company_id در fact باید با company_id گزارش/period منطبق باشد؟ | FKها وجود هر parent را می‌سنجند، نه برابری company_id در چند parent مستقل را. | OWNER POLICY REQUIRED |
+| Current report version cardinality | آیا هر report باید دقیقاً یک current version داشته باشد، یا صفر هم مجاز است؟ | partial unique حداکثر یک را تضمین می‌کند، نه حداقل یک را. | OWNER POLICY REQUIRED |
+| Canonical supersedes chain | آیا هر مشاهده باید در زنجیرهٔ بدون cycle و با یک successor حداکثر قرار گیرد؟ چه چیزی root/current محسوب می‌شود؟ | uniqueness بعضی یال‌ها را محدود می‌کند، اما cycle و semantics زنجیره را کامل نمی‌کند. | SEMANTICS REQUIRED |
+| Template lifecycle graph | آیا supersedes باید acyclic باشد و نسخه retired/approved چه محدودیت predecessor دارد؟ | self-reference check و unique successor به‌تنهایی cycleهای چندگرهی را رد نمی‌کنند. | SEMANTICS REQUIRED |
+| Mapping approval linkage | آیا هر normalized fact باید mapping_decision داشته باشد و status آن APPROVED باشد؟ exception برای manual/legacy چیست؟ | FK nullable و status domain وجود دارد؛ الزام conditional/تاریخی تعریف نشده. | OWNER POLICY REQUIRED |
+| Provenance cardinality | آیا هر normalized/canonical fact باید حداقل یک provenance input داشته باشد؟ برای factهای legacy چه استثنایی وجود دارد؟ | FK/unique مانع orphan می‌شوند اما حداقل یک child row را enforce نمی‌کنند. | OWNER POLICY REQUIRED |
+| Canonical approval references | آیا هر approval_ref باید active باشد و scope_json با نوع عملیات منطبق باشد؟ | FK وجود approval row را تضمین می‌کند، نه active بودن یا تطبیق scope در زمان استفاده. | AUTHORIZATION POLICY REQUIRED |
+| Feed profile domain ownership | آیا feed profile نسخه‌دار باید دقیقاً یک profile والد معتبر و domain-compatible داشته باشد؟ | بعضی uniqueness/domain checks موجود است؛ lifecycle/version consistency باید از مدل کامل و triggerها استخراج شود. | FURTHER SOURCE REVIEW |
+| Ingestion audit reconciliation | آیا records_found باید برابر accepted+duplicate+rejected یا رابطه مشخص دیگری باشد؟ | مدل audit فقط nonnegative را تضمین می‌کند؛ معنای شمارنده‌ها از comment/نام فیلد قطعی نیست. | OWNER POLICY REQUIRED |
+| Market OHLC validity | آیا high >= max(open,close,low)، low <= min(open,close,high)، volume/trade_count غیرمنفی و صفرها چگونه تفسیر شوند؟ | مدل فعلی این قیود را صریحاً تعریف نکرده است؛ nullability و domain semantics نیازمند تصمیم است. | OWNER POLICY REQUIRED |
+| FX rate validity | آیا rate باید مثبت باشد؟ آیا currency pair و rate_type ترکیب‌های خاصی را مجاز می‌کنند؟ | مدل فعلی positive constraint یا allowlist pair ندارد؛ منبع و manual exception مهم‌اند. | OWNER POLICY REQUIRED |
+| Period/fiscal alignment | آیا periodهای MONTH/QUARTER/ANNUAL باید دقیقاً با تقویم مالی شرکت و months_length سازگار باشند؟ | CHECK فعلی فقط ترتیب تاریخ و domain نوع را می‌سنجد. | CALENDAR POLICY REQUIRED |
+| Canonical dimension membership | آیا هر dimension_set باید حداقل یک member داشته باشد و canonical_key دقیقاً از اعضا ساخته شود؟ | unique key و unique dimension per set وجود دارد؛ حداقل cardinality و key derivation enforce نشده است. | SEMANTICS REQUIRED |
+
+## 5. مواردی که نباید بدون تصمیم به invariant تبدیل شوند
+
+1. «تمام شرکت‌ها باید codal_symbol داشته باشند» — مدل nullable بودن را مجاز می‌داند و مالک نیز national_id را اختیاری تعیین کرده است؛ completeness rule را نمی‌توان تعمیم داد.
+2. «هر report باید current version داشته باشد» — نیازمند تصمیم صریح درباره draft/failed/legacy reports است.
+3. «تمام factها باید provenance داشته باشند» — nullable بودن برخی FKها و داده‌های تاریخی، policy استثنا را ضروری می‌کند.
+4. «تمام مقادیر قیمت/نرخ باید مثبت باشند» — صفر، منفی، اصلاحیه، نرخ خاص یا مقدار placeholder باید از semantics منبع و policy روشن شود.
+5. «تمام periodها باید ۱۲ ماه باشند» — مدل از دوره‌های ماهانه، فصلی، شش‌ماهه، نه‌ماهه، سالانه و TTM پشتیبانی می‌کند.
+6. «تعداد رکوردهای ingestion باید جمع سادهٔ شمارنده‌ها باشد» — semantics شمارنده‌ها باید از writer/service قرارداد استخراج شود.
+7. هیچ‌یک از queryهای data invariant نباید جایگزین `PRAGMA integrity_check`، `foreign_key_check` یا schema inventory شود.
+
+## 6. مسیر بستن G2
+
+ترتیب پیشنهادی، بدون اجرای query:
+
+1. از migration DDL و service/writer code، قواعد واقعاً enforced و lifecycleهای واقعی را کنار ORM استخراج و cross-reference کنیم.
+2. candidateها را به سه دسته تقسیم کنیم: (a) redundant با SQLite native integrity، (b) source-verifiable invariant با semantics قطعی، (c) owner-policy decision required.
+3. فقط برای دسته (b)، implementation ثابت، read-only proof، parameter/result schema، comparator و regression vectors طراحی شود.
+4. برای دسته (c)، تصمیم مالک ثبت شود؛ تا قبل از آن query تعریف نشود.
+5. Registry اجرایی immutable/versioned جداگانه طراحی شود؛ DB-DES-041 تا زمان تصویب و پیاده‌سازی همچنان evidence registry باقی بماند.
+
+## 7. Gate disposition
+
+- G2: **OPEN — candidate inventory improved; executable registry absent**.
+- SQLite integrity/FK: جدا از G2 و طبق manifest contract اجباری.
+- Phase B: همچنان NOT READY طبق DB-DES-047.
+- هیچ query اجرایی، SQL، verifier، fixture یا manifest ساخته نشد.
+- هیچ code، migration، ORM، trigger، schema، database یا data تغییر نکرد.
+- هیچ test، script، application یا SQLite connection اجرا نشد.
+- این بررسی فقط source review از GitHub است؛ هیچ ادعایی دربارهٔ محتوای فایل محلی `tehran_stock.db` یا backup مطرح نمی‌کند.
+
+## 8. Evidence references
+
+- DB-DES-041 — Data Invariant Query Registry V1.
+- DB-DES-047 — Recovery Gates G1–G10 Consolidated Readiness Review.
+- DB-DES-034 — Controlled Recovery Preflight and Manifest Contract.
+- Current master ORM sources listed in §2.
+
+
+
+## 9. Addendum — service/write-path reconciliation
+
+DB-DES-055، candidateهای این سند را با service/writer code تطبیق داد. شواهد قطعی write-path شامل company-period ownership در CODAL، readiness gate، current-version transition و append-only/supersession در report writer، active exact-scope approval resolution، YTD/fiscal alignment محدود به BANK periodic، share correction identity، Market date/key/value admission و FX positive-rate/date validation است.
+
+این‌ها admission policy برای مسیرهای جدیدند و به‌تنهایی invariant سراسری برای تمام داده‌های تاریخی نیستند. خصوصاً current-version partial unique فقط حداکثر یک نسخه جاری را تضمین می‌کند؛ market ingestion رابطه ریاضی OHLC را صریحاً enforce نمی‌کند؛ و ingestion audit شمارنده‌ها semantics متفاوت per-source دارند. G2 همچنان OPEN است. جزئیات و مرزهای استنتاج در DB-DES-055 آمده‌اند.
+
