@@ -10578,3 +10578,1021 @@ Unresolved cases: [{"table_id": "T02", "reason": "Incomplete outer top and botto
 
 Bordered cells outside extracted ranges: [{"worksheet": "Recovered_Sheet1", "bordered_cell_count": 493, "coordinates": ["A1", "B1", "C1", "D1", "E1", "F1", "G1", "H1", "I1", "J1", "K1", "L1", "A5", "B5", "C5", "D5", "E5", "F5", "G5", "H5", "I5", "J5", "K5", "L5", "A44", "B44", "C44", "D44", "E44", "A45", "B45", "C45", "D45", "E45", "A46", "B46", "C46", "D46", "E46", "A47", "B47", "C47", "D47", "E47", "A48", "B48", "C48", "D48", "E48", "A49", "B49", "C49", "D49", "E49", "A51", "B51", "C51", "D51", "E51", "F51", "G51", "H51", "I51", "J51", "K51", "L51", "A55", "B55", "C55", "D55", "E55", "F55", "G55", "H55", "I55", "J55", "K55", "L55", "A58", "A59", "A70", "B70", "C70", "D70", "E70", "F70", "G70", "H70", "I70", "J70", "K70", "L70", "A74", "B74", "C74", "D74", "E74", "F74", "G74", "H74", "I74", "J74", "K74", "L74", "A121", "B121", "C121", "D121", "E121", "F121", "G121", "H121", "I121", "J121", "K121", "L121", "A125", "B125", "C125", "D125", "E125", "F125", "G125", "H125", "I125", "J125", "K125", "L125", "A167", "B167", "C167", "D167", "E167", "F167", "G167", "H167", "I167", "J167", "K167", "L167", "A171", "B171", "C171", "D171", "E171", "F171", "G171", "H171", "I171", "J171", "K171", "L171", "A221", "B221", "C221", "D221", "E221", "A222", "B222", "C222", "D222", "E222", "A223", "B223", "C223", "D223", "E223", "A224", "B224", "C224", "D224", "E224", "A225", "B225", "C225", "D225", "E225", "A226", "B226", "C226", "D226", "E226", "A228", "B228", "C228", "D228", "E228", "F228", "G228", "H228", "I228", "J228", "K228", "L228", "A232", "B232", "C232", "D232", "E232", "F232", "G232", "H232", "I232", "J232", "K232", "L232", "A235", "B235", "C235", "D235", "E235", "F235", "G235", "H235", "I235", "J235", "K235", "A256", "B256", "C256", "D256", "E256", "F256", "G256", "H256", "I256", "A259", "B259", "C259", "D259", "E259", "F259", "G259", "H259", "I259", "A262", "B262", "C262", "D262", "E262", "F262", "G262", "H262", "I262", "A276", "B276", "C276", "D276", "E276", "F276", "G276", "H276", "I276", "J276", "A285", "B285", "C285", "D285", "E285", "F285", "G285", "H285", "I285", "A287", "B287", "C287", "D287", "E287", "F287", "G287", "H287", "I287", "J287", "K287", "L287", "A291", "B291", "C291", "D291", "E291", "F291", "G291", "H291", "I291", "J291", "K291", "L291", "A294", "B294", "C294", "D294", "E294", "F294", "G294", "H294", "I294", "J294", "K294", "A297", "B297", "C297", "D297", "A298", "B298", "C298", "D298", "A299", "B299", "C299", "D299", "A310", "B310", "C310", "D310", "E310", "F310", "G310", "A333", "B333", "C333", "D333", "E333", "F333", "G333", "H333", "I333", "A341", "B341", "C341", "D341", "E341", "F341", "G341", "A343", "B343", "C343", "D343", "E343", "F343", "G343", "H343", "I343", "J343", "K343", "L343", "A347", "B347", "C347", "D347", "E347", "F347", "G347", "H347", "I347", "J347", "K347", "L347", "A350", "B350", "C350", "D350", "E350", "F350", "G350", "H350", "I350", "J350", "K350", "A353", "B353", "C353", "D353", "E353", "F353", "G353", "H353", "I353", "J353", "K353", "A354", "B354", "C354", "D354", "E354", "F354", "G354", "H354", "I354", "J354", "K354", "A355", "B355", "C355", "D355", "E355", "F355", "G355", "H355", "I355", "J355", "K355", "A356", "B356", "C356", "D356", "E356", "F356", "G356", "H356", "I356", "J356", "K356", "A357", "B357", "C357", "D357", "E357", "F357", "G357", "H357", "I357", "J357", "K357", "A358", "B358", "C358", "D358", "E358", "F358", "G358", "H358", "I358", "J358", "K358", "A369", "B369", "C369", "A370", "B370", "C370", "A372", "B372", "C372", "D372", "E372", "F372", "A380", "B380", "C380", "A382", "B382", "C382", "D382", "E382", "F382", "A389", "B389", "C389", "A391", "B391", "C391", "D391", "E391", "F391", "A401", "B401", "C401", "D401", "E401", "F401", "A407", "B407", "C407", "D407", "E407", "A410", "B410", "C410", "D410", "E410", "F410", "G410", "H410", "I410", "A411", "B411", "C411", "D411", "E411", "F411", "G411", "H411", "I411"]}, {"worksheet": "Sheet1", "bordered_cell_count": 12, "coordinates": ["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A8", "A9", "A10", "A11", "A12"]}]
 
+
+
+## Absorbed source reports — Excel adapter and shared BANK template evidence
+
+The complete source reports below are preserved verbatim. They include earlier proposals and dated readiness assessments; later W5/W6 evidence and the Master Packet supersede historical status snapshots. Candidate structural mappings remain unapproved, and the supplied Parsian workbook is already extracted/approved for the previously defined scope and is not being re-evaluated.
+
+
+---
+
+### Historical source: COMPANY_TABLE_LAYOUT_TEMPLATE_SPEC.md
+
+# Company Table Layout Template — Specification
+
+Status: PROPOSED DESIGN for DB-ING-006  
+Date: 2026-11-16  
+Authority: owner decisions recorded in `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+
+## 1. Purpose
+
+A company/report-family template is created once from one explicitly standardized representative workbook. The template records the approved table layout and becomes the structural contract for later reports of the same company and report family.
+
+The template is not a copy of the workbook and does not store raw rows, cell values, or derived financial values.
+
+## 2. Template identity and versioning
+
+The logical template key is:
+
+- `company_id`
+- `report_type_id` (or the project's approved stable report-family identifier)
+
+Each approved revision has:
+
+- immutable `template_id`
+- `template_version`
+- source workbook SHA-256 and file name for provenance
+- approval/creation metadata
+- schema version
+
+A changed table layout creates a new template version. Historical ReportVersions retain the template version used for extraction; existing template versions are never silently edited.
+
+## 3. Workbook and worksheet identity
+
+For each worksheet represented in the template, record:
+
+- stable worksheet-template ID
+- sample worksheet ordinal and literal name
+- matching/identity rule for later workbooks
+- whether the sheet is required or optional
+
+Ordinal/name are sample evidence, not automatically assumed permanent identifiers. The matching rule must be explicit and deterministic.
+
+## 4. Table definition
+
+Each table definition records:
+
+- stable `table_id` within the template
+- exact approved `table_name` as annotated in the sample
+- worksheet-template ID
+- complete table bounds in sample coordinates (`min_row`, `max_row`, `min_column`, `max_column`, plus A1 notation)
+- exact table-name cell coordinate and its observed relative position to the table
+- header bounds, allowing one or multiple rows and merged cells
+- body bounds or body-start rule
+- optional footer/summary bounds where explicitly identified
+- stable table order within its worksheet
+- a structural fingerprint built from approved header labels, merged-cell geometry, and column layout; it is used for matching/validation, not fuzzy semantic guessing
+
+The approved complete bounds are authoritative for the sample. A later workbook is mapped to this definition through the approved matching rule; sample absolute coordinates are not blindly assumed to remain fixed if preceding content can shift.
+
+## 5. Sub-table definitions
+
+A table may contain zero or more sub-tables. Each sub-table records:
+
+- stable `sub_table_id`
+- parent `table_id`
+- exact approved sub-table name
+- name-cell coordinate in the sample
+- exact bounds within the parent table
+- its own header bounds/levels when present
+- order and structural fingerprint
+
+A sub-table is not automatically a separate top-level table. The parent-child relationship is explicit.
+
+### Owner-driven sub-table partition rule
+
+For the standardized sample, a green cell is the sub-table title marker. In the approved table reading order, the yellow description/label column immediately after that marker begins the sub-table's data-label rows. The marker row belongs to the sub-table's structural range as its title row; data rows begin on the following row. The sub-table continues through the row immediately before the next green marker, or through the parent table's final row when no later marker exists. Its column bounds are inherited from the parent table. This is a coordinate-based partition rule, not a semantic/fuzzy inference. Black and uncolored cells remain excluded from extraction.
+
+The corrected single-sheet audit on 2026-11-17 supersedes the earlier provisional coordinate inventory below. The current red-title candidates, header coordinates, gray extraction coordinates, and green-marker row partitions are recorded in `PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md`. That report explicitly separates title-to-next-title review intervals from actual table bounds; it does not claim that complete rectangular bounds have been approved.
+
+The earlier `Sheet1!A16:E24` paragraph is withdrawn. The owner confirmed that `Sheet1` was a temporary test worksheet and deleted it. The corrected workbook contains only `Recovered_Sheet1`; no `Sheet1` region belongs to the template.
+
+## 6. Sample annotation convention
+
+The standardized sample workbook uses the owner's visual annotation convention:
+
+- non-default outside border (the exact Excel style token may be `medium` or another visibly non-normal style): evidence for the complete table boundary; the annotation audit must preserve the four edge styles and exact coordinates rather than requiring the literal token `thick`
+- red table-name cell: one or two cells before the table; its exact coordinate is recorded
+- blue header cells: header bounds/levels; blue header cells alone do not establish an extractable table
+- green sub-table-name cells: sub-table identity and the start of a sub-table partition
+- yellow cells: row-description/label cells
+- gray cells: value cells approved for extraction
+- black cells: explicitly excluded columns/cells
+- uncolored cells: never extracted
+
+These visual annotations are used only during one-time template authoring and validation. Later reports are not required to contain these colors or borders.
+
+The annotation reader must inspect both font and fill color representations (RGB, indexed, and theme-based where present) rather than assuming that "cell color" means only font color or only fill color. It must preserve raw color metadata for review and avoid guessing when a color is ambiguous.
+
+A top-level extractable table requires all of the following: (a) a recognizable non-default border boundary, (b) at least one gray extraction cell, and (c) an approved table region. A blue header without gray extraction cells is not a table. A region with no annotation colors and no extraction cells is out of scope even if it has a header-like appearance. The table's normal case includes yellow description cells, but an owner-confirmed table may omit the description column; therefore yellow is not a universal admission requirement. Black cells/columns and all uncolored cells are excluded from extraction even when geometrically inside a table boundary. Gray cells are the positive extraction signal; the table bounds alone do not authorize extracting every enclosed cell.
+
+The border detector must not hard-code `Side.style == "thick"` as the sole table-boundary test. The owner's rule is visual/structural: a border that is distinguishable from the ordinary cell grid can mark the table boundary. Preserve the raw styles and edge coordinates so the approved template records exactly what was observed. The Parsian audit's report of zero literal `thick` sides is therefore not, by itself, evidence that the sample has no table borders; the reported `medium` edges are potential valid boundary evidence and must be reviewed by geometry.
+
+Sub-table partitions are driven by the green sub-table-name cells. In the table's approved reading order, the yellow description column immediately following each green name begins that sub-table's row-label region. That region continues until the next green sub-table-name marker or the parent table's end. The exact cell/range coordinates must be recorded in the template after the sample is reviewed; do not infer the bounds from text semantics. The final Parsian table is an owner-confirmed exception with no yellow description column and remains eligible because it contains gray extraction cells and a table border.
+
+## 7. Matching and extraction of later reports
+
+For a later workbook:
+
+1. Resolve the company and report family before ingestion.
+2. Load the approved template version for that company/report family.
+3. Identify required worksheets using the template's deterministic worksheet matching rules.
+4. Locate each table using the template's structural fingerprint and approved relative layout rules.
+5. Validate that the located bounds, header structure, merged geometry, and expected table/sub-table inventory satisfy the template.
+6. Extract only within the validated bounds and preserve exact source-cell locators.
+7. If a required table is missing, duplicated, structurally ambiguous, or materially changed, reject the whole report for review; do not fuzzy-match, silently shift bounds, or partially ingest.
+
+Borders and annotation colors in later reports are not part of this runtime matching contract.
+
+## 8. Change control and provenance
+
+- Every extraction records the exact `template_id` and `template_version`.
+- A layout change requires a new reviewed template version.
+- Old template versions remain available for historical provenance.
+- Template matching diagnostics must identify the table, worksheet, expected versus observed structure, and source coordinates.
+- The template stores structural metadata only; it does not persist raw workbook rows/cells or derived financial values.
+
+## 9. Open implementation decisions
+
+The following must be resolved with sample evidence before runtime matcher implementation:
+
+1. Whether worksheet identity is stable by name, ordinal, or a combination.
+2. Whether table bounds remain at fixed absolute coordinates across periods or can shift while preserving internal structure.
+3. How the one-or-two-cell table-name placement is represented (exact cell coordinate plus row/column offset).
+4. How header/body/footer boundaries are represented for each table, including headers with merged cells.
+5. The exact coordinate bounds of every green-marker-driven sub-table partition.
+6. The approved storage location and serialization/persistence model for template versions.
+
+Do not resolve these by assumption. First extract the annotations and bounds from the standardized Parsian sample, then inspect a later report from the same company to measure layout drift.
+
+
+## Owner clarification — blank gray cells and Sheet1 audit correction (2026-11-17)
+
+- A cell annotated gray is an extraction cell even when its literal Excel value is blank. For canonical extraction, a blank gray cell must be interpreted as numeric zero (`0`), not NULL, missing, or an instruction to skip the cell.
+- This rule is specific to gray extraction cells. Uncolored cells remain outside extraction; black cells/columns remain explicitly excluded. A blank cell without gray annotation does not become zero.
+- The prior audit-based claim that `Sheet1!A16:E24` has 8 blue cells, a green marker at A19, no yellow/gray cells, and a red title at A14 is disputed by the owner and must not be treated as verified workbook fact. The earlier "Sheet1 extraction annotation conflict" and any conclusion based on those reported coordinates are withdrawn pending a corrected audit report. Do not infer the actual worksheet, range, title, or annotations from the disputed report.
+- The report's candidate-18 classification and associated color inventory are therefore provisional/untrusted until the source workbook is re-audited and the owner confirms the corrected coordinates.
+
+
+## Corrected Parsian audit evidence — 2026-11-17
+
+The owner supplied a complete direct-output audit for `excel/parsian_periodic.xlsx`. The workbook SHA-256 is `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0`. The workbook contains exactly one worksheet, `Recovered_Sheet1`, used range `A1:L411`, right-to-left. The temporary `Sheet1` referenced by earlier reports was deleted and is out of scope; all prior findings about that worksheet are withdrawn.
+
+The corrected audit inventory is 17 red title cells, 96 blue header cells, 15 green sub-table markers, 178 yellow label cells, 459 gray extraction cells, and zero cells with the explicit black annotation fill. Of the gray cells, 89 are blank, 134 contain numeric zero, and 236 contain nonzero numeric values. Blank gray cells must be extracted as numeric zero under the owner's rule.
+
+The audit reports zero exact `thick` outside rectangles but 101 border-evidence ranges using `medium` style. These are raw geometry evidence, not proof of complete table rectangles. The detailed candidate inventory and provisional row partitions are in `PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md`. That map is not an approved Template: full table rectangles/column bounds remain for owner review, and a second later Parsian periodic workbook is required to validate layout drift. Reports 1–3 are audits of the same sample workbook and do not count as an independent second workbook.
+
+This corrected evidence supersedes the older two-worksheet narrative, the `Sheet1!A16:E24` claim, and the previous candidate-18 color inventory. Task DB-ING-006 remains PARTIAL. The assistant reviewed the text audit output and did not open the XLSX directly or run tests.
+
+
+## Parsian sample — consolidated owner rules and coordinate draft (2026-11-18)
+
+This section supersedes conflicting provisional statements in the earlier Parsian-specific paragraphs above. The general Template schema remains proposed; this section records the current sample-specific contract.
+
+### Worksheet scope and provenance
+
+- The only in-scope worksheet is `Recovered_Sheet1`.
+- The temporary worksheet `Sheet1` was deleted and is excluded completely.
+- Sample workbook SHA-256: `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0`.
+- Report-3 candidate geometry is historical structural evidence for the main worksheet. It is the working reference for this coordinate draft, but has not been silently promoted to owner-approved production geometry.
+
+### Owner-confirmed annotation semantics
+
+- Red title cells identify the top-level table sections. Border marks outside a candidate rectangle do not expand that table.
+- Blue cells identify header annotations; duplicate header cells B95/C95 in T03 are redundant because they repeat B79/C79 and must be ignored.
+- Green cells identify sub-table title markers.
+- Yellow cells identify row descriptions/labels where present; yellow is not mandatory (T17 is a valid no-yellow exception).
+- Gray cells are the only positive extraction signal. A blank gray cell is extracted as numeric zero.
+- Black-filled cells and uncolored cells are excluded even when they contain numeric values.
+- Theme-based black fills count as black exclusions. The earlier audit count of zero black cells is invalidated by report 3's theme-fill evidence; a new theme-fill audit is deferred and is not a prerequisite for recording the owner's exclusion rule.
+- T06 rows 243–244 and T13 row 364 require no special-case semantics: uncolored cells are excluded by the general rule.
+- T04 black block `A131:L151` is excluded by the general black-cell rule.
+
+### Working coordinate draft
+
+The report-3 evidence and owner decisions have been consolidated into `PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md`, section 10. It records:
+- 17 candidate top-level A1 rectangles;
+- 15 candidate green-marker sub-table ranges, derived from each marker's row partition and its parent's column span;
+- observed header ranges and explicit exceptions.
+
+These ranges are **candidate coordinates pending explicit owner approval**, not yet the approved production Template. The green-marker row partition rule is: include the green marker row as the sub-table title row; end immediately before the next marker or at the parent table's final row; inherit the parent table's column span. Only gray cells inside the validated structure are extracted.
+
+### Remaining design gates
+
+1. Owner approval or correction of the 17 candidate table rectangles and 15 derived sub-table ranges in annotation-map section 10.
+2. Define exact header/body/footer segmentation and treatment of merged headers for each approved table.
+3. Decide deterministic worksheet identity and later-report table matching/coordinate-drift behavior.
+4. Decide template-version serialization/storage location.
+
+A second-period Parsian workbook comparison and a theme-fill re-audit are explicitly deferred for now. No runtime matcher or extraction implementation should be started until the owner has approved the coordinate draft and the remaining schema/matching decisions are specified.
+
+
+### Parsian owner spot-check — 2026-11-18
+
+The owner checked several of the candidate A1 ranges recorded in `PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md` section 10 and reported no issue in those checked examples. This is a spot check, not blanket approval of all 17 parent-table bounds and 15 sub-table partitions. The coordinate set remains the working candidate map; header/body/footer segmentation may proceed provisionally, but must distinguish observed facts from unresolved boundaries. No production Template approval or layout-drift validation is implied.
+
+
+### Parsian provisional Header / Body / Footer segmentation — 2026-11-18
+
+PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md section 12 now records a provisional row segmentation for all 17 candidate tables. It separates the observed parent Header ranges from the remaining candidate Body ranges. No Footer range is currently evidenced; the schema must not infer a footer merely because rows are at the end of a table. Green sub-table markers remain structural elements inside the parent Body. T09 retains its mixed header fill exactly as observed, T03 repeated B95/C95 is ignored, and T08's separate A297:D297 blue region is outside its candidate table.
+
+This segmentation remains provisional and does not approve all candidate bounds. Body membership is not extraction permission: only gray cells are extracted, black/uncolored cells are excluded, and blank gray cells map to zero. Before production serialization, decide how the schema represents multi-level/discontiguous headers and nested sub-table headers; keep footer ranges optional. A separate later-period workbook is still required for drift validation.
+
+
+## Query-oriented Template persistence decision — 2026-11-18
+
+The Company Table Layout Template is metadata for deterministic extraction and application requests, not a human-facing copy of the Excel workbook. Persist it in normalized relational records with stable identifiers, foreign keys, versioning, uniqueness constraints, and exact source-coordinate provenance.
+
+Hierarchy: Company + ReportType -> TemplateVersion -> TableDefinition -> SubTableDefinition. A sub-table is a child record linked to its parent; it does not duplicate parent metadata.
+
+**Header inheritance rule:** a sub-table references the parent Header/column definition when column meanings, order, units/basis, and temporal interpretation are unchanged. It stores an explicit own Header definition only when those semantics differ. Header definitions may consist of multiple ordered/discontiguous ranges and levels; do not assume one contiguous header rectangle. Conflicting inherited/overridden definitions must be rejected rather than guessed. For the Parsian draft, the 15 green-marker sub-tables provisionally inherit their parent's header by reference; this is the default pending evidence of a semantic difference, not a claim that the workbook has been fully validated.
+
+Body and optional Footer are separate structural ranges. Footer is absent unless explicitly identified. Body membership does not authorize extraction: only Gray cells are extracted, Black and Uncolored are excluded, and Blank Gray maps to numeric zero.
+
+Retain A1 coordinates as source locators/provenance, but runtime requests should use canonical table/sub-table/field IDs and report-period dimensions. Do not store duplicated header text, copied parent definitions, raw cell grids, or derived values for display purposes. This decision settles the storage direction; candidate coordinates and Task 033 remain provisional/partial pending full approval and independent-period drift validation.
+
+
+## DB-DES-008 relational schema proposal — 2026-11-18
+
+The proposed physical relational model is detailed in `DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md`. It uses a logical company/report-type template, immutable template versions, worksheet records, unified parent/child layout nodes, multiple structural ranges, explicit OWN/INHERIT Header bindings, parent-owned column slots, and compact positive extraction spans. Physical layout remains separate from canonical Metric/Dimension mapping. The proposal is query-oriented and does not persist raw workbook grids or duplicate inherited Header definitions. It is not yet approved for ORM/migration implementation; Task 033 remains PARTIAL.
+
+
+
+---
+
+### Historical source: DB_ING_003_EXCEL_ADAPTER_READINESS.md
+
+# DB-ING-003 â€” Excel adapter readiness increment
+
+**Task:** 016  
+**Status:** PARTIAL  
+**Date:** 2026-11-20
+
+## Scope and architecture
+
+Added `src/ingestion/excel/adapter.py` as a narrow orchestration boundary over the existing Reader, `TemplateVersion`/`match_template`, candidate builder, and canonical admission functions. It introduces no competing observation or candidate DTO and performs no persistence, transaction, commit, archive, or logging operation.
+
+The caller supplies an XLSX bytes/path source, an explicit versioned template, a complete coordinate-to-`CanonicalInputSpec` mapping for observed cells in template-owned extraction ranges, optional coordinate-bound ZERO_FALLBACK rules, optional expected artifact hash, and optionally an explicit revision context. The adapter:
+
+1. Reads using `read_excel_source()` and returns reader contract/read failures as stable code-only diagnostics.
+2. Runs the real deterministic matcher and stops unless it returns exact `MATCHED`; unapproved templates, source/worksheet mismatches, and structural failures cannot proceed.
+3. Checks the optional expected source SHA-256 and retains the exact observed fingerprint, worksheet, coordinate, literal-value kind/text and the full `WorkbookObservation` plus match table/header coordinate context in the result.
+4. Builds only the caller-selected coordinates. Each observed cell inside an owned extraction range without a selection rejects the complete unit. Selections outside owned ranges, duplicate/invalid coordinates, ambiguous owners, missing approvals, and invalid semantic/temporal specifications also reject the complete unit. There is no semantic inference, fuzzy match, positional metric selection, or silent omission.
+5. Uses `build_candidate_submission()` for source values and explicit fallback rules. BLANK, actual reported zero, and approved ZERO_FALLBACK remain distinct; formula/error cells retain the Reader's rejection behavior.
+6. Returns candidate submissions without admission by default. It calls `prepare_canonical_batch()` only when `admit=True` and a caller-supplied `RevisionContext` is present. Any builder or admission diagnostic yields an empty submission result, so no partial batch escapes.
+
+Diagnostics are immutable records sorted/deduplicated by code, worksheet, coordinate, and identity. They contain no cell values or financial payloads. The returned `observation` intentionally retains source literals for the caller; the adapter itself does not log them.
+
+## API and stable diagnostic families
+
+Public entry point: `adapt_excel_source(...) -> ExcelAdapterResult`. Results retain the observation, match result, complete submissions (only on full success), optional non-executable admission plan, deterministic diagnostics, and an `accepted` flag.
+
+Adapter-level codes include source/template/selection input failures; expected or matcher source-hash mismatch; coordinate and ownership ambiguity; `IN_SCOPE_SELECTION_MISSING`; `SELECTION_OUTSIDE_OWNED_RANGE`; missing fallback/OTHER approval association; `CANDIDATES_EMPTY`; `REVISION_CONTEXT_REQUIRED`; and `CANDIDATE_BUILD_INPUT_INVALID`. Reader and matcher codes are passed through as codes and coordinates. Existing `CandidateValidationError` and `AdmissionRejected` codes are preserved. Diagnostics never include source text or numeric values.
+
+## Synthetic coverage and owner commands
+
+Added `src/tests/test_excel_adapter.py` for valid read â†’ approved match â†’ explicit candidate build; optional admission; unapproved template; worksheet and expected-source-hash mismatch; missing/ambiguous semantics and temporal selection; exact source/template/worksheet/coordinate/header provenance; formula rejection; blank without fallback; approved ZERO_FALLBACK; actual zero; unknown in-scope data; whole-unit rejection; and deterministic diagnostic ordering.
+
+Tests were **not run**, as PROMPT.md assigns them to the owner. Adapter/regression command for owner execution:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task016_20261120 src/tests/test_excel_adapter.py src/tests/test_excel_canonical_input.py src/tests/test_excel_template_matching.py src/tests/test_canonical_ingestion_admission.py
+```
+
+Separate prior owner acceptance recorded for the Task 014/015 focused suite (it does not cover this new adapter):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task015_20261120 src/tests/test_canonical_ingestion_admission.py src/tests/test_excel_canonical_input.py
+```
+
+Owner-reported result: **36 passed in 1.61s**. This is owner-run evidence for the existing Task 014/015 boundaries, not a test run by the agent and not adapter acceptance.
+
+## Limitations and remaining work
+
+No approved production company template, authenticated real semantic mapping catalog, authoritative temporal mapping set, or representative real-workbook end-to-end validation is available. The tests use synthetic in-memory XLSX fixtures and do not establish Parsian or other company-template correctness. Task 015 still lacks an approved compatible physical schema and a production writer implementing DB-DES-005 atomicity. No production ingestion is authorized or connected by this adapter.
+
+Task 014 remains **PARTIAL** (locale parser and authoritative production approval/template resolution remain open). Task 015 remains **PARTIAL** (physical schema/model alignment and atomic writer remain open). Task 016 is **PARTIAL**: the reusable orchestration boundary and synthetic tests are added, while approved production templates/mappings and real workbook validation remain outstanding.
+
+## Exact files changed for this Task 016 increment
+
+- `src/ingestion/excel/adapter.py`
+- `src/tests/test_excel_adapter.py`
+- `database/reports/DB_ING_003_EXCEL_ADAPTER_READINESS.md`
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+- `reply.md`
+
+No Reader, Matcher, Candidate, Admission, ORM, schema, migration, database, workbook, or `WORKFLOW_RULES.md` changes were made for Task 016.
+
+## PROMPT 3 follow-up review â€” 2026-12-02 (superseded by PROMPT 4 below)
+
+The existing Excel Reader, deterministic matcher, candidate builder, admission boundary, adapter, and canonical writer were reviewed as one pipeline. The adapter currently receives `TemplateVersion` directly from its caller. That runtime type has no company or report-type association, and source search found no active-template resolver/catalog. `src/ui` contains only the share-history UI; no application shell/navigation or template-management workflow was found.
+
+DB-DES-008 proposes the relational template catalog and lifecycle but marks itself PROPOSED and does not authorize ORM/migration/runtime implementation. The implementation gap is therefore recorded without inventing a storage or approval policy. The Parsian candidate register is explicitly `CANDIDATE_ONLY_NOT_APPROVED`; existing design and review documents leave full bounds/partition approval and independent-period drift validation open. The agent reviewed these reports/registers but did not directly inspect an XLSX workbook or create a production template/mapping.
+
+Task 016 remains **PARTIAL**. Existing owner-reported test results remain as previously recorded; no tests were run for this review. No code, schema, ORM, migration, workbook, or database was changed.
+
+## PROMPT 4 implementation â€” scoped active-template resolution â€” 2026-12-03
+
+The adapter no longer accepts a bare `TemplateVersion`. Its public entry point now requires a `TemplateCatalogVersion` snapshot and explicit company and report-type identities. It resolves exactly one APPROVED version in that scope before matching, rejects missing/inactive/ambiguous/incompatible catalog states with stable diagnostic codes, and checks every `CanonicalInputSpec` company/report identity against the requested scope. Any mismatch rejects the entire adapter result. `canonical_writer.ingest_excel_source` forwards the same catalog/scope contract and continues to perform its separate database-backed approval validation inside its existing transaction workflow.
+
+The pure resolver in `src/ingestion/excel/template_catalog.py` represents immutable version records with DRAFT, APPROVED and RETIRED states, explicit approval references, unique version identity and an explicit connected supersession chain. A DRAFT cannot be matcher-approved; an APPROVED entry requires matcher approval and an approval reference. This in-memory snapshot does not authenticate that reference or persist lifecycle state; the canonical writer's database approval check remains a separate control.
+
+Focused synthetic regression definitions were added/updated in `src/tests/test_excel_template_catalog.py`, `src/tests/test_excel_adapter.py`, and `src/tests/test_canonical_writer.py`. They cover exact scope resolution, inactive/ambiguous/incompatible states, malformed history, cross-scope semantic selections and writer integration. Tests were not run, as required by PROMPT 4.
+
+Task 016 remains **PARTIAL**. Persistent ORM/schema and management UI depend on unresolved DB-DES-008 choices: report-type catalog/FK target, canonical report-version linkage to a template version, and application shell/lifecycle operator for the UI. The current canonical financial adapter remains XLSX-only; the repository's CSV path covers market OHLC and does not define a financial CSV row, period and provenance contract. No format contract was invented. No approved production template, semantic catalog or representative end-to-end workbook evidence is available, and no production readiness is claimed. Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`.
+
+Files changed for the PROMPT 4 implementation: `src/ingestion/excel/template_catalog.py`, `src/ingestion/excel/adapter.py`, `src/ingestion/canonical_writer.py`, `src/tests/test_excel_template_catalog.py`, `src/tests/test_excel_adapter.py`, and `src/tests/test_canonical_writer.py`, plus this report, DB-ING-006, DB-DES-008 and the Master Packet. No database, migration, workbook, UI, or Git operation was performed.
+
+## PROMPT 5 persistent repository connection — 2026-12-03
+
+The adapter now resolves through `TemplateCatalogRepository` bound to the same SQLAlchemy session supplied for the request. The repository loads only the requested BANK company and controlled report type, validates the stored structural hash, materializes matcher definitions from normalized rows, and delegates lifecycle-chain checks to the pure resolver. `TemplateLifecycleService` supports explicit approve/retire transitions and requires an existing, scope-matching `CanonicalApproval`; it does not mint approvals or authenticate the actor string.
+
+`ingest_excel_source` uses this repository and passes the resolved `template_version_id` into the writer. The writer requires an APPROVED catalog row whose company/report/template/version/hash exactly match the extracted plan, then persists the FK on `CanonicalReportVersion`. Historical canonical versions remain NULL because their exact template row cannot be inferred safely. Existing tests were not executed; owner-run acceptance remains required. Task 016 remains PARTIAL pending persistent-flow acceptance, production semantic mappings, and UI/auth integration. Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`.
+
+## Shared BANK Template scope correction — 2026-12-07
+
+The implementation described in PROMPT 5 is persistent but still resolves `CompanyTableTemplate` by `(company_id, report_type_id)`. That is not compliant with the owner's binding clarification that one common BANK template is reused across all banks and no per-bank Template is created.
+
+The next implementation increment must move active BANK Template resolution/approval to industry scope `(industry_code='BANK', report_type_id)`, reuse one exact approved `template_version_id` for multiple BANK companies, preserve company identity separately in the financial report/facts, and keep non-BANK companies rejected. The ORM/migration strategy must preserve historical company-scoped catalog records and report-version foreign keys; no live migration is authorized.
+
+The current adapter, persistent repository, lifecycle service, and Writer integration are meaningful implementation components, but Task 016 remains PARTIAL until the shared-scope path and its owner-run regression are complete. The approved BANK extraction template, its geometry, colors, and instructions are settled and must not be re-audited or re-approved. Task 033 remains PARTIAL only for technical integration of deterministic matching against that shared approved template, owner-run regression, and recording any exact workbook incompatibility (bank, report type, workbook/sheet, cell/range, conflict). Do not create per-bank templates or infer that a mismatch authorizes changing the shared template.
+
+## Shared BANK scope implementation status — 2026-12-07
+
+The industry-scoped BANK catalog path is now implemented in the current codebase:
+
+- TemplateCatalogRepository.create_draft() creates/reuses an INDUSTRY root for industry_code='BANK' and the controlled report type; it does not create a per-bank template.
+- TemplateCatalogRepository.resolve() first resolves the incoming company's active identity and BANK industry, then selects the industry-scoped catalog root. Legacy COMPANY-scoped rows are preserved but are not used as a fallback.
+- TemplateLifecycleService.approve() validates the BANK industry binding and scopes the template approval to industry, report type, template identity, version, and structural hash.
+- canonical_writer.py validates the same industry-scoped template identity when persisting a canonical report version.
+
+A focused regression was added to src/tests/test_template_catalog_repository.py to prove that two distinct BANK company identities resolve to the same approved template_version_id. This newly added test has not yet been owner-run.
+
+The owner-reported full-suite result of 2285 passed predates this additional regression test. It remains valid evidence for the code state tested at that time, but is not evidence that the new test passed.
+
+Remaining blockers are not the shared-scope architecture: the actual owner-approved BANK workbook/template definition and its approval record must be registered, then real workbook ingestion must be validated through the adapter and writer. No workbook was available in the repository during this increment; no template was fabricated, no database or migration was executed, and no test was run by the assistant. Task 016 and Task 033 therefore remain PARTIAL.
+
+
+## Owner-run BANK shared-template regression acceptance — 2026-12-07
+
+The owner has now run the previously outstanding tests against the current code:
+
+- `src/tests/test_template_catalog_repository.py`: **21 passed in 7.56s**.
+- `src/tests/test_excel_adapter.py src/tests/test_excel_template_matching.py src/tests/test_excel_canonical_ingestion_integration.py`: **27 passed in 2.01s**.
+- `src/tests/test_excel_template_catalog.py src/tests/test_excel_canonical_input.py src/tests/test_excel_observation_dto.py`: **46 passed in 1.23s**.
+- Full project suite: **2287 passed in 51.32s**.
+
+The focused groups total 94 passing tests; they are included in the full-suite result and must not be added to it as separate tests. This owner-run evidence validates the current automated regression suite for the shared BANK repository, adapter, matcher, catalog, DTO, and canonical-ingestion paths, including the cross-bank shared-version and missing-company-approval cases.
+
+This does not establish production workbook acceptance: the actual owner-approved BANK workbook/template definition and its approval record still need to be registered/connected, followed by validation of a real workbook through the adapter and writer. No migration or operational database action was performed or authorized. Tasks 016 and 033 remain PARTIAL until that production-template connection and real-workbook validation are evidenced.
+
+
+## Provenance gate — conflicting Parsian workbook fingerprints (2026-12-07)
+
+A read-only repository review found that the existing Parsian candidate artifacts do not identify one consistent source workbook revision:
+
+- `database/reports/PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md` records source SHA-256 `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0` and describes one worksheet, `Recovered_Sheet1`.
+- `database/reports/parsian_template_candidate_register.json` records source SHA-256 `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`.
+- `database/reports/parsian_template_candidate_audit_current.json` also records `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85` and status `REVIEW_READY`, but explicitly retains `CANDIDATE_ONLY_NOT_APPROVED`.
+- `database/reports/template_annotation_audit_parsian_final_output.txt` records workbook SHA-256 `69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06` and describes two worksheets, including `Sheet1` and `Recovered_Sheet1`.
+
+These are materially different fingerprints and workbook observations. The candidate audit's `REVIEW_READY` status means only that its own candidate-register structural checks passed against the workbook revision identified by that audit; it is not owner approval, production-template approval, or proof that the other artifacts refer to the same workbook. The annotation map and register both remain provisional/candidate-only.
+
+The XLSX source itself is not present in the repository tree. Consequently, no current source workbook can be independently fingerprinted or reconciled from repository contents. Do not create a production `TemplateVersion`, approval record, or importer output from these artifacts, and do not select one hash by preference. The approved shared BANK template policy remains unchanged.
+
+**Next acceptance prerequisite:** obtain the exact owner-approved BANK workbook revision used as the common template, fingerprint that file, then reconcile or supersede the stale candidate artifacts against that exact source. Only after the workbook identity and its approved geometry are established should the definition be registered and exercised through the real adapter/writer path. No workbook was modified, no script/test/migration was run, and no operational database was accessed for this review.
+
+
+## Provenance reconciliation update — workbook now present (2026-12-07)
+
+The prior statement that the XLSX was absent is superseded. The current `master` tree contains `excel/parsian_periodic.xlsx` (34,450 bytes; Git blob `df550e399c86d597665e2d0b17255d9254b218a4`). Its independently computed file SHA-256 is `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`, which exactly matches both the current candidate register and candidate audit. The XLSX package contains one worksheet part; the candidate register/audit identify it as `Recovered_Sheet1` at ordinal 1.
+
+This resolves the identity of the workbook currently stored in the repository: it is the `552667…` candidate revision. It does not make that candidate an owner-approved production template. The annotation map and `template_annotation_audit_parsian_final_output.txt` both record `95f94e…`, a different historical revision from the current XLSX. The separate `parsian_periodic_report_3.md` records `69186f…` for an earlier two-worksheet package. None of these historical fingerprints should be silently attributed to the current XLSX. Candidate audit remains `REVIEW_READY` with `CANDIDATE_ONLY_NOT_APPROVED`, so production registration/approval is still blocked pending owner confirmation of the exact template geometry and formal approval. Tasks 016 and 033 remain PARTIAL.
+
+No workbook or operational database was modified; no test, script, or migration was run.
+
+## Structural Catalog mapping follow-up — 2026-12-07
+
+The current Parsian candidate's structural inventory has now been mapped against the existing persistent shared-BANK Catalog entities in `database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_STRUCTURAL_CATALOG_MAPPING.md`.
+
+The current audit yields 17 top-level table candidates, 15 child partitions, and 459 uniquely owned gray-positive cells compressed without expansion into 60 contiguous A1 ownership spans. The mapping confirms that the existing industry-scoped BANK Catalog and draft repository can represent the shared root, worksheet, TABLE/SUBTABLE nodes, explicit header bindings, BODY/EXCLUSION ranges, and structurally unclassified column slots.
+
+This is not yet a complete registerable `TemplateVersion`: exact expected header text/header paths are absent from the candidate audit, and the current matcher does not enforce a merged-range fingerprint. The 60 spans are a lossless representation of audited cell ownership, not semantic metric mappings. No DRAFT version was inserted, no approval was created, and no database operation was run. The candidate remains `CANDIDATE_ONLY_NOT_APPROVED`; Tasks 016 and 033 remain PARTIAL.
+
+## Extraction-span persistence clarification — 2026-12-07
+
+The current `TemplateCatalogRepository.create_draft()` persists structural BODY ranges and column slots but does not automatically create `TemplateExtractionSpan` rows. The exact 60 candidate gray-positive spans documented in DB-ING-004 therefore require a separate explicit `add_extraction_span()` phase after draft node IDs exist; that API validates BODY containment, effective column-slot ownership, and overlap. The spans must preserve exact cell ownership and must not be replaced with broader rectangular ranges. No Catalog or operational database write was performed.
+
+
+## Current workbook extraction and repository follow-up
+
+The read-only current Parsian workbook extraction is recorded in DB-ING-005 and reconciled with the 60-span BANK structural mapping. All 15 subtable header bindings are resolved to `PARENT`: none of the 15 child bounds contains an independent blue header cell. The 89 blank gray-positive cells are covered by the existing approved blank-as-zero rule.
+
+A repository defect was identified before Catalog registration: parent column slots were not generated from inherited children when the parent had no directly owned extraction cells. `create_draft()` now creates parent slots from parent-owned columns plus columns owned by `PARENT` children, and a regression test covers child-only ownership. This patch is **not yet test-verified**. Do not mark readiness or Tasks016/033 complete until owner-run tests pass, the 60 extraction spans are validated against the candidate definition, merged-range matching is addressed or explicitly excluded from the approved contract, semantic mappings are complete, and an independent later-period workbook passes adapter and canonical-writer validation. Candidate remains unapproved; no DB write or approval was performed.
+
+
+## Structural candidate definition assembled
+
+The exact current Parsian workbook evidence has been assembled into a non-persistent `TemplateVersion`-shaped candidate: `database/reports/parsian_bank_periodic_template_definition_candidate.json`, documented in DB-ING-006. It contains 17 table rules, 15 `PARENT` child rules, 94 non-empty header text anchors and 60 exact extraction spans. This is not a Catalog write or approval; identity labels remain provisional. Semantic mapping and merged-range runtime enforcement remain open, and the inherited-parent-slot code patch still requires owner-run tests. Tasks016/033 remain PARTIAL.
+
+## BANK periodic header dictionary crosswalk
+
+The 17 extracted table titles have now been cross-referenced to the version 1.1 BANK periodic header dictionary. All 17 standard headers resolve; 16 are exact raw-alias matches and T12 matches after trimming the terminal colon. The original workbook title text remains unchanged in the structural matcher candidate. This only resolves the table-title taxonomy; row-level metric and data-column semantic mapping remains open.
+
+## Integrated completion-batch revalidation — 2026-12-10
+
+The current status for Task 016 is **PARTIAL (4/7 criteria)**. The existing XLSX implementation provides scoped shared-BANK template resolution, deterministic matching, explicit semantic/temporal selections, exact Decimal candidate construction, all-or-nothing admission, and persistence through the canonical Writer. Owner-run regression evidence is recorded in §9.105, §9.146, §9.150 and §9.152 of the Master Packet; these results validate code paths, not an approved production template or independent source workbook.
+
+The remaining criteria are not closed by the Parsian candidate: its semantic matrix does not contain approved canonical Metric/Dimension identities, no versioned semantic-mapping catalog/approval layer is implemented, the template is still candidate-only, and the current source workbook cannot serve as independent later-period acceptance. The current suite covers a synthetic XLSX path only. The repository has a market OHLC CSV adapter but no canonical financial CSV schema/reader; no sample financial CSV or owner-approved normalized CSV contract was available, so a format-specific mapping has not been invented.
+
+The master packet's former Task 033 register count (5/8) was stale; owner-run 59-test merged-range evidence (§9.150) and 60-span DRAFT registration evidence (§9.152) support 6/8. This report and DB-ING-006 now reflect that current criterion count. No production template was approved, no DRAFT or approval was inserted, and neither Task is ready to mark DONE.
+
+
+
+---
+
+### Historical source: DB_ING_004_BANK_SHARED_TEMPLATE_IMPLEMENTATION_GAP_REPORT.md
+
+# DB-ING-004 — گزارش شکاف پیاده‌سازی Template مشترک BANK
+
+تاریخ بررسی: 2026-12-07  
+وضعیت: **PARTIAL / ثبت Template تولیدی مسدود است**
+
+## 1. خلاصه وضعیت واقعی
+
+فایل `excel/parsian_periodic.xlsx` در مخزن موجود است؛ اندازهٔ آن 34,450 بایت و SHA-256 محاسبه‌شدهٔ آن `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85` است. این fingerprint با `source_sha256` در Candidate Register و Candidate Audit فعلی برابر است. هر دو artifact، worksheet را `Recovered_Sheet1` با ordinal برابر 1 معرفی می‌کنند و 17 جدول و 15 زیرجدول candidate ثبت کرده‌اند.
+
+Candidate Audit وضعیت `REVIEW_READY` و کنترل‌های ساختاری خود را موفق گزارش می‌کند؛ اما `approval_status=CANDIDATE_ONLY_NOT_APPROVED` است. این نتیجه، Template مصوب مالک یا آمادگی production را ثابت نمی‌کند. طبق محدودیت صریح این مأموریت، هیچ اسکریپت/برنامه‌ای اجرا نشد؛ بنابراین محتوای سلول‌های XLSX مستقلاً بازخوانی یا audit دوباره نشد. جزئیات زیر، مگر جایی که منبع دیگری مشخص شده، گزارش موجود Candidate Audit/Register است و نه تأیید مستقل تازهٔ سلول‌های workbook.
+
+## 2. فایل‌ها و کدهای بررسی‌شده
+
+- منابع Parsian: `excel/parsian_periodic.xlsx`، `database/reports/parsian_template_candidate_register.json`، `database/reports/parsian_template_candidate_audit_current.json`، `database/reports/PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md`، `database/reports/parsian_periodic_report_3.md` و `database/reports/PARSIAN_PERIODIC_REPORT_3_STRUCTURAL_REVIEW.md`.
+- قراردادها و وضعیت پروژه: `database/reports/DB_ING_003_EXCEL_ADAPTER_READINESS.md`، `DB_DES_013_DETERMINISTIC_EXCEL_TEMPLATE_MATCHING_CONTRACT.md`، `DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md` و بخش‌های مرتبط از `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`.
+- پیاده‌سازی: `src/ingestion/excel/template_repository.py`، `template_lifecycle.py`، `deterministic_matcher.py`، `adapter.py`، `reader.py`، `src/ingestion/canonical_writer.py`، `src/models/template_catalog.py` و `src/ingestion/approval_catalog.py`.
+- تست‌ها: `src/tests/test_template_catalog_repository.py`، `test_excel_adapter.py`، `test_excel_canonical_ingestion_integration.py` و `test_canonical_writer.py`.
+- منبع audit: `src/scripts/excel_template_annotation_audit.py` فقط بررسی و ساخت Candidate Review می‌کند؛ importer ثبت production نیست. این فایل اجرا نشد.
+
+## 3. اثرانگشت و هویت Workbook
+
+`Get-FileHash` روی فایل موجود، SHA-256 بالا و اندازهٔ 34,450 بایت را تأیید کرد. همین hash در Candidate Register و Candidate Audit آمده است؛ audit، `Recovered_Sheet1`، `used_range=A1:L411` و یک worksheet را ثبت می‌کند. این تطبیق هویتی، محتوای هر سلول را در این نوبت مستقلاً اثبات نمی‌کند.
+
+اسناد قدیمی‌تر hashهای دیگری دارند: annotation map و mapping proofهای DB-DES-015/016 به revision `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0` اشاره می‌کنند؛ گزارش ساختاری/report 3، hash `69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06` را برای بستهٔ تاریخی دو-sheet ثبت می‌کند. این مقادیر را به فایل فعلی نسبت ندادم.
+
+## 4. وضعیت ساختار 17 جدول و 15 زیرجدول
+
+Candidate Audit برای هر 17 محدوده، عنوان قرمز و مرز کامل candidate را ثبت کرده است. جدول زیر `header_candidate` را نشان می‌دهد؛ این محدوده الزاماً به معنی آبی‌بودن همهٔ سلول‌های آن نیست.
+
+| شناسه | سلول عنوان | عنوان ثبت‌شده در Audit | محدودهٔ candidate | محدودهٔ header candidate |
+|---|---|---|---|---|
+| T01 | A8 | صورت سود و زیان | A10:D42 | A10:D11 |
+| T02 | A58 | صورت سود و زیان جامع | A60:D68 | A60:D61 |
+| T03 | A77 | صورت وضعیت مالی | A79:C119 | A79:C80 |
+| T04 | A128 | صورت تغییرات در حقوق مالکانه | A130:L165 | A130:L130 |
+| T05 | A174 | صورت جریان های نقدی | A176:D213 | A176:D177 |
+| T06 | A236 | مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | A238:I253 | A238:I239 |
+| T07 | A264 | مانده سپرده های دریافتی از مشتریان : | A266:C275 | A266:C267 |
+| T08 | A277 | اقلام زیر خط: | A279:B283 | A279:B279 |
+| T09 | A300 | اطلاعات حق الوکاله و کفایت سرمایه | A302:C308 | A302:C302 |
+| T10 | A311 | درآمد حاصل از تسهيلات اعطايي و سپرده گذاري | A313:D332 | A313:D313 |
+| T11 | A334 | خالص سود (زیان) سرمایه گذاری‌ ها | A336:C339 | A336:C336 |
+| T12 | A351 | وضعیت شرکتهای سرمایه پذیر: | A353:I358 | A353:I354 |
+| T13 | A359 | ساير درآمدها و هزینه های عملياتي: | A361:C367 | A361:C361 |
+| T14 | A374 | خالص ساير درآمدها و هزینه ها: | A376:C378 | A376:C376 |
+| T15 | A384 | هزینه های اداری و عمومی: | A386:C387 | A386:C386 |
+| T16 | A393 | هزینه مالی: | A395:C398 | A395:C395 |
+| T17 | A403 | برنامه شرکت در خصوص تقسیم سود | A404:E405 | A404:E404 |
+
+Candidate Audit تمام 15 زیرجدول زیر را با `PARENT_HEADER_CANDIDATE` ثبت می‌کند؛ این رابطه هنوز تأیید production نیست:
+
+| شناسه | والد | Marker و متن ثبت‌شده | محدودهٔ candidate |
+|---|---|---|---|
+| T01-P01 | T01 | A12 — عملیات در حال تداوم: | A12:D31 |
+| T01-P02 | T01 | A32 — عملیات متوقف شده: | A32:D34 |
+| T01-P03 | T01 | A35 — سود (زیان)پایه هر سهم (ريال) | A35:D42 |
+| T02-P01 | T02 | A63 — سایر اقلام سود و زیان جامع: | A63:D68 |
+| T03-P01 | T03 | A81 — دارایی ها | A81:C94 |
+| T03-P02 | T03 | A96 — حقوق مالکانه | A96:C107 |
+| T03-P03 | T03 | A108 — بدهی‌ها | A108:C119 |
+| T04-P01 | T04 | A152 — تغییرات حقوق مالکانه در سال ۱۴۰۳/۰۶/۳۱ | A152:L165 |
+| T05-P01 | T05 | A178 — جریان­های نقدی حاصل از فعاليت‌هاي عملياتي: | A178:D181 |
+| T05-P02 | T05 | A182 — فعاليت‌هاي سرمایه‌گذاری | A182:D190 |
+| T05-P03 | T05 | A191 — فعاليت‌هاي تأمين مالي | A191:D213 |
+| T07-P01 | T07 | A268 — سپرده های ریالی: | A268:C275 |
+| T10-P01 | T10 | A314 — درآمد تسهیلات اعطایی: | A314:D332 |
+| T13-P01 | T13 | A362 — ساير درآمدهاي عملياتي: | A362:C365 |
+| T13-P02 | T13 | A366 — ساير هزينه هاي عملياتي: | A366:C367 |
+
+Audit شمارش‌های ثبت‌شدهٔ RED_TITLE=17، BLUE_HEADER=96، GREEN_SUBTABLE_MARKER=15، YELLOW_OPTIONAL=178، BLACK_THEME=489، GRAY_POSITIVE=459 و BLUE_OTHER=4 را گزارش می‌کند. همچنین `all_candidate_borders_complete`، تطبیق markerها، عدم هم‌پوشانی محدوده‌های سطح بالا و siblingها و مالکیت یکتای gray-positiveها را موفق گزارش کرده است. این‌ها نتایج ثبت‌شدهٔ همان audit روی hash فعلی‌اند؛ audit دوباره اجرا نشد.
+
+## 5. چه چیزهایی از XLSX فعلی قابل اثبات است
+
+- **مستقیماً در این نوبت:** وجود فایل، اندازه و fingerprint آن با محاسبهٔ محلی هش.
+- **ثبت‌شده در Candidate Audit متصل به همان fingerprint:** هویت worksheet، مقدار/سلول عنوان‌ها، محدوده‌های candidate، سلول‌های header آبی مشاهده‌شده، نوع/کامل‌بودن border و آمار رنگ/مالکیت بالا. نمونه: T01 عنوان `صورت سود و زیان` در A8، محدوده A10:D42، header candidate A10:D11 و سلول‌های آبی A10، B10، D10، B11، D11؛ T03 عنوان `صورت وضعیت مالی` در A77، محدوده A79:C119، header candidate A79:C80 و سلول‌های آبی A79، B79، C79، B80، C80.
+- **در این نوبت مستقلاً بازخوانی نشد:** متن واقعی تمام headerها و merged-cell pathها، تک‌تک سلول‌های خاکستری/زرد/مشکی، مقادیر مالی، دلایل استثنا و صحت مرزها در برابر خود XLSX. اجرای audit script طبق محدودیت انجام نشد.
+
+## 6. شواهد تاریخی و نگاشت معنایی
+
+DB-DES-015 (T03) و DB-DES-016 (T01) صریحاً proofهای candidate/design-only هستند و متن/مقادیر جزئی خود را به hashهای قدیمی `95f94e…` یا گزارش دو-sheet با hash `69186f…` متصل می‌کنند. خود اسناد هم تأیید می‌کنند که مقادیر و headerهای literal باید روی workbook اصلاح‌شده بازتأیید شوند. در نتیجه:
+
+- محدوده‌ها و labelهای T01/T03 که در بخش قبل آمده‌اند از Candidate Audit فعلی نقل شده‌اند؛ header pathها و مثال‌های عددیِ proofهای 015/016 را به‌عنوان دادهٔ تأییدشدهٔ hash فعلی ارائه نمی‌کنم.
+- row-axis/metric، temporal kind، duration basis، report version، scenario، currency و scale برای هر ردیف در Candidate Audit به‌طور کامل ثبت نشده‌اند؛ نگاشت‌های proofهای تاریخی جایگزین این دادهٔ جاری نیستند.
+- تصمیم قطعی پروژه، مبالغ پولی به **میلیون ریال** است و در این گزارش بازنگری نمی‌شود. اگر یادداشت منبعِ proof تاریخی فقط «میلیون» را گفته یا currency را unresolved دانسته، آن متن تاریخیِ منبع متفاوت است و باید پس از تطبیق با workbook فعلی به‌روزرسانی شود؛ از آن برای تغییر تصمیم قطعی استفاده نشد.
+- EPS و سایر مقادیر غیرپولی نباید تحت قاعدهٔ تبدیل مبلغ پولی ثبت شوند؛ تعریف metric/unit مخصوصشان باید در mapping مصوب موجود باشد. شواهد حاضر برای تولید آن mapping کافی نیست.
+- مواردی مانند headerهای چندسطحی/ادغام‌شده، ستون‌های خارج از مرز، متن‌های استثنا و T17 در اسناد تاریخی توضیح دارند؛ چون آن اسناد به hash فعلی متصل نیستند، در این مرحله ادعای بازتأیید محتوایی نمی‌شود.
+
+## 7. اتصال به Catalog مشترک BANK
+
+کد فعلی از یک root با `scope_type=INDUSTRY`، `industry_code=BANK` و `report_type_id` مشخص استفاده می‌کند. `resolve()` ابتدا binding شرکت و صنعت BANK را بررسی می‌کند و به COMPANY-scoped template قدیمی fallback نمی‌کند. یک report type نامعتبر یا binding/approval ناموجود fail-closed است. lifecycle approval صنعت و template را با scope دقیق می‌سنجد. Adapter نسخهٔ resolveشده را به matcher می‌دهد و `template_version_id` را به writer می‌رساند؛ writer هم industry/report type/template/version/hash/approval را تطبیق می‌دهد. هویت شرکت در facts/provenance مستقل از مالکیت industry-scoped template باقی می‌ماند.
+
+تست‌های موجود شامل resolve نسخهٔ یکسان برای دو بانک، جلوگیری از fallback قدیمی، رد draft، رد hash مورد انتظار ناسازگار، رد worksheet/anchor مبهم و حفظ شناسهٔ نسخهٔ مشترک در writer هستند. مدل و lifecycle هنوز مسیر قدیمی COMPANY-scoped را به‌عنوان نوع رکورد می‌شناسند، اما resolver فعلی BANK آن را انتخاب نمی‌کند.
+
+## 8. نقص‌های کشف‌شده و اصلاحات انجام‌شده
+
+در بررسی کد، سه کنترل کم‌بود:
+
+1. `TemplateCatalogRepository.resolve()` اتصال فعال شرکت را می‌خواند، اما approval همان binding را validate نمی‌کرد. اکنون approval با هویت شرکت و scope صنعت BANK بررسی و خطای approval به خطای fail-closed تبدیل می‌شود.
+2. `create_draft()` پیش از ذخیره، تعریف را با قواعد ساختاری matcher نمی‌سنجید. تابع اشتراکی `template_definition_diagnostics()` اضافه شده و draft نامعتبر را پیش از persistence رد می‌کند.
+3. `TemplateLifecycleService.approve()` تعریف ذخیره‌شده را پیش از تأیید matcher-validate نمی‌کرد. اکنون تعریف را از repository materialize و validate می‌کند و در صورت ناسازگاری تأیید نمی‌کند.
+
+برای پوشش این موارد تست رد approval مفقود شرکت، ساخت draft بدون جدول، و تأیید تعریف ذخیره‌شدهٔ نامعتبر افزوده شد. fixture تست scope approval نیز به‌جای درج نسخهٔ ناقص، از مسیر `create_draft()` با تعریف معتبر استفاده می‌کند.
+
+در این بررسی شکاف دیگری که اصلاحش بدون محتوای مصوب workbook ممکن باشد پیدا نشد. ثبت template معنایی کامل از candidate به‌صورت خودکار انجام نمی‌شود؛ ساخت importer/serializer در این مرحله به قرارداد candidate-to-approved مشخص و اطلاعات تأییدنشده نیاز دارد و پیاده‌سازی نشد.
+
+## 9. تست‌های موجود و پیشنهاد پوشش
+
+تست‌های مرتبط موجود: `test_all_bank_companies_resolve_the_same_industry_template_version`، `test_bank_resolution_never_falls_back_to_legacy_company_template`، `test_bank_resolution_rejects_company_binding_with_missing_approval`، `test_repository_fails_closed_for_an_unapproved_draft`، `test_expected_source_hash_mismatch_is_rejected`، `test_unapproved_template_and_wrong_worksheet_fail_closed`، `test_ambiguous_template_anchor_is_rejected_by_matcher_through_adapter`، `test_writer_keeps_company_identity_while_reusing_one_bank_template_version` و `test_invalid_fact_rolls_back_entire_report_version_batch`.
+
+پوشش افزوده‌شده در این تغییر: ورودی ساختاری نامعتبر در `create_draft()` و تعریف ذخیره‌شدهٔ نامعتبر هنگام approval. پوشش منفی مجزا برای company approval با scope اشتباه/revoked و برای industry/template approval با ref اشتباه/revoked محدود است و می‌تواند در نوبت بعدی افزوده شود؛ این مورد به‌تنهایی مجوز اجرای تست یا تغییر policy نیست.
+
+پیشنهادهای آزمونِ بعد از تأیید مالک: (الف) یک آزمون end-to-end با workbook و hash مصوب که template/version/hash دقیق را از resolve تا writer دنبال کند؛ (ب) آزمون رد approvalهای company/industry/template با scope اشتباه یا ref لغوشده؛ (ج) آزمون مختص هر header path و سلول استثنا که مالک برای T01/T03 نهایی می‌کند. آزمون‌های دو بانک، hash نامنتظره، ambiguity و rollback در حال حاضر پوشش مشابه دارند و تکرارشان پیشنهاد نمی‌شود.
+
+هیچ تستی اجرا نشد. سابقهٔ تست‌های گزارش‌شدهٔ مالک در اسناد/گفتگوی قبلی به‌عنوان اجرای این تغییرات تلقی نمی‌شود.
+
+## 10. موارد BLOCKED
+
+- **تأیید محتوا از روی XLSX فعلی:** بازخوانی/اجرای audit ممنوع بود؛ Candidate Auditِ موجود hash برابر دارد، اما در این نوبت نتیجه‌اش دوباره تولید نشد.
+- **تبدیل candidate به definition کامل قابل‌ثبت:** Candidateها هنوز تأیید مالک نیستند؛ همهٔ header pathها، ownership/rangeهای نهایی، استثناها و semantic mapping مصوب در یک ورودی تعریف نهایی جمع نشده‌اند.
+- **تأیید production:** هیچ approval رسمی مالک یا TemplateVersion تولیدی وجود ندارد و ایجاد نشد.
+- **اعتبارسنجی drift:** workbook مستقل از دورهٔ گزارش‌دهی دیگر برای آزمون matcher/تغییر layout در این کار ثبت نشده است.
+- **مقادیر و headerهای proofهای 015/016:** شواهد آن‌ها به fingerprintهای قدیمی وابسته است و نباید به نسخهٔ `552667…` منتسب شود.
+
+## 11. فایل‌های تغییرکرده
+
+- `src/ingestion/excel/deterministic_matcher.py` — اعتبارسنجی ساختار قابل‌استفادهٔ مجدد.
+- `src/ingestion/excel/template_repository.py` — validation تعریف draft و company identity approval.
+- `src/ingestion/excel/template_lifecycle.py` — validation تعریف پیش از approval.
+- `src/tests/test_template_catalog_repository.py` — regression tests کنترل‌های بالا.
+- `src/tests/test_canonical_writer.py` — fixture approval مبتنی بر draft معتبر.
+- `database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_IMPLEMENTATION_GAP_REPORT.md` — همین گزارش در مسیر درخواستی.
+
+فایل‌های محافظت‌شده، workbook، دادهٔ عملیاتی، schema و migration تغییر نکردند. هیچ template یا approval تولیدی ساخته نشد.
+
+## 12. گام بعدی و وضعیت Taskها
+
+گام بعدی: مالک ابتدا محدوده‌ها، headerها، partitionها و exceptionهای candidate را برای همین fingerprint بازبینی و رسماً تأیید کند؛ سپس mapping معنایی کامل (با واحد قطعی میلیون ریال و قواعد جداگانهٔ EPS/غیرپولی) به یک ورودی ساختاریِ بازتولیدپذیر تبدیل شود. پس از تأیید، همان تعریف از مسیر draft/approval ثبت و با workbook فعلی و یک workbook دورهٔ مستقل از adapter تا writer اعتبارسنجی شود. این گزارش یا Candidate Audit جای approval مالک را نمی‌گیرد.
+
+- **Task 016: PARTIAL** — مسیر کد مشترک و writer موجود است؛ template/mapping تولیدی مصوب و اعتبارسنجی workbook واقعی از مسیر کامل اثبات نشده است.
+- **Task 033: PARTIAL** — Candidate Audit فعلی ساختار candidate را گزارش می‌کند؛ approval کامل مرزها، ثبت template مشترک مصوب و آزمون drift مستقل/پذیرش end-to-end باقی است.
+
+هیچ تست، اسکریپت audit، migration، برنامه یا دیتابیس اجرا نشد؛ به پایگاه عملیاتی دسترسی داده نشد. هیچ عملیات Git، commit، push یا تغییر remote انجام نشد.
+
+
+
+---
+
+### Historical source: DB_ING_004_BANK_SHARED_TEMPLATE_STRUCTURAL_CATALOG_MAPPING.md
+
+# DB-ING-004 — BANK Shared Excel Template: Structural Catalog Mapping
+
+Status: STRUCTURAL CANDIDATE MAPPED — NOT REGISTERED / NOT APPROVED  
+Date: 2026-12-07  
+Scope: One shared periodic-report template for all BANK companies  
+Source workbook: `excel/parsian_periodic.xlsx`  
+Source SHA-256: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`  
+Candidate register: `database/reports/parsian_template_candidate_register.json`  
+Structural audit: `database/reports/parsian_template_candidate_audit_current.json`
+
+## 1. Purpose and boundary
+
+This note maps the currently audited Parsian periodic workbook candidate to the existing persistent BANK Template Catalog model. It does not approve the candidate, create a TemplateVersion, execute a database write, or authorize production ingestion.
+
+The BANK scope remains one common approved template per BANK report type, shared by all banks. No per-bank template variants are introduced.
+
+## 2. Verified source identity and structural inventory
+
+The candidate register and current audit identify the same workbook bytes:
+
+- SHA-256: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`
+- Worksheet: `Recovered_Sheet1`, ordinal 1
+- Used range: `A1:L411`
+- Top-level table candidates: 17
+- Child partition candidates: 15
+- Gray positive cells: 459
+- Compressed ownership spans: 60
+- Unowned gray cells: 0
+- Duplicate ownership records: 0
+- Audit findings: 0
+
+Audit checks report all 7 structural checks as true. These are candidate-audit results, not owner approval or later-period acceptance. The audit's explicit approval state remains `CANDIDATE_ONLY_NOT_APPROVED`.
+
+## 3. Top-level TABLE candidate map
+
+| Node | Observed title | Title cell | Bounds | Header candidate | Observed blue header cells |
+|---|---|---|---|---|---|
+| T01 | صورت سود و زیان | A8 | A10:D42 | A10:D11 | A10, B10, D10, B11, D11 |
+| T02 | صورت سود و زیان جامع | A58 | A60:D68 | A60:D61 | A60, B60, D60, B61, D61 |
+| T03 | صورت وضعیت مالی | A77 | A79:C119 | A79:C80 | A79, B79, C79, B80, C80 |
+| T04 | صورت تغییرات در حقوق مالکانه | A128 | A130:L165 | A130:L130 | A130, B130, C130, D130, E130, F130, G130, H130, I130, J130, K130, L130 |
+| T05 | صورت جریان های نقدی | A174 | A176:D213 | A176:D177 | A176, B176, D176, B177, D177 |
+| T06 | مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | A236 | A238:I253 | A238:I239 | A238, C238, E238, G238, I238, B239, D239, F239, H239 |
+| T07 | مانده سپرده های دریافتی از مشتریان : | A264 | A266:C275 | A266:C267 | A266, B266, C267 |
+| T08 | اقلام زیر خط: | A277 | A279:B283 | A279:B279 | A279, B279 |
+| T09 | اطلاعات حق الوکاله و کفایت سرمایه | A300 | A302:C308 | A302:C302 | A302, C302 |
+| T10 | درآمد حاصل از تسهيلات اعطايي و سپرده گذاري | A311 | A313:D332 | A313:D313 | A313, D313 |
+| T11 | خالص سود (زیان) سرمایه گذاری‌ ها | A334 | A336:C339 | A336:C336 | A336, C336 |
+| T12 | وضعیت شرکتهای سرمایه پذیر: | A351 | A353:I358 | A353:I354 | A353, G353, G354, H354, I354 |
+| T13 | ساير درآمدها و هزینه های عملياتي: | A359 | A361:C367 | A361:C361 | A361, C361 |
+| T14 | خالص ساير درآمدها و هزینه ها: | A374 | A376:C378 | A376:C376 | A376, C376 |
+| T15 | هزینه های اداری و عمومی: | A384 | A386:C387 | A386:C386 | A386, C386 |
+| T16 | هزینه مالی: | A393 | A395:C398 | A395:C395 | A395, C395 |
+| T17 | برنامه شرکت در خصوص تقسیم سود | A403 | A404:E405 | A404:E404 | A404, B404, C404, D404, E404 |
+
+The title strings and coordinates above are source-audit observations. The blue-cell coordinates identify candidate header cells only; their exact cell text has not been transcribed into the persistent matching definition in the current audit artifact.
+
+## 4. SUBTABLE candidate map
+
+| Node | Observed marker text | Marker cell | Bounds | Header policy candidate |
+|---|---|---|---|---|
+| T01-P01 | عملیات در حال تداوم: | A12 | A12:D31 | PARENT_HEADER_CANDIDATE |
+| T01-P02 | عملیات متوقف شده: | A32 | A32:D34 | PARENT_HEADER_CANDIDATE |
+| T01-P03 | سود (زیان)پایه هر سهم (ريال) | A35 | A35:D42 | PARENT_HEADER_CANDIDATE |
+| T02-P01 | سایر اقلام سود و زیان جامع: | A63 | A63:D68 | PARENT_HEADER_CANDIDATE |
+| T03-P01 | دارایی ها | A81 | A81:C94 | PARENT_HEADER_CANDIDATE |
+| T03-P02 | حقوق مالکانه | A96 | A96:C107 | PARENT_HEADER_CANDIDATE |
+| T03-P03 | بدهی‌ها | A108 | A108:C119 | PARENT_HEADER_CANDIDATE |
+| T04-P01 | تغییرات حقوق مالکانه در سال ۱۴۰۳/۰۶/۳۱ | A152 | A152:L165 | PARENT_HEADER_CANDIDATE |
+| T05-P01 | جریان­های نقدی حاصل از فعاليت‌هاي عملياتي: | A178 | A178:D181 | PARENT_HEADER_CANDIDATE |
+| T05-P02 | فعاليت‌هاي سرمایه‌گذاری | A182 | A182:D190 | PARENT_HEADER_CANDIDATE |
+| T05-P03 | فعاليت‌هاي تأمين مالي | A191 | A191:D213 | PARENT_HEADER_CANDIDATE |
+| T07-P01 | سپرده های ریالی: | A268 | A268:C275 | PARENT_HEADER_CANDIDATE |
+| T10-P01 | درآمد تسهیلات اعطایی: | A314 | A314:D332 | PARENT_HEADER_CANDIDATE |
+| T13-P01 | ساير درآمدهاي عملياتي: | A362 | A362:C365 | PARENT_HEADER_CANDIDATE |
+| T13-P02 | ساير هزينه هاي عملياتي: | A366 | A366:C367 | PARENT_HEADER_CANDIDATE |
+
+All 15 child candidates currently declare `PARENT_HEADER_CANDIDATE`. The persistent catalog requires an explicit `PARENT` or `INDEPENDENT` binding; this audit supports a candidate mapping to `PARENT`, but it must be checked against the exact workbook header text and cell structure before registration.
+
+## 5. Extraction ownership compression
+
+The audit enumerates 459 individually owned gray-positive cells, each with exactly one owner. Grouping contiguous rows by owner and source column compresses these into 60 deterministic A1 spans. These spans map to `TemplateNodeRange(range_role='BODY')` and then to `TemplateExtractionSpan` only where the runtime's required source-column slots and body bounds are established.
+
+| Owner node | Span count | Contiguous source spans |
+|---|---:|---|
+| T01-P01 | 2 | B13:B31, D13:D31 |
+| T01-P02 | 2 | B33:B34, D33:D34 |
+| T01-P03 | 2 | B36:B42, D36:D42 |
+| T02 | 2 | B62, D62 |
+| T02-P01 | 2 | B64:B68, D64:D68 |
+| T03-P01 | 2 | B82:B94, C82:C94 |
+| T03-P02 | 2 | B97:B107, C97:C107 |
+| T03-P03 | 2 | B109:B119, C109:C119 |
+| T04-P01 | 11 | B153:B165, C153:C165, D153:D165, E153:E165, F153:F165, G153:G165, H153:H165, I153:I165, J153:J165, K153:K165, L153:L165 |
+| T05-P01 | 2 | B179:B181, D179:D181 |
+| T05-P02 | 2 | B183:B190, D183:D190 |
+| T05-P03 | 2 | B192:B213, D192:D213 |
+| T06 | 8 | C240:C242, C245:C253, E240:E242, E245:E253, G240:G242, G245:G253, I240:I242, I245:I253 |
+| T07-P01 | 1 | C269:C275 |
+| T08 | 1 | B280:B283 |
+| T09 | 1 | C303:C308 |
+| T10-P01 | 1 | D315:D332 |
+| T11 | 1 | C337:C339 |
+| T12 | 3 | G355:G358, H355:H358, I355:I358 |
+| T13-P01 | 2 | C363, C365 |
+| T13-P02 | 1 | C367 |
+| T14 | 1 | C377:C378 |
+| T15 | 1 | C387 |
+| T16 | 1 | C396:C398 |
+| T17 | 5 | A405, B405, C405, D405, E405 |
+
+This compression preserves the audited cell ownership exactly; it does not expand ranges to include non-gray cells. The audit confirms no gray-positive cell is unowned or multiply owned.
+
+## 6. Mapping to the existing persistent Catalog
+
+The existing code path already has the required BANK shared-scope primitives:
+
+- Root catalog: `CompanyTableTemplate(scope_type='INDUSTRY', industry_code='BANK', report_type_id=...)`.
+- Version identity: `CompanyTableTemplateVersion`, including source workbook SHA-256 and canonical template-definition SHA-256.
+- Worksheet identity: `TemplateWorksheet`; current runtime identity strategy is `NAME_AND_ORDINAL`.
+- Parent tables and child partitions: `TemplateLayoutNode(node_kind='TABLE'|'SUBTABLE')`.
+- Table title and child marker: `title_cell_coordinate/title_text` and `marker_cell_coordinate/marker_text`.
+- Header text fingerprint: `TemplateHeaderCell`, with explicit `TemplateHeaderBinding`.
+- Candidate body/exclusion ranges: `TemplateNodeRange`.
+- Source-column placeholders: `TemplateColumnSlot`; the draft repository currently creates `UNCLASSIFIED` slots from owned-range columns.
+- Exact gray-cell ownership: compressed A1 spans, with runtime extraction spans subsequently validated against BODY ranges and source-column slots.
+
+The repository's `create_draft(..., industry_code='BANK')` path creates an INDUSTRY-scoped BANK root/version and persists the normalized worksheet, nodes, header bindings/cells, ranges and unclassified column slots. It does not require a separate template per company. No call to `create_draft` was executed as part of this work.
+
+## 7. Exact blockers before a registerable definition can be built
+
+The current candidate register/audit pair is not yet a complete deterministic matcher definition:
+
+1. **Header text values are missing.** The audit records blue header coordinates and candidate rectangles, but not the exact text value at each required header coordinate. The matcher requires `header_cells=((coordinate, expected_text), ...)`; storing only coordinates is insufficient for a stable header fingerprint.
+2. **Header-level semantics are not fully resolved.** Candidate header rectangles include merged/multi-row areas and blank/non-blue positions. The exact ordered header path and level per source column must be read from the workbook, not inferred from fill color alone.
+3. **Merged-range structure is recorded in the audit but is not represented in the current `TemplateVersion` matcher dataclasses.** The runtime matcher presently validates worksheet identity, title text, header text cells, and partition marker text; it does not compare a full merged-range fingerprint. Do not claim merged-cell geometry is runtime-enforced until this contract/code gap is closed.
+4. **Later-period worksheet identity/drift remains unvalidated.** Current runtime requires exact worksheet name and ordinal. The single sample's `Recovered_Sheet1` identity is not evidence that future workbooks retain that name/ordinal.
+5. **Semantic metric/column mapping remains separate.** Auto-created `UNCLASSIFIED` slots are structural placeholders only. They do not assign metric identities, units, temporal bases, or canonical meanings.
+6. **Approval evidence remains absent.** `CANDIDATE_ONLY_NOT_APPROVED` cannot be promoted or used by the adapter. A valid BANK industry/report/template/version/hash-scoped approval is required after owner confirmation.
+
+## 8. Required next implementation sequence
+
+1. Read exact values from the current XLSX for every table title, marker, and required header coordinate; reconcile the result to the source SHA-256 above.
+2. Resolve ordered header paths, merged-cell geometry, and explicit header inheritance from workbook evidence. Preserve the audited 459-cell ownership exactly as 60 spans.
+3. Build a pure, deterministic candidate-definition builder that emits the existing `TemplateVersion` shape and validates the source fingerprint. It must not write to the database or approve the candidate.
+4. Add or update structural matcher support for the explicitly approved structural fingerprint components that are part of the runtime contract, especially merged geometry if retained as a required condition. Do not use annotation colors or borders at runtime.
+5. Complete semantic metric/column mapping as a separate controlled stage; keep structurally known slots `UNCLASSIFIED` until their meaning is evidenced.
+6. Only after owner approval, register a DRAFT under the shared BANK periodic catalog root, validate its normalized definition hash, and then use the existing approval lifecycle with the exact BANK/report/template/version/hash scope.
+7. Validate an independent later-period workbook through the adapter and canonical writer before declaring the template production-accepted.
+
+## 9. Status
+
+- Structural candidate inventory: MAPPED from the current audit.
+- Exact extraction ownership: MAPPED (459 cells / 60 contiguous spans).
+- Complete deterministic TemplateVersion definition: BLOCKED by missing exact header text/header paths and the merged-range runtime contract gap.
+- Catalog connection: existing shared BANK repository/lifecycle path is present; no current workbook definition has been registered in it.
+- Semantic mappings: OPEN.
+- Real Workbook adapter/writer acceptance: OPEN.
+- Owner approval: OPEN.
+- Tasks 016 and 033: remain PARTIAL.
+
+No tests, scripts, application, database, migration, or operational ingestion were run or executed for this report.
+
+## 10. Catalog persistence detail — extraction spans are a separate registration step
+
+A further read of the current repository implementation clarifies an important distinction:
+
+- `create_draft()` persists the TABLE/SUBTABLE nodes, BODY/EXCLUSION ranges, header cells/bindings, and generated `UNCLASSIFIED` column slots.
+- It does **not** automatically create `TemplateExtractionSpan` rows.
+- The repository exposes `add_extraction_span()`; each proposed span is checked against the node's BODY ranges, effective column slot (including inherited parent slots), and overlapping spans in the same or other nodes on the worksheet/version.
+- Therefore the 60 compressed gray-positive ownership spans are suitable candidate inputs for a subsequent explicit `add_extraction_span()` phase, after the DRAFT nodes have been persisted and their node IDs resolved. They must not be treated as already persisted merely because their BODY ranges/column slots are present.
+- The same 60 spans must retain the exact owner and source column. No broad rectangular BODY range may be substituted for the exact gray-positive spans.
+
+This separates the two layers correctly: BODY ranges define permitted structural regions; extraction spans define exact row/column extraction ownership and are independently validated by the repository.
+
+No Catalog write or operational database action was performed. This is a code-path clarification only.
+
+## 11. Next blocking input
+
+The next technical input is a read-only cell-level extraction from the exact current workbook bytes (`55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`): literal values at every title cell, marker cell, observed blue header coordinate, all merged ranges, and the exact gray-positive cell coordinates. The existing Candidate Audit already records many of these coordinates, but it does not contain the expected header text values or a complete ordered header path. The extraction must use the existing workbook directly (read-only; no workbook edits) and emit a reproducible JSON/MD artifact tied to the SHA-256. It must not execute the old audit script or infer values from the stale DB-DES-015/016 proofs.
+
+After that evidence is available, the candidate definition can be built deterministically, including the 60 explicit extraction spans. Merged-range enforcement remains a separate schema/matcher-contract decision and must not be silently omitted if owner-approved as a matching invariant.
+
+
+## 12. Current-workbook cell extraction reconciliation (DB-ING-005)
+
+The read-only extraction artifacts are tied to the exact current workbook SHA-256 `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`:
+
+- `database/reports/DB_ING_005_PARSIAN_CURRENT_WORKBOOK_CELL_EXTRACTION.md`
+- `database/reports/parsian_current_workbook_cell_extraction.json`
+
+Reconciliation confirms 17 table nodes, 15 partition nodes, 101 merged ranges, 459 gray-positive owned cells and an exact 60-span match against §5. All 459 ownership records match the gray-positive category; no gray-category mismatch was reported. The 89 blank gray-positive cells are located in T04-P01 (85 cells) and T06 (4 cells). They remain governed by the already-approved rule **gray blank = zero**; they are not ownership gaps and require no new policy decision.
+
+The JSON contains exact title/marker/header cell values and ordered literal header evidence per source column. Header interpretation remains a semantic mapping task, not missing source text. Eight column-path records repeat the same merged anchor twice (T01/A, T02/A, T03/A, T05/A, T06/A, T07/A, T12/A and T12/B). Consumers must de-duplicate identical `(coordinate, text, row)` entries before semantic mapping.
+
+### 12.1 Explicit partition header binding
+
+For each of the 15 partition bounds, the extracted audit-blue header-cell list contains **zero blue header cells inside the partition bounds**. Each partition has its own green marker and extraction body but no independent blue header row. The parent table header is therefore the only evidenced header definition for those children. The structural Catalog binding for all 15 children is **`PARENT`**, not `INDEPENDENT`. This confirms the prior `PARENT_HEADER_CANDIDATE` evidence and resolves the structural inheritance question without assigning metric meanings.
+
+### 12.2 Repository defect found before registration
+
+`create_draft()` previously generated parent `TemplateColumnSlot` rows only from the parent table's own `owned_ranges`. However, `add_extraction_span()` validates an inherited child span against the parent's slots. In this workbook, several parent tables have no parent-owned extraction cells while their `PARENT` children own cells. A draft built from this structure would fail when registering valid child extraction spans.
+
+The repository is patched so parent slots include the union of parent-owned columns and columns from every `PARENT` child-owned range. A regression test was added for the case where the parent owns no extraction cells and only an inherited child owns a column. Changes: `src/ingestion/excel/template_repository.py` and `src/tests/test_template_catalog_repository.py`. **Tests have not been run**; owner-run validation is required.
+
+### 12.3 Remaining structural boundary
+
+Exact merged-range geometry (101 ranges) is extracted, but the current `TemplateVersion`/matcher does not include or compare a merged-range fingerprint. It cannot reject a workbook solely because a merged range changed while its text anchors remain unchanged. Do not claim merged geometry is runtime-enforced, and do not add an unapproved schema migration or operational DB change.
+
+Keep semantic slots `UNCLASSIFIED` until column meaning, period, audit/restatement state and unit are mapped from approved BANK semantics. Candidate-only status remains unchanged; no Catalog write or approval has occurred.
+
+## 13. Updated status
+
+- Current XLSX identity and cell extraction: VERIFIED against source SHA.
+- Tables/partitions and 60 extraction spans: EXACTLY RECONCILED.
+- All 15 child header bindings: `PARENT`.
+- Blank gray-positive values: 89, covered by existing blank-as-zero rule.
+- Parent-slot repository defect: PATCHED; regression test added, not yet run.
+- Merged-range runtime fingerprint: NOT IMPLEMENTED.
+- Semantic mapping: OPEN.
+- Catalog registration and approval: NOT PERFORMED; candidate only.
+- Independent later-period workbook and adapter/canonical-writer acceptance: OPEN.
+- Tasks 016 and 033: PARTIAL.
+
+
+## 14. Non-persistent TemplateVersion-shaped candidate built
+
+A machine-readable structural definition has now been assembled from DB-ING-005's exact workbook cell evidence and the reconciled 60 spans:
+
+- `database/reports/parsian_bank_periodic_template_definition_candidate.json`
+- `database/reports/DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md`
+
+The candidate contains 17 TABLE rules, 15 SUBTABLE rules, 94 non-empty literal header text anchors and 60 explicit extraction-span records. Every child is `PARENT`; each table/child's `owned_ranges` is restricted to its exact owned spans. Header text anchors include all non-empty literal cells within each header candidate rectangle (including non-blue text anchors) so the structural text fingerprint does not silently discard visible header context. The artifact also preserves the 101 observed merged ranges as sidecar evidence.
+
+This is a **non-persistent candidate definition**, not a database DRAFT. Its template ID/version labels are provisional. No `create_draft()`, `add_extraction_span()`, approval, or DB operation was executed. The candidate is ready for deterministic definition diagnostics and then a later authorized draft-registration step, subject to the unresolved merged-range contract and semantic mapping.
+
+
+---
+
+### Historical source: findingSubheaders.md
+
+## Periodic report Sub-Header inventory
+
+Applied the rule literally: within each section, include each nonempty Column A cell whose adjacent Column B cell is empty. The table preserves the raw Column A text and cell address. “No*” means no second-workbook occurrence was established; only the workbook named in `PROMPT.md` was in scope.
+
+**Workbook inspected:** `parsian_periodic.xlsx`  
+**Worksheet:** `Recovered_Sheet1` (visible; used range `A1:L411`)  
+**Main-header locations:** All 16 located. Two workbook labels have a trailing-colon difference from the requested header: the customer-deposit header at `A264` and off-balance header at `A277`.
+
+### صورت سود و زیان — 7 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| صورت سود و زیان | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A9 | B9: blank (None) | No* |
+| صورت سود و زیان | `عملیات در حال تداوم: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A12 | B12: blank (None) | No* |
+| صورت سود و زیان | `عملیات متوقف شده: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A32 | B32: blank (None) | No* |
+| صورت سود و زیان | `سود (زیان)پایه هر سهم (ريال) ` | parsian_periodic.xlsx | Recovered_Sheet1 | A35 | B35: blank (None) | No* |
+| صورت سود و زیان | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۳/۰۶/۳۱ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A44 | B44: blank (None) | No* |
+| صورت سود و زیان | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۲/۰۶/۳۱ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A46 | B46: blank (None) | No* |
+| صورت سود و زیان | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۲/۱۲/۲۹ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A48 | B48: blank (None) | No* |
+
+### صورت سود و زیان جامع — 2 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| صورت سود و زیان جامع | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A59 | B59: blank (None) | No* |
+| صورت سود و زیان جامع | `سایر اقلام سود و زیان جامع: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A63 | B63: blank (None) | No* |
+
+### صورت وضعیت مالی — 4 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| صورت وضعیت مالی | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A78 | B78: blank (None) | No* |
+| صورت وضعیت مالی | `دارایی ها ` | parsian_periodic.xlsx | Recovered_Sheet1 | A81 | B81: blank (None) | No* |
+| صورت وضعیت مالی | `حقوق مالکانه ` | parsian_periodic.xlsx | Recovered_Sheet1 | A96 | B96: blank (None) | No* |
+| صورت وضعیت مالی | `بدهی‌ها ` | parsian_periodic.xlsx | Recovered_Sheet1 | A108 | B108: blank (None) | No* |
+
+### صورت تغییرات در حقوق مالکانه — 22 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| صورت تغییرات در حقوق مالکانه | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A129 | B129: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `تغییرات حقوق مالکانه در سال ۱۴۰۲/۱۲/۲۹ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A135 | B135: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `سود(زيان) خالص گزارش شده در صورت‌هاي مالي سال ۱۴۰۲/۱۲/۲۹ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A136 | B136: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `سایر اقلام سود و زیان جامع پس از کسر مالیات ` | parsian_periodic.xlsx | Recovered_Sheet1 | A140 | B140: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `سود سهام مصوب ` | parsian_periodic.xlsx | Recovered_Sheet1 | A142 | B142: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `افزایش سرمایه در جریان ` | parsian_periodic.xlsx | Recovered_Sheet1 | A144 | B144: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `خرید سهام خزانه ` | parsian_periodic.xlsx | Recovered_Sheet1 | A145 | B145: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `فروش سهام خزانه ` | parsian_periodic.xlsx | Recovered_Sheet1 | A146 | B146: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `سود (زیان) حاصل از فروش سهام خزانه ` | parsian_periodic.xlsx | Recovered_Sheet1 | A147 | B147: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `انتقال از سایر اقلام حقوق مالکانه به سود و زیان انباشته ` | parsian_periodic.xlsx | Recovered_Sheet1 | A148 | B148: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `تخصیص به اندوخته قانونی ` | parsian_periodic.xlsx | Recovered_Sheet1 | A149 | B149: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `تخصیص به سایر اندوخته‌ها ` | parsian_periodic.xlsx | Recovered_Sheet1 | A150 | B150: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `تغییرات حقوق مالکانه در سال ۱۴۰۳/۰۶/۳۱ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A152 | B152: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `سود خالص ۱۴۰۳/۰۶/۳۱ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A153 | B153: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `سایر اقلام سود و زیان جامع پس از کسر مالیات ` | parsian_periodic.xlsx | Recovered_Sheet1 | A154 | B154: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `سود(زيان) سهام مصوب ` | parsian_periodic.xlsx | Recovered_Sheet1 | A156 | B156: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `خرید سهام خزانه ` | parsian_periodic.xlsx | Recovered_Sheet1 | A159 | B159: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `فروش سهام خزانه ` | parsian_periodic.xlsx | Recovered_Sheet1 | A160 | B160: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `سود (زیان) حاصل از فروش سهام خزانه ` | parsian_periodic.xlsx | Recovered_Sheet1 | A161 | B161: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `انتقال از سایر اقلام حقوق مالکانه به سود و زیان انباشته ` | parsian_periodic.xlsx | Recovered_Sheet1 | A162 | B162: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `تخصیص به اندوخته قانونی ` | parsian_periodic.xlsx | Recovered_Sheet1 | A163 | B163: blank (None) | No* |
+| صورت تغییرات در حقوق مالکانه | `تخصیص به سایر اندوخته‌ها ` | parsian_periodic.xlsx | Recovered_Sheet1 | A164 | B164: blank (None) | No* |
+
+### صورت جریان های نقدی — 9 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| صورت جریان های نقدی | `کلیه مبالغ به میلیون ریال است` | parsian_periodic.xlsx | Recovered_Sheet1 | A175 | B175: blank (None) | No* |
+| صورت جریان های نقدی | `جریان­های نقدی حاصل از فعاليت‌هاي عملياتي: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A178 | B178: blank (None) | No* |
+| صورت جریان های نقدی | `فعاليت‌هاي سرمایه‌گذاری ` | parsian_periodic.xlsx | Recovered_Sheet1 | A182 | B182: blank (None) | No* |
+| صورت جریان های نقدی | `فعاليت‌هاي تأمين مالي ` | parsian_periodic.xlsx | Recovered_Sheet1 | A191 | B191: blank (None) | No* |
+| صورت جریان های نقدی | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۳/۰۶/۳۱ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A221 | B221: blank (None) | No* |
+| صورت جریان های نقدی | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۲/۰۶/۳۱ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A223 | B223: blank (None) | No* |
+| صورت جریان های نقدی | `دلایل تغییرات اطلاعات واقعی دوره منتهی به ۱۴۰۲/۱۲/۲۹ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A225 | B225: blank (None) | No* |
+| صورت جریان های نقدی | `خلاصه اطلاعات گزارش تفسیری - صفحه 1` | parsian_periodic.xlsx | Recovered_Sheet1 | A230 | B230: blank (None) | No* |
+| صورت جریان های نقدی | `اطلاعات این فرم گزیده ای از اطلاعات گزارش تفسیری مدیریت می باشد که هیئت مدیره شرکت مطابق با مفاد دستورالعمل اجرایی افشای اطلاعات شرکتهای ثبت شده نزد سازمان موظف به ارائه آن در پیوست این اطلاعیه می باشد و این اطلاعات جایگزین گزارش مذکور نیست. ` | parsian_periodic.xlsx | Recovered_Sheet1 | A235 | B235: blank (None) | No* |
+
+### مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: — 12 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A237 | B237: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `کسر می شود: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A244 | B244: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `ارزش وثایق دریافتی ` | parsian_periodic.xlsx | Recovered_Sheet1 | A248 | B248: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `مانده مبنای محاسبه ذخیره اختصاصی ` | parsian_periodic.xlsx | Recovered_Sheet1 | A249 | B249: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `ضریب مبنای احتساب ذخیره اختصاصی (درصد) ` | parsian_periodic.xlsx | Recovered_Sheet1 | A250 | B250: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `ذخیره اختصاصی مطالبات مشکوک الوصول ` | parsian_periodic.xlsx | Recovered_Sheet1 | A251 | B251: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `برآورد شرکت از تغییرات در نرخ سود تسهیلات اعطایی :` | parsian_periodic.xlsx | Recovered_Sheet1 | A255 | B255: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A256 | B256: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `برآورد شرکت از تغییرات در مانده تسهیلات :` | parsian_periodic.xlsx | Recovered_Sheet1 | A258 | B258: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A259 | B259: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `برآورد شرکت از تغییرات در مانده ذخایر مطالبات مشکوک الوصول :` | parsian_periodic.xlsx | Recovered_Sheet1 | A261 | B261: blank (None) | No* |
+| مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول: | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A262 | B262: blank (None) | No* |
+
+### اطلاعات حق الوکاله و کفایت سرمایه — 2 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| اطلاعات حق الوکاله و کفایت سرمایه | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A301 | B301: blank (None) | No* |
+| اطلاعات حق الوکاله و کفایت سرمایه | `اهداف و راهبردهای آتی مدیریت در خصوص فعالیت شرکت:` | parsian_periodic.xlsx | Recovered_Sheet1 | A309 | B309: blank (None) | No* |
+
+### درآمد حاصل از تسهيلات اعطايي و سپرده گذاري — 3 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| درآمد حاصل از تسهيلات اعطايي و سپرده گذاري | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A312 | B312: blank (None) | No* |
+| درآمد حاصل از تسهيلات اعطايي و سپرده گذاري | `درآمد تسهیلات اعطایی: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A314 | B314: blank (None) | No* |
+| درآمد حاصل از تسهيلات اعطايي و سپرده گذاري | `ارائه توضیحات در خصوص نحوه محاسبه متوسط نرخ سود تسهیلات: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A333 | B333: blank (None) | No* |
+
+### خالص سود (زیان) سرمایه گذاری‌ ها — 11 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| خالص سود (زیان) سرمایه گذاری‌ ها | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A335 | B335: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `«جملات آینده‌نگر نشان‌دهنده انتظارات، باورها یا پیش‌بینی‌های جاری از رویدادها و عملکرد مالی است. این جملات در معرض ریسک‌ها، عدم‌قطعیت‌ها و مفروضات غیرقطعی قرار دارند. بنابراین نتایج واقعی ممکن است متفاوت از نتایج مورد انتظار باشند.» ` | parsian_periodic.xlsx | Recovered_Sheet1 | A341 | B341: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `خلاصه اطلاعات گزارش تفسیری - صفحه 3` | parsian_periodic.xlsx | Recovered_Sheet1 | A345 | B345: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `اطلاعات اين فرم گزيده اي از اطلاعات گزارش تفسيري مديريت مي باشد که هيئت مديره شرکت مطابق با مفاد دستورالعمل اجرايي افشاي اطلاعات شرکتهاي ثبت شده نزد سازمان موظف به ارائه آن در پيوست اين اطلاعيه مي باشد و اين اطلاعات جايگزين گزارش مذکور نيست. ` | parsian_periodic.xlsx | Recovered_Sheet1 | A350 | B350: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `وضعیت شرکتهای سرمایه پذیر:` | parsian_periodic.xlsx | Recovered_Sheet1 | A351 | B351: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A352 | B352: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `نام شرکت` | parsian_periodic.xlsx | Recovered_Sheet1 | A353 | B353: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `صرافي پارسيان ` | parsian_periodic.xlsx | Recovered_Sheet1 | A355 | B355: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `ساير شرکتهاي خارج از بورس ` | parsian_periodic.xlsx | Recovered_Sheet1 | A356 | B356: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `گروه داده پردازي پارسيان ` | parsian_periodic.xlsx | Recovered_Sheet1 | A357 | B357: blank (None) | No* |
+| خالص سود (زیان) سرمایه گذاری‌ ها | `گروه مالي بانک پارسيان ` | parsian_periodic.xlsx | Recovered_Sheet1 | A358 | B358: blank (None) | No* |
+
+### ساير درآمدها و هزینه های عملياتي: — 5 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| ساير درآمدها و هزینه های عملياتي: | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A360 | B360: blank (None) | No* |
+| ساير درآمدها و هزینه های عملياتي: | `ساير درآمدهاي عملياتي: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A362 | B362: blank (None) | No* |
+| ساير درآمدها و هزینه های عملياتي: | `ساير هزينه هاي عملياتي: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A366 | B366: blank (None) | No* |
+| ساير درآمدها و هزینه های عملياتي: | `برآورد شرکت از تغییرات خالص سایر درآمدها (هزینه ها)ی عملیاتی:` | parsian_periodic.xlsx | Recovered_Sheet1 | A371 | B371: blank (None) | No* |
+| ساير درآمدها و هزینه های عملياتي: | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A372 | B372: blank (None) | No* |
+
+### خالص ساير درآمدها و هزینه ها: — 3 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| خالص ساير درآمدها و هزینه ها: | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A375 | B375: blank (None) | No* |
+| خالص ساير درآمدها و هزینه ها: | `برآورد شرکت از تغییرات خالص ساير درآمدها و هزینه ها :` | parsian_periodic.xlsx | Recovered_Sheet1 | A381 | B381: blank (None) | No* |
+| خالص ساير درآمدها و هزینه ها: | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A382 | B382: blank (None) | No* |
+
+### هزینه های اداری و عمومی: — 3 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| هزینه های اداری و عمومی: | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A385 | B385: blank (None) | No* |
+| هزینه های اداری و عمومی: | `برآورد شرکت از تغییرات هزینه های اداری و عمومی :` | parsian_periodic.xlsx | Recovered_Sheet1 | A390 | B390: blank (None) | No* |
+| هزینه های اداری و عمومی: | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A391 | B391: blank (None) | No* |
+
+### هزینه مالی: — 3 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| هزینه مالی: | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A394 | B394: blank (None) | No* |
+| هزینه مالی: | `برآورد شرکت از تغییرات هزینه های مالی :` | parsian_periodic.xlsx | Recovered_Sheet1 | A400 | B400: blank (None) | No* |
+| هزینه مالی: | `دوره ۶ ماهه منتهي به ۱۴۰۳/۱۲/۳۰ ` | parsian_periodic.xlsx | Recovered_Sheet1 | A401 | B401: blank (None) | No* |
+
+### برنامه شرکت در خصوص تقسیم سود — 4 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| برنامه شرکت در خصوص تقسیم سود | `سایر برنامه های با اهمیت شرکت` | parsian_periodic.xlsx | Recovered_Sheet1 | A406 | B406: blank (None) | No* |
+| برنامه شرکت در خصوص تقسیم سود | `سایر توضیحات با اهمیت` | parsian_periodic.xlsx | Recovered_Sheet1 | A409 | B409: blank (None) | No* |
+| برنامه شرکت در خصوص تقسیم سود | `---------------------------------------------------------------------------------------------------------------------- ` | parsian_periodic.xlsx | Recovered_Sheet1 | A410 | B410: blank (None) | No* |
+| برنامه شرکت در خصوص تقسیم سود | `«جملات آينده‌نگر نشان‌دهنده انتظارات، باورها يا پيش‌بيني‌هاي جاري از رويدادها و عملکرد مالي است. اين جملات در معرض ريسک‌ها، عدم‌قطعيت‌ها و مفروضات غيرقطعي قرار دارند. بنابراين نتايج واقعي ممکن است متفاوت از نتايج مورد انتظار باشند.» ` | parsian_periodic.xlsx | Recovered_Sheet1 | A411 | B411: blank (None) | No* |
+
+### مانده سپرده های دریافتی از مشتریان — 2 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| مانده سپرده های دریافتی از مشتریان | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A265 | B265: blank (None) | No* |
+| مانده سپرده های دریافتی از مشتریان | `سپرده های ریالی: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A268 | B268: blank (None) | No* |
+
+### اقلام زیر خط — 7 candidates
+
+| Main Header | Raw Column A Text | Workbook | Worksheet | Cell | Column B Status | Appears in >1 workbook? |
+|---|---|---|---|---|---|---|
+| اقلام زیر خط | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A278 | B278: blank (None) | No* |
+| اقلام زیر خط | `توضیحات در خصوص تغییرات بااهمیت: ` | parsian_periodic.xlsx | Recovered_Sheet1 | A284 | B284: blank (None) | No* |
+| اقلام زیر خط | `«جملات آینده‌نگر نشان‌دهنده انتظارات، باورها یا پیش‌بینی‌های جاری از رویدادها و عملکرد مالی است. این جملات در معرض ریسک‌ها، عدم‌قطعیت‌ها و مفروضات غیرقطعی قرار دارند. بنابراین نتایج واقعی ممکن است متفاوت از نتایج مورد انتظار باشند.» ` | parsian_periodic.xlsx | Recovered_Sheet1 | A285 | B285: blank (None) | No* |
+| اقلام زیر خط | `خلاصه اطلاعات گزارش تفسیری - صفحه 2` | parsian_periodic.xlsx | Recovered_Sheet1 | A289 | B289: blank (None) | No* |
+| اقلام زیر خط | `اطلاعات این فرم گزیده ای از اطلاعات گزارش تفسیری مدیریت می باشد که هیئت مدیره شرکت مطابق با مفاد دستورالعمل اجرایی افشای اطلاعات شرکتهای ثبت شده نزد سازمان موظف به ارائه آن در پیوست این اطلاعیه می باشد و این اطلاعات جایگزین گزارش مذکور نیست. ` | parsian_periodic.xlsx | Recovered_Sheet1 | A294 | B294: blank (None) | No* |
+| اقلام زیر خط | `وضعیت کارکنان:` | parsian_periodic.xlsx | Recovered_Sheet1 | A295 | B295: blank (None) | No* |
+| اقلام زیر خط | `کلیه مبالغ درج شده به میلیون ریال می باشد` | parsian_periodic.xlsx | Recovered_Sheet1 | A296 | B296: blank (None) | No* |
+
+\* Only the single workbook specified in the prompt was inspected, so recurrence in additional workbooks was not assessed.
+
+**Counts and coverage:** 1 workbook inspected; 1 visible worksheet inspected; 16/16 main headers located; 99 candidates found; no main header had zero candidates. All section boundaries were determined by the next located requested main header or the worksheet end. No workbook or worksheet was unreadable.
+
+No repository files were changed. The existing modified `PROMPT.md` and untracked `dbReports/postbank_periodic_report_1.md` were left untouched.
