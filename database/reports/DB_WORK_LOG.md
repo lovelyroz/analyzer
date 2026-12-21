@@ -2686,3 +2686,15 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - F-01 تا F-03 در سطح طراحی برطرف شدند؛ F-04 جزئاً برطرف است؛ F-05 تا ساخت و اجرای harness مصنوعی read-only باز می‌ماند.
 - این مرحله فقط مستندسازی است: هیچ SQL یا تست اجرا نشد، هیچ implementation/Registry entry ساخته نشد، و هیچ operational DB/backup/WAL/SHM/snapshot باز یا تغییر داده نشد.
 - G2 OPEN؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
+
+
+## DB-WL-195 — ثبت Task 041 برای Synthetic Market/FX Jalali Query Harness (2026-12-21)
+
+- Task 041 / DB-IMPL-005 در Master Working Packet §9.342 و database/TASK_CHECKLIST_REGISTER.md ثبت شد؛ وضعیت آغازین OPEN و 0/8 AC است.
+- دامنه Task به harness مصنوعی current-state محدود است: فقط SQLite in-memory disposable، query ثابت و allowlisted، بدون caller SQL/path/connection و بدون operational DB/backup/snapshot/WAL/SHM.
+- DB-DES-062 و DB-DES-064 باید در یک نسخه immutable جدید تلفیق شوند؛ دو سند قبلی overwrite نمی‌شوند.
+- F-04 هنوز مانع ورود به implementation است: enum و semantics comparator باید با allowlist authoritative تطبیق داده شود و cross-reference میان DB-DES-041 §5 و DB-DES-039 §3.5 روشن شود. اگر منبع authoritative قابل اثبات نباشد، implementation متوقف می‌ماند.
+- F-05 با تست runtime read-only در AC-6 پوشش داده شد. 14 case مستقل C01–C14 در AC-5 به expected-result tests تبدیل می‌شوند.
+- هیچ کد اجرایی، SQL، تست، CI، Registry entry یا database تغییر نکرد؛ هیچ operational DB/backup/WAL/SHM/snapshot باز نشد.
+- G2 OPEN؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
+- Dashboard پس از ثبت: 14 DONE / 26 PARTIAL / 1 OPEN از 41 Task؛ weighted progress برابر 65.85% (تقریباً 66%).
