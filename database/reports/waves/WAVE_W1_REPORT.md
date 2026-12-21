@@ -273,3 +273,16 @@ The agent did not run pytest or migrations. No operational or persistent databas
 The F-01 retrofit migrations remain at clean v20 / historical-v9 v21, exactly as owner-approved and verified for Task 013. W2 Task 003 has appended a separate Industry seed-history migration after those retrofit steps: clean v21 and historical-v9 v22. The Task 017 lineage test module `src/tests/test_task017_model_constraints.py` now asserts the new full heads (clean 21 / historical-v9 22) while retaining the original Task 017 behavioral assertions.
 
 The W1 owner result of 198 passed predates this W2 migration; it is not represented as verification of the new terminal migration. The updated Task 017 module is included in W2 Part 1's nine-module owner verification batch. W1 remains CLOSED because its member Task Outcomes remain met; current-head verification belongs to W2's open implementation batch. No Task status or acceptance criterion is changed here. The assistant did not run pytest or migrations.
+
+
+## Task 013 — absorbed architecture and execution contract
+
+The former standalone `DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md` is consolidated here. Task 013 / DB-MIG-003 is DONE (AC1–AC6) under Master Packet §9.257. Its accepted scope was integrity parity across ORM metadata, clean-install and historical-v9 migration lineages, and direct-SQL behavior:
+
+- **F-01:** owner-approved forward-only FK retrofit; Migration 2 immutable; fail-closed orphan preflight; preserve rows, schema objects and sequences; verify exact FK metadata and `foreign_key_check`.
+- **F-02:** reject six NULL/SQL-UNKNOWN integrity variants on INSERT and UPDATE, with valid controls, across metadata and both lineages; preflight and idempotency required; no data rewriting.
+- **F-03:** CanonicalApproval server-default parity (`is_active=1`, `scope_json='{}'`) between metadata and migration schemas.
+- **F-04:** direct-SQL Jalali date enforcement parity for `market_daily` and `fx_rates` across both lineages, including incomplete/impossible dates and leap boundaries.
+- **AC5–AC6:** exact migration names/ledgers/docs aligned; owner-run evidence accurately recorded.
+
+Final owner evidence: eight-module W1 run **198 passed / 0 failed in 1037.62s** plus separate rollback-interruption test **1 passed**. This evidence is scoped to the tested revision; later migration heads require their own verification. No operational database migration is authorized by this contract. The detailed historical design and command are retained in the Master Packet/W1 reconciliation record, not as a separate prompt file.
