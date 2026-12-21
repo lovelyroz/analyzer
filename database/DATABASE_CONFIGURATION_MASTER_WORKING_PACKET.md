@@ -27,7 +27,7 @@ Latest review: 2026-12-21 — owner-reported **204 passed in 19.57s** for the ex
 | استاندارد ورودی‌ها (DB-STD) | **60%** | 1 | 4 | 0 | 0 |
 | ممیزی وضع موجود (DB-AUD) | **63%** | 2 | 6 | 0 | 0 |
 | طراحی قراردادها (DB-DES) | **64%** | 2 | 5 | 0 | 0 |
-| Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
+| Migration / physical implementation (DB-MIG / DB-IMPL) | **60%** | 1 | 4 | 0 | 0 |
 | Phase B tooling foundation (synthetic-only) | **50%** | 1 | 0 | 1 | 0 |
 | CI contract / fixture reconciliation | **100%** | 1 | 0 | 0 | 0 |
 | Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
