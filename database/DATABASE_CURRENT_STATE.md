@@ -5,12 +5,15 @@
 
 ## 1. از کجا شروع کنیم؟
 
-برای فهم وضعیت پروژه فقط این چهار مرجع را به‌ترتیب بخوانید:
+برای ادامهٔ کار، این مراجع را به‌ترتیب بخوانید:
 
-1. [این سند — وضعیت فعلی Database](DATABASE_CURRENT_STATE.md): چه چیزی ساخته یا تصمیم‌گیری شده، چه چیزی باقی مانده و از کجا باید ادامه داد.
+1. [این سند — وضعیت فعلی Database](DATABASE_CURRENT_STATE.md): خلاصهٔ مدیریتی و نقطهٔ شروع.
 2. [Database Architecture](../12_Database_Architecture_V1.1.md): قراردادها و تصمیم‌های معماری مصوب.
-3. [Master Working Packet](DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md): مرجع رسمی شناسه، دامنه، معیار پذیرش و وضعیت هر Task.
-4. [DB Work Log](reports/DB_WORK_LOG.md): تاریخچهٔ اجرا و شواهد پیشرفت؛ نه مرجع مستقل وضعیت.
+3. [Master Working Packet](DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md): تنها مرجع رسمی Outcome، AC، وابستگی و وضعیت Taskها.
+4. [Task Checklist Register](TASK_CHECKLIST_REGISTER.md): چک‌لیست اجرایی Taskها؛ بدون اختیار تغییر وضعیت رسمی.
+5. [Wave Execution Plan](WAVE_EXECUTION_PLAN_V1.md): تخصیص و ترتیب Waveها.
+6. [Wave Reports](reports/waves/README.md): شواهد و تاریخچهٔ اجرای هر Wave.
+7. [DB Work Log](reports/DB_WORK_LOG.md): تاریخچهٔ عملیات؛ نه مرجع وضعیت یا پذیرش.
 
 **قاعده:** اگر این خلاصه با Architecture یا Master Packet اختلاف داشت، Architecture برای قرارداد مصوب و Master Packet برای وضعیت رسمی Taskها مرجع است. گزارش‌های دیگر فقط شواهد تخصصی‌اند.
 
@@ -43,7 +46,7 @@
 - DTO مشاهدهٔ Excel و Reader مبتنی بر openpyxl پیاده‌سازی شده‌اند؛ متن literal و مقدار عددی native حفظ می‌شوند و formula رد می‌شود.
 - مرز Candidate، parsing، کنترل period و approval/catalog در مسیرهای مرتبط پیاده‌سازی شده‌اند.
 - canonical ORM و Writer تراکنشی، persistence نسخه/دوره/fact/provenance و rollback/audit مسیر canonical پیاده‌سازی شده‌اند.
-- مسیرهای migration فعلی در source شامل lineage نصب پاک v1–v19 و continuation تاریخی با حفظ v9 و migrationهای v10–v20 هستند؛ این دو lineage یکسان یا قابل ادغام فرض نمی‌شوند. شواهد owner-run recovery/restore در §9.59 فقط تا historical-v9 v13 را اثبات می‌کند؛ وضعیت نصب‌شدهٔ فعلی و اعمال v14–v20 هنوز با inventory کامل مالک تأیید نشده است.
+- مسیر source-defined فعلی شامل clean lineage تا v27 و historical-v9 continuation تا v28 است؛ این دو lineage یکسان یا قابل ادغام فرض نمی‌شوند. خروجی read-only مالک برای دیتابیس عملیاتی و backup، ledger تاریخی-v9 را تا v28 نشان داده و prefix تاریخی v1–v8 نیز با commit منبع تاریخی تطبیق داده شده است (§§9.330–9.332). این تطبیق به معنی مجوز forward migration نیست: ارتقای historical-v9 v28 همچنان HOLD است و هیچ v29 تخصیص یا اجرا نشده است.
 - کاتالوگ پایدار Template مشترک BANK و ساختار candidate پارسیان پیاده‌سازی/بررسی شده‌اند؛ candidate ساختاری هنوز به معنی approval معنایی یا پذیرش workbook مستقل نیست.
 - Task 038 (Recovery Artifact V1 Milestone A، فقط artifact validator) با 8/8 معیار DONE شده است؛ این نتیجه مجوز SQLite، Recovery یا Phase B نیست.
 
@@ -51,6 +54,7 @@
 - Task 016: چهار معیار از هفت معیار (4/7)؛ Template واقعی approved، semantic/temporal mapping، قرارداد مالی CSV و پذیرش workbook مستقل باقی است.
 - Task 033: شش معیار از هشت معیار (6/8)؛ semantic mapping/approval و پذیرش workbook مستقل دورهٔ بعد باقی است.
 - Task 038: هشت معیار از هشت معیار؛ DONE.
+- Task 041 / DB-IMPL-005: هفت معیار از هشت معیار؛ OPEN. اصلاح C14 در source/test ثبت شده، اما focused/full tests و CI روی head اصلاح‌شده هنوز تأیید نشده‌اند؛ AC8 به independent reviewer sign-off نیاز دارد.
 - سایر وضعیت‌ها فقط از Master Packet خوانده شوند؛ این سند فهرست موازی Taskها ایجاد نمی‌کند.
 
 ## 4. کارهای مهم باقی‌مانده
