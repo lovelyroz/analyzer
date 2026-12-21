@@ -2,7 +2,7 @@
 
 **Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
 
-**Baseline:** Master Packet reconciled on 2026-12-21. It declares 40 Tasks: 14 DONE / 26 PARTIAL / 0 OPEN. Task 039 = DB-IMPL-004 is DONE (8/8 AC); Task 040 = DB-TEST-001 is DONE (4/4 AC; Master Packet §9.340–§9.341). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
+**Baseline:** Master Packet reconciled on 2026-12-21. It declares 41 Tasks: 14 DONE / 26 PARTIAL / 1 OPEN. Task 041 / DB-IMPL-005 is OPEN (1/8 AC). Task 039 = DB-IMPL-004 is DONE (8/8 AC); Task 040 = DB-TEST-001 is DONE (4/4 AC; Master Packet §9.340–§9.341). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
 
 ## Common control checklist — applies to every Task
 
@@ -1138,9 +1138,9 @@ No Feed Profile administration UI was added. These source and test changes have 
 
 
 ### Task 041 — DB-IMPL-005 — Synthetic Market/FX Jalali Query Harness
-**Formal status:** OPEN · **AC: 0/8** · **Wave:** G2 / synthetic verifier tooling
-- [ ] Consolidate DB-DES-062 and DB-DES-064 into a new immutable contract version; preserve both source drafts.
-- [x] Verify comparator enum and equality semantics: DB-DES-065 confirms SET_EQUALS is allowlisted by DB-DES-039 §3.5 and DB-DES-041 §5; DB-DES-039 §14.6 requires query-specific binding in the immutable Registry entry. This resolves F-04 at contract level only; it does not complete Task AC-1 or authorize implementation.
+**Formal status:** OPEN · **AC: 1/8** · **Wave:** G2 / synthetic verifier tooling
+- [x] Consolidate DB-DES-062 and DB-DES-064 into immutable DB-DES-067 query contract version 1.0.0-draft.3; preserve both source drafts and DB-DES-066 draft.2.
+- [x] Verify comparator enum and equality semantics: DB-DES-065 confirms SET_EQUALS is allowlisted by DB-DES-039 §3.5 and DB-DES-041 §5; DB-DES-039 §14.6 requires query-specific binding in the immutable Registry entry. F-04 is resolved at contract level; Registry admission remains pending.
 - [ ] Implement only the fixed query ID/version through an internal allowlist and fixed SQL; reject caller SQL, identifiers, fragments, comparator and filesystem paths.
 - [ ] Enforce synthetic-only disposable in-memory SQLite; reject caller connections, operational/backup/WAL/SHM paths, ATTACH and external files.
 - [ ] Implement exact schema/runtime-type/tuple/calendar/result semantics from the consolidated contract, with no coercion and no partial output on failure.
