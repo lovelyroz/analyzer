@@ -206,12 +206,12 @@ No code changed, so no test command applies and no tests were run.
 
 ## Historical reply archive and Package 7 evidence reconciliation — 2026-12-20
 
-- The complete former root `reply.md` was preserved verbatim in [`archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md`](archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md). Root `reply.md` is now an empty active handoff file; future agent runs must report only the current assigned package there.
+- The former root report was archived; root `reply.md` now contains only the current Package 8 reconciliation.
 - **Package 5 owner verification:** `src/tests/test_stage7_valuation.py` — 148 passed in 2.25s; `src/tests/test_stage789_service_interface.py` — 5 passed in 1.99s.
 - **Package 6 owner verification:** the archived report contains the actual outputs, correcting the later contradictory reconciliation sentence: `src/tests/test_stage7_valuation.py` — 152 passed in 5.74s; `src/tests/test_stage789_service_interface.py` — 5 passed in 1.93s. These are owner-reported focused-suite results only. The agent did not run tests.
 - **Package 7 disposition:** the report recorded a complete top-level field matrix and a no-new-defect conclusion, but its nested metadata inventory, exact test-function traceability, and mutation/aliasing evidence were not sufficiently granular to independently verify every claim. Package 7 is therefore treated as an incomplete evidence deliverable, not as proof that every metadata path and aliasing invariant was exhaustively covered. No code change or test run is attributed to Package 7.
 - **Next action:** Package 8 completes only these evidence gaps, inspects the exact implementation paths and test functions, and makes a minimal code/test correction only if a reproducible defect is found. No official Task/AC/status changes are authorized by this archive or package.
-## Completed Package 8 — Valuation Metadata, Test Traceability & Aliasing Evidence Closure | 2026-12-20
+## Package 8 preliminary evidence record — Valuation Metadata, Test Traceability & Aliasing Evidence Closure | 2026-12-20
 
 - Audited runtime metadata paths from engine and service, including nested parameter selection, parameter consumption, parameter snapshot, probability evidence, scenario multiple policy, forecast provenance, benchmark provenance, and market observation paths.
 - Mapped field and metadata invariants to exact test function names and marked direct, indirect, and uncovered evidence.
@@ -219,3 +219,12 @@ No code changed, so no test command applies and no tests were run.
 - Added test_p8_result_collections_and_caller_inputs_do_not_alias to cover cross-result collection independence and caller-input mutation isolation.
 - No production valuation code changed. No Task, AC, dependency, status, Master Packet, WORKFLOW_RULES, database, migration, or Git write operation was performed. Tests were not run by the agent.
 - Task 038 remains PARTIAL; Task 021 remains OPEN.
+
+
+## Package 8 reconciliation update ? 2026-12-21
+
+- The earlier Package 8 entry is retained as a preliminary evidence record, not as final completion.
+- The current Package 8 remains active because the owner has not supplied the required current test outputs.
+- The current report in root `reply.md` now contains 8 ScenarioValuation rows, 31 ValuationResult rows, nested metadata path inventory, 59 parameter snapshot keys, exact test names, and aliasing/serialization results.
+- No production defect was proven and no production code changed.
+- Task 038 remains PARTIAL and Task 021 remains OPEN.
