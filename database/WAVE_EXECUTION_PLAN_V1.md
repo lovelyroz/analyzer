@@ -50,7 +50,7 @@ Tasks 039–041 are tracked separately from W0–W8; their statuses are reported
 
 Default order: W0 → W1 → W2 → W3 → W4 → W5 → W6 → W7 → W8. A later Wave may begin Discovery or collect owner inputs earlier only when its dependencies permit; Delivery may be parallelized only after explicit shared-resource/dependency review.
 
-**Mandatory delivery gate:** Each Wave must satisfy the current governing [Project Execution Control Protocol](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) before a delivery prompt is issued. The existing assignment/order does not itself establish eligibility. A complete AC traceability matrix, consolidated owner request, one final owner-run command and objective exit criteria are required; otherwise the Wave remains NOT READY / NOT BASELINED.
+**Mandatory delivery gate:** Each Wave must satisfy the current governing [Project Execution Control Protocol](بخش کنترل اجرای Wave در همین Wave Plan) before a delivery prompt is issued. The existing assignment/order does not itself establish eligibility. A complete AC traceability matrix, consolidated owner request, one final owner-run command and objective exit criteria are required; otherwise the Wave remains NOT READY / NOT BASELINED.
 
 ## Prompt-efficiency target
 
@@ -240,7 +240,7 @@ Design each Wave to reach complete delivery with one comprehensive agent prompt,
 Progress reporting must name its denominator. If the full AC denominator is not established, report **NOT BASELINED** and resolve it before Wave Delivery; never invent a percentage. Keep implementation completion, owner test verification, installed-environment/owner evidence and formal closure as separate states.
 
 
-### Wave report index (absorbed from reports/waves/README.md)
+### Wave report index (absorbed from فهرست موج‌ها در همین Wave Plan)
 
 # Wave Reports — Database Configuration
 
@@ -294,7 +294,7 @@ A Wave is not complete merely because its administrative checklist or regression
 - Each report carries a dated reconciliation history. The latest verified state is the current state; prior entries remain as history.
 
 ## Authority
-The Task Checklist Register is [TASK_CHECKLIST_REGISTER.md](../../TASK_CHECKLIST_REGISTER.md). Wave Reports are the operational evidence source used to reconcile that checklist. The formal Task/AC/status authority is [DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md](../../DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md). The global execution rules are [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](../../PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md).
+The Task Checklist Register is [گزارش موج مربوط در `reports/waves/`](../../گزارش موج مربوط در `reports/waves/`). Wave Reports are the operational evidence source used to reconcile that checklist. The formal Task/AC/status authority is [DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md](../../DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md). The global execution rules are [بخش کنترل اجرای Wave در همین Wave Plan](../../بخش کنترل اجرای Wave در همین Wave Plan).
 
 
 ### Former documentation hub rules (absorbed from database/README.md)
@@ -305,13 +305,13 @@ The Task Checklist Register is [TASK_CHECKLIST_REGISTER.md](../../TASK_CHECKLIST
 
 ## از کجا شروع کنم؟
 
-1. **[وضعیت فعلی پروژه](DATABASE_CURRENT_STATE.md)** — خلاصهٔ مدیریتی: چه چیزی انجام شده، چه چیزی باقی است و قدم بعدی چیست.
+1. **[وضعیت فعلی پروژه](Master Packet §1.1)** — خلاصهٔ مدیریتی: چه چیزی انجام شده، چه چیزی باقی است و قدم بعدی چیست.
 2. **[Database Architecture](../12_Database_Architecture_V1.1.md)** — قراردادها و تصمیم‌های معماری مصوب.
 3. **[Master Working Packet](DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md)** — تنها مرجع رسمی شناسه، دامنه، معیار پذیرش و وضعیت Taskها.
-4. **[Task Checklist Register](TASK_CHECKLIST_REGISTER.md)** — چک‌لیست اجرایی Taskها؛ بدون اختیار تغییر وضعیت رسمی.
+4. **[Task Checklist Register](گزارش موج مربوط در `reports/waves/`)** — چک‌لیست اجرایی Taskها؛ بدون اختیار تغییر وضعیت رسمی.
 5. **[Wave Execution Plan](WAVE_EXECUTION_PLAN_V1.md)** — تخصیص و ترتیب Waveها.
-6. **[Wave Reports](reports/waves/README.md)** — شواهد و تاریخچهٔ اجرای هر Wave.
-7. **[DB Work Log](reports/DB_WORK_LOG.md)** — تاریخچهٔ عملیات؛ نه مرجع وضعیت یا پذیرش.
+6. **[Wave Reports](فهرست موج‌ها در همین Wave Plan)** — شواهد و تاریخچهٔ اجرای هر Wave.
+7. **[DB Work Log](`DB_WORK_LOG.md` در ریشهٔ `database/`)** — تاریخچهٔ عملیات؛ نه مرجع وضعیت یا پذیرش.
 
 ## منابع ساختاری و کمکی
 - [Header Dictionary](dictionaries/header_dictionary.json) — دیکشنری ساختاری Headerهای استاندارد.
@@ -328,7 +328,7 @@ The Task Checklist Register is [TASK_CHECKLIST_REGISTER.md](../../TASK_CHECKLIST
 - [Task 001 Closure Decision](reports/DB_AUD_001_FINAL_CONSOLIDATION_AND_CLOSURE_DECISION_V1.md)
 - [Excel/CSV-only CODAL retirement decision](reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md)
 - [BANK periodic template evidence](reports/DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md)
-- [DB Work Log](reports/DB_WORK_LOG.md)
+- [DB Work Log](`DB_WORK_LOG.md` در ریشهٔ `database/`)
 
 ## آرشیو
 [archive/](archive/) برای اسناد معماری قدیمی و جایگزین‌شده است. آرشیو و گزارش‌های تاریخی برای حفظ منشأ تصمیم‌ها نگهداری می‌شوند و مرجع تصمیم جاری نیستند.
