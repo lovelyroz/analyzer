@@ -4348,3 +4348,11 @@ This dated navigation/status summary is retained as historical provenance only; 
 - Reconciled W2's stale source description: the desktop Excel report-import entrypoint and full company pre-registration workflow now exist. W2 remains OPEN because Task 001 current clean-v27 / historical-v9-v28 verification and remaining policy/deployment evidence, Task 003 external/deployment and legacy-field disposition, and Task 027 representative source/revision acceptance are not yet closed.
 - No operational database, migration, PRAGMA, workbook, or data was accessed or changed. The new regression test has not yet been owner-run.
 
+
+
+## DB-WL-209 — W2 full-suite verification and fixture-path repair (2026-12-22)
+
+- Recorded owner-run full-suite result: 2865 passed, 0 failed in 2346.00s after repairing the stale Parsian candidate fixture path.
+- Preserved the candidate JSON under `src/tests/fixtures/` and updated the test path; no assertion was relaxed. Commits: `5cbfe2c65216635181f244b4c0cbbce40d6f0058` and `14b47f708169cc3c23dab16b3a33592191eb3e11`.
+- W2 full-suite verification gate is satisfied; W2 remains OPEN pending Task 001/003/027 owner-only evidence and dispositions listed in `database/reports/waves/WAVE_W2_REPORT.md`.
+- No operational database, schema, migration, or user data was changed.
