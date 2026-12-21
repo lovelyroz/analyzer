@@ -2777,3 +2777,8 @@ The following remain genuinely outside what the repository source and current di
 - G-07: exhaustive migration-operation/object crosswalk and explicit dispositions for migration-owned enforcement that intentionally exceeds ORM declarations, beyond the now-passing v27/v28 comparator.
 
 **Disposition:** current comparator runtime gate and P-A05 template-root rebuild policy/evidence are advanced to VERIFIED for the stated source/test scope. Task 001 remains PARTIAL and W2 remains OPEN. No operational database, migration, PRAGMA or user data was accessed or changed.
+
+
+### G-08 — owner confirmation of installed external callers (2026-12-22)
+
+The owner confirms that, at present, the installed environment has no deployment script, scheduled job, background service, or separate external application connecting to the database beyond manual use of the desktop application. This resolves the owner-environment confirmation requested for those caller categories. It does not independently prove the absence of in-process dynamic imports or undocumented wrappers inside the desktop application; those remain subject to repository/source inventory. G-08 is therefore owner-confirmed for external installed callers, not globally closed. No operational database was accessed or changed.
