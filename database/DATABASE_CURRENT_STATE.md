@@ -1,6 +1,6 @@
 # وضعیت فعلی پروژهٔ Database
 
-**آخرین بازبینی مستندات:** 2026-12-13  
+**آخرین بازبینی مستندات:** 2026-12-21  
 **نقش این سند:** خلاصهٔ مدیریتی و نقطهٔ شروع مطالعه؛ این سند جایگزین قرارداد معماری یا مرجع رسمی وضعیت Taskها نیست.
 
 ## 1. از کجا شروع کنیم؟
@@ -16,15 +16,15 @@
 
 ## 2. تصویر کلی وضعیت
 
-Master Packet در آخرین داشبورد خود اعلام می‌کند:
+آخرین داشبورد رسمی Master Packet در 2026-12-21:
 
-- 38 Task رسمی
-- 12 DONE
+- 41 Task رسمی
+- 14 DONE
 - 26 PARTIAL
-- 0 OPEN
-- امتیاز وضعیت‌محور: 66%
+- 1 OPEN
+- امتیاز وضعیت‌وزنی: 65.85% (تقریباً 66%)
 
-این درصد، درصد تکمیل واقعی پروژه نیست؛ فقط از وزن‌دهی وضعیت‌های DONE و PARTIAL به دست آمده است.
+روش محاسبه: DONE = 100، PARTIAL = 50 و OPEN/BLOCKED/STALLED = صفر. این شاخص درصد تکمیل واقعی پروژه یا درصد پذیرش Waveها نیست. Task 039 و Task 040 در دامنهٔ محدود خود DONE هستند؛ Task 041 / DB-IMPL-005 در وضعیت OPEN · 7/8 AC قرار دارد.
 
 **تطبیق نهایی شمارش (2026-12-13):** دو شناسهٔ 036 و 037 در فهرست شماره‌دار اولیه جا افتاده بودند، اما دو workstream اجرایی متناظر در Master Packet وجود داشتند: Task 036 = DB-IMPL-001 (§9.45–§9.49؛ canonical database و Excel Writer) و Task 037 = DB-IMPL-003 (§9.50؛ canonical share history). هر دو به‌عنوان PARTIAL در فهرست رسمی و Waveهای W8/W7 ثبت شدند. داشبورد 12 DONE / 26 PARTIAL / 0 OPEN از 38 Task بدون تغییر ماند؛ DB-DES-036/037 همچنان فقط شناسهٔ سند طراحی‌اند.
 
@@ -108,11 +108,10 @@ Master Packet در آخرین داشبورد خود اعلام می‌کند:
 4. گزارش‌ها فقط در صورت داشتن نتیجه یا شاهد جدید به‌روزرسانی شوند؛ فایل موازی برای وضعیت Task ایجاد نشود.
 5. پس از هر بستهٔ بزرگ، Master Packet و Work Log در یک reconciliation واحد به‌روز شوند.
 
-**نقطهٔ شروع اجرایی فعلی (اصلاح 2026-12-17):** W0 بسته است؛ W1 تا W5 باز هستند، زیرا Taskهای عضو آن‌ها هنوز PARTIAL هستند. ثبت قبلی CLOSED / RECONCILED صرفاً تطبیق اداری/شواهد بود و به‌اشتباه به‌عنوان بسته‌شدن واقعی موج گزارش شد؛ این وضعیت اکنون صریحاً لغو شده است. نتایج تست مالک حفظ می‌شوند (W1: 179؛ W2: 324 در 19 ماژول؛ W3: 582 در 18 ماژول؛ W4: 104 در اجرای همگام‌شده و 9 در تمرین بازیابی؛ W5: پوشش 11 ماژول با نتایج W2/W3)، اما جایگزین Outcome/AC تسک‌ها نیستند. Taskهای باز: W1 (013/017)، W2 (001/003/027)، W3 (002/004/008/010)، W4 (005/011/012)، W5 (007/022/023). درصدها تا زمانی که AC denominator معتبر موجود نباشد NOT BASELINED می‌مانند. از اینجا اجرا با تکمیل واقعی Taskها ادامه می‌یابد؛ هیچ دیتابیس عملیاتی یا migration عملیاتی توسط agent اجرا نمی‌شود.
-
+**نقطهٔ شروع اجرایی فعلی (بازبینی 2026-12-21):** گیت جاری Task 041 / DB-IMPL-005 است. قرارداد DB-DES-068 با query version 1.0.0-draft.4 و synthetic harness برای C01–C14 ثبت شده‌اند. Master Packet و Checklist Register وضعیت OPEN · 7/8 AC را نشان می‌دهند. AC8 به independent reviewer sign-off نیاز دارد. اصلاح C14 برای بازگرداندن BLOCKED envelope در source ثبت شده، اما اجرای focused/full tests و CI روی commit اصلاحی هنوز در اسناد وضعیت جاری اثبات نشده است؛ نتایج اجرای قبلی را به commit جدید نسبت ندهید. گام بعدی، ثبت نتیجهٔ تست و CI روی head اصلاح‌شده و سپس تکمیل independent review است. G2 باز، Registry admission تأییدنشده، Phase B آماده‌نشده و ارتقای historical-v9 v28 همچنان HOLD است. Taskهای 039–041 workstreamهای مستقل‌اند و نباید به‌زور داخل درصد W0–W8 ادغام شوند.
 ## 8. کنترل سراسری اجرا با Wave و Task Checklist
 
-چارچوب اجرایی سراسری در [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) ثبت شده است. فهرست چک‌لیست ۳۸ Task در [TASK_CHECKLIST_REGISTER.md](TASK_CHECKLIST_REGISTER.md) و گزارش مستقل هر موج در [reports/waves/README.md](reports/waves/README.md) قرار دارد. گزارش Wave مرجع عملیاتی درصد پیشرفت و چک‌لیست همان موج است؛ Master Packet همچنان مرجع رسمی Outcome، Acceptance Criteria و وضعیت Taskهاست. درصد Wave تا زمان تکمیل baseline تمام ACهای اعضای آن به‌صورت NOT BASELINED نمایش داده می‌شود و عدد حدسی تولید نمی‌شود.
+چارچوب اجرایی سراسری در [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) ثبت شده است. [TASK_CHECKLIST_REGISTER.md](TASK_CHECKLIST_REGISTER.md) چک‌لیست Taskها را نگه می‌دارد و [reports/waves/README.md](reports/waves/README.md) فهرست گزارش‌های زندهٔ W0–W8 است. گزارش‌های Wave منبع اجرایی شواهد برای به‌روزرسانی Checklist Register هستند؛ پس از reconciliation، وضعیت رسمی فقط در Master Packet تعیین می‌شود. آخرین داشبورد رسمی شامل 41 Task است؛ Waveهای W1–W5 و W7–W8 NOT BASELINED هستند و W6 برابر 10/15 AC (66.7%) است. Taskهای 039–041 جداگانه گزارش می‌شوند. درصد Wave تا زمان تکمیل baseline تمام ACهای اعضای آن به‌صورت NOT BASELINED نمایش داده می‌شود و عدد حدسی تولید نمی‌شود.
 
 موج‌بندی W0–W8 پس از تطبیق Task 036/037 تثبیت شد. Task 037 / DB-IMPL-003 در W7 و Task 036 / DB-IMPL-001 در W8 قرار دارند؛ Outcome/status آن‌ها از workstreamهای موجود در Master Packet §§9.45–§9.50 و گزارش‌های اجرایی متناظر ثبت شده‌اند. درصد Waveها همچنان فقط با denominator رسمی و قابل‌ردیابی محاسبه می‌شود.
 
