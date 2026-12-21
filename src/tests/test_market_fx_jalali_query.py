@@ -418,6 +418,11 @@ def test_fixed_query_identity_is_private_and_allowlisted() -> None:
         "market_daily", "fx_rates"
     }
 
+    with pytest.raises(TypeError):
+        query._QUERY_ALLOWLIST[(query.QUERY_ID, query.QUERY_VERSION)] = {}
+    with pytest.raises(TypeError):
+        query._QUERY_ALLOWLIST[(query.QUERY_ID, query.QUERY_VERSION)]["statements"]["market_daily"] = "SELECT 1"
+
 def test_c14_caller_created_in_memory_connection_is_blocked_before_query_only() -> None:
     connection = sqlite3.connect(":memory:")
     try:
