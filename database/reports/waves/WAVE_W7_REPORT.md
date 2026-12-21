@@ -1,6 +1,6 @@
 # W7 — Market/FX/Share standards
 
-**State:** DELIVERY COMPLETE — OWNER EVIDENCE / VERIFICATION PENDING  
+**State:** OPEN — DELIVERY CHECKLIST COMPLETE; OWNER EVIDENCE / VERIFICATION PENDING  
 **Member Tasks:** 009, 021, 025, 035, 037  
 **Purpose:** Close Market/FX/Share feed semantics, publication/revision, calendar/provenance and intake contracts.
 
