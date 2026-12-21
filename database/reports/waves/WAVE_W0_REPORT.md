@@ -5519,3 +5519,765 @@ Master Packet §9.220 is the sole authority and records **Task 038 DONE, 8/8**. 
 
 The assistant did not run tests. At the time of reconciliation, zErrors.md still displayed the superseded 8 failed / 196 passed output; the 204-pass result is based on the owner's explicit report in chat.
 
+
+
+## Absorbed source reports — input DTO and admission contracts
+
+The complete Excel temporal audit, canonical input DTO/reader implementation, input selection/admission contract and historical task-redesign experiment are consolidated verbatim. The redesign experiment is retained as historical process evidence only; the Master Packet's current Outcome-first method controls.
+
+
+---
+
+### Absorbed: DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md
+
+# DB-AUD-002 — Real Excel Financial Statement Temporal Structure Audit
+
+**Mode:** Report only. No code, tests, database, migration, or workbook changes were made.  
+**Inspection date:** 2026-11-08.  
+**Source scope:** Only `.xlsx` files in `excel/`; original `.xls` files were not opened.
+
+## Method and scope
+
+Enumerated the `.xlsx` files recursively under `excel/` and inspected each workbook's worksheet names, used dimensions, visibility, merged ranges, hidden row/column flags, formula cells, worksheet text, and temporal/table headers. Loaded formula and cached-value views without evaluating formulas. The workbooks contain no formula cells, no hidden worksheets/rows/columns, and no Excel structured tables; the visible data are laid out as ordinary worksheet cell grids. Each workbook has one visible worksheet named `Recovered_Sheet1`.
+
+The available inventory is small enough to inspect all four files. The file names were treated as labels only. Issuer identity is reported only where the workbook itself supports it; file names, creator metadata, and unrelated subsidiary lists are not treated as proof of issuer identity. Cell text below is transcribed as stored, including Persian script and spelling.
+
+## Inventory and sample selection
+
+| Workbook | Bytes | Worksheet / used dimension | Structural/report-type evidence | Selection |
+|---|---:|---|---|---|
+| `excel/cheshme.xlsx` | 25,115 | `Recovered_Sheet1`, A1:V222 (222 × 22) | Portfolio statements, realized dividend income, operating/investment income, investment roll-forward and industry summary. | Selected: snapshot/activity tables and narrative temporal disclosures. |
+| `excel/fzar.xlsx` | 16,173 | `Recovered_Sheet1`, A1:Z63 (63 × 26) | Monthly activity; production and sales, purchases, energy, foreign currency. | Selected: monthly plus cumulative, adjusted cumulative and prior-year cumulative columns in one table. |
+| `excel/fzar2.xlsx` | 69,387 | `Recovered_Sheet1`, A1:Z874 (874 × 26) | Workbook title property: `صورت‌های مالی میاندوره‌ای تلفیقی 6 ماهه منتهی به 1405/03/31 (حسابرسی شده)`; includes income statement, financial position and other appended schedules. | Selected: formal statements with multiple current/comparative dates and distinct period semantics. |
+| `excel/samanBank.xlsx` | 41,393 | `Recovered_Sheet1`, A1:M489 (489 × 13) | Workbook title property: `صورت‌های مالی میاندوره‌ای 6 ماهه منتهی به 1405/06/31`; management interpretive report sections include balance-date and six-month periods. | Selected: date-pair columns, multiple independent tables and forecast dates. |
+
+Workbook core properties do not name the reporting company in any of the four cases. Text in `fzar2.xlsx` and `samanBank.xlsx` supports the report types and the latter's banking subject matter, but not a definitive issuer name. `cheshme.xlsx` and `fzar.xlsx` also do not establish the issuer name in the inspected table headers. Thus the company identity is unresolved from these workbooks alone.
+
+## Structural summary
+
+| Workbook | Report type(s) | Temporal structure | Important limitation |
+|---|---|---|---|
+| `cheshme.xlsx` | Other: investment portfolio / monthly activity disclosure | Opening, change and closing snapshots; named one-month, YTD and prior-year periods in separate income columns; a table also pairs corrected YTD with the month and full prior fiscal year. | Many opening/closing portfolio tables have no explicit date in their own headers. The workbook's narrative/date context is needed. |
+| `fzar.xlsx` | Production and Sales; monthly activity schedules | Prior cumulative to 1405/06/31, correction, corrected cumulative to 1405/06/31, one month to 1405/07/30, current cumulative to 1405/07/30, prior-year cumulative to 1404/07/30; further forecast columns. | Comparative columns have different durations/years alongside a single-month column. Product rows include measures as well as monetary values. |
+| `fzar2.xlsx` | Income Statement, Balance Sheet / Statement of Financial Position, comprehensive income, and other schedules | Income statement has 1405/03/31, comparative 1404/03/31, and another restated 1404/09/30 column; balance sheet has three point-in-time dates. | A single worksheet combines duration-based and point-in-time statements. “دوره منتهي” by itself does not prove whether a flow is standalone or cumulative. |
+| `samanBank.xlsx` | Other: management interpretive report with balance and flow schedules | Date pairs and repeated dates under grouped categories; explicit six-month periods, current/prior-year, estimates, and balance snapshots. | There are many independent tables in one sheet. Some columns combine measurement dates with forecast narrative rather than comparable actuals. |
+
+## Detailed workbook evidence
+
+### `cheshme.xlsx` — portfolio and monthly activity disclosures
+
+**Structure.** `Recovered_Sheet1` is visible, used range A1:V222, with 76 merged ranges. No hidden rows or columns and no formulas. Merged headers include `A9:A10`, `D9:F9`, `G9:I9`, `J9:O9`; later grouped headers include `A107:A109`, `B107:G107`, `H107:K107`, `J108:K108`, `A130:G130` is not merged as a whole, and `A194:V194` contains several grouped header merges. No Excel structured tables were defined.
+
+**Portfolio snapshot/activity table, A9:O32.** Exact top-level headers are `D9='ابتدای دوره'`, `G9='تغییرات'`, `J9='انتهای دوره'`. The second header row has `D10='تعداد سهام'`, `E10='بهای تمام شده'`, `F10='ارزش بازار'`; change measures at G:I; and closing measures at J:O. Representative values: `D12=1437377936`, `E12=5195175`, `F12=34942657`; change `G12=0`, `H12=0`, `I12=6597565`; closing `K12=5195175`, `L12=41540222`, `O12=36345047`. These columns describe within-period movement and beginning/ending positions, not two dated financial-statement balances. Neither start nor end calendar dates are printed in this table. Start/end dates and fiscal year cannot be established from these headers alone; context elsewhere in the workbook identifies a one-month disclosure ending ۱۴۰۵/۰۷/۳۰, but tying this particular table to those dates is contextual inference, not an explicit table label.
+
+**Other portfolio table, A44:K65.** Merged/group headers again divide `D44:E44='ابتدای دوره'`, `F44:G44='تغییرات'`, `H44:J44='انتهای دوره'` (with merged ranges including `D44:E45`, `F44:G45`, `H44:J44`). Example `D46=150`, `E46=15150`, `F46=0`, `G46=0`, `I46=15150`. Dates are absent from the table header. It cannot safely be assigned a precise duration from this table alone.
+
+**Dividend income table, A107:K115.** Rows 107–108 contain multi-row/group headers: `B108='سال مالی شرکت سرمایه پذیر'`, `C108='تاریخ برگزاری مجمع'`, `D108='تعداد سهام در تاریخ مجمع'`, `H108='سود (زیان) هر سهم (ریال)'`, `I108='سود تقسیمی هر سهم (ریال)'`; `J108:K108` is `درآمد حاصل از سود سهام مجمع برگزار شده و سال مالی شناسایی درآمد`. Row 109 provides `J109='۱۴۰۵/۱۲/۲۹'` and `K109='* ۱۴۰۴/۱۲/۲۹'`. These are dates/years associated with dividend recognition buckets, not standalone quarterly periods. The corresponding actual row-level company cells are blank in this sample, while totals appear at `J110=0`, `K110=0`, `J113=0`, `K113=0`. Rows 114–115 separately label `درآمد سود سهام محقق شده از ابتدای سال مالی تا پایان ماه گذشته` and `... تا پایان ماه`; each has 750315 in J. Row 117 explicitly says `کادر توضيحي مربوط به اطلاعات دوره ۱ ماهه منتهي به ۱۴۰۵/۰۷/۳۰`; row 119 says `کادر توضيحي مربوط به اطلاعات تجمعي از ابتداي سال تا پايان تاريخ ۱۴۰۵/۰۷/۳۰`. Those establish one-month and cumulative YTD meanings for the narrative boxes; they do not independently assign dates to all portfolio tables.
+
+**Operating income, A130:G136.** The exact headers are `B130='از ابتدای سال مالی تا پایان دوره منتهی به ۱۴۰۵/۰۶/۳۱'`, `C130='اصلاحات'`, `D130='از ابتدای سال مالی تا پایان دوره منتهی به ۱۴۰۵/۰۶/۳۱ (اصلاح شده)'`, `E130='دوره ۱ ماهه منتهی به ۱۴۰۵/۰۷/۳۰'`, `F130='از ابتدای سال مالی تا پایان دوره منتهی به ۱۴۰۵/۰۷/۳۰'`, and `G130='سال مالی منتهی به ۱۴۰۴/۱۲/۲۹'`. Example row 135: `B135=14983890`, `C135=0`, `D135=14983890`, `E135=4123061`, `F135=19106951`, `G135=36789792`; total row 136: `B136=15792004`, `E136=4123061`, `F136=19915065`, `G136=51024631`. B and D are same-period YTD before/after corrections, E is a one-month flow, F is current fiscal YTD, G is prior full-year comparison. Start dates are not printed. That B+E=F on the total row is consistent with adjacent cumulative periods, but the semantic labels, not arithmetic, establish the period types.
+
+**Investment carrying value table, A138:C148.** `B138='دوره مالی منتهی به ۱۴۰۵/۰۷/۳۰'`, `C138='سال مالی منتهی به ۱۴۰۴/۱۲/۲۹'`; subheader row 139 says `بهای تمام شده` for both. This is a current date and prior fiscal-year-end comparison; `B148=22252437` and `C148=22346983`. The end dates are explicit, but the period represented by carrying values is a snapshot, not a flow duration.
+
+**Other-investment roll-forward, A160:K182.** Merged row 160 headers include `B160='ابتدای دوره'`, `E160='خالص خرید (فروش) طی دوره'`, `H160='انتهای دوره'`; row 161 splits quantities, costs, market value, and movement. Example `B163=403447`, `C163=400000`, `H163=403447`, `I163=400000`, `K163=1421`. Dates are missing in the table. Do not assign a precise beginning/end date or fiscal year from this table alone.
+
+**Industry investment summary, A194:V216 and A217:V222.** In the first table, row 194 groups investee types, row 195 groups `ابتداي دوره`, `تغييرات`, and `انتهاي دوره`, and row 196 identifies measures such as `تعداد شرکت`, `بهاي تمام شده`, and `ارزش بازار`. A second similar block starts at row 217 with headers on rows 218–219. Merges span multiple columns and rows in the same sheet. These are period-relative roll-forwards without explicit dates in the table headers. The summaries confirm that a worksheet can contain multiple tables with repeated but not necessarily date-qualified semantics.
+
+### `fzar.xlsx` — monthly production and sales
+
+**Structure.** `Recovered_Sheet1` is visible, used range A1:Z63. It has 36 merged ranges and no hidden rows/columns or formula cells. The workbook has monthly report title `A3='گزارش فعالیت ماهانه'`. Section `A8='تولید و فروش'`. Header groups are merged: `C10:F10`, `G10:I10`, `J10:M10`, `N10:Q10`, `R10:U10`, `V10:Y10`; the final descriptor `Z10:Z11` is merged.
+
+**Production and sales table, A10:Z31.** Exact temporal headers in row 10:
+
+- `C10='از ابتدای سال مالی تا تاریخ ۱۴۰۵/۰۶/۳۱'` (current-year cumulative through ۱۴۰۵/۰۶/۳۱).
+- `G10='اصلاحات'` (adjustment block, not an independent time period).
+- `J10='از ابتدای سال مالی تا تاریخ ۱۴۰۵/۰۶/۳۱ (اصلاح شده)'` (restated same YTD period).
+- `N10='دوره یک ماهه منتهی به ۱۴۰۵/۰۷/۳۰'` (one-month period ending ۱۴۰۵/۰۷/۳۰).
+- `R10='از ابتدای سال مالی تا تاریخ ۱۴۰۵/۰۷/۳۰'` (current-year cumulative through ۱۴۰۵/۰۷/۳۰).
+- `V10='از ابتدای سال مالی تا تاریخ ۱۴۰۴/۰۷/۳۰'` (prior-year cumulative through ۱۴۰۴/۰۷/۳۰).
+- `Z10='وضعیت محصول-واحد'` is a status descriptor, not a period.
+
+Row 11 defines subcolumns: for C:F, `تعداد تولید`, `تعداد فروش`, `نرخ فروش (ریال)`, `مبلغ فروش (میلیون ریال)`; the adjustment and restated groups have their own subcolumns; N:Q is the one-month group; R:U and V:Y are cumulative groups. Example product row 15 gives `C15=1333`, `D15=1914.87`, `F15=51423`; corrections `G15=0`, `H15=0`, `I15=0`; restated YTD `J15=1333`, `K15=1914.87`, `M15=51423`; one month `N15=955`, `O15=506.36`, `Q15=15824`; current YTD `R15=2288`, `S15=2421.23`, `U15=67247`; prior-year YTD `V15=3445.47`, `W15=4624.25`, `Y15=14000`. On this row, the reported current cumulative quantity/value follows the prior YTD plus the current month values (e.g. `R15=J15+N15`, `U15=M15+Q15`), which corroborates the explicit header labels. It does not establish any start date beyond the phrase “از ابتدای سال مالی”; fiscal year-end is not stated in these columns.
+
+**Additional temporal blocks.** Purchases in A33:T41 have `C33='از ابتدای سال مالی تا تاریخ ۱۴۰۵/۰۶/۳۱'`, `F33='اصلاحات'`, `I33='ازابتدای سال مالی تا تاریخ ۱۴۰۵/۰۶/۳۱ (اصلاح شده)'`, `L33='خرید دوره یک ماهه منتهی به ۱۴۰۵/۰۷/۳۰'`, `O33='مواد اولیه خریداری شده از ابتدای دوره تا پایان دوره منتهی به ۱۴۰۵/۰۷/۳۰'`, and `R33='از ابتدای سال مالی تا تاریخ ۱۴۰۴/۰۷/۳۰'`. Energy in A43:X48 adds a forecast `W43='مانده پیش بینی تا انتهای سال مالی ۱۴۰۵/۰۹/۳۰'`; the current YTD and one-month groups are separated across E:G, N:P, and Q:S, with prior-year date at T43. Currency resources in A50:W57 similarly distinguish current YTD, a one-month date `L50='دوره یکماهه ۱۴۰۵/۰۷/۳۰'`, current YTD, prior-year YTD and a year-end estimate. Hence table-specific group layouts vary even within the same report.
+
+Narrative cells `A60='کادر توضیحات در مورد اصلاحات'`, `A61='کادر توضیحی مربوط به اطلاعات دوره ۱ ماهه منتهی به ۱۴۰۵/۰۷/۳۰'`, and `A62='کادر توضیحی مربوط اطلاعات تجمعی از ابتدای سال تا پایان مورخ ۱۴۰۵/۰۷/۳۰'` reinforce monthly vs cumulative labels. No standalone quarter is shown in this sample. Current/prior comparison is explicitly date-qualified at the cumulative group level; no start day is given.
+
+### `fzar2.xlsx` — formal financial statements and appended schedules
+
+**Structure.** `Recovered_Sheet1` is visible, used range A1:Z874, with 168 merged ranges. No hidden rows/columns or formulas. Its workbook title property identifies a consolidated interim six-month report ending 1405/03/31. There are multiple independent statement blocks on this single worksheet. The formal headers are not consistently merged: `A9:A10` and `E9:E10` are merged, while the date labels in B9:D9 are individual cells.
+
+**Consolidated income statement, A9:E43.** Exact headers at row 9: `B9='دوره منتهي به ۱۴۰۵/۰۳/۳۱'`, `C9='تجديد ارائه شده دوره منتهي به ۱۴۰۴/۰۳/۳۱'`, `D9='تجديد ارائه شده دوره منتهي به ۱۴۰۴/۰۹/۳۰'`, `E9='درصد تغيير'`. Row 10 says `حسابرسی شده` under B, C, D. Example `B12=48780966`, `C12=19317656`, `D12=53952825`; `E12=153`. The workbook title calls the current report six-month, so B's six-month duration is confirmed by workbook metadata plus the statement end date; the header itself does not state the start date. C's same-date prior-year comparative is likely a six-month comparison by context (“تجديد ارائه شده دوره”), but its duration is not written in the cell. D is explicitly a different prior-period end date (۱۴۰۴/۰۹/۳۰), with no duration specified in the row header. It must not be interpreted as a same-duration comparative based on column position. The report does not label standalone quarter values here.
+
+**Comprehensive income statement, A60:E80.** Same three period columns repeat exactly in `B60:D60`, with audit status in row 61. This is a second independent table with the same period structure; representative values `B62=66493934`, `C62=19184881`, `D62=51084741`. The same current/prior duration caveat applies.
+
+**Consolidated statement of financial position, A92:E… (beginning at row 92).** Row 92 says `B92='به تاريخ ۱۴۰۵/۰۳/۳۱'`, `C92='تجديد ارائه شده به تاريخ ۱۴۰۴/۰۹/۳۰'`, `D92='تجديد ارائه شده به تاريخ ۱۴۰۳/۱۰/۰۱'`, `E92='درصد تغيير'`; row 93 has audit status. Example `B96=4980382`, `C96=4292782`, `D96=4292782`. These are point-in-time balances at three distinct dates, not duration flows. Dates are explicit, but duration does not apply. This also shows that “تجديد ارائه شده” columns need not refer to matching year-end dates.
+
+The later worksheet contains additional statement/schedule areas, including statement of changes in equity and cash flows (visible section titles include `صورت جریان های نقدی` at A373/A378). In the cash flow block, `B380='دوره منتهی به۱۴۰۵/۰۶/۳۱'`, `C380='تجدید ارائه شده۱۴۰۴/۰۶/۳۱'`, `D380='درصد تغییر'`, with audit markers at B381/C381 and example `B383=310867468`, `C383=21130489`. The date-bearing statement header is at A380:D381; the precise start date is not supplied in the visible period labels, and the workbook's title period end differs from this appended block's date, so it cannot be assumed these appended schedules all share the title period. This is a strong example of needing local-table evidence rather than workbook-level defaults.
+
+### `samanBank.xlsx` — management interpretive report schedules
+
+**Structure.** `Recovered_Sheet1` is visible, used range A1:M489, with 103 merged ranges. No hidden rows/columns and no formulas. Workbook title property gives an interim six-month report ending 1405/06/31. It contains multiple independent tables and narrative sections; its first section is `A3='خلاصه اطلاعات گزارش تفسیری - صفحه 1'`. No Excel structured tables are defined.
+
+**Loan balances, A11:K27.** Row 11 repeats date pairs by aging category: `B11='در تاریخ ۱۴۰۴/۱۲/۲۹'`, `C11='در تاریخ ۱۴۰۵/۰۶/۳۱'`; same pair at D:E, F:G, H:I and J:K. Row 12 groups each pair under `جاری`, `سررسید گذشته`, `معوق`, `مشکوک الوصول`, `جمع` through merges B12:C12, D12:E12, F12:G12, H12:I12, J12:K12. Example non-current loans `B14=3893946956`, `C14=5269432573`, and total `J14=3941336975`, `K14=5317234439`. These are two balance dates separated by about six months (dates explicit); the table is not a flow statement.
+
+**Deposits, A39:F49.** Row 39 groups `B39:C39='مانده سپرده ها'`, `D39:E39='متوسط نرخ سود مانده سپرده ها'`, and F as forecast narrative. Row 40 separates each metric by `در تاریخ ۱۴۰۴/۱۲/۲۹` and `در تاریخ ۱۴۰۵/۰۶/۳۱`. Example `B42=2336402133`, `C42=2924929498`. Balance dates are explicit. F's narrative describes management expectations and is not a numerical period column.
+
+**Off-balance sheet items, A52:F58.** Row 52 contains two side-by-side sets: A:B:C and D:E:F, each with date labels `۱۴۰۵/۰۶/۳۱` and `۱۴۰۴/۱۲/۲۹` under different obligation descriptions. Example `B53=81068897`, `C53=47501877`, `E53=81068897`, `F53=47501877`. Independent left/right tables share one worksheet row but describe different obligation groups.
+
+**Six-month management KPIs, A70:D81 and A75:D80.** `B70='در تاریخ ۱۴۰۵/۰۶/۳۱'`, `C70='در تاریخ ۱۴۰۴/۰۶/۳۱'`, `D70='برآورد در تاریخ ۱۴۰۵/۱۲/۲۹'`: balance-date counts plus future estimate. At row 75, `B75='دوره ۶ ماهه منتهی به ۱۴۰۵/۰۶/۳۱'`, `C75='دوره ۶ ماهه منتهی به ۱۴۰۴/۰۶/۳۱'`, `D75='برآورد تغییر روند در دوره ۶ ماهه منتهی به ۱۴۰۵/۱۲/۲۹'`. These are explicit six-month current/prior-year flow periods and a forecast narrative/period. Example amounts `B76=49624172`, `C76=23107577`; `B79=56600082`, `C79=32115462`.
+
+**Income from facilities/deposits, A85:F105.** Row 85 contains current and prior periods (`B85='دوره ۶ ماهه منتهی به ۱۴۰۵/۰۶/۳۱'`, `D85='دوره ۶ ماهه منتهی به ۱۴۰۴/۰۶/۳۱'`) interleaved with average-rate columns (`C85`, `E85`) and forecast narrative in F. This is a multi-measure header, not a simple contiguous set of period columns. Example `B87=12849695`, `D87=6871282`.
+
+**Investment income, A107:D111.** `B107='دوره ۶ ماهه منتهی به ۱۴۰۵/۰۶/۳۱'`, `C107='دوره ۶ ماهه منتهی به ۱۴۰۴/۰۶/۳۱'`, `D107='برآورد تغییر روند در دوره ۶ ماهه منتهی به ۱۴۰۵/۱۲/۲۹'`. Examples: `B108=11253110`, `C108=2536016`. Explicit six-month flow comparison plus forecast.
+
+**Investee-company returns, A124:J134.** Top-level dates grouped as `C124:F124='دوره ۶ ماهه منتهي به ۱۴۰۵/۰۶/۳۱'` and `G124:I124='دوره ۶ ماهه منتهي به ۱۴۰۴/۰۶/۳۱'`; row 125 defines ownership, carrying cost, investee fiscal year, and income. Example `F128=0`, `I128=0`, with investee-year-end date `E128='۱۴۰۵/۰۹/۳۰'`. Current and prior six-month columns are explicit; investee year end is a separate attribute and must not be mistaken for the data column's end date.
+
+**Other income/expense, A137:C146.** Row 137 uses point dates `B137='۱۴۰۵/۰۶/۳۱'`, `C137='۱۴۰۴/۰۶/۳۱'`; it is less clear from the header alone whether these values are snapshot balances or period flows. The section label at A135 is `سایر درآمدها و هزینه های عملياتي`, which indicates flow semantics, while date-only labels omit `دوره منتهی به`. This is an example where nearby table/section context is needed and a strict date-header parser would misclassify or leave unresolved.
+
+Other later sections list subsidiary/associate information and dates for each investee's fiscal year, inclusion/exclusion, and status; these dates are entity attributes, not column periods. The worksheet title says page 1 while the sheet holds numerous later sections. This confirms that multiple report pages/sections and unrelated date meanings coexist in one worksheet.
+
+## Answers to critical questions
+
+**A. Are temporal headers consistent across companies and statement types?** No. Examples range from merged beginning/change/ending labels (`cheshme.xlsx`, D9/J9), explicit current-month and cumulative date phrases (`fzar.xlsx`, N10/R10), formal flow-period and restatement columns (`fzar2.xlsx`, B9:D9), and repeated balance-date pairs by category (`samanBank.xlsx`, B11:K12).
+
+**B. Can each value's period be determined from its column header alone?** Sometimes. Explicit labels determine the period kind and end date for `fzar.xlsx` monthly/YTD columns and `samanBank.xlsx` six-month KPIs. Snapshot tables often give only dates or only beginning/ending semantics. The `fzar2.xlsx` income statement's start date is absent, and the appended cash flow end date differs from the workbook title. Local context and, at times, external report metadata would be required; absent that, retain unresolved.
+
+**C. Can one table contain different durations or semantics?** Yes. `fzar.xlsx` row 10 combines YTD through two dates, an adjustment block, one month, prior-year YTD and forecast/status data. `samanBank.xlsx` rows 70/75 and 85 mix balance dates, six-month flows, rates, and forecast narrative. `fzar2.xlsx` has two prior comparative dates in the same income statement, and a separate balance sheet uses three snapshots.
+
+**D. Can standalone-quarter and cumulative/YTD values be distinguished reliably?** Only when explicit wording says so. `fzar.xlsx` says `دوره یک ماهه` versus `از ابتدای سال مالی`; `cheshme.xlsx` similarly labels one month and cumulative information. No sample establishes a generic rule for unlabeled tables, and none demonstrates an explicit standalone-quarter column. Do not infer quarter semantics from publication frequency or column order.
+
+**E. How are current-year and prior-year comparative columns represented?** Several forms occur: explicit prior-year cumulative ending on the same calendar date (`fzar.xlsx`, V10); same-length named six-month current/prior columns (`samanBank.xlsx`, B75/C75); restated prior-year period columns (`fzar2.xlsx`, C9); same-period prior full fiscal year alongside monthly/YTD (`cheshme.xlsx`, G130); and date-paired point-in-time balances (`samanBank.xlsx`, B11/C11). They are not interchangeable.
+
+**F. Are there tables without explicit temporal headers?** Yes. Portfolio roll-forward tables use `ابتدای دوره`/`انتهای دوره` without dates (`cheshme.xlsx`, A9:O32; A160:K182; A194:V216). Some tables use section context or plain date values without “period ending” wording (`samanBank.xlsx`, A137:C146).
+
+**G. Are temporal headers merged or split across rows?** Both. `cheshme.xlsx` uses multi-column merges and nested header rows, including A9:A10 and D9:F9. `fzar.xlsx` merges date headings across measure subcolumns, then lists the measure headers in row 11. `fzar2.xlsx` has a merged label in column A across rows 9–10 but separate period cells. `samanBank.xlsx` merges category labels over date-pair subcolumns (B12:C12 etc.).
+
+**H. Can one worksheet contain multiple independent tables with different period structures?** Yes, in all four. Particularly clear in `cheshme.xlsx` (portfolio snapshots, dividends, income flows, investment values) and `samanBank.xlsx` (loan balances, deposits, off-balance items, KPIs, income and investee schedules).
+
+**I. Does the same workbook contain multiple worksheets representing periods/types?** No for these samples: each has exactly one worksheet, `Recovered_Sheet1`. However, that single sheet contains multiple statement types/period structures. No conclusion about multi-sheet source reports can be made from these four files.
+
+**J. Can a one-period-per-report ingestion assumption correctly represent these samples?** No, if it assigns one period to all values in each workbook/report. It would collapse distinct periods within one table and across sections, including month vs YTD vs prior YTD in `fzar.xlsx`, balance snapshots vs flows in `samanBank.xlsx`, and restated/multiple comparative dates in `fzar2.xlsx`. A report-level primary period may be stored as metadata, but value-level period semantics must be retained for every table/column. Unresolved semantics should be quarantined rather than assigned by heuristic.
+
+## Safe automation and unresolved cases
+
+Safe to automate when an exact header explicitly specifies a date and period kind, with the relevant measure-column mapping intact: for example `دوره یک ماهه منتهی به ...`, `از ابتدای سال مالی تا تاریخ ...`, or `دوره ۶ ماهه منتهی به ...`. Keep adjustments and restated values distinct, and treat point-in-time `به تاريخ` / `در تاریخ` headers as snapshots rather than durations. Repeated grouped date pairs must remain attached to their group labels.
+
+Reject or quarantine period assignments when only `ابتدای دوره` / `انتهای دوره` is present without a date; when a plain date's role is ambiguous; when the workbook title conflicts with a local section date; or when a comparative column's duration/start date is unstated. Do not derive standalone versus cumulative status from column order, arithmetic coincidence, or monthly publication cadence. Dates in investee metadata, forecast narratives, and footnotes must not be silently treated as table periods.
+
+Unresolved from these samples: definitive issuer identity for each workbook; exact fiscal-year start dates for YTD headers; whether `fzar2.xlsx` comparative D9 is a comparable duration (only its end date is explicit); the temporal assignment for undated opening/closing portfolio tables; and the exact accounting period represented by some date-only sections in `samanBank.xlsx`. The samples do not show a clearly labeled standalone quarter.
+
+## Exact inspection list
+
+All workbooks were structurally scanned over their full used ranges (including cell values, merged ranges, hidden state and formula presence). Focused temporal evidence was read in these worksheet ranges:
+
+- `excel/cheshme.xlsx` — `Recovered_Sheet1`: full used range A1:V222; focused tables A9:O32, A44:K65, A107:K119, A130:G148, A160:K182, A194:V216, A217:V222.
+- `excel/fzar.xlsx` — `Recovered_Sheet1`: full used range A1:Z63; focused tables A10:Z31, A33:T41, A43:X48, A50:W57, A60:A63.
+- `excel/fzar2.xlsx` — `Recovered_Sheet1`: full used range A1:Z874; focused statement ranges A9:E43, A60:E80, A92:E112, and cash flow header/evidence A373:D421.
+- `excel/samanBank.xlsx` — `Recovered_Sheet1`: full used range A1:M489; focused ranges A11:K27, A39:F49, A52:F58, A70:D81, A85:F105, A107:D111, A124:J134, A135:C146.
+
+No workbook contents were modified.
+
+
+
+---
+
+### Absorbed: DB_ING_001_CANONICAL_INPUT_DTO_IMPLEMENTATION.md
+
+# DB-ING-001 / Task 014 — Canonical input candidate boundary
+
+**Date:** 2026-11-20  
+**Status:** DONE — contract level. The immutable candidate builder, the settled numeric and digest contracts, and an authenticated approval resolver shared with the transactional writer are all in place. Physical persistence against a real database was not executed here; the writer connection remains contract-only.
+
+## Implementation
+
+Added `src/ingestion/excel/canonical_input.py`. `CanonicalInputCandidate` is a frozen, transient DTO containing company, report type/version, exact approved template identity/version/hash, source workbook SHA-256, matched worksheet identity and source coordinate/unique extraction owner, literal/native numeric state, Metric, optional approved label/header, `Decimal` value, source unit/currency/scale, Jalali period endpoints and temporal type/basis, approved dimension/value identities, and the exact approval references supplied for each selection.
+
+`build_candidate` is a pure boundary. It requires a successful deterministic template match and matching source hash, an exact coordinate with exactly one explicitly owned extraction range, explicit unique approval selections for semantic references, exact Jalali dates, and explicit duration basis. Literal text follows invariant ASCII Decimal syntax. Native integer cells are converted directly to `Decimal(int)` without passing through float; native floats are rejected with `SOURCE_FLOAT_PRECISION_UNAVAILABLE` because their original lexical representation is unavailable. Literal text, native integers, native floats, blank cells, and zero remain distinct; explicit text or integer zero stays zero. No implicit dimensions, units, currencies, scales, periods, or Metric mappings are created.
+
+The matcher result includes matched worksheet identity and `owned_coordinate_map`. Table/partition broad bounds do not grant extraction ownership. Unowned and explicitly excluded coordinates have no eligible owner; overlaps between owned ranges or with excluded ranges reject the match. No observation DTO or Reader behavior was rebuilt, and `dto.py` was not changed because its existing `CellValueKind.PRESENT_NUMBER` already distinguishes native numbers. No ORM, schema, migration, database, financial workbook, Parsian mapping, writer, or activation path was changed.
+
+## Validation evidence
+
+Command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task014_20261120 src/tests/test_excel_canonical_input.py src/tests/test_excel_source_reader.py src/tests/test_excel_observation_dto.py src/tests/test_excel_template_matching.py
+```
+
+Actual final output: `51 passed in 1.55s` (exit code 0).
+
+Correction regression command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task014_correction_20261120 src/tests/test_excel_canonical_input.py src/tests/test_excel_template_matching.py
+```
+
+Actual final correction output: `26 passed in 1.61s` (exit code 0).
+
+The focused tests cover INSTANT, DURATION/YTD, DURATION/STANDALONE, missing/ambiguous/unapproved mappings, missing required semantic values, missing/invalid dates and period ranges, duration-basis rules, blank versus zero, high-precision Decimal preservation, exact native integer and native zero support, native float rejection, approval-reference retention, missing coordinates/provenance, unsupported numeric syntax, unique coordinate ownership, excluded/unowned/ambiguous ownership, dimensions, and source-hash mismatch. Fixtures use clearly synthetic identities solely for tests; none are approved production mappings.
+
+`git diff --check` was also attempted. It reported existing trailing whitespace in the pre-existing modified `prompt.md`; that user-modified file was not changed for this task. A matcher file line-ending normalization notice was also emitted by Git.
+
+## Remaining acceptance gaps
+
+The input Reader contract preserves all populated cells as literal text, including Persian digits and separators. This builder deliberately accepts only invariant ASCII decimal syntax because no approved locale-specific numeric parser contract/catalog was supplied. Also, the repository has no authoritative runtime resolver/catalog that can establish that a caller's `ApprovedSelection` corresponds to a real approved Metric, unit, currency, scale, period, or dimension mapping. The DTO boundary validates explicit approval evidence fields and uniqueness claims but cannot independently authenticate an external approval catalog. Synthetic unit tests do not establish production template or semantic approval. For these reasons Task 014 is **PARTIAL**, not DONE.
+
+## Changed files
+
+- `src/ingestion/excel/canonical_input.py` (new)
+- `src/ingestion/excel/deterministic_matcher.py`
+- `src/tests/test_excel_canonical_input.py` (new)
+- `src/tests/test_excel_template_matching.py`
+- `database/reports/DB_ING_001_CANONICAL_INPUT_DTO_IMPLEMENTATION.md` (new)
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+- `reply.md`
+
+`src/ingestion/excel/dto.py` was inspected and left unchanged; it already exposes native `int | float` numeric observations and a distinct blank kind.
+
+No real workbook was processed and no database was opened.
+
+
+## Follow-up — controlled report-type contract (PROMPT 12, 2026-12-04)
+
+The runtime report-type whitelist is now defined in `src/ingestion/excel/report_types.py` and accepts exactly `MONTHLY_ACTIVITY` and `PERIODIC_FINANCIAL`. Canonical admission uses the shared predicate and rejects unsupported report types with `REPORT_TYPE_UNSUPPORTED`. The template catalog/repository also consume the same runtime whitelist. The focused contract test module additionally verifies the writer's independent rejection boundary.
+
+Owner-run command: `python -m pytest src/tests/test_report_type_contract.py -q` — **25 passed in 1.57s**. This verifies the focused runtime contract only; it does not close this task's separate locale-aware numeric parsing or authenticated production semantic/template resolution gaps. Task 014 remains **PARTIAL**. SQL migration constraints remain separately declared and require parity review; no migration or database was run.
+
+
+## Follow-up — authenticated approval resolver wired into the adapter (Task 014B, 2026-12-05)
+
+The adapter previously accepted an optional `approval_validator` callable but nothing in the production path supplied one, so `ApprovedSelection` evidence was only checked structurally. Task 014B supplies a real resolver and makes both entry points share one approval boundary.
+
+**1. Single boundary.** `resolve_plan_approvals(session, plan, metadata)` in `src/ingestion/canonical_writer.py` remains the only approval boundary. The new gate does not reimplement any scope, binding or calendar logic; it calls that function. The writer's own `ingest_excel_source` and the adapter therefore authenticate approvals against exactly the same code, so a plan the adapter accepts cannot be rejected by the writer for a different approval reason (or vice versa).
+
+**2. New module `src/ingestion/excel/approval_gate.py`.** `ApprovalGate(session_factory, metadata)` is a frozen dataclass whose `__call__(plan)` opens one short session inside `session.begin()`, invokes the shared boundary, and returns `None` on success. It owns no session and persists nothing: no commit, no rollback, no audit row, no catalog write. The writer module is imported lazily inside `__call__` because the writer already imports the adapter lazily; a module-level import would create a cycle.
+
+**3. Stable, payload-free failures.** Writer rejections (`CanonicalWriteError`) are re-raised as `ApprovalGateError` carrying only `.code`; the original exception is chained as `__cause__`. Unexpected exceptions are deliberately not converted, so an infrastructure fault can never masquerade as an approval rejection. The adapter maps any gate failure to a diagnostic using `exc.code`, falling back to `APPROVAL_CATALOG_VALIDATION_FAILED` only when the exception carries no code.
+
+**4. Construction validation.** `build_approval_gate(session_factory, metadata)` rejects a non-callable factory with `APPROVAL_SESSION_FACTORY_INVALID` before it inspects metadata, and a `None` metadata with `APPROVAL_METADATA_MISSING`. Construction opens no session.
+
+**5. Writer wiring.** `ingest_excel_source` now builds the gate with `build_approval_gate(session_factory, metadata)` and passes it as `approval_validator` to `adapt_excel_source`. The metadata object is the same `ReportWriteMetadata` later handed to `write_canonical_plan`, so the adapter and the writer cannot disagree about scenario, version number or publication time.
+
+**6. Scope coverage.** Because the gate delegates, every approval kind the writer resolves is authenticated on the adapter path too: `company`, `industry`, `report_type`, `report_version`, `metric`, `source_unit`/`source_currency`/`source_scale` (via the `unit`/`currency`/`scale` aliases), `period_mapping`, `source_label`, `source_header`, `dimension`/`dimension_value`, `other_metric_rule`, `zero_fallback_rule`, `template`, `scenario` and `extraction_standard`. A `zero_fallback_rule` reference is mandatory for any fact whose `value_origin` is `ZERO_FALLBACK`, and a real zero never requires one.
+
+**7. Regression coverage.** `src/tests/test_approval_gate.py` pins construction order, frozen gate identity, single-session/single-transaction behaviour, absence of commit/rollback, unchanged forwarding of plan and metadata, payload-free code forwarding for sixteen writer codes, non-masking of unexpected errors, and session closure on rejection. The writer module is stubbed in those tests, so no database, migration or DB file is involved.
+
+### Evidence (Task 014B)
+
+`python -m py_compile` succeeded on `src/ingestion/excel/approval_gate.py` and `src/ingestion/canonical_writer.py`; `ast.parse` succeeded on the new test module. The suite was **not executed** here, per the PROMPT 12 constraint, so no pass count is claimed.
+
+### Changed files (Task 014B)
+
+- `src/ingestion/excel/approval_gate.py` (new)
+- `src/ingestion/canonical_writer.py`
+- `src/tests/test_approval_gate.py` (new)
+- `database/reports/DB_ING_001_CANONICAL_INPUT_DTO_IMPLEMENTATION.md`
+
+Task 014 is now **DONE at the contract level**: the numeric and digest contracts are settled and the adapter authenticates approvals through the same boundary as the writer. What remains outside this task is unchanged and explicitly not claimed: physical persistence against a real database was never executed here, the writer connection is contract-only, and no migration, ORM or schema change was made.
+
+## Follow-up — binding numeric and digest contracts (Task 014A, 2026-12-05)
+
+The owner issued six binding decisions that close the previously open locale-aware numeric parsing question and the SHA-256 case question. They are implemented in `src/ingestion/common/financial_numbers.py` and `src/ingestion/common/sha256.py` and are recorded here as the authoritative contract; no later change may reopen them without a new owner decision.
+
+**1. Accounting parentheses.** Exactly one balanced pair of ASCII parentheses `(` `)` around the token means a negative value: `(123)` → `-123`, `(123.45)` → `-123.45`, `(1,234,567.89)` → `-1234567.89`. `(0)` and `(0.00)` are numeric zero; they need not preserve a negative-zero sign, and the raw source token is retained verbatim in provenance. The following are rejected with `INVALID_NUMERIC_TOKEN`: `(-123)`, `(+123)`, `(123`, `123)`, `((123))`, `()`, `( )`. No sign character may appear inside the pair.
+
+**2. Edge trimming.** Only four characters may be trimmed from either edge: U+0020 SPACE, U+0009 TAB, U+00A0 NO-BREAK SPACE, U+202F NARROW NO-BREAK SPACE. Trimming is implemented by an explicit allowlist loop (`_trim_edges`), never by `str.strip()`, so U+000B, U+001C–U+001F, U+2007 and similar characters are not silently removed. Internal whitespace of any kind, NBSP/NNBSP, LRM, RLM, ZWNJ, ZWJ, bidi controls and other invisible characters are rejected inside a token. `source_token` always holds the original untrimmed value.
+
+**3. `source_kind` precedence.** `source_kind` is validated first, before blank detection. An invalid kind combined with `None` or an empty/whitespace-only token yields `INVALID_SOURCE_KIND`; a valid kind (`TEXT` or `NUMERIC`, exact and case-sensitive) with such a token yields `BLANK`. Only `TEXT` and `NUMERIC` are accepted; the precedence is pinned by tests.
+
+**4. Real zero.** A real zero is never reported as `ZERO_FALLBACK`. `NUMERIC_ZERO` and `TEXT_ZERO` remain distinct value kinds, `(0)`/`-0`/`0.00` canonicalise to unsigned zero via `copy_abs()`, and `ZERO_FALLBACK` may only be applied by an explicit approved zero-fallback rule at the approval boundary. Integer storage and `ROUND_HALF_UP` quantisation are unchanged.
+
+**5. SHA-256.** Digests are case-insensitive on input: lowercase, uppercase and mixed-case 64-character hex strings are all valid. A value of any other length, or containing a non-hex character, is rejected. There is a single shared validation and canonicalisation module, `src/ingestion/common/sha256.py`, exposing `normalize_sha256` (lowercase or `None`) and `is_sha256`. The canonical internal form is lowercase. The Reader adapter, canonical input builder, canonical admission, deterministic matcher and canonical writer all call these functions; no layer keeps a private regex or a bare `.lower()` comparison, so a digest accepted by one layer cannot be rejected by another.
+
+**6. Regression coverage.** Nine isolated test groups pin the numeric contract — parentheses, edge-trim allowlist, internal/invisible characters, `source_kind` precedence, real-zero classification, separators, digit scripts, float/object rejection, scale preservation, provenance and result immutability — plus a separate group for the SHA-256 contract. Tests are pure: no database, workbook or session is opened, and `tehran_stock.db` is never touched.
+
+### Evidence
+
+`python -m py_compile` and `ast.parse` were run on every changed module and on both new test modules; all succeeded. Per the PROMPT 12 constraint the test suite was **not executed** in this environment, so no pass count is claimed here for the new modules. The earlier owner-run counts above remain the only executed evidence.
+
+### Changed files (this follow-up)
+
+- `src/ingestion/common/financial_numbers.py`
+- `src/ingestion/common/sha256.py` (new)
+- `src/ingestion/excel/adapter.py`
+- `src/ingestion/excel/canonical_input.py`
+- `src/ingestion/excel/deterministic_matcher.py`
+- `src/ingestion/canonical_admission.py`
+- `src/ingestion/canonical_writer.py`
+- `src/tests/test_financial_numbers.py`
+- `src/tests/test_sha256_contract.py` (new)
+- `database/reports/DB_ING_001_CANONICAL_INPUT_DTO_IMPLEMENTATION.md`
+
+Task 014 remains **PARTIAL** at the time of Task 014A: the numeric and digest contracts were settled, but the authenticated production semantic/template approval resolver (Task 014B) was not yet wired into the adapter, so approval evidence was still validated structurally rather than authenticated. No migration, database, ORM or schema change was made. Task 014B closes that wiring gap — see the follow-up below.
+
+## Final closure reconciliation — 2026-12-07
+
+**Task 014 / DB-ING-001: DONE (candidate/DTO boundary).** This addendum supersedes earlier historical paragraphs that still called the task PARTIAL. The locale-aware Decimal parser is implemented in `src/ingestion/common/financial_numbers.py`; the candidate builder validates exact source/coordinate/period provenance; and the adapter/Writer approval path authenticates active exact-scope approvals through `src/ingestion/approval_catalog.py`. Owner-run focused evidence is recorded above (51 passed, 26 passed, and the shared 36-pass run). Production workbook mapping and Template deployment are explicitly outside Task 014 and remain in Tasks 016 and 033. No operational database or migration acceptance is claimed.
+
+
+
+---
+
+### Absorbed: DB_ING_005_EXCEL_SOURCE_READER_IMPLEMENTATION.md
+
+# DB-ING-005 — Excel Source Reader Implementation
+
+**Date:** 2026-11-15  
+**Status:** DONE — implementation and owner-run DTO/reader validation passed.  
+**Task:** 032  
+**Related:** DB-ING-004 / Task 031; DB-DES-007; DB-AUD-008; DB-DES-006.
+
+## 1. Scope
+
+Implement the V1 read-only adapter that converts one immutable XLSX byte sequence into the transient DTO envelope defined by DB-ING-004. The source contract is text-only: every populated cell must be literal text, with blanks kept distinct. The reader must not interpret financial meaning.
+
+Implemented files:
+
+- `src/ingestion/excel/reader.py`
+- `src/ingestion/excel/__init__.py`
+- `src/tests/test_excel_source_reader.py`
+
+No ORM, schema, migration, database data, canonical writer, or persistence behavior was changed.
+
+## 2. Public API
+
+- `read_excel_source(source, *, source_ref=None, file_name=None, config=None)`
+  - Accepts immutable bytes-like input or a filesystem path.
+  - Reads one `.xlsx` source.
+  - Returns a `WorkbookObservation` when the text-only contract is satisfied.
+  - Raises `ExcelSourceContractError` for populated non-text/error cells. The exception exposes the complete `observation`, including every violation and its cell coordinate, so the caller can reject the entire report.
+  - Raises `ExcelSourceReadError` for invalid packages, unsupported extensions, unreadable workbooks, and resource-limit violations.
+- `read_excel_file(path, ...)`: path-oriented convenience wrapper.
+- `ExcelReaderConfig`: explicit resource/provenance configuration.
+
+The public API and exception/configuration types are exported from `src/ingestion/excel/__init__.py`.
+
+## 3. Reader behavior
+
+### 3.1 Source identity and provenance
+
+- Reads path input as bytes once; byte input is copied to immutable `bytes`.
+- Computes SHA-256 over the exact bytes passed to the reader.
+- Records byte length, optional source reference, optional filename, reader package version, profile name/version, and DTO schema version.
+- Accepts `.xlsx` only; it does not resolve external links or execute workbook content.
+
+### 3.2 Workbook and worksheet structure
+
+- Uses openpyxl normal mode with `read_only=False`, `data_only=False`, and `keep_links=False`.
+- Preserves worksheet order, literal names, visibility state, merged ranges, workbook date-system metadata, and selected workbook properties.
+- Computes a bounded used range from populated/styled cells and merged-range bounds.
+- Produces ordered row and column observations with references to observed cells.
+- Preserves sparse cell observations: ordinary unstyled empty cells are not materialized; blank cells inside merged ranges and styled blank cells are retained as structurally relevant blanks.
+- Declared Excel structured tables are represented as resolved table observations, including bounds and header-row presence.
+
+### 3.3 Text-only enforcement
+
+- Literal string cells are copied exactly to `text_value`; no trimming, digit conversion, separator normalization, parsing, date conversion, or unit conversion occurs.
+- Blank cells remain `BLANK`; no blank is converted to empty text or zero.
+- Numeric, boolean, date-typed, formula, and other populated non-text cells are retained as `UNEXPECTED_NON_TEXT` with an error diagnostic.
+- Excel error cells are retained as `ERROR_VALUE` with their literal error token and an error diagnostic.
+- The reader scans the workbook and collects all violations before raising one `ExcelSourceContractError`. The attached observation is diagnostic evidence only; it is not an accepted report and must not be persisted.
+- No formula evaluation or cached-value fallback exists.
+
+Stable diagnostic codes currently implemented:
+
+- `EXCEL_TEXT_ONLY_NON_TEXT_CELL`
+- `EXCEL_TEXT_ONLY_ERROR_CELL`
+
+Stable fatal read codes include:
+
+- `EXCEL_INVALID_PACKAGE`
+- `EXCEL_UNSUPPORTED_EXTENSION`
+- `EXCEL_WORKBOOK_UNREADABLE`
+- `EXCEL_WORKBOOK_STRUCTURE_UNREADABLE`
+- `EXCEL_FILE_SIZE_LIMIT_EXCEEDED`
+- `EXCEL_UNCOMPRESSED_SIZE_LIMIT_EXCEEDED`
+- `EXCEL_PACKAGE_MEMBER_LIMIT_EXCEEDED`
+- `EXCEL_WORKSHEET_LIMIT_EXCEEDED`
+- `EXCEL_CELL_SCAN_LIMIT_EXCEEDED`
+
+## 4. Resource guardrails
+
+Default `ExcelReaderConfig` limits:
+
+| Limit | Default |
+|---|---:|
+| Compressed source file | 25 MiB |
+| Sum of worksheet rectangular scan areas | 500,000 cells |
+| Worksheet count | 100 |
+| XLSX ZIP member count | 10,000 |
+| Uncompressed package size | 250 MiB |
+
+The first three reader limits are configurable through `ExcelReaderConfig`. ZIP package member and uncompressed-size limits are fixed defensive preflight bounds in this increment.
+
+These values are provisional safety guardrails, not measured capacity guarantees. The largest workbook range documented in the current Markdown evidence is approximately 22.7k cells; the owner-run synthetic benchmark covered 120,006 non-empty cells in a six-column sheet. The 500,000 rectangular-cell default provides headroom over those observations, but the actual source XLSX files have not been directly inspected by the assistant. Resource limits must be revisited if representative owner-run source workbooks exceed them.
+
+## 5. Table-region boundary
+
+This increment recognizes **explicit Excel structured tables only**. It does not attempt to infer visual financial table regions from blank rows, merged headings, styles, borders, or text patterns.
+
+The five Markdown-audited source examples contain multiple independent visual tables within a worksheet and do not report structured Excel tables. Therefore, treating a whole used range as one financial table would be incorrect, while inventing segmentation rules without direct source evidence would be unsafe.
+
+Visual table-region candidate detection is deliberately separated into **DB-ING-006 / Task 033**. That task must use deterministic conservative evidence, preserve ambiguous boundaries, and must not assign financial semantics. Until it is implemented, the reader's `tables` collection contains only declared structured tables; the worksheet used range is not represented as a financial table.
+
+## 6. Owner-run tests
+
+Added `src/tests/test_excel_source_reader.py` covering:
+
+- exact Persian text and source fingerprint;
+- worksheet order, visibility, merged ranges, and used-range bounds;
+- blank merged cells and sparse blank handling;
+- numeric, boolean, formula, and Excel error rejection;
+- collection of multiple violations before whole-workbook rejection;
+- deterministic repeated observations from identical bytes;
+- malformed package rejection;
+- configurable cell-scan limit;
+- declared structured-table observation.
+
+The assistant did not execute tests. Owner command:
+
+```powershell
+pytest src/tests/test_excel_source_reader.py -q
+```
+
+The existing DTO test module remains:
+
+```powershell
+pytest src/tests/test_excel_observation_dto.py -q
+```
+
+## 7. Acceptance status
+
+| Requirement | Status |
+|---|---|
+| Read-only openpyxl normal-mode XLSX reader | Implemented |
+| Source SHA-256 and reader provenance | Implemented |
+| Worksheet order/name/visibility and merged ranges | Implemented |
+| Sparse exact-text cell observations | Implemented |
+| Explicit relevant blank observations | Implemented |
+| Whole-file text-only rejection with all cell diagnostics | Implemented |
+| Declared structured Excel table observations | Implemented |
+| Visual financial table-region segmentation | Deferred to Task 033 |
+| Owner-run tests | Authored; execution pending |
+| Direct source-XLSX validation | Not performed by assistant; owner workflow/evidence required |
+
+**Current Task 032 status: PARTIAL.** Do not mark complete until the owner-run reader tests pass and any failures are resolved. Task 033 is the next independent increment for visual table-region detection.
+
+No tests were run by the assistant. No dependency was installed or changed. No ORM/schema/migration/data was modified.
+
+
+## 7. Owner-run validation result and corrective change (2026-11-15)
+
+The owner ran the combined command:
+
+```powershell
+pytest src/tests/test_excel_observation_dto.py src/tests/test_excel_source_reader.py -q
+```
+
+Result: **21 passed, 5 failed**. All five failures shared one root cause: `DiagnosticSeverity` was referenced while creating non-text/error diagnostics in `reader.py`, but the enum had not been imported from the DTO module. This raised `NameError` before the intended whole-workbook contract exception could be constructed; the tests therefore exposed a real implementation defect in the rejection/diagnostic path, not five independent behavioral defects.
+
+**Correction applied:** added the missing `DiagnosticSeverity` import to `src/ingestion/excel/reader.py`. No behavior or contract was otherwise changed. Task 032 remains PARTIAL until the owner reruns the same combined command and reports a clean result. The assistant did not execute tests.
+
+
+## 8. Final owner-run validation (2026-11-15)
+
+After the missing `DiagnosticSeverity` import was corrected, the owner reran:
+
+```powershell
+pytest src/tests/test_excel_observation_dto.py src/tests/test_excel_source_reader.py -q
+```
+
+**Result: 26 passed in 1.35s.** This validates the DTO and reader behaviors covered by the combined test modules, including the diagnostic/rejection path that previously failed. Task 032 / DB-ING-005 is DONE. The assistant did not execute tests. Validation against additional real source workbooks and possible later tuning of provisional resource limits remain broader workflow checks; they do not block completion of this implementation increment.
+
+**Next task:** Task 033 / DB-ING-006 — conservative visual financial table-region detection within a worksheet.
+
+
+
+---
+
+### Absorbed: DB_STD_004_INPUT_SELECTION_AND_FRONTEND_ADMISSION_CONTRACT.md
+
+> **Historical reference/status as of 2026-11-21:** Any PDF extraction implementation, test command, corpus, or pre-retirement status described here is superseded. Excel/CSV are the supported file inputs, and CODAL PDF extraction is retired. See database/reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
+
+# DB-STD-004 — قرارداد انتخاب نوع ورودی و پذیرش فرانت‌اند
+
+**تاریخ:** 2026-11-19  
+**وضعیت:** DONE — قرارداد منطقی انتخاب ورودی و admission فرانت‌اند تثبیت شد؛ پیاده‌سازی UI و اتصال به سرویس‌ها خارج از دامنهٔ این Task است.  
+**مرجع پیشرفت:** `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`، Task 024.  
+**مبنای تصمیم:** Master Packet §§3.6، 3.7، 3.12 و 3.13؛ تصمیم‌های مصوب مالک دربارهٔ Excel برای CODAL، دو خانوادهٔ گزارش، ورودی‌های مستقل بازار/FX و fail-closed.
+
+## 1. هدف و مرز مسئولیت
+
+این قرارداد تعیین می‌کند کاربر پیش از ارسال ورودی چه نوع داده‌ای را انتخاب می‌کند، چه اطلاعات زمینه‌ای باید مشخص باشد و سیستم چگونه سازگاری فایل را با استاندارد انتخاب‌شده بررسی می‌کند.
+
+- کاربر نوع ورودی موردنظر را صریحاً انتخاب می‌کند.
+- انتخاب کاربر صرفاً اعلام قصد است و به‌تنهایی اثبات نمی‌کند فایل با آن نوع سازگار است.
+- سیستم فقط استاندارد فعال و نسخه‌دار همان نوع ورودی را اجرا می‌کند.
+- سیستم حق ندارد نوع انتخاب‌شده را با حدس، تشخیص خودکار عمومی یا fallback به نوع دیگری تغییر دهد.
+- اگر استاندارد معتبر/فعال برای نوع انتخاب‌شده وجود نداشته باشد، آن گزینه نباید قابل ارسال باشد؛ در صورت رسیدن درخواست از مسیر غیر UI نیز باید پیش از ingestion رد شود.
+- این سند قرارداد منطقی است و مجوز تغییر ORM، schema، migration یا مسیر persistence نیست.
+
+## 2. فهرست انتخاب نوع ورودی
+
+### 2.1 ورودی‌های CODAL
+
+دو گزینهٔ مستقل و مشترک بین صنایع وجود دارد:
+
+1. `MONTHLY_ACTIVITY` — گزارش فعالیت ماهانه.
+2. `PERIODIC_FINANCIAL` — گزارش مالی دوره‌ای سال مالی، شامل گزارش‌های ۳، ۶، ۹ و ۱۲ماهه.
+
+YTD، standalone-quarter، audited، unaudited، original و restated نوع ورودی مستقل نیستند؛ این‌ها ویژگی‌های زمانی یا نسخه‌ای داده/گزارش‌اند و باید از شواهد گزارش تفسیر شوند. نوع گزارش ۱۲ماهه از نظر ماهیت گزارش سالانه است، اما ReportType سوم ایجاد نمی‌کند.
+
+فرمت ورودی صورت‌های مالی CODAL در V1، Excel معتبر است. PDF در دامنهٔ مسیر ورودی جاری نیست. فایل ناسازگار یا دارای ساختار/محتوای پشتیبانی‌نشده باید رد شود؛ تبدیل خودکار PDF یا دسته‌بندی مجدد انجام نمی‌شود.
+
+### 2.2 ورودی‌های مستقل غیرصورت‌مالی
+
+دامنه‌های منطقی مصوب عبارت‌اند از:
+
+- `MARKET_DAILY` — دادهٔ روزانهٔ بازار؛
+- `FX_RATE` — نرخ روزانه با انتخاب صریح نوع منبع، فقط FREE_MARKET یا EXCHANGE_CENTER؛
+- `SHARE_COUNT_HISTORY` — تاریخچهٔ تعداد سهام، در صورت فعال‌شدن Feed/استاندارد معتبر؛
+- `CORPORATE_ACTION` — رویداد شرکتی، در صورت فعال‌شدن Feed/استاندارد معتبر.
+
+وجود دامنهٔ منطقی به معنی آماده‌بودن parser یا مجازبودن ingestion نیست. گزینهٔ UI فقط زمانی فعال می‌شود که source/feed profile و استاندارد نسخه‌دار آن دامنه تکمیل و فعال شده باشد. بر اساس شواهد فعلی، Feed profile بازار و Share/CorporateAction هنوز برای تصویب کافی نیست. قرارداد معنایی FX با تصمیم مالک 2026-11-19 روشن شده است، اما تقویم و provenance منبع و نمونهٔ FREE_MARKET برای فعال‌سازی Feedها همچنان باید تأیید شوند؛ بنابراین نباید گزینهٔ عملیاتیِ بدون استاندارد نمایش داده شود.
+
+## 3. اطلاعات زمینه‌ای که کاربر باید مشخص کند
+
+| نوع ورودی | انتخاب/اطلاعات الزامی کاربر | مواردی که سیستم باید resolve یا validate کند |
+|---|---|---|
+| CODAL Monthly Activity | شرکت، نوع گزارش، فایل Excel | company_id و صنعت یکتای شرکت؛ وجود استاندارد فعال همان شرکت/صنعت؛ تطبیق ساختار و Headerها؛ هویت گزارش و نسخه |
+| CODAL Periodic Financial | شرکت، نوع گزارش، فایل Excel | company_id و صنعت یکتا؛ استاندارد فعال؛ ساختار جدول‌ها، HeaderPath، دوره و نسخه؛ عدم ابهام معنایی |
+| Market Daily | شرکت، فایل تاریخچهٔ قیمت همان شرکت (بارگذاری مستقیم کاربر در اپلیکیشن)؛ Feed/قالب معتبر و فعال باید از قبل در سیستم تعریف شده باشد | تطبیق شرکت انتخاب‌شده با هویت/نماد فایل در صورت وجود، تقویم، schema ستون‌ها، واحد/scale و metadata زمانی طبق Feed profile |
+| FX Rate | نوع نرخ (FREE_MARKET یا EXCHANGE_CENTER)، Feed/source profile فعال، فایل | هویت منبع، تاریخ جلالی، قالب عددی و واحد متناسب با نوع: EXCHANGE_CENTER=Rial/USD بدون تبدیل؛ FREE_MARKET=Toman/USD با تبدیل ×۱۰ به Rial/USD |
+| Share Count History | شرکت، Feed/source profile فعال، فایل | تاریخ اثر/as-of، basis، واحد شمارش، publication/availability و revision |
+| Corporate Action | شرکت، Feed/source profile فعال، فایل | نوع رویداد و معنای آن، شناسه/هویت رویداد، تاریخ‌های اعلام/تصویب/اثر، terms و revision |
+
+Industry برای شرکت به‌صورت یک ویژگی یکتا و اجباری از Company master resolve می‌شود؛ کاربر نباید در هر بار بارگذاری بتواند صنعت شرکت را برای همان ingestion به‌دلخواه عوض کند. اگر شرکت یا صنعت نامعلوم/مبهم باشد، ابتدا باید Company master اصلاح شود و تا آن زمان ingestion متوقف است.
+
+فیلدهای اختیاری UI فقط زمانی نمایش داده می‌شوند که Feed profile فعال آن‌ها را تعریف کرده باشد. این قرارداد اجازه نمی‌دهد UI برای پرکردن شکاف استاندارد، مقادیر پیش‌فرضی مانند واحد، scale، calendar، fiscal-year start یا publication time بسازد.
+
+## 4. رفتار اعتبارسنجی و عدم انطباق
+
+ترتیب منطقی:
+
+1. دریافت نوع ورودی انتخاب‌شده و زمینهٔ لازم.
+2. احراز وجود استاندارد/Feed profile فعال و نسخه‌دار برای همان نوع.
+3. resolve کردن Company/Industry/Source؛ عدم resolve یکتا hard failure است.
+4. اعتبارسنجی فرمت و ساختار فایل با همان استاندارد انتخاب‌شده.
+5. اعتبارسنجی کامل محتوا، تاریخ، واحد، scale، temporal meaning، نسخه و logical identity طبق دامنه.
+6. فقط پس از عبور کامل validation، ارسال یک Ingestion Unit به مرز persistence اتمیک.
+
+رفتارهای الزامی:
+
+- فایل با نوع انتخاب‌شده ناسازگار است: Reject؛ نوع دیگری به‌صورت خودکار پیشنهاد/اعمال نمی‌شود.
+- استاندارد یا Feed profile موجود/فعال نیست: عدم امکان ارسال و پیام روشن به کاربر.
+- شرکت/صنعت/منبع نامعلوم یا مبهم است: توقف؛ حدس یا مقدار پیش‌فرض ممنوع.
+- Header، Metric، Dimension، period، unit یا معنای مقدار مبهم است: در مواردی که قرارداد همان دامنه اجازهٔ clarification می‌دهد، سؤال مشخص از کاربر و توقف کامل پردازش تا پاسخ؛ در غیر این صورت Reject.
+- پاسخ دریافت نشود یا ابهام رفع نشود: کل گزارش/واحد ورودی Reject می‌شود.
+- ثبت بخشی از گزارش مالی یا batch پس از خطای سخت مجاز نیست.
+- Quarantine برای گزارش‌های مالی دوره‌ای طبق تصمیم مالک استفاده نمی‌شود.
+- خطای validation نباید با Warning غیرمسدودکننده یا discard ضمنی پنهان شود؛ فقط موردی که استاندارد نسخه‌دار صریحاً out-of-scope کرده می‌تواند کنار گذاشته شود.
+
+## 5. مرز مسئولیت UI و سیستم
+
+**UI مسئول است برای:**
+- نمایش فقط گزینه‌های ورودی که استاندارد فعال دارند؛
+- دریافت نوع ورودی و اطلاعات زمینه‌ای لازم؛
+- نمایش خطاها/ابهام‌های برگشتی و جلوگیری از ارسال مجدد بدون رفع موارد الزامی؛
+- عدم ارائهٔ کنترل‌هایی که کاربر با آن‌ها بتواند قرارداد معنایی مصوب را دور بزند.
+
+**سیستم مسئول است برای:**
+- اعتبارسنجی مستقل تمام انتخاب‌ها و فایل، حتی اگر درخواست مستقیماً به API برسد؛
+- resolve یکتای Company، Industry و Source؛
+- اعمال نسخهٔ مشخص استاندارد/Feed profile؛
+- عدم تشخیص عمومی یا تغییر خودکار نوع؛
+- توقف fail-closed در ابهام و رد کامل واحد در hard failure؛
+- حفظ atomicity و audit در لایهٔ ingestion.
+
+UI مرجع نهایی اعتبارسنجی نیست و پنهان‌کردن گزینه یا disable کردن دکمه جایگزین validation سمت سرور نمی‌شود.
+
+## 6. خطاها و پیام‌های قابل اقدام
+
+پیام کاربر باید دست‌کم نوع مسئله و اقدام لازم را بیان کند، بدون نمایش stack trace یا اطلاعات داخلی:
+
+- نوع ورودی انتخاب‌شده استاندارد فعال ندارد؛
+- شرکت انتخاب‌شده صنعت معتبر/یکتا ندارد؛
+- فایل با استاندارد نوع انتخاب‌شده منطبق نیست؛
+- Feed profile یا منبع انتخاب‌شده ناشناخته/غیرفعال است؛
+- تاریخ، واحد، scale یا زمان انتشار از منبع قابل اثبات نیست؛
+- معنای Header/Metric/period مبهم است و نیاز به پاسخ دارد؛
+- کل واحد ورودی رد شد و هیچ دادهٔ canonical از آن ثبت نشد.
+
+## 7. معیار پذیرش Task 024
+
+- [x] انواع ورودی CODAL از هم تفکیک شده‌اند و YTD/standalone به‌اشتباه نوع گزارش مستقل نیستند.
+- [x] دامنه‌های مستقل Market، FX، Share و CorporateAction از خانواده‌های CODAL تفکیک شده‌اند.
+- [x] فیلدهای زمینه‌ای کاربر و مواردی که سیستم باید resolve کند مشخص شده‌اند.
+- [x] مسئولیت UI از اعتبارسنجی سمت سیستم تفکیک شده است.
+- [x] عدم انطباق، ابهام، Reject کامل و ممنوعیت auto-reclassification تعریف شده‌اند.
+- [x] گزینهٔ فاقد استاندارد فعال نباید عملیاتی/قابل ارسال باشد.
+- [x] هیچ schema، ORM، migration، DB یا کد اجرایی در این Task تغییر نکرده است.
+
+## 8. موارد خارج از دامنه و وابستگی‌ها
+
+- تکمیل Feed profileهای واقعی Market/FX و استاندارد Share/CorporateAction در DB-STD-005 باقی می‌ماند.
+- تکمیل استانداردهای محتوایی گزارش فعالیت ماهانه و گزارش‌های مالی دوره‌ای در DB-STD-002/003 باقی می‌ماند.
+- پیاده‌سازی UI، API validation و سرویس‌ها در Taskهای implementation مربوط انجام می‌شود.
+- این سند به‌تنهایی تأییدکنندهٔ آماده‌بودن هیچ Feed فاقد نمونهٔ واقعی نیست.
+
+
+## 9. اصلاحیهٔ FX — 2026-11-19
+
+طبق تصمیم صریح مالک، واحد منبع برای دو نوع FX یکسان نیست: `EXCHANGE_CENTER` ورودی ریالی و بدون تبدیل دارد؛ `FREE_MARKET` ورودی تومانی دارد و برای canonical Rial/USD در ۱۰ ضرب می‌شود. برای فایل نمونهٔ مرکز مبادله، ستون «فروش (ریال)» تنها نرخ canonical است و ستون خرید ذخیره نمی‌شود. این تصمیم، نیاز به Feed profile واقعی، تقویم و provenance را حذف نمی‌کند. این اصلاحیه فقط مستندات را تغییر داد و هیچ کد یا داده‌ای را تغییر نداد.
+
+
+## 10. تکمیل تصمیم مسیر دریافت MarketDaily — 2026-11-19
+
+مالک تأیید کرد که کاربر فایل تاریخچهٔ قیمت را از طریق اپلیکیشن بارگذاری می‌کند و برای هر شرکت فایل همان شرکت دریافت می‌شود؛ مشابه مسیر بارگذاری سایر گزارش‌های شرکت. بنابراین برای دریافت MarketDaily در V1 اتصال مستقیم به API یا وب‌سایت بیرونی لازم نیست. این تصمیم فقط کانال دریافت را مشخص می‌کند و جایگزین Feed profile معتبر نیست: قالب تاریخ/تقویم، ستون‌ها، واحد و scale، تطبیق هویت شرکت، provenance دادهٔ داخل فایل و رفتار اصلاحیه باید همچنان پیش از فعال‌سازی استاندارد شوند. منبع اولیه‌ای که کاربر فایل را از آن تهیه می‌کند، از این تصمیم معلوم نمی‌شود و نباید حدس زده شود. این اصلاحیه فقط مستندات را تغییر داد؛ هیچ کد، UI، API، ORM، schema، migration یا داده‌ای تغییر نکرد/اجرا نشد.
+
+
+## 11. تکمیل معنای فیلدهای MarketDaily برای Feed نمونه — 2026-11-19
+
+برای فایل نمونهٔ `saman_price_history.csv`، مالک واحد قیمت را ریال به‌ازای هر سهم و واحد حجم را تعداد سهم معامله‌شده تأیید کرد. در نتیجه اطلاعات/اعتبارسنجی MarketDaily برای همین Feed باید این تمایز را رعایت کند:
+
+- `Close` → `market_price` با واحد Rial/share و بدون تبدیل ×۱۰؛
+- `Volume` → تعداد سهام معامله‌شده با واحد share؛
+- `No` → تعداد دفعات معامله با واحد trade؛
+- `Value` → ارزش کل معاملات با واحد Rial؛ در V1 دریافت/ذخیره نمی‌شود.
+
+این تصمیم معنایی، جایگزین Feed profile نسخه‌دار نیست و به قالب شرکت‌های دیگر تعمیم داده نمی‌شود. تقویم/قالب تاریخ، منبع اولیه، provenance و revision همچنان باید در Feed profile مشخص شوند. هیچ گزینهٔ MarketDaily تا فعال‌شدن Feed profile معتبر قابل ارسال نیست. فقط مستندات تغییر کردند؛ هیچ UI، کد، API، ORM، schema، migration یا داده‌ای تغییر نکرد/اجرا نشد.
+
+
+
+---
+
+### Absorbed: DB_TASK_REDESIGN_EXPERIMENT_V1.md
+
+# Database Outcome-First Task Design — Controlled Experiment V1
+
+**Status:** ACCEPTED — OFFICIAL DATABASE TASK DESIGN STANDARD (2026-12-12)  
+**Scope:** Database Master Packet only  
+**Baseline:** `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` on `master`  
+**Authority:** The official method is defined in DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md §2.1 and adoption is recorded in §9.221. This document is retained as the design rationale and pilot history; the Master Packet remains the sole authority for Task status and acceptance.
+
+## 1. Purpose
+
+Test whether Database work becomes easier to plan, execute, verify, and report when Tasks are defined by independently verifiable outcomes rather than sequences of implementation operations.
+
+This document is a parallel design experiment. It does not supersede the Database Master Packet and must not be used to report official project status.
+
+## 2. Proposed Task model
+
+Each Task definition should contain only:
+
+1. **Outcome** — the independently useful result that must exist.
+2. **Acceptance criteria** — observable conditions that prove the outcome.
+3. **Dependencies** — only the contracts, decisions, and deliverables genuinely required.
+4. **Constraints** — explicit safety, scope, and authorization boundaries.
+5. **Evidence** — the exact tests, artifacts, or owner confirmations required for acceptance.
+
+Implementation steps, file-by-file work, prompts, investigation notes, and run history belong in the rolling work log or an implementation plan, not in the Task's identity.
+
+A Task should normally describe one independently verifiable outcome. Split it only when its parts can be accepted and used independently; do not split merely to shorten a checklist. Merge Tasks only when they deliver one coherent outcome and share acceptance evidence.
+
+## 3. Pilot selection
+
+**Pilot:** Existing Task 038 — DB-IMPL-002, Recovery Artifact V1 Milestone A (Artifact-only Validator).
+
+Reason: it is still OPEN, has a defined scope and eight formal acceptance criteria, and is a useful stress test for separating one outcome from multiple engineering workstreams.
+
+The existing Task 038 ID, formal status (OPEN), and official progress (0/8) remain unchanged during the experiment.
+
+## 4. Pilot redesign
+
+### DB-IMPL-002 — Artifact-only Recovery Validator V1
+
+**Outcome**
+
+Deliver an independently executable, deterministic, resource-bounded, fail-closed validator for the approved Manifest, Report, and Authorization artifact formats. It must validate each artifact and their permitted structural relationships without accessing operational databases, filesystem discovery, backups, snapshots, SQL, ORM, migrations, Runner, or Recovery execution paths.
+
+**Acceptance group A — Input and schema integrity**
+
+- Strict UTF-8/JSON admission rejects BOM, invalid encoding, duplicate keys, and inputs exceeding pre-parse limits.
+- Manifest, Report, and Authorization use closed-world typed schemas under the approved DB-DES-039 Amendment 2 precedence.
+- Unknown security-critical fields and unsupported mandatory schema components fail closed.
+
+**Acceptance group B — Canonicalization and cryptographic integrity**
+
+- The implementation uses an explicitly version-pinned RFC 8785 JCS implementation.
+- Envelope digests are verified under DB-DES-035.
+- All three exact G8 composite digests are independently reproduced against the prescribed full ordered inputs, with positive, mutation, and ordering-negative vectors and two independent JCS implementations.
+
+**Acceptance group C — Resource-bounded validation**
+
+- The immutable, versioned G9 profile enforces the approved per-artifact and aggregate limits.
+- Inclusive max-1 / max / max+1 boundaries, aggregate exhaustion, caller-input override resistance, and interruption behavior are tested.
+- Supervisor interruption must never be represented as VALID or ARTIFACT_INVALID.
+
+**Acceptance group D — Cross-artifact consistency and evidence**
+
+- Structural cross-artifact binding is checked and unsupported semantic dependencies fail closed; missing registries or unsupported components cannot produce a full VALID result.
+- V01–V14 traceability, negative/regression fixtures, diagnostic IDs, implementation limitations, and the owner's exact test command are documented.
+
+**Dependencies**
+
+- DB-DES-035 envelope digest contract.
+- DB-DES-039 Amendment 2 schema precedence.
+- DB-DES-048 G8/G9 approved definitions and the decisions recorded in the baseline Master Packet, including §9.202.
+- Any semantic registry required for a positive full-validity claim; absence of that registry remains a blocker, not an invitation to invent one.
+
+**Constraints**
+
+- Artifact-only validation of synthetic bytes or direct test inputs.
+- No SQLite, operational filesystem discovery, backup/snapshot access, SQL, module loading, clock/trusted-time, approver authentication, ORM, migration, database writes, Runner, dispatch, Phase B, Final Authorization, or Operational Recovery.
+- G1–G7 and G10 remain outside this pilot's authorization.
+- Test execution remains owner-run unless explicitly changed by the owner.
+
+**Acceptance rule**
+
+The pilot is accepted only when every acceptance group has independently reviewable evidence and all applicable formal criteria are satisfied. Passing a focused test suite alone does not close the Task.
+
+## 5. What changed conceptually
+
+The former definition listed implementation components in one long sentence. The experiment instead defines one outcome and groups its proof obligations by the properties the delivered validator must demonstrate:
+
+- input/schema integrity;
+- canonicalization/cryptographic integrity;
+- resource-bounded behavior;
+- cross-artifact consistency and evidence.
+
+Parser, schema, JCS, digest, binding, diagnostics, and fixtures remain implementation concerns. They are not separate Tasks unless later evidence shows that one is an independently useful deliverable with its own acceptance boundary.
+
+## 6. Evaluation questions for the pilot
+
+After using this format for several Database work cycles, evaluate:
+
+1. Can the Task be understood without reading the full historical packet?
+2. Can an execution prompt be generated from the Task and only its listed dependencies?
+3. Can work be grouped into larger coherent batches without losing acceptance traceability?
+4. Can the owner identify exactly what is done, blocked, and still unproven?
+5. Does the work log capture implementation detail without becoming a competing authority?
+6. Did the redesign reduce repeated audits and prompt/context size?
+
+## 7. Promotion policy
+
+Nothing in this document changes the official baseline.
+
+A proposed change may be promoted into the baseline Master Packet only during a deliberate reconciliation:
+- verify the corresponding code, tests, decisions, and owner-reported evidence;
+- update the official Task definition and acceptance register;
+- preserve the existing Task ID and status unless a separately justified restructuring is approved;
+- record the promotion in the baseline's history;
+- archive the reconciled work-log entries, then start a fresh work-log cycle.
+
+The experimental document remains clearly marked experimental until the owner accepts the method. No automatic promotion is permitted.
+
+
+## 8. Pilot evaluation and owner adoption — 2026-12-12
+
+Task 038's final outcome-first acceptance is recorded in Master Packet §9.220: 4/4 outcome groups complete, 8/8 criteria DONE, and owner-reported focused verification **204 passed in 19.57s**. This supersedes the interim Cycle 01 snapshot in this document's earlier history; the interim 5/8 state is historical only.
+
+The owner explicitly accepted the method for all remaining Database work after observing a coherent 56-file batch that previously would have taken approximately a week. This is qualitative evidence of reduced fragmentation and faster integrated delivery, not a measured benchmark. The method is now the official default under Master Packet §2.1 and §9.221. Prompt/token reduction remains unmeasured; that does not block adoption because the owner has explicitly approved the method and Task 038 has demonstrated successful outcome-based closure.
+
+The remaining work must be inventoried and redesigned as outcomes with acceptance groups, dependencies, constraints and evidence. Preserve existing Task IDs and approved scope. Do not split tasks into file operations or merge independent deliverables merely to reduce the task count.
+
