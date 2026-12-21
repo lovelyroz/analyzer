@@ -2748,3 +2748,136 @@ CREATE TRIGGER "trg_fx_jalali_valid_insert" BEFORE INSERT ON "fx_rates" WHEN NOT
 
 --- trg_fx_jalali_valid_update ---
 CREATE TRIGGER "trg_fx_jalali_valid_update" BEFORE UPDATE ON "fx_rates" WHEN NOT (NEW."jalali_year" IS NULL AND NEW."jalali_month" IS NULL AND NEW."jalali_day" IS NULL) AND NOT ((CASE WHEN typeof(NEW."jalali_year") = 'integer' AND NEW."jalali_year" BETWEEN 1 AND 9377 AND typeof(NEW."jalali_month") = 'integer' AND NEW."jalali_month" BETWEEN 1 AND 12 AND typeof(NEW."jalali_day") = 'integer' AND NEW."jalali_day" BETWEEN 1 AND 31 THEN CASE WHEN NEW."jalali_month" BETWEEN 1 AND 6 THEN 1 WHEN NEW."jalali_month" BETWEEN 7 AND 11 THEN CASE WHEN NEW."jalali_day" <= 30 THEN 1 ELSE 0 END WHEN NEW."jalali_month" = 12 THEN CASE WHEN NEW."jalali_day" <= 29 OR (NEW."jalali_day" = 30 AND ((NEW."jalali_year" % 33) IN (1,5,9,13,17,22,26,30))) THEN 1 ELSE 0 END ELSE 0 END ELSE 0 END) = 1) BEGIN SELECT RAISE(ABORT, 'INVALID_JALALI_DATE'); END
+
+(analyzer) PS D:\winprojects\analyzer> Get-ChildItem .\src -Recurse -Filter *.py | Select-String -Pattern "_sqlite_jalali_date_valid" -Context 5,12
+
+  src\migrations\runner.py:1240:
+  src\migrations\runner.py:1241:
+  src\migrations\runner.py:1242:_JALALI_LEAP_REMAINDERS = "1,5,9,13,17,22,26,30"
+  src\migrations\runner.py:1243:
+  src\migrations\runner.py:1244:
+> src\migrations\runner.py:1245:def _sqlite_jalali_date_valid(year: str, month: str, day: str) -> str:
+  src\migrations\runner.py:1246:    """SQLite expression matching jdatetime 6.1.1 date validation."""
+  src\migrations\runner.py:1247:    leap = f"(({year} % 33) IN ({_JALALI_LEAP_REMAINDERS}))"
+  src\migrations\runner.py:1248:    return (
+  src\migrations\runner.py:1249:        "(CASE "
+  src\migrations\runner.py:1250:        f"WHEN typeof({year}) = 'integer' AND {year} BETWEEN 1 AND 9377 "
+  src\migrations\runner.py:1251:        f"AND typeof({month}) = 'integer' AND {month} BETWEEN 1 AND 12 "
+  src\migrations\runner.py:1252:        f"AND typeof({day}) = 'integer' AND {day} BETWEEN 1 AND 31 THEN "
+  src\migrations\runner.py:1253:        f"CASE WHEN {month} BETWEEN 1 AND 6 THEN 1 "
+  src\migrations\runner.py:1254:        f"WHEN {month} BETWEEN 7 AND 11 THEN CASE WHEN {day} <= 30 THEN 1 ELSE 0 END "
+  src\migrations\runner.py:1255:        f"WHEN {month} = 12 THEN CASE WHEN {day} <= 29 OR ({day} = 30 AND {leap}) THEN
+1 ELSE 0 END "
+  src\migrations\runner.py:1256:        "ELSE 0 END ELSE 0 END) = 1"
+  src\migrations\runner.py:1257:    )
+  src\migrations\runner.py:1317:                    "require explicit resolution; no rows were changed."
+  src\migrations\runner.py:1318:                )
+  src\migrations\runner.py:1319:
+  src\migrations\runner.py:1320:        for table, columns, optional in date_specs:
+  src\migrations\runner.py:1321:            year, month, day = columns
+> src\migrations\runner.py:1322:            valid = _sqlite_jalali_date_valid(f'"{year}"', f'"{month}"', f'"{day}"')
+  src\migrations\runner.py:1323:            if optional:
+  src\migrations\runner.py:1324:                incomplete = (
+  src\migrations\runner.py:1325:                    f'("{year}" IS NULL OR "{month}" IS NULL OR "{day}" IS NULL) AND '
+  src\migrations\runner.py:1326:                    f'NOT ("{year}" IS NULL AND "{month}" IS NULL AND "{day}" IS NULL)'
+  src\migrations\runner.py:1327:                )
+  src\migrations\runner.py:1328:                invalid = f"({incomplete} OR NOT ({valid}))"
+  src\migrations\runner.py:1329:                where = f'("{year}" IS NOT NULL OR "{month}" IS NOT NULL OR "{day}" IS
+NOT NULL) AND {invalid}'
+  src\migrations\runner.py:1330:            else:
+  src\migrations\runner.py:1331:                where = f"NOT {valid}"
+  src\migrations\runner.py:1332:            if connection.execute(text(f'SELECT 1 FROM "{table}" WHERE {where} LIMIT
+1')).first():
+  src\migrations\runner.py:1333:                raise RuntimeError(
+  src\migrations\runner.py:1334:                    f"Migration 12 found invalid or incomplete Jalali date data in
+{table}; "
+  src\migrations\runner.py:1364:            ("canonical_financial_periods", "canonical_period_end", ("end_year",
+"end_month", "end_day")),
+  src\migrations\runner.py:1365:            ("canonical_share_observations", "share_effective",
+("effective_jalali_year", "effective_jalali_month", "effective_jalali_day")),
+  src\migrations\runner.py:1366:            ("company_software_lifecycle", "software_use_start",
+("software_use_start_jalali_year", "software_use_start_jalali_month", "software_use_start_jalali_day")),
+  src\migrations\runner.py:1367:        ):
+  src\migrations\runner.py:1368:            y, m, d = (f'NEW."{column}"' for column in cols)
+> src\migrations\runner.py:1369:            valid = _sqlite_jalali_date_valid(y, m, d)
+  src\migrations\runner.py:1370:            trigger_when = f"NOT ({valid})"
+  src\migrations\runner.py:1371:            if table in {"market_daily", "fx_rates"}:
+  src\migrations\runner.py:1372:                trigger_when = (
+  src\migrations\runner.py:1373:                    f"NOT ({y} IS NULL AND {m} IS NULL AND {d} IS NULL) AND NOT
+({valid})"
+  src\migrations\runner.py:1374:                )
+  src\migrations\runner.py:1375:            for operation in ("INSERT", "UPDATE"):
+  src\migrations\runner.py:1376:                trigger = f"trg_{prefix}_jalali_valid_{operation.lower()}"
+  src\migrations\runner.py:1377:                connection.exec_driver_sql(
+  src\migrations\runner.py:1378:                    f'CREATE TRIGGER IF NOT EXISTS "{trigger}" BEFORE {operation} ON
+"{table}" '
+  src\migrations\runner.py:1379:                    f"WHEN {trigger_when} BEGIN SELECT RAISE(ABORT,
+'INVALID_JALALI_DATE'); END"
+  src\migrations\runner.py:1380:                )
+  src\migrations\runner.py:1381:
+  src\migrations\runner.py:2015:                    "require explicit resolution; no rows were changed."
+  src\migrations\runner.py:2016:                )
+  src\migrations\runner.py:2017:
+  src\migrations\runner.py:2018:        for table, columns, optional in date_specs:
+  src\migrations\runner.py:2019:            year, month, day = columns
+> src\migrations\runner.py:2020:            valid = _sqlite_jalali_date_valid(f'"{year}"', f'"{month}"', f'"{day}"')
+  src\migrations\runner.py:2021:            if optional:
+  src\migrations\runner.py:2022:                incomplete = (
+  src\migrations\runner.py:2023:                    f'("{year}" IS NULL OR "{month}" IS NULL OR "{day}" IS NULL) AND '
+  src\migrations\runner.py:2024:                    f'NOT ("{year}" IS NULL AND "{month}" IS NULL AND "{day}" IS NULL)'
+  src\migrations\runner.py:2025:                )
+  src\migrations\runner.py:2026:                invalid = f"({incomplete} OR NOT ({valid}))"
+  src\migrations\runner.py:2027:                where = f'("{year}" IS NOT NULL OR "{month}" IS NOT NULL OR "{day}" IS
+NOT NULL) AND {invalid}'
+  src\migrations\runner.py:2028:            else:
+  src\migrations\runner.py:2029:                where = f"NOT {valid}"
+  src\migrations\runner.py:2030:            if connection.execute(text(f'SELECT 1 FROM "{table}" WHERE {where} LIMIT
+1')).first():
+  src\migrations\runner.py:2031:                raise RuntimeError(
+  src\migrations\runner.py:2032:                    f"Migration 12 found invalid or incomplete Jalali date data in
+{table}; "
+  src\migrations\runner.py:2062:            ("canonical_financial_periods", "canonical_period_end", ("end_year",
+"end_month", "end_day")),
+  src\migrations\runner.py:2063:            ("canonical_share_observations", "share_effective",
+("effective_jalali_year", "effective_jalali_month", "effective_jalali_day")),
+  src\migrations\runner.py:2064:            ("company_software_lifecycle", "software_use_start",
+("software_use_start_jalali_year", "software_use_start_jalali_month", "software_use_start_jalali_day")),
+  src\migrations\runner.py:2065:        ):
+  src\migrations\runner.py:2066:            y, m, d = (f'NEW."{column}"' for column in cols)
+> src\migrations\runner.py:2067:            valid = _sqlite_jalali_date_valid(y, m, d)
+  src\migrations\runner.py:2068:            trigger_when = f"NOT ({valid})"
+  src\migrations\runner.py:2069:            if table in {"market_daily", "fx_rates"}:
+  src\migrations\runner.py:2070:                trigger_when = (
+  src\migrations\runner.py:2071:                    f"NOT ({y} IS NULL AND {m} IS NULL AND {d} IS NULL) AND NOT
+({valid})"
+  src\migrations\runner.py:2072:                )
+  src\migrations\runner.py:2073:            for operation in ("INSERT", "UPDATE"):
+  src\migrations\runner.py:2074:                trigger = f"trg_{prefix}_jalali_valid_{operation.lower()}"
+  src\migrations\runner.py:2075:                connection.exec_driver_sql(
+  src\migrations\runner.py:2076:                    f'CREATE TRIGGER IF NOT EXISTS "{trigger}" BEFORE {operation} ON
+"{table}" '
+  src\migrations\runner.py:2077:                    f"WHEN {trigger_when} BEGIN SELECT RAISE(ABORT,
+'INVALID_JALALI_DATE'); END"
+  src\migrations\runner.py:2078:                )
+  src\migrations\runner.py:2079:
+  src\tests\test_migration_12_constraints.py:164:def
+test_jdatetime_leap_year_rule_matches_sqlite_for_entire_supported_range(migrated_db):
+  src\tests\test_migration_12_constraints.py:165:    import jdatetime
+  src\tests\test_migration_12_constraints.py:166:
+  src\tests\test_migration_12_constraints.py:167:    # Compare the actual Migration 12 SQLite predicate with jdatetime
+for every
+  src\tests\test_migration_12_constraints.py:168:    # supported year, rather than duplicating the calendar rule in
+this test.
+> src\tests\test_migration_12_constraints.py:169:    year_expression = migration_runner._sqlite_jalali_date_valid(
+  src\tests\test_migration_12_constraints.py:170:        ":year", "12", "30"
+  src\tests\test_migration_12_constraints.py:171:    )
+  src\tests\test_migration_12_constraints.py:172:    with migrated_db.connect() as connection:
+  src\tests\test_migration_12_constraints.py:173:        for year in range(1, 9378):
+  src\tests\test_migration_12_constraints.py:174:            accepted_by_library = True
+  src\tests\test_migration_12_constraints.py:175:            try:
+  src\tests\test_migration_12_constraints.py:176:                jdatetime.date(year, 12, 30)
+  src\tests\test_migration_12_constraints.py:177:            except ValueError:
+  src\tests\test_migration_12_constraints.py:178:                accepted_by_library = False
+  src\tests\test_migration_12_constraints.py:179:
+  src\tests\test_migration_12_constraints.py:180:            accepted_by_sqlite = bool(connection.execute(
+  src\tests\test_migration_12_constraints.py:181:                text(f"SELECT {year_expression}"),
