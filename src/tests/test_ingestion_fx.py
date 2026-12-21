@@ -12,6 +12,7 @@ from sqlalchemy.orm import sessionmaker
 
 from src.core.database import Base
 from src.ingestion.service import FxRateInput, ingest_fx_rates, ingest_fx_xlsx
+from src.ingestion.fx.validator import validate_fx_input
 from src.migrations.runner import MigrationRunner
 from src.models.audit import IngestionRun
 from src.models.fx import FXRate
@@ -237,6 +238,44 @@ def test_ingest_fx_xlsx_conversion_and_exchange_schema_blocker(session, tmp_path
         jalali_month=1, jalali_day=5, source="OPS_XLSX")])
     assert r_ops.records_inserted == 1
     assert session.query(FXRate).filter_by(rate_type="OPERATIONAL").one().rate == Decimal("687390")
+
+
+def test_fx_ingestion_rejects_invalid_and_partial_jalali_identities(session):
+    result = ingest_fx_rates(
+        session,
+        [
+            FxRateInput(rate=Decimal("100"), rate_type="FREE_MARKET",
+                        jalali_year=1403, jalali_month=13, jalali_day=1),
+            FxRateInput(rate=Decimal("100"), rate_type="FREE_MARKET",
+                        jalali_year=1402, jalali_month=12, jalali_day=30),
+            FxRateInput(rate=Decimal("100"), rate_type="FREE_MARKET",
+                        jalali_year=1403, jalali_month=1, jalali_day=None),
+            FxRateInput(rate=Decimal("100"), rate_type="FREE_MARKET",
+                        jalali_year=1403, jalali_month=1, jalali_day=True),
+        ],
+    )
+    assert result.status == "FAILED"
+    assert result.records_invalid == 4
+    assert result.records_inserted == 0
+    assert session.query(FXRate).count() == 0
+
+
+def test_fx_validation_helper_matches_canonical_date_identity_rules():
+    assert validate_fx_input(FxRateInput(
+        rate=Decimal("100"), rate_type="FREE_MARKET",
+        jalali_year=1402, jalali_month=12, jalali_day=30,
+    )) == "invalid Jalali date"
+    assert validate_fx_input(FxRateInput(
+        rate=Decimal("100"), rate_type="FREE_MARKET",
+        jalali_year=1403, jalali_month=1, jalali_day=None,
+        rate_date=date(2024, 3, 20),
+    )) == "incomplete Jalali date identity"
+    assert validate_fx_input(FxRateInput(
+        rate=Decimal("100"), rate_type="FREE_MARKET",
+        jalali_year=1403, jalali_month=1, jalali_day=1,
+        rate_date=date(2024, 3, 20),
+    )) == "ambiguous date identity"
+
 
 def test_migration_6_adds_fx_jalali_columns():
     engine = create_engine("sqlite:///:memory:")
