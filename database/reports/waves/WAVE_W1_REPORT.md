@@ -102,7 +102,7 @@ Run once from the repository root in PowerShell after syncing the current `maste
 This single command covers the expanded Task 013 parity matrix, both lineage suites, Stage 1 integrity, Task 017 model/migration tests and adjacent canonical/template regressions. Owner-reported result: **179 passed in 3092.75s; 0 failed**. The agent did not run this command. The earlier 13-pass and 23-pass results remain historical and are superseded for current combined-suite verification. The local commit SHA was not supplied.
 
 ## Evidence and changed files
-- `database/DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md` — Task 013 Outcome, AC1–AC6, dependencies and safety.
+- `database/قرارداد جذب‌شدهٔ Task 013 در W1 Report` — Task 013 Outcome, AC1–AC6, dependencies and safety.
 - `src/tests/test_schema_integrity_parity.py` — Task 013 focused direct-SQL parity matrix.
 - `src/tests/test_task017_model_constraints.py` — Task 017 focused model/migration suite.
 - `database/reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md` — Task 017 scope, limits and owner command.
@@ -195,7 +195,7 @@ This section supersedes earlier residual notes that incorrectly treated Task 017
 The exact §9.39 scope is now mapped to a finite acceptance matrix in database/reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md: specified ORM model constraints; Migration Runner empty/idempotent/ledger/legacy-baseline/preflight/failure behavior; clean v1–v20 and historical-v9 v1–v21 lineage coverage; Jalali-native CanonicalFinancialPeriod INSERT/UPDATE behavior; and Migration 12 nullable-source partial uniqueness across independent SQLite connections. The old FinancialPeriod remains Gregorian. No second database backend exists, and operational DB access is prohibited; live production DB testing is not a valid additional criterion. All technical coverage is present in test source. The current consolidated owner run is the sole remaining verification gate for this Task.
 
 ### Task 013 / DB-MIG-003
-F-02 through F-04, lineage/ledger alignment and test evidence are covered by the current parity test source and migration histories. F-01 is different: three FK declarations were added through Migration 2's legacy ALTER path without physical SQLite FK metadata. A complete forward-only retrofit proposal is now recorded in database/DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md §10. It specifies exact FK actions, clean-v20/historical-v9-v21 versions, fail-closed orphan preflight, data/index/trigger/extension-column preservation, transaction/ledger atomicity and verification tests. The owner selected option 1 on 2026-12-17; source implementation is recorded in the later F-01 implementation section. No operational migration is authorized.
+F-02 through F-04, lineage/ledger alignment and test evidence are covered by the current parity test source and migration histories. F-01 is different: three FK declarations were added through Migration 2's legacy ALTER path without physical SQLite FK metadata. A complete forward-only retrofit proposal is now recorded in database/قرارداد جذب‌شدهٔ Task 013 در W1 Report §10. It specifies exact FK actions, clean-v20/historical-v9-v21 versions, fail-closed orphan preflight, data/index/trigger/extension-column preservation, transaction/ledger atomicity and verification tests. The owner selected option 1 on 2026-12-17; source implementation is recorded in the later F-01 implementation section. No operational migration is authorized.
 
 ### W1 closure rule
 If the current consolidated owner run passes, Task 017's test-verification gate is satisfied. Task 013 can close only after F-01 receives one explicit disposition and the remaining AC evidence is reconciled. W1 then closes in the same reconciliation; no new test command is required solely for administrative closure. Until those two facts are recorded, W1 remains OPEN.
@@ -277,7 +277,7 @@ The W1 owner result of 198 passed predates this W2 migration; it is not represen
 
 ## Task 013 — absorbed architecture and execution contract
 
-The former standalone `DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md` is consolidated here. Task 013 / DB-MIG-003 is DONE (AC1–AC6) under Master Packet §9.257. Its accepted scope was integrity parity across ORM metadata, clean-install and historical-v9 migration lineages, and direct-SQL behavior:
+The former standalone `قرارداد جذب‌شدهٔ Task 013 در W1 Report` is consolidated here. Task 013 / DB-MIG-003 is DONE (AC1–AC6) under Master Packet §9.257. Its accepted scope was integrity parity across ORM metadata, clean-install and historical-v9 migration lineages, and direct-SQL behavior:
 
 - **F-01:** owner-approved forward-only FK retrofit; Migration 2 immutable; fail-closed orphan preflight; preserve rows, schema objects and sequences; verify exact FK metadata and `foreign_key_check`.
 - **F-02:** reject six NULL/SQL-UNKNOWN integrity variants on INSERT and UPDATE, with valid controls, across metadata and both lineages; preflight and idempotency required; no data rewriting.
