@@ -78,9 +78,13 @@ class _QueryFailure(Exception):
         self.diagnostic = diagnostic
 
 
+class _SyntheticConnection(sqlite3.Connection):
+    """Connection subclass reserved for internally created synthetic fixtures."""
+
+
 def _create_synthetic_connection() -> sqlite3.Connection:
-    """Create the only connection type admitted by the public entry point."""
-    connection = sqlite3.connect(":memory:")
+    """Create the only connection type admitted by the query evaluator."""
+    connection = sqlite3.connect(":memory:", factory=_SyntheticConnection)
     connection.executescript(
         """
         CREATE TABLE market_daily (
@@ -103,6 +107,9 @@ def _create_synthetic_connection() -> sqlite3.Connection:
 
 
 def _is_private_memory_database(connection: sqlite3.Connection) -> bool:
+    # A plain caller-created sqlite3.Connection (even :memory:) is not admitted.
+    if type(connection) is not _SyntheticConnection:
+        return False
     rows = connection.execute("PRAGMA database_list").fetchall()
     return (
         len(rows) == 1
