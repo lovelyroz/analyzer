@@ -2709,3 +2709,15 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - Master Packet و Task Checklist Register برای ثبت همین وضعیت اصلاح شدند؛ معیار consolidated immutable contract همچنان باز است. ACهای Task 041 هنوز 0/8 کامل‌اند؛ تطبیق allowlist یک prerequisite حل‌شده است، نه پذیرش کل AC تلفیق قرارداد.
 - F-05 همچنان OPEN؛ هیچ implementation، SQL، test، CI یا Registry entry ایجاد/اجرا نشد. هیچ operational DB/backup/WAL/SHM/snapshot باز یا تغییر داده نشد.
 - G2 OPEN؛ Registry admission NOT APPROVED؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
+
+
+## DB-WL-197 — انتشار قرارداد consolidated و تکمیل AC1 از Task 041 (2026-12-21)
+
+- DB-DES-066 ابتدا نسخهٔ یکپارچهٔ draft.2 را منتشر کرد؛ پیش از پذیرش AC1، ماتریس subcaseها و diagnosticهای failure دقیق‌تر شد و نسخهٔ immutable superseding با نام DB-DES-067 و query_version برابر 1.0.0-draft.3 منتشر شد. DB-DES-062، DB-DES-064 و DB-DES-066 دست‌نخورده باقی ماندند.
+- DB-DES-067 schema synthetic fixture را صریح کرد: فقط ستون‌های لازم با declared type INTEGER؛ بدون CHECK/UNIQUE/PRIMARY KEY برای تزریق malformed tuples و duplicate-key failure. این fixture عمداً DDL production را بازنمایی نمی‌کند و هیچ ادعای parity با دیتابیس واقعی ندارد.
+- قرارداد به validator موجود `src.core.jalali.is_valid_jalali_components` متصل شد؛ validator موازی یا منطق leap-year جدید تعریف نشد.
+- C10 برای TEXT و REAL expected tuple دقیق دارد؛ C11/C12/C14 نیز diagnosticهای مستقل و دقیق برای subcaseها دارند. BLOB/non-lossless serialization، duplicate key، truncation و query exception بدون partial result به ERROR ختم می‌شوند.
+- Task 041 AC1 از 8 به 1 بسته شد؛ formal Task همچنان OPEN. Task Checklist و Master Packet به 1/8 به‌روزرسانی شدند.
+- داشبورد وضعیت اکنون 14 DONE / 26 PARTIAL / 1 OPEN از 41 Task و امتیاز وزنی 65.85% (≈66%) است. Task 041 در ردیف معیارمحور 1/8 (12.5%) دارد.
+- هیچ query implementation، SQL execution، test، CI یا Registry entry ساخته/اجرا نشد. هیچ operational DB/backup/snapshot/WAL/SHM یا owner data باز/تغییر داده نشد.
+- F-01 تا F-04 در سطح قرارداد حل شده‌اند؛ F-05 باز است. G2 OPEN؛ Registry admission NOT APPROVED؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
