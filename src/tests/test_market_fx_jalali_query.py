@@ -10,7 +10,7 @@ from src.preflight import market_fx_jalali_query as query
 
 def _connection(*, fx_declared: str = "INTEGER", include_fx: bool = True,
                 include_market_day: bool = True) -> sqlite3.Connection:
-    connection = sqlite3.connect(":memory:")
+    connection = sqlite3.connect(":memory:", factory=query._SyntheticConnection)
     connection.execute(
         "CREATE TABLE market_daily ("
         "market_data_id INTEGER, jalali_year INTEGER, jalali_month INTEGER"
@@ -417,3 +417,21 @@ def test_fixed_query_identity_is_private_and_allowlisted() -> None:
     assert set(query._QUERY_ALLOWLIST[(query.QUERY_ID, query.QUERY_VERSION)]["statements"]) == {
         "market_daily", "fx_rates"
     }
+
+def test_c14_caller_created_in_memory_connection_is_blocked_before_query_only() -> None:
+    connection = sqlite3.connect(":memory:")
+    try:
+        connection.execute(
+            "CREATE TABLE market_daily (market_data_id INTEGER, "
+            "jalali_year INTEGER, jalali_month INTEGER, jalali_day INTEGER)"
+        )
+        connection.execute(
+            "CREATE TABLE fx_rates (fx_rate_id INTEGER, jalali_year INTEGER, "
+            "jalali_month INTEGER, jalali_day INTEGER)"
+        )
+        result, diagnostic = _run(connection)
+        _assert_empty_failure(result, "BLOCKED")
+        assert diagnostic == "CONNECTION_OUTSIDE_PRIVATE_MEMORY_SCOPE"
+        assert connection.execute("PRAGMA query_only").fetchone()[0] == 0
+    finally:
+        connection.close()
