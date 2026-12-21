@@ -1139,13 +1139,13 @@ No Feed Profile administration UI was added. These source and test changes have 
 
 ### Task 041 — DB-IMPL-005 — Synthetic Market/FX Jalali Query Harness
 **Formal status:** OPEN · **AC: 1/8** · **Wave:** G2 / synthetic verifier tooling
-- [x] Consolidate DB-DES-062 and DB-DES-064 into immutable DB-DES-068 query contract version 1.0.0-draft.4; preserve both source drafts and DB-DES-066 draft.2.
-- [x] Verify comparator enum and equality semantics: DB-DES-065 confirms SET_EQUALS is allowlisted by DB-DES-039 §3.5 and DB-DES-041 §5; DB-DES-039 §14.6 requires query-specific binding in the immutable Registry entry. F-04 is resolved at contract level; Registry admission remains pending.
-- [ ] Implement only the fixed query ID/version through an internal allowlist and fixed SQL; reject caller SQL, identifiers, fragments, comparator and filesystem paths.
+- [x] Consolidate DB-DES-062 and DB-DES-064 into immutable DB-DES-068 query contract version 1.0.0-draft.4, including exact envelope, 14 expected case families/subcases, type semantics, SET_EQUALS allowlist/equality semantics (DB-DES-065), ordering and fail-closed behavior; preserve all prior drafts.
+- [ ] Implement only the fixed query ID/version through the private statement allowlist and fixed SQL; reject caller SQL, identifiers, fragments, comparator and filesystem paths.
 - [ ] Enforce synthetic-only disposable in-memory SQLite; reject caller connections, operational/backup/WAL/SHM paths, ATTACH and external files.
-- [ ] Implement exact schema/runtime-type/tuple/calendar/result semantics from the consolidated contract, with no coercion and no partial output on failure.
+- [ ] Implement exact schema/runtime-type/tuple/calendar/result semantics from DB-DES-068, with no coercion and no partial output on failure.
 - [ ] Add independent C01–C14 expected-result tests, including exact violation sets and deterministic ordering.
-- [ ] Prove read-only behavior at runtime (DDL/DML/PRAGMA mutation/extension loading/ATTACH and caller-controlled SQL/path rejection); add a dedicated focused CI step and record focused + full-suite evidence.
+- [ ] Prove read-only behavior at runtime (DDL/DML/PRAGMA mutation/extension loading/ATTACH and caller-controlled SQL/path rejection); prove the fixture is unchanged.
+- [ ] Add a dedicated focused CI step; run the focused synthetic suite and full repository suite, recording exact run, tested commit, counts, warnings and failures.
 - [ ] Complete independent review and DB-DES-060 admission reconciliation; keep Registry admission and all operational gates closed unless separately approved.
 
 **Boundary:** synthetic current-state only. No operational database, backup, snapshot, WAL/SHM, owner data, migration, restore or Recovery. No historical cutoff/retroactivity inference; missing temporal/lineage evidence remains INDETERMINATE. G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
