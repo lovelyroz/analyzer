@@ -2803,3 +2803,10 @@ Current source inspection establishes that the legacy tables are not dead schema
 The owner confirms that the current database does **not** contain old share-count or capital-increase records awaiting migration into canonical share history. This resolves the installed-data question for the legacy records described in the preceding audit; it is owner confirmation, not an independently inspected database result.
 
 This confirmation does not make the legacy tables or compatibility reader dead code. Current source still reads them when no canonical observation is visible at the requested cutoff, and migration metadata/tests retain the tables. No table drop, reader removal, backfill, or data bridge is authorized. The remaining G-05 question is therefore narrowed to the explicit retention/transition policy for the still-active compatibility path. Until that behavior is deliberately retired and tested, retain the tables and reader. No operational database was accessed or changed.
+
+
+### G-06 — owner decision on acquisition provenance (2026-12-22)
+
+The owner explicitly decides that the database/project does not need to record where or how Market/FX source files were obtained. Accordingly, the previously listed requirement for an acquisition script/configuration, invocation details, endpoint/parameters, or acquisition manifest is **WAIVED** and must not be treated as a blocker or used to justify adding acquisition-provenance schema.
+
+This decision is limited to acquisition-path documentation. It does not, by itself, verify the actual file layouts, parsing contracts, source identity/meaning, or source-issued revision/publication fields where those are part of the feed's data contract. Do not invent or require publisher metadata that the source does not provide. G-06 should be assessed against the owner's approved Market/FX feed definitions and representative source artifacts, not an acquisition-history trail. No source/schema/database change is authorized by this decision.
