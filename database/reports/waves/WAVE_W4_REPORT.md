@@ -431,3 +431,800 @@ Combined with the previously recorded owner evidence — 9 passed for the dispos
 ## Status correction — 2026-12-17
 
 A prior administrative reconciliation incorrectly labeled this Wave CLOSED while one or more member Tasks remained PARTIAL. That closure was premature and is superseded. Owner test results and completed Discovery/Delivery/Reconcile checklists are evidence inputs only; they do not satisfy the member Task Outcomes or Acceptance Criteria. **This Wave remains OPEN until every member Task reaches its authoritative completion criteria or a formally approved scope disposition.** The dated historical reconciliation below is retained as history, not current closure authority.
+
+
+## Absorbed source reports — schema and lineage audits (historical evidence)
+
+The complete reports below are absorbed into the W4 evidence record. They are source/contract snapshots, not installed-database proof. Current migration endpoints and the historical-v9 forward-upgrade hold are governed by Master Packet and the later W4/W2 reconciliations.
+
+
+---
+
+### Absorbed: DB_AUD_009_ORM_MIGRATION_TEMPLATE_COMPATIBILITY_AUDIT.md
+
+# DB-AUD-009 — ORM and Migration Compatibility Audit for Company Table Layout Template
+
+**Status:** AUDIT COMPLETE — findings and implementation constraints; no code or schema changes  
+**Date:** 2026-11-18  
+**Scope:** Existing SQLAlchemy models, schema bootstrap, and ordered migration runner relevant to DB-DES-008  
+**Compared design:** `DB_DES_008_COMPANY_TABLE_TEMPLATE_RELATIONAL_SCHEMA_PROPOSAL.md`
+
+## 1. Executive result
+
+The current repository has reusable Company, Report, ReportVersion, FinancialPeriod, and FinancialMetric entities, but **no existing ReportType catalog and no Company Table Layout Template / worksheet / table-layout entities**.
+
+The project uses a custom ordered migration runner (`src/migrations/runner.py`) with migrations 1–8. The inspected source tree contains no Alembic environment or revision history. New schema work must extend the existing runner; do not introduce Alembic as a parallel migration system.
+
+DB-DES-008 is broadly compatible with the current SQLAlchemy/SQLite architecture, but its logical key `company_id + report_type_id` cannot be implemented as written until ReportType is normalized. The current `reports.report_type` is a free-text `VARCHAR(100)`, not a foreign key.
+
+## 2. Existing reusable ORM entities
+
+| Existing entity / table | Current contract | Relevance to Template |
+|---|---|---|
+| `Industry` / `industries` | Integer PK; unique `industry_code`; Company points to it | Reuse as-is; no Template-specific industry FK is needed |
+| `Company` / `companies` | Integer PK; non-null FK `industry_id`; ticker and company identity fields | Direct FK target for `company_table_template.company_id` |
+| `Report` / `reports` | Integer PK; FK `company_id`; free-text `report_type`; FK `financial_period_id` | Reuse, but report-type normalization is a prerequisite for the proposed `report_type_id` |
+| `ReportVersion` / `report_versions` | Integer PK; FK `report_id`; version number; publication datetime; restatement/current flags; self-FK supersedes | Natural historical attachment point for the exact Template version used during extraction |
+| `FinancialPeriod` / `financial_periods` | Integer PK; FK `company_id`; period type and date/fiscal attributes | Reuse for reporting-period semantics; do not duplicate period fields in Template metadata |
+| `FinancialMetric` / `financial_metrics` | Canonical metric catalog, unique metric code, industry/parent references | Reuse only in the later semantic mapping layer; it is not a physical Excel column-slot model |
+
+### Important provenance limitation
+
+The current `ReportVersion` model has no source-workbook SHA-256, source artifact fingerprint, or Template-version reference. `Report` has a `source_url`, but that is not equivalent to an immutable workbook fingerprint or exact extraction-template provenance.
+
+DB-DES-008's proposed `source_workbook_sha256` on TemplateVersion remains necessary. A separate decision is required on the ReportVersion-to-TemplateVersion link.
+
+## 3. Existing structures that must not be repurposed
+
+- `RawFinancialFact` contains `source_section`, `source_row`, and `source_column`; these are coarse fact provenance fields, not a versioned worksheet/table layout model. Do not overload them to store template definitions or extraction spans.
+- `MappingRule` and `MappingDecision` describe fact mapping decisions; they do not represent physical Header inheritance, column slots, or positive Gray extraction spans.
+- `IngestionRun` is operational run tracking, not a template/version entity.
+- Existing `FinancialMetric` is semantic. Do not use it as the identity of a physical column or table node.
+
+No existing ORM table found is a safe substitute for the proposed Template entities.
+
+## 4. Migration architecture and constraints
+
+### 4.1 Current mechanism
+
+- `src/migrations/runner.py` defines a custom `Migration(version, name, apply)` sequence.
+- Current ordered migrations are versions **1 through 8**:
+  1. baseline schema;
+  2. mapping and derived schema;
+  3. normalized fact multi-source provenance;
+  4. one current ReportVersion per Report;
+  5. Jalali components on MarketDaily;
+  6. Jalali components on FXRate;
+  7. forecast version repository;
+  8. removal of forecast output persistence.
+- Applied versions are recorded in `schema_migrations`.
+- Baseline creation uses `Base.metadata.create_all`; later changes are explicit migration functions.
+- All ORM models are imported in the runner before metadata-based table creation. Any new model modules must be imported there.
+- `src/core/database.py` enables SQLite foreign-key enforcement on each connection using `PRAGMA foreign_keys=ON`.
+
+### 4.2 Consequences for the Template implementation
+
+1. Add new ORM model modules to the runner's import list before using metadata-based table creation.
+2. Add a new migration after version 8; do not edit historical migration behavior.
+3. Prefer additive table creation and nullable/backfillable additions. Avoid destructive alteration of existing Report/ReportVersion records.
+4. Existing migration runner uses SQLite-specific SQL and already creates a partial unique index for current ReportVersion. A partial unique index for one APPROVED TemplateVersion per logical Template is consistent with the current approach, subject to the project's supported SQLite version.
+5. SQLite foreign-key enforcement is already enabled, but composite ownership constraints and any required parent/child consistency still need explicit schema design and tests.
+6. There is no Alembic revision chain to reconcile.
+
+## 5. Required design adjustments before implementation
+
+### 5.1 Normalize ReportType first
+
+DB-DES-008 requires `report_type_id`, but the current database has only `reports.report_type VARCHAR(100)`.
+
+Recommended direction:
+- introduce a controlled `report_types` catalog with a stable integer PK and unique stable code;
+- add a nullable `report_type_id` FK to `reports` in an additive migration;
+- backfill only through an explicit, reviewed mapping from existing distinct `reports.report_type` values to canonical codes;
+- retain the legacy text column during transition; do not silently infer or fuzzy-normalize unknown values;
+- enforce non-null for new canonical ingestion at the application/contract boundary until a safe database-wide migration can guarantee all legacy rows are mapped.
+
+Do not create Template identities against free-text report-type labels: spelling variants would split logical templates or create accidental collisions.
+
+### 5.2 Attach exact Template version to ReportVersion
+
+Recommended direction: add a nullable FK `template_version_id` to `report_versions` (or a narrowly scoped association table only if one ReportVersion genuinely needs multiple Template versions).
+
+Rationale:
+- Template choice is an extraction-provenance fact for a specific report version;
+- keeping the reference on ReportVersion allows historical report versions to retain the exact immutable layout version used;
+- existing records can remain NULL during migration;
+- new CODAL Excel ingestion must populate the reference before facts are accepted.
+
+The write path must validate that the referenced TemplateVersion belongs to the same company and ReportType as the parent Report. A plain FK does not enforce this cross-table semantic consistency; decide whether to implement a composite FK/unique key or a strict transactional service-level validation. Do not silently accept mismatches.
+
+### 5.3 Do not add `active_version_id` now
+
+The existing ReportVersion model already demonstrates the project's partial-unique-index pattern. For Template, use the DB-DES-008 safe baseline: query the single APPROVED version and enforce at most one APPROVED version per logical Template with a partial unique index. Avoid a circular FK from Template to TemplateVersion unless a demonstrated query/performance need later justifies it.
+
+### 5.4 Preserve Company and Period ownership rules
+
+- Template logical identity references `companies.company_id`.
+- ReportType is a separate catalog; Industry must not be substituted for ReportType.
+- FinancialPeriod remains report/company temporal context; do not bind a Template to one FinancialPeriod.
+- ReportVersion links through Report to Company/ReportType and separately to the exact TemplateVersion used.
+
+## 6. Proposed implementation order
+
+1. Decide canonical ReportType codes and review the distinct legacy `reports.report_type` values.
+2. Define additive ReportType normalization migration and explicit backfill policy.
+3. Finalize the ReportVersion-to-TemplateVersion provenance FK and cross-ownership integrity rule.
+4. Finalize DB-DES-008 physical constraints, including uniqueness/ownership across TemplateVersion, worksheet, node, range, slot, and extraction span.
+5. Add Template ORM models and import them in `src/migrations/runner.py`.
+6. Add migration 9+ using the existing custom runner; preserve migration history.
+7. Add migration/schema tests, including old-database upgrade, FK enforcement, approved-version uniqueness, ReportVersion provenance, and cross-company/report-type rejection.
+8. Only after the separate Parsian approval and drift-validation gates, create production Template records.
+
+## 7. Scope exclusions and unresolved evidence
+
+This was a source-code/document audit only. It did not inspect or mutate a live SQLite database, existing production rows, or workbook files. Therefore:
+- the actual distinct legacy `reports.report_type` values and their mapping remain unverified;
+- the installed/runtime SQLite version and its exact feature floor remain unverified;
+- existing database migration state and data quality remain unverified;
+- no assumption is made that every historical ReportVersion can be assigned a TemplateVersion.
+
+## 8. Status
+
+DB-AUD-009 is an audit report, not an implementation. No Python code, ORM model, migration, test, or database data was changed. DB-DES-008 remains PROPOSED. Task 033 remains PARTIAL; no approval or drift-validation gate is closed by this audit.
+
+
+
+---
+
+### Absorbed: DB_AUD_010_RUNTIME_SQLITE_MIGRATION_RECONCILIATION.md
+
+# DB-AUD-010 — Runtime SQLite and Migration-History Reconciliation
+
+**Status:** PARTIAL — runtime evidence received; source/migration drift unresolved  
+**Date:** 2026-11-18  
+**Scope:** Reconcile owner-provided local SQLite metadata with the current repository migration runner and DB-AUD-009  
+**Mode:** Report-only; no code, ORM, migration, tests, or database rows changed
+
+## 1. Owner-provided runtime evidence
+
+The owner supplied the following local database observations:
+
+- SQLite runtime version: `3.45.3`.
+- Distinct `reports.report_type` values:
+  - `CODAL_XLSX_TEMP_TEST` => 2 rows.
+- Applied migration history:
+  1. `baseline_schema`
+  2. `mapping_and_derived_schema`
+  3. `normalized_fact_multi_source_provenance`
+  4. `one_current_report_version`
+  5. `market_daily_jalali_components`
+  6. `fx_rates_jalali_components`
+  7. `forecast_version_repository`
+  8. `remove_forecast_output_persistence`
+  9. `codal_excel_source_metadata`
+
+This is owner-supplied runtime evidence; it was not independently queried by this audit.
+
+## 2. Confirmed compatibility implication
+
+SQLite 3.45.3 is sufficiently recent for the SQLite features contemplated by DB-DES-008, including partial indexes and ordinary foreign-key constraints. The application must still keep `PRAGMA foreign_keys=ON` enabled per connection, as the current `src/core/database.py` already does.
+
+The observed `CODAL_XLSX_TEMP_TEST` value is the only distinct legacy report_type value in the supplied query result, but its name explicitly signals a temporary/test value. It must not be promoted to a production ReportType code without an explicit owner decision and source/usage review. The two rows should be treated as test/legacy data pending classification, not as proof of the final report-type taxonomy.
+
+## 3. Critical source-versus-database migration discrepancy
+
+The current repository version of `src/migrations/runner.py` inspected for DB-AUD-009 defines migrations only through version 8. The owner-provided local `schema_migrations` history contains version 9 named `codal_excel_source_metadata`.
+
+Therefore, at least one of the following is true and must be resolved:
+- migration 9 exists in local/uncommitted source but is absent from the current GitHub branch;
+- the local database was upgraded by a different code revision or migration mechanism;
+- the current repository branch is behind the code used to upgrade the local database; or
+- the recorded migration history and checked-out source do not correspond to the same deployment lineage.
+
+No assumption is made about which explanation is correct. The exact migration-9 implementation and its schema effects are not established by the migration-history row alone.
+
+**Implementation blocker:** Do not author migration 10, edit the migration runner, or build ORM relationships on the assumption that migration 9 is represented in the current repository. First obtain and compare the exact migration-9 source/function, its ORM imports, affected tables/columns/indexes/FKs, and the Git commit/revision used to apply it locally.
+
+## 4. Impact on DB-DES-008 and DB-AUD-009
+
+DB-AUD-009 remains valid as a source-code snapshot of the repository version it inspected, but its statement that the live SQLite version and applied migration state were unverified is now superseded by the owner-provided evidence above.
+
+The following conclusions remain unchanged:
+- Existing Company, Industry, Report, ReportVersion, FinancialPeriod, and FinancialMetric models are reusable within their stated roles.
+- `reports.report_type` remains a free-text field in the inspected ORM source; no ReportType FK catalog was found there.
+- No Company Table Layout Template ORM entities were found in the inspected source.
+- The proposed ReportType catalog and ReportVersion-to-TemplateVersion provenance relationship remain design prerequisites, not implemented facts.
+
+The migration-count conclusion must be stated carefully: repository runner source currently lists 1–8, while the local database reports 1–9. The repository and local database are not yet proven to be synchronized.
+
+## 5. Required next action
+
+Obtain the exact source for migration 9 `codal_excel_source_metadata` from the local working tree (or the commit that applied it), including:
+- complete migration function and migration registration;
+- all model imports added for it;
+- schema objects it creates or alters;
+- tests and migration invocation evidence;
+- Git status/commit identifier showing whether those changes are committed.
+
+Then reconcile the migration-9 source with the current GitHub branch and inspect its resulting tables/columns before deciding whether ReportType normalization is still wholly absent, partially implemented, or already represented by that migration.
+
+A compact local PowerShell evidence collection is sufficient; no new schema change is requested in this step.
+
+## 6. Status
+
+DB-AUD-010 records a runtime/source discrepancy and narrows the next investigation. It does not approve ReportType values, resolve the discrepancy, or authorize implementation. DB-DES-008 remains PROPOSED. Task 033 remains PARTIAL. No tests were run.
+
+
+## 7. Follow-up audit of Migration 9 columns — 2026-11-18
+
+A subsequent read-only audit of the owner's local SQLite database and Python source produced these results for `raw_financial_facts`:
+
+| Column | Total rows | Non-null rows | Distinct non-null values |
+|---|---:|---:|---:|
+| `source_sheet` | 505 | 505 | 1 |
+| `source_column_header` | 505 | 505 | 23 |
+
+The sole `source_sheet` value is `Recovered_Sheet1`. The 23 observed `source_column_header` values contain period/header text from the source workbook. Thus, neither column is empty in the current local database. This is evidence of populated legacy provenance/context data, not proof that these fields belong in the final canonical fact schema.
+
+The source-reference scan found the two names only in the temporary audit scripts then present under `src/scripts`; it did not establish active application/ORM usage. The audit script itself was excluded from any claim of application usage.
+
+**Architectural assessment:** these columns must not be dropped or retained solely because they contain data. The new Excel ingestion design uses explicit template structure, canonical identifiers, and source locators/provenance at the appropriate report/template level. Before deciding their final disposition, determine whether the information they contain is represented elsewhere in the approved design and whether any existing service/report requires backward compatibility. Until then, preserve the columns and their values; do not run a destructive migration.
+
+This follow-up resolves the earlier uncertainty about whether the two columns are populated, but does not recover the original Migration 9 implementation or prove its complete schema effects. The exact historical migration source remains unavailable in the checked-out repository.
+
+
+## 8. Current-branch Migration 9 tooling cross-check — 2026-11-19
+
+A read-only inspection of the current GitHub branch found:
+- `src/migrations/runner.py` registers migrations 1 through 8 only.
+- `src/scripts/audit_migration_9_database_state.py` opens the project-root `tehran_stock.db` in SQLite read-only mode and writes its report to root `reply.md`.
+- `src/scripts/audit_migration_9_source.py` scans local `src/` and `tests/` Python files and local Git refs for Migration 9 source/history; it does not open the database.
+- `src/scripts/cleanup_incomplete_migration_9.py` has a read-only default and a destructive `--apply` mode. The apply path requires the exact ledger row `(9, codal_excel_source_metadata)`, version 9 to be the highest migration, both target columns to exist, no indexes/triggers or other schema objects referencing them, and SQLite >= 3.35. It creates a backup, drops `source_column_header` and `source_sheet`, deletes the version-9 ledger row, and checks SQLite integrity and foreign keys.
+
+The existing local evidence recorded in §7 reports that these two columns contain data in all 505 RawFinancialFact rows (source_sheet: 505 non-null, one distinct value; source_column_header: 505 non-null, 23 distinct values). Therefore, `cleanup_incomplete_migration_9.py --apply` is destructive to live schema/data representation even though it preserves a backup. It must not be run merely to make the local ledger match the current branch. First recover the exact local Migration 9 source/revision and determine whether these populated provenance values are represented elsewhere in the approved Excel ingestion design.
+
+A further path discrepancy is confirmed: `src/core/database.py` configures relative `sqlite:///./tehran_stock.db`, whose resolved file depends on process working directory; the two Migration 9 DB scripts instead hard-code `ROOT / "tehran_stock.db"`. Their target may differ when the process is launched from another working directory. The scripts' output does not prove it inspected the same DB file used by the application unless the resolved paths are compared.
+
+### Updated conclusion
+
+The current repository migration chain is version 8, while the previously recorded owner-local database evidence reports version 9 and populated Migration 9 columns. The exact migration source and deployment lineage remain unreconciled. Do not run cleanup, add migration 10, or infer that the two columns are disposable. The next safe action is read-only local source/path reconciliation and explicit design mapping for both populated columns. No code, ORM, schema, migration, database, or tests were changed/run in this follow-up.
+
+
+## 9. تطبیق نسخهٔ SQLite گزارش‌شده با ابهام مسیر runtime — 2026-11-19
+
+نسخهٔ SQLite برابر **3.45.3** در شواهد محلی ارائه‌شده توسط مالک (§1) ثبت شده است؛ بنابراین نوشتن «نسخهٔ SQLite نامعلوم است» دقیق نیست. این نسخه از نظر قابلیت‌های SQLite جدیدتر از حداقل 3.35 مورد استفاده در guard اسکریپت cleanup است.
+
+اما این داده به‌تنهایی ثابت نمی‌کند که اسکریپت‌های محلی و برنامه دقیقاً یک فایل DB را باز کرده‌اند. برنامه در `src/core/database.py` از URL نسبی `sqlite:///./tehran_stock.db` استفاده می‌کند؛ مسیر آن به working directory فرایند وابسته است. اسکریپت DB audit در مقابل `ROOT / "tehran_stock.db"` را باز می‌کند. تا زمانی که `PRAGMA database_list` از connection واقعی برنامه در working directory اجرای آن ثبت و با مسیر resolved اسکریپت مقایسه نشود، تطابق فایل‌ها UNKNOWN می‌ماند.
+
+بنابراین وضعیت دقیق چنین است:
+- SQLite version در شواهد مالک: **3.45.3 (reported)**.
+- migration ledger نسخهٔ 9 در شواهد مالک: گزارش شده؛ اما تعلق آن به همان DB runtime باید با مسیر قطعی شود.
+- duplicateهای MarketDaily و FXRate: هنوز preflight نشده‌اند.
+- هیچ cleanup، migration جدید یا تغییر داده‌ای مجاز نیست.
+
+این اصلاحیه صرفاً دقت مستندات را بالا می‌برد؛ هیچ کد، دیتابیس، schema یا migration تغییر نکرد و query یا تستی اجرا نشد.
+
+
+## 10. بررسی ایمنی guardهای Migration 9 و مرز تطبیق runtime — 2026-11-19
+
+بازخوانی مستقیم source در commit فعلی، ابهام مسیر را دقیق‌تر می‌کند:
+
+- src/core/database.py مقدار DATABASE_URL = "sqlite:///./tehran_stock.db" را به create_engine می‌دهد. در نتیجه فایل نهایی از working directory زمان ایجاد engine اثر می‌پذیرد؛ مسیر ریشهٔ پروژه در این تعریف تثبیت نشده است.
+- src/scripts/audit_migration_9_database_state.py و src/scripts/cleanup_incomplete_migration_9.py هر دو DB_PATH = ROOT / "tehran_stock.db" را می‌سازند. این دو مسیر فقط در صورتی یکی‌اند که working directory برنامه هنگام ساخت engine دقیقاً همان root باشد؛ source فعلی این شرط را تضمین نمی‌کند.
+- audit دیتابیس از connection مستقل SQLite استفاده می‌کند و PRAGMA database_list را از connection واقعی SQLAlchemy برنامه نمی‌خواند. بنابراین گزارش audit، به‌تنهایی، اتصال runtime را شناسایی نمی‌کند.
+- cleanup در حالت پیش‌فرض read-only است؛ اما --apply پس از guardهای ساختاری، backup می‌گیرد و دو ستون را حذف می‌کند. guardها تعداد ردیف‌های غیرNULL یا معنای داده‌های ستون‌ها را شرط توقف قرار نمی‌دهند. وجود backup نیز حذف provenance از schema فعال را به عملیات غیرمخرب تبدیل نمی‌کند.
+- مقایسهٔ نسخهٔ SQLite در cleanup به‌صورت رشته‌ای (version < "3.35.0") انجام می‌شود، نه مقایسهٔ tuple عددی نسخه. در شواهد گزارش‌شدهٔ فعلی، نسخه 3.45.3 است و این مورد مانع فعلی نیست؛ بااین‌حال guard نسخه به‌صورت عمومی قابل اتکا برای همهٔ قالب‌های نسخه نیست.
+
+### اقدام لازم پیش از هر تصمیم دربارهٔ Migration 9
+
+1. از همان engine/connection واقعی برنامه، در همان launch context، PRAGMA database_list، sqlite_version() و ledger را فقط‌خواندنی ثبت کنید.
+2. مسیر resolved خروجی را با Path.resolve() برای ROOT / "tehran_stock.db" مقایسه کنید؛ اگر متفاوت‌اند، audit قبلی را به فایل runtime تعمیم ندهید.
+3. source/revision دقیق Migration 9 را بازیابی و DDL کامل آن را با schema و دادهٔ فعلی تطبیق دهید.
+4. برای دو ستون source_sheet و source_column_header، مقصد معنایی و lineage جایگزین را مستند و تأیید کنید؛ سپس دربارهٔ نگهداری، انتقال یا retirement تصمیم بگیرید.
+5. تا بسته‌شدن موارد بالا، cleanup با --apply ممنوع باقی می‌ماند؛ افزودن Migration 10 برای «همسان‌سازی» ledger نیز مجاز نیست.
+
+**وضعیت:** این بررسی source-only است؛ هیچ scriptی اجرا نشد، هیچ DB باز نشد، و هیچ کد، ORM، schema، migration یا داده‌ای تغییر نکرد. Migration 9 همچنان UNRECONCILED و DB-AUD-010 همچنان PARTIAL است.
+
+
+## 11. پروتکل دقیق تطبیق فایل runtime بدون اتصال write-capable — 2026-11-19
+
+بازبینی تکمیلی `src/scripts/init_db.py` و `src/scripts/migrate_db.py` نشان می‌دهد هر دو `engine` را از `src.core.database` import می‌کنند؛ اما این فایل‌ها `PRAGMA database_list` را چاپ نمی‌کنند. در فهرست sourceهای فعلی نیز entrypoint قطعی اجرای برنامهٔ اصلی شناسایی نشد. بنابراین working directory واقعی اپلیکیشن از repository source به‌تنهایی قابل استنتاج نیست.
+
+برای جلوگیری از بازکردن تصادفی DB جدید یا اتصال به فایل اشتباه، مرحلهٔ بعد باید با working directory واقعی همان فرایندی انجام شود که اپلیکیشن را اجرا می‌کند. URL فعلی `sqlite:///./tehran_stock.db` مسیر نسبی دارد؛ مسیر مورد انتظار آن در آن launch context برابر `Path.cwd() / "tehran_stock.db"` است. پیش از اتصال، وجود فایل باید بررسی شود؛ اگر فایل وجود ندارد، audit باید متوقف شود و نباید SQLite آن را ایجاد کند.
+
+نمونهٔ read-only برای اجرا در همان working directory (این snippet در این ممیزی اجرا نشده است):
+
+```python
+from pathlib import Path
+import sqlite3
+
+candidate = (Path.cwd() / "tehran_stock.db").resolve()
+if not candidate.is_file():
+    raise SystemExit(f"STOP: runtime candidate does not exist: {candidate}")
+
+uri = candidate.as_uri() + "?mode=ro"
+con = sqlite3.connect(uri, uri=True)
+try:
+    print("candidate_path:", candidate)
+    print("database_list:", con.execute("PRAGMA database_list").fetchall())
+    print("sqlite_version:", con.execute("SELECT sqlite_version()").fetchone())
+    print("migration_ledger:", con.execute(
+        "SELECT version, name, applied_at FROM schema_migrations ORDER BY version"
+    ).fetchall())
+finally:
+    con.close()
+```
+
+این روش فقط زمانی نمایندهٔ فایل runtime است که `Path.cwd()` دقیقاً با working directory فرایند اپلیکیشن در زمان بازکردن SQLite یکسان باشد. اگر اپلیکیشن در محیط service/container یا با launcher متفاوت اجرا می‌شود، باید cwd همان محیط از تنظیمات launcher/process ثبت شود؛ cwd ترمینال توسعه‌دهنده کافی نیست. خروجی `PRAGMA database_list` باید مسیر canonical را نشان دهد و با `candidate_path` تطبیق داده شود. پس از آن، duplicate preflightهای DB-DES-004 §15 فقط روی همین فایل و با اتصال read-only اجرا شوند.
+
+### نکتهٔ تکمیلی دربارهٔ cleanup guard
+
+در `cleanup_incomplete_migration_9.py` شرط نسخه با مقایسهٔ رشته‌ای `version < "3.35.0"` پیاده شده است. برای نسخهٔ گزارش‌شدهٔ `3.45.3` فعلاً نتیجهٔ مورد انتظار برقرار است، اما مقایسهٔ lexicographic برای قالب‌های نسخهٔ دیگر قابل اتکا نیست. این نقص source-level ثبت می‌شود؛ اصلاح کد در این Task انجام نمی‌شود و به‌تنهایی نیز مجوز اجرای cleanup ایجاد نمی‌کند.
+
+**وضعیت:** entrypoint اصلی و cwd واقعی هنوز UNKNOWN؛ پروتکل read-only آمادهٔ اجرای مالک است. هیچ script یا query اجرا نشد، هیچ DB باز/ایجاد نشد و هیچ کد، ORM، schema، migration یا داده‌ای تغییر نکرد. Migration 9 همچنان UNRECONCILED و DB-AUD-010 همچنان PARTIAL است.
+
+
+
+---
+
+### Absorbed: DB_AUD_019_HISTORICAL_V1_V8_SCHEMA_BASELINE.md
+
+# Historical SQLite schema baseline (migrations 1?8)
+
+## Source and scope
+
+The frozen schema in `src/migrations/historical_v1_v8_schema.py` was produced from commit `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`. Historical inputs were `src/migrations/runner.py`, `src/core/database.py`, and the ten model files imported by that runner: audit, entity, forecast, fx, market, normalized, normalized_provenance, period, report, and share_action. The historical runner at that commit defines and applies only migrations 1?8; migrations 9?11 are absent from this baseline.
+
+## Independence and safety
+
+The frozen module contains executable DDL captured from the historical migration sequence. The comparator imports only that module for its expected schema; it does not import current ORM models or the current migration runner. The historical database URL was redirected in-memory during baseline generation, and the resulting frozen reference contains no database records. The real target is opened using SQLite `mode=ro`; `PRAGMA query_only=ON` is set and verified. Comparison queries schema metadata only and does not read financial row values. No migration was run against the real database.
+
+The comparator reports the pinned commit at runtime. A schema match has not been claimed; the project owner must run the command below and review its output.
+
+## Owner command
+
+```powershell
+.\.venv\Scripts\python.exe src/scripts/compare_database_schema_v1_v8.py
+```
+
+
+
+---
+
+### Absorbed: DB_DES_027_CURRENT_SCHEMA_AND_TRIGGER_SOURCE_AUDIT.md
+
+# DB-DES-027 — Current Schema, Trigger Manifest and Migration-Lineage Reconciliation
+
+**Date:** 2026-12-16  
+**Status:** Read-only source audit; no ORM, migration, trigger, runtime, catalog, approval, test, or operational database change.  
+**Depends on:** DB-DES-020, DB-DES-021, DB-DES-024, DB-DES-026; current `src/models/*.py` and `src/migrations/runner.py`.  
+**Purpose:** Complete the next technical action requested by DB-DES-026: reconcile the design package against the actual current source, inventory the affected ORM tables and trigger families, and correct the now-stale migration-lineage assumptions.
+
+## 1. Executive result
+
+The current repository has advanced beyond the migration endpoints recorded in DB-DES-024 and DB-DES-026.
+
+| Lineage | Current terminal migration | Current terminal name | Next physical version for a new logical migration |
+|---|---:|---|---:|
+| Clean install | 19 | `nullable_check_integrity_guards` | 20 |
+| Historical-v9 recovery | 20 | `nullable_check_integrity_guards_after_legacy_v9` | 21 |
+
+DB-DES-024's clean 17 / historical 18 endpoints and DB-DES-026's first-new-version 18 / 19 allocation are superseded by this source audit. No existing migration number or history row is to be renumbered. A future semantic-mapping migration registry must allocate its first physical version as clean 20 and historical-v9 21, with the same stable logical migration identity mapped to the two exact names/versions.
+
+The current code contains the structural Template Catalog and canonical Fact foundation, but no persisted InterpretationStandardVersion, SemanticMappingRule, HeaderPath/RowAxisPath, controlled Dimension/DimensionValue catalog, Metric Dimension requirement relation, MeasurementPolicy, or normalized semantic-rule lineage on canonical Facts. The semantic mapping layer remains design-only.
+
+A second implementation-relevant finding: the current runner does **not yet** meet DB-DES-026's proposed full-history validation or atomic schema-plus-ledger recording contract. It checks the v9 discriminator and compares existing post-v9 names against the selected branch, but it does not verify that every expected earlier version is present as a contiguous exact prefix. It also calls `migration.apply(engine)` and records the history row in a separate transaction. These are known future migration-runner changes, not claims that the current runner already provides those guarantees.
+
+## 2. Exact current migration lineage from source
+
+Source: `src/migrations/runner.py`, Git blob `1dc1339942ff1c5aa4bde327a17e571984a5598f`, function `_migration_list()` lines 1502–1524 and `_legacy_v9_recovery_migration_list()` lines 1527–1541.
+
+### 2.1 Clean install
+
+| Version | Exact name |
+|---:|---|
+| 1 | baseline_schema |
+| 2 | mapping_and_derived_schema |
+| 3 | normalized_fact_multi_source_provenance |
+| 4 | one_current_report_version |
+| 5 | market_daily_jalali_components |
+| 6 | fx_rates_jalali_components |
+| 7 | forecast_version_repository |
+| 8 | remove_forecast_output_persistence |
+| 9 | canonical_jalali_excel_writer |
+| 10 | market_fx_approval_scope_schema |
+| 11 | canonical_share_history |
+| 12 | valid_jalali_and_derived_input_guards |
+| 13 | company_report_template_catalog |
+| 14 | template_catalog_guard_hardening |
+| 15 | template_catalog_mutation_hardening |
+| 16 | canonical_value_conversion_policy |
+| 17 | shared_bank_template_scope |
+| 18 | forecast_output_persistence_removed_final |
+| 19 | nullable_check_integrity_guards |
+
+### 2.2 Historical-v9 recovery
+
+The historical v9 marker is `codal_excel_source_metadata`; versions 10–20 continue on the legacy-v9 branch:
+
+| Version | Exact name |
+|---:|---|
+| 9 | codal_excel_source_metadata |
+| 10 | canonical_jalali_excel_writer_after_legacy_v9 |
+| 11 | market_fx_approval_scope_schema_after_legacy_v9 |
+| 12 | canonical_share_history_after_legacy_v9 |
+| 13 | valid_jalali_and_derived_input_guards_after_legacy_v9 |
+| 14 | company_report_template_catalog_after_legacy_v9 |
+| 15 | template_catalog_guard_hardening_after_legacy_v9 |
+| 16 | template_catalog_mutation_hardening_after_legacy_v9 |
+| 17 | canonical_value_conversion_policy_after_legacy_v9 |
+| 18 | shared_bank_template_scope_after_legacy_v9 |
+| 19 | forecast_output_persistence_removed_final_after_legacy_v9 |
+| 20 | nullable_check_integrity_guards_after_legacy_v9 |
+
+The same helper implementation is used for corresponding clean/legacy semantic migrations; the physical version/name remains branch-specific. The existing operational database previously inventoried by the owner was historical-v9 v13; this source audit does not inspect it or advance it.
+
+## 3. Trigger source manifest
+
+The following is a source-level manifest of trigger families created/replaced by the current migration functions. Dynamic suffixes expand by the stated operations/tables. A migration that recreates a trigger with the same reserved name replaces the prior definition; counts below are not additive counts of simultaneously installed triggers.
+
+| Clean version | Historical-v9 version | Migration function | Trigger family / invariant |
+|---:|---:|---|---|
+| 13 | 14 | `_apply_company_report_template_catalog` | Canonical report-type INSERT/UPDATE validation; immutable template/report-type identity; template-version delete/immutability/lifecycle/approval/supersession guards; TABLE/SUBTABLE parent and bounds checks; OWN/INHERIT header binding checks; inherited nodes cannot own local HEADER ranges/slots; DRAFT-only mutation guards on worksheet, layout node, node range, header binding, header cell, column slot and extraction span. |
+| 14 | 15 | `_apply_template_catalog_guard_hardening` | Replaces template-version immutability and parent/header-binding guards; prevents parent-bound shrink around children; prevents extraction-span overlap; enforces BODY containment and effective DATA slot ownership for spans. |
+| 15 | 16 | `_apply_template_catalog_mutation_hardening` | Prevents cross-node extraction-span overlap; prevents BODY-range update/delete that would orphan spans; prevents column-slot mutation that would orphan owned/inherited spans; prevents HeaderBinding mutation/deletion that would invalidate spans. |
+| 16 | 17 | `_apply_canonical_value_conversion_policy` | `trg_canonical_fact_conversion_policy_insert` and `..._update`; validates monetary versus non-monetary conversion-policy code against Metric value type. |
+| 17 | 18 | `_apply_shared_bank_template_scope` | Recreates industry-scope template identity guards and the BANK industry-scoped template approval guard after the catalog-root rebuild. |
+| 18 | 19 | `_apply_remove_forecast_output_persistence_final` | No trigger creation in this function; removes retired Forecast output persistence. |
+| 19 | 20 | `_apply_nullable_integrity_guards` | Twelve INSERT/UPDATE guards, two per nullable-CHECK invariant: INSTANT months_length required; DURATION duration_basis required; ZERO_FALLBACK value required; INDUSTRY template industry_code required; APPROVED template actor required; RETIRED template actor required. Reserved names use `trg_f02_<code>_<operation>`. |
+
+### 3.1 Explicit trigger names / dynamic families
+
+Migration 13 clean (legacy-v9 14) defines:
+
+- `trg_canonical_report_type_insert`, `trg_canonical_report_type_update`
+- `trg_template_identity_immutable`, `trg_template_identity_delete_guard`
+- `trg_canonical_report_type_delete_guard`, `trg_canonical_report_type_update_guard`
+- `trg_template_version_delete_guard`, `trg_template_version_immutable`, `trg_template_version_lifecycle_transition`, `trg_template_version_approval_guard`, `trg_template_supersedes_insert_guard`
+- `trg_template_node_parent_insert/update`
+- `trg_template_header_binding_insert/update`
+- `trg_template_node_range_no_local_inherited_insert/update`
+- `trg_template_column_slot_no_local_inherited_insert/update`
+- `trg_<table>_draft_only_<operation>` for each of: `template_worksheet`, `template_layout_node`, `template_node_range`, `template_header_binding`, `template_header_cell`, `template_column_slot`, `template_extraction_span`; operations INSERT/UPDATE/DELETE.
+
+Migration 14 clean (legacy-v9 15) additionally defines/replaces:
+
+- `trg_template_parent_bounds_update`
+- `trg_template_span_no_overlap_insert/update`
+- `trg_template_span_body_insert/update`
+- `trg_template_span_slot_insert/update`
+- Recreates `trg_template_version_immutable`, `trg_template_node_parent_insert/update`, and `trg_template_header_binding_insert/update`.
+
+Migration 15 clean (legacy-v9 16) defines:
+
+- `trg_template_span_cross_node_insert/update`
+- `trg_template_body_range_update_guard`, `trg_template_body_range_delete_guard`
+- `trg_template_slot_span_insert_guard`, `trg_template_slot_span_update_guard`
+- `trg_template_header_binding_update_guard`, `trg_template_header_binding_delete_guard`.
+
+Migration 16 clean (legacy-v9 17) defines:
+
+- `trg_canonical_fact_conversion_policy_insert`
+- `trg_canonical_fact_conversion_policy_update`.
+
+Migration 17 clean (legacy-v9 18) recreates:
+
+- `trg_template_identity_immutable`
+- `trg_template_identity_delete_guard`
+- `trg_template_version_approval_guard`.
+
+Migration 19 clean (legacy-v9 20) defines six invariant pairs:
+
+- `trg_f02_instant_months_length_insert/update`
+- `trg_f02_duration_basis_insert/update`
+- `trg_f02_zero_fallback_value_insert/update`
+- `trg_f02_industry_scope_code_insert/update`
+- `trg_f02_approved_actor_insert/update`
+- `trg_f02_retired_actor_insert/update`.
+
+### 3.2 Rebuild dependency implication
+
+A future rebuild of `template_header_binding` or `template_column_slot` must preserve/recreate the effective final trigger set, not merely the original CREATE statements from migration 13. In particular, migration 14/15 add guards that reference extraction spans, effective inherited slots, BODY ranges and HeaderBinding state. A trigger manifest must capture full normalized SQL, target table, event, dependency tables/columns, and creation/replacement ordering. Replaying only migration 13 definitions is insufficient.
+
+The later F02 guards in clean v19 / historical-v9 v20 are not attached to HeaderBinding/ColumnSlot, but they are part of the terminal schema guard set and must remain in the final post-migration integrity inventory.
+
+## 4. Current SQLAlchemy model inventory relevant to DB-DES-026
+
+Source blobs:
+- `src/models/template_catalog.py`: `ac9123c4dccebdcba742f3b4ce9af22b3490c795`
+- `src/models/canonical.py`: `7f46c17b3725aff62820414da04ef063c6f80743`
+- `src/models/normalized_provenance.py`: `105d665af9120d8f1587f4353cb06cd078debab0`
+
+### 4.1 Existing Template Catalog tables
+
+`canonical_report_types`, `company_table_template`, `company_table_template_version`, `template_worksheet`, `template_layout_node`, `template_node_range`, `template_header_binding`, `template_header_cell`, `template_column_slot`, `template_extraction_span`.
+
+The two DB-DES-026 Phase-1 rebuild candidates remain `template_header_binding` and `template_column_slot`. This audit did not discover a reason to add duplicate `worksheet_id` ownership to `template_header_cell`, `template_node_range`, or `template_extraction_span`; those records remain node-owned and inherit worksheet/TemplateVersion scope through `template_layout_node`.
+
+### 4.2 Existing canonical tables
+
+`canonical_approvals`, `canonical_identity_bindings`, `canonical_company_fiscal_calendars`, `canonical_ingestion_audits`, `canonical_reports`, `canonical_report_versions`, `canonical_financial_periods`, `canonical_dimension_sets`, `canonical_dimension_members`, `canonical_financial_facts`, `canonical_fact_provenance`.
+
+Key compatibility facts:
+
+- `canonical_report_versions` has `extraction_standard_id` / `extraction_standard_approval_ref`, plus Template identity and approval fields, but does not have `interpretation_standard_version_id` or controlled `scenario_code`.
+- `canonical_financial_facts` has Metric, DimensionSet, temporal fields, value/conversion policy, value state/origin, source measurement fields and `scenario`; it has no durable SemanticMappingRule or HeaderPath/RowAxisPath reference.
+- `canonical_fact_provenance.fact_id` is UNIQUE: exactly one current provenance root per Fact. DB-DES-026's normalized one-to-many input child is additive and must not silently change this existing root cardinality.
+- `canonical_dimension_members` stores string Dimension and DimensionValue identities and separate approvals; it has no normalized DimensionValue→Dimension composite ownership FK.
+- `src/models/normalized_provenance.py` is a separate legacy normalized-fact input bridge and is not a substitute for canonical semantic-rule provenance.
+
+## 5. Migration-runner contract gaps confirmed in current source
+
+Source: `src/migrations/runner.py`, blob `1dc1339942ff1c5aa4bde327a17e571984a5598f`.
+
+1. `current_version()` reads only `MAX(version)`.
+2. `upgrade()` identifies the branch from the version-9 name and rejects an unknown v9 name.
+3. For versions >=10 it checks each present row's name against the selected branch's expected name.
+4. It does not assert that the complete recorded history is the exact contiguous expected prefix. A history with a missing earlier row but a valid later MAX/name is not rejected by the present check solely for the gap.
+5. For each migration, `migration.apply(engine)` completes before the separate `engine.begin()` that inserts the ledger row. DDL and history recording are therefore not one transaction in the current runner contract.
+6. The current runner does not implement the DB-DES-026 proposed stable logical migration registry mapping one logical step to branch-specific physical versions.
+
+These are future implementation requirements already identified by DB-DES-026; this audit confirms they remain open in source. No migration runner code was changed.
+
+## 6. Implementation dependency order retained
+
+The next implementation-ready package must keep the DB-DES-026 gates in order:
+
+1. Exact full-history validator and explicit two-lineage logical migration registry.
+2. Transaction design for schema DDL plus migration-history insertion, with explicit PRAGMA-sensitive connection setup and no automatic history repair.
+3. Full trigger SQL/dependency manifest for the final effective guard set.
+4. Final HeaderBinding and ColumnSlot DDL/rebuild definitions, including every inbound/outbound FK and preserved trigger/index.
+5. Total, unambiguous worksheet/TemplateVersion backfill preflight.
+6. Scenario approval identity and legacy classification.
+7. Normalized one-to-many provenance-input contract and sealing/completeness boundary.
+8. Adversarial tests for both lineages, interruption/restart, trigger preservation, scope mismatch, provenance completeness and historical immutability.
+
+No operational database execution is implied. The owner's operational database must remain untouched until a separate, explicit run authorization and all DB-W4 safety gates are met.
+
+## 7. Explicit non-actions
+
+- No source code, ORM, migration, trigger, DDL, seed, catalog, approval, Candidate mapping or workbook was changed.
+- No tests, scripts, application commands or migrations were run.
+- No operational database was opened, backed up, restored or modified.
+- No Stage 7 work was performed.
+- No Task status or acceptance percentage was changed by this source audit.
+
+
+## 8. Phase-0 code increment — exact migration-history prefix validation (2026-12-16)
+
+The source gap identified in §5 for full-history prefix validation has now been addressed in code:
+
+- `src/migrations/runner.py` adds `_validate_migration_history_prefix()`.
+- Before applying any migration, the runner now checks that recorded version numbers are exactly contiguous from 1 through the current MAX version and that every recorded name matches the selected clean or historical-v9 lineage.
+- The historical-v9 branch is checked against clean v1–8, the exact `codal_excel_source_metadata` v9 marker, and the exact historical-v9 v10+ names.
+- The special `legacy_baseline` v1 marker is accepted only when the corresponding pre-existing baseline schema is actually present.
+- New regression source was added to `src/tests/test_historical_v9_recovery_lineage.py` for clean and historical-v9 gaps and a forged legacy-baseline marker.
+
+GitHub commits:
+- Runner implementation: `47d1399638eac78c749703ea6c57958a4f30a054`, followed by baseline-marker hardening `c70c39f93bc97e4f2d73c5f4f9c17ef9ef5d06dd`.
+- Test definitions: `dc1d75c95a7d9344155187ae478f10c483b1e039`, followed by forged-marker regression `96445c6e8446c8b8bc2c26ace34dcdbf410784ea`.
+
+Each updated file was fetched again and exact-content verified. **Tests were not run**; owner execution is required. The runner still applies each migration and records its history row in separate transactions; the DB-DES-026 atomic DDL/history contract and logical migration registry remain open. No operational database or migration was executed.
+
+
+## 9. Connection and transaction source audit — 2026-12-16
+
+The per-migration source audit is recorded in `DB_DES_029_MIGRATION_TRANSACTION_CONTRACT_AND_CONNECTION_AUDIT.md`. It enumerates the current transaction patterns for every logical migration in the Clean and Historical-v9 paths, including metadata DDL bound to Engine, helper-owned transactions, multiple independent connections, explicit SQLite BEGIN IMMEDIATE blocks, and the raw DBAPI/foreign-key-PRAGMA rebuild.
+
+Key implementation constraint: an outer transaction around the current `migration.apply(engine)` call is not sufficient. All migration operations, inspection, metadata DDL, and the matching ledger insert must use one runner-owned Connection. The shared BANK template scope rebuild needs a dedicated FK-PRAGMA protocol and explicit handling for failures after commit but before PRAGMA restoration.
+
+Owner-reported evidence after exact-prefix validation: `test_historical_v9_recovery_lineage.py` — 4 passed in 2.53s. The transaction refactor and its failure-injection matrix have not been implemented or run. No operational DB was accessed.
+
+## 10. Connection-owned migration implementation progress — 2026-12-16
+
+The first source implementation slice is committed: Clean migrations 1–8 now have Connection callbacks and execute with their history insertion on one runner-owned connection/transaction. The new test module covers DDL rollback after injected failure and successful DDL+ledger commit on the same physical connection.
+
+Not yet converted: Clean 9–19 and Historical-v9 10–20. In particular, the shared BANK template scope rebuild still requires the dedicated PRAGMA protocol; the final Forecast removal migration still has its own transaction/commit; other later migrations retain Engine/helper-owned scopes. Do not treat the transaction refactor as complete.
+
+Commits: runner `723416009e66fab9c23081d41b1eb7fe27772fac`; tests `e6ecd432c70facc2ebe7ef355e3f9178181ffdec` and `a287b554698331e8e5353831b9a1988f1327b2b5`. Test execution is pending owner verification.
+
+
+
+---
+
+### Absorbed: DB_DES_027_MIGRATION_13_TO_17_TRIGGER_SOURCE_INVENTORY_AND_LINEAGE_RECONCILIATION.md
+
+# DB-DES-027 — Migration 13–17 Trigger Source Inventory and Lineage Reconciliation
+
+**Status:** Design/source audit only  
+**Date:** 2026-12-09  
+**Authority:** Read-only inspection of `src/migrations/runner.py` at Git blob `d131ab913d2e88dfed4eae95479ed54715d0c9d2`.  
+**Related:** DB-DES-024, DB-DES-025, DB-DES-026.
+
+## 1. Purpose and scope
+
+This addendum inventories the actual trigger DDL and replacement behavior in the migration functions used by the two supported migration lineages. It resolves the DB-DES-026 requirement to inspect the exact source for physical Migration 16 and prevents the phrase “Migrations 13–17” from being interpreted as one common sequence across both lineages.
+
+This is a source-level inventory, not a live-database inventory. No SQLite database was opened, no `sqlite_master` query was run, and no trigger existence or drift was asserted for any operational database.
+
+## 2. Physical version mapping — two distinct lineages
+
+The runner defines two migration lists:
+
+| Logical operation | Clean-install physical version/name | Legacy-v9 recovery physical version/name |
+|---|---|---|
+| Template catalog creation | 13 `company_report_template_catalog` | 14 `company_report_template_catalog_after_legacy_v9` |
+| Catalog guard hardening | 14 `template_catalog_guard_hardening` | 15 `template_catalog_guard_hardening_after_legacy_v9` |
+| Catalog mutation hardening | 15 `template_catalog_mutation_hardening` | 16 `template_catalog_mutation_hardening_after_legacy_v9` |
+| Canonical value-conversion policy | 16 `canonical_value_conversion_policy` | 17 `canonical_value_conversion_policy_after_legacy_v9` |
+| Shared BANK template scope | 17 `shared_bank_template_scope` | 18 `shared_bank_template_scope_after_legacy_v9` |
+
+The two lists call the same Python functions for corresponding logical operations, but physical version numbers and recorded names differ. Therefore:
+
+- “Migration 16” means **value-conversion policy** on clean-install lineage.
+- “Migration 16” means **template catalog mutation hardening** on legacy-v9 recovery lineage.
+- Any future migration plan, audit evidence, incident record, or schema-history validator must identify both lineage and exact recorded migration name, not just the integer version.
+- The DB-DES-026 continuation decision remains: clean lineage next physical version 18; legacy-v9 lineage next physical version 19.
+
+Source: `_migration_list()` lines 1102–1124 and `_legacy_v9_recovery_migration_list()` lines 1125–1140.
+
+## 3. Trigger inventory by logical operation
+
+### 3.1 Template catalog creation
+
+Function: `_apply_company_report_template_catalog`, lines 403–572.  
+Physical mapping: clean v13; legacy-v9 v14.
+
+The function creates the catalog tables and the following trigger families:
+
+| Trigger name(s) | Table | Events | Guard purpose |
+|---|---|---|---|
+| `trg_canonical_report_type_insert`, `trg_canonical_report_type_update` | `canonical_reports` | BEFORE INSERT/UPDATE | Reject unsupported report_type_id unless present in canonical_report_types. |
+| `trg_template_identity_immutable`, `trg_template_identity_delete_guard` | `company_table_template` | BEFORE UPDATE/DELETE | Freeze template root identity. |
+| `trg_canonical_report_type_delete_guard`, `trg_canonical_report_type_update_guard` | `canonical_report_types` | BEFORE DELETE/UPDATE | Freeze report-type catalog rows. |
+| `trg_template_version_delete_guard` | `company_table_template_version` | BEFORE DELETE | Prevent version deletion. |
+| `trg_template_version_immutable` | `company_table_template_version` | BEFORE UPDATE | Freeze version identity/hash/creation fields and approved/retired audit fields. |
+| `trg_template_version_lifecycle_transition` | `company_table_template_version` | BEFORE UPDATE | Permit only DRAFT→APPROVED, DRAFT→RETIRED, APPROVED→RETIRED. |
+| `trg_template_version_approval_guard` | `company_table_template_version` | BEFORE UPDATE | Require active, correctly scoped template approval and matching identity/hash on DRAFT→APPROVED. |
+| `trg_template_supersedes_insert_guard` | `company_table_template_version` | BEFORE INSERT | Enforce sequential version number and valid prior non-draft superseded version. |
+| `trg_template_node_parent_insert`, `trg_template_node_parent_update` | `template_layout_node` | BEFORE INSERT/UPDATE | Parent must be a containing TABLE node in same worksheet/version; child must be SUBTABLE. |
+| `trg_template_header_binding_insert`, `trg_template_header_binding_update` | `template_header_binding` | BEFORE INSERT/UPDATE | INHERIT binding must point to the actual parent TABLE and must not define local HEADER range or local slots. |
+| `trg_template_node_range_no_local_inherited_insert/update` | `template_node_range` | BEFORE INSERT/UPDATE | A node with INHERIT binding cannot add a local HEADER range. |
+| `trg_template_column_slot_no_local_inherited_insert/update` | `template_column_slot` | BEFORE INSERT/UPDATE | A node with INHERIT binding cannot add local column slots. |
+| `trg_{table}_draft_only_{insert,update,delete}` | Seven tables below | BEFORE INSERT/UPDATE/DELETE | Layout rows are mutable only while the owning template version is DRAFT. |
+
+The seven draft-only table expansions are:
+- `template_worksheet`
+- `template_layout_node`
+- `template_node_range`
+- `template_header_binding`
+- `template_header_cell`
+- `template_column_slot`
+- `template_extraction_span`
+
+The draft-only trigger looks up the owning TemplateVersion directly for Worksheet/LayoutNode, and through LayoutNode for the remaining node-owned records. UPDATE checks both OLD and NEW ownership; DELETE checks OLD ownership.
+
+**Dependency graph:** canonical report-type and approval/identity guards depend on their canonical catalog/identity/company tables. Template version lifecycle/approval/supersession guards depend on the template root, version table, canonical approvals, companies and active company identity binding. Layout guards depend on Worksheet, LayoutNode, NodeRange, HeaderBinding and ColumnSlot relationships. Draft-only guards cover all seven persisted layout tables.
+
+### 3.2 Catalog guard hardening
+
+Function: `_apply_template_catalog_guard_hardening`, lines 573–670.  
+Physical mapping: clean v14; legacy-v9 v15.
+
+Behavior:
+- Explicitly drops and recreates `trg_template_version_immutable` so existing installations receive the retired-version audit-field protection.
+- Reissues the parent, header inheritance and no-local-inherited guards with `IF NOT EXISTS`; these are idempotent definitions, not replacements when the same trigger name already exists.
+- Adds the following trigger names:
+  - `trg_template_parent_bounds_update` — BEFORE UPDATE on `template_layout_node`; prevents shrinking/moving a TABLE boundary so existing SUBTABLE children fall outside it.
+  - `trg_template_span_no_overlap_insert` and `trg_template_span_no_overlap_update` — BEFORE INSERT/UPDATE on `template_extraction_span`; prevent overlapping row spans for the same node and source column.
+  - `trg_template_span_body_insert` and `trg_template_span_body_update` — BEFORE INSERT/UPDATE on `template_extraction_span`; require the span to fit a BODY range.
+  - `trg_template_span_slot_insert` and `trg_template_span_slot_update` — BEFORE INSERT/UPDATE on `template_extraction_span`; require a matching column slot, resolving inherited slots through the parent node.
+
+The span guards depend on ExtractionSpan, NodeRange, HeaderBinding, LayoutNode and ColumnSlot. The body/slot guards validate the ownership graph at write time; they do not create HeaderPath or RowAxis semantic identities.
+
+### 3.3 Catalog mutation hardening
+
+Function: `_apply_template_catalog_mutation_hardening`, lines 671–758.  
+Physical mapping: clean v15; legacy-v9 v16.
+
+Creates eight triggers:
+
+| Trigger | Table / events | Guard purpose |
+|---|---|---|
+| `trg_template_span_cross_node_insert`, `trg_template_span_cross_node_update` | ExtractionSpan BEFORE INSERT/UPDATE | Prevent overlapping spans in different nodes of the same worksheet and template version for the same source column. |
+| `trg_template_body_range_update_guard` | NodeRange BEFORE UPDATE | Do not alter/remove a BODY range if persisted spans would become uncovered, unless another BODY range still covers them. |
+| `trg_template_body_range_delete_guard` | NodeRange BEFORE DELETE | Do not delete the last BODY range covering a persisted span. |
+| `trg_template_slot_span_update_guard` | ColumnSlot BEFORE UPDATE | Preserve a slot required by a local or inherited extraction span. |
+| `trg_template_slot_span_delete_guard` | ColumnSlot BEFORE DELETE | Preserve a slot required by a local or inherited extraction span. |
+| `trg_template_header_binding_update_guard` | HeaderBinding BEFORE UPDATE | A binding-mode/source change must leave every persisted span with a valid local or inherited slot. |
+| `trg_template_header_binding_delete_guard` | HeaderBinding BEFORE DELETE | Do not remove a binding while spans still depend on it. |
+
+This migration is not merely a second copy of the insertion guards: it protects existing extraction ownership against later mutations to ranges, slots and bindings. It is a required dependency for any future rebuild or replacement of those tables/triggers.
+
+### 3.4 Canonical value-conversion policy
+
+Function: `_apply_canonical_value_conversion_policy`, lines 1067–1101.  
+Physical mapping: clean v16; legacy-v9 v17.
+
+Creates two triggers:
+- `trg_canonical_fact_conversion_policy_insert`
+- `trg_canonical_fact_conversion_policy_update`
+
+Both are BEFORE triggers on `canonical_financial_facts`. They require a matching row in `financial_metrics` and enforce:
+- `CURRENCY_IRR` → `BANK_MONETARY_MILLION_RIAL_TO_RIAL_V1`
+- allowed non-monetary types (`PER_SHARE_IRR`, `PERCENTAGE`, `SHARES`, `SHARE_COUNT`, `COUNT`, `TRADE_COUNT`) → `BANK_NON_MONETARY_NO_SCALE_V1`
+
+Historical rows are intentionally left NULL; the function does not backfill or rewrite them. This trigger family is unrelated to Template Catalog ownership and must not be accidentally omitted when planning the clean-lineage v16 equivalent.
+
+### 3.5 Shared BANK template scope
+
+Function: `_apply_shared_bank_template_scope`, lines 759–915.  
+Physical mapping: clean v17; legacy-v9 v18.
+
+This migration rebuilds `company_table_template` to support COMPANY and INDUSTRY/BANK scope while retaining the stable table name and existing child references. It:
+1. disables foreign-key enforcement on the raw SQLite connection before beginning the rebuild transaction;
+2. captures the pre-existing `foreign_key_check` violation set;
+3. drops `trg_template_version_approval_guard` before rebuilding the referenced root;
+4. creates/copies/swaps the root table and installs partial unique indexes for company and industry scope;
+5. drops and recreates:
+   - `trg_template_identity_immutable`
+   - `trg_template_identity_delete_guard`
+   - `trg_template_version_approval_guard`
+6. compares post-rebuild FK violations with the prior set and fails if new violations appear; then restores the original foreign-key setting.
+
+The recreated approval guard has two valid scope branches: COMPANY scope uses the active company identity binding; INDUSTRY scope requires the matching active industry identity binding and active industry approval. This is a semantic change from the company-only approval predicate in the catalog-creation migration.
+
+**Rebuild dependency:** the approval trigger directly references the root table being rebuilt. It must be dropped before the root is dropped and recreated only after the replacement table and scope constraints/indexes exist. The function preserves existing child table names and does not rebuild the child tables.
+
+## 4. Replacement and ordering matrix
+
+| Trigger family | First introduced | Later action | Future rebuild implication |
+|---|---|---|---|
+| Template root identity guards | Catalog creation | Dropped/recreated in shared-scope migration | Preserve exact final definitions from shared-scope migration, not only initial definitions. |
+| Template version immutability | Catalog creation | Explicit drop/recreate in guard hardening | Preserve the hardened definition including retired audit fields. |
+| Template approval guard | Catalog creation | Dropped before root rebuild, recreated with COMPANY/INDUSTRY branches | Preserve the final shared-scope definition and install only after root replacement. |
+| Parent/header inheritance guards | Catalog creation | Reissued with IF NOT EXISTS in hardening | Existing same-name triggers are not replaced by IF NOT EXISTS; source history matters. |
+| Span bounds/overlap/body/slot guards | Guard hardening | No later replacement in current runner | Must remain attached to their source tables and be recreated after any table rebuild. |
+| Cross-node span and mutation guards | Mutation hardening | No later replacement in current runner | Must be preserved; they protect already-persisted spans against destructive edits. |
+| Canonical conversion policy guards | Clean v16 / legacy v17 | No later replacement in current runner | Preserve independently of Template Catalog rebuilds. |
+
+## 5. Important source-level findings and design constraints
+
+1. **Migration 16 ambiguity is resolved:** its function is lineage-dependent. The clean-install physical v16 is the canonical value-conversion policy; the legacy-v9 physical v16 is template mutation hardening. A document or runbook that says only “Migration 16” is incomplete.
+2. **The migration list is not a single shared sequence:** template mutation hardening, conversion policy and shared BANK scope shift by one physical version between lineages.
+3. **IF NOT EXISTS is not a trigger replacement mechanism:** in Migration 14, most reissued trigger statements will not change an already-existing trigger body. Only the explicit DROP + CREATE for `trg_template_version_immutable` guarantees replacement.
+4. **Migration 17's root rebuild has a deliberate trigger dependency:** `trg_template_version_approval_guard` must be removed before dropping `company_table_template`; the final guard must be recreated after the scope-aware root exists.
+5. **Migration 15 protects persisted extraction state:** any future rebuild of NodeRange, ColumnSlot, HeaderBinding or ExtractionSpan must inventory both creation-time and mutation-time guards. Preserving only Migration 13/14 triggers is insufficient.
+6. **Source inventory is not live inventory:** this audit establishes which DDL the runner intends to issue. It does not establish whether a particular database has every trigger, whether a trigger was manually changed, or whether a partially applied historical migration left drift.
+7. **Migration atomicity remains an open runner concern:** the runner currently calls `migration.apply(engine)` and records `schema_migrations` in a separate transaction. The internal transaction used by some migration functions does not make the history insert atomic with the migration. DB-DES-026's hard-stop/recovery design remains applicable.
+
+## 6. Implications for the future Semantic Mapping migration
+
+Before any ORM or Migration implementation is authorized:
+
+- Capture the exact trigger SQL from the target database's `sqlite_master` during a read-only preflight and compare it with the source-defined expected definitions; report missing, extra and divergent triggers separately.
+- Record trigger dependencies by table and referenced tables/columns before rebuilding `template_header_binding` or `template_column_slot`.
+- Recreate triggers only after all referenced tables, columns, indexes and candidate keys exist.
+- Preserve the final post-lineage definitions, not simply the earliest definition with a matching name.
+- Keep clean and legacy lineage migration identity explicit in every migration plan and acceptance case.
+- Include tests for trigger existence, behavior, replacement semantics, and protection of already-persisted ExtractionSpan records. These are future acceptance requirements; no tests were run for this source audit.
+
+## 7. Non-actions and status
+
+- No ORM/model, migration, trigger, runtime, test, seed, approval, source workbook, or operational database was changed.
+- No test, script, application, migration, or database command was executed.
+- Stage 7 files and work remain outside this task.
+- Task 033 remains 6/8 (75%); overall weighted Database progress remains 65%. This source audit does not satisfy the outstanding approved-workbook matching or acceptance evidence.
+- DB-DES-027 is a design/source-audit addendum only and does not authorize implementation.
+
+## 8. Source locations
+
+- `src/migrations/runner.py`:
+  - `_apply_company_report_template_catalog`: lines 403–572
+  - `_apply_template_catalog_guard_hardening`: lines 573–670
+  - `_apply_template_catalog_mutation_hardening`: lines 671–758
+  - `_apply_shared_bank_template_scope`: lines 759–915
+  - `_apply_canonical_value_conversion_policy`: lines 1067–1101
+  - `_migration_list`: lines 1102–1124
+  - `_legacy_v9_recovery_migration_list`: lines 1125–1140
+
