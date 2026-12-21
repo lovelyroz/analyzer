@@ -2744,3 +2744,10 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - Task 041 همچنان OPEN و 1/8 AC است؛ AC1 تنها معیار بسته‌شده است. AC2–AC7 تا اجرای تست روی آخرین commit و AC8 تا independent review باز می‌مانند.
 - هیچ operational DB/backup/snapshot/WAL/SHM، migration یا داده‌ای باز یا تغییر داده نشد.
 - G2 OPEN؛ Registry admission NOT APPROVED؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
+
+
+## DB-WL-200 — هم‌ترازی Checklist با هشت AC رسمی Task 041 (2026-12-21)
+
+- چک‌لیست Task 041 در `database/TASK_CHECKLIST_REGISTER.md` بازآرایی شد تا دقیقاً با 8 معیار رسمی Master Packet هم‌تراز باشد؛ comparator reconciliation زیر AC1/contract consolidation ادغام شد و focused CI/verification از runtime read-only proof جدا شد.
+- وضعیت رسمی همچنان OPEN · 1/8 است. فقط قرارداد consolidated DB-DES-068 بسته شده؛ implementation، isolation، semantics، tests، read-only runtime proof، CI verification و independent review هنوز برای پذیرش نهایی evidence لازم دارند.
+- هیچ کد یا دیتابیسی در این مرحله تغییر نکرد؛ هیچ operational DB/backup/WAL/SHM/snapshot باز نشد.
