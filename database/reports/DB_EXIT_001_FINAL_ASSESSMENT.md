@@ -1,5 +1,7 @@
 # DB-EXIT-001 — Final Database Configuration Exit Assessment
 
+> **Current-source limitation — 2026-12-21:** The latest full exit reassessment in this file is dated 2026-12-13. Its migration endpoints (clean v1–v19 / historical-v9 v10–v20), restore-through-v13 statement, and historical-v9 prefix-evidence limitation are superseded by the 2026-12-21 source/evidence reconciliation in `DB_DES_050_CURRENT_RUNNER_PHASE0_RECONCILIATION_2026-12-21.md` and `DB_DES_052_EXISTING_HISTORICAL_V9_DATABASE_CONTINUITY_AND_FORWARD_UPGRADE_HOLD_2026-12-21.md`. Current source endpoints are clean v1–v27 and historical-v9 v1–v28. The historical-v9 v1–v8 source prefix is now verified, but forward upgrade remains on HOLD for separate Preflight, schema-snapshot, data-invariant, runtime-capability and authorization gates. The ten exit criteria and Task 020 remain formally PARTIAL; this file has not yet received a complete 2026-12-21 reassessment. Consult the Master Packet for current Task status and the two dated reports for current lineage/hold evidence.
+
 **Original assessment date:** 2026-11-21  
 **Current reassessment:** 2026-12-13  
 **Status:** PARTIAL — implementation advanced; owner validation, production approvals, and historical database reconciliation remain.
