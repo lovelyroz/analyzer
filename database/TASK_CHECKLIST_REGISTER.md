@@ -1135,3 +1135,19 @@ No Feed Profile administration UI was added. These source and test changes have 
 **Boundary:** test/fixture/CI reconciliation only. No operational DB/backup/snapshot/WAL/SHM access or migration execution.
 
 **Explicit boundary:** tests/fixtures only unless a separately evidenced source defect is found. No operational DB/backup/snapshot/WAL/SHM access or migration execution.
+
+
+### Task 041 — DB-IMPL-005 — Synthetic Market/FX Jalali Query Harness
+**Formal status:** OPEN · **AC: 0/8** · **Wave:** G2 / synthetic verifier tooling
+- [ ] Consolidate DB-DES-062 and DB-DES-064 into a new immutable contract version; preserve both source drafts.
+- [ ] Verify the exact comparator enum and equality semantics against the authoritative allowlist, resolving the DB-DES-041 §5 / DB-DES-039 §3.5 cross-reference. If not verifiable, stop before implementation.
+- [ ] Implement only the fixed query ID/version through an internal allowlist and fixed SQL; reject caller SQL, identifiers, fragments, comparator and filesystem paths.
+- [ ] Enforce synthetic-only disposable in-memory SQLite; reject caller connections, operational/backup/WAL/SHM paths, ATTACH and external files.
+- [ ] Implement exact schema/runtime-type/tuple/calendar/result semantics from the consolidated contract, with no coercion and no partial output on failure.
+- [ ] Add independent C01–C14 expected-result tests, including exact violation sets and deterministic ordering.
+- [ ] Prove read-only behavior at runtime (DDL/DML/PRAGMA mutation/extension loading/ATTACH and caller-controlled SQL/path rejection); add a dedicated focused CI step and record focused + full-suite evidence.
+- [ ] Complete independent review and DB-DES-060 admission reconciliation; keep Registry admission and all operational gates closed unless separately approved.
+
+**Boundary:** synthetic current-state only. No operational database, backup, snapshot, WAL/SHM, owner data, migration, restore or Recovery. No historical cutoff/retroactivity inference; missing temporal/lineage evidence remains INDETERMINATE. G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
+
+**Dashboard:** 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks; weighted progress 65.85% (≈66%).
