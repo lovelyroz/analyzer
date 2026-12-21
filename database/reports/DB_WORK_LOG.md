@@ -2792,3 +2792,12 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - This is source/test delivery only. The new head has not yet been run locally or by GitHub Actions; focused and full test evidence is pending. Do not yet claim latest-head AC2–AC7 verification.
 - C14 source-level discrepancy is addressed; Task 041 remains OPEN · 7/8 because AC8 still requires a separate independent reviewer sign-off. Registry admission NOT APPROVED; G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
 - No operational database, backup, snapshot, WAL/SHM, migration, restore, Recovery or owner data was accessed or changed.
+
+
+## DB-WL-205 — Documentation authority and status reconciliation (2026-12-21)
+
+- Updated `DATABASE_CURRENT_STATE.md`, `database/README.md` and `reports/waves/README.md` to establish a single document hierarchy and reflect the 41-Task dashboard, the current Task 041 gate, and the separate W0–W8 versus Task 039–041 scopes.
+- Reconciled the Master Packet's top dashboard and criterion-progress row with its latest Task 041 record: 14 DONE / 26 PARTIAL / 1 OPEN; Task 041 OPEN · 7/8 AC. Corrected W1–W5 and W7–W8 descriptions to OPEN where member Task Outcomes/ACs remain incomplete; preserved W6 at 10/15 (66.7%) and W0 as the original inventory/control wave.
+- Corrected the Checklist Register's baseline, which incorrectly said Task 041 was 1/8 despite its detailed 7/8 checklist. Explicitly retained the verification boundary: C14 correction commits `abd62883dff9aa682c0f543c47359c58d4238587` / `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7` still require focused/full tests and CI on the corrected head; prior passing results are tied to `fcd46fd665363b82c84567ccc0826f265554ff72` only.
+- No Task identity, Outcome, AC, dependency, Wave allocation or formal Task status was changed. No new report, checklist or work log was created; the existing Work Log received this single consolidated entry.
+- Verification boundary: documentation edits and read-back only. No tests, source code, migration, SQLite/operational database, backup, WAL/SHM, restore or Recovery operation was performed.
