@@ -2730,3 +2730,13 @@ The owner must run the command below and provide the result before this task can
 
 **گام بعدی:** طراحی فیزیکی مستقل canonical FinancialFact و provenance contract؛ تصمیم میان بازطراحی NormalizedFinancialFact و جایگزینی آن باید با مقایسه migration/compatibility گرفته شود. تا تکمیل این طراحی و مسیر Excel end-to-end، مسیر PDF عملیاتی قطع نمی‌شود.
 
+
+
+## Owner full-suite verification and fixture-path repair — 2026-12-22
+
+- Owner-run full test suite after syncing the preceding W2 changes initially reported **2864 passed, 1 failed** in 1388.00s. The sole failure was `test_candidate_registers_exact_60_extraction_spans_on_draft`: the test still referenced the Parsian candidate JSON at the old `database/reports/` location after report consolidation had removed that path.
+- Repaired the test contract without weakening assertions: preserved the exact candidate JSON as `src/tests/fixtures/parsian_bank_periodic_template_definition_candidate.json` and changed the test to read from the test fixture directory. Candidate content was preserved byte-for-byte as returned by GitHub; the 60 extraction-span assertion remains intact.
+- Repair commits on `master`: fixture `5cbfe2c65216635181f244b4c0cbbce40d6f0058`; test path `14b47f708169cc3c23dab16b3a33592191eb3e11`.
+- Owner then reran the full suite and reported **2865 passed in 2346.00s (0:39:05), 0 failed**. This verifies the current full test suite after the fixture-path repair, including the new W2 legacy CODAL pre-registration regression and the previously failing template-candidate test.
+- The full-suite test gate is now satisfied for this owner-run revision. This does **not** close the remaining owner-evidence gates: Task 001 deployment/live-process and residual migration-policy evidence; Task 003 external/dynamic caller confirmation and owner disposition of legacy Company fields / Industry hierarchy; Task 027 owner-approved representative workbook/source revision and production-path acceptance.
+- **W2 remains OPEN.** No Task status, AC denominator, or Wave percentage is changed by this test result alone. No operational database or migration was accessed or changed during this reconciliation.
