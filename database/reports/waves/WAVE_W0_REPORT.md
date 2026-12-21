@@ -2854,3 +2854,1445 @@ G3 فقط وقتی قابل بستن است که:
 |---|---|---|---|
 | 1.0.0-draft | 2026-12-10 | Evidence review; no trusted module entries | Not approved |
 
+
+
+## Absorbed source reports — Recovery Artifact evidence reviews (Task 038 historical evidence)
+
+The following seven complete evidence reviews and decision packets are absorbed verbatim. Their conclusions are bounded to the artifact-only Milestone A acceptance; they do not confer authorization for trust registries, SQLite operations, Recovery or Phase B. The current Master Packet's formal Task 038 disposition and safety boundaries prevail.
+
+
+---
+
+### Absorbed: DB_DES_043_CANONICAL_PARSER_AND_BACKUP_WAL_REGISTRY_EVIDENCE_REVIEW_V1.md
+
+# DB-DES-043 — Canonical Parser Profiles & Backup/WAL Registry: Consolidated Evidence Review
+
+تاریخ: 2026-12-10  
+وضعیت: DESIGN EVIDENCE REGISTER — G4 BLOCKED; G5 BLOCKED  
+دامنه: بررسی یکپارچهٔ دو Gate وابسته به قابلیت تفسیر schema و اثبات snapshot سازگار برای Recovery Verifier  
+مراجع: DB-DES-034 تا DB-DES-042، به‌ویژه DB-DES-036 §2–§4، DB-DES-037 §2–§7 و DB-DES-039 §14.2–§14.4، §14.9 و §14.11
+
+## 1. نتیجهٔ اجرایی
+
+G4 و G5 دو ورودی مستقل اما مرتبط برای Phase B هستند:
+
+- G4 تعیین می‌کند کدام ساختارهای SQLite را می‌توان با parser و نسخهٔ مشخص، بدون ابهام تفسیر و canonicalize کرد.
+- G5 تعیین می‌کند snapshot ورودی با چه روش versioned و evidenceدار تهیه شده و در حضور WAL/SHM کدام اعضا و شواهد سازگاری باید به‌عنوان یک backup set ثبت شوند.
+
+قراردادهای لازم برای fail-closed بودن و شکل داده‌ها تا حد زیادی توصیف شده‌اند، اما هیچ parser implementation/profile واقعی و تأییدشده و هیچ backup method/WAL registry عملیاتی و تأییدشده در منابع بررسی‌شده وجود ندارد.
+
+نتیجه:
+- G4: **BLOCKED — PARSER IMPLEMENTATION, VERSION AND GRAMMAR-COVERAGE EVIDENCE MISSING.**
+- G5: **BLOCKED — APPROVED BACKUP METHOD, WAL POLICY AND CONSISTENCY EVIDENCE MISSING.**
+- هیچ parser، canonicalizer، backup method، WAL policy یا SQLite capability به‌عنوان allowlisted ثبت نمی‌شود.
+- هیچ کد، JSON Schema اجرایی، test vector، fixture اجرایی، verifier، Runner، migration یا database تغییر نمی‌کند.
+- بسته‌شدن یکی از دو Gate، دیگری را خودکار نمی‌بندد.
+
+## 2. شواهد مشترک و مرزبندی Gateها
+
+| منبع | شواهد مثبت | شکاف باقی‌مانده |
+|---|---|---|
+| DB-DES-034 | inventory کامل، حفظ object ناشناخته، عدم repair و fail-closed | parser profile و backup method واقعی ندارد |
+| DB-DES-035 | serialization/canonicalization artifact و digestهای domain-separated | parser SQLite و snapshot capture method را تعیین نمی‌کند |
+| DB-DES-036 §2.2 و §4 | snapshot مستقل، read-only، حفظ raw SQL، parser versioned، منع SQL آزاد و عدم fingerprint ناقص | parser identity/grammar coverage و backup method registry واقعی ندارد |
+| DB-DES-037 §2 | محدودیت WAL/read-only، sidecarها، immutable semantics و لزوم snapshot مستقل | روش مصوب runtime و evidence موردی snapshot تعیین نشده |
+| DB-DES-037 §4 | PRAGMA/capability versioning و محدودیت metadata index | capability profile واقعی و parser مکمل مشخص نیست |
+| DB-DES-039 §14.2–§14.4 | taxonomy و canonical shape برای objectها و شرط INDETERMINATE در parser مبهم | parser واقعی و پشتیبانی grammar به نسخهٔ مشخص bind نشده |
+| DB-DES-039 §14.9 | backup set با MAIN_DB/WAL/SHM، member digest و set-manifest digest | roleهای لازم برای هر روش، consistency evidence و روش‌های مجاز به registry وابسته‌اند |
+| DB-DES-039 §14.11 | G4 و G5 را به‌عنوان Gate مستقل اعلام می‌کند | هیچ entry تأییدشده‌ای برای هیچ‌یک ندارد |
+
+تفکیک‌های الزامی:
+1. Raw catalog capture با semantic parsing یکسان نیست.
+2. توانایی بازکردن SQLite با اثبات snapshot سازگار یکسان نیست.
+3. mode=ro به‌تنهایی اثبات نمی‌کند sidecar ساخته نمی‌شود یا backup از نظر WAL سازگار است.
+4. immutable=1 فقط با evidence مستقل تغییرناپذیری snapshot قابل بررسی است؛ جایگزین روش backup یا consistency proof عمومی نیست.
+5. موفقیت parser روی چند fixture محدود، پشتیبانی جامع grammar SQLite را اثبات نمی‌کند.
+6. حتی G4 و G5 بسته‌شده نیز به‌تنهایی برای EXACT_MATCH کافی نیستند؛ سایر Gateها و شروط Phase B مستقل باقی می‌مانند.
+
+## 3. G4 — Canonical Parser Profiles
+
+### 3.1 قرارداد موجود
+
+DB-DES-036 و DB-DES-039 مقرر می‌کنند:
+- raw SQL مشاهده‌شده در sqlite_schema حفظ شود؛
+- semantic canonicalization فقط برای constructهایی انجام شود که parser پشتیبانی‌شده و versioned بدون ابهام تفسیر می‌کند؛
+- parser ناشناخته یا ambiguity نباید با regex rewrite، heuristic یا fallback خاموش به ساختار canonical تبدیل شود؛
+- object taxonomy شامل table، index، trigger، view، sequence، virtual_table و shadow_table است؛
+- constraintها، ترتیب columnها و key termها، index expression/predicate، trigger body و view SQL باید با semantics تعریف‌شده سازگار باشند؛
+- نبود metadata یا capability لازم باید limitation و نتیجهٔ INDETERMINATE ایجاد کند، نه مقدار null حدسی یا fingerprint ناقص.
+
+### 3.2 پوشش parser که باید اثبات شود
+
+هر profile آینده باید به parser implementation، نسخه، build و grammar-support matrix bind شود. حداقل خانواده‌های زیر باید جداگانه ارزیابی شوند؛ این فهرست ادعای پشتیبانی فعلی یا فهرست کامل grammar SQLite نیست.
+
+| خانواده | شواهد/رفتار لازم | رفتار در نبود پشتیبانی |
+|---|---|---|
+| CREATE TABLE | quoted identifiers، column/table constraints، composite PK/FK، CHECK، defaults، generated columns، STRICT و WITHOUT ROWID | raw capture؛ semantic result INDETERMINATE |
+| Foreign-key semantics | column-pair order، actions، MATCH، DEFERRABLE و INITIALLY DEFERRED با DDL evidence | عدم استنتاج از PRAGMA ناقص؛ INDETERMINATE |
+| CREATE INDEX | UNIQUE، ترتیب keyها، collation، ASC/DESC، expression و partial WHERE | raw SQL حفظ شود؛ semantic result INDETERMINATE |
+| CREATE TRIGGER | timing، event، UPDATE OF، WHEN و body چندعبارتی | raw SQL حفظ شود؛ semantic result INDETERMINATE |
+| CREATE VIEW | raw definition و SELECT body بدون semantic rewrite ناموجه | raw SQL حفظ شود؛ semantic result INDETERMINATE |
+| Virtual/shadow objects | declaration، module arguments و ownership/classification evidence | بدون module trust؛ عدم data query و عدم EXACT_MATCH |
+| Quoting/comments/escaping | شناسه‌ها و literalهای quoted، commentها و delimiterهای معتبر SQLite | parser error/INDETERMINATE؛ نه normalization حدسی |
+| Version-dependent syntax | syntax وابسته به نسخه و قابلیت‌های runtime | profile mismatch یا INDETERMINATE |
+
+### 3.3 حداقل قرارداد Parser Profile آینده
+
+هر entry باید immutable/versioned باشد و حداقل این evidence را داشته باشد:
+1. parser_profile_id پایدار و یکتا و نسخهٔ immutable؛
+2. implementation، نسخه، source revision، build ID و build digest؛
+3. منشأ implementation و زنجیرهٔ قابل ممیزی build؛
+4. SQLite grammar target و نسخه‌های syntax پشتیبانی‌شده؛
+5. matrix دقیق constructها و semantics پشتیبانی‌شده، با تفکیک parse-only از semantic canonicalization؛
+6. قواعد صریح unsupported، ambiguous، malformed و version-mismatch؛
+7. رابطهٔ parser profile با canonicalization algorithm/version در Manifest؛
+8. test vectors مستقل مثبت و منفی برای هر grammar feature اعلام‌شده؛
+9. regression vectors برای malformed DDL، quoting، nested expressions و ambiguity؛
+10. محدودیت‌های شناخته‌شده و evidence اینکه unsupported construct به EXACT_MATCH ارتقا نمی‌یابد.
+
+### 3.4 طبقه‌بندی تحلیلی پیشنهادی
+
+برای جلوگیری از اشتباه گرفتن raw capture با semantic equivalence، ارزیابی آینده می‌تواند سه سطح را جدا کند:
+- RAW_CAPTURE_ONLY: متن/metadata خام حفظ شده، اما semantic equivalence ادعا نمی‌شود.
+- STRUCTURE_PARSED: syntax و ساختار استخراج شده، اما تمام semantics لازم برای canonical equality اثبات نشده است.
+- SEMANTIC_CANONICALIZATION_SUPPORTED: parser و profile دقیقاً construct را پوشش می‌دهند و test evidence متناظر موجود است.
+
+این عناوین صرفاً مدل تحلیلی پیشنهادی‌اند؛ enum اجرایی یا فیلد جدید Manifest نیستند. فقط سطح سوم می‌تواند برای canonical comparison معنایی در نظر گرفته شود؛ سطوح دیگر به‌تنهایی مجوز EXACT_MATCH نیستند.
+
+### 3.5 معیار بستن G4
+
+G4 فقط وقتی قابل بستن است که:
+- parser implementation واقعی و دقیقاً version/build-pinned معرفی شده باشد؛
+- grammar coverage برای تمام constructهای مجاز در profile ثبت شده باشد؛
+- parse-only و semantic-canonicalization capability جدا شده باشند؛
+- parser profile به canonicalizer و SQLite runtime/capability profile سازگار bind شود؛
+- unsupported/ambiguous/version-mismatched constructs fail-closed باشند؛
+- test vectors مستقل و قابل بازتولید برای هر feature اعلام‌شده وجود داشته باشند؛
+- evidence منبع/build و مالک تأییدکنندهٔ profile موجود باشد؛
+- هیچ regex fallback یا raw-SQL normalization پنهان برای بستن شکاف parser استفاده نشود.
+
+**وضعیت G4: BLOCKED — PARSER IMPLEMENTATION, VERSION AND GRAMMAR-COVERAGE EVIDENCE MISSING.**
+
+## 4. G5 — Backup Method / WAL Registry
+
+### 4.1 قرارداد موجود
+
+DB-DES-036 و DB-DES-037 مقرر می‌کنند:
+- ورودی Phase B باید snapshot مستقل و پایدار باشد؛ دیتابیس عملیاتی زنده ورودی مجاز نیست.
+- کپی سادهٔ فایل اصلی در حضور WAL به‌تنهایی snapshot سازگار محسوب نمی‌شود.
+- وضعیت MAIN_DB، WAL و SHM باید طبق روش backup ثبت و قابل توضیح باشد.
+- read-only open و hash قبل/بعد، کنترل‌های لازم‌اند اما جایگزین consistency evidence نیستند.
+- immutable=1 فقط با evidence مستقل تغییرناپذیری snapshot مجاز است.
+- backup source نباید overwrite شود؛ recovery آینده فقط روی working copy تأییدشده انجام می‌شود.
+- DB-DES-039 §14.9 ساختار backup set را تعریف کرده است: backup_set_id، members[]، set_manifest_sha256 و consistency_evidence_id؛ هر member نیز role، logical name، byte length، digest و present status دارد.
+- روش تعیین roleهای لازم و sidecar policy به backup-method registry نسخه‌دار واگذار شده است.
+
+### 4.2 روش‌هایی که هنوز نباید انتخاب‌شده تلقی شوند
+
+مکانیزم‌های SQLite یا filesystem ممکن است در طراحی‌های آتی به‌عنوان candidate بررسی شوند؛ اما هیچ‌کدام از منابع بررسی‌شده انتخاب، تأیید یا برای محیط پروژه qualify نشده‌اند.
+
+| Candidate class | سؤال qualification | وضعیت فعلی |
+|---|---|---|
+| SQLite Online Backup API | نسخه/runtime، capture سازگار، transaction/concurrency behavior، خروجی مستقل و evidence قابل ثبت | بررسی/تأیید نشده |
+| SQLite VACUUM INTO | محدودیت نسخه، semantics snapshot، رفتار runtime و شواهد صحت خروجی | بررسی/تأیید نشده |
+| Filesystem-level coordinated snapshot/copy | تضمین اتمیک بودن مجموعهٔ MAIN_DB/WAL/SHM و هماهنگی با writer/checkpoint | بررسی/تأیید نشده |
+| Copy of main DB only | آیا WAL وجود دارد یا ممکن است وجود داشته باشد؟ چه evidenceای استقلال و کامل بودن فایل را ثابت می‌کند؟ | به‌تنهایی قابل قبول فرض نمی‌شود |
+
+این جدول shortlist اجرایی یا توصیه به انتخاب یک روش نیست؛ فقط پرسش‌های qualification برای تصمیم آینده است. immutable=1 نیز روش backup محسوب نمی‌شود.
+
+### 4.3 حداقل Registry Entry آینده
+
+هر backup method باید immutable/versioned باشد و حداقل موارد زیر را ثبت کند:
+1. backup_method_id و backup_method_version؛
+2. implementation/tool identity، نسخه، build و source provenance؛
+3. platform/runtime/SQLite compatibility و capability prerequisites؛
+4. source state prerequisites و نحوهٔ کنترل writer/concurrent access؛
+5. روش تولید snapshot و مدرک consistency آن؛
+6. نقش‌های لازم و اختیاری backup set از میان MAIN_DB، WAL، SHM و سایر sidecarهای واقعاً لازم؛
+7. semantics برای sidecar absent، present، unreadable یا unexpected؛
+8. ترتیب capture، manifest کردن، hashing و تثبیت مجموعه؛
+9. روش اثبات تعلق تمام memberها به یک snapshot واحد؛
+10. قواعد retention، immutability، custody و جلوگیری از overwrite؛
+11. restore method identity و آزمون مستقل restore روی مقصد موقت؛
+12. test evidence برای WAL فعال، checkpoint، نبود sidecar، sidecar ناقص، قطع عملیات، تغییر هم‌زمان منبع و hash mismatch؛
+13. failure mapping دقیق به BLOCKED/INDETERMINATE و ممنوعیت fallback خاموش؛
+14. تأیید مالک/محیط برای استفاده از همان method/version در verifier.
+
+### 4.4 Consistency Evidence و Backup Set
+
+consistency_evidence_id نباید صرفاً شناسهٔ متنی بدون artifact قابل بازیابی باشد. Evidence باید به method/version و backup_set دقیق bind شود و نشان دهد:
+- capture با روش ثبت‌شده انجام شده است؛
+- memberهای لازم برای همان روش شناسایی و ثبت شده‌اند؛
+- تمام memberها متعلق به یک snapshot سازگارند؛
+- هیچ member لازم مفقود، جایگزین یا پس از capture تغییر نکرده است؛
+- byte length و SHA-256 هر member و set-manifest digest دوباره قابل محاسبه‌اند؛
+- منبع backup بعد از capture تغییر نکرده یا source consistency با روش منتخب مستقل اثبات شده است؛
+- artifactهای اصلی immutable باقی مانده‌اند و restore روی working copy جدا انجام می‌شود.
+
+صرف برابری hash قبل و بعد، سازگاری اولیهٔ WAL set را اثبات نمی‌کند؛ این کنترل فقط عدم تغییر مجموعهٔ hash‌شده در بازهٔ بررسی را پوشش می‌دهد.
+
+### 4.5 Restore qualification
+
+Registry باید backup method و restore method را به‌صورت pair سازگار معرفی کند. Restore qualification باید روی محیط و مقصد موقت مستقل انجام شود و حداقل موارد زیر را ثبت کند:
+- backup set identity و digest؛
+- restore implementation/version/build؛
+- مقصد خالی و مستقل؛
+- نتیجهٔ integrity/FK و قابلیت بازشدن snapshot بازیابی‌شده؛
+- تطبیق digest/identity مورد انتظار طبق semantics همان روش؛
+- عدم overwrite منبع و عدم اتصال به دیتابیس عملیاتی؛
+- رفتار failure و rollback.
+
+Restore test موفق، مجوز اجرای Recovery روی دیتابیس اصلی نیست و جایگزین authorization مستقل نمی‌شود.
+
+### 4.6 معیار بستن G5
+
+G5 فقط وقتی قابل بستن است که:
+- حداقل یک backup method واقعی برای platform/runtime هدف انتخاب و version-pinned شده باشد؛
+- WAL/SHM role policy همان روش دقیق و آزمون‌پذیر باشد؛
+- consistency evidence قابل بازیابی و قابل verify به backup_set bind شود؛
+- source immutability و عدم overwrite اثبات‌پذیر باشد؛
+- restore method سازگار و qualification مستقل آن ثبت شده باشد؛
+- failure modes و test vectors برای WAL/SHM و snapshot instability پوشش داده شوند؛
+- Registry immutable/versioned و دارای provenance و approval باشد؛
+- هیچ روش یا sidecar policy بر مبنای فرض، تجربهٔ عمومی یا mode=ro به‌تنهایی allowlist نشود.
+
+**وضعیت G5: BLOCKED — APPROVED BACKUP METHOD, WAL POLICY AND CONSISTENCY EVIDENCE MISSING.**
+
+## 5. تعامل G4 و G5 با سایر Gateها
+
+| وابستگی | اثر |
+|---|---|
+| G3 Virtual Module Trust | parser کامل، نبود module identity/safe-read profile را جبران نمی‌کند |
+| G4 Canonical Parser Profiles | نبود parser support برای construct مشاهده‌شده، semantic inventory را INDETERMINATE می‌کند |
+| G5 Backup/WAL Registry | بدون snapshot consistency evidence، Phase B نباید نتیجهٔ قطعی بدهد |
+| G10 SQLite Capability Matrix | parser profile باید با قابلیت‌های واقعی runtime هماهنگ باشد؛ نبود introspection لازم همچنان blocker است |
+| G1 Lineage Registry | snapshot سالم، lineage تاریخی را به‌تنهایی اثبات نمی‌کند |
+| G2 Data Invariant Registry | schema parsing و backup consistency، business data invariant coverage ایجاد نمی‌کنند |
+| G6–G9 | trust/expiry/digest/resource policy مستقل باقی می‌مانند |
+
+ترتیب مفهومی: ابتدا artifact و registryها اعتبارسنجی می‌شوند؛ سپس backup set و consistency evidence بررسی می‌شود؛ بعد snapshot مستقل read-only باز می‌شود؛ در ادامه capabilityها و parser profile برای هر object اعمال می‌شوند. هر مرحلهٔ ناقص باید limitation/status خود را حفظ کند و به مرحلهٔ بعدی به‌عنوان موفقیت ضمنی منتقل نشود.
+
+## 6. Decision Register
+
+| Gate | تصمیم/مدرک مورد نیاز | مالک تصمیم یا منبع evidence |
+|---|---|---|
+| G4 | تعیین parser implementation مجاز و نسخه/build | مالک فنی/منبع build قابل ممیزی |
+| G4 | تصویب grammar coverage و رفتار unsupported/ambiguous | مالک قرارداد canonicalization |
+| G4 | ارائهٔ test vectors و نتیجهٔ اجرای مستقل آن‌ها در مرحلهٔ مجاز | مسئول implementation و تست |
+| G5 | انتخاب روش backup متناسب با Windows/runtime و SQLite target | مالک محیط/زیرساخت |
+| G5 | تعیین WAL/SHM policy و consistency evidence دقیق | مالک backup/recovery |
+| G5 | تعیین restore method و شواهد qualification مستقل | مالک recovery/زیرساخت |
+| G4 + G5 | اتصال registry versionها به Manifest و verifier build | مالک قرارداد Recovery |
+
+این سند هیچ‌یک از تصمیم‌های جدول را به‌جای مالک اتخاذ نمی‌کند.
+
+## 7. وضعیت نهایی و مرزبندی
+
+- **G4: BLOCKED — PARSER IMPLEMENTATION, VERSION AND GRAMMAR-COVERAGE EVIDENCE MISSING.**
+- **G5: BLOCKED — APPROVED BACKUP METHOD, WAL POLICY AND CONSISTENCY EVIDENCE MISSING.**
+- این سند evidence review و closure contract تجمیعی است؛ parser profile registry یا backup method registry اجرایی ایجاد نمی‌کند.
+- هیچ parser، canonicalizer، backup method، WAL/SHM policy، SQLite capability یا restore method تأیید/allowlist نشد.
+- هیچ کد، JSON Schema اجرایی، test vector اجرایی، test، fixture اجرایی، verifier، Recovery Runner، migration، ORM، schema، history، data یا database تغییر نکرد.
+- هیچ test، script، application یا command اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Stage 7، reply.md و zErrors.md دست‌نخورده می‌مانند.
+- هیچ Task اجرایی ثبت یا بسته نمی‌شود؛ Database Dashboard و درصد پیشرفت تغییر نمی‌کند.
+
+## 8. Approval history
+
+| Version | Date | Change | Approval |
+|---|---|---|---|
+| 1.0.0-draft | 2026-12-10 | Consolidated G4/G5 evidence review; no implementation entries | Not approved |
+
+
+
+---
+
+### Absorbed: DB_DES_044_AUTHORIZATION_TRUST_AND_EXPIRY_POLICY_EVIDENCE_REVIEW_V1.md
+
+# DB-DES-044 — Authorization Trust & Expiry Policy: Consolidated Evidence Review
+
+Date: 2026-12-10  
+Status: DESIGN EVIDENCE REVIEW — G6 BLOCKED; G7 BLOCKED  
+Scope: Recovery Authorization trust, approver identity, issuer/trust root, signature/attestation verification, revocation, expiry and trusted-time policy.  
+Sources: DB-DES-034 §3 and §6; DB-DES-035 §6–§7; DB-DES-036 §6, §8.5, §9 and §11; DB-DES-038 §§2–3, 7, 13–14; DB-DES-039 §14.3, §14.11–§14.12.
+
+## 1. Executive disposition
+
+G6 and G7 are separate decision gates but form one authorization-security boundary:
+
+- G6 answers **who issued/approved this exact authorization, under which trust policy, and how can that identity and signature/attestation be verified and revoked?**
+- G7 answers **whether the authorization is temporally eligible at a defined decision instant, using which trusted clock, expiry semantics, and bounded skew/grace policy?**
+
+The source documents define the required concepts and fail-closed principles but do not identify a real organizational identity scheme, issuer, trust root, signature/attestation profile, revocation authority, mandatory expiry semantics, clock authority, skew/grace values, or complete Authorization field schema.
+
+Therefore:
+
+- **G6: BLOCKED — TRUSTED ISSUER/IDENTITY, CRYPTOGRAPHIC PROFILE AND REVOCATION EVIDENCE MISSING.**
+- **G7: BLOCKED — EXPIRY FIELD SEMANTICS, TRUSTED CLOCK AUTHORITY AND SKEW/GRACE POLICY MISSING.**
+- No identity provider, issuer, key, certificate, signature algorithm, attestation format, trust root, revocation source, clock authority, expiry duration, skew window or grace period is selected or allowlisted.
+- No Authorization is declared authenticated, approved, unexpired or execution-capable by this review.
+- This document is evidence and closure criteria only; it is not implementation authorization.
+
+## 2. Source-contract reconciliation
+
+### 2.1 What the sources actually require
+
+DB-DES-034 distinguishes observation, Manifest matching and owner Authorization; success in the earlier phases does not grant the later phase. It also states that owner approval cannot make technical mismatch or missing evidence valid.
+
+DB-DES-035 §6 requires an independent Authorization artifact containing, at minimum, an approver identity, approval time, exact snapshot/Manifest/Report bindings, ordered operation scope, lineage/recovery target, postconditions, restore plan, an expiry or expiry condition, and an auditable identity/signature method under organizational policy. It explicitly declines to select the authentication or digital-signature infrastructure and warns that a name string is not a valid signature.
+
+DB-DES-036 §6 places Authorization assessment after complete artifact validation and Preflight verification. It requires exact scope binding, rejects expired or scope-mismatched Authorization, prohibits waiver of BLOCKED/INDETERMINATE/MISMATCH or missing evidence, and says approver identity/signature can only be verified by an independent trusted infrastructure. Authorization never executes Recovery.
+
+DB-DES-038 §2 excludes identity verification, cryptographic signature verification, key management and proof of approver authority from Milestone A. §3 requires any time-dependent check to receive an explicit UTC reference instant; core validation must not read the system clock. §7 allows expiry evaluation only when exact field and semantics have been defined by an approved schema supplement. §13 reiterates the authorization boundary.
+
+DB-DES-039 §14.3 separates structural Authorization parsing/digest/reference checks from authenticated identity and final authorization validity. §14.11 lists G6 and G7 as owner/registry decisions; it does not resolve them.
+
+### 2.2 Important non-equivalences
+
+- JSON field approver_identity is a claim, not authenticated identity.
+- Artifact digest proves integrity of canonical bytes, not who created or approved them.
+- A valid signature proves possession/control of a key under a cryptographic profile; it does not by itself prove the key holder is an authorized organizational approver for this recovery scope.
+- A trusted issuer or certificate chain does not by itself prove current authorization if revocation, suspension, role changes or approval-scope changes are not checked.
+- approved_at_utc and created_at_utc are claims inside an artifact; neither is a trusted decision clock.
+- An explicit UTC instant supplied to a deterministic validator makes the function deterministic; it does not make that instant trustworthy.
+- Expiry comparison without clock authority, skew policy and field semantics is not a complete temporal authorization decision.
+- A grace period must not silently extend an approval beyond the owner-approved expiry or convert an expired authorization into APPROVE.
+
+## 3. G6 — Authorization Trust
+
+### 3.1 Evidence absent from the reviewed sources
+
+No reviewed source supplies:
+
+1. A real approver identity namespace or immutable subject identifier.
+2. An issuer identity and issuer authorization chain.
+3. A trust root, trust-store custody model, rotation and compromise response.
+4. A selected signature or attestation format and exact canonical bytes covered by the signature.
+5. A cryptographic algorithm suite, key types/strength requirements, parameter profile and verification rules.
+6. A binding from authenticated subject to organizational role and the exact recovery approval scope.
+7. A revocation/suspension source, freshness requirement, failure behavior or offline policy.
+8. A trusted-registration/issuance procedure and audit evidence for keys and approver enrollment.
+9. A key rollover, expiration, compromise, emergency revocation and historical-verification policy.
+10. An independently reproducible positive/negative verification corpus tied to a versioned profile.
+
+The existence of an approver name, an Authorization digest, a repository commit, or a generic owner_attestation evidence kind does not fill these gaps.
+
+### 3.2 Required future trust-profile record
+
+A future approved trust profile should be immutable and versioned, and should identify at least:
+
+- trust_profile_id and version;
+- identity scheme and exact subject identifier syntax;
+- issuer identifier and issuer provenance;
+- trust-root/key/certificate identity and custody/rotation policy;
+- signature/attestation format and cryptographic profile;
+- exact signed message construction, including Authorization artifact identity/digest and any required scope bindings;
+- algorithm/key constraints and verification implementation/version;
+- subject-to-role and role-to-scope authorization rules;
+- revocation/suspension mechanism, status evidence, freshness and unavailable-source behavior;
+- key rollover, compromise, expiry and historical validation rules;
+- audit trail and independently verifiable test vectors;
+- approving authority, effective date and supersession/revocation history.
+
+This list is a closure checklist, not a new executable schema. Exact fields and semantics must be approved before implementation.
+
+### 3.3 Required trust decision stages
+
+A future verifier must keep these stages distinct:
+
+1. **Artifact integrity:** parse schema and verify canonical digest.
+2. **Signature/attestation integrity:** verify signature over the exact profile-defined bytes.
+3. **Issuer trust:** build and validate the issuer chain against the approved trust root/profile.
+4. **Subject identity:** resolve the signer to a stable identity, not merely a display name.
+5. **Authority:** establish that the identity held the required role and approval scope at the relevant time.
+6. **Revocation status:** establish that the credential/issuer/authority was not revoked or suspended under the approved temporal rules.
+7. **Scope binding:** verify the exact snapshot, Manifest, Report, ordered operations, postconditions and restore plan.
+8. **Temporal eligibility:** apply the separate G7 policy.
+
+Passing one stage must not imply passing another. Any unavailable trust evidence must fail closed; no name-based or digest-only fallback is allowed.
+
+### 3.4 G6 closure criteria
+
+G6 may close only when all of the following are evidenced:
+
+- An owner-approved identity and issuer scheme is documented.
+- Trust roots and custody/rotation/compromise controls are identified and verifiable.
+- A versioned signature/attestation profile defines the exact signed bytes and algorithms.
+- The authenticated subject is mapped to an authorized role and exact recovery scope.
+- Revocation/suspension policy, source, freshness and unavailable-source behavior are approved.
+- Key lifecycle and historical verification rules are defined.
+- Verification implementation identity/version and independent positive/negative vectors are available.
+- The profile is approved, immutable/versioned and linked to the Authorization schema and verifier build.
+
+**G6: BLOCKED — TRUSTED ISSUER/IDENTITY, CRYPTOGRAPHIC PROFILE AND REVOCATION EVIDENCE MISSING.**
+
+## 4. G7 — Expiry and Trusted-Time Policy
+
+### 4.1 Current contract boundary
+
+The sources use the concepts expiry/expiry condition and reject expired Authorization, but they do not provide a complete machine-implementable expiry contract:
+
+- No exact required field name/type/requiredness is approved for an absolute expiry instant or duration/condition.
+- No decision establishes whether expiry is mandatory for every Authorization or whether any exception is allowed.
+- No trusted clock authority or time-attestation source is named.
+- No allowed clock skew, uncertainty bound, grace interval or boundary inclusivity rule is approved.
+- No policy defines behavior when the clock is unavailable, stale, inconsistent or outside its uncertainty bound.
+- No complete rule defines how revocation time, key validity, approver-role validity and Authorization expiry interact.
+- DB-DES-038 permits an explicit UTC reference instant for deterministic evaluation but explicitly prohibits implicit system-clock access; it does not nominate a trusted clock source.
+
+### 4.2 Time concepts that must remain distinct
+
+| Concept | Meaning | Not interchangeable with |
+|---|---|---|
+| created_at_utc | Artifact creation claim | trusted time or approval time |
+| approved_at_utc | Approval-time claim | verified signer identity or trusted clock |
+| not_before | Earliest validity instant, if later approved | artifact creation time |
+| expires_at | Absolute expiry instant, if later approved | a duration or grace period |
+| decision_time | Trusted instant used for an authorization decision | unverified host wall clock |
+| clock_uncertainty | Evidence-bounded uncertainty of decision time | policy grace |
+| allowed_skew | Approved tolerance for clock disagreement | automatic authorization extension |
+| grace | Explicitly approved exceptional interval, if any | implicit default or silent expiry extension |
+| revocation_effective_at | Time at which revocation takes effect under policy | expiry time |
+
+The terms not_before, expires_at, decision_time, clock_uncertainty, allowed_skew and grace are descriptive concepts here, not approved Authorization field names.
+
+### 4.3 Required future expiry-policy decision
+
+Before implementation, the owner must decide and document:
+
+1. Whether expiry is mandatory for every APPROVE_EXACT_SCOPE Authorization.
+2. Exact field name, type, UTC representation, requiredness and relationship to approved_at_utc.
+3. Whether validity is an absolute interval, an expiry instant, or a separately defined condition; do not infer one from another.
+4. Whether a not-before bound is required and how it interacts with expiry.
+5. The authoritative clock source and how its identity, synchronization state and uncertainty are evidenced.
+6. Maximum acceptable clock uncertainty and any allowed skew.
+7. Whether grace exists at all; if yes, its exact scope, bound, owner approval and whether it can ever apply to an already-expired approval.
+8. Boundary semantics at exact expiry (inclusive/exclusive) and comparison precision.
+9. Behavior on missing, malformed, offset/non-UTC, stale or untrusted time evidence.
+10. Interaction with credential validity, issuer validity, approver-role validity and revocation effective time.
+11. Historical verification behavior: which time is used to assess authority at signing, and which time is used to assess current revocation/eligibility.
+12. Stable result statuses and diagnostics for not-yet-valid, expired, clock-untrusted, time-uncertain and policy-unavailable conditions.
+
+No default duration, grace interval or clock source is inferred in this review.
+
+### 4.4 Deterministic evaluation boundary
+
+The core validator may remain deterministic by accepting an explicit reference instant and explicit clock-evidence object as inputs. The caller is responsible for obtaining that evidence from an approved clock authority.
+
+A future time-policy layer must validate the clock evidence and policy version before passing a decision instant to the core. A bare caller-supplied timestamp is not proof of trusted time. If the clock evidence or uncertainty exceeds approved bounds, the result must be non-authorizing and fail closed.
+
+No core code may call the host clock, network time service, operating system command or environment implicitly. No time-source fallback may silently replace an unavailable approved authority.
+
+### 4.5 G7 closure criteria
+
+G7 may close only when:
+
+- Owner decision establishes mandatory/optional expiry semantics.
+- Exact Authorization expiry schema and boundary rules are approved.
+- Trusted clock authority and verifiable evidence format are specified.
+- Uncertainty/skew policy and explicit grace decision are approved.
+- Missing/untrusted/stale clock behavior is fail-closed and has stable diagnostics.
+- Interaction with signature, issuer, role validity and revocation is specified.
+- Deterministic implementation accepts explicit verified time evidence and does not read the system clock.
+- Synthetic tests cover exact boundary, expired, not-yet-valid, skew, uncertainty, unavailable clock, malformed timestamp and revocation/time interactions.
+- Policy is immutable/versioned, approved and linked to the schema and verifier build.
+
+**G7: BLOCKED — EXPIRY FIELD SEMANTICS, TRUSTED CLOCK AUTHORITY AND SKEW/GRACE POLICY MISSING.**
+
+## 5. Joint G6/G7 decision and failure model
+
+G6 and G7 must remain separately reportable, but final Authorization eligibility requires both to pass along with all technical and binding gates.
+
+| Condition | Required disposition |
+|---|---|
+| Digest valid, no trusted signature/issuer evidence | Not authenticated; G6 BLOCKED |
+| Signature valid, signer role/scope unproven | Not authorized; G6 BLOCKED |
+| Issuer/credential revocation source unavailable | Fail closed; no authorization-valid result |
+| Identity/role valid, Authorization scope mismatch | Reject Authorization |
+| Expiry schema or semantics undefined | G7 BLOCKED; do not infer expiry |
+| Clock source unavailable or untrusted | G7 BLOCKED; do not use host clock fallback |
+| Decision instant falls outside approved validity interval | Reject Authorization |
+| Within any proposed grace but grace not owner-approved | Reject/fail closed |
+| G6 passes but G7 fails, or vice versa | Overall Authorization remains non-authorizing |
+| Technical Preflight is BLOCKED/INDETERMINATE/MISMATCH | Authorization cannot waive it |
+
+No single score, majority, owner display name or signature can override a failed technical gate.
+
+## 6. Implementation boundary and prohibited assumptions
+
+Until both Gates are approved:
+
+- Phase A may perform only explicitly defined structural parsing and artifact digest/reference checks.
+- Phase A must not claim authenticated identity, valid signature, approver authority, unexpired status or authorization validity.
+- No trust store, key registry, issuer allowlist, certificate parser, signature verifier, revocation client or clock integration is authorized by this review.
+- No expiry field, expiry duration, clock source, skew or grace value may be invented.
+- A timestamp supplied by the caller is only an input value unless the approved clock-evidence policy validates its provenance.
+- A structurally valid APPROVE_EXACT_SCOPE artifact remains non-authorizing until G6, G7 and all prerequisite technical/binding gates pass.
+- No Recovery Runner, restore, migration, database access or operational action is authorized.
+
+## 7. Decision register
+
+| Gate | Required owner evidence/decision | Required artifact |
+|---|---|---|
+| G6 | Identity namespace, issuer and trust-root ownership | Approved identity/trust profile |
+| G6 | Signature/attestation format and exact signed-byte contract | Versioned cryptographic profile and test vectors |
+| G6 | Role/scope mapping and revocation authority/freshness | Authorization and revocation policy |
+| G6 | Key lifecycle and historical verification | Key lifecycle/rotation/compromise policy |
+| G7 | Mandatory expiry decision and exact schema | Approved Authorization schema supplement |
+| G7 | Trusted clock authority and evidence | Clock-source profile |
+| G7 | Skew, uncertainty, grace and boundary rules | Versioned expiry/time policy |
+| G6 + G7 | Stable diagnostics and integration order | Verifier decision-state contract |
+
+This document does not make any of these decisions on behalf of the owner.
+
+## 8. Final disposition and change boundary
+
+- **G6: BLOCKED — TRUSTED ISSUER/IDENTITY, CRYPTOGRAPHIC PROFILE AND REVOCATION EVIDENCE MISSING.**
+- **G7: BLOCKED — EXPIRY FIELD SEMANTICS, TRUSTED CLOCK AUTHORITY AND SKEW/GRACE POLICY MISSING.**
+- DB-DES-044 is a consolidated evidence review and closure contract, not an executable trust or time registry.
+- No identity scheme, issuer, trust root, signature algorithm, attestation format, revocation service, clock authority, expiry duration, skew window or grace period was selected or approved.
+- No code, executable schema, test, fixture, verifier, signature service, clock adapter, Recovery Runner, migration, ORM, schema, history, data or database was changed.
+- No tests, scripts, application or commands were run; no operational database was opened or inspected.
+- Stage 7, reply.md and zErrors.md remain untouched.
+- No task was registered or closed; Database dashboard and weighted progress remain unchanged.
+
+## 9. Approval history
+
+| Version | Date | Change | Approval |
+|---|---|---|---|
+| 1.0.0-draft | 2026-12-10 | Consolidated G6/G7 Authorization trust and expiry evidence review | Not approved |
+
+
+
+---
+
+### Absorbed: DB_DES_045_COMPOSITE_DIGEST_AND_RESOURCE_LIMITS_EVIDENCE_REVIEW_V1.md
+
+# DB-DES-045 — Composite Digest Domains and Validator Resource Limits: Evidence Review V1
+
+**Date:** 2026-12-10  
+**Scope:** DB-DES-039 Decision Gates G8 and G9  
+**Review type:** Consolidated source-contract and evidence review  
+**Status:** G8 BLOCKED; G9 BLOCKED  
+**Authority:** Evidence review only. This document does not approve a digest extension, test vectors, validator profile, or implementation policy.
+
+## 1. Executive result
+
+G8 and G9 were reviewed together because both are prerequisites to a deterministic, bounded Milestone A artifact validator. They remain independent decision gates.
+
+- **G8 — BLOCKED:** DB-DES-039 §5.5 proposes three composite digest inputs and three domain prefixes, but DB-DES-035 §3.3 defines only the three artifact-envelope prefixes. DB-DES-039 §14.11 explicitly requires owner approval of the composite prefixes and exact JCS inputs. The required independent canonical-byte/digest vectors do not exist in the reviewed sources.
+- **G9 — BLOCKED:** DB-DES-038 §4 requires documented limits in a versioned validator profile and boundary tests. DB-DES-039 §9 says source artifacts do not define numeric byte-size, nesting-depth, item-count, or CPU limits. No approved profile, numeric bounds, deterministic CPU-budget semantics, or boundary vectors were found.
+
+No prefix, digest vector, resource bound, parser profile, or validator implementation is approved by this review. No source requirement is silently promoted into an owner-approved numeric policy.
+
+## 2. Source evidence reviewed
+
+1. DB-DES-035 §3.2–§3.3: RFC 8785/JCS-based canonical JSON; array order is preserved unless a source-defined set-like sorting rule applies; SHA-256 domain separation is specified for the three artifact types; digest formula is `SHA256(UTF8(domain_prefix) || canonical_payload_bytes)`; top-level `integrity` is excluded from an artifact's own digest.
+2. DB-DES-038 §4, §6, §9 and §14.5: deterministic parsing; explicit documented size/depth/item-count limits; versioned validator-profile constants; limits must not be caller-overridable by artifact content; boundary tests required; source documents do not set numeric values.
+3. DB-DES-038 §14.6: complete source-contract closure requires independent JCS vectors for all three artifact types and explicit binding/digest semantics.
+4. DB-DES-039 §5.5: proposed operation, postcondition and restore-plan composite digests.
+5. DB-DES-039 §9: three independent JCS conformance vectors are required; byte size, nesting depth, array counts and CPU limits are not specified by source schema.
+6. DB-DES-039 §14.11: G8 requires approval of the three composite prefixes and exact JCS input; G9 requires byte/depth/item/CPU limits as a versioned validator policy.
+7. DB-DES-039 §14.12 and Amendments 1–7: the schema supplement remains a proposal; unresolved gates are not closed by structural elaboration alone.
+
+## 3. G8 — Composite digest domains
+
+### 3.1 What is explicitly specified
+
+DB-DES-039 §5.5 proposes the following semantic inputs:
+
+| Digest | Proposed input | Ordering |
+|---|---|---|
+| `operation_set_sha256` | Full operation step objects from Manifest | Original ordered sequence |
+| `postcondition_set_sha256` | Full postcondition objects from Manifest | Original ordered sequence |
+| `restore_plan_sha256` | Complete `backup_restore` object from Manifest | Object canonicalized under JCS |
+
+The same section proposes these literal domain prefixes, each ending with one LF byte:
+
+- `ANALYZER-RECOVERY-OPERATIONS-V1\n`
+- `ANALYZER-RECOVERY-POSTCONDITIONS-V1\n`
+- `ANALYZER-RECOVERY-RESTORE-PLAN-V1\n`
+
+The proposed operation and postcondition ID arrays preserve the corresponding Manifest order. These digests are structural bindings only; they do not establish that an operation is safe or that a restore plan is correct.
+
+### 3.2 What remains unapproved or unproven
+
+- DB-DES-035 §3.3 defines domain prefixes for Manifest, Preflight Report and Authorization envelopes; it does **not** define the three composite prefixes above.
+- DB-DES-039 §14.11 labels the composite prefixes and exact JCS input as a decision gate requiring approval.
+- No independently cross-checked test vectors were found containing the exact input object/array, canonical UTF-8 bytes, prefix bytes and expected SHA-256.
+- The reviewed sources do not provide a reproducible independent vector-generation record proving that two independent JCS implementations produce the same bytes and digest for each composite domain.
+- The distinction between the full ordered array/object described in §5.5 and any wrapper/envelope representation must be locked by the approved vectors. No wrapper or alternate projection may be inferred.
+- Existing envelope digest rules must remain unchanged. Composite digest prefixes must not be substituted for artifact-envelope prefixes.
+
+### 3.3 G8 closure evidence required
+
+1. Explicit owner approval of all three exact prefixes, including the terminal LF byte.
+2. Explicit approval that the JCS input is exactly the complete ordered operation array, complete ordered postcondition array, and complete `backup_restore` object, respectively, with no wrapper, projection, omitted member or sorting beyond source-defined semantics.
+3. Three independent vectors, one per composite domain, each recording:
+   - exact logical input;
+   - exact JCS UTF-8 canonical bytes (or a lossless hex representation);
+   - exact prefix bytes;
+   - expected lowercase SHA-256;
+   - independent cross-check evidence from a second conforming implementation.
+4. Positive and negative binding vectors covering order change, item addition/removal, content mutation, wrong prefix and stale digest.
+5. A versioning rule for any future prefix, input-shape or canonicalization change.
+
+**G8 status: BLOCKED — composite domain approval and independent canonical-byte/digest vectors missing.**
+
+## 4. G9 — Validator resource limits
+
+### 4.1 Requirements already present
+
+- Limits belong to a versioned validator implementation profile, not to artifact-supplied fields.
+- Artifact content cannot raise, disable or override limits.
+- Every limit needs explicit boundary tests.
+- Parsing and validation must remain deterministic and side-effect-free.
+- Full payloads and secrets must not be emitted in exceptions or logs.
+
+### 4.2 Missing policy dimensions
+
+The sources identify these dimensions but do not assign approved values or complete measurement semantics:
+
+| Dimension | Required policy decision |
+|---|---|
+| Input bytes | Maximum accepted bytes per artifact and whether limits apply per artifact or to the aggregate input bundle |
+| Nesting depth | Exact depth-counting convention and maximum |
+| Item count | Whether count covers JSON values, object members, array elements, or a defined aggregate; exact maximum |
+| CPU/resource budget | Deterministic work-budget definition or an explicitly scoped external execution-time guard; what is measured and what failure code is returned |
+| Aggregate handling | Whether multiple artifacts share one aggregate budget in addition to per-artifact limits |
+| Failure behavior | Stable check ID/diagnostic for each exceeded limit; no partial result mislabeled VALID |
+| Profile lifecycle | Immutable profile ID/version, supported schema compatibility, and change/versioning rules |
+
+String length, numeric token length, and aggregate object-member count should be explicitly considered in the policy decision. This review does not add them as mandatory schema constraints without owner approval.
+
+A wall-clock timeout inside the deterministic core would introduce a time dependency inconsistent with DB-DES-038 §3. Any CPU policy must therefore state whether it is a deterministic work counter in the core or a separately enforced outer execution guard. The reviewed documents do not choose between these models.
+
+### 4.3 G9 closure evidence required
+
+1. Owner-approved, versioned validator profile with exact numeric limits and measurement semantics for every selected dimension.
+2. Explicit per-artifact and aggregate-budget behavior.
+3. Stable diagnostic/check IDs and fail-closed behavior for each exceeded bound.
+4. Boundary vectors at limit−1, limit, and limit+1 where meaningful, including deeply nested and broad JSON structures.
+5. Tests proving artifact-supplied values cannot change the profile or bypass limits.
+6. Tests for multiple-artifact aggregate exhaustion, if aggregate budgeting is approved.
+7. Evidence that the selected CPU/resource mechanism preserves the deterministic core contract.
+8. Profile version compatibility and change-control rules.
+
+**G9 status: BLOCKED — approved numeric resource policy, measurement semantics and boundary evidence missing.**
+
+## 5. Independence and sequencing
+
+- G8 and G9 are independent. Approval of digest prefixes does not approve resource limits, and a validator profile does not approve digest semantics.
+- G8 can be closed only with exact approved composite domains and independent vectors.
+- G9 can be closed only with an approved versioned policy and boundary evidence.
+- Neither gate authorizes database access, SQLite inspection, Recovery execution, or any later Milestone.
+- A validator must not report full structural validity for an artifact whose required digest or resource-limit check is unsupported or unverified.
+
+## 6. Change boundary
+
+This review changed no code, JSON Schema, test, fixture, validator, canonicalizer, profile, migration, ORM, database schema, history, data, or operational database. No tests, scripts, application, lint, benchmark, or command were run. No Git operation was run. Stage 7, `reply.md`, and `zErrors.md` were not changed.
+
+## 7. Closure checklist
+
+| Gate | Status | Missing evidence |
+|---|---|---|
+| G8 | BLOCKED | Owner approval of three composite prefixes and exact JCS input; three independent vectors and mutation/order negative vectors |
+| G9 | BLOCKED | Owner-approved versioned numeric limits, measurement semantics, deterministic CPU policy, stable diagnostics and boundary tests |
+
+This document is an evidence review and closure checklist only. It is not an implementation approval or a source of numeric policy values.
+
+
+
+---
+
+### Absorbed: DB_DES_046_SQLITE_CAPABILITY_SUPPORT_MATRIX_EVIDENCE_REVIEW_V1.md
+
+# DB-DES-046 — SQLite Capability Support Matrix Evidence Review
+
+**Status:** EVIDENCE REVIEW ONLY — G10 BLOCKED  
+**Date:** 2026-12-10  
+**Scope:** SQLite runtime capability requirements for the Recovery Verifier object taxonomy defined by DB-DES-039 §14.2–§14.4.  
+**Sources:** DB-DES-036, DB-DES-037, DB-DES-038, DB-DES-039, DB-AUD-010, `requirements.txt`, `src/core/database.py`, and `src/migrations/runner.py`.  
+**Out of scope:** Runtime probing, opening any database, verifier implementation, backup/restore, migration, schema/data changes, and operational Recovery.
+
+---
+
+## 1. Executive finding
+
+**G10: BLOCKED — NO APPROVED SQLITE CAPABILITY PROFILE OR PINNED TARGET RUNTIME EVIDENCE.**
+
+The source documents establish that object inventory depends on more than a SQLite version string. In particular:
+
+- `PRAGMA table_xinfo` is required to observe generated/hidden columns that `table_info` omits.
+- `PRAGMA table_list` is required by the current taxonomy to distinguish ordinary tables, views, virtual tables, and shadow tables. SQLite documents its introduction in 3.37.0.
+- `PRAGMA index_xinfo` is required for key/auxiliary index metadata; raw `sqlite_schema.sql` remains necessary for expression and partial-index definitions.
+- The verifier must record runtime version/build identity and relevant compile options, then probe actual behavior. A version string alone is not sufficient evidence.
+- Missing required capability must not be silently replaced by a weaker PRAGMA or an inferred empty result.
+
+The repository does not pin a SQLite runtime version or define an approved minimum/maximum support range. The previously recorded SQLite 3.45.3 value is owner-reported historical runtime evidence in DB-AUD-010, not a current independently verified verifier-build identity. No database was opened for this review.
+
+## 2. Evidence inventory
+
+| Evidence | Observation | What it proves | Limitation |
+|---|---|---|---|
+| DB-DES-037 §3 | Identifies `table_xinfo`, `table_list`, `index_list`, `index_xinfo`, and `foreign_key_list` compatibility concerns | Required introspection surface and fail-closed intent | Does not approve a project support range |
+| DB-DES-037 §8 | Explicitly leaves the verifier's exact SQLite support range unresolved | G10 is an outstanding decision | No capability profile or runtime matrix |
+| DB-DES-039 §14.2–§14.4 | Requires virtual/shadow taxonomy, table-list evidence where available, full column/index metadata, and raw DDL retention | Object taxonomy and evidence fields | No approved runtime/build profile |
+| DB-DES-039 §14.11 | Defines G10 as SQLite capability support and missing-feature behavior | Gate scope | No closure evidence |
+| DB-AUD-010 §1, §9 | Records SQLite 3.45.3 as owner-supplied runtime observation | A historical reported runtime value | Not independently verified here; does not establish the verifier's runtime |
+| `requirements.txt` | Lists SQLAlchemy and pytest without versions; no SQLite runtime pin is present | Python dependencies are not fully pinned in this file | Does not identify the Python distribution or linked SQLite library |
+| `src/core/database.py` | Creates a SQLAlchemy engine using the standard SQLite URL and no explicit SQLite runtime pin | Application uses SQLite through its Python/SQLAlchemy stack | Does not identify the linked SQLite version/build |
+| `src/migrations/runner.py` | Imports Python `sqlite3` and uses SQLAlchemy connections | Source-level dependency on the Python SQLite stack | Does not prove the Recovery Verifier's future runtime/build |
+
+No source evidence found in this review establishes a current verifier binary, SQLite source ID, compile-option set, or a supported deployment matrix.
+
+## 3. Capability matrix
+
+The following is an evidence/decision matrix, not an approved support policy.
+
+| Capability ID | Required evidence / probe | Why it matters | Missing/unsupported behavior |
+|---|---|---|---|
+| SQLITE-IDENTITY-01 | `sqlite_version()`, `sqlite_source_id()`, Python sqlite module/runtime identity where applicable | Identifies the actual library/build used by the connection | BLOCKED; never infer from package or OS version |
+| SQLITE-BUILD-02 | Raw `PRAGMA compile_options` output, preserving absence/errors | Build options can alter available behavior | Record unknown; do not claim an unobserved option |
+| SQLITE-SCHEMA-03 | Read-only query of `sqlite_schema` (or compatibility name only if explicitly qualified) retaining raw SQL and all supported object rows | Base catalog evidence for tables/indexes/triggers/views/virtual declarations | Incomplete catalog read => BLOCKED/INDETERMINATE |
+| SQLITE-TABLE-XINFO-04 | Execute `PRAGMA table_xinfo` against each supported table/view; validate expected result columns and row semantics | Includes generated and hidden columns omitted by `table_info` | No silent fallback to `table_info`; capture incomplete and no EXACT_MATCH |
+| SQLITE-TABLE-LIST-05 | Execute `PRAGMA table_list`; validate type values and required output columns | Distinguishes table/view/virtual/shadow and exposes STRICT/WITHOUT ROWID metadata | Without it, virtual/shadow classification is not complete; INDETERMINATE and no EXACT_MATCH |
+| SQLITE-INDEX-LIST-06 | Execute `PRAGMA index_list`; validate uniqueness, origin and partial-index metadata | Finds index inventory and partial status | Missing/unknown columns => index inventory incomplete |
+| SQLITE-INDEX-XINFO-07 | Execute `PRAGMA index_xinfo`; validate sequence, cid, name, desc, collation and key fields | Captures key versus auxiliary terms and expression/rowid markers | No downgrade to `index_info`; incomplete index fingerprint |
+| SQLITE-FOREIGN-KEY-08 | Execute `PRAGMA foreign_key_list` for every relevant table and retain id/seq ordering | Captures FK grouping, columns and actions | Missing/ambiguous rows => FK inventory incomplete |
+| SQLITE-INTEGRITY-09 | Execute only the versioned allowlisted `integrity_check` and `foreign_key_check` checks | Independent integrity evidence | Unsupported/error/unknown result is not PASS |
+| SQLITE-READONLY-10 | Verify read-only open semantics, source isolation and no read-write fallback; record WAL/SHM set evidence separately | Prevents mutation and false snapshot assumptions | Any fallback or unclassified sidecar state => BLOCKED |
+| SQLITE-PRAGMA-11 | Fixed, versioned allowlist; validate result shape, not merely absence of SQL error | Unknown PRAGMAs can be silently ignored; some PRAGMAs mutate state | Unrecognized or unexpected output => capability failure |
+| SQLITE-MODULE-12 | Do not load extensions; record virtual module declarations and trusted registration evidence separately | Module callbacks can have side effects | Untrusted module => catalog-only evidence; no virtual-table data query or EXACT_MATCH |
+
+### Version facts established by SQLite documentation
+
+- `PRAGMA table_xinfo` was added in SQLite 3.26.0 (2018-12-01).
+- `PRAGMA table_list` first appeared in SQLite 3.37.0 (2021-11-27).
+- `PRAGMA index_xinfo` exposes both key and auxiliary index columns; the current reviewed documentation does not establish a minimum version in the cited material. The implementation must probe it rather than invent a threshold.
+- SQLite documents that `table_list` may gain additional output columns in future versions. A verifier should validate required columns and tolerate/record additive columns only under a versioned compatibility rule; exact column-count equality is not a safe forward-compatibility test.
+
+## 4. Version-cohort implications (not an approved support policy)
+
+| Runtime cohort | Evidence-based implication | Verifier outcome under current taxonomy |
+|---|---|---|
+| Earlier than 3.26.0 | `table_xinfo` unavailable | Cannot produce complete column inventory; no EXACT_MATCH |
+| 3.26.0 through 3.36.x | `table_xinfo` available; `table_list` not yet available | Cannot reliably classify virtual/shadow tables through the required table-list capability; INDETERMINATE unless a separately approved alternative evidence path is defined |
+| 3.37.0 and later | Both `table_xinfo` and `table_list` are available by version history | Candidate baseline only; still requires live behavior probes, build identity, expected result-shape validation, parser/module/backup gates, and the other independent gates |
+
+The 3.37.0 cohort is a technically defensible candidate for a future minimum version if full virtual/shadow taxonomy is mandatory. It is **not approved here**. A support policy may instead define older runtimes as diagnostic-only, but must not allow them to produce EXACT_MATCH where required evidence is absent.
+
+## 5. Required capability-probe semantics
+
+A future versioned capability profile must define, for every capability:
+
+1. Stable `capability_id` and profile version.
+2. Exact probe statement from a fixed internal allowlist; no artifact-supplied SQL.
+3. Required output column names and types, including the treatment of additive future columns.
+4. Expected success, empty-result, unsupported-PRAGMA, and malformed-output distinctions.
+5. Required scope (connection, database schema, table, index, or build).
+6. Whether absence is fatal, diagnostic-only, or permitted only for a specifically declared object-free case.
+7. Stable diagnostic code and resulting phase status.
+8. Synthetic fixture vectors for supported and unsupported capability cases.
+
+A PRAGMA that returns no rows is not automatically proof that the feature is supported and the database contains no matching objects. The verifier must distinguish successful execution with valid result shape from an unsupported PRAGMA that SQLite silently ignores.
+
+## 6. Read-only and WAL constraints remain independent
+
+The capability profile does not close G5. A successful `mode=ro` open is not proof that no sidecar is created or that a WAL snapshot is consistent. The profile must not enable `immutable=1` as a generic fallback. Backup method, WAL/SHM roles, snapshot consistency and restore qualification remain governed by the independent G5 registry.
+
+Similarly, a successful `table_list` probe does not establish virtual-module trust (G3), parser completeness (G4), lineage correctness (G1), or data-invariant coverage (G2).
+
+## 7. G10 closure criteria
+
+G10 can be reconsidered only after all of the following exist:
+
+1. Owner-approved minimum/maximum SQLite runtime support policy, with explicit diagnostic-only versus EXACT_MATCH eligibility.
+2. Versioned capability profile covering all capabilities in §3, including exact probe/result schemas and stable failure semantics.
+3. Explicit policy for SQLite builds with missing or altered compile options; no compile option may be assumed without evidence.
+4. Runtime provenance for the actual verifier build: SQLite version, source ID, Python/driver identity where relevant, compile options and build fingerprint.
+5. Positive and negative synthetic vectors for each required PRAGMA, including unsupported/ignored PRAGMA, missing output column, unexpected/additive output column, empty catalog, generated/hidden columns, virtual/shadow classification and index auxiliary/expression cases.
+6. Evidence that unsupported capabilities never degrade into a complete-looking inventory or EXACT_MATCH.
+7. Cross-version test evidence for every approved support cohort, executed by the owner/authorized environment and recorded with exact runtime identity.
+
+Until then, no minimum version, compile-option allowlist, capability profile, or supported build is approved.
+
+## 8. Decision and project impact
+
+- **G10: BLOCKED — APPROVED SUPPORT RANGE, VERSIONED CAPABILITY PROFILE AND CURRENT RUNTIME/BUILD PROVENANCE MISSING.**
+- The owner-reported SQLite 3.45.3 observation remains historical context only; it does not close G10.
+- The current repo dependency declarations do not pin SQLite or Python runtime versions.
+- No fallback to `table_info`, `index_info`, inferred empty results, or version-string-only acceptance is approved.
+- G10 remains independent of G1–G9. Passing G10 would not close any other gate.
+
+## 9. Change and safety record
+
+- This document is an evidence review and closure checklist only.
+- No source code, validator, capability profile, schema, test, fixture, migration, ORM, database, history, or data was changed.
+- No Python command, test, script, application, SQLite connection, or database operation was run.
+- No operational database was opened or inspected.
+- Stage 7, `reply.md`, and `zErrors.md` were not changed.
+- No Database Task was closed and no Dashboard percentage was changed by this evidence review.
+
+## 10. References
+
+- SQLite PRAGMA documentation: https://www.sqlite.org/pragma.html
+- SQLite 3.26.0 release history: https://www.sqlite.org/changes.html
+- DB-DES-037 §3, §8; DB-DES-039 §14.2–§14.4 and §14.11.
+
+
+
+---
+
+### Absorbed: DB_DES_047_RECOVERY_GATES_G1_G10_CONSOLIDATED_READINESS_REVIEW_V1.md
+
+# DB-DES-047 — Recovery Gates G1–G10 Consolidated Readiness Review
+
+**Status:** CONSOLIDATED EVIDENCE REVIEW — NO EXECUTION MILESTONE READY  
+**Date:** 2026-12-10  
+**Scope:** Cross-gate readiness synthesis for DB-DES-034 through DB-DES-046.  
+**Authority:** Evidence consolidation only. No gate approval, implementation authorization, Recovery authorization, or operational decision is granted.
+
+---
+
+## 1. Executive disposition
+
+**Overall disposition: NOT READY for snapshot verification, final Authorization acceptance, or operational Recovery. Full Milestone A V1 implementation is also not yet contract-complete.**
+
+The ten decision gates have now been reviewed individually. All ten remain open/blocked at the evidence or approval level, although their blockers belong to different phases and must not be conflated.
+
+- **Artifact-only validation (Milestone A): NOT CONTRACT-COMPLETE.** DB-DES-038 Amendment 1 and DB-DES-039 Amendments 1–2 identify remaining schema/implementation dependencies. In particular, complete support requires closed nested schemas, approved canonical digest vectors, the composite digest decision where those bindings are validated, and a versioned resource-limit policy with boundary evidence. G8 and G9 remain blocked.
+- **Read-only snapshot verification (Phase B): NOT READY.** Lineage, data-invariant, virtual-module, parser, backup/WAL, and SQLite capability evidence are incomplete (G1–G5 and G10).
+- **Final Authorization acceptance: NOT READY.** Trusted identity/signature/issuer/revocation and trusted-time/expiry policy are not established (G6–G7); composite scope binding approval is also outstanding (G8).
+- **Operational Recovery: PROHIBITED / NOT AUTHORIZED.** No evidence review in this package grants execution authority. A successful artifact validator or snapshot match would not independently authorize Recovery.
+
+This review deliberately does not label all ten gates as prerequisites to Milestone A. G1–G5 and G10 principally gate snapshot interpretation and matching; G6–G7 gate final authorization trust and temporal eligibility; G8–G9 affect complete artifact/binding validation and bounded validator behavior.
+
+## 2. Consolidated gate matrix
+
+| Gate | Topic | Evidence review | Current disposition | Principal missing evidence |
+|---|---|---|---|---|
+| G1 | Lineage Registry | DB-DES-040 | **BLOCKED overall** | CLEAN has design/source lineage evidence but still requires exact snapshot/Manifest matching and approval; LEGACY_V9 v1–v8 prefix evidence is absent; adopted baseline is not an automatic upgrade lineage |
+| G2 | Data Invariant Query Registry | DB-DES-041 | **BLOCKED** | No approved query_id/version registry, fixed implementation, read-only proof, parameter/result schema, comparator, or expected-result semantics |
+| G3 | Virtual Module Trust Registry | DB-DES-042 | **BLOCKED** | No trusted module allowlist, implementation/build identity, registration provenance, safe-read profile, or shadow ownership evidence |
+| G4 | Canonical Parser Profiles | DB-DES-043 | **BLOCKED** | No version/build-pinned parser, SQLite grammar coverage matrix, semantic canonicalization profile, or independent vectors |
+| G5 | Backup/WAL Registry | DB-DES-043 | **BLOCKED** | No approved versioned backup method, MAIN_DB/WAL/SHM role policy, consistency evidence, or restore qualification |
+| G6 | Authorization Trust | DB-DES-044 | **BLOCKED** | No approved identity namespace, issuer/trust root, signature/attestation profile, role/scope mapping, revocation source, or key lifecycle |
+| G7 | Expiry/Trusted Time | DB-DES-044 | **BLOCKED** | No approved mandatory expiry policy, trusted clock authority/evidence, uncertainty/skew policy, or grace/boundary decision |
+| G8 | Composite Digest Domains | DB-DES-045 | **BLOCKED** | No owner approval of three composite prefixes/exact JCS inputs and no independent canonical-byte/SHA-256 vectors or mutation/order vectors |
+| G9 | Validator Resource Limits | DB-DES-045 | **BLOCKED** | No approved versioned numeric byte/depth/item/CPU policy, measurement semantics, aggregate budget, stable diagnostics, or boundary tests |
+| G10 | SQLite Capability Support | DB-DES-046 | **BLOCKED** | No approved support range, versioned capability profile/probes, current runtime/build provenance, compile-option policy, or cross-version fixtures |
+
+### Gate independence
+
+1. Closing one gate does not close another.
+2. G4 parser support does not establish G10 runtime capability; a capable SQLite runtime does not prove parser grammar coverage.
+3. G5 backup consistency is not established by G10 PRAGMA support or by a successful read-only open.
+4. G3 module trust is not established by G10 classification capability; `table_list` can classify an object but cannot authenticate its module implementation or safe-read behavior.
+5. G1 lineage matching does not establish G2 business-data invariants; neither is replaced by SQLite integrity/FK checks.
+6. G6 identity/signature trust and G7 trusted-time eligibility are separate authorization conditions.
+7. G8 scope digest approval does not approve G6 identity trust or G7 time policy; G9 resource bounds do not prove semantic correctness.
+
+## 3. Readiness by execution phase
+
+### 3.1 Milestone A — Artifact-only validation
+
+**Disposition: NOT CONTRACT-COMPLETE; no implementation should be represented as full V1 support yet.**
+
+Milestone A does not open SQLite and therefore does not directly require G1–G5 or G10 to run its core parser. It does, however, require complete artifact schemas and deterministic, bounded validation.
+
+Outstanding requirements:
+
+- DB-DES-038 Amendment 1 identifies unresolved nested schema and Authorization field/binding details. DB-DES-039 has materially elaborated the schema, but its own amendments retain unresolved areas and require unsupported components to fail closed.
+- DB-DES-039 §9 requires independent JCS conformance vectors for Manifest, Report and Authorization envelopes. The reviewed evidence set does not contain the approved canonical bytes/prefix/expected-digest vector package.
+- G8 remains blocked for composite operation, postcondition and restore-plan digest domains and their exact JCS inputs. Full validation of those bindings cannot silently adopt the proposed prefixes as approved policy.
+- G9 remains blocked: no approved numeric resource limits or complete measurement semantics exist. A deterministic core cannot silently introduce wall-clock timeout behavior.
+- The Milestone A boundary remains artifact-only: no filesystem discovery, SQLite connection, backup access, clock read, network call, or Recovery dispatch.
+
+A narrower partial parser may be technically possible only if explicitly scoped and reported as incomplete/unsupported; it must not return full `VALID` for artifacts containing unresolved components. DB-DES-038 §14.2–§14.6 and DB-DES-039 Amendment 1 prohibit filling gaps by implementation guess.
+
+### 3.2 Phase B — Read-only snapshot verification
+
+**Disposition: NOT READY.**
+
+The following independent evidence is missing:
+
+- G1: complete lineage evidence and exact match inputs, especially historical LEGACY_V9 v1–v8 evidence.
+- G2: real data-invariant query registry and read-only proofs.
+- G3: trusted virtual-module identity and safe-read profiles.
+- G4: parser implementation identity and grammar coverage.
+- G5: approved snapshot/backup method, WAL/SHM policy and consistency/restore evidence.
+- G10: approved SQLite runtime support range and live capability profile/probe results.
+
+Until these are resolved, Phase B cannot safely claim complete inventory, trusted data checks, semantic schema equivalence, or a consistent snapshot. Unsupported capabilities or constructs must produce BLOCKED/INDETERMINATE as specified; no fallback may create a complete-looking inventory.
+
+### 3.3 Final Authorization acceptance
+
+**Disposition: NOT READY.**
+
+- G6 prevents authenticating the approver, issuer, signature/attestation, role/scope authority and revocation state.
+- G7 prevents a trusted temporal eligibility decision; an explicit UTC reference instant alone is deterministic input, not proof of trusted time.
+- G8 prevents approval of the composite scope digests used to bind ordered operations, postconditions and restore plan.
+- Authorization structure/digest validation must remain distinct from identity authentication, approval validity and execution authority.
+
+No artifact may be described as approved, authenticated, unexpired, or execution-capable on the basis of the current evidence.
+
+### 3.4 Operational Recovery
+
+**Disposition: NOT AUTHORIZED.**
+
+No gate review, schema supplement, source commit, test result, artifact digest, or hypothetical EXACT_MATCH grants permission to modify, restore, migrate, or otherwise operate on a project database. Any future Recovery requires all applicable technical gates, an independently trusted authorization process, a separately approved execution plan, and a distinct explicit owner authorization.
+
+## 4. Cross-gate dependency map
+
+| Workstream | Required gates | Readiness consequence |
+|---|---|---|
+| Artifact envelope parsing and digest verification | Complete DB-DES-035/039 schema; approved envelope JCS vectors; G9 | Full Milestone A blocked |
+| Authorization composite scope binding | G8 plus complete schema; G6/G7 for final acceptance | No final scope-valid authorization |
+| Snapshot source qualification | G5; G10; source identity and hash evidence | No eligible Phase B snapshot |
+| SQLite object inventory | G10; G4 for semantic parsing; G3 for virtual-table data access | No complete semantic inventory/EXACT_MATCH |
+| Migration lineage matching | G1 | No accepted lineage where evidence is incomplete |
+| Business data invariant evaluation | G2 | No claim of complete data-check coverage |
+| Final authorization decision | G6 + G7 + technical/preflight gates + G8 bindings | No authenticated/temporally eligible approval |
+| Bounded deterministic validator | G9 plus approved schemas and digest rules | No full V1 validator acceptance |
+
+This is a dependency summary, not a new ordering rule that allows one gate to waive another.
+
+## 5. Minimum closure sequence
+
+The following sequence minimizes rework while preserving gate independence:
+
+1. **Close the artifact contract package:** reconcile the remaining DB-DES-038/039 schema gaps; obtain the three envelope JCS vectors; decide G8 prefixes/input vectors; approve G9 numeric limits and deterministic resource semantics.
+2. **Approve the snapshot interpretation package:** establish G10 runtime/capability profile, G4 parser profile, and G5 backup/WAL method. These profiles must be mutually compatible and version-pinned.
+3. **Complete trust/data registries:** provide G1 legacy evidence and matching artifacts; register G2 data queries; establish G3 module identity and safe-read evidence.
+4. **Complete authorization trust/time:** approve G6 identity/signature/revocation infrastructure and G7 trusted-time/expiry policy.
+5. **Only then propose implementation tasks by milestone:** each task must have an explicit source contract, scope boundary, fixtures, acceptance evidence, and separate owner authorization. No operational Recovery is implied.
+
+Steps may be prepared in parallel where there is no dependency or file conflict, but no gate is auto-closed by another.
+
+## 6. Decision register
+
+| Decision | Result |
+|---|---|
+| Are all G1–G10 gates closed? | **No — all remain open/blocked** |
+| Is full Milestone A V1 implementation contract-complete? | **No** |
+| Is Phase B read-only snapshot verification ready? | **No** |
+| Is final Authorization acceptance ready? | **No** |
+| Is operational Recovery authorized? | **No** |
+| Can a partial implementation claim full `VALID` or `EXACT_MATCH` despite unsupported evidence? | **No** |
+| Does this review change Database Task status or Dashboard percentage? | **No** |
+
+## 7. Change and safety record
+
+- This document consolidates existing evidence reviews DB-DES-040 through DB-DES-046 and source contracts DB-DES-034 through DB-DES-039.
+- No gate was closed, no registry was promoted to executable/approved status, and no implementation task was marked DONE.
+- No source code, validator, schema, test, fixture, migration, ORM, database, history, or data was changed.
+- No tests, scripts, commands, application launches, SQLite connections, or database operations were run.
+- No operational database was opened or inspected.
+- Stage 7, `reply.md`, and `zErrors.md` were not changed.
+- Database Dashboard remains unchanged: 11 DONE / 26 PARTIAL / 0 OPEN; weighted progress 65%; Task 033 remains 6/8 (75%).
+
+## 8. Evidence references
+
+- DB-DES-040 — Recovery Lineage Registry V1.
+- DB-DES-041 — Data Invariant Query Registry V1.
+- DB-DES-042 — Virtual Module Trust Registry V1.
+- DB-DES-043 — Canonical Parser Profiles and Backup/WAL Registry Evidence Review.
+- DB-DES-044 — Authorization Trust and Expiry Policy Evidence Review.
+- DB-DES-045 — Composite Digest Domains and Validator Resource Limits Evidence Review.
+- DB-DES-046 — SQLite Capability Support Matrix Evidence Review.
+- DB-DES-038 — Milestone A Recovery Artifact Validator Implementation Contract.
+- DB-DES-039 — V1 Recovery Artifact Schema Supplement, Amendments 1–9.
+
+
+## Addendum — Phase B applicability check for existing audit script (2026-12-21)
+
+DB-DES-057 reviewed `src/scripts/audit_historical_v9_recovery_candidate.py`. It is pinned to old staging paths, fixed hashes, a historical-v9 ledger only through v13, fixed object sets and a specific 505-row raw-fact expectation. It is not a generic schema inventory and is not applicable to the owner's current historical-v9 v28 backup. Do not run it against the current operational DB or backup, and do not edit its constants to force a pass. A separate versioned Phase B inventory requires independent Task/authorization and must follow DB-DES-034/036/037 snapshot/WAL/capability/read-only constraints. Phase B remains NOT READY.
+
+
+## Addendum — synthetic-only schema inventory task proposal (2026-12-21)
+
+DB-DES-058 proposes a separately registered, synthetic-fixture-only implementation task for a prototype SQLite schema/catalog inventory engine. It explicitly excludes all project DBs/backups/snapshots/WAL/SHM, filesystem discovery outside test-owned fixtures, data-invariant execution, virtual-table content reads, production Phase B acceptance, and Recovery. It proposes capability probes, catalog/table/index/FK metadata, separate integrity/FK checks, fixture-only stability tests, deterministic prototype reports and fail-closed behavior.
+
+This is proposal only: no formal Task identity was assigned, Task Checklist/Master Packet status was not changed, no implementation authorization was granted, and no code/tests/fixtures were created. G1–G10 blockers remain independent; Phase B remains NOT READY.
+
+
+## Addendum — Task 039 registration and synthetic-only implementation start (2026-12-21)
+
+Following owner delegation of technical decisions, Task 039 / DB-IMPL-004 was registered as PARTIAL in Master Packet §9.338 and Task Checklist. DB-DES-059 defines the bounded contract. The initial Python API, no-input disposable-fixture CLI and synthetic regression module are present. The API now enforces connection identity before inventory: only in-memory or private temp-namespace fixtures are accepted; attached databases and arbitrary file paths are BLOCKED before query_only is changed. CI is still pending at this addendum. This work does not close any G1–G10 gate or make Phase B ready; operational DB/backup/snapshot/WAL/SHM access and Recovery remain excluded.
+
+## Addendum — Task 039 synthetic prototype closure (2026-12-21)
+
+Task 039 / DB-IMPL-004 is DONE (8/8) strictly for the synthetic SQLite Schema Inventory prototype. Dedicated CI run 50685265790 on commit 2f12786b8debfa022d732399467db84c4bf9d5f9 reports **14 passed, 13 warnings in 0.11s** for the focused module. The same run's full repository suite is not green (43 failed, 2747 passed, 45 errors); failures are outside Task 039's test module and are not classified as pre-existing without a parent baseline. This closure does not change any G1–G10 gate, Phase B readiness or Recovery authorization. No project database or backup was accessed.
+
+## Addendum — latest CI re-verification of Tasks 039/040 (2026-12-21)
+
+Run 50687060482 on commit b765d051758af3d4782fe04a0e47805ddb6e3542 passed the Task 039 focused module (14 passed in 0.10s), Task 040 focused modules (163 passed in 19.25s), and the full repository suite (2835 passed in 65.72s, zero warnings/failures/errors). This does not change G1–G10 evidence classification or Phase B readiness; both Tasks remain closed only within their documented synthetic-prototype and test-fixture scopes.
+
+
+
+---
+
+### Absorbed: DB_DES_048_MILESTONE_A_DECISION_PACKET_G8_G9_SCHEMA_CLOSURE_V1.md
+
+# DB-DES-048 — Milestone A Decision Packet: G8, G9 and Schema Closure
+
+**Date:** 2026-12-10  
+**Status:** TECHNICAL DECISION RECORDED — OWNER-DELEGATED TECHNICAL AUTHORITY; IMPLEMENTATION TASK REGISTERED  
+**Authority:** Technical recommendation and decision worksheet; no approval, implementation authorization, or Recovery authorization.  
+**Parent documents:** DB-DES-035, DB-DES-038, DB-DES-039, DB-DES-045, DB-DES-047.  
+**Scope:** Prepare a coherent, reviewable decision package for completing the artifact-only Milestone A contract. G1–G7 and G10 remain separate gates and are not closed by this packet.
+
+---
+
+## 1. Executive recommendation
+
+Adopt the following direction, subject to explicit owner approval:
+
+1. **G8:** adopt the three composite domain prefixes and exact JCS input shapes already proposed in DB-DES-039 §5.5. Do not add wrappers, projections, field omissions, or sorting. Preserve all existing envelope digest rules unchanged.
+2. **G9:** adopt a versioned, non-artifact-controlled validator resource profile with deterministic structural limits in the core. Keep wall-clock/process termination outside the deterministic core as an execution-safety guard; timeout must never produce VALID.
+3. **Schema closure:** treat DB-DES-039 Amendments 1–10 as the cumulative schema proposal, but do not claim the schema is frozen until the reconciliation checklist in §5 is accepted and the remaining external registries are explicitly classified as runtime semantic gates rather than missing JSON structure.
+4. **Milestone A boundary:** validate syntax, closed-world structure, canonical envelope digests, and only explicitly specified structural references. Do not authenticate approvers, decide trusted expiry, query SQLite, inspect backup sets, run invariant SQL, load modules, or dispatch operations.
+
+**Current disposition remains:** G8 BLOCKED; G9 BLOCKED; Milestone A NOT CONTRACT-COMPLETE. This packet proposes decisions; it does not make them.
+
+## 2. G8 decision — composite digest domains
+
+### 2.1 Exact proposal for approval
+
+Approve the following three literal UTF-8 prefixes, each including exactly one terminal LF byte:
+
+| Field | Exact prefix |
+|---|---|
+| `operation_set_sha256` | `ANALYZER-RECOVERY-OPERATIONS-V1\n` |
+| `postcondition_set_sha256` | `ANALYZER-RECOVERY-POSTCONDITIONS-V1\n` |
+| `restore_plan_sha256` | `ANALYZER-RECOVERY-RESTORE-PLAN-V1\n` |
+
+Approve these exact JCS input values:
+
+- `operation_set_sha256`: the complete ordered `recovery_scope.operations` array from Manifest, including every field of every step.
+- `postcondition_set_sha256`: the complete ordered Manifest `postconditions` array, including every field of every item.
+- `restore_plan_sha256`: the complete Manifest `backup_restore` object, including `restore_plan_id` and every other defined member.
+
+For each digest:
+
+`SHA-256(UTF8(prefix) || RFC8785_JCS(input))`
+
+No wrapper object, envelope, projection, field exclusion, reordering, or normalization is permitted. Array order remains semantically significant. The existing three artifact-envelope digest prefixes, digest scope, and self-integrity exclusion remain unchanged.
+
+### 2.2 Binding rules
+
+- `operation_ids[]` must equal the operation IDs extracted from the Manifest operation array in the same order.
+- `postcondition_ids[]` must equal the IDs extracted from the Manifest postcondition array in the same order.
+- Authorization digest fields must equal recomputation from the exact source objects above.
+- Any addition, deletion, mutation, or reordering changes the digest and invalidates the binding.
+- These digests prove structural binding only. They do not prove that operations are safe, approved, authorized, or executable.
+
+### 2.3 Vector package required after approval
+
+Produce three positive independent vectors (one per digest domain). Each vector must contain:
+
+1. Exact logical input represented without loss.
+2. Exact JCS UTF-8 canonical bytes, preferably both readable UTF-8 and lowercase hex.
+3. Exact prefix bytes in UTF-8 and hex, visibly showing terminal `0a`.
+4. Expected lowercase SHA-256.
+5. Generator name/version and reproducible invocation for implementation A.
+6. Independent reproduction by a second conforming JCS implementation, including canonical-byte equality and digest equality.
+
+Negative vectors must cover at least:
+
+- changed operation content;
+- operation order change;
+- added/removed operation;
+- changed postcondition content/order;
+- changed restore-plan member;
+- wrong/missing prefix or missing terminal LF;
+- stale digest and cross-Manifest binding.
+
+Do not fabricate expected digests in documentation. Generate them only after the input-shape decision is approved and both independent implementations are available.
+
+### 2.4 Owner decision
+
+**Recommendation:** APPROVE the three prefixes and the exact full-object/full-array inputs above without modification.
+
+If any prefix byte or input shape is changed, assign a new composite-digest profile version and regenerate all vectors. Do not silently revise V1.
+
+## 3. G9 decision — deterministic validator resource profile
+
+### 3.1 Design principles
+
+- Limits are constants in an immutable validator profile; artifact content and caller input cannot raise or disable them.
+- Apply both per-artifact limits and an aggregate limit across the complete validation bundle.
+- Count semantics must be explicit and tested at limit−1, limit, and limit+1.
+- Resource exhaustion must fail closed and must never produce overall VALID.
+- The deterministic core must not read wall-clock time, process environment, filesystem, or external services.
+- A deployment supervisor may impose a wall-clock/process limit outside the core. If it terminates validation, the caller receives an execution-interrupted outcome, never a fabricated ARTIFACT_INVALID or VALID result.
+
+### 3.2 Proposed initial profile values — owner approval required
+
+The following values are engineering recommendations for a first bounded implementation, not values mandated by DB-DES-035/036/038/039 and not approved policy.
+
+| Dimension | Proposed V1 value | Exact measurement |
+|---|---:|---|
+| Maximum input bytes per artifact | 16 MiB | Raw byte length before UTF-8 decoding |
+| Maximum aggregate input bytes | 32 MiB | Sum of all supplied artifact byte payloads |
+| Maximum canonical output bytes per artifact | 20 MiB | UTF-8 byte length emitted by the approved JCS implementation |
+| Maximum JSON nesting depth | 64 | Root JSON value has depth 1; each child container/value increments one level |
+| Maximum total JSON value nodes per artifact | 250,000 | Count every object, array, string, integer, boolean, and null exactly once |
+| Maximum aggregate JSON value nodes | 500,000 | Sum across all supplied artifacts |
+| Maximum array items per array | 100,000 | Number of direct elements in one array |
+| Maximum aggregate array items per artifact | 200,000 | Sum of direct array elements across all arrays |
+| Maximum object members per object | 100,000 | Number of direct key/value pairs in one object |
+| Maximum aggregate object members per artifact | 200,000 | Sum of direct object members across all objects |
+| Maximum UTF-8 bytes per string | 1 MiB | Decoded string re-encoded as UTF-8; object keys count as strings |
+| Numeric values | Safe integer only | Existing source rule; reject floats/exponent forms and values outside the safe integer range |
+
+All MiB values mean 1,048,576 bytes. Limits are inclusive: a value exactly at the maximum is accepted by that limit; maximum+1 is rejected.
+
+### 3.3 CPU and execution-time policy
+
+**Recommendation:** do not place a wall-clock timeout inside the deterministic validator core.
+
+Instead:
+
+1. The core enforces the structural work envelope in §3.2 and performs no clock reads.
+2. The hosting process/service may impose a configurable hard execution deadline and memory ceiling outside the core.
+3. The supervisor deadline is deployment configuration, not a V1 artifact field and not part of the deterministic validation result.
+4. Supervisor termination must be distinguishable from completed validation; no partial output may be promoted to VALID.
+5. Record the configured supervisor policy and observed termination reason in operational telemetry outside the signed artifact payload.
+
+The proposed structural limits bound parser/canonicalizer input size, depth, and collection cardinality. If the owner requires a deterministic CPU work-unit counter in addition, its exact algorithm, counting points, and profile version must be specified before implementation; do not invent a counter whose value depends on parser internals or platform timing.
+
+### 3.4 Stable diagnostic IDs proposed
+
+| Check ID | Trigger |
+|---|---|
+| `LIMIT_ARTIFACT_BYTES` | One artifact exceeds raw byte limit |
+| `LIMIT_BUNDLE_BYTES` | Aggregate input bytes exceed bundle limit |
+| `LIMIT_CANONICAL_BYTES` | Canonical UTF-8 output exceeds per-artifact limit |
+| `LIMIT_JSON_DEPTH` | Nesting depth exceeds maximum |
+| `LIMIT_JSON_NODES` | Total JSON value nodes exceed per-artifact or aggregate maximum |
+| `LIMIT_ARRAY_ITEMS` | One array exceeds direct-item maximum |
+| `LIMIT_ARRAY_ITEMS_TOTAL` | Aggregate array items exceed per-artifact maximum |
+| `LIMIT_OBJECT_MEMBERS` | One object exceeds direct-member maximum |
+| `LIMIT_OBJECT_MEMBERS_TOTAL` | Aggregate object members exceed per-artifact maximum |
+| `LIMIT_STRING_BYTES` | One decoded string/key exceeds UTF-8 byte maximum |
+| `EXECUTION_GUARD_TERMINATED` | External supervisor terminates execution; not a core validation result |
+
+A diagnostic must identify the check and artifact index/type only when safely known. Never include full payloads, secrets, or unbounded attacker-controlled strings.
+
+### 3.5 Owner decisions
+
+- Approve or revise each numeric value in §3.2.
+- Approve the root-depth and node-count conventions.
+- Approve per-artifact plus aggregate limits.
+- Approve external supervisor guard as the CPU/time safety mechanism, or require a deterministic work-unit algorithm as an additional core limit.
+- Approve stable diagnostic IDs and the rule that resource exhaustion cannot return VALID.
+
+## 4. Schema closure — current proposal reconciliation
+
+DB-DES-039 Amendments 1–2 materially elaborate the original schema, and Amendments 3–9 add registry/gate evidence. The following reconciliation should be used before declaring the Milestone A schema frozen.
+
+| Area | Current source | Milestone A structural treatment | Remaining external dependency |
+|---|---|---|---|
+| Common envelope / producer / integrity | DB-DES-039 §2 | Closed-world typed validation; digest per DB-DES-035 | Approved JCS vectors |
+| Manifest object taxonomy and typed values | DB-DES-039 Amendment 2 §§14.1–14.5 | Validate exact structure; no module load or SQL execution | G1 lineage values, G3 module trust, G4 parser semantics, G10 capabilities |
+| Data invariants | Amendment 2 §14.6 | Validate reference shape only; reject unsupported registry references | G2 executable query registry and read-only proof |
+| Report object/data results | Amendment 2 §14.7 | Closed-world result shape and exact cross-reference checks | G2/G3/G4/G5/G10 evidence for semantic result production |
+| History raw/parsed rows | Amendment 2 §14.8 | Preserve raw row order/duplicates; validate typed representation | G1 lineage evidence and actual snapshot observation |
+| Raw capture / backup set | Amendment 2 §14.9 | Validate descriptors and digests structurally when supplied | G5 method/consistency registry; G10 runtime profile |
+| Cross-artifact bindings | Amendment 2 §14.10 and DB-DES-039 §5.5 | Structural binding only after G8 approval and vectors | G8 |
+| Authorization fields | DB-DES-039 §§5–6 | Structural parsing/digest only; no authenticated/authorized outcome | G6 trust and G7 trusted time/expiry |
+| Validator bounds | DB-DES-038 §4; DB-DES-039 §9 | Apply immutable profile and boundary tests | G9 approval and test evidence |
+
+### 4.1 Explicit schema reconciliation checks
+
+Before schema freeze, verify and document each of the following:
+
+1. Amendment 2 overrides earlier incompatible definitions, including object taxonomy, typed constraint details, variance typing, report result schemas, history raw/parsed representation, raw-capture descriptor, backup-set digest, and Authorization binding semantics.
+2. The Manifest `backup_restore` object contains the exact required `restore_plan_id` referenced by Authorization.
+3. Authorization backup binding uses `backup_set_id` and `backup_set_manifest_sha256`, not the ambiguous former `backup_sha256`.
+4. `artifact_sha256`, `manifest_sha256`, and `report_sha256` consistently mean the envelope `integrity.digest`, not raw file bytes or pretty-printed file hashes.
+5. `expires_at_utc` and §5.6 remain a proposal until G7 is approved. Milestone A may parse the exact field if the schema is accepted, but it must not claim trusted expiry or final authorization.
+6. `UNSUPPORTED_SCHEMA_COMPONENT` must never be silently mapped to full VALID. The exact overall result behavior must remain consistent with DB-DES-038 and DB-DES-039 §8.
+7. No set-like sorting may be applied beyond the exact arrays and sort keys in DB-DES-039 §7.
+8. Raw SQL and raw capture remain evidence, not executable input; no SQL, module, path, command, or expression is evaluated by Milestone A.
+
+### 4.2 Registry absence is not a JSON-schema gap
+
+The absence of G1–G7/G10 registries does not justify inventing placeholder registry entries. Where Milestone A can validate structure independently, it may do so; it must not claim semantic support for an unknown lineage, query, module, parser, backup method, identity scheme, clock policy, or SQLite capability profile.
+
+If a complete artifact requires a registry-dependent semantic assertion that is unavailable, return the documented unsupported/incomplete outcome and do not claim full V1 support. Empty `data_invariants` is not evidence that business invariants passed.
+
+## 5. Approval checklist and downstream evidence
+
+### 5.1 Owner approval record
+
+The owner decision must explicitly record:
+
+- G8: exact three prefixes, terminal LF byte, exact JCS input shapes, order preservation, and versioning rule.
+- G9: all numeric values, count conventions, per-artifact/aggregate behavior, diagnostic IDs, and CPU/external-guard model.
+- Schema: acceptance of DB-DES-039 Amendment 2 as the structural precedence source, with §4.1 reconciliation completed.
+- Authorization: explicit acknowledgement that Milestone A validates structure only; G6/G7 remain independent and no execution authority is created.
+
+Approval must be recorded as an owner decision in the authoritative design/master record. This packet itself is not that approval.
+
+### 5.2 Required technical evidence after approval
+
+1. Three envelope JCS vectors (Manifest, Report, Authorization), independently cross-checked.
+2. Three composite G8 vectors, independently cross-checked.
+3. Positive/negative G8 mutation and order vectors.
+4. G9 boundary vectors for every accepted limit at maximum−1, maximum, and maximum+1 where meaningful.
+5. Tests proving artifact content cannot change resource limits.
+6. Aggregate bundle exhaustion tests.
+7. Tests proving unsupported schema/registry components cannot return full VALID.
+8. A schema reconciliation report with exact source section references and no unresolved contradictory field definitions.
+
+### 5.3 Proposed work package after approval
+
+Only after explicit approval should a separately registered implementation task be created for Milestone A. It should include, as one coherent package:
+
+- closed-world schema definitions for all three artifacts;
+- strict UTF-8/JSON parser and duplicate-key rejection;
+- one approved JCS implementation and envelope/composite digest verification;
+- immutable versioned resource profile;
+- cross-artifact structural binding;
+- V01–V14 traceability plus all applicable negative and boundary cases;
+- implementation note and user-run test command.
+
+No SQLite, filesystem discovery, backup access, clock read, network, migration, ORM, database write, Runner, or Recovery dispatch is part of that task.
+
+## 6. Decision status
+
+| Item | Recommendation | Current status |
+|---|---|---|
+| G8 prefixes and exact inputs | Approve DB-DES-039 §5.5 verbatim | OWNER DECISION REQUIRED |
+| G8 independent vectors | Generate after input approval using two conforming implementations | NOT GENERATED |
+| G9 structural limits | Adopt proposed profile §3.2 or owner-revised values | OWNER DECISION REQUIRED |
+| G9 CPU/time model | Deterministic core bounds + external supervisor guard | OWNER DECISION REQUIRED |
+| Schema precedence | Accept Amendment 2 and complete §4.1 reconciliation | NOT FROZEN |
+| Milestone A implementation | Register only after approval | NOT AUTHORIZED |
+| Phase B / Recovery | Remain independently gated | NOT AUTHORIZED |
+
+## 7. Safety and change record
+
+- This is a decision packet and technical recommendation only.
+- No decision is represented as owner-approved.
+- No source code, JSON Schema, validator, canonicalizer, profile, test, fixture, migration, ORM, database, history, or data was changed.
+- No tests, scripts, commands, application launches, SQLite connections, or database operations were run.
+- No operational database was opened or inspected.
+- G1–G10 statuses and Database Dashboard are unchanged.
+- Stage 7, `reply.md`, and `zErrors.md` were not changed.
+
+## 8. References
+
+- DB-DES-035 — Recovery Artifact Serialization and Schema V1.
+- DB-DES-038 — Milestone A Recovery Artifact Validator Implementation Contract, especially §§3–10 and Amendment 1.
+- DB-DES-039 — Recovery Artifact V1 Schema Supplement, especially §§2–10, Amendments 1–2, §14.11, and Amendments 3–9.
+- DB-DES-045 — Composite Digest Domains and Resource Limits Evidence Review.
+- DB-DES-047 — Recovery Gates G1–G10 Consolidated Readiness Review.
+
+
+## 9. Recorded technical decision — 2026-12-11
+
+The project owner stated in the active project conversation: **“تصمیم های فنی به عهده خودت است”** (technical decisions are delegated to the assistant). G8 and G9 are technical contract decisions. Acting under that explicit delegation, the technical authority adopts the recommendations in this packet without modification. This is recorded as a delegated technical decision, not misrepresented as a direct owner-authored approval.
+
+### G8 — adopted V1 composite digest contract
+
+- Adopt the three exact UTF-8 prefixes in §2.1, each with exactly one terminal LF byte:
+  - `ANALYZER-RECOVERY-OPERATIONS-V1\n`
+  - `ANALYZER-RECOVERY-POSTCONDITIONS-V1\n`
+  - `ANALYZER-RECOVERY-RESTORE-PLAN-V1\n`
+- Adopt the exact complete ordered source values in §2.1: Manifest `recovery_scope.operations`, Manifest `postconditions`, and the complete Manifest `backup_restore` object.
+- Apply RFC 8785 JCS to each exact source value; no wrapper, projection, omission, normalization, or reordering.
+- Preserve all DB-DES-035 envelope digest rules unchanged.
+- G8 contract decision is recorded; independent positive and negative vectors remain required implementation evidence and are not claimed complete.
+
+### G9 — adopted V1 resource profile
+
+Adopt every proposed value and measurement convention in §3.2 unchanged:
+- 16 MiB per-artifact raw input; 32 MiB aggregate raw input.
+- 20 MiB per-artifact canonical output.
+- JSON depth 64 (root depth 1).
+- 250,000 JSON value nodes per artifact; 500,000 aggregate.
+- 100,000 direct items per array; 200,000 aggregate array items per artifact.
+- 100,000 direct members per object; 200,000 aggregate object members per artifact.
+- 1 MiB maximum UTF-8 bytes per decoded string/key.
+- Safe integers only; reject floating point/exponent forms and values outside the safe integer range.
+- MiB = 1,048,576 bytes; limits inclusive; enforce per-artifact and aggregate bounds.
+- Adopt all stable diagnostic IDs in §3.4.
+- Keep the deterministic core free of wall-clock, process environment, filesystem, and external-service reads. Use an external supervisor deadline and memory ceiling; interruption is an execution-interrupted outcome, never VALID or fabricated ARTIFACT_INVALID.
+
+### Schema and scope decision
+
+- Accept DB-DES-039 Amendment 2 as structural precedence. The eight reconciliation checks in §4.1 were technically completed in DB-DES-049 / Master Packet §9.199; this closes the reconciliation work item, not every external semantic gate.
+- Milestone A is limited to Artifact-only syntax, closed-world structure, canonical envelope/composite digest verification, and explicitly specified structural cross-artifact references.
+- No SQLite access, snapshot/backup inspection, filesystem discovery, SQL execution, module loading, clock/trusted-time decision, approver authentication, ORM, migration, database write, Runner, operation dispatch, Phase B, or Recovery is authorized.
+- G1–G7 and G10 remain independent and unchanged. In particular, G6/G7 authorization trust/expiry are not inferred from structural validation.
+
+### Implementation authorization
+
+This decision authorizes creation and execution of the separately registered **Task 038 / DB-IMPL-002**, restricted to the Artifact-only validator contract above and synthetic fixtures. It does not authorize Phase B, Operational Recovery, or any operation against a user database or backup.
+
+
+
+
+---
+
+### Absorbed: DB_DES_049_RECOVERY_ARTIFACT_SCHEMA_RECONCILIATION_V1.md
+
+# DB-DES-049 — Recovery Artifact V1 Schema Reconciliation
+
+**Date:** 2026-12-10  
+**Status:** TECHNICAL RECONCILIATION COMPLETE — OWNER APPROVAL AND INDEPENDENT GATES REMAIN OPEN  
+**Authority:** Reconciliation evidence only. This report does not approve the schema, authorize implementation, close G1–G10, or authorize Recovery.  
+**Scope:** Complete the field/structure reconciliation checklist in DB-DES-048 §4.1 against DB-DES-035, DB-DES-038 (including Amendment 1), and DB-DES-039 Amendment 2 and subsequent gate amendments.
+
+---
+
+## 1. Executive result
+
+The eight checks in DB-DES-048 §4.1 have been reconciled against the current source documents. **No unresolved contradictory field definition was found inside the current proposed V1 structure after applying DB-DES-039 Amendment 2 as the later schema supplement.** The earlier DB-DES-038 Amendment 1 blockers are resolved at the design-definition level where Amendment 2 now supplies exact structures.
+
+This is not schema approval or freeze:
+
+- DB-DES-039 remains DESIGN ONLY and requires explicit owner approval.
+- G1–G10 remain independent gates; no registry or runtime capability is created by schema text.
+- G8 composite digest prefixes/input shapes and G9 numeric resource limits remain owner decisions.
+- G7 expiry semantics remain a proposal and cannot be treated as trusted-time policy.
+- Milestone A remains NOT AUTHORIZED until owner approval and a separately registered implementation task.
+
+**Disposition:** DB-DES-048 §4.1 technical reconciliation checklist — COMPLETE; schema — READY FOR OWNER REVIEW, NOT FROZEN.
+
+## 2. Source precedence and interpretation
+
+The following precedence is necessary to read the documents without reviving superseded gaps:
+
+1. **DB-DES-035** remains the base V1 serialization contract: common envelope concepts, artifact types, RFC 8785/JCS, envelope digest scope/prefixes, baseline payload concepts, and the requirement that Authorization bind to exact artifacts/scope.
+2. **DB-DES-038** governs the Milestone A implementation boundary: caller-supplied in-memory bytes/text, deterministic side-effect-free validation, no filesystem/SQLite/network/clock/operation execution, strict parsing, and only VALID / ARTIFACT_INVALID overall results. Its Amendment 1 explicitly required a separately approved supplement to close nested schema gaps.
+3. **DB-DES-039 Amendment 2 (§14)** is the later detailed structural supplement. It explicitly says it takes precedence over earlier sections and Amendment 1 for the structures it completes. It defines typed JSON values, SQLite object taxonomy, constraints, variance, report results, history raw/parsed rows, raw capture, backup-set structure, and updated cross-artifact bindings.
+4. **DB-DES-039 Amendments 3–10** add independent evidence/decision-gate findings. They do not override the structural definitions in Amendment 2 and do not create runtime registries.
+5. **DB-DES-048** is a decision packet containing recommendations only. Its proposals are not owner-approved policy.
+
+A later evidence amendment that records a gate as BLOCKED does not erase the schema shape; it means semantic use of that shape remains unsupported until the corresponding registry, capability, evidence, or owner decision exists.
+
+## 3. DB-DES-048 §4.1 checklist — exact outcomes
+
+| # | Reconciliation item | Final structural source / resolution | Remaining limitation |
+|---|---|---|---|
+| 1 | Amendment 2 precedence for taxonomy, constraints, variance, report results, history, raw capture, backup set, Authorization | **Resolved.** DB-DES-039 §14.1–§14.10 supersedes earlier conflicting/incomplete descriptions for these structures. | DB-DES-039 still requires owner approval; G1–G7/G10 semantics remain separate. |
+| 2 | backup_restore.restore_plan_id | **Resolved.** Required member of the full Manifest backup_restore object under DB-DES-039 §14.10; included in the complete restore-plan digest input proposal in §5.5. | Composite digest remains G8 pending approval and vectors. |
+| 3 | Authorization backup binding | **Resolved.** Use backup_set_id and backup_set_manifest_sha256, binding to the Report snapshot backup set defined in §14.9. The former ambiguous backup_sha256 binding is superseded and must not be emitted as the Authorization binding. | G5 consistency/method evidence and G10 capability evidence remain missing. |
+| 4 | Meaning of artifact_sha256, manifest_sha256, report_sha256 | **Resolved.** These names refer to the corresponding envelope integrity.digest, not pretty-printed file bytes, raw file bytes, or an independent payload hash (§14.10.1). | Envelope digest still requires the DB-DES-035 domain prefix and complete-envelope-without-top-level-integrity JCS rule. |
+| 5 | expires_at_utc and §5.6 | **Structurally defined as a proposal:** required, non-null RFC 3339 UTC Z field in Authorization (§5.1); §5.6 proposes now_utc < expires_at_utc and approved_at_utc < expires_at_utc, with explicit reference instant only. | G7 is BLOCKED. Do not implement trusted expiry, assert final authorization, or treat the proposed expiry rule as approved policy until owner approval and trusted-time evidence. |
+| 6 | UNSUPPORTED_SCHEMA_COMPONENT and overall result | **Resolved for Milestone A.** Keep UNSUPPORTED_SCHEMA_COMPONENT as a per-check diagnostic; overall result remains ARTIFACT_INVALID when a required component cannot be validated. No third overall status and no partial result may be promoted to VALID (§8 and §14.12). | A structurally valid Authorization is still unauthenticated and non-authorizing. |
+| 7 | Set-like sorting and array order | **Resolved.** Apply only the explicit set-like sort keys in DB-DES-039 §7. Preserve all other semantic array order. For history, preserve raw query-result order and either use the defined deterministic query ordering or explicitly record ordering_deterministic=false (§14.8); never sort/deduplicate after capture. | Parser/query/runtime semantics still depend on G1–G5/G10. |
+| 8 | Raw SQL and raw capture | **Resolved.** Raw SQL/capture is evidence data, never executable input. raw_capture is the typed descriptor in §14.9, not raw SQLite file bytes. No SQL, module, path, shell command, or expression is executed by Milestone A. | G4 parser profiles, G3 module trust, G5 capture/backup method registry and G10 capability profile remain blocked. |
+
+## 4. Consolidated V1 structural contract
+
+### 4.1 Common envelope
+
+DB-DES-039 §2.1–§2.4 supplies the closed-world seven-key envelope:
+
+- artifact_type
+- schema_version
+- artifact_id
+- created_at_utc
+- producer
+- payload
+- integrity
+
+The exact producer and integrity member names/types are defined in §§2.2–2.3. Envelope digest scope remains the complete envelope excluding only the top-level integrity member, prefixed by the artifact-specific DB-DES-035 §3.3 domain prefix. The envelope prefix and digest rule are not replaced by G8 composite digests.
+
+### 4.2 Manifest
+
+The structural source is DB-DES-039 §§3.1–3.9 as completed by Amendment 2 §§14.1–14.10. Important exact rules:
+
+- Typed values are null, boolean, safe integer, string, array, or object; floating-point/exponent notation and duplicate keys are forbidden.
+- SQLite inventory types are table, index, trigger, view, sequence, virtual_table, and shadow_table.
+- Table constraints, index terms, trigger/view raw SQL, variance entries and field paths have typed contracts; ordered terms are not re-sorted.
+- data_invariants[] references versioned query IDs/statements, not free SQL. Until G2 registry entries exist, no placeholder queries may be introduced and the array must not be interpreted as passed invariants.
+- recovery_scope.operations[] and postcondition arrays retain declared order.
+- backup_restore includes required immutable restore_plan_id.
+- Raw capture is a typed JSON evidence descriptor; it is not a copy of the SQLite database file.
+
+### 4.3 Preflight Report
+
+The structural source is DB-DES-039 §§4.1–4.9 and Amendment 2 §§14.7–14.9:
+
+- Snapshot includes its own identity and MAIN_DB before/after hashes.
+- Snapshot backup-set identity is separately represented by backup_set_id, members and set_manifest_sha256; MAIN_DB before/after hashes are not substitutes for the set digest.
+- Report inventory, fingerprint, object results, invariant results, integrity rows, limitations, recommendation and Authorization reference have explicit shapes.
+- History has separate raw_rows[] and parsed_rows[]; duplicates and malformed values remain represented in raw rows and are never silently removed.
+- EXACT_MATCH is prohibited when capture/fingerprint is incomplete or required checks are unsupported/not run.
+
+### 4.4 Authorization
+
+The structural source is DB-DES-039 §§5.1–5.6 and Amendment 2 §14.10:
+
+- expires_at_utc is required by the current proposal, but G7 approval/trusted-time semantics remain blocked.
+- Snapshot binding uses backup-set identity and set-manifest digest, not legacy backup_sha256.
+- Manifest/Report hashes refer to envelope integrity.digest.
+- Authorization contains exact Manifest/Report/snapshot, operation, postcondition and restore-plan bindings.
+- The three composite digest domains remain G8 proposals, not hard-coded approved V1 rules.
+- Parsing, structural binding and digest checks do not authenticate identity or grant authority to execute.
+
+## 5. Remaining gate dependencies — not schema gaps
+
+| Gate | Structural fields now defined? | What remains unavailable |
+|---|---|---|
+| G1 Lineage | Yes, lineage field and evidence references are represented. | Approved lineage registry and required historical prefix evidence. |
+| G2 Data invariants | Yes, typed query references and result structure. | Immutable query registry, parameter/result schemas and read-only proof. |
+| G3 Virtual modules | Yes, module identity/trust-reference structure. | Trusted module implementation identity and safe-read profile. |
+| G4 Canonical parser | Yes, typed object/constraint/DDL representation. | Versioned parser profile, grammar coverage and independent evidence. |
+| G5 Backup/WAL | Yes, backup-set members and evidence references. | Approved backup method, WAL/SHM role policy, consistency and restore evidence. |
+| G6 Authorization trust | Yes, identity/evidence reference structure. | Trusted issuer, identity/signature profile, revocation and key lifecycle. |
+| G7 Expiry/trusted time | Proposed field and semantics exist. | Owner approval, clock authority, skew/grace and trusted-time evidence. |
+| G8 Composite digest | Exact proposal exists in DB-DES-039 §5.5. | Owner approval and independent positive/negative vectors. |
+| G9 Resource limits | Policy dimensions and diagnostics are proposed. | Owner-approved versioned numeric limits, measurement conventions and boundary evidence. |
+| G10 SQLite support | Required capability-related fields are represented. | Approved support range, capability profile and current runtime/build provenance. |
+
+The absence of these registries is not a reason to add placeholder entries. Structural validation may establish that a reference is well-formed; it cannot establish that the referenced semantic capability is supported.
+
+## 6. Implementation boundary after reconciliation
+
+If and when the owner approves DB-DES-039 and the applicable G8/G9 decisions, a Milestone A implementation may:
+
+- parse caller-supplied bytes/text;
+- validate strict UTF-8/JSON, duplicate keys, integer policy and closed-world structure;
+- verify the three envelope digests using the unchanged DB-DES-035 rule;
+- verify only approved and fully specified composite bindings;
+- return VALID only when every required structural component is supported and verified; otherwise return ARTIFACT_INVALID with stable per-check diagnostics.
+
+It still may not connect to SQLite, inspect a path, read a clock, execute SQL, load modules, inspect backups, authenticate an approver, or dispatch Recovery.
+
+## 7. Decision and status
+
+- DB-DES-048 §4.1 reconciliation: **COMPLETE as a technical document review**.
+- DB-DES-039 schema: **NOT APPROVED / NOT FROZEN**.
+- G8: **BLOCKED — owner decision and vectors required**.
+- G9: **BLOCKED — owner decision and boundary evidence required**.
+- G1–G7 and G10: unchanged and independently gated.
+- Milestone A implementation: **NOT AUTHORIZED**.
+- Phase B and Operational Recovery: **NOT AUTHORIZED**.
+
+No Task or Gate is closed by this report. Database Dashboard and Task 033 progress remain unchanged.
+
+## 8. Evidence and execution record
+
+Sources directly compared:
+
+- DB-DES-035 — §§2–7, especially §§3.1–3.3, 4.1–4.5, 5.1–5.4, 6–7.
+- DB-DES-038 — §§2–11, §13, and Amendment 1 §§14.1–14.6.
+- DB-DES-039 — §§2–9, Amendment 1 §13, Amendment 2 §§14.1–14.12, and Amendments 3–10.
+- DB-DES-048 — §§4–6.
+
+Changes in this task:
+
+- Created this reconciliation report.
+- Appended a summary record to the Database Master Working Packet.
+- No source code, executable JSON Schema, validator, canonicalizer, registry, test, fixture, migration, ORM, database, history or data was changed.
+- No tests, scripts, local commands, SQLite connections, database operations, application launches, or Git commands were run.
+- Stage 7, reply.md, and zErrors.md were not changed.
+
