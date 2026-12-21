@@ -15,7 +15,7 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-21 — owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The owner reported the corrected W1 run on 2026-12-14: 179 passed in 3092.75s, zero failures; the tested local SHA was not supplied. The owner also reported W3's three partitions totaling 582 passed / 0 failed; W3's formal AC baseline and owner environment evidence remain pending. No test result is attributed to a source revision without evidence.
+Latest review: 2026-12-21 — owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The owner reported the final corrected W1 eight-module run on 2026-12-17: 198 passed in 1037.62s, zero failures, with a separate rollback-interruption test (1 passed); final Task/Wave closure is recorded in §9.257. The tested local SHA was not supplied. The owner also reported W3's three partitions totaling 582 passed / 0 failed; W3's formal AC baseline and owner environment evidence remain pending. No test result is attributed to a source revision without evidence.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
@@ -39,12 +39,12 @@ Latest review: 2026-12-21 — owner-reported **204 passed in 19.57s** for the ex
 
 ### پیشرفت پذیرش در سطح Waveها
 
-این جدول بر اساس گزارش‌های زنده و اصلاحیه‌های وضعیت تا 2026-12-21 بازبینی شده است. W1–W5 و W7–W8 همچنان OPEN هستند؛ تکمیل Delivery/چک‌لیست اداری به معنی تکمیل Outcome یا ACهای Taskهای عضو نیست. «پیشرفت پذیرش» فقط از ACهای رسمیِ baseline‌شده محاسبه می‌شود؛ تکمیل چک‌لیست‌های Discovery/Delivery/Reconcile شاخص اجرایی جداگانه است و نباید به درصد پذیرش تبدیل شود.
+این جدول بر اساس گزارش‌های زنده و اصلاحیه‌های وضعیت تا 2026-12-21 بازبینی شده است. W1 بر اساس §9.257 CLOSED است؛ Taskهای 013 و 017 DONE شده‌اند. W2–W5 و W7–W8 همچنان OPEN هستند؛ تکمیل Delivery/چک‌لیست اداری به‌تنهایی به معنی تکمیل Outcome یا ACهای Taskهای عضو نیست. «پیشرفت پذیرش» فقط از ACهای رسمیِ baseline‌شده محاسبه می‌شود؛ تکمیل چک‌لیست‌های Discovery/Delivery/Reconcile شاخص اجرایی جداگانه است و نباید به درصد پذیرش تبدیل شود.
 
 | Wave | Taskها | وضعیت تحویل / گیت فعلی | پیشرفت پذیرش | Discovery | Delivery | Reconcile |
 |---|---|---|---:|---:|---:|---:|
 | W0 | موجودی و تطبیق 38 Task | **CLOSED** — موجودی و تخصیص موج‌ها تطبیق شد؛ موج کنترلی است، نه موج تحویل AC | N/A | بسته | بسته | بسته |
-| W1 | 013, 017 | OPEN؛ Taskهای عضو هنوز معیارها/شواهد پذیرش رسمی و تصمیم F-01 مالک را دارند | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
+| W1 | 013, 017 | **CLOSED** — هر دو Outcome عضو طبق §9.257 met؛ Task 013 و Task 017 برابر DONE | **NOT BASELINED** | 7/7 | 6/6 | 6/6 |
 | W2 | 001, 003, 027 | OPEN؛ Taskهای عضو هنوز معیارها و شواهد محیط/کاتالوگ و تأیید مالک را دارند | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
 | W3 | 002, 004, 008, 010 | OPEN؛ نتیجهٔ آزمون مالک ثبت شده، اما baseline معیارها و شواهد محیط/قرارداد باقی است | **NOT BASELINED** | 6/6 | 5/5 | 5/6 |
 | W4 | 005, 011, 012 | OPEN؛ inventory محیط و مجوز/تمرین migration مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
@@ -53,9 +53,9 @@ Latest review: 2026-12-21 — owner-reported **204 passed in 19.57s** for the ex
 | W7 | 009, 021, 025, 035, 037 | OPEN؛ شواهد منبع Feed، inventory نصب و تأیید مالک باقی است | **NOT BASELINED** | 6/6 | 6/6 | 4/6 |
 | W8 | 019, 020, 026, 036 | OPEN؛ گیت خروج نهایی و شواهد نصب/تولید مالک باقی است | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
 
-**تفسیر درصدها:** تنها W6 در حال حاضر مخرج رسمی کامل دارد: Task 016 برابر 4/7 و Task 033 برابر 6/8؛ در مجموع 10/15 = 66.7%. برای W1–W5 و W7–W8، گزارش‌ها صریحاً نبود مخرج رسمی کامل را اعلام می‌کنند؛ بنابراین درصد ساختگی یا میانگین بین موج‌ها ارائه نمی‌شود. W0 نیز موج inventory/control است و درصد پذیرش ندارد.
+**تفسیر درصدها:** تنها W6 در حال حاضر مخرج رسمی کامل دارد: Task 016 برابر 4/7 و Task 033 برابر 6/8؛ در مجموع 10/15 = 66.7%. برای W1–W5 و W7–W8، درصد پذیرش همچنان NOT BASELINED است، چون مخرج رسمی کامل در دسترس نیست؛ این محدودیت مانع بسته‌شدن W1 بر اساس Outcomeهای مستندشدهٔ آن نیست. W0 نیز موج inventory/control است و درصد پذیرش ندارد.
 
-**وضعیت تست W1:** خروجی اولیهٔ **166 passed / 13 failed / 179 total** (2026-12-13) و شکست‌های fixture آن در §9.229 با اجرای اصلاح‌شدهٔ مالک، **179 passed / 0 failed in 3092.75s** (2026-12-14), superseded شد. نتیجهٔ تازه همچنان evidence برای Task subset/موج است و به‌تنهایی وضعیت PARTIAL یا درصد پذیرشِ NOT BASELINED را تغییر نمی‌دهد؛ جزئیات attribution و محدودیت‌ها در §9.229 است.
+**وضعیت نهایی W1:** خروجی‌های اولیهٔ 179-pass و 191-pass و شکست‌های 195/3 تاریخی‌اند. اجرای نهایی مالک پس از اصلاح F-01 برابر **198 passed / 0 failed in 1037.62s** در 2026-12-17 بود؛ آزمون مستقل rollback نیز **1 passed** شد. بر همین شواهد، §9.257 Task 013 و Task 017 را DONE و W1 را CLOSED ثبت می‌کند. درصد پذیرش Wave همچنان NOT BASELINED است، چون قرارداد Task 017 مخرج AC شماره‌گذاری‌شده ندارد.
 
 **جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه **65.85%** (14 DONE، 26 PARTIAL، یک OPEN از 41 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
 
