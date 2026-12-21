@@ -361,6 +361,38 @@ The four collector tests are owner-run evidence for this helper only. They do no
 Extended the static invocation-path review beyond the seed file itself: `run_app.py` delegates to the desktop UI main function; `src/scripts/init_db.py` runs only metadata table creation; the inspected UI main does not call `seed_initial_data()`; and `.github/workflows/tests.yml` runs the test suite without a seed invocation. Together with the seed file's `__main__` guard, no automatic invocation was located in repository desktop startup, DB bootstrap or CI. This does not establish whether an external deployment wrapper, scheduled job or operator procedure runs the script. Task 003 remains PARTIAL; external/deployment caller evidence and original AC reconciliation remain open. No code, tests, migration, database or data was changed or executed for this static review.
 
 
+## Current-source reconciliation — company pre-registration and report intake (2026-12-21)
+
+A current-source review of the post-2026-12-18 implementation supersedes the earlier owner-decision addendum that described company pre-registration and the report-import UI as not yet implemented.
+
+### Company pre-registration
+
+- src/companies/service.py::register_company now creates the Company row, user-entered CODAL identity binding, canonical fiscal calendar, software-use lifecycle row, and the mandatory initial CanonicalShareObservation as one caller-owned transaction. The initial share count and its Jalali effective date are explicit inputs; no share count is inferred from financial reports or corporate actions.
+- require_company_report_readiness fails closed unless company identity, Industry, active canonical binding, fiscal start month, software lifecycle date, and a valid initial canonical share baseline exist.
+- src/ui/company_registration.py exposes all required inputs, including initial total shares, share effective date, software-use start date, and operator identifier. National ID remains optional.
+- src/companies/csv_import.py provides strict, prevalidated bulk registration using the same registration service; the UI commits the batch as one transaction and rolls back the whole batch on failure.
+
+### Report-intake enforcement and current UI
+
+- src/ui/application.py now wires the Excel report-import menu and the administrator company-registration menu.
+- src/ui/report_import.py filters the company picker to active BANK companies that pass pre-registration readiness, checks readiness again before inspection, and submits admitted work to the canonical writer.
+- src/ingestion/canonical_writer.py::resolve_plan_approvals repeats the readiness check inside the persistence boundary before creating a canonical report/version.
+- The legacy src/ingestion/service.py::ingest_codal_report path also checks readiness before creating or replaying a legacy Report/ReportVersion. A new regression test, test_incomplete_company_pre_registration_cannot_create_codal_report_version, was added to src/tests/test_codal_extraction.py to prove that an incomplete company cannot leave Report, ReportVersion, or RawFinancialFact rows behind.
+
+### Current migration-lineage test boundary
+
+The current migration source and Task 001 comparator test have advanced to clean v27 and historical-v9 v28. The comparator test source now expects these endpoints; the previously recorded owner-run 5-pass comparator result against clean v26 / historical-v9 v27 does not verify this later endpoint. The focused current-endpoint comparator and the new CODAL readiness regression require owner-run verification after syncing the current master revision. No migration was run against an operational database.
+
+### Updated W2 disposition
+
+The earlier W2 text stating that the desktop shell had no report-import entrypoint and that company registration did not collect/persist the initial share baseline is superseded by this current-source review. These implementation gaps are no longer current source gaps.
+
+W2 remains **OPEN**. Task 001 still requires reconciliation of the current v27/v28 comparator run and the remaining migration-policy / installed-process / external-caller evidence. Task 003 still requires external deployment-caller confirmation and the owner disposition of legacy Company fields and Industry hierarchy. Task 027 still requires owner-approved representative source/revision evidence and acceptance of the real supported workbook path; synthetic fixtures and UI presence alone do not prove that evidence. No formal Task status or Wave acceptance percentage is changed by this source review.
+
+**Verification boundary:** GitHub source and test inspection only. The new CODAL regression test was authored but not executed by the assistant. No operational database, migration, PRAGMA, workbook, or data was accessed or changed.
+
+---
+
 ## Absorbed source reports — Task 001 / Entity audit (historical evidence)
 
 The following standalone reports have been consolidated verbatim into this Wave Report. They remain historical evidence, not separate status authorities. Where their dated snapshots conflict with current status, Master Packet and the current Wave 2 sections above prevail. This appendix preserves the complete source content while retiring duplicate report files.
