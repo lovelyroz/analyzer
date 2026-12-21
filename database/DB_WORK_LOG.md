@@ -4356,3 +4356,12 @@ This dated navigation/status summary is retained as historical provenance only; 
 - Preserved the candidate JSON under `src/tests/fixtures/` and updated the test path; no assertion was relaxed. Commits: `5cbfe2c65216635181f244b4c0cbbce40d6f0058` and `14b47f708169cc3c23dab16b3a33592191eb3e11`.
 - W2 full-suite verification gate is satisfied; W2 remains OPEN pending Task 001/003/027 owner-only evidence and dispositions listed in `database/reports/waves/WAVE_W2_REPORT.md`.
 - No operational database, schema, migration, or user data was changed.
+
+
+## DB-WL-210 — Task 001 current comparator and template rebuild policy reconciliation (2026-12-22)
+
+- Reconciled current Task 001 comparator source: clean v27 and historical-v9 v28. Its tests assert Base.metadata table/column/PK/FK shape, cross-lineage physical inventory equality, and zero ORM-vs-physical CHECK/UNIQUE/index/partial-index/server-default deltas on both lineages.
+- The owner full-suite result of 2865 passed / 0 failed includes the current comparator module; current disposable-fixture comparator execution is therefore verified. Tested local SHA was not supplied; no commit attribution or installed-schema claim is made.
+- Reconciled P-A05 for the shared BANK template-root rebuild: custom attached indexes/triggers are snapshotted and replayed; unsupported legacy shapes fail closed; tests cover preservation and rollback on restore failure. This disposition is scoped to this rebuild path, not every table rebuild.
+- Recorded residual Task 001 gates: legacy share consumer/retention disposition (G-05), real feed artifact provenance (G-06), external/dynamic/deployed callers (G-08), live process/deployment identity (G-09), and exhaustive migration-operation crosswalk/policy dispositions (G-07).
+- Task 001 and W2 remain PARTIAL / OPEN. No operational database, migration, PRAGMA or user data was accessed or changed.
