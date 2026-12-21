@@ -20,7 +20,7 @@
 
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
-| 001 | PARTIAL | NOT BASELINED | No formal numbered denominator in Master Packet | Prior source inventories and Packages A/B exist; final consolidation retains four acceptance areas/eight closure gates as supporting closure controls. Package A's old endpoints (clean v1–18 / historical-v9 v10–19) are superseded by the current source delta in DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md: clean v1–21 / historical-v9 v1–22 (continuation v10–22). The owner's historical W2 Part 1 passed six schema/lineage/architecture modules (116 passed, 0 failed), including the four Task 001 parity/lineage modules. This remains valid evidence for that 2026-12-15 revision; the updated ten-module Part 1 now includes the Industry seed regression and the new Task 001 structural metadata-parity module; owner verification is pending. Remaining: exhaustive per-object ORM/DDL/lineage crosswalk, complete callers, compiled metadata structural comparison (table/column/PK/FK test now added; owner run and CHECK/UNIQUE/index/default/trigger expansion remain) and residual live-process/deployment identity evidence. |
+| 001 | PARTIAL | NOT BASELINED | No formal numbered denominator in Master Packet | Prior source inventories and Packages A/B exist; final consolidation retains four acceptance areas/eight closure gates as supporting closure controls. Package A's old endpoints (clean v1–18 / historical-v9 v10–19) are superseded by the current source delta in WAVE_W2_REPORT.md — absorbed current lineage endpoint correction: clean v1–21 / historical-v9 v1–22 (continuation v10–22). The owner's historical W2 Part 1 passed six schema/lineage/architecture modules (116 passed, 0 failed), including the four Task 001 parity/lineage modules. This remains valid evidence for that 2026-12-15 revision; the updated ten-module Part 1 now includes the Industry seed regression and the new Task 001 structural metadata-parity module; owner verification is pending. Remaining: exhaustive per-object ORM/DDL/lineage crosswalk, complete callers, compiled metadata structural comparison (table/column/PK/FK test now added; owner run and CHECK/UNIQUE/index/default/trigger expansion remain) and residual live-process/deployment identity evidence. |
 | 003 | PARTIAL | NOT BASELINED | No formal numbered denominator in current records | Owner decisions from 2026-11-19 are recorded. Migration 9 already installs the global ticker UNIQUE index and partial codal_symbol UNIQUE index with duplicate preflight; ORM metadata declarations were missing and have now been aligned. Seed hardening now adds a code-level INDUSTRY_CATALOG_SEED_VERSION=1, inserts missing approved rows idempotently, rejects name drift for an existing approved code before any seed write, and rolls back/re-raises failures. A disposable SQLite regression module covers idempotency and fail-closed drift. Persistent seed-version history and migration-lineage enforcement are now implemented in source (clean v21 / historical-v9 v22), with owner verification pending; the static in-repository Company/Industry caller inventory is now recorded; external/dynamic API/DTO/deployment reachability, legacy field and Industry hierarchy data disposition, and actual catalog state remain open. |
 | 027 | PARTIAL | NOT BASELINED | No formal numbered denominator in current records | PDF retirement and Excel/CSV-only boundary are implemented. Current source now includes `ingest_excel_source()` orchestration: durable STARTED audit, Excel reader/adapter, template repository, approval gate, admission, and `write_canonical_plan()` persistence. `test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` covers a synthetic end-to-end path; the separate adapter integration module intentionally stops at plan-ready. The desktop UI shell still has no ingestion screen/caller in the inspected tree. Remaining: complete production entrypoint/caller inventory, real schema/catalog/data, approved representative source/revision evidence, and Task-specific owner-run acceptance. |
 
@@ -68,9 +68,9 @@ The earlier W1 result of 179 passed remains historical reuse evidence only. The 
 
 ## Evidence and changed files
 - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` §§4.3–4.5, Phase A Task 001/003/027 entries, §§9.223–9.228 and §9.86 (the §9.86 Task 027 reference is Canonical Forecast work and is not conflated with DB-AUD-006).
-- `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md` and `DB_AUD_001_TEST_COVERAGE_RISK_MATRIX_V1.md` — existing Packages A/B; not re-executed.
-- `database/reports/DB_AUD_001_FINAL_CONSOLIDATION_AND_CLOSURE_DECISION_V1.md` — existing decision to retain Task 001 PARTIAL.
-- `database/reports/DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md` — Task 003 owner decisions and residuals.
+- `database/reports/WAVE_W2_REPORT.md — absorbed ORM/migration parity evidence` and `WAVE_W2_REPORT.md — absorbed test-coverage/risk evidence` — existing Packages A/B; not re-executed.
+- `database/reports/WAVE_W2_REPORT.md — absorbed Task 001 closure decision` — existing decision to retain Task 001 PARTIAL.
+- `database/reports/WAVE_W2_REPORT.md — absorbed Entity/Report/PIT audit` — Task 003 owner decisions and residuals.
 - `database/reports/DB_AUD_006_CODAL_PIPELINE_IMPLEMENTATION_READINESS_AUDIT.md`, `DB_AUD_013_EXCEL_CANONICAL_PERSISTENCE_READINESS.md`, `DB_AUD_014_NORMALIZED_DERIVED_FACT_CONSUMER_AUDIT.md` and `DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md` — earlier audits and retirement boundary; their pre-writer statements are superseded by the current `ingest_excel_source()` / `write_canonical_plan()` implementation and current test source.
 - Current source reviewed: entity model, Company onboarding/fiscal-calendar services, Industry seed script, CODAL raw persistence facade, Excel adapter/reader/admission, `ingest_excel_source()` / `write_canonical_plan()` orchestration, canonical writer, UI shell, adapter-boundary integration test and full synthetic writer/readback test.
 - **Changed files:** see the dated addenda below, including `src/models/entity.py`, `src/migrations/runner.py`, `src/scripts/init_db.py`, `src/scripts/seed_data.py`, `src/tests/test_industry_seed.py`, `test_migration_2_foreign_key_retrofit.py`, `test_task017_model_constraints.py`, `test_migration_12_constraints.py`, `test_historical_v9_recovery_lineage.py`, `test_schema_integrity_parity.py`, `test_stage1_database_integrity.py`, `test_stage1_rules.py`, `test_template_catalog_repository.py`, `test_canonical_writer.py`, Company/fiscal-calendar/share-history UI tests, the Task 001 lineage delta and Company/Industry caller inventory reports, Master Packet, checklist, W1/Task017 test reports, W2 report and Work Log. Migration source code changed; no database schema or data was changed or migrated.
@@ -176,7 +176,7 @@ The new module is added to W2 Part 1 for the next owner-run partition. The histo
 
 ## Task 001 — Package A migration lineage endpoint delta (2026-12-17)
 
-Added database/reports/DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md to supersede the historical Package A terminal-version crosswalk. At that pre-seed-history checkpoint, source registry endpoints were clean v1–v20 (terminal v20 migration_2_foreign_key_retrofit) and historical-v9 v1–v21 (continuation v10–v21, terminal v21 migration_2_foreign_key_retrofit_after_legacy_v9). These endpoints are subsequently extended by the W2 seed-history migration recorded below; installed-schema identity remains owner-only. Task 001 remains PARTIAL and W2 remains OPEN.
+Added database/reports/WAVE_W2_REPORT.md — absorbed current lineage endpoint correction to supersede the historical Package A terminal-version crosswalk. At that pre-seed-history checkpoint, source registry endpoints were clean v1–v20 (terminal v20 migration_2_foreign_key_retrofit) and historical-v9 v1–v21 (continuation v10–v21, terminal v21 migration_2_foreign_key_retrofit_after_legacy_v9). These endpoints are subsequently extended by the W2 seed-history migration recorded below; installed-schema identity remains owner-only. Task 001 remains PARTIAL and W2 remains OPEN.
 
 
 ## Task 003 — Persistent Industry seed history migration (2026-12-17)
@@ -185,7 +185,7 @@ Added `IndustryCatalogSeedHistory` ORM mapping and two forward-only terminal mig
 
 The seed now validates the latest persisted version against the code version, rejects a database version ahead of code, verifies the current version's catalog name and SHA-256 fingerprint, and records the version atomically with initial catalog insertion. The previous code-level drift guard remains: changed names for existing approved codes fail before seed writes; exceptions rollback and propagate.
 
-Expanded `src/tests/test_industry_seed.py` for persisted version/fingerprint, idempotency, append-only and monotonic-insert trigger behavior, hash drift, version-ahead rejection, history-gap rejection, monotonic insert and unapproved-code rejection. Updated clean/historical-v9 lineage tests and migration endpoint assertions. The previous source endpoints in DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md are superseded by its appended correction: clean v1–21 and historical-v9 v1–22. Owner test verification is pending; assistant did not run pytest or migrations. Task 003 remains PARTIAL; W2 remains OPEN.
+Expanded `src/tests/test_industry_seed.py` for persisted version/fingerprint, idempotency, append-only and monotonic-insert trigger behavior, hash drift, version-ahead rejection, history-gap rejection, monotonic insert and unapproved-code rejection. Updated clean/historical-v9 lineage tests and migration endpoint assertions. The previous source endpoints in WAVE_W2_REPORT.md — absorbed current lineage endpoint correction are superseded by its appended correction: clean v1–21 and historical-v9 v1–22. Owner test verification is pending; assistant did not run pytest or migrations. Task 003 remains PARTIAL; W2 remains OPEN.
 
 
 ## Seed-history continuity guard — 2026-12-17
@@ -222,14 +222,14 @@ The seed prerequisite guard now validates not only the presence of the three exp
 
 ## Task 001 current-source crosswalk addendum — Company / Industry (2026-12-17)
 
-The first entity segment of the ORM ↔ DDL ↔ lineage crosswalk is now recorded in `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`. It reconciles the Company and Industry model columns, nullability, PK/FK semantics, unique indexes, the seven-code seed policy, migration-owned seed-history triggers, and both registered terminal paths (clean v21 / historical-v9 v22). The earlier Package A endpoint references to v19/v20 are historical and superseded.
+The first entity segment of the ORM ↔ DDL ↔ lineage crosswalk is now recorded in `database/reports/WAVE_W2_REPORT.md — absorbed ORM/migration parity evidence`. It reconciles the Company and Industry model columns, nullability, PK/FK semantics, unique indexes, the seven-code seed policy, migration-owned seed-history triggers, and both registered terminal paths (clean v21 / historical-v9 v22). The earlier Package A endpoint references to v19/v20 are historical and superseded.
 
 Current findings: Company ticker and non-null codal-symbol unique indexes are aligned between ORM and migration source; Industry approved-code membership remains application-seed enforced rather than a SQL CHECK/FK; history immutability/monotonicity is installed only by the terminal migrations; historical-v9 relies on its pre-existing baseline for Company/Industry tables and FKs. This is source-only evidence, not installed-schema proof. Task 001 remains PARTIAL; remaining entities, compiled metadata comparison, full installed-schema evidence and owner verification remain open. No tests or migrations were executed.
 
 
 ## Task 001 current-source crosswalk addendum — FinancialPeriod / Report / ReportVersion (2026-12-17)
 
-The second entity segment is recorded in `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`. It reconciles FinancialPeriod CHECK/UNIQUE/FK declarations, Report identity and correction fields, ReportVersion composite version identity, supersedes self-FK, and the partial one-current-version index.
+The second entity segment is recorded in `database/reports/WAVE_W2_REPORT.md — absorbed ORM/migration parity evidence`. It reconciles FinancialPeriod CHECK/UNIQUE/FK declarations, Report identity and correction fields, ReportVersion composite version identity, supersedes self-FK, and the partial one-current-version index.
 
 Key lineage distinction: clean Migration 1 creates these tables from Base metadata and Migration 4 performs a duplicate-current preflight plus idempotent partial unique-index creation. Historical-v9 continuation assumes the three tables already exist and has no corresponding Migration 4; its installed index/FK state remains owner evidence. The partial index guarantees at most one current version, not at least one. ORM defaults are client-side only; no server defaults are claimed. Model constraints do not validate fiscal_quarter range, positive months_length, version monotonicity or supersedes cycles.
 
@@ -238,28 +238,28 @@ This completes the second Task 001 entity segment only. Task 001 remains PARTIAL
 
 ## Task 001 — Financial / Mapping / Normalized provenance crosswalk (2026-12-17)
 
-Added the third entity segment to `database/reports/DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`: RawFinancialFact, FinancialMetric, MappingRule, MappingDecision, NormalizedFinancialFact, NormalizedFinancialFactInput, DerivedFinancialFact and DerivedFinancialFactInput. The segment maps PK/FK/UNIQUE/CHECK declarations to clean Migration 1–3, Migration 2's metadata-created mapping/derived tables and ALTER-added legacy columns, and the clean v20 / historical-v9 v21 F-01 retrofit.
+Added the third entity segment to `database/reports/WAVE_W2_REPORT.md — absorbed ORM/migration parity evidence`: RawFinancialFact, FinancialMetric, MappingRule, MappingDecision, NormalizedFinancialFact, NormalizedFinancialFactInput, DerivedFinancialFact and DerivedFinancialFactInput. The segment maps PK/FK/UNIQUE/CHECK declarations to clean Migration 1–3, Migration 2's metadata-created mapping/derived tables and ALTER-added legacy columns, and the clean v20 / historical-v9 v21 F-01 retrofit.
 
 Key findings: the three Migration-2 ALTER-added FKs are repaired by the F-01 retrofit in both lineages; historical-v9 assumes these foundational tables already exist and does not replay migrations 1–3. The derived-input bridge has an XOR CHECK but its composite UNIQUE includes a NULL source column on every valid row, so SQLite may allow duplicate source edges; this remains a candidate pending contract approval. Numeric(30,4) fact columns permit fractional values despite the current BANK no-decimal storage policy, and normalization_rule_id has no declared FK target. No code change or test/migration/DB operation was performed. Task 001 remains PARTIAL; W2 remains OPEN.
 
 
 ## Task 001 — Canonical and Template Catalog crosswalk (2026-12-17)
 
-Added fourth source crosswalk segment to `DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`, covering canonical approvals/identity bindings/reports/versions/fiscal calendars/ingestion audits/periods/dimensions/facts/provenance and the BANK Template Catalog hierarchy. Clean creation: canonical schema Migration 9; Template Catalog Migration 13. Historical-v9 continuation: corresponding Migration 10 and Migration 14. Subsequent guard/scope operations are mapped with their shifted versions through clean v19 / historical-v9 v20.
+Added fourth source crosswalk segment to `WAVE_W2_REPORT.md — absorbed ORM/migration parity evidence`, covering canonical approvals/identity bindings/reports/versions/fiscal calendars/ingestion audits/periods/dimensions/facts/provenance and the BANK Template Catalog hierarchy. Clean creation: canonical schema Migration 9; Template Catalog Migration 13. Historical-v9 continuation: corresponding Migration 10 and Migration 14. Subsequent guard/scope operations are mapped with their shifted versions through clean v19 / historical-v9 v20.
 
 Key findings: identity binding internal_id and canonical report type are not ORM FK-backed (report type is trigger-enforced); canonical period date component CHECKs do not alone establish real calendar validity; template integrity depends on both composite FKs and migration-installed triggers; shared BANK scope migration 17/18 rebuilds the template root from legacy company-only scope to COMPANY/INDUSTRY BANK with data/object preservation and fail-closed shape checks. Nullable CHECK triggers are added by clean v19 / historical-v9 v20. Historical-v9 baseline parity remains unproven from continuation source. No code, tests, migration or DB action performed. Task 001 remains PARTIAL; W2 remains OPEN.
 
 
 ## Task 001 — Market / FX / Share / Forecast source crosswalk (2026-12-17)
 
-Completed the fifth entity-level ORM–DDL–lineage crosswalk in `DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md`. Market/FX Jalali identity is enforced by migration-installed partial unique indexes and INSERT/UPDATE/date-validity triggers; the migration DDL does not reproduce the ORM Jalali CHECK clauses but its triggers provide stronger runtime validation. Canonical share observations/lifecycle are migration-created append-only tables with supersession and effective-date guards. Legacy ShareCountHistory/CorporateAction remain separate model declarations with no registered row-copy migration into canonical share observations; Task 010's writer/caller/transaction decision remains owner-controlled. Forecast output persistence is isolated legacy metadata and removed by guarded final migrations (clean v18; historical-v9 v19).
+Completed the fifth entity-level ORM–DDL–lineage crosswalk in `WAVE_W2_REPORT.md — absorbed ORM/migration parity evidence`. Market/FX Jalali identity is enforced by migration-installed partial unique indexes and INSERT/UPDATE/date-validity triggers; the migration DDL does not reproduce the ORM Jalali CHECK clauses but its triggers provide stronger runtime validation. Canonical share observations/lifecycle are migration-created append-only tables with supersession and effective-date guards. Legacy ShareCountHistory/CorporateAction remain separate model declarations with no registered row-copy migration into canonical share observations; Task 010's writer/caller/transaction decision remains owner-controlled. Forecast output persistence is isolated legacy metadata and removed by guarded final migrations (clean v18; historical-v9 v19).
 
 This closes the fifth source crosswalk segment only. Task 001 remains PARTIAL pending compiled-metadata parity, complete caller inventory and remaining owner evidence. No test, migration or database operation was performed. W2 remains OPEN.
 
 
 ## Task 001 — Consolidated current gap register (2026-12-17)
 
-The fifth entity-level source crosswalk is complete. The current G-01–G-10 gap/disposition register is recorded in `DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md` and synchronized to the Task Checklist. It supersedes stale interim findings where W1 owner-verified F-01/F-02/F-03 resolve the Migration-2 FK, nullable-integrity and server-default issues. Market/FX Jalali CHECK shape remains a documented ORM/DDL difference with compensating migration triggers. Remaining Task 001 gates are compiled metadata parity output for both lineages, remaining Market/FX/Share/Forecast caller inventory, owner disposition of legacy share models/writer policy, actual Feed profile/revision evidence, and missing live-process/additional-deployment identity evidence. Existing owner-supplied local read-only inventory is not being re-requested.
+The fifth entity-level source crosswalk is complete. The current G-01–G-10 gap/disposition register is recorded in `WAVE_W2_REPORT.md — absorbed ORM/migration parity evidence` and synchronized to the Task Checklist. It supersedes stale interim findings where W1 owner-verified F-01/F-02/F-03 resolve the Migration-2 FK, nullable-integrity and server-default issues. Market/FX Jalali CHECK shape remains a documented ORM/DDL difference with compensating migration triggers. Remaining Task 001 gates are compiled metadata parity output for both lineages, remaining Market/FX/Share/Forecast caller inventory, owner disposition of legacy share models/writer policy, actual Feed profile/revision evidence, and missing live-process/additional-deployment identity evidence. Existing owner-supplied local read-only inventory is not being re-requested.
 
 Task 001 remains PARTIAL; W2 remains OPEN. No Task or Wave closure is implied. No tests, migrations or database operations were performed.
 
@@ -369,14 +369,14 @@ The following standalone reports have been consolidated verbatim into this Wave 
 
 ---
 
-### Absorbed: DB_AUD_001_FINAL_CONSOLIDATION_AND_CLOSURE_DECISION_V1.md
+### Absorbed: WAVE_W2_REPORT.md — absorbed Task 001 closure decision
 
 # Task 001 / DB-AUD-001 — Final Consolidation and Closure Decision V1
 
 **Decision:** KEEP PARTIAL — do not close Task 001.
 **Date:** 2026-12-13.
 **Authority:** `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` controls official Task identity, scope, acceptance and status.
-**Inputs:** `DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md` (Package A); `DB_AUD_001_TEST_COVERAGE_RISK_MATRIX_V1.md` (Package B); `DB_OUTCOME_FIRST_REMAINING_TASK_REDESIGN_V1.md`; Master Packet §§4.3–4.5, Phase A Task 001 entry, and §§9.223–9.228.
+**Inputs:** `WAVE_W2_REPORT.md — absorbed ORM/migration parity evidence` (Package A); `WAVE_W2_REPORT.md — absorbed test-coverage/risk evidence` (Package B); `DB_OUTCOME_FIRST_REMAINING_TASK_REDESIGN_V1.md`; Master Packet §§4.3–4.5, Phase A Task 001 entry, and §§9.223–9.228.
 **Evidence boundary:** GitHub source/document inspection only. No local/operational database, SQLite, PRAGMA, migration, pytest, or runtime execution was performed. No source code, ORM model, migration, or test was changed.
 
 ## 1. Executive decision
@@ -504,7 +504,7 @@ This addendum supersedes the Package A/B source snapshots above where later migr
 
 ---
 
-### Absorbed: DB_AUD_001_ORM_MIGRATION_PARITY_MATRIX_V1.md
+### Absorbed: WAVE_W2_REPORT.md — absorbed ORM/migration parity evidence
 
 # Task 001 — ORM ↔ Migration DDL Parity Matrix V1
 
@@ -1118,7 +1118,7 @@ Owner evidence required to advance the current artifacts: (1) the exact non-secr
 
 ---
 
-### Absorbed: DB_AUD_001_TEST_COVERAGE_RISK_MATRIX_V1.md
+### Absorbed: WAVE_W2_REPORT.md — absorbed test-coverage/risk evidence
 
 # Task 001 — Test Coverage & Integrity Risk Matrix V1
 
@@ -1290,7 +1290,7 @@ The previously recorded owner-run `13 passed` result predates the expanded matri
 
 ---
 
-### Absorbed: DB_AUD_001_PACKAGE_A_LINEAGE_DELTA_2026-12-17.md
+### Absorbed: WAVE_W2_REPORT.md — absorbed current lineage endpoint correction
 
 # DB-AUD-001 Package A — migration lineage endpoint delta
 
@@ -1356,7 +1356,7 @@ This correction is source/document reconciliation only. It does not allocate a m
 
 ---
 
-### Absorbed: DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md
+### Absorbed: WAVE_W2_REPORT.md — absorbed Entity/Report/PIT audit
 
 > **HISTORICAL / SUPERSEDED — 2026-11-21:** PDF-path observations and plans in this document describe the retired implementation and do not define current support or acceptance. File inputs are Excel/CSV only. See database/reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
 
