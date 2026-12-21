@@ -3180,3 +3180,1323 @@ The current source runner also remains short of the proposed Phase-0 guarantees:
 
 See `DB_DES_027_CURRENT_SCHEMA_AND_TRIGGER_SOURCE_AUDIT.md` for the complete current lineages, trigger families, ORM inventory and source-level gap analysis. This addendum supersedes only stale version-allocation facts; all safety boundaries and no-operational-DB rules remain unchanged.
 
+
+
+## Absorbed source reports — migration readiness and BANK sample reviews
+
+The complete reports below are consolidated verbatim. The BANK sample reviews document observed source layouts and mapping candidates, not owner approval of a final semantic catalog. The second monthly sample review is the more complete follow-up for overlapping observations; the initial and quarterly reviews are retained as distinct provenance.
+
+
+---
+
+### Absorbed: DB_DES_025_MIGRATION_PLAN_IMPLEMENTATION_READINESS_RECONCILIATION.md
+
+# DB-DES-025 — DB-DES-024 Implementation-Readiness Reconciliation
+
+**Date:** 2026-12-09  
+**Status:** Design review only. No ORM, migration, trigger, runtime, test, seed, approval, or database changes.  
+**Reviewed against:** current `src/migrations/runner.py`, `src/models/template_catalog.py`, `src/models/canonical.py`, `src/models/normalized.py`, `src/models/normalized_provenance.py`, `src/models/report.py`, and DB-DES-020 through DB-DES-024.
+
+## 1. Executive result
+
+DB-DES-024 is directionally sound but is **not yet implementation-ready**. This review found five concrete clarifications that must be incorporated before an ORM/migration implementation plan can be treated as executable:
+
+1. The migration runner's lineage validation is weaker than the exact-sequence validation claimed by DB-DES-024.
+2. The two migration lineages have different version numbers for the same later schema steps; the new migration-number allocation needs an explicit dual-lineage mapping.
+3. SQLite migration DDL and the `schema_migrations` history insert are not currently one transaction in the runner.
+4. The existing template schema already has some composite keys and same-worksheet constraints, while the proposed new `worksheet_id` scoping requires table rebuilds and trigger dependency handling.
+5. Scenario authority and legacy provenance cardinality need more precise bridging than the current plan states.
+
+No code was changed and no commands/tests/migrations were executed.
+
+## 2. Exact repository facts
+
+### 2.1 Migration lineages
+
+Current `src/migrations/runner.py` defines:
+- clean-install sequence 1–17, ending in `shared_bank_template_scope`;
+- legacy-v9 recovery sequence 10–18, ending in `shared_bank_template_scope_after_legacy_v9`;
+- migration 9 has two accepted meanings: `canonical_jalali_excel_writer` and `codal_excel_source_metadata`.
+
+The runner checks the migration-9 name and checks recorded names for versions >=10 against the selected lineage. It does **not** currently compare the entire ordered (version,name) history to an exact expected sequence, nor does it explicitly reject every possible gap below the maximum version. It derives current version using MAX(version). A database with an incomplete earlier sequence can therefore require additional validation beyond the current runner behavior.
+
+DB-DES-024's Phase 0 requirement to validate the exact ordered sequence is a desired stronger preflight, not a description of existing runner enforcement.
+
+**Required correction:** before new migrations are authored, specify and test a lineage validator that checks every recorded version/name pair, expected continuity, baseline special cases (including `legacy_baseline`), and the selected v9 branch. It must reject missing versions, duplicate/impossible histories, unexpected rows, mixed names and future versions before any schema write. Do not silently alter existing runner history.
+
+### 2.2 Migration numbering and transaction boundary
+
+The clean path ends at 17; the legacy-v9 path ends at 18. The next migration cannot be assigned a single shared version number without branch-specific semantics or a deliberate migration-lineage unification design.
+
+The runner calls `migration.apply(engine)` and only afterward inserts that migration's row using a separate `engine.begin()`. The apply function's transaction has already completed before the history row is written. A process interruption between those operations can leave schema changes applied without the corresponding migration row. Some current migration functions are designed to be idempotent or use explicit transactions, but that does not make the schema change and history insert atomic as a pair.
+
+**Required correction:** DB-DES-024 must not imply that the current runner atomically commits each migration and its history row. Before implementation, choose one of:
+- a runner redesign that executes schema work and history insertion in a single verified transaction where SQLite and the migration's DDL permit it; or
+- a documented restart-safe migration protocol with explicit preflight/reconciliation for the schema-applied/history-missing state.
+
+Do not solve this by manually inserting migration rows after failure. Migration numbering must be defined separately for both accepted lineages or by a reviewed common continuation strategy.
+
+### 2.3 Template catalog keys already present
+
+Current `src/models/template_catalog.py` already defines:
+- `TemplateWorksheet`: `UNIQUE(worksheet_id, template_version_id)`, plus unique version/ordinal and version/name.
+- `TemplateLayoutNode`: composite FK `(worksheet_id, template_version_id)` to Worksheet; composite same-worksheet parent FK; `UNIQUE(node_id, worksheet_id)`.
+- `TemplateHeaderBinding`: node_id PK and single-column FKs for node/source node; no worksheet_id.
+- `TemplateColumnSlot`: node_id FK and node-scoped unique keys; no worksheet_id.
+- `TemplateHeaderCell`, `TemplateNodeRange`, and `TemplateExtractionSpan`: node-scoped child relations.
+
+Therefore, Phase 1 must distinguish existing constraints from missing constraints. It must not re-add existing candidate keys or parent-scope FKs as though absent.
+
+Adding `worksheet_id` to HeaderBinding and ColumnSlot is not an ordinary nullable-column ALTER: the target composite keys require a backfill from the referenced node and a SQLite table rebuild (or an equivalent normalized scoped relation). The same decision must be made explicitly for HeaderCell, NodeRange and ExtractionSpan if the eventual contract requires worksheet-scoped FKs on those children; DB-DES-024 currently does not settle this consistently.
+
+### 2.4 Existing template triggers are part of the schema contract
+
+Migration 13 creates guards for:
+- node parent/same-version and bounds;
+- OWN/INHERIT binding rules;
+- prohibition of local HEADER ranges/slots on INHERIT nodes;
+- draft-only mutation across worksheet/node/range/binding/header-cell/slot/extraction-span;
+- template version lifecycle and approval.
+
+Migration 14 rebuilds selected guards and adds parent-bounds, span overlap, BODY containment and slot-resolution checks.
+
+Migration 15 adds cross-node extraction-span overlap and mutation guards for BODY ranges, slots and HeaderBinding.
+
+Migration 17 rebuilds `company_table_template` with foreign keys temporarily disabled, drops/recreates triggers that reference the root table, checks newly introduced FK violations against the prior violation set, then restores the connection's original foreign-key setting.
+
+**Required correction:** any Phase 1 rebuild must inventory and preserve the complete trigger set from migrations 13–17, including trigger SQL that references affected tables/columns. The migration must specify replacement trigger creation order and prove there is no committed state where neither old nor new guards protect writes. Trigger names alone are insufficient; capture SQL definitions and dependent table/column references. The transitional `template_layout_node.template_version_id` is used directly by existing triggers, so it cannot be dropped until all such trigger SQL and callers are replaced.
+
+### 2.5 Canonical scenario authority is not yet represented as a concrete field
+
+Current `CanonicalReportVersion` has `scenario_approval_ref`, but no explicit scenario code/value column and no `standard_version_id`. Current `CanonicalFinancialFact` has `scenario` with ACTUAL/FORECAST/PLAN values. DB-DES-019 selected the design that scenario is an approved attribute of ReportVersion and Fact.scenario is only a compatibility mirror.
+
+The current model therefore does not yet contain the authoritative scenario value that the design decision describes; an approval reference alone does not state the normalized scenario value unless a separately specified, immutable approval payload contract supplies it.
+
+**Required correction:** before Phase 5, specify the authoritative ReportVersion scenario representation (e.g. controlled scenario code plus approval reference, or an exact immutable approval-payload contract), its FK/validation, and how historical rows with no recoverable scenario value are classified. Define how new Facts are checked against it and how the old Fact.scenario mirror is handled. Do not infer scenario from approval_ref text.
+
+### 2.6 Provenance cardinality
+
+Current `CanonicalFactProvenance` has a unique FK on `fact_id`, so it permits exactly one provenance row per canonical fact. DB-DES-024 allows either extending this row or using a normalized child relation if one-row cardinality cannot represent the full semantic chain.
+
+**Required correction:** settle the V1 cardinality before DDL design. If one Fact can have multiple contributing source cells, multiple source spans, or more than one semantic structural reference, introduce a child collection (for example FactProvenanceInput/FactSemanticLineage) with explicit ordering/role and immutable references. Keep the current one-row source identity fields as report-level provenance if they remain useful. Do not overload the single row with a JSON list of IDs that should have relational FKs.
+
+## 3. Corrections required in DB-DES-024
+
+The following statements need to be read as conditional rather than established implementation facts:
+
+| DB-DES-024 area | Reconciliation |
+|---|---|
+| §2 exact lineage validation | Stronger future requirement; current runner only checks v9 branch and post-v9 names. |
+| §2 new migration after latest lineage | Must define separate numbering/continuation for clean 17 and legacy 18. |
+| §5 atomic migration/history recording | Not true of current runner; schema apply and history insert are separate transactions. |
+| §4 Phase 1 candidate keys | Worksheet and LayoutNode composite keys already exist. Add only missing child scope keys. |
+| §4 Phase 1 child scope | Decide whether HeaderCell, NodeRange and ExtractionSpan also need explicit worksheet scope. |
+| §4 Phase 1/§5 trigger handling | Must preserve/rebuild all migration 13–17 guards and inspect trigger SQL dependencies. |
+| §4 Phase 5 scenario | Add an explicit ReportVersion-level authoritative scenario representation or contract. |
+| §4 Phase 5 provenance | Decide one-to-many semantic lineage cardinality before table design. |
+
+## 4. SQLite rebuild feasibility and constraints
+
+The repository demonstrates two relevant patterns:
+- `_sqlite_rebuild_rate_type_check` rebuilds selected FX tables, but explicitly refuses if another table references the target table and recreates captured index/trigger SQL.
+- `_apply_shared_bank_template_scope` rebuilds the template root with `PRAGMA foreign_keys=OFF`, an explicit `BEGIN IMMEDIATE`, trigger removal/recreation, and a before/after FK violation comparison.
+
+These patterns show that SQLite rebuilds are feasible in this repository, but they are specialized procedures—not a generic safe rebuild utility. The second pattern also illustrates why FK violations must be compared rather than simply requiring a globally empty result when legacy databases may already contain unrelated violations.
+
+For each future rebuild, specify:
+1. affected parent/child tables and inbound FKs;
+2. all indexes, triggers and views referencing the target;
+3. whether foreign_keys must be toggled before the transaction begins;
+4. exact create/copy/swap order and reserved temporary names;
+5. preservation of PKs, AUTOINCREMENT behavior, defaults, CHECKs, collations and FK actions;
+6. before/after FK violation comparison and the policy for pre-existing violations;
+7. row-count and key-set equality checks;
+8. recreation of every index/trigger/view and post-rebuild schema comparison;
+9. transaction failure and restart behavior, including migration-history insertion.
+
+Do not assume `PRAGMA foreign_keys=OFF` can be changed after a transaction has started. The connection-level setting must be configured and verified before BEGIN. Do not use `writable_schema`.
+
+## 5. Updated go/no-go gates
+
+Before any implementation authorization, produce a revised DB-DES-024 or a DB-DES-026 addendum that:
+- defines exact dual-lineage continuation and full-history validation;
+- resolves schema/history transaction recovery;
+- enumerates existing versus missing composite keys accurately;
+- identifies every affected child table and every dependent trigger;
+- specifies ReportVersion scenario authority;
+- settles provenance cardinality;
+- gives a per-table SQLite rebuild matrix.
+
+Only then can ORM/migration implementation be estimated. A future implementation still requires separate explicit authorization.
+
+## 6. Explicit non-actions
+
+- No ORM or Python source changed.
+- No migration, DDL, trigger, schema, or operational database changed.
+- No migration/test/application command was run.
+- No tests were executed.
+- No data, catalog, seed, approval, semantic rule, or backfill was created.
+- Stage 7 was not touched.
+
+**Next step:** resolve the six readiness items above in a focused design addendum. Keep implementation blocked until the addendum and per-table rebuild matrix are reviewed.
+
+
+---
+
+### Absorbed: DB_DES_026_SEMANTIC_MAPPING_MIGRATION_READINESS_ADDENDUM.md
+
+# DB-DES-026 — Semantic Mapping Migration Readiness Addendum
+
+**Date:** 2026-12-09  
+**Status:** Design-only addendum; implementation remains blocked and requires separate explicit authorization.  
+**Supersedes:** No prior decision is silently superseded. This addendum resolves the open design questions identified by DB-DES-025 and refines DB-DES-024.  
+**Reviewed basis:** DB-DES-019 through DB-DES-025; current `src/migrations/runner.py`; current `src/models/template_catalog.py`, `src/models/canonical.py`, and `src/models/normalized_provenance.py`.
+
+## 1. Decision summary
+
+This addendum selects the following V1 design directions:
+
+1. **Preserve both migration histories; allocate new physical versions per lineage.** Do not renumber or rewrite existing `schema_migrations` rows. Keep a canonical logical migration identity in the migration registry/documentation, while the existing integer `version` remains lineage-specific.
+2. **Make schema DDL and migration-history recording one transaction wherever the migration is transaction-compatible.** Refactor the future migration contract to operate on a caller-owned Connection. For SQLite operations requiring connection PRAGMAs before the transaction, configure and verify those settings first, then perform the transactional DDL/data copy and history insert together. Do not silently retry or patch history when the schema/history state diverges.
+3. **Rebuild only the tables that need new persisted worksheet scope or composite relationships.** Worksheet and LayoutNode already have the required core candidate keys and same-worksheet constraints. HeaderBinding and ColumnSlot are the confirmed Phase-1 rebuild candidates. Do not add redundant worksheet_id to HeaderCell, NodeRange, or ExtractionSpan in V1; their owning LayoutNode already carries worksheet/version scope.
+4. **Treat migrations 13–17 triggers as schema dependencies, not disposable migration details.** Capture their full SQL, dependency columns/tables, and ordering before any rebuild; recreate the complete effective guard set before commit.
+5. **Add an explicit controlled `scenario_code` at ReportVersion grain**, alongside `scenario_approval_ref`. Do not derive scenario from approval text. Keep Fact.scenario as a compatibility mirror and validate it against the ReportVersion value for all new writes.
+6. **Keep the existing one-row-per-Fact provenance record as the provenance root and add a normalized one-to-many input/lineage child relation.** Never encode relational identities as JSON arrays.
+
+These choices settle design direction only. They do not authorize ORM changes, migration implementation, trigger changes, data backfill, or operational database access.
+
+## 2. Migration lineage and version allocation
+
+### 2.1 Immutable historical lineages
+
+The two currently accepted histories remain distinct:
+
+| Lineage | Existing terminal state | First new physical version | Rule |
+|---|---:|---:|---|
+| Clean-install lineage | 17 — `shared_bank_template_scope` | 18 | Continue from 17; never insert a synthetic historical v18. |
+| Legacy-v9 recovery lineage | 18 — `shared_bank_template_scope_after_legacy_v9` | 19 | Continue from 18; preserve its branch-specific v9 meaning. |
+
+The first new logical migration step may therefore have different physical versions in the two histories. Its stable logical identity must be independent of the integer version, for example `DBSEM_V1_PHASE0_LINEAGE_VALIDATION`. Registry entries must explicitly map each accepted lineage to its physical version and exact migration name. Do not assume that equal integer versions mean equal schema history.
+
+For every subsequent logical phase, allocate the next physical version within each lineage. A migration that has already converged the schema must still preserve the lineage identity in history; convergence is not permission to rewrite old rows or collapse the histories implicitly.
+
+### 2.2 Exact lineage validation
+
+Before any migration writes, the runner must validate the complete ordered history, not only MAX(version) or names at/after v10. The validator must check:
+
+- exact expected `(version, name)` pairs for the selected lineage;
+- no missing version, duplicate, unexpected, mixed-branch, or future row;
+- the recognized baseline form, including `legacy_baseline` where applicable;
+- exactly one permitted v9 identity for the selected branch;
+- no ambiguous state that could match more than one lineage.
+
+The lineage decision must be made from the complete recorded history and corroborated by a read-only schema inventory. If history and physical schema disagree, stop before applying any migration. Do not infer lineage from the current maximum version alone.
+
+### 2.3 Registry contract
+
+The future registry should represent at least:
+
+- `logical_migration_id` — stable semantic identity shared across branches;
+- `lineage_id` — explicit clean-install or legacy-v9 lineage;
+- `physical_version` — integer stored in the current history table;
+- `physical_name` — exact name stored in `schema_migrations`;
+- `predecessor` and expected predecessor schema fingerprint;
+- expected post-migration schema/object fingerprint;
+- whether the migration is transaction-compatible or requires a documented special protocol.
+
+A separate migration-registry table is not automatically required for V1. A code-defined immutable registry can supply the mapping, while the existing `schema_migrations` table remains the persisted history. Any future persisted lineage marker requires its own design and migration.
+
+## 3. Crash recovery and transaction boundary
+
+### 3.1 Preferred protocol
+
+The current runner applies a migration and writes its history row in separate transactions. The future contract should instead be:
+
+1. Open one dedicated SQLite Connection.
+2. Perform read-only preflight and validate the exact predecessor history/schema.
+3. Apply connection-level PRAGMAs before beginning a transaction when required; read them back and verify the requested state.
+4. Begin the migration transaction.
+5. Execute schema changes, data copy/backfill, index/trigger recreation, and postcondition checks using that same Connection.
+6. Insert the exact `schema_migrations` row using that same Connection.
+7. Commit once. On any failure, roll back both schema changes and history insertion.
+8. Reopen/read the database and verify the exact post-migration schema and history.
+
+The migration callable must accept a caller-owned Connection (or an equivalent transaction context); it must not open nested Engine transactions that commit independently. SQLite DDL transactional behavior must be verified for each operation actually used. No claim of atomicity is permitted merely because a migration function contains a `with engine.begin()` block.
+
+### 3.2 PRAGMA-sensitive rebuilds
+
+For a rebuild requiring `PRAGMA foreign_keys=OFF`, change and verify that setting on the dedicated connection **before** the transaction begins. Then run the rebuild and history insert in the same transaction if the concrete SQLite operation permits it. Restore the connection's original setting after commit/rollback and verify it.
+
+If a particular operation cannot be included in the same transaction, it must be explicitly classified as non-atomic and use a separately designed durable recovery protocol. Do not generalize the atomic protocol to an operation whose SQLite semantics have not been proven.
+
+### 3.3 Schema-applied/history-missing state
+
+This state is a hard stop, not an invitation to rerun blindly.
+
+The recovery procedure must:
+- identify the exact intended logical migration and lineage from the complete prior history;
+- compare the observed schema to the migration's exact postcondition inventory, including table SQL, columns, constraints, indexes, triggers and relevant data invariants;
+- distinguish fully applied, partially applied, and unrelated/manual schema drift;
+- refuse automatic history insertion if any expected object or data invariant is absent or ambiguous;
+- permit recovery only through a separately reviewed, deterministic reconciliation operation with an auditable record and explicit pre/post checks.
+
+Do not manually insert a `schema_migrations` row, silently mark a migration applied, or rerun a destructive rebuild against an unknown partial state. A partial state must either be safely repaired by a migration-specific recovery routine or remain blocked for explicit intervention.
+
+## 4. Template catalog: authoritative scope and per-table rebuild matrix
+
+### 4.1 Existing constraints retained
+
+The current ORM already defines:
+- `TemplateWorksheet`: unique `(worksheet_id, template_version_id)`, plus version-scoped ordinal/name uniqueness.
+- `TemplateLayoutNode`: composite FK `(worksheet_id, template_version_id)` to Worksheet; same-worksheet parent FK; unique `(node_id, worksheet_id)`.
+- `TemplateHeaderBinding`: `node_id` primary key, but no persisted `worksheet_id`; source-node scope is not fully represented by a worksheet-scoped composite FK.
+- `TemplateColumnSlot`: node reference and node-scoped uniqueness, but no persisted `worksheet_id`.
+- `TemplateHeaderCell`, `TemplateNodeRange`, and `TemplateExtractionSpan`: children of a scoped LayoutNode.
+
+Do not recreate existing Worksheet/LayoutNode candidate keys or claim they are missing. Keep `TemplateLayoutNode.template_version_id` as a transitional compatibility scope while existing migration 13–17 triggers and callers depend on it. Worksheet remains the semantic owner; physical removal of the compatibility column is deferred.
+
+### 4.2 Table-by-table matrix
+
+| Table | V1 change | SQLite rebuild? | Backfill / integrity rule |
+|---|---|---|---|
+| `company_table_template_version` | No Phase-1 scope change. Preserve current identity and lifecycle constraints. | No, unless a later approved semantic FK requires a specific table rebuild. | No data rewrite. |
+| `template_worksheet` | Retain existing `UNIQUE(worksheet_id, template_version_id)` and version-scoped keys. | No. | Validate every worksheet references exactly one existing TemplateVersion. |
+| `template_layout_node` | Retain existing composite Worksheet FK, same-worksheet parent FK and `UNIQUE(node_id, worksheet_id)`; keep `template_version_id` as transitional compatibility scope. | No for this addendum. | Preflight that node.template_version_id equals its Worksheet.template_version_id; mismatch blocks migration. |
+| `template_header_binding` | Add `worksheet_id`; enforce composite FK `(worksheet_id,node_id)` to LayoutNode and, for non-NULL source, `(worksheet_id,source_node_id)` to LayoutNode. Preserve one binding per node. | **Yes**, if using the selected materialized worksheet scope. | Backfill worksheet_id by joining node_id to LayoutNode. Reject orphan, missing, or source-node cross-worksheet rows; do not guess. |
+| `template_column_slot` | Add `worksheet_id`; enforce composite FK `(worksheet_id,node_id)` to LayoutNode. Preserve current slot identity and node-scoped uniqueness. | **Yes**, if using the selected materialized worksheet scope. | Backfill from LayoutNode; reject orphan nodes and duplicate scoped keys before copy. |
+| `template_header_cell` | No redundant worksheet_id. Retain node ownership; resolve version/worksheet through LayoutNode. | No. | Validate every row's node exists. Add a composite FK only if a later requirement cannot be proven through the node FK. |
+| `template_node_range` | No redundant worksheet_id. Preserve HEADER/BODY/FOOTER plus legacy EXCLUSION/TITLE_SEARCH semantics. | No. | Validate node ownership and preserve every existing range role/value. |
+| `template_extraction_span` | No redundant worksheet_id. Keep span attached to the actual extraction node; do not transfer it through header inheritance. | No. | Validate node ownership, overlap rules, and all current span rows. |
+| `canonical_report_versions` | Add controlled `scenario_code`; later add/complete standard-version identity as a separate Phase-5 scope. | Prefer additive nullable column plus FK/check if SQLite supports the exact constraint safely; otherwise rebuild. | Existing rows with no provable scenario become LEGACY_UNMAPPED; never infer from approval_ref. |
+| `canonical_financial_facts` | Keep `scenario` as compatibility mirror. Add no duplicate authority. | No for scenario alone. | New writes require exact equality to parent ReportVersion.scenario_code. Historical mismatches remain classified, not silently rewritten. |
+| `canonical_fact_provenance` | Keep unique `fact_id` as one root provenance row per Fact. Do not convert this table to multi-row. | No. | Preserve existing source/report-level provenance values exactly. |
+| New `canonical_fact_provenance_inputs` | Add one-to-many ordered source/semantic input collection. | New table; no rebuild of existing parent. | Each row references the provenance root and exact source/semantic objects; stable input role and ordinal; no JSON identity arrays. |
+
+### 4.3 HeaderBinding and ColumnSlot rebuild contract
+
+Before either rebuild, inventory:
+- inbound and outbound foreign keys;
+- all unique indexes and ordinary indexes;
+- every trigger and view that references the target or its columns;
+- the exact existing CREATE TABLE SQL and every column/default/check/collation/FK action;
+- all rows and primary-key values.
+
+For each table, use a reserved temporary name checked for collision; create the target definition with the new scope column and composite constraints; copy rows using a deterministic join to LayoutNode; compare row counts and full primary-key sets; compare all preserved values; validate no missing/duplicate worksheet scope; atomically swap; recreate indexes and complete trigger definitions; then compare the post-rebuild schema and foreign-key violations against the captured pre-state. Preserve AUTOINCREMENT semantics if present. Never use `writable_schema`.
+
+A pre-existing FK violation must not be silently accepted or newly introduced. Compare exact violations before/after and block any new violation. For affected references, require an explicit repair decision rather than broad cleanup.
+
+## 5. Trigger dependency and replacement matrix
+
+The effective guard set created or changed by migrations 13–17 is part of the schema contract.
+
+| Migration group | Guard family to inventory and preserve | Rebuild implication |
+|---|---|---|
+| 13 | Node parent/same-version and bounds; OWN/INHERIT binding rules; prohibition of local HEADER ranges/slots on INHERIT; draft-only mutation guards across worksheet/node/range/binding/header-cell/slot/span; template lifecycle and approval. | Capture complete trigger SQL and all referenced columns before touching HeaderBinding/ColumnSlot. |
+| 14 | Rebuilt/extended parent-bounds and binding guards; span overlap; BODY containment; slot-resolution checks. | Recreate the final post-v14 definitions, not stale v13 versions. |
+| 15 | Cross-node extraction-span overlap and mutation guards for BODY ranges, slots and HeaderBinding. | Preserve cross-node lookup semantics and ensure new worksheet scope is used consistently. |
+| 16 | Treat every trigger introduced or replaced by the actual migration-16 source as a separate inventory item; DB-DES-025 does not provide enough evidence to assert its exact trigger names or SQL. | Source-level SQL inventory is a mandatory preflight deliverable; do not infer from migration number. |
+| 17 | Root `company_table_template` rebuild and dependent trigger drop/recreate protocol; before/after FK violation comparison. | Preserve its connection PRAGMA ordering and trigger replacement behavior; integrate with the new runner transaction contract only after verifying SQLite semantics. |
+
+Before implementation, produce a machine-readable or tabulated trigger manifest with: trigger name, owning table, event/timing, full SQL hash and text location, referenced tables/columns, migration that last defined it, replacement definition, and creation order. Names alone are insufficient.
+
+For the HeaderBinding/ColumnSlot rebuild, the migration must never commit a state in which neither the prior valid guard set nor the new equivalent guard set protects writes. If SQLite requires dropping triggers during the swap, do so inside the same transaction and recreate the complete effective definitions before commit. Validate the trigger inventory after reopen.
+
+OWN/INHERIT acceptance remains:
+- INHERIT source node equals parent node and both belong to the same Worksheet/TemplateVersion;
+- INHERIT owns no local HEADER ranges or slots;
+- OWN has its own valid header definition and complete HeaderPath bindings;
+- ExtractionSpan remains on the actual node that owns extraction.
+
+## 6. ReportVersion scenario authority
+
+### 6.1 New authoritative representation
+
+Add `scenario_code` to `CanonicalReportVersion`, constrained to the controlled V1 set currently supported by Facts: `ACTUAL`, `FORECAST`, `PLAN`. The field is the normalized authoritative scenario identity. Retain `scenario_approval_ref` as the approval evidence and validate that the approval kind/scope is valid for the ReportVersion's company/report/template/standard and scenario code.
+
+Do not use the approval reference string, external_identity text, or JSON substring search as the scenario value. The approved payload/identity contract must bind the exact scenario code to the ReportVersion. If the existing approval representation cannot prove that binding, new ReportVersion creation must fail closed until the approval contract is extended.
+
+### 6.2 Fact compatibility mirror
+
+For every new Fact:
+- Fact.scenario must equal its parent ReportVersion.scenario_code;
+- a different scenario within the same ReportVersion is rejected;
+- Fact.scenario remains only a compatibility mirror until a separately authorized cleanup;
+- the Writer obtains the scenario from ReportVersion metadata/authority, not from independent per-Fact caller values.
+
+A database trigger should guard direct SQL inserts/updates where feasible; Resolver/Admission/Writer must enforce the same invariant. The trigger must be installed only after the parent field and its allowed values exist.
+
+### 6.3 Historical classification
+
+- If a historical ReportVersion has a scenario approval reference but no separately recoverable, authoritative scenario code, classify it `LEGACY_UNMAPPED`.
+- If historical Facts disagree with one another or with any recoverable ReportVersion scenario, classify the affected version/facts for explicit review; do not pick a majority value.
+- Do not infer a value from approval_ref text, source filename, report type, or the default Fact value.
+- Backfill only when an independent immutable approval payload or other authoritative source proves the exact code. Record the evidence and rule used.
+
+## 7. Provenance cardinality and normalized child relation
+
+### 7.1 Cardinality decision
+
+A canonical Fact may be supported by more than one source observation or semantic input (for example, a value assembled from multiple cells/rows or a semantic output whose lineage includes more than one structural/source reference). Therefore one row in `canonical_fact_provenance` is insufficient as the complete source-to-semantic lineage collection.
+
+Retain the existing one-to-one root:
+- one `CanonicalFactProvenance` row per Fact;
+- its current source identity, revision, artifact hash, worksheet, coordinate, extraction owner and approval references remain the root/report-level provenance fields;
+- do not repurpose its unique fact_id or store lists of relational IDs in JSON.
+
+Add a child relation, provisionally `canonical_fact_provenance_inputs`, with:
+- `input_id` primary key;
+- `provenance_id` FK to the root provenance row;
+- `input_ordinal` positive integer;
+- `input_role` controlled role (e.g. DIRECT, COMPONENT, TOTAL, SUBTOTAL, DISCLOSURE, SUPPORTING);
+- exact source observation identity (artifact/revision/worksheet/cell or source-observation FK);
+- exact TemplateVersion/Worksheet/Node/ExtractionSpan references as applicable;
+- exact HeaderDefinition/HeaderPath/ColumnSlot/RowAxisPath references as applicable;
+- exact SemanticMappingRule revision and output reference;
+- immutable source value/token evidence needed to reproduce the input interpretation;
+- unique `(provenance_id,input_ordinal)` and duplicate-input protection.
+
+Use normalized FKs, not JSON arrays, for all relational identities. A field may retain raw source payload/evidence text where it is genuinely opaque source evidence, but not as a substitute for FKs.
+
+### 7.2 Write and completeness boundary
+
+Resolver/Admission builds the complete ordered input set before Writer persistence. Writer writes the root and all child inputs in one report transaction. Missing, duplicate, out-of-scope, or incomplete lineage rejects the entire ReportVersion write.
+
+Because a child collection is naturally inserted after its parent, enforce minimum cardinality at the ReportVersion/fact sealing boundary (or equivalent finalization step), not with an insert-time trigger that would reject the valid intermediate state before children are inserted. Direct-SQL protections should prevent mutation/deletion after the version is sealed. Historical root rows with no child inputs are classified `LEGACY_UNMAPPED`; do not fabricate a one-cell child from the root's representative coordinate.
+
+## 8. Migration acceptance and stop conditions
+
+No implementation may begin until all of the following are available:
+
+1. Exact full-history validator and explicit two-lineage migration registry.
+2. Runner transaction design, including a verified policy for PRAGMA-sensitive migrations and schema-applied/history-missing recovery.
+3. Actual SQL inventory for every trigger in migrations 13–17, including migration 16.
+4. Final table DDL and rebuild scripts for HeaderBinding and ColumnSlot, with all inbound/outbound FKs and object dependencies.
+5. Preflight report proving worksheet backfills are total and unambiguous.
+6. Exact scenario approval payload/identity contract and legacy classification.
+7. Final provenance-input schema, role vocabulary, source identity/FK strategy, and sealed-version completeness rule.
+8. Adversarial tests for both migration lineages, interruption/restart, partial schema, FK violations, trigger preservation, scenario mismatch, multiple source inputs, and immutable historical lineage.
+
+For every rebuild, acceptance includes exact row/key equality, preserved data/defaults/constraints/indexes/triggers, no new FK violations, restored PRAGMA state, and exact migration history after reopen.
+
+## 9. Explicit non-actions and status
+
+- This addendum changes no ORM, Python source, migration, trigger, DDL, runtime behavior, seed, approval, catalog, or database.
+- No tests, scripts, application commands, migration commands, or operational database access were performed.
+- DB-DES-024 remains the staged migration plan, refined by this addendum; no prior migration history is rewritten.
+- Implementation remains blocked pending a separate explicit authorization.
+- Task 033 remains 6/8 (75%); weighted Database progress remains 65%. This design work closes no operational Workbook acceptance criterion.
+- Stage 7 remains outside this work and is assigned to the local agent.
+- Next Database step: produce a final implementation-ready technical package from this addendum: exact trigger SQL manifest and source-level schema inventory, then estimate the minimal ORM/migration change set. Do not implement without separate authorization.
+
+
+## 10. Current-source reconciliation — 2026-12-16
+
+The original §2.1 terminal versions are superseded by the current migration runner:
+
+| Lineage | Current terminal state | First new physical version |
+|---|---|---:|
+| Clean-install | 19 — `nullable_check_integrity_guards` | 20 |
+| Historical-v9 recovery | 20 — `nullable_check_integrity_guards_after_legacy_v9` | 21 |
+
+The stable logical migration identity must still be shared across the two lineages, with exact branch-specific physical version/name mappings. Do not renumber or rewrite any historical migration.
+
+The original §8 trigger-inventory gate must also include the terminal nullable-integrity guard set now present in clean v19 / historical-v9 v20: twelve INSERT/UPDATE triggers covering six nullable-CHECK invariants. The forecast-output-removal migration immediately before it (clean v18 / historical-v9 v19) creates no triggers. The full current source-level trigger families and ORM inventory are recorded in `DB_DES_027_CURRENT_SCHEMA_AND_TRIGGER_SOURCE_AUDIT.md`.
+
+A current source review confirms that the proposed full-history exact-prefix validator and same-transaction DDL/history recording are not yet implemented in `MigrationRunner.upgrade()`. These remain mandatory pre-execution work, not capabilities to assume. The current runner checks the v9 discriminator and present post-v9 names, but does not prove a contiguous full prefix; it applies the migration and records its ledger row separately.
+
+This addendum updates the migration-number and trigger-inventory baseline only. It does not remove the separate implementation authorization gate, and it does not authorize any migration, operational DB access, ORM/code change, trigger edit, seed, approval, or backfill.
+
+
+## 11. Phase-0 implementation update — exact history prefix validator (2026-12-16)
+
+The full-history exact-prefix validation gate from §§2.2/8 has been implemented in source:
+
+- `MigrationRunner.upgrade()` calls `_validate_migration_history_prefix()` before applying any migration.
+- It rejects missing/gapped versions, branch-name mismatches, and a forged `legacy_baseline` marker without the corresponding pre-existing schema.
+- The clean and historical-v9 paths are both checked against their exact expected names.
+
+Implementation commits: runner `47d1399638eac78c749703ea6c57958a4f30a054` and `c70c39f93bc97e4f2d73c5f4f9c17ef9ef5d06dd`; regression-test source commits `dc1d75c95a7d9344155187ae478f10c483b1e039` and `96445c6e8446c8b8bc2c26ace34dcdbf410784ea`. Files were fetched again and exact-content verified. Tests have not been run.
+
+This closes the exact-prefix source-code portion of Phase 0 only. The stable logical migration registry, caller-owned connection transaction (DDL + history row), exact full trigger SQL manifest, and remaining preflight items are still open. No migration or operational database was executed or accessed.
+
+
+## 12. Transaction contract design — source audit (2026-12-16)
+
+The owner reported the exact-prefix regression file at **4 passed in 2.53s**. This is owner-run evidence for that test file only.
+
+A detailed per-migration connection/transaction audit and target contract are now documented in `DB_DES_029_MIGRATION_TRANSACTION_CONTRACT_AND_CONNECTION_AUDIT.md`. It confirms that simply wrapping the existing `migration.apply(engine)` in an outer transaction is unsafe: migration functions currently open independent Engine connections/transactions, bind metadata DDL to Engine, and one rebuild migration directly controls a raw SQLite connection and FK PRAGMA.
+
+The required next refactor is a caller-owned SQLAlchemy Connection contract, with runner-owned commit/rollback and history insertion on that same physical connection. The shared BANK template rebuild requires a dedicated SQLite protocol because `PRAGMA foreign_keys` must be changed outside a transaction; the migration and its history row must still be committed together before restoring the original PRAGMA. Post-commit cleanup failure must be treated as an ambiguous/committed state, never as a successful rollback or safe blind retry.
+
+This is a design/audit deliverable only. Connection-based migration execution, atomic DDL/history recording, logical migration registry, and their adversarial tests remain NOT IMPLEMENTED. No migration or operational database was executed or accessed.
+
+## 13. First connection-transaction implementation slice (2026-12-16)
+
+Clean-lineage physical migrations 1–8 have been converted to connection-native callbacks. The runner now executes each of these callbacks and its exact ledger insert on one checked-out SQLAlchemy Connection and commits once; SQLite uses `BEGIN IMMEDIATE` to make DDL rollbackable under the sqlite3 transaction mode in use.
+
+Regression tests were added for (a) DDL rollback after an injected failure and (b) successful DDL plus ledger commit on the same physical DBAPI connection. Source commits: runner `723416009e66fab9c23081d41b1eb7fe27772fac`; test file `a287b554698331e8e5353831b9a1988f1327b2b5`.
+
+This is only the first slice. Clean migrations 9–19 and Historical-v9 migrations 10–20 remain on the legacy Engine callback path and are not yet atomic with their history rows. The transaction contract is therefore PARTIAL / NOT CLOSED. No tests have yet been reported for this new slice, and no operational database or migration was accessed/executed.
+
+
+
+---
+
+### Absorbed: DB-STD-002_BANK_MONTHLY_SAMPLE_REVIEW.md
+
+# DB-STD-002-BANK — بررسی نمونه واقعی گزارش فعالیت ماهانه
+
+> **جایگاه سند:** این فایل بررسی اولیهٔ نمونهٔ `excel/saman.xlsx` است. بررسی تکمیلی و تفصیلی همان Workbook در [DB-STD-002_BANK_MONTHLY_SAMPLE_REVIEW_2.md](DB-STD-002_BANK_MONTHLY_SAMPLE_REVIEW_2.md) ثبت شده است؛ در موضوعات مشترک، گزارش دوم نتیجهٔ تکمیلی و مرجع جدیدتر است. این گزارش اولیه برای حفظ منشأ بررسی و یافته‌های مرحلهٔ اول نگهداری می‌شود و نباید به‌عنوان نسخهٔ نهایی مستقل تلقی شود.
+
+**نوع کار:** گزارش ممیزی؛ بدون تغییر فایل Excel، کد، پایگاه داده، Schema یا Migration.  
+**وضعیت Task: PARTIAL**  
+**محدوده:** فقط `excel/saman.xlsx` بررسی شد. تستی اجرا نشد.
+
+## ۱. مشخصات فایل و Sheetهای بررسی‌شده
+
+| مشخصه | نتیجه |
+|---|---|
+| مسیر فایل | `excel/saman.xlsx` |
+| اندازه فایل | 18,033 بایت |
+| ویژگی عنوان فایل | عنوان ثبت‌شده ندارد |
+| Sheet | `Recovered_Sheet1`؛ تنها Sheet فایل و قابل مشاهده |
+| محدوده استفاده‌شده | A1:L119، 119 ردیف × 12 ستون |
+| سلول‌های ادغام‌شده | A16:F16، A61:F61، A98:A99، B98:F98، G98:H98 |
+| سطر/ستون/Sheet مخفی | مشاهده نشد |
+| جدول ساخت‌یافته Excel | وجود ندارد؛ جدول‌ها به شکل سلول‌های معمولی‌اند |
+| فرمول | مشاهده نشد |
+
+در A3 عنوان `گزارش فعالیت ماهانه` درج شده است. دوره جاری در سربرگ‌های متعدد تا پایان ۱۴۰۵/۰۷/۳۰ است؛ بعضی جدول‌ها مقدار ماهانه مهر و بعضی مانده/جریان تا پایان ماه را دارند. شرکت گزارش‌دهنده از متن همین Workbook به‌طور قطعی قابل تعیین نیست.
+
+## ۲. ساختار کلی گزارش و جدول‌های مستقل
+
+| محدوده | عنوان/سرفصل دقیق | محتوای جدول |
+|---|---|---|
+| A8:F16 | `درآمدهای عملیاتی محقق شده` | درآمد تجمعی تا ۱۴۰۵/۰۶/۳۱، اصلاح، رقم اصلاح‌شده، درآمد یک‌ماهه منتهی به ۱۴۰۵/۰۷/۳۰ و جمع تجمعی تا پایان ۱۴۰۵/۰۷/۳۰. یادداشت A16 تصریح می‌کند که همه اقلام درآمد عملیاتی صورت سود و زیان در این جدول نیامده‌اند. |
+| A17:L33 | `وضعیت تسهیلات اعطایی` | مانده ابتدای ماه، اصلاح، مانده اصلاح‌شده، تسهیلات اعطایی/وصولی طی دوره، مانده پایان دوره و درآمد تسهیلات در دوره‌های YTD و یک‌ماهه، به تفکیک نوع تسهیلات. |
+| A34:F41 | `سپرده گذاری ها` | مانده سپرده‌گذاری نزد بانک‌ها در ۱۴۰۵/۰۶/۳۱، اصلاح، خالص تغییر یک‌ماهه و مانده در ۱۴۰۵/۰۷/۳۰؛ به تفکیک دیداری/مدت‌دار و ریالی/ارزی. |
+| A42:F47 | `سرمایه گذاری در اوراق بدهی` | مانده اوراق در تاریخ‌های ابتدا/پایان، اصلاح و خالص تغییر یک‌ماهه؛ اوراق دولتی و سایر اوراق. |
+| A48:F54 | `سرمایه گذاری در سهام` | مانده کوتاه‌مدت/بلندمدت، ذخیره کاهش ارزش و تغییر ماهانه. |
+| A55:F61 | `هزینه های مرتبط با عملیات` | هزینه سود سپرده‌ها، هزینه‌های مالی، هزینه کارمزد، مقایسه تجمعی، اصلاح و ماهانه. یادداشت A61 می‌گوید همه هزینه‌های عملیاتی صورت سود و زیان در این جدول نیستند. |
+| A62:L80 | `وضعیت سپرده ها` | مانده اول دوره، اصلاح، سپرده دریافتی/تسویه‌شده، مانده پایان دوره و هزینه سود سپرده در دوره‌های تجمعی/ماهانه به تفکیک نوع سپرده. |
+| A81:F87 | `هزینه های مالی` | ریز هزینه مالی تسهیلات دریافتی و سایر هزینه مالی، با دوره‌های تجمعی، اصلاح و یک‌ماهه. |
+| A88:F95 | `سایر درآمد ها و هزینه های غیر عملیاتی` | سود/زیان فروش دارایی، وثیقه، سرمایه‌گذاری و سایر، به‌صورت تجمعی و ماهانه. |
+| A96:H113 | `خالص وضعیت باز ارزی` | مبلغ ارزی خالص باز به تفکیک ارز، اصلاحات، تغییر دوره، مانده پایان و تاریخ/نرخ تسعیر. این جدول موقعیت ارزی است؛ جدول معاملات ارزی یا سود و زیان ارزی نیست. |
+| A114:A118 | توضیحات و کادرهای شرح | توضیح اصلاحات و توضیح دوره یک‌ماهه/اطلاعات تجمعی؛ متن زمینه‌ای است، نه قلم مالی مستقل. |
+
+درآمد و هزینه به‌صورت یک «جمع دوره گزارش» واحد ارائه نشده‌اند: هر جدول سربرگ زمانی خودش را دارد. نمونه‌های صریح: `B10` از ابتدای سال تا پایان ۱۴۰۵/۰۶/۳۱، `E10` دوره یک‌ماهه منتهی به ۱۴۰۵/۰۷/۳۰، `F10` جمع از ابتدای سال تا پایان ۱۴۰۵/۰۷/۳۰؛ هزینه‌ها همین الگو را در `B57:F57` و `B83:F83` دارند. بنابراین دوره، نوع مقدار (مانده/جریان)، و اصلاح‌شده‌بودن باید در سطح هر ستون/جدول ثبت شود.
+
+## ۳. جدول کامل اقلام درآمدی
+
+**مرز تصمیم مصوب:** Taxonomy گزارش فعالیت ماهانه دقیقاً شش دستهٔ اصلی هم‌سطح دارد. عنوان‌ها و Metricهای جزئی این گزارش صرفاً شواهد و نامزدهای مفهومی‌اند؛ زیرمجموعه‌های چهار دستهٔ درآمد و هزینه هنوز نهایی یا تصویب نشده‌اند. این گزارش، آن زیرمجموعه‌ها را تصویب نمی‌کند.
+
+«موجود در چارچوب» یعنی ماهیت قلم با شواهد فعلی به یکی از شش دستهٔ اصلی قابل انتساب است؛ این عبارت به معنی تصویب زیرگروه درآمدی یا هزینه‌ای نیست. این Taxonomy فقط برای گزارش فعالیت ماهانه/یک‌ماهه معتبر است و به گزارش‌های دوره‌ای ۳، ۶، ۹ و ۱۲ماهه تعمیم داده نمی‌شود. عناوین دوحالته سود/زیان یا ردیف‌هایی با ماهیت نامشخص در جدول جداگانه نیازمند تصمیم هستند و به‌صورت قطعی درآمد فرض نشده‌اند.
+
+| سلول | عنوان دقیق فارسی در فایل | ماهیت بر اساس شواهد فایل | نگاشت مفهومی پیشنهادی و کفایت (غیرمصوب) |
+|---|---|---|---|
+| A11 | `درآمد تسهیلات اعطایی` | درآمد تحقق‌یافته؛ سربرگ‌های B:F انواع تجمعی، اصلاح‌شده و ماهانه را جدا می‌کنند. | درآمد تسهیلات اعطایی؛ جای مشخص دارد. جزئیات در A20:A32 و خطر تکرار با جمع آن‌ها وجود دارد. |
+| A12 | `درآمد سپرده گذاری` | درآمد از سپرده‌گذاری؛ در این گزارش جزئیات درآمدی به تفکیک محل سپرده ارائه نشده است. | درآمد سرمایه‌گذاری‌ها و اوراق بهادار؛ جای کلی دارد. تفکیک درآمد سپرده‌گذاری از درآمد تسهیلات روشن است. |
+| A13 | `درآمد اوراق بدهی` | درآمد از اوراق بدهی. | درآمد سرمایه‌گذاری‌ها و اوراق بهادار؛ جای مشخص دارد. |
+| A14 | `درآمد سرمایه گذاری ها` | درآمد سرمایه‌گذاری‌ها. در ستون E10 مقدار ثبت‌شده منفی است؛ عنوان همچنان «درآمد» است و نباید تنها از روی علامت آن را به هزینه تبدیل کرد. | درآمد سرمایه‌گذاری‌ها و اوراق بهادار؛ مورد علامت منفی نیازمند قاعده ثبت/تصمیم مالک است. |
+| A15 | `درامد کارمزد` | درآمد کارمزد؛ املای عنوان عین فایل حفظ شده است. نوع خدمت بانکی و تفکیک کارمزد موجود نیست. | درآمد کارمزد خدمات بانکی؛ جای مشخص دارد، اما جزئیات خدمت ارائه نشده است. |
+| A20 | `فروش اقساطي` | ریز درآمد تسهیلات. | درآمد تسهیلات اعطایی؛ مشخص. |
+| A21 | `جعاله` | ریز درآمد تسهیلات. | درآمد تسهیلات اعطایی؛ مشخص. |
+| A22 | `مرابحه` | ریز درآمد تسهیلات. | درآمد تسهیلات اعطایی؛ مشخص. |
+| A23 | `اجاره به شرط تمليک` | ریز درآمد تسهیلات. | درآمد تسهیلات اعطایی؛ مشخص. |
+| A24 | `سلف` | ریز درآمد تسهیلات. | درآمد تسهیلات اعطایی؛ مشخص. |
+| A25 | `مضاربه` | ریز درآمد تسهیلات. | درآمد تسهیلات اعطایی؛ مشخص. |
+| A26 | `مشارکت مدني` | ریز درآمد تسهیلات. | درآمد تسهیلات اعطایی؛ مشخص. |
+| A27 | `خريد دين` | ریز درآمد تسهیلات. | درآمد تسهیلات اعطایی؛ مشخص. |
+| A28 | `بدهکاران بابت اعتبارات اسنادي پرداخت شده` | در جدول وضعیت تسهیلات و ستون درآمد تسهیلات آمده؛ عنوان قلم به‌تنهایی روشن نمی‌کند مبلغ ماهیت سود، کارمزد، بازیافت طلب یا مورد دیگری دارد. | محل گزارش زیر درآمد تسهیلات است، ولی طبقه‌بندی معنایی نیازمند تصمیم مالک است. |
+| A29 | `بدهکاران بابت ضمانت نامه هاي پرداخت شده` | در جدول وضعیت تسهیلات و ستون درآمد تسهیلات آمده؛ ماهیت دقیق از عنوان معلوم نیست. | محل گزارش زیر درآمد تسهیلات است، ولی تعیین درآمد تسهیلات در برابر کارمزد/بازیافت نیازمند تصمیم است. |
+| A30 | `تسهيلات ارزي` | ریز تسهیلات ارزی و درآمد مربوط. این عنوان به خودی خود «درآمد عملیات ارزی» نیست. | درآمد تسهیلات اعطایی؛ مشخص، با صفت ارزی. |
+| A31 | `تسهيلات قرض الحسنه` | ریز تسهیلات قرض‌الحسنه؛ ستون درآمد تسهیلات دارد، اما مقدار خالی/صفر را از روی عنوان استنباط نمی‌کنیم. | درآمد تسهیلات اعطایی؛ مشخص. |
+| A32 | `ساير تسهيلات` | ریز تسهیلات، عنوان کلی. | درآمد تسهیلات اعطایی؛ جای کلی دارد، ترکیب اجزا نامشخص. |
+| A33 | `جمع` | جمع ریز درآمدهای تسهیلات در A20:A32، تکرار/جمع سطح بالاتر. | جمع کنترلی است، نه قلم مستقل یا دستهٔ اصلی جدید؛ برای جلوگیری از دوباره‌شماری باید با ریزها یکی از دو سطح انتخاب شود. |
+
+در `A20:L32`، ستون‌های H:L نیز حاوی درآمد تسهیلات برای دوره‌های مختلف‌اند. بنابراین A11 و A33، و نیز ریز درآمد A20:A32، همگی می‌توانند یک عملکرد را در سطح‌های خلاصه/تفصیلی یا دوره‌های هم‌پوشان بازتاب دهند. نباید به‌عنوان رخدادهای مستقل با هم جمع شوند.
+
+**درآمد عملیات ارزی:** قلم مستقلی با عنوان درآمد/سود عملیات ارزی در `excel/saman.xlsx` دیده نشد. بخش A96:H113 فقط «خالص وضعیت باز ارزی» است. از نبودن قلم نمی‌توان صفر بودن درآمد ارزی را نتیجه گرفت.
+
+## ۴. جدول کامل اقلام هزینه‌ای
+
+| سلول | عنوان دقیق فارسی در فایل | ماهیت بر اساس شواهد فایل | نگاشت مفهومی پیشنهادی و کفایت (غیرمصوب) |
+|---|---|---|---|
+| A58 | `هزینه سود سپرده ها` | هزینه سود سپرده، دارای YTD اصلاح‌شده، مقدار ماهانه و جمع تا پایان ماه. | هزینه سود سپرده‌ها؛ جای مشخص دارد. با ریز A65:A79 و جمع A80 هم‌پوشان است. |
+| A59 | `هزینه های مالی` | هزینه مالی؛ در A81:F87 ریز می‌شود. | سایر هزینه‌ها؛ جای کلی دارد، ولی عنوان جزئی و تکرار با جدول ریز باید مدیریت شود. |
+| A60 | `هزینه کارمزد` | هزینه کارمزدی تحقق‌یافته. نوع خدمت بانکی تفکیک نشده است. | هزینه کارمزد و خدمات بانکی؛ جای مشخص دارد. |
+| A65 | `سپرده هاي قرض الحسنه جاري ريالي` | ردیف نوع سپرده در جدول وضعیت سپرده‌ها؛ ستون‌های H:L هزینه سود سپرده دارند. | هزینه سود سپرده‌ها فقط در صورت وجود ثبت درآمدی/هزینه‌ای در ستون هزینه؛ خود نوع سپرده در بخش مانده‌ها است. |
+| A66 | `سپرده هاي قرض الحسنه جاري ارزي` | نوع سپرده و ردیف مانده/گردش؛ H:L نرخ/مبلغ سود دوره‌ای. | همانند بالا؛ نوع سپرده ویژگی/مانده است، هزینه فقط از ستون هزینه مربوط. |
+| A67 | `سپرده هاي قرض الحسنه پس انداز ريالي` | نوع سپرده در جدول وضعیت و هزینه سود. | همانند بالا. |
+| A68 | `سپرده هاي قرض الحسنه پس انداز ارزي` | نوع سپرده در جدول وضعیت و هزینه سود. | همانند بالا. |
+| A69 | `سپرده هاي کوتاه مدت` | نوع سپرده در جدول وضعیت و هزینه سود. | همانند بالا؛ با هزینه A58/A80 احتمال دوباره‌شماری دارد. |
+| A70 | `سپرده هاي کوتاه مدت ويژه` | نوع سپرده در جدول وضعیت و هزینه سود. | همانند بالا. |
+| A71 | `سپرده هاي بلند مدت يک ساله` | نوع سپرده در جدول وضعیت و هزینه سود. | همانند بالا. |
+| A72 | `سپرده هاي بلند مدت دو ساله` | نوع سپرده در جدول وضعیت و هزینه سود. | همانند بالا. |
+| A73 | `سپرده هاي بلند مدت سه ساله` | نوع سپرده در جدول وضعیت و هزینه سود. | همانند بالا. |
+| A74 | `سپرده هاي بلند مدت چهار ساله` | نوع سپرده در جدول وضعیت و هزینه سود. | همانند بالا. |
+| A75 | `سپرده هاي بلند مدت پنج ساله` | نوع سپرده در جدول وضعیت و هزینه سود. | همانند بالا. |
+| A76 | `گواهي سپرده ويژه سرمايه گذاري عام` | نوع/ابزار سپرده‌ای در جدول وضعیت و هزینه سود. | همانند بالا؛ نیازمند تعریف اینکه instrument type صفت است یا قلم مستقل. |
+| A77 | `سپرده هاي کوتاه مدت ارزي` | نوع سپرده ارزی در جدول وضعیت و هزینه سود. | همانند بالا؛ ارز صفت سپرده است، نه هزینه ارزی مستقل. |
+| A78 | `سپرده هاي بلندمدت ارزي` | نوع سپرده ارزی در جدول وضعیت و هزینه سود. | همانند بالا. |
+| A79 | `ساير` | ردیف نوع سپرده در جدول وضعیت؛ ترکیب نامشخص. ستون‌های H:L در جدول هزینه سود مقدار دارند. | هزینه سود سپرده‌ها در محل ستون هزینه؛ ترکیب ردیف نیازمند شرح. |
+| A80 | `جمع` | جمع انواع سپرده و سود سپرده؛ با A58 هم‌پوشانی سطحی دارد. | جمع است، نه قلم مستقل برای جمع مجدد. |
+| A84 | `هزینه مالی تسهیلات دریافتی از سایر بانک ها و موسسات اعتباری` | هزینه تأمین مالی از بانک‌ها/مؤسسات. | سایر هزینه‌ها؛ جای کلی دارد. |
+| A85 | `هزینه مالی تسهیلات دریافتی از بانک مرکزی` | هزینه تأمین مالی از بانک مرکزی. | سایر هزینه‌ها؛ جای کلی دارد. |
+| A86 | `سایر هزینه های مالی` | هزینه مالی با عنوان کلی. | سایر هزینه‌ها؛ جای کلی دارد، جزئیات غایب است. |
+| A87 | `جمع` | جمع هزینه‌های مالی A84:A86؛ با A59 هم‌پوشان است. | قلم مستقل نیست؛ برای جلوگیری از دوباره‌شماری یکی از سطح ریز/جمع استفاده شود. |
+
+**هزینه ارزی و هزینه‌های مرتبط با سرمایه‌گذاری:** قلم هزینه‌ای مستقلی برای این موضوعات در فایل مشخص نشده است. A96:H113 وضعیت باز ارزی است، نه هزینه ارزی؛ A50:F54 جدول مانده سرمایه‌گذاری است، نه هزینه سرمایه‌گذاری. یادداشت A61 نیز تصریح می‌کند که هزینه‌های جدول A55:F60 همه هزینه‌های عملیاتی صورت سود و زیان را پوشش نمی‌دهند. نبودن این اقلام به معنی صفر بودن آن‌ها نیست.
+
+## ۵. اقلام مانده‌ها و وضعیت‌ها
+
+موارد زیر در دستهٔ اصلی مستقل **مانده‌ها و وضعیت‌ها** قرار می‌گیرند. اصلاحات، ارز، نوع ابزار، نرخ/تاریخ تسعیر و نوع محصول باید به عنوان ویژگی یا تغییر مرتبط نگهداری شوند، نه قلم اقتصادی مستقل.
+
+| سلول/محدوده | عنوان دقیق یا نوع قلم | طبقه‌بندی و شواهد |
+|---|---|---|
+| A20:A32؛ هدرهای B19:D19 و G19 | انواع تسهیلات و مانده | مانده اول ماه، اصلاح، مانده اول ماه اصلاح‌شده، و مانده پایان دوره. انواع در A20:A32 هستند؛ ستون‌های B:D و G وضعیت/مانده‌اند. |
+| A20:A32؛ هدرهای H19:L19 | `درآمد تسهیلات` | درآمد دوره‌ای است و در بخش درآمد آمده؛ مانده محسوب نمی‌شود. |
+| A37 | `سپرده هاي ديداري ريالي نزد بانک ها` | مانده سپرده‌گذاری نزد بانک‌ها؛ B/D مانده در ۱۴۰۵/۰۶/۳۱ و F مانده در ۱۴۰۵/۰۷/۳۰. |
+| A38 | `سپرده هاي ديداري ارزي نزد بانک ها` | مانده سپرده‌گذاری ارزی نزد بانک‌ها؛ ارز ویژگی سپرده است. |
+| A39 | `سپرده هاي مدت دار ريالي نزد بانک ها` | مانده سپرده‌گذاری مدت‌دار نزد بانک‌ها. |
+| A40 | `سپرده هاي مدت دار ارزي نزد بانک ها` | مانده سپرده‌گذاری مدت‌دار ارزی نزد بانک‌ها. |
+| A41 | `جمع` | جمع سپرده‌گذاری‌ها؛ قلم مستقل نیست. |
+| A45 | `اوراق بهادار دولتي` | مانده سرمایه‌گذاری در اوراق بدهی؛ ستون‌های B/D مانده در ۱۴۰۵/۰۶/۳۱ و F مانده در تاریخ ۱۴۰۵/۰۷/۳۰. |
+| A46 | `ساير اوراق` | مانده سایر اوراق؛ ترکیب آن از عنوان روشن نیست. |
+| A47 | `جمع` | جمع مانده اوراق؛ دوباره با اجزا جمع نشود. |
+| A51 | `کوتاه مدت` | مانده سرمایه‌گذاری کوتاه‌مدت در سهام. |
+| A52 | `بلندمدت` | مانده سرمایه‌گذاری بلندمدت در سهام. |
+| A53 | `ذخيره کاهش ارزش` | ذخیره/کاهنده ارزش سرمایه‌گذاری در جدول وضعیت؛ هزینه تحقق‌یافته نیست. |
+| A54 | `جمع` | جمع وضعیت سرمایه‌گذاری؛ قلم مستقل نیست. |
+| A65:A79؛ هدر B64:G64 | انواع سپرده مشتریان | B و D مانده ابتدای دوره/اصلاح‌شده، C اصلاح، E سپرده دریافتی طی دوره، F سپرده تسویه‌شده طی دوره، G مانده پایان دوره. انواع سپرده در سلول‌های A65:A79 مشخص‌اند؛ ستون‌های E/F مقادیر گردش‌اند و در بخش حجم عملیات نیز ارجاع می‌شوند. |
+| A100:A113؛ هدر B99:F99 | انواع ارز در وضعیت باز ارزی | ردیف ارز به تفکیک مانده ابتدای دوره، اصلاح، مانده اصلاح‌شده، تغییرات طی دوره و مانده تا پایان ۱۴۰۵/۰۷/۳۰. این‌ها وضعیت/موقعیت ارزی‌اند، نه ارزش معاملات ارز. |
+| G100:H113؛ هدر G99:H99 | `تاریخ نرخ حواله`، `نرخ-ریال` | مشخصات نرخ تسعیر؛ تاریخ و نرخ ویژگی موقعیت ارزی‌اند، نه درآمد یا حجم معامله. |
+
+### تفکیک اجزای سپرده‌ها و ارزها
+
+نوع سپرده در جدول A62:L80 به تفکیک این ردیف‌ها آمده است: A65 `سپرده هاي قرض الحسنه جاري ريالي`؛ A66 `سپرده هاي قرض الحسنه جاري ارزي`؛ A67 `سپرده هاي قرض الحسنه پس انداز ريالي`؛ A68 `سپرده هاي قرض الحسنه پس انداز ارزي`؛ A69 `سپرده هاي کوتاه مدت`؛ A70 `سپرده هاي کوتاه مدت ويژه`؛ A71 `سپرده هاي بلند مدت يک ساله`؛ A72 `سپرده هاي بلند مدت دو ساله`؛ A73 `سپرده هاي بلند مدت سه ساله`؛ A74 `سپرده هاي بلند مدت چهار ساله`؛ A75 `سپرده هاي بلند مدت پنج ساله`؛ A76 `گواهي سپرده ويژه سرمايه گذاري عام`؛ A77 `سپرده هاي کوتاه مدت ارزي`؛ A78 `سپرده هاي بلندمدت ارزي`؛ A79 `ساير`. این‌ها دسته/ویژگی مانده سپرده‌اند؛ ستون‌های H:L همان جدول، هزینه سود دوره‌ای آن سپرده‌ها را نشان می‌دهند.
+
+ارزهای جدول وضعیت باز، مقادیر بُعدی در ستون A هستند: A100 `درهم`، A101 `دلار استراليا`، A102 `دلار کانادا`، A103 `فرانک`، A104 `يوان`، A105 `يورو`، A106 `پوند`، A107 `روپيه هند`، A108 `ين`، A109 `وون`، A110 `ريال عمان`، A111 `روبل`، A112 `لير ترکيه`، A113 `دلار`. هر ارز قلم درآمد/هزینه مستقل نیست.
+
+## ۶. مقادیر و حجم عملیات
+
+چارچوب این بخش برای گردش‌های دوره‌ای و حجم عملیات قابل استفاده است، اما باید مانده اول/آخر دوره را از جریان‌های طی دوره جدا کرد.
+
+| محدوده سلول | عنوان دقیق ستون/قلم | توضیح |
+|---|---|---|
+| E19:F19؛ ردیف‌های A20:A32 | `تسهيلات اعطايي طي دوره`، `تسهيلات وصولي طي دوره` | مبلغ اعطای تسهیلات و وصول طی دوره به تفکیک نوع تسهیلات؛ مقدارهای ستون‌ها جریان‌اند، نه مانده. |
+| E64:F64؛ ردیف‌های A65:A79 | `سپرده هاي دريافتي طي دوره`، `سپرده هاي تسويه شده طي دوره` | مبالغ دریافتی/تسویه سپرده‌ها طی دوره. هدر D64 نیز `سپرده هاي دريافتي طي دوره- اصلاح شده` است. ستون E/D دو نمایش تعدیل‌شده/گزارش‌شده‌اند؛ دوباره‌شماری محتمل است. |
+| E36؛ ردیف‌های A37:A40 | `خالص افزايش(کاهش) سپرده گذاري ها طي دوره ۱ ماهه منتهي ۱۴۰۵/۰۷/۳۰` | تغییر ماهانه مانده سپرده‌گذاری‌های بانک؛ عنوان آن خالص تغییر است، نه مبلغ درآمد. |
+| E44؛ ردیف‌های A45:A46 | `خالص افزايش(کاهش) در سرمايه گذاري در اوراق بدهي طي دوره ۱ ماهه منتهي۱۴۰۵/۰۷/۳۰` | تغییر مانده سرمایه‌گذاری در اوراق بدهی طی یک ماه؛ حجم معامله ناخالص نیست. |
+| E50؛ ردیف‌های A51:A53 | `افزايش(کاهش) سرمايه گذاري هاطي دوره ۱ ماهه منتهي۱۴۰۵/۰۷/۳۰` | تغییر سرمایه‌گذاری سهام؛ از عنوان، خرید و فروش ناخالص جداشدنی نیست. |
+| E99؛ ردیف‌های A100:A113 | `تغییرات طی دوره` | تغییر در وضعیت باز ارزی هر ارز؛ معادل حجم معاملات ارزی نیست و به عنوان موقعیت/تغییر موقعیت نگهداری شود، مگر تعریف مالک آن را گردش معامله بداند. |
+| E10، E57، E83، E90 | `... طی دوره یک ماهه منتهی به ۱۴۰۵/۰۷/۳۰` | ستون‌های جریان ماهانه برای درآمد/هزینه‌اند، نه حجم مستقل عملیات. |
+
+تعداد یا حجم خدمات بانکی (مانند تعداد تراکنش/تعداد خدمت) در این Workbook گزارش نشده است. همچنین جدول مستقلی برای حجم معاملات ارزی مشاهده نشد؛ جدول ارز، وضعیت خالص باز را نشان می‌دهد. این نبودن‌ها صفر تلقی نمی‌شوند.
+
+## ۷. اقلام مبهم و نیازمند تصمیم مالک
+
+| سلول | شاهد دقیق | ابهام/تصمیم لازم |
+|---|---|---|
+| A28 | `بدهکاران بابت اعتبارات اسنادي پرداخت شده` | در جدول درآمد تسهیلات قرار گرفته، اما عنوان روشن نمی‌کند درآمد سودی، کارمزد، بازیافت بدهکار یا مانده دریافتنی است. تعریف قلم/طبقه با مالک لازم است. |
+| A29 | `بدهکاران بابت ضمانت نامه هاي پرداخت شده` | همان ابهام A28؛ عنوان به تنهایی ماهیت اقتصادی را تعیین نمی‌کند. |
+| A14 و E14 | `درآمد سرمایه گذاری ها` و مقدار منفی در ماه | با اینکه عنوان درآمد است، علامت ماهانه منفی است. بدون قاعده مصوب، آن را به هزینه سرمایه‌گذاری تبدیل نکنید. |
+| A91:A93 | عنوان‌های `سود (زيان) ناشي از ...` | صورت سود/زیان عنوان را دوطرفه کرده است؛ سمت درآمد/هزینه و قاعده علامت باید مشخص شود. |
+| A94 | `سایر` در جدول سایر درآمدها و هزینه‌های غیرعملیاتی | ماهیت و اقلام ترکیب‌شده از عنوان مشخص نیست؛ تصمیم لازم است. |
+| A95 | `جمع` | جمع سود/زیان غیرعملیاتی است؛ با اجزای A91:A94 هم‌پوشانی دارد. |
+| A59 و A84:A87 | `هزینه های مالی` و ریز/جمع آن | A59 و A87 ممکن است سطوح تکراری یک هزینه باشند؛ برای ثبت یک سطح مرجع انتخاب شود. |
+| A58 و A80 | `هزینه سود سپرده ها` و `جمع` هزینه سود سپرده در جدول وضعیت سپرده‌ها | دو جدول/سطح گزارشی از هزینه سود سپرده؛ با ردیف‌های نوع سپرده A65:A79 نیز هم‌پوشانی دارد. خطر دوباره‌شماری بالاست. |
+| A11 و A33 در برابر A20:A32 | جمع درآمد تسهیلات و ریز محصولات/جمع ریز | یک عملکرد در جدول خلاصه و جدول جزئی آمده است؛ جمع خلاصه و جزئیات نباید همزمان جمع شوند. |
+| A15 | `درامد کارمزد` | عنوان روشن است، ولی معلوم نیست همه کارمزدهای بانکی را پوشش می‌دهد؛ A16 می‌گوید درآمدهای عملیاتی در جدول کامل نیستند. |
+| A16، A61 | یادداشت‌های صریح درباره ناقص‌بودن اقلام درآمد/هزینه عملیاتی | فقدان سرفصل‌های عملیات ارزی یا سرمایه‌گذاری در هزینه‌ها را نمی‌توان معادل صفر یا عدم وقوع گرفت. |
+| A96:H113 | `خالص وضعیت باز ارزی` | معلوم نیست چه دامنه‌ای از اقلام بانک در موقعیت باز قرار دارد؛ نرخ تسعیر در G:H ویژگی است. این جدول برای طبقه‌بندی درآمد یا هزینه عملیات ارزی کافی نیست. |
+| E36، E44، E50 | خالص تغییر مانده در ماه | خرید/فروش ناخالص را از تغییر خالص نمی‌توان به‌دست آورد؛ محاسبه یا تفکیک فرضی مجاز نیست. |
+| C10، C19، I19، C36، C44، C50، C57، C64، I64، C83، C90، C99 | `اصلاحات` | این‌ها مقادیر تعدیلی هستند، نه اقلام اقتصادی مستقل. باید به قلم و دوره مربوط متصل شوند و با مبلغ اصلی دوباره‌شماری نشوند. |
+| G99:H99 | `تاریخ نرخ حواله`، `نرخ-ریال` | مشخصات تسعیرند، نه قلم جداگانه برای ثبت درآمد/هزینه یا حجم معامله. |
+| A114:A118 | توضیح اصلاحات و یادداشت‌های دوره | متن و توضیح است؛ به ردیف/دوره مربوط پیوند بخورد، نه اینکه داده مالی مستقل تلقی شود. |
+
+## ۸. اقلامی که در چارچوب فعلی جای مشخصی ندارند
+
+- **وضعیت خالص باز ارزی و تغییر آن:** مانده خالص ارزی در A96:H113 زیر «مانده‌ها و وضعیت‌ها» جا می‌گیرد، اما تغییرات E99 حجم معاملات نیست. «حجم معاملات ارزی» در چارچوب مثال زده شده، ولی این نمونه آن را ارائه نمی‌کند. این اقلام نیازمند تعریف رابطه موقعیت با گردش معامله هستند.
+- **سود/زیان غیرعملیاتی:** A91:A94 می‌تواند سود یا زیان باشد. چهار دستهٔ اصلی درآمد و هزینه مشخص‌اند، اما زیرمجموعه‌های آن‌ها هنوز نهایی نشده‌اند. شیوه طبقه‌بندی قلم دوحالته و سطح آن (خالص/ناخالص) نیز تعریف نشده است.
+- **اقلام ناقص گزارش:** A16 و A61 هشدار می‌دهند که ردیف‌های عملیاتی درآمد/هزینه همه اقلام صورت سود و زیان را شامل نمی‌شوند. گزارش، اقلام غایب را معرفی نمی‌کند؛ نمی‌توان از این نمونه برای نتیجه‌گیری درباره کفایت کامل فهرست درآمد/هزینه استفاده کرد.
+- **اصلاحات و متن‌های توضیحی:** ستون‌های اصلاح و کادرهای A114:A118 به‌عنوان قلم مستقل در هیچ‌یک از شش دستهٔ اصلی قرار نمی‌گیرند. آن‌ها باید صفت/توضیح مرتبط با مبلغ یا قلم باشند.
+- **جمع‌ها:** A33، A41، A47، A54، A80، A87 و A95 سرفصل جمع‌اند. این‌ها رکورد اقتصادی جداگانه نیستند و اگر هم برای کنترل نگه داشته شوند، با اجزا دوباره جمع نمی‌شوند.
+
+گروه تازه‌ای به چارچوب اضافه نمی‌شود؛ این موارد به‌عنوان نیازمند تعریف/تصمیم گزارش شده‌اند.
+
+## ۹. پیشنهادهای اصلاح و تفسیر چارچوب بر اساس شواهد
+
+1. برای درآمد و هزینه، نوع دوره هر ستون (تجمعی، اصلاح، تجمعی اصلاح‌شده، ماهانه، جمع تا ماه جاری) جداگانه نگهداری شود. مبلغ اصلاح‌شده و مبلغ اولیه یک قلم همزمان رویدادهای مستقل نیستند.
+2. جدول تسهیلات به سه نوع داده تفکیک شود: مانده اول/آخر، جریان اعطایی/وصولی، و درآمد تسهیلات. نوع محصول تسهیلات به‌عنوان ویژگی قلم حفظ شود.
+3. جدول سپرده‌ها نیز مانده، وجوه دریافتی/تسویه‌شده و هزینه سود سپرده را از هم جدا کند. نرخ/نوع سپرده ویژگی است؛ هزینه ثبت‌شده A58/A80 با جمع و اجزای سپرده دوباره ثبت نشود.
+4. سرمایه‌گذاری سپرده‌ای بانک، اوراق بدهی و سهام در جدول‌های A34:A54 مانده/تغییر موقعیت‌اند؛ آن‌ها را با درآمد A12:A14 یا هزینه مرتبط با سرمایه‌گذاری یکی نگیرید.
+5. موقعیت باز ارزی A96:H113 را به‌عنوان مانده ارزی ثبت کنید. نرخ و تاریخ نرخ مشخصه‌اند؛ «تغییرات طی دوره» را بدون تعریف مالک معادل حجم معاملات یا سود/زیان ارزی نگیرید.
+6. برای A28:A29 و A91:A94 تعریف قلم و قاعده درآمد/هزینه/دوطرفه روشن شود. در مورد سرفصل‌های سود/زیان، سمت طبقه‌بندی فقط با قاعده مصوب تعیین شود.
+7. به دلیل یادداشت A16 و A61، یک نمونه یا منبع کامل‌تر برای آزمودن درآمدها/هزینه‌های عملیاتی لازم است؛ این پیشنهاد به معنی تصویب زیرمجموعهٔ جدید برای دسته‌های درآمد یا هزینه نیست.
+
+## ۱۰. جمع‌بندی میزان تطابق با چارچوب شش‌دسته‌ای گزارش فعالیت ماهانه
+
+**وضعیت: PARTIAL — شش دستهٔ اصلی برای گزارش فعالیت ماهانه مشخص شده‌اند، اما نگاشت کامل اقلام این نمونه و قواعد چند قلم هنوز به تصمیم/شواهد تکمیلی نیاز دارد.**
+
+درآمدهای عملیاتیِ مشاهده‌شده، از جمله درآمد تسهیلات، سپرده‌گذاری، اوراق بدهی، سرمایه‌گذاری و کارمزد، در دستهٔ «درآمدهای عملیاتی» قرار می‌گیرند. اقلام سود/زیان غیرعملیاتی باید با توجه به ماهیت هر قلم بین «درآمدهای غیرعملیاتی» و «هزینه‌های غیرعملیاتی» تفکیک شوند؛ عنوان ترکیبی یا علامت عدد به‌تنهایی برای این تفکیک کافی نیست. هزینه‌های مشاهده‌شده نیز باید بین «هزینه‌های عملیاتی» و «هزینه‌های غیرعملیاتی» بر اساس ماهیت واقعی تعیین تکلیف شوند. مانده تسهیلات، سپرده‌گذاری‌ها، اوراق، سهام و وضعیت باز ارزی در «مانده‌ها و وضعیت‌ها» قرار می‌گیرند؛ اعطا/وصول تسهیلات، دریافت/تسویه سپرده و تغییرات عملیاتی در صورت احراز ماهیت مستقل در «مقادیر و حجم عملیات» بررسی می‌شوند. تغییر خالص مانده لزوماً حجم ناخالص معامله نیست.
+
+تطابق کامل نیست: درآمد/هزینه عملیاتی کامل نیستند (A16 و A61)، درآمد/هزینه مستقل عملیات ارزی و هزینه سرمایه‌گذاری در نمونه شناسایی نمی‌شود، عنوان‌های سود/زیان غیرعملیاتی دوطرفه‌اند، و برخی ردیف‌های تسهیلات ماهیت دقیقی از عنوان ندارند. دستهٔ اصلی «مقادیر و حجم عملیات» نیز به‌تنهایی موقعیت خالص ارز، اصلاحات و متن‌های توضیحی را به‌عنوان داده مستقل پوشش نمی‌دهد؛ این موارد باید ویژگی/توضیح یا نیازمند تصمیم باقی بمانند. شواهد این یک فایل برای تغییر استاندارد یا تعمیم به همه گزارش‌های بانکی کافی نیست.
+
+## محدوده دقیق بررسی
+
+فایل: `excel/saman.xlsx`  
+Sheet: `Recovered_Sheet1`  
+محدوده ساختاری: `A1:L119`  
+بخش‌های محتوایی بررسی‌شده: `A3:F16`, `A17:L33`, `A34:F41`, `A42:F47`, `A48:F54`, `A55:F61`, `A62:L80`, `A81:F87`, `A88:F95`, `A96:H113`, `A114:A118`.
+
+فایل Excel اصلی تغییر نکرد.
+
+
+
+---
+
+### Absorbed: DB-STD-002_BANK_MONTHLY_SAMPLE_REVIEW_2.md
+
+# DB-STD-002-BANK — بررسی نمونه واقعی گزارش ماهانه بانک
+
+**نوع کار:** گزارش شواهدی؛ بدون تغییر فایل Excel، کد، دیتابیس، Schema، Migration یا مستندات اصلی.  
+**وضعیت نهایی:** **PARTIAL**  
+**فایل ورودی یگانه:** `excel/saman.xlsx`  
+**شمار اقلام در جدول شواهد:** 66 عنوان/قلم ردیفی. جمع‌ها، زیرجمع‌ها، سربرگ‌ها، اصلاحات و یادداشت‌ها به‌عنوان قلم اقتصادی مستقل در این شمار نیامده‌اند.
+
+## ۱. مشخصات فایل بررسی‌شده
+
+| مشخصه | مشاهده |
+|---|---|
+| فایل | `excel/saman.xlsx`، 18,033 بایت |
+| عنوان شرکت در سلول‌ها/ویژگی فایل | نام صریح بانک یا شرکت در محدوده بررسی‌شده مشاهده نشد؛ نام فایل برای تعیین هویت کافی نیست. |
+| عنوان فایل در ویژگی‌های Excel | خالی |
+| Sheetها | یک Sheet: `Recovered_Sheet1`، قابل مشاهده |
+| محدوده استفاده‌شده | A1:L119 (119 ردیف، 12 ستون) |
+| محدوده‌های ادغام‌شده | A16:F16، A61:F61، A98:A99، B98:F98، G98:H98 |
+| ردیف/ستون/Sheet مخفی | مشاهده نشد |
+| Excel Table ساخت‌یافته | وجود ندارد؛ جداول از سلول‌های معمولی تشکیل شده‌اند. |
+| فرمول | مشاهده نشد |
+
+## ۲. احراز نوع گزارش و شواهد ماهانه بودن
+
+**احراز:** این Workbook بر اساس عنوان و سرستون‌های خود، گزارش فعالیت ماهانه است؛ شواهد از یک تاریخ منفرد فراتر می‌روند و صریحاً اطلاعات یک‌ماهه و تجمعی را تفکیک می‌کنند.
+
+شواهد مستقیم:
+
+- `A3='گزارش فعالیت ماهانه'`، عنوان دقیق گزارش.
+- `E10='درآمد محقق شده طی دوره یک ماهه منتهی به ۱۴۰۵/۰۷/۳۰'` و `F10='جمع درآمد محقق شده از ابتدای سال مالی تا پایان ۱۴۰۵/۰۷/۳۰'`؛ یک‌ماهۀ جاری در کنار YTD آمده است.
+- `K19='درآمد تسهیلات اعطايي طي دوره يک ماهه منتهي به ۱۴۰۵/۰۷/۳۰'` و `L19='جمع درآمد تسهيلات اعطايي از ابتداي سال مالي تا پايان ماه جاري'`؛ دوره ماهانه و جمع از ابتدای سال جدا هستند.
+- `E57='هزینه محقق شده طی دوره یک ماهه منتهی به ۱۴۰۵/۰۷/۳۰'` و `F57='جمع هزینه محقق شده از ابتدای سال مالی تا پایان ۱۴۰۵/۰۷/۳۰'`.
+- `K64='سود سپرده هاي سرمايه گذاري طي دوره يک ماهه منتهي به ۱۴۰۵/۰۷/۳۰'` و `L64='جمع سود سپرده هاي سرمايه گذاري از ابتداي سال مالي تا پايان ماه جاري'`.
+- `E90='سود(زیان) محقق شده طی دوره یک ماهه منتهی به ۱۴۰۵/۰۷/۳۰'` و `F90='جمع سود(زیان) محقق شده از ابتدای سال مالی تا پایان ۱۴۰۵/۰۷/۳۰'`.
+- `A116='کادر توضیحی مربوط به اطلاعات دوره ۱ ماهه منتهی به ۱۴۰۵/۰۷/۳۰'` و `A118='کادر توضیحی مربوط اطلاعات تجمعی از ابتدای سال تا پایان مورخ ۱۴۰۵/۰۷/۳۰'`.
+
+بنابراین نوع ماهانه صرفاً از وجود تاریخ استنباط نشده؛ عنوان صریح گزارش و عبارت صریح «دوره یک ماهه» در چند جدول مستقل آن را تأیید می‌کنند. تاریخ پایان ماه جاری که صریحاً گزارش شده ۱۴۰۵/۰۷/۳۰ است. تاریخ ۱۴۰۵/۰۶/۳۱ به‌عنوان نقطه مرجع قبلی در چند جدول وجود دارد. بعضی جدول‌ها تاریخ مانده ابتدای ماه را فقط با `مانده اول ماه` می‌نویسند و تاریخ روز آن را نمی‌آورند.
+
+### مشخصات دوره و محدودیت‌ها
+
+| نوع اطلاعات | شواهد سربرگ | نتیجه قابل تأیید |
+|---|---|---|
+| YTD پیش از اصلاح | `B10='درآمد محقق شده از ابتدای سال مالی تا پایان ۱۴۰۵/۰۶/۳۱'`؛ مشابه در B57، B83، B90 | تجمعی از ابتدای سال مالی تا ۱۴۰۵/۰۶/۳۱؛ تاریخ شروع سال مالی در این فایل تصریح نشده است. |
+| اصلاحات | C10، C19، I19، C57، C64، I64، C83، C90 و سربرگ‌های مشابه | مقدار تعدیلی برای قلم/دوره مجاور؛ داده مستقل نیست. |
+| YTD اصلاح‌شده | `D10='درآمد محقق شده از ابتدای سال مالی تا پایان ۱۴۰۵/۰۶/۳۱ -اصلاح شده'`؛ مشابه D57 و J19 | همان دوره تجمعی قبل از اصلاح، پس از اصلاح. |
+| یک‌ماهۀ جاری | `E10='درآمد محقق شده طی دوره یک ماهه منتهی به ۱۴۰۵/۰۷/۳۰'`؛ مشابه K19، E57، K64، E83، E90 | مدت یک ماه و تاریخ پایان ۱۴۰۵/۰۷/۳۰ صریح است. تاریخ شروع روزانه درج نشده است. |
+| جمع تجمعی تا پایان ماه جاری | `F10='جمع درآمد محقق شده از ابتدای سال مالی تا پایان ۱۴۰۵/۰۷/۳۰'`؛ مشابه L19، F57، L64، F83، F90 | تجمعی از ابتدای سال مالی تا پایان ۱۴۰۵/۰۷/۳۰؛ مدت ماهانه نیست. |
+| مانده‌ها | B36/F36، B44/F44، B50/F50؛ ردیف 19 و 64 | تاریخ‌های مانده در برخی جداول صریحاً ۱۴۰۵/۰۶/۳۱ و ۱۴۰۵/۰۷/۳۰ هستند؛ برخی فقط اول/پایان ماه نوشته شده‌اند. |
+| دوره مقایسه‌ای | — | ستون مستقل سال قبل یا ماه قبل به‌عنوان عملکرد مقایسه‌ای مشاهده نشد. ۱۴۰۵/۰۶/۳۱ در این جداول نقطه مرجع/ابتدای ماه است، نه یک ستون مقایسه‌ای شش‌ماهه. |
+| تاریخ انتشار | — | تاریخ انتشار گزارش در این Workbook مشخص نشده؛ آن را با تاریخ پایان دوره یکی نمی‌گیریم. |
+
+## ۳. ساختار Sheetها و جدول‌های Excel
+
+`Recovered_Sheet1` تنها Sheet است و تمام 11 بخش قابل تشخیص زیر را در خود دارد. Sheet دیگری برای تطبیق یا پشتیبان وجود ندارد.
+
+| محدوده | عنوان/سرعنوان | ساختار زمانی و محتوا |
+|---|---|---|
+| A3:F16 | `گزارش فعالیت ماهانه`؛ `درآمدهای عملیاتی محقق شده` | خلاصه درآمدهای YTD تا ۱۴۰۵/۰۶/۳۱، اصلاح، YTD اصلاح‌شده، ماه جاری و YTD تا پایان ۱۴۰۵/۰۷/۳۰. A16 هشدار می‌دهد تمام اقلام درآمد عملیاتی را پوشش نمی‌دهد. |
+| A17:L33 | `وضعیت تسهیلات اعطایی` | برای هر نوع تسهیلات: مانده اول ماه، اصلاح، مانده اصلاح‌شده، اعطا و وصول طی دوره، مانده پایان، درآمد YTD، اصلاح درآمد، YTD اصلاح‌شده، درآمد یک‌ماهه و جمع YTD تا پایان ماه. |
+| A34:F41 | `سپرده گذاری ها` | مانده در ۱۴۰۵/۰۶/۳۱، اصلاح، مانده اصلاح‌شده، خالص افزایش/کاهش یک‌ماهه، مانده در ۱۴۰۵/۰۷/۳۰. |
+| A42:F47 | `سرمایه گذاری در اوراق بدهی` | مانده اوراق، اصلاح، خالص افزایش/کاهش یک‌ماهه و مانده در ۱۴۰۵/۰۷/۳۰. |
+| A48:F54 | `سرمایه گذاری در سهام` | مانده کوتاه/بلندمدت، ذخیره کاهش ارزش، تغییر دوره و مانده پایانی. |
+| A55:F61 | `هزینه های مرتبط با عملیات` | خلاصه هزینه سود سپرده، هزینه مالی و هزینه کارمزد؛ همان الگوی YTD، اصلاح، ماهانه و YTD تا پایان ماه. A61 می‌گوید همه اقلام هزینه عملیاتی را در برنمی‌گیرد. |
+| A62:L80 | `وضعیت سپرده ها` | انواع سپرده، مانده اول/پایان، دریافت و تسویه طی دوره، و سود/هزینه سپرده در YTD و ماه جاری. |
+| A81:F87 | `هزینه های مالی` | تفصیل هزینه مالی تسهیلات دریافتی از بانک‌ها و بانک مرکزی و سایر هزینه‌های مالی. |
+| A88:F95 | `سایر درآمد ها و هزینه های غیر عملیاتی` | سود/زیان محقق‌شده تجمعی و ماهانه، به تفکیک فروش دارایی، وثیقه، سرمایه‌گذاری و سایر. |
+| A96:H113 | `خالص وضعیت باز ارزی` | مانده خالص باز به تفکیک ارز، اصلاح، تغییر دوره و ستون مبنای تسعیر. |
+| A114:A118 | کادرهای توضیح | شرح اصلاحات، توضیح یک‌ماهه و توضیح تجمعی؛ متن توضیحی است. |
+
+واحد در A9، A18، A35، A43، A49، A56، A63، A82، A89 و A97 به‌صورت `کلیه مبالغ به میلیون ریال است` اعلام شده است. برای A98:H113 عنوان B98 `مبلغ ارزی` است و واحد/مقیاس عددیِ مبلغ ارزی جداگانه توضیح داده نشده؛ عنوان ارزی و ردیف ارز را باید با هم نگه داشت. نرخ ریالی G:H ویژگی تسعیر است.
+
+## ۴. جدول کامل شواهد اقلام
+
+در این جدول هر ردیف، یک عنوان ردیفی/موضوع اقتصادی است؛ برای ردیف‌هایی که چند نوع داده درباره یک موضوع دارند، محدوده‌ها و نوع هر داده جداگانه ذکر شده است. عناوین فارسی همان متن سلول هستند. در ستون دوره، `ماهانه` یعنی ستون صریح یک‌ماهه؛ `YTD` یعنی از ابتدای سال مالی تا تاریخ پایان؛ «مانده/جریان» را از هم جدا کرده‌ایم. ستون «نگاشت پیشنهادی/نامزد Metric (غیرمصوب)» در ردیف‌های تک‌ماهیته، نگاشت پیشنهادی به یکی از شش دستهٔ اصلی را نشان می‌دهد؛ در ردیف‌های دارای چند نوع داده، نامزد خانواده مفهومی/Metric یا نگاشت هر محدودهٔ ستونی را ثبت می‌کند. هر عنوانی که عین یکی از شش دستهٔ اصلی نیست صرفاً نامزد مفهومی است و زیرمجموعهٔ مصوب محسوب نمی‌شود. برای موضوعات چندماهیته، هر محدوده/گروه ستون باید جداگانه به یک دستهٔ اصلی نگاشت شود.
+
+| # | Sheet | Cell/Range | عنوان اصلی فارسی | عنوان والد | نوع داده | نگاشت پیشنهادی/نامزد Metric (غیرمصوب) | واحد | دوره | توضیح |
+|---:|---|---|---|---|---|---|---|---|---|
+| 1 | Recovered_Sheet1 | A11 | `درآمد تسهیلات اعطایی` | درآمدهای عملیاتی محقق شده | درآمد | درآمد تسهیلات اعطایی | میلیون ریال | YTD تا ۱۴۰۵/۰۶/۳۱، اصلاح/اصلاح‌شده، ماهانه تا ۱۴۰۵/۰۷/۳۰ و YTD تا پایان ماه | خلاصه با جزئیات A20:A32 و جمع A33 هم‌پوشان است. |
+| 2 | Recovered_Sheet1 | A12 | `درآمد سپرده گذاری` | درآمدهای عملیاتی محقق شده | درآمد | درآمد سرمایه‌گذاری‌ها و اوراق بهادار | میلیون ریال | همان B:F ردیف 10 | درآمد سپرده‌گذاری است، نه مانده خود سپرده‌گذاری A37:A40. |
+| 3 | Recovered_Sheet1 | A13 | `درآمد اوراق بدهی` | درآمدهای عملیاتی محقق شده | درآمد | درآمد سرمایه‌گذاری‌ها و اوراق بهادار | میلیون ریال | همان B:F ردیف 10 | جریان درآمدی؛ با مانده اوراق A45:A46 یکی نیست. |
+| 4 | Recovered_Sheet1 | A14 | `درآمد سرمایه گذاری ها` | درآمدهای عملیاتی محقق شده | درآمد؛ علامت ماه جاری با عنوان درآمد سازگار نیست | درآمد سرمایه‌گذاری‌ها و اوراق بهادار؛ جهت مقدار E14 نیازمند قاعده | میلیون ریال | همان B:F ردیف 10 | E14 مقدار منفی دارد؛ صرفاً از روی علامت آن را هزینه فرض نمی‌کنیم. |
+| 5 | Recovered_Sheet1 | A15 | `درامد کارمزد` | درآمدهای عملیاتی محقق شده | درآمد | درآمد کارمزد خدمات بانکی | میلیون ریال | همان B:F ردیف 10 | املای عنوان عین فایل؛ نوع خدمت در این جدول تفکیک نشده. |
+| 6 | Recovered_Sheet1 | A20؛ B20:G20؛ H20:L20 | `فروش اقساطي` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ ستون‌های مانده، اعطا/وصول و درآمد هرکدام به دستهٔ اصلی متناظر خود نگاشت می‌شوند | میلیون ریال | مانده اول/پایان؛ اعطا/وصول طی دوره؛ درآمد YTD، اصلاح‌شده، ماهانه و جمع YTD | موضوع واحد در ستون‌های مختلف ماهیت‌های متفاوت دارد. |
+| 7 | Recovered_Sheet1 | A21؛ B21:G21؛ H21:L21 | `جعاله` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ مانده/جریان جدا | میلیون ریال | همان الگوی A20 | اصلاح و جمع با اقلام درآمدی/مانده‌ای دوباره‌شماری نشود. |
+| 8 | Recovered_Sheet1 | A22؛ B22:G22؛ H22:L22 | `مرابحه` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ مانده/جریان جدا | میلیون ریال | همان الگوی A20 | نوع تسهیلات ویژگی قلم است. |
+| 9 | Recovered_Sheet1 | A23؛ B23:G23؛ H23:L23 | `اجاره به شرط تمليک` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ مانده/جریان جدا | میلیون ریال | همان الگوی A20 | عنوان دقیق عین فایل. |
+| 10 | Recovered_Sheet1 | A24؛ B24:G24؛ H24:L24 | `سلف` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ مانده/جریان جدا | میلیون ریال | همان الگوی A20 | مقادیر صریح سلول‌ها استفاده می‌شود؛ از ساختار، درآمد یا گردش اضافه استنباط نمی‌کنیم. |
+| 11 | Recovered_Sheet1 | A25؛ B25:G25؛ H25:L25 | `مضاربه` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ مانده/جریان جدا | میلیون ریال | همان الگوی A20 | نوع تسهیلات ویژگی قلم است. |
+| 12 | Recovered_Sheet1 | A26؛ B26:G26؛ H26:L26 | `مشارکت مدني` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ مانده/جریان جدا | میلیون ریال | همان الگوی A20 | عنوان دقیق عین فایل. |
+| 13 | Recovered_Sheet1 | A27؛ B27:G27؛ H27:L27 | `خريد دين` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ مانده/جریان جدا | میلیون ریال | همان الگوی A20 | نوع تسهیلات ویژگی قلم است. |
+| 14 | Recovered_Sheet1 | A28؛ B28:G28؛ H28:L28 | `بدهکاران بابت اعتبارات اسنادي پرداخت شده` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات؛ ماهیت درآمد نامشخص | نامشخص؛ دسته درآمدی منوط به تعریف مالک | میلیون ریال | درآمد ستونی H:L دارد | از عنوان روشن نیست درآمد سودی، کارمزد یا بازیافت/مانده دریافتنی است. |
+| 15 | Recovered_Sheet1 | A29؛ B29:G29؛ H29:L29 | `بدهکاران بابت ضمانت نامه هاي پرداخت شده` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات؛ ماهیت درآمد نامشخص | نامشخص؛ دسته درآمدی منوط به تعریف مالک | میلیون ریال | درآمد ستونی H:L دارد | از عنوان به‌تنهایی ماهیت درآمدی تعیین نمی‌شود. |
+| 16 | Recovered_Sheet1 | A30؛ B30:G30؛ H30:L30 | `تسهيلات ارزي` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ ارز ویژگی است | میلیون ریال | مانده/جریان؛ درآمد YTD، ماهانه و تجمعی | درآمد تسهیلات ارزی، معادل درآمد عملیات ارزی نیست. |
+| 17 | Recovered_Sheet1 | A31؛ B31:G31؛ H31:L31 | `تسهيلات قرض الحسنه` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی؛ مانده/جریان جدا | میلیون ریال | همان الگوی A20 | نبود مقدار غیرصفر در بخشی از ستون‌ها را به قلم دیگری تعمیم نمی‌دهیم. |
+| 18 | Recovered_Sheet1 | A32؛ B32:G32؛ H32:L32 | `ساير تسهيلات` | وضعیت تسهیلات اعطایی | مانده/وضعیت، مقدار و حجم عملیات، درآمد | درآمد تسهیلات اعطایی | میلیون ریال | همان الگوی A20 | ترکیب «سایر» از این فایل مشخص نیست. |
+| 19 | Recovered_Sheet1 | A91 | `سود (زيان) ناشي از فروش داراييهای ثابت مشهود و نامشهود` | سایر درآمد ها و هزینه های غیر عملیاتی | نامشخص؛ سود/زیان دوحالته | سایر درآمدها/سایر هزینه‌ها حسب ماهیت؛ تصمیم لازم | میلیون ریال | YTD، اصلاح، ماهانه و تجمعی در B:F ردیف 90 | نتیجه سود یا زیان را از عنوان قطعی نمی‌کنیم. |
+| 20 | Recovered_Sheet1 | A92 | `سود( زيان) ناشي از فروش وثايق تمليکي` | سایر درآمد ها و هزینه های غیر عملیاتی | نامشخص؛ سود/زیان دوحالته | سایر درآمدها/سایر هزینه‌ها حسب ماهیت؛ تصمیم لازم | میلیون ریال | همان B:F ردیف 90 | نیازمند قاعده برای سود و زیان است. |
+| 21 | Recovered_Sheet1 | A93 | `سود( زيان) ناشي از فروش سرمایه گذاری ها` | سایر درآمد ها و هزینه های غیر عملیاتی | نامشخص؛ سود/زیان دوحالته | درآمد/هزینه مرتبط با سرمایه‌گذاری‌ها یا سایرها؛ تصمیم لازم | میلیون ریال | همان B:F ردیف 90 | ممکن است با درآمد سرمایه‌گذاری A14 هم‌پوشانی داشته باشد. |
+| 22 | Recovered_Sheet1 | A94 | `سایر` | سایر درآمد ها و هزینه های غیر عملیاتی | نامشخص | سایر درآمدها/سایر هزینه‌ها؛ شرح اجزا لازم است | میلیون ریال | همان B:F ردیف 90 | عنوان و ماهیت اقلام ترکیبی معلوم نیست. |
+| 23 | Recovered_Sheet1 | A58 | `هزینه سود سپرده ها` | هزینه های مرتبط با عملیات | هزینه | هزینه سود سپرده‌ها | میلیون ریال | YTD، اصلاح، YTD اصلاح‌شده، ماهانه و YTD تا پایان ماه در B:F | با A80 و تفصیل A65:A79 هم‌پوشان است. |
+| 24 | Recovered_Sheet1 | A59 | `هزینه های مالی` | هزینه های مرتبط با عملیات | هزینه | سایر هزینه‌ها | میلیون ریال | همان B:F ردیف 57 | با تفصیل هزینه مالی A84:A87 هم‌پوشان است. |
+| 25 | Recovered_Sheet1 | A60 | `هزینه کارمزد` | هزینه های مرتبط با عملیات | هزینه | هزینه کارمزد و خدمات بانکی | میلیون ریال | همان B:F ردیف 57 | نوع کارمزد/خدمت تفکیک نشده. |
+| 26 | Recovered_Sheet1 | A65؛ B65:G65؛ H65:L65 | `سپرده هاي قرض الحسنه جاري ريالي` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | هزینه سود سپرده‌ها فقط در H:L؛ مانده/جریان در B:G | میلیون ریال | مانده اول/پایان، دریافت/تسویه؛ هزینه YTD و ماهانه | نام نوع سپرده ویژگی مانده است؛ هزینه با مبلغ ستون جدا می‌شود. |
+| 27 | Recovered_Sheet1 | A66؛ B66:G66؛ H66:L66 | `سپرده هاي قرض الحسنه جاري ارزي` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | همان دسته‌بندی A65؛ ارز ویژگی است | میلیون ریال | همان الگوی A65 | نوع سپرده و ارز با هزینه یکی نیستند. |
+| 28 | Recovered_Sheet1 | A67؛ B67:G67؛ H67:L67 | `سپرده هاي قرض الحسنه پس انداز ريالي` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | هزینه سود سپرده‌ها در H:L؛ مانده/جریان در B:G | میلیون ریال | همان الگوی A65 | — |
+| 29 | Recovered_Sheet1 | A68؛ B68:G68؛ H68:L68 | `سپرده هاي قرض الحسنه پس انداز ارزي` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | همان دسته‌بندی A65؛ ارز ویژگی است | میلیون ریال | همان الگوی A65 | — |
+| 30 | Recovered_Sheet1 | A69؛ B69:G69؛ H69:L69 | `سپرده هاي کوتاه مدت` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | هزینه سود سپرده‌ها در H:L؛ مانده/جریان در B:G | میلیون ریال | همان الگوی A65 | با هزینه خلاصه A58/A80 خطر دوباره‌شماری دارد. |
+| 31 | Recovered_Sheet1 | A70؛ B70:G70؛ H70:L70 | `سپرده هاي کوتاه مدت ويژه` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | همان دسته‌بندی A65 | میلیون ریال | همان الگوی A65 | — |
+| 32 | Recovered_Sheet1 | A71؛ B71:G71؛ H71:L71 | `سپرده هاي بلند مدت يک ساله` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | همان دسته‌بندی A65 | میلیون ریال | همان الگوی A65 | — |
+| 33 | Recovered_Sheet1 | A72؛ B72:G72؛ H72:L72 | `سپرده هاي بلند مدت دو ساله` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | همان دسته‌بندی A65 | میلیون ریال | همان الگوی A65 | — |
+| 34 | Recovered_Sheet1 | A73؛ B73:G73؛ H73:L73 | `سپرده هاي بلند مدت سه ساله` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | همان دسته‌بندی A65 | میلیون ریال | همان الگوی A65 | — |
+| 35 | Recovered_Sheet1 | A74؛ B74:G74؛ H74:L74 | `سپرده هاي بلند مدت چهار ساله` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | همان دسته‌بندی A65 | میلیون ریال | همان الگوی A65 | — |
+| 36 | Recovered_Sheet1 | A75؛ B75:G75؛ H75:L75 | `سپرده هاي بلند مدت پنج ساله` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | همان دسته‌بندی A65 | میلیون ریال | همان الگوی A65 | — |
+| 37 | Recovered_Sheet1 | A76؛ B76:G76؛ H76:L76 | `گواهي سپرده ويژه سرمايه گذاري عام` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | وضعیت/نوع ابزار؛ هر هزینه در H:L به هزینه سود سپرده‌ها نگاشت شود | میلیون ریال | همان الگوی A65 | تصمیم لازم است که نام گواهی صرفاً صفت نوع سپرده/ابزار تلقی شود. |
+| 38 | Recovered_Sheet1 | A77؛ B77:G77؛ H77:L77 | `سپرده هاي کوتاه مدت ارزي` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | هزینه سود سپرده‌ها در H:L؛ ارز ویژگی است | میلیون ریال | همان الگوی A65 | — |
+| 39 | Recovered_Sheet1 | A78؛ B78:G78؛ H78:L78 | `سپرده هاي بلندمدت ارزي` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | همان دسته‌بندی A65؛ ارز ویژگی است | میلیون ریال | همان الگوی A65 | — |
+| 40 | Recovered_Sheet1 | A79؛ B79:G79؛ H79:L79 | `ساير` | وضعیت سپرده ها | مانده/وضعیت، مقدار و حجم عملیات، هزینه | وضعیت/هزینه بر اساس ستون؛ ترکیب ردیف نیازمند توضیح | میلیون ریال | همان الگوی A65 | عنوان «سایر» برای ماهیت دقیق کافی نیست. |
+| 41 | Recovered_Sheet1 | A84 | `هزینه مالی تسهیلات دریافتی از سایر بانک ها و موسسات اعتباری` | هزینه های مالی | هزینه | سایر هزینه‌ها | میلیون ریال | YTD، اصلاح، YTD اصلاح‌شده، ماهانه، جمع YTD در B:F ردیف 83 | هزینه تأمین مالی؛ جمع A87 با این قلم و ریزها هم‌پوشان است. |
+| 42 | Recovered_Sheet1 | A85 | `هزینه مالی تسهیلات دریافتی از بانک مرکزی` | هزینه های مالی | هزینه | سایر هزینه‌ها | میلیون ریال | همان B:F ردیف 83 | هزینه تأمین مالی. |
+| 43 | Recovered_Sheet1 | A86 | `سایر هزینه های مالی` | هزینه های مالی | هزینه | سایر هزینه‌ها | میلیون ریال | همان B:F ردیف 83 | ترکیب هزینه‌ها نامشخص است. |
+| 44 | Recovered_Sheet1 | A37 | `سپرده هاي ديداري ريالي نزد بانک ها` | سپرده گذاری ها | مانده/وضعیت؛ تغییر ماهانه | مانده‌ها و وضعیت‌ها؛ خالص تغییر به مقادیر/حجم عملیات با احتیاط | میلیون ریال | مانده ۱۴۰۵/۰۶/۳۱ و ۱۴۰۵/۰۷/۳۰؛ تغییر یک‌ماهه | سپرده‌گذاری بانک نزد بانک‌هاست؛ با سپرده مشتریان A65:A79 متفاوت است. |
+| 45 | Recovered_Sheet1 | A38 | `سپرده هاي ديداري ارزي نزد بانک ها` | سپرده گذاری ها | مانده/وضعیت؛ تغییر ماهانه | مانده‌ها و وضعیت‌ها؛ ارز ویژگی است | میلیون ریال | همان تاریخ‌ها و تغییر یک‌ماهه | E38 تغییر خالص است، نه حجم ناخالص معاملات. |
+| 46 | Recovered_Sheet1 | A39 | `سپرده هاي مدت دار ريالي نزد بانک ها` | سپرده گذاری ها | مانده/وضعیت؛ تغییر ماهانه | مانده‌ها و وضعیت‌ها | میلیون ریال | همان تاریخ‌ها و تغییر یک‌ماهه | — |
+| 47 | Recovered_Sheet1 | A40 | `سپرده هاي مدت دار ارزي نزد بانک ها` | سپرده گذاری ها | مانده/وضعیت؛ تغییر ماهانه | مانده‌ها و وضعیت‌ها؛ ارز ویژگی است | میلیون ریال | همان تاریخ‌ها و تغییر یک‌ماهه | — |
+| 48 | Recovered_Sheet1 | A45 | `اوراق بهادار دولتي` | سرمایه گذاری در اوراق بدهی | مانده/وضعیت؛ تغییر ماهانه | مانده‌ها و وضعیت‌ها | میلیون ریال | مانده ۱۴۰۵/۰۶/۳۱ و ۱۴۰۵/۰۷/۳۰؛ خالص تغییر یک‌ماهه | با درآمد اوراق A13 متفاوت است. |
+| 49 | Recovered_Sheet1 | A46 | `ساير اوراق` | سرمایه گذاری در اوراق بدهی | مانده/وضعیت؛ تغییر ماهانه | مانده‌ها و وضعیت‌ها | میلیون ریال | همان تاریخ‌ها و تغییر یک‌ماهه | نوع اوراق از عنوان مشخص نیست. |
+| 50 | Recovered_Sheet1 | A51 | `کوتاه مدت` | سرمایه گذاری در سهام | مانده/وضعیت؛ تغییر ماهانه | مانده‌ها و وضعیت‌ها | میلیون ریال | مانده ۱۴۰۵/۰۶/۳۱ و ۱۴۰۵/۰۷/۳۰؛ تغییر یک‌ماهه | نوع/سررسید سرمایه‌گذاری، ویژگی است. |
+| 51 | Recovered_Sheet1 | A52 | `بلندمدت` | سرمایه گذاری در سهام | مانده/وضعیت؛ تغییر ماهانه | مانده‌ها و وضعیت‌ها | میلیون ریال | همان تاریخ‌ها و تغییر یک‌ماهه | — |
+| 52 | Recovered_Sheet1 | A53 | `ذخيره کاهش ارزش` | سرمایه گذاری در سهام | مانده/وضعیت | مانده‌ها و وضعیت‌ها؛ اثر هزینه‌ای مستقل از این جدول اثبات نشده | میلیون ریال | مانده و تغییر یک‌ماهه در B:F | ذخیره در جدول وضعیت آمده؛ آن را هزینه دوره فرض نمی‌کنیم. |
+| 53 | Recovered_Sheet1 | A100 | `درهم` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها؛ درآمد/هزینه عملیات ارزی تعیین نشده | مبلغ ارزی؛ مقیاس جداگانه نامشخص | وضعیت تا ۱۴۰۵/۰۶/۳۱، اصلاح، تغییر و ستون انتهایی با عنوان ۱۴۰۵/۰۷/۳۰ | ارز بُعد/ویژگی است؛ G100 تاریخ نرخ و H100 نرخ ریالی ویژگی‌اند. |
+| 54 | Recovered_Sheet1 | A101 | `دلار استراليا` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | نرخ/تاریخ نرخ در G:H ویژگی است. |
+| 55 | Recovered_Sheet1 | A102 | `دلار کانادا` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+| 56 | Recovered_Sheet1 | A103 | `فرانک` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | عنوان فرانک بدون نام کشور/منطقه دیگر است؛ تکمیل نمی‌شود. |
+| 57 | Recovered_Sheet1 | A104 | `يوان` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+| 58 | Recovered_Sheet1 | A105 | `يورو` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+| 59 | Recovered_Sheet1 | A106 | `پوند` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | عنوان پوند بدون نام کشور/منطقه دیگر است؛ تکمیل نمی‌شود. |
+| 60 | Recovered_Sheet1 | A107 | `روپيه هند` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+| 61 | Recovered_Sheet1 | A108 | `ين` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+| 62 | Recovered_Sheet1 | A109 | `وون` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+| 63 | Recovered_Sheet1 | A110 | `ريال عمان` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+| 64 | Recovered_Sheet1 | A111 | `روبل` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+| 65 | Recovered_Sheet1 | A112 | `لير ترکيه` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+| 66 | Recovered_Sheet1 | A113 | `دلار` | خالص وضعیت باز ارزی | مانده/وضعیت ارزی | مانده‌ها و وضعیت‌ها | مبلغ ارزی؛ مقیاس جداگانه نامشخص | همان B:F ردیف 99 | — |
+
+## ۵. جمع‌بندی دسته‌بندی اقلام
+
+**مرز Taxonomy:** شش دستهٔ اصلی گزارش فعالیت ماهانه هم‌سطح‌اند. عنوان‌ها و Metricهای جزئی این گزارش صرفاً شواهد و نامزدهای مفهومی‌اند؛ زیرمجموعه‌های چهار دستهٔ درآمد و هزینه هنوز نهایی یا تصویب نشده‌اند. این گزارش آن زیرمجموعه‌ها را تصویب نمی‌کند و هیچ‌یک از دسته‌های ماهانه به گزارش‌های دوره‌ای تعمیم داده نمی‌شود.
+
+### درآمدهای عملیاتی
+
+اقلام روشن: درآمد تسهیلات اعطایی (A11 و ریزهای A20:A32)، درآمد سپرده‌گذاری (A12)، درآمد اوراق بدهی (A13)، درآمد سرمایه‌گذاری‌ها (A14) و درآمد کارمزد (A15). این‌ها در نمونه با عنوان و زمینهٔ عملیاتی گزارش شده‌اند، اما نام‌گذاری آن‌ها در سطح Metric/خانواده مفهومی همچنان پیش‌نویس است. A14 دارای مقدار ماهانه منفی است و A28:A29 در جدول درآمد آمده‌اند اما ماهیت اقتصادی‌شان فقط از عنوان قابل اثبات نیست. A16 هم تصریح می‌کند فهرست درآمد عملیاتی کامل نیست.
+
+### درآمدهای غیرعملیاتی
+
+در این نمونه، قلمی که بتوان آن را بدون ابهام در این دسته قرار داد احراز نشده است. A91:A94 با عنوان سود/زیان غیرعملیاتی گزارش شده‌اند، اما جهت سود/زیان و قاعدهٔ تفکیک آن‌ها میان درآمدهای غیرعملیاتی و هزینه‌های غیرعملیاتی هنوز به تصمیم مالک نیاز دارد؛ بنابراین فعلاً به هیچ‌یک از این دو دسته منتسب نمی‌شوند.
+
+### هزینه‌های عملیاتی
+
+هزینه سود سپرده‌ها (A58 و ریز A65:A79/H:L) و هزینه کارمزد (A60) در بخش هزینه‌های مرتبط با عملیات گزارش شده‌اند. هزینه مالی (A59 و ریز A84:A86) هزینه است، اما عملیاتی یا غیرعملیاتی بودن آن از شواهد موجود قطعی نیست و تا روشن‌شدن ماهیتش به هیچ‌یک از دو دستهٔ هزینه‌ای منتسب نمی‌شود. هزینه‌های صریح عملیات ارزی و سرمایه‌گذاری در این فایل شناسایی نشدند؛ هشدار A61 نیز ناقص‌بودن اقلام هزینه عملیاتی را اعلام می‌کند.
+
+### هزینه‌های غیرعملیاتی
+
+در این نمونه، هزینهٔ غیرعملیاتی مستقلی که انتساب آن قطعی باشد احراز نشده است. A59/A84:A86 از نظر عملیاتی یا غیرعملیاتی بودن باز هستند و A91:A94 نیز اقلام دوحالتهٔ سود/زیان‌اند؛ هیچ‌کدام بدون قاعده و تصمیم مالک به این دسته منتسب نمی‌شوند.
+
+### مانده‌ها و وضعیت‌ها
+
+مانده تسهیلات (B:D/G در A20:A32)، مانده سپرده‌گذاری بانک نزد بانک‌ها (A37:A40)، اوراق بدهی (A45:A46)، سرمایه‌گذاری سهام (A51:A53)، مانده سپرده‌های مشتریان (B:D/G در A65:A79) و موقعیت باز ارزی (B:D/F در A100:A113) در دستهٔ اصلی «مانده‌ها و وضعیت‌ها» قرار می‌گیرند. تعهدات/اعتبارات اسنادی و ضمانت‌نامه‌ها در این فایل به‌صورت جدول مستقل مانده تعهدات دیده نمی‌شوند؛ A28:A29 عنوان بدهکاران بابت موارد پرداخت‌شده دارند و نباید بدون تعریف به مانده تعهدات تعبیر شوند.
+
+### مقادیر و حجم عملیات
+
+داده‌های صریح شامل مبالغ تسهیلات اعطایی/وصولی (E:F در A20:A32)، سپرده‌های دریافتی/تسویه‌شده (E:F در A65:A79) و تغییرات خالص ماهانه مانده سپرده‌گذاری/اوراق/سهام (E در جدول‌های A36، A44، A50) است. این‌ها جریان‌های مبلغی‌اند، نه تعداد خدمات. تغییر خالص لزوماً حجم ناخالص خرید/فروش یا عملیات را نشان نمی‌دهد. تعداد تراکنش یا حجم خدمت بانکی در فایل مشاهده نشد. وضعیت باز ارزی نیز موقعیت است، نه حجم معاملات ارز.
+
+## ۶. جمع‌ها و خطر دوباره‌شماری
+
+| جمع/محدوده | با چه چیزی هم‌پوشان است | نحوه برخورد پیشنهادی |
+|---|---|---|
+| A11 در برابر A20:A32 و جمع A33 | درآمد تسهیلات در خلاصه با ریز محصولی و جمع ریز | برای گزارش‌گیری یک سطح را انتخاب کنید؛ جمع را با جزئیات جمع نزنید. |
+| A33 | جمع مانده، اعطا، وصول و درآمد ستون‌های ریز تسهیلات | کنترل جمع/نمایش است، قلم اقتصادی مستقل نیست. |
+| A58 در برابر A80 و H:L ردیف‌های A65:A79 | خلاصه هزینه سود سپرده در برابر تفصیل به نوع سپرده | یکی از سطح‌ها برای ثبت قلم انتخاب شود؛ جمع و اجزا دوباره‌شماری نشوند. |
+| A59 در برابر A87 و A84:A86 | خلاصه هزینه مالی در برابر جزئیات و جمع | ثبت یا جزئیات یا جمع، مطابق قاعده مالک. |
+| A60 | قلم خلاصه هزینه کارمزد | یادداشت A61 می‌گوید این خلاصه همه هزینه عملیاتی را پوشش نمی‌دهد؛ نبود جزئیات به معنی کامل بودن نیست. |
+| A41، A47، A54 | جمع وضعیت سپرده‌گذاری، اوراق و سهام | جمع‌های کنترلی/نمایشی، نه قلم مستقل در کنار اجزا. |
+| A80 | جمع سپرده‌ها، گردش‌ها و هزینه سود در ستون‌های مختلف | هر ستون مستقل معنا دارد؛ A80 را با ریزها دوباره جمع نکنید. |
+| A95 | جمع سود/زیان غیرعملیاتی A91:A94 | به دلیل ماهیت دوطرفه اجزا، جهت جمع هم با تعریف حسابداری تعیین شود. |
+| C/I ستون‌های `اصلاحات` | تعدیل مبالغ دوره/مانده در ردیف مجاور | ویژگی تعدیل است، نه قلم یا دوره مستقل؛ مقدار اصلی و اصلاح‌شده هم‌زمان جمع نشوند. |
+
+## ۷. تفاوت داده مستقل با ویژگی یا شاخص
+
+- **ویژگی/طبقه‌بند:** نوع تسهیلات (A20:A32)، نوع سپرده (A65:A79)، نوع اوراق (A45:A46)، کوتاه/بلندمدت بودن سرمایه‌گذاری (A51:A52)، ارز (A100:A113).
+- **مبلغ و واحد:** مبالغ جداول اصلی به میلیون ریال‌اند؛ این واحد، قلم اقتصادی جداگانه نیست. مبلغ ارزی ستون B در A98:H113 واحد/مقیاس جداگانه توضیح‌داده‌شده ندارد.
+- **اصلاح:** ستون‌های C یا I با عنوان `اصلاحات` به قلم/دوره مربوط‌اند و نباید جدا از آن‌ها ثبت شوند.
+- **نرخ تسعیر:** `تاریخ نرخ حواله` و `نرخ-ریال` در G99:H99 صفت موقعیت ارزی هستند، نه درآمد ارزی یا حجم معامله.
+- **تاریخ و دوره:** تاریخ‌های سربرگ دوره، ویژگی زمانی مقدارند؛ تاریخ انتشار گزارش ذکر نشده است.
+- **جمع:** A33، A41، A47، A54، A80، A87 و A95 جمع‌اند و قلم مستقل نیستند.
+- **شرح:** A115، A116 و A118 و کادر A114 متن/یادداشت‌اند؛ به قلم، اصلاح یا دوره مرتبط شوند، نه اینکه مبلغ مستقل تلقی شوند.
+
+## ۸. موارد مبهم و نیازمند تصمیم مالک
+
+1. **هویت ناشر:** نام بانک در عنوان/سلول‌های بررسی‌شده نیست. نام `saman` در فایل به‌تنهایی اثبات هویت حقوقی نیست.
+2. **A28:A29:** تعیین شود این‌ها درآمد تسهیلات، کارمزد، بازیافت طلب، یا طبقه دیگری هستند؛ جدول آن‌ها را زیر وضعیت تسهیلات و ستون درآمد قرار داده، اما عنوان ماهیت را به‌تنهایی روشن نمی‌کند.
+3. **A14:** قاعده نگاشت علامت منفی در مبلغ ماهانه «درآمد سرمایه گذاری ها» مشخص شود؛ گزارش این مبلغ را تغییر یا بازطبقه‌بندی نمی‌کند.
+4. **A91:A94:** برای سود/زیان فروش دارایی، وثیقه و سرمایه‌گذاری و عنوان «سایر»، قاعده نگاشت مثبت/منفی بین درآمد و هزینه و مرز با هزینه‌های مرتبط با سرمایه‌گذاری تعیین شود.
+5. **پوشش درآمد/هزینه:** A16 و A61 صریحاً ناقص‌بودن خلاصه‌ها را اعلام می‌کنند. برای نتیجه‌گیری درباره کفایت کامل درآمدهای ارزی/سرمایه‌گذاری و هزینه‌های عملیاتی باید منبع/نمونه کامل‌تری بررسی شود؛ این Task اجازه مراجعه به فایل دیگر نمی‌دهد.
+6. **گردش خالص در برابر حجم:** مشخص شود آیا خالص تغییرهای E36، E44 و E50 صرفاً تغییر مانده‌اند یا باید به‌عنوان شاخص عملیاتی در مدل ذخیره شوند. این‌ها حجم ناخالص معامله را نشان نمی‌دهند.
+7. **مقیاس مبلغ ارزی:** برای B100:B113، مقیاس واحد ارزی در فایل تصریح نشده است؛ فرض مقیاس یا تبدیل انجام نشود.
+8. **تعهدات و خدمات:** این Workbook برای اعتبارات اسنادی/ضمانت‌نامه‌ها مانده تعهد جداگانه و برای خدمات بانکی تعداد/حجم تراکنش نشان نمی‌دهد. این موارد را نمی‌توان صفر فرض کرد.
+
+## ۹. ارزیابی پیش‌نویس و پیشنهادهای نگاشت
+
+- **درآمد تسهیلات:** شواهد فراوان و تفصیلی دارد؛ اما A28:A29 و A14 نیازمند قاعده‌اند و جمع/ریزها باید از هم جدا شوند.
+- **درآمد کارمزد خدمات بانکی:** A15 وجود این قلم را در نمونه نشان می‌دهد؛ تفکیک انواع خدمت دیده نمی‌شود. زیرمجموعه‌های دستهٔ درآمدهای عملیاتی هنوز نهایی نشده‌اند و کفایت این داده برای تحلیل جزئی خدمات کارت/انتقال/الکترونیکی از این نمونه قابل تأیید نیست.
+- **درآمد عملیات ارزی:** قلم درآمدی مشخص در این نمونه دیده نشد؛ موقعیت باز ارزی جانشین درآمد عملیات ارزی نیست. این عدم مشاهده به معنی صفر بودن یا نبودن چنین درآمدی در سایر گزارش‌ها نیست.
+- **درآمد سرمایه‌گذاری‌ها و اوراق بهادار:** A13:A14 درآمد را نشان می‌دهد؛ مانده‌های A45:A53 جدا هستند. A91:A93 سود/زیان فروش، نیازمند قاعده برای دوطرفه‌بودن است.
+- **سایر درآمدها:** بخش A88:A95 عنوان ترکیبی غیرعملیاتی دارد؛ A94 «سایر» به‌تنهایی برای نگاشت کافی نیست.
+- **هزینه سود سپرده‌ها و هزینه کارمزد:** هر دو صریحاً وجود دارند. برای هزینه سود سپرده، خلاصه و تفصیل هم‌پوشان‌اند.
+- **هزینه عملیات ارزی و هزینه مرتبط با سرمایه‌گذاری:** قلم مستقل در فایل مشاهده نشد؛ با هشدار ناقص بودن A61، عدم مشاهده را صفر یا عدم وقوع فرض نکنید.
+- **سایر هزینه‌ها:** هزینه مالی A59/A84:A86 قابل نگاشت است. جزئیات سایر هزینه‌های عملیاتی در این نمونه کامل نیست.
+- **دو دستهٔ مستقل مانده‌ای و مقداری:** مانده‌های تسهیلات/سپرده/سرمایه‌گذاری و موقعیت ارزی در دستهٔ اصلی «مانده‌ها و وضعیت‌ها» قرار می‌گیرند. اعطا/وصول تسهیلات و دریافت/تسویه سپرده در دستهٔ اصلی «مقادیر و حجم عملیات» قرار می‌گیرند؛ تغییرات خالص سرمایه‌گذاری را با حجم ناخالص برابر نگیرید.
+- **هیچ دستهٔ اصلی جدیدی پیشنهاد نمی‌شود.** زیرمجموعه‌های چهار دستهٔ درآمد و هزینه همچنان باز و تصویب‌نشده‌اند؛ موارد مبهم باید تا تصمیم مالک با نوع داده «نامشخص» یا صفت مرتبط باقی بمانند.
+
+## ۱۰. ارزیابی نهایی
+
+**وضعیت: PARTIAL.** فایل واقعاً گزارش فعالیت ماهانه است؛ عنوان A3 و سربرگ‌های صریح یک‌ماهه منتهی به ۱۴۰۵/۰۷/۳۰ این را اثبات می‌کنند. شواهد برای بررسی چند قلم و Metric نامزد در دسته‌های درآمد و هزینه و تفکیک مانده از جریان کافی است. بااین‌حال، خود گزارش می‌گوید همه درآمدهای عملیاتی (A16) و هزینه‌های عملیاتی (A61) را پوشش نمی‌دهد؛ قلم مستقل درآمد/هزینه ارزی مشاهده نشد؛ ماهیت A28:A29 و A91:A94 و قاعده علامت A14 نامشخص است؛ هویت ناشر و تاریخ انتشار نیز در فایل مشخص نیست. بنابراین نمی‌توان پیش‌نویس را برای کل گزارش‌های ماهانه بانک PASS داد.
+
+### فهرست دقیق محدوده بررسی‌شده
+
+فایل ورودی: `excel/saman.xlsx`؛ Sheet: `Recovered_Sheet1`؛ محدوده ساختاری: `A1:L119`.  
+محدوده‌های محتوایی: `A3:F16`, `A17:L33`, `A34:F41`, `A42:F47`, `A48:F54`, `A55:F61`, `A62:L80`, `A81:F87`, `A88:F95`, `A96:H113`, `A114:A118`.
+
+فایل Excel اصلی و گزارش قبلی تغییر نکردند.
+
+
+
+---
+
+### Absorbed: DB-STD-002_BANK_quarterly_SAMPLE_REVIEW.md
+
+# DB-STD-002-BANK — بررسی نمونه واقعی گزارش بانکداری
+
+**نوع خروجی:** گزارش ممیزی؛ بدون تغییر کد، پایگاه داده، Schema، مستندات اصلی یا فایل Excel.  
+**Task status: PARTIAL**  
+**دامنه:** فقط فایل `excel/samanBank.xlsx` و تمام Sheetهای داخل آن بررسی شد. هیچ تستی اجرا نشد.
+
+## ۱. مشخصات فایل و Sheetهای بررسی‌شده
+
+| مورد | نتیجه |
+|---|---|
+| فایل | `excel/samanBank.xlsx` |
+| اندازه | 41,393 بایت |
+| عنوان در ویژگی فایل | `صورت‌های مالی میاندوره‌ای 6 ماهه منتهی به 1405/06/31` |
+| Sheet | `Recovered_Sheet1`؛ تنها Sheet فایل، قابل مشاهده |
+| محدوده استفاده‌شده | A1:M489، 489 ردیف و 13 ستون |
+| ساختار | 103 محدوده ادغام‌شده؛ فاقد Excel Table ساخت‌یافته |
+| سطر/ستون/Sheet مخفی | ندارد |
+| فرمول | مشاهده نشد |
+
+نام ناشر در عنوان فایل یا عنوان صفحه به‌طور صریح درج نشده است؛ بنابراین هویت حقوقی ناشر را از نام فایل یا فهرست شرکت‌های فرعی نتیجه نمی‌گیرم. محتوای فایل درباره بانک و عملیات بانکی است.
+
+این فایل **گزارش فعالیت ماهانه نیست**. صفحه‌های آن با عنوان `خلاصه اطلاعات گزارش تفسیری - صفحه 1` در A3، صفحه 2 در A62 و صفحه 3 در A116 مشخص شده‌اند. از ردیف 192 به بعد، صورت سود و زیان، صورت سود و زیان جامع، صورت وضعیت مالی، صورت تغییرات در حقوق مالکانه و صورت جریان‌های نقدی آمده است. ویژگی فایل نیز آن را گزارش میان‌دوره‌ای شش‌ماهه منتهی به ۱۴۰۵/۰۶/۳۱ معرفی می‌کند. در نتیجه این نمونه برای بررسی اقلام و دسته‌بندی بانکی مفید است، اما جایگزین بررسی واقعی یک فرم فعالیت ماهانه نیست.
+
+**مرز دامنهٔ Taxonomy:** این فایل دربارهٔ گزارش مالی میان‌دوره‌ای شش‌ماهه است، نه گزارش فعالیت ماهانه. هیچ‌یک از شش دستهٔ Taxonomy ماهانه در این سند اعمال یا به‌عنوان دسته‌بندی استفاده نمی‌شود. عنوان‌های بخش‌های ۵ و ۶ فقط نقش‌های داده‌ای مشاهده‌شده (مانده/وضعیت، شمارنده، جریان نقدی و مانند آن) را توصیف می‌کنند؛ استاندارد و طبقه‌بندی گزارش‌های دوره‌ای باید مستقل در DB-STD-003 طراحی و تصویب شود. پیشنهادهای موجود در این پرونده صرفاً ورودی بررسی DB-STD-003 هستند و تصمیم مصوب محسوب نمی‌شوند.
+
+## ۲. ساختار گزارش و جدول‌های شناسایی‌شده
+
+| محدوده | عنوان/موضوع دقیق در فایل | نوع اطلاعات |
+|---|---|---|
+| A3:M58 | `خلاصه اطلاعات گزارش تفسیری - صفحه 1`؛ از جمله `مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول:`، سپرده‌ها و `اقلام زیر خط:` | مانده‌ها، نسبت‌ها، تعهدات، توضیحات و پیش‌بینی |
+| A62:M112 | `خلاصه اطلاعات گزارش تفسیری - صفحه 2`؛ نیروی انسانی، حق‌الوکاله، کفایت سرمایه، تسهیلات و سرمایه‌گذاری | تعداد/نسبت، درآمدهای شش‌ماهه و پیش‌بینی |
+| A116:M188 | `خلاصه اطلاعات گزارش تفسیری - صفحه 3`؛ شرکت‌های سرمایه‌پذیر، سایر درآمدها و هزینه‌ها، هزینه اداری و مالی، برنامه تقسیم سود | درآمد/هزینه‌های شش‌ماهه، اطلاعات سرمایه‌گذاری و برنامه |
+| A192:M242 | `صورت سود و زیان` (عنوان تکراری در A197) | صورت عملکرد جاری و مقایسه‌ای شش‌ماهه |
+| A244:M261 | `صورت سود و زیان جامع` (عنوان تکراری در A249) | سود خالص و سایر اقلام سود جامع |
+| A263:M314 | `صورت وضعیت مالی` (عنوان تکراری در A268) | دارایی، بدهی و حقوق مالکانه در تاریخ‌های مختلف |
+| A316:M371 | `صورت تغییرات در حقوق مالکانه` (عنوان تکراری در A321) | مانده ابتدا/انتها و تغییرات حقوق مالکانه |
+| A373:M429 | `صورت جریان های نقدی` (عنوان تکراری در A378) | دریافت‌ها و پرداخت‌های عملیاتی، سرمایه‌گذاری و تأمین مالی |
+| A432:M469 | `شرکت های فرعی` | اطلاعات ثبتی/وضعیت شرکت‌ها؛ نه درآمد یا هزینه مستقل بانک |
+| A474:M488 | `شرکت های وابسته` | اطلاعات ثبتی/وضعیت شرکت‌ها؛ نه درآمد یا هزینه مستقل بانک |
+
+در یک Sheet چندین جدول مستقل قرار دارد. سربرگ‌ها و ستون‌های تاریخ یکسان نیستند: مثلاً مانده تسهیلات در A11:K27 پنج گروه وضعیت با دو تاریخ دارد؛ سپرده‌ها در A39:F49 دو تاریخ مانده و دو تاریخ نرخ دارند؛ صورت سود و زیان در A199:D233 دوره جاری و مقایسه‌ای را نشان می‌دهد؛ صورت وضعیت مالی در A270:E312 تاریخ‌های دیگری دارد. گروه‌بندی‌های ادغام‌شده در ردیف‌های 12، 39 و 124 نیز باید همراه سلول‌های زیرمجموعه تفسیر شوند.
+
+## ۳. جدول کامل اقلام درآمدی
+
+عنوان‌های فارسی عیناً از سلول‌های فایل آورده شده‌اند. محدوده‌های گزارش تفسیری و صورت‌های مالی در برخی موارد یک قلم را دوباره با جزئیات/جمع یا در صورت جریان نقدی نشان می‌دهند؛ این‌ها نباید بدون کلید و قاعده تطبیق به‌عنوان رویدادهای درآمدی مستقل جمع شوند.
+
+| آدرس | عنوان دقیق در فایل | ماهیت ?? ???? شواهد و زیرگروه پیشنهادی | جایگاه در چارچوب |
+|---|---|---|---|
+| A87:A99، جمع در A99 | `فروش اقساطی`، `جعاله`، `اجاره به شرط تملیک`، `سلف`، `مضاربه`، `مشارکت مدنی`، `خرید دین`، `بدهکاران بابت اعتبارات اسنادی پرداخت شده`، `بدهکاران بابت ضمانت نامه های پرداخت شده`، `تسهیلات ارزی`، `تسهیلات قرض الحسنه`، `سایر درآمد تسهیلات اعطایی`، `جمع درآمد حاصل از تسهیلات اعطایی` | درآمدهای مرتبط با تسهیلات. زیرگروه: **درآمد تسهیلات اعطایی**. عنوان‌های ردیف 94 و 95 از متن سلول مشخص نمی‌کنند آیا درآمد کارمزدی، سود یا نوع دیگری از درآمدند؛ در این فرم زیر همین جدول درآمد تسهیلات قرار گرفته‌اند، ولی تفکیک ماهوی‌شان به تصمیم/تعریف داده نیاز دارد. | عمدتاً مشخص؛ ردیف‌های 94–95 نیازمند تعریف دقیق‌تر |
+| A100، A102 | `جایزه سپرده قانونی`، `جمع سود حاصل از سپرده گذاری ها` | سود/درآمد سپرده‌گذاری. زیرگروه: **درآمد سرمایه‌گذاری‌ها و اوراق بهادار** یا زیرگروه دقیق‌تر «درآمد سپرده‌گذاری» درون درآمدهای سرمایه‌گذاری. A102 جمع ردیف‌های A100 و A101 است و قلم مستقل برای جمع‌زدن دوباره نیست. | نیازمند روشن‌کردن مرز «سپرده‌گذاری» با درآمد تسهیلات |
+| A101 | `سود حاصل از سپرده گذاری در بانکها` | درآمد حاصل از سپرده‌گذاری در بانک‌ها. زیرگروه پیشنهادی: **درآمد سرمایه‌گذاری‌ها و اوراق بهادار**، با تفکیک روشن از درآمد تسهیلات. | جای دارد، اما طبقه دقیق در چارچوب فعلی مبهم است |
+| A103 | `درآمد اوراق بدهی و سایر درآمدهای ناشی از سپرده گذاری` | دو منشأ در یک عنوان ترکیب شده‌اند: اوراق بدهی و سایر درآمد ناشی از سپرده. نام ستون/شرح به‌تنهایی اجازه تفکیک نمی‌دهد. | درآمد سرمایه‌گذاری‌ها و اوراق بهادار؛ نیازمند تفکیک/تصمیم |
+| A104 | `درآمد حاصل ازتسهیلات اعطایی و سپرده‌گذاری‌ها` | عنوان جمعی که هم تسهیلات و هم سپرده‌گذاری را ترکیب می‌کند؛ در صورت عملکرد تجمیعی است. | زیرگروه مستقل نسازد؛ خطر دوباره‌شماری با A99 و A102 |
+| A76 | `سهم بانک از درآمدهای مشاع` | سهم بانک از درآمد مشاع. عنوان درآمدی است، اما ارتباط آن با درآمد تسهیلات، سرمایه‌گذاری یا درآمد دیگری در فایل تفکیک نشده است. | درآمد؛ زیرگروه نیازمند تعریف مالک |
+| A77 | `سهم سپرده گذاران از درآمدهای مشاع` | سهم تخصیص‌یافته به سپرده‌گذاران؛ می‌تواند هزینه/تخصیص درآمد باشد، ولی از عنوان نمی‌توان آن را با قطعیت هزینه سود سپرده تلقی کرد. | نیازمند تصمیم؛ خطر دوباره‌شماری با A208 |
+| A108 | `درآمد حاصل از سرمایه گذاری در سهام` | درآمد سرمایه‌گذاری در سهام. زیرگروه: **درآمد سرمایه‌گذاری‌ها و اوراق بهادار**. | جای مشخص دارد |
+| A109 | `سود(زیان) حاصل از فروش سرمایه گذاری` | عنوان دوحالته سود/زیان حاصل از فروش است؛ تبدیل آن به درآمد یا هزینه صرفاً با عنوان ممکن نیست. | نیازمند قاعده سود/زیان یا تصمیم مالک |
+| A110 | `سود (زیان) تعدیل ذخیره کاهش ارزش سرمایه گذاریها` | تعدیل ذخیره می‌تواند اثر مثبت یا منفی داشته باشد؛ ماهیت یک‌طرفه ندارد. | نیازمند تصمیم؛ احتمال هم‌پوشانی با درآمد/هزینه سرمایه‌گذاری |
+| A111 | `جمع درآمدهای حاصل از سرمایه گذاری` | جمع جدول سرمایه‌گذاری در A108:A110؛ قلم جمع مستقل نیست. | درآمد سرمایه‌گذاری‌ها؛ جمع/کنترل، نه داده مجزای درآمد |
+| F126:F134 و I126:I134؛ عنوان ستون‌ها در F125 و I125 | `درآمد سرمایه گذاری - میلیون ریال` | درآمد سرمایه‌گذاری به تفکیک شرکت سرمایه‌پذیر و دوره‌های شش‌ماهه؛ ستون‌های F و I متعلق به دو دوره جدا هستند. هر شرکت/دوره می‌تواند مقدار درآمدی داشته باشد؛ نام شرکت و سال مالی آن صفت/مرجع انتساب‌اند. | درآمد سرمایه‌گذاری‌ها و اوراق بهادار؛ خطر دوباره‌شماری با صورت عملکرد |
+| A139، جمع A141 | `ساير درآمد ها`، `جمع سایر درآمدهای عملیاتی` | درآمد عملیاتی دیگر، با جمع در A141. زیرگروه: **سایر درآمدها**. | جای مشخص دارد؛ جمع تکراری محسوب شود |
+| A153، جمع A155 | `ساير درآمد ها`، `جمع خالص سایر درآمدها و هزینه ها` | درآمد «سایر» در جدول خالص سایر درآمدها/هزینه‌ها؛ رابطه دقیق آن با A219 و A215 از عنوان به تنهایی معلوم نیست. | **سایر درآمدها** به‌صورت ناخالص قابل ثبت؛ با احتیاط در برابر دوباره‌شماری |
+| A202 | `درآمد تسهيلات اعطايي` | سرفصل صورت سود و زیان؛ جمع درآمد تسهیلات، هم‌پوشان با A87:A99/A99 و A104. | درآمد تسهیلات اعطایی؛ سرفصل جمعی، دوباره‌شماری محتمل |
+| A203 | `درآمد سپرده گذاری در بانک ها و موسسات اعتباری غیر بانکی` | درآمد سپرده‌گذاری. | درآمد سرمایه‌گذاری‌ها/سپرده‌گذاری؛ هم‌پوشان با A101/A102 و بخشی از A104 |
+| A204 | `درآمد سرمایه گذاری در اوراق بدهی` | درآمد اوراق بدهی. | درآمد سرمایه‌گذاری‌ها و اوراق بهادار |
+| A205 | `سود(زیان)سرمایه گذاری در سهام و سایر اوراق بهادار` | نتیجه خالص سود یا زیان سرمایه‌گذاری در ابزارهای بهادار؛ دوحالته. | زیرگروه سرمایه‌گذاری در صورت سود؛ نیازمند قاعده برای ثبت زیان |
+| A206 | `جایزه سپرده قانونی` | درآمد/جایزه مربوط به سپرده قانونی؛ تکرار همان عنوان A100 در صورت سود و زیان. | جایگاه در درآمدهای سرمایه‌گذاری/سپرده؛ خطر دوباره‌شماری |
+| A210 | `درآمد کارمزد` | درآمد کارمزدی. زیرگروه: **درآمد کارمزد خدمات بانکی**. در این نمونه ریز خدمت/نوع کارمزد ارائه نشده است. | جای مشخص دارد؛ زیرگروه پوشش کافی دارد اما داده جزئی وجود ندارد |
+| A212 | `سود(زیان)مبادلات و معاملات ارزی` | درآمد/زیان خالص معاملات ارزی؛ عنوان دوحالته است و اجزای ناخالص را جدا نمی‌کند. | **درآمد عملیات ارزی** فقط با قاعده‌ای برای زیان؛ تطبیق هم‌زمان با هزینه ارزی لازم است |
+| A215 | `سایر درآمدها و هزینه های عملیاتی` | سرفصل مختلط درآمد و هزینه در یک قلم خالص/ترکیبی؛ تفکیک درآمد از هزینه با این ردیف ممکن نیست. | نیازمند تصمیم/تفکیک؛ «سایر درآمدها» به تنهایی کافی نیست |
+| A217 | `سود(زیان) سرمایه گذاری های مرتبط با فعالیت های غیر بانکی` | سود/زیان سرمایه‌گذاری‌های غیربانکی؛ دوحالته و ممکن است با A205 یا A219 هم‌پوشانی داشته باشد. | نیازمند تعریف مرز و قاعده سود/زیان |
+| A219 | `سایر درآمدها و هزینه های غیر عملیاتی` | قلم ترکیبی درآمد/هزینه غیرعملیاتی. | نیازمند تفکیک؛ عنوان فعلی در چارچوب درآمد یا هزینه جای قطعی ندارد |
+| A253، A259 | `سود(زیان) خالص`، `سود(زیان) جامع سال` | خروجی/جمع صورت‌های مالی، نه درآمد مستقل. | در هیچ زیرگروه درآمدی ثبت نشود |
+| A395:A396 | `دریافت هایی نقدی حاصل از سود سهام مرتبط با فعالیت های غیر بانکی`، `دریافت های نقدی حاصل از سود سایر سرمایه گذاری های مرتبط با فعالیت های غیر بانکی` | دریافت نقدی مرتبط با سود سهام/سرمایه‌گذاری؛ این سطرها در صورت جریان نقدی هستند و ممکن است زمان دریافت با زمان شناسایی درآمد متفاوت باشد. | حجم دریافت نقدی/گردش وجه؛ دوباره‌شماری با درآمد شناسایی‌شده محتمل |
+
+## ۴. جدول کامل اقلام هزینه‌ای
+
+| آدرس | عنوان دقیق در فایل | ماهیت و زیرگروه پیشنهادی | جایگاه در چارچوب |
+|---|---|---|---|
+| A208 | `هزينه سود سپرده‌ها` | هزینه سود سپرده‌ها. | زیرگروه مشخص و کافی |
+| A211 | `هزينه کارمزد` | هزینه کارمزد. | **هزینه کارمزد و خدمات بانکی**؛ عنوان مشخص، اما اجزای خدمت غایب‌اند |
+| A162:A164، جمع A166 | `هزينه هاي کارکنان`، `هزينه هاي اداري`، `هزينه استهلاک`، `جمع هزینه های اداری و عمومی` | جزئیات هزینه‌های اداری و عمومی، جمع‌شده در A166 و منعکس‌شده در A213. هزینه کارکنان و استهلاک نیز اجزای هزینه اداری‌اند، نه اقلام عملیاتی مستقل برای جمع مجدد. | **سایر هزینه‌ها**؛ چارچوب زیرگروه دقیق برای کارکنان/اداری/استهلاک ندارد |
+| A213 | `هزینه های اداری و عمومی` | جمع/سرفصل هزینه‌ای، هم‌پوشان با A162:A166. | سایر هزینه‌ها؛ خطر دوباره‌شماری با جزئیات |
+| A214 | `هزینه مطالبات مشکوک الوصول` | هزینه کاهش ارزش/ذخیره مطالبات. در صفحه 1 مانده ذخیره و مبنای آن در A21:A27 گزارش شده که مانده/وضعیت است و با هزینه دوره یکی نیست. | سایر هزینه‌ها؛ تفکیک جریان هزینه از مانده ذخیره ضروری است |
+| A173 | `هزینه مالی تسهیلات دریافتی از سایر بانکها و موسسات اعتباری` | هزینه تأمین مالی. | **سایر هزینه‌ها** یا زیرگروه مستقل هزینه تأمین مالی؛ چارچوب فعلی دقیق‌تر مشخص نمی‌کند |
+| A174 | `جریمه اضافه برداشت از بانک مرکزی` | هزینه/جریمه بانکی. | سایر هزینه‌ها؛ زیرگروه دقیق روشن نیست |
+| A175 | `سایر هزینه های مالی` | هزینه مالی با عنوان کلی. | سایر هزینه‌ها |
+| A176 | `جمع هزینه‌های مالی` | جمع A173:A175؛ سرفصل جمعی. | قلم درآمد/هزینه جدید نیست؛ خطر دوباره‌شماری با A218 |
+| A218 | `هزینه های مالی` | سرفصل صورت سود و زیان؛ جمع/خلاصه هزینه‌های مالی. | سایر هزینه‌ها یا هزینه تأمین مالی؛ با A173:A176 هم‌پوشان |
+| A143، جمع A145 | `ساير هزينه ها`، `جمع سایر هزینه های عملیاتی` | هزینه عملیاتی دیگر و جمع آن. زیرگروه پیشنهادی: **سایر هزینه‌ها**. رابطه با A215 و صورت سود روشن نیست. | جای کلی دارد؛ خطر دوباره‌شماری با ردیف خالص/تجمیعی |
+| A215 | `سایر درآمدها و هزینه های عملیاتی` | قلم مختلط، تفکیک هزینه‌اش از درآمد ممکن نیست. | نیازمند تفکیک و تصمیم |
+| A219 | `سایر درآمدها و هزینه های غیر عملیاتی` | قلم مختلط. | نیازمند تفکیک و تصمیم |
+| A221 | `هزینه مالیات بر درآمد` | هزینه مالیات بر درآمد. | در **سایر هزینه‌ها** جا می‌گیرد، اما زیرگروه مالیات در چارچوب نام‌گذاری نشده |
+| A110 | `سود (زیان) تعدیل ذخیره کاهش ارزش سرمایه گذاریها` | اگر زیان باشد اثر هزینه‌ای/کاهنده دارد؛ جهت از عنوان به تنهایی قطعی نیست. | نیازمند قاعده و تصمیم؛ از هزینه سرمایه‌گذاری جداشدنی نیست |
+| A212، A205، A109، A217 | عنوان‌های `سود(زیان)` | ممکن است بسته به نتیجه دوره درآمد یا هزینه ایجاد کنند؛ در فایل یک عنوان خالص برای هر دو جهت آمده است. | برای طراحی DB-STD-003، نامزدهای مفهومی هزینه‌های ارزی/سرمایه‌گذاری باید با شواهد و قاعده جداگانه بررسی شوند؛ استخراج قطعی بدون قاعده/مقدار و تعریف ممکن نیست |
+| A387، A389، A392، A394، A402، A404، A406، A410، A412:A415 | سطرهای `پرداخت های نقدی...` در A380:A421 | وجه نقد پرداخت‌شده برای دارایی‌ها، تسهیلات، سود سهام، اوراق و اجاره؛ این‌ها جریان نقدی/معاملات‌اند ? الزاماً هزینه شناسایی‌شده در صورت سود و زیان. | این پرداخت‌های نقدی نباید صرفاً به‌عنوان هزینه شناسایی‌شده تلقی شوند؛ شمول و طبقه‌بندی آن‌ها باید در استاندارد مستقل DB-STD-003 تعیین شود |
+
+## ۵. اقلام مانده‌ای و وضعیت‌های گزارش‌شده
+
+این بخش فقط اقلام دارای نقش مانده/وضعیت را توصیف می‌کند؛ این توصیف، انتساب به Taxonomy ماهانه نیست و طبقه‌بندی گزارش‌های دوره‌ای در DB-STD-003 تعیین می‌شود. واحد در سلول A10 و سایر یادداشت‌ها «میلیون ریال» اعلام شده؛ نرخ، درصد، تاریخ و وضعیت را باید به‌عنوان ویژگی قلم نگه داشت، نه موضوع اقتصادی جدا.
+
+| آدرس | عنوان دقیق در فایل | توضیح/پیشنهاد |
+|---|---|---|
+| A13:A15، جمع A16 | `تسهیلات اعطایی و مطالبات از اشخاص دولتی`؛ `تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ریالی`؛ `تسهیلات اعطایی و مطالبات از اشخاص غیر دولتی- ارزی`؛ `جمع` | مانده‌های تسهیلات/مطالبات به تفکیک نوع مشتری و ارز، در وضعیت‌های جاری/سررسیدگذشته/معوق/مشکوک‌الوصول و دو تاریخ B:K. جمع A16 ویژگی جمعی است، نه قلم جدا. |
+| A18 | `سود سالهای آتی` | کسر از مانده تسهیلات در همین جدول؛ ماهیت محاسباتی/کاهنده مانده. درآمد دوره مستقل نیست. |
+| A19 | `سایر` | ردیف مبهم زیر `کسر می شود:` در A17؛ عنوان به تنهایی ماهیت آن را روشن نمی‌کند. نیازمند تعیین اقلام تشکیل‌دهنده. |
+| A20 | `مانده تسهیلات پایان دوره` | مانده تسهیلات؛ مانده است، نه درآمد. |
+| A21 | `ارزش وثایق دریافتی` | ارزش وثیقه، ویژگی پشتیبان اعتباری تسهیلات؛ نباید درآمد یا قلم تسهیلات مستقل تلقی شود. |
+| A22 | `مانده مبنای محاسبه ذخیره اختصاصی` | مانده پایه محاسبه ذخیره. |
+| A23 | `ضریب مبنای احتساب ذخیره اختصاصی (درصد)` | نرخ/ویژگی محاسباتی ذخیره، نه موضوع اقتصادی مستقل. |
+| A24 | `ذخیره اختصاصی مطالبات مشکوک الوصول` | مانده ذخیره؛ از هزینه دوره A214 جدا نگه داشته شود. |
+| A25 | `مانده مبنای محاسبه ذخیره عمومی` | مانده پایه محاسبه ذخیره. |
+| A26 | `ذخیره عمومی مطالبات مشکوک الوصول` | مانده ذخیره؛ با هزینه دوره یکی نیست. |
+| A42:A48، جمع A45/A47/A49 | `سپرده های کوتاه مدت`؛ `سپرده های کوتاه مدت ویژه`؛ `سپرده های بلند مدت`؛ `جمع سپرده های هزینه زا`؛ `سپرده های غیر هزینه زا`؛ `جمع سپرده های ریالی`؛ `سپرده های ارزی`؛ `جمع سپرده های دریافتی` | مانده سپرده در B:C به تاریخ‌های ۱۴۰۴/۱۲/۲۹ و ۱۴۰۵/۰۶/۳۱. ستون‌های D:E با عنوان `متوسط نرخ سود مانده سپرده ها` نرخ/ویژگی‌اند. جمع‌ها نباید با اجزای خود دوباره شمرده شوند. |
+| A53 | `تعهدات مشتریان بابت اعتبارات اسنادی` | تعهد/مانده زیرخط؛ B:C دو تاریخ. |
+| D53 | `تعهدات بانک بابت اعتبارات اسنادی` | تعهد بانک؛ E:F تاریخ‌های مقایسه‌ای. |
+| A54 | `تعهدات مشتریان بابت ضمانت نامه های صادره` | تعهد/مانده زیرخط مشتری. |
+| D54 | `تعهدات بانک بابت ضمانت نامه های صادره` | تعهد/مانده زیرخط بانک. |
+| A55 | `ساير تعهدات مشتريان بانک` | تعهد/مانده زیرخط؛ عنوان کلی. |
+| D55 | `سایر تعهدات بانک` | تعهد/مانده زیرخط؛ عنوان کلی. |
+| A56، D56 | `وجوه اداره شده و موارد مشابه` | در هر دو سمت جدول درج شده؛ رابطه دقیق دو ستون شرح و تکرار احتمالی باید روشن شود. |
+| A71 | `تعداد شعب` | تعداد/وضعیت عملیاتی؛ شمارندهٔ مشاهده‌شده است و طبقه‌بندی آن در گزارش‌های دوره‌ای باید در DB-STD-003 تعیین شود. |
+| A72 | `تعداد کارکنان` | تعداد/وضعیت نیروی انسانی؛ شمارندهٔ مشاهده‌شده است و طبقه‌بندی آن در گزارش‌های دوره‌ای باید در DB-STD-003 تعیین شود. |
+| A78:A81 | `نرخ حق الوکاله اعلام شده`؛ `مبلغ حق الوکاله اعمال شده`؛ `مابه التفاوت سود قابل پرداخت (مازاد سود پرداختی) به سپرده گذاران`؛ `نسبت کفایت سرمایه` | نرخ و نسبت ویژگی‌اند. مبلغ اعمال‌شده می‌تواند درآمد/کارمزد یا شاخص عملیاتی باشد، اما عنوان و زمینه آن برای تعیین مستقل طبقه کافی نیست. مابه‌التفاوت پرداختی می‌تواند هزینه یا تعدیل باشد. نیازمند تصمیم؛ از درآمد/هزینه دوباره شمرده نشود. |
+| A273 | `موجودي نقد` | دارایی/مانده نقدی در تاریخ‌های ستون‌های B:D. |
+| A274 | `مطالبات از بانک ها و موسسات اعتباري غیربانکی` | دارایی/مانده مطالبات. |
+| A275 | `مطالبات از دولت` | دارایی/مانده مطالبات. |
+| A276 | `تسهيلات اعطايي و مطالبات از اشخاص دولتي` | مانده تسهیلات/مطالبات. |
+| A277 | `تسهيلات اعطايي و مطالبات از اشخاص غير دولتي` | مانده تسهیلات/مطالبات. |
+| A278 | `مطالبات از شرکت‌های فرعی و وابسته` | مانده مطالبات وابسته؛ نام رابطه با طرف معامله صفت است. |
+| A279 | `سایر دریافتنی ها` | دارایی/مانده دریافتنی؛ عنوان کلی. |
+| A280 | `سرمایه‌گذاری در سهام و ساير اوراق بهادار` | مانده سرمایه‌گذاری. |
+| A281 | `دارایی های غیرجاری نگهداری شده برای فروش` | مانده دارایی. |
+| A282 | `دارایی‌هاي ثابت مشهود` | مانده دارایی ثابت. |
+| A283 | `دارایی‌هاي نا مشهود` | مانده دارایی نامشهود. |
+| A284 | `سپرده قانونی` | مانده دارایی/سپرده نزد نهاد ناظر. |
+| A285 | `دارایی مالیات انتقالی` | مانده دارایی مالیاتی. |
+| A286 | `ساير دارایی‌ها` | دارایی/مانده با عنوان کلی. |
+| A287 | `جمع دارایی‌ها` | جمع دارایی‌ها، نه قلم مستقل برای جمع مجدد. |
+| A290 | `سپرده‌هاي مشتریان` | بدهی/مانده سپرده‌ها. |
+| A291 | `بدهي به بانكها و موسسات اعتباري غیر بانکی` | بدهی/مانده تأمین مالی بین‌بانکی. |
+| A292 | `سود سهام پرداختني` | بدهی/مانده پرداختنی؛ از هزینه یا پرداخت نقدی جداست. |
+| A293 | `اوراق بدهی و مشارکت` | بدهی/مانده اوراق. |
+| A294 | `مالیات پرداختنی` | بدهی/مانده مالیاتی؛ از هزینه مالیات دوره متمایز است. |
+| A295 | `ذخایر و سایر پرداختنی ها` | بدهی/مانده ذخایر و پرداختنی‌ها. |
+| A296 | `بدهی های مرتبط با دارایی های غیر جاری نگهداری شده برای فروش` | بدهی/مانده. |
+| A297 | `بدهی مالیات انتقالی` | بدهی/مانده مالیاتی. |
+| A298 | `ذخيره مزاياي پايان خدمت و تعهدات بازنشستگی کارکنان` | مانده تعهدات کارکنان. |
+| A299 | `جمع بدهی‌ها` | جمع بدهی‌ها، نه قلم مستقل برای جمع مجدد. |
+| A301 | `سرمايه` | مانده حقوق مالکانه. |
+| A302 | `افزايش سرمايه در جريان` | مانده حقوق مالکانه. |
+| A303 | `صرف سهام` | مانده حقوق مالکانه. |
+| A304 | `اندوخته قانوني` | مانده حقوق مالکانه. |
+| A305 | `ساير اندوخته‌ها` | مانده حقوق مالکانه. |
+| A306 | `مازاد تجديد ارزيابي دارايي‌ها` | مانده حقوق مالکانه؛ تغییرات دوره نیز در جدول تغییرات آمده است. |
+| A307 | `تفاوت تسعیر ارز عملیات خارجی` | مانده حقوق مالکانه؛ از اثر دوره‌ای/OCI متمایز است. |
+| A308 | `سود (زيان) انباشته` | مانده حقوق مالکانه؛ با سود خالص دوره یکی نیست. |
+| A309 | `سهام خزانه` | مانده کاهنده حقوق مالکانه. |
+| A310 | `صرف سهام خزانه` | مانده حقوق مالکانه. |
+| A311 | `جمع حقوق مالکانه` | جمع، نه قلم مستقل برای جمع دوباره. |
+| A312 | `جمع بدهی‌ها و حقوق مالکانه` | جمع ترازنامه، نه قلم مستقل. |
+| C126:D134، G126:H134 | `درصد مالکیت`، `بهای تمام شده` | درصد مالکیت ویژگی شرکت سرمایه‌پذیر است؛ بهای تمام‌شده مانده سرمایه‌گذاری است. آدرس هدر C125:D125 و G125:H125. |
+| E126:E134 | `سال مالی شرکت سرمایه پذیر` | مشخصه دوره مالی شرکت سرمایه‌پذیر است، نه تاریخ دوره جدول بانک. |
+| A273:A287 | `موجودي نقد`؛ `مطالبات از بانک ها و موسسات اعتباري غیربانکی`؛ `مطالبات از دولت`؛ `تسهيلات اعطايي و مطالبات از اشخاص دولتي`؛ `تسهيلات اعطايي و مطالبات از اشخاص غير دولتي`؛ `مطالبات از شرکت‌های فرعی و وابسته`؛ `سایر دریافتنی ها`؛ `سرمایه‌گذاری در سهام و ساير اوراق بهادار`؛ `دارایی های غیرجاری نگهداری شده برای فروش`؛ `دارایی‌هاي ثابت مشهود`؛ `دارایی‌هاي نا مشهود`؛ `سپرده قانونی`؛ `دارایی مالیات انتقالی`؛ `ساير دارایی‌ها`؛ `جمع دارایی‌ها` | اقلام دارایی/مانده در صورت وضعیت مالی؛ ستون B تا D تاریخ‌های A270. `جمع دارایی‌ها` جمع است و باید از اجزا دوباره شمرده نشود. |
+| A290:A299 | `سپرده‌هاي مشتریان`؛ `بدهي به بانكها و موسسات اعتباري غیر بانکی`؛ `سود سهام پرداختني`؛ `اوراق بدهی و مشارکت`؛ `مالیات پرداختنی`؛ `ذخایر و سایر پرداختنی ها`؛ `بدهی های مرتبط با دارایی های غیر جاری نگهداری شده برای فروش`؛ `بدهی مالیات انتقالی`؛ `ذخيره مزاياي پايان خدمت و تعهدات بازنشستگی کارکنان`؛ `جمع بدهی‌ها` | بدهی‌ها/مانده‌ها در صورت وضعیت مالی؛ تاریخ‌ها در ردیف 288. سود سهام پرداختنی، بدهی مانده است و با هزینه سود سهام یا پرداخت نقدی A404 یکی نیست. |
+| A301:A312 | `سرمايه`؛ `افزايش سرمايه در جريان`؛ `صرف سهام`؛ `اندوخته قانوني`؛ `ساير اندوخته‌ها`؛ `مازاد تجديد ارزيابي دارايي‌ها`؛ `تفاوت تسعیر ارز عملیات خارجی`؛ `سود (زيان) انباشته`؛ `سهام خزانه`؛ `صرف سهام خزانه`؛ `جمع حقوق مالکانه`؛ `جمع بدهی‌ها و حقوق مالکانه` | اقلام حقوق مالکانه/مانده‌ها در صورت وضعیت مالی. بعضی عناوین، مانند تفاوت تسعیر، همچنین در صورت سود جامع/تغییرات حقوق مالکانه حرکت دوره دارند؛ مانده و تغییر دوره را ادغام نکنید. |
+| A324:A369 | مانده ابتدا/انتها و رویدادهای تغییر حقوق مالکانه از جمله `مانده در۱۴۰۵/۰۱/۰۱`، `سود (زیان)خالص ‌سال ۱۴۰۵/۰۶/۳۱`، `سود جامع سال ۱۴۰۵/۰۶/۳۱`، `خرید سهام خزانه`، `فروش سهام خزانه`، `سود سهام مصوب`، و مانده‌های ۱۴۰۴ | جدول تغییرات، ترکیبی از مانده آغاز/پایان و گردش/رویداد است. مانده‌های ابتدا/پایان از گردش‌ها و رویدادهای تغییر جدا نگه داشته می‌شوند؛ هیچ‌یک از این اقلام در این سند به دسته‌های Taxonomy ماهانه منتسب نمی‌شوند. نگهداری جزئیات رویداد نیازمند تصمیم دامنه است. |
+| A418، A420 | `مانده موجودی نقد در ابتدای سال`؛ `مانده موجودی نقد در پایان سال` | مانده نقد در صورت جریان نقدی، نه درآمد/هزینه و نه حجم خدمت بانکی. تاریخ مبنا/ارتباط آن با دوره باید از ساختار صورت نقد خوانده شود. |
+
+## ۶. مقادیر و شمارنده‌های عملیاتی مشاهده‌شده
+
+این نوع اطلاعات در نمونه محدود است. موارد صریح عبارت‌اند از؛ این توصیف‌ها نقش داده را نشان می‌دهند و انتساب به Taxonomy ماهانه محسوب نمی‌شوند:
+
+| آدرس | عنوان دقیق | توضیح و جایگاه |
+|---|---|---|
+| A71:B72 | `تعداد شعب`، `تعداد کارکنان` | اعداد تعداد در دو تاریخ تاریخی و یک تاریخ برآوردی (سربرگ B70:D70). آن‌ها ویژگی/شمارنده عملیاتی‌اند، نه درآمد یا هزینه. |
+| C13:K27 | تعداد/وضعیت طبقات تسهیلات و مطالبات | عنوان‌های وضعیت در B12:K12: `جاری`، `سررسید گذشته`، `معوق`، `مشکوک الوصول`، `جمع`. مقادیر این جدول مبالغ مانده هستند؛ «تعداد» خدمت یا حجم عملیات نیستند. |
+| A383:A421 | دریافت/پرداخت و تغییرات نقدی در صورت جریان‌های نقدی | این سطرها مبالغ گردش وجه نقدند، نه به‌خودی‌خود درآمد/هزینه شناسایی‌شده. جریان نقدی از اقلام تعهدی و مانده‌ها متمایز است؛ شمول و طبقه‌بندی آن باید در استاندارد مستقل DB-STD-003 تعیین شود و به Taxonomy ماهانه ارجاع داده نمی‌شود. جزئیات سطرها در بخش ۷ آمده است. |
+| A128:A134، F126:I134 | `درصد مالکیت`، `بهای تمام شده`، `درآمد سرمایه گذاری - میلیون ریال` | درصد مالکیت/بهای تمام‌شده صفات موقعیت سرمایه‌گذاری‌اند، نه حجم عملیات بانکی. درآمد حاصل از سرمایه‌گذاری نیز جریان درآمدی جدا از مانده سرمایه‌گذاری است؛ طبقه‌بندی آن در DB-STD-003 تعیین می‌شود. |
+
+در نمونه **هیچ سرفصل مشخصی با عنوان حجم معاملات ارزی یا تعداد/حجم خدمات بانکی** دیده نشد. نبودن این قلم به معنی مقدار صفر نیست؛ یعنی این نمونه چنین داده مستقلی را نشان نمی‌دهد.
+
+## ۷. موارد مبهم، استثناها و نیازمند تصمیم مالک
+
+| آدرس | عنوان/شاهد دقیق | مسئله تصمیم |
+|---|---|---|
+| A109، A110، A205، A212، A217 | عناوین شامل `سود(زیان)` یا `سود (زیان)` | یک قلم می‌تواند سود یا زیان باشد. چارچوب درآمد و هزینه هر دو گروه را دارد اما برای اقلام خالص/دوحالته قاعده ثبت، علامت، و ارتباط با سرفصل‌های سود و زیان تعیین نشده است. بدون قاعده موردی آن‌ها را حدسی در یک سمت قرار ندهید. |
+| A215، A219 | `سایر درآمدها و هزینه های عملیاتی`؛ `سایر درآمدها و هزینه های غیر عملیاتی` | عنوان به‌صراحت درآمد و هزینه را مخلوط می‌کند. باید اجزا تفکیک شوند یا مالک مشخص کند یک خالص دوطرفه چگونه در مدل منعکس شود. |
+| A103 | `درآمد اوراق بدهی و سایر درآمدهای ناشی از سپرده گذاری` | اوراق بدهی و سپرده‌گذاری دو منشأ متفاوت‌اند؛ عنوان یکی را با دیگری ادغام کرده است. |
+| A94:A95 | `بدهکاران بابت اعتبارات اسنادی پرداخت شده`؛ `بدهکاران بابت ضمانت نامه های پرداخت شده` در زیر عنوان درآمد تسهیلات | عنوان به تنهایی ماهیت بهره، کارمزد یا بازیافت طلب را روشن نمی‌کند. نیازمند یادداشت/تعریف منبع. |
+| A76:A80 | درآمدهای مشاع، سهم سپرده‌گذاران، حق‌الوکاله و مابه‌التفاوت سود قابل پرداخت | `سهم سپرده گذاران از درآمدهای مشاع` (A77) ممکن است هزینه تأمین مالی/سهم تخصیصی باشد؛ A80 صریحاً درباره سود پرداختی است؛ A79 مبلغ حق‌الوکاله اعمال‌شده است. تعیین اینکه کدام درآمد، هزینه، نرخ یا صفت است و جلوگیری از دوباره‌شماری با A208/A210 نیاز به قاعده مالک دارد. |
+| A100:A104 در برابر A202:A206 | جزئیات درآمد تسهیلات/سپرده در صفحه 2 و سرفصل‌های صورت سود و زیان | جداول تفصیلی و صورت عملکرد ظاهراً همان اقلام را در دو سطح گزارش می‌کنند. «شرح»، جمع، تاریخ دوره و کد قلم باید برای تطبیق و حذف دوباره‌شماری مشخص شود. |
+| A108:A111 و A126:I134 در برابر A205/A217 | درآمد سرمایه‌گذاری/شرکت‌های سرمایه‌پذیر در گزارش تفسیری و سرفصل‌های صورت سود | خطر ثبت دوباره درآمد سرمایه‌گذاری یا درآمد شرکت سرمایه‌پذیر وجود دارد؛ مشخص نیست این دو سطح یکدیگر را پوشش می‌دهند یا اجزای جدا هستند. |
+| A139:A146 در برابر A215 و A153:A155 در برابر A219 | جزئیات «سایر» و جمع‌های صورت سود | عناوین/جمع‌ها مشابه‌اند، ولی مرز و رابطه دقیق مشخص نیست. جمع تفصیلی و سرفصل صورت عملکرد نباید هردو به‌عنوان رویداد ثبت شوند. |
+| A162:A166 در برابر A213؛ A173:A176 در برابر A218 | هزینه‌های تفصیلی و سرفصل‌های صورت سود | زیرمجموعه و جمع تکرار شده‌اند؛ از هر سطح یکی برای ثبت رویداد/گزارش انتخاب شود. |
+| A21:A26 در برابر A214 | ارزش وثیقه، مبنای ذخیره، نرخ ذخیره، مانده ذخیره و هزینه مطالبات مشکوک‌الوصول | مانده، نرخ، وثیقه و هزینه دوره معانی جدا دارند. مدل باید آن‌ها را به قلم/رویداد متناظر متصل کند و به‌عنوان چند هزینه مستقل نشمارد. |
+| A56 و D56 | `وجوه اداره شده و موارد مشابه` در هر دو سوی جدول اقلام زیرخط | تکرار عنوان با شرح سمت مشتری/بانک روشن نیست؛ ممکن است دو نما از یک تعهد باشند. تطبیق و جلوگیری از جمع دوباره لازم است. |
+| A137:C146، A152:C155 | تاریخ‌های ساده `۱۴۰۵/۰۶/۳۱` و `۱۴۰۴/۰۶/۳۱` | به قرینه عنوان «درآمد/هزینه» و گزارش شش‌ماهه، این‌ها جریان دوره به نظر می‌رسند، اما عبارت صریح «دوره منتهی به» در این سربرگ‌ها نیامده است. این استنباط باید در صورت نیاز به تصمیم مالک/فراداده دوره ارجاع شود. |
+| A270:E312 | صورت وضعیت مالی، اما عنوان ستون B `دوره منتهی به ۱۴۰۵/۰۶/۳۱` | عنوان اصطلاحی دوره‌ای با ماهیت مانده صورت وضعیت مالی ناسازگاری دارد؛ نوع Snapshot از عنوان جدول و ماهیت اقلام روشن است، اما بهتر است قالب داده نوع زمان را صریح کند. |
+| A373:A421 | جریان نقدی عملیاتی/سرمایه‌گذاری/تأمین مالی | دریافت/پرداخت نقدی با درآمد/هزینه تعهدی یکی نیست. برای مثال اصل تسهیلات دریافتی و بازپرداخت اصل در A405:A408 تأمین مالی است؛ نباید به درآمد تسهیلات یا هزینه سود تسهیلات تبدیل شود. جای داده جریان نقدی در استاندارد مستقل گزارش‌های دوره‌ای هنوز باید در DB-STD-003 تعیین شود؛ چارچوب شش‌دسته‌ای گزارش فعالیت ماهانه به این گزارش تعمیم داده نمی‌شود. |
+| A83، A105، A112، A147:A188، A235:A242، A423:A429 | اهداف، توضیحات روش، پیش‌بینی‌ها، دلایل تغییرات و متن آینده‌نگر | متن‌ها/توضیحات به‌خودی‌خود قلم مالی مستقل نیستند. اگر ذخیره شوند باید به قلم، دوره یا گزارش مرجع متصل شوند؛ نحوهٔ نگهداری و طبقه‌بندی آن‌ها در DB-STD-003 تعیین می‌شود و هیچ دستهٔ Taxonomy ماهانه به آن‌ها اعمال نمی‌شود. |
+| A432:M488 | فهرست شرکت‌های فرعی و وابسته؛ تاریخ سال مالی/شمولیت/خروج | تاریخ‌ها و وضعیت‌ها مشخصات شرکت سرمایه‌پذیرند، نه دوره یا درآمد بانک. ثبتشان به‌عنوان داده عملیاتی مستقل در این طبقه‌بندی مناسب نیست. |
+
+### سطرهای جریان نقدی که نباید با هزینه/درآمد اشتباه شوند
+
+در `صورت جریان های نقدی`، شرح‌ها و آدرس‌ها عبارت‌اند از:
+
+- A383:A385: `نقد حاصل از عملیات`، `پرداخت‌های نقدی بابت مالیات بر درآمد`، `جريان ‌خالص ‌ورود‌ (خروج) ‌نقد حاصل از فعاليت‌هاي ‌عملياتي`.
+- A387:A396: پرداخت/دریافت بابت دارایی ثابت مشهود و نامشهود، سرمایه‌گذاری‌های مرتبط با فعالیت‌های غیر بانکی، دارایی‌های غیرجاری نگهداری‌شده برای فروش، و دریافت سود سهام/سایر سرمایه‌گذاری‌ها.
+- A397:A398: `جریان خالص ورود(خروج) نقد حاصل از فعالیت های سرمایه گذاری` و `جریان خالص ورود(خروج) نقد قبل از فعالیت های تامین مالی`؛ سرفصل/جمع‌اند.
+- A400:A415: دریافت افزایش سرمایه، فروش سهام خزانه، صرف سهام، تسهیلات، سایر تسهیلات و اوراق؛ پرداخت خرید سهام خزانه، سود سهام، اصل/سود تسهیلات و اوراق، و اقساط/سود اجاره سرمایه‌ای.
+- A416:A421: جریان خالص تأمین مالی، خالص تغییر موجودی نقد، مانده نقد ابتدا/پایان، اثر نرخ ارز و معاملات غیرنقدی.
+
+این سطرها عمدتاً جریان وجه نقد یا تغییر وضعیت‌اند. عناوین به‌تنهایی برای ثبتشان به‌عنوان درآمد/هزینه کافی نیستند؛ اصل دریافتی/بازپرداختی، سرمایه‌گذاری/واگذاری و سود شناسایی‌شده باید از هم تفکیک شوند. گزارش تغییرات نرخ در D392 هم محاسبه یا اصلاح نشده است.
+
+برای ردیابی دقیق سطرهای این صورت (همگی از نظر شمول/نقش در DB-STD-003 نیازمند تصمیم‌اند؛ مانده‌های صریح ابتدا/پایان از جریان‌های نقدی تفکیک می‌شوند، اما در این سند هیچ برچسب Taxonomy ماهانه به آن‌ها اختصاص داده نمی‌شود):
+
+| ???? | ????? ???? ?? ???? (??? ??? ???? ???? A) |
+|---|---|
+| A383 | `نقد حاصل از عملیات ` |
+| A384 | `پرداخت‌های نقدی بابت مالیات بر درآمد ` |
+| A385 | `جريان ‌خالص ‌ورود‌ (خروج) ‌نقد حاصل از فعاليت‌هاي ‌عملياتي ` |
+| A386 | `جریان های نقدی حاصل از فعالیت های سرمایه گذاری ` |
+| A387 | `پرداخت های نقدی برای تحصیل دارایی ثابت مشهود ` |
+| A388 | `دریافت های نقدی حاصل از فروش دارایی های ثابت مشهود ` |
+| A389 | `پرداخت های نقدی برای تحصیل دارایی نا مشهود ` |
+| A390 | `دریافت های نقدی حاصل از فروش دارایی های نا مشهود ` |
+| A391 | `دریافت های نقدی حاصل از واگذاری سرمایه گذاری های مرتبط با فعالیت های غیر بانکی ` |
+| A392 | `پرداخت های نقدی برای تحصیل سرمایه گذاری های مرتبط با فعالیت غیر بانکی ` |
+| A393 | `دریافت های نقدی حاصل از فروش دارایی های غیر جاری نگهداری شده برای فروش ` |
+| A394 | `پرداخت های نقدی برای تحصیل دارایی های غیر جاری نگهداری شده برای فروش ` |
+| A395 | `دریافت هایی نقدی حاصل از سود سهام مرتبط با فعالیت های غیر بانکی ` |
+| A396 | `دریافت های نقدی حاصل از سود سایر سرمایه گذاری های مرتبط با فعالیت های غیر بانکی ` |
+| A397 | `جریان خالص ورود(خروج) نقد حاصل از فعالیت های سرمایه گذاری ` |
+| A398 | `جریان خالص ورود(خروج) نقد قبل از فعالیت های تامین مالی ` |
+| A399 | `جریان های نقدی حاصل از فعالیت های تامین مالی ` |
+| A400 | `دریافت های نقدی حاصل از افزایش سرمایه ` |
+| A401 | `دریافت های نقدی حاصل از فروش سهام خزانه ` |
+| A402 | `پرداخت های نقدی برای خرید سهام خزانه ` |
+| A403 | `دریافت های نقدی حاصل از صرف سهام ` |
+| A404 | `پرداخت های نقدی بابت سود سهام ` |
+| A405 | `دریافت های نقدی حاصل از تسهیلات دریافتی از بانک مرکزی و سایر بانکها و موسسات اعتباری غیر بانکی ` |
+| A406 | `پرداخت های نقدی بابت اصل تسهیلات دریافتی از بانک مرکزی و سایر بانکها و موسسات اعتباری غیر بانکی ` |
+| A407 | `دریافت های نقدی حاصل از سایر تسهیلات دریافتی ` |
+| A408 | `پرداخت های نقدی بابت اصل سایر تسهیلات دریافتی ` |
+| A409 | `پرداخت های نقدی بابت سود سایر تسهیلات دریافتی ` |
+| A410 | `پرداخت های نقدی بابت سود تسهیلات دریافتی از بانک مرکزی و سایر بانکها و موسسات اعتباری غیر بانکی ` |
+| A411 | `دریافت های نقدی حاصل از اتشار اوراق بهادار به استثنای سهام ` |
+| A412 | `پرداخت های نقدی بابت اصل اوراق بهادار به استثنای سهام ` |
+| A413 | `پرداخت های نقدی بابت سود اوراق بهادار به استثنای سهام ` |
+| A414 | `پرداخت های نقدی بابت اصل اقساط اجاره سرمایه ای ` |
+| A415 | `پرداخت های نقدی بابت سود اجاره سرمایه ای ` |
+| A416 | `جریان خالص ورود(خروج) نقد ناشی از فعالیت های تامین مالی ` |
+| A417 | `خالص افزایش (کاهش ) در موجودی نقد ` |
+| A418 | `مانده موجودی نقد در ابتدای سال ` |
+| A419 | `تاثیر تغییرات نرخ ارز موجودی نقد ` |
+| A420 | `مانده موجودی نقد در پایان سال ` |
+| A421 | `مبادلات غيرنقدي ` |
+## ۸. اقلامی که در چارچوب فعلی جای مشخصی ندارند
+
+1. **اقلام مختلط درآمد و هزینه:** A215 و A219، به‌علاوه عناوین خالص سود/زیان A109، A110، A205، A212 و A217. راه‌حل پیشنهادی، افزودن گروه تازه نیست؛ مالک باید تعریف تفکیک/ثبت مثبت و منفی یا سطح تجمیع را تصویب کند.
+2. **داده‌های برنامه‌ریزی، توضیحات و دلایل تغییر:** شرح‌های آینده‌نگر در A29:A35، A42:A48 ستون F، A57:A58، A83، A105، A112، A147:A188 و A235:A242. آن‌ها مبلغ درآمد/هزینه بالفعل یا مانده نیستند. اگر نیاز به ذخیره دارند، باید به‌عنوان متن/ویژگی گزارش و مرتبط با قلم ثبت شوند؛ طبقه‌بندی آن‌ها در استاندارد مستقل DB-STD-003 تعیین می‌شود.
+3. **جریان‌های دریافت/پرداخت نقدی:** A383:A421. این‌ها گردش مالی نقدی‌اند و لزوماً حجم عملیات خدماتی نیستند؛ جایگاه و شمول آن‌ها باید در DB-STD-003 تعیین شود.
+4. **رویدادهای حقوق مالکانه:** تغییر سرمایه، سهام خزانه، تخصیص اندوخته و سود سهام مصوب در A324:A369، اقلام عملکردی عادی نیستند. طبقه‌بندی مانده‌های ابتدا/پایان و رویدادهای تغییر باید در استاندارد مستقل گزارش‌های دوره‌ای تعیین شود.
+5. **مشخصات شرکت‌ها و ویژگی‌های اقلام:** درصد مالکیت، سال مالی شرکت سرمایه‌پذیر، نرخ‌ها، درصدها، تاریخ‌ها و توضیحات. این‌ها به خودی خود قلم اقتصادی مستقل نیستند و باید صفت/کلید ارتباطی باقی بمانند.
+
+## ۹. پیشنهادهای مبتنی بر شواهد فایل
+
+از آنجا که این نمونه گزارش مالی دوره‌ای شش‌ماهه است، چارچوب شش‌دسته‌ای گزارش فعالیت ماهانه به آن تعمیم داده نمی‌شود. پیشنهادهای زیر ورودی طراحی استاندارد مستقل DB-STD-003 هستند:
+
+- برای هر ردیف، نقش داده مشخص شود: قلم پایه، جزء، جمع، مانده، جریان دوره، نرخ/درصد، شرح، پیش‌بینی یا داده مقایسه‌ای. سرفصل‌های جمع مانند A99، A102، A104، A111، A141، A145، A166، A176 و سرفصل‌های صورت سود و زیان نباید دوباره با اجزای‌شان جمع شوند.
+- در درآمدهای تسهیلات، درآمد کارمزد، عملیات ارزی، درآمد سرمایه‌گذاری، درآمد سپرده‌گذاری و سایر درآمدها کد زیرگروه جداگانه نگه داشته شود. عنوان‌های ترکیبی A103/A104 به اجزای جدا یا وضعیت مبهم نیاز دارند.
+- هزینه مالیات، مطالبات مشکوک‌الوصول، هزینه مالی، کارکنان/اداری/استهلاک و هزینه کارمزد در زیرگروه‌های موجود قابل جا دادن‌اند؛ اما اگر تحلیل‌پذیری مورد نیاز است، زیرگروه‌های فرعیِ مصوب/مالک‌تأییدشده تعیین شوند. این گزارش به‌تنهایی تغییری در استاندارد پیشنهاد نمی‌کند.
+- برای سرفصل سود/زیان واحد، قاعده علامت و طبقه‌بندی متقارن در درآمد/هزینه لازم است؛ جهت را از عنوان به تنهایی تعیین نکنید.
+- مانده‌ها، نرخ‌ها/نسبت‌ها و تغییرات دوره از هم جدا ذخیره شوند. ارزش وثیقه، نرخ سود سپرده، نرخ حق‌الوکاله و درصد مالکیت صفت‌اند؛ مانده سپرده/تسهیلات/ذخیره دارایی یا بدهی است.
+- ریز گزارش تفسیری، سرفصل صورت سود و زیان، صورت وضعیت مالی و صورت جریان نقدی به هم متصل شوند تا هم‌پوشانی‌ها مشخص شود. آدرس سلول/ردیف گزارش به‌عنوان منشأ حفظ شود و از ثبت دوباره جمع و اجزای یک قلم جلوگیری شود.
+- نمونه ماهانه واقعی دیگری لازم است تا کفایت دسته‌بندی برای گزارش ماهانه آزموده شود. فایل حاضر شش‌ماهه است و شامل صورت‌های مالی میان‌دوره‌ای است؛ نتیجه آن را نباید به همه فرم‌های ماهانه بانک تعمیم داد.
+
+## ۱۰. جمع‌بندی و وضعیت تطابق
+
+**وضعیت نهایی: PARTIAL — استاندارد مستقل گزارش‌های مالی دوره‌ای هنوز طراحی و تصویب نشده است؛ این نمونه صرفاً شواهد و موارد نیازمند تصمیم برای DB-STD-003 را فراهم می‌کند.**
+
+این نمونه شامل درآمدها و هزینه‌ها، مانده‌های ترازنامه‌ای و تعهدات، جریان‌های نقدی، نسبت‌ها، تعداد شعب و کارکنان و رویدادهای حقوق مالکانه است. این فهرست صرفاً توصیف ماهیت اقلام مشاهده‌شده است و هنوز به معنی انتساب آن‌ها به دسته‌های نهایی گزارش‌های دوره‌ای نیست؛ طبقه‌بندی و قواعد هرکدام باید در DB-STD-003 طراحی و تأیید شوند.
+
+تطابق یا عدم تطابق با Taxonomy گزارش فعالیت ماهانه در اینجا معیار نیست، زیرا این نمونه گزارش دوره‌ای شش‌ماهه است. سرفصل‌های خالص یا ترکیبی سود/زیان، جریان‌های نقدی و تغییرات حقوق مالکانه باید در استاندارد مستقل DB-STD-003 تعیین تکلیف شوند؛ از چارچوب ماهانه برای آن‌ها دسته‌بندی یا نتیجه‌گیری نمی‌کنیم.
+
+این نتیجه تأیید نهایی استاندارد یا تصمیم تغییر آن نیست؛ شواهد و نقاط نیازمند تصمیم را برای بازبینی مالک ارائه می‌کند.
+
+## محدوده دقیق بررسی
+
+فایل بررسی‌شده: `excel/samanBank.xlsx`  
+Sheet بررسی‌شده: `Recovered_Sheet1`  
+محدوده ساختاری خوانده‌شده: `A1:M489`  
+محدوده‌های محتوایی مرورشده: `A3:M58`, `A62:M112`, `A116:M188`, `A192:M242`, `A244:M261`, `A263:M314`, `A316:M371`, `A373:M429`, `A432:M469`, `A474:M488`.
+
+فایل Excel اصلی تغییر نکرد.
+
+## ?????: ????? ???? ?????? ???????? ????? ? ?????
+
+??? ????? ????? ???? ?? ??? ???? ?? ???? ???????? ?????/????? ? ??????? ????? ??? ??????. ????????? ? ???????? ???????????? ?? ??????? ?? ? ? ? ????????. ??? ???? ?? ?? ???? ???? ???? A ?????? ??? ???.
+
+### ?????? ????? ??????? ? ???????????? ? `A87:A111`
+
+| ???? | ??? ???? ???? |
+|---|---|
+| A87 | `فروش اقساطی ` |
+| A88 | `جعاله ` |
+| A89 | `اجاره به شرط تملیک ` |
+| A90 | `سلف ` |
+| A91 | `مضاربه ` |
+| A92 | `مشارکت مدنی ` |
+| A93 | `خرید دین ` |
+| A94 | `بدهکاران بابت اعتبارات اسنادی پرداخت شده ` |
+| A95 | `بدهکاران بابت ضمانت نامه های پرداخت شده ` |
+| A96 | `تسهیلات ارزی ` |
+| A97 | `تسهیلات قرض الحسنه ` |
+| A98 | `سایر درآمد تسهیلات اعطایی ` |
+| A99 | `جمع درآمد حاصل از تسهیلات اعطایی ` |
+| A100 | `جایزه سپرده قانونی ` |
+| A101 | `سود حاصل از سپرده گذاری در بانکها ` |
+| A102 | `جمع سود حاصل از سپرده گذاری ها ` |
+| A103 | `درآمد اوراق بدهی و سایر درآمدهای ناشی از سپرده گذاری ` |
+| A104 | `درآمد حاصل ازتسهیلات اعطایی و سپرده‌گذاری‌ها ` |
+| A105 | `ارائه توضیحات در خصوص نحوه محاسبه متوسط نرخ سود تسهیلات: ` |
+| A106 | `خالص سود (زیان) سرمایه گذاری‌ ها` |
+| A107 | `شرح` |
+| A108 | `درآمد حاصل از سرمایه گذاری در سهام ` |
+| A109 | `سود(زیان) حاصل از فروش سرمایه گذاری ` |
+| A110 | `سود (زیان) تعدیل ذخیره کاهش ارزش سرمایه گذاریها ` |
+| A111 | `جمع درآمدهای حاصل از سرمایه گذاری ` |
+
+### ???? ??????? ? ????????? ?????? ? `A139:A178`
+
+| ???? | ??? ???? ???? |
+|---|---|
+| A139 | `ساير درآمد ها ` |
+| A141 | `جمع سایر درآمدهای عملیاتی ` |
+| A142 | `سایر هزینه های عملیاتی: ` |
+| A143 | `ساير هزينه ها ` |
+| A145 | `جمع سایر هزینه های عملیاتی ` |
+| A146 | `جمع سایر درآمدها و هزینه های عملیاتی ` |
+| A147 | `برآورد شرکت از تغییرات خالص سایر درآمدها (هزینه ها)ی عملیاتی:` |
+| A148 | `دوره ۶ ماهه منتهي به ۱۴۰۵/۱۲/۲۹ ` |
+| A150 | `خالص ساير درآمدها و هزینه ها:` |
+| A151 | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| A152 | `خالص سایر درآمدها و هزینه ها` |
+| A153 | `ساير درآمد ها ` |
+| A155 | `جمع خالص سایر درآمدها و هزینه ها ` |
+| A156 | `برآورد شرکت از تغییرات خالص ساير درآمدها و هزینه ها :` |
+| A157 | `دوره ۶ ماهه منتهي به ۱۴۰۵/۱۲/۲۹ ` |
+| A159 | `هزینه های اداری و عمومی:` |
+| A160 | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| A161 | `هزینه های اداری و عمومی` |
+| A162 | `هزينه هاي کارکنان ` |
+| A163 | `هزينه هاي اداري ` |
+| A164 | `هزينه استهلاک ` |
+| A166 | `جمع هزینه های اداری و عمومی ` |
+| A167 | `برآورد شرکت از تغییرات هزینه های اداری و عمومی :` |
+| A168 | `دوره ۶ ماهه منتهي به ۱۴۰۵/۱۲/۲۹ ` |
+| A170 | `هزینه مالی:` |
+| A171 | `کلیه مبالغ درج شده به میلیون ریال می باشد` |
+| A172 | `هزینه‌های مالی` |
+| A173 | `هزینه مالی تسهیلات دریافتی از سایر بانکها و موسسات اعتباری ` |
+| A174 | `جریمه اضافه برداشت از بانک مرکزی ` |
+| A175 | `سایر هزینه های مالی ` |
+| A176 | `جمع هزینه‌های مالی ` |
+| A177 | `برآورد شرکت از تغییرات هزینه های مالی :` |
+| A178 | `دوره ۶ ماهه منتهي به ۱۴۰۵/۱۲/۲۹ ` |
+
+### ????????? ???? ??? ? ???? ? `A202:A233`
+
+| ???? | ??? ???? ???? |
+|---|---|
+| A202 | `درآمد تسهيلات اعطايي ` |
+| A203 | `درآمد سپرده گذاری در بانک ها و موسسات اعتباری غیر بانکی ` |
+| A204 | `درآمد سرمایه گذاری در اوراق بدهی ` |
+| A205 | `سود(زیان)سرمایه گذاری در سهام و سایر اوراق بهادار ` |
+| A206 | `جایزه سپرده قانونی ` |
+| A207 | `درآمد عملیاتی ` |
+| A208 | `هزينه سود سپرده‌ها ` |
+| A209 | `سود(زیان) ناخالص ` |
+| A210 | `درآمد کارمزد ` |
+| A211 | `هزينه کارمزد ` |
+| A212 | `سود(زیان)مبادلات و معاملات ارزی ` |
+| A213 | `هزینه های اداری و عمومی ` |
+| A214 | `هزینه مطالبات مشکوک الوصول ` |
+| A215 | `سایر درآمدها و هزینه های عملیاتی ` |
+| A216 | `سود(زیان) عملیاتی ` |
+| A217 | `سود(زیان) سرمایه گذاری های مرتبط با فعالیت های غیر بانکی ` |
+| A218 | `هزینه های مالی ` |
+| A219 | `سایر درآمدها و هزینه های غیر عملیاتی ` |
+| A220 | `سود(زیان)عملیات در حال تداوم قبل از مالیات ` |
+| A221 | `هزینه مالیات بر درآمد ` |
+| A222 | `سود(زیان)خالص عملیات در حال تداوم ` |
+| A223 | `عملیات متوقف شده: ` |
+| A224 | `سود(زیان)خالص عملیات متوقف شده ` |
+| A225 | `سود(زیان)خالص ` |
+| A226 | `سود (زیان) هر سهم (ريال) ` |
+| A227 | `عملیاتی (ریال) ` |
+| A228 | `غیرعملیاتی(ریال) ` |
+| A229 | `ناشی از عملیات در حال تداوم(ریال) ` |
+| A230 | `ناشی از عملیات متوقف شده(ریال) ` |
+| A231 | `سود(زیان) پایه هر سهم (ریال) ` |
+| A232 | `سود (زیان) خالص هر سهم– ریال ` |
+| A233 | `سرمایه ` |
+
