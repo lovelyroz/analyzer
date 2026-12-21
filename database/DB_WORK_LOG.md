@@ -4327,3 +4327,14 @@ This dated navigation/status summary is retained as historical provenance only; 
 - Taskهای 039–041 workstreamهای جداگانه‌اند و نباید به‌زور داخل درصد W0–W8 ادغام شوند.
 - تست، تکمیل چک‌لیست یا بسته‌شدن اداری Wave به‌تنهایی معیار پذیرش Task نیست. عدد درصد فقط با denominator رسمی و قابل‌ردیابی منتشر می‌شود.
 
+
+
+## DB-WL-207 — Consolidate miscellaneous database reports and evidence (2026-12-21)
+
+- Consolidated the remaining standalone audit/design reports into their owning W0/W3/W4/W5/W6/W7/W8 wave reports; preserved full historical text and marked draft/proposal evidence as non-authoritative where applicable.
+- Consolidated the archived Stage 1 architecture principles into the Master Working Packet as historical provenance, explicitly subordinate to the current physical architecture and owner decisions.
+- Moved W6 delegated technical decisions into WAVE_W6_REPORT.md.
+- Moved large Parsian candidate/extraction/audit artifacts into WAVE_W6_SOURCE_ARTIFACTS_1.md through _4.md under `database/reports/waves/`; JSON was compactly serialized without changing parsed values/structure, and text artifacts were preserved verbatim.
+- The standalone reports directory now contains only the `waves/` directory. The three root-level database control documents remain the Master Working Packet, Wave Execution Plan, and DB Work Log.
+- Two PNG screenshots remain in `database/review/`: binary visual evidence cannot be meaningfully merged as text. They were not deleted to avoid losing evidence; they are not standalone report documents.
+- No Task/AC/status/denominator was changed. No source code, database, migration, test, backup, WAL/SHM or recovery operation was performed.
