@@ -9036,3 +9036,37 @@ Latest source verification: GitHub Actions run 50687060482, tested commit b765d0
 - Full repository suite: **2835 passed in 65.72s**, no failures, errors or warnings.
 
 The deprecated sqlite3.version access was removed; runtime identity now records Python version and SQLite runtime version. This is the final tested implementation for Task 039 and Task 040.
+
+
+## §9.342 — Task 041 · DB-IMPL-005 — Synthetic Market/FX Jalali Query Harness (2026-12-21)
+
+**Formal status: OPEN · 0/8 acceptance criteria · Task 041 of 41.** Purpose: convert the DB-DES-062 + DB-DES-064 design into a fixed, allowlisted, synthetic-only query harness and produce runtime evidence for the read-only boundary. This task does not authorize operational inspection or historical compliance claims.
+
+### Governing contract and unresolved design reconciliation
+
+- DB-DES-062 defines query identity G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE, draft version 1.0.0, synthetic current-state scope.
+- DB-DES-064 supersedes conflicting result/count/type/comparator details in DB-DES-062 only where explicitly stated. Before implementation, issue one immutable consolidated contract version; do not silently edit either source document.
+- Resolve F-04 by reading the authoritative comparator allowlist and recording the exact permitted enum and equality semantics. DB-DES-064 cites SET_EQUALS in DB-DES-041 §5 but also leaves a DB-DES-039 §3.5 cross-reference; do not assume these references are interchangeable. If the authoritative allowlist cannot be verified, stop admission and keep the query unimplemented.
+- Historical cutoff, retroactivity and legacy coverage are not defined. The query is limited to SYNTHETIC_CURRENT_STATE; any request to infer historical coverage/cutoff must return INDETERMINATE, not PASS.
+
+### Acceptance criteria
+
+1. **Contract consolidation:** publish a new immutable, consolidated query contract version reconciling DB-DES-062/064, exact result envelope, all 14 C01–C14 expected outputs, type semantics, comparator allowlist, ordering and fail-closed behavior. Preserve the prior drafts unchanged.
+2. **Fixed implementation identity:** implement only the exact query ID/version through a private allowlist and fixed SQL. Caller input cannot provide SQL, table/column identifiers, WHERE fragments, comparator, filesystem path or connection string. No dynamic SQL or identifier interpolation from caller data.
+3. **Synthetic-only connection boundary:** accept only an internally created disposable in-memory SQLite connection for this task. Reject caller-supplied connections, operational paths, backup/snapshot/WAL/SHM paths, ATTACH and external database files before query execution. No project or owner data may be opened.
+4. **Schema and row semantics:** verify required tables/columns/declared types before scanning; all-NULL Jalali tuples are excluded by the declared predicate; non-NULL runtime storage classes other than INTEGER produce JALALI_COMPONENT_TYPE_INVALID without coercion; incomplete and calendar-invalid tuples follow DB-DES-064 precedence. BLOB/non-lossless serialization, duplicate row keys, truncation and query exceptions fail closed without partial results.
+5. **Expected-result regression:** add independent tests for every C01–C14 case with exact status, counts, violation tuples and deterministic row ordering. Calendar validation must use the authoritative project Jalali validator or an independently demonstrated equivalent; no hand-waved leap-year behavior.
+6. **Runtime read-only proof:** tests must demonstrate that DDL, DML, ATTACH, PRAGMA mutation, extension loading and caller-controlled SQL/path are rejected; query execution uses only the fixed statement and does not modify the fixture. Evidence must come from executed tests, not comments or static claims.
+7. **CI and verification:** add a dedicated focused CI step for this module. Run the focused synthetic suite and full repository suite; record exact Actions run, tested commit SHA, counts, warnings and failures. Do not classify unrelated failures as pre-existing without parent-baseline evidence.
+8. **Independent review and gate reconciliation:** independently review the implementation against the consolidated contract and DB-DES-060 admission package; reconcile every finding. Registry admission remains NOT APPROVED until all admission requirements are met. No operational snapshot or Phase B gate is closed by this task.
+
+### Scope exclusions and safety
+
+- Synthetic in-memory fixtures only; no operational DB, backup, snapshot, WAL/SHM, user-supplied path, filesystem discovery, data migration, DDL/DML against project data, restore or Recovery.
+- No historical-v9 v29 allocation/execution; no schema or migration change; no application ingestion behavior change.
+- No claim about live trigger presence, current owner data, historical completeness, or operational readiness.
+- INDETERMINATE remains mandatory wherever temporal/lineage evidence is absent.
+
+**Initial state:** DB-DES-064 design-only; F-01–F-03 resolved in design, F-04 partially resolved, F-05 open. No implementation, SQL execution, or tests are authorized until this Task is registered and the consolidated contract/comparator gate is satisfied.
+
+**Dashboard after registration:** 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks. Weighted progress = (14 + 0.5 × 26) / 41 = 65.85% (≈66%). G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
