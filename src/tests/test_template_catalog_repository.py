@@ -952,7 +952,7 @@ def test_historical_v9_lineage_enforces_span_mutation_guards(historical_catalog_
 
 def test_candidate_registers_exact_60_extraction_spans_on_draft(catalog_session):
     session, _company_id = catalog_session
-    candidate_path = (Path(__file__).resolve().parents[2] / "database" / "reports"
+    candidate_path = (Path(__file__).resolve().parent / "fixtures"
                       / "parsian_bank_periodic_template_definition_candidate.json")
     candidate = json.loads(candidate_path.read_text(encoding="utf-8-sig"))
     matcher = candidate["matcher_definition"]
