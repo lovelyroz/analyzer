@@ -1,8 +1,10 @@
 # DB-TEST-001 ? Model Constraints and Migration Tests
 
-## Status
+## Current status
 
-Task 017 remains **PARTIAL**. Focused SQLite coverage for declared model constraints and Migration Runner behavior has been added. The Master Packet records the owner's execution of the focused command with **23 passed in 76.32s**. This supersedes the earlier statement that owner execution was pending. The full Jalali-period contract, supported legacy schema matrix, and production-database behavior remain unproven.
+**Task 017 / DB-TEST-001: DONE. W1: CLOSED.** The final owner-run eight-module W1 verification passed **198 tests in 1037.62s with zero failures**; the separate rollback-interruption regression passed **1 test**. Master Packet §9.257 is the formal disposition. Task 017's authoritative scope is narrative and has no numbered AC denominator; no percentage is inferred.
+
+The sections below preserve the chronological development and verification record. Earlier PARTIAL/OPEN statements, pending-run instructions, and intermediate 23/179/191/195-pass results are historical and superseded by the final verification recorded near the end of this report. The W2 lineage-head extension is a separate current-head verification gate and does not reopen the completed W1 Outcome.
 
 ## Coverage added
 
