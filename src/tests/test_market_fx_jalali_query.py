@@ -326,6 +326,7 @@ def test_c13_result_order_is_stable_and_ascending_by_row_key() -> None:
 def test_c14_read_only_authorizer_blocks_mutation_attach_and_extension() -> None:
     connection = _connection()
     try:
+        _insert_market(connection, 99, 1403, 1, 1)
         result, diagnostic = _run(connection)
         assert diagnostic is None
         assert result["status"] == "PASS"
@@ -343,7 +344,7 @@ def test_c14_read_only_authorizer_blocks_mutation_attach_and_extension() -> None
                 connection.execute(statement)
         with pytest.raises(sqlite3.DatabaseError):
             connection.execute("PRAGMA query_only=OFF")
-        assert connection.execute("SELECT COUNT(*) FROM market_daily").fetchone()[0] == 0
+        assert connection.execute("SELECT COUNT(*) FROM market_daily").fetchone()[0] == 1
     finally:
         connection.close()
 
@@ -371,3 +372,44 @@ def test_public_entrypoint_creates_its_own_synthetic_memory_fixture() -> None:
         "market_daily", "fx_rates"
     ]
     assert query.COMPARATOR == "SET_EQUALS"
+
+
+def test_c14_external_file_connection_is_blocked_before_query_only(tmp_path) -> None:
+    database = tmp_path / "not_an_operational_database.db"
+    connection = sqlite3.connect(database)
+    try:
+        connection.execute(
+            "CREATE TABLE market_daily (market_data_id INTEGER, "
+            "jalali_year INTEGER, jalali_month INTEGER, jalali_day INTEGER)"
+        )
+        connection.execute(
+            "CREATE TABLE fx_rates (fx_rate_id INTEGER, jalali_year INTEGER, "
+            "jalali_month INTEGER, jalali_day INTEGER)"
+        )
+        result, diagnostic = _run(connection)
+        _assert_empty_failure(result, "BLOCKED")
+        assert diagnostic == "CONNECTION_OUTSIDE_PRIVATE_MEMORY_SCOPE"
+        assert connection.execute("PRAGMA query_only").fetchone()[0] == 0
+    finally:
+        connection.close()
+
+
+def test_c14_attached_database_connection_is_blocked_before_query_only() -> None:
+    connection = _connection()
+    try:
+        connection.execute("ATTACH DATABASE ':memory:' AS attached_fixture")
+        result, diagnostic = _run(connection)
+        _assert_empty_failure(result, "BLOCKED")
+        assert diagnostic == "CONNECTION_OUTSIDE_PRIVATE_MEMORY_SCOPE"
+        assert connection.execute("PRAGMA query_only").fetchone()[0] == 0
+    finally:
+        connection.close()
+
+
+def test_fixed_query_identity_is_private_and_allowlisted() -> None:
+    assert query._QUERY_ALLOWLIST[(query.QUERY_ID, query.QUERY_VERSION)]["statement_id"] == (
+        "stmt.market_fx_jalali_current_state.v1"
+    )
+    assert set(query._QUERY_ALLOWLIST[(query.QUERY_ID, query.QUERY_VERSION)]["statements"]) == {
+        "market_daily", "fx_rates"
+    }
