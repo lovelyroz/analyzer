@@ -118,7 +118,7 @@
 - چارچوب اجرا در [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) است.
 - [TASK_CHECKLIST_REGISTER.md](TASK_CHECKLIST_REGISTER.md) چک‌لیست Taskها را نگه می‌دارد؛ [WAVE_EXECUTION_PLAN_V1.md](WAVE_EXECUTION_PLAN_V1.md) تخصیص و ترتیب موج‌ها را.
 - گزارش‌های زندهٔ W0–W8 در [reports/waves/README.md](reports/waves/README.md) فهرست شده‌اند. Wave Report منبع اجرایی شواهد برای به‌روزرسانی Checklist Register است؛ پس از reconciliation، وضعیت رسمی فقط در Master Packet تعیین می‌شود.
-- آخرین داشبورد رسمی: W0 بسته؛ W1–W5 و W7–W8 NOT BASELINED؛ W6 برابر 10/15 AC (66.7%). جزئیات و محدودیت محاسبه در Master Packet و Wave README است.
+- آخرین داشبورد رسمی: W0 و W1 بسته‌اند؛ W1 همچنان از نظر درصد پذیرش NOT BASELINED است، اما Taskهای 013 و 017 طبق §9.257 DONE هستند. W2–W5 و W7–W8 نیز NOT BASELINED و بازند؛ W6 برابر 10/15 AC (66.7%) است. جزئیات و محدودیت محاسبه در Master Packet و Wave README است.
 - Taskهای 039–041 workstreamهای جداگانه‌اند و نباید به‌زور داخل درصد W0–W8 ادغام شوند.
 - تست، تکمیل چک‌لیست یا بسته‌شدن اداری Wave به‌تنهایی معیار پذیرش Task نیست. عدد درصد فقط با denominator رسمی و قابل‌ردیابی منتشر می‌شود.
 
