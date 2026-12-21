@@ -41,7 +41,7 @@
 - [x] Prepare one consolidated owner-run command; do not run owner-reserved tests.
 
 ## RECONCILE checklist
-- [x] Update each Task's checklist state and current evidence in TASK_CHECKLIST_REGISTER.md.
+- [x] Update each Task's checklist state and current evidence in گزارش موج مربوط در `reports/waves/`.
 - [x] Leave Task percentages unchanged because formal numbered denominators are not established for all members.
 - [x] Reconcile Wave % as NOT BASELINED; no numeric percentage is valid until authoritative Task AC denominators are established.
 - [x] Record owner-run output and verification date when supplied; see “Owner-run verification reconciliation — 2026-12-14” below.
@@ -84,7 +84,7 @@ Partition reconciliation: **6 + 6 + 6 = 18 distinct modules; 104 + 93 + 385 = 58
 Together, the partitions cover explicit period assignment, canonical writer/readback, canonical and legacy PIT/forecast consumers, CODAL replay, Market/FX whole-batch atomicity, and Share-history behavior. They do not replace owner-supplied installed-schema, fiscal-calendar or real report/version evidence. The agent did not run these commands.
 ## Prior delivery evidence and artifacts (2026-12-13)
 - **Evidence:** DB-AUD-002 temporal workbook audit; DB-DES-003 period contract; DB-DES-005 atomicity contract; DB-AUD-003/004 owner decisions and PIT audit; DB_TEST-002 owner-run test history; current period models, assignment adapter, canonical/legacy queries, CODAL/Market/FX/Excel services and focused tests.
-- **Artifacts changed during that prior delivery:** W3 report; DB_DES_003_REPORT_PERIOD_CONTRACT.md; DB_DES_005_INGESTION_ATOMICITY_CONTRACT.md; DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md; DB_TEST_002_INGESTION_PIT_TESTS.md; TASK_CHECKLIST_REGISTER.md; Work Log. These are historical delivery records, not files changed in the 2026-12-14 reconciliation.
+- **Artifacts changed during that prior delivery:** W3 report; DB_DES_003_REPORT_PERIOD_CONTRACT.md; DB_DES_005_INGESTION_ATOMICITY_CONTRACT.md; DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md; DB_TEST_002_INGESTION_PIT_TESTS.md; گزارش موج مربوط در `reports/waves/`; Work Log. These are historical delivery records, not files changed in the 2026-12-14 reconciliation.
 - **Verification boundary at that time:** Static source/document review only. No tests, migrations, SQLite/PRAGMA or operational database actions were run during the 2026-12-13 delivery review. Owner test evidence received later is recorded below.
 
 ## Reconciliation history
@@ -95,7 +95,7 @@ Together, the partitions cover explicit period assignment, canonical writer/read
 
 ## Governing prompt protocol registration — 2026-12-14
 
-The permanent project Wave protocol is registered in `database/PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md` and linked from the Master Packet and Wave Plan. At the time of this protocol-registration note, W2 verification was in progress and W3 owner verification was pending; the W3 test evidence and current disposition are superseded by the reconciliation in this report dated 2026-12-14. No W2 work is changed here.
+The permanent project Wave protocol is registered in `database/بخش کنترل اجرای Wave در همین Wave Plan` and linked from the Master Packet and Wave Plan. At the time of this protocol-registration note, W2 verification was in progress and W3 owner verification was pending; the W3 test evidence and current disposition are superseded by the reconciliation in this report dated 2026-12-14. No W2 work is changed here.
 
 ## Owner-run verification reconciliation — 2026-12-14
 
