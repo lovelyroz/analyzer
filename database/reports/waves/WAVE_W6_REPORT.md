@@ -2491,3 +2491,844 @@ The next safe step is a focused semantic review of the unresolved high-impact gr
 - `database/reports/parsian_bank_periodic_cell_semantic_mapping_candidate.json` — 459-cell machine-readable proposal.
 - `database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_STRUCTURAL_CATALOG_MAPPING.md`.
 
+
+
+## Absorbed source reports — remaining Parsian semantic and period crosswalks
+
+The complete candidate mapping, period crosswalk, deposit proof and annotation/structural review documents below are consolidated verbatim. They remain bounded to the specific source workbook, table and period; a draft annotation or cell candidate is not an approved semantic catalog. The approved workbook `excel/parsian_periodic.xlsx` is already extracted and is not being re-evaluated here.
+
+
+---
+
+### Absorbed: DB_ING_011_PARSIAN_BANK_PERIODIC_REMAINING_CELL_SEMANTIC_MAPPING.md
+
+# DB-ING-011 — Parsian BANK periodic remaining-cell semantic mapping review
+
+**Status:** Evidence review completed; candidate JSON update blocked by automatic approval review, so this report does not authorize or represent a persisted mapping update.  
+**Date:** 2026-12-07  
+**Source workbook:** `excel/parsian_periodic.xlsx`  
+**SHA-256:** `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`  
+**Worksheet:** `Recovered_Sheet1`  
+**Candidate matrix:** `database/reports/parsian_bank_periodic_cell_semantic_mapping_candidate.json`
+
+## 1. Scope and result
+
+This review rechecked the current DB-ING-010 candidate and its 232 records currently marked `UNCLASSIFIED_OR_CANDIDATE`, across T01, T02, T03, T05, T10, T11, T13, T14, T15 and T16. A quality-control pass also caught an incorrect pre-existing classification on D211, which is currently marked fully mapped as a rate. The candidate and raw DB-ING-007 ownership evidence each contain 459 cells; the candidate reports 89 source blanks. The workbook hash matches the expected fingerprint above. The workbook was read-only and not saved.
+
+The 232 records were reviewed using the preserved raw value/type, coordinate, row-axis path, full column-header path, parent table/partition and workbook unit notes. The review supports mapping the monetary measure and row role for all 232. It supports temporal-role mapping for 223; nine cells in T13–T16 remain provisional because those local headers show only `۱۴۰۳/۰۶/۳۱`, without an explicit period-ended phrase, duration, or comparison/audit state. The report-period basis (YTD versus standalone), period start, and exact duration remain unresolved wherever the source does not say them. No canonical Metric or Dimension IDs can be assigned from this evidence alone.
+
+**Persistence limitation:** automatic approval review rejected overwriting the existing 459-cell candidate JSON, explicitly citing the policy that the write could not proceed despite user authorization and prohibiting a workaround. Accordingly, the JSON remains at its prior DB-ING-010 counts: 227 `SEMANTICS_PARTIALLY_MAPPED`, 232 `UNCLASSIFIED_OR_CANDIDATE`; this report's 223/9 split describes the completed read-only review, not a saved matrix state. The Master Working Packet was not updated because the primary evidence matrix was not persisted. `reply.md` was left untouched because it is explicitly listed as protected in PROMPT.md §12, despite §14's conflicting request to write into it.
+
+## 2. Reviewed table decisions
+
+| Table | Reviewed cells | Evidence-supported semantic treatment | Remaining limit |
+|---|---:|---|---|
+| T01 — income statement | 55 | Monetary P&L lines are million Rial; rows 15, 18, 22, 23, 28, 31 and 34 are net/subtotal/total roles and cannot be added to their components. EPS rows 36–41 are Rial/share. Row 42 capital is an instant monetary balance. Current B columns are current-period unaudited; D columns are restated/audited comparative. | Fiscal start and YTD/standalone basis remain unresolved; no metric IDs. |
+| T02 — comprehensive income | 12 | All cells are million-Rial duration values. Net profit row 62 is the brought-forward component; row 68 is the comprehensive-income total. Rows 64–67 are OCI components. Current and restated comparative columns stay separate. | Period basis/start and metric identity remain unresolved. |
+| T03 — balance sheet | 70 | All values are million-Rial instant balances. Rows 94, 107, 116, 118 and 119 are totals/subtotals; other reviewed rows are balance components. B and C are distinct reporting dates. | Do not collapse related facilities/deposit schedules into balance-sheet facts; exact catalog IDs remain open. |
+| T05 — cash flows | 65 | Monetary flows and reconciliation movements are duration values; row 181, 189, 190, 208 and 209 are subtotals/reconciliation totals. Row 210 is opening cash, 212 closing cash, and 213 a non-cash transaction disclosure. B211 is a monetary exchange-rate-change effect, not a rate. The existing D211 candidate entry has the same label and duration context but is incorrectly marked `RATE_OR_RATIO` / `MEASURE_OR_RATE_LABEL`; it also needs correction to AMOUNT / million_Rial and a period-movement role. | Period basis/start unresolved; opening-date boundary must not be inferred from the header. |
+| T10 — facility/deposit income detail | 18 | Monetary duration values in million Rial; 327, 330 and 332 are totals. Header explicitly states six months ended 1403/06/31. | YTD versus standalone and fiscal start remain unresolved. |
+| T11 — investment P&L detail | 3 | Investment income, disposal gain/loss and impairment adjustment are separate million-Rial duration details; no total row is present. Header explicitly states six months ended 1403/06/31. | YTD versus standalone and metric identity with T01/T12 remain unresolved. |
+| T13 — other operating income/expense | 3 | Monetary flow details; row 365 is a total, not additive with row 363. | All three temporal classifications remain provisional: header supplies date only. |
+| T14 — other non-operating income/expense | 2 | Two distinct monetary flow details; no net row is present despite the table title. | Both temporal classifications remain provisional: date only. |
+| T15 — administrative/general expense | 1 | One monetary flow detail, million Rial. | Temporal classification provisional: date only. |
+| T16 — finance expense | 3 | Three monetary flow components, million Rial; no total row is present. | All temporal classifications provisional: date only. |
+
+The 223/9 reviewed split applies to the 232 previously unresolved records and is a classification review count, not an approval count. D211 is a separate pre-existing semantic error found in quality control, so a future persisted correction must update 233 records total (232 remaining records plus D211). Even fully described cells remain non-executable until the project approves the corresponding catalog semantics, period mappings, and source selections.
+
+## 3. Cross-table duplicate and reconciliation controls
+
+| Relationship | Status | Workbook evidence and ingestion treatment |
+|---|---|---|
+| T01 net profit ↔ T02 net-profit component | `SAME_FACT` | B34 equals B62 (-25,195,703); D34 equals D62 (-9,124,895). Do not count both presentations as additive profit. |
+| T01 facility/deposit income ↔ T10 combined detail total | `SUMMARY_DETAIL` | B13 and D332 both equal 147,186,330. Never add the summary and detail presentation. |
+| T01 investment gain/loss ↔ T11 | `SUMMARY_DETAIL` | B19 and C337 both equal 402,420; the other two T11 lines are zero. This is a workbook-specific reconciliation, not universal Metric identity. |
+| T01 other operating line ↔ T13 | `SUMMARY_DETAIL` | B21, C363 and C365 all equal 84,513,662; C367 is zero. Do not double-count the repeated presentation. |
+| T01 net other income/expense ↔ T14 | `RECONCILIATION` | B23 and C377 equal 2,192,360; C378 is zero. Labels do not establish identical metric definitions. |
+| T01 administrative expense ↔ T15 | `SUMMARY_DETAIL` | B24 equals C387 (-28,908,689). Do not add the repeated amount. |
+| T01 finance expense ↔ T16 | `SUMMARY_DETAIL` | B26 equals the three observed T16 components (0 + 0 - 5,804,157). This comparison is not a stored derived fact. |
+| T03 cash ↔ T05 opening/closing cash | `RECONCILIATION` | B82 equals B212 (347,110,539); C82 equals D212 (295,173,082); B210 equals C82 (295,173,082). Balance and flow facts remain distinct. |
+| T03 facilities ↔ T06; T03 deposits ↔ T07 | `RELATED_BUT_DISTINCT` | Related statement/detail exposures; no same-metric identity is established by the compared structures. |
+| T11 ↔ T12; T04 ↔ T01/T02/T05 | `RELATED_BUT_DISTINCT` | Investment P&L versus investee attributes, and equity movements versus profit/dividend/cash facts, have distinct roles and periods. |
+
+Exact equality is used only as a reconciliation signal. No derived values are created or proposed for persistence.
+
+## 4. Catalog, adapter and writer review
+
+The relevant source is present under `src/ingestion/excel/`; ordinary `rg` omitted it because `.gitignore` contains a broad `excel/` exclusion. Direct filesystem inspection confirmed the following:
+
+- `TemplateCatalogRepository.resolve()` resolves the active company identity, checks BANK industry, then selects the industry-scoped root by `(industry_code, report_type_id)`. It deliberately has no company-scoped fallback. `create_draft()` and the model enforce shared BANK scope.
+- `TemplateLifecycleService.approve()` checks industry binding/approval and scopes template approval to industry, report type, template, version and hash.
+- `reader.py` captures merged ranges and the DTO carries them, but `deterministic_matcher.py::match_template()` matches worksheet identity, bounds, exact titles, header text and partition markers; it does not compare a merged-range fingerprint. The existing DB-ING-006 report already records this as an open contract limitation. The current evidence does not establish that this is a defect against an approved matcher contract, so no code change is made.
+- The matcher returns owned coordinate ranges only after a complete match. The Adapter requires explicit coordinate-specific `CanonicalInputSpec` selections for every observed in-scope owned coordinate and rejects missing/ambiguous ownership or selections outside owned ranges. It only invokes admission when explicitly requested with revision context.
+- The candidate definition records exact spans and the `BLANK_GRAY_AS_ZERO` policy. Raw blank values remain distinguishable in the Reader/DTO evidence; no color/border inference is added at runtime. Cells outside owned ranges do not enter the ownership map.
+- The Writer validates BANK company/template scope, approval bindings, selected approved identities, and report/fact/provenance persistence. Candidate semantic mapping does not itself become an executable Adapter selection.
+
+No runtime code defect requiring a patch was evidenced in this review. No code or test files were changed. Merged-range fingerprint enforcement remains an explicit structural acceptance decision, not a defect inferred from this workbook alone.
+
+## 5. Hash, ownership and constraints
+
+- Current workbook SHA-256: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85` (matches PROMPT.md).
+- Worksheet and used range: `Recovered_Sheet1`, `A1:L411`, as recorded in DB-ING-006/007.
+- Candidate and raw ownership-link count: 459 each; blank count in candidate: 89.
+- The 368 outside-bounds non-empty observations remain context only; ownership was not expanded.
+- DB-ING-007 raw evidence and DB-ING-005/006/007 protected reports were not modified.
+- No tests, scripts, migrations, application, ingestion, operational DB or Git operation was run. No workbook was changed.
+
+## 6. Catalog/mapping gates and task status
+
+The existing Master Working Packet (§9.105) records owner-run results: 21 repository tests, 27 adapter/matching/integration tests, 46 catalog/input/DTO tests, and 2,287 full-suite tests. These are owner-reported historical results; this review ran none.
+
+Task status is unchanged from the Master Working Packet:
+
+- Task 007 / DB-DES-002: `PARTIAL` — metric identity, dimension identity, semantic approval and reconciliation remain open.
+- Task 008 / DB-DES-003: `PARTIAL` — fiscal calendar execution, unresolved period selectors/basis and physical acceptance remain open.
+- Task 014 / DB-ING-001: `DONE` — DTO/candidate boundary and approval checks were previously accepted with owner-run evidence.
+- Task 015 / DB-ING-002: `DONE` — canonical writer/schema implementation is complete within its task boundary; operational DB/migration and production mapping remain separate gates.
+- Task 016 / DB-ING-003: `PARTIAL` — real approved production template and real-workbook acceptance remain open.
+- Task 033 / DB-ING-006: `PARTIAL` — production template connection, merged-geometry decision and independent later-period workbook acceptance remain open.
+
+Because the updated candidate matrix was not saved, no Task status or Master Packet dashboard entry was changed.
+
+## 7. Exact next steps
+
+1. Owner resolves the automatic approval block for overwriting the existing candidate JSON, or provides a policy-compliant write route. This report must not be treated as a workaround that silently replaces that matrix.
+2. Persist the reviewed 232 cell-level updates plus the D211 correction while retaining all 459 records/raw evidence and recomputing summary counts from the cells array.
+3. Reconcile the persisted summary against this report; only then add a short DB-ING-011 reference to the Master Working Packet.
+4. Owner resolves YTD/standalone and fiscal period start from approved company calendar/period evidence; T13–T16 also need explicit temporal-header evidence or an approved inherited-period rule.
+5. Owner resolves the matcher merged-range fingerprint contract and validates an approved BANK template against an independent later-period workbook through the Adapter/Writer.
+6. Owner fixes `.gitignore` so `src/ingestion/excel/` is not hidden by the generic `excel/` rule; add a specific negation for that source directory/files.
+
+
+
+## 8. Temporal-contract clarification — T13–T16 (2026-12-07)
+
+A follow-up contract check against `DB_DES_003_REPORT_PERIOD_CONTRACT.md` §3.3 and `DB_DES_011_FINANCIAL_PERIOD_TEMPORAL_BASIS_CONTRACT.md` §§3–4 distinguishes **temporal kind** from **exact interval and duration basis**. The first review conservatively left nine T13–T16 temporal classifications provisional because their local headers contain only the date `۱۴۰۳/۰۶/۳۱`. That limitation does not prevent classifying the economic nature of these rows.
+
+All nine owned values below are income/expense flows, not point-in-time balances. Their temporal kind is therefore **DURATION** under the accepted Stock/Flow contract:
+
+| Coordinate | Table | Source row label |
+|---|---|---|
+| C363 | T13 | سایر درآمدهای عملیاتی |
+| C365 | T13 | جمع سایر درآمدهای عملیاتی |
+| C367 | T13 | سایر هزینه‌های عملیاتی |
+| C377 | T14 | سایر درآمدها |
+| C378 | T14 | سایر هزینه‌ها |
+| C387 | T15 | هزینه‌های اداری و عمومی |
+| C396 | T16 | هزینه مالی تسهیلات دریافتی از سایر بانک‌ها و مؤسسات اعتباری |
+| C397 | T16 | جریمه اضافه‌برداشت از بانک مرکزی |
+| C398 | T16 | سایر هزینه‌های مالی |
+
+This classification **does not** establish the exact interval start, interval length, fiscal-year identity, or `duration_basis=YTD|STANDALONE`. Those remain unresolved because the local date-only headers do not state the start date or accumulation basis. Under the owner decision recorded in DB-AUD-017, the application obtains the company's Jalali fiscal-year start month from the user; it must not infer that month from an opaque workbook. Until the relevant company setting and source interval semantics are known, these nine cells remain non-executable and report admission remains blocked where those temporal fields are required.
+
+Accordingly, the earlier phrase “nine temporal classifications remain provisional” should be read narrowly as **interval/basis unresolved**, not as uncertainty between INSTANT and DURATION. The semantic kind is DURATION for all nine.
+
+### B211 / D211 correction scope
+
+The source label at row 211 is “تأثیر تغییرات نرخ ارز”; the reported cell values are the monetary effect of exchange-rate changes, not an exchange rate. Both `B211` and `D211` must therefore be `AMOUNT` in `million_Rial`. The existing candidate JSON currently marks both as `RATE_OR_RATIO`; B211 is among the previously unresolved records and D211 is the separately identified pre-existing fully classified error. The candidate matrix has not been changed by this addendum.
+
+This clarification is report-only. It does not overwrite the candidate JSON, create canonical Metric IDs, authorize ingestion, or change task completion status.
+
+
+## 9. Company fiscal-year start month — owner decision (2026-12-07)
+
+The owner has confirmed the application-level collection rule: **the application must ask the user for each company's Jalali fiscal-year start month the first time that company is registered/configured**. The value is company-specific, must be persisted as company configuration, and must be reused for later reports without asking again. It may be changed only through an explicit user correction/update; it must never be inferred from a report date or another company's setting.
+
+For Parsian Bank, the owner supplied **Farvardin (month 1)**. Under the existing fiscal-calendar contract, the fiscal year begins on the first day of the selected Jalali month; therefore Parsian's fiscal-year start date is the first of Farvardin. The fiscal year remains twelve months.
+
+This resolves the missing company fiscal-start-month input for the current Parsian review. It does **not** resolve whether a particular six-month report column is YTD or standalone, nor does it by itself establish every cell's exact report interval. Those remain governed by explicit source-period evidence and the approved period-selection contract. No candidate JSON was overwritten, no Metric IDs or executable mappings were created, and no Template approval, ingestion, migration, operational DB change, or test execution occurred.
+
+## 7. Supplemental temporal resolution using the approved BANK periodic contract — 2026-12-07
+
+This supplement incorporates owner-approved context recorded after the original read-only review above; it does not rewrite the historical review snapshot or the locked DB-ING-010 candidate JSON.
+
+Three already-established facts apply together:
+1. The source workbook and candidate are for `BANK / PERIODIC_FINANCIAL` (`excel/parsian_periodic.xlsx`; see DB-ING-006 and the current workbook fingerprint).
+2. The owner confirmed Parsian's fiscal-year start month is Farvardin (month 1), recorded in Master Working Packet §9.112.
+3. The approved BANK periodic-report contract in Master Working Packet §3.2 defines 3-, 6-, 9- and 12-month periodic figures as cumulative YTD from the beginning of the company's fiscal year.
+
+The nine records listed below all belong to the same 1403/06/31 reporting date in the same six-month BANK periodic workbook. Their local table headers display the date only, but the report-level type and the approved company fiscal calendar supply the period basis. They are therefore contractually classifiable as `DURATION`, `YTD`, fiscal-year label 1403, start `1403-01-01`, end `1403-06-31`, `months_length=6`. No `fiscal_quarter` value is assigned here.
+
+| Cell | Table | Source date | Contract-derived period |
+|---|---|---|---|
+| C363 | T13 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C365 | T13 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C367 | T13 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C377 | T14 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C378 | T14 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C387 | T15 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C396 | T16 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C397 | T16 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+| C398 | T16 | 1403/06/31 | 1403/01/01–1403/06/31, DURATION/YTD, 6 months |
+
+This resolves the period basis/start/duration ambiguity identified in the original review, using the existing owner-approved contract rather than a new assumption. It does **not** assign canonical Metric IDs, settle all row-role or cross-table reconciliation decisions, approve the Template, or authorize ingestion.
+
+**Persistence boundary:** the machine-readable DB-ING-010 candidate JSON remains unchanged because the prior automatic approval review blocked overwriting it. This supplement is a documented semantic/period proposal for a future policy-compliant matrix update; it is not a claim that the nine records have already been persisted as MAPPED. Do not bypass the approval control. The earlier count of nine temporal candidates remains the count in the unchanged JSON snapshot.
+
+
+## 10. Correction — .gitignore scope check (2026-12-11)
+
+The earlier next-step item 6 stating that a generic `excel/` ignore rule hides `src/ingestion/excel/` is incorrect and is superseded by this correction.
+
+- The current repository-root `.gitignore` rule is `/excel/`, which is anchored to the repository root and excludes the root workbook directory only.
+- It does not match `src/ingestion/excel/`.
+- The following source files were confirmed present and readable in the repository: `src/ingestion/excel/reader.py`, `src/ingestion/excel/adapter.py`, and `src/ingestion/excel/template_catalog.py`.
+- No negation rule or other `.gitignore` change is required for this source directory. Do not retain this as an open blocker for Tasks 016 or 033.
+
+This correction changes no Task criterion or progress percentage. No source code, test, workbook, migration, ORM, or database was changed; no tests or scripts were run.
+
+
+
+---
+
+### Absorbed: DB_ING_012_PARSIAN_BANK_PERIODIC_COLUMN_PERIOD_CROSSWALK.md
+
+# DB-ING-012 — Parsian BANK Periodic Column-to-Period Evidence Crosswalk
+
+**Status:** Evidence crosswalk / design input only; not a Template approval, executable mapping, or ingestion authorization  
+**Date:** 2026-12-08  
+**Source workbook:** `excel/parsian_periodic.xlsx`  
+**Source SHA-256:** `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`  
+**Worksheet:** `Recovered_Sheet1`, used range `A1:L411`  
+**Structural source:** `parsian_bank_periodic_template_definition_candidate.json`  
+**Semantic evidence:** DB-ING-009, DB-ING-010 and DB-ING-011  
+**Candidate status:** `CANDIDATE_ONLY_NOT_APPROVED`
+
+## 1. Purpose and boundary
+
+This document translates the literal date-bearing column headers and already-approved BANK periodic temporal rules into a reviewable column/row period crosswalk. It is intended to inform a future period-assignment DTO before any UI is built.
+
+It does **not**:
+- approve or register the Parsian candidate as the shared BANK Template;
+- assign canonical Metric or Dimension IDs;
+- overwrite the locked DB-ING-010 459-cell JSON candidate;
+- authorize ingestion or change any Catalog, Approval, Schema, Migration, or operational database;
+- infer temporal type solely from a date string where the row's economic role is different.
+
+The source workbook is one six-month periodic report for 1403/06/31. Parsian's fiscal year starts in Farvardin (month 1). Under the owner-approved BANK `PERIODIC_FINANCIAL` rule, every DURATION input is cumulative YTD; standalone quarter values are not source inputs. The period is attached at coordinate/row semantic level where stock/flow or other row-specific temporal behavior differs.
+
+## 2. Period identities supported by the source and owner contract
+
+| Period key (descriptive only) | Start | End | Type / basis | Source evidence |
+|---|---|---|---|---|
+| CURRENT_1403_6M | 1403/01/01 | 1403/06/31 | DURATION / YTD, 6 months | Current six-month reporting date plus Parsian Farvardin fiscal start and BANK periodic YTD rule |
+| COMPARATIVE_1402_6M | 1402/01/01 | 1402/06/31 | DURATION / YTD, 6 months | Explicit comparative header ending 1402/06/31; same BANK periodic YTD rule |
+| COMPARATIVE_1402_FY | 1402/01/01 | 1402/12/29 | DURATION / YTD, 12 months | Explicit prior-year-end header 1402/12/29; twelve-month fiscal year |
+| SNAPSHOT_1403_6M | 1403/06/31 | 1403/06/31 | INSTANT | Explicit balance/reporting-date header |
+| SNAPSHOT_1402_FY_END | 1402/12/29 | 1402/12/29 | INSTANT | Explicit prior year-end balance header |
+
+The descriptive keys above are not persisted IDs. A comparative YTD period is a distinct period identity from the current YTD period. The annual comparative period is also YTD, with a twelve-month duration, not STANDALONE.
+
+## 3. Table/header crosswalk
+
+| Table | Source header coordinates and literal date context | Period assignment supported | Row-level exceptions / constraints |
+|---|---|---|---|
+| T01 — صورت سود و زیان | B10: 1403/06/31; C10: restated 1402/06/31; D10: restated 1402/12/29. B11 unaudited; C11/D11 audited. | B = CURRENT_1403_6M; C = COMPARATIVE_1402_6M; D = COMPARATIVE_1402_FY. | EPS rows 36–41 are Rial/share, not million Rial. Row 42 capital is an INSTANT balance at the corresponding column date, not a duration flow. Totals/net rows are not additive with components. |
+| T02 — صورت سود و زیان جامع | B60: 1403/06/31; C60: restated 1402/06/31; D60: restated 1402/12/29. Status rows 61. | B/C/D map to the same current six-month, comparative six-month and comparative full-year YTD periods as T01. | Net profit row 62 repeats T01 net profit; do not double count. Rows 64–68 are duration/OCI components and total under the report period. |
+| T03 — صورت وضعیت مالی | B79: 1403/06/31; C79: restated 1402/12/29. | B = SNAPSHOT_1403_6M; C = SNAPSHOT_1402_FY_END. | Balance-sheet rows are INSTANT, not YTD durations. Totals/subtotals remain non-additive. |
+| T04 — صورت تغییرات در حقوق مالکانه | B130:L130 are equity-component headings, not dates. A152 identifies changes during year ended 1403/06/31. | Owned rows 153–164 = CURRENT_1403_6M (DURATION/YTD); row 165 = SNAPSHOT_1403_6M (closing balance). | Column B–K identify equity components; L is total. Row 155 is a subtotal. Opening/restatement context in rows 131–151 is outside the current gray-owned set. |
+| T05 — صورت جریان‌های نقدی | B176: 1403/06/31; C176: restated 1402/06/31; D176: restated 1402/12/29. Status row 177. | B/C/D use CURRENT_1403_6M, COMPARATIVE_1402_6M, COMPARATIVE_1402_FY respectively for duration flows. | Row 210 opening cash is INSTANT at the period opening; row 212 closing cash is INSTANT at the period end. Row 213 is a non-cash transaction disclosure and must retain its own row/measure semantics. Reconciliation/subtotal rows are not additive. |
+| T06 — مانده تسهیلات و ذخیره مطالبات | Date headers alternate 1402/12/29 and 1403/06/31 across aging buckets; owned columns C/E/G/I are the 1403/06/31 observations. | Owned cells C240:C242, C245:C253, E240:E242, E245:E253, G240:G242, G245:G253, I240:I242, I245:I253 = SNAPSHOT_1403_6M. | INSTANT balances by current/past-due/overdue/doubtful bucket. Provision coefficient row 250 is a percentage, not money. |
+| T07 — مانده سپرده‌های دریافتی | B267: 1402/12/29; C267: 1403/06/31; owned range C269:C275. | Owned cells = SNAPSHOT_1403_6M. | INSTANT balances; deposit type/currency are dimensions. Totals are not additive with components. |
+| T08 — اقلام زیر خط | B279: 1403/06/31; owned B280:B283. | Owned cells = SNAPSHOT_1403_6M. | Off-balance-sheet commitments/managed-fund positions; preserve their distinct economic role and do not reclassify as balance-sheet assets/liabilities. |
+| T09 — اطلاعات حق‌الوکاله و کفایت سرمایه | B302: year ended 1402/12/29; C302: six-month period ended 1403/06/31; owned C303:C308. | C column carries the current six-month reporting context. | Do not impose one temporal kind on every row: monetary fee/flow measures, fee rates and capital-adequacy ratio require their own measure/temporal roles. Use the already-reviewed DB-ING-010 row-level classification; do not infer from the column alone. |
+| T10 — درآمد تسهیلات و سپرده‌گذاری | B313: year ended 1402/12/29; C313: average rate for that financial year; D313: six-month period ended 1403/06/31; owned D315:D332. | Owned D cells = CURRENT_1403_6M (DURATION/YTD) under the BANK periodic rule. | C is a rate context for the prior annual period, not the date/period of owned D cells. Totals 327, 330 and 332 are not additive with components. |
+| T11 — خالص سود/زیان سرمایه‌گذاری‌ها | B336: year ended 1402/12/29; C336: six-month period ended 1403/06/31; owned C337:C339. | Owned C cells = CURRENT_1403_6M (DURATION/YTD). | Three separate income/gain/impairment movements; no total row observed. Reconciliation to T01 is not permission to double count. |
+| T12 — وضعیت شرکت‌های سرمایه‌پذیر | C353: year ended 1402/12/29; G353: six-month period ended 1403/06/31. Current owned ranges G355:G358, H355:H358, I355:I358. | G:I carry the current six-month reporting context. | Temporal kind is field-specific: ownership percentage and investment cost are point-in-time attributes at 1403/06/31; investment income is a duration/YTD amount. Entity name is a dimension, not a Metric. |
+| T13 — سایر درآمدها و هزینه‌های عملیاتی | B361: 1402/12/29; C361: 1403/06/31; owned C363, C365, C367. | All three current owned cells = CURRENT_1403_6M (DURATION/YTD), as explicitly resolved by DB-ING-011 §7 using the approved report-level rule. | C365 is a total, not additive with C363. C367 is a separate expense. Reconcile to T01 without double counting. |
+| T14 — خالص سایر درآمدها و هزینه‌ها | B376: 1402/12/29; C376: 1403/06/31; owned C377:C378. | Both current owned cells = CURRENT_1403_6M (DURATION/YTD), per DB-ING-011 §7. | Income and expense remain separate; do not fabricate a net row. |
+| T15 — هزینه‌های اداری و عمومی | B386: 1402/12/29; C386: 1403/06/31; owned C387. | C387 = CURRENT_1403_6M (DURATION/YTD), per DB-ING-011 §7. | Summary/detail reconciliation to T01 administrative expense; no double count. |
+| T16 — هزینه مالی | B395: 1402/12/29; C395: 1403/06/31; owned C396:C398. | C396:C398 = CURRENT_1403_6M (DURATION/YTD), per DB-ING-011 §7. | Three components; no total row observed. Reconcile to T01 finance expense without storing a derived sum. |
+| T17 — برنامه تقسیم سود | A404:E404 are five field labels; row 405 contains values. Labels refer to prior financial year and current-year proposed payout percentage, but provide no explicit Jalali date. | No exact Jalali interval assigned from this header alone. Prior-year fields and current-year plan must retain separate value roles; exact period identity remains unresolved until supported by an explicit source or owner selection. | A405:D405 are amounts in million Rial; E405 is a percentage. Do not treat A405 as a row label. |
+
+## 4. Implications for the future period-assignment DTO
+
+1. **Do not implement one period per report or one period per column.** The adapter contract is per coordinate, and the crosswalk shows row exceptions within a column (e.g. T01 row 42, T04 row 165, T05 rows 210/212, T09 and T12).
+2. The future DTO may offer reusable period groups (current six-month YTD, comparative six-month YTD, comparative full-year YTD, current/prior snapshots), but it must resolve to explicit per-coordinate assignments before constructing `CanonicalInputSpec`.
+3. The DTO must carry temporal type, exact Jalali start/end, and duration basis for each DURATION; INSTANT uses the same date as start and end. For BANK `PERIODIC_FINANCIAL`, DURATION/STANDALONE is rejected at Candidate, Admission and Writer boundaries.
+4. Header text can identify candidate end dates and comparative status; it cannot alone establish the temporal kind of every measure. The row-semantic crosswalk and explicit owner-approved periodic rule are both required.
+5. Audit/restatement status is a separate selection dimension. The current workbook labels B columns unaudited and C/D restated audited in T01/T02/T05; do not conflate audit status with period identity.
+6. T17 remains an explicit unresolved exception; do not force its prior-year and current-year planning values into the three date-based period groups.
+
+## 5. Open gates
+
+- Candidate remains unapproved; Tasks 016 and 033 remain PARTIAL.
+- DB-ING-010's 459-cell candidate JSON remains unchanged and locked. This document does not silently update its old 227/232 summary or claim that the 223/9 DB-ING-011 review split has been persisted.
+- D211's correction and the reviewed 232 cell-level changes still require a policy-compliant, separately authorized matrix update.
+- Independent later-period workbook acceptance through Adapter and Writer remains open.
+- Merged-range fingerprint enforcement remains an explicit contract decision.
+- T17 exact period identity and any row-specific exceptions not explicitly resolved above remain open.
+
+No tests, scripts, application, ingestion, migration, schema change, operational database access, workbook write, or candidate JSON overwrite was performed.
+
+
+
+---
+
+### Absorbed: DB_ING_013_PARSIAN_T07_DEPOSIT_METRIC_MAPPING_PROOF.md
+
+# DB-ING-013 — Parsian T07 Deposit Balance Semantic Mapping Proof
+
+**Status:** Evidence-linked mapping prototype; NOT an approved Semantic Mapping Rule, Metric/Dimension Catalog entry, Template approval, or ingestion authorization  
+**Date:** 2026-12-09  
+**Source workbook:** `excel/parsian_periodic.xlsx`  
+**SHA-256:** `55266751a5ae60666ebce05f1ed1c4df94a4f78fa0c764aa4a0dc4325db85`  
+**Worksheet:** `Recovered_Sheet1`  
+**Evidence:** DB-ING-009, DB-ING-010, DB-ING-011, DB-ING-012, and the locked 459-cell candidate JSON
+
+## 1. Purpose and boundary
+
+This report tests whether a small, already-classified BANK periodic table can be expressed as a candidate canonical semantic mapping without confusing source labels, physical columns, Metrics, Dimensions, or aggregation roles.
+
+T07 is selected because its seven owned cells are already classified as monetary deposit balances, have an explicit reporting-date header, and are covered by the existing million-Rial workbook convention. This is a design proof only. It does not modify the locked DB-ING-010 candidate JSON or assign production Metric/Dimension IDs.
+
+## 2. Exact source-to-semantic evidence
+
+All seven cells are in T07, owned by the shared BANK periodic candidate, and use the column path `B266:C266 = مانده سپرده ها` and `C267 = در تاریخ ۱۴۰۳/۰۶/۳۱`. The table unit note is at A265. The values below are copied from the source-linked DB-ING-010 candidate; no calculations are introduced.
+
+| Coordinate | Source row label | Source value | Candidate economic classification | Aggregation role |
+|---|---|---:|---|---|
+| C269 | سپرده های کوتاه مدت | 470781277 | Customer deposit balance; Rial-denominated category | Component |
+| C270 | سپرده های کوتاه مدت ویژه | 453951 | Customer deposit balance; special short-term category | Component |
+| C271 | سپرده های بلند مدت | 1678516940 | Customer deposit balance; long-term category | Component |
+| C272 | جمع سپرده های هزینه زا | 2149752168 | Interest-bearing deposit balance | Subtotal; not additive to C269:C271 |
+| C273 | سپرده های غیر هزینه زا | 710993381 | Non-interest-bearing deposit balance | Component |
+| C274 | جمع سپرده های ریالی | 2860745549 | Total Rial-denominated customer deposits | Subtotal; not additive to C272:C273 |
+| C275 | سپرده های ارزی | 418802062 | Foreign-currency-denominated customer deposit balance, reported under the workbook's million-Rial amount convention | Separate currency-denomination category |
+
+For all seven cells:
+- **Measure:** amount / monetary balance.
+- **Reporting unit and scale:** million Rial, under the explicit workbook note and settled BANK reporting convention.
+- **Temporal kind:** INSTANT.
+- **Period:** 1403/06/31 (start and end are the same date).
+- **Value role:** actual balance at reporting date.
+- **Metric flow/stock compatibility:** STOCK.
+- **Source blanks:** none of these seven values is a blank; no zero-fallback is implicated.
+
+The denomination dimension (Rial versus foreign-currency deposits) must not be confused with the amount's reporting currency/scale. The workbook's million-Rial reporting convention does not, by itself, identify the underlying foreign currency code. No currency code is inferred.
+
+## 3. Candidate canonical representation
+
+A minimal candidate representation is:
+
+- One Metric concept: **customer deposit balance** (candidate code only: `CUSTOMER_DEPOSIT_BALANCE`; not registered or approved).
+- One categorical Dimension: **deposit bucket / aggregation class**.
+- Candidate Dimension values: `SHORT_TERM`, `SPECIAL_SHORT_TERM`, `LONG_TERM`, `INTEREST_BEARING_TOTAL`, `NON_INTEREST_BEARING`, `RIAL_TOTAL`, `FOREIGN_CURRENCY_TOTAL`.
+- Candidate temporal interpretation: INSTANT at 1403/06/31 for every owned cell.
+- Candidate value type: monetary Rial amount, reported at million-Rial scale; Metric must be STOCK.
+
+This representation is preferable to creating seven Metrics from seven row labels: the rows describe categories or roll-up levels of the same economic measure. The category Dimension preserves the distinction without making each workbook row a separate Metric.
+
+The proposed Dimension values are not yet a complete hierarchy. In particular, the source does not explicitly establish a full parent-child taxonomy for all deposit products or a currency code for the foreign-currency category. The candidate values therefore identify source categories only; they do not authorize cross-category aggregation.
+
+## 4. Duplicate and aggregation controls
+
+1. C272 is a reported subtotal of interest-bearing deposit categories. It must not be added to C269, C270, or C271.
+2. C274 is a reported Rial-deposit subtotal. It must not be added to C272 or C273.
+3. C275 is a separate foreign-currency-denominated category. The source evidence does not establish whether it is included in another reported total outside the owned cells.
+4. The candidate does not create a grand total by adding C274 and C275.
+5. Any reconciliation or arithmetic equality is a quality-control signal only; no derived FinancialFact is proposed.
+
+## 5. Catalog and implementation fit
+
+The current ORM has a `FinancialMetric` model with `flow_or_stock` and `value_type`, and the canonical writer resolves a metric identity through an approved `CanonicalIdentityBinding` plus an active `CanonicalApproval`. The initial seed file currently defines eight generic Metrics (including `REVENUE`, `NET_PROFIT`, `EPS`, `TOTAL_ASSETS`, `TOTAL_LIABILITIES`, `TOTAL_EQUITY`, and `OPERATING_CASH_FLOW`); it does not define a customer-deposit Metric.
+
+The existing schema can represent a Metric and a set of approved Dimension members on persisted facts. However, the reviewed code does not provide a versioned SemanticMappingRule catalog that binds:
+- the approved TemplateVersion and layout node;
+- the complete ordered row-axis and column-header paths;
+- the exact source coordinate/slot context;
+- Metric and Dimension identities;
+- temporal kind, period/basis, unit, currency and scale;
+- scenario/value role and duplicate/reconciliation policy.
+
+DB-DES-014 explicitly requires this separation and states that the physical mapping-table design is a later task. Therefore this proof must not be translated directly into a seed-data change, an ad hoc approval row, a TemplateColumnSlot semantic label, or a runtime coordinate special case.
+
+## 6. Approval decisions still required
+
+Before this prototype can become executable:
+1. Approve whether one `CUSTOMER_DEPOSIT_BALANCE` Metric with a deposit-bucket Dimension is the canonical economic model.
+2. Approve the exact Dimension definition and controlled values, including how totals/subtotals are represented and prevented from being aggregated with their components.
+3. Confirm the foreign-currency denomination treatment and whether a separate currency-code Dimension is required when the source does not identify the currency.
+4. Approve the Metric's BANK scope, STOCK nature, monetary value type, and the unit/currency/scale mapping.
+5. Approve the semantic mapping rule's scope, versioning, precedence, and provenance contract under DB-DES-014.
+6. Validate the same semantic rule against an independent later-period BANK workbook before enabling production mapping.
+
+No user decision is assumed by this report.
+
+## 7. Result and next step
+
+T07 demonstrates that seven owned source cells can be represented coherently by one candidate economic Metric and a categorical Dimension, while preserving subtotal and denomination distinctions. It does **not** establish a production-ready mapping catalog.
+
+The next implementation-design step is to specify the versioned SemanticMappingRule persistence contract required by DB-DES-014, including exact approval scope and source-path key. Only after that design is reviewed should ORM/migration work be considered. The locked DB-ING-010 JSON remains unchanged; no Catalog registration, approval, code change, migration, test execution, workbook modification, or operational database access occurred.
+
+
+
+---
+
+### Absorbed: PARSIAN_PERIODIC_ANNOTATION_MAP_DRAFT.md
+
+# Parsian Periodic Workbook — Annotation Map Draft
+
+Status: **PROVISIONAL / NOT OWNER-APPROVED**  
+Date: 2026-11-17  
+Source workbook: `excel/parsian_periodic.xlsx`  
+Source SHA-256: `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0`  
+Audit evidence: `database/reports/template_annotation_audit_parsian_final_output.txt`  
+Audit report blob SHA: `6f1c2d4ba5c5f965d864c641b550f298316ef8c3`
+
+## 1. Scope and provenance
+
+The corrected audit reports exactly one worksheet:
+
+- Worksheet: `Recovered_Sheet1`
+- Used range: `A1:L411`
+- Merged ranges: 101
+- Reading direction: right-to-left
+- Visual mapping: column A is displayed at the right; the visual right edge of a table beginning in A maps to the right border of its column-A cells.
+
+The earlier `Sheet1` was a temporary test worksheet and was deleted by the owner. **All previous `Sheet1` findings are withdrawn and excluded.** This report supersedes earlier two-worksheet interpretations.
+
+The audit was run by the owner and supplied as text. The assistant did not open the XLSX directly and did not run tests.
+
+## 2. Annotation inventory
+
+| Annotation | Cell count | Interpretation |
+|---|---:|---|
+| Red | 17 | Candidate top-level table titles |
+| Blue | 96 | Header cells |
+| Green | 15 | Sub-table title markers |
+| Yellow | 178 | Row-description/label cells |
+| Gray | 459 | Positive extraction cells |
+| Black fill | 0 | No cells with the explicitly black annotation fill were found |
+
+Gray-cell value states reported by the audit:
+
+- 89 blank cells — owner rule: extract as numeric zero.
+- 134 numeric zero cells — preserve as zero.
+- 236 numeric nonzero cells — preserve the observed numeric value.
+- Total: 459 gray extraction cells.
+
+Uncolored cells remain excluded. The 0 count for black fill means no black annotation fill was detected in this audit; it does not convert transparent/no-fill cells into black annotations.
+
+## 3. Candidate top-level sections
+
+The row intervals below are **title-to-next-title review intervals**, not approved table bounds. A red title is a candidate parent-table identifier; it does not by itself prove the complete rectangle or column bounds.
+
+| ID | Red title cell and observed title | Review row interval | Header cells / rows | Gray extraction coordinates |
+|---|---|---:|---|---|
+| T01 | A8 — صورت سود و زیان | 8–57 | A10:E11 | B,D rows 13–31, 33–34, 36–42 |
+| T02 | A58 — صورت سود و زیان جامع | 58–76 | A60:E61 | B,D rows 62, 64–68 |
+| T03 | A77 — صورت وضعیت مالی | 77–127 | A79:E80 | B:C rows 82–94, 97–107, 109–119 |
+| T04 | A128 — صورت تغییرات در حقوق مالکانه | 128–173 | A130:L130 | B:L rows 153–165 |
+| T05 | A174 — صورت جریان های نقدی | 174–235 | A176:E177 | B,D rows 179–181, 183–190, 192–213 |
+| T06 | A236 — مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک الوصول | 236–263 | A238:K239 | C,E,G,I rows 240–242, 245–253 |
+| T07 | A264 — مانده سپرده های دریافتی از مشتریان | 264–276 | A266:F267 | C rows 269–275 |
+| T08 | A277 — اقلام زیر خط | 277–299 | A279:F279; secondary header A297:D297 | B rows 280–283 |
+| T09 | A300 — اطلاعات حق الوکاله و کفایت سرمایه | 300–310 | A302:D302 | C rows 303–308 |
+| T10 | A311 — درآمد حاصل از تسهيلات اعطايي و سپرده گذاري | 311–333 | A313:G313 | D rows 315–332 |
+| T11 | A334 — خالص سود (زیان) سرمایه گذاری ها | 334–350 | A336:D336 | C rows 337–339 |
+| T12 | A351 — وضعیت شرکتهای سرمایه پذیر | 351–358 | A353:K354 | G:I rows 355–358 |
+| T13 | A359 — ساير درآمدها و هزینه های عملياتي | 359–373 | A361:C361 | C363, C365, C367 |
+| T14 | A374 — خالص ساير درآمدها و هزینه ها | 374–383 | A376:C376 | C377:C378 |
+| T15 | A384 — هزینه های اداری و عمومی | 384–392 | A386:C386 | C387 |
+| T16 | A393 — هزینه مالی | 393–402 | A395:C395 | C396:C398 |
+| T17 | A403 — برنامه شرکت در خصوص تقسیم سود | 403–411 | A404:E404 | A405:E405 |
+
+### Special observations
+
+1. T08 has a second blue header at A297:D297 and uncolored data rows 298–299. No gray extraction cells exist in those rows. Under the current rule, those uncolored cells are excluded; the blue header alone does not authorize extraction.
+2. T09 has a mixed header fill: A302, C302 and D302 are blue; B302 is not blue. The extraction coordinates are only C303:C308. The non-gray B-column cells are not extraction cells.
+3. T17 has blue header A404:E404 and gray extraction cells A405:E405, but no yellow description column. This is the owner-confirmed valid exception; absence of yellow must not reject it.
+4. No black annotation cells were identified in this audit.
+5. Blank gray cells occur in T04 and T06; they remain extraction cells and must become zero during semantic extraction.
+
+## 4. Green-marker sub-table partitions
+
+The green marker establishes a row partition within its parent candidate section. The following row ranges are mechanically derived from marker order and the next marker / parent review interval. They are **provisional row partitions only**. Exact sub-table column bounds, header association, and complete parent table bounds are not yet approved.
+
+| Parent candidate | Green marker | Provisional sub-table row interval | Yellow label rows |
+|---|---|---:|---|
+| T01 | A12 — عملیات در حال تداوم | 12–31 | 13–31 |
+| T01 | A32 — عملیات متوقف شده | 32–34 | 33–34 |
+| T01 | A35 — سود (زیان) پایه هر سهم | 35–42 | 36–42 |
+| T02 | A63 — سایر اقلام سود و زیان جامع | 63–68 | 64–68 |
+| T03 | A81 — دارایی ها | 81–94 | 82–94 |
+| T03 | A96 — حقوق مالکانه | 96–107 | 97–107 |
+| T03 | A108 — بدهی ها | 108–119 | 109–119 |
+| T04 | A152 — تغییرات حقوق مالکانه در سال ۱۴۰۳/۰۶/۳۱ | 152–165 | 153–165 |
+| T05 | A178 — جریان های نقدی حاصل از فعالیت های عملیاتی | 178–181 | 179–181 |
+| T05 | A182 — فعالیت های سرمایه گذاری | 182–190 | 183–190 |
+| T05 | A191 — فعالیت های تأمین مالی | 191–213 | 192–213 |
+| T07 | A268 — سپرده های ریالی | 268–275 | 269–275 |
+| T10 | A314 — درآمد تسهیلات اعطایی | 314–332 | 315–332 |
+| T13 | A362 — سایر درآمدهای عملیاتی | 362–365 | 363, 365 |
+| T13 | A366 — سایر هزینه های عملیاتی | 366–367 | 367 |
+
+The rule does not mean that every row in a sub-table partition is a value row. Marker rows and intervening structural rows remain part of the structural partition; only gray cells are extraction cells.
+
+## 5. Border and geometry evidence
+
+- `THICK_OUTSIDE_RECTANGLES count=0` means no rectangle with the exact literal `thick` style was detected.
+- The audit reports 101 border-evidence ranges, and the observed border style is `medium`.
+- Several border ranges are partial or internal row/column boundaries; the report does not establish a complete outer rectangle for every candidate section.
+- Therefore, **do not infer final table bounds from the red-title intervals, gray-cell extents, or the mere presence of medium borders**. The exact complete table rectangles still require owner review against the workbook's visual layout.
+- Annotation colors are authoring evidence for this representative workbook only. Later Parsian reports are matched by the approved template structure, not by requiring the same colors or borders.
+
+## 6. Current decisions and unresolved work
+
+### Confirmed from owner decisions / current audit
+
+- Only `Recovered_Sheet1` is in scope.
+- Red cells identify 17 candidate top-level table titles.
+- Green cells identify 15 candidate sub-table markers.
+- Gray cells are the only positive extraction signal; blank gray means zero.
+- Yellow description cells are common but not mandatory.
+- Uncolored cells are excluded.
+- No black annotation fill was found.
+- Medium border evidence must be preserved; exact `thick` style is not mandatory.
+
+### Still unresolved — do not mark Template approved
+
+1. Owner approval of the complete rectangular bounds for all 17 candidate tables, including column bounds.
+2. Owner approval of each green-marker partition and its exact column bounds.
+3. Whether T08's secondary header at A297:D297 is an intentionally non-extractable descriptive block or requires a separate annotation change. Under the current workbook annotation it remains excluded.
+4. Exact header/body/footer bounds where merged cells and split header groups occur.
+5. Deterministic worksheet matching and coordinate-drift rules for later Parsian reports.
+6. Validation against a second, later Parsian periodic workbook. No second workbook has yet been identified in the project context; the existing reports 1–3 are audits of the same sample workbook, not independent layout-drift evidence.
+
+## 7. Next gate
+
+The next required evidence is a second Parsian periodic XLSX from a later reporting period. It must be compared against this sample's candidate structure to measure row/column shifts, inserted/deleted sections, merged-header changes, and table/sub-table inventory changes. Until that comparison and owner bounds approval are complete, this document remains a draft evidence map, not a production Template.
+
+
+## 8. Superseding structural evidence from report 3 — 2026-11-17
+
+This section supplements and supersedes the earlier statements in sections 2, 5 and 6 where the 2026-11-17 audit was interpreted as finding zero black cells or as providing no complete rectangular bounds.
+
+### 8.1 Provenance limitation
+
+`parsian_periodic_report_3.md` is a direct OOXML audit of the earlier two-sheet package with SHA-256 `69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06`. The corrected one-sheet workbook has SHA-256 `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0`. The owner removed the temporary `Sheet1`; all findings from that sheet are excluded. The report-3 findings below concern `Recovered_Sheet1`, but the available evidence does not include a worksheet XML hash proving byte-level identity with the retained sheet in the corrected workbook. Treat these as detailed historical evidence requiring final confirmation where material.
+
+### 8.2 Border-supported candidate bounds
+
+Report 3 found continuous distinguishable outer edges on all four sides of each main-sheet candidate:
+
+| ID | Red title | Evidence bounds | Border style |
+|---|---|---|---|
+| T01 | A8 | A10:D42 | medium |
+| T02 | A58 | A60:D68 | medium |
+| T03 | A77 | A79:C119 | medium |
+| T04 | A128 | A130:L165 | medium |
+| T05 | A174 | A176:D213 | medium |
+| T06 | A236 | A238:I253 | medium |
+| T07 | A264 | A266:C275 | medium |
+| T08 | A277 | A279:B283 | medium |
+| T09 | A300 | A302:C308 | medium |
+| T10 | A311 | A313:D332 | medium |
+| T11 | A334 | A336:C339 | medium |
+| T12 | A351 | A353:I358 | medium |
+| T13 | A359 | A361:C367 | medium |
+| T14 | A374 | A376:C378 | medium |
+| T15 | A384 | A386:C387 | medium |
+| T16 | A393 | A395:C398 | thin |
+| T17 | A403 | A404:E405 | thin |
+
+All four edges were reported continuous, without gaps. The ordinary grid border is also `medium`, but has RGB `FFDDDDDD`; the candidate perimeter uses indexed 64. Therefore style name alone is insufficient to distinguish table boundaries.
+
+These are evidence-supported sample bounds, **not yet owner-approved production Template bounds**. Blue headers and uncolored values occur outside several rectangles; they do not authorize automatic expansion or extraction.
+
+### 8.3 Correction to black-fill inventory
+
+Report 3's direct OOXML inspection found 492 black-filled cells on `Recovered_Sheet1`:
+- 252 cells with theme 1, tint 0.05;
+- 240 cells with theme 1, tint 0.
+
+The newer annotation audit's `BLACK=0` result is incomplete because it did not classify these theme-based black fills. Withdraw the zero-black conclusion. Black-filled cells remain excluded under the owner's convention. T04 contains a fully black block `A131:L151` with 136 numeric values; confirm the intended exclusion of this whole block before final Template approval.
+
+The 89 blank gray cells are distributed as 85 in T04 and 4 in T06. They remain extraction cells and map to numeric zero under the owner's rule.
+
+### 8.4 Remaining structural review points
+
+- T03 row 95: blue `A95:C95` inside the border and `D95` outside; role as secondary header/partition remains unresolved.
+- T06 rows 243–244 and associated uncolored numeric cells remain excluded under the gray-only rule; confirm whether this is intentional.
+- T13 row 364 contains uncolored cells between yellow rows; do not infer semantics.
+- T02 has a few non-ordinary border sides extending outside its rectangle; confirm they are decorative/adjacent.
+- Blue header columns and uncolored values outside the rectangles remain excluded unless the owner explicitly revises the annotation.
+- T17 remains the owner-confirmed no-yellow exception.
+- Green-marker partitions are provisional where they intersect unusual header/separator rows; notably T03 A81 through row 95 and T13 A362 through row 365.
+
+Detailed analysis and all caveats are in `PARSIAN_PERIODIC_REPORT_3_STRUCTURAL_REVIEW.md`.
+
+### 8.5 Current status
+
+The 17 candidate bounds now have continuous border evidence in report 3, but Template approval is still blocked on owner confirmation, theme-fill audit coverage, and unresolved exceptions. Report 3 audits the same sample workbook, not a second reporting period; a genuinely separate Parsian periodic workbook is still required for layout-drift validation.
+
+
+## 9. Owner clarifications — structural questions closed (2026-11-17)
+
+This section records the owner's explicit decisions and supersedes the corresponding provisional questions in sections 5, 6, and 8.4.
+
+- **T03 row 95:** B95 duplicates B79 and C95 duplicates C79. These repeated headers are redundant and are ignored; they are not a secondary header and do not create a structural partition. D95 is outside the T03 bounds `A79:C119` and is irrelevant.
+- **T06 rows 243–244:** black-filled cells and uncolored cells inside the table are excluded from extraction. The same gray-only positive extraction rule applies throughout the table.
+- **T13 row 364:** uncolored cells are excluded under the same rule; no semantic interpretation or special separator classification is needed.
+- **T02 border extensions:** the red title cell is the table-identification signal. Border marks outside the candidate bounds do not expand the table. T02 remains `A60:D68`.
+- **General extraction rule:** only gray-annotated cells are positive extraction targets. Black-filled and uncolored cells are excluded, including when they contain numeric values. A blank gray cell is different: it is an extraction target and maps to numeric zero.
+
+The former owner-confirmation questions about T03 row 95, T06 rows 243–244, T13 row 364, and T02 border extensions are closed. These decisions do not by themselves approve all 17 table bounds or complete the separate-period layout-drift validation.
+
+
+## 10. Consolidated coordinate draft for Company Table Layout Template — 2026-11-18
+
+This section converts the report-3 evidence and owner clarifications into explicit A1-coordinate candidates. It is a normalized working draft, **not yet an owner-approved production Template**. All coordinates refer only to `Recovered_Sheet1`; the deleted test worksheet is excluded.
+
+### 10.1 Top-level table candidates
+
+| Table | Red title cell | Candidate table bounds | Header evidence | Status |
+|---|---|---|---|---|
+| T01 | A8 | `A10:D42` | `A10:D11` | Candidate |
+| T02 | A58 | `A60:D68` | `A60:D61` | Candidate |
+| T03 | A77 | `A79:C119` | `A79:C80`; ignore redundant `B95:C95` | Candidate |
+| T04 | A128 | `A130:L165` | `A130:L130` | Candidate |
+| T05 | A174 | `A176:D213` | `A176:D177` | Candidate |
+| T06 | A236 | `A238:I253` | `A238:I239` | Candidate |
+| T07 | A264 | `A266:C275` | `A266:C267` | Candidate |
+| T08 | A277 | `A279:B283` | `A279:B279`; separate blue region `A297:D297` is not part of this table | Candidate |
+| T09 | A300 | `A302:C308` | A302 and C302 are blue; B302 is not blue; D302 lies outside the candidate bounds | Candidate |
+| T10 | A311 | `A313:D332` | `A313:D313` | Candidate |
+| T11 | A334 | `A336:C339` | `A336:C336` | Candidate |
+| T12 | A351 | `A353:I358` | `A353:I354` | Candidate |
+| T13 | A359 | `A361:C367` | `A361:C361` | Candidate |
+| T14 | A374 | `A376:C378` | `A376:C376` | Candidate |
+| T15 | A384 | `A386:C387` | `A386:C386` | Candidate |
+| T16 | A393 | `A395:C398` | `A395:C395` | Candidate |
+| T17 | A403 | `A404:E405` | `A404:E404` | Candidate; owner-confirmed no-yellow exception |
+
+The red title coordinate identifies the corresponding table section. The candidate rectangle is taken from report-3 structural evidence and is not expanded to include external borders, adjacent formatting, blue cells, or uncolored values. In particular, T02 remains `A60:D68`; its external border marks do not extend the table.
+
+### 10.2 Green-marker sub-table coordinate candidates
+
+The following exact A1 ranges are mechanically derived by combining each green-marker row interval with its parent candidate table's column span. The marker row is included as the sub-table's title row. These are candidate structural partitions; they do not imply that every cell in the rectangle is extractable.
+
+| Parent | Green marker | Candidate sub-table bounds |
+|---|---|---|
+| T01 | A12 | `A12:D31` |
+| T01 | A32 | `A32:D34` |
+| T01 | A35 | `A35:D42` |
+| T02 | A63 | `A63:D68` |
+| T03 | A81 | `A81:C94` |
+| T03 | A96 | `A96:C107` |
+| T03 | A108 | `A108:C119` |
+| T04 | A152 | `A152:L165` |
+| T05 | A178 | `A178:D181` |
+| T05 | A182 | `A182:D190` |
+| T05 | A191 | `A191:D213` |
+| T07 | A268 | `A268:C275` |
+| T10 | A314 | `A314:D332` |
+| T13 | A362 | `A362:C365` |
+| T13 | A366 | `A366:C367` |
+
+Sub-table columns are inherited from the parent table candidate. Green-marker partitions define structural ranges only. Extraction remains cell-based: gray cells are extracted; black and uncolored cells are excluded; blank gray cells become numeric zero. T03 row 95 is not part of any secondary header or sub-table partition; B95/C95 duplicate B79/C79 and are ignored, while D95 lies outside T03.
+
+### 10.3 Explicit non-extraction and special cases
+
+- Black-filled cells are excluded, including theme-based black fills. The earlier corrected-audit count of zero black cells is not authoritative; report 3 found theme-based black fills. No theme-fill re-audit is being performed in this step.
+- Uncolored cells are excluded even when they contain numeric values, including T06 rows 243–244 and T13 row 364.
+- Blank gray cells are extraction targets and map to numeric zero.
+- T04 black-filled block `A131:L151` is excluded under the general black-cell rule.
+- T08's blue region `A297:D297` and uncolored rows 298–299 do not create an additional table or extraction region.
+- T09's B302 is not blue; its presence inside the candidate rectangle does not make it a header cell.
+- T17 remains valid without a yellow description column.
+
+### 10.4 Approval boundary
+
+This coordinate draft resolves the four owner questions recorded in section 9 and provides explicit candidate A1 bounds for the 17 tables and 15 green-marker partitions. It does **not** silently convert historical report-3 evidence into owner approval. The next owner-review gate is to accept or correct the listed table rectangles and the mechanically derived sub-table ranges. Header/body/footer segmentation and deterministic matching of later workbooks remain separate design work. Theme-fill re-audit and second-period drift validation remain deferred as previously agreed.
+
+
+## 11. Owner spot-check status — 2026-11-18
+
+The owner reports that several candidate table/sub-table ranges were checked and no issue was found in the checked examples. This is recorded as a successful **spot check only**. The owner has not stated that every one of the 17 top-level table bounds and 15 sub-table bounds was individually reviewed or approved.
+
+Accordingly:
+- Keep all coordinates in section 10 as the current working candidate map.
+- Do not relabel the complete set as owner-approved production bounds.
+- No correction has been requested for the sampled ranges.
+- Continue with header/body/footer segmentation as a provisional structural analysis, explicitly preserving unresolved boundaries and avoiding inferred certainty.
+- Task 033 remains PARTIAL; the spot check does not complete template approval or independent-period drift validation.
+
+
+## 12. Provisional Header / Body / Footer segmentation — 2026-11-18
+
+This is a structural segmentation draft derived from the candidate rectangles in section 10 and the currently recorded blue-header evidence. It is provisional: it does not promote candidate table bounds to approved Template bounds. “Body” here means the rows inside the candidate rectangle after the identified parent header; it does not mean every cell is extractable. Gray-only extraction, black/uncolored exclusion, blank-gray-to-zero, and green sub-table markers continue to apply.
+
+| Table | Candidate bounds | Parent Header | Provisional Body | Footer evidence |
+|---|---|---|---|---|
+| T01 | A10:D42 | A10:D11 | A12:D42 | None identified |
+| T02 | A60:D68 | A60:D61 | A62:D68 | None identified |
+| T03 | A79:C119 | A79:C80 | A81:C119 | None identified; repeated B95/C95 ignored |
+| T04 | A130:L165 | A130:L130 | A131:L165 | None identified; black A131:L151 remains excluded |
+| T05 | A176:D213 | A176:D177 | A178:D213 | None identified |
+| T06 | A238:I253 | A238:I239 | A240:I253 | None identified; uncolored/black rows remain excluded |
+| T07 | A266:C275 | A266:C267 | A268:C275 | None identified |
+| T08 | A279:B283 | A279:B279 | A280:B283 | None identified; A297:D297 is outside this table and not a footer |
+| T09 | A302:C308 | A302:C302 (mixed fill; B302 not blue) | A303:C308 | None identified |
+| T10 | A313:D332 | A313:D313 | A314:D332 | None identified |
+| T11 | A336:C339 | A336:C336 | A337:C339 | None identified |
+| T12 | A353:I358 | A353:I354 | A355:I358 | None identified |
+| T13 | A361:C367 | A361:C361 | A362:C367 | None identified |
+| T14 | A376:C378 | A376:C376 | A377:C378 | None identified |
+| T15 | A386:C387 | A386:C386 | A387:C387 | None identified |
+| T16 | A395:C398 | A395:C395 | A396:C398 | None identified |
+| T17 | A404:E405 | A404:E404 | A405:E405 | None identified |
+
+### 12.1 Interpretation and limits
+
+1. The ranges above partition the candidate rectangle into parent Header and provisional Body only. No Footer rows have been established from the current evidence. Do not manufacture an empty Footer range or classify the last data row as a footer by position alone.
+2. Green sub-table marker rows are retained inside the parent Body as structural sub-table titles. They are not parent-table headers and do not independently imply a new parent table.
+3. The header evidence for T09 is mixed: A302 and C302 are blue, B302 is not blue, and D302 lies outside the candidate rectangle. Preserve this exact cell-level fact; do not widen or normalize the header to a fully blue row.
+4. T03's duplicate B95/C95 cells are ignored and do not split the Body. T08's separate blue A297:D297 region is outside the candidate rectangle and is not a Footer.
+5. Body membership is not extraction permission. Only gray cells are extracted; black and uncolored cells are excluded. Blank gray cells map to zero.
+6. No explicit total/subtotal/footer classification is inferred from labels or numeric values in this structural pass. Financial semantic classification is a separate later step.
+7. These proposed row partitions should be checked against the workbook by the owner where necessary. The owner's successful spot check does not imply review of every row boundary.
+
+### 12.2 Next segmentation gate
+
+Before encoding these fields in a production Template schema, resolve whether the schema needs explicit header_ranges, body_ranges, and optional footer_ranges (supporting discontiguous/multi-level headers), and define whether sub-table headers are represented as nested header ranges or as independent sub-table structures. Keep footer ranges optional and empty unless directly evidenced. A later-period workbook is still required for coordinate-drift validation.
+
+
+## 13. Template hierarchy and query-oriented storage decision — 2026-11-18
+
+**Architecture decision:** the Template is stored as normalized relational metadata for deterministic extraction and efficient application requests. It is not designed as a human-facing reconstruction of the Excel workbook.
+
+- A top-level table is a structural parent. A green-marker sub-table is a child record with its own stable identifier and an explicit parent reference.
+- A child sub-table inherits the parent's column/header definition by reference when its column meanings, order, units/basis, and temporal interpretation are unchanged. Do not copy the parent's header rows or column definitions into the child.
+- A child stores its own header definition only when one or more of those meanings or interpretations differ. In that case it references its own explicit header range(s) and has its own resolved column definitions. It may still inherit unchanged column definitions individually where the schema supports per-column inheritance; otherwise define the child header as a complete override. The chosen implementation must never silently combine conflicting definitions.
+- Header is a logical definition, not necessarily one contiguous rectangle. Store one or more ordered header ranges/levels, with explicit precedence/order. Preserve merged-cell and multi-level header structure as needed to resolve column meaning.
+- Body and optional Footer are separately represented structural ranges. Footer is absent/null when not explicitly identified. A final row is not a Footer merely because it is last.
+- The template should retain exact source coordinates as provenance/locators, but application requests should target canonical table/sub-table/field identifiers and report-period dimensions—not repeatedly interpret Excel coordinates or display labels at query time.
+- Do not persist duplicated header text, copied parent definitions, raw cell grids, or derived values merely to make the template visually resemble Excel. Persist stable IDs, relationships, versioned semantic definitions, coordinate locators, and extraction policy as normalized records with foreign keys and uniqueness constraints.
+
+### Query-oriented relationship model
+
+Company + ReportType -> TemplateVersion -> TableDefinition -> SubTableDefinition
+
+Table/SubTable -> HeaderDefinition (own or inherited reference) -> Column/FieldDefinition
+
+Table/SubTable -> BodyRange(s) -> ExtractionCell/Column mapping
+
+Table/SubTable -> optional FooterRange(s)
+
+For Parsian candidates, all 15 green-marker sub-tables initially inherit the parent header by reference as the default schema decision. This is a provisional mapping assumption pending workbook-specific confirmation that a child changes column meaning, period, unit/basis, or ordering. Do not create 15 duplicate header definitions. If a child-specific header difference is later established, add an explicit child override and record its provenance.
+
+This decision determines the storage model; it does not approve the candidate coordinates or complete Task 033. Owner spot-check status and the separate-period drift-validation gate remain unchanged.
+
+
+
+---
+
+### Absorbed: PARSIAN_PERIODIC_REPORT_3_STRUCTURAL_REVIEW.md
+
+# Parsian Periodic — Structural Review of Report 3
+
+Status: **EVIDENCE REVIEW COMPLETE / TEMPLATE STILL PROVISIONAL**  
+Date: 2026-11-17  
+Source: `database/reports/parsian_periodic_report_3.md`  
+Source blob SHA: `44d16ddcc2335128bf343db89f2ed9934b96f231`  
+Workbook SHA recorded in report 3: `69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06`  
+Current corrected workbook SHA from the 2026-11-17 audit: `95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0`
+
+## 1. Scope and provenance limitation
+
+Report 3 is a direct OOXML re-audit of the earlier `parsian_periodic.xlsx`. It inspected two worksheets. The owner subsequently deleted the temporary `Sheet1`; only `Recovered_Sheet1` remains in the corrected workbook.
+
+Report 3 is therefore **not a second-period workbook** and cannot validate layout drift between reporting periods. Its findings for `Recovered_Sheet1` are valuable detailed evidence for the sample, but the workbook SHA differs from the corrected workbook SHA. The available reports do not provide a sheet-XML hash proving byte-for-byte identity of the retained worksheet across the two workbook packages. Treat the report-3 bounds as strong historical structural evidence for the main sheet, subject to final confirmation against the corrected sample if any disputed coordinate affects approval.
+
+All `Sheet1` findings, including S01 `A16:E24`, red `A14`, and green `A19`, are excluded as temporary-test-sheet noise.
+
+## 2. Important correction: black fill detection
+
+Report 3's direct OOXML inventory identifies **492 black cells on Recovered_Sheet1**:
+- 252 cells: theme 1, tint 0.05
+- 240 cells: theme 1, tint 0
+
+It also identifies 459 gray cells (89 blank), 182 yellow, 129 blue (including 4 cells of a second blue shade), 17 red, and 15 green. Some counts include styled non-anchor cells inside merged ranges.
+
+The corrected 2026-11-17 annotation audit reported zero black cells. This is a detection/classification gap: theme-based black fills were not included in its explicit black-fill count. Consequently:
+- the statement “there are zero black cells” is withdrawn;
+- the current annotation audit must not be treated as complete for theme-based fill roles;
+- black-filled cells remain excluded under the owner's annotation convention;
+- do not treat the 492 count as independently revalidated against the corrected workbook until the retained sheet is confirmed.
+
+The same XML report distinguishes ordinary borders (`medium`, RGB `FFDDDDDD`) from non-ordinary table-edge borders (`medium` or `thin`, indexed 64). Border style name alone is not a valid discriminator.
+
+## 3. Border-supported candidate table bounds
+
+Report 3 found continuous distinguishable outer-edge evidence on all four sides of each of the following 17 main-sheet candidates. These are **evidence-supported sample bounds**, not yet owner-approved production Template bounds.
+
+| ID | Red title cell | Candidate bounds | Dimensions | Border |
+|---|---|---|---:|---|
+| T01 | A8 | A10:D42 | 33 × 4 | medium |
+| T02 | A58 | A60:D68 | 9 × 4 | medium |
+| T03 | A77 | A79:C119 | 41 × 3 | medium |
+| T04 | A128 | A130:L165 | 36 × 12 | medium |
+| T05 | A174 | A176:D213 | 38 × 4 | medium |
+| T06 | A236 | A238:I253 | 16 × 9 | medium |
+| T07 | A264 | A266:C275 | 10 × 3 | medium |
+| T08 | A277 | A279:B283 | 5 × 2 | medium |
+| T09 | A300 | A302:C308 | 7 × 3 | medium |
+| T10 | A311 | A313:D332 | 20 × 4 | medium |
+| T11 | A334 | A336:C339 | 4 × 3 | medium |
+| T12 | A351 | A353:I358 | 6 × 9 | medium |
+| T13 | A359 | A361:C367 | 7 × 3 | medium |
+| T14 | A374 | A376:C378 | 3 × 3 | medium |
+| T15 | A384 | A386:C387 | 2 × 3 | medium |
+| T16 | A393 | A395:C398 | 4 × 3 | thin |
+| T17 | A403 | A404:E405 | 2 × 5 | thin |
+
+Report 3 states that every outer edge is continuous, with no gaps, for all 17 candidates. T02 has a few additional border sides extending outside its rectangle; these do not alter the listed rectangle.
+
+## 4. Extraction and exclusion evidence
+
+- Gray extraction cells: 459 total; 89 are blank. Per the owner's explicit rule, blank gray cells map to numeric zero during semantic extraction, not NULL.
+- The 89 blank gray cells are distributed across T04 (85) and T06 (4).
+- Black-filled cells are excluded. Report 3 identifies black values in many tables, including interleaved black columns in T01/T02/T05/T06 and a full black block in T04 rows 131–151.
+- The T04 black block spans A131:L151 and contains 136 numeric values. Every black-filled cell is excluded under the owner's general rule; no separate block-level exception is needed.
+- T17 is a valid no-yellow exception according to the owner's later clarification: A404:E404 blue header and A405:E405 gray extraction cells. It has a thin but continuous outer border.
+- T08 contains a secondary blue header at A297:D297 and uncolored values at rows 298–299, outside the T08 border. These are not extraction cells under the current gray-only rule.
+- U01 A297:D299 is a separate unbordered blue-header/uncolored-value region with no red table title. It is not promoted to an extractable table.
+- Blue header cells and uncolored valued cells extend beyond the border on several candidates. They are not automatically included in table bounds or extraction. In particular, do not expand table bounds merely to include columns with uncolored values.
+
+## 5. Sub-table and structural exceptions requiring explicit treatment
+
+Report 3 confirms 15 green markers on the main sheet. The row-partition rule can be applied provisionally, but these cases need explicit handling:
+- T03 row 95: B95 duplicates B79 and C95 duplicates C79. The owner classifies these repeated headers as redundant; ignore A95:C95 for header/semantic purposes. D95 is outside T03 bounds `A79:C119` and is irrelevant.
+- T13 row 364 is uncolored. It is excluded under the general rule for uncolored cells; no semantic interpretation is required.
+- T02 has yellow row A62 before its first green marker A63. That row belongs to the parent table but not to a green-marker-defined sub-table under the current partition rule.
+- Several bordered tables have yellow labels but no green markers (T06, T08, T09, T11, T12, T14, T15, T16). This is valid: green markers are optional, not a required property of every table.
+- Merged ranges do not cross the 17 candidate table boundaries in report 3. However, merged non-anchor cells carry annotation fills; the annotation reader must preserve those styles rather than relying only on openpyxl anchor-cell values.
+
+## 6. Unresolved owner decisions / risks
+
+Owner decisions received on 2026-11-17 resolve the former annotation questions:
+1. T03 row 95 is redundant: B95 = B79 and C95 = C79. Ignore these repeated header cells; D95 is outside the table and is not relevant.
+2. T06 rows 243–244: black-filled and uncolored cells inside the table are excluded. Only gray cells are positive extraction cells.
+3. T13 row 364: same rule; uncolored cells are excluded.
+4. T02 bounds are not expanded because of border extensions. The red title is the table-identification signal; border evidence is not the criterion for extending the table.
+5. Black-filled cells anywhere in the table are excluded, as are uncolored cells. Blank gray cells remain extraction cells and map to zero.
+
+No owner decision is outstanding for these points.
+
+The columns outside several bordered rectangles contain blue headers and uncolored values. Under the current rule they remain excluded; expanding the table geometry to include them would require an explicit owner decision and revised annotation.
+
+## 7. Result and next gate
+
+The report supplies continuous border-supported candidate bounds for all 17 main-sheet tables, resolving the earlier uncertainty about whether complete rectangles could be established from available evidence. It also exposes a significant blind spot in the newer audit's theme-color classification.
+
+Task DB-ING-006 / Task 033 remains **PARTIAL**:
+- sample candidate bounds now have detailed historical border evidence;
+- theme-fill re-audit is deferred and is not part of the current approval gate;
+- the previously listed annotation exceptions have been resolved by the owner;
+- the map remains provisional pending approval of the complete table/sub-table geometry and remaining template metadata;
+- comparison with a genuinely different Parsian periodic workbook is deferred; reports 1–3 are still audits of the same sample.
+
+No code was changed and no tests were run as part of this report review. The assistant reviewed the Markdown report only; it did not open the XLSX directly.
+
