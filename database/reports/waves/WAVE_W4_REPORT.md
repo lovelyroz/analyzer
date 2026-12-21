@@ -2346,3 +2346,1188 @@ Validator آینده باید تمام ردیف‌ها را با `ORDER BY versi
 - Commit نهایی سند پس از تکمیل metadata: `e3997a9040d72b12d77e3d12354a11126147da46`.
 - SHA محتوای نهایی تأییدشده: `3b766b2c6e5b5064bddce9128e48f5dc670ef0b3`.
 
+
+
+## Absorbed source reports — recovery policy and verifier (historical evidence)
+
+The following recovery-policy, artifact, verifier and synthetic-fixture contracts are absorbed verbatim. They define design and validation boundaries only; they do not authorize Recovery, Phase B, SQLite access, restore or migration against persistent databases. The current Master Packet and later W4/Task 038 disposition control formal status and current safety gates.
+
+
+---
+
+### Absorbed: DB_DES_033_SOURCE_CONTROL_MIGRATION_HISTORY_ARCHAEOLOGY_AND_LEGACY_RECOVERY_POLICY.md
+
+# DB-DES-033 — Source-Control Archaeology و تصمیم پشتیبانی از Legacy-v9 و Adopted Baseline
+
+تاریخ: 2026-12-09  
+وضعیت: DESIGN ONLY — بدون مجوز پیاده‌سازی  
+محدوده: بازیابی شواهد Git برای تاریخچهٔ Migration، تعیین حد اعتبار manifest و سیاست recovery  
+مراجع: DB-DES-024 تا DB-DES-032؛ تاریخچهٔ Git فایل `src/migrations/runner.py`
+
+## 1. هدف و نتیجهٔ اصلی
+
+DB-DES-032 دو مانع را باز گذاشت: نام‌های v1–v8 در lineage تاریخی‌ای که v9 آن `codal_excel_source_metadata` بوده، و سیاست مسیر `legacy_baseline`.
+
+این سند تاریخچهٔ قابل‌دسترسی Git را بررسی می‌کند و مرز شواهد را مشخص می‌سازد. نتیجهٔ مهم این است که در تاریخچهٔ قابل بازیابی فایل فعلی، مدرک کافی برای بازسازی نام‌های v1–v8 مربوط به legacy-v9 پیدا نشد. نام‌های clean lineage نباید به‌عنوان جانشین آن‌ها استفاده شوند.
+
+تصمیم طراحی برای مسیر adopted baseline نیز تثبیت می‌شود: **adoption خودکار schema فاقد history در مسیر upgrade آینده پشتیبانی نشود**. چنین پایگاهی باید از مسیر recovery کنترل‌شده، مستقل و صریح عبور کند؛ نه اینکه Runner آن را با درج یک ردیف `legacy_baseline` به‌طور ضمنی معتبر اعلام کند.
+
+این سند فقط تحلیل تاریخچهٔ Git و تصمیم طراحی است. هیچ کد، Migration، تست، ORM، دیتابیس یا داده‌ای تغییر نکرده و هیچ تست یا فرمانی اجرا نشده است.
+
+## 2. شواهد Git بررسی‌شده
+
+### 2.1 تاریخچهٔ فایل فعلی
+
+Git history برای مسیر `src/migrations/runner.py` تا commitهای قابل‌دسترسی مخزن بررسی شد. قدیمی‌ترین نقطهٔ قابل مشاهدهٔ این مسیر در تاریخچهٔ فعلی به بازهٔ ایجاد Stage 1 Database Architecture در 2026-09-16 می‌رسد.
+
+- Commit ایجاد معماری Stage 1: `e411464f7b2177450b909e507a82c3bdfff3daca`.
+- Parent آن: `6cf4d7152efdc8afb477c4174df1c5d208262c01`.
+- در tree مربوط به parent، مسیر `src/migrations/runner.py` وجود نداشت.
+- در نسخهٔ Runner قابل بازیابی از commit `e411464f7b2177450b909e507a82c3bdfff3daca`، فقط Migrationهای v1 و v2 در فهرست فعلی آن نسخه دیده می‌شوند.
+- در commit `07dab699195b008a7e030a695a657b0de6b32b02`، فهرست Runner تا v5 گسترش یافته و همچنان شامل clean names است.
+- در commitهای بعدی، مسیر clean به v7، سپس v8 و v9 توسعه یافته است؛ این تاریخچه، مسیر clean فعلی را توضیح می‌دهد، نه prefix تاریخی legacy-v9 را.
+
+### 2.2 شواهد مسیر recovery
+
+Commit `3c76860cd8d27a87c4441ddcec70b23c4629793b` تابع `_legacy_v9_recovery_migration_list` را اضافه می‌کند. Diff آن نشان می‌دهد:
+
+- Runner، نام v9 برابر `codal_excel_source_metadata` را به‌عنوان یکی از دو نام مجاز v9 تشخیص می‌دهد.
+- برای این مسیر، continuation مستقل از v10 آغاز می‌شود.
+- نام‌های v10 به بعد با suffix مشخص `_after_legacy_v9` ثبت می‌شوند.
+- این تغییر، v1–v8 قدیمی را تعریف یا بازسازی نمی‌کند.
+
+در سورس فعلی نیز فقط continuation v10–v18 legacy-v9 تعریف شده است. بنابراین v9 marker و continuation آن قابل اثبات‌اند، اما prefix v1–v8 این lineage از شواهد فعلی به دست نمی‌آید.
+
+### 2.3 محدودیت نتیجهٔ جست‌وجو
+
+جست‌وجوی تاریخچهٔ مسیر فعلی و جست‌وجوی مخزن، منبع قطعی برای نام‌های قدیمی v1–v8 آشکار نکرد. این نتیجه به معنی اثبات عدم وجود آن نام‌ها در تمام cloneها، branchهای حذف‌شده، release artifactها یا backupهای خارج از مخزن نیست. فقط می‌گوید در شواهد Git قابل دسترسی و بررسی‌شده، manifest معتبر آن prefix وجود ندارد.
+
+بنابراین هیچ نامی برای v1–v8 حدس زده نمی‌شود و نام‌های clean v1–v8 به legacy-v9 نسبت داده نمی‌شوند.
+
+## 3. Manifest نهایی قابل‌پذیرش
+
+| Lineage | بخش قابل اثبات | بخش غیرقابل اثبات | سیاست پذیرش |
+|---|---|---|---|
+| CLEAN | v1–v17 با زوج‌های دقیق version/name در DB-DES-032 | ندارد در محدودهٔ سورس فعلی | پذیرش prefix کامل و مرتب؛ ادامهٔ آینده از v18 |
+| LEGACY_V9 | marker دقیق v9 و continuation v10–v18 | نام و هویت v1–v8 | تا بازیابی artifact معتبر، هیچ history دارای این prefix به‌صورت خودکار پذیرفته نشود؛ continuation فقط با preflight و مدرک مستقل prefix |
+| ADOPTED_BASELINE | رفتار فعلی Runner که در schema موجود و history غایب، `(1, legacy_baseline)` درج می‌کند | منشأ، نسخه، completeness و سازگاری schema قبلی | حذف از مسیر upgrade خودکار آینده؛ فقط recovery کنترل‌شده |
+| UNKNOWN / MIXED | هیچ | هر تاریخچهٔ خارج از manifest | hard stop |
+
+### شرط بازیابی LEGACY_V9
+
+برای فعال‌شدن پذیرش خودکار این lineage، یکی از منابع زیر باید با شناسه و hash دقیق ارائه و با ساختار schema تطبیق داده شود:
+
+1. نسخهٔ قدیمی Runner که واقعاً نام v1–v8 را ثبت کرده باشد؛
+2. فایل یا snapshot واقعی `schema_migrations` از پایگاه متعلق به همین lineage، همراه با provenance و زنجیرهٔ نسخه؛
+3. release artifact یا backup معتبر که migration source و ترتیب اجرا را نگه داشته باشد؛
+4. fixture تاریخی حفظ‌شده در مخزن که از یک اجرای واقعی و قابل ردیابی مشتق شده باشد.
+
+یک فایل تست تازه که نام‌ها را حدس زده باشد، سند معماری، یا تطبیق ظاهری schema برای اثبات نام history کافی نیست.
+
+## 4. تصمیم طراحی برای ADOPTED_BASELINE
+
+مسیر فعلی `legacy_baseline` برای دیتابیسی است که جدول‌های برنامه را دارد ولی history ندارد. صرف وجود جدول‌ها، نام جدول‌ها یا شباهت ظاهری schema، اثبات نمی‌کند تمام Migrationهای لازم اجرا شده‌اند.
+
+**تصمیم:** Runner آینده نباید در مسیر upgrade عادی چنین پایگاهی را خودکار adopt کند یا history مصنوعی بسازد.
+
+رفتار مورد انتظار:
+1. اگر schema غیرخالی و history غایب/خالی باشد، Runner پیش از هر DDL/DML متوقف شود.
+2. خطا باید روشن کند که پایگاه به recovery کنترل‌شده نیاز دارد و هیچ history به‌طور خودکار درج نشده است.
+3. ابزار recovery مستقل باید ابتدا backup و inventory فقط‌خواندنی schema را مطالبه کند.
+4. پذیرش recovery باید بر اساس manifest نسخه‌دار و دقیق شامل table/column/index/trigger/FK و postconditionهای ضروری باشد؛ صرف fingerprint متنی یا نام جدول کافی نیست.
+5. هر baseline recovery باید شناسهٔ مستقل، provenance، گزارش preflight و تأیید صریح مالک داشته باشد؛ نباید به `baseline_schema` یا clean lineage تبدیل‌نام شود.
+6. اگر schema با هیچ manifest بازیابی‌شده منطبق نباشد، recovery نیز fail-closed است؛ اصلاح دستی history یا حدس نسخه مجاز نیست.
+
+این تصمیم، رفتار فعلی را توصیف نمی‌کند و مجوز تغییر آن نیست؛ قرارداد هدف برای Runner آینده است.
+
+## 5. اثر بر History Validator و Fixtureها
+
+- CLEAN fixtureها باید از manifest دقیق v1–v17 ساخته شوند و prefixهای ناقص، gap، نام اشتباه و نسخهٔ اضافه را رد کنند.
+- LEGACY_V9 fixture مثبت تا زمان بازیابی artifact معتبر v1–v8 ساخته نشود. fixtureهای منفی می‌توانند نشان دهند prefix ناقص/opaque رد می‌شود.
+- ADOPTED_BASELINE fixture باید ثابت کند schema غیرخالی بدون history قبل از هر تغییر متوقف می‌شود؛ fixture مثبت adoption خودکار وجود نداشته باشد.
+- History validator نباید از v9 marker به‌تنهایی برای تأیید v1–v8 استفاده کند.
+- هیچ fixture مصنوعی نباید به‌عنوان شاهد تاریخچهٔ واقعی نصب قدیمی معرفی شود.
+- پس از بازیابی artifact معتبر، manifest legacy-v9 باید جداگانه و با hash منبع ثبت شود؛ سپس می‌توان آزمون positive lineage را طراحی کرد.
+
+## 6. تغییرات لازم در اسناد قبلی
+
+DB-DES-032 همچنان برای manifest clean و continuationهای v10+ معتبر است. این سند فقط دو تصمیم را تکمیل می‌کند:
+- Legacy-v9 تا زمان بازیابی prefix واقعی v1–v8، برای upgrade خودکار fail-closed می‌ماند.
+- Adopted legacy baseline از مسیر upgrade خودکار آینده خارج و به recovery مستقل منتقل می‌شود.
+
+DB-DES-031 ماتریس fixtureها را همچنان به‌عنوان قرارداد آزمون حفظ می‌کند؛ برای Legacy-v9 باید positive fixture به evidence gate وابسته شود، نه به نام‌های ساختگی.
+
+## 7. وضعیت و مرزبندی
+
+- DB-DES-033 فقط source-control archaeology و تصمیم طراحی است.
+- هیچ Runner، Migration، ORM، Trigger، تست، schema، seed، approval، داده یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و پیشرفت وزنی Database همچنان 65% است؛ این سند معیار Workbook acceptance را نمی‌بندد.
+- Milestone C هنوز مجوز پیاده‌سازی ندارد. گام بعدی می‌تواند تعریف قرارداد دقیق preflight و recovery manifest برای پایگاه‌های فاقد history باشد؛ اما اجرای آن نیازمند مجوز اجرایی مستقل است.
+
+## 8. تأیید GitHub
+
+- Commit ایجاد سند: `dd2db2c75fddde70b1bb60afdc68b462ec0a368e`.
+
+
+## 9. Addendum — بازیابی منبع تاریخی واقعی برای prefix نسخه‌های ۱ تا ۸ (2026-12-21)
+
+یافتهٔ جدید، نتیجهٔ محدودیت §2.3 و شرط §3 را به‌روزرسانی می‌کند:
+
+- commit منبع تاریخی: `5c0608e5e06dd6934c4fdb2196160ccfc39faa87`.
+- فایل واقعی `src/migrations/runner.py` در همان commit، تابع `_migration_list()` و زوج‌های دقیق version/name برای v1 تا v8 را تعریف می‌کند.
+- blob فایل Runner در آن commit: `ac30993810182898b0333ab9eb744bc43b520149`.
+- نام‌های ثبت‌شده در این Runner دقیقاً عبارت‌اند از: `baseline_schema`, `mapping_and_derived_schema`, `normalized_fact_multi_source_provenance`, `one_current_report_version`, `market_daily_jalali_components`, `fx_rates_jalali_components`, `forecast_version_repository`, `remove_forecast_output_persistence`.
+- Git compare بین commit تاریخی و commit معرفی‌کنندهٔ recovery یعنی `3c76860cd8d27a87c4441ddcec70b23c4629793b)، همان commit تاریخی را به‌عنوان merge-base نشان می‌دهد؛ recovery commit با 996 commit جلوتر در همان زنجیره قرار دارد. پس artifact تاریخی، جدّ واقعی مسیر recovery است، نه یک فایل موازی یا حدسی.
+- در commit recovery، parent برابر `baaf0f14fb23c12c180e2712d48b6de56fed9a3e` است و tree آن، فایل `src/migrations/historical_v1_v8_schema.py` و گزارش `DB_AUD_019_HISTORICAL_V1_V8_SCHEMA_BASELINE.md` را نیز در بر دارد. ماژول frozen schema، همان commit تاریخی را در `HISTORICAL_COMMIT` pin کرده است.
+- ledger عملیاتی و backup که مالک ارائه کرده، هر هشت زوج v1–v8 را دقیقاً با همین Runner تاریخی منطبق می‌کند؛ v9 marker و v10+ continuation نیز جداگانه با recovery lineage منطبق‌اند.
+
+**Disposition:** شکاف شواهد منبع برای نام‌های legacy-v9 v1–v8 بسته شد؛ prefix اکنون SOURCE-VERIFIED است. این نتیجه به‌تنهایی schema inventory، data invariants، snapshot qualification، runtime capabilities یا مجوز اجرای migration را تأیید نمی‌کند. بنابراین فقط evidence gate مربوط به اصالت prefix بسته می‌شود؛ مجوز upgrade یا recovery صادر نمی‌شود.
+
+DB-DES-040 و DB-DES-052 باید بر همین مبنا خوانده شوند. بندهای قدیمی این سند که بازیابی artifact v1–v8 را هنوز شرط آینده می‌دانند، با این Addendum superseded هستند.
+
+
+
+---
+
+### Absorbed: DB_DES_034_CONTROLLED_RECOVERY_PREFLIGHT_AND_MANIFEST_CONTRACT.md
+
+# DB-DES-034 — قرارداد Preflight و Recovery کنترل‌شده برای پایگاه فاقد Migration History
+
+تاریخ: 2026-12-09  
+وضعیت: DESIGN ONLY — بدون مجوز پیاده‌سازی  
+محدوده: تعریف قرارداد read-only preflight، manifest نسخه‌دار، provenance و تأیید مالک برای پایگاه دارای schema و فاقد history  
+مراجع: DB-DES-024 تا DB-DES-033؛ به‌ویژه DB-DES-029، DB-DES-031، DB-DES-032 و DB-DES-033
+
+## 1. هدف و مرز تصمیم
+
+DB-DES-033 مقرر کرد که upgrade عادی نباید schema غیرخالی با history غایب/خالی را به‌صورت خودکار adopt کند. این سند قرارداد لازم برای ارزیابی چنین پایگاهی در مسیر recovery مستقل را مشخص می‌کند.
+
+این قرارداد مجوز اجرای recovery، درج history، تغییر schema یا اصلاح داده نیست. هدف آن جلوگیری از تبدیل شباهت ظاهری schema به ادعای نادرست دربارهٔ lineage است. تا زمان صدور مجوز اجرایی مستقل، رفتار مجاز فقط توقف fail-closed و تهیهٔ طرح/گزارش است.
+
+## 2. طبقه‌بندی ورودی و تصمیم اولیه
+
+Recovery preflight باید ابتدا وضعیت ورودی را به یکی از طبقات زیر تقسیم کند:
+
+| وضعیت ورودی | شرط قابل مشاهده | نتیجه |
+|---|---|---|
+| EMPTY_DATABASE | هیچ جدول کاربری و هیچ migration history وجود ندارد | فقط مسیر clean install؛ خارج از recovery |
+| KNOWN_CLEAN | history کامل و منطبق با manifest CLEAN | مسیر upgrade عادی طبق validator |
+| KNOWN_LEGACY_V9 | history کامل و دارای prefix واقعی اثبات‌شده و manifest معتبر | فقط پس از بازیابی evidence v1–v8 |
+| HISTORY_ABSENT_SCHEMA_PRESENT | schema برنامه غیرخالی و history غایب/خالی | توقف Runner عادی؛ ارجاع به recovery مستقل |
+| HISTORY_PARTIAL_OR_MALFORMED | history ناقص، دارای gap، نام ناسازگار، ترتیب نامعتبر یا lineage مختلط | hard stop؛ recovery فقط با evidence اختصاصی |
+| UNKNOWN_SCHEMA | schema با هیچ manifest معتبر منطبق نیست | hard stop؛ بدون حدس یا adoption |
+| UNREADABLE_OR_UNSTABLE | خطای خواندن، تغییر هم‌زمان، snapshot ناپایدار یا inventory ناقص | preflight نامعتبر؛ تکرار فقط پس از تثبیت منبع |
+
+وجود جدول `schema_migrations` به‌تنهایی نشانهٔ history معتبر نیست. صفر ردیف، جدول ناقص یا محتوای غیرقابل‌خواندن باید جداگانه ثبت شود.
+
+## 3. اصل بنیادین: جداسازی مشاهده، تطبیق و مجوز
+
+سه مرحله باید مستقل بمانند:
+
+1. **Observation:** ثبت دقیق آنچه در فایل دیتابیس و محیط قابل مشاهده است، بدون تفسیر lineage.
+2. **Manifest matching:** مقایسهٔ inventory مشاهده‌شده با یک manifest نسخه‌دار و دارای منشأ مشخص.
+3. **Authorization:** تصمیم صریح مالک برای اجرای recovery مشخص روی یک snapshot مشخص.
+
+قبولی در مرحلهٔ اول یا دوم، مجوز مرحلهٔ سوم نیست. امضای تأیید مالک نیز mismatch یا فقدان evidence فنی را معتبر نمی‌کند.
+
+## 4. قرارداد Backup و تثبیت منبع
+
+پیش از هر recovery اجرایی، باید:
+
+- مسیر و هویت فایل منبع، اندازه، زمان snapshot و SHA-256 فایل backup ثبت شود.
+- backup مستقل و قابل بازیابی تهیه شود؛ صرف کپی فایل در حالی که connection یا writer فعال است کافی نیست.
+- روش backup با وضعیت SQLite سازگار باشد؛ در حضور WAL، snapshot باید با روش SQLite-aware گرفته شود و فایل اصلی به‌تنهایی بدون تعیین تکلیف WAL/SHM، backup کامل فرض نشود.
+- integrity check و foreign-key check روی **نسخهٔ backup** انجام شود، نه دیتابیس عملیاتی.
+- نسخهٔ SQLite و تنظیمات مؤثر محیط ثبت شود.
+- hash منبع پس از inventory مجدداً بررسی شود تا تغییر ناخواستهٔ snapshot آشکار شود.
+- اگر امکان تهیهٔ backup معتبر یا تثبیت منبع وجود ندارد، preflight به وضعیت BLOCKED برود.
+
+هیچ مرحله‌ای نباید دیتابیس عملیاتی را برای «امتحان کردن» recovery تغییر دهد.
+
+## 5. Schema Inventory و Fingerprint نسخه‌دار
+
+Fingerprint باید از inventory ساختاری canonical و قابل بازتولید محاسبه شود؛ hash مستقیم خروجی خام یا متن نامرتب `sqlite_master` کافی نیست.
+
+### 5.1 اقلام الزامی inventory
+
+- جدول‌ها و تعریف SQL آن‌ها از `sqlite_schema/sqlite_master`، شامل نوع object و نام؛
+- ستون‌ها با `PRAGMA table_xinfo`، شامل ترتیب، نوع اعلام‌شده، nullability، default، PK و hidden/generated status؛
+- تمام indexها، ترتیب ستون‌ها، unique بودن، partial predicate و SQL تعریف index؛
+- تمام triggerها، جدول متصل، زمان‌بندی و متن SQL کامل؛
+- تمام viewها و متن SQL کامل؛
+- تمام FKها با `PRAGMA foreign_key_list`، شامل target، ستون‌ها، ترتیب، on_update، on_delete و match؛
+- `sqlite_sequence` برای جدول‌های AUTOINCREMENT؛
+- CHECK constraintها، collationها، generated columns و table options قابل مشاهده در DDL؛
+- وضعیت و نتیجهٔ `PRAGMA integrity_check` و `PRAGMA foreign_key_check`؛
+- اشیای ناشناخته یا خارج از namespace برنامه، بدون حذف یا نادیده‌گرفتن آن‌ها.
+
+### 5.2 Canonicalization
+
+- ترتیب objectها و فیلدهای inventory باید deterministic باشد.
+- متن SQL نباید با regex ساده به‌گونه‌ای normalize شود که تفاوت معنایی از بین برود.
+- هم inventory خام و هم representation canonical ذخیره شوند.
+- الگوریتم hash و نسخهٔ canonicalization صریحاً ثبت شود؛ تغییر الگوریتم به معنی نسخهٔ جدید fingerprint است.
+- fingerprint کلی به‌تنهایی کافی نیست؛ hashهای جداگانه برای هر object و بخش‌های حساس نیز لازم‌اند تا mismatch قابل توضیح باشد.
+- SQLite core تابع عمومی SHA-256 ندارد؛ محاسبهٔ fingerprint در ابزار کنترل‌شدهٔ بیرون از SQL انجام شود و نتیجه با inventory همان snapshot پیوند بخورد.
+
+### 5.3 داده و وابستگی
+
+Schema fingerprint، محتوای داده را اثبات نمی‌کند. برای recoveryهایی که به داده یا cardinality وابسته‌اند، preflight باید فقط queryهای read-only و manifest-defined را اجرا کند و شمارش‌ها، nullها، duplicateها، orphanها و دامنه‌های کلیدی را جداگانه ثبت کند. این شواهد باید از fingerprint ساختاری متمایز بمانند.
+
+## 6. Recovery Manifest
+
+هر manifest باید immutable، نسخه‌دار و دارای هویت مستقل باشد و حداقل شامل موارد زیر شود:
+
+1. `manifest_id`، نسخه، تاریخ ایجاد، مالک فنی و وضعیت approval؛
+2. lineage هدف و محدودهٔ version/schema که قرار است اثبات شود؛
+3. منبع evidence، شناسهٔ artifact، SHA-256، provenance و زنجیرهٔ نگهداری؛
+4. نسخهٔ SQLite و محدودهٔ نسخه‌های پشتیبانی‌شده؛
+5. canonicalization version و الگوریتم fingerprint؛
+6. inventory کامل مورد انتظار و hash هر object؛
+7. اشیای الزامی، اختیاری، مجازِ اضافه و ممنوع؛
+8. شروط داده‌ای read-only، cardinality و invariantهای لازم؛
+9. FK/integrity baseline و نحوهٔ مقایسهٔ دقیق؛
+10. postconditionهای مورد انتظار پس از recovery؛
+11. عملیات مجاز و ممنوع، از جمله هر جدول/ستون/trigger که نباید تغییر کند؛
+12. روش backup، restore و rollback؛
+13. ابزار و نسخهٔ verifier و hash آن؛
+14. شناسهٔ گزارش preflight و approval لازم.
+
+Manifest فاقد source evidence یا manifest ساخته‌شده از روی همان دیتابیس ناشناخته، نمی‌تواند به‌تنهایی lineage تاریخی را اثبات کند.
+
+## 7. سیاست تطبیق
+
+تطبیق باید سه‌حالته باشد، نه یک boolean ساده:
+
+- **EXACT_MATCH:** تمام objectهای الزامی و حساس دقیقاً مطابق manifest هستند و هیچ object ناشناخته/ممنوع یا mismatch حل‌نشده وجود ندارد.
+- **EXPLAINED_VARIANCE:** تفاوت‌ها فقط در allowlist صریح manifest هستند و هر مورد با evidence و اثر فنی مشخص شده است. این وضعیت به‌تنهایی اجازهٔ اجرا نیست و به approval اختصاصی نیاز دارد.
+- **MISMATCH / INDETERMINATE:** هر تفاوت توضیح‌نداده‌شده، object ناشناخته، evidence ناقص، inventory ناقص یا نتیجهٔ متناقض. نتیجه hard stop است.
+
+موارد زیر هرگز با امتیاز شباهت، نام جدول یا حدس نسخه قابل پذیرش نیستند:
+- history ناقص یا prefix ناشناخته؛
+- trigger/index/view مفقود یا اضافهٔ توضیح‌نداده‌شده؛
+- FK متفاوت یا violation جدید؛
+- ستون، default، CHECK، collation یا ترتیب کلید ناسازگار؛
+- نسخهٔ نامعلوم schema یا artifact فاقد provenance؛
+- snapshot ناپایدار یا hash متغیر.
+
+برای legacy-v9، حتی تطبیق schema با continuation v10–v18، فقدان prefix تاریخی v1–v8 را جبران نمی‌کند. تا evidence معتبر آن prefix بازیابی نشود، positive recovery manifest برای آن lineage صادر نمی‌شود.
+
+## 8. گزارش Preflight و Provenance
+
+گزارش باید immutable و به snapshot مشخص متصل باشد و شامل این فیلدها باشد:
+
+- `preflight_id` و زمان UTC؛
+- منبع و مشخصات backup، SHA-256 و hash مجدد پس از inventory؛
+- نسخهٔ verifier، runtime، SQLite و canonicalizer؛
+- manifest ID/version/hash؛
+- schema fingerprint و object-level hashes؛
+- نتیجهٔ integrity/FK و تمام queryهای read-only اجراشده؛
+- فهرست دقیق match، variance، mismatch و unknown object؛
+- محدودیت‌ها، خطاها و evidence مفقود؛
+- نتیجهٔ نهایی: EXACT_MATCH، EXPLAINED_VARIANCE، MISMATCH، INDETERMINATE یا BLOCKED؛
+- توصیهٔ فنی و عملیات recovery پیشنهادی، بدون اجرای آن؛
+- شناسهٔ backup و دستورالعمل restore؛
+- پیوند به approval مالک در صورت صدور.
+
+گزارش باید قابل ممیزی باشد؛ تغییر snapshot یا manifest، preflight جدید می‌خواهد.
+
+## 9. تأیید صریح مالک
+
+Approval باید به همهٔ این موارد bind شود:
+
+- شناسه و SHA-256 backup/snapshot؛
+- `manifest_id`، نسخه و hash؛
+- `preflight_id` و hash گزارش؛
+- عملیات دقیق و ترتیب آن؛
+- lineage و مقصد history؛
+- محدودهٔ جداول/داده‌هایی که مجاز به تغییرند؛
+- postconditionها و روش rollback؛
+- هویت تأییدکننده و زمان تأیید.
+
+Approval عمومی مانند «دیتابیس را درست کن» یا تأیید یک گزارش قدیمی کافی نیست. هر تغییر در backup، manifest، عملیات یا نسخهٔ ابزار، approval قبلی را نامعتبر می‌کند. مالک نمی‌تواند با approval، evidence گمشده یا mismatch فنی را waive کند؛ چنین مواردی نیازمند evidence جدید و manifest اصلاح‌شده‌اند.
+
+## 10. اجرای Recovery — قرارداد آینده، نه مجوز فعلی
+
+در صورت صدور مجوز اجرایی جداگانه، recovery باید در ابزار مستقل و خارج از مسیر upgrade عادی انجام شود:
+
+1. verify دوبارهٔ hash backup، manifest، preflight و approval؛
+2. بازکردن فقط snapshot/working copy تأییدشده؛
+3. اجرای preconditionهای manifest؛
+4. اجرای عملیات صریح و محدود، بدون ساخت history از روی حدس؛
+5. ثبت lineage/recovery identity مستقل و provenance عملیات؛
+6. اجرای postconditionها و مقایسهٔ FK/integrity با baseline؛
+7. ثبت نتیجهٔ recovery و hash نهایی؛
+8. توقف و حفظ working copy در صورت هر mismatch؛
+9. انتشار جایگزین فقط پس از تأیید نهایی و امکان restore.
+
+Recovery نباید پایگاه ناشناخته را به CLEAN یا LEGACY_V9 تبدیل‌نام کند. شناسهٔ recovery باید provenance مستقل خود را حفظ کند. هیچ ردیف history نباید صرفاً برای عبور از Runner درج شود.
+
+## 11. Rollback، شکست و وضعیت مبهم
+
+- backup اصلی هرگز overwrite نمی‌شود.
+- هر عملیات اجرایی باید یا کاملاً commit شود یا working copy کنار گذاشته و از backup بازیابی شود.
+- شکست precondition، postcondition، FK check، integrity check یا ثبت provenance به معنی عدم پذیرش recovery است.
+- قطع ارتباط یا crash در نقطهٔ نامعلوم، وضعیت را AMBIGUOUS می‌کند؛ retry کور ممنوع است.
+- برای تعیین وضعیت، working copy باید دوباره inventory شود و با preflight و postconditionهای همان عملیات مقایسه گردد.
+- history دستی، حذف shadow table ناشناخته، اصلاح بی‌سند trigger یا ادامه از روی `MAX(version)` ممنوع است.
+- اگر restore معتبر ممکن نیست، recovery متوقف و escalation لازم است؛ تغییر بیشتر برای «درست کردن وضعیت» ممنوع.
+
+## 12. ماتریس پذیرش طراحی
+
+| ID | سناریو | نتیجهٔ لازم |
+|---|---|---|
+| D34-01 | schema غیرخالی، history غایب | توقف upgrade عادی، بدون DDL/DML |
+| D34-02 | history خالی با schema موجود | همان hard stop؛ با clean اشتباه نشود |
+| D34-03 | schema و history هر دو خالی | فقط clean-install path |
+| D34-04 | inventory object ناقص/ناپایدار | BLOCKED |
+| D34-05 | trigger/index/view ناشناخته | MISMATCH، بدون حذف |
+| D34-06 | FK mismatch یا violation جدید | MISMATCH |
+| D34-07 | exact manifest match روی backup | فقط واجد شرایط بررسی approval؛ نه اجرای خودکار |
+| D34-08 | explained variance در allowlist | نیازمند approval اختصاصی و precondition تکمیلی |
+| D34-09 | unknown variance | hard stop |
+| D34-10 | hash backup پس از preflight تغییر کند | preflight و approval نامعتبر |
+| D34-11 | manifest یا verifier عوض شود | preflight جدید و approval جدید |
+| D34-12 | legacy-v9 بدون evidence v1–v8 | عدم صدور positive manifest |
+| D34-13 | قطع ارتباط در حین recovery | AMBIGUOUS؛ بدون retry کور |
+| D34-14 | شکست postcondition | عدم انتشار working copy؛ restore |
+| D34-15 | recovery history provenance مستقل ندارد | رد |
+| D34-16 | owner approval به snapshot دیگری متصل است | رد |
+| D34-17 | foreign_keys یا integrity baseline نامعلوم است | BLOCKED |
+| D34-18 | backup در حضور WAL به‌صورت ناسازگار کپی شده | BLOCKED |
+
+## 13. ترتیب وابستگی و Gateهای آینده
+
+1. بازیابی artifact معتبر legacy-v9 v1–v8؛ در صورت عدم بازیابی، آن lineage برای auto-upgrade بسته می‌ماند.
+2. تعریف manifestهای معتبر فقط از source evidence مستقل و قابل hash.
+3. طراحی verifier read-only و canonical inventory؛ اجرای آن فقط روی backup/fixture مجاز.
+4. تعریف backup/restore و failure injection در fixtureهای موقت.
+5. طراحی ابزار recovery مستقل با approval binding.
+6. اجرای recovery فقط با مجوز صریح، روی نسخهٔ backup/working copy؛ هرگز روی DB عملیاتی برای آزمایش.
+7. پس از recovery، اتصال به Runner فقط از طریق lineage/recovery contract صریح و بدون جعل تاریخچه.
+
+این Gateها مجوز پیاده‌سازی نیستند و هیچ‌یک از milestones اجرایی DB-DES-031 یا تصمیمات DB-DES-029 را خودکار فعال نمی‌کنند.
+
+## 14. وضعیت و مرزبندی
+
+- DB-DES-034 صرفاً قرارداد طراحی است.
+- هیچ کد، Runner، Migration، ORM، Trigger، schema، داده، history، approval یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد.
+- هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ DB-DES-034 هیچ‌یک از معیارهای Workbook acceptance را نمی‌بندد.
+- Milestone C و هر recovery اجرایی همچنان فاقد مجوز پیاده‌سازی‌اند.
+
+## 15. تأیید GitHub
+
+- Commit ایجاد سند: `049689f7205654d5ff63b4a60e8033e4092636e4`.
+- Commit نهایی اصلاح metadata و تأیید محتوای سند: `fac0e2451b612d4ce65c343148827bc7145fbf95`.
+
+
+
+---
+
+### Absorbed: DB_DES_035_RECOVERY_ARTIFACT_SERIALIZATION_AND_SCHEMA_V1.md
+
+# DB-DES-035 — قرارداد Serialization و Schema نسخه‌دار برای Recovery Manifest و Preflight Report
+
+تاریخ: 2026-12-09  
+وضعیت: DESIGN ONLY — بدون مجوز پیاده‌سازی یا recovery  
+محدوده: تعریف قرارداد دقیق داده، serialization، canonicalization، hash و اعتبارسنجی برای artifactهای DB-DES-034  
+مراجع: DB-DES-029 تا DB-DES-034؛ به‌ویژه DB-DES-032، DB-DES-033 و DB-DES-034
+
+## 1. هدف و مرز
+
+DB-DES-034 محتوای لازم برای Recovery Manifest و Preflight Report را تعیین کرد، اما برای ساخت verifier مستقل هنوز قرارداد serialization کافی نبود. این سند شکل نسخه‌دار artifactها و قواعد تولید/اعتبارسنجی hash را مشخص می‌کند تا دو پیاده‌سازی مستقل، از ورودی یکسان به خروجی canonical و digest یکسان برسند.
+
+این سند فقط قرارداد طراحی است. نه JSON Schema اجرایی تولید می‌کند، نه verifier یا recovery tool می‌سازد، نه manifest واقعی برای هیچ دیتابیس صادر می‌کند و نه مجوز تغییر history یا schema می‌دهد.
+
+## 2. اصول پایه و نسخه‌بندی
+
+سه artifact مستقل تعریف می‌شوند:
+
+1. **Recovery Manifest**: انتظارهای از پیش تعیین‌شده و مبتنی بر evidence مستقل.
+2. **Preflight Report**: مشاهدهٔ immutable از یک backup/snapshot و نتیجهٔ تطبیق آن با یک Manifest مشخص.
+3. **Recovery Authorization**: تأیید مالک برای عملیات دقیق روی backup، Manifest و Report مشخص.
+
+هر artifact باید این envelope مشترک را داشته باشد:
+
+| فیلد | نوع | الزام | معنا |
+|---|---|---|---|
+| `artifact_type` | string | اجباری | یکی از `recovery_manifest`، `preflight_report`، `recovery_authorization` |
+| `schema_version` | string | اجباری | نسخهٔ قرارداد ساختاری، فعلاً `1.0.0` |
+| `artifact_id` | string | اجباری | شناسهٔ پایدار و یکتا؛ مستقل از filename |
+| `created_at_utc` | string | اجباری | RFC 3339 UTC با پسوند `Z` |
+| `producer` | object | اجباری | نام ابزار، نسخه و build identity |
+| `payload` | object | اجباری | محتوای مختص artifact |
+| `integrity` | object | اجباری | الگوریتم، canonicalization و digest |
+
+قواعد نسخه:
+- تغییر سازگارِ افزایشی که مصرف‌کنندهٔ قدیمی بتواند طبق سیاست صریح فیلد ناشناخته آن را تحمل کند، افزایش MINOR است.
+- تغییر معنایی، حذف/تغییر نوع فیلد، تغییر canonicalization یا تغییر معنای hash، MAJOR جدید می‌خواهد.
+- اصلاح متن/توضیح بدون تغییر قرارداد داده، PATCH است.
+- مصرف‌کننده باید MAJOR ناشناخته را رد کند. در V1، فیلد ناشناخته در payloadهای امنیتی/تطبیقی به‌صورت پیش‌فرض رد می‌شود؛ فقط extension namespace صریح و allowlisted قابل قبول است.
+- `artifact_type` و `schema_version` هیچ‌گاه از filename یا مسیر فایل استنتاج نمی‌شوند.
+
+## 3. قواعد عمومی نوع و serialization
+
+### 3.1 انواع
+
+- شناسه‌ها و enumها رشته‌اند؛ مقدار خالی یا whitespace-only ممنوع است.
+- زمان‌ها رشتهٔ RFC 3339 در UTC و با `Z` هستند؛ timezone محلی و timestamp بدون offset ممنوع است.
+- تعدادها، ordinalها و versionهای فیزیکی integer غیرمنفی‌اند؛ Boolean به‌جای integer پذیرفته نیست.
+- اندازه‌ها بر حسب byte و integer هستند.
+- digestها رشتهٔ lowercase hexadecimal با طول متناسب الگوریتم‌اند؛ برای SHA-256 دقیقاً 64 کاراکتر.
+- مقدار ناموجود با `null` نمایش داده می‌شود؛ رشتهٔ خالی، `0` و `null` قابل جایگزینی با یکدیگر نیستند.
+- floating-point، NaN و Infinity در artifactهای V1 ممنوع‌اند. مقادیر اندازه‌گیری/داده‌ای که لازم‌اند باید با نوع integer یا رشتهٔ decimal canonical و قرارداد مستقل تعریف شوند.
+- مسیر فایل محلی، username یا متن آزاد به‌تنهایی هویت artifact یا evidence نیست؛ شناسه و digest لازم‌اند.
+
+### 3.2 Canonical JSON
+
+V1 از JSON UTF-8 و قواعد canonicalization مبتنی بر RFC 8785 (JCS) استفاده می‌کند، با محدودیت‌های دامنه‌ای این سند:
+- ورودی ابتدا باید JSON معتبر و بدون کلید تکراری باشد؛ parser موظف است duplicate key را رد کند.
+- UTF-8 معتبر الزامی است؛ BOM مجاز نیست.
+- کلیدهای object طبق JCS مرتب می‌شوند؛ ترتیب آرایه‌ها حفظ می‌شود و هر آرایه‌ای که از نظر معنایی set است باید پیش از serialization با کلید مرتب‌سازی تعریف‌شده در این سند مرتب شود.
+- Unicode stringها به‌صورت خودکار NFC/NFD نمی‌شوند؛ متن دقیق ثبت‌شده حفظ می‌شود. فیلدهای enum/identifier باید از alphabet تعریف‌شده استفاده کنند.
+- عددهای JSON فقط integer امن و غیرمنفی/مجاز طبق schema هستند؛ floating-point ممنوع است.
+- whitespace بیرونی یا indentation در digest دخیل نیست؛ digest روی UTF-8 canonical bytes محاسبه می‌شود.
+- فایل نمایشی می‌تواند pretty-printed باشد؛ canonical bytes جداگانه از همان object ساخته می‌شود.
+
+### 3.3 Hash و domain separation
+
+- الگوریتم پایه: SHA-256.
+- digest روی canonical bytes محاسبه می‌شود، نه روی نام فایل، timestamp فایل‌سیستم یا JSON pretty-printed.
+- هر نوع artifact prefix ثابت domain دارد تا digestهای انواع مختلف قابل اشتباه نباشند:
+  - Manifest: `ANALYZER-RECOVERY-MANIFEST-V1\n`
+  - Preflight: `ANALYZER-PREFLIGHT-REPORT-V1\n`
+  - Authorization: `ANALYZER-RECOVERY-AUTHORIZATION-V1\n`
+- فرمول: `SHA256(UTF8(domain_prefix) || canonical_payload_bytes)`.
+- شیء `integrity` از محاسبهٔ digest خودش حذف می‌شود؛ در غیر این صورت self-reference ایجاد می‌شود. الگوریتم و canonicalization در envelope باقی می‌مانند و بخشی از domain/versioning هستند.
+- هر object در inventory نیز digest مستقل با domain اختصاصی `ANALYZER-SQLITE-OBJECT-V1\n` دارد.
+- digest فقط تمامیت بایت‌های canonical را اثبات می‌کند؛ منشأ artifact، هویت سازنده، صحت snapshot یا اختیار مالک را به‌تنهایی اثبات نمی‌کند.
+
+## 4. قرارداد Recovery Manifest V1
+
+### 4.1 ساختار payload
+
+| مسیر | نوع | الزام | شرح |
+|---|---|---|---|
+| `manifest_id` | string | اجباری | UUID یا شناسهٔ immutable |
+| `manifest_version` | string | اجباری | نسخهٔ مستقل Manifest، مانند `1.0.0` |
+| `status` | enum | اجباری | `DRAFT`، `REVIEWED`، `APPROVED_FOR_MATCHING`، `RETIRED` |
+| `target_lineage` | enum | اجباری | lineage دقیق مورد ادعا؛ نه مقدار حدسی |
+| `source_evidence[]` | object[] | اجباری، حداقل 1 | شواهد مستقل سازندهٔ Manifest |
+| `sqlite_compatibility` | object | اجباری | نسخه/محدودهٔ SQLite و compile/runtime requirements |
+| `canonicalization` | object | اجباری | الگوریتم، نسخه و قواعد inventory |
+| `expected_inventory` | object | اجباری | اشیای مورد انتظار و policyهای تطبیق |
+| `data_invariants[]` | object[] | اجباری؛ خالی مجاز | queryهای read-only و invariantهای داده |
+| `integrity_baseline` | object | اجباری | انتظار integrity/FK و نحوهٔ مقایسه |
+| `postconditions[]` | object[] | اجباری؛ خالی فقط با توجیه | شروط بعد از recovery آینده |
+| `recovery_scope` | object | اجباری | عملیات مجاز/ممنوع و محدودهٔ تغییر |
+| `backup_restore` | object | اجباری | روش تهیه، نگهداری و بازیابی backup |
+| `verifier_requirement` | object | اجباری | هویت/نسخه و digest ابزار verifier |
+| `approval_policy` | object | اجباری | حداقل شرایط approval مستقل |
+
+### 4.2 Source Evidence
+
+هر evidence object باید شامل این موارد باشد:
+- `evidence_id`: شناسهٔ یکتا درون Manifest؛
+- `kind`: یکی از `source_control_commit`، `release_artifact`، `schema_snapshot`، `owner_attestation` یا `other_traceable_artifact`؛
+- `locator`: شناسهٔ قابل بازیابی (برای Git commit، full commit SHA؛ برای artifact، URI/شناسهٔ مخزن)؛
+- `sha256`: digest محتوای دقیق evidence؛
+- `captured_at_utc`: زمان ثبت؛
+- `provenance_note`: توضیح کوتاه منشأ و زنجیرهٔ نگهداری.
+
+Evidence باید مستقل از دیتابیس ناشناخته باشد. Manifestی که تنها از روی همان snapshot ساخته شده باشد، مجاز به ادعای lineage تاریخی نیست.
+
+### 4.3 Lineage
+
+`target_lineage` فقط یکی از شناسه‌های versioned و صریح باشد، مانند:
+- `CLEAN_V1`
+- `LEGACY_V9_V1` فقط وقتی prefix v1–v8 با evidence معتبر بازیابی شده باشد.
+- `CONTROLLED_RECOVERY_<stable-id>` برای recovery مستقل که lineage تاریخی CLEAN/LEGACY_V9 را اثبات نمی‌کند.
+
+`ADOPTED_BASELINE`، `UNKNOWN` و `LEGACY_V9` بدون prefix اثبات‌شده نباید به‌عنوان lineage قابل upgrade تعریف شوند. Manifest برای legacy-v9 تا زمان evidence معتبر v1–v8 نمی‌تواند به وضعیت `APPROVED_FOR_MATCHING` برسد.
+
+### 4.4 Expected Inventory
+
+هر object به‌صورت رکورد typed ثبت شود:
+
+| فیلد | نوع | شرح |
+|---|---|---|
+| `object_type` | enum | `table`، `index`، `trigger`، `view`، `sequence` |
+| `object_name` | string | نام دقیق SQLite object |
+| `attached_to` | string/null | جدول متصل؛ برای trigger الزامی |
+| `requiredness` | enum | `REQUIRED`، `OPTIONAL`، `FORBIDDEN` |
+| `canonical_definition` | object | representation ساختاری typed |
+| `definition_sha256` | string | digest canonical definition |
+| `variance_policy` | enum | `EXACT_ONLY`، `ALLOWLISTED_VARIANCE` |
+| `allowed_variances[]` | object[] | موارد دقیق مجاز؛ فقط در حالت allowlist |
+
+Canonical definition باید بر اساس object_type تفکیک شود:
+- table: ترتیب ستون‌ها، type، nullability، default، PK ordinal، hidden/generated، CHECK، collation و table options؛
+- index: unique، ترتیب key columns، expression، collation، sort order و partial predicate؛
+- trigger: attached table، timing، event، WHEN و SQL body کامل؛
+- view: SQL definition کامل؛
+- sequence: مقدار ثبت‌شدهٔ sequence برای جدول متناظر.
+
+ترتیب ستون‌ها و کلیدها معنایی است و نباید مرتب‌سازی الفبایی شود. مجموعهٔ objectها با tuple مرتب‌سازی `(object_type, object_name)` مرتب می‌شود. ترتیب FKهای یک جدول با ordinal و sequence منبع حفظ می‌شود. هیچ SQLی با regex ساده normalize یا از نظر معنایی بازنویسی نمی‌شود؛ raw SQL و parsed representation هر دو نگهداری می‌شوند.
+
+Object ناشناخته فقط وقتی مجاز است که در allowlist Manifest با نام/نوع/hash یا قاعدهٔ دقیق bounded تعریف شده باشد. wildcard کلی برای trigger/index/view ناشناخته مجاز نیست.
+
+### 4.5 Data invariants و Scope
+
+هر invariant باید دارای `invariant_id`، query identifier/version، read_only=true، پارامترهای صریح، خروجی مورد انتظار، مقایسه‌گر، حد مجاز و توضیح باشد. SQL آزادِ دریافت‌شده از ورودی غیرقابل اعتماد نباید بدون allowlist و review اجرا شود.
+
+Recovery scope باید فهرست عملیات را به شکل ordered typed steps تعریف کند؛ هر step شامل `operation_id`، نوع عملیات، objectهای هدف، ورودی‌های لازم، preconditions و postconditions است. `forbidden_operations` صریحاً شامل حدس history، درج نسخهٔ ساختگی، حذف object ناشناخته و تغییر backup اصلی است.
+
+## 5. قرارداد Preflight Report V1
+
+### 5.1 ساختار payload
+
+| مسیر | نوع | الزام | شرح |
+|---|---|---|---|
+| `preflight_id` | string | اجباری | شناسهٔ immutable |
+| `snapshot` | object | اجباری | هویت backup و hashهای قبل/بعد |
+| `environment` | object | اجباری | OS/runtime/Python/SQLite/verifier |
+| `manifest_reference` | object | اجباری | ID، version و digest Manifest |
+| `observed_inventory` | object | اجباری | inventory خام و canonical snapshot |
+| `schema_fingerprint` | object | اجباری | الگوریتم، canonicalizer و root digest |
+| `object_results[]` | object[] | اجباری | نتیجهٔ هر object |
+| `data_invariant_results[]` | object[] | اجباری؛ خالی مجاز | نتیجهٔ queryهای read-only |
+| `integrity_results` | object | اجباری | integrity/FK و baseline comparison |
+| `history_observation` | object | اجباری | ردیف‌های کامل history، بدون تفسیر پنهان |
+| `limitations[]` | object[] | اجباری؛ خالی مجاز | خطاها، evidence مفقود و محدودیت‌ها |
+| `match_result` | enum | اجباری | `EXACT_MATCH`، `EXPLAINED_VARIANCE`، `MISMATCH`، `INDETERMINATE`، `BLOCKED` |
+| `recommendation` | object | اجباری | پیشنهاد فنی؛ بدون اجرای عملیات |
+| `authorization_reference` | object/null | اجباری | در preflight اولیه null |
+
+### 5.2 Snapshot identity
+
+`snapshot` باید `snapshot_id`، منبع منطقی، backup artifact ID، اندازهٔ byte، SHA-256 قبل از inventory، SHA-256 پس از inventory، زمان تثبیت و روش backup را داشته باشد. هر دو digest باید برابر باشند؛ عدم برابری نتیجه را `BLOCKED` می‌کند.
+
+مسیر محلی صرفاً locator است و هویت snapshot محسوب نمی‌شود. برای WAL، روش SQLite-aware و شناسهٔ snapshot سازگار باید ثبت شود؛ وجود یا عدم وجود WAL/SHM و نحوهٔ ادغام آن‌ها در backup مستند می‌شود.
+
+### 5.3 Inventory و Fingerprint
+
+`observed_inventory` باید هم `raw_capture` و هم `canonical_objects` را ثبت کند. raw capture برای ممیزی نگهداری می‌شود؛ canonical objects برای مقایسه و hash است. هیچ objectی صرفاً به علت خارج بودن از namespace برنامه حذف نمی‌شود.
+
+Root fingerprint از فهرست مرتب‌شدهٔ `(object_type, object_name, object_digest)` ساخته می‌شود. digest هر object از canonical typed definition آن و domain prefix مربوط ساخته می‌شود. این fingerprint با data invariantها یکی نیست.
+
+### 5.4 History observation
+
+history به‌صورت آرایهٔ مرتب‌شدهٔ کامل از زوج `version` و `migration_name` ثبت می‌شود؛ به‌علاوهٔ وجود/عدم وجود جدول، ساختار جدول، تعداد ردیف‌ها و هر خطای خواندن. نتیجهٔ طبقه‌بندی lineage باید جداگانه ثبت شود و نباید جایگزین raw observation شود.
+
+در مورد legacy-v9، گزارش باید صریحاً نشان دهد آیا evidence prefix v1–v8 وجود دارد؛ صرف v9 marker و continuation کافی نیست. در مورد history غایب/خالی با schema موجود، نتیجه باید hard stop باشد.
+
+## 6. قرارداد Recovery Authorization V1
+
+Authorization یک artifact مستقل است و نباید به‌صورت Boolean در Manifest یا Report درج شود. payload حداقل شامل:
+- `authorization_id` و `authorization_version`؛
+- `decision`: فقط `APPROVE_EXACT_SCOPE` یا `REJECT`؛
+- `approver_identity` و `approved_at_utc`؛
+- `snapshot_id` و SHA-256 backup؛
+- Manifest ID/version/SHA-256؛
+- Preflight ID/SHA-256؛
+- فهرست دقیق ordered operation IDها و hash آن‌ها؛
+- lineage/recovery target؛
+- postcondition set/hash؛
+- backup/restore plan ID/hash؛
+- expiry یا شرط انقضا؛
+- روش ثبت هویت/امضای قابل ممیزی طبق policy سازمانی.
+
+تغییر در هر یک از bindingها، حتی اگر متن توضیحی باشد که در hash عملیات دخیل است، Authorization را نامعتبر می‌کند. Authorization هیچ‌گاه MISMATCH، INDETERMINATE، BLOCKED یا evidence مفقود را قابل قبول نمی‌کند. برای `EXPLAINED_VARIANCE`، varianceها باید تک‌به‌تک در scope و approval ذکر شوند.
+
+این قرارداد روش احراز هویت یا زیرساخت امضای دیجیتال را انتخاب نمی‌کند؛ آن تصمیم باید پیش از پیاده‌سازی ابزار اجرایی و با توجه به قابلیت واقعی محیط گرفته شود. نام approver در یک رشتهٔ JSON به‌تنهایی امضای معتبر نیست.
+
+## 7. قواعد اعتبارسنجی و رد
+
+Verifier آینده باید به ترتیب:
+1. envelope، artifact_type و schema_version را اعتبارسنجی کند؛
+2. duplicate keys، UTF-8، انواع، enumها و timestampها را کنترل کند؛
+3. canonical bytes و digest را دوباره محاسبه کند؛
+4. سازگاری referenceها و hashهای متقاطع را کنترل کند؛
+5. Manifest را از حیث evidence، lineage، وضعیت و policy بررسی کند؛
+6. Report را به snapshot و Manifest دقیق bind کند؛
+7. تمام object/data/integrity/history results را بررسی کند؛
+8. نتیجه را طبق سخت‌گیرانه‌ترین finding تعیین کند؛
+9. Authorization را فقط پس از قبولی مراحل پیشین بررسی کند.
+
+ترتیب اولویت نتیجه: `BLOCKED` بر `INDETERMINATE` بر `MISMATCH` بر `EXPLAINED_VARIANCE` بر `EXACT_MATCH` غلبه دارد. نتیجهٔ بالاتر هرگز با رأی اکثریت یا امتیاز شباهت کنار زده نمی‌شود.
+
+موارد رد قطعی:
+- schema_version یا artifact_type ناشناخته؛
+- digest نامعتبر یا mismatch؛
+- duplicate JSON key؛
+- unknown field در بخش امنیتی بدون extension allowlist؛
+- source evidence فاقد digest/provenance؛
+- hash snapshot قبل و بعد متفاوت؛
+- inventory ناقص یا object ناشناخته؛
+- history gap، نام ناسازگار، lineage مختلط یا prefix اثبات‌نشده؛
+- query غیر read-only یا invariant بدون نسخه/شناسه؛
+- approval متصل به artifact/snapshot/operation دیگری؛
+- floating-point یا مقدار زمان غیر UTC؛
+- هر attempt برای تعبیر Manifest ساخته‌شده از snapshot ناشناخته به‌عنوان اثبات lineage.
+
+## 8. نمونهٔ ساختاری حداقلی (غیرقابل استفاده برای Recovery واقعی)
+
+نمونهٔ زیر فقط shape را نشان می‌دهد؛ مقادیر placeholder، evidence واقعی نیستند و digest آن محاسبه نشده است. این نمونه نباید به‌عنوان Manifest معتبر، matchable یا قابل approval استفاده شود:
+
+```json
+{
+  "artifact_type": "recovery_manifest",
+  "schema_version": "1.0.0",
+  "artifact_id": "example-only-not-valid",
+  "created_at_utc": "2026-12-09T00:00:00Z",
+  "producer": {
+    "name": "example-verifier",
+    "version": "0.0.0",
+    "build_sha256": "0000000000000000000000000000000000000000000000000000000000000000"
+  },
+  "payload": {
+    "manifest_id": "example-only-not-valid",
+    "manifest_version": "1.0.0",
+    "status": "DRAFT",
+    "target_lineage": "CLEAN_V1",
+    "source_evidence": [],
+    "sqlite_compatibility": {},
+    "canonicalization": {
+      "format": "RFC8785-JCS",
+      "version": "1"
+    },
+    "expected_inventory": {
+      "objects": [],
+      "unknown_object_policy": "REJECT"
+    },
+    "data_invariants": [],
+    "integrity_baseline": {},
+    "postconditions": [],
+    "recovery_scope": {
+      "operations": [],
+      "forbidden_operations": ["GUESS_MIGRATION_HISTORY", "MODIFY_ORIGINAL_BACKUP"]
+    },
+    "backup_restore": {},
+    "verifier_requirement": {},
+    "approval_policy": {}
+  },
+  "integrity": {
+    "algorithm": "SHA-256",
+    "canonicalization": "RFC8785-JCS",
+    "digest": "0000000000000000000000000000000000000000000000000000000000000000"
+  }
+}
+```
+
+خالی بودن evidence، inventory و بخش‌های الزامی در این مثال عمدی است تا روشن باشد نمونه، fixture مثبت یا manifest عملیاتی نیست.
+
+## 9. سازگاری با DB-DES-034 و گام بعدی
+
+- DB-DES-034 همچنان مرجع policy و مراحل Preflight/Recovery است؛ DB-DES-035 فقط representation دقیق‌تر آن را تعریف می‌کند.
+- این سند ادعای وجود Manifest معتبر برای CLEAN یا LEGACY_V9 نمی‌کند.
+- بازیابی evidence legacy-v9 v1–v8 همچنان شرط مستقل است؛ قرارداد serialization آن مانع را برطرف نمی‌کند.
+- هیچ artifact اجرایی، verifier، recovery runner، signature service یا JSON Schema runtime ایجاد نشده است.
+- پیاده‌سازی آینده باید ابتدا schema validator و canonicalization را روی fixtureهای synthetic بسازد و test کند؛ سپس read-only inventory verifier را فقط روی SQLite fixture/backup مستقل توسعه دهد. این کار نیازمند Task اجرایی و مجوز مستقل است.
+- هیچ recovery یا migration روی دیتابیس عملیاتی مجاز یا انجام‌شده نیست.
+
+## 10. وضعیت و مرزبندی
+
+- DB-DES-035 صرفاً DESIGN ONLY است.
+- هیچ کد، Runner، Migration، ORM، Trigger، schema، history، approval، داده یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد.
+- Stage 7، `STAGE7_MASTER_WORKING_PACKET.md`، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این سند هیچ معیار Workbook acceptance را نمی‌بندد.
+- Milestone C و recovery اجرایی همچنان فاقد مجوز پیاده‌سازی‌اند.
+
+## 11. تأیید GitHub
+
+- Creation commit: `d797fca356447d46effd6cc642e011e968183307`.
+- Verification metadata commit: `f7fb7dd56d30fd099005330800a0e931e94fc49c`.
+
+
+
+---
+
+### Absorbed: DB_DES_036_READ_ONLY_RECOVERY_VERIFIER_AND_SYNTHETIC_FIXTURE_MATRIX.md
+
+# DB-DES-036 — قرارداد Verifier فقط‌خواندنی و ماتریس Fixtureهای مصنوعی
+
+**Status:** DESIGN ONLY  
+**Date:** 2026-12-09  
+**Depends on:** DB-DES-034 و DB-DES-035  
+**Scope:** اعتبارسنجی artifactهای Recovery و مقایسهٔ read-only یک SQLite snapshot با Manifest؛ فقط روی fixture یا backup مستقل و مجاز.  
+**Out of scope:** پیاده‌سازی Verifier یا Recovery Runner، Migration، approval/signature service، اجرای Recovery، اتصال به دیتابیس عملیاتی و تغییر schema یا داده.
+
+---
+
+## 1. هدف و اصل طراحی
+
+DB-DES-034 مرزهای Preflight و Recovery کنترل‌شده را تعیین کرد و DB-DES-035 قالب، serialization، canonicalization و digest artifactها را تعریف کرد. این سند قرارداد آزمون‌پذیر Verifier آینده را مشخص می‌کند تا:
+
+1. artifactها پیش از هر دسترسی به SQLite از نظر envelope، schema، canonical bytes و digest بررسی شوند؛
+2. binding بین Manifest، Preflight Report، snapshot و Authorization دقیقاً کنترل شود؛
+3. inventory از SQLite فقط‌خواندنی و کامل جمع‌آوری و با Manifest مقایسه شود؛
+4. data invariantها، integrity/FK و migration history مستقل از schema fingerprint ارزیابی شوند؛
+5. هر وضعیت ناقص، ناشناخته، ناپایدار یا متناقض fail-closed شود؛
+6. هیچ مسیر اعتبارسنجی به DDL/DML، تعمیر خودکار، patch کردن history یا تغییر فایل منبع منتهی نشود.
+
+Verifier ابزار تشخیصی/اعتبارسنجی است، نه ابزار ترمیم. نتیجهٔ EXACT_MATCH نیز به‌تنهایی مجوز Recovery نیست.
+
+## 2. مدل اجرا و مرز امنیتی
+
+### 2.1 دو فاز مستقل
+
+**Phase A — Artifact-only validation**
+
+ورودی: Manifest، Preflight Report و در صورت نیاز Authorization. این فاز نباید SQLite را باز کند. ابتدا syntax و duplicate-key، سپس envelope/schema، typeها و enumها، canonicalization و digest، و در پایان referenceها و bindingهای متقاطع بررسی می‌شوند.
+
+**Phase B — Snapshot verification**
+
+ورودی: Manifest معتبر و snapshot/backup مشخص؛ Preflight Report موجود می‌تواند مرجع مقایسه باشد یا Report جدید ساخته شود. این فاز فقط مجاز به بازکردن snapshot در حالت read-only است. اتصال read-write، اجرای SQL ورودی آزاد، تغییر PRAGMA مؤثر بر فایل، ایجاد فایل جانبی کنار منبع و هر DDL/DML ممنوع است.
+
+Phase B نباید برای کامل‌کردن artifact ناقص چیزی حدس بزند یا Manifest/Authorization را تغییر دهد. Report جدید باید ID مستقل داشته باشد.
+
+### 2.2 تضمین عدم تغییر
+
+- ورودی باید backup مستقل و تثبیت‌شده باشد؛ دیتابیس عملیاتی زنده ورودی مجاز نیست.
+- از SQLite read-only open/URI استفاده شود؛ در صورت شکست، read-write fallback مطلقاً ممنوع است.
+- پیش و پس از inventory، SHA-256 کل snapshot محاسبه و مقایسه شود. تغییر digest، ناتوانی در hash یا ناپایداری منبع نتیجه را BLOCKED می‌کند.
+- queryهای داخلی فقط از فهرست ثابت و versioned ابزار انتخاب شوند؛ SQL دلخواه Manifest اجرا نشود.
+- در حضور WAL/SHM، snapshot فقط وقتی قابل ارزیابی است که روش backup سازگار با SQLite و وضعیت فایل‌های همراه مستند باشد. کپی خام فایل اصلی بدون تعیین تکلیف WAL/SHM معتبر نیست.
+- read-only mode جایگزین اثبات backup سازگار نیست؛ immutable snapshot mode نیز فقط برای backup تثبیت‌شده قابل بررسی است.
+
+### 2.3 نتایج استاندارد
+
+| نتیجه | معنا |
+|---|---|
+| ARTIFACT_INVALID | artifact از نظر syntax، schema، digest یا binding نامعتبر است |
+| BLOCKED | ارزیابی به علت ناپایداری، unreadable بودن منبع یا پیش‌شرط مفقود ممکن نیست |
+| INDETERMINATE | شواهد لازم موجود نیست یا تفسیر قطعی ممکن نیست |
+| MISMATCH | شواهد قابل ارزیابی با Manifest/Policy تعارض دارند |
+| EXPLAINED_VARIANCE | تمام اختلاف‌ها دقیقاً با variance مجاز و bounded در Manifest توضیح داده شده‌اند |
+| EXACT_MATCH | تمام کنترل‌ها کامل و بدون variance تأیید شده‌اند |
+
+اولویت نتیجهٔ Phase B: BLOCKED بر INDETERMINATE بر MISMATCH بر EXPLAINED_VARIANCE بر EXACT_MATCH غلبه دارد. ARTIFACT_INVALID در Phase A مانع ورود به Phase B است.
+
+## 3. ترتیب الزامی اعتبارسنجی
+
+### 3.1 Phase A — Artifact validation
+
+1. سقف اندازه و تعداد artifactها کنترل شود؛ عبور از سقف BLOCKED است، نه مجوز parse ناقص.
+2. UTF-8 معتبر، نبود BOM و JSON syntax کنترل شود.
+3. duplicate key در تمام عمق objectها رد شود؛ انتخاب خاموش مقدار اول/آخر ممنوع است.
+4. envelope شامل artifact_type، schema_version، artifact_id، created_at_utc، producer، payload و integrity بررسی شود.
+5. artifact_type و schema_version باید دقیقاً در registry پشتیبانی‌شده باشند؛ نسخهٔ ناشناخته یا security-critical field ناشناخته رد شود.
+6. typeها، enumها، required/optional fields، محدودیت طول و قالب شناسه‌ها طبق schema همان نسخه کنترل شوند.
+7. timestampها باید UTC و در قالب canonical پذیرفته‌شده باشند؛ timezone مبهم یا offset غیرمجاز رد شود.
+8. floating-point، NaN/Infinity و مقدار خارج از محدوده رد شوند؛ هر فیلد عددی باید integer domain صریح داشته باشد.
+9. canonical bytes طبق RFC 8785/JCS و محدودیت‌های DB-DES-035 بازسازی شوند؛ normalization ضمنی Unicode ممنوع است.
+10. digest با domain prefix مختص artifact و حذف بخش self-referential integrity دوباره محاسبه شود.
+11. referenceها، نسخه‌ها، digestها و شناسه‌های متقاطع Manifest، Report و Authorization کنترل شوند.
+12. تنها پس از عبور کامل Phase A، Phase B مجاز است.
+
+### 3.2 Phase B — Snapshot verification
+
+1. استقلال backup و provenance آن کنترل شود.
+2. hash اولیه و هویت snapshot و شواهد WAL/SHM ثبت شود.
+3. snapshot در حالت read-only باز شود؛ fallback ممنوع است.
+4. environment، نسخهٔ SQLite و قابلیت‌های لازم برای تفسیر inventory ثبت شوند.
+5. raw inventory کامل از SQLite catalog و PRAGMAهای فقط‌خواندنی مجاز جمع‌آوری شود.
+6. objectهای پشتیبانی‌شده canonicalize و object digest و root fingerprint محاسبه شوند.
+7. queryهای ثابت و versioned برای integrity، FK، history و data invariantها اجرا شوند.
+8. هر نتیجه با Manifest و policy دقیق آن مقایسه شود.
+9. hash نهایی snapshot محاسبه شود؛ عدم برابری با hash اولیه BLOCKED است.
+10. Report جدید شامل نتایج خام، limitations، provenance، نسخهٔ Verifier و build digest تولید شود.
+
+### 3.3 قواعد نتیجه‌گیری
+
+- MAX(version)، تعداد migrationها یا آخرین marker به‌تنهایی معیار lineage نیست.
+- کل history مرتب‌شده باید با manifest همان lineage تطبیق داده شود.
+- schema fingerprint، data invariant، integrity/FK و history چهار دسته شاهد مستقل‌اند.
+- object ناشناخته یا غیرقابل canonicalize هرگز بی‌صدا حذف نمی‌شود.
+- variance فقط وقتی EXPLAINED_VARIANCE است که object/field، مقدار observed، مقدار expected، دامنهٔ مجاز و علت در Manifest دقیقاً تعریف شده باشند.
+- similarity score، درصد تطبیق یا رأی اکثریت برای عبور از mismatch ممنوع است.
+
+## 4. قرارداد SQLite Inventory
+
+### 4.1 Raw inventory الزامی
+
+حداقل موارد زیر باید بدون حذف object ثبت شوند:
+
+- تمام ردیف‌های قابل مشاهده در sqlite_schema شامل table، index، trigger و view با SQL خام؛
+- table_xinfo برای هر جدول/view قابل introspection، با ترتیب ستون، type، nullability، default، PK ordinal و hidden/generated status؛
+- index_list و index_xinfo، شامل uniqueness، ترتیب key، collation، sort direction، expression و partial predicate؛
+- foreign_key_list برای هر جدول، شامل id/seq، parent، from/to، on_update، on_delete و match؛
+- triggerهای متصل به جدول و SQL کامل آن‌ها؛
+- view definitionها؛
+- sqlite_sequence در صورت وجود و محتوای آن؛
+- PRAGMA user_version و application_id؛
+- وجود/عدم وجود catalog و خطاهای هر مرحلهٔ introspection.
+
+sqlite_autoindex و objectهای داخلی SQLite باید با منشأ مشخص ثبت شوند؛ نباید با objectهای برنامه یکی دانسته یا بدون policy حذف شوند.
+
+### 4.2 Canonical representation
+
+- raw SQL عیناً حفظ شود؛ بازنویسی SQL با regex ساده ممنوع است.
+- parsed representation فقط برای constructهایی معتبر است که parser پشتیبانی‌شده بدون ابهام تفسیر کند.
+- construct ناشناخته، virtual table/module ناشناخته یا جزئیات غیرقابل introspection باید INDETERMINATE/MISMATCH شود؛ fingerprint ناقص نباید کامل معرفی شود.
+- ترتیب ستون‌ها، کلیدها و اجزای معنایی index حفظ شود؛ فقط مجموعهٔ objectها بر اساس (object_type, object_name) مرتب می‌شود.
+- canonicalizer دارای ID و نسخهٔ دقیق است؛ تغییر canonicalization نیازمند نسخه و fixtureهای سازگاری است.
+- root fingerprint فقط از objectهای canonical و کامل ساخته می‌شود. raw capture و limitations نیز حفظ می‌شوند.
+
+### 4.3 تفکیک Schema و Data
+
+Schema fingerprint محتوای ردیف‌های business table را اثبات نمی‌کند. هر data invariant باید شناسه، نسخه، پارامترهای typed، query implementation ثابت، comparator و expected result داشته باشد. فقط query IDهای داخلی و versioned مجازند. SQL آزاد یا expression دلخواه از Manifest نباید اجرا شود.
+
+## 5. قرارداد Migration History
+
+Verifier باید وجود/عدم وجود جدول history، schema دقیق، تعداد و تمام ردیف‌های مرتب‌شده، duplicate version، gap، ترتیب غیرمنتظره، نام migration ناسازگار، خطای خواندن و evidence prefix را ثبت کند.
+
+قواعد قطعی:
+
+1. Clean lineage فقط با تمام tupleهای exact و manifest معتبر پذیرفته می‌شود.
+2. Legacy-v9 بدون evidence معتبر v1–v8 قابل پذیرش یا upgrade نیست؛ marker v9 و continuation prefix را ثابت نمی‌کند.
+3. History غایب/خالی همراه schema غیرخالی، adopted baseline خودکار نیست و hard stop می‌شود.
+4. history ناقص، mixed، دارای gap، نسخهٔ اضافه یا نام متفاوت mismatch است.
+5. تا زمان بازیابی artifact تاریخی واقعی و قابل hash، fixture مثبت legacy-v9 برای prefix v1–v8 ساخته نمی‌شود؛ fixture منفی برای رد prefix opaque/ناقص الزامی است.
+6. Verifier هرگز history را درج، حذف، مرتب، rename یا repair نمی‌کند.
+
+## 6. Authorization و استفاده از نتیجه
+
+- Authorization فقط پس از موفقیت کامل Artifact validation و Preflight verification بررسی می‌شود.
+- APPROVE_EXACT_SCOPE باید به snapshot ID/hash، Manifest ID/version/hash، Report ID/hash، operation IDs/hash مرتب، postconditions و restore plan bind شده باشد.
+- تغییر هر binding، انقضای authorization یا تفاوت scope باعث رد آن می‌شود.
+- Authorization نمی‌تواند BLOCKED، INDETERMINATE، MISMATCH یا evidence مفقود را waive کند.
+- Verifier فقط اعتبار ساختاری binding را اعلام می‌کند؛ هویت approver یا امضای دیجیتال تنها با زیرساخت مستقل و قابل اعتماد قابل تأیید است. رشتهٔ نام approver احراز هویت نیست.
+- حتی Authorization معتبر نیز Recovery را اجرا نمی‌کند؛ اجرا نیازمند ابزار و مجوز مستقل است.
+
+## 7. مدل خطا و رفتار Fail-Closed
+
+| وضعیت | نتیجه | رفتار الزامی |
+|---|---|---|
+| JSON خراب، duplicate key، UTF-8/BOM نامعتبر | ARTIFACT_INVALID | توقف پیش از SQLite |
+| schema/type ناشناخته یا field امنیتی ناشناخته | ARTIFACT_INVALID | توقف پیش از SQLite |
+| digest یا cross-reference نامعتبر | ARTIFACT_INVALID | توقف پیش از SQLite |
+| snapshot ناپایدار یا hash ابتدا/انتها متفاوت | BLOCKED | بستن اتصال؛ عدم retry خودکار |
+| backup/WAL provenance ناکافی | BLOCKED | عدم inventory قطعی |
+| SQLite unreadable یا permission denied | BLOCKED | بدون read-write fallback |
+| canonicalization ناقص یا construct ناشناخته | INDETERMINATE | عدم صدور EXACT_MATCH |
+| object/FK/history ناسازگار | MISMATCH | عدم repair یا حذف |
+| invariant ناموجود/غیرقابل اجرا | INDETERMINATE | عدم فرض قبولی |
+| variance دقیقاً allowlist شده | EXPLAINED_VARIANCE | ثبت مقدار خام و قاعده |
+| همهٔ کنترل‌ها کامل و بدون اختلاف | EXACT_MATCH | فقط نتیجهٔ تطبیق؛ نه مجوز اجرا |
+
+هر خطا باید مرحله، check ID، نوع خطا، evidence قابل ثبت و limitation را گزارش کند. secret، credential و دادهٔ business غیرضروری نباید در log درج شوند.
+
+## 8. ماتریس Fixtureهای Synthetic
+
+تمام fixtureها باید در مسیر موقت ایزوله و با دادهٔ کاملاً مصنوعی ساخته شوند. هیچ fixtureای نباید از DB عملیاتی، backup واقعی کاربر یا فایل موجود پروژه کپی شود. هر تست فایل مستقل داشته باشد.
+
+### 8.1 Artifact و Serialization
+
+| ID | سناریو | انتظار |
+|---|---|---|
+| V01 | Manifest معتبر و digest صحیح | قبول Phase A |
+| V02 | Report معتبر و bind‌شده به Manifest | قبول Phase A |
+| V03 | Authorization با تمام bindingهای exact | اعتبار ساختاری؛ بدون action |
+| V04 | duplicate key در عمق تو‌در‌تو | ARTIFACT_INVALID |
+| V05 | UTF-8 نامعتبر یا BOM | ARTIFACT_INVALID |
+| V06 | floating-point، NaN یا Infinity | ARTIFACT_INVALID |
+| V07 | schema version یا artifact type ناشناخته | ARTIFACT_INVALID |
+| V08 | security-critical field ناشناخته | ARTIFACT_INVALID |
+| V09 | تغییر payload بدون به‌روزرسانی digest | ARTIFACT_INVALID |
+| V10 | domain prefix اشتباه در digest | ARTIFACT_INVALID |
+| V11 | Report با Manifest ID درست ولی digest قدیمی | ARTIFACT_INVALID |
+| V12 | Authorization متصل به snapshot/Report/operation دیگر | رد Authorization |
+| V13 | timestamp غیر UTC یا مبهم | ARTIFACT_INVALID |
+| V14 | ترتیب غیرcanonical آرایهٔ set-like | رد یا canonical mismatch طبق schema |
+
+### 8.2 Snapshot و Read-only
+
+| ID | سناریو | انتظار |
+|---|---|---|
+| V15 | SQLite synthetic سالم و backup identity معتبر | Phase B قابل اجرا |
+| V16 | تغییر فایل بین hash ابتدا و انتها | BLOCKED |
+| V17 | فایل غیر SQLite یا خراب | BLOCKED |
+| V18 | read-only open ناموفق | BLOCKED؛ بدون fallback |
+| V19 | WAL/SHM تعیین‌تکلیف‌نشده | BLOCKED |
+| V20 | hash و byte length قبل/بعد برابر | invariant عدم mutation پاس |
+| V21 | نام object یا metadata حاوی SQL تزریقی | فقط داده؛ هیچ SQL ورودی اجرا نشود |
+| V22 | symlink/locator تغییرپذیر یا snapshot identity مبهم | BLOCKED تا تثبیت هویت |
+
+### 8.3 Schema Inventory و Fingerprint
+
+| ID | سناریو | انتظار |
+|---|---|---|
+| V23 | schema synthetic دقیقاً مطابق Manifest | inventory exact |
+| V24 | ستون اضافه/مفقود یا ترتیب ستون متفاوت | MISMATCH |
+| V25 | type/nullability/default/PK ordinal متفاوت | MISMATCH |
+| V26 | uniqueness/order/collation متفاوت در index | MISMATCH |
+| V27 | partial index یا expression index متفاوت | MISMATCH |
+| V28 | trigger اضافه/مفقود یا SQL متفاوت | MISMATCH |
+| V29 | view اضافه/مفقود یا definition متفاوت | MISMATCH |
+| V30 | FK parent/column/action متفاوت | MISMATCH |
+| V31 | CHECK یا generated expression ناشناخته | INDETERMINATE |
+| V32 | object ناشناخته خارج از allowlist | MISMATCH |
+| V33 | object مجاز با variance دقیق bounded | EXPLAINED_VARIANCE |
+| V34 | sqlite_sequence متفاوت با policy | MISMATCH یا EXPLAINED_VARIANCE طبق policy |
+| V35 | canonicalizer قادر به parse کامل SQL نیست | INDETERMINATE |
+| V36 | ترتیب enumeration objectها عوض شود، معنا ثابت باشد | root fingerprint پس از sort ثابت |
+| V37 | ترتیب ستون‌ها یا index keyها عوض شود | fingerprint متفاوت |
+
+### 8.4 Data، Integrity و History
+
+| ID | سناریو | انتظار |
+|---|---|---|
+| V38 | تمام data invariantهای synthetic پاس شوند | data checks pass |
+| V39 | invariant شکست بخورد | MISMATCH |
+| V40 | invariant ناشناخته/غیرقابل اجرا | INDETERMINATE |
+| V41 | integrity_check یا FK check شکست بخورد | MISMATCH |
+| V42 | clean history کامل و مطابق Manifest | history exact |
+| V43 | gap، duplicate یا نام migration متفاوت | MISMATCH |
+| V44 | history غایب/خالی با schema غیرخالی | hard stop؛ عدم adoption |
+| V45 | legacy-v9 بدون prefix evidence v1–v8 | رد پذیرش؛ INDETERMINATE/BLOCKED |
+| V46 | history مختلط clean و legacy-v9 | MISMATCH |
+| V47 | migration version اضافه پس از آخرین مورد Manifest | MISMATCH |
+| V48 | schema history متفاوت یا خواندن ناقص | MISMATCH یا BLOCKED طبق علت |
+| V49 | schema exact ولی data invariant ناموفق | MISMATCH |
+| V50 | schema/data pass ولی snapshot hash ناپایدار | BLOCKED |
+
+### 8.5 Authorization و Report
+
+| ID | سناریو | انتظار |
+|---|---|---|
+| V51 | authorization منقضی | رد Authorization |
+| V52 | scope approval متفاوت از operation set | رد Authorization |
+| V53 | Report ناقص یا cross-hash نادرست | ARTIFACT_INVALID |
+| V54 | mismatch فنی همراه approval معتبر | همچنان رد؛ waiver ممنوع |
+| V55 | limitation حل‌نشده | INDETERMINATE یا BLOCKED |
+| V56 | exact match بدون Authorization | گزارش exact؛ بدون Recovery action |
+| V57 | exact match با Authorization معتبر | گزارش authorization-valid؛ بدون Recovery action |
+| V58 | failure هنگام تولید Report | snapshot دست‌نخورده؛ بدون mutation |
+
+## 9. حداقل معیارهای پذیرش پیاده‌سازی آینده
+
+1. Artifact-only validation بدون بازکردن SQLite قابل اجرا باشد.
+2. duplicate key، digest، canonicalization و cross-reference هر سه artifact type آزموده شوند.
+3. schema/field امنیتی ناشناخته permissive پذیرفته نشود.
+4. تمام SQLite readها از مسیر read-only و queryهای ثابت انجام شوند؛ fallback وجود نداشته باشد.
+5. raw و canonical inventory هر دو قابل بازبینی و به snapshot hash متصل باشند.
+6. ستون، index، trigger، view، FK، CHECK و history در fixtureهای مثبت و منفی پوشش داده شوند.
+7. schema، data invariant، integrity/FK و history مستقل ارزیابی شوند.
+8. legacy-v9 فاقد evidence v1–v8 و adopted baseline fail-closed بمانند.
+9. V01–V58 به تست مستقل یا تست پارامتری قابل trace تبدیل شوند؛ موارد negative-only صریح مشخص شوند.
+10. hash و byte length snapshot قبل/بعد برابر باشند و هیچ فایل جانبی/تغییر ناخواسته ایجاد نشود.
+11. در هیچ مسیر موفق یا خطا DDL/DML، migration، repair، history patch یا Recovery action رخ ندهد.
+12. Report نسخهٔ Verifier، build digest، limitationها و نتیجهٔ هر check را ثبت کند.
+13. تست‌ها فقط روی fixture موقت اجرا شوند؛ این معیارها مجوز اجرای ابزار روی DB عملیاتی نیستند.
+
+## 10. Milestoneها و مرز مجوز
+
+| Milestone | دامنه | پیش‌نیاز | وضعیت |
+|---|---|---|---|
+| A | Artifact schema/canonicalization validator و V01–V14 | DB-DES-035 | طراحی‌شده؛ پیاده‌سازی‌نشده |
+| B | Read-only SQLite inventory و V15–V37 | A | طراحی‌شده؛ پیاده‌سازی‌نشده |
+| C | Data/integrity/history checks و V38–V50 | B و evidence معتبر lineage | طراحی‌شده؛ پیاده‌سازی‌نشده |
+| D | Authorization binding و V51–V58 | A تا C و تصمیم مستقل identity/signature | طراحی‌شده؛ پیاده‌سازی‌نشده |
+| E | Recovery runner و اجرای عملیات مجاز | قرارداد و مجوز مستقل، backup/restore اثبات‌شده | خارج از دامنه |
+
+این سند فقط طراحی Milestoneهای A تا D را تثبیت می‌کند. شروع هر پیاده‌سازی نیازمند Task اجرایی و مجوز مستقل است. Milestone E از قبولی Verifier نتیجه نمی‌شود و نیازمند تصمیم جداگانه است.
+
+## 11. وابستگی‌ها و موارد حل‌نشده
+
+- DB-DES-032/033 مرجع lineage و source-control evidence باقی می‌مانند. بازیابی artifact واقعی prefix legacy-v9 v1–v8 همچنان باز است.
+- canonicalizer کامل برای تمام extensionها و constructهای SQLite ادعا نمی‌شود؛ دامنهٔ پشتیبانی باید versioned و صریح باشد.
+- روش امن تشخیص snapshot immutable و backup همراه WAL/SHM باید در پیاده‌سازی با fixture و مستندات SQLite اثبات شود.
+- سقف اندازهٔ artifact، تعداد objectها، timeout و resource limits باید در configuration نسخه‌دار تعیین شوند.
+- هویت approver و امضای دیجیتال به زیرساخت واقعی و تصمیم مستقل نیاز دارد.
+- این سند Manifest معتبر CLEAN یا LEGACY_V9 ایجاد نمی‌کند؛ وجود قرارداد Verifier به معنی وجود baseline قابل اعتماد نیست.
+
+## 12. وضعیت و مرزبندی
+
+- DB-DES-036 صرفاً DESIGN ONLY است.
+- هیچ کد، JSON Schema اجرایی، Verifier، Recovery Runner، Migration، ORM، Trigger، schema، history، approval، داده یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد و هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Stage 7، STAGE7_MASTER_WORKING_PACKET.md، reply.md و zErrors.md دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این سند هیچ معیار Workbook acceptance را نمی‌بندد.
+- Milestone E و هر Recovery اجرایی همچنان فاقد مجوز پیاده‌سازی‌اند.
+
+## 13. تأیید GitHub
+
+- Creation commit: d837ed7ae5d82a8b9db28654699b287185bd6b0d.
+
+
+## 14. Amendment 1 — SQLite compatibility constraints (2026-12-09)
+
+This section incorporates DB-DES-037 as normative design constraints for any future Milestone A–D implementation. Where an earlier generic statement could be read more permissively, this amendment controls.
+
+### 14.1 Snapshot and WAL contract
+
+- Phase B MUST consume a separately identified, stable snapshot; a live application database is not an eligible input.
+- A plain copy of the main database file MUST NOT be treated as a consistent backup when WAL may contain committed state. Snapshot provenance must identify the SQLite-consistent backup method or the exact coordinated main/WAL/SHM artifact set.
+- mode=ro is not proof that opening the database cannot create or alter sidecar files. The verifier environment must prevent writes beside the source artifact and report any sidecar or metadata change as BLOCKED.
+- immutable=1 is permitted only when independent evidence establishes that the snapshot is stable and cannot change during verification. It MUST NOT be used as a generic workaround for WAL/read-only failures.
+- Before/after hashes remain necessary but do not replace snapshot-consistency evidence.
+
+### 14.2 Capability preflight
+
+- Before inventory, record SQLite runtime version and, when available, source/build identity and relevant compile options.
+- A versioned capability profile must probe every required introspection feature. Missing table_xinfo, table_list, index_list, index_xinfo, or required output columns must produce INDETERMINATE/BLOCKED according to the missing requirement; silent fallback to a weaker inventory is prohibited.
+- Empty or unrecognized PRAGMA output must not be interpreted as proof that an object or feature is absent.
+
+### 14.3 Index and schema SQL evidence
+
+- Preserve exact sqlite_schema.sql text for indexes and virtual-table declarations as raw evidence.
+- index_list and index_xinfo are complementary metadata, not a complete reconstruction of expression-index expressions or partial-index predicates.
+- Semantic canonicalization of expression/partial index SQL is allowed only with a complete, explicitly versioned parser for the supported grammar. Otherwise retain raw SQL and return INDETERMINATE for semantic equivalence; regex-based rewriting or guessed normalization is prohibited.
+- Preserve key-column order, DESC, collation, expression markers, and key-versus-auxiliary distinction.
+
+### 14.4 Virtual tables and extensions
+
+- Inventory virtual-table declarations, module names, associated shadow-table classification, and raw creation SQL separately from ordinary tables.
+- Do not load extensions or invoke unknown virtual-table modules to complete inventory.
+- Without an explicitly supported module and safe-read contract, do not query virtual-table contents and do not issue EXACT_MATCH. Catalog capture may continue, with the limitation recorded as INDETERMINATE/BLOCKED.
+
+### 14.5 Fixed PRAGMA/query allowlist
+
+- The verifier must use a fixed, versioned allowlist of catalog queries and introspection PRAGMAs. Manifest-supplied SQL is never executable.
+- PRAGMA assignment forms and state-changing operations (including journal-mode setters, WAL checkpoint, optimize, and vacuum operations) are forbidden.
+- foreign_key_check and integrity_check remain distinct checks with explicit expected-result parsing; silence or successful statement execution alone is not evidence of success.
+
+### 14.6 Required synthetic regression cases
+
+Extend the future fixture/test plan to cover independently: (a) WAL snapshot with a coordinated sidecar set; (b) source directory where sidecar creation is prevented; (c) mutable snapshot incorrectly presented as immutable; (d) runtime lacking a required introspection capability; (e) expression index and partial index whose SQL predicates differ; (f) unknown virtual-table module and its shadow tables; (g) unknown/state-changing PRAGMA rejection; and (h) source hash/metadata stability failure.
+
+These cases refine the existing V01–V58 matrix; they do not authorize access to a project database or implementation of Milestone E.
+
+### 14.7 Authorization boundary
+
+This amendment remains DESIGN ONLY. Implementation of Milestones A–D still requires a separately registered and authorized implementation task limited to disposable synthetic fixtures. Milestone E and all operational recovery remain out of scope and require separate explicit authorization.
+
+
+
+---
+
+### Absorbed: DB_DES_037_SQLITE_READ_ONLY_VERIFIER_COMPATIBILITY_REVIEW.md
+
+# DB-DES-037 — بازبینی سازگاری فنی SQLite برای Read-only Verifier
+
+**Status:** DESIGN REVIEW ONLY  
+**Date:** 2026-12-09  
+**Depends on:** DB-DES-034، DB-DES-035 و DB-DES-036  
+**Scope:** بازبینی قرارداد read-only inventory و snapshot با اتکا به مستندات رسمی SQLite؛ بدون پیاده‌سازی یا دسترسی به دیتابیس پروژه.  
+**Out of scope:** کدنویسی Verifier، ساخت fixture، بازکردن هر DB واقعی، Migration، Recovery و تغییر schema/data.
+
+## 1. نتیجهٔ اجرایی
+
+DB-DES-036 از نظر جهت‌گیری fail-closed درست است، اما پیش از تبدیل به قرارداد اجرایی باید پنج نکته را صریح‌تر کند:
+
+1. `mode=ro` به‌تنهایی تضمین عدم ایجاد فایل جانبی در WAL نیست.
+2. `immutable=1` یک ادعای قوی دربارهٔ تغییرناپذیری فایل است، نه یک گزینهٔ عمومی برای «read-only امن»؛ استفادهٔ نادرست می‌تواند نتیجهٔ نادرست یا SQLITE_CORRUPT بدهد.
+3. `index_xinfo` به‌تنهایی expression و predicate یک partial index را بازسازی نمی‌کند؛ SQL خام `sqlite_schema` باید evidence اصلی این بخش بماند.
+4. `table_list`، `table_xinfo` و برخی PRAGMAها به نسخهٔ SQLite وابسته‌اند؛ نبود قابلیت باید صریحاً به INDETERMINATE/BLOCKED منجر شود، نه inventory ناقصِ ظاهراً کامل.
+5. virtual table و shadow table باید به‌عنوان یک مجموعهٔ ساختاری ویژه شناسایی شوند؛ صرف فهرست‌کردن نام جدول‌ها برای fingerprint کافی نیست.
+
+هیچ‌یک از این موارد مجوز تغییر دامنهٔ Recovery یا ورود به Milestone E نیست.
+
+## 2. WAL، read-only و snapshot identity
+
+مستند رسمی SQLite می‌گوید از نسخهٔ 3.22.0 به بعد، WAL database در حالت read-only فقط در شرایط مشخص قابل بازشدن است: فایل‌های `-wal` و `-shm` موجود و خواندنی باشند، یا دایرکتوری اجازهٔ ساخت آن‌ها بدهد، یا اتصال با `immutable` باز شود. بنابراین `mode=ro` الزاماً به معنی «هیچ sidecar ساخته نمی‌شود» نیست.
+
+**تصمیم پیشنهادی برای Verifier:**
+
+- ورودی Phase B فقط یک snapshot مستقل و تثبیت‌شده باشد؛ فایل live برنامه ورودی مجاز نیست.
+- مسیر ترجیحی، backup سازگار SQLite (مانند SQLite Online Backup API یا artifact معادلِ اثبات‌شده) است؛ کپی فایل اصلی به‌تنهایی در حضور WAL کافی نیست.
+- اگر snapshot در WAL mode باقی مانده، Manifest باید دقیقاً تعیین کند که `-wal` و `-shm` جزو snapshot هستند یا backup به‌صورت سازگار materialize شده است. ترکیب فایل‌های متعلق به زمان‌های متفاوت ممنوع است.
+- اجرای Verifier باید در محیط/دایرکتوری ایزوله‌ای باشد که امکان نوشتن کنار source را ندارد؛ وجود فایل جانبی تازه، تغییر metadata یا هر تغییر در source باید BLOCKED تلقی شود.
+- `immutable=1` فقط وقتی مجاز است که provenance مستقل، تثبیت کامل snapshot و عدم تغییر هم‌زمان را ثابت کند. این گزینه نباید برای دور زدن خطای read-only یا WAL استفاده شود.
+- hash ابتدا/انتها همچنان کنترل لازم است، اما جایگزین اثبات سازگاری snapshot و provenance فایل‌های WAL/SHM نیست.
+
+منابع رسمی: SQLite WAL، بخش Read-Only Databases؛ SQLite URI، پارامترهای `mode=ro` و `immutable=1`.
+
+## 3. نسخه و قابلیت‌های introspection
+
+قرارداد باید قبل از جمع‌آوری inventory، نسخهٔ runtime SQLite و قابلیت‌های موردنیاز را ثبت کند. دست‌کم:
+
+| قابلیت | ملاحظهٔ سازگاری | رفتار لازم در نبود قابلیت |
+|---|---|---|
+| `PRAGMA table_xinfo` | برای hidden/generated columns لازم است؛ جایگزین `table_info` ساده نیست | INDETERMINATE؛ کاهش خاموش به table_info ممنوع |
+| `PRAGMA table_list` | از SQLite 3.37.0 در دسترس است؛ نوع‌های table/view/shadow/virtual و STRICT را گزارش می‌کند | اگر قرارداد به آن متکی است، INDETERMINATE |
+| `PRAGMA index_list` | partial flag و origin را گزارش می‌کند | خروجی ناقص/ستون غیرمنتظره باید ثبت و طبق capability profile ارزیابی شود |
+| `PRAGMA index_xinfo` | key و auxiliary columns، ترتیب، collation و expression marker را گزارش می‌کند | بدون آن، fingerprint کامل index صادر نشود |
+| `PRAGMA foreign_key_list` | اجزای FK را گزارش می‌کند؛ enforcement state را به‌تنهایی ثابت نمی‌کند | inventory و وضعیت enforcement جدا ثبت شوند |
+
+**قاعدهٔ نسخه‌بندی:** Verifier باید یک capability profile نسخه‌دار داشته باشد. هر PRAGMA با خروجی خالی یا نبودن ستون مورد انتظار نباید خودکار «بدون object» تفسیر شود. نسخهٔ SQLite، source ID/build fingerprint در صورت دسترس، compile options مرتبط و خروجی خام capability probes در Report ثبت شوند. خروجی PRAGMAها به‌عنوان قرارداد پایدار بین همهٔ نسخه‌ها فرض نشود.
+
+## 4. Indexها: expression و partial
+
+SQLite مستند می‌کند که `index_xinfo` برای expression index مقدار `cid=-2` و نام ستون NULL می‌دهد؛ `index_list` نیز partial بودن index را گزارش می‌کند. این metadata برای تشخیص وجود این ویژگی‌ها مفید است، اما متن expression یا شرط WHERE را کامل بازسازی نمی‌کند.
+
+**الزام اصلاحی:**
+
+- SQL اصلی هر index از `sqlite_schema.sql` حفظ شود.
+- `index_list` و `index_xinfo` فقط metadata مکمل باشند.
+- برای expression/partial index، canonicalizer فقط وقتی مجاز به fingerprint معنایی است که parser دقیق و versioned تمام expression/predicate را parse کند؛ در غیر این صورت raw SQL نگهداری و نتیجه INDETERMINATE باشد.
+- regex normalization، حذف پرانتز/فاصله بدون parser، یا حدس معادل‌بودن expressionها ممنوع است.
+- ترتیب key columns، DESC، collation و key-vs-auxiliary بودن حفظ شود.
+
+## 5. Virtual tables و shadow tables
+
+Virtual tableها با moduleهای ثبت‌شده در connection کار می‌کنند و عملیات SQL روی آن‌ها می‌تواند callbackهای module را اجرا کند. Shadow tables نیز ممکن است به پیاده‌سازی module وابسته باشند. در نتیجه، حتی query ظاهراً read-only روی virtual table ناشناخته نباید بدون ارزیابی module و اثرات جانبی مجاز فرض شود.
+
+**سیاست محافظه‌کارانه:**
+
+- وجود `CREATE VIRTUAL TABLE` در `sqlite_schema` باید به‌عنوان capability/extension dependency مستقل ثبت شود.
+- نام module و SQL کامل virtual table ثبت شود؛ module ناشناخته یا loadable extension غیرقابل اثبات باعث INDETERMINATE/BLOCKED شود.
+- `table_list` اگر در دسترس است، نوع `virtual` و `shadow` را ثبت کند؛ shadow tableها نباید به‌عنوان جدول business عادی fingerprint شوند.
+- هیچ extension/module جدیدی برای «کامل کردن inventory» بارگذاری نشود.
+- تا وقتی safe-read contract یک module مشخص تعریف نشده، هیچ query داده‌ای روی virtual table اجرا نشود؛ catalog capture خام به‌تنهایی می‌تواند ادامه یابد، اما EXACT_MATCH ممنوع است.
+
+## 6. PRAGMA و مرز read-only
+
+مستند SQLite تصریح می‌کند PRAGMAها extension اختصاصی SQLite هستند، برخی PRAGMAها side effect دارند و PRAGMA ناشناخته ممکن است بدون خطا نادیده گرفته شود. پس عبارت کلی «فقط PRAGMAهای read-only» کافی نیست.
+
+- فهرست دقیق PRAGMAهای مجاز باید در کد Verifier ثابت و versioned باشد.
+- نام PRAGMA و خروجی مورد انتظار باید از قبل شناخته شده باشد؛ موفقیت بی‌خطا به‌تنهایی اثبات اجرای PRAGMA موردنظر نیست.
+- هیچ PRAGMA با assignment، هیچ `journal_mode` setter، `wal_checkpoint`، `optimize`، `incremental_vacuum` یا تغییر تنظیم connection/database در inventory مجاز نیست.
+- فقط queryهای catalog/PRAGMAهای introspection صریحاً allowlist‌شده اجرا شوند.
+- `foreign_key_check` و `integrity_check` به‌عنوان checks مجزا ثبت شوند؛ نبود خطا یا نبود ردیف باید طبق خروجی/نسخهٔ مورد انتظار تفسیر شود، نه از روی سکوت.
+
+## 7. تغییرات پیشنهادی مشخص برای DB-DES-036
+
+| بخش DB-DES-036 | تکمیل لازم |
+|---|---|
+| §2.2 | افزودن محدودیت WAL/SHM و خطر sidecar در mode=ro؛ تعریف immutable به‌عنوان حالت مشروط |
+| §3.2 | افزودن capability preflight پیش از inventory؛ ثبت SQLite version/source/build |
+| §4.1 | الزام SQL خام index/virtual table و ثبت table_list در صورت پشتیبانی |
+| §4.2 | جلوگیری از canonical fingerprint برای expression/partial/virtual constructs بدون parser/module پشتیبانی‌شده |
+| §4.3 | تعریف allowlist ثابت PRAGMA/query و رد unknown PRAGMA به‌عنوان قابلیت اثبات‌نشده |
+| §8 | افزودن fixtureهای مستقل برای WAL sidecar، immutable روی منبع تغییرپذیر، SQLite قدیمی فاقد table_list، expression/partial index با predicate متفاوت، virtual table ناشناخته و shadow table |
+
+این موارد باید در نسخهٔ بعدی قرارداد/fixture matrix لحاظ شوند؛ این بازبینی به‌تنهایی DB-DES-036 را تغییر نمی‌دهد.
+
+## 8. مواردی که همچنان حل‌نشده می‌مانند
+
+- روش استاندارد و قابل‌ممیزی ساخت snapshot برای فایل DB برنامه در Windows و در حضور WAL/SHM هنوز باید به یک پروتکل اجرایی مشخص تبدیل شود.
+- محدودهٔ دقیق پشتیبانی SQLite runtime باید در policy پروژه تعیین شود؛ مستندات این بازبینی minimum version عمومی برای کل Verifier تعیین نمی‌کنند.
+- parser قابل‌اعتماد برای تمام grammarهای SQLite یا همهٔ extensionها مفروض نیست؛ در نبود parser، fail-closed همان رفتار درست است.
+- این سند هیچ ادعایی دربارهٔ وضعیت واقعی فایل عملیاتی `tehran_stock.db` ندارد؛ آن فایل باز یا بررسی نشده است.
+
+## 9. مرزبندی و شواهد
+
+- این سند فقط بازبینی طراحی مبتنی بر مستندات رسمی SQLite است.
+- هیچ کد، تست، fixture، JSON Schema، Runner، Migration، ORM، Trigger، schema، history، داده یا دیتابیس تغییر نکرد.
+- هیچ تست، اسکریپت، برنامه یا فرمانی اجرا نشد؛ هیچ دیتابیس عملیاتی باز یا بررسی نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است. هیچ معیار Workbook acceptance با این سند بسته نمی‌شود.
+- Milestone A تا D و هر Recovery اجرایی همچنان نیازمند مجوز مستقل‌اند؛ Milestone E خارج از دامنه باقی می‌ماند.
+
+## منابع رسمی
+
+- SQLite Write-Ahead Logging: https://www.sqlite.org/wal.html
+- SQLite URI Parameters: https://www.sqlite.org/uri.html
+- SQLite PRAGMA documentation: https://www.sqlite.org/pragma.html
+- SQLite Virtual Table Mechanism: https://www.sqlite.org/vtab.html
+- SQLite Partial Indexes: https://www.sqlite.org/partialindex.html
+
