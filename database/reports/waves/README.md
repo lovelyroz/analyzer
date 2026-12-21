@@ -18,13 +18,13 @@ W0 reconciled the original W0–W8 allocation, including Task 036 / DB-IMPL-001 
 |---|---|---|
 | W0 | CLOSED | موج inventory/control؛ درصد پذیرش ندارد. |
 | W1 | CLOSED / NOT BASELINED | هر دو Task عضو (013 و 017) طبق Master Packet §9.257 DONE و Outcomeهای موج met هستند؛ درصد پذیرش به‌دلیل نبود مخرج شماره‌گذاری‌شدهٔ Task 017 همچنان NOT BASELINED است. |
-| W2 | NOT BASELINED | تحویل گزارش شده؛ شواهد محیط/کاتالوگ و پذیرش مالک باقی است. |
-| W3 | NOT BASELINED | نتایج تست مالک ثبت شده‌اند؛ baseline رسمی و شواهد/تصمیم‌های پذیرش باقی است. |
-| W4 | NOT BASELINED | شواهد فنی موجود است؛ inventory محیط و گیت‌های migration مالک باقی است. |
-| W5 | NOT BASELINED | استانداردها و mapping بررسی شده‌اند؛ تأیید معنایی و شواهد مستقل باقی است. |
-| W6 | 10/15 AC (66.7%) | تنها Wave با denominator رسمی کامل در آخرین داشبورد؛ Discovery 6/6، Delivery 0/5، Reconcile 0/6. |
-| W7 | NOT BASELINED | source/feed provenance، Share/CorporateAction و نصب/تأیید مالک باقی است. |
-| W8 | NOT BASELINED | canonical integration و گیت‌های نصب، mapping/approval و خروج نهایی باقی است. |
+| W2 | OPEN / NOT BASELINED | تحویل گزارش شده؛ شواهد محیط/کاتالوگ و پذیرش مالک باقی است. |
+| W3 | OPEN / NOT BASELINED | نتایج تست مالک ثبت شده‌اند؛ baseline رسمی و شواهد/تصمیم‌های پذیرش باقی است. |
+| W4 | OPEN / NOT BASELINED | شواهد فنی موجود است؛ inventory محیط و گیت‌های migration مالک باقی است. |
+| W5 | OPEN / NOT BASELINED | استانداردها و mapping بررسی شده‌اند؛ تأیید معنایی و شواهد مستقل باقی است. |
+| W6 | OPEN · 10/15 AC (66.7%) | تنها Wave با denominator رسمی کامل در آخرین داشبورد؛ Discovery 6/6، Delivery 0/5، Reconcile 0/6. |
+| W7 | OPEN / NOT BASELINED | source/feed provenance، Share/CorporateAction و نصب/تأیید مالک باقی است. |
+| W8 | OPEN / NOT BASELINED | canonical integration و گیت‌های نصب، mapping/approval و خروج نهایی باقی است. |
 
 Taskهای 039–041 جداگانه ثبت شده‌اند: Task 039 DONE در محدودهٔ synthetic schema inventory، Task 040 DONE در محدودهٔ test/fixture/CI reconciliation و Task 041 OPEN · 7/8 AC در محدودهٔ synthetic Market/FX Jalali query harness. این Taskها در درصد W0–W8 ادغام نمی‌شوند.
 
