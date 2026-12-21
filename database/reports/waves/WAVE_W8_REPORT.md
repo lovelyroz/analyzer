@@ -43,7 +43,7 @@
 - [x] Prepare one consolidated owner verification package; do not run tests, migrations or database operations.
 
 ## RECONCILE checklist
-- [x] Update each Task's checklist state and evidence in TASK_CHECKLIST_REGISTER.md.
+- [x] Update each Task's checklist state and evidence in گزارش موج مربوط در `reports/waves/`.
 - [x] Leave Task percentages unchanged; no complete formal numbered AC denominator exists for all three members.
 - [ ] Recalculate Wave % only if/when authoritative Task AC denominators are reconciled.
 - [ ] Record new owner-run output and verification date when supplied; existing 366/419/420 results are bounded to named modules.
