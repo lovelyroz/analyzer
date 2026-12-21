@@ -2732,3 +2732,15 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - این تغییرات هنوز runtime-verified نیستند؛ هیچ pytest محلی اجرا نشده و نتیجهٔ GitHub Actions هنوز باید بررسی شود. بنابراین فقط AC1 بسته است و Task همچنان OPEN با 1/8 AC می‌ماند.
 - هیچ operational DB/backup/snapshot/WAL/SHM، فایل دیتابیس، migration یا داده‌ای باز یا تغییر داده نشد. فقط fixtureهای SQLite in-memory در کد/test تعریف شده‌اند.
 - G2 OPEN؛ Registry admission NOT APPROVED؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
+
+
+## DB-WL-199 — تحویل implementation اولیه و نتیجهٔ CI نسخهٔ پیشین (2026-12-21)
+
+- implementation اولیهٔ query با identity ثابت `stmt.market_fx_jalali_current_state.v1` و allowlist خصوصی `(query_id, query_version)` اضافه شد. API عمومی هیچ argumentی برای SQL، path یا connection نمی‌پذیرد؛ connection داخلی فقط `:memory:` است.
+- ماژول تست C01–C14 و focused CI step ایجاد شد. بعد از اجرای اولیه، تست‌های external-file/attached-DB rejection و assertion روی private statement allowlist نیز افزوده شدند؛ query version به draft.4 همگام شد.
+- GitHub Actions run **50762057644** روی commit workflow **b1b73d62af7c673afc97670b1d66eacb35a9c147** موفق بود: Task039 focused **14 passed / 0.17s**؛ Task040 focused **163 passed / 12.02s**؛ Task041 draft اولیه **22 passed / 0.06s**؛ full repository suite **2857 passed / 39.70s**.
+- این run پیش از patchهای نهایی draft.4، allowlist، external-file/attached-connection tests و اصلاح test resource cleanup اجرا شده است؛ بنابراین فقط evidence مقدماتی است و برای بستن AC2–AC7 قابل استفاده نیست.
+- پس از آن run، آخرین کد در commitهای `240818a125cdb55a16773f715169cb56586862e7`, `642117bdd8f250144ed5e5dc01c11b8e926e378f` و `2c8d613ed755b88ecc9d27d235545f7df1d34edf` اصلاح شد؛ workflow در `405fc5f7e3cfeebbf7df4ee120a5cc96eb6de32c` نیز به‌روزرسانی شد. برای این head، run تازه‌ای در دسترس نیست.
+- Task 041 همچنان OPEN و 1/8 AC است؛ AC1 تنها معیار بسته‌شده است. AC2–AC7 تا اجرای تست روی آخرین commit و AC8 تا independent review باز می‌مانند.
+- هیچ operational DB/backup/snapshot/WAL/SHM، migration یا داده‌ای باز یا تغییر داده نشد.
+- G2 OPEN؛ Registry admission NOT APPROVED؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
