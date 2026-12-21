@@ -1,8 +1,8 @@
-> **Historical references:** Sections and audit notes written before 2026-11-21 may describe the former CODAL PDF path. Those statements are historical evidence and do not define current supported input or acceptance. The retirement decision and current state are recorded in DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
+> **Historical references:** Sections and audit notes written before 2026-11-21 may describe the former CODAL PDF path. Those statements are historical evidence and do not define current supported input or acceptance. The retirement decision is recorded in this Packet, Sections 8.46 and 9.41.
 
 # Database Configuration — Master Working Packet
 
-> **راهنمای وضعیت:** برای خلاصهٔ اجراییِ کارهای انجام‌شده و باقی‌مانده، ابتدا [DATABASE_CURRENT_STATE.md](DATABASE_CURRENT_STATE.md) را ببینید. این خلاصه مرجع مستقل وضعیت یا پذیرش نیست؛ همین Master Packet همچنان مرجع رسمی Taskهاست.
+> **راهنمای وضعیت:** برای خلاصهٔ اجراییِ کارهای انجام‌شده و باقی‌مانده، ابتدا [این Master Packet، به‌ویژه §1.1](این Master Packet، به‌ویژه §1.1) را ببینید. این خلاصه مرجع مستقل وضعیت یا پذیرش نیست؛ همین Master Packet همچنان مرجع رسمی Taskهاست.
 
 
 ## 1. Purpose and authority
@@ -81,6 +81,20 @@ Latest review: 2026-12-21 — owner-reported **204 passed in 19.57s** for the ex
 **به‌روزرسانی:** پس از هر اجرای Task، وضعیت و درصد داشبورد بر اساس نتیجهٔ واقعی همان اجرا اصلاح شود؛ صرف تولید گزارش یا اجرای دوبارهٔ بررسی بدون خروجی جدید، پیشرفت محسوب نمی‌شود.
 
 
+
+
+## 1.2 ساختار قطعی مستندات و مرجع‌ها
+
+در پوشهٔ `database/` فقط سه سند کنترلی مستقل نگهداری می‌شود:
+
+1. `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` — تنها مرجع رسمی قراردادهای اجرایی، Task ID، Outcome، AC، وابستگی، تصمیم‌ها و وضعیت رسمی.
+2. `WAVE_EXECUTION_PLAN_V1.md` — تخصیص، ترتیب، گیت‌ها و قواعد اجرای موج‌ها.
+3. `DB_WORK_LOG.md` — تاریخچهٔ فشردهٔ عملیات و شواهد؛ بدون اختیار تغییر وضعیت رسمی.
+
+برای هر موج فقط یک گزارش زنده در `reports/waves/WAVE_W*_REPORT.md` نگهداری می‌شود. هیچ Current State، Checklist Register، README، Protocol، Task Prompt یا گزارش تخصصی موازی در کنار این سه مرجع ایجاد نمی‌شود. محتوای معتبر اسناد کنترلی حذف‌شده در همین سه مرجع و گزارش موج مربوط ادغام می‌شود. قرارداد معماری مصوب همچنان در `../12_Database_Architecture_V1.1.md` باقی می‌ماند و خارج از این سه سند کنترلی است.
+
+چک‌لیست‌های Task در گزارش موج مربوط نگهداری می‌شوند؛ Taskهای مستقل خارج از W0–W8 در همین Master Packet ثبت می‌شوند. برای وضعیت رسمی، هرگز به Work Log یا گزارش موج به‌جای Master Packet استناد نکنید.
+
 ## 2.1 استاندارد رسمی طراحی Taskها — Outcome-first
 
 از 2026-12-12، روش Outcome-first روش پیش‌فرض و لازم برای تعریف، بازطراحی و اجرای تمام Taskهای باقی‌ماندهٔ Database است. این تصمیم با تأیید صریح مالک و نتیجهٔ نهایی Task 038 در §9.220 اتخاذ شده است.
@@ -119,7 +133,7 @@ Latest review: 2026-12-21 — owner-reported **204 passed in 19.57s** for the ex
 
 ## 2.2 کنترل اجرایی Waveها و چک‌لیست Taskها
 
-استاندارد اجباری و سراسری اجرا برای همهٔ Waveهای باقی‌ماندهٔ پروژهٔ Database در [PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md](PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md) ثبت شده است (وضعیت Governing، ثبت‌شده در 2026-12-14). چک‌لیست‌های ردیابی Taskها در [TASK_CHECKLIST_REGISTER.md](TASK_CHECKLIST_REGISTER.md) و گزارش‌های زندهٔ W0–W8 در [reports/waves/README.md](reports/waves/README.md) نگهداری می‌شوند.
+استاندارد اجباری و سراسری اجرا برای همهٔ Waveهای باقی‌ماندهٔ پروژهٔ Database در [بخش کنترل اجرای Wave در `WAVE_EXECUTION_PLAN_V1.md`](بخش کنترل اجرای Wave در `WAVE_EXECUTION_PLAN_V1.md`) ثبت شده است (وضعیت Governing، ثبت‌شده در 2026-12-14). چک‌لیست‌های ردیابی Taskها در [گزارش‌های زندهٔ موج در `reports/waves/`](گزارش‌های زندهٔ موج در `reports/waves/`) و گزارش‌های زندهٔ W0–W8 در [فهرست گزارش‌های زنده در `reports/waves/`](فهرست گزارش‌های زنده در `reports/waves/`) نگهداری می‌شوند.
 
 - گزارش هر Wave محل به‌روزرسانی چک‌لیست‌های اجرایی، شواهد، blockerها و درصد پیشرفت همان موج است.
 - Master Packet همچنان تنها مرجع رسمی Outcome، AC و status هر Task باقی می‌ماند؛ گزارش Wave نمی‌تواند وضعیت رسمی را مستقل تغییر دهد.
@@ -801,7 +815,7 @@ Runner در صورت وجود جدول‌های قبلی و نبود رکورد 
 
 - [~] **011 · DB-MIG-001 — طرح migration و سازگاری داده:** طرح forward-only در `database/reports/DB_MIG_001_FORWARD_MIGRATION_AND_DATA_COMPATIBILITY_PLAN.md` موجود است و current-source addendum آن lineage clean v1–v19 و historical-v9 v10–v20 را ثبت می‌کند. owner-run recovery/restore فقط تا v13 در §9.59 اثبات شده؛ inventory کامل target و اثبات اینکه v14–v20 روی هر محیط اعمال شده‌اند موجود نیست. Migration 18 clean / 19 historical جدول‌های forecast_versions و forecast_input_refs را حذف می‌کند و در source برای populated rows preflight ندارد؛ پیش از هر اجرای آینده، شمارندهٔ داده و disposition صریح مالک لازم است. Migration 17/18 نیز rebuild تخصصی company_table_template است و نیازمند preservation evidence کامل است. **باقی‌مانده:** target inventory، lineage دقیق، owner decision دربارهٔ جدول‌های حذف‌شونده و پذیرش طرح جاری. هیچ migration توسط agent اجرا نشد.
 - [~] **012 · DB-MIG-002 — پیاده‌سازی migrationهای مصوب:** شواهد owner-run §9.59، recovery candidate و controlled restore را تا historical-v9 v13 اثبات می‌کنند. Current source پس از آن clean v14–v19 و historical-v9 v14–v20 را نیز تعریف می‌کند؛ برای این migrationهای جدید، owner-run target/rehearsal و تطبیق کامل هر دو lineage در این inventory یافت نشد. Migration 18/19 forecast-table drop و Migration 17/18 table rebuild نیز gateهای preservation/owner approval دارند. Task PARTIAL می‌ماند؛ migration تاریخی بازنویسی نشده و هیچ migration توسط agent اجرا نشده است.
-- [~] **013 · DB-MIG-003 — Database Integrity Parity:** تطبیق اثبات‌پذیر ORM metadata، clean migration lineage و historical-v9 lineage برای integrity constraints، server defaults و Jalali guards؛ F-01 (سه FK تاریخی Migration 2) تا تصمیم مستقل مالک دربارهٔ retrofit واقعی SQLite BLOCKED است. آزمون متمرکز `src/tests/test_schema_integrity_parity.py` اکنون F-02 را با شش حالت NULL در direct-SQL INSERT/UPDATE روی metadata-created، clean v1–v19 و historical-v9 v10–v20، valid controls، idempotency و preflight پوشش می‌دهد؛ F-03 raw-SQL server defaults را در هر سه مسیر مقایسه می‌کند؛ F-04 تاریخ نامعتبر/معتبر و tuple ناقص را برای market_daily و fx_rates در INSERT/UPDATE هر دو lineage بررسی می‌کند. مالک اجرای تجمیعی W1 را با **179 passed در 3092.75s و صفر شکست** گزارش کرده است؛ AC2–AC6 اکنون شواهد اجرای مالک/تطبیق ایستا دارند. SHA دقیق working tree آزمایش‌شده ارائه نشده است. Clean lineage در v19 و historical-v9 در v20 پایان می‌یابد؛ ledger تاریخی و snapshot §15 همگام‌اند. Task همچنان PARTIAL است؛ F-01 BLOCKED و پذیرش physical schema جداگانه باز می‌مانند. **مرجع طراحی و prompt اجرایی:** [DB-MIG-003 Task Architecture and Execution Contract V1](DB_MIG_003_TASK_ARCHITECTURE_AND_EXECUTION_PROMPT_V1.md).
+- [~] **013 · DB-MIG-003 — Database Integrity Parity:** تطبیق اثبات‌پذیر ORM metadata، clean migration lineage و historical-v9 lineage برای integrity constraints، server defaults و Jalali guards؛ F-01 (سه FK تاریخی Migration 2) تا تصمیم مستقل مالک دربارهٔ retrofit واقعی SQLite BLOCKED است. آزمون متمرکز `src/tests/test_schema_integrity_parity.py` اکنون F-02 را با شش حالت NULL در direct-SQL INSERT/UPDATE روی metadata-created، clean v1–v19 و historical-v9 v10–v20، valid controls، idempotency و preflight پوشش می‌دهد؛ F-03 raw-SQL server defaults را در هر سه مسیر مقایسه می‌کند؛ F-04 تاریخ نامعتبر/معتبر و tuple ناقص را برای market_daily و fx_rates در INSERT/UPDATE هر دو lineage بررسی می‌کند. مالک اجرای تجمیعی W1 را با **179 passed در 3092.75s و صفر شکست** گزارش کرده است؛ AC2–AC6 اکنون شواهد اجرای مالک/تطبیق ایستا دارند. SHA دقیق working tree آزمایش‌شده ارائه نشده است. Clean lineage در v19 و historical-v9 در v20 پایان می‌یابد؛ ledger تاریخی و snapshot §15 همگام‌اند. Task همچنان PARTIAL است؛ F-01 BLOCKED و پذیرش physical schema جداگانه باز می‌مانند. **مرجع طراحی و prompt اجرایی:** [DB-MIG-003 Task Architecture and Execution Contract V1](بخش Task 013 در `reports/waves/WAVE_W1_REPORT.md`).
 
 ### فاز D — هم‌ترازی ingestion و adapterها
 
@@ -7161,7 +7175,7 @@ The owner's **2 failed / 134 passed** result applies to the immediately precedin
 This section closes Database Work Log Cycle 01 and records the first evidence-based evaluation of the outcome-first Task model introduced experimentally in `database/reports/DB_TASK_REDESIGN_EXPERIMENT_V1.md`.
 
 - The official Task register and this Master Packet remain authoritative.
-- The full rolling log has been preserved verbatim at `database/reports/DB_WORK_LOG_ARCHIVE_2026-12-12_CYCLE_01.md`; this section promotes only the verified decisions, implementation outcomes, owner-reported test evidence and unresolved boundaries needed for ongoing Task management.
+- The full rolling log has been preserved verbatim at `database/reports/بخش Cycle 01 در `DB_WORK_LOG.md``; this section promotes only the verified decisions, implementation outcomes, owner-reported test evidence and unresolved boundaries needed for ongoing Task management.
 - The criterion-to-test detail is maintained in `database/reports/DB_IMPL_002_CRITERION_8_CONTRACT_TO_TEST_MATRIX_V1.md`. The implementation details remain in `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md`.
 - The archived work log is historical evidence, not a second authority. The rolling `DB_WORK_LOG.md` has been reset for the next cycle.
 
@@ -7254,8 +7268,8 @@ The pilot provides the following evidence about the new model:
 
 ### 8. Work-log cycle closure
 
-- Full Cycle 01 archived verbatim: `database/reports/DB_WORK_LOG_ARCHIVE_2026-12-12_CYCLE_01.md`.
-- Rolling `database/reports/DB_WORK_LOG.md` reset to a fresh cycle after this reconciliation.
+- Full Cycle 01 archived verbatim: `database/reports/بخش Cycle 01 در `DB_WORK_LOG.md``.
+- Rolling `database/DB_WORK_LOG.md` reset to a fresh cycle after this reconciliation.
 - The archive is retained for audit history; future work is logged only in the new rolling cycle and reconciled into this Master Packet at the next deliberate close.
 
 
@@ -7348,7 +7362,7 @@ The four groups are complete against the existing artifact-only Task acceptance 
 
 ## §9.222 — نقشهٔ اولیهٔ بازطراحی Outcome-first تمام کارهای باقی‌مانده (2026-12-12)
 
-نقشهٔ اولیهٔ شش‌خوشه‌ای Outcome در زمان تدوین در یک blueprint موقت ثبت شده بود. آن blueprint در سامان‌دهی مستندات 2026-12-13 به‌عنوان سند کنترلی منسوخ حذف شد؛ خلاصهٔ وضعیت جاری در `database/DATABASE_CURRENT_STATE.md` قرار دارد. خوشه‌های پیشنهادی تاریخی Task ID جدید نبودند و هیچ وضعیت یا معیار رسمی را تغییر ندادند. هیچ برنامهٔ اجرایی موازی جایگزین Master Packet نیست.
+نقشهٔ اولیهٔ شش‌خوشه‌ای Outcome در زمان تدوین در یک blueprint موقت ثبت شده بود. آن blueprint در سامان‌دهی مستندات 2026-12-13 به‌عنوان سند کنترلی منسوخ حذف شد؛ خلاصهٔ وضعیت جاری در `database/این Master Packet، به‌ویژه §1.1` قرار دارد. خوشه‌های پیشنهادی تاریخی Task ID جدید نبودند و هیچ وضعیت یا معیار رسمی را تغییر ندادند. هیچ برنامهٔ اجرایی موازی جایگزین Master Packet نیست.
 
 **موجودی شناسایی‌شده:** checklist شامل 34 شناسهٔ یکتا است؛ full-text review دو Task دیگر را نشان می‌دهد: 034 DONE و 035 PARTIAL. بنابراین 36 شناسهٔ قابل‌شناسایی داریم (12 DONE / 24 PARTIAL)، درحالی‌که dashboard فعلی 38 (12 DONE / 26 PARTIAL) گزارش می‌کند. دو Task باقیمانده هنوز در register جاری شناسایی نشده‌اند. این مغایرت باید پیش از بازنویسی نهایی همهٔ Taskها حل شود؛ هیچ Task مفقودی حدس زده نمی‌شود و dashboard فعلاً تغییر نمی‌کند.
 
@@ -7482,7 +7496,7 @@ The owner supplied the full consolidated W2 run from the local repository. Resul
 
 The W2 suite is partitioned into three non-overlapping owner commands in the Wave report. The partitions preserve all 19 original modules and use separate `--basetemp` directories. This is an execution-time optimization only; run each partition concurrently only where local resource and fixture isolation permit. The assistant did not execute pytest. The supplied run is owner evidence for the pre-fix source state; the focused post-fix test and all three partitions still require owner execution. W2 remains OPEN pending those results and the previously identified Task 001/003/027 owner-only evidence. No Task status or Wave acceptance percentage is changed.
 
-The project-wide Wave protocol is maintained in `database/PROJECT_EXECUTION_CONTROL_PROTOCOL_V1.md`; §7.1 now defines safe three-part parallel owner verification. No migration or operational database was accessed.
+The project-wide Wave protocol is maintained in `database/بخش کنترل اجرای Wave در `WAVE_EXECUTION_PLAN_V1.md``; §7.1 now defines safe three-part parallel owner verification. No migration or operational database was accessed.
 
 
 ## 9.232 — W3 owner-run verification and acceptance-baseline reconciliation (2026-12-14)
