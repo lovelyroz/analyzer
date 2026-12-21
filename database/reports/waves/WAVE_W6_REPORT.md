@@ -1140,3 +1140,1354 @@ The XLSX was opened using openpyxl and was never saved or modified. Full cell-le
 
 JSON: `database/reports/parsian_current_workbook_cell_extraction.json`.
 
+
+
+## Absorbed source reports — Parsian template and table-region evidence
+
+The complete workbook-specific extraction, structural detection and candidate mapping documents below are consolidated verbatim. They describe the inspected Parsian workbook version and do not establish acceptance of a separate reporting period or semantic approval. Candidate mapping remains distinct from approved production Metric/Dimension bindings.
+
+
+---
+
+### Absorbed: DB_ING_006_PARSIAN_BANK_PERIODIC_TEMPLATE_DEFINITION.md
+
+# DB-ING-006 — Parsian BANK Periodic Template Definition
+
+Status: **STRUCTURAL DEFINITION BUILT / CANDIDATE ONLY / NOT REGISTERED OR APPROVED**
+
+## 1. Source identity
+
+- Workbook: `excel/parsian_periodic.xlsx`
+- SHA-256: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`
+- Size: 34450 bytes
+- Worksheet: `Recovered_Sheet1`, ordinal 1
+- Used range: `A1:L411`
+- Read-only source extraction: DB-ING-005 and `parsian_current_workbook_cell_extraction.json`
+
+## 2. Candidate definition artifact
+
+The machine-readable candidate is:
+
+`database/reports/parsian_bank_periodic_template_definition_candidate.json`
+
+It contains the current `TemplateVersion`-compatible structural definition, with provisional identity `BANK_PERIODIC_SHARED` / `CANDIDATE_2026_12_07`. The identity is explicitly provisional; no persistent Catalog root or version was created.
+
+- 17 TABLE nodes
+- 15 SUBTABLE nodes
+- 94 non-empty header text anchors, preserving literal source values and coordinates
+- 60 exact extraction spans, each carrying its owner, source column, inclusive row interval and `BLANK_GRAY_AS_ZERO` policy
+- 101 observed merged ranges retained as sidecar evidence, not yet enforced by the current matcher
+
+## 3. Table-level structural inventory
+
+| Node | Title cell | Bounds | Header text cells | Table spans | Children | Child spans |
+|---|---|---|---:|---:|---:|---:|
+| T01 | A8 | A10:D42 | 7 | 0 | 3 | 6 |
+| T02 | A58 | A60:D68 | 7 | 2 | 1 | 2 |
+| T03 | A77 | A79:C119 | 5 | 0 | 3 | 6 |
+| T04 | A128 | A130:L165 | 12 | 0 | 1 | 11 |
+| T05 | A174 | A176:D213 | 7 | 0 | 3 | 6 |
+| T06 | A236 | A238:I253 | 13 | 8 | 0 | 0 |
+| T07 | A264 | A266:C275 | 4 | 0 | 1 | 1 |
+| T08 | A277 | A279:B283 | 2 | 1 | 0 | 0 |
+| T09 | A300 | A302:C308 | 3 | 1 | 0 | 0 |
+| T10 | A311 | A313:D332 | 4 | 0 | 1 | 1 |
+| T11 | A334 | A336:C339 | 3 | 1 | 0 | 0 |
+| T12 | A351 | A353:I358 | 10 | 3 | 0 | 0 |
+| T13 | A359 | A361:C367 | 3 | 0 | 2 | 3 |
+| T14 | A374 | A376:C378 | 3 | 1 | 0 | 0 |
+| T15 | A384 | A386:C387 | 3 | 1 | 0 | 0 |
+| T16 | A393 | A395:C398 | 3 | 1 | 0 | 0 |
+| T17 | A403 | A404:E405 | 5 | 5 | 0 | 0 |
+
+## 4. Partition header binding
+
+All 15 child nodes use `header_inheritance=PARENT`. The evidence check found zero independent blue header cells inside every partition's bounds. The parent table header is therefore the only header definition evidenced inside the current workbook. This resolves the structural binding; it does not assign semantic meanings to columns.
+
+## 5. Extraction-span persistence requirements
+
+The 60 spans are included as explicit proposed `TemplateExtractionSpan` inputs in the candidate JSON. The repository now exposes `add_extraction_spans_for_version()`, which accepts the exact candidate records after a DRAFT has created its node IDs. It requires the version to remain DRAFT, checks the expected batch count, node codes, canonical A1 ranges, value-state policy, per-node order/range uniqueness, BODY/slot containment, same-worksheet overlap, and exact coverage of all BODY-owned cells (excluding explicit EXCLUSION cells) before inserting the batch. It does not commit; the caller owns the transaction. The exact 60 spans must not be replaced by broad rectangular ranges.
+
+The method is covered by a regression that builds the candidate definition, creates an isolated BANK/PERIODIC_FINANCIAL DRAFT in the test database, registers all 60 spans, and compares every persisted tuple against the candidate source. It verifies the version remains DRAFT with no approval reference. The owner reported **60 passed** on 2026-12-09 (§9.152). This is test-fixture persistence only; no operational Catalog DRAFT has been created.
+
+## 6. Known limits and open gates
+
+1. **Semantic mappings:** the 94 literal header anchors and per-column literal paths are not canonical metric assignments. Keep slots `UNCLASSIFIED` until meaning, period, audit/restatement state and unit are evidenced.
+2. **Merged geometry:** the candidate now carries exact table-level SHA-256 fingerprints for all 17 table bounds. The matcher compares these optional fingerprints against the Reader's observed merged ranges; the existing nullable `TemplateLayoutNode.structural_fingerprint` field stores each table's fingerprint, so no schema migration is needed. Of the 101 worksheet merged ranges, 18 are inside table bounds and are fingerprinted; 83 are outside table bounds and remain evidence only, not part of table-level matching. The targeted owner-run suite passed 59 tests on 2026-12-09 (§9.150).
+3. **Path de-duplication:** the source JSON contains eight repeated merged-anchor records in column paths. De-duplicate identical `(coordinate, text, row)` records before semantic mapping; do not alter the source workbook.
+4. **Approval:** candidate is not owner-approved. Do not register as an approved version or create an approval.
+5. **Workbook acceptance:** a separate later-period workbook must pass the adapter and canonical writer before production acceptance.
+
+The 89 blank gray-positive owned cells remain governed by the settled rule **gray blank = zero**. They are not extraction ownership gaps.
+
+## 7. Status
+
+- Structural definition in current matcher shape: BUILT as a non-persistent candidate.
+- Catalog shared BANK scope: mapped; no database write performed.
+- Exact ownership: 459 cells / 60 spans reconciled.
+- Header binding: all 15 children PARENT.
+- Semantic mapping: OPEN.
+- Merged-range matching: implemented as optional exact table-level fingerprint comparison; owner-run regression verification passed in the targeted suite (59 passed, §9.150). The candidate is still not approved.
+- Exact extraction-span batch registration: implemented for DRAFT-only Catalog versions; owner-run regression verification passed (60 passed, §9.152). No operational DRAFT has been created.
+- Owner approval: OPEN.
+- Adapter and canonical-writer validation against a later-period workbook: OPEN.
+- Tasks 016 and 033: **PARTIAL**.
+
+Regression tests for exact merged-range matching, changed geometry, boundary-crossing ranges, and repository persistence round-trip passed in the user's targeted run (59 passed). The regression for exact 60-span DRAFT batch registration passed in the user's targeted run (60 passed, §9.152). No script, application, operational database, migration, or ingestion was run.
+
+
+## 8. Structural table-title crosswalk to BANK periodic dictionary
+
+The 17 source table titles were cross-referenced against `database/dictionaries/header_dictionary.json` version 1.1 (`industry=banking`, `report_type=periodic`). All 17 map to the 17 standard headers. Sixteen match a registered raw alias exactly; T12 (`وضعیت شرکتهای سرمایه پذیر:`) maps after trimming its terminal colon to the registered alias `وضعیت شرکتهای سرمایه پذیر`. The source title is preserved unchanged in the matcher definition; normalization is only used in this sidecar crosswalk.
+
+The complete crosswalk is embedded in `parsian_bank_periodic_template_definition_candidate.json` under `standard_header_mapping`. This is a table-title-to-standard-header mapping only. It does **not** map row labels or numeric columns to canonical metrics, and it does not authorize adding or changing the dictionary.
+
+## 9. Integrated completion-batch revalidation — 2026-12-10
+
+The current implementation and owner evidence were rechecked for the requested DB-ING-006 / DB-ING-003 completion batch:
+
+- The candidate still contains 17 TABLE nodes, 15 SUBTABLE nodes, 94 header anchors, 60 exact extraction spans and 17 table-level merged-range fingerprints. Exact span registration is DRAFT-only and the owner reported 60 passing tests (§9.152); exact merged-range matching has owner-reported 59 passing tests (§9.150). Candidate status remains `CANDIDATE_ONLY_NOT_APPROVED`.
+- The complete structural span set and matcher regression are no longer open criteria. The formal Task 033 register is 6/8 (75%); remaining criteria are approved semantic mapping and independent later-period workbook acceptance through the real Adapter/Writer.
+- The 459-cell semantic matrix remains a proposal, not an executable catalog. DB-ING-011 resolves some measure/row/temporal properties, and §9.153 gives a seven-cell T07 example, but canonical Metric/Dimension identities, a versioned `SemanticMappingRule` persistence/approval layer and complete approved mapping are absent. The DB-ING-010 candidate matrix remains locked; no replacement matrix or approval was fabricated.
+- The Excel Reader→Matcher→Candidate→Admission and persistent shared-BANK Catalog/Writer path exist with synthetic integration coverage. They do not establish approval or real source acceptance. The current Parsian workbook is the same candidate source, not an independent later-period acceptance workbook.
+- Repository search found no canonical financial CSV row/period/provenance contract or financial CSV adapter. The only current ingestion CSV adapter is for market OHLC. No source financial CSV schema or owner-approved normalized contract was available, so no CSV semantics were inferred.
+- No operational Catalog DRAFT, approval, migration, ingestion or database operation was performed. No existing bank pattern, colors or coordinates were changed.
+
+Task 033 remains **PARTIAL (6/8)** and Task 016 remains **PARTIAL (4/7)**. Closure requires (1) owner-approved semantic Metric/Dimension identities and a versioned mapping/approval contract, (2) an approved shared-BANK template tied to its confirmed workbook fingerprint, (3) an explicitly defined financial CSV contract if CSV is required for canonical financial reports, and (4) an independent later-period BANK workbook accepted through the real Adapter and Writer. The exact accepting evidence is: approval/catalog identity and hash; complete, uniquely resolving semantic/temporal/unit mappings with no unresolved cells; the owner's test results; and a persisted readback from the independent workbook with report version, period, facts and provenance. Until those artifacts exist, neither Task is ready for DONE.
+
+
+
+---
+
+### Absorbed: DB_ING_006_VISUAL_TABLE_REGION_DETECTION.md
+
+> **Historical reference/status as of 2026-11-21:** Any PDF extraction implementation, test command, corpus, or pre-retirement status described here is superseded. Excel/CSV are the supported file inputs, and CODAL PDF extraction is retired. See database/reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
+
+# DB-ING-006 â€” Conservative Visual Table-Region Detection
+
+**Date:** 2026-11-15  
+**Task:** 033  
+**Status:** PARTIAL â€” implementation and owner-run automated tests passed; representative-workbook review remains pending.  
+**Related:** DB-ING-004 / Task 031; DB-ING-005 / Task 032; DB-DES-007; DB-AUD-007; DB-AUD-008.
+
+## 1. Scope and boundary
+
+This increment adds a separate visual table-region candidate detector over the transient `WorkbookObservation` produced by the Excel source reader.
+
+The detector is structural only. It does not:
+- assign Metric, FinancialPeriod, Unit, currency, dimension, stock/flow, YTD, subtotal, total, forecast, or other financial meaning;
+- classify a row as header/detail/total;
+- normalize or parse source text;
+- persist observations or alter ORM/schema/migrations;
+- convert a candidate into a resolved table.
+
+Declared Excel structured tables remain the only `RESOLVED` table structures. Visual regions are emitted as `CANDIDATE` or `AMBIGUOUS`.
+
+## 2. Implementation
+
+Files added/updated:
+- `src/ingestion/excel/table_detector.py` â€” `detect_visual_table_candidates(observation)`.
+- `src/ingestion/excel/__init__.py` â€” exports the detector.
+- `src/tests/test_excel_table_detector.py` â€” owner-run tests.
+- This report.
+
+The function is pure with respect to its input: it returns a new immutable `WorkbookObservation`; source cells and the input observation are not mutated.
+
+## 3. Conservative detection rules â€” version 1
+
+1. Only populated literal-text cells participate in visual occupancy. Blank observations, including merged placeholders, are not treated as populated values.
+2. A visual candidate must contain at least two occupied rows, at least two occupied columns, and at least three populated text cells. Single-row captions, notes, and labels are not promoted to tables.
+3. A fully empty row or column is a segmentation signal. Occupied row/column bands are grouped deterministically; separate bands can produce multiple candidates in one worksheet.
+4. A single blank row or column is a weak separator, not proof that two independent tables exist. Candidates adjacent to such a separator receive `AMBIGUOUS` status and `EXCEL_TABLE_SINGLE_BLANK_SEPARATOR`.
+5. A merged range that crosses a proposed candidate boundary causes `AMBIGUOUS` status and `EXCEL_TABLE_BOUNDARY_CROSSED_BY_MERGE`.
+6. A nearby merged heading (up to two rows above a candidate, overlapping its columns) may be retained in `title_fragments` as source evidence. It does not expand the table bounds and is not asserted to be a caption.
+7. Candidate bounds are the occupied text-cell extents. Row/column references preserve occupied indexes; no missing cell values are synthesized.
+8. A visual candidate overlapping an already declared structured table is suppressed to avoid duplicate or conflicting structures.
+9. Stable ordering follows worksheet order, then row/column position. Detection method/version are `conservative_blank_band_v1` / `1`.
+
+## 4. Candidate status interpretation
+
+| Status | Meaning | Downstream rule |
+|---|---|---|
+| `CANDIDATE` | Structural evidence meets the conservative minimum and no known boundary ambiguity was detected | Still requires later table/header interpretation; never treated as semantically resolved |
+| `AMBIGUOUS` | A weak one-cell-wide separator or a merged range makes the proposed boundary uncertain | Must not be silently promoted; requires stronger evidence or review |
+| `RESOLVED` | Reserved for explicit structured Excel tables currently observed by the reader | No visual detector output is marked resolved |
+
+The detector intentionally does not emit `UNSUPPORTED` in this increment; unsupported workbook constructs remain the reader/contract layer's responsibility.
+
+## 5. Owner-run tests authored
+
+`src/tests/test_excel_table_detector.py` covers:
+- two vertically separated candidate regions;
+- side-by-side regions separated by an empty column;
+- nearby merged caption evidence without expanding bounds;
+- a merged range crossing a proposed boundary;
+- rejection of single-row captions/notes as table candidates;
+- repeatability and input immutability;
+- a stronger separator consisting of two blank rows.
+
+Owner-run validation result: `33 passed in 1.47s` for the combined DTO, reader, and detector suite. The assistant did not run tests. Owner command:
+
+```powershell
+pytest src/tests/test_excel_observation_dto.py src/tests/test_excel_source_reader.py src/tests/test_excel_table_detector.py -q
+```
+
+## 6. Known limitations and validation required
+
+- Blank-band segmentation is a deliberately narrow first-pass heuristic. A genuinely blank row/column inside one logical table may split it; a one-cell gap is therefore marked ambiguous, but multiple blank rows/columns are treated as stronger separators. Real workbooks must validate whether this is sufficiently conservative.
+- Tables with fewer than two occupied rows or columns, or fewer than three populated text cells, are not emitted as candidates. This avoids promoting captions/notes but can miss very small legitimate tables.
+- Sparse regions whose internal empty rows/columns resemble separators can be fragmented; the current detector does not attempt to infer continuity from formatting, borders, styles, formulas, or numeric patterns.
+- Merged title evidence is captured only for nearby merged headings overlapping the candidate columns. Unmerged captions and more distant contextual notes are not attached in V1.
+- No real XLSX workbook was inspected by the assistant. The owner must validate the candidate bounds/statuses against the source workbooks and Markdown audits before treating the heuristic as accepted for production ingestion.
+
+## 7. Acceptance status
+
+Implementation and test definitions are present. Task 033 remains PARTIAL until:
+1. **DONE:** the owner-run combined test command passed (`33 passed in 1.47s`);
+2. the owner checks the output against representative real source workbooks, including multiple tables, captions, merged headers, sparse layouts, and blank gaps;
+3. any false split, missed table, or wrongly certain boundary is corrected or explicitly documented as a V1 limitation.
+
+Tests were run by the owner only; the assistant did not run tests. No ORM, schema, migration, database data, or dependency was changed.
+
+
+## 8. Markdown-evidence review and owner-run source validation utility
+
+A focused review was performed against the existing Markdown evidence only:
+- `reports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md` (cheshme, fzar, fzar2, samanBank);
+- `reports/parsian_periodic_report_1.md` (Parsian periodic workbook).
+
+No XLSX file was opened by the assistant. The review supports the reader's need to preserve one worksheet as a collection of independent local regions, but it also exposes a material limitation in the current detector's blank-band-only segmentation.
+
+### 8.1 Findings from documented table ranges
+
+- The five reports describe many independent tables in each single worksheet, with merged headers and different local column layouts. This supports retaining worksheet coordinates and merged-range evidence and keeping table detection separate from financial interpretation.
+- In the Parsian report, several independent table ranges are directly adjacent by row: customer deposits `A263:F276` and off-balance items `A277:F283`; employee/branch status `A295:D299` and agency-fee/capital-adequacy `A300:D308`; strategy/facility income `A309:F333` and investment profit/loss `A334:D341`; investee disclosure `A345:J358` and other operating income/expenses `A359:C372`; profit-distribution plan `A403:E405` and other significant plans `A406:B407`.
+- The current detector joins all contiguous occupied rows into one row band. Therefore, where adjacent independent tables have no fully empty row between them, the current algorithm cannot separate them using its present row segmentation. This is a known likely false-merge mode, not a verified detector output on the XLSX.
+- The Fzar report documents several independent blocks separated by only one blank row (for example production/sales `A10:Z31`, purchases `A33:T41`, energy `A43:X48`, and currency resources `A50:W57`). The detector should conservatively mark the resulting boundaries ambiguous, as designed; actual candidate bounds/statuses still need owner-run confirmation.
+- The Parsian report also documents boundaries with a single blank row, as well as boundaries with larger blank gaps. This provides useful positive and ambiguous-boundary cases for the source validation run.
+- Adjacent merged title rows, unmerged titles, and sparse side-by-side layouts may require additional structural evidence. The current report evidence is not sufficient to determine the exact candidate output or safely design a generalized split rule.
+
+### 8.2 Next validation step
+
+Added `src/scripts/excel_table_detector_review.py`, a read-only owner-run utility. It invokes the production reader and detector for each supplied workbook and prints a compact Markdown inventory of candidate bounds, status, title evidence, diagnostics, source fingerprint, and reader result. It does not alter workbooks or persist observations.
+
+Owner command from the repository root:
+
+```powershell
+python src/scripts/excel_table_detector_review.py excel/cheshme.xlsx excel/fzar.xlsx excel/fzar2.xlsx excel/samanBank.xlsx excel/parsian_periodic.xlsx
+```
+
+Paste the complete Markdown output into `reply.md`. If the real source files are stored under different paths, pass their actual paths instead. A reader rejection or missing file must be retained in the output rather than silently omitted.
+
+### 8.3 Acceptance status
+
+The Markdown review is complete, but it is not a substitute for running the detector on source workbook bytes. Task 033 remains PARTIAL. The next implementation decision must be based on the owner-run candidate output, with particular attention to:
+1. adjacent independent tables that the current row-band algorithm may merge;
+2. one-blank-row boundaries that should remain explicitly ambiguous;
+3. merged and unmerged titles and multi-level headers;
+4. side-by-side tables and sparse regions;
+5. accidental splitting of a single logical table.
+
+No tests or XLSX inspection were performed by the assistant. No ORM, schema, migration, database data, or dependency was changed.
+
+
+### 8.4 Reader contract violations observed during owner validation attempt
+
+The owner reported that the initial utility output was dominated by repeated `EXCEL_TEXT_ONLY_NON_TEXT_CELL` diagnostics. This means the Reader rejected the workbooks before the original utility could print detector candidates. It does **not** indicate a table-detector failure; it indicates that the actual cell storage types in at least some source workbooks differ from the confirmed V1 text-only contract.
+
+The review utility was updated to keep the evidence useful without weakening ingestion rules:
+- summarize the total number of contract-violating cells, counts by worksheet, and counts by cell kind / Excel data type;
+- print only a bounded sample of offending coordinates (default 12 per workbook), including data type, number format, and a shortened observed value;
+- run the detector over literal-text observations in the rejected workbook as a clearly labelled **DIAGNOSTIC PREVIEW ONLY**;
+- continue to mark the Reader result as REJECTED. This preview must never be interpreted as admission or permission to ingest a contract-invalid workbook.
+
+Updated utility: `src/scripts/excel_table_detector_review.py`.
+
+Owner command (same workbook paths; compact output):
+
+```powershell
+python src/scripts/excel_table_detector_review.py excel/cheshme.xlsx excel/fzar.xlsx excel/fzar2.xlsx excel/samanBank.xlsx excel/parsian_periodic.xlsx
+```
+
+If more examples are needed, increase the sample limit with `--sample-limit 30`. Paste the compact output into `reply.md`.
+
+**Important decision gate:** do not relax the text-only contract and do not coerce numbers/dates into strings. First inspect the reported coordinates and determine whether these are genuinely numeric/date/formula cells or whether the source-generation/export process has changed. If they are genuine non-text populated cells, the owner must explicitly revise the input contract before any Reader behavior is changed. Task 033 remains PARTIAL, and Reader contract alignment is now a separate issue to resolve before production acceptance.
+
+
+### 8.5 Owner-run validation results â€” 2026-11-15
+
+The owner reran the review utility against all five representative workbooks and supplied the complete output in repository `reply.md`.
+
+**Reader contract outcome:** all five workbooks were rejected. Every reported violation is `UNEXPECTED_NON_TEXT` with Excel `data_type='n'`; no formula or error-cell violations were reported in this run.
+
+| Workbook | Observed cells | Numeric-type contract violations |
+|---|---:|---:|
+| `cheshme.xlsx` | 2,153 | 928 |
+| `fzar.xlsx` | 953 | 384 |
+| `fzar2.xlsx` | 6,063 | 2,036 |
+| `samanBank.xlsx` | 2,753 | 914 |
+| `parsian_periodic.xlsx` | 2,183 | 920 |
+| **Total** | **14,105** | **5,182** |
+
+The samples include ordinary positive, negative, and zero numeric values with number formats such as `[$-3000401]#,##0` and `[$-3000401]0`. This is evidence of literal numeric-typed Excel cells, not evidence that those cells contain formulas. It conflicts with the currently approved *text-typed cell* input contract. The distinction must be resolved explicitly by the owner; the reader must not stringify or otherwise coerce these values under the current contract.
+
+**Diagnostic-preview outcome:** because the reader rejected each workbook, all detector output below is diagnostic-only and is based on the literal-text subset, not the complete worksheet contents.
+
+| Workbook | Preview regions | CANDIDATE | AMBIGUOUS |
+|---|---:|---:|---:|
+| `cheshme.xlsx` | 9 | 0 | 9 |
+| `fzar.xlsx` | 4 | 0 | 4 |
+| `fzar2.xlsx` | 33 | 0 | 33 |
+| `samanBank.xlsx` | 16 | 2 | 14 |
+| `parsian_periodic.xlsx` | 15 | 1 | 14 |
+| **Total** | **77** | **3** | **74** |
+
+Most preview regions are ambiguous because of single-blank separators and/or merged ranges crossing proposed boundaries. These counts do not validate the detector against the complete numeric-containing workbooks. In addition, the previously documented adjacent-table false-merge risk remains unresolved: a text-only preview cannot establish whether the detector correctly separates all independent financial tables.
+
+**Decision gate / next action:**
+
+1. The owner must clarify whether the normative source contract means (A) every populated cell must have Excel string type, or (B) populated cells may be literal text *or literal numeric values*, while formulas remain prohibited.
+2. If (A), the five current source workbooks are invalid under the approved contract and must be regenerated/exported as text-typed workbooks upstream; Reader behavior remains unchanged.
+3. If (B), this is an explicit contract revision. Before changing the Reader, define the exact numeric observation representation, precision/round-trip guarantees, treatment of dates and booleans, and whether preserving the numeric value exposed by openpyxl is sufficient. Do not silently stringify numbers or infer numeric semantics at the reader layer.
+4. After the contract is settled and a valid full observation is available, revisit table segmentation against the real workbooks. Do not treat the present diagnostic preview as acceptance evidence.
+
+Task 033 remains PARTIAL. The automated test result remains owner-reported as 33 passed; the real-workbook validation is not complete. The assistant did not inspect XLSX files or run tests.
+
+
+### 8.6 Owner clarification supersedes the earlier text-only interpretation â€” 2026-11-15
+
+The owner clarified that "text" in the earlier decision meant direct literal cell content (which may be numbers, alphabetic text, and permitted characters), not Excel's string storage type. The original intent was **no formulas**, not "all cells must have Excel data_type='s'". The prior conclusion that the 5,182 numeric-typed cells violated the owner's contract was incorrect and is withdrawn.
+
+The owner-run counts in Section 8.5 remain factual evidence of the five workbook cell types, but they are not contract violations. The 5,182 cells are numeric literals and should be accepted by the Reader. The 77-region diagnostic previews in Section 8.5 are superseded and must not be used for table-detector acceptance because they excluded numeric cells.
+
+Corrective implementation now in progress:
+- DTO adds `PRESENT_NUMBER` and `numeric_value` for literal numeric cells.
+- Reader accepts native numeric int/float cells without stringification or parsing; formulas remain rejected.
+- Visual detector counts both `PRESENT_TEXT` and `PRESENT_NUMBER` for occupancy; merged title fragments remain text-only.
+- Boolean/date-typed and Excel error cells remain unsupported pending explicit scope confirmation if encountered.
+
+The owner must rerun the updated review utility on all five source workbooks. The expected outcome is that ordinary numeric cells no longer reject the workbook; any remaining rejection must identify the actual unsupported cell kind (for example formula, Boolean, date-typed, or Excel error). Once the reader accepts a workbook, its full detector outputâ€”not the old text-only previewâ€”can be reviewed against the workbook evidence. Task 033 remains PARTIAL until that full validation and any required detector corrections are complete. The assistant did not inspect XLSX files or run tests.
+
+
+### 8.7 Owner-run validation after literal numeric support â€” 2026-11-15
+
+The owner reran the combined test suite after the DTO/Reader/Detector correction:
+
+```text
+pytest src/tests/test_excel_observation_dto.py src/tests/test_excel_source_reader.py src/tests/test_excel_table_detector.py -q
+36 passed in 3.01s
+```
+
+The owner then ran `src/scripts/excel_table_detector_review.py` against all five representative workbooks. The Reader accepted every workbook:
+
+| Workbook | Reader | Worksheets | Observed cells | Preview regions |
+|---|---:|---:|---:|---:|
+| cheshmeh.xlsx | ACCEPTED | 1 | 2,153 | 16 |
+| fzar.xlsx | ACCEPTED | 1 | 953 | 5 |
+| fzar2.xlsx | ACCEPTED | 1 | 6,063 | 36 |
+| samanBank.xlsx | ACCEPTED | 1 | 2,753 | 19 |
+| parsian_periodic.xlsx | ACCEPTED | 2 | 2,183 | 18 |
+
+Across 94 preview regions, only 3 were `CANDIDATE`; 91 were `AMBIGUOUS`. Ambiguity is primarily caused by merged ranges crossing proposed bounds and single-blank-row/column separators. The results confirm that the current detector is highly conservative, but not yet operationally useful for identifying independent financial tables.
+
+Most importantly, the Parsian output contains broad merged regions in worksheet 1, including `A294:F341`, `A350:J363`, and `A365:C367` through `A403:E407`. Earlier Markdown evidence identifies independent adjacent tables inside some of these broad areas (for example the employee/branch-status and agency-fee/capital-adequacy tables, and the strategy/facility-income and investment-profit/loss tables). Therefore the present blank-band segmentation cannot reliably separate adjacent tables without a stronger boundary signal. This is an observed mismatch between the candidate output and documented workbook structure; it is not evidence that the XLSX itself was directly inspected by the assistant.
+
+**Disposition:** DTO and Reader validation are complete. DB-ING-006 remains `PARTIAL`. Do not treat `AMBIGUOUS` regions as accepted table bounds or proceed to semantic extraction from them. The next detector increment must investigate structural signals beyond blank bands (for example cell styles/borders, merged-range topology, repeated header geometry, and row/column density transitions), define deterministic evidence thresholds, and add regression fixtures for adjacent tables, merged headings, sparse layouts, and true single-table regions. Any style/border signal must remain structural evidence only; it must not infer financial meaning. The assistant did not run tests or directly inspect XLSX files.
+
+
+### 8.8 Structural-formatting evidence collection for detector V2 â€” 2026-11-15
+
+The V1 owner-run output confirms that blank-band segmentation alone cannot separate some adjacent independent tables. The next increment is therefore an evidence-collection step, not an unvalidated automatic split rule.
+
+**Observation contract extension:** CellObservation now optionally preserves:
+- workbook-local style_id;
+- top, bottom, left, and right border style names;
+- fill pattern type;
+- bold-font flag.
+
+The Reader captures these attributes for observed populated cells and styled blank cells. These fields are structural formatting evidence only. They do not assign header, detail, subtotal, metric, period, unit, or any other financial meaning. Literal cell values remain untouched. The DTO additions are optional and do not change the literal-value acceptance contract.
+
+**New owner-run audit utility:** src/scripts/excel_table_boundary_audit.py. It reports row-level literal occupancy and formatting signatures, plus transitions between consecutive populated/styled rows. It includes column-set similarity, style-ID similarity, matching bottom/top border columns, and border locations. Styled blank cells are included in border/style evidence, but they do not count as occupied literal values. The utility is read-only and does not split regions or promote any boundary to a table boundary.
+
+Run the combined regression suite:
+
+```powershell
+pytest src/tests/test_excel_observation_dto.py src/tests/test_excel_source_reader.py src/tests/test_excel_table_detector.py -q
+```
+
+Then run the structural audit:
+
+```powershell
+python src/scripts/excel_table_boundary_audit.py --limit-per-sheet 100 excel/cheshme.xlsx excel/fzar.xlsx excel/fzar2.xlsx excel/samanBank.xlsx excel/parsian_periodic.xlsx
+```
+
+Paste the complete output into reply.md.
+
+**V2 design gate:** do not split tables merely because style_id, font, fill, or border changes. Style IDs are workbook-local and may differ because of number formats or presentation choices. The next detector design must evaluate combinations of independent evidence, establish deterministic thresholds against actual source files, and keep uncertain boundaries AMBIGUOUS. In particular, investigate the documented Parsian adjacent pairs around rows 295/300, 309/334, 358/359, and 405/406. A formatting boundary is a structural signal, not proof by itself that two financial tables are independent.
+
+Task 033 remains PARTIAL. No table segmentation behavior was changed in this increment. The assistant did not run tests or inspect the XLSX workbooks directly.
+
+
+### 8.9 Owner-run validation and Reader formatting-evidence fix â€” 2026-11-15
+
+The owner ran the combined regression command and reported **37 passed, 1 failed**. The single failure was `test_reader_captures_cell_border_fill_font_and_style_evidence`: the fixture defined only a bottom border, while openpyxl exposes an unset border side as `None`; the Reader incorrectly dereferenced `.style` on that absent side and wrapped the resulting AttributeError as `EXCEL_WORKBOOK_STRUCTURE_UNREADABLE`.
+
+The Reader was corrected to read each border side defensively, returning `None` when that side is absent. This preserves the intended optional formatting-evidence contract and does not change cell-value acceptance, table detection, or financial semantics. The fix is committed in `src/ingestion/excel/reader.py` (commit `7a67f02b77cc5ba9b79c8681257a8cdd5ba9dd01`).
+
+**Required owner action:** rerun the same combined regression command. The structural boundary audit output was not present in this `reply.md` result, so after the tests pass, run the audit command from section 8.8 and place its complete output in `reply.md`. Task 033 remains PARTIAL. The assistant did not run tests or inspect XLSX files directly.
+
+
+
+### 8.10 Targeted source-cell audit for documented adjacent-table boundaries â€” 2026-11-15
+
+The owner supplied the complete transcript of `excel_table_boundary_audit.py` in `reply.md`. The transcript confirms that the Reader accepted all five workbooks and that the Parsian workbook has two worksheets. The broad formatting report is not sufficient to decide the documented table boundaries: many consecutive Parsian rows carry the same `medium` border pattern across their occupied columns, and the style profiles repeat extensively. In particular, border presence and workbook-local style IDs do not distinguish the suspected adjacent tables reliably.
+
+To obtain the missing evidence without asking the owner to copy large XLSX regions manually, a narrow read-only utility was added:
+
+`src/scripts/excel_table_targeted_row_audit.py`
+
+It reads the workbook through the existing Excel Reader and prints literal cell coordinates/values plus merged-range topology for selected row windows. It does not classify headers, infer financial semantics, split tables, or modify the source workbook. Its default windows cover the documented Parsian boundaries with nearby context:
+
+- rows 292â€“302 (the adjacent table pair around 295/300);
+- rows 306â€“337 (the adjacent table pair around 309/334);
+- rows 355â€“362 (the suspected boundary around 358/359);
+- rows 402â€“409 (the suspected boundary around 405/406).
+
+**Owner-run command** (from the repository root):
+
+```powershell
+python src/scripts/excel_table_targeted_row_audit.py excel/parsian_periodic.xlsx
+```
+
+For a complete transcript in PowerShell:
+
+```powershell
+Start-Transcript -Path "D:\\Winprojects\\analyzer\\targeted_row_audit.txt" -Force
+python src/scripts/excel_table_targeted_row_audit.py excel/parsian_periodic.xlsx
+Stop-Transcript
+```
+
+Place the resulting `targeted_row_audit.txt` content in `reply.md`. If the first worksheet is not the intended source sheet, the utility supports `--sheet-ordinal 2`; row windows can be overridden with `--ranges "START:END,START:END"`.
+
+**Current disposition:** this is evidence collection only. No V2 split rule or threshold has been adopted. Task 033 remains PARTIAL until the actual cell content/merged topology is reviewed and any detector change is supported by regression tests and owner-run validation. The assistant did not run tests or inspect the XLSX workbook directly.
+
+
+### 8.11 Targeted content and merged-range review â€” 2026-11-15
+
+The owner supplied the complete output of `src/scripts/excel_table_targeted_row_audit.py` in `reply.md` for Parsian worksheet 1 (`Recovered_Sheet1`). The audit reports workbook cells through the Reader; the assistant did not open the XLSX directly.
+
+The observed rows support the following boundaries and internal structure:
+
+| Rows | Observed structure | Finding |
+|---|---|---|
+| 295â€“300 | Row 295 is a one-cell section title; rows 297â€“299 form a four-column employee/branch table; row 300 is a new one-cell title, followed by a unit note and a four-cell header on row 302. | Two adjacent tables are supported. |
+| 309â€“334 | Row 309 is a section heading; row 310 contains a merged heading/line; row 311 is the facility-income table title; row 312 is a unit note; row 313 is a six-column all-text header followed by data rows 314â€“332. Row 334 starts another titled table, with a unit note on 335 and a four-cell header on 336. | The broad region contains multiple structural sections and at least two separate tabular blocks. Row 314 is a one-cell subsection label inside the first table, so a one-cell-row split rule would be unsafe. |
+| 358â€“359 | Rows 355â€“358 are populated investment rows; row 359 is a one-cell title, followed by a unit note and a three-cell all-text header on row 361. | A new table begins after row 358. |
+| 405â€“406 | Row 405 contains five numeric values; row 406 is a one-cell section title, followed by a period/description row and a blank row. | A section boundary is visible, but this excerpt does not establish a following table start. |
+
+**Important structural distinction:** one-cell text rows occur both as table/section titles (for example rows 300, 311, 334 and 359) and as in-table subsection labels (row 314). Therefore, neither one-cell occupancy nor merged-range presence is a sufficient split criterion. A potentially useful *candidate pattern* is a title-like single-cell row followed by an optional one-cell note and then a multi-cell all-text row, but it is not yet an approved rule. The same pattern must be checked against counterexamples and the other representative workbooks before implementation. The detector must not infer financial meaning from Persian label text.
+
+**Next action:** run the new read-only cross-workbook audit:
+
+```powershell
+python src/scripts/excel_table_row_pattern_audit.py excel/cheshme.xlsx excel/fzar.xlsx excel/fzar2.xlsx excel/samanBank.xlsx excel/parsian_periodic.xlsx
+```
+
+The utility `src/scripts/excel_table_row_pattern_audit.py` enumerates single-cell literal-text rows in each worksheet and prints nearby populated rows, row occupancy/value-kind counts, literal values, and merged-range geometry. It labels structural patterns only (for example single-text â†’ optional single-text note â†’ multi-cell all-text row, or single-text â†’ mixed row). It performs no table splitting and does not infer financial meaning. The default limit is 100 contexts per worksheet; increase it with `--max-per-sheet` if the output reports omitted contexts. Put the complete output in `reply.md`.
+
+Use the result to test the proposed pattern across all five workbooks and identify false positives such as Parsian row 314. No detector behavior is changed in this increment.
+
+Task 033 remains PARTIAL. Do not promote AMBIGUOUS regions or feed them to semantic extraction. The assistant did not run tests or inspect XLSX files directly.
+
+
+### 8.12 Cross-workbook row-pattern audit review and correction â€” 2026-11-15
+
+The owner-run output was supplied in `reply.md`. It covers all five representative workbooks. The first version of `excel_table_row_pattern_audit.py` selected the next populated rows, not the next physical worksheet rows. Consequently, rows separated by blank rows could be presented as if they formed a nearby sequence. Its pattern labels/counts are **not valid evidence of physical adjacency** and must not be used to approve a split rule.
+
+The output nevertheless illustrates why a generic single-cell-row rule is unsafe:
+- Cheshmeh and Fzar2 contain one-cell labels that are followed by mixed text/numeric data rows, consistent with in-table section labels as well as possible section boundaries.
+- Fzar, Saman and Parsian show examples of a title row, a one-cell unit note and a multi-cell text header. These are useful examples, not proof that the pattern is universal.
+- Several one-cell rows are explanatory notes, repeated report titles, narrative disclosures, subsection labels or merged explanatory text. A row's one-cell occupancy alone cannot distinguish these roles.
+- Parsian worksheet 2 contains many one-cell text rows in a compact financial-statement layout; this is additional counterexample material, not a basis for treating every such row as a table boundary.
+
+**Audit utility correction:** the script was revised to inspect the next three *physical* worksheet rows after each anchor, explicitly print empty rows, report merged ranges on each physical row, and classify only direct-next-row / next-row-note / one-blank-row structural patterns. The earlier audit output is superseded for adjacency analysis.
+
+Owner-run the corrected version with the same command:
+
+```powershell
+Start-Transcript -Path "D:\\Winprojects\\analyzer\\row_pattern_audit_v2.txt" -Force
+python src/scripts/excel_table_row_pattern_audit.py excel/cheshme.xlsx excel/fzar.xlsx excel/fzar2.xlsx excel/samanBank.xlsx excel/parsian_periodic.xlsx
+Stop-Transcript
+```
+
+Place the complete `row_pattern_audit_v2.txt` output in `reply.md`. The corrected audit remains diagnostic only; it does not split tables, assign financial meaning, or change the Detector. Task 033 remains PARTIAL. The assistant did not run tests or inspect XLSX files directly.
+
+
+### 8.13 Corrected physical-row pattern audit across five workbooks â€” 2026-11-15
+
+The owner supplied the corrected-version transcript in `reply.md` (blob SHA `2ef381fc9c60b5c237cafb72e5708ed5987b6c5d`). This version inspects physical worksheet rows, prints empty rows explicitly, and reports merged-range geometry on each row. The assistant reviewed the Markdown transcript only; it did not open the XLSX files directly.
+
+The output contains the following single-text-row anchor classifications:
+
+| Workbook | No match in next 2 physical rows | Direct next row all-text | Direct next row mixed | Single-text note, then all-text row |
+|---|---:|---:|---:|---:|
+| cheshmeh.xlsx | 19 | 9 | 5 | 0 |
+| fzar.xlsx | 12 | 4 | 1 | 1 |
+| fzar2.xlsx | 40 | 18 | 33 | 9 |
+| samanBank.xlsx | 26 | 27 | 17 | 15 |
+| parsian_periodic.xlsx | 35 | 28 | 18 | 18 |
+
+**Coverage caveat:** the Fzar2 worksheet reports 162 single-text rows, while the utility's default maximum is 100 contexts per worksheet. Its 100 printed contexts are therefore not a complete audit of all 162 anchors. The other listed worksheets have no more than 100 single-text rows. Counts above are audit-pattern counts, not counts of confirmed table boundaries.
+
+The audit confirms useful but non-conclusive structural signatures:
+
+- The sequence *single-cell title â†’ single-cell unit note â†’ multi-cell all-text row* appears in Fzar, Fzar2, Saman and Parsian. Examples include Fzar rows 8â€“10, Fzar2 rows 334â€“336 and 361â€“363, Saman rows 9â€“11 and 37â€“39, and Parsian rows 8â€“10 and 58â€“60. These are strong **table-start candidates**, but the audit does not establish a universal rule or prove that every such sequence is an independent table.
+- A single-cell text row followed immediately by a mixed row appears in all five workbooks. Many such rows are in-table section/subsection labels rather than table boundaries. Examples include Cheshmeh rows 11â€“12 and 162â€“163, Fzar rows 12â€“13, Fzar2 rows 11â€“12 and 26â€“27, Saman rows 41â€“42 and 86â€“87, and Parsian rows 12â€“13, 32â€“33 and 35â€“36. Parsian row 314, previously identified by the targeted audit, is a further in-table subsection-label counterexample.
+- A direct all-text successor is not by itself decisive: it can be a multi-row table header, a unit note preceding a header, or other structural text. Merged ranges provide useful topology but do not independently establish table identity.
+- The corrected audit did not identify a one-blank-row-then-all-text pattern among the emitted classifications. This does not prove that blank rows are never relevant; it only means this particular pattern was not demonstrated by these anchor contexts.
+
+**Decision:** no generic V2 split rule is approved from this evidence. In particular, do not split on single-cell occupancy, a direct all-text successor, or a single-text-note/all-text sequence alone. The title â†’ optional unit note â†’ all-text header sequence may be retained as a *candidate signal* for a future multi-signal classifier, not as an automatic split or promotion rule. The current Detector must continue to return AMBIGUOUS where it cannot establish boundaries safely; no AMBIGUOUS region may enter semantic extraction.
+
+**Next technical step:** inspect and model the *header structure itself* as a distinct structural signal, including multi-row headers, merged-cell coverage, populated-column footprint, and the transition from header rows to subsequent data rows. Any proposed combination must be evaluated against the in-table subsection-label examples above and the incomplete Fzar2 coverage. Do not use Persian label meaning or financial semantics in this structural phase. Before implementation, obtain complete Fzar2 anchor coverage (for example, rerun with `--max-per-sheet 200`) and define exact positive/negative regression fixtures from the owner-provided evidence.
+
+Task 033 remains PARTIAL. The owner has not yet rerun tests for a new Detector implementation because no implementation change is made in this increment. The assistant did not run tests or inspect XLSX files directly.
+
+
+
+### 8.14 Completion of Fzar2 coverage and Cheshmeh follow-up â€” 2026-11-15
+
+The owner supplied a full Fzar2-only run of the corrected physical-row audit with `--max-per-sheet 200`, then a separate Cheshmeh-only run. The assistant reviewed the Markdown transcripts in the conversation; it did not inspect XLSX files directly.
+
+The Fzar2 worksheet contains 162 single-cell literal-text anchors. The full 200-context run classified them as follows:
+
+| Pattern | Count |
+|---|---:|
+| No match in next 2 physical rows | 75 |
+| Direct next row all-text | 34 |
+| Direct next row mixed | 33 |
+| Single-text note, then all-text row | 20 |
+| **Total** | **162** |
+
+The separate Cheshmeh run was complete (33 anchors): 19 no-match, 9 direct-all-text, 5 direct-mixed, and 0 note-then-all-text. Its observed examples reinforce that all-text rows can be multi-level headers (e.g. rows 9â€“10, 44â€“45, 107â€“109, 160â€“161, 194â€“196), while one-cell rows followed by mixed rows can be in-table section labels (e.g. rows 11â€“12 and 162â€“163). The Cheshmeh output contains no demonstrated one-blank-row-then-all-text case.
+
+This closes the previously noted Fzar2 coverage gap. The earlier five-workbook aggregate table in section 8.13 remains a snapshot of the 100-context run and should not be used as the complete Fzar2 counts. The completed Fzar2 counts above supersede that partial Fzar2 row for any further aggregate analysis.
+
+**Decision unchanged:** no generic split rule is supported. A multi-cell all-text row is a useful header-structure candidate, not proof of a table boundary. Adjacent all-text rows may form a multi-level header, and merged ranges may span several header rows. One-cell section labels can occur within existing data tables.
+
+### 8.15 Header-band structural audit utility â€” 2026-11-15
+
+Added read-only utility `src/scripts/excel_table_header_band_audit.py`. It groups physically adjacent rows containing at least two populated literal-text cells and no numeric/other populated cells, then prints:
+- the complete physical row band;
+- configurable physical context before and after the band, including explicit empty rows;
+- populated column footprints;
+- literal cell values and merged-range geometry.
+
+It does not call these bands confirmed headers, infer financial meaning, split regions, mutate workbooks, or alter Detector output. The purpose is to inspect multi-row header topology and the transition from text-only header-like rows to mixed data rows, including cases where the title row is not a single-cell anchor.
+
+Owner-run command:
+
+```powershell
+Start-Transcript -Path "D:\\Winprojects\\analyzer\\header_band_audit.txt" -Force
+python src/scripts/excel_table_header_band_audit.py --max-bands 200 excel/cheshme.xlsx excel/fzar.xlsx excel/fzar2.xlsx excel/samanBank.xlsx excel/parsian_periodic.xlsx
+Stop-Transcript
+```
+
+Place the complete transcript in `reply.md`. Review must identify positive header-band examples and counterexamples (narrative/all-text rows, notes, and in-table section labels) before any Detector rule or regression fixture is approved.
+
+Task 033 remains PARTIAL. No tests were run by the assistant, and XLSX files were not directly inspected.
+
+
+### 8.16 Review of owner-run header-band audit across five workbooks â€” 2026-11-15
+
+The owner supplied the complete transcript in `reply.md` (current blob SHA `f68528aa775f99e1641715bc281b43ae31b3f9ff`). The assistant reviewed the Markdown transcript only; it did not open the XLSX files directly.
+
+All five workbooks were accepted by the Reader. The audit covered six worksheets and reported 113 adjacent all-text bands in total:
+
+| Workbook | Worksheet coverage | Adjacent all-text bands |
+|---|---:|---:|
+| cheshmeh.xlsx | 1 | 10 |
+| fzar.xlsx | 1 | 4 |
+| fzar2.xlsx | 1 | 37 |
+| samanBank.xlsx | 1 | 32 |
+| parsian_periodic.xlsx | 2 | 30 |
+| **Total** | **6** | **113** |
+
+**Positive header evidence:** the audit exposes genuine multi-row header structures, including Cheshmeh rows 9â€“10, 44â€“45, 107â€“109, 160â€“161 and 194â€“196; Fzar rows 10â€“11, 33â€“34 and 43â€“44; Fzar2 rows 9â€“10, 60â€“61 and 92â€“93; Saman rows 11â€“12 and 39â€“40; and Parsian rows 10â€“11, 60â€“61, 79â€“80, 176â€“177 and 238â€“239. These examples show that merged-cell geometry and column footprints can encode hierarchical headers, and that a valid header may span one, two or more physical rows.
+
+**Counterexamples and limitations:**
+- The band predicate is not a header classifier. In Saman, bands such as rows 29, 32 and 35 contain management forecasts/narrative text, not column headers. Similar explanatory/narrative bands appear elsewhere.
+- One-cell section labels and subsection labels remain present around otherwise valid tables. For example, Saman row 86 is an in-table subsection label after the header at row 85; Parsian row 314 was previously confirmed as an in-table subsection label.
+- A multi-cell all-text band can be a narrative/description row, not a table header. Conversely, a header may be one row high, or be followed by additional mixed/numeric content within a shared report region.
+- The audit's grouping rule requires at least two literal-text cells and excludes numeric/other populated cells. Therefore it deliberately does not capture every possible header form, especially headers interleaved with numeric/text mixed content. The 113 count is a count of detected bands, not a count of tables or confirmed headers.
+- Merged ranges and populated-column footprints are useful structural evidence, but no single one of them establishes a table boundary. The audit does not provide a universal transition signature that separates table headers from narrative bands and in-table labels.
+
+**Decision:** the header-band audit improves the evidence base but does not support a deterministic, generic table-splitting rule. Do not split or promote a region solely because it contains a multi-cell all-text band, adjacent all-text rows, merged ranges, or a particular column footprint. Do not pass AMBIGUOUS regions to semantic extraction. No Detector implementation or regression fixtures are approved from this audit alone.
+
+**Next technical step:** move from row-pattern heuristics to an explicit structural model of a *table candidate*: header-band candidate(s), merged-range coverage, column-footprint continuity, and the transition into subsequent populated rows. The model must permit single-row and multi-row headers, while retaining narrative bands and in-table subsection labels as negative cases. Before implementing it, define a small set of exact positive and negative regression fixtures from the owner-provided transcript and establish how each fixture maps to observed coordinates/regions. If the available observations cannot distinguish a boundary deterministically, preserve AMBIGUOUS rather than guessing.
+
+Task 033 remains PARTIAL. No tests were run by the assistant, no XLSX files were directly inspected, and no Detector behavior was changed in this increment.
+
+### 8.17 Header-to-body column-continuity audit utility â€” 2026-11-15
+
+Added read-only utility `src/scripts/excel_table_header_transition_audit.py` to measure structural continuity from every detected all-text band into the following physical rows.
+
+For each band, the utility reports:
+- the union of populated columns across the band and the per-row column footprints;
+- each subsequent physical row (default lookahead: six rows), including explicit empty rows;
+- populated text/number/other counts and the row's populated columns;
+- intersection count and Jaccard similarity between each following row's populated columns and the band's column union;
+- merged ranges touching the band/lookahead rows and merged ranges crossing the final band row into subsequent rows;
+- literal values and cell coordinates for owner review.
+
+The Jaccard value is descriptive evidence only. A high or low value is not interpreted as a header/body decision, a table boundary, or a split threshold. The utility deliberately does not classify headers, assign financial meaning, split candidates, mutate workbooks, or change Detector behavior.
+
+Owner-run command (from repository root):
+
+```powershell
+Start-Transcript -Path "D:\\Winprojects\\analyzer\\header_transition_audit.txt" -Force
+python src/scripts/excel_table_header_transition_audit.py --max-bands 200 --lookahead-rows 6 excel/cheshme.xlsx excel/fzar.xlsx excel/fzar2.xlsx excel/samanBank.xlsx excel/parsian_periodic.xlsx
+Stop-Transcript
+```
+
+Place the complete transcript in `reply.md`. Preserve the full output; it is needed to compare positive header/body transitions against narrative bands, unit notes, in-table subsection labels, and adjacent-table boundaries. Do not reduce the evidence to aggregate Jaccard averages: inspect representative row sequences and merged geometry.
+
+**Review questions:**
+1. Do genuine header bands transition into repeated mixed/numeric rows with stable populated-column footprints?
+2. Are those same continuity patterns also present after narrative/all-text bands or in-table subsection labels?
+3. Do adjacent independent tables show a meaningful change in column footprint, merged geometry, or row-type sequence?
+4. Are there valid tables whose data rows have sparse or shifting columns, such that a strict continuity threshold would create false negatives?
+5. Does any combination provide a deterministic boundary signal across the five workbooks, or must the detector retain AMBIGUOUS?
+
+Task 033 remains PARTIAL. No split rule, Jaccard threshold, or promotion rule is approved. The assistant did not run tests or inspect XLSX files directly.
+
+
+### 8.18 Review of owner-run header-to-body column-transition audit â€” 2026-11-15
+
+The owner supplied the complete transcript in `reply.md` (blob SHA `804b3ca1b701e52aef9bff348b9cc575bd831d16`). The assistant reviewed the Markdown transcript only; it did not open XLSX files directly. All five workbooks were accepted by the Reader. The report covers six worksheets and repeats the 113 all-text bands previously identified by the header-band audit: Cheshmeh 10, Fzar 4, Fzar2 37, Saman 32, and Parsian 30 across its two worksheets.
+
+**What the transition evidence confirms:**
+- Genuine header-like bands commonly transition into populated mixed/numeric rows whose column footprints overlap strongly with the band footprint. Examples include Cheshmeh 130â†’131 (Jaccard 1.000), Fzar 43:44â†’45 (0.958), Fzar2 556â†’557 (1.000), Saman 11:12â†’13 (1.000), and Parsian 313â†’315 (the intermediate row 314 is an in-table subsection label).
+- Headers can be single-row or multi-row, and the first data row need not immediately follow the band. A section title or unit note may intervene. Examples include Fzar 10:11â†’12 (section title)â†’13 (data), Saman 85â†’86 (in-table subsection label)â†’87 (data), and Parsian 310â†’311 (section title)â†’312 (unit note)â†’313 (header)â†’314 (subsection label)â†’315 (data).
+- Sparse or changing populated columns occur in otherwise valid data. The continuity score is therefore descriptive and should not be used as a hard minimum or maximum.
+
+**False-positive / non-boundary evidence:**
+- A high Jaccard score is not a table-boundary signal. In Cheshmeh, row 162 is an in-table section label after the header band 160:161; row 163 resumes populated data with Jaccard 1.000. In Saman, row 86 is an in-table subsection label after header row 85; row 87 resumes the data with Jaccard 1.000. In Parsian, row 314 is an in-table subsection label after header row 313; row 315 resumes the data with Jaccard 1.000.
+- All-text bands followed by numeric/mixed rows also occur in narrative or descriptive report structures. A band-to-body transition cannot by itself prove that the preceding rows are a new independent table.
+- Adjacent independent Parsian tables remain difficult: the previously established sequences around rows 295/300, 309/334 and 358/359 show that a valid headerâ†’body transition may occur inside a broader visually contiguous report region, but this audit does not provide a unique structural signature that separates a new table from a subsection or repeated header within an existing table.
+- The audit's Jaccard values compare occupied-cell column sets only. They do not account for semantic roles, and merged-cell geometry does not remove the ambiguity. No threshold is supported by the observed positive and negative examples.
+
+**Decision:** this increment does not establish a deterministic, generic table-boundary rule. Do not split, resolve, or promote a region based on Jaccard, column-footprint continuity, an all-text band, a merged-range pattern, or a combination of these signals without a separately validated rule. In particular, do not interpret Jaccard=1.000 as proof of a new table. Keep unresolved regions AMBIGUOUS and block them from semantic extraction. No Detector implementation or regression fixture is approved from this audit alone.
+
+**Next technical step:** stop adding scalar row-similarity heuristics. Build a small, explicit boundary-evidence matrix from the known adjacent Parsian table pairs and the in-table subsection counterexamples (Cheshmeh 162/163, Saman 85â€“87, Parsian 313â€“315), recording for each proposed boundary: preceding body footprint, intervening title/unit/header rows, merged-range topology, following body footprint, and whether the boundary is independently established by the owner-provided report evidence. Use that matrix to specify exactly which boundary facts are observable structurally and which are not. If the same observable structure occurs on both sides of a true boundary and a non-boundary, the automatic Detector must not decide between them; preserve AMBIGUOUS or require an explicit report-specific mapping/confirmation. Do not use Persian label meaning or financial semantics to manufacture a structural distinction.
+
+Task 033 remains PARTIAL. No Detector behavior changed, no tests were run by the assistant, and no XLSX files were directly inspected.
+
+
+### 8.19 Boundary-evidence matrix: adjacent Parsian tables vs. in-table subsection labels â€” 2026-11-15
+
+Using the targeted Parsian row audit (section 8.11), the row-pattern audits (sections 8.13â€“8.14), and the header-transition audit (section 8.18), the following evidence matrix was assembled. It is based only on owner-provided Markdown reports; no XLSX file was opened directly.
+
+| Case | Observed sequence | Evidence-supported interpretation | Structural implication |
+|---|---|---|---|
+| Parsian rows 295â€“302 | Row 295 section title; rows 297â€“299 employee/branch data; row 300 next section title; row 301 unit note; row 302 multi-cell all-text header; data follows | Two adjacent independent tables are supported by the targeted report | A new title + optional unit note + fresh header band after prior data is a useful boundary-candidate signature |
+| Parsian rows 309â€“341 | Rows 311â€“312 title/unit context; row 313 multi-cell header; row 314 one-cell subsection label; rows 315â€“332 data; next section starts around row 333/334, followed by unit/header rows 335â€“336 and data from 337 | First table contains an in-table subsection label; a second table follows in the same contiguous report area | A one-cell label after a header is not a boundary; the appearance of a subsequent new header band after a new section context is stronger evidence |
+| Parsian rows 355â€“361 | Rows 355â€“358 investment data; row 359 next section title; row 360 unit note; row 361 new multi-cell header; data follows | Two adjacent independent tables are supported by the targeted report | Same candidate signature as rows 295â€“302, without requiring a blank row |
+| Cheshmeh rows 160â€“163 | Header band 160â€“161; row 162 one-cell subsection label; row 163 data resumes with Jaccard 1.000 | In-table subsection, not a new table | Headerâ†’labelâ†’data can occur inside one table; column continuity cannot decide a split |
+| Saman rows 85â€“87 | Header row 85; row 86 one-cell subsection label; row 87 data resumes with Jaccard 1.000 | In-table subsection, not a new table | Same negative pattern as Cheshmeh |
+| Parsian rows 313â€“315 | Header row 313; row 314 one-cell subsection label; row 315 data resumes with Jaccard 1.000 | In-table subsection, not a new table | Same negative pattern inside the same workbook containing true adjacent-table cases |
+
+**Interim conclusion:** the combined sequence *prior populated table body â†’ new section/title row(s) â†’ optional unit note â†’ a new all-text header band â†’ subsequent mixed/numeric body* is more discriminating than any single-cell, blank-row, merged-range, or Jaccard feature. The known subsection counterexamples do not show a fresh header band between the subsection label and resumed data. This is a promising **candidate-boundary signature**, not yet an approved automatic rule: the current audits were designed around header bands and do not provide a complete exhaustive search for all occurrences of the compound sequence, nor prove that no in-table nested header can produce it.
+
+**Next technical step:** add a read-only boundary-signature audit that prints configurable physical context *before and after* every all-text band, identifies only structural row classes (empty / single-cell literal text / multi-cell all-text / mixed or numeric-populated), and flags occurrences of the compound sequence without deciding or splitting. Run it across all five workbooks. Review every flagged occurrence and a sample of unflagged known boundaries, narrative bands, and subsection labels. Only if false positives and false negatives are understood should this signature be considered for exact regression fixtures and a conservative candidate-boundary rule. Until then, Task 033 remains PARTIAL and AMBIGUOUS regions remain excluded from semantic extraction.
+
+No code or Detector behavior changed in this increment. The assistant did not run tests or inspect XLSX files directly.
+
+
+### 8.20 Compound boundary-signature audit utility â€” 2026-11-15
+
+Added read-only utility `src/scripts/excel_table_boundary_signature_audit.py` (verified blob SHA `cffc854b46b95c73b31b3c6ffc3a90300683085b`). It groups the same physically adjacent multi-cell all-text bands used by the prior header audits, then prints configurable physical context before and after every band (default six rows on each side).
+
+Each physical row is classified only by observed cell kinds: `EMPTY`, `SINGLE_TEXT`, `MULTI_TEXT`, `MIXED_NUMERIC`, or `OTHER`. It flags `COMPOUND_CANDIDATE` only when its bounded context contains (a) a prior mixed/numeric-populated row followed by one or more single-text rows before the all-text band, and (b) a subsequent mixed/numeric-populated row after the band with only single-text/empty rows intervening. This is deliberately a broad structural flag, not a header classifier or boundary decision. Output includes physical context, literal cell coordinates/values, merged ranges, and per-sheet candidate counts. It does not split regions, mutate workbooks, or change Detector behavior.
+
+Owner-run command:
+
+```powershell
+Start-Transcript -Path "D:\\Winprojects\\analyzer\\boundary_signature_audit.txt" -Force
+python src/scripts/excel_table_boundary_signature_audit.py --max-bands 200 --context-before 6 --context-after 6 excel/cheshme.xlsx excel/fzar.xlsx excel/fzar2.xlsx excel/samanBank.xlsx excel/parsian_periodic.xlsx
+Stop-Transcript
+```
+
+Commit the complete transcript in `reply.md`. Review every flagged occurrence against known adjacent-table cases and in-table subsection/narrative counterexamples; also inspect unflagged known boundaries for false negatives. A candidate count is not a table count and must not be treated as detector accuracy.
+
+Task 033 remains PARTIAL. No tests were run by the assistant, no XLSX files were directly inspected, and no Detector behavior changed.
+
+
+### 8.21 Header-to-body column-transition audit results â€” 2026-11-16
+
+The owner ran `src/scripts/excel_table_header_transition_audit.py` against all five representative workbooks and committed the complete transcript to `reply.md` (blob SHA `804b3ca1b701e52aef9bff348b9cc575bd831d16`). Reader accepted all five workbooks. The six worksheets contain 113 all-text bands in total: Cheshmeh 10, Fzar 4, Fzar2 37, Saman Bank 32, and Parsian periodic 30 (29 on the first worksheet and 1 on the second).
+
+A structural count of the **immediately following physical row** for each band gives:
+
+| Workbook | Mixed/numeric row | Single-text row | Empty row | No following row in audit context | Total |
+|---|---:|---:|---:|---:|---:|
+| Cheshmeh | 7 | 3 | 0 | 0 | 10 |
+| Fzar | 2 | 2 | 0 | 0 | 4 |
+| Fzar2 | 20 | 10 | 7 | 0 | 37 |
+| Saman Bank | 13 | 9 | 9 | 1 | 32 |
+| Parsian periodic | 13 | 9 | 8 | 0 | 30 |
+| **Total** | **55** | **33** | **24** | **1** | **113** |
+
+These are transition counts, not header-detection precision/recall. The 55 direct mixed/numeric transitions include genuine header-to-body examples, but also all-text rows/bands whose role is not established by this structural audit. The 33 single-text transitions include section headings and in-table subsection labels; some are followed by data, while others introduce a later header band. Empty-row transitions likewise do not prove a boundary.
+
+Important counterexamples and confirmations from the row-level transcript:
+- Cheshmeh rows 160â€“163: the 160â€“161 header band is followed by one-cell subsection label row 162 and then data row 163; row 163 has Jaccard 1.000 against the band footprint. This is an in-table continuation, not evidence for a split.
+- Parsian rows 313â€“315: the six-cell all-text header row 313 is followed by one-cell subsection label row 314 and then mixed data row 315. This confirms that a one-cell row between a header and data can be an internal label.
+- Saman rows 85â€“87 show the same header â†’ one-cell label â†’ data pattern.
+- Parsian row 336 is a multi-cell all-text header followed immediately by mixed row 337; row 313 is also a multi-cell all-text header, but its immediate successor is an in-table label. Thus even the same general header-band shape can have different legitimate transitions within one workbook.
+- Cheshmeh rows 9â€“10 are followed by a one-cell section title (row 11) and then mixed data (row 12). A direct-next-row test would miss this genuine header-to-body sequence unless it skips the intervening title, but skipping one-cell rows also risks treating internal subsection labels as boundary evidence.
+- Several one-row all-text bands in Parsian (for example rows 361, 376, 386, and 395) are followed by mixed rows. Their column continuity is high, but the audit alone cannot establish that those bands are independent table headers rather than in-table labels or other text rows.
+
+Jaccard and column-footprint continuity remain descriptive only. A value of 1.000 occurs both in legitimate header/body continuity and in known in-table subsection continuations. No Jaccard threshold, merged-range rule, or direct/indirect transition rule is justified by these results. No Detector behavior or table segmentation changed.
+
+**Next step:** execute the already-added read-only compound boundary-signature audit documented in section 8.20, then review every flagged and unflagged occurrence against the known adjacent Parsian table boundaries and in-table/narrative counterexamples. The signature must remain a candidate flag, not a table count or automatic split. Task 033 remains PARTIAL; AMBIGUOUS regions remain excluded from semantic extraction.
+
+The assistant did not run tests and did not inspect XLSX files directly; analysis used the owner-provided `reply.md` transcript only.
+
+
+### 8.22 Compound boundary-signature audit results â€” 2026-11-16
+
+The owner ran `src/scripts/excel_table_boundary_signature_audit.py` with six physical context rows before and after each all-text band and committed the transcript to `reply.md` (blob SHA `9bdd1cb5bd25f7a165e919b92234819b78efe69a`). The transcript reports these worksheet summaries:
+
+| Workbook / worksheet | Bands printed | `COMPOUND_CANDIDATE` |
+|---|---:|---:|
+| Fzar (initial transcript segment; workbook heading and beginning of segment are absent) | 4 | 3 |
+| Fzar2 | 37 | 9 |
+| Saman Bank | 32 | 3 |
+| Parsian periodic, worksheet 1 | 29 | 3 |
+| Parsian periodic, worksheet 2 | 1 | 0 |
+
+The transcript does **not** contain a separately identifiable Cheshmeh workbook section. Therefore the run does not establish coverage of all five requested workbooks. The initial segment appears to be Fzar from its row content and four-band summary, but its workbook heading and beginning are missing; do not treat the transcript as complete evidence for that file either.
+
+The compound signature correctly flags several previously known adjacent-table examples:
+- Parsian rows 295â€“303: band at row 302 is flagged after the employee/branch data and the new title/unit rows.
+- Parsian rows 355â€“363: band at row 361 is flagged after the preceding investment data and title/unit rows.
+- Saman rows 49â€“53 and 72â€“76: the bands at rows 52 and 75 are flagged after the preceding table data and new section/unit context.
+- Fzar2 contains further plausible table starts, including bands at rows 556, 605â€“607, 632â€“635, 719â€“720, 745, 750â€“752, 762â€“764, 799, and 810. These remain candidate occurrences, not independently confirmed table boundaries.
+
+The audit also exposes an important **known false negative**. The Parsian transition around rows 309â€“341 contains a real adjacent-table sequence: prior table body through row 308, followed by section/title context at rows 309â€“312, a header at row 313, an in-table subsection label at row 314, and data from row 315; a further table header occurs at row 336 after the next section context. The compound-signature implementation rejects the row-313 band because the prior gap includes a `MULTI_TEXT` row (the merged heading at row 310), while its rule permits only `SINGLE_TEXT` and `EMPTY` between prior body and band. The known true boundary therefore demonstrates that the current signature is not exhaustive. The band at row 336 is likewise not promoted by the current strict prior-gap rule where the context includes a multi-text row.
+
+Known in-table subsection counterexamples remain important negatives: Saman row 86 and Parsian row 314 are single-text labels within continuing tables, not table boundaries. The signature's current candidate condition does not by itself establish table bounds or semantic eligibility; the owner transcript does not provide an independently adjudicated false-positive/false-negative rate.
+
+**Decision:** do not implement `COMPOUND_CANDIDATE` as an automatic split or promotion rule. It is a useful review prioritizer, but the observed missed Parsian case proves that its current gap grammar is too restrictive, and expanding the grammar to admit `MULTI_TEXT` without a new negative-case audit would be speculative. Keep AMBIGUOUS regions out of semantic extraction and Task 033 PARTIAL.
+
+**Next step:** obtain the missing Cheshmeh audit as a separate run, then perform a focused Parsian audit of rows 295â€“341 that compares the known true boundaries (295/300 and 309/334) with the internal subsection at 314. Specifically inspect the role and merged-range geometry of row 310 and the complete context around row 336, without using Persian label meaning or financial semantics to manufacture a structural distinction. Only then decide whether to extend the candidate grammar or require report-specific confirmation.
+
+The assistant did not run tests and did not inspect XLSX files directly; analysis used only the owner-provided `reply.md` transcript.
+
+
+### 8.23 Ù…Ø§Ù„Ú© Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ø¨ØµØ±ÛŒ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ø¯Ø± Ù†Ù…ÙˆÙ†Ù‡Ù” Ù…Ø±Ø¬Ø¹ Parsian â€” 2026-11-16
+
+Ù…Ø§Ù„Ú© ØªØµØ±ÛŒØ­ Ú©Ø±Ø¯ Ú©Ù‡ Ù…Ø³Ø¦Ù„Ù‡Ù” ØªØ´Ø®ÛŒØµ Ù…Ø±Ø² Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ù‚Ø¨Ù„Ø§Ù‹ Ø§Ø² Ø·Ø±ÛŒÙ‚ Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯Ø³Ø§Ø²ÛŒ Ø¨ØµØ±ÛŒ Ø¯Ø± workbook Ù†Ù…ÙˆÙ†Ù‡Ù” `parsian_periodic.xlsx` Ø­Ù„ Ø´Ø¯Ù‡ØŒ Ø§Ù…Ø§ Ø§ÛŒÙ† ØªØµÙ…ÛŒÙ… Ø¯Ø± Ù…Ø³ØªÙ†Ø¯Ø§Øª/Ø²Ù…ÛŒÙ†Ù‡Ù” Ú©Ø§Ø±ÛŒ Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ø¨ÙˆØ¯. Ø§ÛŒÙ† Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ ÙØ¹Ù„Ø§Ù‹ ÙÙ‚Ø· Ø±ÙˆÛŒ Ù‡Ù…ÛŒÙ† ÙØ§ÛŒÙ„ Ù†Ù…ÙˆÙ†Ù‡ Ø§Ø¹Ù…Ø§Ù„ Ø´Ø¯Ù‡ Ø§Ø³Øª Ùˆ Ù†Ø¨Ø§ÛŒØ¯ ÙØ±Ø¶ Ø´ÙˆØ¯ Ø³Ø§ÛŒØ± workbookÙ‡Ø§ Ù†ÛŒØ² Ù‡Ù…ÛŒÙ† Ù‚Ø§Ù„Ø¨â€ŒØ¨Ù†Ø¯ÛŒ Ø±Ø§ Ø¯Ø§Ø±Ù†Ø¯.
+
+**Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ø§Ø¹Ù„Ø§Ù…â€ŒØ´Ø¯Ù‡Ù” Ù…Ø§Ù„Ú©:**
+1. **Ù…Ø±Ø² Ø¨ÛŒØ±ÙˆÙ†ÛŒ Ø¬Ø¯ÙˆÙ„:** Ú©Ù„ Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” Ù‡Ø± Ø¬Ø¯ÙˆÙ„ Ø¯Ø§Ø±Ø§ÛŒ `thick outside border` Ø§Ø³ØªØ› Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† Ù„Ø¨Ù‡Ù” Ø¢ØºØ§Ø² Ùˆ Ù¾Ø§ÛŒØ§Ù† Ø¬Ø¯ÙˆÙ„ Ø¨Ø§ Border Ø¶Ø®ÛŒÙ… Ø¨ÛŒØ±ÙˆÙ†ÛŒ Ù…Ø´Ø®Øµ Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+2. **Ù†Ø§Ù… Ø¬Ø¯ÙˆÙ„ (`table name`):** Ø¯Ø± ÛŒÚ© Ø³Ù„ÙˆÙ„ Ø¨Ø§ Ø±Ù†Ú¯ Ù…ØªÙ† Ù‚Ø±Ù…Ø² Ø¯Ø±Ø¬ Ù…ÛŒâ€ŒØ´ÙˆØ¯. Ø§ÛŒÙ† Ø³Ù„ÙˆÙ„ Ø®Ø§Ø±Ø¬ Ø§Ø² Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” Ø¬Ø¯ÙˆÙ„ Ùˆ Ø¯Ø± ÙØ§ØµÙ„Ù‡Ù” ÛŒÚ© ÛŒØ§ Ø¯Ùˆ Ø³Ù„ÙˆÙ„ Ù¾ÛŒØ´ Ø§Ø² Ø¬Ø¯ÙˆÙ„ Ù‚Ø±Ø§Ø± Ù…ÛŒâ€ŒÚ¯ÛŒØ±Ø¯.
+3. **Ø³Ø±Ø³ØªÙˆÙ† (`header`):** Ø¨Ø§ Ø±Ù†Ú¯ Ø¢Ø¨ÛŒ Ù…Ø´Ø®Øµ Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+4. **Ù†Ø§Ù… Ø²ÛŒØ±Ø¨Ø®Ø´ (`sub table name`):** Ø¯Ø± Ø¨Ø±Ø®ÛŒ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ ÙˆØ¬ÙˆØ¯ Ø¯Ø§Ø±Ø¯ Ùˆ Ø¨Ø§ Ø±Ù†Ú¯ Ø³Ø¨Ø² Ù…Ø´Ø®Øµ Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+
+**ØªÙØ³ÛŒØ± Ø¨Ø±Ø§ÛŒ DB-ING-006:** Ø§ÛŒÙ† Ù‚ÙˆØ§Ø¹Ø¯ØŒ Ø´ÙˆØ§Ù‡Ø¯ Ø³Ø§Ø®ØªØ§Ø±ÛŒ/Ù‚Ø§Ù„Ø¨â€ŒØ¨Ù†Ø¯ÛŒ ØµØ±ÛŒØ­â€ŒØªØ±ÛŒ Ù†Ø³Ø¨Øª Ø¨Ù‡ heuristicÙ‡Ø§ÛŒ Ù‚Ø¨Ù„ÛŒ Ù…Ø¨ØªÙ†ÛŒ Ø¨Ø± blank bandØŒ Ø´Ù…Ø§Ø±Ø´ Ø³Ù„ÙˆÙ„ØŒ Jaccard ÛŒØ§ Ù†ÙˆØ¹ Ø±Ø¯ÛŒÙ ÙØ±Ø§Ù‡Ù… Ù…ÛŒâ€ŒÚ©Ù†Ù†Ø¯. Ø¯Ø± Ù†ØªÛŒØ¬Ù‡ Ù…Ø³ÛŒØ± Ø¨Ø¹Ø¯ÛŒ Ø¨Ø§ÛŒØ¯ Ø§Ø² Ø­Ø¯Ø³â€ŒØ²Ø¯Ù† Ù…Ø±Ø² Ø§Ø² Ù…Ø­ØªÙˆØ§ÛŒ Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ Ø¨Ù‡ Ø®ÙˆØ§Ù†Ø¯Ù† Ùˆ Ø§Ø¹ØªØ¨Ø§Ø±Ø³Ù†Ø¬ÛŒ annotationÙ‡Ø§ÛŒ Ø¨ØµØ±ÛŒ Ù…Ø§Ù„Ú© ØªØºÛŒÛŒØ± Ú©Ù†Ø¯. Ø¨Ø§ÛŒØ¯ Ø¨Ø±Ø±Ø³ÛŒ Ø´ÙˆØ¯ Reader Ùˆ DTO ÙØ¹Ù„ÛŒ ØªÙ…Ø§Ù… Ø§Ø¬Ø²Ø§ÛŒ Ù„Ø§Ø²Ù… Ø±Ø§ Ø­ÙØ¸ Ù…ÛŒâ€ŒÚ©Ù†Ù†Ø¯: Ø±Ù†Ú¯ ÙˆØ§Ù‚Ø¹ÛŒ/Ù†ÙˆØ¹ Ø±Ù†Ú¯ FontØŒ Ø±Ù†Ú¯ Ùˆ Ù†ÙˆØ¹ FillØŒ BorderÙ‡Ø§ÛŒ Ù‡Ø± Ú†Ù‡Ø§Ø± Ø¶Ù„Ø¹ Ùˆ Ù†Ø­ÙˆÙ‡Ù” ØªØ´Ø®ÛŒØµ outline Ø¨ÛŒØ±ÙˆÙ†ÛŒ Ø¯Ø± Ø­Ø¶ÙˆØ± merged cells. ÙˆØ¬ÙˆØ¯ `border_top/bottom/left/right` Ùˆ `font_bold/fill_type` ÙØ¹Ù„ÛŒ Ø¨Ù‡â€ŒØªÙ†Ù‡Ø§ÛŒÛŒ Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ Ú©Ø§Ù…Ù„ Ø§ÛŒÙ† Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ø±Ø§ Ù¾ÙˆØ´Ø´ Ù†Ù…ÛŒâ€ŒØ¯Ù‡Ø¯Ø› Ø±Ù†Ú¯ Font Ùˆ Ø¬Ø²Ø¦ÛŒØ§Øª Ù„Ø§Ø²Ù… Ø¨Ø±Ø§ÛŒ ØªØ´Ø®ÛŒØµ thick outside border Ù‡Ù†ÙˆØ² Ø¯Ø± DTO Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯.
+
+**Ù…Ø­Ø¯ÙˆØ¯ÛŒØª Ø¯Ø§Ù…Ù†Ù‡:** ÙÙ‚Ø· `parsian_periodic.xlsx` Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Ù†Ù…ÙˆÙ†Ù‡ Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯Ø³Ø§Ø²ÛŒâ€ŒØ´Ø¯Ù‡ Ù…Ø¹Ø±ÙÛŒ Ø´Ø¯Ù‡ Ø§Ø³Øª. Ù‡ÛŒÚ† Ø§Ø¯Ø¹Ø§ÛŒÛŒ Ø¯Ø±Ø¨Ø§Ø±Ù‡Ù” Ø§Ø¹Ù…Ø§Ù„ Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ø±ÙˆÛŒ Ú†Ù‡Ø§Ø± workbook Ø¯ÛŒÚ¯Ø± ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯. ØªØ§ Ø²Ù…Ø§Ù† Ù¾ÛŒØ§Ø¯Ù‡â€ŒØ³Ø§Ø²ÛŒ Ùˆ Ø§Ø¹ØªØ¨Ø§Ø±Ø³Ù†Ø¬ÛŒØŒ Ø§ÛŒÙ† Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ù†Ø¨Ø§ÛŒØ¯ Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Ø´ÙˆØ§Ù‡Ø¯ Ù…ÙˆØ¬ÙˆØ¯ Ø¯Ø± ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒ Ø¯ÛŒÚ¯Ø± ÙØ±Ø¶ Ø´ÙˆØ¯ Ùˆ Ù†Ø¨Ø§ÛŒØ¯ Ø¨Ø± Ø§Ø³Ø§Ø³ Ø¢Ù†â€ŒÙ‡Ø§ Ù…Ø±Ø² Ø®ÙˆØ¯Ú©Ø§Ø± Ø³Ø§Ø®ØªÙ‡ Ø´ÙˆØ¯.
+
+**ØªØµÙ…ÛŒÙ… Ùˆ Ú¯Ø§Ù… Ø¨Ø¹Ø¯ÛŒ:** Ø§Ø¨ØªØ¯Ø§ ÛŒÚ© Ù…Ù…ÛŒØ²ÛŒ read-only Ù‡Ø¯ÙÙ…Ù†Ø¯ Ø±ÙˆÛŒ Ø®ÙˆØ¯ Ù†Ù…ÙˆÙ†Ù‡Ù” Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯Ø´Ø¯Ù‡ Ø§Ù†Ø¬Ø§Ù… Ø´ÙˆØ¯ ØªØ§ Ø±Ù†Ú¯â€ŒÙ‡Ø§ÛŒ ÙˆØ§Ù‚Ø¹ÛŒ Ù‚Ø±Ù…Ø²/Ø¢Ø¨ÛŒ/Ø³Ø¨Ø²ØŒ Ø¶Ø®Ø§Ù…Øª Ùˆ Ù…ÙˆÙ‚Ø¹ÛŒØª BorderÙ‡Ø§ÛŒ Ø¨ÛŒØ±ÙˆÙ†ÛŒØŒ Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø¹Ù†ÙˆØ§Ù† Ùˆ header Ùˆ subsectionØŒ Ùˆ Ø±ÙØªØ§Ø± merged ranges Ø¨Ù‡â€ŒØµÙˆØ±Øª Ø¯Ù‚ÛŒÙ‚ Ú¯Ø²Ø§Ø±Ø´ Ø´ÙˆØ¯. Ø³Ù¾Ø³ ÛŒÚ© Ø¬Ø¯ÙˆÙ„ Ù…Ø³ØªÙ‚Ù„ Ø¯ÛŒÚ¯Ø± Ø¯Ø± `parsian_periodic.xlsx` Ú©Ù‡ Ø§ÛŒÙ† Ù†Ø´Ø§Ù†Ù‡â€ŒÙ‡Ø§ Ø±Ø§ Ø¯Ø§Ø±Ø¯ Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Ù†Ù…ÙˆÙ†Ù‡Ù” Ø¯ÙˆÙ… Ø§Ù†ØªØ®Ø§Ø¨ Ùˆ Ù…Ù…ÛŒØ²ÛŒ Ø´ÙˆØ¯Ø› Ø§Ú¯Ø± Ø§Ù„Ú¯Ùˆ Ø¯Ø± Ù‡Ø± Ø¯Ùˆ Ø¬Ø¯ÙˆÙ„ ÛŒÚ©Ø³Ø§Ù† Ùˆ Ù‚Ø§Ø¨Ù„ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ø¨Ø§Ø´Ø¯ØŒ Ø¨Ø±Ø§ÛŒ ÛŒÚ© Ø¬Ø¯ÙˆÙ„ Ø§Ø² workbook Ø¯ÛŒÚ¯Ø± Ù†ÛŒØ² Ù‡Ù…ÛŒÙ† Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯Ø³Ø§Ø²ÛŒ Ø¨ØµØ±ÛŒ Ø±Ø§ Ø§Ù†Ø¬Ø§Ù… Ø¯Ù‡ÛŒÙ… ØªØ§ Ù…Ø¹Ù„ÙˆÙ… Ø´ÙˆØ¯ Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ Ø¨ÛŒÙ† ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ Ù‚Ø§Ø¨Ù„ ØªØ¹Ù…ÛŒÙ… Ø§Ø³Øª ÛŒØ§ ØµØ±ÙØ§Ù‹ Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ annotation Ù…Ø®ØµÙˆØµ Ù†Ù…ÙˆÙ†Ù‡Ù” Parsian Ø§Ø³Øª. Ù…Ø§Ù„Ú© Ù‡Ù†ÙˆØ² ØªØ£ÛŒÛŒØ¯ Ù†Ú©Ø±Ø¯Ù‡ Ú©Ù‡ Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ø±ÙˆÛŒ ÙØ§ÛŒÙ„ Ø¯ÛŒÚ¯Ø±ÛŒ Ø§Ø¹Ù…Ø§Ù„ Ø´Ø¯Ù‡ Ø§Ø³Øª.
+
+Ø§ÛŒÙ† ØªØµÙ…ÛŒÙ…ØŒ Ù‡Ù†ÙˆØ² Ø¨Ù‡ Ù…Ø¹Ù†ÛŒ ØªØºÛŒÛŒØ± DetectorØŒ ØªØµÙˆÛŒØ¨ split Ø®ÙˆØ¯Ú©Ø§Ø±ØŒ ÛŒØ§ ØªÚ©Ù…ÛŒÙ„ Task 033 Ù†ÛŒØ³Øª. Task 033 Ù‡Ù…Ú†Ù†Ø§Ù† PARTIAL Ù…ÛŒâ€ŒÙ…Ø§Ù†Ø¯ ØªØ§ Ø´ÙˆØ§Ù‡Ø¯ Ù‚Ø§Ù„Ø¨â€ŒØ¨Ù†Ø¯ÛŒ Ø§Ø² ÙØ§ÛŒÙ„ Ù†Ù…ÙˆÙ†Ù‡ Ø§Ø³ØªØ®Ø±Ø§Ø¬ØŒ Ø¯Ø± DTO/Reader Ù¾ÙˆØ´Ø´ Ø¯Ø§Ø¯Ù‡ØŒ Ùˆ Ø¨Ø§ fixtureÙ‡Ø§ÛŒ Ù…Ø«Ø¨Øª Ùˆ Ù…Ù†ÙÛŒ Ø§Ø¹ØªØ¨Ø§Ø±Ø³Ù†Ø¬ÛŒ Ø´ÙˆÙ†Ø¯. Ø¯Ø³ØªÛŒØ§Ø± XLSX Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø² Ù†Ú©Ø±Ø¯ Ùˆ ØªØ³Øª Ø§Ø¬Ø±Ø§ Ù†Ú©Ø±Ø¯Ø› Ø§ÛŒÙ† Ø«Ø¨Øª Ø¨Ø± Ø§Ø³Ø§Ø³ ØªÙˆØ¶ÛŒØ­ ØµØ±ÛŒØ­ Ù…Ø§Ù„Ú© Ø§Ø³Øª.
+
+
+### 8.24 Ø§ØµÙ„Ø§Ø­ Ù…Ø¹Ù…Ø§Ø±ÛŒ: Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ø´Ø±Ú©Øªâ€ŒÙ…Ø­ÙˆØ±Ù Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ØŒ Ù†Ù‡ ØªØ´Ø®ÛŒØµ Ù…Ø±Ø² Ø¯Ø± Ù‡Ø± Ú¯Ø²Ø§Ø±Ø´ â€” 2026-11-16
+
+Ù…Ø§Ù„Ú© Ø±ÙˆØ´Ù† Ú©Ø±Ø¯ Ú©Ù‡ Ù‡Ø± Ø´Ø±Ú©Øª ÛŒÚ© workbook Ù†Ù…ÙˆÙ†Ù‡ Ø±Ø§ Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯Ø³Ø§Ø²ÛŒ Ù…ÛŒâ€ŒÚ©Ù†Ø¯ Ùˆ Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø¢Ù† Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Ù…Ø±Ø¬Ø¹ Ø«Ø¨Øª Ù…ÛŒâ€ŒØ´ÙˆØ¯Ø› Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¯ÛŒÚ¯Ø± Ù‡Ù…Ø§Ù† Ø´Ø±Ú©Øª Ø§Ø² Ù†Ø¸Ø± Ø³Ø§Ø®ØªØ§Ø± Ù…Ø´Ø§Ø¨Ù‡â€ŒØ§Ù†Ø¯. Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ø¨ØµØ±ÛŒ Ø¨Ø®Ø´ 8.23 ØµØ±ÙØ§Ù‹ Ø§Ø¨Ø²Ø§Ø±/Ø±Ø§Ù‡Ù†Ù…Ø§ÛŒ annotation Ø¯Ø± ÙØ§ÛŒÙ„ Ù†Ù…ÙˆÙ†Ù‡ Ø¨Ø±Ø§ÛŒ ØªØ¹ÛŒÛŒÙ† Ùˆ Ø«Ø¨Øª Ù…Ø­Ø¯ÙˆØ¯Ù‡â€ŒÙ‡Ø§Ø³ØªØŒ Ù†Ù‡ Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ Ù‚Ø§Ù„Ø¨â€ŒØ¨Ù†Ø¯ÛŒ Ø¨Ø±Ø§ÛŒ Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ùˆ Ù†Ù‡ Ø´Ø±Ø· runtime extraction.
+
+**ØªØµÙ…ÛŒÙ… Ù…Ø¹Ù…Ø§Ø±ÛŒ ØµØ­ÛŒØ­:**
+1. Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø´Ø±Ú©Øª ÛŒÚ© `Company Table Layout Template` Ù…Ø³ØªÙ‚Ù„ Ùˆ Ù†Ø³Ø®Ù‡â€ŒØ¨Ù†Ø¯ÛŒâ€ŒØ´Ø¯Ù‡ ØªØ¹Ø±ÛŒÙ Ù…ÛŒâ€ŒØ´ÙˆØ¯ Ú©Ù‡ Ø§Ø² workbook Ù†Ù…ÙˆÙ†Ù‡Ù” Ù‡Ù…Ø§Ù† Ø´Ø±Ú©Øª Ø§Ø³ØªØ®Ø±Ø§Ø¬/ØªØ£ÛŒÛŒØ¯ Ø´Ø¯Ù‡ Ø§Ø³Øª.
+2. Template Ø¨Ø§ÛŒØ¯ Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø¬Ø¯ÙˆÙ„ØŒ Ù‡ÙˆÛŒØª Ø´Ø±Ú©Øª Ùˆ Ù†Ø³Ø®Ù‡Ù” Ø§Ù„Ú¯ÙˆØŒ worksheetØŒ Ø´Ù†Ø§Ø³Ù‡/Ù†Ø§Ù… Ù¾Ø§ÛŒØ¯Ø§Ø± Ø¬Ø¯ÙˆÙ„ (`table name`)ØŒ Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” Ø¯Ù‚ÛŒÙ‚ Ø³Ù„ÙˆÙ„ÛŒ Ø¬Ø¯ÙˆÙ„ Ø¯Ø± Ù†Ù…ÙˆÙ†Ù‡ (Ø­Ø¯Ø§Ù‚Ù„ start/end row Ùˆ column)ØŒ Ù…Ø­Ø¯ÙˆØ¯Ù‡/Ø³Ø§Ø®ØªØ§Ø± headerØŒ Ùˆ Ø¯Ø± ØµÙˆØ±Øª ÙˆØ¬ÙˆØ¯ Ù†Ø§Ù… Ùˆ Ù…Ø­Ø¯ÙˆØ¯Ù‡/Ø³Ø§Ø®ØªØ§Ø± sub-tableÙ‡Ø§ Ø±Ø§ Ø«Ø¨Øª Ú©Ù†Ø¯. Ø±Ø§Ø¨Ø·Ù‡Ù” header Ùˆ sub-table Ø¨Ø§ Ø¬Ø¯ÙˆÙ„ ÙˆØ§Ù„Ø¯ Ø¨Ø§ÛŒØ¯ ØµØ±ÛŒØ­ Ø¨Ø§Ø´Ø¯.
+3. Border Ø¶Ø®ÛŒÙ… Ø¨ÛŒØ±ÙˆÙ†ÛŒ Ùˆ Ø±Ù†Ú¯â€ŒÙ‡Ø§ÛŒ Ù‚Ø±Ù…Ø²/Ø¢Ø¨ÛŒ/Ø³Ø¨Ø² Ø¯Ø± ÙØ§ÛŒÙ„ Ù†Ù…ÙˆÙ†Ù‡ Ø¨Ø±Ø§ÛŒ ØªØ¹ÛŒÛŒÙ† Ùˆ Ú©Ù†ØªØ±Ù„ Ù…Ø­Ø¯ÙˆØ¯Ù‡â€ŒÙ‡Ø§ Ø¨Ù‡ Ú©Ø§Ø± Ù…ÛŒâ€ŒØ±ÙˆÙ†Ø¯. Ø§ÛŒÙ† Ù†Ø´Ø§Ù†Ù‡â€ŒÙ‡Ø§ Ø¯Ø± Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ù„Ø§Ø²Ù… Ù†ÛŒØ³ØªÙ†Ø¯ Ùˆ Ù†Ø¨Ø§ÛŒØ¯ Ø´Ø±Ø· Ù¾Ø°ÛŒØ±Ø´ ÛŒØ§ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ø¨Ø§Ø´Ù†Ø¯.
+4. Ø¯Ø± Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ù‡Ù…Ø§Ù† Ø´Ø±Ú©ØªØŒ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ø¨Ø§ÛŒØ¯ Ø¨Ø§ ØªØ·Ø¨ÛŒÙ‚ Ø³Ø§Ø®ØªØ§Ø± Ú¯Ø²Ø§Ø±Ø´ Ø¨Ø§ Template Ù…ØµÙˆØ¨ Ùˆ Ù…Ø­Ø¯ÙˆØ¯Ù‡/Ø§Ù„Ú¯ÙˆÛŒ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡ Ø§Ù†Ø¬Ø§Ù… Ø´ÙˆØ¯ØŒ Ù†Ù‡ Ø¨Ø§ Ø¬Ø³Øªâ€ŒÙˆØ¬ÙˆÛŒ Border ÛŒØ§ Ø±Ù†Ú¯ Ø¯Ø± Ù‡Ø± workbook. Ù‡Ø±Ú¯ÙˆÙ†Ù‡ Ø¬Ø§Ø¨Ù‡â€ŒØ¬Ø§ÛŒÛŒ Ø±Ø¯ÛŒÙ/Ø³ØªÙˆÙ†ØŒ ØªØºÛŒÛŒØ± Ù†Ø§Ù… Ø´ÛŒØªØŒ Ø§Ø¶Ø§ÙÙ‡/Ø­Ø°Ù Ø¬Ø¯ÙˆÙ„ ÛŒØ§ ØªØºÛŒÛŒØ± Ø³Ø§Ø®ØªØ§Ø± Ø¨Ø§ÛŒØ¯ Ø¨Ø§ Ù‚ÙˆØ§Ø¹Ø¯ ØªØ·Ø¨ÛŒÙ‚ ØµØ±ÛŒØ­ Ùˆ Ø§Ø¹ØªØ¨Ø§Ø±Ø³Ù†Ø¬ÛŒ Ú©Ù†ØªØ±Ù„ Ø´ÙˆØ¯Ø› Ù†Ø¨Ø§ÛŒØ¯ ÙØ±Ø¶ Ø´ÙˆØ¯ Ù…Ø®ØªØµØ§Øª Ù…Ø·Ù„Ù‚ Ù†Ù…ÙˆÙ†Ù‡ Ø¨Ø¯ÙˆÙ† Ø¨Ø±Ø±Ø³ÛŒ Ø¯Ø± ØªÙ…Ø§Ù… Ø¯ÙˆØ±Ù‡â€ŒÙ‡Ø§ Ø«Ø§Ø¨Øª Ù…ÛŒâ€ŒÙ…Ø§Ù†Ø¯.
+5. TemplateÙ‡Ø§ Ø¯Ø§Ø¯Ù‡Ù” Ù…Ø±Ø¬Ø¹Ù Ø³Ø§Ø®ØªØ§Ø± Ú¯Ø²Ø§Ø±Ø´â€ŒØ§Ù†Ø¯ Ùˆ Ø¨Ø§ÛŒØ¯ Ù…Ø³ØªÙ‚Ù„ Ø§Ø² Ù…Ø­ØªÙˆØ§ÛŒ Ù…Ø§Ù„ÛŒ Ù‡Ø± ReportVersion Ù†Ú¯Ù‡Ø¯Ø§Ø±ÛŒ Ùˆ version Ø´ÙˆÙ†Ø¯. Ù‡Ø± ØªØºÛŒÛŒØ± Ø§Ù„Ú¯Ùˆ Ø¨Ø§ÛŒØ¯ Ù†Ø³Ø®Ù‡Ù” Ø¬Ø¯ÛŒØ¯ Ø¨Ø³Ø§Ø²Ø¯Ø› ØªÙØ³ÛŒØ± ØªØ§Ø±ÛŒØ®ÛŒ templateÙ‡Ø§ÛŒ Ù‚Ø¨Ù„ÛŒ Ù†Ø¨Ø§ÛŒØ¯ Ø¨ÛŒâ€ŒØµØ¯Ø§ ØªØºÛŒÛŒØ± Ú©Ù†Ø¯.
+
+**ØªÙÚ©ÛŒÚ© Ø¯Ùˆ Ù…Ø±Ø­Ù„Ù‡:**
+- **Ù…Ø±Ø­Ù„Ù‡Ù” Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯Ø³Ø§Ø²ÛŒ (ÛŒÚ©â€ŒØ¨Ø§Ø± Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø´Ø±Ú©Øª/Ù†Ù…ÙˆÙ†Ù‡):** Ø´Ù†Ø§Ø³Ø§ÛŒÛŒ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ùˆ Ø«Ø¨Øª Ø¯Ù‚ÛŒÙ‚ boundsØŒ header Ùˆ sub-table relationships Ø¨Ø§ Ú©Ù…Ú© annotationÙ‡Ø§ÛŒ Ø¨ØµØ±ÛŒ Ù†Ù…ÙˆÙ†Ù‡.
+- **Ù…Ø±Ø­Ù„Ù‡Ù” Ø§Ø³ØªØ®Ø±Ø§Ø¬ (Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ú¯Ø²Ø§Ø±Ø´ Ø¨Ø¹Ø¯ÛŒ Ø´Ø±Ú©Øª):** Ø´Ù†Ø§Ø³Ø§ÛŒÛŒ/ØªØ·Ø¨ÛŒÙ‚ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ø¨Ø§ template Ù‡Ù…Ø§Ù† Ø´Ø±Ú©Øª Ùˆ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ø¨Ø± Ø§Ø³Ø§Ø³ Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ Ø³Ø§Ø®ØªØ§Ø±ÛŒ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡Ø› Border Ùˆ Ø±Ù†Ú¯ØŒ Ø§Ú¯Ø± Ø¯Ø± ÙØ§ÛŒÙ„ Ø¨Ø¹Ø¯ÛŒ ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø´ØªÙ†Ø¯ØŒ Ù…Ø§Ù†Ø¹ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ù†ÛŒØ³ØªÙ†Ø¯.
+
+**Ø§Ø«Ø± Ø¨Ø± Ú©Ø§Ø± Ø¬Ø§Ø±ÛŒ:** heuristicÙ‡Ø§ÛŒ Ø¹Ù…ÙˆÙ…ÛŒ Ù‚Ø¨Ù„ÛŒ Ø¨Ø±Ø§ÛŒ Ø­Ø¯Ø³â€ŒØ²Ø¯Ù† Ù…Ø±Ø²Ù‡Ø§ (blank bandsØŒ row classesØŒ Jaccard Ùˆ compound signature) Ù…Ø³ÛŒØ± Ø§ØµÙ„ÛŒ Ø­Ù„ Ù…Ø³Ø¦Ù„Ù‡ Ù†ÛŒØ³ØªÙ†Ø¯. Ø¢Ù†â€ŒÙ‡Ø§ Ù†Ø¨Ø§ÛŒØ¯ Ø¨Ø±Ø§ÛŒ Ø¬Ø§ÛŒÚ¯Ø²ÛŒÙ†ÛŒ template ÛŒØ§ split Ø®ÙˆØ¯Ú©Ø§Ø± Ø¯Ø± Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ø¨Ù‡ Ú©Ø§Ø± Ø±ÙˆÙ†Ø¯. Task 033 Ø¨Ø§ÛŒØ¯ Ø§Ø² Â«visual table-region detection Ø¹Ù…ÙˆÙ…ÛŒÂ» Ø¨Ù‡ Â«Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ùˆ Ø«Ø¨Øª Company Table Layout Template Ø§Ø² workbook Ù†Ù…ÙˆÙ†Ù‡ØŒ Ø³Ù¾Ø³ Ø·Ø±Ø§Ø­ÛŒ template-based matchingÂ» Ø¨Ø§Ø²ØªØ¹Ø±ÛŒÙ Ø´ÙˆØ¯. ÙˆØ¶Ø¹ÛŒØª PARTIAL Ø¨Ø§Ù‚ÛŒ Ù…ÛŒâ€ŒÙ…Ø§Ù†Ø¯Ø› Ø§Ø¨ØªØ¯Ø§ Ø¨Ø§ÛŒØ¯ Ù…Ø¯Ù„ Ø¯Ù‚ÛŒÙ‚ template Ùˆ Ù‚ÙˆØ§Ø¹Ø¯ ØªØ·Ø¨ÛŒÙ‚ Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ù…Ø´Ø®Øµ Ø´ÙˆØ¯ Ùˆ Ø³Ù¾Ø³ Ø¨Ø§ ÛŒÚ© Ø´Ø±Ú©Øª/Ù†Ù…ÙˆÙ†Ù‡ end-to-end Ø§Ø¹ØªØ¨Ø§Ø±Ø³Ù†Ø¬ÛŒ Ú¯Ø±Ø¯Ø¯.
+
+**Ø¯Ø§Ù…Ù†Ù‡Ù” ÙØ¹Ù„ÛŒ:** Ù…Ø§Ù„Ú© Ú¯ÙØªÙ‡ Ø§Ø³Øª `parsian_periodic.xlsx` Ù†Ù…ÙˆÙ†Ù‡Ù” Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯Ø´Ø¯Ù‡Ù” ÙØ¹Ù„ÛŒ Ø§Ø³Øª. Ø§ÛŒÙ† Ø«Ø¨ØªØŒ ØªØµÙ…ÛŒÙ… Ù…Ø¹Ù…Ø§Ø±ÛŒ Ø±Ø§ Ù…Ø³ØªÙ†Ø¯ Ù…ÛŒâ€ŒÚ©Ù†Ø¯Ø› Ø¯Ø³ØªÛŒØ§Ø± ÙØ§ÛŒÙ„ XLSX Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø² Ù†Ú©Ø±Ø¯Ù‡ØŒ Ù…Ø­Ø¯ÙˆØ¯Ù‡â€ŒÙ‡Ø§ÛŒ ÙˆØ§Ù‚Ø¹ÛŒ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ø±Ø§ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ù†Ú©Ø±Ø¯Ù‡ Ùˆ ØªØ³Øª Ø§Ø¬Ø±Ø§ Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª. Ù‡Ù…Ú†Ù†ÛŒÙ† Ù‡Ù†ÙˆØ² ØªØ£ÛŒÛŒØ¯ Ù†Ø´Ø¯Ù‡ Ú©Ù‡ Ù…Ø®ØªØµØ§Øª Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ø¨ÛŒÙ† Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø²Ù…Ø§Ù†ÛŒ Ù‡Ù…Ø§Ù† Ø´Ø±Ú©Øª Ø«Ø§Ø¨Øª Ø§Ø³Øª ÛŒØ§ Ù…Ù…Ú©Ù† Ø§Ø³Øª Ø¬Ø§Ø¨Ù‡â€ŒØ¬Ø§ Ø´ÙˆÙ†Ø¯Ø› Ø§ÛŒÙ† Ù…ÙˆØ¶ÙˆØ¹ Ø¨Ø§ÛŒØ¯ Ù‡Ù†Ú¯Ø§Ù… Ø·Ø±Ø§Ø­ÛŒ matcher Ø¨Ø§ Ø´ÙˆØ§Ù‡Ø¯ Ù†Ù…ÙˆÙ†Ù‡ Ùˆ Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¯ÛŒÚ¯Ø± ØªØ¹ÛŒÛŒÙ† Ø´ÙˆØ¯.
+
+
+### 8.25 Ù†ØªÛŒØ¬Ù‡Ù” Cheshmeh Ùˆ Ø¨Ø§Ø²Ú¯Ø´Øª Ø§Ø² heuristic Ø¨Ù‡ Template â€” 2026-11-16
+
+Ù…Ø§Ù„Ú© transcript Ø§Ø¬Ø±Ø§ÛŒ Ù…Ø³ØªÙ‚Ù„ `excel_table_boundary_signature_audit.py` Ø±ÙˆÛŒ `cheshme.xlsx` Ø±Ø§ Ø¯Ø± `reply.md` Ù‚Ø±Ø§Ø± Ø¯Ø§Ø¯ (blob SHA `9bdd1cb5bd25f7a165e919b92234819b78efe69a`). Reader ÙØ§ÛŒÙ„ Ø±Ø§ Ù¾Ø°ÛŒØ±ÙØªØ› worksheet Ø¨Ø§ used range Ø¨Ø±Ø§Ø¨Ø± `A1:V222` Ø¯Ø§Ø±Ø§ÛŒ 10 all-text band Ø¨ÙˆØ¯. ÙÙ‚Ø· band Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ 138â€“139 Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† `COMPOUND_CANDIDATE` Ú¯Ø²Ø§Ø±Ø´ Ø´Ø¯Ø› 9 band Ø¯ÛŒÚ¯Ø± `NO_MATCH` Ø¨ÙˆØ¯Ù†Ø¯. HeaderÙ‡Ø§ÛŒ Ù†Ù…ÙˆÙ†Ù‡ Ø¯Ø± Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ 9â€“10ØŒ 44â€“45ØŒ 77ØŒ 94ØŒ 107â€“109ØŒ 130ØŒ 160â€“161 Ùˆ 194â€“196 Ø¹Ù…Ø¯ØªØ§Ù‹ Ø¨Ø§ signature Ø´Ù†Ø§Ø³Ø§ÛŒÛŒ Ù†Ø´Ø¯Ù†Ø¯. Ø§ÛŒÙ† Ù†ØªÛŒØ¬Ù‡ØŒ Ø¨Ù‡â€ŒÙ‡Ù…Ø±Ø§Ù‡ false negativeÙ‡Ø§ÛŒ Parsian Ùˆ subsectionÙ‡Ø§ÛŒ Ø¯Ø§Ø®Ù„ÛŒ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡ Ø¯Ø± Ø¨Ø®Ø´ 8.22ØŒ Ø§Ø³ØªÙØ§Ø¯Ù‡ Ø§Ø² compound signature ÛŒØ§ Ø³Ø§ÛŒØ± heuristicÙ‡Ø§ÛŒ Ø±Ø¯ÛŒÙÛŒ Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Ø§Ù„Ú¯ÙˆØ±ÛŒØªÙ… Ù…Ø±Ø²Ø¨Ù†Ø¯ÛŒ Ø±Ø§ Ù…Ù†ØªÙÛŒ Ù…ÛŒâ€ŒÚ©Ù†Ø¯. Ø§Ø² Ø§ÛŒÙ† Ù¾Ø³ Ø§ÛŒÙ† Ù…Ù…ÛŒØ²ÛŒâ€ŒÙ‡Ø§ ØµØ±ÙØ§Ù‹ Ø³Ø§Ø¨Ù‚Ù‡Ù” ØªØ­Ù‚ÛŒÙ‚â€ŒØ§Ù†Ø¯ Ùˆ Ù†Ø¨Ø§ÛŒØ¯ Ù…Ø³ÛŒØ± Ù¾ÛŒØ§Ø¯Ù‡â€ŒØ³Ø§Ø²ÛŒ Ø¨Ø§Ø´Ù†Ø¯.
+
+**Ù…Ø¹Ù…Ø§Ø±ÛŒ Ù…ØµÙˆØ¨ Ù…Ø§Ù„Ú© (ØªØ£Ú©ÛŒØ¯):** ÛŒÚ© workbook Ù†Ù…ÙˆÙ†Ù‡ Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø´Ø±Ú©Øª Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯ Ù…ÛŒâ€ŒØ´ÙˆØ¯Ø› Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” Ø¯Ù‚ÛŒÙ‚ Ù‡Ù…Ù‡Ù” Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ø¯Ø± Ù‡Ù…Ø§Ù† Ù†Ù…ÙˆÙ†Ù‡ Ø¨Ø§ annotation Ø¨ØµØ±ÛŒ Ù…Ø´Ø®Øµ Ùˆ Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Company Table Layout Template Ù†Ø³Ø®Ù‡â€ŒØ¨Ù†Ø¯ÛŒâ€ŒØ´Ø¯Ù‡ Ø«Ø¨Øª Ù…ÛŒâ€ŒØ´ÙˆØ¯. Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ù‡Ù…Ø§Ù† Ø´Ø±Ú©Øª Ø¨Ø§ Template ØªØ·Ø¨ÛŒÙ‚ Ø¯Ø§Ø¯Ù‡ Ø´Ø¯Ù‡ Ùˆ Ø¨Ø± Ø§Ø³Ø§Ø³ Ù…Ø­Ø¯ÙˆØ¯Ù‡/Ø³Ø§Ø®ØªØ§Ø± ØªØ¹Ø±ÛŒÙâ€ŒØ´Ø¯Ù‡ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯. Border Ùˆ Ø±Ù†Ú¯ Ø¯Ø± ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ù†Ù‡ Ù„Ø§Ø²Ù…â€ŒØ§Ù†Ø¯ Ùˆ Ù†Ù‡ Ù…Ø¹ÛŒØ§Ø± Ø§Ø³ØªØ®Ø±Ø§Ø¬.
+
+**Ù¾Ø§Ú©â€ŒØ³Ø§Ø²ÛŒ Ú©Ø¯ Ùˆ ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒ Ù…ÙˆÙ‚Øª:** Ø§Ø¨Ø²Ø§Ø±Ù‡Ø§ÛŒ Ù…ÙˆÙ‚Øª Ù…Ù…ÛŒØ²ÛŒ Ø²ÛŒØ± Ø§Ø² `src/scripts` Ø­Ø°Ù Ø´Ø¯Ù†Ø¯:
+- `excel_table_boundary_audit.py`
+- `excel_table_boundary_signature_audit.py`
+- `excel_table_detector_review.py`
+- `excel_table_header_band_audit.py`
+- `excel_table_header_transition_audit.py`
+- `excel_table_row_pattern_audit.py`
+- `excel_table_targeted_row_audit.py`
+
+Ù‡Ù…Ú†Ù†ÛŒÙ† `src/ingestion/excel/table_detector.py` Ùˆ `src/tests/test_excel_table_detector.py` Ø­Ø°Ù Ø´Ø¯Ù†Ø¯Ø› Ø§ÛŒÙ† detector Ù…Ø¨ØªÙ†ÛŒ Ø¨Ø± blank-band heuristic Ø¨Ø§ Ù…Ø¹Ù…Ø§Ø±ÛŒ Ù…ØµÙˆØ¨ template-based Ù‡Ù…â€ŒØ±Ø§Ø³ØªØ§ Ù†Ø¨ÙˆØ¯ Ùˆ Ù‡ÛŒÚ† Ø§Ø±Ø¬Ø§Ø¹ Ú©Ø¯ÛŒ Ø¨Ù‡ ØªØ§Ø¨Ø¹ Ø¢Ù† Ø¯Ø± Ø¬Ø³Øªâ€ŒÙˆØ¬ÙˆÛŒ Ù…Ø®Ø²Ù† ÛŒØ§ÙØª Ù†Ø´Ø¯. Ø³Ø§ÛŒØ± ÙØ§ÛŒÙ„â€ŒÙ‡Ø§ÛŒ ingestion Ø§ØµÙ„ÛŒ Ø­Ø°Ù Ù†Ø´Ø¯Ù†Ø¯.
+
+**ÙˆØ¶Ø¹ÛŒØª ØªØºÛŒÛŒØ±Ø§Øª Ø¯Ø± Ú©Ø¯ Ø§ØµÙ„ÛŒ (Ø´ÙØ§Ùâ€ŒØ³Ø§Ø²ÛŒ):**
+- `src/ingestion/excel/reader.py` Ùˆ `dto.py` ØªØºÛŒÛŒØ±Ø§Øª Ø§ØµÙ„ÛŒ Ø¯Ø§Ø±Ù†Ø¯. Ù¾Ø°ÛŒØ±Ø´ Ùˆ Ù†Ú¯Ù‡Ø¯Ø§Ø±ÛŒ native literal numeric values Ø¨Ø®Ø´ÛŒ Ø§Ø² Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ Ù…ØµÙˆØ¨ Excel Ø§Ø³Øª Ùˆ Ø­ÙØ¸ Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+- Ø´ÙˆØ§Ù‡Ø¯ Ù‚Ø§Ù„Ø¨â€ŒØ¨Ù†Ø¯ÛŒ Ø§Ø¶Ø§ÙÙ‡â€ŒØ´Ø¯Ù‡ Ø¨Ù‡ `CellObservation` Ø´Ø§Ù…Ù„ `border_top/bottom/left/right`ØŒ `fill_type` Ùˆ `font_bold` Ø§Ø³ØªØ› Reader Ø§ÛŒÙ† Ø´ÙˆØ§Ù‡Ø¯ Ø±Ø§ Ø¨Ø±Ø§ÛŒ Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ populated Ùˆ Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ blank Ø¯Ø§Ø±Ø§ÛŒ style Ø­ÙØ¸ Ù…ÛŒâ€ŒÚ©Ù†Ø¯. `style_id` Ø§Ø² Ù‚Ø¨Ù„ ÙˆØ¬ÙˆØ¯ Ø¯Ø§Ø´Øª.
+- Ø±Ù†Ú¯ ÙˆØ§Ù‚Ø¹ÛŒ Font Ùˆ Fill Ù‡Ù†ÙˆØ² Ø¯Ø± DTO/Reader Ø«Ø¨Øª Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯Ø› Ø¨Ø±Ø§ÛŒ Ø®ÙˆØ§Ù†Ø¯Ù† annotationÙ‡Ø§ÛŒ Ù‚Ø±Ù…Ø²/Ø¢Ø¨ÛŒ/Ø³Ø¨Ø² Ø¨Ø§ÛŒØ¯ Ø§ÛŒÙ† Ù‚Ø§Ø¨Ù„ÛŒØª Ø¯Ø± Ú¯Ø§Ù… Ø§Ø¨Ø²Ø§Ø± Ø§Ø³ØªØ®Ø±Ø§Ø¬ Template ØªÚ©Ù…ÛŒÙ„ Ø´ÙˆØ¯. Ø§ÛŒÙ† metadata ÙÙ‚Ø· Ø¨Ø±Ø§ÛŒ Ø§Ø³ØªØ§Ù†Ø¯Ø§Ø±Ø¯Ø³Ø§Ø²ÛŒ Ù†Ù…ÙˆÙ†Ù‡ Ù…ØµØ±Ù Ù…ÛŒâ€ŒØ´ÙˆØ¯ØŒ Ù†Ù‡ Ø¨Ø±Ø§ÛŒ extraction Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ.
+- `table_detector.py` Ùˆ ØªØ³Øª Ø¢Ù† Ø­Ø°Ù Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯Ø› ØªØ³Øªâ€ŒÙ‡Ø§ÛŒ DTO Ùˆ Reader Ø­ÙØ¸ Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯. Ø¯Ø³ØªÛŒØ§Ø± Ù‡ÛŒÚ† ØªØ³ØªÛŒ Ø§Ø¬Ø±Ø§ Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª.
+
+**Ú¯Ø§Ù… Ø¨Ø¹Ø¯ÛŒ Ø§Ø¬Ø±Ø§ÛŒÛŒ:** Ù¾ÛŒØ´ Ø§Ø² matcherØŒ Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ Template Ø¨Ø§ÛŒØ¯ Ù…Ø´Ø®Øµ Ùˆ Ù¾ÛŒØ§Ø¯Ù‡â€ŒØ³Ø§Ø²ÛŒ Ø´ÙˆØ¯: Ø´Ù†Ø§Ø³Ù‡Ù” Ù¾Ø§ÛŒØ¯Ø§Ø± Ø´Ø±Ú©Øª Ùˆ report-templateØŒ Ù†Ø³Ø®Ù‡Ù” immutableØŒ worksheet identityØŒ table ID/nameØŒ exact source boundsØŒ header bounds/levelsØŒ sub-table bounds Ùˆ parent-child relationØŒ Ùˆ fingerprint Ø³Ø§Ø®ØªØ§Ø±ÛŒ Ù„Ø§Ø²Ù… Ø¨Ø±Ø§ÛŒ Ú©Ù†ØªØ±Ù„ ØªØºÛŒÛŒØ±Ø§Øª. Ø³Ù¾Ø³ Ø§Ø¨Ø²Ø§Ø± one-time annotation reader Ø¨Ø§ÛŒØ¯ Ø¯Ø± workbook Ù†Ù…ÙˆÙ†Ù‡ØŒ table name Ù‚Ø±Ù…Ø²ØŒ header Ø¢Ø¨ÛŒØŒ sub-table name Ø³Ø¨Ø² Ùˆ thick outside border Ø±Ø§ Ø¨Ø®ÙˆØ§Ù†Ø¯ Ùˆ Ù…Ø­Ø¯ÙˆØ¯Ù‡â€ŒÙ‡Ø§ Ø±Ø§ Ø¨Ù‡ ÛŒÚ© Template Ù‚Ø§Ø¨Ù„ Ø¨Ø§Ø²Ø¨ÛŒÙ†ÛŒ ØªØ¨Ø¯ÛŒÙ„ Ú©Ù†Ø¯. Ù¾Ø³ Ø§Ø² ØªØ£ÛŒÛŒØ¯ bounds ÙˆØ§Ù‚Ø¹ÛŒ ParsianØŒ matcher Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ù‡Ù…Ø§Ù† Ø´Ø±Ú©Øª Ø¬Ø¯Ø§Ú¯Ø§Ù†Ù‡ Ø·Ø±Ø§Ø­ÛŒ Ù…ÛŒâ€ŒØ´ÙˆØ¯. Ù…Ø®ØªØµØ§Øª Ù…Ø·Ù„Ù‚ Ù†Ù…ÙˆÙ†Ù‡ Ù†Ø¨Ø§ÛŒØ¯ Ø¨Ø¯ÙˆÙ† Ø´ÙˆØ§Ù‡Ø¯ Ø«Ø¨Ø§ØªØŒ Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Ù…Ø®ØªØµØ§Øª Ø«Ø§Ø¨Øª ØªÙ…Ø§Ù… Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ ÙØ±Ø¶ Ø´ÙˆØ¯.
+
+Task 033 Ù‡Ù…Ú†Ù†Ø§Ù† PARTIAL Ø§Ø³Øª. Ø¯Ø³ØªÛŒØ§Ø± ÙÙ‚Ø· transcript Ù…ÙˆØ¬ÙˆØ¯ Ø¯Ø± `reply.md` Ø±Ø§ Ø¨Ø±Ø±Ø³ÛŒ Ú©Ø±Ø¯Ù‡Ø› XLSX Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø² Ù†Ú©Ø±Ø¯Ù‡ Ùˆ ØªØ³Øª Ø§Ø¬Ø±Ø§ Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª. Ø¨Ø®Ø´ 8.24 Ù…Ø±Ø¬Ø¹ ØªØµÙ…ÛŒÙ… Ù…Ø¹Ù…Ø§Ø±ÛŒ Ø§Ø³ØªØ› Ø§ÛŒÙ† Ø¨Ø®Ø´ Ù†ØªÛŒØ¬Ù‡Ù” CheshmehØŒ Ù¾Ø§Ú©â€ŒØ³Ø§Ø²ÛŒ Ùˆ ÙˆØ¶Ø¹ÛŒØª Ø¯Ù‚ÛŒÙ‚ Ú©Ø¯ Ø±Ø§ ØªÚ©Ù…ÛŒÙ„ Ù…ÛŒâ€ŒÚ©Ù†Ø¯.
+
+
+### 8.26 Ú¯Ø§Ù… Ø¨Ø¹Ø¯ÛŒ: Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ Template Ø´Ø±Ú©Øª/Ù†ÙˆØ¹ Ú¯Ø²Ø§Ø±Ø´ â€” 2026-11-16
+
+Ø³Ù†Ø¯ Ø·Ø±Ø§Ø­ÛŒ Ø§ÙˆÙ„ÛŒÙ‡Ù” `database/reports/COMPANY_TABLE_LAYOUT_TEMPLATE_SPEC.md` Ø§ÛŒØ¬Ø§Ø¯ Ø´Ø¯. Ú©Ù„ÛŒØ¯ Ù…Ù†Ø·Ù‚ÛŒ Template Ø¨Ù‡â€ŒØµÙˆØ±Øª Ø´Ø±Ú©Øª + Ù†ÙˆØ¹/Ø®Ø§Ù†ÙˆØ§Ø¯Ù‡Ù” Ú¯Ø²Ø§Ø±Ø´ ØªØ¹Ø±ÛŒÙ Ø´Ø¯Ù‡ Ø§Ø³ØªØ› Ù‡Ø± Ù†Ø³Ø®Ù‡ immutable Ø§Ø³Øª Ùˆ Ø´Ø§Ù…Ù„ Ù‡ÙˆÛŒØª worksheetÙ‡Ø§ØŒ table ID/nameØŒ bounds Ø¯Ù‚ÛŒÙ‚ Ù†Ù…ÙˆÙ†Ù‡ØŒ Ø³Ù„ÙˆÙ„ Ù†Ø§Ù… Ø¬Ø¯ÙˆÙ„ØŒ header bounds/levelsØŒ body/footer Ø¯Ø± ØµÙˆØ±Øª Ù†ÛŒØ§Ø²ØŒ sub-tableÙ‡Ø§ Ùˆ Ø±Ø§Ø¨Ø·Ù‡Ù” parent-childØŒ ØªØ±ØªÛŒØ¨ Ùˆ fingerprint Ø³Ø§Ø®ØªØ§Ø±ÛŒ Ø®ÙˆØ§Ù‡Ø¯ Ø¨ÙˆØ¯.
+
+Ø§ÛŒÙ† Ø³Ù†Ø¯ Ù‡Ù…Ú†Ù†ÛŒÙ† ØªÙÚ©ÛŒÚ© Ø±Ø§ ØªØ«Ø¨ÛŒØª Ù…ÛŒâ€ŒÚ©Ù†Ø¯: annotationÙ‡Ø§ÛŒ Ù‚Ø±Ù…Ø²/Ø¢Ø¨ÛŒ/Ø³Ø¨Ø² Ùˆ thick outside border ÙÙ‚Ø· Ø¨Ø±Ø§ÛŒ authoring/validation ÛŒÚ©â€ŒØ¨Ø§Ø±Ù‡Ù” Ù†Ù…ÙˆÙ†Ù‡ Ø§Ø³ØªÙØ§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯Ø› Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ø¨Ø§ Template ØªØ·Ø¨ÛŒÙ‚ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯ Ùˆ Ø¨Ù‡ Ù‡Ù…Ø§Ù† formatting Ù†ÛŒØ§Ø² Ù†Ø¯Ø§Ø±Ù†Ø¯. Matcher Ø¨Ø§ÛŒØ¯ deterministic Ø¨Ø§Ø´Ø¯Ø› missing/duplicate/ambiguous ÛŒØ§ ØªØºÛŒÛŒØ± Ø³Ø§Ø®ØªØ§Ø±ÛŒ ØªØ£ÛŒÛŒØ¯Ù†Ø´Ø¯Ù‡ Ø¨Ø§Ø¹Ø« ØªÙˆÙ‚Ù Ùˆ Ø±Ø¯ Ú©Ù„ Ú¯Ø²Ø§Ø±Ø´ Ù…ÛŒâ€ŒØ´ÙˆØ¯ØŒ Ù†Ù‡ fuzzy matching ÛŒØ§ ingestion Ø¬Ø²Ø¦ÛŒ.
+
+**ØªØµÙ…ÛŒÙ…â€ŒÙ‡Ø§ÛŒ Ø¨Ø§Ø² Ú©Ù‡ Ø¨Ø§ÛŒØ¯ Ø¨Ø§ Ø´ÙˆØ§Ù‡Ø¯ Ù†Ù…ÙˆÙ†Ù‡ Ù¾Ø§Ø³Ø® Ø¯Ø§Ø¯Ù‡ Ø´ÙˆÙ†Ø¯:** Ø«Ø¨Ø§Øª Ù†Ø§Ù…/ØªØ±ØªÛŒØ¨ worksheetØŒ Ø«Ø¨Ø§Øª ÛŒØ§ Ø¬Ø§Ø¨Ù‡â€ŒØ¬Ø§ÛŒÛŒ Ù…Ø®ØªØµØ§Øª Ù…Ø·Ù„Ù‚ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ø¯Ø± Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒØŒ Ù…Ø¯Ù„â€ŒØ³Ø§Ø²ÛŒ Ø¯Ù‚ÛŒÙ‚ offset Ø³Ù„ÙˆÙ„ table nameØŒ bounds header/body/footerØŒ Ùˆ Ù…Ø­Ù„ Ø°Ø®ÛŒØ±Ù‡â€ŒØ³Ø§Ø²ÛŒ/versioning Template. Ø§ÛŒÙ† Ù…ÙˆØ§Ø±Ø¯ Ù‡Ù†ÙˆØ² Ù¾ÛŒØ§Ø¯Ù‡â€ŒØ³Ø§Ø²ÛŒ Ù†Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯.
+
+Ú¯Ø§Ù… Ø§Ø¬Ø±Ø§ÛŒÛŒ Ø¨Ø¹Ø¯ÛŒ: ØªÙˆØ³Ø¹Ù‡Ù” Ø§Ø¨Ø²Ø§Ø± one-time annotation reader Ø¨Ø±Ø§ÛŒ workbook Ù†Ù…ÙˆÙ†Ù‡Ù” Parsian. Reader Ø¨Ø§ÛŒØ¯ font/fill color Ø±Ø§ Ø¨Ø§ Ø­ÙØ¸ Ù†ÙˆØ¹ Ø±Ù†Ú¯ (RGB/indexed/theme) Ùˆ Border side styles Ø±Ø§ Ø¨Ø±Ø§ÛŒ Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ populated Ùˆ styled blank Ú¯Ø²Ø§Ø±Ø´ Ú©Ù†Ø¯Ø› Ø³Ù¾Ø³ Ø¨Ø§ Ù‚ÙˆØ§Ø¹Ø¯ Ø±Ù†Ú¯ÛŒ Ùˆ thick outside borderØŒ Ù¾ÛŒØ´Ù†Ù‡Ø§Ø¯ bounds/table-name/header/sub-table Ø¨Ø³Ø§Ø²Ø¯ ØªØ§ Ù…Ø§Ù„Ú© Ø¨ØªÙˆØ§Ù†Ø¯ Ø¢Ù†â€ŒÙ‡Ø§ Ø±Ø§ ØªØ£ÛŒÛŒØ¯ Ú©Ù†Ø¯. Ø¨Ø¹Ø¯ Ø§Ø² ØªØ£ÛŒÛŒØ¯ØŒ bounds Ø¨Ù‡ Template Ù†Ø³Ø®Ù‡â€ŒØ¯Ø§Ø± ØªØ¨Ø¯ÛŒÙ„ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯. Ø¨Ø±Ø§ÛŒ runtime matcher Ø¨Ø§ÛŒØ¯ ÛŒÚ© Ú¯Ø²Ø§Ø±Ø´ Ø¯ÙˆØ±Ù‡â€ŒØ§ÛŒ Ø¯ÛŒÚ¯Ø± Ø§Ø² Ù‡Ù…Ø§Ù† Ø´Ø±Ú©Øª Ù…Ù‚Ø§ÛŒØ³Ù‡ Ø´ÙˆØ¯ ØªØ§ Ù…ÛŒØ²Ø§Ù† drift Ù…Ø®ØªØµØ§Øª Ù…Ø¹Ù„ÙˆÙ… Ú¯Ø±Ø¯Ø¯.
+
+Task 033 PARTIAL Ø§Ø³ØªØ› Ù‡Ù†ÙˆØ² bounds ÙˆØ§Ù‚Ø¹ÛŒ Parsian Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ù†Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯. Ø¯Ø³ØªÛŒØ§Ø± ØªØ³Øª Ø§Ø¬Ø±Ø§ Ù†Ú©Ø±Ø¯Ù‡ Ùˆ XLSX Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø² Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª.
+
+
+### 8.27 Ø§Ø¨Ø²Ø§Ø± Ù¾Ø§ÛŒØ¯Ø§Ø± Ù…Ù…ÛŒØ²ÛŒ Annotation Ù†Ù…ÙˆÙ†Ù‡ â€” 2026-11-16
+
+Ø§Ø¨Ø²Ø§Ø± `src/scripts/excel_template_annotation_audit.py` Ø§Ø¶Ø§ÙÙ‡ Ø´Ø¯ (read-only Ùˆ Ù…Ø®ØµÙˆØµ Ù…Ø±Ø­Ù„Ù‡Ù” authoring Ù†Ù…ÙˆÙ†Ù‡ØŒ Ù†Ù‡ runtime extraction). Ø§Ø¨Ø²Ø§Ø± Ø§Ø¨ØªØ¯Ø§ workbook Ø±Ø§ Ø¨Ø§ Reader Ø§ØµÙ„ÛŒ Ø§Ø¹ØªØ¨Ø§Ø±Ø³Ù†Ø¬ÛŒ Ù…ÛŒâ€ŒÚ©Ù†Ø¯ Ùˆ Ø³Ù¾Ø³ Ø¨Ø§ openpyxl Ù…ÙˆØ§Ø±Ø¯ Ø²ÛŒØ± Ø±Ø§ Ú¯Ø²Ø§Ø±Ø´ Ù…ÛŒâ€ŒØ¯Ù‡Ø¯:
+- Ù…Ø³ØªØ·ÛŒÙ„â€ŒÙ‡Ø§ÛŒÛŒ Ú©Ù‡ Ù‡Ø± Ú†Ù‡Ø§Ø± Ø¶Ù„Ø¹ Ú©Ø§Ù…Ù„ Ø¢Ù†â€ŒÙ‡Ø§ Ø§Ø² Border style Ø¨Ø±Ø§Ø¨Ø± `thick` ØªØ´Ú©ÛŒÙ„ Ø´Ø¯Ù‡ Ø¨Ø§Ø´Ø¯Ø›
+- Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø¯Ø§Ø±Ø§ÛŒ Ø±Ù†Ú¯ ØºÛŒØ±Ù¾ÛŒØ´â€ŒÙØ±Ø¶ Font/Fill Ø¨Ø§ Ø­ÙØ¸ Ù†ÙˆØ¹ Ùˆ Ù…Ù‚Ø¯Ø§Ø± Ø®Ø§Ù… RGB/indexed/theme/tintØ›
+- Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø¯Ø§Ø±Ø§ÛŒ thick border Ùˆ Ø¶Ù„Ø¹ Ù…Ø±Ø¨ÙˆØ·Ø›
+- ØªÙ…Ø§Ù… merged ranges Ù‡Ø± worksheetØ›
+- worksheet bounds Ùˆ SHA-256 Ù…Ù†Ø¨Ø¹.
+
+Ø§Ø¨Ø²Ø§Ø± Ù‡ÛŒÚ† workbook Ø±Ø§ ØªØºÛŒÛŒØ± Ù†Ù…ÛŒâ€ŒØ¯Ù‡Ø¯ØŒ Ø±Ù†Ú¯ Ø±Ø§ Ø¨Ù‡ Ù‚Ø±Ù…Ø²/Ø¢Ø¨ÛŒ/Ø³Ø¨Ø² ØªØ¨Ø¯ÛŒÙ„ ÛŒØ§ ØªÙØ³ÛŒØ± Ù†Ù…ÛŒâ€ŒÚ©Ù†Ø¯ØŒ Ùˆ Ù…Ø³ØªØ·ÛŒÙ„â€ŒÙ‡Ø§ÛŒ Ú¯Ø²Ø§Ø±Ø´â€ŒØ´Ø¯Ù‡ Ø±Ø§ Ø¨Ø¯ÙˆÙ† Ø¨Ø§Ø²Ø¨ÛŒÙ†ÛŒ Ù…Ø§Ù„Ú© Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† Ø¬Ø¯ÙˆÙ„ Ù‚Ø·Ø¹ÛŒ Ø«Ø¨Øª Ù†Ù…ÛŒâ€ŒÚ©Ù†Ø¯. Ù…Ø³ØªØ·ÛŒÙ„â€ŒÙ‡Ø§ÛŒ thick ÙÙ‚Ø· Ù¾ÛŒØ´Ù†Ù‡Ø§Ø¯ Ù…Ø±Ø² Ù‡Ø³ØªÙ†Ø¯Ø› Ø±Ù†Ú¯â€ŒÙ‡Ø§ Ù†ÛŒØ² Ø¨Ù‡â€ŒØµÙˆØ±Øª metadata Ø®Ø§Ù… Ø§Ø±Ø§Ø¦Ù‡ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯ ØªØ§ Ù†Ù‚Ø´ table name/header/sub-table Ø¨Ø§ Ø´ÙˆØ§Ù‡Ø¯ Ùˆ ØªØ£ÛŒÛŒØ¯ Ù…Ø´Ø®Øµ Ø´ÙˆØ¯.
+
+ÙØ±Ù…Ø§Ù† Ø§Ø¬Ø±Ø§ÛŒ Ù…Ø§Ù„Ú© Ø¯Ø± PowerShell:
+```powershell
+Start-Transcript -Path "D:\Winprojects\analyzer\template_annotation_audit_parsian.txt" -Force
+python src/scripts/excel_template_annotation_audit.py --max-color-cells 2000 excel/parsian_periodic.xlsx
+Stop-Transcript
+```
+Transcript Ú©Ø§Ù…Ù„ Ø¨Ø§ÛŒØ¯ Ø¯Ø± `reply.md` Ø«Ø¨Øª Ø´ÙˆØ¯. Ø®Ø±ÙˆØ¬ÛŒ Ø¢Ù† Ù…Ø¨Ù†Ø§ÛŒ Ø§Ø³ØªØ®Ø±Ø§Ø¬ bounds Ùˆ Ø³Ø§Ø®Øª Ø§ÙˆÙ„ÛŒÙ† Company Table Layout Template Ø®ÙˆØ§Ù‡Ø¯ Ø¨ÙˆØ¯.
+
+Ø§ÛŒÙ† Ø§Ø¨Ø²Ø§Ø± Ù¾Ø³ Ø§Ø² Ø§ÛŒØ¬Ø§Ø¯ Ø§Ø² Ù†Ø¸Ø± Ù…Ø­ØªÙˆØ§ Ø¯Ø± GitHub Ø¨Ø§Ø²Ø®ÙˆØ§Ù†ÛŒ Ø´Ø¯Ø› Ø¯Ø³ØªÛŒØ§Ø± ØªØ³Øª ÛŒØ§ Ø§Ø¬Ø±Ø§ÛŒ Ù…Ø­Ù„ÛŒ Ø§Ù†Ø¬Ø§Ù… Ù†Ø¯Ø§Ø¯Ù‡ Ùˆ XLSX Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø² Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª. Task 033 PARTIAL Ø¨Ø§Ù‚ÛŒ Ø§Ø³Øª.
+
+
+### 8.28 Ù†ØªÛŒØ¬Ù‡Ù” Ø§ÙˆÙ„ÛŒÙ† Ù…Ù…ÛŒØ²ÛŒ annotation Ø¯Ø± Parsian â€” 2026-11-16
+
+Ù…Ø§Ù„Ú© ÙØ±Ù…Ø§Ù† Ø²ÛŒØ± Ø±Ø§ Ø§Ø¬Ø±Ø§ Ùˆ transcript Ø±Ø§ Ø¯Ø± `reply.md` Ø«Ø¨Øª Ú©Ø±Ø¯:
+```powershell
+python src/scripts/excel_template_annotation_audit.py --max-color-cells 2000 excel/parsian_periodic.xlsx
+```
+Reader Ø§Ø¬Ø±Ø§ÛŒ workbook Ø±Ø§ Ø¨Ø¯ÙˆÙ† Ú¯Ø²Ø§Ø±Ø´ rejection Ø®Ø§ØªÙ…Ù‡ Ø¯Ø§Ø¯Ø› transcript Ø¯Ø§Ø±Ø§ÛŒ traceback ÛŒØ§ Ø®Ø·Ø§ÛŒ Ø§Ø¬Ø±Ø§ÛŒÛŒ Ù†ÛŒØ³Øª. Ø¨Ø§ Ø§ÛŒÙ† Ø­Ø§Ù„ØŒ transcript Ø¯Ø± Ø§Ø¨ØªØ¯Ø§ÛŒ Ø®Ø±ÙˆØ¬ÛŒ Ø´ÛŒØª Ø§ÙˆÙ„ Ø§Ø² Ù…ÛŒØ§Ù†Ù‡Ù” Ø±Ú©ÙˆØ±Ø¯Ù‡Ø§ÛŒ Ø³Ù„ÙˆÙ„ÛŒ Ø´Ø±ÙˆØ¹ Ù…ÛŒâ€ŒØ´ÙˆØ¯ Ùˆ Ø¨Ø®Ø´ Ø§Ø¨ØªØ¯Ø§ÛŒÛŒ Ø¢Ù† (Ø§Ø² Ø¬Ù…Ù„Ù‡ metadata Ú©Ø§Ù…Ù„ Ø´ÛŒØª Ø§ÙˆÙ„ Ùˆ Ø§Ø¨ØªØ¯Ø§ÛŒ ÙÙ‡Ø±Ø³Øª Ø±Ù†Ú¯â€ŒÙ‡Ø§) Ø¯Ø± Ù†Ø³Ø®Ù‡Ù” Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡ Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ù†ÛŒØ³ØªØ› Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† Ù†Ø¨Ø§ÛŒØ¯ Ø¢Ù† Ø±Ø§ transcript Ú©Ø§Ù…Ù„ Ùˆ Ù‚Ø§Ø¨Ù„ Ø§ØªÚ©Ø§ Ø¨Ø±Ø§ÛŒ Ù‡Ù…Ù‡Ù” Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø´ÛŒØª Ø§ÙˆÙ„ ÙØ±Ø¶ Ú©Ø±Ø¯.
+
+Ø´ÙˆØ§Ù‡Ø¯ Ù…Ø³ØªÙ‚ÛŒÙ… Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡:
+- Ø¨Ø±Ø§ÛŒ Ø´ÛŒØª Ø¯ÙˆÙ…ØŒ Ø¹Ù†ÙˆØ§Ù† `Sheet1` Ùˆ used range Ø¨Ø±Ø§Ø¨Ø± `A1:E24` Ø«Ø¨Øª Ø´Ø¯Ù‡ Ùˆ Ø¯Ùˆ merged range Ø¨Ø±Ø§Ø¨Ø± `A16:A17` Ùˆ `E16:E17` Ú¯Ø²Ø§Ø±Ø´ Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯.
+- Ø¯Ø± Ø´ÛŒØª Ø¯ÙˆÙ…ØŒ Ø¹Ù†ÙˆØ§Ù† Ù‚Ø±Ù…Ø² Ø¯Ø± `A14` Ø¨Ø§ Ù…ØªÙ† Â«ØµÙˆØ±Øª Ø³ÙˆØ¯ Ùˆ Ø²ÛŒØ§Ù† Ø¬Ø§Ù…Ø¹Â»ØŒ header Ø¢Ø¨ÛŒ Ø¯Ø± Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ 16â€“17 Ùˆ ÛŒÚ© Ù†Ø´Ø§Ù†Ù‡Ù” Ø³Ø¨Ø² Ø¯Ø± `A19` Ø¯ÛŒØ¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯. Ø§ÛŒÙ† Ø¨Ø§ Ø§Ù„Ú¯ÙˆÛŒ Ù†Ø§Ù… Ø¬Ø¯ÙˆÙ„/Ø³Ø±Ø³ØªÙˆÙ†/Ø²ÛŒØ±Ø¬Ø¯ÙˆÙ„ Ø³Ø§Ø²Ú¯Ø§Ø± Ø§Ø³ØªØ› Ø§Ù…Ø§ Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” Ú©Ù„ Ø¬Ø¯ÙˆÙ„ Ø§Ø² Ø§ÛŒÙ† Ù†Ø´Ø§Ù†Ù‡â€ŒÙ‡Ø§ Ø¨Ù‡â€ŒØªÙ†Ù‡Ø§ÛŒÛŒ Ù‚Ø§Ø¨Ù„ Ø§Ø«Ø¨Ø§Øª Ù†ÛŒØ³Øª.
+- Ø¯Ø± Ø´ÛŒØª Ø§ÙˆÙ„ØŒ Ù†Ù…ÙˆÙ†Ù‡â€ŒÙ‡Ø§ÛŒÛŒ Ø§Ø² Ø¹Ù†ÙˆØ§Ù†â€ŒÙ‡Ø§ÛŒ Ù‚Ø±Ù…Ø² Ø¯Ø± `A236`, `A264`, `A277`, `A300`, `A311`, `A334`, `A351`, `A359`, `A374`, `A384` Ùˆ `A393` Ùˆ Ø³Ø±Ø³ØªÙˆÙ†â€ŒÙ‡Ø§ÛŒ Ø¢Ø¨ÛŒ Ø¯Ø± Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ Ù…ØªÙ†Ø§Ø¸Ø± 238â€“239ØŒ 266â€“267ØŒ 279ØŒ 302ØŒ 313ØŒ 336ØŒ 353â€“354ØŒ 361ØŒ 376ØŒ 386 Ùˆ 395 Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡â€ŒØ§Ù†Ø¯. Ù†Ù…ÙˆÙ†Ù‡â€ŒÙ‡Ø§ÛŒÛŒ Ø§Ø² Ø¨Ø±Ú†Ø³Ø¨â€ŒÙ‡Ø§ÛŒ Ø³Ø¨Ø² Ù†ÛŒØ² Ø¯Ø± Ø´ÛŒØª Ø§ÙˆÙ„ Ú¯Ø²Ø§Ø±Ø´ Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯Ø› Ø¨Ù‡â€ŒØ¹Ù„Øª Ù†Ø§Ù‚Øµ Ø¨ÙˆØ¯Ù† Ø§Ø¨ØªØ¯Ø§ÛŒ transcriptØŒ ÙÙ‡Ø±Ø³Øª Ú©Ø§Ù…Ù„ Ø¢Ù†â€ŒÙ‡Ø§ Ø¯Ø± Ø§ÛŒÙ† Ù…Ø±Ø­Ù„Ù‡ Ø«Ø¨Øª Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+- Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø¯Ùˆ Ø´ÛŒØªØŒ `THICK_OUTSIDE_RECTANGLES count=0` Ùˆ `THICK_BORDER_CELLS_COUNT=0` Ú¯Ø²Ø§Ø±Ø´ Ø´Ø¯Ù‡ Ø§Ø³Øª. Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† Ø¯Ø± ÙØ§ÛŒÙ„ Ù…Ù…ÛŒØ²ÛŒâ€ŒØ´Ø¯Ù‡ Ù‡ÛŒÚ† Ø¶Ù„Ø¹ Ø¶Ø®ÛŒÙ… Ø¨Ø§ style Ø¯Ù‚ÛŒÙ‚ `thick` Ø«Ø¨Øª Ù†Ø´Ø¯Ù‡ Ùˆ Ù‚Ø§Ø¹Ø¯Ù‡Ù” Ø§Ø¹Ù„Ø§Ù…â€ŒØ´Ø¯Ù‡Ù” thick outside border Ø¯Ø± Ø¯Ø§Ø¯Ù‡Ù” Ù‚Ø§Ø¨Ù„ Ù…Ù…ÛŒØ²ÛŒ Ø­Ø§Ø¶Ø± Ù†ÛŒØ³Øª.
+
+**Ù†ØªÛŒØ¬Ù‡Ù” Ù…Ø¹Ù…Ø§Ø±ÛŒ/Ø§Ø¬Ø±Ø§ÛŒÛŒ:** ÙØ¹Ù„Ø§Ù‹ Ù‡ÛŒÚ† exact table bounds ØªØ£ÛŒÛŒØ¯ ÛŒØ§ ÙˆØ§Ø±Ø¯ Template Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯. Ø¹Ù†ÙˆØ§Ù† Ù‚Ø±Ù…Ø² Ùˆ header Ø¢Ø¨ÛŒ Ø¨Ø±Ø§ÛŒ ØªØ¹ÛŒÛŒÙ† Ù†Ù‚Ø§Ø· Ø´Ø±ÙˆØ¹ Ù†Ø§Ù…Ø²Ø¯ Ù…ÙÛŒØ¯Ù†Ø¯ØŒ Ø§Ù…Ø§ Ø¨Ø¯ÙˆÙ† Ù…Ø±Ø² Ø¨ÛŒØ±ÙˆÙ†ÛŒ Ù…Ø´Ø®ØµØŒ Ø§Ù†ØªÙ‡Ø§ÛŒ bodyØŒ footer Ùˆ Ø¬Ø¯Ø§Ø³Ø§Ø²ÛŒ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ù…Ø¬Ø§ÙˆØ± Ù‚Ø§Ø¨Ù„ Ø§Ø³ØªÙ†ØªØ§Ø¬ Ù‚Ø·Ø¹ÛŒ Ù†ÛŒØ³Øª. Ø§Ø² Ø±ÙˆÛŒ Ø±Ù†Ú¯ ÛŒØ§ Ù…ØªÙ†ØŒ Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” Ø¬Ø¯ÙˆÙ„ Ø±Ø§ Ø­Ø¯Ø³ Ù†Ù…ÛŒâ€ŒØ²Ù†ÛŒÙ….
+
+**Ú¯Ø§Ù… Ø¨Ø¹Ø¯ÛŒ Ù„Ø§Ø²Ù… Ø§Ø² Ù…Ø§Ù„Ú©:** ÙØ§ÛŒÙ„ Ù†Ù…ÙˆÙ†Ù‡Ù” `excel/parsian_periodic.xlsx` Ø±Ø§ Ù…Ø·Ø§Ø¨Ù‚ Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ annotation ØªÚ©Ù…ÛŒÙ„ Ú©Ù†Ø¯: Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø¬Ø¯ÙˆÙ„ØŒ thick outside border Ù¾ÛŒÙˆØ³ØªÙ‡ Ø±ÙˆÛŒ Ú†Ù‡Ø§Ø± Ø¶Ù„Ø¹ Ú©Ù„ Ù…Ø­Ø¯ÙˆØ¯Ù‡Ø› Ø±Ù†Ú¯ Ù‚Ø±Ù…Ø² Ø¨Ø±Ø§ÛŒ Ø³Ù„ÙˆÙ„ Ù†Ø§Ù… Ø¬Ø¯ÙˆÙ„Ø› Ø¢Ø¨ÛŒ Ø¨Ø±Ø§ÛŒ Ú©Ù„ headerØ› Ø³Ø¨Ø² Ø¨Ø±Ø§ÛŒ Ù†Ø§Ù… sub-table Ø¯Ø± ØµÙˆØ±Øª ÙˆØ¬ÙˆØ¯. Ø³Ù¾Ø³ Ù‡Ù…Ø§Ù† audit Ø±Ø§ Ø¯ÙˆØ¨Ø§Ø±Ù‡ Ø§Ø¬Ø±Ø§ Ú©Ù†Ø¯ Ùˆ transcript Ú©Ø§Ù…Ù„ Ø±Ø§ Ø¯Ø± `reply.md` Ø«Ø¨Øª Ú©Ù†Ø¯. Ø¨Ø±Ø§ÛŒ Ø¬Ù„ÙˆÚ¯ÛŒØ±ÛŒ Ø§Ø² Ø®Ø±ÙˆØ¬ÛŒ Ø­Ø¬ÛŒÙ… Ùˆ Ø«Ø¨Øª Ù†Ø§Ù‚ØµØŒ Ø§Ø¬Ø±Ø§ÛŒ Ø¨Ø¹Ø¯ÛŒ Ø¨Ø§ÛŒØ¯ Ø§Ø¨ØªØ¯Ø§ Ø¨Ø§ `--max-color-cells 1` Ø¨Ø±Ø§ÛŒ ØªØ£ÛŒÛŒØ¯ metadata Ùˆ summary border Ø§Ù†Ø¬Ø§Ù… Ø´ÙˆØ¯Ø› Ø³Ù¾Ø³ transcript Ú©Ø§Ù…Ù„Ù Ù†Ø³Ø®Ù‡Ù” Ù†Ù‡Ø§ÛŒÛŒ annotation Ø¨Ø§ Ø³Ù‚Ù Ø±Ù†Ú¯ Ú©Ø§ÙÛŒ Ø«Ø¨Øª Ú¯Ø±Ø¯Ø¯. Ø§Ú¯Ø± ÙØ§ÛŒÙ„ Ø§Ø² Ù‚Ø¨Ù„ thick border Ø¯Ø§Ø±Ø¯ØŒ Ø¨Ù‡â€ŒØ¬Ø§ÛŒ ØªØºÛŒÛŒØ± Ù…Ø¬Ø¯Ø¯ØŒ Ø¨Ø§ÛŒØ¯ Ø®ÙˆØ¯ ÙØ§ÛŒÙ„/Ù†Ø³Ø®Ù‡Ù” Ø¯Ù‚ÛŒÙ‚ Ù…ÙˆØ±Ø¯ Ù…Ù…ÛŒØ²ÛŒ Ùˆ style ÙˆØ§Ù‚Ø¹ÛŒ border Ø¨Ø±Ø±Ø³ÛŒ Ø´ÙˆØ¯.
+
+Task 033 Ù‡Ù…Ú†Ù†Ø§Ù† PARTIAL Ø§Ø³Øª. Ø¯Ø³ØªÛŒØ§Ø± ÙÙ‚Ø· Ù…Ø­ØªÙˆØ§ÛŒ Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡ Ø¯Ø± `reply.md` Ø±Ø§ ØªØ­Ù„ÛŒÙ„ Ú©Ø±Ø¯Ù‡Ø› XLSX Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø² Ù†Ú©Ø±Ø¯Ù‡ Ùˆ Ù‡ÛŒÚ† ØªØ³ØªÛŒ Ø§Ø¬Ø±Ø§ Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª.
+
+
+## 8.29 â€” Ø§ØµÙ„Ø§Ø­ Ù…Ù…ÛŒØ²ÛŒ Border Ø¨Ø§ Ù„Ø­Ø§Ø¸ Ø¬Ù‡Øª Ø±Ø§Ø³Øªâ€ŒØ¨Ù‡â€ŒÚ†Ù¾ Ø´ÛŒØª
+
+Ù¾Ø³ Ø§Ø² Ø±ÙˆØ´Ù†â€ŒØ´Ø¯Ù† Ø§ÛŒÙ†Ú©Ù‡ Ú¯Ø²Ø§Ø±Ø´â€ŒÙ‡Ø§ÛŒ ÙØ§Ø±Ø³ÛŒ Ø¯Ø± Excel Ø¨Ù‡â€ŒØµÙˆØ±Øª Ø±Ø§Ø³Øªâ€ŒØ¨Ù‡â€ŒÚ†Ù¾ Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯ØŒ Ø§Ø¨Ø²Ø§Ø± Ù…Ù…ÛŒØ²ÛŒ ØªÙˆØ³Ø¹Ù‡ ÛŒØ§ÙØª. Ø§ÛŒÙ† Ø§ØµÙ„Ø§Ø­ ØµØ±ÙØ§Ù‹ Ú¯Ø²Ø§Ø±Ø´ Ø´ÙˆØ§Ù‡Ø¯ Ø®Ø§Ù… Ø±Ø§ Ø¯Ù‚ÛŒÙ‚â€ŒØªØ± Ù…ÛŒâ€ŒÚ©Ù†Ø¯ Ùˆ Ù‡ÛŒÚ† Ù‚Ø§Ø¹Ø¯Ù‡â€ŒØ§ÛŒ Ø¨Ø±Ø§ÛŒ ØªØ´Ø®ÛŒØµ Ø®ÙˆØ¯Ú©Ø§Ø± ÛŒØ§ Ù¾Ø°ÛŒØ±Ø´ Ù…Ø±Ø² Ø¬Ø¯ÙˆÙ„ ØªØºÛŒÛŒØ± Ù†Ù…ÛŒâ€ŒØ¯Ù‡Ø¯.
+
+ØªØºÛŒÛŒØ±Ø§Øª Ø¯Ø± `src/scripts/excel_template_annotation_audit.py`:
+- Ù…Ù‚Ø¯Ø§Ø± `worksheet.sheet_view.rightToLeft` Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ø´ÛŒØª Ú¯Ø²Ø§Ø±Ø´ Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+- Ù†Ú¯Ø§Ø´Øª Ù„Ø¨Ù‡Ù” Ø¨ØµØ±ÛŒ Ø¨Ù‡ Ø¶Ù„Ø¹ Ø³Ù„ÙˆÙ„ ØªÙˆØ¶ÛŒØ­ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯: Ø¯Ø± Ø´ÛŒØª RTL Ø³ØªÙˆÙ† A Ø¯Ø± Ø³Ù…Øª Ø±Ø§Ø³Øª Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯Ø› Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† Ù„Ø¨Ù‡Ù” Ø¨ØµØ±ÛŒ Ø±Ø§Ø³Øª Ø¬Ø¯ÙˆÙ„ Ø¢ØºØ§Ø²Ø´ÙˆÙ†Ø¯Ù‡ Ø§Ø² A Ø¨Ø§ `border.right` Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø³ØªÙˆÙ† A Ù…ØªÙ†Ø§Ø¸Ø± Ø§Ø³Øª. Ø¯Ø± Ø´ÛŒØª LTRØŒ Ù„Ø¨Ù‡Ù” Ø¨ØµØ±ÛŒ Ú†Ù¾ Ø¨Ø§ `border.left` Ù…ØªÙ†Ø§Ø¸Ø± Ø§Ø³Øª.
+- Ø´Ù…Ø§Ø±Ø´ ØªØ¹Ø¯Ø§Ø¯ styleÙ‡Ø§ÛŒ ÙˆØ§Ù‚Ø¹ÛŒ Border Ø¨Ø±Ø§ÛŒ Ù‡Ø± Ú†Ù‡Ø§Ø± Ø¶Ù„Ø¹ `top/bottom/left/right`ØŒ Ù…Ø³ØªÙ‚Ù„ Ø§Ø² Ø§ÛŒÙ†Ú©Ù‡ style Ø¨Ø±Ø§Ø¨Ø± `thick` Ø¨Ø§Ø´Ø¯ ÛŒØ§ Ù†Ù‡ØŒ Ø§Ø¶Ø§ÙÙ‡ Ø´Ø¯.
+- Ù…Ø®ØªØµØ§Øª ØªÙ…Ø§Ù… Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒÛŒ Ú©Ù‡ Ø±ÙˆÛŒ Ù‡Ø± Ø¶Ù„Ø¹ Border Ø¯Ø§Ø±Ù†Ø¯ Ú¯Ø²Ø§Ø±Ø´ Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+- Ø´ÙˆØ§Ù‡Ø¯ style Ø¶Ù„Ø¹â€ŒÙ‡Ø§ÛŒ Ù¾ÛŒØ±Ø§Ù…ÙˆÙ†ÛŒ merged ranges Ø¬Ø¯Ø§Ú¯Ø§Ù†Ù‡ Ú¯Ø²Ø§Ø±Ø´ Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+- ØªØ´Ø®ÛŒØµ Ø³Ø®Øªâ€ŒÚ¯ÛŒØ±Ø§Ù†Ù‡Ù” `THICK_OUTSIDE_RECTANGLES` Ø­ÙØ¸ Ø´Ø¯Ù‡ Ùˆ Ù‡Ù†ÙˆØ² ÙÙ‚Ø· Ù…Ø³ØªØ·ÛŒÙ„â€ŒÙ‡Ø§ÛŒÛŒ Ø±Ø§ Ù¾ÛŒØ¯Ø§ Ù…ÛŒâ€ŒÚ©Ù†Ø¯ Ú©Ù‡ Ù‡Ø± Ú†Ù‡Ø§Ø± Ø¶Ù„Ø¹ Ú©Ø§Ù…Ù„ Ø¢Ù†â€ŒÙ‡Ø§ Ø¯Ù‚ÛŒÙ‚Ø§Ù‹ `thick` Ø¨Ø§Ø´Ø¯Ø› Ø§ÛŒÙ† Ø®Ø±ÙˆØ¬ÛŒ Ø¨Ù‡â€ŒØªÙ†Ù‡Ø§ÛŒÛŒ Ø§Ø«Ø¨Ø§Øª Ù†Ø¨ÙˆØ¯Ù† Ù…Ø±Ø² Ø¨ØµØ±ÛŒ Ø¨Ø§ styleÙ‡Ø§ÛŒ Ø¯ÛŒÚ¯Ø± Ù†ÛŒØ³Øª.
+
+Ù†Ú©ØªÙ‡Ù” ÙÙ†ÛŒ: Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø³ØªÙˆÙ† A Ø§Ø² Ù†Ø¸Ø± Ù…Ø¯Ù„ Excel Ù…ÛŒâ€ŒØªÙˆØ§Ù†Ù†Ø¯ `border.left` Ø¯Ø§Ø´ØªÙ‡ Ø¨Ø§Ø´Ù†Ø¯Ø› Ø±Ø§Ø³Øªâ€ŒØ¨Ù‡â€ŒÚ†Ù¾ Ø¨ÙˆØ¯Ù† Ø´ÛŒØª Ù†Ø§Ù… Ø¶Ù„Ø¹â€ŒÙ‡Ø§ÛŒ ÙÛŒØ²ÛŒÚ©ÛŒ Ø¯Ø± Ù…Ø¯Ù„ Ø³Ù„ÙˆÙ„ Ø±Ø§ Ø¬Ø§Ø¨Ù‡â€ŒØ¬Ø§ Ù†Ù…ÛŒâ€ŒÚ©Ù†Ø¯ØŒ Ø¨Ù„Ú©Ù‡ Ù…Ø­Ù„ Ù†Ù…Ø§ÛŒØ´ Ø³ØªÙˆÙ†â€ŒÙ‡Ø§ Ø±Ø§ ØªØºÛŒÛŒØ± Ù…ÛŒâ€ŒØ¯Ù‡Ø¯. Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† Ø§Ø¨Ø²Ø§Ø± Ø¬Ù‡Øª Ù†Ù…Ø§ÛŒØ´ Ùˆ Ø¶Ù„Ø¹ ÙˆØ§Ù‚Ø¹ÛŒ Ø³Ù„ÙˆÙ„ Ø±Ø§ Ø¬Ø¯Ø§Ú¯Ø§Ù†Ù‡ Ú¯Ø²Ø§Ø±Ø´ Ù…ÛŒâ€ŒÚ©Ù†Ø¯.
+
+**Ú¯Ø§Ù… Ø¨Ø¹Ø¯ÛŒ Ù…Ø§Ù„Ú©:** Ù‡Ù…Ø§Ù† ÙØ±Ù…Ø§Ù† Ù…Ù…ÛŒØ²ÛŒ Ø±Ø§ Ø¯ÙˆØ¨Ø§Ø±Ù‡ Ø±ÙˆÛŒ ÙØ§ÛŒÙ„ Ù†Ù…ÙˆÙ†Ù‡ Ø§Ø¬Ø±Ø§ Ùˆ Ø®Ø±ÙˆØ¬ÛŒ Ú©Ø§Ù…Ù„ Ø±Ø§ Ø¯Ø± `reply.md` Ø«Ø¨Øª Ú©Ù†Ø¯:
+
+```powershell
+python src/scripts/excel_template_annotation_audit.py --max-color-cells 2000 excel/parsian_periodic.xlsx
+```
+
+Ø§ÛŒÙ† ØªØºÛŒÛŒØ± Ù‡Ù†ÙˆØ² Ø±ÙˆÛŒ workbook Ø§Ø¬Ø±Ø§ ÛŒØ§ Ø¨Ø§ ØªØ³Øª ØªØ£ÛŒÛŒØ¯ Ù†Ø´Ø¯Ù‡ Ø§Ø³ØªØ› Ø¯Ø³ØªÛŒØ§Ø± ØªØ³Øª Ø§Ø¬Ø±Ø§ Ù†Ú©Ø±Ø¯Ù‡ Ùˆ XLSX Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø² Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª. Task 033 Ù‡Ù…Ú†Ù†Ø§Ù† PARTIAL Ø¨Ø§Ù‚ÛŒ Ù…ÛŒâ€ŒÙ…Ø§Ù†Ø¯ ØªØ§ bounds ÙˆØ§Ù‚Ø¹ÛŒ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ø§Ø² Ù†Ù…ÙˆÙ†Ù‡Ù” ØªØ£ÛŒÛŒØ¯Ø´Ø¯Ù‡ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ø´ÙˆÙ†Ø¯.
+
+
+## 8.30 â€” ØªØ­Ù„ÛŒÙ„ Ù…Ù…ÛŒØ²ÛŒ Ø¯ÙˆÙ… Parsian Ùˆ Ø§ØµÙ„Ø§Ø­ Ø®Ø±ÙˆØ¬ÛŒ Color
+
+transcript Ù…Ø§Ù„Ú© Ø¯Ø± `reply.md` (blob SHA: `0059dbe82da192c9332354b1051259ef1e8b6b4c`) Ø¨Ø±Ø±Ø³ÛŒ Ø´Ø¯.
+
+**Ø´ÙˆØ§Ù‡Ø¯ Ù‚Ø§Ø¨Ù„ Ø§ØªÚ©Ø§ Ø§Ø² Ø´ÛŒØª Ø¯ÙˆÙ…:**
+- Ø¹Ù†ÙˆØ§Ù† Ø´ÛŒØª Ø¯Ø± transcript: `Sheet1`ØŒ used range Ø¨Ø±Ø§Ø¨Ø± `A1:E24` Ùˆ Ø¯Ùˆ merged range Ø¨Ø±Ø§Ø¨Ø± `A16:A17` Ùˆ `E16:E17`.
+- ØªÙ†Ø¸ÛŒÙ… Ø«Ø¨Øªâ€ŒØ´Ø¯Ù‡Ù” `right_to_left=False` Ø§Ø³Øª. Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† metadata Ù‡Ù…ÛŒÙ† worksheetØŒ Ù†Ù…Ø§ÛŒØ´ RTL Ø±Ø§ ØªØ£ÛŒÛŒØ¯ Ù†Ù…ÛŒâ€ŒÚ©Ù†Ø¯Ø› ÙØ§Ø±Ø³ÛŒ Ø¨ÙˆØ¯Ù† Ù…ØªÙ† Ø¨Ù‡â€ŒØªÙ†Ù‡Ø§ÛŒÛŒ Ø¨Ø±Ø§ÛŒ Ø§Ø³ØªÙ†ØªØ§Ø¬ RTL Ú©Ø§ÙÛŒ Ù†ÛŒØ³Øª.
+- Ù‡Ù…Ù‡Ù” BorderÙ‡Ø§ÛŒ Ú¯Ø²Ø§Ø±Ø´â€ŒØ´Ø¯Ù‡ Ø§Ø² Ù†ÙˆØ¹ `medium` Ù‡Ø³ØªÙ†Ø¯: `top=55`, `bottom=57`, `left=57`, `right=57`. Ù‡ÛŒÚ† Border Ø§Ø² Ù†ÙˆØ¹ `thick` Ú¯Ø²Ø§Ø±Ø´ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.
+- Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ A1:A12 Ù†ÛŒØ² BorderÙ‡Ø§ÛŒ medium Ø¯Ø§Ø±Ù†Ø¯. Ø¯Ø± Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” A16:E24ØŒ Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø¬Ø¯ÙˆÙ„ Ùˆ merged cells Ø¯Ø§Ø±Ø§ÛŒ BorderÙ‡Ø§ÛŒ medium Ø¯Ø± Ù¾ÛŒØ±Ø§Ù…ÙˆÙ† Ùˆ Ø´Ø¨Ú©Ù‡Ù” Ø¯Ø§Ø®Ù„ÛŒ Ù‡Ø³ØªÙ†Ø¯.
+- Ø¹Ù†ÙˆØ§Ù† Ù‚Ø±Ù…Ø² A14ØŒ header Ø¢Ø¨ÛŒ Ø¯Ø± Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ 16â€“17 Ùˆ Ø¨Ø±Ú†Ø³Ø¨ Ø³Ø¨Ø² A19 Ø¯ÛŒØ¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯. Ø¨Ø± Ø§ÛŒÙ† Ø§Ø³Ø§Ø³ A16:E24 ÛŒÚ© **Ù†Ø§Ù…Ø²Ø¯ Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” Ø¬Ø¯ÙˆÙ„** Ø¨Ø§ header Ø¯Ø± A16:E17 Ùˆ Ø¨Ø±Ú†Ø³Ø¨ sub-table Ø§Ø­ØªÙ…Ø§Ù„ÛŒ Ø¯Ø± A19 Ø§Ø³ØªØ› Ù‡Ù†ÙˆØ² Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† bounds Ù‚Ø·Ø¹ÛŒ Template ØªØ£ÛŒÛŒØ¯ Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯ØŒ Ø²ÛŒØ±Ø§ Ù†Ø´Ø§Ù†Ù‡Ù” Ù‚Ø±Ø§Ø±Ø¯Ø§Ø¯ÛŒ thick outside border Ø¯Ø± Ø§ÛŒÙ† Ø´ÛŒØª ÙˆØ¬ÙˆØ¯ Ù†Ø¯Ø§Ø±Ø¯ Ùˆ Ù†Ù‚Ø´ A19 Ø¨Ø§ÛŒØ¯ Ø¨Ø§ Ù…Ø§Ù„Ú© ØªØ·Ø¨ÛŒÙ‚ Ø¯Ø§Ø¯Ù‡ Ø´ÙˆØ¯.
+
+**Ù…Ø­Ø¯ÙˆØ¯ÛŒØª transcript Ø´ÛŒØª Ø§ÙˆÙ„:**
+- Ø§Ø¨ØªØ¯Ø§ÛŒ Ø®Ø±ÙˆØ¬ÛŒ Ø´ÛŒØª Ø§ÙˆÙ„ Ø¯Ø± transcript Ù…ÙˆØ¬ÙˆØ¯ Ù†Ø§Ù‚Øµ Ø§Ø³Øª Ùˆ Ø¨Ø®Ø´ summary Ù…Ø±Ø¨ÙˆØ· Ø¨Ù‡ worksheet (Ø§Ø² Ø¬Ù…Ù„Ù‡ right_to_left Ùˆ BORDER_SIDE_STYLE_COUNTS) Ø¯Ø± Ø¢Ù† Ù‚Ø§Ø¨Ù„ Ø¨Ø§Ø²ÛŒØ§Ø¨ÛŒ Ù†ÛŒØ³Øª.
+- Ø§Ù†ØªÙ‡Ø§ÛŒ Ø®Ø±ÙˆØ¬ÛŒ Ø´ÛŒØª Ø§ÙˆÙ„ `COLOR_CELLS_PRINTED=1655` Ùˆ `THICK_BORDER_CELLS_COUNT=0` Ø±Ø§ Ù†Ø´Ø§Ù† Ù…ÛŒâ€ŒØ¯Ù‡Ø¯Ø› Ø§ÛŒÙ† Ù…Ù‚Ø¯Ø§Ø± ØµÙØ± ÙÙ‚Ø· Ø¯Ø±Ø¨Ø§Ø±Ù‡Ù” Ø³Ø¨Ú© Ø¯Ù‚ÛŒÙ‚ thick Ø§Ø³Øª Ùˆ Ø¨Ù‡ Ù…Ø¹Ù†ÛŒ Ù†Ø¨ÙˆØ¯ Ø³Ø§ÛŒØ± Ø³Ø¨Ú©â€ŒÙ‡Ø§ÛŒ Border Ù†ÛŒØ³Øª.
+- Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† Ø¯Ø±Ø¨Ø§Ø±Ù‡Ù” Ø¬Ù‡Øª Ø´ÛŒØª Ø§ÙˆÙ„ ÛŒØ§ ØªØ¹Ø¯Ø§Ø¯/styleÙ‡Ø§ÛŒ Border Ø¢Ù† Ù†ØªÛŒØ¬Ù‡â€ŒÚ¯ÛŒØ±ÛŒ Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+
+**Ø§ØµÙ„Ø§Ø­ Ø§Ø¨Ø²Ø§Ø±:** Ø®Ø±ÙˆØ¬ÛŒ `_color_descriptor` Ø§ØµÙ„Ø§Ø­ Ø´Ø¯ ØªØ§ ÙÙ‚Ø· ÙˆÛŒÚ˜Ú¯ÛŒ ÙØ¹Ø§Ù„ Ù…ØªÙ†Ø§Ø³Ø¨ Ø¨Ø§ Ù†ÙˆØ¹ Ø±Ù†Ú¯ (rgb/indexed/theme/auto) Ø±Ø§ Ø¨Ø®ÙˆØ§Ù†Ø¯Ø› Ù†Ø³Ø®Ù‡Ù” Ù‚Ø¨Ù„ÛŒ ÙˆÛŒÚ˜Ú¯ÛŒâ€ŒÙ‡Ø§ÛŒ Ù†Ø§Ù…Ø±ØªØ¨Ø· Ø±Ø§ Ù†ÛŒØ² Ù…ÛŒâ€ŒØ®ÙˆØ§Ù†Ø¯ Ùˆ Ù¾ÛŒØ§Ù…â€ŒÙ‡Ø§ÛŒ `Values must be of type ...` ØªÙˆÙ„ÛŒØ¯ Ù…ÛŒâ€ŒÚ©Ø±Ø¯. Ø§ÛŒÙ† Ø§ØµÙ„Ø§Ø­ Ø¨Ø±Ø§ÛŒ Ø®ÙˆØ§Ù†Ø§ÛŒÛŒ Ú¯Ø²Ø§Ø±Ø´ Ø§Ø³Øª Ùˆ Ù…Ø¹Ù†Ø§ÛŒ Ø±Ù†Ú¯â€ŒÙ‡Ø§ ÛŒØ§ Ù‚ÙˆØ§Ø¹Ø¯ ØªØ´Ø®ÛŒØµ Ø¬Ø¯ÙˆÙ„ Ø±Ø§ ØªØºÛŒÛŒØ± Ù†Ù…ÛŒâ€ŒØ¯Ù‡Ø¯.
+
+**Ú¯Ø§Ù… Ø¨Ø¹Ø¯ÛŒ Ù…Ø§Ù„Ú© Ø¨Ø±Ø§ÛŒ Ø«Ø¨Øª transcript Ú©Ø§Ù…Ù„ Ùˆ Ú©Ù…â€ŒØ­Ø¬Ù…:** Ù¾Ø³ Ø§Ø² Ø¯Ø±ÛŒØ§ÙØª Ø¢Ø®Ø±ÛŒÙ† ØªØºÛŒÛŒØ±Ø§ØªØŒ ÙØ±Ù…Ø§Ù† Ø±Ø§ Ø¨Ø§ Ø³Ù‚Ù ÛŒÚ© Ø³Ù„ÙˆÙ„ Ø±Ù†Ú¯ÛŒ Ø§Ø¬Ø±Ø§ Ú©Ù†Ø¯ ØªØ§ summary Ù‡Ø± Ø¯Ùˆ Ø´ÛŒØª Ø¨Ø¯ÙˆÙ† Ø®Ø±ÙˆØ¬ÛŒ Ø­Ø¬ÛŒÙ… Ø±Ù†Ú¯â€ŒÙ‡Ø§ Ø«Ø¨Øª Ø´ÙˆØ¯:
+
+```powershell
+python src/scripts/excel_template_annotation_audit.py --max-color-cells 1 excel/parsian_periodic.xlsx
+```
+
+Ø¯Ø± ØµÙˆØ±Øª Ù†ÛŒØ§Ø²ØŒ Ø¬Ø²Ø¦ÛŒØ§Øª Ú©Ø§Ù…Ù„ annotationÙ‡Ø§ÛŒ Ø±Ù†Ú¯ÛŒ Ø±Ø§ Ù…ÛŒâ€ŒØªÙˆØ§Ù† Ø¬Ø¯Ø§Ú¯Ø§Ù†Ù‡ Ø¨Ø§ Ø³Ù‚Ù Ø¨Ø²Ø±Ú¯â€ŒØªØ± Ú¯Ø±ÙØªØ› Ø¨Ø±Ø§ÛŒ ØªØ´Ø®ÛŒØµ Ø¬Ù‡Øª Ùˆ Border Ù†ÛŒØ§Ø²ÛŒ Ø¨Ù‡ Ú†Ø§Ù¾ Ù‡Ø²Ø§Ø±Ø§Ù† Ø³Ù„ÙˆÙ„ Ø±Ù†Ú¯ÛŒ Ù†ÛŒØ³Øª. Task 033 Ù‡Ù…Ú†Ù†Ø§Ù† PARTIAL Ø§Ø³ØªØ› Ø¯Ø³ØªÛŒØ§Ø± ØªØ³Øª Ø§Ø¬Ø±Ø§ Ù†Ú©Ø±Ø¯Ù‡ Ùˆ XLSX Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø²Ø¨ÛŒÙ†ÛŒ Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª.
+
+
+## 8.31 â€” Ù…Ù…ÛŒØ²ÛŒ Ú©Ø§Ù…Ù„ metadata ÙØ§ÛŒÙ„ Ù†Ù‡Ø§ÛŒÛŒ Parsian Ù¾Ø³ Ø§Ø² Ø­Ø°Ù Ø´ÛŒØª Ø¢Ø²Ù…Ø§ÛŒØ´ÛŒ â€” 2026-11-19
+
+Ù…Ø§Ù„Ú© Ø§Ø¨Ø²Ø§Ø± `excel_template_annotation_audit.py` Ø±Ø§ Ø¨Ø§ Ø³Ù‚Ù 2000 Ø³Ù„ÙˆÙ„ Ø±Ù†Ú¯ÛŒ Ø±ÙˆÛŒ `excel/parsian_periodic.xlsx` Ø§Ø¬Ø±Ø§ Ú©Ø±Ø¯ Ùˆ Ø®Ø±ÙˆØ¬ÛŒ Ú©Ø§Ù…Ù„ Ø±Ø§ Ø¨Ù‡ ÙØ§ÛŒÙ„ `template_annotation_audit_full.txt` Ù‡Ø¯Ø§ÛŒØª Ú©Ø±Ø¯. transcript ÙØ±Ù…Ø§Ù† Ùˆ Ø®Ø±ÙˆØ¬ÛŒ ÙÛŒÙ„ØªØ±Ø´Ø¯Ù‡ Ø¯Ø± `reply.md` Ø«Ø¨Øª Ø´Ø¯Ù‡ Ø§Ø³Øª.
+
+**Ø´ÙˆØ§Ù‡Ø¯ Ù‚Ø·Ø¹ÛŒ Ø§ÛŒÙ† Ø§Ø¬Ø±Ø§:**
+- Reader: `ACCEPTED`.
+- SHA-256 ÙØ§ÛŒÙ„ ÙØ¹Ù„ÛŒ: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`.
+- ÙÙ‚Ø· ÛŒÚ© worksheet Ú¯Ø²Ø§Ø±Ø´ Ø´Ø¯Ù‡: `Recovered_Sheet1`.
+- Used range: `A1:L411`Ø› ØªØ¹Ø¯Ø§Ø¯ merged ranges: `101`.
+- `right_to_left=True`Ø› Ø³ØªÙˆÙ† A Ø¯Ø± Ø³Ù…Øª Ø±Ø§Ø³Øª Ù†Ù…Ø§ÛŒØ´ Ø¯Ø§Ø¯Ù‡ Ù…ÛŒâ€ŒØ´ÙˆØ¯ Ùˆ Ù„Ø¨Ù‡Ù” Ø¨ØµØ±ÛŒ Ø±Ø§Ø³ØªÙ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ÛŒÛŒ Ú©Ù‡ Ø§Ø² A Ø´Ø±ÙˆØ¹ Ù…ÛŒâ€ŒØ´ÙˆÙ†Ø¯ Ø¨Ø§ `border.right` Ø³ØªÙˆÙ† A Ù…ØªÙ†Ø§Ø¸Ø± Ø§Ø³Øª.
+- `THICK_OUTSIDE_RECTANGLES count=0`.
+- Border counts: top: medium=1606, thin=1Ø› bottom: medium=1649, thin=193Ø› left: medium=1247, thin=2Ø› right: medium=1526.
+
+**ØªÙØ³ÛŒØ± Ù…Ø­Ø¯ÙˆØ¯ Ùˆ Ø§ØµÙ„Ø§Ø­ Ø³Ø§Ø¨Ù‚Ù‡:** Ø§ÛŒÙ† Ø§Ø¬Ø±Ø§ Ù‡ÙˆÛŒØª ØªÚ©â€ŒØ´ÛŒØªÛŒ Ùˆ hash Ù†Ø³Ø®Ù‡Ù” ÙØ¹Ù„ÛŒ Ø±Ø§ Ø±ÙˆØ´Ù† Ù…ÛŒâ€ŒÚ©Ù†Ø¯ Ùˆ Ù†Ø´Ø§Ù† Ù…ÛŒâ€ŒØ¯Ù‡Ø¯ ÙØ±Ø¶ Â«thick border Ø¯Ù‚ÛŒÙ‚Â» Ø¨Ø±Ø§ÛŒ Ø§ÛŒÙ† ÙØ§ÛŒÙ„ Ø¨Ø±Ù‚Ø±Ø§Ø± Ù†ÛŒØ³Øª. Ø¨Ø§ Ø§ÛŒÙ† Ø­Ø§Ù„ØŒ Ø´Ù…Ø§Ø±Ø´ medium/thin Ø¨Ù‡â€ŒØªÙ†Ù‡Ø§ÛŒÛŒ bounds Ø¬Ø¯ÙˆÙ„ Ø±Ø§ Ø«Ø§Ø¨Øª Ù†Ù…ÛŒâ€ŒÚ©Ù†Ø¯Ø› Ø¶Ù…Ù† Ø§ÛŒÙ†Ú©Ù‡ zero thick rectangles Ø¨Ù‡ Ù…Ø¹Ù†ÛŒ Ù†Ø¨ÙˆØ¯ Ù‚Ø§Ø¨â€ŒÙ‡Ø§ÛŒ Ø¨ØµØ±ÛŒ Ø¨Ø§ Ø³Ø¨Ú© medium Ù†ÛŒØ³Øª. Ø§Ø¨Ø²Ø§Ø± ÙØ¹Ù„ÛŒ ÙÙ‚Ø· Ù…Ø³ØªØ·ÛŒÙ„â€ŒÙ‡Ø§ÛŒ Ú†Ù‡Ø§Ø±Ø¶Ù„Ø¹ÛŒ Ø¨Ø§ Ø³Ø¨Ú© Ø¯Ù‚ÛŒÙ‚ thick Ø±Ø§ Ø¯Ø± Ø¨Ø®Ø´ `THICK_OUTSIDE_RECTANGLES` ØªØ´Ø®ÛŒØµ Ù…ÛŒâ€ŒØ¯Ù‡Ø¯. Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† Ù†Ø¨Ø§ÛŒØ¯ Ø§Ø² Ø§ÛŒÙ† Ø®Ø±ÙˆØ¬ÛŒ Ù†ØªÛŒØ¬Ù‡ Ú¯Ø±ÙØª Ú©Ù‡ Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ Ù‚Ø§Ø¨ Ù†Ø¯Ø§Ø±Ù†Ø¯ ÛŒØ§ Ù‡Ø± Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” merged ÛŒÚ© Ø¬Ø¯ÙˆÙ„ Ù…Ø³ØªÙ‚Ù„ Ø§Ø³Øª.
+
+**Ù…Ø­Ø¯ÙˆØ¯ÛŒØª transcript Ø±Ù†Ú¯â€ŒÙ‡Ø§:** Ø®Ø±ÙˆØ¬ÛŒ ÙÛŒÙ„ØªØ±Ø´Ø¯Ù‡ Ø¯Ø± `reply.md` ÙÙ‚Ø· Ø³Ø·Ø± Ø¹Ù†ÙˆØ§Ù† `COLOR_ANNOTATIONS` Ø±Ø§ Ù†Ø´Ø§Ù† Ù…ÛŒâ€ŒØ¯Ù‡Ø¯ Ùˆ Ù‡ÛŒÚ† Ø³Ø·Ø± Ø³Ù„ÙˆÙ„ Ø±Ù†Ú¯ÛŒ ÛŒØ§ `COLOR_CELLS_PRINTED` Ù¾Ø³ Ø§Ø² Ø¢Ù† Ø¯Ø± transcript Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ù†ÛŒØ³Øª. Ø§Ø² Ø§ÛŒÙ† Ø±ÙˆØŒ ÙÙ‡Ø±Ø³Øª Ú©Ø§Ù…Ù„ red/blue/green annotationÙ‡Ø§ Ø¯Ø± Ø§ÛŒÙ† Ø§Ø¬Ø±Ø§ Ù‚Ø§Ø¨Ù„ Ø§Ø³ØªÙ†Ø§Ø¯ Ù†ÛŒØ³ØªØ› Ø¢Ù† Ø±Ø§ Ø§Ø² Ø®Ø±ÙˆØ¬ÛŒ Ù‚Ø¨Ù„ÛŒ ÛŒØ§ Ù…Ø®ØªØµØ§Øª Ú¯Ø²Ø§Ø±Ø´ 3 Ø­Ø¯Ø³ Ù†Ù…ÛŒâ€ŒØ²Ù†ÛŒÙ…. ÙØ§ÛŒÙ„ Ú©Ø§Ù…Ù„ Ù…Ø­Ù„ÛŒ `template_annotation_audit_full.txt` Ø§ÛŒØ¬Ø§Ø¯ Ø´Ø¯Ù‡ØŒ Ø§Ù…Ø§ Ù…Ø­ØªÙˆØ§ÛŒ Ø¢Ù† Ø¨Ù‡â€ŒØµÙˆØ±Øª Ú©Ø§Ù…Ù„ Ø¯Ø± Ù…Ø®Ø²Ù† Ø§Ø±Ø§Ø¦Ù‡ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª.
+
+**Ù†ØªÛŒØ¬Ù‡:** Ù…Ø§Ù†Ø¹ ØªÚ©â€ŒØ´ÛŒØªÛŒ Ø¨ÙˆØ¯Ù† Ùˆ hash Ù†Ø³Ø®Ù‡Ù” ÙØ¹Ù„ÛŒ Ø±ÙØ¹ Ø´Ø¯. Ù…Ø§Ù†Ø¹ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Template Ù‡Ù†ÙˆØ² Ø¨Ø§Ù‚ÛŒ Ø§Ø³Øª: ÙÙ‡Ø±Ø³Øª Ú©Ø§Ù…Ù„ annotationÙ‡Ø§ Ùˆ Ù†Ù‚Ø´ Ø¢Ù†â€ŒÙ‡Ø§ (table title/header/sub-table) Ø¨Ø§ÛŒØ¯ Ø§Ø² ÙØ§ÛŒÙ„ Ú©Ø§Ù…Ù„ Ø®Ø±ÙˆØ¬ÛŒ Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡ Ø´ÙˆØ¯Ø› Ø³Ù¾Ø³ bounds Ù‡Ø± Ø¬Ø¯ÙˆÙ„ Ø¨Ø§ÛŒØ¯ Ø¨Ø§ Ø¨Ø§Ø²Ø¨ÛŒÙ†ÛŒ Ø³Ø§Ø®ØªØ§Ø±ÛŒ Ùˆ ØªØµÙ…ÛŒÙ… Ù…Ø§Ù„Ú© ØªØ£ÛŒÛŒØ¯ Ø´ÙˆÙ†Ø¯. Ù‡ÛŒÚ† bounds ÛŒØ§ partition Ø¬Ø¯ÛŒØ¯ÛŒ Ø¯Ø± Ø§ÛŒÙ† Ø¨Ø®Ø´ ØªØµÙˆÛŒØ¨ Ù†Ø´Ø¯Ù‡ Ø§Ø³Øª. Task 033 Ù‡Ù…Ú†Ù†Ø§Ù† PARTIAL Ø§Ø³Øª. Ø¯Ø³ØªÛŒØ§Ø± XLSX Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø² Ù†Ú©Ø±Ø¯ Ùˆ Ù‡ÛŒÚ† ØªØ³ØªÛŒ Ø§Ø¬Ø±Ø§ Ù†Ú©Ø±Ø¯.
+
+## 8.32 Ø«Ø¨Øª Ø¯ÙØªØ± ØªØ£ÛŒÛŒØ¯ Ù‡Ù†Ø¯Ø³Ù‡Ù” 17 Ø¬Ø¯ÙˆÙ„ Ùˆ 15 Ø²ÛŒØ±Ø¬Ø¯ÙˆÙ„ â€” 2026-11-19
+
+Ø§ÛŒÙ† Ø¯ÙØªØ±ØŒ Ù†Ù‚Ø§Ø· Ù…ÙˆØ±Ø¯Ù†ÛŒØ§Ø² Ø¨Ø±Ø§ÛŒ ØªØ£ÛŒÛŒØ¯/Ø§ØµÙ„Ø§Ø­ Ù…Ø§Ù„Ú© Ø±Ø§ Ø¬Ø¯Ø§ Ù…ÛŒâ€ŒÚ©Ù†Ø¯. **Ø§ÛŒÙ† ÙÙ‡Ø±Ø³Øª ØªØ£ÛŒÛŒØ¯Ø´Ø¯Ù‡ ÛŒØ§ Template Ù†Ù‡Ø§ÛŒÛŒ Ù†ÛŒØ³Øª**Ø› ÙÙ‚Ø· candidateÙ‡Ø§ÛŒ ØªØ§Ø±ÛŒØ®ÛŒ Ø¨Ø±Ø§ÛŒ Ø¨Ø§Ø²Ø¨ÛŒÙ†ÛŒ Ø±ÙˆÛŒ artifact ÙØ¹Ù„ÛŒ Ø§Ø³Øª.
+
+### 8.32.1 Ø´Ú©Ø§Ù Ù‡ÙˆÛŒØª artifact
+
+Ø³Ù‡ hash Ù…ØªÙØ§ÙˆØª Ø¯Ø± Ø´ÙˆØ§Ù‡Ø¯ Ù…ÙˆØ¬ÙˆØ¯ Ø§Ø³Øª Ùˆ Ù†Ø¨Ø§ÛŒØ¯ Ø¢Ù†â€ŒÙ‡Ø§ Ø±Ø§ ÛŒÚ© ÙØ§ÛŒÙ„ ÙˆØ§Ø­Ø¯ ÙØ±Ø¶ Ú©Ø±Ø¯:
+
+- 69186f1ad2b0e481a3588f2731b7027b0a9d9a543d1ca17fd24fc71d8c5aca06: workbook Ø¯Ùˆâ€ŒØ´ÛŒØªÛŒ Ú©Ù‡ Ú¯Ø²Ø§Ø±Ø´ Ù…Ø³ØªÙ‚ÛŒÙ… OOXML Ø´Ù…Ø§Ø±Ù‡Ù” 3 Ø±ÙˆÛŒ Ø¢Ù† Ø§Ø¬Ø±Ø§ Ø´Ø¯Ø› Ø´ÙˆØ§Ù‡Ø¯ Ù‡Ù†Ø¯Ø³ÛŒ Ø²ÛŒØ± Ø§Ø² Ù‡Ù…ÛŒÙ† Ú¯Ø²Ø§Ø±Ø´ Ø¢Ù…Ø¯Ù‡â€ŒØ§Ù†Ø¯.
+- 95f94e739632e48ae6552c562ecbf6c3e8182848718d17977f69bc984a6638b0: hash Ø¯Ø±Ø¬â€ŒØ´Ø¯Ù‡ Ø¯Ø± annotation map Ùˆ audit Ù…ØªÙ†ÛŒ Ù‚Ø¨Ù„ÛŒ.
+- 55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85: hash ÙØ§ÛŒÙ„ ÙØ¹Ù„ÛŒ Ø¯Ø± Ø§Ø¬Ø±Ø§ÛŒ 2026-11-19Ø› Ø§ÛŒÙ† Ø§Ø¬Ø±Ø§ ØªÚ©â€ŒØ´ÛŒØªÛŒ Ø¨ÙˆØ¯Ù†ØŒ used rangeØŒ RTL Ùˆ Ø®Ù„Ø§ØµÙ‡Ù” Border Ø±Ø§ Ø«Ø§Ø¨Øª Ù…ÛŒâ€ŒÚ©Ù†Ø¯ØŒ Ø§Ù…Ø§ transcript Ù‚Ø§Ø¨Ù„ Ù…Ø´Ø§Ù‡Ø¯Ù‡Ù” Ø¢Ù† ÙÙ‡Ø±Ø³Øª Ú©Ø§Ù…Ù„ annotationÙ‡Ø§ Ø±Ø§ Ù†Ø¯Ø§Ø±Ø¯.
+
+Ù‡ÛŒÚ† worksheet-XML hash ÛŒØ§ ØªØ·Ø¨ÛŒÙ‚ Ù…Ø®ØªØµØ§Øª Ù…Ø³ØªÙ‚ÛŒÙ…ÛŒ Ø«Ø§Ø¨Øª Ù†Ù…ÛŒâ€ŒÚ©Ù†Ø¯ bounds Ùˆ fillÙ‡Ø§ÛŒ Ø§Ø³ØªØ®Ø±Ø§Ø¬â€ŒØ´Ø¯Ù‡ Ø§Ø² Ø¯Ùˆ hash Ù‚Ø¯ÛŒÙ…ÛŒâ€ŒØªØ± Ø¨Ø¯ÙˆÙ† ØªØºÛŒÛŒØ± Ø¨Ù‡ hash ÙØ¹Ù„ÛŒ ØªØ¹Ù„Ù‚ Ø¯Ø§Ø±Ù†Ø¯. Ø¨Ù†Ø§Ø¨Ø±Ø§ÛŒÙ† Ø¬Ø¯ÙˆÙ„ Ø²ÛŒØ± ÙÙ‚Ø· candidate ØªØ§Ø±ÛŒØ®ÛŒ Ø¨Ø±Ø§ÛŒ Ø¨Ø§Ø²Ø¨ÛŒÙ†ÛŒ Ø±ÙˆÛŒ artifact Ø¨Ø§ hash ÙØ¹Ù„ÛŒ Ø§Ø³Øª.
+
+### 8.32.2 Ø¯ÙØªØ± candidate bounds Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø§ØµÙ„ÛŒ
+
+| ID | Ø¹Ù†ÙˆØ§Ù† Ù‚Ø±Ù…Ø² | Candidate bounds ØªØ§Ø±ÛŒØ®ÛŒ | Ù†Ú©ØªÙ‡Ù” Ø¨Ø§Ø²Ø¨ÛŒÙ†ÛŒ |
+|---|---|---|---|
+| T01 | A8 | A10:D42 | Ù…Ø±Ø² mediumØ› header/Ø³Ù„ÙˆÙ„â€ŒÙ‡Ø§ÛŒ Ø¨ÛŒØ±ÙˆÙ† Ø§Ø² Ù‚Ø§Ø¨ Ø®ÙˆØ¯Ú©Ø§Ø± ÙˆØ§Ø±Ø¯ Ù†Ø´ÙˆÙ†Ø¯ |
+| T02 | A58 | A60:D68 | Ù…Ø±Ø² mediumØ› extensionÙ‡Ø§ÛŒ Border Ù…ÙˆØ¬Ø¨ ØªÙˆØ³Ø¹Ù‡Ù” Ù…Ø­Ø¯ÙˆØ¯Ù‡ Ù†Ø´ÙˆÙ†Ø¯ |
+| T03 | A77 | A79:C119 | Ù…Ø±Ø² mediumØ› Ø±Ø¯ÛŒÙ 95 ØªÚ©Ø±Ø§Ø±ÛŒ Ùˆ Ù†Ø§Ø¯ÛŒØ¯Ù‡â€ŒÚ¯Ø±ÙØªÙ†ÛŒ Ø§Ø³Øª |
+| T04 | A128 | A130:L165 | Ù…Ø±Ø² mediumØ› Ø¨Ù„ÙˆÚ© Ø³ÛŒØ§Ù‡ A131:L151 Ø·Ø¨Ù‚ ØªØµÙ…ÛŒÙ… Ù…Ø§Ù„Ú© excluded Ø§Ø³Øª |
+| T05 | A174 | A176:D213 | Ù…Ø±Ø² medium |
+| T06 | A236 | A238:I253 | Ù…Ø±Ø² mediumØ› Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ 243â€“244 Ø³ÛŒØ§Ù‡/Ø¨Ø¯ÙˆÙ† fill Ø§Ø² extraction Ø®Ø§Ø±Ø¬â€ŒØ§Ù†Ø¯ |
+| T07 | A264 | A266:C275 | Ù…Ø±Ø² medium |
+| T08 | A277 | A279:B283 | Ù…Ø±Ø² mediumØ› A297:D299 Ø¨ÛŒØ±ÙˆÙ† Ø§Ø² Ù…Ø­Ø¯ÙˆØ¯Ù‡ Ùˆ ØºÛŒØ±Ù‚Ø§Ø¨Ù„ Ø§Ø³ØªØ®Ø±Ø§Ø¬ Ø§Ø³Øª |
+| T09 | A300 | A302:C308 | Ù…Ø±Ø² mediumØ› B302 Ø¢Ø¨ÛŒ Ù†ÛŒØ³Øª |
+| T10 | A311 | A313:D332 | Ù…Ø±Ø² medium |
+| T11 | A334 | A336:C339 | Ù…Ø±Ø² medium |
+| T12 | A351 | A353:I358 | Ù…Ø±Ø² medium |
+| T13 | A359 | A361:C367 | Ù…Ø±Ø² mediumØ› Ø±Ø¯ÛŒÙ 364 Ø¨Ø¯ÙˆÙ† fill Ùˆ excluded Ø§Ø³Øª |
+| T14 | A374 | A376:C378 | Ù…Ø±Ø² medium |
+| T15 | A384 | A386:C387 | Ù…Ø±Ø² medium |
+| T16 | A393 | A395:C398 | Ù…Ø±Ø² thinØ› Ù¾ÛŒÙˆØ³ØªÚ¯ÛŒ Ù‚Ø§Ø¨ Ø±ÙˆÛŒ ÙØ§ÛŒÙ„ ÙØ¹Ù„ÛŒ Ø¯ÙˆØ¨Ø§Ø±Ù‡ Ø¯ÛŒØ¯Ù‡ Ø´ÙˆØ¯ |
+| T17 | A403 | A404:E405 | Ù…Ø±Ø² thinØ› Ø§Ø³ØªØ«Ù†Ø§ÛŒ Ù…Ø¹ØªØ¨Ø± Ø¨Ø¯ÙˆÙ† Ø³ØªÙˆÙ† Ø²Ø±Ø¯ |
+
+### 8.32.3 Ø¯ÙØªØ± candidate Ø²ÛŒØ±Ø¬Ø¯ÙˆÙ„â€ŒÙ‡Ø§
+
+Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ Ø²ÛŒØ± Ø§Ø² ØªØ±ØªÛŒØ¨ markerÙ‡Ø§ÛŒ Ø³Ø¨Ø² Ø¯Ø± annotation map ØªØ§Ø±ÛŒØ®ÛŒ Ø¨Ù‡â€ŒØ¯Ø³Øª Ø¢Ù…Ø¯Ù‡â€ŒØ§Ù†Ø¯. Ø³ØªÙˆÙ†â€ŒÙ‡Ø§ÛŒ Ø¯Ù‚ÛŒÙ‚ Ù‡Ø± Ø²ÛŒØ±Ø¬Ø¯ÙˆÙ„ Ùˆ Ø§ØªØµØ§Ù„ Header Ø¢Ù† Ù‡Ù†ÙˆØ² Ù…Ø³ØªÙ‚Ù„ Ø§Ø² Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” parent ØªØ£ÛŒÛŒØ¯ Ù†Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯.
+
+| Parent | Marker Ø³Ø¨Ø² | Candidate row partition | Ø³ØªÙˆÙ†â€ŒÙ‡Ø§ÛŒ Ø¯Ù‚ÛŒÙ‚ |
+|---|---|---:|---|
+| T01 | A12 | 12â€“31 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T01 | A32 | 32â€“34 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T01 | A35 | 35â€“42 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T02 | A63 | 63â€“68 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T03 | A81 | 81â€“94 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T03 | A96 | 96â€“107 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T03 | A108 | 108â€“119 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T04 | A152 | 152â€“165 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T05 | A178 | 178â€“181 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T05 | A182 | 182â€“190 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T05 | A191 | 191â€“213 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T07 | A268 | 268â€“275 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T10 | A314 | 314â€“332 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T13 | A362 | 362â€“365 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+| T13 | A366 | 366â€“367 | Ù†ÛŒØ§Ø²Ù…Ù†Ø¯ ØªØ£ÛŒÛŒØ¯ |
+
+ØªØµÙ…ÛŒÙ…â€ŒÙ‡Ø§ÛŒ Ù‚Ø¨Ù„ÛŒ Ù…Ø§Ù„Ú© Ú©Ù‡ Ø¨Ø§ÛŒØ¯ Ø¯Ø± ØªØ£ÛŒÛŒØ¯ Ù‡Ù†Ø¯Ø³Ù‡ Ø­ÙØ¸ Ø´ÙˆÙ†Ø¯:
+- T02 Ø±Ø¯ÛŒÙ 62 Ù…ØªØ¹Ù„Ù‚ Ø¨Ù‡ parent Ø§Ø³Øª Ùˆ Ø¯Ø§Ø®Ù„ Ø²ÛŒØ±Ø¬Ø¯ÙˆÙ„ A63 Ù‚Ø±Ø§Ø± Ù†Ù…ÛŒâ€ŒÚ¯ÛŒØ±Ø¯.
+- T03 Ø±Ø¯ÛŒÙ 95 header ØªÚ©Ø±Ø§Ø±ÛŒ Ø§Ø³Øª Ùˆ Ø²ÛŒØ±Ø¬Ø¯ÙˆÙ„ Ø¯Ø§Ø±Ø§ÛŒÛŒâ€ŒÙ‡Ø§ Ø¯Ø± 94 Ù¾Ø§ÛŒØ§Ù† Ù…ÛŒâ€ŒÛŒØ§Ø¨Ø¯.
+- T13 Ø±Ø¯ÛŒÙ 364 Ø¨Ø¯ÙˆÙ† fill Ø§Ø³Øª Ùˆ extraction Ù†Ù…ÛŒâ€ŒØ´ÙˆØ¯.
+- Ù‡Ø± Ù…Ø®ØªØµØ§Øª gray Ø¯Ù‚ÛŒÙ‚Ø§Ù‹ ÛŒÚ© owner node Ø¯Ø§Ø±Ø¯Ø› parent Ùˆ child Ù†Ø¨Ø§ÛŒØ¯ ÛŒÚ© Ù…Ø®ØªØµØ§Øª Ø±Ø§ Ø¯ÙˆØ¨Ø§Ø±Ù‡ Ù…Ø§Ù„Ú© Ø´ÙˆÙ†Ø¯.
+- Ø³ØªÙˆÙ†â€ŒÙ‡Ø§ÛŒ child Ù†Ø¨Ø§ÛŒØ¯ Ø§Ø² Ø¹Ø±Ø¶ parent ÛŒØ§ Ù…Ù‚Ø¯Ø§Ø±Ù‡Ø§ÛŒ uncolored Ø­Ø¯Ø³ Ø²Ø¯Ù‡ Ø´ÙˆÙ†Ø¯.
+
+### 8.32.4 Ù…Ø¹ÛŒØ§Ø± Ø¨Ø³ØªÙ‡â€ŒØ´Ø¯Ù† ØªØ£ÛŒÛŒØ¯ Ù‡Ù†Ø¯Ø³Ù‡
+
+Ø¨Ø±Ø§ÛŒ Ù‡Ø± ÛŒÚ© Ø§Ø² 17 Ø¬Ø¯ÙˆÙ„ØŒ Ù…Ø§Ù„Ú© Ø¨Ø§ÛŒØ¯ bounds Ú©Ø§Ù…Ù„ (Ú†Ù‡Ø§Ø± Ø¶Ù„Ø¹ØŒ Ø´Ø§Ù…Ù„ Ø³ØªÙˆÙ† Ø¢ØºØ§Ø²/Ù¾Ø§ÛŒØ§Ù†) Ø±Ø§ Ø¨Ø±Ø§ÛŒ hash ÙØ¹Ù„ÛŒ 55266751...4325db85 ØªØ£ÛŒÛŒØ¯ ÛŒØ§ Ø§ØµÙ„Ø§Ø­ Ú©Ù†Ø¯. Ø¨Ø±Ø§ÛŒ Ù‡Ø± ÛŒÚ© Ø§Ø² 15 Ø²ÛŒØ±Ø¬Ø¯ÙˆÙ„ Ù†ÛŒØ² Ø¨Ø§ÛŒØ¯ Ø¨Ø§Ø²Ù‡Ù” Ø±Ø¯ÛŒÙ Ùˆ Ø³ØªÙˆÙ†ØŒ Ø±Ø§Ø¨Ø·Ù‡Ù” Header (Ù…ÙˆØ±ÙˆØ«ÛŒ/Ù…Ø³ØªÙ‚Ù„) Ùˆ ØªØ¹Ù„Ù‚ gray cells Ø±Ø§ ØªØ£ÛŒÛŒØ¯ ÛŒØ§ Ø§ØµÙ„Ø§Ø­ Ú©Ù†Ø¯. ØªØ£ÛŒÛŒØ¯ Ú©Ù„ÛŒ Ø¨Ø¯ÙˆÙ† Ø§ØªØµØ§Ù„ Ø¨Ù‡ hash ÙØ¹Ù„ÛŒ ÛŒØ§ Ø¨Ø¯ÙˆÙ† Ù¾ÙˆØ´Ø´ Ù‡Ù…Ù‡Ù” Ø±Ø¯ÛŒÙâ€ŒÙ‡Ø§ÛŒ Ø¯ÙØªØ±ØŒ Ø§ÛŒÙ† gate Ø±Ø§ Ù†Ù…ÛŒâ€ŒØ¨Ù†Ø¯Ø¯.
+
+Ù¾Ø³ Ø§Ø² Ø«Ø¨Øª ØªØ£ÛŒÛŒØ¯:
+1. annotation audit Ú©Ø§Ù…Ù„ Ø±ÙˆÛŒ Ù‡Ù…Ø§Ù† artifact Ùˆ hash Ø§Ø¬Ø±Ø§ Ø´ÙˆØ¯ Ùˆ Ø®Ø±ÙˆØ¬ÛŒ Ú©Ø§Ù…Ù„ red/blue/green/yellow/gray/black Ø¨Ù‡ Ù…Ø®Ø²Ù† Ø¨Ø±Ø³Ø¯Ø› theme-based black fill Ù†ÛŒØ² Ø¨Ø§ÛŒØ¯ Ø¯Ø± Ø·Ø¨Ù‚Ù‡â€ŒØ¨Ù†Ø¯ÛŒ Ù„Ø­Ø§Ø¸ Ø´ÙˆØ¯.
+2. Ù†Ù‚Ø´Ù‡Ù” Ù…Ø®ØªØµØ§Øª Ø§Ø² Ø±ÙˆÛŒ ØªØ£ÛŒÛŒØ¯ Ù…Ø§Ù„Ú© Ø¨Ø§Ø²ØªÙˆÙ„ÛŒØ¯ Ø´ÙˆØ¯Ø› Ø§Ù†ØªØ¸Ø§Ø± ÙØ¹Ù„ÛŒ 459 gray cells Ùˆ 60 vertical spans ØµØ±ÙØ§Ù‹ reconciliation ØªØ§Ø±ÛŒØ®ÛŒ Ø§Ø³ØªØŒ Ù†Ù‡ invariant ØªØ­Ù…ÛŒÙ„ÛŒ.
+3. validator Ù…Ø³ØªÙ‚Ù„ Ø«Ø§Ø¨Øª Ú©Ù†Ø¯ Ù‡Ø± Ù…Ø®ØªØµØ§Øª Ù…Ø«Ø¨Øª Ø¯Ù‚ÛŒÙ‚Ø§Ù‹ ÛŒÚ© owner node Ø¯Ø§Ø±Ø¯ØŒ Ù‡ÛŒÚ† Ø³Ù„ÙˆÙ„ uncolored/black ÙˆØ§Ø±Ø¯ Ù†Ø´Ø¯Ù‡ØŒ blank-gray Ø­ÙØ¸ Ø´Ø¯Ù‡ Ùˆ union parent/descendant duplicate Ù†Ø¯Ø§Ø±Ø¯.
+4. Ø³Ù¾Ø³ Template Ù‡Ù…Ø§Ù† sample Ø¨Ø§ deterministic worksheet identity Ùˆ Header/row-axis matching Ø§Ø¹ØªØ¨Ø§Ø±Ø³Ù†Ø¬ÛŒ Ø´ÙˆØ¯Ø› workbook Ù…Ø³ØªÙ‚Ù„ Ø¯ÙˆØ±Ù‡Ù” Ø¨Ø¹Ø¯ Ù‡Ù…Ú†Ù†Ø§Ù† gate Ø¬Ø¯Ø§Ú¯Ø§Ù†Ù‡Ù” drift Ø§Ø³Øª.
+
+**ÙˆØ¶Ø¹ÛŒØª:** Ù‡ÛŒÚ† bounds ÛŒØ§ child-column range Ø¯Ø± Ø§ÛŒÙ† Ø¨Ø®Ø´ approved Ù†ÛŒØ³Øª. DB-ING-006 / Task 033 Ù‡Ù…Ú†Ù†Ø§Ù† PARTIAL. Ø§ÛŒÙ† Ø«Ø¨Øª ÙÙ‚Ø· Ù…Ø³ØªÙ†Ø¯Ø§Øª review Ø±Ø§ Ø³Ø§Ø®ØªØ› workbook Ø¨Ø§Ø²/ØªØºÛŒÛŒØ± Ø¯Ø§Ø¯Ù‡ Ù†Ø´Ø¯ØŒ Ú©Ø¯/ORM/schema/migration/DB ØªØºÛŒÛŒØ± Ù†Ú©Ø±Ø¯ Ùˆ ØªØ³ØªÛŒ Ø§Ø¬Ø±Ø§ Ù†Ø´Ø¯.
+
+## 8.33 â€” Ø§Ø¬Ø±Ø§ÛŒ audit Ø±ÙˆÛŒ workbook Ù†Ù‡Ø§ÛŒÛŒ Ùˆ matcher Ù‚Ø·Ø¹ÛŒ fail-closed â€” 2026-11-20
+
+### Artifact and full annotation audit
+
+ÙØ§ÛŒÙ„ Ù…Ø¨Ù†Ø§ Ù‡Ù…Ø§Ù† workbook Ù†Ù‡Ø§ÛŒÛŒ `excel/parsian_periodic.xlsx` Ø§Ø³ØªØ› ÙØ§ÛŒÙ„ Ø¢Ø²Ù…Ø§ÛŒØ´ÛŒ ÛŒØ§ Ù†Ø³Ø®Ù‡Ù” Ù‚Ø¯ÛŒÙ…ÛŒ Ø¬Ø§ÛŒÚ¯Ø²ÛŒÙ† Ù†Ø´Ø¯. SHA-256 Ù¾ÛŒØ´ Ùˆ Ù¾Ø³ Ø§Ø² audit Ø¨Ø±Ø§Ø¨Ø± `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85` Ùˆ Ø§Ù†Ø¯Ø§Ø²Ù‡ 34,450 bytes Ø§Ø³Øª. Reader Ø¢Ù† Ø±Ø§ Ù¾Ø°ÛŒØ±ÙØª: ÛŒÚ© worksheet Ø¨Ù‡ Ù†Ø§Ù… `Recovered_Sheet1`ØŒ used range Ø¨Ø±Ø§Ø¨Ø± `A1:L411`ØŒ 101 merged ranges Ùˆ `right_to_left=True`.
+
+ÙØ±Ù…Ø§Ù† Ú©Ø§Ù…Ù„ Ø§Ø¬Ø±Ø§Ø´Ø¯Ù‡:
+
+```powershell
+$env:PYTHONIOENCODING='utf-8'
+.\.venv\Scripts\python.exe -m src.scripts.excel_template_annotation_audit --max-color-cells 2000 --candidate-register database/reports/parsian_template_candidate_register.json --candidate-audit-json database/reports/parsian_template_candidate_audit_current.json excel/parsian_periodic.xlsx *> database/reports/template_annotation_audit_parsian_current.txt
+```
+
+Ø®Ø±ÙˆØ¬ÛŒ Ù†Ù‡Ø§ÛŒÛŒ: exit code 0Ø› `Reader: ACCEPTED`Ø› hash Ø¨Ø§Ù„Ø§Ø› `THICK_OUTSIDE_RECTANGLES count=0` (Ø¯Ø± ÙØ§ÛŒÙ„ Ù‡ÛŒÚ† Ù‚Ø§Ø¨ Ø¨Ø§ style Ø¯Ù‚ÛŒÙ‚ `thick` Ù†ÛŒØ³Øª)Ø› `BORDER_SIDE_STYLE_COUNTS` Ø¯Ø± transcript Ù‡Ù…Ù‡Ù” borderÙ‡Ø§ Ø±Ø§ Ø¨Ø§ Ù…Ø®ØªØµØ§Øª Ù†Ú¯Ù‡ Ù…ÛŒâ€ŒØ¯Ø§Ø±Ø¯Ø› `COLOR_CELLS_PRINTED=1656`Ø› `THICK_BORDER_CELLS_COUNT=0`Ø› `CANDIDATE_REVIEW_STATUS=REVIEW_READY`.
+
+Audit fillÙ‡Ø§ Ø±Ø§ Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø§Ø² artifact Ø´Ù…Ø±Ø¯: 17 Ø³Ù„ÙˆÙ„ `RED_TITLE`ØŒ 15 `GREEN_SUBTABLE_MARKER`ØŒ 459 `GRAY_POSITIVE`ØŒ 489 `BLACK_THEME` (theme=1)ØŒ 178 `YELLOW_OPTIONAL`ØŒ 96 `BLUE_HEADER` Ø¨Ø§ RGB `FF0197C8` Ùˆ 4 fill Ø¢Ø¨ÛŒ Ø¯ÛŒÚ¯Ø± Ø¨Ø§ RGB `FF0070C0`. Ø¹Ø¯Ø¯ Ø³ÛŒØ§Ù‡ ÙˆØ§Ù‚Ø¹ÛŒ Ø±ÙˆÛŒ workbook ÙØ¹Ù„ÛŒ 489 Ø§Ø³ØªØ› Ø¹Ø¯Ø¯ ØªØ§Ø±ÛŒØ®ÛŒ 492 Ùˆ Ø§Ù†ØªØ¸Ø§Ø± 60 span Ø¨Ù‡â€ŒØ¹Ù†ÙˆØ§Ù† invariant Ø§Ø³ØªÙØ§Ø¯Ù‡ Ù†Ø´Ø¯Ù‡â€ŒØ§Ù†Ø¯. transcript Ú©Ø§Ù…Ù„ Ø±Ù†Ú¯/ÙÙˆÙ†Øª/Ù…Ø®ØªØµØ§ØªØŒ border-sideÙ‡Ø§ Ùˆ merged ranges Ø¯Ø± `template_annotation_audit_parsian_current.txt` Ø§Ø³Øª.
+
+### Candidate geometry and ownership
+
+`parsian_template_candidate_register.json` Ù…Ù†Ø¨Ø¹ Ù…Ø§Ø´ÛŒÙ†ÛŒÙ 17 parent bounds Ùˆ 15 green-row partition Ø§Ø³Øª. `parsian_template_candidate_audit_current.json` Ù‡Ù…Ø§Ù†â€ŒÙ‡Ø§ Ø±Ø§ Ø±ÙˆÛŒ workbook Ùˆ hash ÙØ¹Ù„ÛŒ ØªØ·Ø¨ÛŒÙ‚ Ù…ÛŒâ€ŒØ¯Ù‡Ø¯ Ùˆ Ø¨Ø±Ø§ÛŒ Ù‡Ø± parent Ù…Ø­Ø¯ÙˆØ¯Ù‡Ù” A1ØŒ Ø³ØªÙˆÙ† Ø´Ø±ÙˆØ¹/Ù¾Ø§ÛŒØ§Ù†ØŒ header candidate Ùˆ Ù¾ÛŒÙˆØ³ØªÚ¯ÛŒ Ú†Ù‡Ø§Ø± Ø¶Ù„Ø¹ Ø±Ø§ Ú¯Ø²Ø§Ø±Ø´ Ù…ÛŒâ€ŒÚ©Ù†Ø¯. Ø¨Ø±Ø§ÛŒ Ù‡Ø± childØŒ Ù…Ø®ØªØµØ§Øª Ø¯Ù‚ÛŒÙ‚ØŒ column range Ù…Ø´ØªÙ‚ Ø§Ø² candidate parentØŒ marker Ø³Ø¨Ø² Ùˆ Ø±Ø§Ø¨Ø·Ù‡Ù” Ù¾ÛŒØ´Ù†Ù‡Ø§Ø¯ÛŒ `PARENT_HEADER_CANDIDATE` Ø¨Ø§ header Ù…Ø­Ø¯Ø¯ Ù‡Ù…Ø§Ù† parent Ø±Ø§ Ø«Ø¨Øª Ù…ÛŒâ€ŒÚ©Ù†Ø¯. Ø§ÛŒÙ† Ø±Ø§Ø¨Ø·Ù‡ Ùˆ bounds Ù‡Ù…Ú†Ù†Ø§Ù† **candidate** Ù‡Ø³ØªÙ†Ø¯ Ùˆ Ù…Ø§Ù„Ú© Ø¢Ù†â€ŒÙ‡Ø§ Ø±Ø§ approved Ù†Ú©Ø±Ø¯Ù‡ Ø§Ø³Øª.
+
+Ø¨Ø±Ø±Ø³ÛŒ Ù…Ø§Ø´ÛŒÙ†ÛŒ: 17 parent Ùˆ 15 partitionØ› Ù‡Ø± 17 Ù‚Ø§Ø¨ candidate Ú†Ù‡Ø§Ø± Ø¶Ù„Ø¹ Ù¾ÛŒÙˆØ³ØªÙ‡Ù” `medium` Ø¯Ø§Ø±Ù†Ø¯Ø› Ù‡ÛŒÚ† overlap Ø¨ÛŒÙ† parentÙ‡Ø§ ÛŒØ§ sibling partitionÙ‡Ø§ Ø¯ÛŒØ¯Ù‡ Ù†Ø´Ø¯Ø› Ù‡Ø± 459 gray-positive cell Ø¯Ù‚ÛŒÙ‚Ø§Ù‹ ÛŒÚ© owner Ø¯Ø§Ø±Ø¯Ø› `unowned_gray_cells=[]` Ùˆ `duplicate_ownership=[]`. Parent owner ÙÙ‚Ø· gray cells Ø¯Ø§Ø®Ù„ parent ÙˆÙ„ÛŒ Ø®Ø§Ø±Ø¬ Ø§Ø² child ranges Ø±Ø§ Ù…ÛŒâ€ŒÚ¯ÛŒØ±Ø¯Ø› child ÙÙ‚Ø· gray cells Ø¯Ø§Ø®Ù„ partition Ø®ÙˆØ¯Ø´ Ø±Ø§ Ù…ÛŒâ€ŒÚ¯ÛŒØ±Ø¯. Ø§ÛŒÙ† Ù…Ø§Ù„Ú©ÛŒØªØŒ semantic mapping Ù†ÛŒØ³Øª.
+
+### Deterministic matcher and tests
+
+Matcher Ø¹Ù…ÙˆÙ…ÛŒ Ùˆ Ø¨Ø¯ÙˆÙ† Ø§Ø«Ø± Ø¬Ø§Ù†Ø¨ÛŒ Ø¯Ø± `src/ingestion/excel/deterministic_matcher.py` Ø§Ø¶Ø§ÙÙ‡ Ø´Ø¯. Matcher ÙÙ‚Ø· template Ù†Ø³Ø®Ù‡â€ŒØ¯Ø§Ø± Ùˆ ØµØ±ÛŒØ­Ø§Ù‹ approved Ø±Ø§ Ù…ÛŒâ€ŒÙ¾Ø°ÛŒØ±Ø¯Ø› worksheet identityØŒ title/header text Ùˆ partition marker Ø±Ø§ Ø¨Ù‡â€ŒØµÙˆØ±Øª exact/fixed Ø¨Ø±Ø±Ø³ÛŒ Ù…ÛŒâ€ŒÚ©Ù†Ø¯Ø› template/hash ÙˆØ±ÙˆØ¯ÛŒ Ø±Ø§ Ø¯Ø± Ù†ØªÛŒØ¬Ù‡ Ø«Ø¨Øª Ù…ÛŒâ€ŒÚ©Ù†Ø¯Ø› ambiguityØŒ coordinate driftØŒ overlap Ø¯Ø± owned rangesØŒ bounds Ù†Ø§Ù…Ø¹ØªØ¨Ø± ÛŒØ§ fingerprint Ù†Ø§Ù…Ù†Ø·Ø¨Ù‚ Ø±Ø§ fail-closed Ø±Ø¯ Ù…ÛŒâ€ŒÚ©Ù†Ø¯. Ù‡ÛŒÚ† Ø±Ù†Ú¯/BorderÛŒ Ø¯Ø± runtime matching Ø¨Ù‡ Ú©Ø§Ø± Ù†Ù…ÛŒâ€ŒØ±ÙˆØ¯. ØªØ³Øªâ€ŒÙ‡Ø§ fixture Ù…ØµÙ†ÙˆØ¹ÛŒ Ø¯Ø§Ø±Ù†Ø¯ Ùˆ matcher Ø¨Ù‡ workbook Parsian ÙˆØµÙ„ ÛŒØ§ Ø¨Ø§ candidateÙ‡Ø§ÛŒ Ø¢Ù† Ø§Ø¬Ø±Ø§ Ù†Ø´Ø¯Ù‡ Ø§Ø³ØªØŒ Ú†ÙˆÙ† approval Ù„Ø§Ø²Ù… Ù…ÙˆØ¬ÙˆØ¯ Ù†ÛŒØ³Øª.
+
+ÙØ±Ù…Ø§Ù† ØªØ³Øª Ø§ÛŒØ²ÙˆÙ„Ù‡: `.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task033_matching_20261120 src/tests/test_excel_template_matching.py` â€” **7 passed in 1.08s**. Ø³Ù†Ø§Ø±ÛŒÙˆÙ‡Ø§: match Ø¯Ù‚ÛŒÙ‚ Ùˆ trace hashÙ‡Ø§ØŒ template ØªØ£ÛŒÛŒØ¯Ù†Ø´Ø¯Ù‡ØŒ anchor Ù…Ø¨Ù‡Ù…ØŒ fingerprint Ù†Ø§Ù…Ù†Ø·Ø¨Ù‚ØŒ overlap Ù…Ø§Ù„Ú©ÛŒØªØŒ partition Ø®Ø§Ø±Ø¬ parentØŒ Ùˆ ØªØºÛŒÛŒØ± template hash.
+
+### Status and gates
+
+Task 033 / DB-ING-006 Ù‡Ù…Ú†Ù†Ø§Ù† **PARTIAL** Ø§Ø³Øª. Ø§ÛŒÙ† Ø§Ø¬Ø±Ø§ gateÙ‡Ø§ÛŒ hash Ø¬Ø§Ø±ÛŒØŒ audit Ú©Ø§Ù…Ù„ ÙØ§ÛŒÙ„ØŒ Ùˆ Ù…Ø§Ø´ÛŒÙ†ÛŒâ€ŒÚ©Ø±Ø¯Ù† Ú©Ù†ØªØ±Ù„ overlap/ownership Ø±Ø§ Ø¨Ø³Øª. ØªØ£ÛŒÛŒØ¯ Ù…Ø§Ù„Ú© Ø¨Ø±Ø§ÛŒ ØªÙ…Ø§Ù… 17 bounds Ùˆ 15 partition Ùˆ header inheritanceØŒ workbook Ù…Ø³ØªÙ‚Ù„ Ø¯ÙˆØ±Ù‡Ù” Ø¨Ø¹Ø¯ Ø¨Ø±Ø§ÛŒ driftØŒ semantic approvalÙ‡Ø§ÛŒ Metric/currency/scale/period/duration_basis Ùˆ Ù¾ÛŒØ§Ø¯Ù‡â€ŒØ³Ø§Ø²ÛŒ writer transactional Ù‡Ù…Ú†Ù†Ø§Ù† Ø¨Ø§Ø²Ù†Ø¯. Ù‡ÛŒÚ† mapping Ù¾ÛŒØ´Ù†Ù‡Ø§Ø¯ÛŒ Ø¨Ù‡ mapping Ø§Ø¬Ø±Ø§ÛŒÛŒ ØªØ¨Ø¯ÛŒÙ„ Ù†Ø´Ø¯Ø› Ù‡ÛŒÚ† observation Ú©Ø§Ù†Ù†ÛŒÚ©Ø§Ù„ Ù†ÙˆØ´ØªÙ‡ Ù†Ø´Ø¯. Excel-to-canonical persistence Ù‡Ù†ÙˆØ² **Ø¢Ù…Ø§Ø¯Ù‡ Ù†ÛŒØ³Øª**. Ù…Ø³ÛŒØ± PDF/RawØŒ legacy schemaØŒ ORMØŒ schemaØŒ migration Ùˆ Ø¯ÛŒØªØ§Ø¨ÛŒØ³ ÙˆØ§Ù‚Ø¹ÛŒ Ø¯Ø³Øªâ€ŒÙ†Ø®ÙˆØ±Ø¯Ù‡ Ù…Ø§Ù†Ø¯Ù†Ø¯.
+
+ÛŒØ§Ø¯Ø¯Ø§Ø´Øª Ø§Ø¬Ø±Ø§: ÙØ±Ø§Ø®ÙˆØ§Ù†ÛŒ Ù…Ø³ØªÙ‚ÛŒÙ… `python src/scripts/...` Ø¨Ù‡ Ø¹Ù„Øª `ModuleNotFoundError: src` Ø´Ú©Ø³Øª Ø®ÙˆØ±Ø¯Ø› ÙØ±Ø§Ø®ÙˆØ§Ù†ÛŒ module Ø¨Ø¯ÙˆÙ† `PYTHONIOENCODING=utf-8` Ù†ÛŒØ² Ù‡Ù†Ú¯Ø§Ù… Ú†Ø§Ù¾ Ù…ØªÙ† ÙØ§Ø±Ø³ÛŒ Ø¨Ø§ `UnicodeEncodeError` Ù…ØªÙˆÙ‚Ù Ø´Ø¯. Ø§Ø¬Ø±Ø§ÛŒ Ù†Ù‡Ø§ÛŒÛŒ Ø¨Ø§Ù„Ø§ Ù‡Ø± Ø¯Ùˆ Ù…Ø´Ú©Ù„ invocation/encoding Ø±Ø§ Ø±ÙØ¹ Ú©Ø±Ø¯ Ùˆ audit Ú©Ø§Ù…Ù„ Ø±Ø§ Ø¨Ø§ exit code ØµÙØ± ØªÙˆÙ„ÛŒØ¯ Ú©Ø±Ø¯.
+
+Regression run after the initial focused matcher run: `.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task033_final_verify_20261120 src/tests/test_excel_template_matching.py src/tests/test_excel_source_reader.py src/tests/test_excel_observation_dto.py` â€” **37 passed in 1.36s**, exit code 0.
+
+
+## PROMPT 3 follow-up review â€” 2026-12-02
+
+Ø¨Ø± Ø§Ø³Ø§Ø³ register Ùˆ Ø§Ø³Ù†Ø§Ø¯ Ù…ÙˆØ¬ÙˆØ¯ØŒ 17 parent bounds Ùˆ 15 partition Ù‡Ù†ÙˆØ² candidate Ù‡Ø³ØªÙ†Ø¯Ø› DB-DES-008 ØªØµØ±ÛŒØ­ Ù…ÛŒâ€ŒÚ©Ù†Ø¯ Ú©Ù‡ spot-check Ù…Ø§Ù„Ú© blanket approval Ù†ÛŒØ³Øª Ùˆ ØªØ£ÛŒÛŒØ¯ Ú©Ø§Ù…Ù„ geometry Ùˆ workbook Ù…Ø³ØªÙ‚Ù„ Ø¯ÙˆØ±Ù‡Ù” Ø¨Ø¹Ø¯ Ø¨Ø±Ø§ÛŒ drift Ù‡Ù…Ú†Ù†Ø§Ù† gate Ù‡Ø³ØªÙ†Ø¯. workbook Ø¯Ø± Ø§ÛŒÙ† review Ù…Ø³ØªÙ‚ÛŒÙ…Ø§Ù‹ Ø¨Ø§Ø² ÛŒØ§ Ø¨Ø±Ø±Ø³ÛŒ Ù†Ø´Ø¯.
+
+Ø¯Ø± runtimeØŒ `TemplateVersion` Ø¨Ù‡ company Ùˆ report type Ù…ØªØµÙ„ Ù†ÛŒØ³Øª Ùˆ catalog/resolver ÙØ¹Ø§Ù„ Ùˆ UI Ù…Ø¯ÛŒØ±ÛŒØª template Ù¾ÛŒØ¯Ø§ Ù†Ø´Ø¯. `src/ui` ÙÙ‚Ø· UI ØªØ§Ø±ÛŒØ®Ú†Ù‡Ù” Ø³Ù‡Ù… Ø±Ø§ Ø¯Ø§Ø±Ø¯. Ù…Ø¯Ù„ relational template Ùˆ lifecycle Ø¯Ø± DB-DES-008 ØµØ±ÙØ§Ù‹ proposal Ø§Ø³ØªØ› Ø¯Ø± Ø§ÛŒÙ† review ORMØŒ migration ÛŒØ§ policy ØªØ§Ø²Ù‡â€ŒØ§ÛŒ Ø§Ø² Ø¢Ù† Ø§Ø³ØªÙ†ØªØ§Ø¬ Ù†Ø´Ø¯. Matcher Ùˆ adapter Ù…ÙˆØ¬ÙˆØ¯Ù†Ø¯ØŒ Ø§Ù…Ø§ production template Ùˆ semantic mapping Ø¨Ø±Ø§ÛŒ Parsian Ø³Ø§Ø®ØªÙ‡ ÛŒØ§ ÙØ¹Ø§Ù„ Ù†Ø´Ø¯.
+
+Task 033 / DB-ING-006 **PARTIAL** Ù…ÛŒâ€ŒÙ…Ø§Ù†Ø¯. Ù‡ÛŒÚ† ØªØ³ØªØŒ workbookØŒ Ú©Ø¯ØŒ ORMØŒ schemaØŒ migration ÛŒØ§ Ø¯ÛŒØªØ§Ø¨ÛŒØ³ÛŒ Ø¯Ø± Ø§ÛŒÙ† review Ø§Ø¬Ø±Ø§/ØªØºÛŒÛŒØ± Ù†Ø´Ø¯.
+
+## PROMPT 4 implementation â€” company/report template lifecycle resolver â€” 2026-12-03
+
+The runtime gap identified above is partly closed by a pure resolver in `src/ingestion/excel/template_catalog.py`. Template versions are immutable records bound to one company and report type, with explicit DRAFT / APPROVED / RETIRED state, an approval reference for APPROVED entries, unique version identity and explicit supersession links. Resolution uses only exact scope and requires exactly one compatible APPROVED version. Missing, inactive, ambiguous, malformed or incompatible catalogs fail closed. The Excel adapter and canonical writer entry point now require this catalog snapshot and the requested scope; semantic selections outside that scope reject the complete batch.
+
+This does not implement a persistent catalog, owner approval authority, ORM, migration or management UI. DB-DES-008 remains PROPOSED. Its unresolved physical/UI choices are documented in that report and the Master Packet. No application shell exists to host a connected management UI. No Parsian geometry or semantic mapping was approved or promoted; the Parsian register remains `CANDIDATE_ONLY_NOT_APPROVED`. Independent-period drift evidence, authenticated semantic/temporal mappings and representative end-to-end acceptance remain open. Task 033 stays **PARTIAL**, and no production readiness is claimed.
+
+Synthetic regression definitions are in `src/tests/test_excel_template_catalog.py`, `src/tests/test_excel_adapter.py` and `src/tests/test_canonical_writer.py`. They were not run. No workbook or database was opened, and no migration or Git operation was performed.
+
+## PROMPT 5 status — 2026-12-03
+
+The normalized catalog schema and persistent matcher repository are now implemented at source level. The repository can materialize declared table/subtable bounds, exact title/header literals and extraction/exclusion ranges. It does not establish semantic column mappings or approve candidate geometry. The unresolved owner gates remain: review all 17 table bounds and 15 partitions, reconcile the final workbook hash/evidence, verify against an independent reporting period, and complete owner-run deterministic matching acceptance. Task 033 remains PARTIAL; Parsian remains `CANDIDATE_ONLY_NOT_APPROVED`.
+
+
+
+---
+
+### Absorbed: DB_ING_007_PARSIAN_CURRENT_WORKBOOK_ROW_AXIS_AND_UNIT_EXTRACTION.md
+
+# DB-ING-007 ? Parsian Current Workbook Row-Axis and Unit Extraction
+
+**Status:** Read-only evidence package; semantic mapping is not complete.
+
+- Workbook SHA-256: `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`; size: 34,450 bytes.
+- Worksheet: `Recovered_Sheet1`, ordinal 1, used range `A1:L411`.
+- Coverage: 17 tables, 15 partitions, 218 row labels (178 yellow), 49 unit/measure note cells.
+- Gray cells: 459 linked to row/header evidence; 89 blank raw cells preserved.
+- Outside-bounds nonempty cells preserved: 368; unresolved findings: 4.
+
+The workbook was read with openpyxl and never saved. Every nonempty cell in the 17 table bounds is included with its coordinate, raw value, formula/type, number format, fill/style and merged-range relation. Each owned gray cell links to the literal row axis and column header path. Unit hints use workbook text and the settled project convention; numeric magnitude is not used.
+
+The approved interpretation of gray blank as zero remains downstream; the raw cell evidence remains blank. Historical DB-DES-015/016 proof values were not reused. Candidate status is preserved, Tasks 016 and 033 remain PARTIAL, and no canonical metric IDs are assigned.
+
+Complete cell-level records: `database/reports/parsian_current_workbook_row_axis_and_unit_extraction.json`.
+
+## Per-table coverage
+
+| Table | Nonempty cells | Row labels | Gray-owned cells |
+|---|---:|---:|---:|
+| T01 | 122 | 31 | 56 |
+| T02 | 32 | 7 | 12 |
+| T03 | 116 | 39 | 70 |
+| T04 | 241 | 35 | 143 |
+| T05 | 142 | 36 | 66 |
+| T06 | 123 | 14 | 48 |
+| T07 | 26 | 8 | 7 |
+| T08 | 10 | 4 | 4 |
+| T09 | 21 | 6 | 6 |
+| T10 | 77 | 19 | 18 |
+| T11 | 12 | 3 | 3 |
+| T12 | 42 | 4 | 12 |
+| T13 | 14 | 5 | 3 |
+| T14 | 9 | 2 | 2 |
+| T15 | 6 | 1 | 1 |
+| T16 | 12 | 3 | 3 |
+| T17 | 10 | 1 | 5 |
+
+## Open questions
+
+- Missing row/header path links: 0; all coordinates are listed in JSON.
+- Ambiguous totals, repeated metrics, row roles and units remain explicit unresolved findings.
+- Cells outside the table bounds are retained separately so side material and percentage-change columns are visible without being treated as owned table facts.
+
+
+
+---
+
+### Absorbed: DB_ING_009_PARSIAN_CURRENT_WORKBOOK_ROW_SEMANTIC_MAPPING_PROPOSAL.md
+
+# DB-ING-009 — Parsian Current Workbook: Row-Level Semantic Mapping Proposal
+
+**Status:** Evidence-linked semantic proposal; not an approved Metric Catalog, executable mapping, or ingestion authorization  
+**Date:** 2026-12-07  
+**Source:** excel/parsian_periodic.xlsx  
+**SHA-256:** 55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85  
+**Evidence:** DB-ING-007 report and parsian_current_workbook_row_axis_and_unit_extraction.json
+
+## 1. Scope and method
+
+This is a first semantic pass over the current hash-identified workbook, using its 218 extracted row labels, 49 unit/measure notes, and 459 gray-cell-to-row/header links. Historical DB-DES-015/016 proofs are not reused because their workbook hashes differ. The 17 table titles are structural identities mapped to BANK periodic Standard Headers; they are not 17 Metrics. This proposal classifies row families and roles but deliberately does not invent canonical Metric IDs or unproven column meanings.
+
+Rules: preserve raw labels and coordinates; green markers are section boundaries, not facts; totals/subtotals are not additive with components; stock, flow, rate, ratio, per-share amount, quantity and date remain distinct; ambiguous meaning blocks whole-report admission rather than being guessed.
+
+## 2. Row-semantic crosswalk
+
+| Node / Standard Header | Evidence-based row meaning and semantic treatment |
+|---|---|
+| **T01 — صورت سود و زیان** | Facility/deposit/debt-security income; deposit interest expense; net facility/deposit income; fee income/expense/net fee; investment gain/loss; FX gain/loss; other operating income/expenses; total operating income; net other income/expenses; administrative, doubtful-debt, finance and depreciation expenses; pre-tax continuing profit; current/prior tax; continuing profit; discontinued-operation result; net profit; EPS breakdown; capital. Continuing/discontinued partitions are meaningful. Totals and net lines are not additive with components. EPS rows A35–A41 are Rial/share, not million Rial. |
+| **T02 — صورت سود و زیان جامع** | Net profit brought forward; revaluation surplus; foreign-operation translation difference; related tax; other comprehensive income after tax; total comprehensive income. Net profit repeats T01 and is not a second income flow; total is not additive with components. |
+| **T03 — صورت وضعیت مالی** | Asset balances and components (cash, bank claims, government claims, facilities, investments, related-party claims, receivables, fixed/intangible assets, legal deposit, other assets); equity components (capital, capital-in-progress, share premium/reserves, revaluation/FX, retained earnings, treasury shares); liabilities (bank debt, customer deposits, dividends payable, debt securities, tax/provisions, employee obligations, deposit-holder interests); totals. INSTANT/stock family; totals are not additive. A95 is a section caption. Current/non-current classification is not evidenced. |
+| **T04 — صورت تغییرات در حقوق مالکانه** | Equity roll-forward: opening/restated balances, error/policy adjustments, net profit, OCI, dividends, capital increases, treasury-share transactions, transfers/reserve allocations, closing balances. A131–A151 contain opening/prior-year/restatement context; A152–A165 current-period movement partition. This is a matrix: column headers identify equity component and period. Never add opening/closing balances to movements. |
+| **T05 — صورت جریان‌های نقدی** | Operating, investing and financing cash flows; asset purchases/sales; capital/share-premium/treasury-share cash; facilities and debt-instrument proceeds/payments; lease principal/interest; dividends; net cash change; opening/closing cash; FX effect; non-cash transactions. Separate period flows from cash balances and reconciliation items. A190 is an intermediate subtotal; A209–A212 are reconciliation roles. |
+| **T06 — مانده تسهیلات اعطایی و ذخیره مطالبات مشکوک‌الوصول** | Facilities/claims on public and private parties; private Rial/FX split; total; deductions; future-period interest; other deductions; end-period balance; collateral; specific/general provision bases, rate and amount. Stock family. A250 is a percentage, not money. Gross/deduction/net relationships and exact column meanings must be confirmed from header paths. |
+| **T07 — مانده سپرده‌های دریافتی از مشتریان** | Rial deposits by short-term/special short-term/long-term; interest-bearing total; non-interest-bearing deposits; Rial total; FX deposits. Stock/INSTANT; deposit type and currency are dimensions. Totals are not additive with components. Average-rate fields and forecast narrative are separate measures/roles, not balances. |
+| **T08 — اقلام زیر خط** | Customer obligations for letters of credit, issued guarantees, other customer commitments, managed funds/similar items. Off-balance-sheet commitments; do not reclassify as balance-sheet assets/liabilities. Distinguish customer vs bank obligation only if header evidence supports it. |
+| **T09 — اطلاعات حق‌الوکاله و کفایت سرمایه** | Bank share of pooled income; depositors’ share; declared agency-fee rate; applied fee amount; excess/shortfall profit payable; capital adequacy ratio. Amount, rate and ratio are distinct. A305 is rate; A308 ratio. |
+| **T10 — درآمد حاصل از تسهیلات اعطایی و سپرده‌گذاری** | Facility income by contract (installment sale, ju’alah, lease-to-own, salam, mudaraba, civil partnership, debt purchase, paid L/C/guarantee, FX, qard al-hasan, other); total facility income; legal-deposit award; bank-deposit income; debt-security/other deposit income; combined total. Flow income detail. Likely detailed presentation of T01 amounts; do not double count. Average interest rates, if present in columns, are separate RATE facts. |
+| **T11 — خالص سود (زیان) سرمایه‌گذاری‌ها** | Equity-investment income; gain/loss on disposal; gain/loss from impairment-provision adjustment. Separate event types. Relationship to T01 and T12 is not presumed identical. |
+| **T12 — وضعیت شرکت‌های سرمایه‌پذیر** | Investee entity names (Parsian Exchange, unlisted companies, Parsian Data Processing Group, Bank Parsian Financial Group). Entity is a controlled dimension, not a Metric. Column meaning (ownership %, cost, income) must be read from literal headers; ownership is a ratio, cost/income monetary. |
+| **T13 — سایر درآمدها و هزینه‌های عملیاتی** | Other operating income section/row and total; other operating expense section/row. Income and expense are distinct. A365 is a total, not additive to A363. Overlap with T01/T14 requires reconciliation. |
+| **T14 — خالص سایر درآمدها و هزینه‌ها** | Other income and other expense components. Although the title says net, the observed row axis has no explicit net row; do not fabricate one. Overlap with T13/T01 remains unresolved. |
+| **T15 — هزینه‌های اداری و عمومی** | Administrative/general expense flow. Likely detailed presentation of T01 administrative expense; do not treat both representations as additive until reconciled. |
+| **T16 — هزینه مالی** | Interest/finance expense on facilities from other banks/credit institutions; Central Bank overdraft penalty; other finance expenses. Components only; no total row observed. Reconcile with T01 finance expense without double counting. |
+| **T17 — برنامه شرکت در خصوص تقسیم سود** | The only body row is row 405; A405 is a numeric gray-owned fact (`-44764295`, numeric cell, no formula), not a row label. Its literal column header at A404 identifies accumulated profit/loss at the end of the previous financial year. The five A:E columns carry distinct measures and temporal/value roles; see the cell-level evidence below. Do not assign canonical Metric IDs or infer exact period dates from these labels. |
+
+## 3. Unit and measure decisions
+
+- The workbook repeatedly states that monetary amounts are in **million Rial** (including A9, A59, A78, A129, A175, A237, A265, A278, A296, A301, A312, A335, A352, A360, A375, A385 and A394). This matches the settled project-wide reporting unit.
+- EPS at A35–A41 is explicitly Rial per share and must not be scaled as million Rial.
+- A250 provision coefficient, A305 agency-fee rate, A308 capital adequacy, A354/G354 ownership, and percentage-change columns are rates/ratios, not monetary amounts.
+- Average deposit/loan interest rates are RATE observations; dates and fiscal periods are temporal context. Rial/FX labels are currency-denomination dimensions; do not infer FX currency code or convert without evidence.
+- Unit assignment for T08/T12 and non-cash transaction rows depends on their exact column headers, not the section title.
+
+### T17 cell-level evidence (current workbook hash above)
+
+The exact cell extraction resolves the former A405 anomaly. The source cell is numeric (`data_type=n`), has no formula, is gray-positive and is owned by T17. The T17 header row is A404:E404 and the sole body row is 405. Thus the raw row-axis extraction's inclusion of A405 among `row_labels` is a classification defect; it is a data cell under a column header.
+
+| Cell | Literal column header | Raw value | Evidence-based value semantics | Mapping boundary |
+|---|---|---:|---|---|
+| A405 | مبلغ سود (زيان) انباشته پايان سال مالي گذشته | -44764295 | AMOUNT, million Rial by project convention; previous-financial-year closing balance, candidate INSTANT | Metric ID and exact Jalali date remain unassigned |
+| B405 | سود سهام پيشنهادي هيئت مديره در سال مالي گذشته | 0 | AMOUNT, million Rial; prior-year board dividend proposal, proposal status rather than an asserted paid amount | Metric ID and exact fiscal-year date remain unassigned |
+| C405 | مبلغ سود (زيان) خالص سال مالي گذشته | -9124895 | AMOUNT, million Rial; prior-financial-year net profit, candidate DURATION | Metric ID, exact dates and audit/restatement state remain unassigned |
+| D405 | سود سهام مصوب مجمع سال مالي گذشته | 0 | AMOUNT, million Rial; prior-year AGM-approved dividend amount | Metric ID, exact fiscal-year date and payment status remain unassigned |
+| E405 | پيشنهاد هيئت مديره درخصوص درصد تقسيم سود سال مالي جاري | 0 | RATE/PERCENT, not money; current-financial-year board payout proposal, candidate PLAN | Exact horizon and canonical Metric ID remain unassigned |
+
+The five gray cells remain in the 459-cell ownership set. This correction changes their semantic treatment, not their structural ownership. The 218 count in DB-ING-007 is the raw extraction count and should not be presented as 218 verified descriptive labels without correcting for A405. **Important lineage rule:** the DB-ING-007 JSON is preserved as raw extraction evidence and still carries the erroneous `same_row_label=A405` path on each of the five T17 links (A405:E405). A downstream semantic consumer must apply this DB-ING-009 override: T17 has no descriptive yellow row label; A404:E404 are the five semantic field headers, and A405:E405 are the corresponding values. Do not propagate A405 as the row label for B405:E405. This is a semantic-path correction only; it does not change the 459-cell structural ownership, source coordinates, raw values, or DB-ING-007 artifact.
+
+## 4. Cross-table duplicate controls
+
+Potential summary/detail or related presentations requiring explicit reconciliation: T01↔T02 net profit; T01↔T10 facility/deposit income; T01↔T11 investment gain/loss; T01↔T13/T14 other income/expenses; T01↔T15 administrative expense; T01↔T16 finance expense; T03↔T06 facilities and T07 deposits; T03 cash↔T05 opening/closing cash; T11↔T12 investee-level values; T04 equity/profit/dividend movements↔T01/T02/T05. Each relationship must be classified as same fact, summary/detail, reconciliation, or merely related context. Never sum duplicate representations.
+
+## 5. Temporal and value-role status
+
+- T03, T06, T07 and T08 are balance/position families with INSTANT reporting-date roles where the exact date is explicit in the column header. T06/T07/T08 owned cells are classified in DB-ING-010.
+- T01/T02/T05/T09/T10/T11 are duration/flow candidates only where the column header explicitly states a reporting period. Comparative columns retain their own dates and audited/restated labels.
+- T04 current-period owned cells (rows 153–165) are classified in DB-ING-010: rows 153–164 are six-month movements/subtotal, row 165 is the closing balance at 1403/06/31; columns B–K are equity components and L is total.
+- T12 owned cells are six-month investee observations with explicit entity, ownership percentage, investment cost and investment-income columns.
+- T13–T16 carry a date context, but their duration/instant role is not fully established by the header path alone.
+- T17 prior-year amount fields and current-year proposed payout percentage are classified in DB-ING-010 at the field/value level. Do not infer a broader dividend Metric Catalog.
+- Forecast narrative is not a FinancialFact. A numeric plan value is eligible only when its measure and horizon are explicit.
+- Comparative observations retain their actual period and comparative context. The single six-month workbook does not justify hardcoding one period across all cells.
+
+## 6. Specific unresolved gates
+
+The 459-cell follow-on matrix is maintained in `DB-ING-010_PARSIAN_BANK_PERIODIC_459_CELL_SEMANTIC_MAPPING_CANDIDATE.md` and `parsian_bank_periodic_cell_semantic_mapping_candidate.json`. Its latest summary is 227 cells with non-candidate measure, row and temporal classifications, and 232 cells with at least one candidate or unresolved dimension.
+
+Resolved at cell level in DB-ING-010:
+- T04 current-period equity roll-forward: 143/143 owned cells have row, equity-component column, unit and temporal classifications. Historical opening/restatement rows are not included in the gray-owned cell set.
+- T06: 48/48 cells mapped to current, past-due, overdue and doubtful categories at 1403/06/31; provision coefficient is percentage, other measures are monetary.
+- T07: 7/7 deposit balance cells classified at 1403/06/31; totals remain non-additive with component rows.
+- T08: 4/4 off-balance-sheet commitment/managed-funds cells classified at 1403/06/31; not reclassified as on-balance-sheet assets/liabilities.
+- T09: 6/6 amount/rate/ratio cells classified for the six-month period.
+- T12: 12/12 investee observations mapped to entity rows and ownership/cost/investment-income columns.
+- T17: five horizontal field/value cells resolved; A404:E404 are field labels and A405:E405 are values. Raw DB-ING-007 remains unchanged.
+
+Remaining gates:
+1. Complete the row, measure and temporal classification for T01, T02, T03, T05, T10, T11 and T13–T16 using exact header paths and accounting semantics.
+2. Review 368 outside-bounds non-empty cells as context/percentage/narrative only; do not expand ownership without a documented structural finding.
+3. Merged geometry (101 ranges) is extracted but not in the current matcher fingerprint; decide this separately as a structural contract.
+4. Obtain an independently authenticated later-period BANK workbook for drift/adapter/writer acceptance. One workbook cannot establish universal later-period stability.
+5. Keep historical DB-DES-015/016 values excluded because their workbook hashes differ.
+6. Do not assign canonical Metric IDs or enable executable ingestion mapping until semantic definitions, duplicate controls and owner approval are complete.
+
+## 7. Conclusion
+
+This proposal is the row-semantic foundation. The 459-cell follow-on matrix in DB-ING-010 is a reproducible cell-level candidate, with 227/459 cells currently classified across measure, row and temporal dimensions and 232/459 still carrying candidate or unresolved semantics. Neither document completes the canonical Metric/Dimension catalog or authorizes ingestion. Tasks 007/008 remain PARTIAL; Tasks 016/033 remain PARTIAL pending their independent structural, catalog, approval and later-period acceptance gates.
+
+## Sources
+
+- excel/parsian_periodic.xlsx (SHA-256 above)
+- database/reports/DB_ING_007_PARSIAN_CURRENT_WORKBOOK_ROW_AXIS_AND_UNIT_EXTRACTION.md
+- database/reports/parsian_current_workbook_row_axis_and_unit_extraction.json
+- database/reports/BANK_PERIODIC_METRIC_DIMENSION_MAPPING_PROPOSAL.md (provisional framework)
+- database/dictionaries/header_dictionary.json v1.1
+- database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_STRUCTURAL_CATALOG_MAPPING.md
+
+
+
+---
+
+### Absorbed: DB_ING_010_PARSIAN_BANK_PERIODIC_459_CELL_SEMANTIC_MAPPING_CANDIDATE.md
+
+# DB-ING-010 — Parsian BANK Periodic 459-Cell Semantic Mapping Candidate
+
+**Status:** Evidence-linked proposal; not approved, not executable, and not a canonical Metric Catalog  
+**Date:** 2026-12-07  
+**Source Workbook:** `excel/parsian_periodic.xlsx`  
+**Source SHA-256:** `55266751a5ae60666ebce05f1ed4ee1c4df94a4f78fa0c764aa4a0dc4325db85`  
+**Worksheet:** `Recovered_Sheet1`  
+**Machine-readable output:** `database/reports/parsian_bank_periodic_cell_semantic_mapping_candidate.json`  
+**Input evidence:** DB-ING-007 JSON and DB-ING-009 row semantic proposal
+
+## 1. Purpose
+
+This artifact expands the DB-ING-009 row-semantic proposal into one record for each of the 459 currently owned gray cells. Each record preserves the original value, coordinate, owner, row-axis path and column-header path, and adds conservative classifications for measure kind/unit, row role, temporal role/period and value role.
+
+The output is a mapping *candidate*. It does not create canonical Metric IDs, approve the Template, register a TemplateVersion, or authorize ingestion. All unresolved or candidate classifications must remain blocked from executable mapping until supported by a reviewed semantic decision.
+
+## 2. Coverage and classification counts
+
+| Dimension | Count |
+|---|---:|
+| Source gray-owned cells represented | 459 |
+| Raw blank cells preserved | 89 |
+| Measure kind/unit MAPPED | 231 |
+| Measure kind/unit CANDIDATE | 228 |
+| Measure kind/unit UNCLASSIFIED | 0 |
+| Row role MAPPED | 246 |
+| Row role CANDIDATE | 213 |
+| Temporal role/period MAPPED | 348 |
+| Temporal role/period CANDIDATE | 9 |
+| Temporal role/period UNCLASSIFIED | 102 |
+| Fully classified across measure + row + temporal dimensions | 227 |
+| Candidate/unclassified across at least one dimension | 232 |
+| Canonical Metric IDs assigned | 0 |
+
+These counts describe evidence classification, not ingestion readiness. A cell may have an explicitly known unit but still lack a complete row or temporal mapping.
+
+## 3. Table coverage
+
+| Table | Cells | Fully classified | Candidate / unresolved |
+|---|---:|---:|---:|
+| T01 | 56 | 1 | 55 |
+| T02 | 12 | 0 | 12 |
+| T03 | 70 | 0 | 70 |
+| T04 | 143 | 143 | 0 |
+| T05 | 66 | 1 | 65 |
+| T06 | 48 | 48 | 0 |
+| T07 | 7 | 7 | 0 |
+| T08 | 4 | 4 | 0 |
+| T09 | 6 | 6 | 0 |
+| T10 | 18 | 0 | 18 |
+| T11 | 3 | 0 | 3 |
+| T12 | 12 | 12 | 0 |
+| T13 | 3 | 0 | 3 |
+| T14 | 2 | 0 | 2 |
+| T15 | 1 | 0 | 1 |
+| T16 | 3 | 0 | 3 |
+| T17 | 5 | 5 | 0 |
+| **Total** | **459** | **227** | **232** |
+
+"Fully classified" means only that the candidate contains a non-ambiguous value-kind/unit, row-role and temporal classification under the stated rules. It does not mean that the cell has a canonical metric mapping or has passed business approval.
+
+## 4. Important semantic rules represented
+
+1. **BANK periodic only.** Monthly report taxonomy is not applied.
+2. **Monetary unit:** million Rial when a cell is classified as a monetary amount under the workbook's explicit notes and the settled project convention.
+3. **EPS:** Rial per share, not scaled by one million.
+4. **Rates, ratios and percentages:** kept separate from monetary amounts.
+5. **Balances:** T03/T06/T07/T08 use explicit date/balance context for INSTANT candidates.
+6. **Flows:** period-ended income/expense/cash-flow tables use DURATION only when the header explicitly supports it.
+7. **T04:** all 143 owned cells now have explicit evidence-backed row, column and temporal roles. Rows 153–164 are six-month movements; row 155 is a comprehensive-income subtotal; row 165 is the closing balance at 1403/06/31. Columns B–K identify equity components and L is the total. All are million-Rial monetary measures. Blank source cells remain preserved and are not overwritten.
+8. **Comparatives:** explicit restated comparative periods remain distinct observations and are not collapsed into current-period facts.
+9. **T17 horizontal layout:** A404:E404 are the five field labels; A405:E405 are their values. A405 is not propagated as a row label for B405:E405. A405:D405 are monetary amounts in million Rial; E405 is a proposed payout percentage. This is a semantic override over the raw DB-ING-007 row-axis artifact, which remains unchanged.
+10. **Blanks:** all 89 raw blanks remain explicitly preserved. The settled blank-to-zero rule is applied only by the approved extraction stage; raw evidence is not overwritten.
+11. **No double counting:** totals/subtotals and likely summary/detail relationships remain distinct source observations; no automatic aggregation or merging is introduced.
+12. **No inferred metrics:** no canonical Metric IDs are assigned.
+
+## 5. Main remaining blockers
+
+- T01/T02/T03/T05 column-to-period and audited/restated interpretation needs full column-path review, including columns that are outside the gray extraction ownership.
+- T04 current-period matrix mapping is complete for its 143/143 owned cells. Historical opening/restatement rows are outside the current gray-owned extraction set; this does not claim those historical rows have been mapped.
+- T06: all 48 cells are mapped to the four explicit aging buckets at the 1403/06/31 reporting date. The specific-provision coefficient row is percent; other rows are million-Rial amount measures.
+- T07: all seven cells are classified as deposit balances at 1403/06/31; totals are not additive with deposit components.
+- T08: all four cells are classified as off-balance-sheet commitment/managed-funds observations at 1403/06/31; they are not reclassified as on-balance-sheet assets or liabilities.
+- T09: all six cells are classified as six-month values with explicit amount/rate/ratio distinctions.
+- T12: all twelve cells are mapped to investee entity rows and explicit ownership percentage, investment cost and investment-income columns. Entity names remain dimensions, not Metrics.
+- T06 needs explicit mapping of facility categories, Rial/FX, gross/net/deductions, collateral, provision base, rate and provision amount.
+- T07 needs exact separation of deposit balance and average-rate/narrative fields.
+- T08 needs confirmation of the exact nature and obligor of off-balance-sheet commitments.
+- T09/T10/T11/T12 need per-column measure and period binding; T12 entity names are dimensions, not metrics.
+- T13–T16 have date context, but the current header path does not always independently prove duration versus instant.
+- T17 has been resolved at the field/value-layout level for the five owned cells; no broader dividend Metric Catalog is inferred.
+- The 368 non-empty outside-bounds observations remain context only; they are not added to extraction ownership.
+- The 101 merged ranges remain outside the current matcher fingerprint decision.
+- A later-period independently authenticated BANK workbook remains necessary for drift and adapter acceptance.
+
+## 6. Acceptance decision
+
+DB-ING-010 establishes a reproducible, evidence-linked **459-cell semantic candidate** and corrects the T17 horizontal field/value interpretation. It is not a completed canonical Metric/Dimension mapping and must not be consumed as an executable ingestion mapping.
+
+The next safe step is a focused semantic review of the unresolved high-impact groups (T04, T06, T07, T08, T12 and comparative/time-role handling), followed by targeted code integration only for fully approved mappings. Keep Task 007 and Task 008 PARTIAL. Keep Task 016 and Task 033 PARTIAL until the separate adapter/catalog/approval/later-period gates are met.
+
+## 7. Sources
+
+- `excel/parsian_periodic.xlsx` — SHA-256 above.
+- `database/reports/parsian_current_workbook_row_axis_and_unit_extraction.json` — immutable raw extraction evidence.
+- `database/reports/DB_ING_007_PARSIAN_CURRENT_WORKBOOK_ROW_AXIS_AND_UNIT_EXTRACTION.md`.
+- `database/reports/DB_ING_009_PARSIAN_CURRENT_WORKBOOK_ROW_SEMANTIC_MAPPING_PROPOSAL.md`.
+- `database/reports/parsian_bank_periodic_cell_semantic_mapping_candidate.json` — 459-cell machine-readable proposal.
+- `database/reports/DB_ING_004_BANK_SHARED_TEMPLATE_STRUCTURAL_CATALOG_MAPPING.md`.
+
