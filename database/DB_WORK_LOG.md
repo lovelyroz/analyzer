@@ -4365,3 +4365,10 @@ This dated navigation/status summary is retained as historical provenance only; 
 - Reconciled P-A05 for the shared BANK template-root rebuild: custom attached indexes/triggers are snapshotted and replayed; unsupported legacy shapes fail closed; tests cover preservation and rollback on restore failure. This disposition is scoped to this rebuild path, not every table rebuild.
 - Recorded residual Task 001 gates: legacy share consumer/retention disposition (G-05), real feed artifact provenance (G-06), external/dynamic/deployed callers (G-08), live process/deployment identity (G-09), and exhaustive migration-operation crosswalk/policy dispositions (G-07).
 - Task 001 and W2 remain PARTIAL / OPEN. No operational database, migration, PRAGMA or user data was accessed or changed.
+
+
+## DB-WL-211 — Task 001 G-08 owner environment confirmation (2026-12-22)
+
+- Owner confirms that the current installed environment has no deployment script, scheduled job, background service, or separate external application connecting to the database beyond manual desktop-app use.
+- This satisfies the owner confirmation for those external installed-caller categories. It does not by itself exclude in-process dynamic imports or undocumented wrappers within the desktop application; source inventory remains necessary before G-08 can be treated as globally closed.
+- No operational database, schema, migration, or user data was accessed or changed.
