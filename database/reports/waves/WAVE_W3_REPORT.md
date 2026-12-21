@@ -1271,3 +1271,948 @@ This owner decision supersedes the per-actual-year evidence-backed entity, manda
 
 **Implementation boundary:** this amendment records the logical requirement only. It does not authorize ORM, migration, runtime code, or database changes. Migration 9 and legacy date semantics remain separate implementation prerequisites.
 
+
+
+## Absorbed source reports — ingestion atomicity and PIT testing
+
+The following complete contracts and test reconciliations are consolidated here. Historical test results remain scoped to their exact revision and owner execution; current Task status is determined only by the Master Packet.
+
+
+---
+
+### Absorbed: DB_DES_005_INGESTION_ATOMICITY_CONTRACT.md
+
+> **HISTORICAL / SUPERSEDED — 2026-11-21:** PDF-path observations and plans in this document describe the retired implementation and do not define current support or acceptance. File inputs are Excel/CSV only. See database/reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
+
+# DB-DES-005 — قرارداد IngestionRun، تراکنش و Atomicity
+
+**تاریخ:** 2026-11-15  
+**وضعیت:** قرارداد منطقی اولیه — PARTIAL تا زمان تطبیق کامل با سرویس‌ها، مدل audit و تست‌ها  
+**دامنه:** مرز پردازش یک واحد ورودی، ثبت audit، اعتبارسنجی، persistence اتمیک، idempotency، retry و failure handling برای CODAL، Market، FX و ورودی‌های آتی Share/CorporateAction.
+
+## 1. هدف و اصل حاکم
+
+هر واحد ورودی یا به‌طور کامل پذیرفته و ثبت می‌شود یا هیچ canonical write از آن باقی نمی‌ماند. ثبت سابقهٔ شکست در IngestionRun مجاز و مطلوب است، اما رکورد شکست‌خورده نباید بخشی از دادهٔ تحلیلی/Canonical شود.
+
+سه لایه جدا هستند:
+1. Acquisition/parsing: خواندن فایل یا feed و ساخت DTO؛ بدون نوشتن canonical.
+2. Validation/admission: احراز هویت منبع، پروفایل، شرکت، صنعت، تاریخ، واحد، مقدار، کلید منطقی و duplicate/conflict.
+3. Persistence transaction: ثبت تمام رکوردهای پذیرفته‌شدهٔ همان واحد به‌همراه وضعیت نهایی موفق IngestionRun در یک transaction.
+
+## 2. تعریف Ingestion Unit و مرز اتمیک
+
+Ingestion Unit یک بستهٔ ورودی مستقل و قابل‌شناسایی است که یک اجرای ingestion آن را پردازش می‌کند. در V1:
+- یک فایل CSV/XLSX با یک source/feed profile و یک هدف ingestion، یک واحد است.
+- یک پاسخ کامل API/feed snapshot که به‌عنوان یک batch دریافت شده، یک واحد است.
+- برای CODAL، یک ReportVersion به‌همراه تمام FinancialFactهای متعلق به همان نسخه، یک واحد است.
+- اگر ورودی عمداً به چند بستهٔ مستقل تقسیم شود، هر بسته باید پیش از ingestion هویت مستقل، محدودهٔ روشن و امکان پذیرش مستقل داشته باشد؛ تقسیم پس از مشاهدهٔ خطا برای دور زدن رد کل بسته مجاز نیست.
+- یک فایل شامل چند شرکت یا چند تاریخ همچنان یک واحد است، مگر استاندارد Feed صریحاً آن را به چند batch مستقل تعریف کرده باشد.
+
+مرز اتمیک بر اساس نوع فایل، تعداد ردیف یا اندازهٔ batch تغییر نمی‌کند. transactionهای قطعه‌ای که بخشی از یک واحد را commit کنند در V1 مجاز نیستند.
+
+## 3. چرخهٔ عمر IngestionRun
+
+وضعیت‌های منطقی V1:
+- STARTED: واحد ورودی برای پردازش ثبت شده است.
+- COMPLETED: کل واحد با موفقیت commit شده است؛ ممکن است شامل رکوردهای جدید، duplicateهای بی‌تغییر یا موارد صریحاً خارج از دامنه باشد.
+- FAILED: واحد رد شده یا persistence آن rollback شده است؛ canonical write از آن واحد باقی نمانده است.
+
+چرخهٔ مجاز: STARTED → COMPLETED یا STARTED → FAILED. وضعیت نهایی terminal است. یک Run تکمیل‌شده یا شکست‌خورده دوباره باز و بازنویسی نمی‌شود؛ retry یک Run جدید با ارجاع به همان source identity/fingerprint است.
+
+### 3.1 حداقل فیلدهای audit
+
+IngestionRun باید حداقل اطلاعات عملیاتی زیر را نگهداری کند، مشروط به وجود در مدل/نیاز اجرایی:
+- شناسهٔ پایدار Run؛
+- source/feed و نوع ingestion؛
+- زمان شروع و پایان پردازش؛
+- status؛
+- تعداد رکوردهای کشف‌شده، پذیرفته‌شده/درج‌شده، بدون تغییر به‌علت duplicate، ردشده و در صورت کاربرد به‌روزشده؛
+- خلاصهٔ خطاها و هشدارهای قابل‌اقدام؛
+- شناسه یا fingerprint ورودی و نسخهٔ پروفایل/adapter/استاندارد، در حدی که برای idempotency و بازتولید مسیر لازم باشد.
+
+این فیلدها audit عملیاتی‌اند؛ جایگزین source publication/availability time، تاریخ اقتصادی، تاریخ اثر، ReportVersion یا provenance هر دامنه نمی‌شوند.
+
+### 3.2 محدودیت محتوای audit
+
+- فایل خام، محتوای کامل ردیف‌ها، مقادیر مالی خام، payloadهای حجیم یا خروجی محاسباتی در error log کپی نمی‌شوند.
+- خطا باید با شمارهٔ ردیف/شناسهٔ موقت، نوع خطا و توضیح کوتاه قابل اقدام ثبت شود؛ نگهداری locator دقیق دائمی الزام نیست.
+- پیام exception نباید ناخواسته secrets، credential، مسیر خصوصی یا payload کامل منبع را وارد log کند.
+- IngestionRun آرشیو منبع یا جایگزین provenance canonical نیست.
+
+## 4. ترتیب اجرای استاندارد
+
+1. ایجاد Run با status=STARTED و ثبت حداقل source identity؛ ثبت audit شروع باید مستقل و پایدار باشد.
+2. خواندن کامل واحد ورودی و parse به DTOهای موقت؛ هیچ canonical write انجام نمی‌شود.
+3. اعتبارسنجی ساختاری و معنایی کل واحد، شامل company/industry/source resolution، تقویم، units/basis، required fields، numeric range، logical identity و duplicate/conflict.
+4. اگر هر خطای سخت یا ابهام حل‌نشده وجود داشت، کل واحد رد می‌شود؛ Run در transaction مستقل به FAILED می‌رود و canonical write انجام نمی‌شود.
+5. در صورت عبور کامل validation، یک transaction واحد برای همهٔ canonical writes باز می‌شود.
+6. uniqueness و FKهای دیتابیس در برابر race/concurrency مرجع نهایی‌اند؛ conflict constraint باید transaction را fail کند.
+7. تغییرات canonical و تغییر status همان Run به COMPLETED در همان transaction commit می‌شوند.
+8. اگر هر write، constraint، FK یا commit شکست خورد، کل transaction rollback می‌شود. سپس status همان Run در یک transaction مستقل به FAILED تغییر می‌کند و خلاصهٔ خطا ثبت می‌شود.
+
+ممنوع: commit درون حلقهٔ رکوردها، ذخیرهٔ بخشی از batch، ثبت ReportVersion بدون تمام facts مربوط، یا اعلام COMPLETED پیش از commit قطعی.
+
+اگر ثبت STARTED ممکن نباشد، persistence آغاز نمی‌شود. اگر ثبت audit شکست پس از rollback نیز ممکن نباشد، خطا باید به caller بازگردد؛ سیستم نباید موفقیت یا شکست auditنشده را به‌عنوان نتیجهٔ ثبت‌شده گزارش کند.
+
+## 5. Validation و رفتار خطا
+
+### 5.1 Hard admission / persistence failure
+
+نمونه‌ها:
+- source/feed profile ناشناخته یا ناسازگار؛
+- شرکت/صنعت نامعلوم یا چندمعنا؛
+- تاریخ، تقویم، واحد، scale یا basis نامشخص؛
+- فیلد الزامی خالی یا مقدار عددی نامعتبر/خارج از signed 64-bit؛
+- mapping یا Metric مبهم؛
+- تضاد دو ردیف با یک logical identity؛
+- تعارض با رکورد قبلی بدون revision/preference rule مصوب؛
+- شکست FK، unique/check constraint یا transaction.
+
+هر مورد بالا کل Ingestion Unit را FAILED می‌کند. skip کردن ردیف نامعتبر و commit بقیه مجاز نیست.
+
+### 5.2 موارد صریحاً خارج از دامنه
+
+فقط موردی که استاندارد نسخه‌دار آن را به‌صراحت out-of-scope اعلام کرده می‌تواند بدون canonical persistence کنار گذاشته شود. تعداد آن در audit ثبت می‌شود. مورد unknown یا ambiguous را نمی‌توان به‌عنوان out-of-scope پنهان کرد.
+
+### 5.3 Warning
+
+هشدار غیرمسدودکننده فقط وقتی مجاز است که استاندارد مصوب اجازهٔ پذیرش آن وضعیت را بدهد و معنای canonical داده تغییر نکند. هشدار نمی‌تواند جایگزین مقدار اجباری، publication time اجباری برای PIT یا mapping حل‌نشده شود.
+
+## 6. Idempotency، duplicate و conflict
+
+### 6.1 تعریف replay یکسان
+
+تکرار همان source artifact/revision با همان source/feed profile و همان نسخهٔ mapping/extraction استاندارد باید نتیجهٔ canonical یکسان بدهد و رکورد canonical تازه نسازد.
+
+Fingerprint فایل به‌تنهایی هویت revision اقتصادی نیست؛ باید همراه source identity، نوع feed، شرکت/دامنهٔ هدف و نسخهٔ قرارداد/استاندارد لازم تفسیر شود.
+
+### 6.2 Duplicateهای داخل batch
+
+- دو ورودی با logical identity یکسان و payload canonical یکسان، duplicate محسوب می‌شوند و حداکثر یک رکورد canonical تولید می‌کنند؛ تعداد duplicateها در audit ثبت می‌شود.
+- دو ورودی با logical identity یکسان و payload متفاوت، conflict است و کل واحد را رد می‌کند.
+- برابری numeric به‌تنهایی هویت دو رکورد را تعیین نمی‌کند؛ logical identity و dimensions مصوب ملاک‌اند.
+
+### 6.3 برخورد با رکورد موجود
+
+- اگر همان source revision و همان canonical payload قبلاً ثبت شده باشد، replay بدون تغییر canonical موفق و idempotent است.
+- اگر logical identity یکسان ولی payload متفاوت باشد، overwrite خودکار ممنوع است.
+- جایگزینی فقط با source revision صریح، publication/availability metadata معتبر و قاعدهٔ version/supersession مصوب همان دامنه مجاز است.
+- در نبود revision identity یا تقدم منبع مصوب، conflict موجب رد کل واحد می‌شود.
+- last-write-wins، جمع‌زدن مقادیر، انتخاب بر اساس ترتیب ردیف/فایل یا زمان ingestion ممنوع است.
+
+برای MarketDaily و FXRate، قرارداد منبع و revision باید پیش از پذیرش چندمنبعی/اصلاح خودکار تکمیل شود. برای CODAL، ReportVersion جدید و facts وابسته باید در یک transaction ثبت شوند؛ ReportVersion موجود immutable است.
+
+## 7. Retry و هم‌زمانی
+
+- Retry پس از FAILED یک Run جدید است؛ Run قبلی برای audit حفظ می‌شود.
+- Retry همان ورودی باید idempotent باشد.
+- retry خودکار برای validation failure، unknown mapping یا conflict مجاز نیست؛ ابتدا علت باید اصلاح یا revision rule مصوب شود.
+- خطاهای گذرای infrastructure می‌توانند با backoff در لایهٔ orchestration retry شوند، اما هر تلاش باید audit قابل‌ردیابی داشته باشد.
+- اجرای هم‌زمان دو Run برای یک logical identity نباید دو رکورد canonical بسازد؛ unique constraint/index دیتابیس لازم است.
+- اگر دو transaction هم‌زمان روی یک هویت رقابت کنند، یکی ممکن است با unique conflict شکست بخورد؛ پس از rollback، orchestration می‌تواند وجود رکورد canonical معادل را بررسی کند و فقط در صورت اثبات برابری کامل و همان revision، نتیجه را به‌عنوان replay بی‌تغییر طبقه‌بندی کند.
+- هیچ راهکار application-level جایگزین constraint پایدار دیتابیس نیست.
+
+## 8. Transaction ownership و مرز Session
+
+- یک لایهٔ service/use-case مالک transaction هر Ingestion Unit است.
+- adapter فقط parse می‌کند و transaction یا commit ندارد.
+- helperهای repository/identity فقط query یا stage write انجام می‌دهند و حق commit مستقل ندارند.
+- در یک واحد ingestion، transaction boundary تو‌در‌تو یا commit ضمنی در helperها ممنوع است.
+- مالک transaction باید با caller contract روشن کند که Session از قبل transaction فعال دارد یا خیر؛ nested transaction/savepoint نباید به‌عنوان commit مستقل واحد تلقی شود.
+- در صورت استفادهٔ مجدد از Session، پس از rollback باید وضعیت Session پاک/قابل استفادهٔ مجدد باشد و audit FAILED در transaction سالم جداگانه ثبت شود.
+
+جزئیات API/ORM و پیاده‌سازی این قواعد در Task تطبیق سرویس و migration تعیین می‌شود؛ این سند نام فیزیکی ستون یا روش SQLAlchemy خاصی را تحمیل نمی‌کند.
+
+## 9. دامنهٔ اتمیک به تفکیک خانوادهٔ داده
+
+| خانواده | مجموعه‌ای که باید با هم commit شود |
+|---|---|
+| CODAL | ReportVersion + تمام FinancialFactهای پذیرفته‌شده و provenanceهای وابسته + وضعیت COMPLETED همان Run |
+| Market | تمام MarketDailyهای همان source/feed batch + وضعیت COMPLETED Run |
+| FX | تمام FXRateهای همان batch + وضعیت COMPLETED Run |
+| Share | تمام ShareCountHistoryهای همان batch + وضعیت COMPLETED Run |
+| CorporateAction | تمام رویدادهای همان batch + وضعیت COMPLETED Run |
+
+رکوردهای audit شکست خارج از transaction canonical ثبت می‌شوند تا پس از rollback باقی بمانند. اگر یک واحد چند خانواده را عمداً با هم حمل کند، تا وقتی قرارداد منبع و orchestration جداسازی مستقل را مجاز نکرده، کل واحد یک transaction دارد.
+
+## 10. Counts و وضعیت نتیجه
+
+تعریف counts باید در همهٔ ingestion resultها سازگار باشد:
+- records_found: تعداد ردیف/مشاهده‌هایی که parser از واحد منبع تشخیص داده است.
+- records_inserted: تعداد رکوردهای canonical جدیدی که commit شده‌اند.
+- records_updated: فقط تعداد replacementهای revisionدار و صریح که با قرارداد همان دامنه مجاز و commit شده‌اند؛ در V1 پیش‌فرض صفر است.
+- records_unchanged یا records_duplicate: رکوردهای replay/duplicate بدون تغییر؛ اگر مدل audit فیلد مستقل ندارد، حداقل در نتیجهٔ ingestion قابل گزارش باشد.
+- records_rejected: تعداد ردیف‌های دارای hard error؛ وجود حتی یک مورد، کل واحد را FAILED می‌کند.
+- records_ignored_out_of_scope: تعداد مواردی که استاندارد نسخه‌دار صریحاً خارج از دامنه شناخته است.
+
+Counts نهایی باید با نتیجهٔ commit سازگار باشند. در FAILED، records_inserted/updated canonical committed برابر صفر است؛ counts تلاش/ردشده می‌توانند در audit ثبت شوند.
+
+## 11. معیارهای پذیرش DB-DES-005
+
+این قرارداد زمانی قابل‌بستن است که:
+1. مرز Ingestion Unit برای هر خانواده و adapter روشن باشد.
+2. چرخهٔ STARTED/COMPLETED/FAILED و دوام audit شکست تعریف شده باشد.
+3. کل واحد پس از validation موفق در یک transaction commit شود.
+4. هر hard error کل واحد را rollback کند؛ هیچ partial canonical write باقی نماند.
+5. replay یکسان idempotent و تعارض بدون revision مصوب رد شود.
+6. رقابت هم‌زمان با constraints پایگاه داده ایمن شود.
+7. adapter و repository مالک commit نباشند؛ service boundary مالک transaction باشد.
+8. Run audit حداقلی و بدون raw payload یا جایگزینی provenance باشد.
+9. counts، retry و رفتار failure در نتیجه و audit معنای یکسان داشته باشند.
+10. قواعد با CODAL/Market/FX تطبیق داده شوند و برای Share/CorporateAction پیش از writer جدید الزام‌آور باشند.
+
+## 12. موارد باز و ارجاع‌ها
+
+- DB-AUD-001: تکمیل inventory transaction/commit/rollback و تمام call-siteها؛ تطبیق مدل IngestionRun و migrationها.
+- DB-STD-005: تثبیت Feed profile و تعریف Ingestion Unit برای هر منبع واقعی CSV/XLSX/API.
+- DB-DES-004: source revision identity، publication time و source precedence برای Market/FX/Share/Action.
+- DB-MIG-001: قیود unique/FK لازم برای concurrency و migration امن داده‌های قدیمی.
+- Implementation follow-up: اصلاح partial commit در Market/FX، CODAL transaction/replay behavior، sanitized failure audit و تست‌های atomicity/idempotency/concurrency/boundary.
+
+**محدودیت این Task:** این سند قرارداد منطقی است؛ هیچ ORM، schema، migration، داده، کد یا تستی را تغییر نمی‌دهد و به معنی اثبات رفتار فعلی سرویس‌ها نیست. DB-DES-005 تا زمان تطبیق با کد و تست‌ها PARTIAL باقی می‌ماند.
+
+
+## 13. تطبیق خواندنی سرویس‌های فعلی با قرارداد — 2026-11-19
+
+این بخش بر اساس snapshot شاخهٔ `master` و خواندن مستقیم فایل‌های `src/ingestion/service.py`, `src/ingestion/market/ingestion.py`, `src/ingestion/fx/ingestion.py`, `src/ingestion/codal/ingestion.py`, `src/ingestion/common/idempotency.py`, `src/ingestion/common/identity.py`, `src/ingestion/common/run_tracker.py` و مدل‌های audit/Market/FX تهیه شده است. این بررسی صرفاً خواندنی است و اجرای تست یا تغییر کد دربرندارد.
+
+### 13.1 یافته‌های قطعی در Market
+
+- `ingest_ohlc_csv` پس از parse، خطاهای parser و خطاهای validation/شرکت ناشناخته را در شمارندهٔ `failed` جمع می‌کند، اما ردیف‌های معتبر دیگر را همچنان stage می‌کند و در پایان با وجود `failed > 0`، Run را `COMPLETED` کرده و commit می‌کند. این partial acceptance صریحاً با §§4–5 قرارداد مغایر است.
+- در صورت وجود رکورد با همان هویت، فیلدهای آن بدون source revision، publication/availability metadata یا fingerprint مقایسه/جایگزین می‌شوند؛ این رفتار overwrite/last-write-wins است، نه replay بی‌تغییر یا replacement مصوب.
+- مسیر خطای exception کل transaction را rollback می‌کند و یک FAILED run جداگانه می‌سازد؛ اما در مسیر validation errors به‌جای rollback کامل، داده‌های معتبر commit می‌شوند.
+- `MarketDaily` فقط `UniqueConstraint(company_id, trade_date)` دارد. رکوردهای جلالی این Feed با `trade_date=NULL` ثبت می‌شوند؛ در SQLite و بسیاری از DBها unique index چند مقدار NULL را مانع نمی‌شود. بنابراین این قید، uniqueness هویت جلالی `(company_id, jalali_year, jalali_month, jalali_day)` را تضمین نمی‌کند.
+
+### 13.2 یافته‌های قطعی در FX
+
+- `ingest_fx_rates` اعتبارسنجی هر عنصر را در حلقه انجام می‌دهد، اما موارد نامعتبر را فقط به `failed` و `errors` اضافه کرده و بقیهٔ batch را ادامه می‌دهد. در پایان حتی با `failed > 0`، Run را `COMPLETED` کرده و canonical rows معتبر را commit می‌کند؛ این نیز partial acceptance خلاف قرارداد است.
+- اگر هویت موجود پیدا شود، `rate` و `source` بی‌قید revision/fingerprint/publication overwrite می‌شوند.
+- مدل `FXRate` قید unique را بر `(rate_date, currency_from, currency_to, rate_type)` اعمال می‌کند. رکوردهای Jalali با `rate_date=NULL` هستند، بنابراین قید مذکور هویت جلالی `(jalali_year, jalali_month, jalali_day, currency_from, currency_to, rate_type)` را ایمن نمی‌کند.
+- مسیر exception rollback و FAILED run جداگانه ایجاد می‌کند؛ اما خطاهای validation به‌صورت partial commit عبور می‌کنند.
+
+### 13.3 یافته‌های قطعی در CODAL
+
+- `ingest_codal_report` یک STARTED run را flush می‌کند، اما شروع Run در transaction مستقل commit نمی‌شود. در مسیر موفق، canonical writes و COMPLETED در یک commit قرار می‌گیرند؛ در مسیر exception، rollback باعث حذف STARTED می‌شود و سپس FAILED run جدیدی در transaction بعدی ساخته می‌شود. بنابراین audit شروع پایدار و همان Run با transition نهایی مطابق قرارداد وجود ندارد.
+- اگر `codal_tracking_id` موجود نباشد، Report جدید ساخته می‌شود و کلید پایدار replay در دسترس نیست؛ این با الزام مالک به stable source ID برای ingestion خودکار سازگار نیست.
+- اگر tracking ID و publication datetime یکسان پیدا شود، کد فقط تعداد RawFinancialFactهای نسخهٔ قبلی را می‌شمارد، Run را COMPLETED می‌کند و همان نسخه را برمی‌گرداند. نه fingerprint ورودی و نه برابری payload بررسی نمی‌شود؛ حتی محتوای جدید متفاوت نیز ممکن است بی‌صدا به‌عنوان replay یکسان پذیرفته شود. مقدار `records_updated` نیز به‌اشتباه با تعداد facts قبلی پر می‌شود، در حالی‌که هیچ replacement انجام نشده است.
+- در مسیر ساخت نسخهٔ جدید، نسخهٔ جاری قبلی پیش از تعیین chronology demote می‌شود و نسخهٔ جدید همیشه `is_current_version=True` می‌گیرد؛ این با تصمیم مالک دربارهٔ عدم current شدن خودکار late-arriving publication قدیمی ناسازگار است.
+- تمام RawFinancialFactهای ورودی با یک `period_id` مشترک ساخته می‌شوند؛ این مغایرت مستقل DB-AUD-002 است و در اینجا به‌عنوان ورودی/DTO نامتناسب برای واحد اتمیک ثبت می‌شود.
+- `error_log=str(exc)` ممکن است مسیر خصوصی یا جزئیات حساس exception را وارد audit کند؛ sanitization مطابق §3.2 اثبات نشده است.
+
+### 13.4 مدل audit و helperهای مشترک
+
+- `IngestionRun` فقط source، timestamp، status، counts و error_log را دارد؛ source/feed profile version، artifact fingerprint، stable source identity، duplicate/unchanged و out-of-scope counts در مدل موجود نیستند.
+- `start_run` صرفاً add/flush می‌کند و transaction مستقل/commit نمی‌کند. `fail_run` commit مستقل دارد. این helperها خودشان تضمین‌کنندهٔ مرز transaction واحد نیستند.
+- `common/idempotency.py` صرفاً یادداشت قراردادی است؛ اجرای fingerprint یا source-revision idempotency در آن وجود ندارد.
+
+### 13.5 وضعیت قیود و نتیجهٔ تطبیق
+
+| معیار | وضعیت مشاهده‌شده |
+|---|---|
+| Hard error موجب رد کل Market batch | FAIL — ردیف‌های معتبر commit می‌شوند |
+| Hard error موجب رد کل FX batch | FAIL — ردیف‌های معتبر commit می‌شوند |
+| Market/FX replay بدون تغییر | FAIL — رکورد موجود overwrite می‌شود |
+| هویت یکتای Jalali در DB | NOT ENFORCED — قیدهای فعلی بر ستون تاریخ میلادی NULLپذیرند |
+| CODAL stable ID اجباری | FAIL — tracking ID اختیاری است |
+| CODAL replay با fingerprint | FAIL — فقط tracking ID + publication datetime بررسی می‌شود |
+| CODAL late-arriving chronology | FAIL — آخرین ingest current می‌شود |
+| STARTED پایدار و همان Run terminal | FAIL/NOT PROVEN — شروع commit مستقل ندارد و شکست Run جدید می‌سازد |
+| sanitized error audit | NOT PROVEN — متن exception خام ذخیره می‌شود |
+| Share/CorporateAction | NOT IMPLEMENTED/NOT AUDITED در این vertical slice |
+
+**نتیجه:** DB-DES-005 قطعاً PARTIAL باقی می‌ماند و سرویس‌های Market، FX و CODAL با قرارداد اتمیک/idempotency مصوب منطبق نیستند. این یافته‌ها مجوز تغییر کد یا schema نیستند. اصلاحات اجرایی باید به Taskهای پیاده‌سازی/مهاجرت مجزا، preflight داده و تست‌های atomicity/idempotency/concurrency ارجاع شوند. هیچ کد، ORM، schema، migration، دیتابیس یا داده‌ای تغییر نکرد و هیچ تستی اجرا نشد.
+
+
+### 13.6 تطبیق تست‌های موجود و قرارداد تست — 2026-11-19
+
+خواندن تست‌های `src/tests/test_ingestion_ohlc.py`, `src/tests/test_ingestion_fx.py`, `src/tests/test_codal_pdf_extraction.py` و `src/tests/test_stage1_database_integrity.py` نشان می‌دهد بخشی از رفتار ناسازگار فعلی نه‌تنها پوشش داده نشده، بلکه صریحاً به‌عنوان رفتار مورد انتظار تثبیت شده است:
+
+- `test_ingestion_fx.py::test_invalid_rate_type_and_non_positive_rate_fail_explicitly` انتظار دارد با سه ردیف نامعتبر و یک ردیف معتبر، نتیجه `COMPLETED`، سه failed و یک inserted باشد؛ این مستقیماً خلاف hard-fail کل batch در قرارداد است.
+- `test_ingestion_fx.py::test_fx_idempotent_upsert_jalali` تغییر rate و source برای همان هویت جلالی را `records_updated=1` و موفقیت می‌داند؛ این همان overwrite بدون revision/fingerprint است که قرارداد ممنوع می‌کند.
+- `test_ingestion_ohlc.py` سناریوی idempotent upsert را با `records_updated` برای همان هویت انتظار دارد؛ باید پس از تعیین revision contract به replay بی‌تغییر یا conflict/revision صریح بازتعریف شود.
+- تست‌های CODAL در `test_codal_pdf_extraction.py` replay بر اساس tracking ID و publication datetime را idempotent می‌دانند و `records_updated` را برابر تعداد RawFinancialFactهای قبلی assert می‌کنند؛ fingerprint/content comparison در تست‌ها دیده نمی‌شود. همچنین زنجیرهٔ نسخه‌ها، supersession و is_current در این فایل پوشش دارد، اما آزمون late-arriving publication قدیمی‌تر در برابر نسخهٔ جدیدتر به‌عنوان یک adversarial chronology test در قسمت‌های بررسی‌شده یافت نشد.
+- `test_stage1_database_integrity.py` migration runner را تا نسخهٔ ۸ تثبیت می‌کند؛ هیچ migration فعال برای unique constraint هویت جلالی Market/FX در این تست وجود ندارد.
+
+بنابراین صرف اصلاح سرویس کافی نیست: تست‌های موجودی که semantics قدیمیِ partial acceptance و overwrite را تثبیت می‌کنند نیز باید با قرارداد مالک بازنگری شوند. تست‌های لازمِ مفقود/ناکافی شامل failure injection در میانهٔ batch و commit، اثبات صفر ماندن canonical rows پس از هر hard error، duplicate/conflict درون batch، replay fingerprint یکسان/متفاوت، رقابت هم‌زمان روی هویت جلالی، failure در ثبت audit، و late-arriving CODAL publication هستند. هیچ تستی در این ممیزی اجرا نشده است؛ نتیجه صرفاً از خواندن assertionهای موجود به‌دست آمده است.
+
+
+## 13. تطبیق کد جاری با قرارداد — ممیزی 2026-11-19
+
+**وضعیت: PARTIAL؛ اختلاف اجرایی عمده با قرارداد §§4–10.** بررسی مستقیم مدل و سرویس‌ها:
+
+| موضوع | رفتار فعلی مشاهده‌شده | نتیجه نسبت به قرارداد |
+|---|---|---|
+| Audit Run | فقط source/status/timestamps و counts پایه/error_log؛ بدون artifact fingerprint، profile/adapter version، duplicate count یا retry reference | ناقص |
+| STARTED durability | Run و canonical writes در همان Session آغاز می‌شوند؛ ثبت مستقل و پایدار STARTED پیش از parse/validation اثبات نشده | مغایر §4 |
+| CODAL identity | tracking ID اختیاری؛ replay فقط tracking ID + publication_datetime، بدون content fingerprint | مغایر §§6.1–6.4 |
+| CODAL chronology | هر نسخهٔ جدید current می‌شود و قبلی demote؛ مقایسهٔ chronology برای late arrival دیده نشد | مغایر قرارداد PIT |
+| Market batch | ردیف‌های invalid/parser errors شمرده می‌شوند، اما معتبرهای همان فایل commit می‌شوند؛ تست‌ها این رفتار را assert می‌کنند | مغایر fail-whole-unit §5 |
+| Market correction | کلید شرکت + تاریخ جلالی؛ مقدار و source در برخورد با رکورد موجود بی‌قیدوشرط overwrite می‌شوند | مغایر §6.3 |
+| FX batch | ردیف‌های نامعتبر skip و معتبرها commit می‌شوند؛ تست invalid-rate انتظار COMPLETED با partial insertion دارد | مغایر §5 |
+| FX correction | همان کلید تاریخ/ارز/نوع نرخ با rate/source جدید overwrite می‌شود؛ تست آن را update idempotent می‌نامد | مغایر §6.3 |
+| Exception API | CODAL پس از audit FAILED exception را raise می‌کند؛ Market/FX نتیجه FAILED برمی‌گردانند | ناهمگون |
+
+تست‌های موجود صرفاً وجود audit و upsert را در چند حالت تأیید می‌کنند؛ failure injection برای اثبات rollback کل batch، race/unique conflict، durable STARTED، یا replay fingerprint یافت/اثبات نشد. در نتیجه، قرارداد مستند به‌تنهایی evidence پیاده‌سازی نیست.
+
+**تصمیم اجرایی/محدودیت:** این یافته‌ها مجوز تغییر سرویس یا تست نیستند. پیش از implementation باید revision identity و fingerprint scope برای هر Feed و رفتار correction تأیید شود. هیچ کد، مدل، schema، migration یا DB تغییر نکرده و تستی اجرا نشده است.
+
+
+### 8.99 — قیود یکتایی Jalali و اتلاف diagnostics در adapterها (2026-11-19)
+
+**نتیجه: PARTIAL؛ دو نقص مستقل در هویت فیزیکی و مرز parse کشف شد.**
+
+1. `MarketDaily` unique فعلی `(company_id, trade_date)` است، در حالی که مسیر Jalali مقدار `trade_date=NULL` می‌نویسد. `FXRate` unique فعلی `(rate_date,currency_from,currency_to,rate_type)` است، در حالی که مسیر Jalali `rate_date=NULL` می‌نویسد. SQLite چند NULL را در UNIQUE می‌پذیرد؛ بنابراین این قیود duplicateهای Jalali را متوقف نمی‌کنند. lookupهای `.one_or_none()` ممکن است با duplicateهای موجود شکست بخورند و قید DB مانع race نیست.
+2. Market adapter diagnostics را برمی‌گرداند ولی service بخشی از ردیف‌های سالم را با وجود خطا commit می‌کند. FX adapter تعدادی ردیف malformed/blank را پیش از ساخت DTO بی‌صدا حذف می‌کند و service نیز DTOهای نامعتبر را skip می‌کند؛ این هم count خطا را ناقص می‌کند و هم با fail-whole-unit تعارض دارد.
+
+اقدام امن بعدی فقط audit خواندنی duplicateهای فعلی روی کلیدهای Jalali و inventory نسخهٔ SQLite/migration chain است. هرگونه unique migration باید پس از duplicate preflight و تصمیم دربارهٔ داده‌های موجود طراحی شود؛ merge/delete خودکار ممنوع. هیچ کد، ORM، schema، migration یا DB تغییر نکرده و تستی اجرا نشده است.
+
+
+### 13.7 دفتر تصمیم‌های باز برای Revision Identity و Fingerprint — 2026-11-19
+
+این دفتر، ورودی لازم پیش از هر vertical-slice اجرایی را از هم جدا می‌کند. موارد زیر **پیشنهاد مصوب یا سیاست نهایی نیستند**؛ فقط تصمیم‌هایی‌اند که بدون آن‌ها پیاده‌سازی idempotency/correction قابل اتکا نیست.
+
+| Feed | هویت پایدار منبع/رکورد | هویت revision یا correction | دامنهٔ fingerprint که باید تعیین تکلیف شود | رفتار تعارض حل‌نشده |
+|---|---|---|---|---|
+| CODAL Report | Stable source ID متعلق به گزارش منطقی (مانند CODAL tracking ID یا معادل مستند) برای ingestion خودکار الزامی است؛ عنوان/تاریخ/شرکت به‌تنهایی جایگزین مجاز نیست | شناسه/ترتیب نسخهٔ منتشرشده و publication identity؛ ارتباط نسخهٔ اصلاحی با نسخهٔ قبلی باید از metadata معتبر منبع یا review صریح بیاید | fingerprint کل artifact ورودی در برابر fingerprint محتوای canonicalized؛ باید روشن شود تغییرات غیرمالی، metadata انتشار، ترتیب sheet/table و تغییرات صرفاً formatting چه اثری دارند | stable ID یا publication identity مفقود/متناقض، یا payload متفاوت با identity یکسان: توقف و review؛ replay یکسان فقط پس از مقایسهٔ fingerprint قابل اعلام است |
+| MarketDaily CSV | کلید مشاهدهٔ اقتصادی مصوب: Company + تاریخ جلالی؛ Feed/source identity نیز باید مشخص باشد | شناسه یا شواهد معتبر برای اصلاح/بازنشر همان روز؛ publication/availability و chronology هنوز تعیین نشده‌اند | fingerprint کل CSV در برابر fingerprint هر رکورد normalized؛ باید رفتار تغییر ترتیب ردیف‌ها، تغییر ترتیب ستون‌ها، ردیف تکراری و metadata غیرمؤثر مشخص شود | یک کلید روزانه با مقدار متفاوت، بدون revision معتبر، conflict است؛ overwrite یا انتخاب آخرین فایل مجاز نیست |
+| FX daily workbook/feed | کلید اقتصادی مصوب: تاریخ جلالی + ارز مبدأ/مقصد + rate type؛ Feed profile و provenance artifact باید مشخص باشد | شناسه یا شواهد معتبر اصلاح/بازنشر همان تاریخ و نوع نرخ؛ publication/availability و تقویم کامل هنوز باز است | fingerprint artifact در برابر fingerprint نرخ normalized؛ اثر تغییر sheet/row order، formatting و مقدار منبع پس از تبدیل واحد باید تعیین شود | مقدار متفاوت برای کلید موجود، بدون revision معتبر، conflict است؛ overwrite یا انتخاب آخرین فایل مجاز نیست |
+
+**تصمیم‌های مشترک که باید پیش از implementation بسته شوند:**
+1. آیا fingerprint بر bytes خام artifact، محتوای معنایی parseشده، یا هر دو بنا می‌شود؛ و نسخهٔ الگوریتم/serialization چگونه ثبت می‌شود.
+2. کدام metadata در fingerprint وارد می‌شود: source/feed profile، company identity، calendar/unit، publication/availability، parser/mapping version و revision identity.
+3. replay دقیقاً چه زمانی UNCHANGED است؛ تغییر payload با stable identity یکسان چه زمانی correction معتبر و چه زمانی conflict است.
+4. واحد اتمیک پذیرش برای هر Feed چیست (کل workbook/CSV، یک گزارش منطقی، یا batch مشخص) و کدام diagnosticها hard error، out-of-scope یا warning محسوب می‌شوند. تا تعیین این مرز، رفتار فعلی partial acceptance معیار قابل قبول نیست.
+5. duplicate داخل یک artifact، duplicate بین artifactها، و دو ورودی هم‌زمان با identity یکسان چگونه fail-closed و audit می‌شوند.
+6. در CODAL، publication chronology، supersession و رتبهٔ کیفیت مصوب مالک باید مستقل اعمال شوند؛ arrival order هرگز جای chronology نیست.
+
+تا زمان پاسخ به این تصمیم‌ها، هیچ fingerprint scope، revision key، conflict winner یا batch policy در این دفتر تصویب نمی‌شود. نتیجهٔ اجرایی ثابت فعلی فقط این است: identity ناقص یا تعارض غیرقابل توضیح نباید به overwrite، partial commit یا پذیرش خودکار منجر شود؛ کل واحد ورودی متوقف و برای review گزارش شود. این بخش مستنداتی است؛ هیچ کد، تست، ORM، schema، migration، دیتابیس یا داده‌ای تغییر نکرده و تستی اجرا نشده است.
+
+
+### 13.8 ماتریس پذیرش آزمون برای اصلاح DB-DES-005 — 2026-11-19
+
+این ماتریس، رفتار موردنیاز را به سناریوهای مستقل و قابل‌اثبات تبدیل می‌کند. این‌ها **آزمون‌های پیشنهادی پذیرش** هستند، نه ادعای وجود یا اجرای تست. هر سناریو باید روی دیتابیس تست ایزوله اجرا شود و وضعیت canonical، Run audit و transaction را جداگانه assert کند.
+
+| ID | حوزه | سناریو | انتظار canonical | انتظار audit / نتیجه |
+|---|---|---|---|---|
+| AT-01 | Run lifecycle | ثبت STARTED موفق، سپس پردازش موفق | فقط پس از validation کامل و در transaction نهایی نوشته شود | همان Run از STARTED به COMPLETED؛ یک Run جدید ساخته نشود |
+| AT-02 | Run lifecycle | شکست parse/validation پس از ثبت STARTED | صفر canonical write | همان Run به FAILED؛ خطا خلاصه و sanitized |
+| AT-03 | Run lifecycle | شکست ثبت STARTED | هیچ ingestion/persistence آغاز نشود | خطا به caller؛ Run جعلی یا نتیجهٔ موفق گزارش نشود |
+| AT-04 | Atomicity | خطای hard در آخرین رکورد Market/FX batch | هیچ رکورد canonical از کل batch باقی نماند | Run برابر FAILED؛ rejected count و locatorهای امن ثبت شوند |
+| AT-05 | Atomicity | exception پس از stage شدن چند write و پیش از commit | تمام writeهای همان واحد rollback شوند | همان Run در transaction مستقل FAILED شود |
+| AT-06 | Atomicity | شکست commit یا constraint در میانهٔ flush | صفر canonical write از واحد | audit شکست باقی بماند؛ نتیجه COMPLETED نباشد |
+| AT-07 | Adapter boundary | ردیف malformed یا تاریخ خالی در FX adapter | adapter نباید مورد را بی‌صدا حذف کند؛ کل واحد در صورت hard error رد شود | diagnostic و records_found/rejected با ورودی منبع قابل reconcile باشد |
+| AT-08 | Adapter boundary | خطای parse در Market adapter همراه ردیف سالم | ردیف سالم نیز commit نشود | FAILED کل batch؛ partial acceptance ممنوع |
+| AT-09 | Intra-batch identity | دو ردیف با logical identity و payload یکسان | حداکثر یک canonical record | duplicate/unchanged count دقیق |
+| AT-10 | Intra-batch conflict | دو ردیف با logical identity یکسان و payload متفاوت | صفر canonical write از کل واحد | FAILED با conflict قابل‌تشخیص |
+| AT-11 | Replay | همان artifact/revision و fingerprint یکسان | canonical state بدون تغییر | Run جدید برای تلاش جدید؛ نتیجهٔ unchanged، نه inserted/updated |
+| AT-12 | Replay conflict | stable identity یکسان و fingerprint/payload متفاوت، بدون revision معتبر | canonical state قبلی دست‌نخورده | FAILED یا review-required طبق API مصوب؛ هرگز overwrite خاموش |
+| AT-13 | Correction | revision معتبر و قاعدهٔ supersession مصوب | فقط replacement/versioning مجاز همان دامنه | updated فقط برای replacement واقعی؛ تاریخچهٔ نسخه حفظ شود |
+| AT-14 | Concurrency | دو Run هم‌زمان برای یک logical identity و payload برابر | یک canonical identity یکتا | loser پس از rollback فقط با اثبات revision و payload برابر unchanged تلقی شود |
+| AT-15 | Concurrency | دو Run هم‌زمان برای یک logical identity و payload متفاوت | حداکثر یک وضعیت canonical؛ هیچ last-write-wins | conflict ثبت و تصمیم winner خودکار انجام نشود |
+| AT-16 | CODAL chronology | ورود نسخهٔ جدیدتر، سپس نسخهٔ قدیمی‌تر با arrival دیرتر | نسخهٔ قدیمی‌تر current نشود | chronology/supersession از publication evidence پیروی کند |
+| AT-17 | CODAL completeness | ReportVersion به‌همراه چند fact؛ شکست یک fact در persistence | نه ReportVersion و نه هیچ fact وابسته باقی نماند | همان Run FAILED |
+| AT-18 | Audit safety | exception شامل مسیر محلی، token یا payload نمونه | canonical outcome مطابق rollback | هیچ secret/path/payload خام در error_log نباشد |
+| AT-19 | Counts | واحد FAILED پس از چند write موقت | committed inserted/updated برابر صفر | attempted/rejected از committed جدا باشد؛ counts معنای ثابت داشته باشند |
+| AT-20 | Retry | retry پس از FAILED با همان ورودی اصلاح‌نشده | رفتار deterministic؛ validation/conflict دوباره canonical ننویسد | Run جدید با ارجاع به تلاش قبلی/source identity؛ retry خودکار خطای معنایی ممنوع |
+
+**شرایط اجرای معتبر ماتریس:**
+- هر تست باید با snapshot اولیه و query پس از پایان، تعداد و شناسهٔ canonical rows را مقایسه کند؛ صرفاً بررسی return value کافی نیست.
+- برای failure injection، نقطهٔ شکست باید پس از حداقل یک write موقت stage‌شده باشد تا rollback واقعی اثبات شود.
+- تست concurrency باید از دو Session/transaction مستقل استفاده کند؛ اجرای ترتیبی جایگزین رقابت نیست.
+- تست Jalali uniqueness باید پس از preflight داده و migration طراحی‌شده اجرا شود؛ تا آن زمان AT-14/15 در وضعیت نیازمند constraint فیزیکی باقی می‌مانند.
+- آزمون CODAL chronology به publication identity معتبر و rule ranking/supersession مصوب نیاز دارد؛ با timestamp ورود جایگزین نشود.
+- تست‌های قدیمی که partial acceptance یا overwrite را موفقیت تلقی می‌کنند باید بازنویسی شوند؛ تا وقتی قرارداد revision نهایی نشده، AT-12/13 را فقط می‌توان در سطح fail-closed/conflict آزمود و replacement را نباید حدس زد.
+
+**وضعیت:** هیچ‌یک از سناریوهای این ماتریس در این مرحله اجرا نشده‌اند. ماتریس، مجوز تغییر تست یا implementation نیست؛ ابتدا تصمیم‌های §13.7، preflight هویت جلالی DB-DES-004 §15 و قراردادهای Feed باید بسته شوند. DB-DES-005 همچنان PARTIAL است.
+
+### 13.9 حداقل قرارداد provenance و رفتار fail-closed موقت برای Market/FX — 2026-11-20
+
+این بخش میان metadata قابل ثبت در لحظهٔ بارگذاری و metadataای که فقط از ناشر/منبع قابل دریافت است تفکیک می‌کند. هدف، جلوگیری از جعل chronology یا revision با استفاده از زمان ورود فایل است. موارد زیر guardrail موقت مستنداتی‌اند؛ الگوریتم fingerprint، مدل نهایی revision و سیاست supersession را تصویب نمی‌کنند.
+
+#### الف) سه زمان مستقل
+
+| فیلد مفهومی | معنای دقیق | منبع مجاز | قاعده |
+|---|---|---|---|
+| source_published_at | زمان انتشار رسمی artifact/داده توسط ناشر | metadata رسمی منبع یا شواهد قابل استناد همان انتشار | اگر ارائه نشده، NULL/UNKNOWN؛ از تاریخ داخل فایل یا زمان بارگذاری استنتاج نشود |
+| source_available_at | نخستین زمان قابل اثبات دسترسی به همان artifact/نسخه | timestamp معتبر منبع یا ثبت قابل اثبات دریافت | با published_at یکی فرض نشود؛ اگر نامعلوم است NULL/UNKNOWN |
+| ingested_at | زمان دریافت/ثبت فایل در سامانه | ساعت سامانه هنگام upload/ingestion | زمان عملیاتی مستقل؛ هرگز جانشین publication/availability نیست |
+
+برای upload کاربر، uploader/actor و زمان upload باید در audit ثبت شوند، اما این دو مقدار publication evidence نیستند. زمان فایل‌سیستم، زمان تغییر workbook و تاریخ ردیف‌ها به‌تنهایی شواهد انتشار رسمی محسوب نمی‌شوند.
+
+#### ب) حداقل provenance artifact
+
+برای هر تلاش بارگذاری، تا حدی که واقعاً معلوم است، این شواهد باید قابل ثبت/بازسازی باشند:
+- feed/profile identity و نسخهٔ قرارداد parser/mapping؛
+- source identity و روش دریافت اعلام‌شده؛
+- نام artifact صرفاً به‌عنوان نام ارائه‌شده، نه شناسهٔ پایدار؛
+- SHA-256 بایت‌های artifact دقیقاً همان‌طور که دریافت شده، بدون normalize یا بازذخیره؛
+- اندازهٔ بایت، زمان دریافت، actor/uploader و شناسهٔ Run؛
+- source_published_at و source_available_at همراه evidence reference و وضعیت KNOWN/UNKNOWN؛
+- تقویم، واحد و شرکت/نوع نرخ resolveشده که هنگام parse اعمال شده‌اند؛
+- parser/mapping version و نتیجهٔ validation.
+
+ثبت hash فایل، به‌تنهایی هویت انتشار یا revision رسمی را اثبات نمی‌کند؛ فقط برابری بایت‌های دو artifact را می‌سنجد. نگهداری artifact خام و محل امن آن باید در سیاست retention/security جداگانه تعیین شود؛ این بخش مجوز ذخیره‌سازی payload یا تغییر schema نیست.
+
+#### ج) حداقل قواعد موقت replay و conflict
+
+1. Artifact با SHA-256 و feed/profile identity یکسان، فقط byte-identical replay candidate است. اعلام UNCHANGED نهایی مستلزم تطبیق identity، scope و نتیجهٔ parse با قرارداد مصوب است.
+2. Hash متفاوت برای artifact، به‌تنهایی correction معتبر نیست؛ ممکن است صرفاً formatting، ترتیب ردیف/ستون یا metadata غیرمؤثر تغییر کرده باشد.
+3. برای MarketDaily، کلید اقتصادی هر مشاهده همان Company + تاریخ جلالی است. برای FX، تاریخ جلالی + جفت ارز + rate_type است. مقدار متفاوت روی کلید موجود، بدون evidence معتبر revision، conflict است؛ overwrite و last-arrival-wins ممنوع‌اند.
+4. اگر همان کلید در یک artifact چند بار بیاید، payloadهای یکسان duplicate داخلی و payloadهای متفاوت conflict داخلی‌اند؛ تا تعیین سیاست نهایی، هر دو حالت باید diagnostic کامل داشته باشند و هیچ انتخاب ردیف برنده خودکار انجام نشود.
+5. اگر ناشر revision ID/sequence رسمی ارائه نکند، ترتیب دریافت فایل‌ها ترتیب نسخه‌ها نیست. زمان upload، mtime فایل و ترتیب ردیف‌ها مجوز supersession نیستند.
+6. اگر publication/availability ناشناخته باشد، داده می‌تواند از نظر محتوایی بررسی شود، اما chronology/PIT و current-winner نباید از آن زمان‌سازی شود. پذیرش canonical نیز تابع gateهای identity، uniqueness و atomicity مستقل است.
+7. برای FX workbook، hash فعلی eb85250100438335accb06ca1fdf364304887a71e361258b93836d3a90dd6fcf فقط به artifact بررسی‌شده متصل است؛ تا provenance منبع و profile identity آن ثبت نشود، این hash به‌تنهایی EXCHANGE_CENTER بودن یا revision رسمی را اثبات نمی‌کند.
+8. برای Market CSV سامان، منبع CODAL و روش دریافت با اسکریپت اختصاصی مالک ثبت شده‌اند؛ اما publication/availability و revision metadata همچنان UNKNOWN هستند. نباید از تاریخ جلالی معاملات به‌عنوان زمان انتشار استفاده کرد.
+
+#### د) evidence checklist برای بستن Feedها
+
+| Feed | شواهد لازم بعدی | در صورت نبود شواهد |
+|---|---|---|
+| MarketDaily / CODAL | نمونهٔ metadata انتشار یا صفحه/شناسهٔ رسمی مرتبط با همان خروجی؛ زمان انتشار/دسترس‌پذیری؛ توضیح مستند CODAL دربارهٔ اصلاح/بازنشر یا تصریح نبود revision ID | هر تغییر مقدار روی Company+Jalali date conflict/review؛ chronology و supersession حل‌نشده |
+| FX / EXCHANGE_CENTER | تأیید قابل ردیابی اینکه artifact با hash فوق متعلق به profile مرکز مبادله است؛ منبع/صفحهٔ دریافت؛ metadata زمان انتشار/دسترس‌پذیری؛ رفتار اصلاحیه | artifact در سطح provenance unverified؛ مقدار متعارض روی تاریخ/نوع نرخ conflict/review |
+| FX / FREE_MARKET | artifact واقعی و قابل انتساب به منبع، header و نمونهٔ داده، واحد، تقویم، زمان انتشار و رفتار revision | Feed profile غیرفعال؛ هیچ schema یا mapping از EXCHANGE_CENTER کپی نشود |
+
+**وضعیت تصمیم:** این بخش فقط حداقل شواهد و fail-closed guardrail را مشخص می‌کند. هیچ fingerprint algorithm، revision key، retention policy، schema، batch boundary یا conflict winner نهایی تصویب نشده است. DB-DES-005 و DB-STD-005 همچنان PARTIAL هستند. هیچ کد، ORM، schema، migration، دیتابیس، داده یا تستی تغییر/اجرا نشده است.
+
+### 13.10 تطبیق دفتر provenance با تصمیم‌های مالک و رجیستر evidence — 2026-11-20
+
+این یادداشت، ابهام ارجاع §13.7 به «تعیین Feed/source identity» را با تصمیم‌های مالک روشن می‌کند؛ هویت کلی منبع با stable artifact/revision identity یکسان نیست.
+
+- MarketDaily نمونهٔ سامان: source برابر CODAL و دریافت با اسکریپت مالک OWNER-APPROVED است. J-Date جلالی YYYY-MM-DD؛ Close قیمت روزانه به Rial/share؛ Volume تعداد سهم؛ No تعداد معامله؛ Value مقدار مستقل منبع به Rial است. Final/Open/High/Low خارج mapping مصوب‌اند. فایل CSV با SHA-256 برابر d94f27405f257b4010e1d2b7db4a554311484a6dde2b35a9c81c548f381c1413 در checkout قابل مشاهده و hash آن مستقلاً match شده است. stable publisher artifact ID، source_published_at، source_available_at و evidence اصلاح/بازنشر هنوز اثبات نشده‌اند.
+- FX: source/type کلی EXCHANGE_CENTER و قرارداد استفاده از sell column تنها با Rial/USD و بدون تبدیل OWNER-APPROVED است. فایل dollar-history.xlsx موجود و hash آن eb85250100438335accb06ca1fdf364304887a71e361258b93836d3a90dd6fcf است. این تطبیق بایت‌ها به‌تنهایی اتصال provenance همین artifact به profile، ناشر، زمان انتشار/دسترس‌پذیری یا revision رسمی را اثبات نمی‌کند؛ پیوند قابل ردیابی همچنان لازم است.
+- FREE_MARKET: ورودی Toman/USD و تبدیل canonical با ضریب دقیق ۱۰ OWNER-APPROVED است؛ نمونهٔ واقعی و audit کامل source/header/calendar/provenance/revision در checkout وجود ندارد. پروفایل نباید فعال شود و mapping EXCHANGE_CENTER نباید کپی شود.
+- source_published_at، source_available_at و ingested_at مفاهیم جدا هستند. upload، mtime و row date جای publication/availability نیستند. SHA-256 فقط byte equality را نشان می‌دهد.
+- کلیدهای اقتصادی مستند: MarketDaily برابر Company + تاریخ جلالی؛ FX برابر تاریخ جلالی + جفت ارز + rate_type. payload متفاوت روی کلید موجود بدون evidence revision معتبر conflict/review می‌ماند؛ overwrite و last-arrival-wins مجاز نیست. fingerprint scope، revision ranking و conflict winner نهایی تصویب نشده‌اند.
+
+برای ماتریس و closure register نهایی به DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md §19 و خلاصهٔ Master Working Packet §9.30 مراجعه شود. §13.8 همچنان test plan پیشنهادی است، نه ادعای اجرای تست یا سیاست implementation نهایی؛ acceptance criteria §11 نیز به‌تنهایی evidence اجرای کد نیست. DB-DES-005 همچنان PARTIAL است و هیچ feed با این note production-ready اعلام نمی‌شود. این یادداشت مستنداتی است؛ کد، ORM، schema، migration، database و داده تغییر نکرده و تستی اجرا نشده است.
+
+## 14. Current service crosswalk — 2026-12-13
+
+This addendum supersedes the older §13 observations that Market and FX validation errors were partially committed. Current source and test assertions were re-reviewed; no tests were executed for this addendum.
+
+### Current Market and FX behavior
+
+- src/ingestion/common/atomic.py::create_started_run refuses a Session with pending caller changes, commits STARTED independently, and returns a durable run ID. If STARTED cannot be persisted, it attempts a separate FAILED audit and refuses ingestion.
+- src/ingestion/market/ingestion.py::ingest_ohlc_csv collects parser, identity, duplicate/conflict and value errors before persistence. Any hard error rolls back the complete batch and records FAILED using the same Run; only a clean batch commits MarketDaily rows and COMPLETED together.
+- src/ingestion/service.py::ingest_fx_rates uses the same durable STARTED / whole-batch validation / rollback / FAILED pattern. FX XLSX adapters delegate to this service.
+- src/tests/test_market_fx_atomic_ingestion.py includes invalid-row whole-batch rejection, duplicate/replay/conflict behavior, commit-failure rollback, sanitized failure audit and STARTED-audit failure. These current-source behaviors supersede the older partial-acceptance findings in §§13.2–13.4.
+
+### Current Excel canonical behavior
+
+- src/ingestion/canonical_writer.py::ingest_excel_source commits a durable STARTED IngestionRun before adapter/admission work, then invokes the template repository, approval gate, adapter/admission and write_canonical_plan.
+- write_canonical_plan persists the report version and all canonical facts/provenance in one transaction and marks the same Run COMPLETED within that transaction. On failure, canonical writes roll back and the Run is marked FAILED separately.
+- src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback covers the synthetic reader→matcher→admission→writer→readback path. Owner-run results for this module are recorded in DB_TEST_002; they are temporary SQLite fixture evidence, not production database acceptance.
+
+### Remaining CODAL and manual-entry gaps
+
+- Legacy src/ingestion/service.py::ingest_codal_report still creates STARTED in the caller transaction rather than committing it independently. On failure it rolls back that STARTED row and creates a new FAILED row, rather than transitioning the same durable Run. It accepts missing codal_tracking_id, does not compare content fingerprint on replay, marks the newest-ingested version current without publication chronology, and assigns one period_id to all RawFinancialFact rows.
+- src/ingestion/share_history.py::record_share_observation is a caller-owned manual transaction and does not create an IngestionRun. Its treatment as a manual audited action versus an ingestion unit still needs explicit reconciliation; no CorporateAction batch writer was established in this review.
+- IngestionRun stores records_found/inserted/updated/failed and error_log. Duplicate/invalid counts are currently serialized in error_log summaries and returned in service result objects, not dedicated structured columns. Whether this satisfies the contract's cross-feed audit requirement remains a design/reconciliation item.
+
+**Status:** DB-DES-005 / Task 010 remains PARTIAL. Current Market/FX and Excel canonical paths materially satisfy whole-batch atomicity in source and focused tests, but CODAL durable-run/replay/chronology behavior, Share/CorporateAction boundaries, audit count schema and complete caller/test inventory remain open. Static review only; no tests, migration or database operation was run.
+
+
+---
+
+### Absorbed: DB_DES_010_STAGE5_FINANCIAL_FACT_QUERY_MIGRATION_CONTRACT.md
+
+# DB-DES-010 — Stage 5 FinancialFact Query Migration Contract
+
+**Status:** DESIGN PROPOSAL; NO CODE OR SCHEMA CHANGE AUTHORIZED  
+**Date:** 2026-11-18  
+**Depends on:** DB-DES-009, DB-AUD-014, DB-AUD-015  
+**Scope:** Replace Stage 5 reads from legacy `normalized_financial_facts` with dimension-aware, Jalali-period-aware reads from the proposed canonical `financial_facts` table.
+
+## 1. Objective and non-goals
+
+Stage 5 is the only direct production reader of `NormalizedFinancialFact` found in DB-AUD-014. Its database query is in `src/forecast/queries.py`; `src/forecast/service.py` uses those observations to build an in-memory forecast context and returns runtime results.
+
+This contract defines the query behavior required when the canonical Excel pipeline begins writing `financial_facts`.
+
+It does **not** authorize:
+- ORM or migration changes;
+- a new canonical writer;
+- a production switch or dual-read;
+- deletion of legacy Normalized/Derived tables;
+- persisted forecast or derived outputs;
+- automatic migration/backfill of legacy rows.
+
+The local database snapshot from DB-AUD-015 has zero rows in all four Normalized/Derived tables. This removes a local row-backfill requirement for that one database file, but does not prove other environments are empty.
+
+## 2. Current Stage 5 behavior inspected
+
+Current `src/forecast/queries.py`:
+1. Reads `NormalizedFinancialFact.value_irr`, metric code, period ID/end date, source ReportVersion ID and publication datetime.
+2. Filters by company, requested metric codes and `publication_datetime <= cutoff`.
+3. Groups observations by `period_id`.
+4. Within each period and metric code, chooses the row with latest publication datetime.
+5. Builds a period series; NULL values are omitted from the numeric fact dictionary.
+6. Converts selected values to Python `float`.
+7. Sorts periods by numeric `period_id`, then treats the final one as latest.
+8. Creates `ForecastInputRef(fact_key, report_version_id, available_at, source)`.
+9. Stage 5 derives margins, prior revenue and beginning equity in memory. No database writes occur.
+
+### 2.1 Behaviors to preserve
+
+- Strict publication-time PIT cutoff, inclusive at the exact cutoff.
+- Report-version provenance for every reported input.
+- Latest eligible report version for each logical fact, under the approved version ranking.
+- One selected value per Stage 5 metric/dimension/period.
+- NULL is not treated as zero.
+- A genuine reported zero remains a valid zero.
+- Historical observations remain available for opening balance and prior-period context.
+- Derived values remain in memory and do not create database rows.
+- Stage 5 forecast generation remains read-only.
+
+### 2.2 Current implementation details that must not be copied as new canonical rules
+
+- Sorting by numeric `period_id` is not a valid chronological contract. The canonical query must sort by authoritative Jalali period boundaries.
+- Latest publication timestamp alone is not sufficient when the report-version audit/restatement ranking has a higher-priority rule. Apply the approved ReportVersion ranking first, then choose newest publication among equal-ranked candidates.
+- Metric code alone is no longer a sufficient selector when facts may have different approved dimension sets.
+- The legacy `value_irr`/float conversion cannot define canonical unit, basis or numeric precision.
+- The current query does not prove comparability of duration values (standalone vs YTD, or period length) before constructing historical growth inputs.
+
+## 3. Query identity and scope
+
+The canonical query starts from:
+- `company_id`;
+- a requested Stage 5 metric binding (stable `metric_code`);
+- a requested forecast cutoff datetime;
+- an approved Stage 5 dimension-selection policy for that metric;
+- the required temporal kind and basis policy.
+
+Company identity is resolved through:
+`financial_facts.report_version_id -> reports.company_id`.
+
+The query must verify the ReportVersion belongs to the requested company. Do not rely on a duplicated company ID on FinancialFact unless the physical schema later introduces and enforces it.
+
+A selected canonical fact is identified by:
+`(report_version_id, period_id, metric_id, dimension_set_id)`.
+
+No query may silently aggregate across different dimension sets.
+
+## 4. ReportVersion eligibility and PIT selection
+
+### 4.1 Cutoff
+
+A version is eligible only if:
+- `publication_datetime` is known and valid;
+- normalized publication instant is less than or equal to the requested cutoff;
+- the version belongs to the requested company's Report;
+- required template and interpretation-standard bindings are valid for new canonical facts.
+
+A publication exactly equal to cutoff is eligible. A later publication is excluded even if it is marked current or restated today.
+
+### 4.2 Version ranking
+
+For each logical fact identity apart from ReportVersion (company, actual period, metric, dimension set and applicable scenario/basis), apply the approved report-version precedence:
+1. audit/restatement eligibility and ranking rules;
+2. among versions tied at the same priority, newest publication datetime wins;
+3. if publication datetime also ties, use a deterministic stable final tie-break only if the source contract establishes one; otherwise treat the candidates as ambiguous and fail closed.
+
+Preserve all versions and their provenance. Selection is a read-time PIT decision; never overwrite an older version.
+
+A future restatement must not replace the version that was knowable at an earlier cutoff. A report marked current now is not automatically the version visible at a historical cutoff.
+
+### 4.3 Publication time and missing metadata
+
+A new canonical ReportVersion without a valid publication datetime cannot supply a Stage 5 PIT fact. Do not substitute ingestion time, file timestamp, current time, or report period end.
+
+## 5. Period ordering and temporal comparability
+
+### 5.1 Authoritative order
+
+Use Jalali components from the redesigned FinancialPeriod as the authoritative period order:
+- duration: compare end date, then start date and deterministic period identity;
+- instant: compare the exact Jalali instant date;
+- do not sort by database ID, insertion order, Gregorian conversion, or fiscal-quarter label alone.
+
+The query returns chronological periods oldest to newest. The latest period is the greatest eligible Jalali end boundary under the relevant metric policy.
+
+### 5.2 Temporal kind
+
+The Stage 5 metric binding declares expected temporal kind:
+- flow metrics (e.g. revenue, operating profit, net profit): DURATION;
+- stock metrics (e.g. total equity): INSTANT;
+- ratios/per-share metrics require explicit metric-specific semantics and are not inferred from the current `flow_or_stock` field alone.
+
+Reject facts whose temporal kind conflicts with the approved metric definition.
+
+### 5.3 Duration basis and period length
+
+For each duration fact, the query must project and validate the fact-level `duration_basis`:
+- exact Jalali start/end from FinancialPeriod;
+- months_length under the approved interval rule;
+- `duration_basis=STANDALONE` or `YTD` from FinancialFact (never from FinancialPeriod);
+- fiscal-year identity where needed.
+
+For INSTANT facts, duration_basis is NULL / NOT_APPLICABLE. Reject an INSTANT fact carrying YTD/standalone or a DURATION fact missing a required basis. Validate the basis against the approved metric/report-family temporal mapping.
+
+Do not compare or combine duration values with incompatible bases or lengths.
+
+For Stage 5 V1:
+- margins may be calculated only from numerator and denominator observations with the same actual period and compatible temporal basis;
+- historical revenue comparisons must use comparable standalone intervals (same duration length and matching fiscal interval class), or an explicitly approved transformation that produces comparable standalone values before query consumption;
+- do not treat a YTD cumulative amount as a standalone quarter;
+- if only cumulative/YTD values exist and no approved deterministic conversion is available, the affected historical growth input is unavailable; do not fabricate a flat rate or silently compare mismatched intervals.
+
+### 5.4 Stock observations
+
+For TOTAL_EQUITY and other stock metrics:
+- use INSTANT period facts;
+- the current ending balance is the latest PIT-eligible instant at or before the selected forecast reference date;
+- beginning equity is the nearest earlier PIT-eligible instant observation with the same metric and dimension selector;
+- do not use a duration/flow value as a stock observation.
+
+### 5.5 Latest reporting period across metrics
+
+Do not force every metric to share one global latest period if the latest report legitimately omits a metric. Select the latest eligible observation per metric under its own temporal/dimension policy, then construct the Stage 5 context only from compatible facts. If a Stage 5 calculation requires same-period inputs (e.g. operating profit/revenue margin), both facts must resolve to the same period identity and compatible basis; otherwise that derived input is unavailable.
+
+## 6. Dimension selection contract
+
+The new model is dimension-aware. Every Stage 5 metric binding must declare one of these policies:
+
+1. **EXACT_DIMENSION_SET** — select one explicitly approved canonical dimension-set key.
+2. **EMPTY_DIMENSION_SET_ONLY** — select only the canonical empty set for company-level facts.
+3. **APPROVED_SELECTOR** — select one dimension-set matching a versioned, metric-specific selector (for example a consolidated/company-total value) with deterministic exact matching.
+
+Rules:
+- No automatic SUM, MAX, MIN, first-row, latest-row, or arbitrary choice across dimension sets.
+- If more than one fact matches the declared selector for the same ReportVersion/period/metric, reject the query result as ambiguous; do not pick one.
+- If no fact matches, the metric is unavailable for that period.
+- If a metric needs aggregation across segments/products, that aggregation must be separately specified as a versioned semantic calculation with explicit non-overlap and completeness rules. It is not part of the generic Stage 5 query.
+- Dimension selector version must be included in the Stage 5 model/configuration provenance.
+
+The initial Stage 5 bindings should default to EMPTY_DIMENSION_SET_ONLY unless an approved metric definition explicitly requires a non-empty dimension. This prevents accidental use of a segment/product amount as a company-wide metric.
+
+## 7. Value state, units and numeric handling
+
+### 7.1 Value states
+
+| FinancialFact state | Stage 5 query behavior |
+|---|---|
+| `REPORTED_VALUE` with non-NULL integer (including 0) | Eligible subject to metric policy |
+| `REPORTED_NULL` with NULL | Omit as unavailable; never coerce to zero |
+| `ZERO_FALLBACK` with integer 0 | Include only if the Stage 5 metric binding explicitly permits this fallback state; otherwise treat as unavailable and expose a quality/provenance reason |
+
+A missing fact row is not a NULL fact and must not be synthesized by the query.
+
+### 7.2 Unit/currency/basis
+
+Stage 5 must consume only values whose canonical unit, currency and basis match the metric binding. No implicit Rial conversion, scale adjustment, per-share conversion, or quantity conversion is allowed in the query.
+
+If a metric is monetary, the query may require canonical Rial. If it is quantity, ratio, price-per-unit or per-share, the binding must specify its exact canonical unit and basis.
+
+### 7.3 Integer and Decimal
+
+- Read persisted INTEGER values as integers/Decimal-compatible exact values.
+- Do not convert to binary float at the SQL/persistence boundary.
+- Any conversion to float for the existing forecast engine must occur at one explicit adapter boundary, after range/precision checks and only if the engine contract accepts the approximation.
+- Document the numeric tolerance for each affected Stage 5 calculation. If precision cannot be represented safely, fail closed or migrate the engine arithmetic to Decimal; do not silently round.
+- No second ROUND_HALF_UP operation occurs in Stage 5. The canonical persistence boundary already performed the one approved rounding.
+
+## 8. Provenance contract for Stage 5
+
+Current `ForecastInputRef` contains:
+`fact_key`, `report_version_id`, `available_at`, `source`.
+
+For the canonical path, each direct input reference must additionally preserve:
+- `financial_fact_id`;
+- `period_id`;
+- `dimension_set_id`;
+- `metric_code`;
+- `template_version_id`;
+- `interpretation_standard_version_id`;
+- `value_state`;
+- canonical unit/currency/basis identity as needed.
+
+`available_at` is the exact ReportVersion publication datetime, never the ingestion timestamp.
+
+For a runtime-derived value (margin, prior/current comparison, opening-equity selection, dispersion pair):
+- do not create a FinancialFact row;
+- retain references to **all** direct facts used to derive it, not only the maximum publication timestamp;
+- derived reference availability is the latest publication datetime among its source facts;
+- preserve each source fact's own ReportVersion, period and dimension-set identity;
+- if inputs came from different ReportVersions, do not collapse them into one fabricated ReportVersion ID.
+
+This likely requires a structured multi-input provenance object or a `source_fact_refs` collection in the runtime forecast schema. Keep this runtime-only; do not persist derived input graphs.
+
+## 9. Metric-specific Stage 5 query bindings
+
+Initial binding proposal:
+
+| Metric code | Expected temporal kind | Initial dimension policy | Stage 5 use |
+|---|---|---|---|
+| `REVENUE` | DURATION | EMPTY_DIMENSION_SET_ONLY | Latest comparable revenue; historical comparable standalone series |
+| `OPERATING_PROFIT` | DURATION | EMPTY_DIMENSION_SET_ONLY | Same-period numerator for operating margin |
+| `NET_PROFIT` | DURATION | EMPTY_DIMENSION_SET_ONLY | Same-period numerator for net margin; EPS only if attributable basis is separately proven |
+| `TOTAL_EQUITY` | INSTANT | EMPTY_DIMENSION_SET_ONLY | Latest closing balance and nearest prior closing balance |
+| `EPS` | Metric-specific; explicit per-share basis required | EMPTY_DIMENSION_SET_ONLY | Not used as a substitute for profit; retain only if a separate Stage 5 rule consumes it |
+
+These are defaults for the current Stage 5 seeded metric vocabulary, not authorization to create missing metric mappings. If the semantic standard establishes another valid dimension or temporal shape, revise the binding explicitly and version it.
+
+The current Stage 5 EPS rule remains unchanged: `NET_PROFIT` is not presumed to be profit attributable to common shareholders. The query migration must not weaken the existing fail-closed behavior.
+
+## 10. Query output shape and deterministic selection
+
+Recommended logical output per selected fact:
+
+```text
+SelectedFinancialObservation:
+  financial_fact_id
+  company_id (resolved and validated)
+  period_id
+  jalali_period_start/end
+  temporal_kind
+  duration_basis
+  months_length
+  metric_id / metric_code
+  dimension_set_id / canonical_key
+  value_integer
+  value_state
+  canonical_unit/currency/basis
+  report_version_id
+  publication_datetime
+  template_version_id
+  interpretation_standard_version_id
+```
+
+The period-series query returns one observation per:
+`(period identity, metric binding, selected dimension set)`.
+
+The latest-facts query derives its values from that period series; it must not implement a second independent selection algorithm.
+
+Deterministic order:
+1. period chronological order by Jalali boundaries;
+2. metric code;
+3. ReportVersion ranking;
+4. publication datetime;
+5. stable ID only as a final tie-break when source semantics guarantee equivalent candidates.
+
+If the last tie-break would conceal a semantic conflict, fail closed instead.
+
+## 11. Acceptance and regression requirements
+
+Before switching Stage 5 to the new table, add tests proving:
+
+1. Publication exactly at cutoff is included; one instant after cutoff is excluded.
+2. A future restatement/current flag cannot leak into an earlier cutoff.
+3. Audit/restatement priority precedes newest-publication tie-break; equal-ranked candidates choose newest publication.
+4. A publication-time tie without a valid source tie-break fails closed.
+5. Period order follows Jalali dates even when period IDs are deliberately out of chronological order.
+6. Non-calendar fiscal years and Jalali year boundaries order correctly without Gregorian conversion.
+7. Flow and stock facts cannot be interchanged.
+8. YTD and standalone values are never silently mixed.
+9. Historical revenue comparisons require comparable standalone intervals.
+10. Margins require same-period, compatible-basis numerator and denominator.
+11. Beginning equity selects the nearest earlier valid INSTANT fact.
+12. Empty dimension set is selected by default; segment/product facts are never substituted.
+13. Multiple matching dimension sets fail closed; no implicit aggregation.
+14. REPORTED_NULL is omitted; genuine REPORTED_VALUE zero remains zero.
+15. ZERO_FALLBACK follows explicit metric policy and is traceable.
+16. Unit/currency/basis mismatch is rejected or reported unavailable, never silently converted.
+17. All direct and multi-input derived provenance is preserved in runtime output.
+18. Integer precision is maintained until the explicit engine adapter boundary.
+19. Forecast generation performs no INSERT/UPDATE/DELETE and persists no derived output.
+20. Query behavior remains deterministic across repeated runs and database insertion orders.
+
+Owner executes tests locally. Do not claim tests pass until owner supplies the result.
+
+## 12. Migration sequence and gates
+
+1. Approve DB-DES-009 physical model and resolve its open period/dimension/provenance decisions.
+2. Approve Stage 5 metric binding and temporal comparability rules in this document.
+3. Reconcile Migration 9 source/database lineage before any schema migration.
+4. Implement additive ORM/migration for the canonical fact structures.
+5. Implement Excel canonical writer and end-to-end atomicity/idempotency tests.
+6. Implement canonical Stage 5 query behind an explicit switch/contract; keep legacy query intact until verified.
+7. Run parity/adversarial tests using real approved report versions and independent-period workbooks.
+8. Switch Stage 5 read path only after evidence; then separately authorize legacy table retirement if all environments and consumers are reconciled.
+
+No dual-write and no unverified union of legacy/new fact rows.
+
+## 13. Decisions and open gates
+
+| Topic | Contract recommendation | Status |
+|---|---|---|
+| PIT cutoff | publication <= cutoff; apply approved version ranking | PROPOSED |
+| Equal-ranked version tie | newest publication wins | OWNER-DECIDED |
+| Period order | Jalali boundaries, never period ID | PROPOSED |
+| Dimension selection | explicit metric binding; empty set default; fail on ambiguity | PROPOSED |
+| Duration comparability | fact-level duration_basis; no YTD/standalone or length mixing | PROPOSED |
+| Stock selection | latest/nearest prior INSTANT | PROPOSED |
+| NULL / zero / fallback | three distinct states and metric policy | OWNER-DECIDED / PROPOSED query behavior |
+| Provenance | preserve direct fact IDs and all inputs of runtime derivations | PROPOSED |
+| Derived output persistence | none; runtime-only | OWNER-DECIDED |
+| Numeric conversion | INTEGER/Decimal until explicit engine adapter | PROPOSED |
+| Migration 9 | resolve before migration | OPEN BLOCKER |
+
+## 14. Outcome
+
+DB-DES-010 defines the proposed query contract and identifies several correctness improvements required beyond a mechanical table rename: Jalali chronological ordering, approved report-version ranking, dimension selectors, temporal comparability and complete multi-input runtime provenance.
+
+No ORM, migration, production code, database data or tests were changed. No tests were run. Owner review is required before implementation.
+
+
+
+---
+
+### Absorbed: DB_TEST_002_CORRECTION.md
+
+# DB-TEST-002-CORRECTION — Stage 6 fixture alignment
+
+Status: `OWNER_ACCEPTED`; Task DB-TEST-002 remains PARTIAL
+
+## Cause
+
+The prior owner-run command initially recorded 42 failures and 125 passes. After this correction, the owner reran the exact command and reported `167 passed in 55.40s`. This is acceptance evidence for the corrected Stage 6 suites; DB-TEST-002 remains PARTIAL because production integration and physical persistence limitations remain. All 42 failures in the three Stage 6 suites shared the same setup error: test helper `_record()` supplied `forecast_id` and `forecast_version` to `ForecastRecord`, whose runtime dataclass does not define either field. The current contract uses natural forecast fields; database identity and version assignment are not part of `ForecastRecord`.
+
+## Changes
+
+- `src/tests/test_stage6_p25_selection.py`: removed both unsupported fixture fields. Replaced the database-ID key test with a contract test showing that EvaluationKey changes when any of its forecast identity fields change, while changing forecast output revenue does not change identity.
+- `src/tests/test_stage6_p25_adversarial.py`: removed both unsupported fixture fields. The conflicting-duplicate case now uses two records with the same contract identity and different revenue values, retaining the fail-closed quarantine assertion.
+- `src/tests/test_stage6_evaluation_foundation.py`: removed both unsupported fixture fields.
+
+Three fixture helpers were corrected and two existing test cases were updated to preserve meaningful coverage. The three files retain their 55 test function definitions (13, 18, and 24 respectively); no tests were deleted or skipped. Existing PIT, actual selection, scenario, horizon, model version, quality, and quarantine assertions remain in place.
+
+No production code, schema, ORM, migration, or database files were changed.
+
+## Verification and owner command
+
+Tests were not run by this agent, as required by `PROMPT.md`. Static verification confirmed that all three files parse, no `ForecastRecord` fixture or override passes `forecast_id` or `forecast_version`, and `git diff --check` is clean.
+
+Owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_codal_retire_001_20261121 src/tests/test_codal_extraction.py src/tests/test_codal_digit_normalization.py src/tests/test_excel_adapter.py src/tests/test_excel_canonical_input.py src/tests/test_excel_template_matching.py src/tests/test_excel_source_reader.py src/tests/test_excel_observation_dto.py src/tests/test_canonical_ingestion_admission.py src/tests/test_market_fx_atomic_ingestion.py src/tests/test_stage6_p25_selection.py src/tests/test_stage6_p25_adversarial.py src/tests/test_stage6_evaluation_foundation.py
+```
+
+Owner acceptance: the owner executed the command above and reported `167 passed in 55.40s`. The corrected suites are accepted. DB-TEST-002 is not fully DONE while the broader integration and production persistence limitations remain.
+
+## Final closure reconciliation — 2026-12-07
+
+**Task 018 / DB-TEST-002: DONE (isolated ingestion and PIT regression scope).** This addendum supersedes the earlier statement that the task must remain PARTIAL solely for production persistence or operational acceptance. The test scope now has owner-run evidence for the ingestion/PIT batch (135 passed, Master Packet §9.78), the canonical Writer integration/readback/rollback module (23 passed, §9.79), and subsequent broader regression (420 passed, §9.90). Coverage includes multi-period temporal semantics, report-version PIT selection, replay/conflict, approval resolution, canonical persistence/readback and transaction rollback.
+
+Production workbook/template/semantic approval is not a test-suite defect and remains in Tasks 016/033; operational migration acceptance remains in Tasks 012/013; Stage 5 downstream consumer contract remains in Task 019. ChatGPT did not run tests, access an operational database, or execute migrations.
+
+
+
+---
+
+### Absorbed: DB_TEST_002_INGESTION_PIT_TESTS.md
+
+> **2026-11-21 reconciliation:** PDF corpus coverage described in historical notes below is retired. The retained CODAL persistence and PIT contracts now use synthetic parsed-row DTOs in src/tests/test_codal_extraction.py. The active owner command below excludes PDF suites. See DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
+# DB-TEST-002 — Ingestion and Point-in-Time Test Increment
+
+## Prompt 13 coverage review (2026-12-06)
+
+Task 018 remains **PARTIAL**. No tests were executed for this review. The existing suite contains the coverage below; the new Prompt 13 integration file is listed in DB_TEST_003.
+
+| Requested area | Existing test coverage | Remaining gap |
+|---|---|---|
+| Period and temporal semantics | `test_excel_canonical_input.py`, `test_excel_adapter.py`, and `test_canonical_writer.py` cover INSTANT/DURATION, YTD/STANDALONE, multiple explicit periods, Jalali validation, monthly/periodic rules, and a non-Farvardin fiscal start. | Fiscal-calendar and persistence-boundary cases use database fixtures and were not executed in this task. The Excel input contract does not select report periods automatically; selections remain explicit inputs. |
+| Report-version choice and point-in-time | `test_canonical_writer.py`, `test_codal_extraction.py`, `test_stage6_p25_selection.py`, and `test_stage6_evaluation_foundation.py` cover corrections/supersession, retained versions, publication cutoffs, ordering, and ambiguous ties. | Canonical Excel admission accepts a supplied revision; it does not implement a general current-version selector. Database-backed writer cases were not executed. |
+| Source and template identity | `test_sha256_contract.py`, `test_excel_template_matching.py`, `test_excel_canonical_input.py`, and `test_excel_adapter.py` cover digest syntax, source/template fingerprints, version identity, replay, and changed-source rejection. | Live catalog approval inheritance/invalidation remains dependent on database approval resolution. |
+| Approval and admission | `test_approval_gate.py`, `test_canonical_ingestion_admission.py`, and `test_canonical_writer.py` cover fail-closed scopes, atomic rejection, controlled report types, and zero-fallback approval. | Full live approval-catalog scope resolution requires database-backed rows and was not exercised here. |
+| Numeric behavior | `test_financial_numbers.py`, `test_excel_canonical_input.py`, `test_canonical_ingestion_admission.py`, and `test_canonical_writer.py` cover Decimal precision, digit scripts, parentheses, zero classes, float rejection, integer bounds, and integer-persistence rounding. | Writer boundary cases depend on the existing database fixtures and were not executed. |
+
+The test files cited above already exist in the working tree; this review adds no duplicate unit assertions. Owner execution remains pending. No database compatibility or physical persistence claim is made.
+
+## Status
+
+Task 018 is **PARTIAL**. One new synthetic end-to-end regression now verifies a multi-period workbook through the Excel adapter and canonical admission boundary. This increment reuses focused existing tests for the other required behaviors instead of duplicating their assertions. No tests were run by the agent.
+
+## New coverage
+
+Added `test_multi_period_report_preserves_explicit_ytd_and_standalone_semantics` in `src/tests/test_excel_adapter.py`. It creates a synthetic workbook with two values for one metric, applies explicit selections at two exact coordinates, and submits different Jalali date ranges and duration bases. It asserts the admitted logical plan retains two separate fact identities, the correct YTD and STANDALONE labels, each source coordinate, and both values.
+
+## Existing focused coverage reused
+
+- `test_excel_canonical_input.py` and `test_excel_adapter.py`: explicit INSTANT/DURATION and YTD/STANDALONE semantics, incomplete or ambiguous temporal selections, approved matching, and provenance.
+- `test_canonical_ingestion_admission.py`: all-or-nothing batch rejection, identical replay, changed-payload conflict, correction as a new version with prior-version preservation, provenance conflicts, explicit mapping approvals, BLANK/zero/ZERO_FALLBACK distinctions, and raw/calculated record rejection.
+- `test_codal_extraction.py`: synthetic parsed-row coverage for ReportVersion chain, replay/idempotency, and publication-time PIT behavior against the existing CODAL persistence path.
+- `test_market_fx_atomic_ingestion.py`: atomic multi-row batches, replay/conflict, rollback on commit failure, and audit failure behavior for existing Market/FX writers.
+- `test_stage6_p25_selection.py`, `test_stage6_p25_adversarial.py`, and `test_stage6_evaluation_foundation.py`: deterministic publication-order selection, tie handling, future-version exclusion and PIT leakage status.
+
+## Gaps and limits
+
+The canonical Excel admission boundary produces a non-executable plan (`execution_allowed=False`) and has no ORM writer. Therefore this Task cannot test physical canonical Excel commit/rollback or writer audit-state behavior. No approved real Excel template or production semantic mappings are available. The synthetic regression does not establish production mapping correctness. SQLite and test fixtures do not establish production-database concurrency or cross-database behavior.
+
+Task 017 remains **PARTIAL**. Owner-reported acceptance was **23 passed in 76.32s (0:01:16)** for:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task017_20261120 src/tests/test_task017_model_constraints.py src/tests/test_stage1_database_integrity.py
+```
+
+Task 017 remains PARTIAL because the FinancialPeriod model has no Jalali constraint, supported-schema coverage is limited, SQLite composite uniqueness has a NULL-related gap, and production/concurrency behavior is not proven.
+
+## Owner command for Task 018
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_20261121 src/tests/test_excel_adapter.py src/tests/test_excel_canonical_input.py src/tests/test_canonical_ingestion_admission.py src/tests/test_codal_extraction.py src/tests/test_codal_digit_normalization.py src/tests/test_market_fx_atomic_ingestion.py src/tests/test_stage6_p25_selection.py src/tests/test_stage6_p25_adversarial.py src/tests/test_stage6_evaluation_foundation.py
+```
+
+## Exact changed files
+
+- `src/tests/test_excel_adapter.py`
+- `database/reports/DB_TEST_002_INGESTION_PIT_TESTS.md`
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+- `reply.md`
+
+
+## Owner-run focused regression evidence — 2026-12-06
+
+The owner executed:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task019_20261206 src\tests\test_excel_canonical_ingestion_integration.py src\tests\test_excel_adapter.py
+```
+
+**Result: 19 passed in 4.06s.** This is evidence for the selected Excel integration and adapter modules only. It does not constitute execution of the broader Task 018 owner command listed above, nor does it close the full ingestion/PIT coverage matrix. Task 018 remains **PARTIAL**.
+
+
+## Owner-run broad Task 018 regression evidence — 2026-12-06
+
+The owner executed the full prescribed Task 018 focused-suite command after correcting the two stale `report-periodic` fixtures in `src/tests/test_canonical_ingestion_admission.py` to the controlled `PERIODIC_FINANCIAL` report type:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_20261206 src\tests\test_excel_adapter.py src\tests\test_excel_canonical_input.py src\tests\test_canonical_ingestion_admission.py src\tests\test_codal_extraction.py src\tests\test_codal_digit_normalization.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py
+```
+
+**Owner result: 135 passed in 249.00s (4:09); zero failures.** This is owner-run regression evidence for the nine listed test modules. The two obsolete report-type fixture values were corrected without changing production behavior.
+
+Task 018 remains **PARTIAL**. This run does not close the remaining canonical-writer/database-backed boundary cases or establish live approval-catalog resolution, canonical Excel ORM persistence, or production database behavior. Task 019 remains independently **PARTIAL** for its live catalog, physical writer, transaction, and downstream compatibility blockers. No database or migration operation was performed; tests were run by the owner, not ChatGPT or the Agent.
+
+
+## Owner-run canonical Writer regression evidence — 2026-12-06
+
+The owner executed the canonical Writer test module after updating its clean-lineage migration-head expectations from version 13 to version 15, matching the current clean migration list. The test-only correction changed four migration-head assertions and the expected applied-version range; no production migration or runtime code was changed.
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task018_writer_20261206 src\tests\test_canonical_writer.py
+```
+
+**Owner result: 23 passed in 628.73s (10:28), zero failures.** This module includes the synthetic XLSX Reader/Matcher/Admission/Writer/readback path; canonical fact and provenance persistence in its isolated test database; Jalali period and fiscal-calendar validation; monthly versus periodic YTD rules; approved blank-zero fallback; replay/conflict behavior; report-version correction and publication-time PIT selection; audited/unaudited quality ordering; explicit report-type reads; approved calendar/metric bindings; whole-batch rollback; and database fact-identity/value-state constraints. The migration assertions now expect the current clean-lineage head of 15, including the versions 1–15 sequence where applicable.
+
+This is owner-run evidence against the test module's isolated temporary SQLite databases. It is not a migration or schema acceptance run against the owner's operational database, and it does not prove production database concurrency or cross-database behavior. It also does not close the live approval-catalog/template-catalog resolution and production canonical Excel workflow gaps.
+
+Task 018 / DB-TEST-002 remains **PARTIAL**. The 23 passing Writer tests supplement the 135 passing tests recorded above, but the remaining live catalog and production-environment acceptance criteria remain open. Task 019 / DB-TEST-003 and Task 015 / DB-ING-002 remain independently **PARTIAL**; no status upgrade is inferred. The owner ran the tests; neither ChatGPT nor the Agent ran them.
+
+## Canonical Writer evidence reconciliation — 2026-12-06
+
+The owner-run **23 passed** result for `src/tests/test_canonical_writer.py` (Master Packet §9.79) supersedes earlier gap wording that canonical Excel ORM persistence, database-backed approval resolution, or whole-batch writer rollback had not been exercised at all. The module includes a synthetic XLSX → Reader/Matcher/Admission → template catalog/lifecycle approval → canonical Writer → readback path, uses actual approval resolution against seeded temporary SQLite rows, and tests report-version rollback. The broader Task 018 owner run remains **135 passed** across the nine modules listed in §9.78.
+
+The evidence is deliberately bounded: temporary SQLite fixtures only; no owner operational database, production concurrency, cross-database behavior, or approved production workbook/mapping set. Task 018 therefore remains **PARTIAL**, but the remaining gap is production/operational acceptance and representative approved production inputs—not absence of a canonical writer or absence of all database-backed writer tests. No operational database or migration was accessed or changed; no tests were run by ChatGPT.
+
+## Current-source writer and atomicity amendment — 2026-12-13
+
+Earlier sections describe the Excel admission-only boundary before the canonical writer was added. Those statements are historical and are superseded by current source:
+
+- src/ingestion/canonical_writer.py::ingest_excel_source now orchestrates the durable STARTED audit, Excel adapter, template repository, approval gate, admission and transactional writer.
+- write_canonical_plan persists canonical ReportVersion, per-fact CanonicalFinancialPeriod, CanonicalFinancialFact and provenance in one transaction; failure rolls back canonical writes and marks the same Run FAILED separately.
+- src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback exercises the complete synthetic path through readback. The separate test_excel_canonical_ingestion_integration.py is intentionally adapter-boundary coverage and stops at CANONICAL_PLAN_READY.
+- The owner-run 23-pass canonical Writer result recorded above includes this synthetic path and database-backed temporary SQLite approval/template rows. It does not prove a production UI caller, owner-approved production workbook, live catalog completeness, operational database behavior or production concurrency.
+- The owner-run 135-pass Task 018 command includes test_market_fx_atomic_ingestion.py; current Market/FX code now rejects a hard-error batch as a whole and uses a durable STARTED/FAILED audit boundary. The old partial-acceptance description in DB-DES-005 §§13.2–13.4 is superseded by its 2026-12-13 current-service crosswalk.
+- Legacy CODAL raw persistence remains distinct and retains its durable-STARTED/replay/late-arrival gaps; this amendment does not close Task 010 or Task 018.
+
+Task 018 remains PARTIAL. This amendment records current source/test evidence only; it does not change Task status or claim new owner execution. No tests, migrations, SQLite/PRAGMA or operational database actions were run by the agent.
