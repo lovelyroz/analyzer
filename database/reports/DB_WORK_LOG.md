@@ -2671,3 +2671,13 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - روشن شد FX positivity/finite در مسیر اصلی `ingest_fx_rates` enforce می‌شود، اما از source بررسی‌شده constraint دیتابیسی برای آن اثبات نشد. همچنین helper اعتبارسنجی OHLC در مسیر CSV persistence بررسی‌شده فراخوانی نمی‌شود؛ بنابراین invariant جبری OHLC را نمی‌توان مفروض گرفت.
 - این دو سند source/design-only هستند. هیچ دیتابیس، backup، WAL/SHM یا snapshot باز نشد؛ هیچ SQL invariant یا تست/مهاجرتی اجرا نشد؛ هیچ کد اجرایی یا داده‌ای تغییر نکرد.
 - G2 همچنان OPEN؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
+
+
+## DB-WL-193 — قرارداد query مصنوعی Market/FX Jalali (2026-12-21)
+
+- DB-DES-062 تعریف شد: `G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE` نسخهٔ draft 1.0.0 برای طبقه‌بندی current-state سه جزء تاریخ جلالی در `market_daily` و `fx_rates`.
+- semantics دقیق شد: tuple کاملاً NULL برابر NOT_APPLICABLE؛ tuple ناقص برابر VIOLATION؛ tuple کامل و معتبر COMPLIANT؛ tuple کامل و نامعتبر VIOLATION. ردیف FX با Gregorian-only identity صریحاً از این بررسی مستثنا است.
+- قرارداد فقط وضعیت فعلی fixture مصنوعی را پوشش می‌دهد و migration v12/v13 را cutoff ردیف‌ها تلقی نمی‌کند؛ هیچ ادعای تاریخی/عملیاتی ندارد.
+- result envelope، reason codes، ordering قطعی، status derivation، comparator پیشنهادی و 14 گروه synthetic regression تعریف شد. comparator تا تطبیق با allowlist DB-DES-039 و review مستقل pending است.
+- این مرحله صرفاً مستندسازی contract است: هیچ SQL یا تست اجرا نشد، هیچ implementation یا Registry executable ساخته نشد، هیچ DB/backup/WAL/SHM/snapshot باز نشد و هیچ کد/داده/migration تغییر نکرد.
+- G2 OPEN؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
