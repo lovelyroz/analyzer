@@ -1151,3 +1151,6 @@ No Feed Profile administration UI was added. These source and test changes have 
 **Boundary:** synthetic current-state only. No operational database, backup, snapshot, WAL/SHM, owner data, migration, restore or Recovery. No historical cutoff/retroactivity inference; missing temporal/lineage evidence remains INDETERMINATE. G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
 
 **Dashboard:** 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks; weighted progress 65.85% (≈66%).
+
+
+**Task 041 delivery note (2026-12-21):** implementation files have been added (`src/preflight/market_fx_jalali_query.py`, `src/tests/test_market_fx_jalali_query.py`) and a focused CI step is present. Statement identity: `stmt.market_fx_jalali_current_state.v1`. Run 50762057644 passed an earlier 22-test draft and the full suite (2857 passed), but it predates the final draft.4/allowlist/external-connection changes; do not use it to close AC2–AC7. Latest verification remains pending.
