@@ -20,7 +20,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-21** — the formal status register is 14 DONE / 26 PARTIAL / 0 OPEN across 40 Tasks. Task 039 / DB-IMPL-004 and Task 040 / DB-TEST-001 are both DONE within their bounded scopes. Status-weighted score is **67.50%** (rounded to 68%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
+**Latest calculation: 2026-12-21** — the formal status register is 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks. Task 039 / DB-IMPL-004 and Task 040 / DB-TEST-001 are DONE within their bounded scopes; Task 041 / DB-IMPL-005 is OPEN (1/8 AC). Status-weighted score is **65.85%** (rounded to 66%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
 | بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -28,12 +28,12 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 | ممیزی وضع موجود (DB-AUD) | **63%** | 2 | 6 | 0 | 0 |
 | طراحی قراردادها (DB-DES) | **64%** | 2 | 5 | 0 | 0 |
 | Migration / physical implementation (DB-MIG / DB-IMPL) | **50%** | 0 | 5 | 0 | 0 |
-| Phase B tooling foundation (synthetic-only) | **100%** | 1 | 0 | 0 | 0 |
+| Phase B tooling foundation (synthetic-only) | **50%** | 1 | 0 | 1 | 0 |
 | CI contract / fixture reconciliation | **100%** | 1 | 0 | 0 | 0 |
 | Ingestion و Adapterها (DB-ING) | **81%** | 5 | 3 | 0 | 0 |
 | Testing & Exit (DB-TEST / DB-EXIT) | **63%** | 1 | 3 | 0 | 0 |
 | Recovery Artifact Validation (DB-IMPL) | **100%** | 1 | 0 | 0 | 0 |
-| **Total (40 Tasks)** | **67.50%** | **14** | **26** | **0** | **0** |
+| **Total (41 Tasks)** | **65.85%** | **14** | **26** | **1** | **0** |
 
 **روش محاسبهٔ امتیاز وضعیت:** DONE = 100، PARTIAL = 50، و OPEN / BLOCKED / STALLED = صفر؛ درصد جدول فقط میانگین این امتیازهای وضعیت است و پیشرفت واقعی درون Taskهای PARTIAL را اندازه نمی‌گیرد. Taskهای 014، 015، 016، 034 و 035 که در §9 ثبت شده‌اند نیز در ردیف DB-ING شمرده شده‌اند. دو workstream اجراییِ قبلاً بدون شماره اکنون به‌صورت Task 036 / DB-IMPL-001 (ارجاع §9.45–§9.49) و Task 037 / DB-IMPL-003 (ارجاع §9.50) ثبت شده‌اند؛ هر دو PARTIAL بوده و پیش‌تر در 26 PARTIAL منظور شده بودند. Task 039 / DB-IMPL-004 در §9.338–§9.339 با 8/8 معیار پذیرش بسته شد. Task 040 / DB-TEST-001 در §9.340–§9.341 برای تطبیق تست‌های قدیمی با migration head و قرارداد pre-registration فعلی ثبت و با 4/4 معیار بسته شد؛ دامنه آن صرفاً تست‌ها و fixtureها بود و رفتار production تغییر نکرد. ردیف Migration / physical implementation همچنان شامل Taskهای 011، 012، 013، 036 و 037 است. وضعیت هر Task همچنان مرجع رسمی بسته‌شدن است. برای پیشرفت درون Taskهای PARTIAL، جدول معیارمحور جداگانهٔ زیر استفاده می‌شود؛ معیارها فقط با شواهد کد/سند/تست مالک بسته می‌شوند و درصد آن‌ها جایگزین وضعیت رسمی Task نیست.
 
@@ -57,7 +57,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 
 **وضعیت تست W1:** خروجی اولیهٔ **166 passed / 13 failed / 179 total** (2026-12-13) و شکست‌های fixture آن در §9.229 با اجرای اصلاح‌شدهٔ مالک، **179 passed / 0 failed in 3092.75s** (2026-12-14), superseded شد. نتیجهٔ تازه همچنان evidence برای Task subset/موج است و به‌تنهایی وضعیت PARTIAL یا درصد پذیرشِ NOT BASELINED را تغییر نمی‌دهد؛ جزئیات attribution و محدودیت‌ها در §9.229 است.
 
-**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه **67.50%** (14 DONE، 26 PARTIAL، صفر OPEN از 40 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
+**جمع‌بندی پیشرفت:** امتیاز وضعیت کل پروژه **65.85%** (14 DONE، 26 PARTIAL، یک OPEN از 41 Task) است. این شاخص با درصد پذیرش W6 متفاوت است و نباید با آن ترکیب یا میانگین گرفته شود. در حال حاضر یک درصد تجمیعی معتبر برای پذیرش W0–W8 قابل محاسبه نیست.
 
 ### پیشرفت معیارمحور در Taskهای فعال
 
@@ -68,6 +68,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
 | 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
 | 038 · DB-IMPL-002 | 8 | 8 | **100%** | Milestone A artifact-only validator؛ هر هشت معیار رسمی بسته شد. مرزهای semantic registry، trusted Authorization و Recovery همچنان خارج از دامنه‌اند؛ جزئیات و شواهد در §9.220 |
+| 041 · DB-IMPL-005 | 1 | 8 | **12.5%** | انتشار قرارداد consolidated immutable در DB-DES-067؛ 7 معیار باقی‌مانده شامل implementation ثابت، synthetic isolation، semantics، C01–C14 runtime tests، read-only proof، CI و independent review |
 
 **یادداشت نهایی Task 038 (2026-12-12):** پس از تکمیل closed-world structural schemas، clause-to-code mapping برای DB-DES-039 Amendment 2 §§14.1–14.10، G8/G9، raw bundle orchestration، cross-artifact binding و V01–V14 traceability، مالک نتیجهٔ 204 passed در 19.57s را گزارش کرد. هر هشت معیار رسمی بر اساس دامنهٔ لفظی Task و شواهد متناظر بسته شدند؛ Task DONE است. عدم وجود G1–G7/G10 semantic registries، trusted identity/time، اجرای supervisor بیرونی، Phase B و Recovery همچنان صریح و خارج از این Task باقی می‌ماند؛ این محدودیت‌ها به‌معنی نقص در معیارهای artifact-only نیستند.
 
@@ -9040,12 +9041,11 @@ The deprecated sqlite3.version access was removed; runtime identity now records 
 
 ## §9.342 — Task 041 · DB-IMPL-005 — Synthetic Market/FX Jalali Query Harness (2026-12-21)
 
-**Formal status: OPEN · 0/8 acceptance criteria · Task 041 of 41.** Purpose: convert the DB-DES-062 + DB-DES-064 design into a fixed, allowlisted, synthetic-only query harness and produce runtime evidence for the read-only boundary. This task does not authorize operational inspection or historical compliance claims.
+**Formal status: OPEN · 1/8 acceptance criteria · Task 041 of 41.** Purpose: implement the DB-DES-067 consolidated contract as a fixed, allowlisted, synthetic-only query harness and produce runtime evidence for the read-only boundary. This task does not authorize operational inspection or historical compliance claims.
 
 ### Governing contract and unresolved design reconciliation
 
-- DB-DES-062 defines query identity G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE, draft version 1.0.0, synthetic current-state scope.
-- DB-DES-064 supersedes conflicting result/count/type/comparator details in DB-DES-062 only where explicitly stated. Before implementation, issue one immutable consolidated contract version; do not silently edit either source document.
+- DB-DES-062 and DB-DES-064 remain unchanged source drafts; DB-DES-067 is the consolidated immutable contract at query version 1.0.0-draft.3 and supersedes DB-DES-066 draft.2. It defines exact envelope, 14 expected case families/subcases, declared/runtime type semantics, fixed query shape, SET_EQUALS comparator, ordering and fail-closed behavior.
 - F-04 is reconciled at contract level by DB-DES-065: SET_EQUALS is explicitly present in DB-DES-039 §3.5 and DB-DES-041 §5; DB-DES-039 §14.6 requires the exact comparator to be bound by the immutable query-registry entry. Query-specific semantics remain exact violation-tuple set equality, with deterministic row ordering asserted separately. This does not constitute Registry admission.
 - Historical cutoff, retroactivity and legacy coverage are not defined. The query is limited to SYNTHETIC_CURRENT_STATE; any request to infer historical coverage/cutoff must return INDETERMINATE, not PASS.
 
@@ -9067,6 +9067,6 @@ The deprecated sqlite3.version access was removed; runtime identity now records 
 - No claim about live trigger presence, current owner data, historical completeness, or operational readiness.
 - INDETERMINATE remains mandatory wherever temporal/lineage evidence is absent.
 
-**Initial state:** DB-DES-064 design-only; F-01–F-03 resolved in design, F-04 resolved at contract level by DB-DES-065, F-05 open. No implementation, SQL execution, or tests are authorized until the consolidated immutable contract and remaining admission gates are satisfied.
+**Current design state:** DB-DES-067 consolidated contract published; F-01–F-04 resolved at contract level; F-05 remains open pending actual synthetic harness and runtime read-only evidence. Task 041 AC1 is complete (1/8); no operational query, database access or Registry admission is authorized.
 
 **Dashboard after registration:** 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks. Weighted progress = (14 + 0.5 × 26) / 41 = 65.85% (≈66%). G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
