@@ -2,7 +2,7 @@
 
 **Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
 
-**Baseline:** Master Packet reconciled on 2026-12-21. It declares 41 Tasks: 14 DONE / 26 PARTIAL / 1 OPEN. Task 041 / DB-IMPL-005 is OPEN (7/8 AC); AC8 remains open for independent reviewer sign-off and final admission reconciliation. The C14 BLOCKED-envelope correction (implementation `abd62883dff9aa682c0f543c47359c58d4238587`, test `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7`) is committed but requires fresh focused/full tests and CI on that corrected head; previous passing results belong to commit `fcd46fd665363b82c84567ccc0826f265554ff72` and must not be attributed to the new head. Task 039 = DB-IMPL-004 is DONE (8/8 AC); Task 040 = DB-TEST-001 is DONE (4/4 AC; Master Packet §9.340–§9.341). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
+**Baseline:** Master Packet reconciled on 2026-12-21. It declares 41 Tasks: 14 DONE / 26 PARTIAL / 1 OPEN. W1 is CLOSED under Master Packet §9.257; Tasks 013 and 017 are DONE. Task 041 / DB-IMPL-005 is OPEN (7/8 AC); AC8 remains open for independent reviewer sign-off and final admission reconciliation. The C14 BLOCKED-envelope correction (implementation `abd62883dff9aa682c0f543c47359c58d4238587`, test `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7`) is committed but requires fresh focused/full tests and CI on that corrected head; previous passing results belong to commit `fcd46fd665363b82c84567ccc0826f265554ff72` and must not be attributed to the new head. Task 039 = DB-IMPL-004 is DONE (8/8 AC); Task 040 = DB-TEST-001 is DONE (4/4 AC; Master Packet §9.340–§9.341). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
 
 ## Common control checklist — applies to every Task
 
@@ -183,7 +183,7 @@
 - [ ] Reconcile original ACs.
 
 ### Task 013 — DB-MIG-003 — Database integrity parity
-**Formal status:** PARTIAL · **Wave:** W1
+**Formal status:** DONE · **Wave:** W1
 - [x] F-02 six NULL/SQL-UNKNOWN cases, valid controls, idempotency and preflight coverage authored.
 - [x] Expanded F-02 direct-SQL INSERT/UPDATE matrix authored across metadata-created, clean v1–19 and historical-v9 v10–20 fixtures in `test_schema_integrity_parity.py`.
 - [x] F-03 raw-SQL server-default parity authored across metadata, clean and historical-v9 schemas.
@@ -191,8 +191,8 @@
 - [x] Historical owner-run focused result recorded: 13 passed in 4.66s; this predates the expanded three-schema matrix and is not its pass result.
 - [x] Owner supplied the initial consolidated W1 output: 166 passed / 13 failed / 179 total (2876.79s); all failures were traced to fixture setup and corrected in test-only changes.
 - [x] Owner reran the consolidated W1 command after those fixture corrections: **179 passed in 3092.75s; 0 failed**. Owner-run evidence; exact local commit SHA was not supplied. No pytest was run by the agent.
-- [ ] Keep F-01 blocked until explicit owner decision on actual SQLite FK retrofit/rebuild; no trigger substitute.
-- [x] Reconcile all AC1–AC6 without treating test authoring as acceptance; AC1 remains explicitly owner-blocked and AC2–AC6 have evidence in the consolidated owner run.
+- [x] Owner-approved forward-only FK retrofit implemented and owner-verified: clean v20 / historical-v9 v21; exact FK metadata/actions, orphan preflight, preservation and rollback.
+- [x] Reconcile AC1–AC6 against the final owner-run eight-module result: 198 passed in 1037.62s, 0 failed (2026-12-17); separate rollback-interruption test: 1 passed. Task 013 DONE per Master Packet §9.257.
 
 ### Task 014 — DB-ING-001 — Canonical Excel input candidate boundary
 **Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
@@ -219,15 +219,14 @@
 - [ ] Accept an independent real Workbook end-to-end through Adapter and Writer.
 
 ### Task 017 — DB-TEST-001 — Model and migration tests
-**Formal status:** PARTIAL · **Wave:** W1
+**Formal status:** DONE · **Wave:** W1
 - [x] Focused SQLite model/migration tests and historical owner-reported 23-pass command recorded; that result predates the current consolidated W1 revision.
 - [x] Owner supplied initial consolidated W1 output: 166 passed / 13 failed / 179 total; fixture-only causes were corrected.
 - [x] Owner reran the consolidated W1 command after fixture corrections: **179 passed in 3092.75s; 0 failed**. Exact local commit SHA was not supplied; no pytest was run by the agent.
 - [x] Reconciled the available authoritative legacy scope in Master Packet §9.39, task-specific report and this checklist.
-- [ ] Complete FinancialPeriod Jalali constraint coverage.
-- [ ] Complete supported-schema coverage.
-- [ ] Reconcile remaining SQLite/production limitations.
-- [ ] Owner to supply any separate original Outcome/numbered AC contract if one exists outside the current authoritative records; no denominator is inferred.
+- [x] Complete direct-SQL Jalali-native CanonicalFinancialPeriod INSERT/UPDATE coverage through both supported full migration lineages, including leap-year and month/day boundaries.
+- [x] Verify Migration 12 nullable-source partial unique indexes across independent SQLite connections.
+- [x] Reconcile the finite narrative scope in Master Packet §9.39; no numbered AC denominator is invented. The final eight-module owner run passed 198 tests in 1037.62s (2026-12-17). Task 017 DONE per Master Packet §9.257.
 
 ### Task 018 — DB-TEST-002 — Ingestion and PIT tests
 **Formal status:** DONE · **Wave:** W0 (baseline carry-forward; no re-execution)
@@ -786,19 +785,18 @@ No candidate JSON, workbook, code, schema, migration or database was modified.
 
 - [x] Reconfirmed W1 CLOSED / RECONCILED with owner result **179 passed in 3092.75s**.
 - [x] Reconciled later W2/W3/W4 overlapping regression evidence without reopening W1 or requesting duplicate tests.
-- [x] Preserved Task 013 AC1 owner decision and Task 017 Jalali/schema/concurrency/production limitations as PARTIAL.
-- [x] W1 checklists remain Discovery 7/7, Delivery 6/6, Reconcile 6/6; acceptance NOT BASELINED.
+- [x] Reconciled Task 013 AC1–AC6 and Task 017's complete narrative scope to the final owner-verified result; both Tasks are DONE per Master Packet §9.257.
+- [x] W1 checklists: Discovery 7/7, Delivery 6/6, Reconcile 6/6; W1 CLOSED. Acceptance remains NOT BASELINED because Task 017 has no numbered AC denominator.
 
 No formal Task status or AC changed; no operational DB or migration was accessed.
 
-## W1 / Task 017 current remediation — 2026-12-17
+## W1 / Task 017 remediation — historical steps superseded by final closure (2026-12-17)
 
 - [x] Corrected the stale nullable-UNIQUE test: it now applies Migration 12 and verifies the partial unique indexes reject duplicate nullable-source rows.
 - [x] Added direct-SQL canonical Jalali period INSERT/UPDATE coverage for leap-year and non-leap Esfand 30.
-- [ ] Owner run after Sync: pytest src/tests/test_task017_model_constraints.py -q.
-- [ ] Reconcile full supported-schema, concurrency and production-behavior acceptance for Task 017.
-- [ ] Resolve Task 013 AC1/F-01 owner decision and complete its forward-only FK parity disposition.
-- [ ] W1 remains OPEN until Tasks 013 and 017 meet their actual Outcomes/ACs.
+- [x] The final consolidated owner run after F-01 implementation passed 198 tests / 0 failures; the separate rollback-interruption regression passed 1 test.
+- [x] Task 013 AC1/F-01 owner decision and forward-only FK parity disposition completed; exact lineage endpoints are clean v20 / historical-v9 v21.
+- [x] Task 017 narrative scope and final acceptance matrix reconciled; both member Tasks DONE and W1 CLOSED under Master Packet §9.257. The pending items below are historical and superseded.
 
 
 ## Task 017 — consolidated coverage expansion (2026-12-17)
@@ -808,10 +806,10 @@ No formal Task status or AC changed; no operational DB or migration was accessed
 - [x] Added leap-year, non-leap Esfand 30, invalid month/day, INSERT and UPDATE boundaries.
 - [x] Added cross-connection duplicate-source checks for both partial unique indexes installed by Migration 12.
 - [x] Asserted exact contiguous migration ledger for both supported histories.
-- [ ] One consolidated owner run on the latest source revision using the command in `reports/DB_TEST_001_MODEL_MIGRATION_TESTS.md`.
-- [ ] Reconcile the consolidated result against the complete W1 Task 013/017 acceptance matrix; no AC denominator is inferred because no numbered Task 017 AC set exists.
+- [x] Final consolidated owner run on the post-F-01 revision: 198 passed / 0 failed in 1037.62s; separate rollback-interruption test: 1 passed.
+- [x] Reconcile the final result against Task 013 AC1–AC6 and Task 017's narrative scope. Task 017 remains without a numbered AC denominator; no percentage is inferred.
 
-Task 017 remains PARTIAL until the latest consolidated owner run is recorded and any failures are resolved. No production DB access, migration or write was performed.
+Task 017 and Task 013 are DONE and W1 is CLOSED under Master Packet §9.257. No operational DB access, migration or write was performed.
 
 ## W2–W5 current-status correction — 2026-12-17
 
@@ -1161,3 +1159,8 @@ No Feed Profile administration UI was added. These source and test changes have 
 **DB-DES-060 reconciliation update (2026-12-21):** Assistant-side cross-review located `database/reports/DB_DES_060_G2_QUERY_REGISTRATION_ADMISSION_CONTRACT_2026-12-21.md` and reconciled all 14 §4 admission requirements against DB-DES-068, source, tests and latest evidence. Fixed identity/allowlist, schema dependency checks, runtime read-only/isolation tests, zero-parameter dispatch, result/failure contracts, C01–C14 vectors, comparator and version immutability are evidenced for the synthetic-only harness. Historical cutoff and legacy policy are deliberately unresolved and cannot be inferred; therefore no operational Registry promotion. **AC8 remains open**: C14's contract calls for a BLOCKED envelope, while extra args to the public zero-argument Python API currently produce a pre-entry TypeError; a separate independent reviewer sign-off is also not evidenced. This review does not mark AC8 complete.
 
 **C14 implementation update (2026-12-21; test/CI verification pending):** The public API now converts attempted caller SQL, path or connection inputs into the exact empty `BLOCKED` envelope required by DB-DES-068 C14. The inputs are not used or forwarded; diagnostic labels remain test-side. Implementation commit `abd62883dff9aa682c0f543c47359c58d4238587`; regression test commit `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7`. This addresses the previously recorded C14 result-envelope discrepancy at source level. Re-run focused and full tests plus CI on the new head before claiming AC2–AC7 remain verified. AC8 remains open for independent reviewer sign-off; Task 041 stays OPEN · 7/8 and Registry admission remains NOT APPROVED.
+
+
+## W1 current-status reconciliation — 2026-12-21
+
+The final owner-run evidence and acceptance disposition in Master Packet §9.257 supersede the earlier W1 checklist statements that kept Task 013/017 PARTIAL or W1 OPEN. Task 013 / DB-MIG-003 is DONE (AC1–AC6); Task 017 / DB-TEST-001 is DONE against its finite narrative scope; W1 is CLOSED. The final eight-module owner run was 198 passed / 0 failed in 1037.62s, with a separate rollback-interruption test of 1 passed. W1 acceptance remains NOT BASELINED because Task 017 has no numbered AC denominator. This is a status reconciliation only; no test or database operation was performed here.
