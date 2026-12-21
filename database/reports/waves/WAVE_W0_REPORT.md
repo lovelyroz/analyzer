@@ -30,7 +30,7 @@
 
 - [x] Rechecked the full Master Packet and identified the two implementation workstreams previously omitted from the numbered Task register: DB-IMPL-001 (§9.45–§9.49) and DB-IMPL-003 (§9.50).
 - [x] Matched the two workstreams to the two missing numeric slots in chronological task-registration order: Task 036 = DB-IMPL-001; Task 037 = DB-IMPL-003. Task 038 remains DB-IMPL-002.
-- [x] Added Task 036 and Task 037 Outcome/status summaries to the Master Packet task map and detailed checklists to TASK_CHECKLIST_REGISTER.md.
+- [x] Added Task 036 and Task 037 Outcome/status summaries to the Master Packet task map and detailed checklists to گزارش موج مربوط در `reports/waves/`.
 - [x] Assigned Task 036 to W8 and Task 037 to W7 based on their canonical Writer/Forecast and Share-history/feed dependencies.
 - [x] Preserved both formal PARTIAL statuses and the existing 12 DONE / 26 PARTIAL / 0 OPEN / 38 total dashboard; the two tasks were already counted in those totals.
 
