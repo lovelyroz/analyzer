@@ -1140,7 +1140,7 @@ No Feed Profile administration UI was added. These source and test changes have 
 ### Task 041 — DB-IMPL-005 — Synthetic Market/FX Jalali Query Harness
 **Formal status:** OPEN · **AC: 0/8** · **Wave:** G2 / synthetic verifier tooling
 - [ ] Consolidate DB-DES-062 and DB-DES-064 into a new immutable contract version; preserve both source drafts.
-- [ ] Verify the exact comparator enum and equality semantics against the authoritative allowlist, resolving the DB-DES-041 §5 / DB-DES-039 §3.5 cross-reference. If not verifiable, stop before implementation.
+- [x] Verify comparator enum and equality semantics: DB-DES-065 confirms SET_EQUALS is allowlisted by DB-DES-039 §3.5 and DB-DES-041 §5; DB-DES-039 §14.6 requires query-specific binding in the immutable Registry entry. This resolves F-04 at contract level only; it does not complete Task AC-1 or authorize implementation.
 - [ ] Implement only the fixed query ID/version through an internal allowlist and fixed SQL; reject caller SQL, identifiers, fragments, comparator and filesystem paths.
 - [ ] Enforce synthetic-only disposable in-memory SQLite; reject caller connections, operational/backup/WAL/SHM paths, ATTACH and external files.
 - [ ] Implement exact schema/runtime-type/tuple/calendar/result semantics from the consolidated contract, with no coercion and no partial output on failure.
