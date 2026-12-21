@@ -4296,3 +4296,556 @@ Changes in this task:
 - No tests, scripts, local commands, SQLite connections, database operations, application launches, or Git commands were run.
 - Stage 7, reply.md, and zErrors.md were not changed.
 
+
+
+## Absorbed source reports — Task 038 Amendment 2 (historical evidence)
+
+The complete clause-to-code, read-bridge, scope and test traceability reports below are consolidated verbatim. Task 038 DONE is limited to its accepted artifact-only validator scope; these documents do not approve Phase B, semantic registries or operational recovery.
+
+
+---
+
+### Absorbed: DB_IMPL_002_AMENDMENT_2_CLAUSE_TO_CODE_MATRIX_V1.md
+
+# DB-IMPL-002 — DB-DES-039 Amendment 2 Clause-to-Code Matrix V1
+
+**Date:** 2026-12-12  
+**Status:** Non-authoritative evidence matrix; current owner verification recorded 2026-12-12 (204 passed)  
+**Authority:** Database Master Packet is the sole authority for Task 038 criterion status.  
+**Scope:** Amendment 2 §§14.1–14.10 structural contract mapping for Task 038 / DB-IMPL-002. This matrix does not claim G1–G7/G10 registry closure, semantic SQLite verification, authorization, or Recovery.
+
+## 1. Clause-to-code mapping
+
+| Amendment 2 clause | Implementation location | Regression evidence | Disposition / boundary |
+|---|---|---|---|
+| §14.1 typed JSON algebra | `_typed_value`; strict parser and G9 limits | `test_history_raw_rows_reject_non_json_typed_float`; parser tests for duplicate keys, float/exponent/non-finite values, UTF-8/BOM | Structural typed-value algebra implemented. Values remain opaque; never executed as SQL, path, or expression. |
+| §14.2 seven-object taxonomy | `_validate_manifest`; `_validate_canonical_definition` branches for table/index/trigger/view/sequence/virtual_table/shadow_table | `test_simple_canonical_object_definitions_have_closed_world_shapes`; `test_index_canonical_definition_preserves_raw_catalog_term_metadata`; `test_virtual_table_module_identity_must_match_declared_module`; attachment regressions | Closed-world structural shapes implemented. G3/G10 trust/capability semantics remain unsupported and fail closed. |
+| §14.3 table constraints | table branch in `_validate_canonical_definition` | `test_table_unique_constraint_columns_must_match_ordered_key_terms`; `test_table_foreign_key_child_columns_must_match_declared_columns_and_pairs`; `test_table_primary_key_ordinals_must_be_contiguous_and_match_constraint`; `test_table_initially_deferred_requires_deferrable_foreign_key` | Structural columns, ordinals, constraint variants, ordered terms, FK actions and cross-references enforced. DDL parsing and PRAGMA/DDL reconciliation remain G4 work, not claimed here. |
+| §14.4 index/trigger/view/raw DDL | index/trigger/view branches in `_validate_canonical_definition` | `test_index_terms_reject_cross_class_duplicate_or_reordered_raw_seqno`; `test_index_expression_marker_requires_expression_semantics`; `test_index_partial_flag_and_predicate_presence_must_agree`; `test_index_unknown_origin_is_preserved_without_coercion`; `test_index_rowid_marker_requires_null_name`; parameterized trigger/view shape in `test_simple_canonical_object_definitions_have_closed_world_shapes` | Raw metadata is preserved; unknown index origin is not coerced. Semantic DDL parser profiles remain G4 and fail closed. |
+| §14.5 variance schema | `_validate_variances` | `test_manifest_validates_variance_scalar_types_before_g4_registry_gate`; `test_manifest_rejects_variance_field_path_that_is_not_dot_separated_identifiers`; `test_manifest_rejects_variance_value_type_mismatch` | Scalar types, exact field-path grammar, uniqueness and value typing are structural. Versioned field-path allowlist and comparator semantics remain G4; nonempty unsupported variance paths fail closed. |
+| §14.6 data-invariant query registry | Manifest data-invariant shape validation and Report data-result schema | `test_report_exact_match_rejects_not_run_data_invariant_result`; `test_report_exact_match_rejects_failed_data_invariant` | Structural references/results are typed. G2 query/parameter/result/read-only registry is not present; unsupported nonempty invariants do not become valid. |
+| §14.7 Report result schemas | `_validate_report`: object results, data results, integrity rows, limitations and match-result gates | `test_report_raw_capture_digest_must_match_canonical_json_jcs_bytes`; `test_report_integrity_check_pass_requires_exact_ok_row`; `test_report_integrity_check_fail_requires_non_ok_result_rows`; `test_report_foreign_key_pass_requires_empty_rows`; `test_report_foreign_key_fail_requires_preserved_violation_row`; `test_report_exact_match_requires_every_object_result_to_match`; `test_report_exact_match_rejects_failed_data_invariant`; `test_report_not_checked_object_result_requires_matching_limitation`; `test_report_limitations_are_closed_world_and_unique`; `test_report_explained_variance_requires_matching_variance_evidence` | Closed-world typed results and key cross-field consistency enforced. Semantic object/query execution remains registry-gated. |
+| §14.8 history observation | `_validate_history_observation` | `test_history_raw_rows_preserve_duplicate_versions_and_malformed_values`; `test_history_classification_rejects_duplicate_or_malformed_raw_rows`; `test_history_clean_classification_accepts_unique_well_formed_rows`; `test_history_raw_rows_reject_noncontiguous_ordinals_and_bad_projection`; `test_history_raw_rows_verify_canonical_digest_and_row_count`; `test_history_parsed_projection_cannot_omit_a_parseable_raw_row` | Raw rows and duplicates preserved; parsed projection is complete and ordered; duplicate/malformed rows require partial/unknown classification. Actual query ORDER BY behavior is producer/runtime evidence, not proven by artifact validation alone. |
+| §14.9 raw capture and backup set | `_validate_report` raw-capture digest checks; `_validate_backup_set` and Report snapshot binding | `test_report_raw_capture_digest_must_match_canonical_json_jcs_bytes`; `test_backup_set_validates_main_db_and_explicit_absent_sidecar`; `test_backup_set_rejects_missing_main_db`; `test_backup_set_rejects_absent_sidecar_with_digest_fields`; `test_backup_set_rejects_role_order_and_manifest_digest_mismatch`; `test_backup_set_rejects_duplicate_roles_and_missing_present_member_digest` | Structural descriptor, role, ordering, presence and digest checks implemented. G5 backup-method and snapshot-consistency evidence registry remains external and fail-closed. |
+| §14.10 digest and cross-artifact bindings | envelope digest in `recovery_artifacts.py`; G8 composite digest; Report→Manifest and Authorization→Report/Manifest binding functions | `test_report_manifest_reference_matches_exact_supplied_manifest`; stale/tampered Report→Manifest cases; `test_authorization_structural_bindings_match_supplied_report_and_manifest`; mismatch parameterization; raw-bundle integration tests; G8 vector suite | Approved envelope/G8 structural digest and binding path implemented. Structural binding is not trusted identity, approval, or execution authority. |
+
+## 2. Amendment 2 precedence and fail-closed interpretation
+
+- Payload objects are validated against exact member sets and typed values; unknown members and missing required members are rejected.
+- Required components whose independent registry/profile is absent are not accepted by placeholder values. They remain explicitly unsupported (G1–G7/G10 as applicable).
+- Structural canonical-definition shape does not imply DDL parsing, semantic equality, module trust, data-invariant execution, backup consistency, trusted approver identity, or expiry validation.
+- Successful cross-artifact comparison returns only the structural binding result. It does not return full `VALID`, authorization, or Recovery permission.
+- The raw-input bundle entry point is the supported parse-then-bind path. Lower-level mapping functions remain available for internal tests and callers; they do not themselves establish a raw-input boundary.
+
+## 3. Latest structural corrections in Cycle 02
+
+The following corrections were made after the earlier B08 traceability snapshot:
+
+1. History classification now rejects clean/legacy classifications when raw history contains duplicate parsed versions or malformed rows.
+2. Report limitations now have a closed-world schema and unique IDs; each `NOT_CHECKED` object result must match a distinct limitation by diagnostic code.
+3. `EXACT_MATCH` requires all object results MATCH, all data-invariant/integrity results PASS, and an EXACT baseline. `EXPLAINED_VARIANCE` has a similarly bounded result set.
+4. Integrity-check PASS requires exact `["ok"]`; foreign-key PASS requires no rows and FAIL requires at least one preserved violation row.
+5. Table primary-key ordinal metadata is cross-checked against the ordered PRIMARY_KEY constraint; invalid FK deferral combinations are rejected.
+6. Unknown SQLite index-origin strings are preserved verbatim rather than coerced into known values.
+
+Latest remote blobs at matrix creation:
+- `src/preflight/recovery_artifact_schemas_v1.py`: `9d2b331e4ad8a4826950c10767eecf174a7008c6`
+- `src/tests/test_recovery_artifact_schemas_v1.py`: `1ec5c33aa11d8486eafc11e43ec1f825d440dde8`
+
+## 4. Owner verification and disposition
+
+The owner reported **204 passed in 19.57s** for the exact focused command below after syncing the current code and test revisions. The assistant did not run tests. This verifies the mapped Parser/Schema/Resource-Boundary regression collection, not the full project or deployment supervisor integration.
+
+Exact owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+Following that owner run and the scope review in `DB_IMPL_002_CRITERIA_6_7_SCOPE_REASSESSMENT_V1.md`, criteria 2, 6 and 7 are accepted as DONE under the literal artifact-only Task 038 criteria. Criterion 8 was already DONE under Master Packet §9.219. Master Packet §9.220 is the sole formal authority and records Task 038 as DONE, 8/8. External supervisor deployment, semantic registries, trusted Authorization and Recovery remain outside Task 038 and are not claimed.
+
+
+
+---
+
+### Absorbed: DB_IMPL_002_CANONICAL_STAGE5_STAGE6_READ_BRIDGE.md
+
+# DB-IMPL-002 - Opt-in Canonical BANK Read Bridge for Stage 5/6
+
+Review update: 2026-11-29. Status: PARTIAL. The latest owner run in `zErrors.md` reports **370 passed** across six suites. No database or migration was used.
+
+## Delivered contract
+
+`src/forecast/canonical_adapter.py` defines the caller-supplied `CanonicalMetricBinding` and Stage 5 adapter. The Stage 5 mapping must explicitly cover the four source keys consumed by the current service: `REVENUE`, `OPERATING_PROFIT`, `NET_PROFIT`, and `TOTAL_EQUITY`. Every binding declares company scope, metric ID, temporal type, exact unit/currency/scale, and dimension selection; the four monetary inputs must share a compatible unit/currency/scale contract, and YTD facts for a common end date must match the approved company fiscal-start month and share the same Jalali start date. The loader checks active company, fiscal-calendar, and selected BANK metric bindings/approvals before reading. Duration inputs must be YTD and explicitly declare `duration_aggregation="ADDITIVE_YTD"`; no metric is guessed from a label or code. The adapter uses runtime-only YTD quarter derivation, preserves exact integer source values, and attaches report-version/publication references, including both cumulative versions behind a derived quarter. Missing/null facts remain missing at their latest Jalali period; an older quarter is not substituted when a newer report explicitly reports NULL.
+
+`generate_forecast(..., canonical_metric_bindings=...)` is the explicit opt-in. Omitting the argument preserves the existing legacy path. Supplying it selects only the canonical reader; invalid/missing mappings or facts raise stable `CanonicalReadError` codes and never trigger legacy fallback. Nonempty `extra_facts` and a `share_count` override are rejected in this mode to prevent mixed financial sources. Stage 5 requires the approved company fiscal calendar and uses its month to validate YTD identities. The Stage 5 ordinal used internally to preserve Jalali sorting is not a database period ID. Stage 5's existing numeric context conversion occurs only after fact metadata matches the explicit contract; the adapter performs no unit, currency, scale, or Jalali-to-Gregorian conversion. The current canonical schema has no share-history bridge, so weighted shares remain missing in canonical mode; EPS from share-based forecast output may consequently remain unavailable. Stage 4 inputs remain a separate caller-provided boundary.
+
+`src/kpi/canonical_adapter.py` defines the opt-in Stage 6 loader and adapter. Its exact Stage 6 input boundary is `frozenset({'nii', 'nim', 'loan_growth', 'deposit_growth', 'npl'})`. Unsupported keys are rejected with `CANONICAL_STAGE6_INPUT_KEY_UNSUPPORTED` before incomplete-map validation; mappings must then contain exactly those five keys. Bindings declare caller-selected metric IDs, temporal metadata, exact unit/currency/scale, dimensions, and Jalali report-end. Duplicate metric-period assignments, invalid binding metadata, output-period mismatches, and cross-company rows are rejected. The adapter reads `PERIODIC_FINANCIAL` only, requires a BANK company, validates each selected duration fact against the approved company fiscal-start month (including Jalali month-end and YTD duration), preserves integer values, canonical period IDs, and report-version references, and marks absent/null inputs missing rather than zero. It introduces no aliases, unit conversions, inferred identities, or calculated metrics. Existing `KPIEngine` formulas are invoked unchanged, and the caller supplies the runtime KPI output period ID and Jalali end explicitly.
+
+Owner-provided `zErrors.md` results were used to correct fixtures, validation expectations, and the Stage 6 key boundary. Review of `test_stage5_forecast.py` confirms existing production-path coverage for legacy Stage 5 facts, Stage 4 provenance, share history, and no database writes. Review of `test_stage2_kpis.py` confirms existing KPI formula and quality-propagation coverage; neither suite required changes. `load_canonical_financial_facts()` retains its exact report-type filter and existing PIT cutoff/version-quality selection. Neither default Stage 5 nor default Stage 6 behavior was switched.
+
+## Tests and owner validation
+
+Owner previously ran the following focused command on Windows / Python 3.12.9 / pytest 9.1.1:
+
+```powershell
+pytest src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_canonical_writer.py
+```
+
+The earlier four-suite owner run reported **45 passed in 8.86s**. The latest owner run in `zErrors.md` ran all six suites and reports **370 passed**. Its output ends with a truncated duration (`in 7.`), so no runtime is recorded here. This latest run includes the corrected cross-fact YTD test and the broader Stage 5 forecast / Stage 2 KPI compatibility suites.
+
+The six-suite owner run verifies the current adapter/query/writer tests and the broader Stage 5 forecast / Stage 2 KPI compatibility suites. DB-IMPL-002 remains PARTIAL pending review of caller-provided production BANK metric bindings/approvals. Canonical share-count history is also not implemented.
+
+Owner rerun command:
+
+```powershell
+pytest src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage6_adapter.py src/tests/test_canonical_queries.py src/tests/test_canonical_writer.py src/tests/test_stage5_forecast.py src/tests/test_stage2_kpis.py
+```
+
+## Remaining gates and non-changes
+
+DB-IMPL-002 remains PARTIAL despite the 370/370 owner result, pending review of caller-provided production BANK metric bindings/approvals. The explicit Stage 5/6 read contracts, exact five-key Stage 6 boundary, fail-closed opt-in, PIT/provenance behavior, missing/zero semantics, runtime-only quarter derivation, and unchanged KPI formulas are implemented. No production metric mapping is included. Canonical share-count history is not yet available to Stage 5. No schema, migration, data, workflow, or formula changes were made; `WORKFLOW_RULES.md` and stored data remain untouched.
+
+## Repository caller and production-mapping readiness audit ? 2026-11-29
+
+**Status remains PARTIAL.** Static scan found no in-repository production caller of exported `generate_forecast()` or `calculate_stage6_kpis_from_canonical()`. `src/forecast/__init__.py` exports the Stage 5 function; its service defaults to legacy mode and selects canonical only when a caller supplies `canonical_metric_bindings`. The canonical Stage 6 adapter invokes unchanged `KPIEngine` internally; no UI, CLI, scheduled job, API route or application shell calls the adapter. The public Python API could still have external consumers; this checkout cannot prove otherwise.
+
+| Caller/function | Mode and selection | Mapping supply / workflow status |
+|---|---|---|
+| External caller -> `src/forecast/service.py::generate_forecast` | Legacy if mapping omitted; canonical if explicit mapping passed. | No production caller or binding supplied in repo. No reachable app workflow found. |
+| `generate_forecast` -> `ForecastEngine.generate_forecast` | In-memory calculation after service selects facts and context. | Internal library call; no mode selection inside engine. |
+| `src/kpi/canonical_adapter.py::calculate_stage6_kpis_from_canonical` -> `KPIEngine.calculate_all_kpis_for_company` | Canonical adapter performs approvals/PIT read, then invokes existing KPI formulas. | No production caller; no approved bindings. |
+| `src/kpi/engine.py::calculate_all_kpis_for_company` / industry KPI methods | Existing caller-fed legacy KPI interface. | Tests and canonical adapter use it; no application shell found. |
+| `load_stage5_input`, `load_canonical_financial_facts` | Explicitly called helpers; never self-select canonical mode. | Only internal call from Stage 5 service / Stage 6 adapter. |
+
+### Required mapping readiness
+
+No approved production BANK binding catalog or company-scoped canonical approvals were found in source. BANK catalogue/mapping reports are drafts/proposals; fixtures are synthetic. The prior owner result (370 passed) is regression evidence, not production mapping approval.
+
+| Required key | Evidence and approval state | Exact missing mapping information |
+|---|---|---|
+| Stage 5 `REVENUE` | Adapter contract/tests only; no production caller. | Approved metric ID and BANK/company/report binding; exact source label, dimensions, unit/currency/scale; YTD identity and explicit additive declaration; fiscal calendar evidence. |
+| Stage 5 `OPERATING_PROFIT` | Contract/tests only. | Same explicit metric/source metadata and approvals; no equivalence inferred. |
+| Stage 5 `NET_PROFIT` | Contract/tests; service documents attributable-profit ambiguity. | Approved identity plus attributable-profit basis where EPS context requires it, exact dimensions/metadata and approvals. |
+| Stage 5 `TOTAL_EQUITY` | Contract/tests only; must be INSTANT. | Approved metric/source identity and exact metadata/dimensions/company/report approvals. |
+| Stage 6 `nii` | Exact five-key adapter contract/tests only. | Approved metric ID, explicit Jalali period end, dimensions, temporal semantics and exact unit/currency/scale. |
+| Stage 6 `nim` | Contract/tests only; percentage-like input receives no conversion inference. | Approved identity, percentage unit/scale and dimensions, exact period. |
+| Stage 6 `loan_growth` | Contract/tests only. | Approved growth definition/identity, unit/scale, dimensions, exact period. |
+| Stage 6 `deposit_growth` | Contract/tests only. | Approved growth definition/identity, unit/scale, dimensions, exact period. |
+| Stage 6 `npl` | Contract/tests only. | Approved NPL definition/identity and numerator/denominator semantics if relevant, unit/scale, dimensions, exact period. |
+
+All keys also require approved company, report type, metric, unit/currency/scale, period and dimension references. Stage 5 duration inputs require explicit YTD additive evidence; equity is instant. Stage 6 accepts exactly `nii`, `nim`, `loan_growth`, `deposit_growth`, `npl`. No alias, unit conversion, dimension mapping, production approval or workflow was invented; missing remains distinct from zero, and formulas/legacy behavior remain unchanged.
+
+**Owner input to close:** provide the evidence-backed approved mapping package for all nine keys (company/source report and header, canonical metric ID, units/currency/scale, dimensions, temporal/period basis, approval references, and fiscal/additivity evidence), and identify the real caller and point of canonical-mode selection. If these do not exist yet, DB-IMPL-002 remains blocked on their creation and approval. No safe integration gap could be closed without them. Agent did not run tests; 370-pass result remains owner-reported. DB-IMPL-002 remains **PARTIAL**.
+
+
+
+---
+
+### Absorbed: DB_IMPL_002_CRITERIA_2_7_8_TRACEABILITY_REVIEW_V1.md
+
+> **Historical snapshot notice (2026-12-12):** This review records the earlier B08 state. The latest authoritative disposition is Database Master Packet §9.219: criterion 8 is DONE; criteria 2, 6 and 7 remain PARTIAL; Task 038 remains OPEN at 5/8 DONE. The later criterion-8 matrix and §9.219 supersede earlier statements in this file that criterion 8 remained open.
+
+# DB-IMPL-002 — Criteria 2, 7 and 8 Traceability Review V1
+
+**Date:** 2026-12-12  
+**Status:** Evidence review; non-authoritative implementation note  
+**Authority:** Database Master Packet remains the sole authority for Task status and acceptance.  
+**Scope:** Task 038 criteria 2, 7 and 8, including their relationship to the V01–V14 scenarios. No operational DB or Recovery work.
+
+## 1. Executive disposition
+
+| Formal criterion | Current evidence | Disposition |
+|---|---|---|
+| 2 — Closed-world typed schemas | Exact-member validators, typed scalar/array/object checks, nested canonical-definition shape checks, unknown-member and missing-member regressions; explicit registry/parser limitations | **PARTIAL — not accepted** |
+| 7 — Cross-artifact binding and fail-closed behavior | Report→Manifest and Authorization→Report/Manifest structural binding; raw-bundle orchestration; unsupported components do not become full VALID; V01–V14 gap review and added V07/V10/V14 negatives | **PARTIAL — not accepted** |
+| 8 — Negative/regression fixtures and implementation documentation | Focused parser/schema/resource tests, implementation note, limitations, owner test command, targeted scenario regressions; owner reports 178 passing | **PARTIAL — not accepted** |
+
+No formal criterion is closed by this review. Task 038 remains OPEN, 0/8. This document does not promote the experimental task design or change the Master Packet.
+
+## 2. Criterion 2 — Closed-world typed schemas
+
+### Evidence present
+
+- `src/preflight/recovery_artifact_schemas_v1.py` uses `_obj` / `_exact` to require specified members and reject unknown members at the validated object boundary.
+- Scalar helpers enforce bounded strings, lowercase SHA-256, safe integers, booleans, enums, arrays, and RFC 3339 UTC timestamps.
+- Manifest, Report and Authorization each have dedicated payload validators.
+- Manifest canonical object definitions have nested, object-kind-specific shape checks; generic typed JSON values are restricted to null, boolean, safe integer, string, array and object.
+- Structural regressions cover unknown and missing Manifest members, canonical-definition member errors, table/index/foreign-key structural consistency, backup-set invariants, history-row structure, and Report/Authorization bindings.
+- The validator deliberately preserves fail-closed outcomes for unavailable G1/G2/G3/G4/G5/G6/G7/G10 capabilities rather than treating syntactically valid identifiers as trusted registry entries.
+
+### Remaining acceptance gaps
+
+1. The code review confirms a substantial closed-world structural implementation, but this pass did not independently retrieve and line-compare the complete authoritative DB-DES-039 Amendment 2 source text against every validator branch. Therefore exact precedence conformance is **not certified by this review**.
+2. A valid Manifest reaches an explicit unsupported outcome for registry-dependent requirements; canonical-definition shape is not equivalent to G4/G10 canonical parser or semantic equivalence.
+3. Non-empty data invariants, variance allowlists and several identity/capability claims remain registry-gated. These must not be silently accepted.
+4. Authorization checks field shape and timestamp syntax, but explicitly does not establish approver identity, signature/attestation trust or expiry authority.
+5. The generic typed-value algebra is structural validation only; it does not replace the specific registries or semantic validators required by the approved contract.
+
+**Disposition:** The implementation supports a strong structural closed-world layer, but the formal criterion includes exact Amendment 2 precedence and rejection of unsupported mandatory components. Registry-dependent components correctly fail closed; complete source-to-code conformance and full nested semantic support remain unproven. Criterion 2 stays open.
+
+## 3. Criterion 7 — Structural cross-artifact binding and fail-closed result
+
+### Implemented structural path
+
+- `validate_report_manifest_binding` checks the Report's Manifest ID, version, artifact ID and envelope digest against the supplied Manifest.
+- `validate_authorization_artifact_binding` checks all three envelope digests/types, invokes local payload shape validators, then compares snapshot/backup-set identity, Manifest identity and digest, Report/preflight identity and digest, match result, ordered operation IDs and digest, ordered postcondition IDs and digest, full restore-plan identity/digest, and target lineage.
+- `validate_artifact_bundle` is the supported raw-input orchestration path: it parses through the G9 bounded bundle parser first, requires exactly one Manifest, Report and Authorization by their existing artifact types, then performs structural binding.
+- Successful output is only `STRUCTURAL_AUTHORIZATION_BINDING_MATCH`; it is not `VALID`, approval, authorization or Recovery permission.
+- `validate_artifact_structure` does not return `VALID` when registry-dependent validation raises `_UnsupportedComponent`; it translates that outcome to `UNSUPPORTED_SCHEMA_COMPONENT`.
+- Lower-level Mapping-based APIs remain callable. They are not technically inaccessible; callers invoking them directly remain responsible for the input boundary.
+
+### Known fail-closed limitations
+
+- No G1–G7/G10 registry closure, trusted approver identity/signature, revocation, trusted expiry, snapshot-consistency authority or Recovery authorization is established.
+- A Report embedding an Authorization digest is rejected because the current relationship would be circular without a separate approved non-circular reference contract.
+- APPROVE_EXACT_SCOPE with EXPLAINED_VARIANCE is rejected because the observed-variance binding projection is unsupported; EXACT_MATCH with non-empty variance IDs is also rejected.
+- The current structural positive fixture cannot become a positive full-VALID fixture while required semantic registries remain unavailable.
+
+### V01–V14 traceability disposition
+
+| Scenario | Evidence/disposition |
+|---|---|
+| V01 | Full positive VALID acceptance remains blocked by missing semantic registries; fail-closed behavior is intentional. |
+| V02 | Report→Manifest structural binding covered; not full Report semantic acceptance. |
+| V03 | Authorization structural binding covered; not authenticated/authorized acceptance. |
+| V04 | Nested duplicate JSON keys rejected by parser tests. |
+| V05 | Invalid UTF-8 and BOM rejected by parser tests. |
+| V06 | Float, exponent and non-finite numeric forms rejected by parser tests. |
+| V07 | Added direct negative tests for unknown artifact type and schema version. |
+| V08 | Closed-world unknown-member rejection covered, including security-relevant Manifest payload fields. |
+| V09 | Payload mutation without recomputing envelope digest rejected. |
+| V10 | Added direct wrong-artifact-domain-prefix digest regression; expects digest mismatch. |
+| V11 | Stale Report→Manifest identity/digest reference regressions covered. |
+| V12 | Authorization cross-artifact mismatch regressions covered; any semantics not explicitly typed remain unsupported. |
+| V13 | Non-Z / invalid UTC timestamp rejection covered. |
+| V14 | Added negative regression for expected-inventory descriptors not sorted by the exact source-defined (object_type, object_name) bytewise key. No generic array sorting rule was introduced. |
+
+**Disposition:** Structural binding and fail-closed behavior have meaningful implementation and test evidence. V01 full-validity, V02/V03 beyond structural scope, trusted Authorization/expiry and unavailable registries remain blockers. Criterion 7 stays open.
+
+## 4. Criterion 8 — Regression evidence and implementation documentation
+
+### Evidence present
+
+- Parser, schema/binding and production G9 resource-boundary suites are maintained as focused synthetic tests.
+- The implementation note `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` documents implementation increments, owner commands and explicit exclusions/limitations.
+- The raw-bundle path has integration regressions for successful structural binding, stale envelope digest, missing role and duplicate artifact type.
+- V07, V10 and V14 targeted regressions were added after the V01–V14 review.
+- Owner-reported focused-suite result after syncing those additions: **178 passed in 20.58s**. The assistant did not execute the tests.
+
+### Owner command
+
+```powershell
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+Historical note: the 178-pass result was the owner-reported run available when this review was written. It was superseded by the 181-pass owner-reported run and the criterion-8 matrix; see Master Packet §9.219 for the formal disposition.
+
+### Remaining gaps
+
+- This review does not certify that every mandatory negative/positive fixture in all approved source contracts exists; the exact source-to-fixture inventory still requires a final contract-level pass.
+- Full positive V01 cannot be supplied without the independent semantic registries, and must not be faked with permissive fixtures.
+- External supervisor deadline/memory enforcement and EXECUTION_GUARD_TERMINATED telemetry are outside the deterministic parser and are not proved by the focused unit tests.
+- Owner test execution is verified for the current reported run, but no deployment supervisor or end-to-end production acceptance is claimed.
+
+**Disposition:** Documentation and regression coverage are materially improved, but the formal criterion requires complete applicable fixture traceability and documented limitations. Criterion 8 stays open.
+
+## 5. Recommended next implementation batch
+
+Do not add more isolated tests without first closing the source-to-code uncertainty. The next bounded batch should:
+
+1. Retrieve the authoritative DB-DES-039 Amendment 2 source and compare its complete closed-world object/member/type requirements against the three validators; record every contract clause as implemented, intentionally unsupported, or missing.
+2. Convert any genuine mismatch into a single coherent code-and-regression batch; do not weaken fail-closed behavior to manufacture positive acceptance.
+3. Complete the criterion 8 evidence index by mapping each mandatory contract/scenario to an exact test name or an explicit blocker.
+4. Keep supervisor deployment evidence separate from parser unit-test claims.
+
+No Master Packet status or acceptance changes are proposed by this review.
+\n\n## 5. Reconciliation update — 2026-12-12\n\nCriterion 8 was subsequently mapped to exact test names in `DB_IMPL_002_CRITERION_8_CONTRACT_TO_TEST_MATRIX_V1.md` and formally closed in Database Master Packet §9.219 after the owner-reported 181-pass focused run. This earlier review remains a historical record of the B08 state. Criteria 2 and 7 remain PARTIAL under the latest reconciliation; criterion 6 is also PARTIAL because external supervisor enforcement/telemetry is not evidenced. Task 038 remains OPEN at 5/8 DONE and 3/8 PARTIAL.\n
+
+
+---
+
+### Absorbed: DB_IMPL_002_CRITERIA_6_7_SCOPE_REASSESSMENT_V1.md
+
+# DB-IMPL-002 — Criteria 6 and 7 Scope Reassessment V1
+
+**Date:** 2026-12-12  
+**Status:** Non-authoritative technical reassessment; owner verification completed 2026-12-12 (204 passed)  
+**Authority:** Database Master Packet controls formal Task 038 status. This note proposes a scope-correct reading; it does not independently close criteria.
+
+## 1. Purpose
+
+The §9.219 disposition left criteria 6 and 7 PARTIAL because deployment-level supervisor enforcement/telemetry and full semantic-registry-backed VALID behavior were not evidenced. This reassessment checks those blockers against the exact Task 038 acceptance wording and the approved Milestone A scope, rather than expanding acceptance beyond the task.
+
+## 2. Criterion 6 — G9 boundaries and interruption behavior
+
+### Exact Task acceptance wording
+
+Database Master Packet §9.202 criterion 6 requires:
+- G9 boundary tests at max−1/max/max+1;
+- proof that artifact/caller input cannot change the limits;
+- aggregate exhaustion coverage; and
+- supervisor interruption never producing a fabricated result.
+
+It does **not** require implementation of a deployment supervisor, subprocess runner, service deadline policy, OS memory enforcement, or telemetry transport.
+
+### Approved architecture boundary
+
+DB-DES-048 §3.1–§3.4 keeps the deterministic core free of clock/process/environment reads and permits a hosting supervisor to impose a wall-clock/process deadline and memory ceiling outside the core. The supervisor policy and observed termination reason are operational telemetry outside the signed Artifact payload. Task 038 / DB-IMPL-002's approved scope explicitly excludes subprocess and Runner behavior.
+
+### Existing evidence
+
+- Production-profile G9 vectors exercise the adopted byte, depth, node, collection, string and canonical-output boundaries, including aggregate exhaustion.
+- The profile is immutable and cannot be raised/disabled through Artifact or caller input.
+- Parser tests explicitly propagate KeyboardInterrupt and SystemExit; they do not convert interruption into VALID, ARTIFACT_INVALID, or ArtifactInputError.
+- Owner-reported focused-suite results through the latest prior baseline include 181 passed in 20.54s. That run predates the Cycle 02 schema-only changes; the owner must rerun the current command before formal closure.
+
+### Reassessment
+
+External supervisor implementation and EXECUTION_GUARD_TERMINATED telemetry are deployment integration work, not Task 038 acceptance requirements. Their absence must remain documented, but should not by itself keep criterion 6 PARTIAL if the current owner-run tests pass and all four explicit acceptance bullets remain covered.
+
+**Final technical recommendation: DONE; formally accepted in Master Packet §9.220.** If production supervisor integration is required, track it as a separate deployment task rather than silently expanding Task 038's artifact-only scope.
+
+## 3. Criterion 7 — Structural cross-artifact binding and fail-closed behavior
+
+### Exact Task acceptance wording
+
+Database Master Packet §9.202 criterion 7 requires structural cross-artifact binding, fail-closed behavior when semantic registries or unsupported components are absent, and traceability to V01–V14 plus the applicable G8/G9 cases.
+
+### Approved Milestone A interpretation
+
+DB-DES-038 §8 states that a successful Milestone A result means only that Artifact structure and declared bindings validated. It explicitly says not to use later database-verification statuses such as EXACT_MATCH, MISMATCH, BLOCKED or INDETERMINATE as Milestone A overall statuses.
+
+DB-DES-038 §9 requires V01–V14 as synthetic tests. Its V03 clarification explicitly says Authorization tests structural parsing/digest and absence of action; they must not assert approver authentication or Recovery authorization. V02 is limited to explicit Report→Manifest references. These are structural scenarios by design, not full semantic or trust decisions.
+
+### Existing evidence
+
+- validate_report_manifest_binding checks explicit Report→Manifest identity/version/artifact/envelope-digest references.
+- validate_authorization_artifact_binding checks supplied Manifest/Report/Authorization structural identity, snapshot and operation/postcondition/restore-plan bindings.
+- validate_artifact_bundle parses the raw bundle through the bounded parser, requires exactly one of each Artifact type, then performs structural binding. Its success value is STRUCTURAL_AUTHORIZATION_BINDING_MATCH, not VALID or authorization.
+- Registry-dependent Manifest/canonical-definition/Authorization components fail closed with UNSUPPORTED_SCHEMA_COMPONENT.
+- V01–V14 are mapped in DB_IMPL_002_CRITERIA_2_7_8_TRACEABILITY_REVIEW_V1.md; V07, V10 and V14 received targeted regressions. G8 and G9 have their own vectors and owner-reported test evidence.
+- The full positive structural bundle path is covered by test_raw_bundle_entrypoint_enforces_parse_then_structural_cross_artifact_binding; registry absence is covered by test_manifest_complete_synthetic_structure_fails_closed_without_gate_registries and related fail-closed tests.
+
+### Reassessment
+
+Criterion 7 does not require a full semantic-registry-backed VALID result, trusted approver authentication, expiry evaluation, or Recovery authorization. Those are expressly outside Milestone A. The positive acceptance target is the structural binding result; the negative acceptance target is fail-closed behavior when unsupported components are present.
+
+**Final technical recommendation: DONE; formally accepted in Master Packet §9.220.** The V01–V14 map and current owner-run focused suite satisfy the artifact-only criterion. Keep all semantic registry, trusted identity/time, and Recovery limitations explicit.
+
+## 4. Criterion 2 — Amendment 2 schema conformance
+
+The Cycle 02 Amendment 2 clause-to-code matrix maps §§14.1–14.10 to implementation branches, exact regression names and explicit unsupported dependencies. The current owner-run 204-pass result verifies the current mapped test collection. Closed-world structural conformance is accepted; absent semantic registries remain fail-closed and are not silently treated as schema-valid semantic capabilities. Criterion 2 is formally DONE in Master Packet §9.220.
+
+## 5. Final formal status and limits
+
+The owner reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command. Master Packet §9.220 records criteria 2, 6 and 7 as DONE, joins the previously closed criteria 1, 3, 4, 5 and 8, and closes Task 038 at **8/8 DONE**. This note remains non-authoritative. No external supervisor, semantic registry, trusted Authorization or Recovery capability is claimed.
+
+
+
+---
+
+### Absorbed: DB_IMPL_002_CRITERION_8_CONTRACT_TO_TEST_MATRIX_V1.md
+
+# DB-IMPL-002 — Criterion 8 Contract-to-Test Traceability Matrix V1
+
+**Date:** 2026-12-12  
+**Status:** Evidence index; non-authoritative implementation report  
+**Authority:** `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` remains the sole authority for Task 038 status and formal acceptance.  
+**Scope:** Criterion 8 of Task 038 / DB-IMPL-002; exact test-name mapping for the adopted artifact-only contract and V01–V14.  
+**Safety:** Synthetic/in-memory fixtures only. No operational database, backup, snapshot, WAL/SHM, filesystem discovery, SQL, ORM, migration, Runner, Phase B, Final Authorization, or Recovery operation.
+
+## 1. Executive disposition
+
+Criterion 8 requires **negative/regression fixtures plus implementation documentation, explicit limitations, and the exact owner-run test command**. The current repository has substantial evidence across three focused test modules and an implementation note. The owner-reported latest result is **181 passed in 20.54s** for the Parser / Schema / Resource-Boundary command after B09.
+
+That is meaningful evidence, but this matrix does **not** certify criterion 8 as complete. In particular:
+
+- several mandatory contract behaviors have direct named regressions;
+- some requirements are covered only indirectly by broad fixtures or implementation inspection;
+- external supervisor deadline/memory enforcement and interruption telemetry have no in-repository integration fixture;
+- V01's positive full-VALID path is intentionally blocked by unavailable semantic registries and must not be fabricated;
+- V02/V03 are structural binding tests, not full semantic acceptance or authenticated authorization;
+- this index does not establish that every clause of every accepted design document has been independently re-audited against every production branch.
+
+**Disposition: Criterion 8 is formally DONE.** The official Database Master Packet §9.219 reconciled this evidence and closed criterion 8 independently. The owner-run focused suite, exact test-name index, implementation note, explicit limitations, and owner command satisfy the stated deliverables. V01's positive full-VALID fixture is not required to manufacture a pass: its negative fail-closed fixture and semantic-registry blocker are documented. V02/V03 are intentionally structural-only within Milestone A. Task 038 remains OPEN overall at 5/8 DONE because criteria 2, 6 and 7 remain PARTIAL.
+
+## 2. Evidence inventory and exact owner command
+
+### 2.1 Test modules
+
+| Evidence area | Exact file | Role |
+|---|---|---|
+| Strict parsing, canonicalization, envelope digest, G8 vectors, interruption propagation, selected G9 boundaries | `src/tests/test_recovery_artifact_parser.py` | Parser / digest regressions |
+| Closed-world Manifest, Report and Authorization payload structures; backup-set/history invariants; cross-artifact binding; raw bundle orchestration | `src/tests/test_recovery_artifact_schemas_v1.py` | Schema / structural binding regressions |
+| Production G9 numeric max−1 / max / max+1 and aggregate boundary vectors | `src/tests/test_recovery_artifact_resource_boundaries_v1.py` | Production-profile resource regressions |
+
+### 2.2 Implementation documentation
+
+- `database/reports/DB_IMPL_002_MILESTONE_A_IMPLEMENTATION_NOTE_V1.md` — implementation scope, G9 profile, diagnostics, limitations, owner command, and explicit non-implementation boundaries.
+- `database/reports/DB_IMPL_002_CRITERIA_2_7_8_TRACEABILITY_REVIEW_V1.md` — earlier criteria 2/7/8 review and V01–V14 disposition. This matrix supplements it with exact test names; it does not supersede it.
+- `database/reports/DB_WORK_LOG.md` — chronological operational evidence, including B09 and the owner's latest verification.
+
+### 2.3 Exact owner command
+
+PowerShell command recorded in Master Packet §9.215–§9.216:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py
+```
+
+Latest owner-reported result recorded in the rolling work log: **181 passed in 20.54s** after B09. This is owner-reported; the assistant did not run tests. The pass count verifies only the exact focused collection at the owner's synced revision, not the full project suite or every criterion-8 obligation.
+
+## 3. Coverage vocabulary
+
+- **Direct:** the named test executes the stated behavior and asserts its result or diagnostic.
+- **Indirect:** the behavior is exercised as part of a broader fixture, or supported by implementation inspection without an isolated assertion for the exact clause.
+- **Blocked:** no acceptable positive fixture/integration proof exists because a required approved registry, trust source, contract, or external supervisor is unavailable.
+- **Not evidenced:** this repository review found no exact test or implementation evidence sufficient to claim coverage.
+
+A test name may appear in more than one row where it genuinely exercises more than one contract property. Parameterized tests count as one test function with multiple test cases; this matrix does not infer a case count from the function name.
+
+## 4. Mandatory contract-to-test matrix
+
+### 4.1 Strict input, JSON admission and envelope integrity
+
+| Mandatory contract requirement | Exact test(s) | Coverage | Assessment / boundary |
+|---|---|---|---|
+| Reject invalid UTF-8 and UTF-8 BOM | `test_strict_utf8_and_bom_rejection` | Direct | Both malformed byte encoding and BOM have explicit diagnostics. |
+| Reject duplicate JSON object keys at root and nested depth | `test_duplicate_keys_rejected_at_every_depth` | Direct | Parameterized root/nested duplicate-key cases. |
+| Reject floating point, exponent notation, NaN and Infinity | `test_float_exponent_and_nonfinite_numbers_rejected` | Direct | Covers non-integer numeric forms. |
+| Enforce safe-integer range | `test_safe_integer_boundary` | Direct | Max interoperable positive safe integer accepted; next integer rejected. Negative lower-bound symmetry is supported by production code but is not separately named in this test. |
+| Preserve RFC 8785 UTF-16 property ordering | `test_jcs_property_order_uses_utf16_code_units` | Direct | Uses BMP/non-BMP ordering discriminator. |
+| Preserve array order and exact Unicode without normalization | `test_jcs_preserves_array_order_and_unicode_without_normalization` | Direct | Explicit array order and decomposed Unicode assertion. |
+| Require exactly one terminal LF in domain prefixes | `test_domain_digest_requires_one_terminal_lf`; `test_g8_domain_prefix_requires_exact_terminal_lf` | Direct | Generic domain helper and G8-specific terminal-LF contract. |
+| Verify common closed-world envelope and DB-DES-035 digest | `test_closed_world_envelope_and_db_des_035_digest` | Direct | Valid synthetic envelope; not a semantic payload acceptance test. |
+| Reject unknown top-level envelope member | `test_envelope_rejects_unknown_top_level_field` | Direct | Closed-world envelope boundary. |
+| Reject stale envelope digest after payload mutation | `test_envelope_payload_mutation_invalidates_digest` | Direct | Digest integrity negative vector. |
+| Reject unsupported artifact type and schema version | `test_v07_rejects_unknown_artifact_type_and_schema_version` | Direct | Parameterized V07 regression for both fields. |
+| Reject envelope digest computed under another artifact's domain prefix | `test_v10_rejects_envelope_digest_created_with_another_artifact_domain_prefix` | Direct | V10-specific wrong-domain negative vector. |
+| Require RFC3339 UTC timestamp with literal Z | `test_envelope_rejects_non_z_timestamp`; schema UTC checks exercised by timestamp-bearing schema fixtures | Direct for non-Z; indirect for broader timestamp field use | No separate parser test named for every invalid calendar/time component; do not overstate this as exhaustive timestamp conformance. |
+| Accept named in-memory byte/text bundle inputs without path access | `test_bundle_parser_accepts_named_in_memory_artifacts`; `test_bundle_accepts_bytes_and_already_read_text` | Direct | Confirms accepted input forms; absence of path-oriented API is additionally an implementation/code boundary. |
+| Propagate supervisor interruption rather than translating it to artifact validity/invalidity | `test_supervisor_interruptions_propagate_without_artifact_diagnostic` | Direct | Parameterized for KeyboardInterrupt and SystemExit at parser/bundle parser boundary. This is not an external supervisor integration test. |
+
+### 4.2 G8 composite digest contract
+
+| Mandatory contract requirement | Exact test(s) | Coverage | Assessment / boundary |
+|---|---|---|---|
+| Pin independent RFC 8785 oracle to `rfc8785==0.1.4` and compare canonical bytes | `test_g8_jcs_vectors_match_pinned_independent_implementation_and_digest` | Direct | Checks installed package version, expected canonical bytes, production canonicalizer equality, and independent oracle equality. |
+| Verify complete ordered operations-array input and exact domain prefix/digest | `test_g8_jcs_vectors_match_pinned_independent_implementation_and_digest` | Direct | First fixed vector. |
+| Verify complete ordered postconditions-array input and exact domain prefix/digest | `test_g8_jcs_vectors_match_pinned_independent_implementation_and_digest` | Direct | Second fixed vector. |
+| Verify complete `backup_restore` object input and exact domain prefix/digest | `test_g8_jcs_vectors_match_pinned_independent_implementation_and_digest` | Direct | Third fixed vector. |
+| Detect operations content, order, addition, removal and membership mutations | `test_g8_operation_digest_detects_content_order_and_membership_mutations` | Direct | No sorting or projection is used to erase sequence changes. |
+| Detect postconditions content, order, addition, removal and membership mutations | `test_g8_postcondition_digest_detects_content_order_and_membership_mutations` | Direct | Same ordered-array integrity property. |
+| Detect restore-plan member mutation | `test_g8_restore_plan_digest_detects_member_mutation` | Direct | Object-member mutation changes digest. |
+| Enforce exact G8 prefix terminal LF | `test_g8_domain_prefix_requires_exact_terminal_lf` | Direct | Wrong/missing LF rejected or yields different digest. |
+| Independently reproduce all three fixed vectors in owner's environment | Owner's 181-pass focused run, specifically the G8 test above | Direct owner-run evidence | The 181-pass aggregate does not reveal individual test IDs in pytest output; attribution relies on the recorded command and current test inventory. No claim is made about a second independent implementation beyond the pinned test oracle. |
+
+### 4.3 G9 resource profile and boundary fixtures
+
+| Mandatory contract requirement | Exact test(s) | Coverage | Assessment / boundary |
+|---|---|---|---|
+| Immutable, versioned profile; no public caller override | `test_resource_profile_is_immutable_and_not_a_public_parser_override` | Direct | Frozen dataclass mutation rejected; public parser signatures expose no profile override. |
+| Per-artifact raw bytes: max−1 / max / max+1 | `test_production_per_artifact_raw_byte_boundary` | Direct | Exercises adopted 16 MiB production limit. |
+| Aggregate bundle raw bytes: max−1 / max / max+1 | `test_production_aggregate_bundle_raw_byte_boundary` | Direct | Exercises adopted 32 MiB aggregate limit. |
+| Canonical output bytes: max−1 / max / max+1 | `test_production_canonical_output_byte_boundary` | Direct | Exercises adopted 20 MiB output limit. |
+| Direct array items: max−1 / max / max+1 | `test_production_direct_array_item_boundary` | Direct | Exercises 100,000 direct items. |
+| Aggregate array items: max−1 / max / max+1 | `test_production_aggregate_array_item_boundary` | Direct | Exercises 200,000 aggregate array items per artifact. |
+| Direct object members: max−1 / max / max+1 | `test_production_direct_object_member_boundary` | Direct | Exercises 100,000 direct members. |
+| Aggregate object members: max−1 / max / max+1 | `test_production_aggregate_object_member_boundary` | Direct | Exercises 200,000 aggregate object members per artifact. |
+| JSON depth ceiling | `test_production_json_depth_boundary` | Direct | Tests depth 64 accepted and 65 rejected. It does not separately exercise depth 63; the critical inclusive ceiling is explicit. |
+| Per-artifact node count: max−1 / max / max+1 | `test_production_per_artifact_node_boundary` | Direct | Exercises 250,000 value nodes. |
+| Aggregate bundle node count: max−1 / max / max+1 | `test_production_aggregate_bundle_node_boundary` | Direct | Exercises 500,000 aggregate nodes across artifacts. |
+| UTF-8 string byte limit: max−1 / max / max+1 | `test_production_utf8_string_byte_boundary` | Direct | Exercises 1 MiB string values. The test name does not independently establish a separate key-only boundary vector; key enforcement is supported by implementation. |
+| Fast rejection of oversized text before encoding/allocation | `test_text_utf8_limit_is_checked_before_encoding`; `test_bundle_aggregate_text_limit_is_checked_before_any_encoding` | Direct | Monkeypatched encoder proves the oversized input is rejected before encoding. |
+| Stop canonical serialization immediately at output limit | `test_canonical_output_limit_stops_serialization_immediately` | Direct | Asserts later value is not serialized after limit exhaustion. |
+| Exact canonical-output limit is inclusive | `test_canonical_output_exact_limit_is_accepted` | Direct | Small deterministic boundary vector; production-size equivalent is also in production boundary module. |
+| Aggregate raw bytes preflight occurs before parsing | `test_bundle_raw_byte_limit_is_checked_before_json_parsing`; `test_bundle_aggregate_text_limit_is_checked_before_any_encoding`; `test_production_aggregate_bundle_raw_byte_boundary` | Direct | Includes no-parse/no-encode guards and production boundary. |
+| Aggregate counters are enforced across a bundle | `test_bundle_node_limit_is_aggregate`; `test_production_aggregate_bundle_node_boundary` | Direct | Reduced-profile branch test plus production aggregate vector. |
+| Stable resource diagnostics | The resource-boundary tests above assert `LIMIT_ARTIFACT_BYTES`, `LIMIT_BUNDLE_BYTES`, `LIMIT_CANONICAL_BYTES`, `LIMIT_JSON_DEPTH`, `LIMIT_JSON_NODES`, `LIMIT_ARRAY_ITEMS`, `LIMIT_ARRAY_ITEMS_TOTAL`, `LIMIT_OBJECT_MEMBERS`, `LIMIT_OBJECT_MEMBERS_TOTAL`, `LIMIT_STRING_BYTES` | Direct across suite | Not every diagnostic has one test with the same function name; assertions are distributed across named boundary tests. |
+| External deadline/memory ceiling enforcement and telemetry | No in-repository test identified | Blocked / external | Contract assigns these limits to an external supervisor. The deterministic core must not fabricate a diagnostic or status; no supervisor integration evidence is present in the focused suites. |
+| Interruption must not become VALID or ARTIFACT_INVALID | `test_supervisor_interruptions_propagate_without_artifact_diagnostic` | Direct for propagation; blocked for supervisor integration | Confirms propagation from parser/bundle parser. It does not prove deadline termination reporting, memory ceiling enforcement, or supervisor telemetry. |
+
+### 4.4 Closed-world schema and structural regression fixtures
+
+| Mandatory contract requirement | Exact test(s) | Coverage | Assessment / boundary |
+|---|---|---|---|
+| Reject unknown security-critical Manifest payload member | `test_manifest_payload_rejects_unknown_security_critical_member` | Direct | Exact unknown-member regression. |
+| Reject missing required Manifest payload member | `test_manifest_payload_rejects_missing_required_member` | Direct | Exact required-member regression. |
+| Keep full synthetic Manifest from becoming valid when required registries are absent | `test_manifest_complete_synthetic_structure_fails_closed_without_gate_registries`; `test_manifest_canonical_definition_fails_closed_without_g4_parser_profile` | Direct negative / blocked positive | Correct fail-closed result; not positive semantic acceptance. |
+| Closed-world nested canonical table shape and typed members | `test_table_canonical_definition_rejects_unknown_column_members`; `test_table_canonical_definition_rejects_duplicate_declared_column_names` | Direct | Does not establish G4 parser semantics or SQLite equivalence. |
+| Table UNIQUE key terms match ordered columns | `test_table_unique_constraint_columns_must_match_ordered_key_terms` | Direct | Preserves declared order. |
+| Table foreign-key child columns and pairs are consistent | `test_table_foreign_key_child_columns_must_match_declared_columns_and_pairs` | Direct | Structural cross-reference only. |
+| Simple canonical object kinds use closed-world shapes | `test_simple_canonical_object_definitions_have_closed_world_shapes` | Direct | Structural shapes; semantic registry gates remain separate. |
+| Index raw catalog metadata and term ordering/uniqueness | `test_index_canonical_definition_preserves_raw_catalog_term_metadata`; `test_index_terms_reject_cross_class_duplicate_or_reordered_raw_seqno` | Direct | Preserves source sequence and raw metadata. |
+| Index expression marker, partial predicate, and constraint origin consistency | `test_index_expression_marker_requires_expression_semantics`; `test_index_partial_flag_and_predicate_presence_must_agree`; `test_index_constraint_origin_requires_unique_flag` | Direct | Structural index invariants. |
+| Virtual-table module identity | `test_virtual_table_module_identity_must_match_declared_module` | Direct | Does not approve module trust (G3). |
+| Attachment only for permitted object kinds | `test_manifest_rejects_attachment_for_non_index_or_trigger_object` | Direct | Structural attachment restriction. |
+| Variance scalar type and allowed-value consistency | `test_manifest_validates_variance_scalar_types_before_g4_registry_gate`; `test_manifest_rejects_variance_value_type_mismatch` | Direct | Type layer only; G4 allowlist remains unavailable. |
+| Variance field path grammar | `test_manifest_rejects_variance_field_path_that_is_not_dot_separated_identifiers` | Direct | Grammar only; no G4 field-path allowlist or semantic resolution. |
+| Authorization envelope alone cannot establish VALID/authorized status | `test_authorization_type_never_returns_authorized_or_valid_from_envelope_only` | Direct | Explicit fail-closed assertion. |
+| Backup-set MAIN_DB presence/uniqueness and explicit absent-sidecar shape | `test_backup_set_validates_main_db_and_explicit_absent_sidecar`; `test_backup_set_rejects_missing_main_db`; `test_backup_set_rejects_absent_sidecar_with_digest_fields`; `test_backup_set_rejects_duplicate_roles_and_missing_present_member_digest` | Direct | Structural shape only; does not qualify backup method or prove snapshot consistency (G5). |
+| Backup-set role ordering and canonical set-manifest digest | `test_backup_set_rejects_role_order_and_manifest_digest_mismatch` | Direct | Negative vector for ordering/digest mismatch; success fixture above covers valid shape. |
+| Preserve raw history rows, duplicate versions and malformed typed values | `test_history_raw_rows_preserve_duplicate_versions_and_malformed_values`; `test_history_raw_rows_reject_non_json_typed_float` | Direct | Raw evidence is not sorted/deduplicated. |
+| Enforce contiguous raw ordinals, typed-row digest, row count and parsed projection | `test_history_raw_rows_reject_noncontiguous_ordinals_and_bad_projection`; `test_history_raw_rows_verify_canonical_digest_and_row_count`; `test_history_parsed_projection_cannot_omit_a_parseable_raw_row` | Direct | Structural evidence only; no live DB history query or lineage determination. |
+| Continue collecting structural errors after unsupported components | `test_manifest_collects_structural_errors_before_unsupported_components`; `test_report_collects_later_structural_errors_after_unsupported_capture` | Direct | Prevents an earlier unsupported component from masking later malformed structure. |
+| Raw-capture JCS digest and completion-flag consistency | `test_report_raw_capture_digest_must_match_canonical_json_jcs_bytes` | Direct | B09 regression; digest mismatch rejected. |
+| Report→Manifest exact identity/version/digest reference | `test_report_manifest_reference_matches_exact_supplied_manifest`; `test_report_manifest_reference_rejects_each_stale_binding_field`; `test_report_manifest_reference_rejects_tampered_manifest_envelope` | Direct | Structural reference binding only. |
+| Authorization→Report/Manifest structural binding | `test_authorization_structural_bindings_match_supplied_report_and_manifest`; `test_authorization_structural_binding_rejects_each_mismatch` | Direct | Does not authenticate signer, approver, expiry, revocation or snapshot authority. |
+| Reject incomplete Authorization snapshot identity | `test_authorization_schema_rejects_missing_required_snapshot_identity` | Direct | Required identity fields only. |
+| Fail closed for circular Report-embedded Authorization reference and unsupported explained-variance scope | `test_authorization_binding_fails_closed_for_report_embedded_authorization_reference`; `test_authorization_binding_fails_closed_for_explained_variance_approval`; `test_exact_match_approval_rejects_nonempty_approved_variance_ids` | Direct | Structural / supported approval-scope restrictions; not full authorization semantics. |
+| Raw bundle parses bounded bytes, requires exactly one of each artifact, then binds | `test_raw_bundle_entrypoint_enforces_parse_then_structural_cross_artifact_binding`; `test_raw_bundle_entrypoint_rejects_envelope_digest_mutation_before_binding`; `test_raw_bundle_entrypoint_requires_exactly_one_of_each_artifact_type`; `test_raw_bundle_entrypoint_rejects_duplicate_artifact_types` | Direct | Supported orchestration path. Does not make lower-level Mapping APIs inaccessible or establish full VALID. |
+| Reject missing expected object-result coverage | `test_authorization_binding_rejects_missing_expected_object_result` | Direct | B09 regression for object-result coverage. |
+
+## 5. V01–V14 scenario matrix
+
+| Scenario | Exact test(s) | Coverage | Remaining boundary |
+|---|---|---|---|
+| **V01 — positive full-valid bundle** | `test_manifest_complete_synthetic_structure_fails_closed_without_gate_registries`; `test_raw_bundle_entrypoint_enforces_parse_then_structural_cross_artifact_binding` | **Blocked** for positive full VALID; direct negative fail-closed / structural-only path | No valid positive full-VALID fixture is acceptable until required semantic registries and independent authority sources exist. Structural binding match is not VALID. |
+| **V02 — Report references Manifest** | `test_report_manifest_reference_matches_exact_supplied_manifest`; stale-field and tampered-envelope companion tests | **Direct** for structural reference; blocked for full Report semantics | G2/G4/G5 and other Report semantics remain outside this positive structural fixture. |
+| **V03 — Authorization binds Report and Manifest** | `test_authorization_structural_bindings_match_supplied_report_and_manifest`; `test_authorization_structural_binding_rejects_each_mismatch`; raw-bundle integration tests | **Direct** for structural binding; blocked for authenticated authorization | G6/G7 trust, signature, revocation, expiry and trusted snapshot authority remain absent. |
+| **V04 — duplicate JSON keys** | `test_duplicate_keys_rejected_at_every_depth` | **Direct** | Root and nested examples. |
+| **V05 — invalid UTF-8 / BOM** | `test_strict_utf8_and_bom_rejection` | **Direct** | Invalid byte sequence and BOM. |
+| **V06 — forbidden numeric forms** | `test_float_exponent_and_nonfinite_numbers_rejected`; `test_safe_integer_boundary` | **Direct** | Float/exponent/non-finite and safe integer range. |
+| **V07 — unsupported artifact type/schema version** | `test_v07_rejects_unknown_artifact_type_and_schema_version` | **Direct** | Both unsupported values are parameterized. |
+| **V08 — unknown security-critical field** | `test_manifest_payload_rejects_unknown_security_critical_member`; `test_envelope_rejects_unknown_top_level_field`; nested exact-shape tests | **Direct** | Direct evidence is strongest for Manifest and envelope plus named nested object shapes; do not infer every nested schema branch is exhaustively enumerated. |
+| **V09 — payload mutation invalidates digest** | `test_envelope_payload_mutation_invalidates_digest` | **Direct** | Mutated payload without recomputed digest. |
+| **V10 — wrong artifact digest domain** | `test_v10_rejects_envelope_digest_created_with_another_artifact_domain_prefix` | **Direct** | Explicit wrong-prefix negative regression. |
+| **V11 — stale Report→Manifest binding** | `test_report_manifest_reference_rejects_each_stale_binding_field`; `test_report_manifest_reference_rejects_tampered_manifest_envelope` | **Direct** | Exact supplied Manifest reference and digest mismatch cases. |
+| **V12 — Authorization mismatch** | `test_authorization_structural_binding_rejects_each_mismatch`; `test_authorization_binding_rejects_missing_expected_object_result`; raw-bundle mismatch/digest tests | **Direct** for typed structural mismatch cases | Any V12 semantics not explicitly represented in the adopted schema remain unsupported; no trust/expiry approval inferred. |
+| **V13 — invalid/non-Z UTC timestamp** | `test_envelope_rejects_non_z_timestamp`; schema timestamp validators exercised by schema fixtures | **Direct** for non-Z rejection; **indirect** for all invalid calendar/time forms | No separately named exhaustive timestamp matrix for every malformed date/time combination was identified in this inventory. |
+| **V14 — source-defined set ordering** | `test_v14_expected_inventory_objects_must_follow_the_explicit_source_sort_key` | **Direct** | Only Manifest expected-inventory descriptors use the explicitly defined `(object_type, object_name)` sort key. No generic array sorting rule is implied. |
+
+## 6. Explicitly blocked or not evidenced
+
+| Requirement / claim | Current evidence | Disposition |
+|---|---|---|
+| Positive full-VALID acceptance of a semantically complete Manifest/Report/Authorization bundle | No approved complete G1/G2/G3/G4/G5/G6/G7/G10 registries/trust sources | **Blocked by design**; keep fail-closed. |
+| Full G1/G2/G3/G4/G5/G6/G7/G10 semantic membership and authority | Structural validators reject or stop at unsupported required components; no registry implementation in this scope | **Blocked / separate gates**. |
+| Trusted Authorization signer/approver identity, signature/attestation validation, revocation and trusted expiry | Shape/binding tests only; no approved G6/G7 trust/time source | **Not implemented / blocked**. |
+| External supervisor wall-clock deadline and memory ceiling enforcement | No external supervisor integration test or telemetry fixture in the three focused modules | **Not evidenced here**; core interruption propagation is not a substitute. |
+| Supervisor diagnostic/telemetry lifecycle | No supervisor adapter/telemetry test identified | **Not evidenced**. |
+| Exhaustive RFC 8785 conformance beyond the adopted integer-only domain and the fixed vectors | Focused canonicalization tests and pinned oracle for three G8 vectors | **Partial evidence**, not universal conformance certification. |
+| Complete exhaustive Amendment 2 clause-by-clause source-to-code audit | Prior implementation and review records exist; this matrix indexes named regressions, not every validator branch against every source clause | **Not certified by this matrix**. |
+| Every possible nested malformed schema combination | Numerous exact-shape and invariant tests; not a combinatorial proof of all payload permutations | **Partial evidence**. |
+| Live DB, snapshot, backup, WAL/SHM, SQL, ORM, migration or Recovery behavior | Explicitly excluded from Task 038 Milestone A | **Out of scope and unauthorized**. |
+
+## 7. Criterion 8 closure assessment
+
+Criterion 8 has the following evidence components:
+
+1. **Negative/regression fixtures:** substantial direct coverage exists for strict parser failures, envelope integrity, G8 vectors/mutations, G9 production limits, closed-world payload structures, backup/history invariants, cross-artifact mismatches, raw-bundle orchestration, and V07/V10/V14 targeted regressions.
+2. **Implementation documentation:** an implementation note exists and documents the profile, diagnostic IDs, scope, exclusions and owner command. This matrix now supplies exact test-name traceability for the current inventory.
+3. **Explicit limitations:** limitations are documented here and in the implementation note/review; unsupported semantic registries and supervisor responsibilities are not disguised as successful validation.
+4. **Exact owner command:** recorded above and in the Master Packet.
+5. **Owner execution:** 181 passed in 20.54s is recorded as owner-reported evidence for the focused three-module command.
+
+**Formal closure basis:** Criterion 8's literal acceptance wording is limited to negative/regression fixtures, implementation documentation, explicit limitations, and the exact owner test command. The current repository now has all four: direct named negative/regression fixtures mapped in §§4–5; the implementation note and this exact index; explicit fail-closed and out-of-scope limitations; and the exact three-module command with owner-reported 181-pass execution. V01 positive full-VALID remains blocked, but a positive full-VALID fixture is not a negative/regression fixture and must not be fabricated; the direct V01 fail-closed regression documents the applicable behavior. V02/V03 structural-only coverage matches the artifact-only Milestone A boundary. External supervisor deadline/memory enforcement and telemetry belong to the separate G9/supervisor acceptance obligations (notably criterion 6), and should not be used to hold criterion 8 open unless the official criterion wording is amended. The matrix is not a complete Amendment 2 clause-to-code certification, but criterion 8 does not state that as its acceptance deliverable. Therefore **criterion 8 is closed independently by Master Packet §9.219**. Criteria 2, 6 and 7 remain partial; this does not close Task 038 or imply semantic/authorization/Recovery capability.
+
+## 8. Recommended next action
+
+Do not add tests merely to increase the count. The next useful outcome is a **narrow official Master Packet reconciliation**: close criterion 8 only, using this matrix and the owner-reported 181-pass run as evidence; leave criteria 1–7 unchanged, especially G9 supervisor enforcement/interruption evidence under criterion 6, semantic registry blockers, and the structural-only boundary of V02/V03. Task 038 must remain OPEN and its score become 1/8 only if the Master Packet's formal acceptance register is updated consistently. Do not infer any broader Task completion or authorization.
+---
+**Authority reminder:** This file is an evidence index only. It does not change the Database Master Packet, Task 038's formal status, the eight-criterion score, or any authorization boundary.
+
