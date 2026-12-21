@@ -2,7 +2,7 @@
 
 **Authority:** This is a traceability/checklist index. The Master Packet remains the only formal Task status and acceptance register. Checklists below summarize the current Master Packet scope and must be reconciled against the exact AC text before each Wave Contract is frozen.
 
-**Baseline:** Master Packet reconciled on 2026-12-21. It declares 41 Tasks: 14 DONE / 26 PARTIAL / 1 OPEN. Task 041 / DB-IMPL-005 is OPEN (1/8 AC). Task 039 = DB-IMPL-004 is DONE (8/8 AC); Task 040 = DB-TEST-001 is DONE (4/4 AC; Master Packet §9.340–§9.341). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
+**Baseline:** Master Packet reconciled on 2026-12-21. It declares 41 Tasks: 14 DONE / 26 PARTIAL / 1 OPEN. Task 041 / DB-IMPL-005 is OPEN (7/8 AC); AC8 remains open for independent reviewer sign-off and final admission reconciliation. The C14 BLOCKED-envelope correction (implementation `abd62883dff9aa682c0f543c47359c58d4238587`, test `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7`) is committed but requires fresh focused/full tests and CI on that corrected head; previous passing results belong to commit `fcd46fd665363b82c84567ccc0826f265554ff72` and must not be attributed to the new head. Task 039 = DB-IMPL-004 is DONE (8/8 AC); Task 040 = DB-TEST-001 is DONE (4/4 AC; Master Packet §9.340–§9.341). Tasks 036 and 037 remain PARTIAL. DB-DES-036/037 remain design-document identifiers and are not used as task definitions.
 
 ## Common control checklist — applies to every Task
 
