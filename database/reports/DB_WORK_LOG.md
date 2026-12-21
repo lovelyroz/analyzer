@@ -2698,3 +2698,14 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - هیچ کد اجرایی، SQL، تست، CI، Registry entry یا database تغییر نکرد؛ هیچ operational DB/backup/WAL/SHM/snapshot باز نشد.
 - G2 OPEN؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
 - Dashboard پس از ثبت: 14 DONE / 26 PARTIAL / 1 OPEN از 41 Task؛ weighted progress برابر 65.85% (تقریباً 66%).
+
+
+## DB-WL-196 — تطبیق comparator و بستن F-04 در سطح قرارداد (2026-12-21)
+
+- سند DB-DES-065 در مسیر `database/reports/DB_DES_065_MARKET_FX_JALALI_COMPARATOR_ALLOWLIST_RECONCILIATION_V1.md` ایجاد شد.
+- تطبیق مستقیم DB-DES-039 §3.5 نشان داد enumهای مجاز دقیقاً شامل EXACT، EQUALS، COUNT_EQUALS و SET_EQUALS هستند؛ DB-DES-041 §5 نیز همین allowlist را تکرار می‌کند.
+- DB-DES-039 §14.6 الزام می‌کند comparator/tolerance دقیقاً مطابق Registry entry همان query باشد. برای query حاضر semantics برابر set equality روی violation tupleهای کامل است؛ ترتیب خروجی با assertion مستقل row_key صعودی کنترل می‌شود.
+- F-04 در سطح قرارداد RESOLVED شد. این به معنی تکمیل Task 041، ثبت Registry entry، مجوز implementation یا پذیرش query نیست.
+- Master Packet و Task Checklist Register برای ثبت همین وضعیت اصلاح شدند؛ معیار consolidated immutable contract همچنان باز است. ACهای Task 041 هنوز 0/8 کامل‌اند؛ تطبیق allowlist یک prerequisite حل‌شده است، نه پذیرش کل AC تلفیق قرارداد.
+- F-05 همچنان OPEN؛ هیچ implementation، SQL، test، CI یا Registry entry ایجاد/اجرا نشد. هیچ operational DB/backup/WAL/SHM/snapshot باز یا تغییر داده نشد.
+- G2 OPEN؛ Registry admission NOT APPROVED؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
