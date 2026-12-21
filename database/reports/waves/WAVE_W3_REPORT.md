@@ -249,3 +249,1025 @@ Important limitation: the current standalone Tk UI has no authentication provide
 - [x] No operational database migration or data mutation is inferred from this test result.
 
 The exact local Git revision/SHA tested was not supplied; no revision attribution is inferred.
+
+
+## Absorbed source reports — temporal and fiscal-period contracts
+
+The following complete audit/design documents are absorbed into W3. Their historical findings remain available for traceability; current owner decisions and later canonical/legacy-path corrections in the Master Packet and W3 report take precedence.
+
+
+---
+
+### Absorbed: DB_AUD_016_TEMPORAL_CONTRACT_RECONCILIATION.md
+
+> **HISTORICAL / SUPERSEDED — 2026-11-21:** PDF-path observations and plans in this document describe the retired implementation and do not define current support or acceptance. File inputs are Excel/CSV only. See database/reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
+
+# DB-DES-012 — Temporal Contract Reconciliation Audit
+
+**Status:** RECONCILIATION AUDIT COMPLETE — fact-level duration_basis decision accepted and coordinated document amendments applied; source-evidence and implementation gates remain open  
+**Date:** 2026-11-18  
+**Scope:** Reconcile normative Architecture V1.3, DB-DES-003, DB-DES-009, DB-DES-010 and DB-DES-011 before ORM/migration  
+**No implementation:** no ORM, migration, runtime code, database rows, or tests changed.
+
+## 1. Executive result
+
+The four supporting design documents are broadly aligned on the business rules, but they are **not yet fully reconciled with the normative Architecture V1.3**. The central conflict is temporal ownership:
+
+- At audit time, Architecture V1.3 and DB-DES-003 described `is_ytd` as a FinancialPeriod attribute; this conflict has since been corrected by the coordinated amendment recorded below.
+- DB-DES-009 already identifies this as unresolved and says YTD may need to move to fact-level interpretation.
+- DB-DES-010 requires every duration observation to expose a `duration_basis`.
+- DB-DES-011 recommends `duration_basis` on FinancialFact, because a shared FinancialPeriod identifies actual dates/shape and must not carry a value-specific accumulation meaning.
+
+**Decision applied:** YTD/standalone belongs to each applicable FinancialFact as `duration_basis`; FinancialPeriod stores only actual Jalali interval, temporal kind and period classification. Architecture V1.3, DB-DES-003, DB-DES-009, DB-DES-010 and DB-DES-011 were amended in a coordinated documentation sequence. The amendments resolve ownership, but do not make the physical schema implementation-ready: source-evidence and fiscal-calendar gates remain open.
+
+## 2. Normative hierarchy and change control
+
+Architecture V1.3 explicitly states that it is the normative architecture entry point and supporting documents do not override its approved decisions. Therefore:
+- DB-DES-011 did not silently supersede Architecture; the coordinated amendment explicitly changed the normative Architecture and all supporting contracts.
+- This audit records a proposed architectural amendment; it does not itself amend the normative contract.
+- DB-DES-003 remains PARTIAL and is a supporting logical contract.
+- DB-DES-009 and DB-DES-010 remain physical/query proposals, not implementation authorization.
+
+The sequence completed for this decision is: technical ownership rule selected → Architecture and supporting contracts amended together. Remaining source-evidence, fiscal-calendar and Migration 9 gates must close before physical ORM/migration design can proceed.
+
+## 3. Reconciliation matrix
+
+| Topic | Architecture V1.3 | DB-DES-003 | DB-DES-009 | DB-DES-010 | DB-DES-011 | Reconciled recommendation |
+|---|---|---|---|---|---|---|
+| Calendar authority | Jalali | Jalali | Jalali redesign | Jalali ordering | Jalali | Consistent; Jalali components are authoritative |
+| Actual period identity | Company + shape + exact dates | Same | Jalali period FK | Period series by Jalali dates | Company + kind + exact dates | Consistent |
+| INSTANT/DURATION | Both required | Both required | Both required | Metric-specific expected kind | Both required | Consistent |
+| YTD ownership | FinancialPeriod `is_ytd` | FinancialPeriod `is_ytd` | Explicitly unresolved | Fact-level duration_basis needed | FinancialFact duration_basis | **RESOLVED: fact-level duration_basis** |
+| Standalone source | Explicitly reported standalone may be stored | Same | Needs fact-level temporal interpretation | Comparable standalone inputs | STANDALONE basis | Consistent after ownership change |
+| Standalone derived from YTD | Runtime only | Runtime only | Runtime-only calculations | Runtime-only | Runtime-only | Consistent |
+| TTM | Runtime only, not source period | Same | Not source period | Query/analytical window | Runtime only | Consistent |
+| Fiscal year | Company-specific, not presumed Farvardin | Same | Field retained | Comparability requires fiscal identity | Company fiscal calendar | Logical rule consistent; physical fiscal-calendar source unresolved |
+| Fiscal quarter | 1–4 if valid | 1–4 if valid | Field retained | Fiscal interval class | Assign only with approved calendar | Consistent |
+| months_length | Number of months represented | Actual duration | DURATION > 0 proposed | Required for duration comparisons | exact whole-month count; NULL for irregular | **Unresolved for irregular spans** |
+| Rate/ratio temporal kind | Source-defined | Source-defined | Needs preservation | Not fully detailed in initial metric bindings | Source-defined instant or duration | Logical alignment; metric-specific catalog needed |
+| Comparative role | Fact period is actual period | PRIMARY/COMPARATIVE/UNKNOWN context | Not a core identity field | ReportVersion provenance preserved | Not central to temporal shape | Preserve publication-version linkage; explicit role may need mapping metadata |
+| Report primary period | Metadata only; facts have own periods | Explicit | Report-level period not allowed to constrain facts | Period series | Not disputed | Consistent |
+| PIT/version ranking | Four-level ranking and latest equal-ranked publication | Same | ReportVersion reuse | Same | Not changed | Consistent; do not rewrite ranking |
+| Date derivation | Source/approved calendar only | Same | Requires exact Jalali dates | Jalali order | Same | Consistent |
+| Unknown/ambiguous period | Reject, no guessing | Reject | Fail closed | Inputs unavailable/reject | Reject ingestion unit | Consistent |
+
+## 4. Required architectural amendment — YTD ownership
+
+### Current wording that conflicts
+
+Architecture Section 3 and its FinancialPeriod contract currently define:
+- `is_ytd` as a FinancialPeriod attribute;
+- cumulative quarterly filing examples with `is_ytd=true`;
+- monthly source periods with `is_ytd=false`;
+- a duration FinancialPeriod with applicable YTD semantics.
+
+DB-DES-003 repeats this placement.
+
+### Proposed replacement
+
+**FinancialPeriod**
+- company identity;
+- temporal kind: INSTANT or DURATION;
+- exact Jalali start and end;
+- fiscal year and fiscal quarter where established;
+- source interval class / period_type;
+- months_length under the resolved rule.
+
+**FinancialFact**
+- `duration_basis`: `YTD` or `STANDALONE` for applicable DURATION facts;
+- NULL / NOT_APPLICABLE for INSTANT facts;
+- value-state, metric, dimensions, unit/basis, source ReportVersion and applicable interpretation standard as already defined by DB-DES-009.
+
+Why: FinancialPeriod is a reusable identity for actual time boundaries. YTD/standalone describes how a particular reported value accumulates over those boundaries. A single period row must not force all facts attached to it to share the same value basis. This is particularly important for multi-table/multi-header workbooks and for period identity reuse.
+
+The temporal basis must be explicit for source-reported DURATION facts where the metric's meaning requires it. It must not be inferred from quarter number, report title, publication date, or date-end alone.
+
+## 5. months_length decision remains open
+
+The documents agree that `months_length` must describe the actual interval and must never be guessed as day-count divided by 30. They differ in how to represent an irregular duration:
+
+- DB-DES-009 proposes DURATION `months_length > 0`.
+- DB-DES-011 recommends NULL if exact whole-calendar-month length cannot be established.
+- Architecture says months_length is the number of months represented but does not explicitly settle irregular/non-whole-month cases.
+
+**Recommendation:** retain exact Jalali start/end as authoritative; use integer months_length only for exact calendar-month spans. Permit NULL for irregular spans only if the V1 source audit confirms such spans can occur and query logic can compare exact intervals. If the real accepted V1 sources always use whole-month spans, a positive integer constraint for DURATION is simpler and safer. Do not choose either schema constraint without inspecting the source examples and the existing DB-AUD-002 evidence.
+
+INSTANT remains unambiguous: start=end, months_length=0.
+
+## 6. Fiscal-calendar source and lifecycle — still unresolved
+
+All documents require company-specific fiscal boundaries but none yet fully specifies the operational physical source and lifecycle of that information.
+
+Before schema implementation, define:
+- whether fiscal-year start is maintained as company configuration, a versioned fiscal-calendar record, or derived from an approved report-family standard;
+- effective-from/effective-to dates if a company changes its fiscal year;
+- how a report's explicit dates are validated against the approved calendar;
+- how fiscal_year labels are assigned when a fiscal year crosses Jalali year boundaries;
+- whether historical calendar definitions are immutable/versioned.
+
+**Recommendation:** use a versioned company fiscal-calendar record if fiscal-year boundaries can change or if historical periods must be reproducible. Do not add a static assumed month/day to Company without proving that the fiscal calendar is immutable. A source report may establish the dates for a period, but a one-off report label must not silently redefine the company's fiscal calendar.
+
+## 7. Comparative role and source temporal axes
+
+DB-DES-003 explicitly identifies each value's relation to the Report's primary period as PRIMARY, COMPARATIVE or UNKNOWN. DB-DES-009's fact identity centers on actual period and ReportVersion and does not yet clearly specify where this role is represented.
+
+Recommendation:
+- do not include PRIMARY/COMPARATIVE as part of FinancialPeriod identity;
+- if this role is needed for audit, retain it as versioned interpretation/provenance metadata on the fact or extraction decision;
+- never use it instead of actual FinancialPeriod;
+- comparative facts remain published by the ReportVersion that contains them and become PIT-available only at that version's publication time;
+- primary and comparative observations for the same economic period must not be silently summed or overwritten.
+
+The exact physical field/table is a DB-DES-009 refinement, not yet approved.
+
+## 8. Rate/ratio and metric temporal catalog
+
+DB-DES-003 correctly permits a rate or ratio to be INSTANT or DURATION according to its source definition. DB-DES-010's initial binding table lists the principal Stage 5 metrics but does not fully define all rate/ratio semantics.
+
+Before implementation:
+- each metric definition must specify allowed temporal kind(s);
+- each duration metric binding must specify whether STANDALONE, YTD, or both are accepted;
+- each ratio must define numerator/denominator period and basis compatibility;
+- a rate observed at a date must not be coerced into a duration;
+- a period-average rate must not be treated as an instant.
+
+No generic default should be introduced for all rates or ratios.
+
+## 9. Already aligned decisions — do not reopen
+
+The following are consistent across the reviewed documents and existing owner decisions:
+- Jalali is authoritative; Gregorian conversion is not the financial-period source of truth.
+- Each FinancialFact has its actual period; one ReportVersion may contain multiple periods.
+- Report primary period is metadata and does not override fact-level period.
+- INSTANT facts have start=end and no YTD.
+- Stock/flow distinction controls temporal kind.
+- YTD means from actual company fiscal-year start through the period end.
+- Source-reported standalone may be stored; calculated standalone remains runtime-only.
+- TTM remains runtime-only.
+- Comparative facts are attached to the version that actually publishes them.
+- PIT cutoff is applied before version ranking.
+- Four-level audit/restatement ranking remains unchanged; equal-ranked candidates use newest valid CODAL publication datetime.
+- Unknown/ambiguous dates or temporal meaning must fail closed.
+- No calculated outputs are persisted.
+
+## 10. Coordinated document amendments — completed
+
+Completed in the coordinated documentation update:
+1. Architecture V1.3: global FinancialPeriod `is_ytd` removed; fact-level `duration_basis` established.
+2. DB-DES-003: period and YTD/standalone semantics updated; comparative and PIT semantics retained.
+3. DB-DES-009: FinancialPeriod excludes `is_ytd`; FinancialFact includes `duration_basis`.
+4. DB-DES-010: duration_basis is required in query projection and validation.
+5. DB-DES-011: status changed to ACCEPTED DESIGN DECISION; remaining implementation gates retained.
+
+Do not perform partial edits that leave Architecture and supporting documents contradictory.
+
+## 11. Remaining gates before implementation
+
+1. Source-evidence check for irregular/non-whole-month DURATION intervals and months_length constraint.
+2. Identify authoritative fiscal-calendar source and lifecycle.
+3. Decide physical representation of PRIMARY/COMPARATIVE/UNKNOWN role, if retained.
+4. Resolve Migration 9 lineage discrepancy (local DB has migration 9; repository runner previously showed only 1–8).
+5. Validate temporal headers and dates against a later-period workbook from a company already represented by an approved template.
+6. Specify adversarial tests: non-calendar fiscal year, same period with different value bases, Q4/full-year, comparative period published in a later ReportVersion, PIT restatement, instant/flow mismatch, irregular interval and incomplete YTD differencing chain.
+
+Until these gates are met, no ORM, migration, data migration, destructive legacy cleanup, or production PDF retirement is authorized.
+
+## 12. Status
+
+The reconciliation audit is complete. The fact-level duration_basis decision has been applied consistently to Architecture and supporting contracts. DB-DES-003 remains PARTIAL because fiscal-calendar, irregular interval, comparative-role and source-evidence gates remain open. No code, ORM, migration, database rows, or tests changed.
+
+
+
+---
+
+### Absorbed: DB_AUD_017_FISCAL_CALENDAR_SOURCE_AND_LIFECYCLE_AUDIT.md
+
+# DB-AUD-017 — Company Fiscal Calendar Source and Lifecycle Audit
+
+**Status:** EVIDENCE AUDIT COMPLETE — no fiscal-calendar ORM/schema/migration design authorized yet  
+**Date:** 2026-11-18  
+**Mode:** Report only. No code, ORM, migration, database, workbook, or test changes.  
+**Repository:** `lovelyroz/analyzer` / `master`  
+**Depends on:** Architecture V1.3, DB-DES-003, DB-DES-011, DB-AUD-002, DB-AUD-016
+
+## 1. Executive result
+
+The project has a sound logical requirement but does not yet have a sufficiently reliable, general source contract for company fiscal-year boundaries.
+
+The real-workbook audit DB-AUD-002 explicitly concluded that exact fiscal-year start dates remain unresolved for its samples. Some workbooks say “from the beginning of the financial year” without printing the actual start date. Other workbooks show dates that are fiscal-year labels, prior-year end dates, investee-company dates, or point-in-time balances; those must not be reinterpreted as the reporting company's fiscal calendar.
+
+One company-specific exception is already owner-confirmed in the Master Working Packet: Bank Saderat's reviewed sample has a fiscal year beginning ۱۴۰۳/۰۱/۰۱ and ending at the end of Esfand. This is usable as a company-specific approved fact, not as a default for other companies.
+
+**Conclusion:** V1 needs exact, company-specific, evidence-backed fiscal-year intervals with historical preservation. It must not derive a universal fiscal calendar from Jalali year numbers, report publication dates, a single `fiscal_year_end` string, or the common Farvardin-to-Esfand pattern.
+
+## 2. Existing implementation and model gap
+
+Current repository models inspected:
+
+- `src/models/entity.py`: `Company.fiscal_year_end` is a nullable `String(10)`. It is a single company-level scalar; it does not model a historical sequence of fiscal years, effective dates, transition years, source evidence, or approval/revision history.
+- `src/models/period.py`: `FinancialPeriod` currently uses SQL `Date` for `start_date` / `end_date`, integer `fiscal_year`, optional `fiscal_quarter`, and `months_length`. It still contains legacy `is_ytd` and includes `TTM` in `PERIOD_TYPES`; both conflict with the accepted target contract and require a separate, evidence-based migration plan.
+- No dedicated Company Fiscal Calendar / Company Fiscal Year model was found in the inspected ORM modules.
+- The migration runner currently imports the legacy Company and FinancialPeriod models. Migration 9 lineage remains a separate blocker and was not resolved by this audit.
+
+These are current-state observations only. No ORM changes are proposed in this audit.
+
+## 3. Source evidence review
+
+### 3.1 Owner-confirmed Bank Saderat sample
+
+The Master Working Packet records that the sample `reports/saderat_seasonal_report_2.md` belongs to Bank Saderat, confirmed by the owner, and that its fiscal year runs from ۱۴۰۳/۰۱/۰۱ through the end of Esfand. The same entry identifies the current six-month period ending ۱۴۰۳/۰۶/۳۱, the comparative six-month period ending ۱۴۰۲/۰۶/۳۱, and the prior full year ending ۱۴۰۲/۱۲/۲۹.
+
+**Assessment:** This is sufficient to register a company-specific, owner-confirmed calendar fact for the represented fiscal year, subject to preserving the cited source/owner confirmation. It does not establish that all Iranian issuers, all banks, or even every future fiscal year of Bank Saderat use the same boundaries.
+
+### 3.2 Parsian periodic samples
+
+The Parsian periodic reports contain six-month labels ending ۱۴۰۳/۰۶/۳۱ and prior full-year labels ending ۱۴۰۲/۱۲/۲۹. These labels support the reported interval classes and end dates. They do not, by themselves, explicitly establish the exact current fiscal-year start date or prove the issuer's full fiscal-calendar lifecycle. The workbook filename is not proof of issuer identity; the Master Working Packet itself notes that the second sample's issuer identity was not independently established.
+
+**Assessment:** Do not register a company calendar from the filename or infer the exact start date solely from a six-month label and a prior year-end date.
+
+### 3.3 Postbank-named periodic sample
+
+`database/reports/postbank_periodic_report_1.md` records equity roll-forward opening/closing labels and nine-month YTD evidence. It also explicitly warns that the workbook's required title and file name disagree, workbook title/subject metadata are blank, and issuer identity remains unverified. The opening/closing evidence is limited to the represented period and cannot be generalized to an issuer-level calendar while identity is unresolved.
+
+**Assessment:** Useful as a structural example of possible explicit opening-date evidence, but not an approved company-calendar record.
+
+### 3.4 Real workbook temporal audit (DB-AUD-002)
+
+DB-AUD-002 inspected four Excel workbooks:
+
+- `fzar.xlsx`: headers explicitly say “from beginning of fiscal year” through ۱۴۰۵/۰۶/۳۱ and ۱۴۰۵/۰۷/۳۰, but do not print the fiscal-year start date.
+- `cheshme.xlsx`: YTD labels are explicit, but the actual start date is not printed in the identified flow headers; prior full-year end labels do not prove the next fiscal-year start.
+- `fzar2.xlsx`: workbook title and statement headers provide some period end/length evidence, but the report's own audit identifies missing start dates and conflicting local statement dates.
+- `samanBank.xlsx`: six-month flow labels and balance-date pairs are explicit, but the actual start date is not printed in the identified headers.
+
+DB-AUD-002's unresolved list explicitly includes exact fiscal-year start dates for YTD headers. It also documents that the same workbook can contain multiple issuers' fiscal-year dates (e.g. investee-company metadata), forecasts, snapshots, and unrelated dates.
+
+**Assessment:** A YTD label alone is not enough to create a fiscal-year boundary. The ingestion layer must distinguish issuer calendar evidence from investee dates, comparative periods, forecast dates, and local table dates.
+
+## 4. Evidence hierarchy for V1
+
+Use the following evidence hierarchy when establishing a company's fiscal-year boundaries:
+
+1. **Explicit official company/CODAL disclosure of the exact fiscal-year start and end dates**, including a formal notice or approved disclosure explaining a fiscal-year change.
+2. **An official annual financial statement or report that explicitly identifies both the beginning and end dates of the company's fiscal year**, with issuer identity verified.
+3. **An owner-confirmed company-specific calendar record**, tied to a cited official source or a documented reviewed sample. Owner confirmation can approve a record for V1 but must not be generalized to other companies.
+4. **Other source evidence** may be retained as a candidate but cannot authorize automated YTD interpretation until reviewed and approved.
+
+The following are insufficient on their own:
+
+- a report's publication datetime;
+- the workbook filename, worksheet name, creator metadata, or report title without verified issuer identity;
+- a period end date alone;
+- a six-/nine-/twelve-month label that omits the actual start date;
+- “از ابتدای سال مالی” without an exact start date or a previously approved calendar covering that fiscal year;
+- a date belonging to an investee, subsidiary, forecast, comparative column, or another table;
+- a market-wide assumption that the fiscal year begins on Farvardin 1.
+
+When an explicit source period conflicts with the approved calendar, do not silently overwrite the calendar or force the fact into the existing fiscal year. Stop admission for the affected report and reconcile the conflict.
+
+## 5. Recommended logical lifecycle (design direction, not physical schema)
+
+The data model should represent **actual fiscal-year instances**, not only a reusable month/day rule:
+
+- Each record belongs to exactly one verified Company.
+- Each record represents one actual fiscal year with exact Jalali start and end dates.
+- The source fiscal-year label is retained separately from the exact date boundaries; it must not be assumed equal to the Jalali year of the end date.
+- The record carries its evidence reference, evidence type, verification/approval state, and the time at which the application recorded/approved it.
+- Historical fiscal-year records are immutable after approval. A correction creates a new auditable revision rather than silently rewriting history.
+- A change in the company's financial year creates an explicitly bounded transition fiscal year (which may be shorter or longer than twelve months), followed by new fiscal-year instances. Do not force the transition into a standard 12-month year.
+- A company's calendar may be considered continuous only when adjacent boundaries are supported by evidence. Do not auto-fill gaps or assume no gaps/overlaps.
+- Company-level `fiscal_year_end` may remain as a legacy/display hint during transition, but it is not authoritative for historical periods and must not drive YTD assignment.
+
+This direction allows a fiscal year to change without rewriting facts from earlier years. FinancialPeriod can then reference or resolve to the approved fiscal-year instance for its company and actual dates. The final FK/uniqueness design is deferred until the Migration 9 lineage and physical-model gates are closed.
+
+## 6. Deterministic assignment rules
+
+1. A FinancialPeriod's exact Jalali start/end dates remain authoritative for the observed interval.
+2. `fiscal_year` and `fiscal_quarter` are assigned only when an approved company fiscal-year record and the source evidence establish them.
+3. A DURATION FinancialFact receives `duration_basis=YTD` only when its actual start date equals the approved fiscal-year start date and the source semantics establish cumulative value.
+4. A source-reported standalone value receives `duration_basis=STANDALONE` only when the source establishes its actual standalone interval.
+5. A YTD label with no resolvable start date is unresolved. Do not manufacture the start date from publication date, report title, period length, or a guessed month.
+6. A fiscal-year label or quarter number without exact dates cannot manufacture a FinancialPeriod.
+7. A short/long transition year is valid only when supported by official source evidence; it must not be normalized to 12 months.
+8. Unknown issuer identity blocks company-calendar assignment.
+9. Conflicting or incomplete temporal evidence rejects the report under the existing all-or-nothing admission rule.
+10. Comparative values remain attached to the ReportVersion that publishes them; their fiscal-year classification describes the period they represent, not the publishing version's current year.
+
+## 7. Open evidence gates
+
+Before physical schema/ORM/migration work:
+
+- Verify and capture the official source supporting Bank Saderat's owner-confirmed ۱۴۰۳/۰۱/۰۱-to-Esfand fiscal year.
+- Obtain an issuer-verified periodic/annual sample for at least one company with a non-Farvardin fiscal-year boundary, if such a company is in the V1 target set.
+- Inspect at least one official source that documents an actual fiscal-year change, or explicitly record that transition-year behavior is not yet evidenced by the available V1 company set.
+- Establish which CODAL/company metadata fields, official annual statements, and company notices are accessible and reliable enough to be admitted as source evidence.
+- Resolve Migration 9 lineage before drafting a migration sequence.
+- Reconcile legacy `Company.fiscal_year_end` and `FinancialPeriod` values against source evidence before any conversion. Do not bulk-convert legacy Gregorian SQL Date values by assumption.
+
+## 8. Decision outcome
+
+**Accepted design direction:** model exact, company-specific, evidence-backed fiscal-year instances with historical immutability and explicit transition years. A single mutable company-level fiscal-year-end string is insufficient as the authoritative historical calendar.
+
+**Not decided by this audit:** exact physical table/column names, whether to introduce a separate calendar-definition/version parent, FK placement, fiscal-year label convention, and migration mechanics. Those require the remaining source and Migration 9 evidence.
+
+**No implementation authorization:** this audit changes no ORM, migration, runtime code, database rows, workbook, or tests.
+
+
+## 9. Owner clarification — every fiscal year is twelve months (2026-11-18)
+
+The owner has clarified the domain rule: **each fiscal year is exactly twelve Jalali calendar months**. This is a project-level constraint and supersedes the earlier exploratory wording in Sections 5 and 7 that allowed a short or long transition fiscal year.
+
+Consequences:
+- Every approved CompanyFiscalYear interval must represent exactly twelve consecutive Jalali calendar months. This is a calendar-month rule, not a fixed 365-day duration; leap-year day counts may differ.
+- Short/long transition fiscal years are not part of the V1 model.
+- A company-specific fiscal-year boundary may differ from Farvardin 1, but its annual intervals must still each span twelve Jalali months.
+- If a reported or official fiscal-year change appears to require a period shorter or longer than twelve months, the system must not normalize it, silently accept it, or create a short/long CompanyFiscalYear. Treat the affected calendar/report as unresolved and stop automated fiscal classification until the owner-approved policy and source evidence reconcile the apparent conflict.
+- Approved years remain immutable; the next approved year must be checked against the preceding interval. Gaps, overlaps, or a shifted boundary that cannot be reconciled as consecutive twelve-month intervals are validation failures, not automatic transition periods.
+
+This rule also means that a change in fiscal-year closing month cannot be represented by simply inserting a short/long transition year. The V1 system must fail closed on such a case rather than inventing a bridge.
+
+**Supersession:** This Section 9 supersedes any earlier statement in this report that suggested an approved short/long transition year.
+
+## 7. Owner decision — do not discover the fiscal calendar from opaque reports (2026-11-18)
+The owner clarified the operational rule after reviewing the source limitations:
+
+- The user can provide the company's fiscal-year start month.
+- The application asks only for that Jalali month; it does not ask for exact start/end dates.
+- Day 1 of the supplied month is the fiscal-year start. The application derives the end as the last day of the month before the next occurrence of that start month.
+- Every fiscal year remains exactly twelve consecutive Jalali calendar months.
+- If a report does not clearly state the fiscal-year start month, the application must not try to force-discover it from indirect clues. It asks the user.
+- CODAL metadata and report text may be used when they clearly provide relevant information, but they are not mandatory evidence sources and do not replace the user's answer.
+- A report-date conflict with the configured month is shown to the user for clarification; the application must not guess or silently revise the company setting.
+
+This simpler owner-directed rule supersedes the earlier recommendation for mandatory evidence-backed per-year intervals and automated source discovery for V1. The audit findings above remain valid as historical observations about what the sampled reports did or did not disclose; they are no longer implementation gates for collecting the fiscal-year start month.
+
+No ORM, migration, runtime code, database, workbook, or test was changed.
+
+
+
+---
+
+### Absorbed: DB_DES_003_REPORT_PERIOD_CONTRACT.md
+
+# DB-DES-003 — قرارداد منطقی Report / FinancialPeriod و داده‌های چنددوره‌ای
+
+**وضعیت: PARTIAL — قرارداد منطقی یکپارچه شده؛ تطبیق کامل با شواهد و اجرای فیزیکی باقی است.**
+
+## 1. هدف و مرز
+
+این سند قرارداد منطقی دورهٔ مالی و اتصال آن به Report، ReportVersion و FinancialFact را یکپارچه می‌کند. مبنای آن:
+- قرارداد FinancialPeriod و Report/ReportVersion در `12_Database_Architecture_V1.1.md`
+- گزارش ممیزی ساختار زمانی چهار workbook در `database/reports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md`
+- تصمیم‌های ثبت‌شدهٔ مالک دربارهٔ تقویم جلالی، YTD، standalone، comparative، نسخه‌های اصلاحی و PIT.
+
+این سند گزارش ممیزی را به‌عنوان منبع شواهد می‌خواند؛ ادعای دسترسی یا بازرسی مستقیم فعلی دستیار به فایل‌های XLSX ندارد. این قرارداد منطقی است و هیچ Physical Schema، ORM، migration، ingestion code یا داده‌ای را تغییر نمی‌دهد.
+
+## 2. اصل محوری: دوره در سطح هر مقدار تعیین می‌شود
+
+1. یک Report می‌تواند چند جدول مستقل و چند ساختار زمانی متفاوت داشته باشد.
+2. یک ReportVersion می‌تواند مقادیر مربوط به چند FinancialPeriod را منتشر کند.
+3. هر FinancialFact دقیقاً به دوره‌ای متصل می‌شود که همان مقدار واقعاً توصیف می‌کند؛ نه لزوماً دورهٔ اصلی گزارش.
+4. عنوان گزارش، تاریخ انتشار، نام فایل، موقعیت ستون یا دورهٔ غالب workbook به‌تنهایی برای انتساب دوره کافی نیست.
+5. Headerهای چندسطری/ادغام‌شده و سلسله‌مراتب جدول باید در سطح همان جدول و ستون تفسیر شوند. یک worksheet ممکن است هم‌زمان جدول مانده، جریان، نرخ، پیش‌بینی و مقایسه را در خود داشته باشد.
+6. اگر دورهٔ یک مقدار موردنیاز یا معنای زمانی آن مبهم بماند، سیستم نباید حدس بزند؛ ابهام لازم برای پذیرش گزارش باید رفع شود و در غیر این صورت کل گزارش رد می‌شود.
+
+## 3. هویت و ویژگی‌های FinancialPeriod
+
+### 3.1 تقویم و تاریخ
+
+- تقویم مرجع دوره‌های مالی CODAL در V1 جلالی است.
+- تاریخ شروع و پایان با اجزای دقیق جلالی ثبت می‌شوند؛ SQL/Gregorian Date مرجع نهایی دوره نیست.
+- تاریخ واقعی شروع سال مالی از منبع یا تقویم مالی معتبر همان شرکت تعیین می‌شود. شروع سال مالی را فروردین ۱ فرض نکنید.
+- اگر عبارت منبع «از ابتدای سال مالی» است، تاریخ شروع فقط با تقویم مالی معتبر همان شرکت تعیین می‌شود.
+- تاریخ پایان به‌تنهایی برای تعیین طول دوره یا YTD/standalone کافی نیست.
+
+### 3.2 دورهٔ بازه‌ای در برابر نقطه‌ای
+
+FinancialPeriod باید دو ماهیت زمانی را از هم متمایز کند:
+
+| ماهیت | معنای زمانی | مثال | مقدارهای معمول |
+|---|---|---|---|
+| `DURATION` / دورهٔ بازه‌ای | بازه‌ای از تاریخ شروع تا تاریخ پایان | یک ماه، سه‌ماهه، شش‌ماهه، نه‌ماهه، سال مالی | درآمد، هزینه، جریان نقد، تولید/فروش طی دوره |
+| `INSTANT` / دورهٔ نقطه‌ای | وضعیت در یک تاریخ مشخص | به تاریخ ۱۴۰۵/۰۶/۳۱ | دارایی، بدهی، حقوق مالکانه، مانده تسهیلات/سپرده، تعداد در یک تاریخ |
+
+قواعد:
+- برای `INSTANT`، تاریخ شروع و پایان هر دو همان تاریخ مشاهده‌اند؛ `months_length=0` است و FinancialFact متناظر فاقد `duration_basis` خواهد بود.
+- برای `DURATION`، تاریخ شروع باید قبل یا مساوی تاریخ پایان باشد؛ `months_length` طول واقعی بازه را توصیف می‌کند؛ هر FinancialFact مربوط به DURATION که معنای تجمعی/مستقل برایش کاربرد دارد باید `duration_basis=YTD` یا `STANDALONE` داشته باشد.
+- `period_type` باید ماهیت واقعی را نشان دهد؛ برای نقطهٔ زمانی `INSTANT` و برای بازه، طبقهٔ متناسب مانند `MONTH`, `QUARTER`, `SEMI_ANNUAL`, `NINE_MONTH`, `ANNUAL` یا طبقهٔ بازه‌ای کنترل‌شدهٔ دیگر.
+- هویت منطقی دوره: شرکت + ماهیت دوره (`INSTANT` یا `DURATION`) + تاریخ دقیق شروع جلالی + تاریخ دقیق پایان جلالی.
+- دو دوره با تاریخ پایان یکسان اما ماهیت/بازهٔ متفاوت، یک دوره محسوب نمی‌شوند.
+- `fiscal_year` و `fiscal_quarter` بر اساس تقویم مالی همان شرکت تعیین می‌شوند؛ quarter فقط در صورت انتساب معتبر ۱ تا ۴ ثبت می‌شود.
+
+### 3.3 Stock، Flow، Rate و Ratio
+
+- اقلام مانده‌ای/وضعیتی (Stock) به دورهٔ `INSTANT` متصل می‌شوند، نه بازهٔ YTD.
+- اقلام جریانی (Flow) به دورهٔ `DURATION` متصل می‌شوند.
+- نرخ و نسبت (Rate/Ratio) می‌توانند بر اساس تعریف منبع نقطه‌ای یا بازه‌ای باشند؛ ماهیت آن‌ها از روی معنا و عنوان دقیق منبع تعیین می‌شود، نه حدس.
+- جدول roll-forward ممکن است ماندهٔ افتتاحیه، تغییرات طی دوره و ماندهٔ اختتامیه داشته باشد: افتتاحیه و اختتامیه نقطه‌ای‌اند؛ تغییرات بازه‌ای است. عبارت‌های «ابتدای دوره/انتهای دوره» بدون تاریخ دقیق، به‌تنهایی برای ساخت دورهٔ دقیق کافی نیستند.
+- `duration_basis` ویژگی هر FinancialFact بازه‌ای است، نه FinancialPeriod مشترک. برای INSTANT کاربرد ندارد. Rate/Ratio نیز طبق تعریف منبع temporal kind و basis خود را می‌گیرند.
+
+## 4. YTD، standalone و TTM
+
+1. YTD یعنی مقدار جریانی تجمعی از شروع واقعی سال مالی شرکت تا تاریخ پایان مشخص.
+2. `duration_basis=YTD` فقط وقتی برای FinancialFact ثبت می‌شود که منبع یا ساختار معتبر دوره آن را پشتیبانی کند. از شمارهٔ فصل، عنوان «دوره منتهی به»، تاریخ انتشار یا ترتیب ستون‌ها به‌تنهایی YTD استنتاج نشود.
+3. در الگوی رایج گزارش‌های تجمعی: Q1 سه‌ماهه، Q2 شش‌ماهه، Q3 نه‌ماهه و Q4 سالانه است؛ این الگو پیش‌فرض قطعی همهٔ شرکت‌ها نیست و باید با سال مالی و شواهد همان گزارش سازگار باشد.
+4. اگر منبع مقدار مستقل یک فصل را صریحاً گزارش کند، آن مقدار یک ورودی منبع با دورهٔ همان فصل و `duration_basis=STANDALONE` است و می‌تواند ذخیره شود.
+5. مقدار مستقل فصل که برنامه از تفاضل دو مقدار YTD محاسبه می‌کند، خروجی مشتق‌شده است و فقط در runtime تولید می‌شود؛ در DB ذخیره نمی‌شود.
+6. تفاضل YTD فقط زمانی مجاز است که دوره‌ها در یک زنجیرهٔ مالی سازگار باشند: همان شرکت، سال مالی، Metric، واحد/مبنای اندازه‌گیری و Dimensionها؛ نسخه‌های گزارش نیز باید طبق سیاست انتخاب نسخه و PIT به‌طور سازگار انتخاب شده باشند. اگر هر کدام ناسازگار یا نامشخص باشد، مقدار مستقل محاسبه نمی‌شود.
+7. `TTM) دورهٔ منبع نیست؛ پنجرهٔ تحلیلی مشتق‌شده است و فقط در runtime محاسبه می‌شود.
+8. مقدار YTD منبع، مقدار مستقل منبع و مقدار مستقل محاسبه‌شده سه وضعیت متفاوت‌اند و نباید با هم مخلوط یا جایگزین یکدیگر شوند.
+
+## 5. Report primary period و FinancialFact period
+
+- هر Report یک دورهٔ اصلی اعلام‌شده دارد که دورهٔ گزارش/پرونده را معرفی می‌کند.
+- این دورهٔ اصلی، جایگزین دورهٔ واقعی هر مقدار نیست.
+- هر FinancialFact دقیقاً یک FinancialPeriod دارد. در یک گزارش شش‌ماهه، درآمد و هزینه ممکن است به دورهٔ شش‌ماهه متصل باشند و هرکدام `duration_basis=YTD` داشته باشند، درحالی‌که دارایی‌ها و بدهی‌ها به تاریخ پایان شش‌ماهه به‌صورت `INSTANT` متصل می‌شوند و basis ندارند.
+- گزارش مقایسه‌ای ممکن است دوره‌های قبلی با طول متفاوت داشته باشد؛ هر ستون باید دورهٔ خودش را داشته باشد.
+- برای هر مقدار، زمینهٔ منبع حداقل یکی از `PRIMARY`, `COMPARATIVE`, `UNKNOWN` است. `UNKNOWN) فقط به معنای نامشخص‌بودن نقش آن نسبت به دورهٔ اصلی است؛ هرگز جایگزین FinancialPeriod واقعی و حل‌نشده نمی‌شود.
+- دورهٔ گزارش/مقدار از نام فایل، تاریخ انتشار، موقعیت ستون یا عنوان کلی workbook حدس زده نمی‌شود.
+
+## 6. Comparative facts
+
+1. مقدار مقایسه‌ای، داده‌ای است که ReportVersion فعلی منتشر کرده، حتی اگر دورهٔ مالی آن مربوط به سال قبل باشد.
+2. هر مقدار مقایسه‌ای به همان ReportVersion منتشرکننده و FinancialPeriod واقعی که توصیف می‌کند متصل می‌شود.
+3. دسترس‌پذیری PIT آن از تاریخ/زمان انتشار ReportVersion حاوی آن آغاز می‌شود، نه از تاریخ پایان دورهٔ مالی مقایسه‌ای.
+4. مقدار مقایسه‌ای، مقدار primary گزارش قبلی را overwrite یا به‌صورت خودکار جایگزین نمی‌کند.
+5. اگر دو مشاهدهٔ primary و comparative برای یک Metric و دوره وجود داشته باشند، دو مقدار اقتصادی قابل جمع نیستند؛ هر دو provenance جداگانه دارند.
+6. مقایسه/تطبیق فقط وقتی مجاز است که Metric، واحد، ارز، Dimension، ماهیت زمانی (INSTANT/DURATION) و مبنای YTD/standalone سازگار باشند.
+7. اختلاف دو مشاهده باید قابل ردیابی بماند؛ میانگین‌گیری، overwrite یا انتخاب بی‌سروصدای یکی ممنوع است.
+
+## 7. اصلاحات و نسخه‌های گزارش
+
+- اصلاحات/تجدید ارائهٔ یک گزارش، نسخهٔ جدید همان Report است؛ نه دورهٔ جدید و نه overwrite نسخهٔ قبلی.
+- ستون/بخش «اصلاحات» به‌خودی‌خود دورهٔ مالی مستقل نیست. باید تشخیص داده شود که مقدار، delta اصلاحی است یا مقدار بازبیان‌شدهٔ کل دوره؛ این معنا به Mapping/ساختار جدول وابسته است.
+- مقدار بازبیان‌شده برای همان دوره، همچنان به همان FinancialPeriod متصل است، اما ReportVersion منتشرکنندهٔ آن نسخهٔ جدید است.
+- همهٔ نسخه‌ها immutable و حفظ می‌شوند؛ انتخاب نسخه فقط پس از اعمال PIT انجام می‌شود.
+
+### 7.1 ترتیب انتخاب نسخه — قاعدهٔ مصوب مالک
+
+ابتدا فقط نسخه‌هایی بررسی می‌شوند که زمان انتشار معتبر آن‌ها در یا پیش از PIT cutoff باشد. سپس رتبهٔ کیفیت به این ترتیب است:
+
+1. حسابرسی‌شده و تجدید ارائه‌شده (`AUDITED + RESTATED`)
+2. حسابرسی‌شده و اولیه (`AUDITED + ORIGINAL`)
+3. حسابرسی‌نشده و تجدید ارائه‌شده (`UNAUDITED + RESTATED`)
+4. حسابرسی‌نشده و اولیه (`UNAUDITED + ORIGINAL`)
+
+- در رتبهٔ برابر، جدیدترین نسخه بر اساس تاریخ/زمان انتشار معتبر CODAL انتخاب می‌شود.
+- تاریخ انتشار نامعتبر/مفقود با زمان ingestion یا download جایگزین نمی‌شود.
+- وضعیت‌های حسابرسی و تجدید ارائه مستقل‌اند؛ هیچ‌کدام از روی جدیدتر بودن نسخه یا اختلاف مقدار حدس زده نمی‌شود.
+- نسخه‌های دارای وضعیت `UNKNOWN) به‌صورت خودکار به یکی از چهار رتبه منتسب نمی‌شوند. اگر وضعیت نامعلوم مانع تعیین نسخهٔ برتر شود، انتخاب باید unresolved اعلام شود؛ سیستم نباید آن را به‌طور ضمنی کم‌اولویت یا پر‌اولویت فرض کند.
+- اگر هیچ نسخه‌ای با رتبهٔ قابل تعیین وجود نداشته باشد، انتخاب خودکار متوقف می‌شود.
+- همهٔ نسخه‌ها حفظ می‌شوند. انتخاب یک نسخه برای تحلیل، نسخه‌های دیگر را حذف یا بازنویسی نمی‌کند.
+
+این ترتیب، تصمیم چهارمرحله‌ای مصوب مالک در 2026-11-11 را اجرا می‌کند و جایگزین هر متن قدیمی Architecture است که فقط AUDITED+RESTATED و UNAUDITED+ORIGINAL را به‌عنوان دو سطح تعریف کرده باشد.
+
+## 8. PIT و زمان دسترس‌پذیری
+
+- PIT cutoff قبل از رتبه‌بندی نسخه‌ها اعمال می‌شود.
+- زمان انتشار ReportVersion، زمان دسترس‌پذیری هر Fact منتشرشده در آن نسخه است؛ تاریخ پایان FinancialPeriod زمان انتشار نیست.
+- Comparative fact نیز فقط از تاریخ انتشار نسخه‌ای که آن را منتشر کرده در دسترس PIT است.
+- نسخهٔ اصلاحی پس از cutoff نمی‌تواند در snapshot تاریخی پیش از انتشار وارد شود.
+- زمان ingestion، زمان دانلود و تاریخ دورهٔ مالی جایگزین publication datetime نیستند.
+- انتخاب نسخه باید برای هر Report به‌صورت یکپارچه انجام شود؛ نباید برای Metricهای مختلف یک Report نسخه‌های متفاوت همان Report انتخاب شوند.
+
+## 9. شواهد ممیزی زمانی و محدودیت‌هایشان
+
+گزارش `database/reports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md` چهار workbook را توصیف می‌کند و این الگوهای مهم را ثبت کرده است:
+
+- `fzar.xlsx`: یک جدول واحد شامل YTD قبلی، اصلاحات، YTD اصلاح‌شده، یک ماه، YTD جاری، YTD سال قبل و Forecast؛ گروه ستون‌ها و Measureها چندسطری‌اند.
+- `fzar2.xlsx`: صورت سود و زیان با چند تاریخ مقایسه‌ای و صورت وضعیت مالی با تاریخ‌های نقطه‌ای؛ یک worksheet هم جریان و هم snapshot دارد.
+- `samanBank.xlsx`: جفت تاریخ‌های مانده، دوره‌های شش‌ماهه، نرخ‌های متوسط، برآوردهای آینده و چندین جدول مستقل در یک worksheet.
+- `cheshme.xlsx`: جدول‌های افتتاحیه/تغییرات/اختتامیه، مقادیر ماهانه و YTD، و برخی جدول‌ها با تاریخ‌های ناقص یا صرفاً context.
+
+نتیجهٔ معماری: فرض «یک دوره برای کل Report/Workbook» نادرست است؛ تشخیص دوره باید محلی و در سطح جدول/ستون/مقدار باشد. این گزارش، شواهد طراحی است؛ مواردی که تاریخ شروع یا معنای دوره در منبع روشن نیست، با حدس تکمیل نمی‌شوند.
+
+## 10. موارد ممنوع
+
+- تبدیل تاریخ جلالی به Gregorian و استفاده از آن به‌عنوان مرجع دورهٔ مالی.
+- فرض شروع همهٔ سال‌های مالی در فروردین ۱.
+- فرض YTD یا standalone از روی Q1/Q2/Q3/Q4، «دوره منتهی به»، تاریخ انتشار یا موقعیت ستون بدون شواهد.
+- تعمیم YTD به اقلام Stock/INSTANT.
+- انتساب یک دوره به همهٔ جداول/ستون‌های یک Report.
+- اتصال comparative fact به ReportVersion قدیمی‌تر به‌جای نسخه‌ای که واقعاً آن را منتشر کرده است.
+- جایگزینی primary با comparative، یا جمع‌کردن primary و comparative.
+- ذخیرهٔ standalone-quarter مشتق‌شده یا TTM به‌عنوان FinancialFact.
+- انتخاب نسخهٔ گزارش بدون PIT، رتبهٔ مصوب و تاریخ انتشار معتبر.
+- migration یا تبدیل خودکار تاریخ‌های موجود پیش از بررسی معنای آن‌ها.
+
+## 11. اصلاحیه مالکیت temporal basis — 2026-11-18
+
+تصمیم طراحی DB-DES-011 و ممیزی DB-AUD-016 اعمال شد: FinancialPeriod فقط تاریخ‌های واقعی جلالی، temporal kind و طبقه‌بندی دوره را نگهداری می‌کند. `is_ytd` از FinancialPeriod حذف شده است. هر FinancialFact از نوع DURATION که basis برایش کاربرد دارد، `duration_basis=YTD|STANDALONE` را در سطح خود نگهداری می‌کند؛ برای INSTANT این فیلد NULL/NOT_APPLICABLE است. این ویژگی بخشی از هویت FinancialPeriod نیست و نباید روی همه Factهای متصل به یک دوره تحمیل شود.
+
+## 12. موارد باز و معیار بسته‌شدن DB-DES-003
+
+1. DB-AUD-002 در Master Packet هنوز PARTIAL است؛ یافته‌های گزارش ممیزی باید در صورت نیاز با داده‌ها و مصرف‌کنندگان فعلی کد تطبیق داده شوند.
+2. ساختار فیزیکی `FinancialPeriod` و قیدهای unique/check باید در مرحلهٔ Physical Schema بر اساس این قرارداد طراحی شوند؛ این سند نام قطعی جدول/ستون یا migration را تصویب نمی‌کند.
+3. مدل عملیاتی نگهداری تقویم مالی شرکت‌ها و تغییر احتمالی آن در طول زمان باید پیش از پیاده‌سازی مشخص شود.
+4. تشخیص دوره برای جدول‌هایی که فقط «ابتدای دوره/انتهای دوره» یا تاریخ ناقص دارند، باید با استاندارد منبع/پرسش از مالک حل شود؛ در غیر این صورت گزارش رد می‌شود.
+5. رفتار نسخه‌های دارای audit/restatement status نامعلوم در حضور نسخه‌های رتبه‌بندی‌شده باید در selector اجرایی با حالت unresolved و دلیل قابل ممیزی پیاده شود.
+6. تست‌های سازگاری YTD-differencing، comparative facts، PIT و Instant/Duration در DB-TEST-002/مرحلهٔ پیاده‌سازی طراحی و اجرا شوند.
+
+**معیار پذیرش:** همهٔ قواعد منطقی این سند در Architecture منعکس شده باشند؛ تعارض چهارسطحی نسخه‌گزینی رفع شده باشد؛ گزارش‌های چندجدولی/چنددوره‌ای و تفاوت Stock/Flow قابل مدل‌سازی باشند؛ و هیچ مورد مبهمی با حدس حل نشود. با وجود اصلاح مالکیت temporal basis، سایر موارد باز این سند پابرجاست؛ تا زمان تطبیق کامل با DB-AUD-002 و تعیین قیدهای اجرایی، Task 008 PARTIAL باقی می‌ماند.
+
+## منابع
+
+- `12_Database_Architecture_V1.1.md` — قرارداد جاری FinancialPeriod، Report/ReportVersion، comparative و PIT.
+- `database/reports/DB-AUD-002_REAL_EXCEL_TEMPORAL_AUDIT.md` — گزارش ممیزی ساختار زمانی چهار workbook.
+- `DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` — بخش‌های 3.2، 4.1، 4.2 و تصمیم مصوب نسخه‌گزینی.
+- تصمیم مالک مورخ 2026-11-11 دربارهٔ ترتیب چهارسطحی حسابرسی/تجدید ارائه و رفع تساوی با جدیدترین زمان انتشار.
+
+## 13. تطبیق نقش‌های زمانی در مسیرهای گزارش BANK — 2026-12-01
+
+این تکمیل، قرارداد منطقی بالا را با شواهد گزارش فعالیت ماهانه و گزارش دوره‌ای بانک تطبیق می‌دهد؛ دامنهٔ BANK است و به صنایع دیگر تعمیم داده نمی‌شود.
+
+| مفهوم منبع | Temporal kind و basis | Report/period context |
+|---|---|---|
+| درآمد/هزینه گزارش‌شده برای یک ماه مستقل | `DURATION` + `STANDALONE`، اگر بازهٔ همان ماه صریح باشد | هر مقدار به دورهٔ همان جدول/ستون متصل می‌شود. |
+| جریان صریحاً تجمعی از شروع سال مالی تا تاریخ پایان | `DURATION` + `YTD` در همان Fact | شروع واقعی سال مالی از منبع/تقویم معتبر همان شرکت؛ نه شروع فرضی فروردین. |
+| مبلغ/تعداد/مانده در تاریخ مشخص | `INSTANT` و بدون basis | تاریخ مشاهده همان‌قدر مهم است که عنوان Metric؛ برای هر تاریخ FinancialPeriod مناسب لازم است. |
+| مقایسهٔ دورهٔ قبل در یک نسخهٔ جاری | temporal kind و basis واقعی دورهٔ مقایسه‌شده + context `COMPARATIVE` | Fact به ReportVersion منتشرکننده و دورهٔ مقایسه‌ای متصل است؛ انتشار نسخه، زمان آغاز دسترس‌پذیری PIT است. |
+| Forecast/Plan عددی در بخش مجاز گزارش دوره‌ای | دوره/افق مستقل مندرج در header + نقش مقدار `FORECAST` یا `PLAN` | با Actual مخلوط نمی‌شود؛ متن پیش‌بینی بدون مقدار عددی، Fact نیست. |
+| «ابتدای دوره»، «پایان دوره»، یا تاریخ ناقص | دوره فقط در صورت حل تاریخ دقیق از منبع معتبر | اگر لازم باشد و حل نشود، ingestion کل گزارش متوقف/رد می‌شود؛ UNKNOWN جای period واقعی را نمی‌گیرد. |
+
+بنابراین یک ReportVersion مجاز است Facts با چند FinancialPeriod و چند temporal role داشته باشد: برای مثال INSTANT مانده‌های پایان دوره، DURATION/YTD جریان‌های تجمعی، Facts مقایسه‌ای منتشرشده در همان نسخه و Forecastهای دارای افق مشخص. Report primary period همچنان filing metadata است و به این Facts تحمیل نمی‌شود. Standalone quarter حاصل تفاضل YTD و TTM فقط runtime-derived می‌مانند.
+
+تطبیق با شواهد BANK، قراردادهای مصوب YTD/INSTANT، comparative و PIT را از نظر منطقی پشتیبانی می‌کند؛ اما auditهای موجود بعضی ستون‌های Parsian را فقط بر مبنای ساختار Markdown یا annotation تفسیر می‌کنند و workbook در checkout فعلی موجود نیست. نگاشت خاصِ ستون‌های مبهم به دوره یا basis تصویب نمی‌شود.
+
+**وضعیت DB-DES-003:** PARTIAL. منطق temporal نقش‌محور و چنددوره‌ای روشن است؛ remaining gateهای §12 (به‌خصوص کاربردکنندگان و قیود اجرایی، تقویم مالی، metadata ناقص، selector و آزمون پذیرش) همچنان لازم‌اند. این تکمیل هیچ ORM، schema، migration، کد، داده یا تستی را تغییر نمی‌دهد.
+
+## 14. Current-source and physical-parity revalidation — 2026-12-13
+
+The following crosswalk distinguishes the retained legacy period path from the newer canonical Excel path. It does not authorize legacy schema retirement.
+
+### Period identity and assignment
+
+- Legacy FinancialPeriod in src/models/period.py remains Gregorian-date based and is consumed by the legacy normalized-fact/Stage 5 reader in src/forecast/queries.py.
+- Legacy Report.financial_period_id remains non-nullable. src/ingestion/service.py::ingest_codal_report accepts one period_id and assigns it to every RawFinancialFact in that call. This is still inconsistent with the approved per-Fact period contract for multi-period reports.
+- The canonical path is separate: CanonicalReport / CanonicalReportVersion do not impose a single period on the report; each CanonicalFinancialFact has its own period_id, and the writer resolves/creates the corresponding CanonicalFinancialPeriod.
+- src/ingestion/excel/period_assignment.py requires explicit Jalali period groups, evidence references, exact coverage of owned coordinates, and rejects overlap, omissions and out-of-scope coordinates. It does not infer a period from a worksheet title or column position.
+- src/ingestion/canonical_writer.py::_get_or_create_period validates Jalali components and company fiscal-calendar alignment before persistence. src/forecast/canonical_queries.py reads the canonical Jalali period identity.
+
+### Remaining physical integrity gap
+
+CanonicalFinancialPeriod has a unique company/temporal-type/exact-Jalali-start/end identity and basic component/order/month-length CHECK constraints. The CHECK constraints only bound month to 1–12 and day to 1–31; they do not independently enforce month-specific day limits or Jalali leap-year validity for direct SQL writes. The canonical writer validates these components in application code, but direct-SQL schema enforcement is not established by that validation alone. DURATION rows may also have NULL months_length under the current CHECK expression. The physical contract and direct-SQL acceptance need an explicit crosswalk before Task 008 can close.
+
+### PIT and evidence boundary
+
+The current canonical query path applies publication cutoff before quality ranking and fails closed on an equal rank/time tie; the legacy ReportVersion/forecast readers retain older selection behavior and are covered separately in the current DB-AUD-004 addendum. The existing DB-AUD-002 workbook audit is dated 2026-11-08 and records four workbooks; no workbook was opened or reinterpreted for this addendum.
+
+**Status:** Task 008 / DB-DES-003 remains PARTIAL. Logical per-Fact period semantics and a canonical application path are present, but legacy coexistence, direct-SQL Jalali constraints, fiscal-calendar evidence, PIT consumer parity and owner-run acceptance remain open. Static source review only; no code, ORM, schema, migration, database or test was changed or run.
+
+
+---
+
+### Absorbed: DB_DES_011_FINANCIAL_PERIOD_TEMPORAL_BASIS_CONTRACT.md
+
+> **Historical reference/status as of 2026-11-21:** Any PDF extraction implementation, test command, corpus, or pre-retirement status described here is superseded. Excel/CSV are the supported file inputs, and CODAL PDF extraction is retired. See database/reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
+
+# DB-DES-011 — FinancialPeriod and Duration-Basis Temporal Contract
+
+**Status:** ACCEPTED DESIGN DECISION — fact-level duration_basis is the canonical temporal ownership rule; implementation gates remain open; no ORM, migration, runtime code, data, or tests changed  
+**Date:** 2026-11-18  
+**Scope:** Jalali period identity, INSTANT/DURATION, fiscal-year boundaries, YTD versus standalone value basis, source interval classification, and Stage 5 comparability  
+**Depends on:** Database Contract V1.3, DB-DES-003, DB-DES-006, DB-DES-009, DB-DES-010, DB-AUD-002, DB-AUD-013
+
+## 1. Executive decisions proposed
+
+This document makes the following design recommendations explicit:
+
+1. **FinancialPeriod describes an actual time interval, not the way a value is accumulated.** Its identity is company + temporal kind + exact Jalali start and end dates.
+2. **YTD versus standalone is a value-level temporal basis, not a global property of the period row.** It belongs to each duration FinancialFact (or an immutable temporal-interpretation record one-to-one with that fact). This resolves the open ambiguity in DB-DES-009.
+3. **Fiscal-year boundaries are company-specific source facts.** Never assume Farvardin 1, Gregorian January 1, or a fixed 12-month calendar year.
+4. **A report's publication date and report label do not define the financial period or value basis.** The source's explicit period dates and temporal meaning, or an approved company fiscal calendar, must establish them.
+5. **Standalone values are source facts only when explicitly reported.** A standalone quarter computed by subtracting YTD values is runtime-derived and is not persisted as a source FinancialFact.
+6. **TTM is never a FinancialPeriod source row.** It is a runtime analytical window over compatible source observations.
+7. **Unknown or conflicting temporal interpretation rejects the whole ingestion unit.** No inferred period, default fiscal-year start, or guessed YTD status.
+
+These are proposed design resolutions, not owner-approved implementation authorization.
+
+## 2. Separate the three temporal concepts
+
+The pipeline must not conflate:
+
+### 2.1 Actual period interval — FinancialPeriod
+
+The interval to which the reported value applies:
+- an instant date for a stock/balance;
+- a start date and end date for a flow/duration.
+
+### 2.2 Fiscal classification — FinancialPeriod attributes
+
+Labels that describe the company's fiscal calendar:
+- fiscal year;
+- fiscal quarter, when determinable;
+- source interval class such as MONTH, QUARTER, SEMI_ANNUAL, NINE_MONTH, ANNUAL.
+
+These labels do not replace the actual dates and do not establish whether the value is cumulative.
+
+### 2.3 Value temporal basis — FinancialFact
+
+How a DURATION value relates to the fiscal year:
+- STANDALONE: value applies only to its stated actual interval;
+- YTD: value is cumulative from the actual start of the company's fiscal year through the stated period end.
+
+For INSTANT facts, duration basis is NOT_APPLICABLE. Do not store a fake FALSE/standalone value for an instant.
+
+A possible physical representation is `duration_basis` on `financial_facts`, constrained to `STANDALONE`, `YTD`, or NULL (NULL only for INSTANT). If the same temporal semantics are bundled into a versioned interpretation object, the fact must still resolve to one unambiguous basis. Do not make it a single shared FinancialPeriod attribute.
+
+## 3. FinancialPeriod logical identity and fields
+
+### 3.1 Required logical fields
+
+- `period_id`
+- `company_id`
+- `temporal_kind`: INSTANT or DURATION
+- `start_year_jalali`, `start_month_jalali`, `start_day_jalali`
+- `end_year_jalali`, `end_month_jalali`, `end_day_jalali`
+- `period_type`: controlled source interval class, when known
+- `fiscal_year`: company fiscal-year label, when established
+- `fiscal_quarter`: 1–4 when established, otherwise NULL
+- `months_length`: calendar-month span for a DURATION interval when it can be determined exactly; zero for INSTANT
+
+### 3.2 Identity
+
+Unique logical identity:
+
+`(company_id, temporal_kind, start_jalali_date, end_jalali_date)`
+
+Consequences:
+- Two reports that refer to the same company and exact interval reuse the same logical period, even if their report labels differ.
+- Fiscal labels and period_type are validated descriptive attributes, not identity substitutes.
+- If the same exact interval is assigned conflicting fiscal classifications, do not silently create a second period; resolve the fiscal-calendar/source conflict or reject ingestion.
+- An INSTANT has start = end.
+- A DURATION has start <= end and, for a genuine duration, start < end.
+
+### 3.3 Jalali date validation
+
+Store Jalali components as integers. Validate month/day ranges and leap-year correctness in deterministic domain code. Do not convert to Gregorian merely to make SQL Date the authoritative representation. Gregorian helper values, if ever needed by an external library, are derived/transient and must not become the source of truth.
+
+Sort by the tuple of Jalali components (year, month, day), not by period_id, insertion order, Gregorian conversion, or fiscal-quarter label.
+
+## 4. INSTANT versus DURATION
+
+### INSTANT
+Use for balances and other values measured at one point in time:
+- start date equals end date;
+- months_length = 0;
+- duration_basis = NULL / NOT_APPLICABLE;
+- no YTD concept;
+- period_type may be INSTANT (or an explicitly controlled point-in-time class), but must not pretend the value is a month/quarter flow.
+
+Examples: closing cash balance, total equity at a reporting date, deposits outstanding at period end.
+
+### DURATION
+Use for flows accumulated or measured over an interval:
+- start date is earlier than or equal to end date; for non-zero reporting spans it is strictly earlier;
+- months_length is positive when the interval is an exact whole-calendar-month span;
+- duration_basis must be explicitly STANDALONE or YTD for metrics whose semantics require this distinction;
+- YTD interval must start on the actual fiscal-year start date and end on the reported end date;
+- STANDALONE interval must use its actual source start and end dates and must not be assumed to begin at the fiscal-year start.
+
+Examples: revenue over a month, net profit over a quarter, cumulative operating income from fiscal-year start to the reporting date.
+
+If a source interval is not an exact whole-month span, preserve its exact Jalali dates. Do not fabricate months_length by dividing day count by 30. In that case, months_length may be NULL (recommended) unless the existing approved contract requires a stricter interval class; comparability must then use exact dates or an explicit interval-class rule. This point must be reconciled with DB-DES-003 before schema implementation.
+
+## 5. Fiscal year and quarter rules
+
+- `fiscal_year` is the label of the company's fiscal year, not necessarily the Jalali year of the period end.
+- A fiscal-year start date must come from an authoritative company/report source or an approved company fiscal-calendar record.
+- The first fiscal month may be any Jalali month; never default to month 1.
+- A fiscal quarter is assigned only when the actual interval and approved company fiscal calendar establish it.
+- A YTD value is cumulative from the exact fiscal-year start date, not from a guessed calendar-year start.
+- A standalone Q2 interval is the actual interval covered by Q2 only; it is not the six-month YTD interval.
+- The annual fiscal interval may be represented as YTD when the source reports the cumulative full fiscal year. Its duration basis remains explicit even though it spans the full fiscal year.
+- Fiscal year/quarter labels alone cannot establish exact start/end dates. If dates are absent, derive them only from a previously approved fiscal calendar with deterministic coverage; otherwise reject.
+
+## 6. Period type and months_length
+
+`period_type` describes the source interval class, not report publication cadence. Controlled examples:
+- MONTH
+- QUARTER
+- SEMI_ANNUAL
+- NINE_MONTH
+- ANNUAL
+- INSTANT
+
+Do not use TTM as a source period type. TTM is a runtime analytical window.
+
+`months_length`:
+- INSTANT = 0;
+- DURATION = exact number of calendar months only when supported by the actual Jalali interval and company fiscal calendar;
+- never infer it from day count / 30;
+- if the interval is not an exact whole-month span, use NULL and compare by exact interval or an approved interval class rather than inventing a month count.
+
+The existing DB-DES-009 proposal currently says DURATION months_length > 0. This should be refined to permit NULL for non-whole-month intervals, or the domain may explicitly reject such intervals if V1 source evidence proves they cannot occur. Do not choose the restrictive option without examining real reports.
+
+## 7. YTD / standalone interpretation rules
+
+### 7.1 Explicit source semantics take precedence
+
+Determine basis from:
+1. explicit header/column temporal axis or report label that has been semantically approved;
+2. explicit source description and exact date interval;
+3. an approved company/report-family temporal rule with unambiguous coverage.
+
+Publication date, report title alone, fiscal_quarter alone, or period_type alone is insufficient.
+
+### 7.2 No implicit arithmetic conversion at ingestion
+
+- A source-reported YTD value is stored as YTD.
+- A source-reported standalone value is stored as STANDALONE.
+- A standalone quarter calculated as current YTD minus prior YTD is a runtime-derived value, not a source FinancialFact.
+- Such subtraction is allowed only when fiscal year, metric, dimension set, unit/basis, report-version compatibility and temporal boundaries are all compatible.
+- If the current and prior cumulative versions do not form a valid chain, the derived standalone interval is unavailable.
+- No calculated standalone amount is written to FinancialFact or another persistent derived table.
+
+### 7.3 Monthly activity reports
+
+Monthly reports commonly represent a month-specific amount, but the pipeline must not assume this universally. Each report family/column mapping must explicitly declare STANDALONE or YTD. A monthly report that explicitly provides cumulative values is stored as YTD with its true fiscal-year-to-date interval.
+
+### 7.4 Instant facts
+
+YTD is inapplicable to INSTANT. A balance at a date is a point-in-time observation, not a cumulative duration.
+
+## 8. Stage 5 temporal comparability
+
+Stage 5 must query and compare temporal shapes explicitly.
+
+### 8.1 Flow metrics
+
+For REVENUE, OPERATING_PROFIT, NET_PROFIT and other DURATION metrics:
+- select only approved temporal basis for the metric/binding;
+- margin numerator and denominator must share the same exact period interval, duration_basis, fiscal-year identity where relevant, unit/basis compatibility and dimension selector;
+- historical growth compares standalone intervals of comparable length and fiscal position, unless a separately versioned transformation is approved;
+- YTD observations must never be compared directly to standalone quarters;
+- if only YTD source values exist, a compatible runtime standalone derivation may be used only under §7.2; otherwise historical growth input is unavailable.
+
+### 8.2 Stock metrics
+
+For TOTAL_EQUITY and other stock metrics:
+- require INSTANT;
+- closing value is latest PIT-eligible instant at or before the selected reference date;
+- opening value is the nearest earlier PIT-eligible instant under the same metric and dimension selector;
+- no duration fact may substitute for a stock fact.
+
+### 8.3 Non-calendar fiscal years
+
+Comparability is based on fiscal-year identity and actual Jalali boundaries, not calendar-year labels. Q1 of a fiscal year beginning in Mehr is not comparable to Q1 of a company whose fiscal year begins in Farvardin merely because both are called Q1. For a single company, compare equivalent fiscal intervals within that company's approved calendar.
+
+### 8.4 TTM
+
+TTM is a runtime window, not a persisted period or source fact. It may be computed only from a complete, non-overlapping chain of compatible standalone durations (or through an explicitly approved deterministic conversion from cumulative values). Missing intervals, overlap, inconsistent fiscal boundaries or incompatible dimensions make TTM unavailable.
+
+## 9. Ingestion acceptance and fail-closed cases
+
+Reject the whole report ingestion unit if any in-scope fact has:
+- missing or ambiguous actual Jalali start/end dates;
+- unknown INSTANT/DURATION kind;
+- a stock metric mapped to DURATION or a flow metric mapped to INSTANT;
+- unknown YTD/standalone basis where the metric requires it;
+- YTD dates that do not start at the approved fiscal-year boundary;
+- conflicting fiscal-year/quarter assignments;
+- period_type or months_length inferred from report publication date or guessed day arithmetic;
+- conflicting duplicate facts whose only distinction is an unapproved temporal qualifier.
+
+Do not create a placeholder FinancialPeriod or a NULL fact to hide a temporal interpretation failure. Explicit source-reported NULL is distinct and follows DB-DES-009 value-state rules.
+
+## 10. Required refinements to DB-DES-009 and DB-DES-010
+
+Before ORM/migration:
+1. Keep `is_ytd` out of FinancialPeriod; represent `duration_basis` on FinancialFact.
+2. Add `INSTANT` as a controlled period kind/class or otherwise represent it explicitly; do not classify instant rows as MONTH/QUARTER.
+3. Make `months_length` zero for INSTANT, exact positive whole-month count for aligned DURATION, and NULL for irregular intervals unless owner-approved source evidence justifies rejection.
+4. Remove TTM from source-period catalog; runtime-only.
+5. Add explicit temporal basis to Stage 5 metric bindings and query identity/selection.
+6. Keep exact Jalali dates authoritative and company fiscal-calendar boundaries explicit.
+7. DB-DES-003, DB-DES-009 and DB-DES-010 have been amended to the same fact-level ownership rule; Architecture V1.3 has also been amended in the coordinated documentation update.
+
+## 11. Remaining technical gates
+
+The following are implementation questions, not requests for owner decision:
+- whether irregular non-whole-month DURATION intervals occur in V1 reports; if none, schema may require months_length > 0 for all DURATION;
+- which exact source fields/approved fiscal-calendar records establish company fiscal-year start and fiscal quarter;
+- verify that `duration_basis` is a NOT NULL constrained field for applicable DURATION facts and NULL only for INSTANT facts (with metric-specific applicability checks).
+
+**Resolved:** use a `duration_basis` field on FinancialFact. This is value semantics, is queried frequently, and must not be global to a period shared by different metric interpretations.
+
+## 12. Implementation gates
+
+No ORM or migration work should begin until:
+- source evidence and fiscal-calendar gates below are closed;
+- Migration 9 lineage is resolved;
+- company fiscal-year boundary source is identified for each report family;
+- the current real workbook samples are checked for explicit YTD/standalone headers and exact period dates;
+- a later-period workbook is used to validate that temporal headers/bindings remain stable;
+- adversarial tests are specified for non-calendar fiscal years, YTD vs standalone, Q4/full-year, missing periods, and PIT restatements.
+
+Owner runs tests locally; no test result is claimed by this design document.
+
+## 13. Status
+
+DB-DES-011 records the accepted fact-level temporal ownership rule and its remaining implementation gates. It does not authorize code, ORM, migration, data mutation, PDF retirement, or legacy table deletion. All existing schemas and rows remain unchanged.
+
+
+
+---
+
+### Absorbed: DB_DES_012_COMPANY_FISCAL_YEAR_LOGICAL_MODEL.md
+
+> **Historical reference/status as of 2026-11-21:** Any PDF extraction implementation, test command, corpus, or pre-retirement status described here is superseded. Excel/CSV are the supported file inputs, and CODAL PDF extraction is retired. See database/reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
+
+# DB-DES-012 — Company Fiscal Year Logical Model
+
+**Status:** LOGICAL DESIGN PROPOSAL — recommended model defined; source and migration gates remain open  
+**Date:** 2026-11-18  
+**Mode:** Documentation only. No ORM, migration, runtime code, database, workbook, or test changes.  
+**Depends on:** Architecture V1.3, DB-DES-003, DB-DES-009, DB-DES-011, DB-AUD-002, DB-AUD-016, DB-AUD-017
+
+## 1. Decision summary
+
+Use **one explicit record for each actual fiscal-year interval of a company**, with exact Jalali start and end dates and evidence-backed approval. Do not model the authoritative calendar as a single mutable company field such as Company.fiscal_year_end, and do not assume that one recurring month/day rule covers every historical year.
+
+A fiscal-year change is represented by new actual fiscal-year intervals, including an explicitly evidenced short/long transition year where applicable. Previously approved fiscal-year records are not silently rewritten.
+
+This is a logical target, not an ORM or migration instruction. Migration 9 and source evidence remain implementation gates.
+
+## 2. Why one record per actual fiscal year
+
+The evidence audit DB-AUD-017 found:
+- one owner-confirmed company-specific example (Bank Saderat) with a Farvardin-to-Esfand year;
+- several workbooks with explicit YTD wording but no printed fiscal-year start date;
+- a workbook with unresolved issuer identity;
+- no evidence sufficient to establish one universal pattern or a full history of company fiscal-year changes.
+
+A reusable rule such as “month 1 through month 12” would encode assumptions not supported for every company/year. A single current fiscal_year_end value cannot explain historical years or transition years. Actual fiscal-year instances are therefore the smallest reliable source of truth.
+
+## 3. Logical entities
+
+### 3.1 CompanyFiscalYear
+
+One record represents one actual fiscal year for one verified company.
+
+Required logical attributes:
+- stable fiscal-year record identity;
+- company_id;
+- source/company fiscal-year label (fiscal_year_label), preserved as a label and not used as a substitute for dates;
+- exact start_jalali_year, start_jalali_month, start_jalali_day;
+- exact end_jalali_year, end_jalali_month, end_jalali_day;
+- approval state (at minimum: candidate/unverified versus approved);
+- source/evidence linkage;
+- recorded/approved timestamp.
+
+Optional operational attributes:
+- supersedes_fiscal_year_id for an explicit correction/replacement of a previously registered boundary;
+- concise correction reason;
+- source-issued fiscal-year label when it differs from the application's canonical label.
+
+The logical identity is the company plus the exact start and end Jalali dates. The label is descriptive and may be retained for source matching. Do not use only the Jalali end year as the unique identity.
+
+### 3.2 Fiscal-year evidence
+
+A fiscal-year record must have at least one attributable evidence item before approval. Evidence may include:
+- official CODAL report/disclosure;
+- official company notice/resolution about the fiscal year or its change;
+- owner-confirmed company-specific calendar, tied to a reviewed source.
+
+Logical evidence attributes:
+- evidence type;
+- source system and source reference (e.g. CODAL tracking identifier where available);
+- source URL/reference;
+- source publication/effective date where available;
+- source artifact fingerprint when the exact source artifact was reviewed;
+- verification/approval state and timestamp.
+
+One fiscal-year record may have multiple evidence items. Do not archive the workbook or PDF merely to retain evidence linkage; keep source references and integrity metadata according to the existing artifact policy. If a source is an existing ReportVersion, link it where the final physical model can do so without forcing every notice into the financial-report entity.
+
+### 3.3 Relationship to FinancialPeriod
+
+FinancialPeriod continues to represent the actual interval described by a particular source value. It may resolve to one CompanyFiscalYear when the company and actual dates fit that fiscal year.
+
+Recommended relationship:
+- FinancialPeriod has an optional reference to the approved CompanyFiscalYear record during transition/legacy compatibility.
+- A FinancialPeriod used to assert duration_basis=YTD must resolve to an approved fiscal-year record.
+- A period assigned a fiscal_year or fiscal_quarter must be consistent with the referenced approved fiscal-year record and the source evidence.
+- A duration interval classified as a quarter/month must be contained within the relevant fiscal-year interval. An interval that crosses a fiscal-year boundary is not forced into one year; it requires an explicit supported classification or rejection.
+- INSTANT observations can be classified against the fiscal year containing their observation date when needed, but the balance date itself remains the period identity.
+
+The final FK shape and whether a direct FK or deterministic service resolution is used are physical design questions for the later ORM proposal. The approved calendar record used for interpretation must nevertheless be identifiable and auditable.
+
+## 4. Immutability, corrections, and fiscal-year changes
+
+Distinguish three cases:
+
+1. **Normal next fiscal year:** create a new CompanyFiscalYear record with its exact dates and evidence. Do not copy dates by adding 12 months unless the source/approved calendar establishes them.
+2. **Actual company fiscal-year change:** create an explicitly bounded transition fiscal year, which may be shorter or longer than 12 months, followed by the new fiscal-year sequence. Preserve all prior years unchanged.
+3. **Correction of a previously registered boundary:** do not update the approved record in place. Create a replacement/superseding record, retain the previous record and its evidence, and make the correction reason and source publication/effective date traceable.
+
+Approval is company-specific and interval-specific. Approval for one company or one fiscal year does not authorize another company or another year.
+
+A repeated pattern may be used as a validation expectation only after multiple actual years have been evidenced. It must not silently generate missing historical or future fiscal-year records.
+
+## 5. Deterministic assignment and validation
+
+- A company must be resolved and verified before assigning a fiscal-year record.
+- The fiscal-year start and end must be exact valid Jalali dates, with start <= end.
+- Overlapping approved fiscal years for the same company are prohibited unless a separately approved exceptional model explicitly represents the overlap; V1 should reject such a conflict.
+- Gaps between consecutive fiscal years are not automatically filled. A gap requires source reconciliation; it may represent missing evidence or a genuine transition.
+- A short/long year is valid only when explicitly supported by evidence.
+- fiscal_year_label does not determine exact dates. Preserve the source label and do not infer boundaries from the label.
+- A fiscal quarter is assigned only when exact dates and the approved company calendar establish it. Do not assume that every fiscal year can be divided into four equal three-month quarters, especially in a transition year.
+- YTD is valid only if the FinancialFact is DURATION, its source semantics establish accumulation, and its actual start date equals the approved fiscal-year start date.
+- STANDALONE must retain the actual source start/end dates and must not be rewritten to begin at the fiscal-year start.
+- A conflict between an approved calendar and explicit report dates blocks the report; do not silently alter the calendar or the fact.
+- If issuer identity, calendar evidence, or date boundaries are unresolved, fiscal classification remains unresolved and the all-or-nothing report admission rule applies.
+
+## 6. Why not store only a recurring fiscal-calendar rule?
+
+A recurring rule (e.g. start month/day and end month/day) may be useful as a derived validation profile after multiple actual years have been evidenced. It is not sufficient as the authoritative historical record because:
+- the company may change its year-end;
+- the change may create a short or long transition year;
+- a one-off extension or shortened year may be approved;
+- historical reports may require a corrected boundary with a traceable publication/effective date;
+- the company may have gaps in source evidence.
+
+V1 should store actual fiscal-year instances first. A separate recurring calendar-definition/version entity is deferred unless real source requirements prove it necessary.
+
+## 7. Legacy compatibility and migration restrictions
+
+- Company.fiscal_year_end is a legacy scalar and is not authoritative for historical assignment. Keep it unchanged until all readers/writers and existing values have been audited.
+- Existing FinancialPeriod.start_date / end_date SQL Date values must not be assumed to be Jalali or Gregorian equivalents of Jalali values. No bulk conversion is authorized.
+- Existing fiscal_year / fiscal_quarter labels must not be treated as verified calendar records without source evidence.
+- Do not backfill CompanyFiscalYear rows from publication dates, report titles, a guessed Farvardin start, or the current fiscal_year_end scalar.
+- Resolve Migration 9 lineage and inspect all target databases before drafting a migration.
+- Legacy RawFinancialFact and normalized/derived tables remain outside this design and must not be deleted or repurposed.
+
+## 8. Worked examples
+
+### Example A — approved ordinary fiscal year
+
+For the owner-confirmed Bank Saderat sample, a record may be registered for the exact approved fiscal year beginning ۱۴۰۳/۰۱/۰۱ and ending at the end of Esfand ۱۴۰۳. The evidence and owner confirmation must be linked. This record does not create a default for other companies.
+
+### Example B — unknown start date
+
+A monthly report says “از ابتدای سال مالی تا تاریخ ۱۴۰۵/۰۷/۳۰” but no approved CompanyFiscalYear covers that company and year. The pipeline cannot create a YTD FinancialFact with an invented start date. It must request/resolve evidence or reject the report.
+
+### Example C — fiscal-year change
+
+A company formally changes its year-end and the transition period runs for fewer or more than twelve months. Register the exact transition interval from the official notice and statements. Keep the preceding fiscal year unchanged. Assign quarter labels only if the source/calendar explicitly supports them.
+
+## 9. Remaining gates before physical schema
+
+1. Capture and retain the official source supporting the owner-confirmed Bank Saderat ۱۴۰۳ fiscal-year interval.
+2. If a non-Farvardin company is in the V1 target population, obtain an issuer-verified sample and its authoritative fiscal-year source. Do not widen the audit to all listed companies without a defined V1 company set.
+3. Identify the CODAL source fields/notice types and official company documents that can reliably evidence a fiscal-year change.
+4. Resolve Migration 9 and legacy date semantics.
+5. Decide whether approved fiscal-year corrections require PIT-effective version selection in addition to immutable superseding records; the default is to preserve source publication/effective dates and never retroactively rewrite prior analytical results without an explicit version rule.
+
+## 10. Outcome
+
+**Recommended logical model:** CompanyFiscalYear actual interval records + attributable evidence; immutable after approval; explicit superseding corrections; explicit transition fiscal years; optional FinancialPeriod relationship resolved under company/date consistency.
+
+This design is sufficient to guide the later physical schema proposal, but not to start ORM/migration work. The source-evidence and Migration 9 gates above remain open.
+
+No ORM, migration, runtime code, database row, workbook, or test was changed.
+
+
+## 11. Owner clarification amendment — strict twelve-month fiscal year (2026-11-18)
+
+The owner clarified the domain invariant: **every fiscal year is exactly twelve Jalali calendar months**. This amendment supersedes conflicting wording in Sections 1, 2, 4, 5, 6, 8, and 9 that allowed short/long transition years.
+
+### Binding V1 rules
+
+1. Every CompanyFiscalYear must span exactly twelve consecutive Jalali calendar months. This is not a fixed 365-day rule; actual day count can differ because of the Jalali leap-year cycle and month lengths.
+2. The start month/day may be company-specific; Farvardin 1 is not a universal default.
+3. No short or long transition fiscal-year record is permitted in V1.
+4. A normal next year must follow the approved annual sequence without a gap or overlap. Its exact dates must be evidenced or deterministically established by an already approved company-specific rule.
+5. If an official fiscal-year change appears to require a short/long interval, a gap, or an overlap, do not manufacture a transition record or silently rebase prior years. Mark the calendar/report unresolved and fail closed until an explicit owner-approved policy resolves the case.
+6. Corrections to a previously approved boundary remain auditable and must not silently rewrite historical facts.
+7. YTD assignment remains fact-level: the DURATION fact's actual start date must equal the approved Company's fiscal-year start, and source semantics must establish cumulative measurement.
+
+### Fiscal-year change implication
+
+A change in closing month cannot automatically be bridged while preserving both (a) twelve months in every fiscal year and (b) a continuous, non-overlapping annual sequence. Therefore, V1 does not implement automatic fiscal-year-boundary changes. It records only fully evidenced twelve-month fiscal-year intervals and rejects unresolved changes. If a real target-company case requires a different treatment, that is a separate policy decision; the system must not infer it.
+
+**Status:** The twelve-month invariant is accepted owner input and binding for the V1 logical design. This amendment changes documentation only; no ORM, migration, code, database, or tests changed.
+
+## 12. Owner decision amendment — collect only fiscal-year start month (2026-11-18)
+The owner simplified the V1 requirement: **the user supplies only the Jalali month in which the company's fiscal year begins.** The application must not ask the user to provide a start day, end date, or a separate record for every fiscal year.
+
+### Binding V1 model
+
+1. Store one company-level setting, logically named `fiscal_year_start_month`, with a valid Jalali month value from 1 through 12.
+2. The fiscal year begins on day 1 of that month. Its end is the final day of the month immediately preceding the next occurrence of the start month, so every fiscal year is exactly twelve consecutive Jalali calendar months.
+3. Example: if the start month is Dey (10), a fiscal year ending in Azar 1404 runs from 1403/10/01 through 1404/09/30. This is a twelve-month interval.
+4. Ask the user for the start month when a company's setting is unknown. Do not infer it from report titles, publication dates, CODAL metadata, prior-year labels, or incomplete workbook clues.
+5. Once the month is known, derive the exact Jalali start/end dates needed for each report period. Preserve any fiscal-year label explicitly supplied by the source; do not use the label alone to override the calculated dates.
+6. A report whose explicit dates conflict with the company's configured start month must be stopped and presented to the user for clarification. Do not silently change the company setting or force the report into a different year.
+7. This is a V1 simplification. Do not introduce per-year evidence records, approval workflows, transition-year machinery, calendar-history entities, or automatic discovery unless a concrete requirement later demonstrates they are necessary.
+
+### Supersession
+
+This owner decision supersedes the per-actual-year evidence-backed entity, mandatory evidence gates, historical interval workflow, and transition-year machinery proposed in Sections 1–10 above wherever they conflict. The strict twelve-month invariant in Section 11 remains in force and is naturally satisfied by this month-based rule.
+
+**Implementation boundary:** this amendment records the logical requirement only. It does not authorize ORM, migration, runtime code, or database changes. Migration 9 and legacy date semantics remain separate implementation prerequisites.
+
