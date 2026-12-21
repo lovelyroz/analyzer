@@ -39,3 +39,21 @@ The terminal endpoints in the original delta above are now superseded by the add
 | Historical-v9 recovery | v1–v22 | v22 `industry_catalog_seed_history_after_legacy_v9` |
 
 The previous retrofit migrations remain unchanged at clean v20 and historical-v9 v21. The new migration creates `industry_catalog_seed_history` and SQLite triggers that reject UPDATE and DELETE. No earlier migration identity or ledger row is rewritten. This remains source-registry evidence only; installed-schema identity requires owner-supplied read-only evidence. No pytest or migration was run by the assistant.
+
+
+## 4. Current runner endpoint correction — 2026-12-21
+
+**This section supersedes the endpoint tables in Sections 2–3 above.** Those sections remain as dated historical deltas and must not be used as the current migration registry.
+
+The current source-level reconciliation in `DB_DES_050_CURRENT_RUNNER_PHASE0_RECONCILIATION_2026-12-21.md` establishes:
+
+| Lineage | Current registered physical prefix | Current terminal migration | Next physical slot |
+|---|---:|---|---:|
+| Clean install | v1–v27 | v27 `historical_share_effective_dates_before_onboarding` | v28 |
+| Historical-v9 recovery | v1–v28 (continuation v10–v28) | v28 `historical_share_effective_dates_before_onboarding_after_legacy_v9` | v29 |
+
+The owner-reported operational database and its precautionary backup have matching recorded historical-v9 ledgers through v28. DB-DES-052 §13 records recovery of the authentic historical v1–v8 Runner source and changes the continuity classification to `PREFIX_SOURCE_VERIFIED`.
+
+**Forward-upgrade boundary:** historical-v9 v29 remains on HOLD and is not allocated or authorized. The hold is no longer attributed to missing historical v1–v8 source; it remains because independent Preflight, schema-snapshot qualification, data-invariant coverage, runtime capability and authorization gates are not yet satisfied. The clean v28 slot is a source registry fact, not authorization to implement or apply a migration.
+
+This correction is source/document reconciliation only. It does not allocate a migration, alter a ledger, authorize an upgrade, or claim installed-schema state beyond the owner-supplied evidence explicitly described in DB-DES-052. No tests or migrations were run for this documentation update.
