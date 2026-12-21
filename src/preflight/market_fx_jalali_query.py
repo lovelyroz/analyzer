@@ -178,7 +178,13 @@ def _fetch_rows(
     connection: sqlite3.Connection,
     table_name: str,
 ) -> list[tuple[Any, Any, Any, Any]]:
-    cursor = connection.execute(_FIXED_SELECTS[table_name])
+    entry = _QUERY_ALLOWLIST.get((QUERY_ID, QUERY_VERSION))
+    if entry is None:
+        raise _Blocked("QUERY_ID_VERSION_NOT_ALLOWLISTED")
+    statement = entry["statements"].get(table_name)
+    if statement is None:
+        raise _Blocked("STATEMENT_ID_NOT_ALLOWLISTED")
+    cursor = connection.execute(statement)
     expected_names = _REQUIRED_COLUMNS[table_name]
     actual_names = tuple(item[0] for item in (cursor.description or ()))
     if actual_names != expected_names:
