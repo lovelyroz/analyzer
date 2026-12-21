@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import inspect
 import sqlite3
 
 import pytest
@@ -349,18 +348,38 @@ def test_c14_read_only_authorizer_blocks_mutation_attach_and_extension() -> None
         connection.close()
 
 
-def test_c14_public_api_accepts_no_sql_path_or_connection() -> None:
-    assert tuple(inspect.signature(
-        query.run_synthetic_market_fx_jalali_query
-    ).parameters) == ()
-    with pytest.raises(TypeError):
-        query.run_synthetic_market_fx_jalali_query("SELECT 1")
-    with pytest.raises(TypeError):
-        query.run_synthetic_market_fx_jalali_query(database_path="owner.db")
+def test_c14_public_api_returns_blocked_for_sql_path_and_connection_inputs() -> None:
+    _assert_empty_failure(
+        query.run_synthetic_market_fx_jalali_query("SELECT 1"),
+        "BLOCKED",
+    )
+    assert query._unsupported_public_input_diagnostic(
+        ("SELECT 1",), {}
+    ) == "UNSUPPORTED_SQL_INPUT"
+
+    _assert_empty_failure(
+        query.run_synthetic_market_fx_jalali_query(database_path="owner.db"),
+        "BLOCKED",
+    )
+    assert query._unsupported_public_input_diagnostic(
+        (), {"database_path": "owner.db"}
+    ) == "UNSUPPORTED_PATH_INPUT"
+
     connection = sqlite3.connect(":memory:")
     try:
-        with pytest.raises(TypeError):
-            query.run_synthetic_market_fx_jalali_query(connection=connection)
+        connection.execute("CREATE TABLE sentinel (value INTEGER)")
+        connection.execute("INSERT INTO sentinel VALUES (7)")
+        _assert_empty_failure(
+            query.run_synthetic_market_fx_jalali_query(connection=connection),
+            "BLOCKED",
+        )
+        assert query._unsupported_public_input_diagnostic(
+            (), {"connection": connection}
+        ) == "UNSUPPORTED_CONNECTION_INPUT"
+        assert connection.execute(
+            "SELECT value FROM sentinel"
+        ).fetchone()[0] == 7
+        assert connection.execute("PRAGMA query_only").fetchone()[0] == 0
     finally:
         connection.close()
 
