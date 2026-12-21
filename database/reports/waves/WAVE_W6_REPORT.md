@@ -1,6 +1,6 @@
 # W6 — Shared BANK Template and Excel Adapter
 
-**State:** SOURCE AUDIT COMPLETE — DELIVERY BLOCKED BY OWNER TEMPLATE / SEMANTIC EVIDENCE  
+**State:** OPEN — SOURCE AUDIT COMPLETE; DELIVERY BLOCKED BY OWNER TEMPLATE / SEMANTIC EVIDENCE  
 **Member Tasks:** 016, 033  
 **Purpose:** Complete approved shared Template, semantic/temporal mapping and independent workbook acceptance.
 
