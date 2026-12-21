@@ -40,7 +40,7 @@
 - [x] Provide one consolidated owner-run test command; do not run owner-reserved tests.
 
 ## RECONCILE checklist
-- [x] Update each Task's checklist state and current evidence in TASK_CHECKLIST_REGISTER.md.
+- [x] Update each Task's checklist state and current evidence in گزارش موج مربوط در `reports/waves/`.
 - [x] Leave Task percentages unchanged because no complete formal numbered AC denominator exists for all three members.
 - [x] Reassess Wave % after owner test verification; retain NOT BASELINED because authoritative Task AC denominators remain incomplete.
 - [x] Record exact owner test output, partition commands/module coverage and verification date in the owner-result reconciliation below.
