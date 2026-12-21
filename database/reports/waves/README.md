@@ -17,7 +17,7 @@ W0 reconciled the original W0–W8 allocation, including Task 036 / DB-IMPL-001 
 | Wave | وضعیت پذیرش | توضیح |
 |---|---|---|
 | W0 | CLOSED | موج inventory/control؛ درصد پذیرش ندارد. |
-| W1 | NOT BASELINED | تحویل گزارش شده؛ Taskهای عضو و شواهد/معیارهای رسمی هنوز بازند. |
+| W1 | CLOSED / NOT BASELINED | هر دو Task عضو (013 و 017) طبق Master Packet §9.257 DONE و Outcomeهای موج met هستند؛ درصد پذیرش به‌دلیل نبود مخرج شماره‌گذاری‌شدهٔ Task 017 همچنان NOT BASELINED است. |
 | W2 | NOT BASELINED | تحویل گزارش شده؛ شواهد محیط/کاتالوگ و پذیرش مالک باقی است. |
 | W3 | NOT BASELINED | نتایج تست مالک ثبت شده‌اند؛ baseline رسمی و شواهد/تصمیم‌های پذیرش باقی است. |
 | W4 | NOT BASELINED | شواهد فنی موجود است؛ inventory محیط و گیت‌های migration مالک باقی است. |
