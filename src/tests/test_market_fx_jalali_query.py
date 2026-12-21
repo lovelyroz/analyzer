@@ -363,7 +363,7 @@ def test_c14_public_api_accepts_no_sql_path_or_connection() -> None:
 def test_public_entrypoint_creates_its_own_synthetic_memory_fixture() -> None:
     result = query.run_synthetic_market_fx_jalali_query()
     assert result["query_id"] == query.QUERY_ID
-    assert result["query_version"] == "1.0.0-draft.3"
+    assert result["query_version"] == "1.0.0-draft.4"
     assert result["scope"] == "SYNTHETIC_CURRENT_STATE"
     assert result["evidence_class"] == "SYNTHETIC_ONLY"
     assert result["status"] == "PASS"
