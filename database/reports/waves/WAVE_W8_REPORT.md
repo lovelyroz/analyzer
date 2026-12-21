@@ -3265,3 +3265,319 @@ This verifies the targeted regression set only. The adapter remains opt-in and t
 
 **Disposition:** Task 019 / DB-TEST-003 remains **PARTIAL**. The result does not authorize or imply operational database access, migrations, production workbook approval, or production semantic mapping approval. Task 015 and Task 018 statuses remain unchanged. Dashboard counts and percentages are not changed. The owner ran the tests; neither ChatGPT nor the Agent ran them.
 
+
+
+## Absorbed source reports — downstream integration
+
+The complete downstream integration and canonical ingestion alignment reports below are consolidated verbatim. Their implementation evidence is bounded to the named code paths and owner-run tests; production caller and semantic approval gaps remain as stated in the current Master Packet/W8 report.
+
+
+---
+
+### Absorbed: DB_TEST_003_EXCEL_DOWNSTREAM_INTEGRATION.md
+
+# DB-TEST-003 - Excel integration and downstream contracts
+
+## Prompt 13 integration increment (2026-12-06)
+
+Task 019 remains **PARTIAL**. Added `src/tests/test_excel_canonical_ingestion_integration.py`. It runs the real in-process Reader, deterministic Matcher, adapter candidate builder, canonical admission, and the real `ApprovalGate` wrapper. The database-backed template repository is replaced at its existing injection point by a controlled resolver. The gate's shared `resolve_plan_approvals` database lookup is replaced by a narrow session/resolver double; therefore live approval catalog behavior remains unverified.
+
+The new integration cases cover a `CANONICAL_PLAN_READY` result with source/template/fact provenance continuity and a literal zero, while preventing any call to `write_canonical_plan`. Failure cases cover unreadable workbooks, missing and ambiguous templates, candidate rejection, incomplete selections, malformed and mismatched artifact hashes, unsupported report type, and approval rejection. Each asserts status/diagnostics and absence of partial submissions or a plan on failure. This proves only the pure plan boundary; it does not prove persistence.
+
+No production module, ORM model, schema, migration, database file, or master task register was changed. Tests were not run.
+
+## Task 015 source-level audit
+
+`CanonicalPersistencePlan` and `PlannedFact` use external string identities and preserve both a `Decimal` source value and an integer projection. The canonical ORM models use database integer foreign keys and persist canonical Jalali date components; the Writer resolves external bindings before writing the canonical tables. Separately, the legacy `FinancialPeriod` uses Gregorian `Date` columns and an `is_ytd` flag, and `NormalizedFinancialFact` stores `Numeric(30,4)` values behind that legacy period model. No source bridge from a canonical plan into the legacy normalized-fact contract was found, so equivalence between those read models is not established.
+
+`CanonicalPersistencePlan.physical_persistence_compatible` defaults to `True`, but this source review did not inspect or operate a database and cannot substantiate physical compatibility. Task 015 remains **PARTIAL**; no physical-persistence compatibility is claimed.
+
+Status: `PARTIAL` (owner tests accepted)
+
+## Integration path exercised
+
+The integration tests call the public `adapt_excel_source()` interface with in-memory synthetic XLSX bytes. That function invokes the actual `read_excel_source()` reader, `match_template()` with a synthetic `TemplateVersion`, candidate construction and submission, and, when explicitly requested, `prepare_canonical_batch()`. These fixtures demonstrate the code path only; they are not production template or mapping approvals.
+
+## Coverage added and strengthened
+
+Two new test functions were added to `src/tests/test_excel_adapter.py`:
+
+- `test_instant_period_and_exact_decimal_survive_the_full_chain` exercises an explicitly selected INSTANT Jalali period and verifies its type, equal start/end, absent duration basis, source coordinate on the candidate, and exact `Decimal` retained in the plan.
+- `test_duplicate_and_conflicting_facts_keep_all_or_nothing_admission_semantics` verifies that identical same-identity facts collapse with `duplicate_count == 1`, while differing values for the same identity return `INTRA_BATCH_CONFLICT` and no partial plan or submissions.
+
+Existing full-chain cases were strengthened:
+
+- The successful admission case asserts explicit company, report type/version, metric, unit, currency, scale, period mapping, exact source decimal, the plan's integer projection, Jalali period identity, duration basis, source artifact hash, template identity/hash, extraction owner, approval references, and the execution-disabled/non-persistence-compatible plan flags.
+- The YTD/STANDALONE multi-period case asserts both distinct period identities, explicit bases, exact source decimals, integer values, and source coordinates.
+- Fingerprint rejection now uses a separately generated workbook with changed source content and the original expected hash.
+- Selection validation now covers an explicitly unapproved currency mapping.
+- The partially invalid owned unit is exercised with admission requested and verifies deterministic diagnostics, no submissions, and no plan.
+
+Existing adapter tests continue to cover blank versus reported zero versus approved ZERO_FALLBACK, formula rejection, unapproved templates, wrong worksheet identity, missing and ambiguous selections, and deterministic fail-closed behavior. No existing assertions were weakened.
+
+## Downstream contracts and concrete blocker
+
+The chain genuinely exercises the reader observation contract, approved structural matcher, candidate/submission DTOs, and the pure all-or-nothing admission plan. It verifies period identity as `(temporal_type, Jalali start, Jalali end)`, explicit `duration_basis`, metric identity, source units/currency/scale, source `Decimal`, and the plan's separate rounded integer projection.
+
+No supported production bridge currently accepts `CanonicalPersistencePlan` or `PlannedFact` and writes to the downstream ORM contracts. `src/forecast/queries.py` reads `NormalizedFinancialFact` joined to `FinancialMetric`, `ReportVersion`, and `FinancialPeriod`; `src/models/normalized.py` requires database IDs and stores `value_irr` as `Numeric(30,4)`; `src/models/period.py` stores Gregorian dates and period-wide `is_ytd`. The available `src/ingestion/service.py` is the existing raw-row ingestion path, not a canonical-plan writer. Creating a bridge would exceed this test task's boundaries, so consumer-level period/date, unit conversion, metric-ID mapping, numeric storage, publication, and transaction behavior remain unproven.
+
+Source coordinates are retained on `CanonicalInputCandidate` in each adapter submission. They are not fields on `PlannedFact`, consistent with the current Section 3.11 decision not to require permanent exact cell locators. Therefore the tests assert the coordinate at the candidate/submission boundary and do not claim it is persisted downstream.
+
+Synthetic fixtures do not establish production template approval, authenticated company/report/metric/unit/currency/scale mappings, production period mapping, or an approved extraction standard. Those approvals and the canonical ORM writer remain open blockers. No production approval is inferred by these tests.
+
+## Changed files
+
+- `src/tests/test_excel_adapter.py`
+- `database/reports/DB_TEST_003_EXCEL_DOWNSTREAM_INTEGRATION.md` (this report)
+- `database/reports/DB_TEST_002_CORRECTION.md` (owner acceptance recorded)
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` (Sections 9.40, 9.42, and new 9.43)
+- `reply.md`
+
+No production module, ORM/model, schema, migration, database, or `WORKFLOW_RULES.md` was changed. The pre-existing workspace modification to `prompt.md` was preserved.
+
+## Static checks and test status
+
+Static AST parsing and inspection of the public call chain and downstream interfaces were performed. The test file has two new test functions; existing functions were extended. `git diff --check` was run. Tests were not run by the agent, as required by `PROMPT.md`.
+
+Owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task019_20261121 src/tests/test_excel_adapter.py src/tests/test_excel_canonical_input.py src/tests/test_excel_template_matching.py src/tests/test_excel_source_reader.py src/tests/test_canonical_ingestion_admission.py src/tests/test_stage6_evaluation_foundation.py src/tests/test_stage6_p25_selection.py
+```
+
+Owner acceptance for the command above was reported exactly as:
+
+```text
+115 passed in 2.75s
+```
+
+Task 019 remains `PARTIAL`: production template and semantic mapping approvals are unavailable, no physical writer connects the plan to downstream ORM models, and compatibility with `NormalizedFinancialFact` / `FinancialPeriod` has not been proven. The owner test result does not resolve those blockers. Dashboard totals were not changed.
+
+
+## Owner-run focused regression evidence — 2026-12-06
+
+The owner executed:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task019_20261206 src/tests/test_excel_canonical_ingestion_integration.py src/tests/test_excel_adapter.py
+```
+
+**Result: 19 passed in 4.06s.** This command includes the new test_excel_canonical_ingestion_integration.py module and the complete test_excel_adapter.py module. It supersedes neither the separately reported historical 115-test command nor the broader acceptance commands; the 19-pass result is a distinct, focused owner-run verification.
+
+The passing tests verify the in-process plan/admission boundary only. They do not exercise live database-backed template or approval catalog resolution, canonical ORM persistence, commit/rollback, or downstream read-model compatibility. Task 019 remains **PARTIAL**.
+
+## Reconciliation with current canonical Writer evidence — 2026-12-06
+
+The earlier statements in this report that no canonical-plan ORM writer exists and that canonical writer/approval resolution remain wholly unimplemented are superseded by current source and owner-run evidence.
+
+`src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` calls `ingest_excel_source()` with a synthetic XLSX and an isolated SQLite session factory. The test creates and approves a template through `TemplateCatalogRepository` and `TemplateLifecycleService`, supplies controlled selection approvals, invokes the actual writer, and verifies persisted canonical report-version/template linkage, canonical fact readback, Jalali period, rounded integer value, exact Decimal provenance, and completed ingestion/audit state. The same test module includes a whole-report-version rollback regression. The owner ran the full module with **23 passed in 628.73s**, recorded in Master Packet §9.79.
+
+This evidence means canonical persistence is no longer an unimplemented path. It does not mean the dedicated `test_excel_canonical_ingestion_integration.py` itself reaches the writer: that module intentionally stops at `CANONICAL_PLAN_READY` and substitutes the database-backed template/approval resolver at its injection boundary. The Writer module supplies the separate synthetic XLSX-to-persistence/readback evidence.
+
+Task 019 remains **PARTIAL** for narrower, still-open reasons:
+- no approved representative production workbook/template and authenticated production semantic/temporal mapping set has been accepted;
+- the canonical Jalali/integer store has not been shown equivalent to or bridged into downstream consumers still reading legacy `FinancialPeriod` and `NormalizedFinancialFact` contracts;
+- no owner acceptance against the operational database or production concurrency/cross-database environment is established.
+
+The 23 passing tests use isolated temporary SQLite fixtures. No operational database or migration was accessed or changed in this reconciliation, and no tests were run by ChatGPT.
+
+## Forecast consumer source audit — 2026-12-06
+
+A direct source review confirms a real remaining downstream integration gap; this conclusion is based on executable code, not the older report wording.
+
+- `src/forecast/queries.py` imports and queries only `NormalizedFinancialFact`, `FinancialPeriod`, `FinancialMetric`, and legacy `ReportVersion`. Its PIT filter is `ReportVersion.publication_datetime <= cutoff`, and its emitted provenance source is `normalized_financial_facts`. No query of `CanonicalFinancialFact` or `CanonicalReportVersion` occurs in this module.
+- `src/ingestion/canonical_writer.py` writes `CanonicalFinancialFact` and `CanonicalReportVersion`; it does not write `NormalizedFinancialFact` or legacy `FinancialPeriod`. No supported conversion/dual-write path from the canonical Writer to the legacy Forecast read model was found in the reviewed files.
+- The schemas are not drop-in interchangeable. Canonical facts store `value_integer`, `value_state`, `value_origin`, `source_unit`, `source_currency`, and `source_scale`; the legacy Forecast query reads `value_irr` (Numeric(30,4)). Canonical periods store Jalali components and `INSTANT/DURATION`; legacy periods expose Gregorian `start_date/end_date`, `period_type`, `fiscal_year`, and `is_ytd`. Canonical report versions have their own integer key and external string identity; legacy report versions have a separate keyspace and publication/version contract.
+- Therefore, switching Forecast reads directly to canonical rows or mirroring them into legacy rows would require explicit, approved semantics for unit/currency/scale → IRR, Jalali → Gregorian period projection, temporal/YTD interpretation, scenario and dimension filtering, report-version provenance identity, and quality/value-state eligibility. The current reviewed code does not establish a complete approved mapping for those transformations.
+
+**Engineering disposition:** do not change the Forecast query or add dual writes as a mechanical refactor. The remaining work is a separately specified canonical-to-Forecast read contract, followed by implementation and tests. Until that contract is approved, the existing legacy Forecast path remains the only evidenced production consumer path. Task 019 remains **PARTIAL**. This audit changed documentation only; no tests, database, migrations, or workbooks were accessed or changed.
+
+## Canonical-to-Forecast read contract — 2026-12-06
+
+The proposed logical boundary is now recorded in `database/reports/DB_TEST_003_CANONICAL_FORECAST_READ_CONTRACT.md`. It selects a separate canonical read adapter and preserves the legacy Forecast path until approved BANK metric/unit mappings, temporal and dimension semantics, source-qualified provenance, and all relevant caller assumptions are covered. The contract is proposed only; no production adapter or owner acceptance is claimed. Task 019 remains **PARTIAL**.
+
+## Canonical Forecast as-built audit and gap-closure plan — Task 021/022 (2026-12-06)
+
+The independent read-only Task 021 audit established that the current repository already has an opt-in canonical Forecast path. This corrects earlier sections that described the adapter as absent or the legacy path as the only evidenced consumer path.
+
+Current source path:
+- `src/forecast/service.py::generate_forecast` dispatches to the legacy read path by default and to `canonical_adapter.load_stage5_input` when canonical bindings are explicitly supplied.
+- The canonical adapter validates BANK scope, approved active metric identity bindings, and the approved fiscal calendar; canonical facts are read from `CanonicalFinancialFact` through `canonical_queries.py`.
+- Canonical financial facts are not dual-written to legacy normalized tables, and canonical mode rejects legacy financial fact overrides.
+- Canonical weighted shares still use a legacy `FinancialPeriod` row to determine the target period window.
+
+Task 021 identified these concrete gaps:
+1. Exact source unit/currency/scale tuples are validated, but no conversion to the Forecast target unit (IRR) is applied; `value_integer` passes through unchanged.
+2. `CanonicalFactAtCutoff` carries `value_state` but not ORM `value_origin`; `ZERO_FALLBACK` can enter the derived numeric quarter path.
+3. The canonical version rank uses `canonical_report_version_id` as its final tie-break, contrary to the proposed fail-closed tie policy.
+4. Canonical refs carry a source label, canonical version ID, and publication time, but provenance is incomplete; service-derived refs use the legacy `FACT_SOURCE` label even in canonical mode.
+5. Legacy period grouping sorts by `period_id`, not chronological `end_date`.
+6. Current tests cover DTO/builder behavior and mocked service dispatch, but do not prove the complete database query → adapter → Forecast service path together.
+
+The existing runtime-only additive-YTD-to-standalone-quarter derivation is intentional and covered by tests. The earlier contract's blanket prohibition is narrowed: only the existing explicitly declared additive YTD chain and supported period spans are permitted; no derived values are persisted.
+
+The ordered gap-closure plan and exact file boundaries are in `database/reports/DB_TEST_003_CANONICAL_FORECAST_GAP_CLOSURE_PLAN.md`. No production mappings or business policies are inferred. Task 019 remains **PARTIAL**. No production code, ORM, schema, migration, or database was changed; no tests or scripts were run by ChatGPT.
+## Task 023/024 — targeted Forecast gap corrections and owner acceptance (2026-12-06)
+
+Task 023 made the following code corrections:
+- Canonical report-version ties that remain equal after business-priority fields now fail closed rather than selecting by surrogate ID.
+- Canonical input refs preserve `value_state` and `value_origin`; `ZERO_FALLBACK` is rejected pending an explicit approved policy.
+- Canonical-derived Stage 1 refs use `derived_from_canonical_financial_facts`, while legacy provenance remains unchanged.
+- Legacy financial period groups sort by chronological `end_date`, using ID only as a deterministic secondary key.
+
+Task 024 corrected the two obsolete canonical-mode test expectations in `src/tests/test_canonical_stage5_adapter.py`. It changed no production code.
+
+The owner ran the following modules together and reported **345 passed in 9.50s**:
+`src/tests/test_canonical_writer.py`, `src/tests/test_canonical_stage5_adapter.py`, and `src/tests/test_stage5_forecast.py`.
+
+This is focused regression acceptance for the changes above, not full Task 019 acceptance. Remaining gaps include approved BANK metric-key mappings, source unit/currency/scale conversion to IRR, the canonical weighted-share target-period dependency on legacy `FinancialPeriod`, and a database-backed end-to-end canonical query → adapter → Forecast service test. Task 019 remains **PARTIAL**. No operational database, migration, or production mapping approval is claimed. Tests were run by the owner, not by ChatGPT or the Agent.
+
+## Current-source reconciliation — 2026-12-13 (W8 Discovery)
+
+This addendum supersedes stale statements in earlier sections that say the canonical Stage 5/6 read bridge is absent, that canonical weighted shares still require a legacy FinancialPeriod lookup, or that canonical version ranking still uses a surrogate-ID tie-break. Those statements describe earlier source snapshots.
+
+### Current executable source boundary
+
+- `src/ingestion/excel/reader.py` → deterministic template matcher / adapter → canonical admission and approval gate → `src/ingestion/canonical_writer.py::ingest_excel_source()` now provides the canonical Excel persistence path. The writer persists canonical report versions, Jalali periods, integer facts, provenance and ingestion audit; it does not write legacy `NormalizedFinancialFact` or `FinancialPeriod` rows.
+- `src/forecast/service.py::generate_forecast()` preserves legacy behavior when `canonical_metric_bindings` is omitted and explicitly selects `src/forecast/canonical_adapter.py::load_stage5_input()` when bindings are supplied. Canonical mode rejects legacy financial overrides and does not silently fall back.
+- Stage 5 canonical reads use `src/forecast/canonical_queries.py::load_canonical_financial_facts()`. The query applies publication-time cutoff before ranking, uses audited/restated/publication priority and raises on unresolved priority ties rather than choosing a surrogate ID. The returned DTO carries both `value_state` and `value_origin`; `ZERO_FALLBACK` is rejected by the Stage 5 adapter pending policy approval.
+- Canonical Stage 5 weighted-share calculation now accepts an explicit Jalali target start/end and reads canonical share observations; it no longer requires a legacy `FinancialPeriod` target row. The target range and coverage must be supplied/validated; unavailable coverage remains unavailable rather than inferred.
+- Stage 6 has an opt-in canonical adapter in `src/kpi/canonical_adapter.py` with exactly five supported input keys (`nii`, `nim`, `loan_growth`, `deposit_growth`, `npl`). It validates BANK scope, selected metric approvals, explicit temporal/unit/dimension/period bindings and invokes existing KPI formulas unchanged. It does not create a production binding catalog or caller workflow.
+
+### Current owner evidence and remaining acceptance gaps
+
+- The owner-reported six-suite Stage 5/6/query/writer regression run is 370 passed (DB-IMPL-002 report; duration was truncated in the recorded output). The owner-reported follow-up run of writer + Stage 5 adapter + Stage 5 Forecast suites is 345 passed in 9.50s. These are fixture regression results, not production semantic approval.
+- The eight-gap Stage 5/6 code/test subscore in the current gap-closure report is 7/8 (87.5%); it is not Task 019's overall acceptance percentage. The remaining G2 gate is the approved BANK Stage 5 metric meaning/binding package. The same report records that G1 conversion implementation is closed at code/test level, but clean Migration 16 / historical-v9 Migration 17 and installation of the policy marker remain operational gates.
+- The canonical path remains opt-in. The current source audit reports no in-repository production caller supplying the Stage 5 bindings and no application-shell caller for the Stage 6 canonical adapter. External callers cannot be ruled out from this checkout.
+- Production workbook/template identity, authenticated semantic/temporal approvals and independent later-period acceptance remain open. W5/W6 owner decisions are prerequisites; synthetic XLSX fixtures do not satisfy them.
+- No complete database-backed query → adapter → Forecast service acceptance against an installed target is recorded here. The historical Migration 9 conflict and current installed DB lineage remain unresolved.
+
+**Disposition:** Task 019 remains PARTIAL. No metric ID, financial meaning, unit conversion, company binding, approval or production workflow is inferred. No source code, tests, ORM, schema, migration, database or workbook was changed by this reconciliation; no tests were run by the agent.
+### Superseding owner evidence and Stage 5/6 gap reconciliation — 2026-12-13
+
+This subsection supersedes the immediately preceding summary where it cites 370/345 as the latest owner evidence or describes the canonical weighted-share path as unresolved.
+
+- Master Packet §§9.89–9.90 and §9.92 record owner-run monetary conversion-policy evidence of 419 and then 420 passed. G1 is closed at code/test level only: the versioned conversion policy and provenance marker are implemented, but clean Migration 16 / historical-v9 Migration 17 have not been applied to installed targets and older facts without the marker remain fail-closed.
+- Master Packet §§9.90–9.96 records the BANK Stage 5 fail-closed guard and the 420-pass owner regression. The guard rejects incomplete mappings; it does not approve Metric meaning or create production BANK mappings. G2 remains the outstanding semantic gate.
+- Master Packet §9.86 records 366 passed in 13.40s across the four-module Stage 5/canonical-share suite. Canonical weighted-share loading now uses an explicit Jalali target range and canonical share observations; it no longer looks up a legacy `FinancialPeriod` in canonical mode. Missing/invalid/reversed ranges or incomplete coverage remain unavailable/fail-closed.
+- The current gap-closure report records 7/8 (87.5%) across its eight named Stage 5/6 code/test gaps. This is a subscore only, not Task 019 completion. G2 remains open; installed Migration 16/17, old-fact marker reconciliation and other operational/production acceptance remain open.
+- Task 026's integration evidence includes a temporary-DB canonical query → Stage 5 adapter → `generate_forecast` test, with only the final `ForecastEngine.generate_forecast` boundary stubbed. The owner 366-pass run includes this integration module. This is stronger than a DTO-only test, but remains isolated-fixture evidence and does not prove a production application caller or installed DB workflow.
+- The Stage 6 adapter retains its exact five-key contract (`nii`, `nim`, `loan_growth`, `deposit_growth`, `npl`) and invokes existing KPI formulas; no approved production binding package or in-repository application caller has been located.
+
+**Current disposition:** Task 019 remains PARTIAL. The 420-pass G1/G2 guard evidence, 366-pass canonical share/Stage5 integration evidence and 7/8 subscore do not close production G2 semantics, installed Migration 16/17, production callers, workbook/template approvals or global downstream acceptance. No tests, migrations or database operations were run by the agent.
+
+
+---
+
+### Absorbed: DB_ING_002_CANONICAL_INGESTION_ALIGNMENT.md
+
+# DB-ING-002 — canonical ingestion admission and persistence alignment
+
+**Task:** 015  
+**Status:** PARTIAL  
+**Date:** 2026-11-20
+
+## Result
+
+Added a pure, deterministic admission boundary in `src/ingestion/canonical_admission.py`. It accepts a complete tuple/list of `CanonicalInputCandidate` submissions plus explicit revision context and immutable snapshots of existing versions/facts. It either returns a frozen logical plan or rejects the complete batch with sorted, stable diagnostics. It has no ORM/session imports and cannot execute persistence. The plan explicitly records `transaction_owner=CALLER`, `atomicity_unit=REPORT_VERSION`, `execution_allowed=False`, and `physical_persistence_compatible=False` (`PHYSICAL_SCHEMA_INCOMPATIBLE`).
+
+Focused synthetic tests were added in `src/tests/test_canonical_ingestion_admission.py`. **Tests were not run**, as PROMPT.md assigns execution to the owner. Owner command:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_task015_20261120 src/tests/test_canonical_ingestion_admission.py src/tests/test_excel_canonical_input.py
+```
+
+## Implemented behavior
+
+- Admission is all-or-nothing. Missing or malformed context, candidate identity, source value, provenance, approvals or period causes rejection; no candidate is silently omitted.
+- Source revision and artifact hash are explicit inputs. Correction identity is explicit through a new version and optional `supersedes_version_id`; neither correction status, publication time, audit state nor revision identity is inferred. Existing versions are only referenced and preserved.
+- Fact identity in the logical plan is report-version + temporal period + Metric + dimensions. Identical duplicate submissions collapse deterministically; different payloads at the same identity reject. Replays against supplied existing snapshots are accepted as unchanged only when payload, revision, standard and source identity agree. Conflicts and incomplete replays reject.
+- Exact source Decimal is retained, with the logical signed-64-bit integer computed using `ROUND_HALF_UP` and range checked. A source-reported zero remains `SOURCE_REPORTED`. `ZERO_FALLBACK` is a distinct origin and requires a blank source value, exact zero, and a unique explicit approved rule for the candidate Metric. Missing values are never automatically changed to zero.
+- An `OTHER_*` Metric requires a unique explicit approved selection whose identity exactly matches that Metric. Raw-row and calculated submissions have explicit prohibition codes.
+- The plan contains canonical identities, source/revision/artifact and template identities, period and duration basis, unit/currency/scale, value origin, and approval references; it excludes source text and cell/workbook-row observations.
+- No connection to the legacy CODAL writer or database is made. This code opens no transaction and performs no commit. A future writer must own the DB-DES-005 `REPORT_VERSION` atomic unit: durable STARTED audit, validate complete batch, atomically write Report/Version/facts/audit COMPLETED, and record FAILED separately after rollback.
+
+## Stable rejection codes
+
+`BATCH_EMPTY`, `BATCH_CONTEXT_INVALID`, `CANDIDATE_TYPE_INVALID`, `RAW_ROW_PROHIBITED`, `CALCULATED_FACT_PROHIBITED`, `IDENTITY_MISSING`, `APPROVAL_REFERENCE_MISSING`, `MAPPING_AMBIGUOUS`, `REPORT_VERSION_MISMATCH`, `COMPANY_MISMATCH`, `SOURCE_ARTIFACT_MISMATCH`, `CANDIDATE_INVALID`, `VALUE_MISSING`, `VALUE_INVALID`, `SOURCE_NUMBER_MISMATCH`, `SOURCE_FLOAT_PRECISION_UNAVAILABLE`, `ZERO_FALLBACK_INVALID`, `ZERO_FALLBACK_APPROVAL_MISSING`, `OTHER_APPROVAL_MISSING`, `INTEGER_RANGE_EXCEEDED`, `INTRA_BATCH_CONFLICT`, `EXISTING_FACT_CONFLICT`, `EXISTING_VERSION_CONFLICT`, `SOURCE_REVISION_REUSED`, `SUPERSESSION_TARGET_MISSING`, `SUPERSESSION_IDENTITY_INVALID`, and `ZERO_FALLBACK_SOURCE_UNSUPPORTED`.
+
+Diagnostics are deduplicated and sorted by code and identity, so rejection output does not depend on candidate ordering. Duplicate economic payloads now collapse only when complete plan provenance also matches: template ID/version/hash, source label/header identities and their approval references, extraction owner, and all other identity/reference pairs. Different provenance rejects with `DUPLICATE_PROVENANCE_CONFLICT`; no first-candidate provenance is selected or merged away. Existing-fact replay equality includes the same provenance.
+
+Additional stable codes for this correction: `DUPLICATE_PROVENANCE_CONFLICT` at the batch boundary and `ZERO_FALLBACK_APPROVAL_INVALID` at the candidate builder boundary.
+
+## Correction update — duplicate provenance and ZERO_FALLBACK builder path
+
+`PlannedFact` retains extraction owner and exposes a normalized provenance key. The admission duplicate-collapse path compares both economic payload and that key. Synthetic cases cover a different template hash, a different header approval, a different label approval, and a different extraction owner; each is evaluated in both input orders and expects identical diagnostics. The old identical duplicate and conflicting-value cases remain.
+
+The Excel builder now accepts an optional `zero_fallback_rule`. With no rule, BLANK still fails with `SOURCE_VALUE_MISSING`; a rule must be approved, unique, carry an approval reference, and match the selected Metric. Only then can it produce a candidate whose source kind remains `BLANK`, with no source text/native number and a logical Decimal zero. `build_candidate_submission()` binds that candidate to `ValueOrigin.ZERO_FALLBACK` and the exact rule. Populated cells reject a supplied fallback rule. A builder-to-submission-to-batch synthetic test exercises this full path and checks reported zero remains separate. This is a narrow, backward-compatible extension to the Task 014 builder boundary required to avoid manufacturing source evidence.
+
+## Physical incompatibilities and open work
+
+The logical plan is **not compatible with production persistence on the current ORM/schema**:
+
+1. `NormalizedFinancialFact` uses `value_irr Numeric(30,4)` and a uniqueness key on `(company_id, period_id, metric_id, source_report_version_id)`. It does not represent the plan's canonical signed integer, explicit value origin/state, dimensions in the logical key, source currency/unit/scale, extraction-standard identity, or approval/provenance references. Its current raw/mapping foreign keys are optional and do not provide the required canonical identity.
+2. `FinancialPeriod` stores Gregorian `Date` endpoints and period-wide `is_ytd`; it does not encode the Jalali period tuple plus the per-fact temporal type/duration basis required by the plan and DB-DES-011.
+3. `ReportVersion` has version/publication/current/restatement/supersedes fields but no explicit source revision identity and source artifact hash to enforce the plan's idempotency boundary. `IngestionRun` does not supply the full required source/standard revision identity either.
+4. The existing CODAL ingestion path writes raw financial facts and commits independently; it does not implement this boundary or DB-DES-005's report-version atomicity. It was not modified or invoked.
+
+Accordingly the new plan sets `physical_persistence_compatible=False` and cannot be submitted to an ORM writer. Migration 9 remains unresolved. Open work includes approved physical schema/migration decisions, complete model mapping for these identities/invariants, authenticated approval resolution, writer integration with DB-DES-005 transaction/audit semantics, and owner-run execution of the focused suite. The original admission increment did not modify Task 014; this correction makes only the documented, backward-compatible builder extension for approved BLANK fallback. No Parsian template or production mapping was connected.
+
+## Changed files
+
+- `src/ingestion/canonical_admission.py` — pure admission and logical-plan boundary.
+- `src/ingestion/excel/canonical_input.py` — explicit rule-gated BLANK candidate construction.
+- `src/tests/test_canonical_ingestion_admission.py` — synthetic focused coverage; not executed.
+- `database/reports/DB_ING_002_CANONICAL_INGESTION_ALIGNMENT.md` — this evidence report.
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` — Task 015 status, dashboard and evidence entry.
+- `reply.md` — execution note.
+
+No ORM, schema, migration, database, workbook, unrelated Task 014 behavior or production writer was changed or used. The narrow fallback-gated builder extension is described above.
+
+**Final Task 015 status: PARTIAL.** Evidence: pure non-executable admission plan and synthetic tests added. Remaining: physical schema approval/compatibility, production writer and atomicity integration, and owner-run tests.
+
+Correction update changed six files: `src/ingestion/canonical_admission.py`, `src/ingestion/excel/canonical_input.py`, `src/tests/test_canonical_ingestion_admission.py`, this report, `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md` (evidence wording only; status/dashboard unchanged), and `reply.md`. Tests were not run.
+
+
+## Follow-up — canonical writer report-type guard (PROMPT 12, 2026-12-04)
+
+A shared runtime whitelist now defines the two permitted CODAL report types in `src/ingestion/excel/report_types.py`. Canonical admission and canonical writer both consume the same predicate. The writer independently validates the plan envelope and rejects unsupported report types with `REPORT_TYPE_UNSUPPORTED`, rather than relying solely on upstream admission. The new focused contract suite covers this rejection path and confirms the exact two accepted values.
+
+Owner-run command: `python -m pytest src/tests/test_report_type_contract.py -q` — **25 passed in 1.57s**. This is not evidence of production ORM/schema compatibility or REPORT_VERSION transaction atomicity. SQL migration whitelist/trigger declarations are still separately maintained and require explicit parity review and migration-level regression coverage. Task 015 remains **PARTIAL**; no schema, migration, database or production persistence integration was accepted by this follow-up.
+
+## Source and owner-evidence reconciliation — 2026-12-06
+
+This reconciliation supersedes the earlier statements in this report that no canonical ORM writer exists, that the admission plan is execution-disabled, or that the canonical physical schema is absent. Those statements describe an earlier implementation state and are no longer accurate for the current source tree.
+
+Current source evidence:
+
+- `src/ingestion/canonical_writer.py` implements `write_canonical_plan()`. It owns a SQLAlchemy session and `session.begin()` transaction, resolves plan approvals, resolves the approved company/report template version, writes `CanonicalReport`, `CanonicalReportVersion`, `CanonicalFinancialPeriod`, `CanonicalFinancialFact`, `CanonicalFactProvenance`, and completion audit state. Failure handling records a failed ingestion after the write transaction rolls back.
+- `src/ingestion/canonical_admission.py` returns a `CanonicalPersistencePlan`; the current dataclass defaults `execution_allowed=True`, `physical_persistence_compatible=True`, and `transaction_owner="WRITER"`. The previous report's execution-disabled/non-compatible description is stale. These flags are declarations in the plan contract, not independent proof of production database compatibility.
+- `src/models/canonical.py` declares the canonical Jalali-period, integer-fact, value-state, dimension, report-version, approval, and provenance tables. `src/migrations/runner.py` includes the additive canonical schema path and later template-catalog migrations. This does not imply that a migration was executed against the owner's operational database during this reconciliation.
+- `src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` exercises a synthetic XLSX through the reader, template catalog/lifecycle, candidate/admission, `ingest_excel_source()`, actual canonical writer, and canonical readback using an isolated temporary SQLite database. Other tests in the module cover approval resolution, replay/conflict, PIT selection, and whole-report-version rollback.
+- Owner-run evidence for this module is recorded in Master Packet §9.79: **23 passed in 628.73s**. The broader Task 018 batch in §9.78 returned **135 passed**.
+
+Revised boundary:
+
+- Canonical ORM persistence and report-version transaction behavior are implemented and have focused owner-run evidence against temporary SQLite fixtures; they must not be described as nonexistent.
+- This evidence is not acceptance against the owner's operational database, is not a production migration authorization, and does not establish production concurrency or cross-database behavior.
+- Synthetic catalog/approval rows prove the resolver and writer path against a test database. They do not prove that approved production BANK templates, semantic mappings, and approval records exist or are correct.
+- The canonical Jalali/integer store remains distinct from the legacy `FinancialPeriod` / `NormalizedFinancialFact` read model. No general bridge or downstream semantic equivalence is established by the writer tests.
+
+**Task 015 / DB-ING-002 remains PARTIAL**, but its remaining blockers must now be stated accurately: owner acceptance against the intended operational schema/environment; approved production template and semantic/temporal mapping records; and separately evidenced compatibility or integration for downstream consumers of the legacy read model. No operational database, migration, workbook, or production approval catalog was accessed or changed in this reconciliation. No tests were run by ChatGPT.
+
+## Canonical-to-Forecast consumer boundary — 2026-12-06
+
+Current code evidence distinguishes persistence from consumption:
+
+- The Writer persists canonical integer facts with source unit/currency/scale, value state/origin, Jalali period components, canonical report-version identity, and publication time.
+- The Forecast query module still selects legacy normalized `value_irr` values joined to Gregorian `FinancialPeriod` and legacy `ReportVersion`; it does not read canonical tables.
+- No direct canonical-to-legacy bridge or approved canonical Forecast read adapter is established by the reviewed source.
+
+This is not evidence that canonical persistence is broken. It is a distinct downstream integration requirement. A bridge must not infer conversion of source-unit integers to IRR, Jalali-to-Gregorian dates, YTD/standalone semantics, dimensions/scenarios, or Forecast provenance keys. Those require an explicit domain contract and approved mappings. Task 015 remains **PARTIAL** for operational schema/environment and production mapping acceptance; downstream consumer integration is tracked separately under Task 019. No code, database, migration, or workbook was changed or inspected operationally.
+
+## Final closure reconciliation — 2026-12-07
+
+**Task 015 / DB-ING-002: DONE (canonical persistence implementation boundary).** This addendum supersedes the historical PARTIAL statements above that predate the canonical Writer and physical canonical models. Current code includes the canonical ORM models, additive migration definitions, executable admission plan, transactional Writer, exact-scope approval resolution, whole-report-version rollback, failure audit, replay/conflict checks, and synthetic XLSX-to-persistence/readback coverage. Owner-run Writer regression evidence is 23 passed (§9.79); the broader owner-run regression is recorded in Master Packet §9.90.
+
+The closure is limited to implementation and isolated-schema/code acceptance. It does **not** claim that an operational migration was executed or that the owner's live database was accepted. Those are tracked by Tasks 012/013. Production Template and semantic/temporal mapping approval remain in Tasks 007/016/033; Canonical Forecast consumption remains in Task 019. No live database or migration was accessed or executed for this closure.
+
