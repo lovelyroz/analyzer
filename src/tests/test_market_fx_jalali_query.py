@@ -357,8 +357,12 @@ def test_c14_public_api_accepts_no_sql_path_or_connection() -> None:
         query.run_synthetic_market_fx_jalali_query("SELECT 1")
     with pytest.raises(TypeError):
         query.run_synthetic_market_fx_jalali_query(database_path="owner.db")
-    with pytest.raises(TypeError):
-        query.run_synthetic_market_fx_jalali_query(connection=sqlite3.connect(":memory:"))
+    connection = sqlite3.connect(":memory:")
+    try:
+        with pytest.raises(TypeError):
+            query.run_synthetic_market_fx_jalali_query(connection=connection)
+    finally:
+        connection.close()
 
 
 def test_public_entrypoint_creates_its_own_synthetic_memory_fixture() -> None:
