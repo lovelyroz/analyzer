@@ -337,8 +337,39 @@ def _evaluate_connection(
         return _result_envelope("ERROR"), "QUERY_EXECUTION_FAILED:" + type(exc).__name__
 
 
-def run_synthetic_market_fx_jalali_query() -> dict[str, Any]:
-    """Run the fixed synthetic query; accepts no caller arguments."""
+def _unsupported_public_input_diagnostic(
+    args: tuple[Any, ...],
+    kwargs: dict[str, Any],
+) -> str | None:
+    """Classify rejected caller inputs without inspecting or using their contents."""
+    if args:
+        if isinstance(args[0], sqlite3.Connection):
+            return "UNSUPPORTED_CONNECTION_INPUT"
+        if isinstance(args[0], (str, bytes, bytearray)):
+            return "UNSUPPORTED_SQL_INPUT"
+        return "UNSUPPORTED_SQL_INPUT"
+    if kwargs:
+        if "connection" in kwargs:
+            return "UNSUPPORTED_CONNECTION_INPUT"
+        if "path" in kwargs or "database_path" in kwargs:
+            return "UNSUPPORTED_PATH_INPUT"
+        return "UNSUPPORTED_SQL_INPUT"
+    return None
+
+
+def run_synthetic_market_fx_jalali_query(
+    *args: Any,
+    **kwargs: Any,
+) -> dict[str, Any]:
+    """Run the fixed synthetic query; reject every caller-supplied input.
+
+    Variadic parameters exist only to convert forbidden attempts into the
+    contract-required BLOCKED envelope. No supplied value is inspected beyond
+    its argument category, opened, executed, or forwarded to SQLite.
+    """
+    if _unsupported_public_input_diagnostic(args, kwargs) is not None:
+        return _result_envelope("BLOCKED")
+
     connection: sqlite3.Connection | None = None
     try:
         connection = _create_synthetic_connection()
