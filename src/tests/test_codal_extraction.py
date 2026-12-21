@@ -208,3 +208,96 @@ def test_commit_failure_rolls_back_business_rows_and_records_failed_run(session,
     assert session.query(RawFinancialFact).count() == 0
     failed = session.query(IngestionRun).filter_by(status="FAILED").one()
     assert failed.error_log == "simulated commit failure"
+
+def test_incomplete_company_pre_registration_cannot_create_codal_report_version(session):
+    """Legacy CODAL persistence must enforce the same onboarding gate as Excel."""
+    import json
+
+    from src.models.canonical import (
+        CanonicalApproval,
+        CanonicalCompanyFiscalCalendar,
+        CanonicalIdentityBinding,
+    )
+    from src.models.canonical_share import CompanySoftwareLifecycle
+
+    industry = session.query(Industry).filter_by(industry_code="BANK").one()
+    incomplete = Company(
+        ticker="NOBASELINE",
+        company_name="Incomplete Test Bank",
+        industry_id=industry.industry_id,
+        codal_symbol="company-no-baseline",
+    )
+    session.add(incomplete)
+    session.flush()
+
+    company_approval_ref = "approval-company-no-baseline"
+    fiscal_approval_ref = "approval-fiscal-no-baseline"
+    session.add_all([
+        CanonicalApproval(
+            approval_ref=company_approval_ref,
+            approval_kind="company",
+            external_identity="company-no-baseline",
+            scope_json=json.dumps(
+                {"industry_code": "BANK"}, sort_keys=True, separators=(",", ":"),
+            ),
+            is_active=True,
+        ),
+        CanonicalApproval(
+            approval_ref=fiscal_approval_ref,
+            approval_kind="fiscal_year_start_month",
+            external_identity="company-no-baseline:1",
+            scope_json=json.dumps(
+                {"company_id": "company-no-baseline", "industry_code": "BANK"},
+                sort_keys=True, separators=(",", ":"),
+            ),
+            is_active=True,
+        ),
+        CanonicalIdentityBinding(
+            identity_kind="company",
+            external_identity="company-no-baseline",
+            internal_id=incomplete.company_id,
+            approval_ref=company_approval_ref,
+            is_active=True,
+        ),
+        CanonicalCompanyFiscalCalendar(
+            company_id=incomplete.company_id,
+            fiscal_year_start_month=1,
+            source_identity="test-no-baseline",
+            approval_ref=fiscal_approval_ref,
+        ),
+        CompanySoftwareLifecycle(
+            company_id=incomplete.company_id,
+            software_use_start_jalali_year=1404,
+            software_use_start_jalali_month=1,
+            software_use_start_jalali_day=1,
+        ),
+    ])
+    period = FinancialPeriod(
+        company_id=incomplete.company_id,
+        period_type="QUARTER",
+        start_date=date(2024, 1, 1),
+        end_date=date(2024, 3, 31),
+        fiscal_year=1403,
+        fiscal_quarter=1,
+        months_length=3,
+        is_ytd=False,
+    )
+    session.add(period)
+    session.commit()
+
+    with pytest.raises(ValueError, match="COMPANY_PRE_REGISTRATION_INCOMPLETE"):
+        _ingest(
+            session,
+            published=datetime(2024, 4, 15, 10),
+            lines=[RawLineInput(item_name="revenue", value=Decimal("10"))],
+            tracking="CODAL-INCOMPLETE-REGISTRATION",
+            company_id=incomplete.company_id,
+            period_id=period.period_id,
+        )
+
+    assert session.query(Report).count() == 0
+    assert session.query(ReportVersion).count() == 0
+    assert session.query(RawFinancialFact).count() == 0
+    failed_run = session.query(IngestionRun).filter_by(status="FAILED").one()
+    assert failed_run.error_log == "COMPANY_PRE_REGISTRATION_INCOMPLETE"
+
