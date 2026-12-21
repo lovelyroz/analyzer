@@ -9046,7 +9046,7 @@ The deprecated sqlite3.version access was removed; runtime identity now records 
 
 - DB-DES-062 defines query identity G2.MARKET_FX.JALALI_TUPLE_CURRENT_STATE, draft version 1.0.0, synthetic current-state scope.
 - DB-DES-064 supersedes conflicting result/count/type/comparator details in DB-DES-062 only where explicitly stated. Before implementation, issue one immutable consolidated contract version; do not silently edit either source document.
-- Resolve F-04 by reading the authoritative comparator allowlist and recording the exact permitted enum and equality semantics. DB-DES-064 cites SET_EQUALS in DB-DES-041 §5 but also leaves a DB-DES-039 §3.5 cross-reference; do not assume these references are interchangeable. If the authoritative allowlist cannot be verified, stop admission and keep the query unimplemented.
+- F-04 is reconciled at contract level by DB-DES-065: SET_EQUALS is explicitly present in DB-DES-039 §3.5 and DB-DES-041 §5; DB-DES-039 §14.6 requires the exact comparator to be bound by the immutable query-registry entry. Query-specific semantics remain exact violation-tuple set equality, with deterministic row ordering asserted separately. This does not constitute Registry admission.
 - Historical cutoff, retroactivity and legacy coverage are not defined. The query is limited to SYNTHETIC_CURRENT_STATE; any request to infer historical coverage/cutoff must return INDETERMINATE, not PASS.
 
 ### Acceptance criteria
@@ -9067,6 +9067,6 @@ The deprecated sqlite3.version access was removed; runtime identity now records 
 - No claim about live trigger presence, current owner data, historical completeness, or operational readiness.
 - INDETERMINATE remains mandatory wherever temporal/lineage evidence is absent.
 
-**Initial state:** DB-DES-064 design-only; F-01–F-03 resolved in design, F-04 partially resolved, F-05 open. No implementation, SQL execution, or tests are authorized until this Task is registered and the consolidated contract/comparator gate is satisfied.
+**Initial state:** DB-DES-064 design-only; F-01–F-03 resolved in design, F-04 resolved at contract level by DB-DES-065, F-05 open. No implementation, SQL execution, or tests are authorized until the consolidated immutable contract and remaining admission gates are satisfied.
 
 **Dashboard after registration:** 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks. Weighted progress = (14 + 0.5 × 26) / 41 = 65.85% (≈66%). G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
