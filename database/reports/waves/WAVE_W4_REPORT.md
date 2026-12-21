@@ -1228,3 +1228,1121 @@ Before any ORM or Migration implementation is authorized:
   - `_migration_list`: lines 1102–1124
   - `_legacy_v9_recovery_migration_list`: lines 1125–1140
 
+
+
+## Absorbed source reports — migration transaction contracts (historical evidence)
+
+The following complete design and audit reports are consolidated into the W4 record. They define implementation and verification contracts; they do not authorize execution against a persistent database. Later current-source findings and the forward-upgrade hold in the main W4 report supersede dated migration-head snapshots.
+
+
+---
+
+### Absorbed: DB_DES_029_MIGRATION_TRANSACTION_CONTRACT_AND_CONNECTION_AUDIT.md
+
+# DB-DES-029 — Migration transaction contract and per-migration connection audit
+
+Date: 2026-12-16  
+Status: IMPLEMENTATION DESIGN / SOURCE AUDIT — NOT EXECUTED
+
+## 1. Purpose
+
+Define the safe transaction boundary required before adding the next semantic-mapping migrations. The required invariant is:
+
+> For each physical migration, its schema/data changes and exactly one matching `schema_migrations` row are committed on the same database connection and in the same recoverable transaction. If the migration fails before commit, neither the schema changes nor its ledger row may remain committed.
+
+This is a source-level design. No operational database was opened, no migration was executed, and no tests were run in this work.
+
+## 2. Current runner behavior
+
+Current source: `src/migrations/runner.py`.
+
+`Migration.apply` is typed as `Callable[[Engine], None]`. `MigrationRunner.upgrade()` calls `migration.apply(self.engine)` and only afterwards opens a separate `engine.begin()` to insert the history row. That is not an atomic unit.
+
+The migration functions do not share a single connection contract. They use a mixture of:
+- `Base.metadata.create_all(bind=engine)` and `LegacyForecastBase.metadata.create_all(bind=engine)`;
+- one or more independent `engine.connect()` / `engine.begin()` scopes;
+- helpers such as `_add_column_if_missing(engine, ...)` that open their own transactions;
+- raw DBAPI access through `engine.raw_connection()`;
+- SQLite `BEGIN IMMEDIATE` inside selected migration-owned transactions.
+
+Wrapping the existing call in an outer `engine.begin()` would not solve this: inner Engine operations may check out other physical connections, while nested `begin()` on a Connection is not a general replacement for those Engine scopes.
+
+## 3. Source inventory by migration
+
+| Clean physical version | Historical-v9 physical version | Logical migration | Current transaction pattern | Required conversion |
+|---:|---:|---|---|---|
+| 1 | pre-existing v1–8 prefix | baseline_schema | Metadata create_all bound to Engine | Bind all DDL to runner-owned Connection |
+| 2 | pre-existing v1–8 prefix | mapping_and_derived_schema | Repeated helper-owned transactions plus metadata create_all | Connection-aware column helper and create_all |
+| 3 | pre-existing v1–8 prefix | normalized_fact_multi_source_provenance | Metadata create_all bound to Engine | Bind to runner-owned Connection |
+| 4 | pre-existing v1–8 prefix | one_current_report_version | Separate read connection and write transaction | Preflight and index creation on same Connection |
+| 5 | pre-existing v1–8 prefix | market_daily_jalali_components | Per-column helper transactions | Connection-aware helper |
+| 6 | pre-existing v1–8 prefix | fx_rates_jalali_components | Per-column helper transactions | Connection-aware helper |
+| 7 | pre-existing v1–8 prefix | forecast_version_repository | Legacy metadata create_all bound to Engine | Bind to runner-owned Connection |
+| 8 | pre-existing v1–8 prefix | remove_forecast_output_persistence | Migration-owned transaction | Use runner-owned Connection; remove inner transaction |
+| 9 | 10 | canonical_jalali_excel_writer | Multiple read/write connections, helper transactions, metadata create_all | Consolidate all preflight, DDL and data work on one Connection |
+| 10 | 11 | market_fx_approval_scope_schema | One Engine transaction with explicit BEGIN IMMEDIATE | Use runner-owned Connection and preserve early write lock |
+| 11 | 12 | canonical_share_history | Metadata create_all then a separate trigger transaction | Consolidate create_all and triggers |
+| 12 | 13 | valid_jalali_and_derived_input_guards | Engine inspection then separate write transaction | Run preflight and DDL on runner-owned Connection |
+| 13 | 14 | company_report_template_catalog | Explicit BEGIN IMMEDIATE inside Engine transaction | Move DDL and seed/preflight to runner-owned Connection |
+| 14 | 15 | template_catalog_guard_hardening | Explicit BEGIN IMMEDIATE inside Engine transaction | Move to runner-owned Connection |
+| 15 | 16 | template_catalog_mutation_hardening | Explicit BEGIN IMMEDIATE inside Engine transaction | Move to runner-owned Connection |
+| 16 | 17 | canonical_value_conversion_policy | Column helper transaction then trigger transaction | Consolidate on runner-owned Connection |
+| 17 | 18 | shared_bank_template_scope | Raw DBAPI connection, PRAGMA foreign_keys OFF, BEGIN IMMEDIATE, custom commit/rollback/restore | Dedicated PRAGMA-aware runner protocol; see §5 |
+| 18 | 19 | forecast_output_persistence_removed_final | Dedicated connection, explicit BEGIN IMMEDIATE and custom commit/rollback | Reuse runner-owned Connection; no local commit |
+| 19 | 20 | nullable_check_integrity_guards | Preflight plus trigger creation in Engine transaction | Move to runner-owned Connection |
+
+The two lineages share logical migration identity but retain their existing physical version/name pairs. No historical version is renumbered.
+
+## 4. Required API and transaction ownership
+
+Target contract:
+
+- `Migration.apply` accepts a SQLAlchemy `Connection`, not an `Engine`.
+- `MigrationRunner.upgrade()` checks out one connection for one migration.
+- The runner owns transaction begin, history insertion, commit and rollback.
+- Migration functions and helpers must not call `Engine.connect()`, `Engine.begin()`, `Engine.raw_connection()`, `Connection.commit()` or `Connection.rollback()` to create independent transaction boundaries.
+- All SQLAlchemy inspection and metadata DDL must be bound to that same Connection: `inspect(connection)`, `metadata.create_all(bind=connection, ...)`.
+- The matching history row is inserted through that same Connection only after migration apply and postconditions succeed.
+- Any exception before commit rolls back both migration effects and the history insert.
+- The runner must not auto-repair a schema-ahead/ledger-behind state. It must stop and preserve evidence; recovery remains a separate explicit process.
+
+For SQLite, the transaction must acquire its write reservation before migration preflight that could otherwise race with a writer. Where required, use a physical `BEGIN IMMEDIATE` on the checked-out DBAPI connection and coordinate SQLAlchemy transaction state explicitly; do not issue a second BEGIN from inside an already active transaction.
+
+## 5. PRAGMA-sensitive migration 17/18
+
+`_apply_shared_bank_template_scope()` is the exceptional migration. It rebuilds `company_table_template` while temporarily disabling SQLite foreign-key enforcement. SQLite does not allow changing `PRAGMA foreign_keys` in the middle of a transaction.
+
+The final protocol must therefore be:
+
+1. Check out the exact Connection that will execute the migration and insert the ledger row.
+2. Read and record the original `PRAGMA foreign_keys` value before beginning a transaction.
+3. Set `PRAGMA foreign_keys=OFF` on that same DBAPI connection, outside a transaction; verify it is OFF.
+4. Start the physical `BEGIN IMMEDIATE` on that connection.
+5. Execute the complete rebuild, object preservation, row equality checks, FK-delta check, and all migration postconditions on that connection.
+6. Insert the exact historical-v9 or clean physical ledger row on that same connection, still inside the transaction.
+7. Commit once.
+8. Restore the original FK PRAGMA outside the transaction and verify the restored value.
+9. Re-run read-only FK/integrity and ledger postconditions after restore.
+10. If any step before commit fails, roll back and restore the original PRAGMA. If commit succeeds but PRAGMA restoration or post-commit verification fails, do not claim rollback: preserve the database and enter explicit recovery/stop handling. A committed migration plus failed connection cleanup is not safely reversible by pretending the transaction rolled back.
+
+The runner must distinguish a transaction that has not committed from a post-commit connection-restoration failure. It must never insert a second history row or automatically retry this migration after an ambiguous commit outcome.
+
+## 6. SQLite transaction semantics and connection setup
+
+- A SQLAlchemy `Connection.begin()` alone is not sufficient evidence that the SQLite driver emitted a physical BEGIN before DDL under sqlite3 legacy transaction control.
+- The implementation must explicitly control the physical transaction boundary for SQLite and test it using the actual DBAPI connection.
+- PRAGMA-sensitive setup must occur before the physical transaction. Do not toggle `foreign_keys` after BEGIN.
+- `foreign_key_check` is a diagnostic query and does not replace enabling FK enforcement for subsequent writes.
+- Preserve the original per-connection FK setting, including when it was already OFF; do not assume it is always ON.
+- Any connection event or engine-level FK initialization must be reconciled with migration 17's temporary OFF state. Do not introduce an event hook that silently re-enables FKs while the rebuild is in progress.
+- The implementation must not change the configured application database URL, discover or switch database files, or open the owner's operational DB.
+
+## 7. Required test matrix before considering the contract implemented
+
+All tests use disposable SQLite files and are source additions only; the owner runs them locally.
+
+1. For both Clean and Historical-v9, a migration that performs DDL and then raises leaves neither its schema effects nor its history row.
+2. A successful migration commits its DDL and exact matching ledger row together.
+3. A simulated failure immediately before commit rolls back both.
+4. A simulated connection interruption/ambiguous commit is detected and does not trigger blind replay.
+5. The runner uses one physical DBAPI connection for apply and ledger insert.
+6. SQLite DDL is demonstrably inside the intended physical transaction, not merely a SQLAlchemy logical transaction.
+7. Migration 17/18 restores FK PRAGMA to its original ON and OFF states in success and pre-commit failure cases.
+8. Migration 17/18 preserves caller-created indexes/triggers, exact row values, and the pre-existing FK violation set; no new FK violations are introduced.
+9. Existing migration 18/19 Forecast dependency checks remain on the same connection and rollback correctly.
+10. Repeated `upgrade()` remains idempotent after a fully committed migration.
+11. Exact-prefix validation rejects gaps, wrong names and mixed lineages before any schema change.
+12. No test references the configured operational DB path; all use `tmp_path` disposable databases.
+
+## 8. Implementation sequence
+
+1. Introduce a runner-owned transaction executor and connection-based Migration type without changing migration behavior yet.
+2. Convert connection-independent migrations and metadata helpers first (v1–8, 11, 13–16, 19/20).
+3. Convert multi-connection preflight migrations (v4, v9, v10, v12, v16) and remove helper-owned transactions.
+4. Convert the Forecast-removal migration to caller-owned transaction without local commit.
+5. Implement the special FK-PRAGMA protocol for shared BANK scope rebuild last, with explicit state handling.
+6. Add logical migration registry entries for each shared logical identity and its clean/historical physical pair.
+7. Run the new transaction matrix and the existing lineage/integrity/rebuild suites locally by owner.
+8. Only after owner evidence, append the exact trigger manifest and continue to HeaderBinding/ColumnSlot rebuild design.
+
+Do not attempt a mechanical global replacement of `engine.begin()` with `connection.begin()`; it would create nested transaction errors and would not solve the raw-connection/PRAGMA boundary.
+
+## 9. Current implementation state and non-actions
+
+- Exact full-history prefix validation is implemented in `src/migrations/runner.py`; the owner reported `test_historical_v9_recovery_lineage.py`: 4 passed in 2.53s.
+- The connection-owned atomic DDL/history contract described here is NOT implemented.
+- Stable logical migration registry is NOT implemented.
+- No migration, migration rehearsal, operational DB read/write, backup or restore was executed.
+- No tests were run by the assistant. The only test evidence in this document is the owner-reported four-test result above.
+- No Task acceptance status or percentage is changed by this design.
+## 10. First implementation slice — connection-owned migrations 1–8 (2026-12-16)
+
+The Clean lineage migrations 1–8 now use a connection-native callback contract:
+
+- `Migration.apply_connection` accepts a SQLAlchemy `Connection`.
+- The runner checks out one connection, begins a transaction, and on SQLite issues `BEGIN IMMEDIATE` so DDL participates in a physical transaction under sqlite3 legacy transaction control.
+- The migration callback and matching `schema_migrations` insert execute on that same connection before one commit.
+- Failures before commit roll back the transaction.
+- Migrations 1–8 were converted: baseline schema, mapping/derived schema, normalized provenance, current ReportVersion index, Market Jalali components, FX Jalali components, Forecast repository, and removal of retired Forecast output persistence.
+- A new test module covers rollback of DDL after an injected failure and commit of DDL plus ledger on one physical checkout.
+
+Source commit: `723416009e66fab9c23081d41b1eb7fe27772fac`.  
+Test source commit: `e6ecd432c70facc2ebe7ef355e3f9178181ffdec`; connection identity assertion correction: `a287b554698331e8e5353831b9a1988f1327b2b5`.
+
+This is deliberately incremental. Clean migrations 9–19 and Historical-v9 migrations 10–20 still use the legacy Engine-owned callback and separate ledger transaction. The special shared BANK rebuild, Forecast removal finalization, and remaining preflight/DDL migrations have not been converted. The new tests have NOT been run by the assistant or owner yet.
+
+
+
+
+---
+
+### Absorbed: DB_DES_029_SQLITE_REBUILD_ENGINE_AND_MIGRATION_ATOMICITY_CONTRACT.md
+
+# DB-DES-029 — SQLite Rebuild Engine and Migration Atomicity Contract
+
+**Status:** DESIGN ONLY — NOT IMPLEMENTATION AUTHORIZATION  
+**Date:** 2026-12-09  
+**Scope:** SQLite schema migrations, controlled table rebuilds, migration-history integrity, and restart/failure behavior.  
+**Depends on:** DB-DES-024, DB-DES-025, DB-DES-026, DB-DES-027, DB-DES-028.
+
+## 1. Purpose and non-goals
+
+This contract defines the minimum architecture required before a reusable SQLite table-rebuild facility or the semantic-mapping forward migrations may be implemented.
+
+It addresses two coupled hazards:
+
+1. A table rebuild can alter or lose dependent schema objects and referential relationships even when copied rows appear correct.
+2. The current runner applies a migration and records its `schema_migrations` row in separate transactions. A process failure between those operations can leave schema changes committed while history still says the migration is pending.
+
+The target is a migration execution unit in which the selected lineage, schema/data transformation, dependent-object reconstruction, postconditions, and migration-history insertion have one unambiguous commit outcome.
+
+This document does **not** authorize changes to ORM models, migration code, triggers, data, or any operational database. It does not claim that the current runner already satisfies this contract. It does not prescribe a universal SQL generator that guesses arbitrary table definitions or dependencies.
+
+## 2. Source-grounded current-state findings
+
+The current `src/migrations/runner.py` establishes the following:
+
+- `Migration.apply` is typed as `Callable[[Engine], None]`; migrations receive an Engine rather than a Runner-owned Connection.
+- `MigrationRunner.upgrade()` calls `migration.apply(self.engine)` and then inserts the history row in a separate `engine.begin()` block. The schema operation and history record are therefore not one transaction.
+- The runner selects clean-install versus legacy-v9 recovery by the recorded v9 name. It checks names of already-applied migrations from version 10 onward against the selected list, but does not yet validate the entire ordered history, all gaps, duplicates, or every pre-v9 name against a complete lineage manifest.
+- `_sqlite_rebuild_rate_type_check` is deliberately limited to `fx_rates` and `fx_conversion_rules`; it refuses any other table that references the target. It copies the table columns, drops the original, renames the replacement, and recreates only captured explicit index/trigger SQL. It is not a general inbound-FK rebuild.
+- `_apply_shared_bank_template_scope` uses a dedicated raw DBAPI connection, turns `PRAGMA foreign_keys` off before `BEGIN IMMEDIATE`, rebuilds one known root table, manually recreates known indexes/triggers, compares the post-rebuild FK violation set against the baseline, commits, and restores the original FK setting. This is a specialized migration implementation, not a reusable general facility.
+- Several migration functions open their own `engine.begin()` blocks. Some also issue `BEGIN IMMEDIATE` inside those blocks. A connection-owned transaction API therefore requires a deliberate migration-interface refactor; simply wrapping existing Engine-based functions in another transaction is unsafe and may create nested/independent transaction behavior.
+
+These are source observations, not live-database findings. No operational database was inspected.
+
+## 3. Design principles
+
+1. **Runner owns the connection and transaction.** A migration must not independently open another Engine connection for schema/data work.
+2. **History is part of the migration transaction.** A migration is either wholly committed with its history row or wholly rolled back without it.
+3. **Lineage is explicit.** Physical version integers are meaningful only together with the exact lineage identity and migration name.
+4. **Rebuild is manifest-driven.** Every table rebuild declares its source/target schema, copy mapping, dependencies, and acceptance checks. No generic inference from ORM metadata alone.
+5. **Fail closed.** Unknown schema, unknown history, unexpected objects, unclassified FK violations, or failed postconditions stop before commit.
+6. **Preserve user data and historical meaning.** No silent coercion, inferred values, deletion of unknown rows, or rewriting of old migration history.
+7. **No blind retry after ambiguous outcomes.** A database that cannot be proven to be at a known pre- or post-migration state is quarantined for explicit recovery.
+8. **SQLite-specific mechanics are explicit.** Connection-scoped PRAGMAs, transaction start, DDL behavior, and FK validation are part of the contract, not incidental implementation details.
+
+## 4. Migration identity and complete history validation
+
+### 4.1 Logical identity
+
+Every migration must have a stable logical identifier independent of its physical integer, for example:
+
+- `template_binding_column_slot_worksheet_scope_v1`
+- `semantic_mapping_catalog_v1`
+
+The logical identifier is a design requirement for future runner metadata or a deterministic lineage manifest. Existing `schema_migrations(version, name, applied_at)` rows must not be rewritten to retrofit identifiers.
+
+### 4.2 Known physical lineages
+
+The currently documented lineages remain distinct:
+
+| Logical operation | Clean-install | Legacy-v9 recovery |
+|---|---:|---:|
+| Template Catalog | 13 | 14 |
+| Catalog guard hardening | 14 | 15 |
+| Catalog mutation hardening | 15 | 16 |
+| Canonical value-conversion policy | 16 | 17 |
+| Shared BANK template scope | 17 | 18 |
+| First future continuation | 18 | 19 |
+
+The next semantic-mapping migrations must use the physical continuation appropriate to the selected lineage. A version number alone must never select a migration.
+
+### 4.3 Required validation before any new migration
+
+The Runner must read the complete history ordered by version and validate:
+
+- exactly one row per version (the PK should enforce this, but preflight still verifies schema compatibility);
+- versions form the exact permitted sequence for the selected lineage, with only explicitly documented legacy baseline exceptions;
+- every recorded `(version,name)` pair matches the selected manifest;
+- no unexpected version, duplicate logical operation, unknown name, mixed-lineage name, gap, or out-of-order legacy condition exists;
+- the v9 identity is recognized before selecting a post-v9 lineage;
+- the current schema fingerprint/inventory is compatible with the last recorded migration boundary.
+
+Do not use `MAX(version)` as a substitute for validating all rows. Do not infer a lineage from whichever migration name happens to be largest. Do not repair a history gap by inserting a guessed row.
+
+The known `legacy_baseline` adoption case must remain an explicit, narrowly scoped exception with its own schema preconditions; it must not become a general mechanism for accepting missing history.
+
+## 5. Runner-owned atomic migration unit
+
+### 5.1 Required execution shape
+
+The target API is conceptually:
+
+- `Migration.apply(connection, context)`
+- `MigrationRunner` owns the Connection, lineage selection, transaction, and history insertion.
+- `context` carries immutable migration identity and declared execution capabilities; it does not permit a migration to open an independent connection.
+
+For a normal transactional migration, the required unit is:
+
+1. Acquire one dedicated connection.
+2. Validate lineage/history and migration preconditions.
+3. Begin one explicit write transaction (the SQLite implementation must use a deliberate `BEGIN IMMEDIATE` strategy where required).
+4. Execute all DDL, data transformations, index/trigger creation, and migration postconditions through that same connection.
+5. Insert the exact `schema_migrations` row through that same connection.
+6. Commit once.
+7. Release the connection.
+
+Any exception before commit rolls back both schema/data changes and the history insertion.
+
+### 5.2 No independent Engine transactions inside migrations
+
+A migration in the new API must not call:
+
+- `engine.begin()`;
+- `engine.connect()` to perform part of the same migration;
+- `engine.raw_connection()` to create a second connection;
+- a helper that silently opens its own connection.
+
+Connection-scoped helpers receive the caller's Connection or the same DBAPI connection explicitly. A migration may use read-only metadata helpers only if they are bound to that same connection and do not start independent transactions.
+
+The existing migrations are not compatible with this contract merely by changing the function annotation. Their transaction boundaries must be individually refactored and reviewed. No such refactor is authorized by this design document.
+
+### 5.3 Transaction API and SQLAlchemy boundary
+
+The implementation must choose and document one supported SQLAlchemy/SQLite transaction-control pattern. It must not mix an already-active SQLAlchemy transaction with a second raw `BEGIN` statement.
+
+In particular, issuing `BEGIN IMMEDIATE` after an SQLAlchemy transaction has already emitted a DBAPI BEGIN can fail with a nested-transaction error. Conversely, relying on implicit/legacy sqlite3 transaction behavior without a tested contract is unacceptable.
+
+The implementation design must specify:
+
+- how the SQLAlchemy Connection is acquired;
+- how `BEGIN IMMEDIATE` is issued exactly once;
+- how SQLAlchemy's transaction state tracks the DBAPI transaction;
+- how commit/rollback is performed;
+- how connection invalidation and process interruption are handled;
+- which SQLAlchemy and sqlite3 versions are supported.
+
+Do not claim that the current `with engine.begin()` plus `BEGIN IMMEDIATE` pattern is universally safe. It requires an explicit, version-tested transaction-control design.
+
+### 5.4 Atomicity boundary
+
+For the supported transactional migrations, all of the following belong to the same transaction:
+
+- target table creation;
+- source data copy/backfill;
+- source table replacement/drop;
+- index creation;
+- trigger drop/recreation;
+- migration-specific validation;
+- final FK check;
+- history-row insertion.
+
+A migration must not commit internally. A migration that cannot meet this atomicity boundary must be classified as a separately designed exceptional protocol and must not be run through the ordinary migration path.
+
+## 6. SQLite foreign-key PRAGMA protocol
+
+### 6.1 Connection scope
+
+`PRAGMA foreign_keys` is connection-scoped. It must be read, changed, and restored on the exact DBAPI connection used for the rebuild. Setting it on one pooled connection and performing DDL on another is invalid.
+
+### 6.2 Timing
+
+SQLite does not allow changing `PRAGMA foreign_keys` while a transaction is active; an attempted change does not provide the intended enforcement transition. Therefore:
+
+- read the original setting before starting the migration transaction;
+- if the declared rebuild plan requires FK enforcement to be disabled, set it before beginning the transaction;
+- verify the resulting setting before proceeding;
+- begin the transaction on that same connection;
+- never toggle it mid-transaction;
+- after commit or rollback, restore the original setting on the same connection and verify restoration before returning the connection to the pool.
+
+If restoration fails, invalidate/discard the connection rather than returning a connection with unknown FK behavior to the pool.
+
+### 6.3 Prefer FK-on rebuilds where feasible
+
+A rebuild plan must first assess whether it can be performed with foreign-key enforcement enabled. Do not disable FKs by default.
+
+If inbound references or SQLite's table-replacement mechanics make FK-off necessary, the migration manifest must declare why, identify all affected references, and include explicit pre/post FK validation. `PRAGMA defer_foreign_keys` is not a general substitute for this protocol and must not be assumed to make arbitrary DROP/rename sequences safe.
+
+### 6.4 Baseline and post-rebuild FK violations
+
+Capture a deterministic baseline `PRAGMA foreign_key_check` result before structural changes, represented with enough information to compare table, rowid, parent table, and FK identifier. After reconstruction, run the same check.
+
+For a database with historical violations, the migration may proceed only if:
+- the baseline is captured and classified;
+- no new violation appears;
+- no baseline violation disappears or changes identity unexpectedly unless the migration explicitly repairs it under a separately approved data policy;
+- all references affected by the target rebuild are independently validated.
+
+Set subtraction of raw tuples is necessary but not sufficient if table renames change reported table names or rowids. The manifest must define stable comparison semantics for the specific rebuild. Unknown or unclassifiable differences are a hard stop.
+
+A clean database must end with an empty FK-check result.
+
+## 7. Rebuild manifest: required per-table declaration
+
+The facility is reusable at the mechanics level, but every rebuild remains explicitly specified. A rebuild manifest must contain:
+
+1. **Identity:** migration logical ID, lineage(s), target table, source schema fingerprint, expected target schema fingerprint, and reserved shadow name.
+2. **Preconditions:** required source columns, table SQL, expected PK/unique keys, row-count bounds if applicable, and data invariants.
+3. **Inbound references:** every table and FK that references the target, including composite columns, actions, and deferred status.
+4. **Outbound references:** every FK declared by the target and its parent keys/actions.
+5. **Schema objects:** explicit indexes, partial indexes, triggers attached to the target, triggers on other tables that reference it, and views or other schema SQL that depend on it.
+6. **Copy mapping:** ordered destination columns and explicit source expressions/defaults for every destination column. No `SELECT *` and no implicit reliance on column order.
+7. **Data semantics:** deterministic backfill rules, NULL policy, default policy, type conversion policy, and explicit handling of rows that cannot be mapped.
+8. **Sequence behavior:** whether the table uses AUTOINCREMENT and the expected `sqlite_sequence` behavior.
+9. **Reconstruction plan:** exact create/copy/validate/swap sequence and ordered recreation of dependent objects.
+10. **Postconditions:** row/key equality or approved transformation proof, FK checks, uniqueness checks, trigger inventory equality, schema fingerprint, and migration-history row.
+11. **Failure policy:** rollback expectations, reserved-name collision behavior, and recovery/stop instructions.
+
+A generic engine may validate and execute this manifest. It must not synthesize missing pieces by guessing.
+
+## 8. Schema-object dependency inventory
+
+Before a rebuild, inspect the actual database schema on the migration connection, not only ORM metadata or source migration text.
+
+At minimum inventory:
+
+- `sqlite_master` table/index/trigger/view entries and their SQL;
+- `PRAGMA table_xinfo` (not only table_info) for columns, including hidden/generated columns where supported;
+- `PRAGMA index_list` and `PRAGMA index_xinfo`;
+- `PRAGMA foreign_key_list` for the target and every table that references it;
+- `PRAGMA table_list` where supported, to identify virtual/shadow table situations;
+- `sqlite_sequence` when AUTOINCREMENT applies;
+- views and triggers whose SQL refers to the target or to objects being replaced.
+
+The inventory must distinguish:
+- objects attached to the target table;
+- objects attached elsewhere but referencing the target;
+- objects with explicit dependencies on other objects being rebuilt;
+- application-level dependencies not represented in SQLite schema SQL.
+
+SQLite does not expose a complete dependency graph for arbitrary SQL expressions. Text search of SQL definitions is only a candidate discovery aid, not proof of dependency absence. If a view, trigger, virtual table, generated expression, or extension dependency cannot be classified safely, stop and require an explicit migration-specific treatment.
+
+Preserve caller-created indexes/triggers only when their SQL and semantics are compatible with the target schema. If a caller-created object cannot be recreated unchanged, do not silently drop or rewrite it; stop for an explicit compatibility decision.
+
+## 9. Deterministic table rebuild sequence
+
+The following is a required planning sequence, not a universal executable recipe. Exact ordering must be validated against the target's inbound FK graph and SQLite version.
+
+### Phase A — preflight, before destructive DDL
+
+1. Confirm selected lineage and exact pending migration identity.
+2. Verify the source table's normalized DDL against the expected source contract.
+3. Inventory all inbound/outbound FKs and schema objects.
+4. Confirm the reserved shadow name is absent from all relevant SQLite namespaces.
+5. Validate source data against the destination constraints before copying.
+6. Record row count, primary-key set, unique-key sets, AUTOINCREMENT sequence, schema-object definitions, and FK baseline.
+7. Verify all dependent trigger/view definitions can be reconstructed.
+8. Confirm backup/recovery policy for the operational deployment; the migration itself must not silently create an unmanaged backup file.
+
+### Phase B — transactional reconstruction
+
+1. Apply the declared connection-level FK mode before transaction start.
+2. Begin the single migration transaction.
+3. Drop only the explicitly listed dependent triggers/views that must be removed to avoid invalid intermediate references. Record their exact definitions in the migration manifest/source, not as an opaque runtime cache alone.
+4. Create the shadow table using explicit target DDL, including column types, nullability, defaults, CHECK constraints, collations, generated-column semantics where supported, PK/UNIQUE constraints, and outbound FKs.
+5. Copy rows with an explicit ordered column list and explicit expressions.
+6. Validate copied row count and key/value equivalence before touching the original table.
+7. Reconcile AUTOINCREMENT state where required; never assume copying max IDs alone preserves the prior sequence high-water mark.
+8. Perform the declared swap using the migration-specific FK-safe sequence. The implementation must account for SQLite's ALTER TABLE rename behavior and how inbound FK declarations are rewritten. Do not assume that renaming the old table aside and renaming the shadow table into place is equivalent to dropping/replacing the original.
+9. Recreate indexes and triggers in dependency order, including cross-table triggers. Recreate views only after all referenced objects exist.
+10. Run all postconditions and FK checks.
+11. Insert the migration-history row.
+12. Commit once.
+
+### Phase C — after transaction
+
+1. Restore the connection's original FK PRAGMA setting and verify it.
+2. Return the connection to the pool only if its transaction and PRAGMA state are known.
+3. Emit a concise migration result including logical identity, physical lineage/version, and verified postconditions.
+
+If any phase before commit fails, rollback must restore the pre-migration schema/data/history state. If a failure occurs after commit but before the caller receives success, the next invocation must inspect and validate the complete history and post-schema state; it must not blindly reapply the migration.
+
+## 10. Data and schema preservation requirements
+
+For every rebuild, prove preservation or an explicitly approved transformation for:
+
+- every primary key and composite key;
+- every row, including rows with NULLs and unusual but valid values;
+- all non-target columns and their exact values;
+- type affinity and declared type;
+- NOT NULL, DEFAULT, CHECK, UNIQUE and collation semantics;
+- PK ordering and AUTOINCREMENT behavior;
+- outbound FK targets, columns, ON UPDATE/DELETE actions and deferrability;
+- inbound FK references and their parent-column targets;
+- partial and expression indexes;
+- attached and cross-table triggers;
+- dependent views;
+- any table-specific SQLite features in use.
+
+Use explicit canonical serialization/hashing outside SQLite when a cryptographic digest is required. Core SQLite does not provide a guaranteed built-in SHA-256 function. A hash is supplementary evidence, not a replacement for key-set, row-count, constraint, and semantic validation.
+
+Do not rely solely on row counts: a delete plus duplicate insert can preserve count. Do not rely solely on a digest without a stable serialization definition. For small/medium migration tables, exact ordered key/value comparison may be preferable; for larger tables, use deterministic chunked comparison with documented ordering and serialization.
+
+## 11. Failure, restart, and recovery states
+
+### 11.1 Supported ordinary outcomes
+
+- **Preflight rejected:** no schema/data/history mutation occurred.
+- **Transactional failure before commit:** transaction rolled back; old schema/data and absent history row remain.
+- **Committed success:** new schema/data and exact history row are both present.
+- **Commit outcome uncertain to caller:** reopen a fresh connection and validate complete lineage history plus migration-specific postconditions. If both prove committed, report already applied; if both prove not applied and the old schema is intact, a controlled retry may be considered. Any mixed/ambiguous state is a hard stop.
+
+### 11.2 Forbidden recovery behavior
+
+- Blindly rerunning a migration after a schema-applied/history-missing state.
+- Manually inserting a missing `schema_migrations` row to silence the runner.
+- Deleting or editing historical migration rows.
+- Treating `IF NOT EXISTS` as proof that a partially applied migration is safe to resume.
+- Dropping an unexpected shadow table or object without proving its ownership and state.
+- Continuing when schema and history disagree.
+
+### 11.3 Exceptional non-transactional work
+
+If a future migration includes an operation that SQLite cannot roll back transactionally, it must not be mixed into the ordinary atomic migration path. It requires a separately approved journaled protocol with durable phases, idempotent phase markers, backup/restore evidence, crash injection acceptance, and operator recovery instructions. No such exception is currently authorized.
+
+## 12. Runner refactor requirements
+
+Before the semantic-mapping migrations are implemented, the runner must be refactored to:
+
+1. Represent both physical lineages explicitly and validate the complete ordered history.
+2. Introduce stable logical migration identities without rewriting historical rows.
+3. Pass a Runner-owned Connection and immutable migration context to each new migration.
+4. Ensure each migration performs no independent connection/transaction work.
+5. Insert the migration history row within the same transaction as schema/data work.
+6. Provide a dedicated, documented SQLite transaction-start strategy compatible with SQLAlchemy's transaction state and `BEGIN IMMEDIATE`.
+7. Provide connection-scoped FK PRAGMA handling, restoration, and pool invalidation on restoration failure.
+8. Support migration-specific preflight/postcondition hooks within the same connection.
+9. Fail closed on unknown history, schema drift, unexpected shadow names, unclassified schema objects, or incomplete postconditions.
+10. Keep legacy migration behavior frozen; any conversion to the new API must preserve the exact existing lineage semantics and be separately reviewed.
+
+The refactor itself should be split into an independently testable runner change before introducing the semantic-mapping table rebuilds. Do not combine runner architecture changes and a large semantic data migration into one opaque release.
+
+## 13. Application to DB-DES-028
+
+For the planned `TemplateHeaderBinding` and `TemplateColumnSlot` rebuilds:
+
+- the two target tables must have separate explicit manifests, even if a single logical migration coordinates them;
+- `worksheet_id` backfill must derive only from the owning `TemplateLayoutNode` and must prove exactly one owner row for every source row;
+- HeaderBinding owner and source-node relationships must be validated against the same worksheet and template version, including direct-parent semantics for INHERIT;
+- ColumnSlot's new composite candidate key and FK must be validated without altering existing node-scoped uniqueness;
+- all attached triggers and the cross-table dependent triggers identified in DB-DES-028 must be dropped/recreated in a declared order;
+- `TemplateNodeRange`, `TemplateHeaderCell`, and `TemplateExtractionSpan` must not gain redundant worksheet columns under the current V1 decision;
+- existing trigger SQL must be captured from the actual database and compared with the expected source definition before replacement;
+- pre/post row/key equality, exact worksheet ownership, FK baseline comparison, and trigger inventory must all pass before history insertion.
+
+The migration must not begin if the live schema's trigger inventory differs from the known migration lineage in a way that cannot be explained. Source-code inventory alone is not sufficient evidence of the operational database state.
+
+## 14. Acceptance matrix for future implementation
+
+| ID | Acceptance condition | Required evidence |
+|---|---|---|
+| M29-01 | Full history validation | clean and legacy lineage fixtures; unknown name, gap, mixed lineage, duplicate and out-of-order cases rejected |
+| M29-02 | Atomic schema + history | forced failure after DDL, after copy, after trigger recreation, and before history insert leaves old schema/data/history intact |
+| M29-03 | Commit uncertainty handling | reopen-and-verify distinguishes committed from rolled-back state; ambiguous state hard-stops |
+| M29-04 | Connection ownership | instrumentation proves one DBAPI connection for PRAGMA, DDL, copy, checks and history |
+| M29-05 | FK PRAGMA discipline | FK setting changed only before transaction; restored after commit/rollback; failed restoration invalidates connection |
+| M29-06 | Inbound/outbound FK preservation | composite and action-specific fixtures pass; no new violations; clean DB ends with none |
+| M29-07 | Schema-object preservation | indexes, partial/expression indexes, triggers and views match declared expected inventory |
+| M29-08 | Data preservation | exact key/value comparison, row count, sequence and approved transformation checks |
+| M29-09 | Shadow collision safety | unexpected reserved object causes stop without deletion |
+| M29-10 | Existing specialized migrations | FX and shared BANK migrations retain their behavior and historical lineage on supported fixtures |
+| M29-11 | DB-DES-028 target rebuild | worksheet ownership, OWN/INHERIT, spans and all dependent trigger guards preserved |
+| M29-12 | No operational side effects | migration tests use disposable fixtures; production/active DB is never used for acceptance testing |
+
+Tests for this matrix must include process/crash simulation where feasible, not only Python exceptions. The implementation agent must not claim crash safety solely from unit tests that raise an exception in-process.
+
+## 15. Implementation sequence and stop gates
+
+1. **Read-only preflight specification:** finalize lineage fixtures and schema-object inventory format.
+2. **Runner transaction architecture:** implement and test connection ownership, history atomicity, and failure handling independently of semantic mapping.
+3. **Migration API adaptation:** refactor migrations in controlled batches; verify each lineage on disposable databases.
+4. **Reusable rebuild executor:** implement only the mechanics described by explicit manifests; do not add heuristic schema inference.
+5. **DB-DES-028 migration:** implement HeaderBinding/ColumnSlot rebuild only after live preflight, trigger inventory, and runner gates pass.
+6. **Semantic mapping migrations:** proceed in DB-DES-024's staged order only after the preceding gates are closed.
+
+A failure at any gate blocks downstream migrations. No schema or operational database change is authorized by DB-DES-029.
+
+## 16. Explicit status and boundaries
+
+- DB-DES-029 is a design contract only.
+- No ORM, Python migration, runner, trigger, schema, seed, approval, source data, or operational database was changed.
+- No tests, scripts, database commands, or migrations were executed.
+- No cryptographic digest was computed for operational data.
+- Stage 7 files and tasks were not touched.
+- Database Task 033 remains 6/8 (75%); weighted Database progress remains 65%. This design work does not satisfy the pending workbook fingerprint/reference-workbook acceptance criteria.
+- Next step: a read-only reconciliation of this contract against the exact SQLAlchemy/SQLite transaction APIs and the current migration functions, followed by a separately scoped authorization before any runner implementation.
+
+
+
+---
+
+### Absorbed: DB_DES_030_SQLALCHEMY_SQLITE_TRANSACTION_API_RECONCILIATION.md
+
+# DB-DES-030 — SQLAlchemy/SQLite Transaction API Reconciliation for the Migration Runner
+
+**Status:** READ-ONLY SOURCE RECONCILIATION / DESIGN DECISION  
+**Date:** 2026-12-09  
+**Depends on:** DB-DES-024 through DB-DES-029  
+**Scope:** `src/migrations/runner.py`, SQLAlchemy Connection/Engine transaction boundaries, sqlite3 PRAGMA behavior, and a safe refactor sequence.
+
+## 1. Purpose
+
+DB-DES-029 established the target contract for atomic migrations and controlled SQLite rebuilds. This addendum reconciles that contract with the current source implementation and identifies which parts are directly supported by SQLAlchemy/SQLite semantics, which are current implementation defects, and which require a version-pinned integration test before implementation.
+
+This is a source-level design review. No test, Python command, migration, SQLite database, or application was executed.
+
+## 2. Exact current API surface in `runner.py`
+
+The current source declares:
+
+```python
+@dataclass(frozen=True)
+class Migration:
+    version: int
+    name: str
+    apply: Callable[[Engine], None]
+```
+
+The runner invokes `migration.apply(self.engine)`; only after that function returns does it open a new `engine.begin()` block and insert the `schema_migrations` row. Thus the migration operation and its history insertion are structurally separate.
+
+The current functions also have materially different transaction behavior:
+
+| Function / family | Current connection behavior | Atomicity implication |
+|---|---|---|
+| `_apply_baseline` | `Base.metadata.create_all(bind=engine)` | Uses Engine-level connection management; not Runner-owned transaction. |
+| `_add_column_if_missing` | Inspects Engine, then opens its own `engine.begin()` for ALTER | Cannot participate in an outer Runner transaction; a migration can partially commit additive changes. |
+| `_apply_mapping_and_derived_schema` | Calls helper repeatedly, then metadata create_all on Engine | Several independent transaction/connection boundaries. |
+| `_apply_report_current_version_index` | Read via `engine.connect()`, then index creation in `engine.begin()` | Preflight and DDL are not protected by one write transaction. |
+| `_apply_canonical_jalali_excel_schema` | Multiple independent connects/begins plus metadata create_all | Not a single atomic migration unit. |
+| `_apply_market_fx_approval_scope_schema` | `engine.begin()`, then FX rebuild and additive DDL/triggers | FX rebuild shares this connection; however Runner history remains separate. |
+| `_apply_canonical_share_history` | metadata create_all on Engine, then separate `engine.begin()` | Multiple boundaries. |
+| `_apply_valid_jalali_and_derived_input_guards` | Preflight via Engine inspector; then `engine.begin()` for validation/indexes/triggers | Preflight can race with schema/data changes; Runner history separate. |
+| `_apply_template_catalog_guard_hardening` | `engine.begin()`, then executes raw `BEGIN IMMEDIATE` as first SQL statement | Relies on SQLite driver transaction mode and SQLAlchemy begin-event behavior; not a portable nested-transaction pattern. |
+| `_apply_template_catalog_mutation_hardening` | Same `engine.begin()` + first-statement `BEGIN IMMEDIATE` pattern | Same qualification. |
+| `_apply_canonical_value_conversion_policy` | Calls `_add_column_if_missing` before a separate trigger transaction | Column addition may commit even if later trigger creation/history insertion fails. |
+| `_apply_shared_bank_template_scope` | `engine.raw_connection()`; raw cursor, FK OFF, `BEGIN IMMEDIATE`, internal commit/rollback, own PRAGMA restoration | Bypasses SQLAlchemy Connection ownership and commits schema independently of Runner history. |
+
+The above differences mean the migration API cannot be converted safely by changing only `Callable[[Engine], None]` to `Callable[[Connection], None]`. Each migration must be adapted so every schema inspection, validation, DDL statement, data copy, trigger operation, and metadata operation is bound to the supplied Connection.
+
+## 3. Important qualification: SQLAlchemy transaction state vs SQLite BEGIN
+
+SQLAlchemy 2.x tracks a logical `Connection` transaction. The SQLite DBAPI driver may, depending on Python/sqlite3 transaction-control mode and SQLAlchemy dialect configuration, defer emitting a physical `BEGIN` for some statement classes.
+
+Consequently, two statements that look similar at the Python layer are not equivalent in every configuration:
+
+- Entering `with engine.begin() as connection` creates SQLAlchemy transaction scope.
+- Executing literal `BEGIN IMMEDIATE` through that Connection may or may not be the first physical BEGIN, depending on driver transaction mode and whether an earlier statement already caused a DBAPI transaction to start.
+
+The current two Template Catalog functions execute `BEGIN IMMEDIATE` as their first SQL statement inside `engine.begin()`. This source shape is not enough to prove it fails, nor enough to certify it across supported Python/sqlite3/SQLAlchemy versions. The design must not label it a definite nested-BEGIN bug without a version-specific reproduction. It is an undocumented dependency that must be replaced by one deliberate transaction-start mechanism and tested.
+
+The current code's environment notes report Python 3.12.9 and SQLAlchemy 2.0.54. Those are the only version facts available in project context; they are not a substitute for checking the actual local runtime at implementation time. The repository dependency manifest was not available at the expected `pyproject.toml` / `requirements.txt` paths during this source review, so no supported version range can be asserted from those files.
+
+## 4. Recommended transaction-start architecture
+
+### 4.1 Use a Runner-owned SQLAlchemy Connection
+
+The new migration signature should accept a SQLAlchemy `Connection` plus immutable context, not an Engine:
+
+```python
+MigrationApply = Callable[[Connection, MigrationContext], None]
+```
+
+The Runner should acquire one dedicated Connection for each migration. All operations for that migration must use it. No migration helper may call `engine.connect()`, `engine.begin()`, `engine.raw_connection()`, or Engine-bound `metadata.create_all()` for part of the same migration.
+
+### 4.2 Use a tested SQLite begin-event strategy, not ad hoc BEGIN statements
+
+The preferred SQLAlchemy-documented pattern to evaluate is explicit sqlite3 transaction control:
+
+- configure the DBAPI connection so sqlite3 does not independently emit implicit BEGIN statements;
+- configure the SQLAlchemy `begin` event to emit the chosen BEGIN statement (for this migration connection, `BEGIN IMMEDIATE`);
+- let SQLAlchemy's `Connection.begin()` / `Engine.begin()` own the transaction lifecycle and commit/rollback;
+- do not issue a second literal BEGIN from inside a migration.
+
+This pattern must be implemented with a migration-scoped Engine/Connection configuration or a carefully scoped event strategy. Do not attach a global begin listener to the application's shared Engine without evaluating the effect on ordinary application transactions and read/write concurrency. A migration-specific Engine using the same URL/pool configuration, or an explicitly isolated connection configuration, is a candidate; the implementation must document pool and connection disposal behavior.
+
+An alternative direct DBAPI transaction controller is possible but would make SQLAlchemy's transaction state harder to reason about. It should not be selected unless a version-pinned proof demonstrates correct rollback, invalidation, and pool behavior.
+
+### 4.3 Why not mix `Connection.begin()` and manual BEGIN
+
+Do not call `connection.begin()` and then issue `BEGIN IMMEDIATE` from a migration. Do not issue manual `BEGIN IMMEDIATE` after any SQL that could have started a physical transaction. The transaction-start statement belongs in one central, tested hook.
+
+### 4.4 DDL and transactional behavior
+
+SQLite supports transactional DDL for ordinary table/index/trigger changes when they are executed inside a transaction. The implementation must still test the actual supported driver mode and avoid statements or operations that implicitly commit. No current source-level evidence establishes that all existing migration operations share one such transaction.
+
+## 5. PRAGMA foreign_keys protocol mapped to the existing code
+
+The current shared BANK migration has a useful SQLite-specific property: it obtains one raw DBAPI connection, reads `PRAGMA foreign_keys`, disables it before `BEGIN IMMEDIATE`, performs the rebuild, commits, restores the setting, and returns that raw connection.
+
+However, it violates the new Runner ownership/atomic-history contract because:
+- it obtains a connection outside the Runner's SQLAlchemy Connection;
+- it commits internally;
+- the history insert occurs later on another connection;
+- restoration errors are swallowed in the exception path, so the caller cannot know that the pooled connection's FK state was restored;
+- the post-rebuild comparison only checks that no new FK violation tuple appears, which is a migration-specific preservation rule, not a general proof that all inbound references remain semantically correct.
+
+The future API should expose a narrowly scoped connection-level rebuild context. It must use the same DBAPI connection underlying the Runner-owned SQLAlchemy Connection. The FK mode must be selected before the transaction begins. If FK restoration must occur after commit/rollback, the runner's connection lifecycle must keep that connection checked out until restoration is verified; otherwise it must invalidate/discard the connection.
+
+A failed PRAGMA restoration must be surfaced as a migration/connection failure, not swallowed. The Runner must not return a connection with unknown FK enforcement state to the pool.
+
+## 6. New concrete atomicity defects exposed by this reconciliation
+
+Beyond the history insertion gap already recorded in DB-DES-029, the current source shows intra-migration partial-commit risks:
+
+1. `_add_column_if_missing` opens its own transaction. Any migration calling it and then performing later work can leave the column committed while later work fails.
+2. `_apply_canonical_value_conversion_policy` adds `value_conversion_policy` through that helper before creating its triggers in a separate transaction. A trigger failure can leave the column without the intended guards and without a history row.
+3. `_apply_mapping_and_derived_schema` calls the additive helper repeatedly; a later failure can leave only a subset of the intended columns added.
+4. `_apply_canonical_jalali_excel_schema` performs preflight, indexes, approval table creation, and metadata creation through multiple connections/transactions.
+5. `_apply_canonical_share_history` creates tables before opening the transaction that installs triggers.
+6. `_apply_valid_jalali_and_derived_input_guards` runs schema inspection before its transaction; the preflight and subsequent DDL do not have a single connection/transaction boundary.
+7. `_apply_baseline` and metadata `create_all` calls need a connection-bound form if they are to participate in Runner-owned atomicity. The future implementation should use the same Connection as the bind, and prove behavior for the supported SQLAlchemy version.
+
+These findings strengthen the case for a migration-by-migration refactor. They do not justify retroactively rewriting existing migration history or editing old databases.
+
+## 7. Lineage/history validation: exact current limitation
+
+The current `upgrade()` does not validate the entire ordered history:
+
+- It calculates `current` using `MAX(version)`.
+- It identifies the lineage by the version-9 name.
+- For `current >= 10`, it reads only rows with `version >= 10` and checks each recorded name against the selected manifest.
+- It does not prove that all expected earlier versions exist, that the history is contiguous, or that the full ordered prefix exactly matches the selected lineage.
+- It also does not reject a missing intermediate version when a later version exists if all remaining recorded pairs happen to match.
+
+The future validator should compare the complete ordered history against an explicitly permitted prefix for the selected lineage. The `legacy_baseline` adoption path is a special case and must be represented as an explicit alternate prefix, not treated as a generic missing-v1 exception. No history repair is allowed.
+
+## 8. Recommended implementation sequence
+
+### Gate A — test the transaction mechanism in isolation
+
+Before changing production Runner code, add disposable SQLite integration tests for the exact supported versions/configuration:
+
+- SQLAlchemy logical transaction state and physical sqlite3 transaction state before/after begin;
+- one `BEGIN IMMEDIATE` emitted exactly once;
+- DDL, DML and trigger creation rolled back together after injected failures;
+- transaction commit/rollback updates SQLAlchemy state correctly;
+- connection invalidation and pool checkout after FK PRAGMA restoration failure;
+- FK setting changed only outside transaction and restored on same DBAPI connection;
+- concurrent writer behavior and busy timeout under `BEGIN IMMEDIATE`.
+
+The test harness must use disposable databases only. Do not point it at the active application DB.
+
+### Gate B — introduce Connection-based migration API
+
+Add the new type/context and a Runner path that can execute a small isolated test migration with one Connection and one history insert. Do not convert all old migrations in the same change.
+
+### Gate C — full history validator
+
+Implement exact lineage manifests and complete-prefix validation with fixtures for:
+- clean lineage;
+- legacy-v9 lineage;
+- legacy-baseline adoption;
+- missing versions;
+- unknown names;
+- mixed lineage;
+- out-of-order rows;
+- schema/history disagreement.
+
+### Gate D — adapt old migrations in batches
+
+Refactor every helper and migration to accept the same Connection. For metadata operations, bind metadata creation to the supplied Connection. Remove hidden Engine acquisition from migration call paths. Preserve each historical migration's logical effect and exact names/versions.
+
+### Gate E — move history insertion into the migration transaction
+
+Only after all operations in a migration use the same Connection can the history insert be moved inside that transaction. A partial conversion must not be advertised as atomic.
+
+### Gate F — rebuild executor
+
+Implement the explicit manifest executor only after the runner transaction and history gates pass. Then apply DB-DES-028's two table-specific rebuild manifests.
+
+## 9. Acceptance criteria added by DB-DES-030
+
+| ID | Acceptance condition | Evidence |
+|---|---|---|
+| M30-01 | Supported versions pinned | Repository dependency metadata and runtime CI matrix explicitly identify SQLAlchemy, Python, and SQLite versions |
+| M30-02 | One transaction-start strategy | Exactly one physical `BEGIN IMMEDIATE`; SQLAlchemy transaction state agrees with DBAPI state |
+| M30-03 | One connection per migration | Connection identity instrumentation covers inspector, DDL, copy, triggers, FK checks and history insert |
+| M30-04 | No hidden Engine use | Static/runtime audit finds no independent Engine connection or transaction in migrated functions/helpers |
+| M30-05 | Intra-migration rollback | Injected failure after each schema/data phase restores pre-migration schema, data and absent history row |
+| M30-06 | Atomic history | DDL and `schema_migrations` row commit or rollback together |
+| M30-07 | PRAGMA lifecycle | FK mode changed before transaction, verified after change, restored after completion, failed restoration invalidates connection |
+| M30-08 | Full history prefix | Every row is checked in order against exact clean/legacy/legacy-baseline manifest |
+| M30-09 | Existing migration compatibility | Both lineages upgrade correctly on disposable fixtures; historical names/versions unchanged |
+| M30-10 | No active DB use | All acceptance tests use isolated temporary SQLite databases |
+
+## 10. Explicit conclusions and boundaries
+
+- The current runner is not transaction-atomic at either the migration/history boundary or several intra-migration boundaries.
+- The current `_apply_shared_bank_template_scope` is a raw-DBAPI, internally committing special case and cannot be placed inside a Runner-owned transaction without refactoring.
+- The current `engine.begin()` + first-statement `BEGIN IMMEDIATE` pattern is version/driver-mode-sensitive. This review does not label it definitely broken; it requires a pinned integration test and one centralized transaction-start mechanism.
+- The project environment notes identify Python 3.12.9 and SQLAlchemy 2.0.54, but repository dependency manifest/version policy was not confirmed from the expected root paths.
+- The current lineage validator checks recorded post-v9 names but not the complete ordered prefix.
+- No code, migration, ORM, trigger, test, data, or operational database was changed. No command or test was executed.
+- Stage 7 remains untouched.
+- Database Task 033 remains 6/8 (75%); weighted Database progress remains 65%. This work does not close workbook acceptance.
+- Next authorized design step: define the smallest independently testable Runner refactor contract and exact test fixture matrix. Implementation still requires separate authorization.
+
+
+
+---
+
+### Absorbed: DB_DES_031_RUNNER_TRANSACTION_BOUNDARY_AND_TEST_FIXTURE_CONTRACT.md
+
+# DB-DES-031 — قرارداد حداقلی مرز تراکنش Runner و ماتریس Fixtureهای آزمون
+
+تاریخ: 2026-12-09  
+وضعیت: DESIGN ONLY — بدون مجوز پیاده‌سازی  
+محدوده: MigrationRunner، transaction boundary، lineage validation و آزمون‌های SQLite موقت  
+مراجع: DB-DES-024 تا DB-DES-030
+
+## 1. هدف و دامنه
+
+این سند کوچک‌ترین گام مستقل و قابل‌آزمون برای تبدیل قرارداد DB-DES-029/030 به طراحی اجرایی را تعریف می‌کند. هدف، اثبات یک transaction boundary واحد میان DDL/DML یک Migration و درج ردیف `schema_migrations` است؛ بدون آنکه در این مرحله Migrationهای موجود، ORM، Triggerها یا دیتابیس عملیاتی تغییر کنند.
+
+این سند فقط قرارداد و طرح آزمون است. ایجاد فایل آزمون، تغییر Runner، اجرای تست یا Migration و تغییر دیتابیس نیازمند مجوز اجرایی جداگانه است.
+
+## 2. شواهد موجود در سورس
+
+بررسی نسخهٔ فعلی `src/migrations/runner.py` با blob SHA برابر `d131ab913d2e88dfed4eae95479ed54715d0c9d2`:
+
+1. `Migration.apply` فعلی از نوع `Callable[[Engine], None]` است.
+2. `MigrationRunner.upgrade` هر Migration را با Engine اجرا می‌کند و سپس درج history را در یک `engine.begin()` جداگانه انجام می‌دهد.
+3. `_add_column_if_missing` خودش `engine.begin()` باز می‌کند؛ در نتیجه حتی یک Migration واحد ممکن است چند commit مستقل داشته باشد.
+4. `_apply_canonical_value_conversion_policy` افزودن ستون را از مسیر helper و ساخت Triggerها را در transaction دیگری انجام می‌دهد.
+5. `_apply_baseline` از `Base.metadata.create_all(bind=engine)` استفاده می‌کند و اتصال را از Runner دریافت نمی‌کند.
+6. `_apply_shared_bank_template_scope` از raw DBAPI connection استفاده می‌کند، transaction را خودش مدیریت می‌کند و در مسیر خطا شکست restoration مربوط به PRAGMA را نادیده می‌گیرد.
+7. Runner تاریخچهٔ کامل مرتب‌شده را اعتبارسنجی نمی‌کند: تکیه بر `MAX(version)` و کنترل نام‌های ثبت‌شدهٔ v10 به بعد برای کشف همهٔ gapها، prefix نامعتبر یا نسخهٔ گم‌شده کافی نیست.
+8. آزمون‌های موجود مرتبط عبارت‌اند از `test_stage1_database_integrity.py` و `test_migration_12_constraints.py`. اولی clean install تا v17 و چند مسیر legacy را پوشش می‌دهد؛ دومی رفتار Migration 12 را روی SQLite موقت بررسی می‌کند. آزمون مستقل Runner transaction/history و هویت اتصال در فهرست فعلی دیده نشد.
+
+## 3. کوچک‌ترین قرارداد API پیشنهادی
+
+### 3.1 جداسازی API جدید از Migrationهای قدیمی
+
+- API جدید Migration باید یک SQLAlchemy `Connection` و یک context تغییرناپذیر دریافت کند.
+- context حداقل شامل `logical_migration_id`، `lineage_id`، `physical_version`، `migration_name` و اطلاعات نسخهٔ schema/runner موردنیاز باشد.
+- Migration جدید مجاز به `Engine.connect()`، `Engine.begin()`، گرفتن raw connection مستقل یا commit/rollback نیست.
+- امضای فعلی Engine-based تا زمانی که تمام Migrationهای موجود مرحله‌ای منتقل نشده‌اند، باید به‌عنوان مسیر legacy صریح و قابل‌شناسایی باقی بماند؛ wrapper ظاهری که Engine را به Migration جدید بدهد، این قرارداد را برقرار نمی‌کند.
+- هر Migration باید دقیقاً یک نوع اجرا داشته باشد: Connection-native یا Legacy Engine-bound. نوع اجرا باید در manifest صریح باشد و بر اساس introspection تابع حدس زده نشود.
+- در مرحلهٔ نخست، مسیر Connection-native فقط برای یک migration آزمایشی/آینده قابل استفاده است؛ Runner نباید Migration قدیمی را به‌اشتباه atomic اعلام کند.
+
+### 3.2 مرز واحد تراکنش
+
+برای هر Migration جدید، ترتیب منطقی چنین است:
+
+1. انتخاب lineage و اعتبارسنجی کامل history پیش از هر تغییر schema.
+2. گرفتن یک اتصال از Engine.
+3. تنظیم transaction mode و PRAGMAهای لازم روی همان DBAPI connection، پیش از آغاز transaction.
+4. آغاز transaction واحد توسط Runner.
+5. اجرای تمام inspectهای وابسته به همان snapshot، DDL، DML، backfill، index/trigger، postcondition و کنترل FK از همان Connection.
+6. درج ردیف `schema_migrations` روی همان Connection و پیش از commit.
+7. commit واحد توسط Runner.
+8. بازیابی و تأیید PRAGMAهای موقت، در صورت استفاده؛ شکست restoration باید به‌عنوان خطای جدی گزارش و Connection invalidate/discard شود.
+
+هیچ Migration حق ندارد transaction را commit کند یا transaction تو در تو/مستقل باز کند. درج history بیرون از transaction Migration ممنوع است.
+
+### 3.3 آغاز تراکنش SQLite
+
+- استفاده از manual `BEGIN` پراکنده در بدنهٔ Migration ممنوع است.
+- روش دقیق transaction control هنوز باید با نسخه‌های پشتیبانی‌شدهٔ Python/sqlite3/SQLAlchemy در fixtureهای disposable اثبات شود.
+- گزینهٔ بررسی‌شونده در DB-DES-030، کنترل صریح sqlite3 transaction mode به‌همراه SQLAlchemy `begin` event برای اجرای `BEGIN IMMEDIATE` است؛ این سند آن را بدون آزمون نسخه‌محور، تصمیم نهایی یا پیاده‌سازی‌شده تلقی نمی‌کند.
+- این سازوکار باید migration-scoped باشد و نباید بدون بررسی اثر جانبی روی Engine مشترک برنامه به‌صورت global نصب شود.
+- آزمون باید اثبات کند BEGIN دقیقاً یک‌بار اجرا شده، هیچ implicit BEGIN متعارضی رخ نداده و transaction واقعی پیش از اولین DDL/DML فعال بوده است.
+
+### 3.4 PRAGMA foreign_keys
+
+- تغییر `PRAGMA foreign_keys` تنها در صورت نیاز مستند و روی DBAPI connection متعلق به همان Migration مجاز است.
+- تغییر باید پیش از شروع transaction انجام شود؛ تغییر آن در transaction فعال قابل اتکا نیست.
+- مقدار اولیه، مقدار موقت، مرحلهٔ restore و نتیجهٔ read-back باید ثبت/قابل‌آزمون باشد.
+- مسیر موفق و مسیر exception هر دو باید restore را اجرا کنند.
+- اگر restore یا read-back شکست خورد، خطا نباید swallow شود؛ Connection باید invalidate/discard شود و Runner نباید آن را به pool سالم بازگرداند.
+- fixture باید ثابت کند اتصال بعدی از pool، PRAGMA مورد انتظار را دارد و اتصال خراب reuse نشده است.
+
+## 4. قرارداد lineage و history
+
+### 4.1 دو lineage موجود
+
+- Clean lineage: نسخه‌های 1 تا 17؛ continuation فیزیکی بعدی v18.
+- Legacy-v9 lineage: تاریخچهٔ v1 تا v9 متعلق به شاخهٔ قدیمی؛ ادامهٔ شناخته‌شدهٔ فعلی تا v18؛ continuation فیزیکی بعدی v19.
+- شناسهٔ منطقی Migration از شمارهٔ فیزیکی مستقل است.
+- تاریخچهٔ legacy-v9 نباید با تاریخچهٔ clean ادغام یا بازشماری شود.
+
+### 4.2 اعتبارسنجی کامل
+
+پیش از اعمال هر Migration، Runner باید تمام ردیف‌های history را به‌ترتیب بخواند و با manifest همان lineage تطبیق دهد:
+
+- نسخه‌ها باید prefix کامل و بدون gap از مسیر مورد انتظار باشند؛
+- هر زوج `(version, name)` باید دقیقاً با manifest همان lineage تطبیق کند؛
+- نسخهٔ تکراری، نسخهٔ اضافه، نام اشتباه، gap، ترتیب غیرمجاز یا ترکیب دو lineage باید fail-closed شود؛
+- انتخاب lineage باید بر پایهٔ شواهد معتبر history باشد، نه فقط `MAX(version)`؛
+- تاریخچهٔ خالی و baseline legacy باید مسیرهای مجزا و صریح داشته باشند؛
+- هیچ ردیف history برای نسخه‌ای که عملیاتش انجام نشده است نباید درج شود.
+
+### 4.3 وضعیت نامعلوم پس از قطع ارتباط
+
+اگر نتیجهٔ commit برای Runner نامعلوم باشد، اجرای مجدد کور ممنوع است. Runner باید در اتصال تازه، history و postconditionهای همان migration را بررسی کند:
+
+- history و postcondition هر دو حاضر و منطبق: migration اعمال‌شده تلقی می‌شود.
+- هر دو غایب و schema در حالت قبل: retry فقط پس از اثبات وضعیت قبل مجاز است.
+- یکی حاضر و دیگری غایب، یا schema مبهم/نیمه‌کاره: hard stop و نیازمند recovery مستند.
+- درج دستی history، حذف shadow ناشناخته یا تکرار خودکار Migration ممنوع است.
+
+## 5. معماری حداقلی پیاده‌سازی مرحله‌ای
+
+### Milestone A — transaction harness مستقل
+
+یک helper محدود و مستقل برای گرفتن Connection، آغاز transaction واحد، اجرای callback و commit/rollback طراحی شود. این milestone هنوز هیچ Migration production را تغییر نمی‌دهد. هدف آن اثبات API transaction روی نسخه‌های واقعی وابستگی‌هاست.
+
+### Milestone B — Connection-native synthetic migration
+
+در آزمون‌ها یک Migration مصنوعی و فقط برای fixture تعریف شود که:
+- یک جدول یا ستون آزمایشی ایجاد کند؛
+- یک ردیف داده درج کند؛
+- postcondition را بررسی کند؛
+- history row را در همان Connection درج کند.
+
+این مسیر فقط برای اثبات رفتار harness و Runner آزمایشی است و نباید به‌عنوان اثبات atomicity Migrationهای فعلی گزارش شود.
+
+### Milestone C — lineage validator مستقل
+
+Validator باید ورودی history rows و manifest را بگیرد و بدون اتصال به دیتابیس، prefix کامل و خطاهای lineage را تشخیص دهد. تست‌های pure unit برای آن کافی‌اند؛ سپس همان validator روی fixtureهای SQLite اجرا می‌شود.
+
+### Milestone D — اتصال Validator و harness به Runner
+
+فقط پس از عبور A تا C، Runner می‌تواند مسیر اجرای Connection-native را برای migrationهای جدید فعال کند. اجرای Migrationهای legacy همچنان باید با وضعیت non-atomic مشخص باشد تا زمان انتقال واقعی.
+
+### Milestone E — انتقال دسته‌ای Migrationهای قدیمی
+
+هر Migration قدیمی به‌صورت جداگانه Connection-native شود؛ helperهای Engine-bound، metadata عملیات، raw DBAPI و transactionهای داخلی حذف/بازطراحی شوند. هر دسته باید آزمون regression و شکست‌میانی مخصوص داشته باشد. Migration بعدی تا بسته‌شدن قبلی منتقل نشود.
+
+### Milestone F — فعال‌سازی ادعای atomicity و rebuild
+
+فقط وقتی تمام Migrationهای مسیر منتخب Connection-native شده‌اند، Runner می‌تواند atomicity کامل را برای آن lineage اعلام کند. سپس rebuild executor طبق DB-DES-029 و manifestهای DB-DES-028 مجاز به اتصال خواهد بود.
+
+## 6. ماتریس دقیق Fixtureهای آزمون
+
+تمام fixtureها باید دیتابیس SQLite موقت و مستقل بسازند؛ هیچ fixture یا تستی نباید به `tehran_stock.db` یا مسیر عملیاتی برنامه متصل شود. برای آزمون pool/connection lifecycle از فایل SQLite موقت استفاده شود؛ برای آزمون‌های صرفاً منطقی می‌توان از in-memory استفاده کرد.
+
+| شناسه | Fixture / حالت | تزریق رفتار | انتظار الزامی |
+|---|---|---|---|
+| F01 | empty clean DB | اجرای دو Migration مصنوعی متوالی | history prefix و schema/data هر دو کامل؛ نسخه نهایی دقیق |
+| F02 | clean history prefix | history معتبر تا v17 | انتخاب clean lineage؛ continuation فقط از v18 |
+| F03 | legacy-v9 prefix | history معتبر legacy تا v18 | انتخاب legacy lineage؛ continuation فقط از v19 |
+| F04 | missing version | حذف یک نسخهٔ میانی از history | fail-closed پیش از هر DDL؛ schema بدون تغییر |
+| F05 | wrong name | نام نادرست برای نسخهٔ موجود | fail-closed؛ بدون درج history یا تغییر schema |
+| F06 | extra/future version | نسخهٔ خارج از manifest | fail-closed؛ بدون تفسیر مجدد lineage |
+| F07 | mixed lineage | ترکیب نام‌های clean و legacy | fail-closed؛ عدم اجرای Migration بعدی |
+| F08 | duplicate/out-of-order history | تزریق تاریخچهٔ ناسازگار در fixture | تشخیص conflict؛ هیچ عملیات schema |
+| F09 | failure after DDL | exception پس از CREATE/ALTER و قبل از history | rollback هم‌زمان schema، data و history |
+| F10 | failure after data copy | exception پس از درج/کپی داده و پیش از history | rollback کامل داده و schema |
+| F11 | failure after history insert | exception پیش از commit پس از INSERT history | history و تغییر schema/data همگی rollback |
+| F12 | commit success | Migration کامل | دقیقاً یک ردیف history با همان Connection و commit واحد |
+| F13 | connection identity | ثبت DBAPI connection identity در callback، postcondition و history insert | تمام مراحل یک DBAPI connection واحد |
+| F14 | BEGIN behavior | instrument کردن شروع تراکنش | یک BEGIN مورد انتظار؛ بدون BEGIN دوم/implicit متعارض |
+| F15 | FK pragma success | خاموش/روشن‌کردن مجاز در fixture کنترل‌شده | تغییر پیش از transaction، restore و read-back موفق |
+| F16 | FK pragma exception | exception داخل Migration | rollback و restore در مسیر خطا؛ خطای اصلی حفظ شود |
+| F17 | FK restore failure | شبیه‌سازی شکست restore/read-back | خطا propagate شود؛ Connection invalidate/discard؛ reuse نشود |
+| F18 | pool reuse | گرفتن اتصال بعد از F15/F16/F17 | هیچ PRAGMA تغییرکرده یا state transaction باقی نماند |
+| F19 | FK postcondition | درج دادهٔ دارای FK نامعتبر در callback | failure قبل commit؛ هیچ history ثبت نشود |
+| F20 | idempotent completed history | اجرای دوباره پس از موفقیت | هیچ اجرای تکراری؛ version unchanged |
+| F21 | ambiguous restart state | شبیه‌سازی history/schema ناسازگار پس از قطع ارتباط | hard stop؛ نه retry خودکار و نه history patch |
+| F22 | legacy migration boundary | اجرای مسیر Engine-bound قدیمی در harness | مسیر با برچسب legacy/non-atomic؛ عدم ادعای atomicity |
+| F23 | metadata binding | create_all/inspect در مسیر جدید | همه عملیات به Connection داده‌شده bind شوند؛ Engine جدید ساخته نشود |
+| F24 | SQLite version behavior | اجرای آزمون transaction contract روی نسخهٔ SQLite واقعی پشتیبانی‌شده | رفتار transaction/DDL ثبت و با نسخهٔ اعلام‌شده منطبق باشد |
+
+## 7. سناریوهای خاص که نباید با یکدیگر خلط شوند
+
+1. موفقیت synthetic migration در F01/F12 فقط harness را اثبات می‌کند؛ atomicity Migrationهای موجود را اثبات نمی‌کند.
+2. آزمون failure پس از DDL در SQLite باید روی نسخهٔ واقعی اجرا شود؛ فرض transactional بودن همهٔ DDLها بدون fixture ممنوع است.
+3. تست PRAGMA با in-memory connection جایگزین تست pool lifecycle روی فایل موقت نیست.
+4. تست lineage validator به‌تنهایی جایگزین اجرای آن روی history واقعی هر دو lineage نیست.
+5. آزمون مسیر clean نباید fixture legacy را با patch کردن صرفاً `MAX(version)` شبیه‌سازی کند؛ تمام ردیف‌های prefix و نام‌های واقعی باید در fixture حضور داشته باشند.
+6. هیچ تستی حق ندارد با دستکاری تاریخچهٔ دیتابیس عملیاتی اجرا شود.
+
+## 8. معیارهای پذیرش اجرایی
+
+- M31-01: امضای Connection-native و immutable context دقیق و بدون ابهام تعریف شده باشد.
+- M31-02: مرز transaction فقط یک مالک (Runner) داشته باشد.
+- M31-03: یک DBAPI connection برای Migration، postcondition و history insert اثبات شود.
+- M31-04: DDL، DML و history insert در failure injection واحد rollback شوند.
+- M31-05: transaction begin روی نسخه‌های پشتیبانی‌شدهٔ Python/sqlite3/SQLAlchemy اثبات شود.
+- M31-06: PRAGMA lifecycle در success و exception و pool reuse ایمن باشد.
+- M31-07: validator همهٔ prefixهای clean و legacy را با زوج‌های مرتب version/name بررسی کند.
+- M31-08: تمام حالت‌های gap، wrong name، mixed lineage، extra version و duplicate fail-closed شوند.
+- M31-09: وضعیت commit نامعلوم بدون retry یا history patch کور مدیریت شود.
+- M31-10: migrationهای Engine-bound صریحاً legacy/non-atomic باقی بمانند تا انتقال واقعی هرکدام تکمیل شود.
+- M31-11: آزمون‌های production path فقط روی SQLite موقت اجرا شوند.
+- M31-12: هیچ ادعای atomicity برای کل lineage تا انتقال همهٔ Migrationهای آن صادر نشود.
+
+## 9. موارد خارج از دامنه
+
+- هیچ تغییر در `src/migrations/runner.py` یا Migrationهای موجود.
+- هیچ ORM، Trigger، DDL production یا migration version جدید.
+- هیچ rebuild مربوط به TemplateHeaderBinding/TemplateColumnSlot.
+- هیچ seed، approval، data backfill یا تغییر دیتابیس عملیاتی.
+- هیچ تغییر در Stage 7، `reply.md` یا `zErrors.md`.
+- هیچ اجرای تست، اسکریپت یا فرمان برنامه‌ای در این مرحله.
+
+## 10. نتیجه و قدم بعدی
+
+این سند کوچک‌ترین قرارداد آزمون‌پذیر برای Runner را مشخص می‌کند و وابستگی‌ها را به شش milestone جدا می‌کند. گام اجرایی بعدی، در صورت صدور مجوز، فقط Milestone A و B است: ساخت transaction harness و synthetic migration روی SQLite موقت، همراه با fixtureهای F09 تا F18. این کار نباید Migrationهای production یا دیتابیس عملیاتی را تغییر دهد.
+
+تا پیش از مجوز، وضعیت همچنان DESIGN ONLY است و هیچ Task اجرایی یا درصد پیشرفت Workbook/Database بر اساس این سند بسته نمی‌شود.
+
+
+
+---
+
+### Absorbed: DB_DES_032_EXACT_MIGRATION_LINEAGE_MANIFEST_AND_LEGACY_BASELINE_RECONCILIATION.md
+
+# DB-DES-032 — قرارداد دقیق Manifest تاریخچهٔ Migration و تفکیک Legacy Baseline
+
+تاریخ: 2026-12-09  
+وضعیت: DESIGN ONLY — بدون مجوز پیاده‌سازی  
+محدوده: MigrationRunner، manifest تاریخچه، انتخاب lineage و سازگاری نصب‌های قدیمی  
+مراجع: DB-DES-024 تا DB-DES-031؛ سورس فعلی `src/migrations/runner.py`
+
+## 1. هدف
+
+DB-DES-031 قرارداد کلی validator را تعریف کرد، اما پیش از Milestone C باید مشخص باشد validator دقیقاً چه تاریخچه‌هایی را معتبر می‌شناسد. این سند نام و شمارهٔ Migrationهای قابل اثبات از سورس را تثبیت می‌کند و یک ابهام مهم را جدا می‌سازد: مسیر فعلی `legacy_baseline` با clean baseline یک lineage یکسان نیست.
+
+این سند فقط تحلیل سورس و قرارداد طراحی است. هیچ کد، Migration، تست، ORM، دیتابیس یا داده‌ای تغییر نکرده و هیچ فرمان یا تستی اجرا نشده است.
+
+## 2. شواهد مستقیم از Runner
+
+نسخهٔ بررسی‌شدهٔ `src/migrations/runner.py` همان blob ثبت‌شده در DB-DES-030/031 است: `d131ab913d2e88dfed4eae95479ed54715d0c9d2`.
+
+Runner فعلی:
+- `current_version()` از `MAX(version)` استفاده می‌کند.
+- lineage را با نام Migration شمارهٔ 9 انتخاب می‌کند.
+- برای نسخه‌های 10 به بعد فقط ردیف‌های موجود را با نام مورد انتظار مقایسه می‌کند؛ وجود تمام نسخه‌های میانی، ترتیب کامل، نام‌های نسخه‌های 1 تا 9 و prefix معتبر را اثبات نمی‌کند.
+- در دیتابیس غیرخالی فاقد جدول history، یک ردیف `(1, legacy_baseline)` درج می‌کند.
+- برای clean install، Migration شمارهٔ 1 با نام `baseline_schema` اجرا می‌شود.
+- درج history هر Migration پس از اجرای آن و در transaction جداگانه انجام می‌شود.
+
+## 3. Manifestهای قابل اثبات
+
+### 3.1 Clean install lineage
+
+| نسخه | نام دقیق ثبت‌شده |
+|---:|---|
+| 1 | `baseline_schema` |
+| 2 | `mapping_and_derived_schema` |
+| 3 | `normalized_fact_multi_source_provenance` |
+| 4 | `one_current_report_version` |
+| 5 | `market_daily_jalali_components` |
+| 6 | `fx_rates_jalali_components` |
+| 7 | `forecast_version_repository` |
+| 8 | `remove_forecast_output_persistence` |
+| 9 | `canonical_jalali_excel_writer` |
+| 10 | `market_fx_approval_scope_schema` |
+| 11 | `canonical_share_history` |
+| 12 | `valid_jalali_and_derived_input_guards` |
+| 13 | `company_report_template_catalog` |
+| 14 | `template_catalog_guard_hardening` |
+| 15 | `template_catalog_mutation_hardening` |
+| 16 | `canonical_value_conversion_policy` |
+| 17 | `shared_bank_template_scope` |
+
+Continuation بعدی این lineage، در صورت تصویب طراحی مهاجرت آینده، شمارهٔ فیزیکی 18 خواهد بود.
+
+### 3.2 Legacy-v9 recovery lineage
+
+نام‌های ثبت‌شده برای continuation از نسخهٔ 10:
+
+| نسخه | نام دقیق ثبت‌شده |
+|---:|---|
+| 10 | `canonical_jalali_excel_writer_after_legacy_v9` |
+| 11 | `market_fx_approval_scope_schema_after_legacy_v9` |
+| 12 | `canonical_share_history_after_legacy_v9` |
+| 13 | `valid_jalali_and_derived_input_guards_after_legacy_v9` |
+| 14 | `company_report_template_catalog_after_legacy_v9` |
+| 15 | `template_catalog_guard_hardening_after_legacy_v9` |
+| 16 | `template_catalog_mutation_hardening_after_legacy_v9` |
+| 17 | `canonical_value_conversion_policy_after_legacy_v9` |
+| 18 | `shared_bank_template_scope_after_legacy_v9` |
+
+نشانگر انتخاب این مسیر در سورس فعلی، نام v9 برابر `codal_excel_source_metadata` است. ادامهٔ فیزیکی بعدی آن v19 خواهد بود.
+
+**محدودیت شواهد:** سورس فعلی نام دقیق نسخه‌های 1 تا 8 این تاریخچهٔ تاریخی را در این تابع تعریف نمی‌کند. بنابراین این سند برای آن نسخه‌ها نامی جعل یا از clean lineage کپی نمی‌کند. این prefix تا زمان بازیابی مستند تاریخچهٔ واقعی، یک بخش تاریخیِ opaque است که فقط با شواهد منبع معتبر قابل پذیرش خواهد بود.
+
+### 3.3 Adopted legacy baseline — مسیر جداگانه
+
+اگر جدول‌های برنامه از قبل وجود داشته باشند ولی `schema_migrations` خالی یا غایب باشد، Runner فعلی می‌تواند `(1, legacy_baseline)` درج کند و سپس Migrationهای بعدی clean list را از v2 ادامه دهد.
+
+این مسیر نباید با clean install یکی گرفته شود:
+- v1 برابر `legacy_baseline` است، نه `baseline_schema`.
+- Migration 1 در این مسیر اجرا نشده؛ Runner فقط وجود schema قبلی را تشخیص داده و آن را adopt کرده است.
+- پذیرش این مسیر بدون اثبات ساختار schema موجود، خطر ثبت history نادرست را دارد.
+- اگر این مسیر حفظ شود، باید lineage مستقل با preflight schema fingerprint/structural contract و معیارهای قابل اثبات داشته باشد؛ در غیر این صورت باید fail-closed شود و adoption دستی/مستند جداگانه لازم باشد.
+
+## 4. ماتریس تصمیم lineage برای Validator آینده
+
+| شناسهٔ مسیر | شرط شناسایی | prefix قابل‌پذیرش | ادامهٔ فیزیکی | وضعیت طراحی |
+|---|---|---|---:|---|
+| CLEAN | تاریخچه از v1 با `baseline_schema` و نام‌های دقیق جدول 3.1 | تمام زوج‌های version/name از 1 تا N، بدون gap | 18 | قابل manifest |
+| LEGACY_V9 | v9 دقیقاً `codal_excel_source_metadata` به‌علاوهٔ شواهد معتبر prefix تاریخی v1–v8 | v1–v8 فقط با manifest تاریخی بازیابی‌شده؛ v10+ دقیقاً مطابق جدول 3.2 | 19 | prefix تاریخی هنوز نیازمند evidence |
+| ADOPTED_BASELINE | v1 دقیقاً `legacy_baseline` و schema موجود پیش از adoption | فقط با preflight مستقل و نسخه‌بندی‌شده؛ نه با فرض clean | باید جداگانه تعیین شود | باز؛ fail-closed تا تعریف |
+| UNKNOWN / MIXED | هر نام/نسخه/ترتیب یا ترکیب خارج از manifest | هیچ | ندارد | رد قطعی |
+
+نکته: جدول 3.2 نام‌های v10–v18 را مشخص می‌کند، اما به‌تنهایی اثبات‌کنندهٔ اعتبار v1–v8 نیست. صرف مشاهدهٔ نام v9 نباید برای پذیرش تمام prefix قبلی کافی تلقی شود.
+
+## 5. قرارداد دقیق مقایسهٔ History
+
+Validator آینده باید تمام ردیف‌ها را با `ORDER BY version` بخواند و موارد زیر را کنترل کند:
+
+1. version عدد صحیح مثبت و یکتا باشد؛ کلید اصلی فعلی uniqueness را پشتیبانی می‌کند، ولی validator باید دادهٔ واقعی را نیز کنترل کند.
+2. هیچ نسخهٔ مفقود یا gap در prefix پذیرفته‌شده وجود نداشته باشد.
+3. برای هر نسخهٔ شناخته‌شده، نام دقیق مطابق manifest همان lineage باشد.
+4. هیچ نسخهٔ اضافه، آینده، خارج از ترتیب یا متعلق به lineage دیگر وجود نداشته باشد.
+5. هیچ lineage بر اساس `MAX(version)` به‌تنهایی انتخاب نشود.
+6. انتخاب lineage باید قبل از هر DDL/DML و بدون تغییر history انجام شود.
+7. prefix تاریخی opaque فقط در صورت وجود manifest بازیابی‌شده و تأییدشده پذیرفته شود؛ در غیر این صورت hard stop.
+8. `legacy_baseline` نباید با تغییر نام یا normalize کردن رشته به `baseline_schema` تبدیل شود.
+9. history ثبت‌شده نباید به‌صورت خودکار patch، حذف یا بازشماری شود.
+
+## 6. پیامد برای DB-DES-031 و Milestone C
+
+پیش از پیاده‌سازی validator:
+- manifest clean v1–v17 می‌تواند به‌صورت صریح و کامل تعریف شود.
+- manifest legacy-v9 برای v10–v18 روشن است، ولی prefix v1–v8 باید از تاریخچهٔ مستند قبلی یا fixture واقعیِ معتبر بازیابی شود.
+- مسیر `legacy_baseline` باید تصمیم صریح داشته باشد: lineage مستقل با preflight قابل اثبات، یا رد و نیاز به recovery کنترل‌شده.
+- fixtureهای F02/F03/F04/F05/F06/F07/F08 در DB-DES-031 باید برای هر lineage به‌صورت prefix واقعی و کامل ساخته شوند؛ ساختن fixture legacy با جعل نام‌های نسخه‌های 1–8 ممنوع است.
+- F20 (idempotency) باید برای هر lineage معتبر جداگانه آزموده شود.
+- اگر شواهد کافی برای prefix تاریخی وجود نداشته باشد، رفتار صحیح validator «رد» است، نه حدس.
+
+## 7. تصمیم‌های باز، بدون فرض پنهان
+
+1. آیا مسیر `legacy_baseline` باید در نسخهٔ آینده پشتیبانی شود یا به recovery دستی و مستند منتقل گردد؟
+2. منبع معتبر نام‌های v1–v8 در legacy-v9 چیست؟ نسخهٔ قدیمی Runner، فایل تاریخچهٔ migration، fixture نگهداری‌شده یا artifact release؟
+3. آیا نصب‌های موجود با history ناقص/غایب باید فقط با ابزار recovery جداگانه پذیرفته شوند؟
+4. برای adoption یک schema بدون history، کدام fingerprint ساختاری و کدام نسخهٔ مدل باید مبنای پذیرش باشد؟
+
+این موارد صرفاً تصمیم‌های طراحی/بازیابی هستند و از سورس فعلی قابل استنتاج قطعی نیستند. تا پاسخ مستند، validator باید fail-closed باشد.
+
+## 8. مرزبندی و نتیجه
+
+- DB-DES-032 صرفاً سند طراحی و reconciliation سورس است.
+- هیچ فایل کد، Migration، ORM، Trigger، تست، schema، داده یا دیتابیس عملیاتی تغییر نکرد.
+- هیچ تست، اسکریپت یا فرمانی اجرا نشد.
+- هیچ history واقعی یا عملیاتی خوانده یا تغییر داده نشد.
+- Stage 7، `reply.md` و `zErrors.md` دست‌نخورده ماندند.
+- Task 033 همچنان 6/8 (75%) و شاخص وزنی Database همچنان 65% است؛ این سند معیار Workbook acceptance را نمی‌بندد.
+- Milestone C هنوز مجوز پیاده‌سازی ندارد؛ گام بعدی پس از این سند، بازیابی شواهد تاریخی legacy v1–v8 و تعیین تکلیف `legacy_baseline` است، نه نوشتن validator بر پایهٔ حدس.
+
+## 9. تأیید GitHub
+
+- Commit نهایی سند پس از تکمیل metadata: `e3997a9040d72b12d77e3d12354a11126147da46`.
+- SHA محتوای نهایی تأییدشده: `3b766b2c6e5b5064bddce9128e48f5dc670ef0b3`.
+
