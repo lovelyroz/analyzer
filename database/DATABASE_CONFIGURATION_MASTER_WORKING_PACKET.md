@@ -15,12 +15,12 @@
 
 **سند معماری مبنا:** `../12_Database_Architecture_V1.1.md` (محتوای فعلی آن Database Contract V1.3 است). این سند قرارداد هدف و محل ثبت جزئیات معماری است؛ این Master Packet مرجع پیشرفت و اجرای کارهاست. هر تعارض باید ابتدا در این Packet ثبت و تعیین تکلیف شود؛ تغییر سند معماری یا کد بدون تصمیم روشن مجاز نیست.
 
-Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The owner reported the corrected W1 run on 2026-12-14: 179 passed in 3092.75s, zero failures; the tested local SHA was not supplied. The owner also reported W3's three partitions totaling 582 passed / 0 failed; W3's formal AC baseline and owner environment evidence remain pending. No test result is attributed to a source revision without evidence.
+Latest review: 2026-12-21 — owner-reported **204 passed in 19.57s** for the exact focused Parser/Schema/Resource-Boundary command recorded in §9.220 remains the bounded evidence for Task 038 (8/8, DONE); it is not a full-project test run and does not authorize semantic registries, trusted Authorization, Phase B, SQLite operations, or Recovery. The W0–W8 progress table in §1.1 is reconciled to current wave reports: W6 is 10/15 (66.7%); other delivery waves remain NOT BASELINED where a complete formal AC denominator is unavailable. The owner reported the corrected W1 run on 2026-12-14: 179 passed in 3092.75s, zero failures; the tested local SHA was not supplied. The owner also reported W3's three partitions totaling 582 passed / 0 failed; W3's formal AC baseline and owner environment evidence remain pending. No test result is attributed to a source revision without evidence.
 
 
 ## 1.1 داشبورد سادهٔ پیشرفت Database
 
-**Latest calculation: 2026-12-21** — the formal status register is 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks. Task 039 / DB-IMPL-004 and Task 040 / DB-TEST-001 are DONE within their bounded scopes; Task 041 / DB-IMPL-005 is OPEN (1/8 AC). Status-weighted score is **65.85%** (rounded to 66%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
+**Latest calculation: 2026-12-21** — the formal status register is 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks. Task 039 / DB-IMPL-004 and Task 040 / DB-TEST-001 are DONE within their bounded scopes; Task 041 / DB-IMPL-005 is OPEN (7/8 AC); the C14 envelope correction commits `abd62883dff9aa682c0f543c47359c58d4238587` and `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7` are source/test delivery pending fresh focused/full owner tests and CI on the corrected head. Status-weighted score is **65.85%** (rounded to 66%). This number changes only when a Task changes status; it does not measure progress inside PARTIAL Tasks. The new criterion-based progress register below makes verified implementation increments visible without prematurely marking Tasks DONE.
 
 | بخش | امتیاز وضعیت | DONE | PARTIAL | OPEN | BLOCKED / STALLED |
 |---|---:|---:|---:|---:|---:|
@@ -39,19 +39,19 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 
 ### پیشرفت پذیرش در سطح Waveها
 
-این جدول از گزارش‌های جاری W0–W8 در تاریخ 2026-12-14 استخراج شده است. «پیشرفت پذیرش» فقط از ACهای رسمیِ baseline‌شده محاسبه می‌شود؛ تکمیل چک‌لیست‌های Discovery/Delivery/Reconcile شاخص اجرایی جداگانه است و نباید به درصد پذیرش تبدیل شود.
+این جدول بر اساس گزارش‌های زنده و اصلاحیه‌های وضعیت تا 2026-12-21 بازبینی شده است. W1–W5 و W7–W8 همچنان OPEN هستند؛ تکمیل Delivery/چک‌لیست اداری به معنی تکمیل Outcome یا ACهای Taskهای عضو نیست. «پیشرفت پذیرش» فقط از ACهای رسمیِ baseline‌شده محاسبه می‌شود؛ تکمیل چک‌لیست‌های Discovery/Delivery/Reconcile شاخص اجرایی جداگانه است و نباید به درصد پذیرش تبدیل شود.
 
 | Wave | Taskها | وضعیت تحویل / گیت فعلی | پیشرفت پذیرش | Discovery | Delivery | Reconcile |
 |---|---|---|---:|---:|---:|---:|
 | W0 | موجودی و تطبیق 38 Task | **CLOSED** — موجودی و تخصیص موج‌ها تطبیق شد؛ موج کنترلی است، نه موج تحویل AC | N/A | بسته | بسته | بسته |
-| W1 | 013, 017 | تحویل کامل؛ تأیید مالک و تصمیم F-01 باز است | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
-| W2 | 001, 003, 027 | تحویل کامل؛ شواهد محیط/کاتالوگ و تأیید مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
-| W3 | 002, 004, 008, 010 | تحویل کامل؛ نتیجهٔ آزمون مالک ثبت شد؛ baseline معیارها و شواهد محیط/قرارداد باقی است | **NOT BASELINED** | 6/6 | 5/5 | 5/6 |
-| W4 | 005, 011, 012 | تحویل کامل؛ inventory محیط و مجوز/تمرین migration مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
-| W5 | 007, 022, 023 | تحویل کامل؛ تأیید معنایی و نمونه‌های مستقل مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
+| W1 | 013, 017 | OPEN؛ Taskهای عضو هنوز معیارها/شواهد پذیرش رسمی و تصمیم F-01 مالک را دارند | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
+| W2 | 001, 003, 027 | OPEN؛ Taskهای عضو هنوز معیارها و شواهد محیط/کاتالوگ و تأیید مالک را دارند | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
+| W3 | 002, 004, 008, 010 | OPEN؛ نتیجهٔ آزمون مالک ثبت شده، اما baseline معیارها و شواهد محیط/قرارداد باقی است | **NOT BASELINED** | 6/6 | 5/5 | 5/6 |
+| W4 | 005, 011, 012 | OPEN؛ inventory محیط و مجوز/تمرین migration مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
+| W5 | 007, 022, 023 | OPEN؛ تأیید معنایی و نمونه‌های مستقل مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
 | W6 | 016, 033 | Discovery کامل؛ تحویل به Template، mapping معنایی و Workbook مستقل مالک وابسته است | **66.7% (10/15 AC)** | 6/6 | 0/5 | 0/6 |
-| W7 | 009, 021, 025, 035, 037 | تحویل کامل؛ شواهد منبع Feed، inventory نصب و تأیید مالک باقی است | **NOT BASELINED** | 6/6 | 6/6 | 4/6 |
-| W8 | 019, 020, 026, 036 | تحویل کامل؛ گیت خروج نهایی و شواهد نصب/تولید مالک باقی است | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
+| W7 | 009, 021, 025, 035, 037 | OPEN؛ شواهد منبع Feed، inventory نصب و تأیید مالک باقی است | **NOT BASELINED** | 6/6 | 6/6 | 4/6 |
+| W8 | 019, 020, 026, 036 | OPEN؛ گیت خروج نهایی و شواهد نصب/تولید مالک باقی است | **NOT BASELINED** | 7/7 | 6/6 | 4/6 |
 
 **تفسیر درصدها:** تنها W6 در حال حاضر مخرج رسمی کامل دارد: Task 016 برابر 4/7 و Task 033 برابر 6/8؛ در مجموع 10/15 = 66.7%. برای W1–W5 و W7–W8، گزارش‌ها صریحاً نبود مخرج رسمی کامل را اعلام می‌کنند؛ بنابراین درصد ساختگی یا میانگین بین موج‌ها ارائه نمی‌شود. W0 نیز موج inventory/control است و درصد پذیرش ندارد.
 
@@ -68,7 +68,7 @@ Latest review: 2026-12-14 — owner-reported **204 passed in 19.57s** for the ex
 | 016 · DB-ING-003 | 4 | 7 | **57%** | ثبت و تأیید Template مشترک واقعی در Catalog؛ تکمیل Semantic/Temporal mapping و قرارداد مالی CSV؛ پذیرش Workbook واقعی مستقل از طریق Adapter و Writer |
 | 033 · DB-ING-006 | 6 | 8 | **75%** | تکمیل mapping معنایی و approval؛ پذیرش Workbook مستقلِ دورهٔ بعد |
 | 038 · DB-IMPL-002 | 8 | 8 | **100%** | Milestone A artifact-only validator؛ هر هشت معیار رسمی بسته شد. مرزهای semantic registry، trusted Authorization و Recovery همچنان خارج از دامنه‌اند؛ جزئیات و شواهد در §9.220 |
-| 041 · DB-IMPL-005 | 1 | 8 | **12.5%** | انتشار قرارداد consolidated immutable در DB-DES-068؛ 7 معیار باقی‌مانده شامل implementation ثابت، synthetic isolation، semantics، C01–C14 runtime tests، read-only proof، CI و independent review |
+| 041 · DB-IMPL-005 | 7 | 8 | **87.5%** | AC1–AC7 روی head تأییدشدهٔ قبلی بسته‌اند؛ AC8 مستقل‌بودن review و reconciliation admission باز است. اصلاح C14 در commitهای `abd62883...` و `101e4ed...` هنوز به focused/full tests و CI روی head جدید نیاز دارد؛ تا آن زمان شواهد اجرای قبلی به این head نسبت داده نمی‌شود. |
 
 **یادداشت نهایی Task 038 (2026-12-12):** پس از تکمیل closed-world structural schemas، clause-to-code mapping برای DB-DES-039 Amendment 2 §§14.1–14.10، G8/G9، raw bundle orchestration، cross-artifact binding و V01–V14 traceability، مالک نتیجهٔ 204 passed در 19.57s را گزارش کرد. هر هشت معیار رسمی بر اساس دامنهٔ لفظی Task و شواهد متناظر بسته شدند؛ Task DONE است. عدم وجود G1–G7/G10 semantic registries، trusted identity/time، اجرای supervisor بیرونی، Phase B و Recovery همچنان صریح و خارج از این Task باقی می‌ماند؛ این محدودیت‌ها به‌معنی نقص در معیارهای artifact-only نیستند.
 
