@@ -39,7 +39,7 @@
 - [x] Provide the consolidated owner-run regression command below; do not run owner-reserved tests.
 
 ## RECONCILE checklist
-- [x] Update Task evidence and W4/W6 residual separation in TASK_CHECKLIST_REGISTER.md.
+- [x] Update Task evidence and W4/W6 residual separation in گزارش موج مربوط در `reports/waves/`.
 - [x] Preserve Task percentages; no new AC evidence changes the authoritative 4/7 and 6/8 counts.
 - [x] Reconcile pooled Wave acceptance: (4 + 6) / (7 + 8) = 10/15 = 66.7%; unchanged.
 - [x] Reuse the already recorded owner-run regression evidence (§9.105/§9.146–§9.152); no new test run was supplied or required because source was unchanged.
