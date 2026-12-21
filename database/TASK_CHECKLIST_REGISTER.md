@@ -1138,14 +1138,14 @@ No Feed Profile administration UI was added. These source and test changes have 
 
 
 ### Task 041 — DB-IMPL-005 — Synthetic Market/FX Jalali Query Harness
-**Formal status:** OPEN · **AC: 1/8** · **Wave:** G2 / synthetic verifier tooling
+**Formal status:** OPEN · **AC: 7/8** · **Wave:** G2 / synthetic verifier tooling
 - [x] Consolidate DB-DES-062 and DB-DES-064 into immutable DB-DES-068 query contract version 1.0.0-draft.4, including exact envelope, 14 expected case families/subcases, type semantics, SET_EQUALS allowlist/equality semantics (DB-DES-065), ordering and fail-closed behavior; preserve all prior drafts.
-- [ ] Implement only the fixed query ID/version through the private statement allowlist and fixed SQL; reject caller SQL, identifiers, fragments, comparator and filesystem paths.
-- [ ] Enforce synthetic-only disposable in-memory SQLite; reject caller connections, operational/backup/WAL/SHM paths, ATTACH and external files.
-- [ ] Implement exact schema/runtime-type/tuple/calendar/result semantics from DB-DES-068, with no coercion and no partial output on failure.
-- [ ] Add independent C01–C14 expected-result tests, including exact violation sets and deterministic ordering.
-- [ ] Prove read-only behavior at runtime (DDL/DML/PRAGMA mutation/extension loading/ATTACH and caller-controlled SQL/path rejection); prove the fixture is unchanged.
-- [ ] Add a dedicated focused CI step; run the focused synthetic suite and full repository suite, recording exact run, tested commit, counts, warnings and failures.
+- [x] Implement only the fixed query ID/version through the private statement allowlist and fixed SQL; reject caller SQL, identifiers, fragments, comparator and filesystem paths. Verified by source review and focused tests.
+- [x] Enforce synthetic-only disposable in-memory SQLite; reject caller connections, operational/backup/WAL/SHM paths, ATTACH and external files. Verified by focused rejection tests.
+- [x] Implement exact schema/runtime-type/tuple/calendar/result semantics from DB-DES-068, with no coercion and no partial output on failure. Verified by focused expected-result and fail-closed tests.
+- [x] Add independent C01–C14 expected-result tests, including exact violation sets and deterministic ordering. Owner-run focused module: 25 passed.
+- [x] Prove read-only behavior at runtime (DDL/DML/PRAGMA mutation/extension loading/ATTACH and caller-controlled SQL/path rejection); prove the fixture is unchanged. Owner-run focused module passed all 25 tests, including read-only and isolation rejection cases.
+- [x] Add a dedicated focused CI step; run the focused synthetic suite and full repository suite. GitHub Actions run **50762891684**, tested commit **1cac72f002125c21faaca87ee5eb01a7adb69d50**: Task 041 focused **25 passed / 0.08s**; full suite **2860 passed / 63.37s**; no pytest failures; runner emitted a Node.js 20 deprecation warning. Owner-run local results on the same updated checkout: focused **25 passed / 0.60s**; full src/tests **2861 passed / 119.22s**.
 - [ ] Complete independent review and DB-DES-060 admission reconciliation; keep Registry admission and all operational gates closed unless separately approved.
 
 **Boundary:** synthetic current-state only. No operational database, backup, snapshot, WAL/SHM, owner data, migration, restore or Recovery. No historical cutoff/retroactivity inference; missing temporal/lineage evidence remains INDETERMINATE. G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
@@ -1153,4 +1153,4 @@ No Feed Profile administration UI was added. These source and test changes have 
 **Dashboard:** 14 DONE / 26 PARTIAL / 1 OPEN across 41 Tasks; weighted progress 65.85% (≈66%).
 
 
-**Task 041 delivery note (2026-12-21):** implementation files have been added (`src/preflight/market_fx_jalali_query.py`, `src/tests/test_market_fx_jalali_query.py`) and a focused CI step is present. Statement identity: `stmt.market_fx_jalali_current_state.v1`. Run 50762057644 passed an earlier 22-test draft and the full suite (2857 passed), but it predates the final draft.4/allowlist/external-connection changes; do not use it to close AC2–AC7. Latest verification remains pending.
+**Task 041 verification note (2026-12-21):** syntax correction committed as 1cac72f002125c21faaca87ee5eb01a7adb69d50. GitHub Actions run **50762891684** completed successfully on that commit; its focused Task 041 step passed 25 tests and the full repository suite passed 2860 tests. Owner reported local focused 25 passed and full src/tests 2861 passed. AC2–AC7 are closed for the synthetic implementation and test/CI scope; AC8 independent review and DB-DES-060 admission reconciliation remain open. This does not authorize Registry admission, operational queries, Phase B, migrations, restore or Recovery.
