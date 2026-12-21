@@ -1915,3 +1915,1268 @@ It does not authorize ORM changes, migration execution, triggers, seeds, product
 - DB-ING-006 / Task 033 remains 6/8 (75%); Database status-weighted progress remains 65%. This design note closes no operational acceptance criterion.
 - Stage 7 remains outside this work and is untouched.
 
+
+
+## Absorbed source reports — semantic mapping relational contracts
+
+The following complete contracts, ORM audits and migration-planning documents are consolidated verbatim. These documents establish design history and implementation constraints; no forward migration or production semantic admission is authorized solely by their presence. Current owner decisions and Master Packet status remain controlling.
+
+
+---
+
+### Absorbed: DB_DES_020_SEMANTIC_MAPPING_RELATIONAL_DEPENDENCY_AND_SQLITE_TRIGGER_SPEC.md
+
+# DB-DES-020 — Semantic Mapping Relational Dependency Graph and SQLite Trigger Specification
+
+**Date:** 2026-12-09  
+**Status:** V1 logical/physical design proposal — no ORM, migration, trigger, runtime, catalog, approval, or operational database change.  
+**Depends on:** DB-DES-008, DB-DES-009, DB-DES-014, DB-DES-017 §§11–13, DB-DES-018, DB-DES-019, and current Canonical ORM/Writer inspection.
+
+## 1. V1 technical decisions
+
+The user delegated technical decisions to the project assistant. These defaults are selected as the design basis for the next design stage. This is not authorization to implement them.
+
+| ID | Decision | Selected V1 contract |
+|---|---|---|
+| D1 Scenario | ReportVersion grain | One approved Scenario per ReportVersion. Every Fact inherits it. Scenario is not a DimensionSet member. Retain current Fact.scenario as a compatibility mirror until a separately authorized migration and historical audit. |
+| D2 Dimension catalogs | Controlled normalized catalogs | DimensionValue belongs to exactly one Dimension. Membership uses composite FK (dimension_id, dimension_value_id). Catalog identity and approval scope are controlled; ingestion never creates catalog entries. |
+| D3 Dimension completeness | Versioned Metric requirement | Required/optional Dimension membership and cardinality are versioned by InterpretationStandardVersion + Metric. Resolver/Admission enforces completeness. A deferred database guard is specified for direct-write protection where practical. |
+| D4 Measurement | Immutable policy identity | Rule references an immutable approved MeasurementPolicy containing source and canonical unit/currency/basis/scale and exact conversion policy. Monetary canonical amounts remain million Rial; EPS/per-share and other non-monetary values are not monetary-scaled. No currency inference. |
+| D5 Rule lifecycle | Immutable revisions + append-only lifecycle | Rule scope and semantic outputs are immutable after activation. Lifecycle events are append-only; only ACTIVE rules resolve. REVOKED/RETIRED rules never resolve for new writes and never rewrite historical Facts. A successor is a new rule revision. |
+
+## 2. Grain and identity decisions
+
+### 2.1 Scenario
+
+Scenario is a ReportVersion attribute. ReportVersion.scenario_approval_ref remains authoritative. Fact.scenario is a compatibility mirror only:
+- Writer derives it from the ReportVersion approval, never from independent per-Fact input.
+- An INSERT/UPDATE guard rejects a Fact whose scenario differs from the external_identity of the ReportVersion's approved scenario record.
+- Scenario is not a Dimension and is not part of DimensionSet identity in V1.
+- Removing Fact.scenario is deferred to a separately authorized migration after historical consistency audit and caller/test review.
+
+This resolves older generic Scenario-as-Dimension wording for the current single-scenario-per-ReportVersion runtime. If a supported report later proves multiple scenarios within one ReportVersion, that requires a new model version.
+
+### 2.2 DimensionSet
+
+- Every Fact references a non-NULL DimensionSet.
+- The empty DimensionSet is a real shared row with a canonical empty identity; it is not NULL.
+- A DimensionSet is the deterministic set of unique (Dimension, DimensionValue) pairs.
+- At most one value per Dimension per set.
+- Member order is canonical and independent of input order.
+- Persisted member rows must reconstruct the stored canonical identity/digest; application hashing alone is not database proof.
+- Presentation-only qualifiers do not enter DimensionSet identity.
+
+### 2.3 SemanticMappingRule
+
+One Rule revision represents exactly one semantic source context: (InterpretationStandardVersion, TemplateVersion, consumer node, resolved DATA Header slot, RowAxisPath, qualifier fingerprint).
+
+No NULL wildcard, fuzzy path, implicit group, or text-only match. An approved group, if needed later, is a separately versioned relational object with explicit membership.
+
+A new meaning or changed output creates a new immutable Rule revision. At most one ACTIVE revision may exist for a semantic key at a time. Rule outputs are not updated in place.
+
+## 3. Relational dependency graph
+
+### 3.1 Physical template and path ownership
+
+| Parent entity / candidate unique key | Child entity / FK columns | Required proof |
+|---|---|---|
+| TemplateVersion (template_version_id) | InterpretationStandardVersion.template_version_id | Standard version is bound to one exact template version. |
+| TemplateVersion (template_version_id) | TemplateLayoutNode(template_version_id, node_id) | Node belongs to exact template version. Add UNIQUE(template_version_id, node_id) if absent. |
+| TemplateLayoutNode (template_version_id, node_id) | ResolvedHeaderSlot(template_version_id, consumer_node_id, slot_id) | Slot binding belongs to exact consumer node/version. |
+| TemplateVersion + HeaderDefinition | HeaderPath/HeaderPathLevel | Ordered path belongs to one exact Header definition/version; unique ordinals and path identity. |
+| TemplateVersion + consumer node | RowAxisDefinition/RowAxisPath/RowAxisPathLevel | Complete ordered row path belongs to exact consumer node/version; unique ordinals. |
+| ResolvedHeaderSlot + HeaderPath | ResolvedHeaderPathBinding | Exact slot resolves to one complete HeaderPath; OWN or direct-parent INHERIT mode is explicit. |
+| RowAxisPath + consumer node | RowAxisObservationBinding | One source row observation in a consumer resolves to at most one approved RowAxisPath in V1. Coordinates are evidence, not semantic identity. |
+
+The logical path chains are:
+
+- TemplateVersion → LayoutNode → ResolvedHeaderSlot → HeaderPath
+- TemplateVersion → LayoutNode → RowAxisPath → RowAxisObservationBinding
+
+The Header and RowAxis branches converge only at SemanticMappingRule. A child inheriting a parent's Header references the parent's resolved slot; it does not create a duplicate slot.
+
+### 3.2 Interpretation and controlled semantic catalogs
+
+| Parent entity / candidate unique key | Child entity / FK columns | Required proof |
+|---|---|---|
+| InterpretationStandardVersion (standard_version_id, template_version_id) | SemanticMappingRule.standard_version_id + template_version_id | Rule uses exact standard/template binding. |
+| FinancialMetric (metric_id) | SemanticMappingMetricOutput.metric_id | One Metric output per Rule revision; Metric is approved and in scope. |
+| Dimension (dimension_id) | DimensionValue.dimension_id | Each controlled value has one owning Dimension. |
+| DimensionValue (dimension_id, dimension_value_id) | SemanticMappingDimensionOutput(dimension_id, dimension_value_id) | Composite FK proves selected value belongs to selected Dimension. |
+| InterpretationStandardVersion + FinancialMetric | MetricDimensionRequirement | Required/optional dimension contract is versioned for exact interpretation. |
+| InterpretationStandardVersion + MeasurementPolicy | SemanticMappingMeasurementOutput.policy_id | Measurement policy is approved in exact scope and immutable. |
+| CanonicalApproval (approval_ref, approval_kind, external_identity) | Rule/output approval bindings | Approval kind, identity, and scope match controlled object; active/revocation checks are stateful. |
+
+Recommended catalog keys:
+- Dimension: stable dimension_id and immutable code; industry/report-family scope is explicit.
+- DimensionValue: UNIQUE(dimension_id, value_code), plus UNIQUE(dimension_id, dimension_value_id) as composite-FK target.
+- MetricDimensionRequirement: UNIQUE(standard_version_id, metric_id, dimension_id); fields include requirement_state (REQUIRED/OPTIONAL), min_values, max_values, and allowed/exclusive group where needed.
+- MeasurementPolicy: immutable policy_id + policy_version; unique policy identity; explicit source/canonical semantics and approval binding.
+
+Do not create global aliases or values from arbitrary workbook text. Catalog items must be curated and approved before a Rule can reference them.
+
+### 3.3 Semantic rule and output relations
+
+Recommended normalized shape:
+
+1. SemanticMappingRule(rule_id, rule_revision, standard_version_id, template_version_id, consumer_node_id, resolved_header_slot_id, row_axis_path_id, qualifier_fingerprint, lifecycle_state, created_at).
+2. SemanticMappingMetricOutput(rule_id, metric_id) — exactly one row per Rule.
+3. SemanticMappingDimensionOutput(rule_id, dimension_id, dimension_value_id) — zero or more rows; PK(rule_id, dimension_id).
+4. SemanticMappingTemporalOutput(rule_id, temporal_kind, duration_basis_policy).
+5. SemanticMappingMeasurementOutput(rule_id, measurement_policy_id).
+6. SemanticMappingValuePolicy(rule_id, value_type, allowed_source_states, zero_fallback_policy_id).
+7. SemanticMappingApproval(rule_id, approval_ref) — exact Rule approval; output objects must independently resolve to approved identities in the same scope.
+8. SemanticMappingLifecycleEvent(event_id, rule_id, from_state, to_state, actor, reason_code, occurred_at, approval_ref) — append-only.
+
+Rule composite ownership FKs must prove:
+- (standard_version_id, template_version_id) references exact StandardVersion binding.
+- (template_version_id, consumer_node_id) references exact LayoutNode.
+- (template_version_id, consumer_node_id, resolved_header_slot_id) references consumer-scoped ResolvedHeaderSlot.
+- (template_version_id, consumer_node_id, row_axis_path_id) references RowAxisPath owned by that consumer.
+- Resolved Header slot's source HeaderPath is in same TemplateVersion and has DATA role.
+- Dimension outputs reference composite DimensionValue key.
+- Metric, Dimension, MeasurementPolicy and approval outputs are in Rule's exact interpretation scope.
+
+Candidate semantic uniqueness:
+(standard_version_id, consumer_node_id, resolved_header_slot_id, row_axis_path_id, qualifier_fingerprint, rule_revision).
+
+A partial unique index should allow at most one ACTIVE revision for the semantic key:
+UNIQUE(standard_version_id, consumer_node_id, resolved_header_slot_id, row_axis_path_id, qualifier_fingerprint) WHERE lifecycle_state = 'ACTIVE'.
+
+SQLite partial indexes are supported; confirm exact SQLAlchemy/migration representation during ORM design. If the supported SQLite/migration stack cannot create this index reliably, use a dedicated ActiveRuleKey table with composite PK and FK to the selected Rule revision.
+
+### 3.4 Canonical Fact and provenance links
+
+- ReportVersion → one approved Scenario identity.
+- ReportVersion → exact InterpretationStandardVersion and TemplateVersion.
+- FinancialFact → ReportVersion, FinancialPeriod, FinancialMetric, DimensionSet.
+- FinancialFact → one-or-more provenance rows.
+- Provenance → exact SemanticMappingRule revision and exact structural source context.
+- Rule revision and source paths must match ReportVersion's standard/template binding.
+- Fact identity remains (report_version_id, period_id, metric_id, dimension_set_id); duplicate identity with conflicting payload is a hard report-level conflict.
+- Provenance stores structural references and optional short-lived locator only; never raw cell value, raw row text, or workbook archive.
+
+## 4. Composite-key / FK implementation matrix
+
+| Constraint | Candidate DB mechanism | Failure prevented |
+|---|---|---|
+| Standard ↔ TemplateVersion exact binding | UNIQUE(standard_version_id, template_version_id) + composite FK | Rule or ReportVersion mixing different templates |
+| Node ↔ TemplateVersion | UNIQUE(template_version_id, node_id) + composite FK | Cross-version consumer node |
+| Header slot ↔ consumer/version | UNIQUE(template_version_id, consumer_node_id, slot_id) + composite FK | Slot from unrelated node/version |
+| RowAxisPath ↔ consumer/version | UNIQUE(template_version_id, consumer_node_id, row_axis_path_id) + composite FK | Cross-consumer RowAxisPath |
+| DimensionValue ↔ Dimension | UNIQUE(dimension_id, dimension_value_id) + composite FK | Value attached to wrong Dimension |
+| Rule ↔ Dimension output | UNIQUE(rule_id, dimension_id) + composite FK | Duplicate Dimension selection |
+| Metric requirement ↔ standard/metric/dimension | UNIQUE(standard_version_id, metric_id, dimension_id) + FKs | Requirement leaking between standards |
+| Rule ↔ Metric output | UNIQUE(rule_id) + FK; scoped FK where catalog schema supports it | Multiple or out-of-scope Metrics |
+| Rule ↔ measurement policy | FK to immutable policy + scoped approval relation | Unapproved or substituted conversion policy |
+| ReportVersion ↔ Scenario approval | FK to approval_ref + trigger validating approval_kind/external_identity | Arbitrary or mismatched Scenario |
+| Fact ↔ DimensionSet | FK + unique Fact identity | Orphan set / duplicate fact identity |
+| Provenance ↔ exact Rule/paths | Composite FKs through ReportVersion standard/template scope | Provenance from another template or interpretation |
+| Rule active semantic key | Partial UNIQUE index or ActiveRuleKey table | Two simultaneously active meanings for one context |
+
+Every composite FK needs a matching parent UNIQUE key with identical column order and compatible SQLite affinities/collations. Use NOT NULL on every component of mandatory relationships: SQLite composite FKs with NULL child components do not enforce a match. Do not encode “not applicable” as a partial NULL composite key; use a separate subtype or explicit nullable relationship with a CHECK that makes the complete shape unambiguous.
+
+## 5. SQLite trigger specification
+
+Triggers are narrow integrity backstops. They do not replace typed Resolver/Admission validation. Use BEFORE INSERT/UPDATE triggers for rejection and AFTER triggers only for controlled deferred-set bookkeeping if unavoidable. Raise ABORT with stable domain-specific error identifiers. Exact SQL is deferred until ORM/migration design.
+
+### T01 — Header binding mode and DATA role
+Reject a ResolvedHeaderSlot when:
+- OWN does not point to a slot owned by the consumer's own Header definition;
+- INHERIT does not point to a slot owned by the consumer's direct parent;
+- INHERIT points to a grandparent or unrelated node;
+- resolved slot is LABEL, CONTEXT or UNCLASSIFIED rather than DATA;
+- slot, consumer, HeaderPath or TemplateVersion differ.
+
+Resolver must still verify complete ordered path resolution and approved aliases; trigger checks persisted structural ownership.
+
+### T02 — Rule exact scope
+On SemanticMappingRule insert/update, verify that:
+- StandardVersion.template_version_id equals Rule.template_version_id;
+- consumer node, resolved slot and RowAxisPath share TemplateVersion and consumer scope;
+- resolved slot is DATA and has valid OWN/direct-parent INHERIT binding;
+- qualifier fingerprint is canonical and non-empty (use a designated empty-set fingerprint when no semantic qualifiers exist);
+- lifecycle_state is one of DRAFT, ACTIVE, REVOKED, RETIRED.
+
+Use composite FKs for scalar ownership and this trigger for direct-parent and role predicates.
+
+### T03 — DimensionValue pair integrity
+Composite FK is the primary control. Add BEFORE INSERT/UPDATE trigger only as a defensive backstop if SQLite migration compatibility or legacy rows require it. Reject if no DimensionValue exists for exact (dimension_id, dimension_value_id).
+
+### T04 — Metric Dimension requirement integrity
+On requirement insert/update:
+- ensure Metric and Dimension are valid for InterpretationStandardVersion scope;
+- ensure min_values/max_values are valid and min ≤ max;
+- REQUIRED means min_values ≥ 1;
+- OPTIONAL means min_values = 0;
+- V1 supports exactly one selected value per Dimension in a Rule/Fact, so max_values = 1; multi-valued dimensions require a separately designed extension.
+
+On SemanticMappingDimensionOutput insert/update:
+- ensure Rule's Metric output and StandardVersion are known;
+- ensure selected Dimension is declared in exact Metric requirement contract;
+- reject values outside controlled Dimension catalog.
+
+Completeness across all outputs is not reliably enforced by a row-level trigger while child rows are staged. Validate the complete set at transition to ACTIVE and again in Resolver/Admission. For direct SQL protection, ACTIVE transition trigger compares all required Dimension rows against requirement set. Outputs of an ACTIVE Rule are immutable, so no later row can remove or alter a required selection.
+
+### T05 — Rule lifecycle and immutability
+- Rule identity/scope and all output rows are immutable once Rule transitions to ACTIVE.
+- State changes are only DRAFT → ACTIVE → REVOKED or ACTIVE → RETIRED; optionally DRAFT → RETIRED. No REVOKED → ACTIVE resurrection.
+- A replacement meaning is a new revision with a new approval and an ACTIVE-key handoff in one transaction.
+- Lifecycle event insert is required for each state transition; events cannot be updated or deleted.
+- Only ACTIVE rules resolve. REVOKED/RETIRED are historical records.
+- Prevent DELETE of any Rule referenced by provenance; preferably prohibit deletion of all approved Rule revisions.
+
+Activation trigger checks Rule approval is active and exact-scope. Revocation is an explicit event and immediately prevents future resolution. Historical Fact/Provenance references remain valid and queryable.
+
+### T06 — Approval identity and scope
+Approval references must match expected approval_kind, external_identity, and exact scope. Since scope_json is not a relational composite key, application validation remains mandatory. Trigger can check stable approval_kind/external_identity and is_active for activation/write operations. Do not rely on parsing arbitrary JSON in SQLite unless deterministic JSON1 capability is guaranteed by supported build and tested. Prefer normalized ApprovalScope rows with composite FKs for critical scope.
+
+### T07 — Scenario consistency
+On Fact INSERT/UPDATE:
+- join Fact.report_version_id → ReportVersion.scenario_approval_ref → CanonicalApproval;
+- require approval_kind = 'scenario', is_active at write time, and external_identity = Fact.scenario;
+- Fact.scenario is a mirror only; no independent scenario input is permitted.
+
+If policy later allows historical replay under an approval revoked since publication, separate “approval valid at publication time” from “currently active” using immutable approval events. Do not make old facts disappear merely because current approval state changes.
+
+### T08 — Measurement policy immutability
+- MeasurementPolicy semantic fields and approval binding are immutable after approval/activation.
+- Updating source/canonical unit, currency, basis, scale, rounding or conversion identity is rejected; create a new policy version instead.
+- SemanticMappingMeasurementOutput can reference only an approved policy in exact StandardVersion/industry/report-family scope.
+- Do not infer source currency. Monetary canonical unit remains million Rial; EPS/per-share and nonmonetary bases remain distinct.
+
+### T09 — DimensionSet canonical identity
+On finalization/use of a DimensionSet:
+- recompute canonical ordered member representation from persisted DimensionMember rows using deterministic documented encoding;
+- compare with canonical_key or canonical digest;
+- reject mismatches.
+- Empty set has one canonical representation and is reusable.
+- Member rows are immutable once the set is referenced by a Fact.
+
+SQLite core has no general SHA-256 function. Do not pretend a trigger can independently verify a SHA-256 digest unless a deterministic extension is guaranteed in every supported connection. Preferred V1: store canonical normalized representation as stable relational key and verify it in Writer; use trigger to freeze members once referenced. If cryptographic digest remains the key, application verification plus database immutability is the honest boundary, not DB-level cryptographic proof.
+
+### T10 — Fact and provenance scope
+Before provenance insert, verify:
+- Fact's ReportVersion is bound to same standard/template as Rule;
+- Rule's consumer/header/row paths are within that template version;
+- Metric and DimensionSet outputs agree with referenced Rule;
+- provenance input role is controlled;
+- same source observation is not linked twice under conflicting roles unless an approved multi-input Rule explicitly permits it.
+
+Use composite FKs for exact version identity. Trigger performs cross-row comparisons not expressible by those FKs. Admission rejects duplicate Fact identity/payload conflicts before Writer.
+
+### T11 — Whole-report atomicity
+No trigger should attempt to commit or partially accept a report. Existing REPORT_VERSION transaction boundary remains authoritative:
+- resolve and validate whole report before final commit;
+- any FK, CHECK, UNIQUE or trigger failure aborts write transaction;
+- rollback removes all rows created by attempted ReportVersion write;
+- do not catch row-level failure and continue with later Facts.
+
+## 6. Resolver / Admission / Writer responsibilities
+
+| Layer | Mandatory responsibilities |
+|---|---|
+| Structural Resolver | Resolve exact consumer node, OWN/direct-parent INHERIT slot, DATA role, complete HeaderPath and exactly one RowAxisPath; deterministic aliases and qualifier normalization; no fuzzy fallback. |
+| Semantic Resolver | Match full semantic key; require exactly one ACTIVE approved Rule; validate Metric/Dimension/MeasurementPolicy scope and lifecycle. |
+| Admission | Validate required/optional dimensions and cardinality; compare temporal kind with PeriodAssignment; enforce BANK PERIODIC_FINANCIAL YTD-only; validate source/canonical measurement evidence; detect duplicate/conflicting Fact identities; reject unknown labels; stage whole-report typed selections. |
+| Writer | Revalidate critical version/approval/scope; derive Scenario from ReportVersion; persist exact Rule revision/provenance; never infer missing Metric, Dimension, period, unit, currency, scale, or Scenario; atomic REPORT_VERSION transaction. |
+
+## 7. Temporal and measurement constraints
+
+- INSTANT requires duration_basis = NULL.
+- DURATION requires one approved basis (YTD or STANDALONE) consistent with report-family rules.
+- BANK PERIODIC_FINANCIAL DURATION must be YTD; reject STANDALONE before Writer.
+- Actual dates and PeriodAssignment evidence remain per-coordinate explicit values; Rule declares expected temporal shape, not report-wide dates.
+- Monetary report values normalize to million Rial, including converted FX-equivalent monetary values. Source currency must be explicit/evidenced; do not infer.
+- EPS is Rial/share or another explicit per-share basis and is not money; never apply monetary scaling.
+- Persist integer values under existing signed 64-bit and approved rounding constraints; no generic decimal persistence.
+- Source and canonical measurement semantics and policy approval must be recoverable from Fact/Provenance/Rule references.
+
+## 8. Migration dependency order — design only
+
+When separately authorized, migration sequence should be:
+
+1. Add/complete stable parent candidate keys on TemplateVersion, LayoutNode, HeaderSlot, HeaderPath, RowAxisPath, StandardVersion.
+2. Add controlled Dimension and DimensionValue catalogs with scoped approval identity.
+3. Add MetricDimensionRequirement and immutable MeasurementPolicy tables.
+4. Add normalized SemanticMappingRule header and output relations.
+5. Add Rule approval/lifecycle event relations and active-key uniqueness.
+6. Add composite FKs after parent unique keys exist; enable and verify SQLite foreign keys on every connection.
+7. Add triggers T01–T10 after all referenced tables and indexes exist.
+8. Add Resolver/Admission/Writer integration in a separate implementation plan.
+9. Backfill/bridge existing canonical dimensions only after read-only data audit and explicit mapping plan; never invent catalog rows from current string values.
+10. Add adversarial tests and migration rollback/forward-compatibility tests before any production DB migration.
+
+Do not combine schema introduction, catalog seeding, data backfill, and runtime switch in one unreviewable migration. Use additive, staged migrations and preserve existing data/tables unless a separately approved retirement decision exists.
+
+## 9. Adversarial acceptance suite
+
+Future tests must prove at minimum:
+1. Cross-TemplateVersion Standard/Node/Slot/RowAxis references fail at DB boundary.
+2. Cross-consumer and grandparent INHERIT fail.
+3. LABEL/CONTEXT/UNCLASSIFIED slots cannot be activated as data rules.
+4. Wrong DimensionValue/Dimension pair fails under direct SQL.
+5. Duplicate Dimension per Rule and per DimensionSet fails.
+6. Missing required Dimension and illegal cardinality fail at activation and Admission.
+7. Two ACTIVE rules for one semantic key fail; zero/multiple resolver matches reject.
+8. Revoked/retired Rule fails for new writes; historical Fact/Provenance remains readable.
+9. Active Rule outputs and approved MeasurementPolicy cannot be mutated.
+10. Scenario mismatch between ReportVersion approval and Fact mirror fails.
+11. INSTANT with duration basis fails; BANK periodic STANDALONE fails.
+12. Missing/contradictory measurement semantics fail; monetary million-Rial and non-monetary EPS behavior remains intact.
+13. DimensionSet canonical representation is deterministic; mutation after Fact reference fails.
+14. Rule and Provenance scope must match ReportVersion standard/template.
+15. Same Fact identity + different payload is hard conflict; no last-write-wins.
+16. Any invalid mapping causes whole-report rollback.
+17. No raw cell text, raw row, or workbook archive is persisted as a side effect.
+18. Every FK is actually enforced on each SQLite connection.
+
+These are future acceptance criteria, not claims about current enforcement or passing tests.
+
+## 10. Remaining technical sub-designs before ORM
+
+- Choose partial unique index or dedicated ActiveRuleKey table for active Rule uniqueness.
+- Define normalized approval-scope relation replacing critical scope_json checks.
+- Define canonical DimensionSet key encoding and whether SHA-256 remains a secondary digest.
+- Define deferred validation pattern for required Dimension completeness under SQLite.
+- Reconcile exact parent-key column names and current DB-DES-008/014 table definitions.
+- Confirm supported SQLite version and JSON1/trigger capabilities.
+- Choose source-observation identity (structural row ID or dedicated immutable observation key).
+
+## 11. Boundary and status
+
+- DB-DES-020 is a V1 relational/trigger design specification only.
+- Five technical decisions are selected as defaults by delegated authority; no production catalog values are approved.
+- No ORM, Migration, Trigger, runtime Resolver, Admission, Writer, test, seed, approval, Candidate or operational DB was changed.
+- No tests or application commands were run.
+- Task 033 remains 6/8 (75%) and overall weighted Database progress remains 65%; this design does not close the outstanding approved-workbook fingerprint/acceptance criterion.
+- Stage 7 remains outside this work and untouched.
+- Next Database step: reconcile DB-DES-020 candidate parent keys against exact DB-DES-008/014 model definitions, then produce a table-by-table ORM field/relationship contract. Do not execute migrations.
+
+
+## 12. Authoritative reconciliation against DB-DES-008 and DB-DES-014
+
+This section qualifies the candidate graph above using the actual logical entities in DB-DES-008/014. Where this section differs from an earlier generic candidate-key row in §§3–4, this section is authoritative for the next ORM design.
+
+### 12.1 Existing DB-DES-008 facts
+
+DB-DES-008 currently proposes these physical structures:
+- company_table_template_version has template_version_id as PK.
+- template_worksheet has worksheet_id as PK and template_version_id as FK; UNIQUE(template_version_id, sample_ordinal).
+- template_layout_node has node_id as PK, worksheet_id as FK, parent_node_id as nullable self-FK, and no direct template_version_id column in its proposed field list.
+- template_node_range is keyed by range_id and references node_id.
+- template_header_binding is keyed by node_id; it has binding_mode and nullable source_node_id.
+- template_column_slot has column_slot_id PK and node_id FK; UNIQUE(node_id, slot_code), UNIQUE(node_id, ordinal), and UNIQUE(node_id, source_column_index).
+- template_extraction_span has span_id PK and node_id FK.
+
+Therefore DB-DES-020 must not assume template_version_id is already a column on template_layout_node, template_header_binding, or template_column_slot. TemplateVersion is derivable through node → worksheet → template_version. The direct-parent relationship is represented by parent_node_id and header_binding.source_node_id; V1 requires those to agree for INHERIT.
+
+### 12.2 Minimal parent keys to add for composite ownership
+
+Preserve existing surrogate PKs and add candidate UNIQUE keys / scoped columns only where needed:
+
+1. template_worksheet: UNIQUE(template_version_id, worksheet_id) (worksheet_id remains PK; this is a candidate key for composite FKs).
+2. template_layout_node: UNIQUE(worksheet_id, node_id). This enables a child node's parent_node_id to be proven to belong to the same worksheet using a composite self-FK (worksheet_id, parent_node_id) → template_layout_node(worksheet_id, node_id).
+3. template_header_binding: add worksheet_id as a scoped FK component, or use a new normalized HeaderBinding relation keyed by (worksheet_id, node_id). Enforce (worksheet_id, node_id) → node and (worksheet_id, source_node_id) → node. CHECK: OWN ⇒ source_node_id IS NULL; INHERIT ⇒ source_node_id IS NOT NULL and source_node_id = parent_node_id. A trigger verifies direct parent and forbids local HEADER ranges/slots for INHERIT.
+4. template_column_slot: add worksheet_id as a scoped FK component or use a separate normalized HeaderDefinition/ColumnSlot relation. Enforce (worksheet_id, node_id) → node. Existing UNIQUE(node_id, slot_code/ordinal/source_column_index) remain.
+5. template_node_range and template_extraction_span may retain node_id-only FK for simple ownership because node_id is globally unique; if cross-scope composite proofs are required in a uniform graph, add worksheet_id and composite FK after confirming no legacy writer depends on the exact shape.
+6. Do not add template_version_id redundantly to every child solely for convenience. Where Rule/ReportVersion needs direct template scope, carry template_version_id plus worksheet_id and use UNIQUE(template_version_id, worksheet_id) and UNIQUE(worksheet_id, node_id) to prove the path, or normalize a reusable scoped-node key.
+
+Any denormalized worksheet_id must be immutable and checked against the referenced node. It is an integrity scope column, not a second source of truth.
+
+### 12.3 HeaderPath gap in DB-DES-008
+
+DB-DES-008's template_column_slot currently has only an optional header_path_key string. It does not define normalized HeaderPath/HeaderPathLevel tables. DB-DES-014 requires a complete ordered, versioned HeaderPath and says the path is not merely concatenated display text.
+
+Therefore add a design entity family before ORM:
+- HeaderDefinition (one per OWN node / exact template version);
+- HeaderPath (stable path identity under HeaderDefinition);
+- HeaderPathLevel (ordered levels with UNIQUE(header_path_id, level_ordinal));
+- ColumnSlotHeaderPath (one slot-to-complete-path binding; FK to slot and path in same HeaderDefinition).
+
+The existing header_path_key may remain a stable external/code key but must not be the sole semantic authority. OWN defines the local HeaderDefinition and slots. INHERIT resolves the parent's definition and slots by reference; it does not copy them. A Rule should reference the resolved slot identity and complete HeaderPath identity, with the same inherited parent scope made explicit in a resolved binding.
+
+### 12.4 RowAxis is not yet a persisted DB-DES-008 entity family
+
+DB-DES-008 defines table structure and column Header binding but does not define normalized RowAxisDefinition/RowAxisPath/RowAxisLevel or RowAxisObservationBinding tables. DB-DES-014 requires complete ordered row-label paths and exact row/column intersection mapping.
+
+Therefore RowAxis entities in §§3–4 are new required logical structures, not existing model fields:
+- RowAxisDefinition scoped to one exact TemplateVersion and consumer node;
+- RowAxisPath under that definition;
+- RowAxisPathLevel with unique ordered ordinal and controlled label/alias identity;
+- RowAxisObservationBinding from a structural row observation to exactly one RowAxisPath for that consumer/version.
+
+Do not use raw row text, row number, or Excel coordinate as the canonical RowAxisPath identity. Coordinates and observed text remain evidence. Unknown or ambiguous labels reject the report; no forward-fill without explicit structural evidence.
+
+### 12.5 OWN/INHERIT trigger details after reconciliation
+
+The actual DB-DES-008 representation means T01 must validate:
+- layout node's parent_node_id and template_header_binding.source_node_id agree for INHERIT;
+- both nodes belong to the same worksheet, and that worksheet belongs to the same TemplateVersion;
+- INHERIT node has no local HEADER ranges and no duplicate local column slots;
+- OWN node has no source_node_id, has at least one HEADER range and has a complete local slot-to-HeaderPath binding;
+- Header inheritance does not transfer extraction-span ownership; extraction spans remain owned by their actual node.
+
+The database can enforce same-worksheet parent identity with composite self-FK once UNIQUE(worksheet_id,node_id) exists. Existence of required ranges/slots and absence of conflicting child rows needs activation-time trigger validation and resolver checks.
+
+### 12.6 Corrected next-step boundary
+
+The next design artifact must be a table-by-table field and relationship contract for:
+- existing DB-DES-008 entities and the minimum scoped-key additions above;
+- new HeaderDefinition/HeaderPath entities required by DB-DES-014;
+- new RowAxis entities required by DB-DES-014;
+- StandardVersion/TemplateVersion binding;
+- controlled Metric/Dimension/Measurement catalogs;
+- SemanticMappingRule, normalized outputs, approvals and lifecycle events.
+
+Only after that contract is reconciled should SQLAlchemy ORM design begin. No existing table definition, ORM, migration, trigger, runtime code, catalog or operational DB was changed by this reconciliation.
+
+
+
+---
+
+### Absorbed: DB_DES_021_SEMANTIC_MAPPING_TABLE_BY_TABLE_FIELD_AND_RELATIONSHIP_CONTRACT.md
+
+# DB-DES-021 — Semantic Mapping Table-by-Table Field and Relationship Contract
+
+**Date:** 2026-12-09  
+**Status:** Logical relational contract; not SQLAlchemy ORM or executable DDL. No code, migration, trigger, seed, approval, or operational DB change.  
+**Depends on:** DB-DES-008, DB-DES-009, DB-DES-014, DB-DES-017, DB-DES-018, DB-DES-019, DB-DES-020.
+
+## 1. Purpose and boundary
+
+DB-DES-020 selected the V1 semantics and reconciled candidate keys with the actual DB-DES-008 entities. This document converts that graph into a table-by-table contract: fields, candidate keys, foreign keys, immutability, and enforcement owner.
+
+Names are logical names aligned to DB-DES-008 where possible. The final SQLAlchemy naming convention may differ, but the invariants and relationship cardinalities may not. This document does not authorize ORM implementation.
+
+## 2. Existing DB-DES-008 tables — required scoped-key contract
+
+### 2.1 company_table_template_version
+- PK: template_version_id.
+- Existing identity: template_id + version_number UNIQUE.
+- State: immutable after APPROVED; approved version changes require a new version.
+- Parent: company_table_template(template_id).
+- No semantic mapping FK should target mutable “current version” state.
+
+### 2.2 template_worksheet
+- PK: worksheet_id.
+- Required fields: template_version_id NOT NULL, sample_ordinal, sample_name, identity_strategy, is_required.
+- Candidate keys: UNIQUE(template_version_id, worksheet_id); existing UNIQUE(template_version_id, sample_ordinal); UNIQUE(template_version_id, sample_name) where sample names are required unique.
+- FK: template_version_id → company_table_template_version.
+- Immutability: worksheet identity and version ownership freeze when its TemplateVersion is APPROVED.
+
+### 2.3 template_layout_node
+- PK: node_id.
+- Existing fields: worksheet_id, parent_node_id nullable, node_kind, node_code, display_name, order_index, bounds, title_cell_coordinate, structural_fingerprint.
+- Candidate key: UNIQUE(worksheet_id, node_id).
+- Existing scoped uniqueness: UNIQUE(worksheet_id, node_code), UNIQUE(worksheet_id, order_index).
+- FKs: worksheet_id → template_worksheet; composite self-FK (worksheet_id, parent_node_id) → (worksheet_id, node_id).
+- Checks: TABLE ⇒ parent_node_id IS NULL; SUBTABLE ⇒ parent_node_id IS NOT NULL; bounds positive/ordered.
+- Trigger/domain validation: SUBTABLE parent is TABLE; no SUBTABLE nesting in V1; child bounds contained by parent.
+- TemplateVersion is obtained through Worksheet; do not add a second independent source of version truth.
+
+### 2.4 template_node_range
+- PK: range_id.
+- Fields: node_id, range_role, range_order, header_level nullable, numeric bounds, source_a1_range.
+- Candidate key: UNIQUE(node_id, range_role, range_order).
+- FK: node_id → template_layout_node.
+- Checks: range_role in HEADER/BODY/FOOTER; bounds positive/ordered; HEADER has header_level and non-HEADER does not unless an explicit extension is approved.
+- Trigger/domain validation: an INHERIT node has no local HEADER range; OWN node has at least one HEADER range when activated/approved.
+
+### 2.5 template_header_binding
+- Logical key: node_id (one binding per layout node).
+- Existing fields: binding_mode, source_node_id nullable, definition_version optional.
+- Required scoped addition: worksheet_id NOT NULL, with UNIQUE(worksheet_id, node_id) if relation is represented as a composite parent key.
+- FKs: (worksheet_id,node_id) → template_layout_node(worksheet_id,node_id); (worksheet_id,source_node_id) → same parent key.
+- CHECK: OWN ⇒ source_node_id IS NULL; INHERIT ⇒ source_node_id IS NOT NULL.
+- Trigger: INHERIT source_node_id must equal layout_node.parent_node_id; direct parent only. OWN has local HeaderDefinition; INHERIT references parent definition and must not own local slots/ranges.
+- Immutability: binding frozen with approved TemplateVersion.
+
+### 2.6 template_column_slot
+- PK: column_slot_id.
+- Existing fields: node_id, slot_code, ordinal, source_column_index, column_role, header_path_key optional.
+- Required scoped addition: worksheet_id NOT NULL, with composite FK (worksheet_id,node_id) → template_layout_node.
+- Candidate keys: UNIQUE(node_id,slot_code), UNIQUE(node_id,ordinal), UNIQUE(node_id,source_column_index); optionally UNIQUE(worksheet_id,node_id,column_slot_id) as a composite FK target.
+- CHECK: ordinal/source_column_index positive; column_role controlled; DATA/LABEL/CONTEXT distinct.
+- Header path is not authoritative in header_path_key; normalized binding defined in §3.
+- INHERIT nodes must not duplicate parent slots.
+
+### 2.7 template_extraction_span
+- PK: span_id.
+- Fields: node_id, source_column_index, start_row, end_row, value_state_policy, span_order.
+- FK: node_id → template_layout_node.
+- Candidate key: UNIQUE(node_id,source_column_index,start_row,end_row).
+- Checks: start_row ≤ end_row; source_column_index positive; approved V1 value_state_policy remains BLANK_GRAY_AS_ZERO where the approved template says so.
+- Trigger/domain validation: no overlap within node/column; span lies within BODY; slot resolution is valid. Extraction ownership remains on actual node even when Header is inherited.
+
+## 3. New HeaderPath relational family required by DB-DES-014
+
+### 3.1 HeaderDefinition
+- PK: header_definition_id.
+- Fields: worksheet_id, owner_node_id, definition_revision, lifecycle_state, created_at, approval_ref.
+- Candidate key: UNIQUE(worksheet_id, owner_node_id, definition_revision).
+- FK: (worksheet_id,owner_node_id) → template_layout_node.
+- Cardinality: one active local definition for an OWN node; INHERIT node has no local definition and resolves the direct parent's definition.
+- Immutable after TemplateVersion approval.
+
+### 3.2 HeaderPath
+- PK: header_path_id.
+- Fields: header_definition_id, path_code, path_fingerprint, level_count.
+- Candidate key: UNIQUE(header_definition_id,path_code); optionally UNIQUE(header_definition_id,path_fingerprint).
+- FK: header_definition_id → HeaderDefinition.
+- A path is a complete ordered path identity, not a concatenated display label.
+
+### 3.3 HeaderPathLevel
+- PK: header_path_level_id.
+- Fields: header_path_id, level_ordinal, normalized_label_id, source_label_role, optional approved qualifier reference.
+- Candidate key: UNIQUE(header_path_id,level_ordinal).
+- FK: header_path_id → HeaderPath.
+- Ordinal starts at 1 with no gaps; completeness validated when HeaderPath is activated.
+- Raw cell text and cell coordinates are not persisted as semantic identity.
+
+### 3.4 ColumnSlotHeaderPath
+- PK or candidate key: column_slot_id (one complete HeaderPath per slot in V1).
+- Fields: worksheet_id, node_id, column_slot_id, header_path_id.
+- FKs: (worksheet_id,node_id,column_slot_id) → template_column_slot; HeaderPath must belong to HeaderDefinition owned by the same OWN node.
+- Trigger: slot and path must share exact owner node/worksheet; slot role may be DATA/LABEL/CONTEXT but only DATA can be used by a Rule.
+- INHERIT resolves this binding from the parent; no duplicate child binding.
+
+## 4. New RowAxis relational family required by DB-DES-014
+
+### 4.1 RowAxisDefinition
+- PK: row_axis_definition_id.
+- Fields: worksheet_id, consumer_node_id, definition_revision, lifecycle_state, normalization_profile_id, approval_ref.
+- Candidate key: UNIQUE(worksheet_id,consumer_node_id,definition_revision).
+- FK: (worksheet_id,consumer_node_id) → template_layout_node.
+- One approved active definition per consumer node/version for V1 unless a separately approved axis subtype is introduced.
+
+### 4.2 RowAxisPath
+- PK: row_axis_path_id.
+- Fields: row_axis_definition_id, path_code, path_fingerprint, level_count.
+- Candidate key: UNIQUE(row_axis_definition_id,path_code); optional unique fingerprint.
+- FK: row_axis_definition_id → RowAxisDefinition.
+- Identity is complete ordered semantics, not row number or raw text.
+
+### 4.3 RowAxisPathLevel
+- PK: row_axis_path_level_id.
+- Fields: row_axis_path_id, level_ordinal, normalized_label_id, label_role, optional controlled qualifier.
+- Candidate key: UNIQUE(row_axis_path_id,level_ordinal).
+- FK: row_axis_path_id → RowAxisPath.
+- Ordinals contiguous from 1; validate completeness on activation.
+
+### 4.4 RowAxisObservationBinding
+- PK: row_axis_observation_binding_id.
+- Fields: worksheet_id, consumer_node_id, observation_identity, row_axis_path_id, evidence_locator optional, binding_approval_ref.
+- Candidate key: UNIQUE(worksheet_id,consumer_node_id,observation_identity).
+- FK: (worksheet_id,consumer_node_id) → template_layout_node; RowAxisPath must belong to the exact RowAxisDefinition for that consumer.
+- Exactly one resolved path per source row observation in V1. A row observation identity is a stable structural observation key, not literal label text or a bare worksheet row number.
+- Evidence locator is optional and non-authoritative; no raw workbook row payload is stored.
+
+## 5. Interpretation and canonical catalogs
+
+### 5.1 InterpretationStandardVersion
+- PK: standard_version_id.
+- Fields: standard_id, version_number, template_version_id, industry_code, report_family, lifecycle_state, approval_ref.
+- Candidate key: UNIQUE(standard_id,version_number); scoped parent key UNIQUE(standard_version_id,template_version_id).
+- FK: template_version_id → company_table_template_version.
+- Approved standard version is immutable.
+
+### 5.2 FinancialMetric
+- PK: metric_id.
+- Fields: metric_code, value_type, canonical measurement family, lifecycle_state, approval identity/scope.
+- Candidate key: UNIQUE(metric_code) only if codes are globally unique; otherwise use explicit industry/report scope.
+- Metric is controlled; no creation from unrecognized source labels during ingestion.
+
+### 5.3 Dimension
+- PK: dimension_id.
+- Fields: dimension_code, industry_code, lifecycle_state, approval_ref.
+- Candidate key: UNIQUE(industry_code,dimension_code).
+- Dimension identity is stable; semantic changes require a new version or new code, not mutation of an approved meaning.
+
+### 5.4 DimensionValue
+- PK: dimension_value_id.
+- Fields: dimension_id, value_code, lifecycle_state, approval_ref.
+- Candidate keys: UNIQUE(dimension_id,value_code), UNIQUE(dimension_id,dimension_value_id).
+- FK: dimension_id → Dimension.
+- Composite key (dimension_id,dimension_value_id) is mandatory target for all membership relations.
+
+### 5.5 MetricDimensionRequirement
+- PK: requirement_id.
+- Fields: standard_version_id, metric_id, dimension_id, requirement_state, min_values, max_values, exclusivity_group nullable, approval_ref.
+- Candidate key: UNIQUE(standard_version_id,metric_id,dimension_id).
+- FKs: standard_version_id → InterpretationStandardVersion; metric_id → FinancialMetric; dimension_id → Dimension.
+- V1: max_values = 1; REQUIRED means min_values = 1; OPTIONAL means min_values = 0. More complex multi-valued dimensions are deferred.
+- Completeness validated at Rule activation and Admission; trigger protects direct writes where possible.
+
+### 5.6 MeasurementPolicy
+- PK: measurement_policy_id.
+- Fields: policy_code, policy_version, source_unit, source_currency, source_basis, source_scale, canonical_unit, canonical_currency, canonical_basis, canonical_scale, conversion_kind, rounding_policy, industry/report scope, standard_version_id, lifecycle_state, approval_ref.
+- Candidate key: UNIQUE(policy_code,policy_version).
+- Policy semantics immutable after approval; changed semantics create a new version.
+- Monetary normalization preserves million Rial canonical values; EPS/per-share is a separate nonmonetary basis and is never money-scaled.
+
+## 6. SemanticMappingRule and normalized outputs
+
+### 6.1 SemanticMappingRule
+- PK: rule_id; rule_revision positive.
+- Fields: standard_version_id, template_version_id, worksheet_id, consumer_node_id, resolved_header_slot_id, header_path_id, row_axis_path_id, qualifier_fingerprint, lifecycle_state, created_at, approval_ref.
+- Candidate ownership keys:
+  - (standard_version_id,template_version_id) → InterpretationStandardVersion.
+  - (template_version_id,worksheet_id) → template_worksheet.
+  - (worksheet_id,consumer_node_id) → template_layout_node.
+  - (worksheet_id,consumer_node_id,resolved_header_slot_id) → resolved slot binding / template_column_slot with explicit resolved-parent identity for INHERIT.
+  - RowAxisPath → RowAxisDefinition scoped to same worksheet/consumer.
+  - HeaderPath → HeaderDefinition resolved for the same OWN or inherited source node.
+- Semantic key: (standard_version_id,consumer_node_id,resolved_header_slot_id,row_axis_path_id,qualifier_fingerprint).
+- Rule revision uniqueness: UNIQUE(semantic key,rule_revision).
+- At most one ACTIVE rule per semantic key via partial unique index or ActiveRuleKey relation.
+- Rule is immutable after activation.
+
+### 6.2 SemanticMappingMetricOutput
+- PK/FK: rule_id (exactly one output).
+- Fields: metric_id.
+- FK metric_id → FinancialMetric.
+- Scope/approval must match Rule's standard_version_id and industry/report family.
+
+### 6.3 SemanticMappingDimensionOutput
+- PK: (rule_id,dimension_id).
+- Fields: dimension_value_id.
+- FK rule_id → SemanticMappingRule.
+- Composite FK (dimension_id,dimension_value_id) → DimensionValue.
+- At most one value per Dimension per Rule.
+- Every selected Dimension must exist in MetricDimensionRequirement for Rule's exact standard/Metric; every REQUIRED requirement must be represented.
+
+### 6.4 SemanticMappingTemporalOutput
+- PK/FK: rule_id.
+- Fields: temporal_kind, duration_basis_policy.
+- CHECK: INSTANT ⇒ duration_basis_policy IS NULL; DURATION ⇒ approved YTD/STANDALONE policy.
+- BANK PERIODIC_FINANCIAL YTD-only is checked in Admission/Resolver because it depends on report family.
+
+### 6.5 SemanticMappingMeasurementOutput
+- PK/FK: rule_id.
+- Fields: measurement_policy_id.
+- FK to immutable MeasurementPolicy.
+- Policy scope must equal Rule's InterpretationStandardVersion; no generic free-text scale/unit authority.
+
+### 6.6 SemanticMappingValuePolicy
+- PK/FK: rule_id.
+- Fields: value_type, allowed_source_states, zero_fallback_policy_id.
+- Value policy must be compatible with Metric and approved extraction semantics; BLANK_GRAY_AS_ZERO remains template/extraction policy and cannot be generalized to arbitrary blanks.
+
+### 6.7 SemanticMappingApproval and lifecycle events
+- SemanticMappingApproval: PK(rule_id,approval_ref), FK to Rule and CanonicalApproval; approval kind/identity/scope exact.
+- SemanticMappingLifecycleEvent: append-only event_id PK; rule_id, from_state, to_state, actor, reason_code, occurred_at, approval_ref. UNIQUE(rule_id,to_state,event sequence) as appropriate.
+- No update/delete of lifecycle events.
+- No resurrection from REVOKED; replacement is a new revision.
+
+## 7. ReportVersion, Fact and provenance alignment
+
+- ReportVersion must bind exactly one InterpretationStandardVersion and the exact TemplateVersion selected for that source revision.
+- Scenario remains one approved ReportVersion-level identity. Current Fact.scenario is a compatibility mirror validated against that approval.
+- Fact unique identity remains (report_version_id,period_id,metric_id,dimension_set_id).
+- Fact references a shared non-NULL DimensionSet; empty set is explicit.
+- Provenance references exact Rule revision, source consumer, resolved Header slot/path, RowAxisPath and controlled input role.
+- Composite ownership must prove all references share ReportVersion's standard/template.
+- Rule revocation does not delete or invalidate historical Fact/Provenance.
+
+## 8. Relationship cardinality summary
+
+| Parent | Child | Cardinality |
+|---|---|---|
+| TemplateVersion | Worksheet | 1:N |
+| Worksheet | LayoutNode | 1:N |
+| LayoutNode | Child LayoutNode | 1:N, parent optional for TABLE |
+| LayoutNode | HeaderBinding | 1:1 |
+| OWN LayoutNode | HeaderDefinition | 1:1 |
+| HeaderDefinition | HeaderPath | 1:N |
+| HeaderPath | HeaderPathLevel | 1:N ordered |
+| ColumnSlot | ColumnSlotHeaderPath | 1:1 |
+| Consumer LayoutNode | RowAxisDefinition | 1:1 per approved revision |
+| RowAxisDefinition | RowAxisPath | 1:N |
+| RowAxisPath | RowAxisPathLevel | 1:N ordered |
+| Row observation | RowAxisObservationBinding | 1:1 in V1 |
+| InterpretationStandardVersion | SemanticMappingRule | 1:N |
+| SemanticMappingRule | MetricOutput | 1:1 |
+| SemanticMappingRule | DimensionOutput | 1:N |
+| SemanticMappingRule | TemporalOutput | 1:1 |
+| SemanticMappingRule | MeasurementOutput | 1:1 |
+| SemanticMappingRule | ValuePolicy | 1:1 |
+| SemanticMappingRule | LifecycleEvent | 1:N append-only |
+| SemanticMappingRule | Provenance | 1:N across accepted facts |
+
+## 9. ORM design acceptance checklist
+
+Before writing SQLAlchemy classes, the ORM design must show:
+1. All candidate parent UNIQUE keys exist before dependent composite FKs.
+2. Worksheet-derived TemplateVersion scope is explicit and cannot disagree with denormalized worksheet_id.
+3. Parent-child LayoutNode same-worksheet integrity is composite-FK enforced.
+4. OWN/INHERIT semantics preserve parent reference without copying Header slots.
+5. HeaderPath and RowAxis are normalized ordered relations, not JSON-only or text-only.
+6. Rule key includes exact StandardVersion, consumer, resolved Header slot, RowAxisPath and qualifier fingerprint.
+7. DimensionValue ownership uses a composite FK.
+8. Metric required/optional Dimension completeness is versioned and checked.
+9. MeasurementPolicy is immutable after approval and scope-bound.
+10. Scenario has one authority at ReportVersion; Fact.scenario is a compatibility mirror only.
+11. Rule lifecycle supports immutable revision, revocation, and historical provenance.
+12. Existing Fact identity, provenance and report transaction atomicity remain intact.
+13. No source text, raw cell value, workbook archive or derived analysis output is added to canonical storage.
+
+## 10. Deferred implementation choices
+
+- Exact SQLAlchemy mapping style for composite parent keys and relationship loading.
+- Whether HeaderDefinition and RowAxisDefinition use integer surrogate IDs or stable composite natural identities.
+- Whether ACTIVE rule uniqueness uses SQLite partial unique index or ActiveRuleKey table.
+- Exact normalized approval scope tables.
+- Canonical DimensionSet key encoding and trigger-compatible finalization.
+- Deferred completeness validation strategy under SQLite.
+- Exact immutable source-observation identifier.
+
+## 11. Boundary
+
+This is a logical table-by-table contract only. No ORM classes, migrations, triggers, runtime services, tests, seeds, approvals, catalog rows, Candidate mappings or operational DB changes were made. No tests or application commands were run. Task 033 remains 6/8 (75%) and weighted Database progress remains 65%; no workbook acceptance criterion is closed. Stage 7 remains untouched.
+
+
+
+---
+
+### Absorbed: DB_DES_022_ORM_COMPATIBILITY_AUDIT_AGAINST_DB_DES_021.md
+
+# DB-DES-022 — ORM Compatibility Audit Against DB-DES-021
+
+## 1. Purpose and boundary
+
+This document records a read-only comparison of the current SQLAlchemy ORM model files on `master` against the logical table/relationship contract in DB-DES-021.
+
+It identifies:
+- structures already present and reusable;
+- exact missing fields, keys, relationships, and model families;
+- places where the current ORM conflicts with the newer logical contract;
+- prerequisites that must be reconciled before a safe staged migration plan can be finalized.
+
+This is an audit only. It does not authorize or perform ORM changes, DDL, migrations, triggers, runtime changes, catalog seeding, approvals, or operational database access.
+
+## 2. Inspected source files
+
+- `src/models/template_catalog.py`
+- `src/models/normalized.py`
+- `src/models/normalized_provenance.py`
+- `src/models/report.py`
+- `src/models/canonical.py`
+- `src/models/entity.py`
+- `src/models/period.py`
+- `src/models/audit.py`
+- `src/models/forecast.py`
+- `src/migrations/runner.py`
+- DB-DES-020 and DB-DES-021
+
+The migration runner imports the current ORM models and registers existing tables. The catalog schema is currently created in migration 12 through `_apply_company_report_template_catalog`; its forward guard hardening is in migration 13. No migration was executed during this audit.
+
+## 3. Executive result
+
+The current ORM is a partial predecessor to DB-DES-021, not an implementation of its semantic-mapping contract.
+
+Three classes of delta exist:
+
+1. **Existing template catalog requires scoped-key reconciliation.** The base entities exist, but HeaderBinding and ColumnSlot do not carry the worksheet scope needed by the new composite-FK contract. The current LayoutNode also carries a direct `template_version_id`, which conflicts with the DB-DES-020/021 rule that TemplateVersion ownership is derived through Worksheet.
+2. **Most semantic structures are absent.** HeaderPath, RowAxis, InterpretationStandardVersion, Dimension/DimensionValue, MetricDimensionRequirement, MeasurementPolicy, SemanticMappingRule and its normalized output/lifecycle relations have no corresponding ORM tables.
+3. **Canonical report/fact/provenance structures are incomplete for the new ownership chain.** CanonicalReportVersion has a nullable TemplateVersion link but no InterpretationStandardVersion link; CanonicalFactProvenance does not identify the exact semantic Rule revision or its resolved structural inputs.
+
+No table should be treated as fully compliant merely because a similarly named legacy table exists.
+
+## 4. Table-by-table delta
+
+### 4.1 Existing template catalog
+
+| DB-DES-021 entity | Current ORM state | Exact delta / finding |
+|---|---|---|
+| CompanyTableTemplateVersion | Present as `CompanyTableTemplateVersion` | Core identity/version/status/approval fields exist. Audit does not establish that every DB-DES-021 immutability and approval-scope requirement is fully represented in ORM; current enforcement is partly in migration triggers. |
+| TemplateWorksheet | Present as `TemplateWorksheet` | Required fields and UNIQUE keys on (template_version_id, sample_ordinal), (template_version_id, sample_name), and (worksheet_id, template_version_id) exist. |
+| TemplateLayoutNode | Present as `TemplateLayoutNode` | Has worksheet_id, parent_node_id, bounds and UNIQUE(worksheet_id,node_id). **Conflict:** model also stores template_version_id directly and uses a composite FK (worksheet_id, template_version_id) to Worksheet. DB-DES-020/021 instead make Worksheet the single source of TemplateVersion ownership. This must be reconciled before schema design; do not silently drop or preserve the duplicate. |
+| TemplateNodeRange | Present as `TemplateNodeRange` | Node FK, ordering, bounds and source_a1_range exist. Current range_role CHECK permits HEADER/BODY/FOOTER/EXCLUSION/TITLE_SEARCH, while DB-DES-021 lists HEADER/BODY/FOOTER for the core contract. Determine whether EXCLUSION/TITLE_SEARCH are legitimate retained extensions or should be modeled separately; do not narrow existing values without data/compatibility review. |
+| TemplateHeaderBinding | Present as `TemplateHeaderBinding` | Has node_id, binding_mode, source_node_id and definition_version. Missing worksheet_id and composite same-worksheet FKs for both node and source node. Existing migration triggers enforce direct-parent inheritance and prevent local header/slot duplication, but they do not replace the missing normalized HeaderDefinition/Path relations. |
+| TemplateColumnSlot | Present as `TemplateColumnSlot` | Existing node-scoped keys and header_path_key exist. Missing worksheet_id and composite ownership key (worksheet_id,node_id,column_slot_id). header_path_key is only a legacy optional string, not an authoritative HeaderPath relation. |
+| TemplateExtractionSpan | Present as `TemplateExtractionSpan` | Node ownership, uniqueness, bounds and BLANK_GRAY_AS_ZERO policy exist. The DB-DES-021 BODY containment and overlap guarantees are not fully represented by ORM constraints; these require trigger/domain enforcement specified in DB-DES-020. |
+
+Additional existing table:
+- `TemplateHeaderCell` stores ordered cell coordinates and expected raw text. It is not equivalent to HeaderDefinition/HeaderPath/HeaderPathLevel: raw text and coordinates are not the normalized semantic identity required by DB-DES-014/021.
+
+### 4.2 HeaderPath family
+
+No current ORM table implements any of the following:
+
+- HeaderDefinition
+- HeaderPath
+- HeaderPathLevel
+- ColumnSlotHeaderPath
+
+Required additions include owner Worksheet/Node scoping, immutable definition revision, complete ordered path levels, normalized-label references, and a one-to-one slot-to-complete-path binding for V1. The current `header_path_key` and `TemplateHeaderCell` are insufficient substitutes.
+
+### 4.3 RowAxis family
+
+No current ORM table implements:
+
+- RowAxisDefinition
+- RowAxisPath
+- RowAxisPathLevel
+- RowAxisObservationBinding
+
+The existing raw fact fields (raw item name, source row/column and source section) are source evidence, not a stable normalized row-axis identity. A RowAxis must not be inferred from literal labels, row numbers, or Excel coordinates.
+
+### 4.4 Interpretation and canonical catalogs
+
+| DB-DES-021 entity | Current ORM state | Exact delta / finding |
+|---|---|---|
+| InterpretationStandardVersion | Absent | No versioned interpretation standard bound to exact TemplateVersion, industry and report family. |
+| FinancialMetric | Partial predecessor exists as `FinancialMetric` in `src/models/normalized.py` | Existing `financial_metrics` has metric_code, value_type, flow/stock, sign and industry fields. Missing the complete controlled lifecycle/approval scope and explicit canonical measurement-family contract. Reconcile reuse versus extension; do not create a duplicate metric table without a key strategy. |
+| Dimension | Absent | Current `CanonicalDimensionMember.dimension_id` is free text; no controlled Dimension catalog or industry-scoped identity. |
+| DimensionValue | Absent | Current `dimension_value_id` is free text; no parent Dimension FK or UNIQUE(dimension_id, dimension_value_id) target. |
+| MetricDimensionRequirement | Absent | No standard-version + Metric + Dimension requirement table or REQUIRED/OPTIONAL cardinality contract. |
+| MeasurementPolicy | Absent | Current facts carry source_unit/source_currency/source_scale and a nullable value_conversion_policy string. There is no immutable, versioned policy catalog with source and canonical unit/currency/basis/scale and approval scope. |
+
+Current `CanonicalDimensionSet` and `CanonicalDimensionMember` remain useful legacy structures for grouping dimensions, but they do not provide controlled Dimension/DimensionValue catalogs or the required composite FK from each member to its DimensionValue.
+
+### 4.5 Semantic Mapping Rule and outputs
+
+No current ORM relation implements the DB-DES-021 semantic rule model:
+
+- SemanticMappingRule
+- SemanticMappingMetricOutput
+- SemanticMappingDimensionOutput
+- SemanticMappingTemporalOutput
+- SemanticMappingMeasurementOutput
+- SemanticMappingValuePolicy
+- SemanticMappingApproval
+- SemanticMappingLifecycleEvent
+
+Legacy `MappingRule` and `MappingDecision` are not equivalent:
+- MappingRule is a generic rule_code/rule_version with an is_active flag; it is not scoped to InterpretationStandardVersion, TemplateVersion, Worksheet, consumer node, resolved header slot/path, RowAxisPath and qualifier fingerprint.
+- MappingDecision is a raw-fact review/decision record; it is not an immutable semantic mapping rule revision with normalized metric/dimension/temporal/measurement/value outputs.
+- No append-only semantic lifecycle event relation or exact approval-to-rule scope exists.
+
+Do not repurpose these legacy tables in place without an explicit compatibility and historical-data plan.
+
+### 4.6 ReportVersion, Fact and Provenance alignment
+
+| Required contract | Current ORM state | Exact delta / finding |
+|---|---|---|
+| ReportVersion binds exactly one InterpretationStandardVersion | `CanonicalReportVersion` has no standard_version_id | Add a required, scoped standard-version relation in the target design. |
+| ReportVersion binds exact TemplateVersion | `template_version_id` exists but is nullable | DB-DES-021 requires exact binding; nullable legacy state needs explicit transition/backfill policy before NOT NULL can be considered. |
+| Scenario authority at ReportVersion | `scenario_approval_ref` exists | Useful approval pointer, but the current model does not itself prove exact company/report/standard scope. |
+| Fact scenario compatibility mirror | `CanonicalFinancialFact.scenario` exists | It has a value CHECK but no model-level relationship to the ReportVersion scenario approval; enforcement needs a scoped DB/domain guard. |
+| Fact identity and DimensionSet | Fact unique key includes report_version_id, period_id, metric_id, dimension_set_id | Identity shape is present, but DimensionSet members are not backed by controlled Dimension/DimensionValue catalogs. |
+| Fact measurement provenance | Fact has source unit/currency/scale and nullable conversion-policy code | No FK to immutable MeasurementPolicy and no canonical measurement output binding. |
+| Provenance identifies exact Rule revision and structural inputs | `CanonicalFactProvenance` has source artifact, worksheet, coordinate, source token and approval refs | Missing exact Rule/revision, consumer node, resolved header slot/path, RowAxisPath and controlled input role. The current one-row-per-fact provenance shape may remain only if it can carry all required references for the accepted fact. |
+
+Legacy `Report`/`ReportVersion`, `RawFinancialFact`, `NormalizedFinancialFact`, `DerivedFinancialFact`, and `NormalizedFinancialFactInput` remain separate historical/legacy pipelines. They are not substitutes for the canonical semantic-mapping ownership chain and must not be conflated with it.
+
+## 5. Migration and physical-schema observations (read-only)
+
+- Migration 12 creates the current template catalog tables and seeds the two report types.
+- The current catalog migration physically adds `canonical_report_versions.template_version_id` if absent, but does not make it NOT NULL or bind an InterpretationStandardVersion.
+- Current migration trigger SQL uses `template_layout_node.template_version_id` directly for parent/version checks and draft-only guards. This is evidence that the duplicated version column is part of the existing physical schema contract, not merely an unused ORM convenience.
+- Migration 13 hardens existing template guards; it does not introduce HeaderPath, RowAxis, or semantic mapping tables.
+- The migration runner currently imports legacy `MappingRule`, `MappingDecision`, and `FinancialMetric` as part of the existing schema. They must be preserved or migrated deliberately.
+
+This audit did not inspect any live/operational database and did not execute migration code. The observations above are about repository model/migration definitions only.
+
+## 6. Blocking reconciliations before a staged migration plan
+
+1. **TemplateVersion ownership conflict:** resolve DB-DES-020/021's Worksheet-derived ownership against the current direct `TemplateLayoutNode.template_version_id`, its composite FK, and migration 12/13 trigger SQL. The target must have one authoritative source of version identity.
+2. **Existing range-role compatibility:** decide whether EXCLUSION/TITLE_SEARCH remain valid extension roles alongside the narrower DB-DES-021 core list.
+3. **Metric catalog reuse:** specify how existing `financial_metrics` becomes the controlled FinancialMetric contract without duplicating or silently changing existing metric IDs.
+4. **Dimension migration:** define controlled Dimension/DimensionValue identities and how existing free-text CanonicalDimensionMember values are classified; no automatic catalog creation from ingestion.
+5. **ReportVersion backfill:** define how existing canonical report versions receive an exact InterpretationStandardVersion and non-null TemplateVersion, or remain explicitly legacy/unmapped.
+6. **Provenance bridge:** define how existing canonical provenance rows are treated when no exact Rule revision/RowAxis/HeaderPath references exist. Do not fabricate historical mapping lineage.
+7. **Legacy pipeline boundary:** specify whether legacy MappingRule/MappingDecision/NormalizedFinancialFact remain untouched, are read-only, or are retired in a separate future decision.
+
+Until these are reconciled, a migration sequence can only be a dependency sketch, not a safe executable migration plan.
+
+## 7. Recommended next step
+
+Prepare a focused reconciliation decision record for items 1–7 above, prioritizing the TemplateVersion ownership conflict and legacy-to-canonical boundaries. After that decision is recorded, produce a staged forward-migration plan with explicit preflight, backfill classification, compatibility period, trigger ordering, rollback constraints, and acceptance tests. Do not implement ORM or migration code until separately authorized.
+
+## 8. Explicit non-actions
+
+- No SQLAlchemy model or runtime code changed.
+- No migration or trigger was created, edited, or executed.
+- No database was opened or modified.
+- No catalog rows, approvals, seeds, or semantic rules were created.
+- No tests or application commands were run.
+- Stage 7 was not touched.
+
+
+
+---
+
+### Absorbed: DB_DES_023_ORM_RECONCILIATION_DECISIONS_BEFORE_MIGRATION_PLANNING.md
+
+# DB-DES-023 — ORM Reconciliation Decisions Before Migration Planning
+
+## 1. Purpose and authority
+
+This decision record resolves the compatibility questions raised by the read-only ORM audit DB-DES-022. It uses the previously delegated technical-design authority for the V1 logical design.
+
+These are **design decisions only**. They do not authorize ORM implementation, DDL, migrations, trigger changes, runtime changes, data backfills, catalog seeding, approvals, or operational database access.
+
+## 2. Reconciliation decisions
+
+### R1 — TemplateVersion ownership on TemplateLayoutNode
+
+**Decision:** Worksheet remains the authoritative owner of TemplateVersion. Retain the existing template_layout_node.template_version_id as a transitional, constrained scope column for compatibility with the current ORM, physical schema, and migration 12/13 trigger SQL. It is not an independent source of truth.
+
+Required invariants:
+- (worksheet_id, template_version_id) must reference the exact pair on template_worksheet.
+- Every read/resolution of a node's TemplateVersion must derive from its Worksheet or verify equality with the constrained compatibility column.
+- Parent and child nodes must share the same Worksheet; the version equality follows from that Worksheet ownership.
+- New semantic relations should scope through (worksheet_id,node_id) and InterpretationStandardVersion's exact TemplateVersion, not treat the duplicated node version column as an independent identity.
+- Physical removal of the compatibility column is deferred until a separate migration proves all legacy triggers/callers are migrated and no compatibility need remains.
+
+This reconciles the logical single-source-of-truth rule with the existing deployed schema shape without requiring an unsafe immediate rebuild.
+
+### R2 — TemplateNodeRange extension roles
+
+**Decision:** Preserve existing EXCLUSION and TITLE_SEARCH values as structural extension roles. The core semantic mapping contract uses HEADER/BODY/FOOTER; EXCLUSION and TITLE_SEARCH are not semantic data ranges and cannot independently produce facts.
+
+No existing role values are narrowed or rewritten in place. New resolver rules must explicitly distinguish semantic ranges from structural support ranges.
+
+### R3 — FinancialMetric reuse
+
+**Decision:** Reuse the existing financial_metrics table and stable metric_id values as the V1 FinancialMetric catalog. Extend it additively for lifecycle state, canonical measurement family, and exact approval/scope identity as required.
+
+Do not create a second metric table and do not re-key or silently reinterpret existing metrics. Existing metric rows lacking approved semantic scope remain legacy/unapproved for new SemanticMappingRule activation until explicitly classified.
+
+### R4 — Dimension and DimensionValue migration
+
+**Decision:** Create new controlled Dimension and DimensionValue relations. Keep existing canonical_dimension_members.dimension_id and dimension_value_id strings as legacy evidence until explicitly classified.
+
+Rules:
+- No automatic catalog creation from ingestion or from arbitrary legacy strings.
+- Only owner-reviewed, evidence-backed mappings may populate the controlled catalogs.
+- Existing DimensionSet/Member IDs and Fact references remain stable during transition.
+- Unresolved legacy members remain legacy/unmapped and cannot satisfy new MetricDimensionRequirement completeness.
+- New semantic mapping writes must use controlled DimensionValue references and the mandatory composite FK.
+
+### R5 — ReportVersion standard/template backfill
+
+**Decision:** Do not invent InterpretationStandardVersion or TemplateVersion assignments for historical CanonicalReportVersion rows.
+
+Transition:
+- Add the new standard-version relationship as nullable for physical compatibility.
+- Classify rows with missing or ambiguous standard/template identity as LEGACY_UNMAPPED.
+- New canonical report-version writes after the semantic-mapping cutover must provide one exact approved InterpretationStandardVersion and its exact TemplateVersion.
+- A later NOT NULL constraint is permissible only if a verified preflight proves no retained legacy row needs the compatibility state; otherwise the legacy nullable representation remains explicit and guarded.
+
+The existing nullable template_version_id remains historical compatibility, not permission for new unmapped versions.
+
+### R6 — Historical provenance without semantic rule lineage
+
+**Decision:** Preserve existing CanonicalFactProvenance as source evidence. Do not fabricate Rule revision, HeaderPath, RowAxisPath, consumer node, or resolved slot references for historical facts.
+
+Transition:
+- Existing provenance without exact semantic lineage is classified LEGACY_UNMAPPED.
+- New facts admitted under the semantic-mapping contract must reference the exact ACTIVE Rule revision and the required resolved structural inputs.
+- Revoking a Rule does not delete or rewrite historical facts/provenance.
+- Any future historical backfill requires a separate evidence-based mapping exercise and approval; no inferred lineage from raw labels, row numbers, or coordinates.
+
+### R7 — Legacy mapping and normalized pipeline boundary
+
+**Decision:** Keep legacy MappingRule, MappingDecision, NormalizedFinancialFact, and related input tables separate and unchanged during V1 SemanticMapping introduction.
+
+They are not repurposed as SemanticMappingRule or its outputs. Any future retirement or bridge from the legacy normalized pipeline requires a separate impact audit and migration decision. The new semantic mapping chain is additive and owns its own versioned rules, outputs, approvals, and lifecycle events.
+
+## 3. Consequences for staged migration planning
+
+The above decisions permit a staged plan to be drafted with these constraints:
+
+1. Introduce controlled catalogs and semantic relations additively; preserve existing primary keys.
+2. Introduce standard-version and provenance links with explicit legacy-unmapped classification; do not fake backfills.
+3. Enforce new-write requirements at Resolver/Admission/Writer boundaries before tightening physical nullability.
+4. Add composite keys/FKs and SQLite guards only after parent candidate keys and legacy compatibility have been verified.
+5. Keep historical migrations immutable; use forward-only migrations.
+6. Preserve existing input/source facts and all legacy records.
+7. No migration may convert unknown legacy dimension strings or missing semantic lineage into invented approvals.
+
+## 4. Acceptance conditions for the next migration-plan document
+
+The staged migration plan must include:
+- migration ordering and dependency graph;
+- exact target ORM/DDL deltas per table;
+- preflight queries and stop conditions for duplicate/orphan/inconsistent rows;
+- legacy-unmapped classification and explicit backfill eligibility;
+- transactional SQLite rebuild requirements where ALTER TABLE is insufficient;
+- FK/trigger creation order and SQLite foreign-key/connection assumptions;
+- Writer/Resolver compatibility window and new-write cutover;
+- downgrade limitations and backup/restore strategy;
+- acceptance tests for composite ownership, required dimensions, immutable rules, measurement scope, scenario consistency and provenance lineage.
+
+## 5. Explicit non-actions
+
+- No SQLAlchemy ORM or runtime code changed.
+- No migration or trigger was created, edited, or executed.
+- No database was opened or modified.
+- No data was backfilled; no catalog, approval, or semantic rule was seeded.
+- No tests or application commands were run.
+- Stage 7 was not touched.
+
+
+
+---
+
+### Absorbed: DB_DES_024_STAGED_SEMANTIC_MAPPING_FORWARD_MIGRATION_PLAN.md
+
+# DB-DES-024 — Staged Forward Migration Plan for Semantic Mapping V1
+
+**Date:** 2026-12-09  
+**Status:** Design-only migration plan. Not executable migration code and not implementation authorization.  
+**Depends on:** DB-DES-020, DB-DES-021, DB-DES-022, DB-DES-023; existing migrations in `src/migrations/runner.py`.  
+**Scope:** Additive introduction of the V1 semantic-mapping ownership chain while preserving existing canonical and legacy records.
+
+## 1. Purpose and hard boundary
+
+This plan turns the reconciled logical contract into a safe, forward-only sequence. It is intended to guide a later, separately authorized ORM/migration implementation.
+
+It does **not** authorize:
+- editing SQLAlchemy models or migration code;
+- executing any migration, DDL, trigger, backfill, or database command;
+- opening or modifying an operational database;
+- creating metric/dimension catalogs, semantic rules, approvals, or seed rows;
+- changing Stage 7 or other non-Database work.
+
+No test, application, migration, or database command was run for this document.
+
+## 2. Baseline and migration-lineage controls
+
+The repository migration runner currently defines a clean-install lineage through migration 17 (`shared_bank_template_scope`) and a legacy-v9 recovery lineage through migration 18 (`shared_bank_template_scope_after_legacy_v9`). Migration 9 has two recognized historical meanings. The runner already refuses unknown or mixed post-v9 histories.
+
+Implementation must preserve that fail-closed behavior:
+1. Never renumber, rewrite, or repurpose an applied migration.
+2. Never infer a database's lineage from its filename, age, or the local user's previously reported migration count.
+3. Preflight must read the actual `schema_migrations` rows and validate the exact ordered (version, name) sequence against one recognized lineage.
+4. Unknown migration 9, mixed migration names, gaps, unexpected future versions, or an inconsistent schema fingerprint are hard stops. No automatic repair or migration-history rewrite.
+5. New semantic-mapping migrations begin after the latest version of the selected recognized lineage. The implementation must explicitly define the version mapping for both clean-install and legacy-v9 paths; do not assume that one numeric version has the same meaning in both histories.
+6. Before any later execution, take a verified, restorable backup and record database path, size, SHA-256, SQLite version, migration rows, and schema inventory. These values are evidence, not permission to modify the operational DB.
+
+## 3. Target architecture and compatibility decisions
+
+The target follows DB-DES-021 and the seven decisions in DB-DES-023:
+
+- Worksheet is the authoritative TemplateVersion owner. Existing `template_layout_node.template_version_id` remains a constrained transitional scope column; it is not a second authority.
+- Existing `EXCLUSION` and `TITLE_SEARCH` range roles remain structural extensions, not fact-producing semantic ranges.
+- Reuse `financial_metrics` and stable `metric_id` values; extend additively. Do not create a parallel metric catalog.
+- Introduce controlled Dimension and DimensionValue catalogs. Existing free-text canonical dimension members remain legacy evidence until owner-reviewed.
+- Historical CanonicalReportVersion rows without exact standard/template identity remain `LEGACY_UNMAPPED`; do not invent assignments.
+- Historical provenance without exact Rule/HeaderPath/RowAxis lineage remains `LEGACY_UNMAPPED`; do not fabricate lineage.
+- Legacy MappingRule/MappingDecision and normalized-fact pipelines remain separate and unchanged.
+
+## 4. Proposed migration phases
+
+The phase labels below are logical phases. They may be split into multiple numbered migrations where SQLite rebuilds, trigger dependencies, or lineage-specific numbering require it. Each migration must be atomic and independently recorded only after successful completion.
+
+### Phase 0 — Read-only preflight and schema inventory
+
+No schema change.
+
+Capture and validate:
+- exact migration lineage and current version/name pairs;
+- SQLite runtime version and compile options relevant to foreign keys;
+- `PRAGMA foreign_keys` on every migration connection;
+- all table, index, unique constraint, FK, CHECK and trigger definitions for affected tables;
+- row counts and NULL counts for relevant columns;
+- duplicate candidate-key groups and orphan references;
+- current trigger SQL dependencies on `template_layout_node.template_version_id`;
+- existing range-role values;
+- canonical report versions with missing/ambiguous template identity;
+- canonical facts and provenance rows lacking exact semantic lineage;
+- legacy dimension strings and current metric IDs/codes.
+
+**Stop conditions:** unknown migration lineage; FK violations; duplicate rows preventing a required candidate key; orphan or cross-worksheet node references; node/worksheet version mismatch; unsupported range-role values; contradictory canonical identity; missing backup/restore proof; or any inventory query whose result is incomplete/ambiguous. A stop produces a diagnostic report only—never an automatic repair.
+
+### Phase 1 — Template ownership and scoped candidate keys
+
+Reconcile the existing template catalog before adding semantic consumers.
+
+1. Verify `template_worksheet(template_version_id, worksheet_id)` candidate key.
+2. Verify `template_layout_node(worksheet_id,node_id)` candidate key.
+3. Verify parent-child same-worksheet integrity with a composite self-reference on `(worksheet_id,parent_node_id)`.
+4. Verify every existing LayoutNode's compatibility `template_version_id` equals its owning Worksheet's `template_version_id`.
+5. Add `worksheet_id` scope to TemplateHeaderBinding and TemplateColumnSlot, then establish composite references to the exact LayoutNode.
+6. Establish a candidate key for `(worksheet_id,node_id,column_slot_id)` for downstream slot binding.
+7. Keep existing node-level unique constraints and range-role extensions unless a verified compatibility analysis proves a safe additive equivalent.
+
+**SQLite rebuild rule:** if adding NOT NULL columns, composite FKs, or candidate keys cannot be achieved safely with supported ALTER TABLE operations, use an explicit create-copy-validate-swap rebuild. Recreate indexes and triggers only after copied rows pass all checks. Do not use `PRAGMA writable_schema`, disable FK enforcement to conceal violations, or drop legacy triggers before replacement guards are installed.
+
+**Acceptance gate:** all nodes resolve their version through Worksheet; compatibility column equality is total; all header bindings and slots resolve to a node in the same worksheet; all parent references stay within one worksheet; old template catalog behavior remains intact.
+
+### Phase 2 — HeaderPath and RowAxis structural identity
+
+Add the normalized structural relations:
+- HeaderDefinition, HeaderPath, HeaderPathLevel, ColumnSlotHeaderPath;
+- RowAxisDefinition, RowAxisPath, RowAxisPathLevel, RowAxisObservationBinding.
+
+Create parent candidate keys before child FKs. Enforce owner Worksheet/Node scope, contiguous ordered levels on activation, complete path membership, and one complete HeaderPath per DATA slot in V1. INHERIT nodes resolve the direct parent's definition and must not duplicate local header ranges/slots/path bindings. ExtractionSpan remains owned by the actual extraction node.
+
+Do not backfill semantic paths from raw labels, row numbers, Excel coordinates, or legacy `header_path_key`. Those values may remain evidence for a separately reviewed mapping exercise, not authoritative identity.
+
+**Acceptance gate:** no cross-worksheet or cross-node path binding; no incomplete ACTIVE path; no local structural duplication on INHERIT nodes; no path identity derived solely from raw source text/coordinates.
+
+### Phase 3 — Interpretation and controlled catalogs
+
+Add InterpretationStandardVersion, Dimension, DimensionValue, and MetricDimensionRequirement. Extend the existing `financial_metrics` table in place for the approved lifecycle, measurement-family, and scope fields.
+
+Order:
+1. Add additive metric columns and supporting candidate keys without changing existing `metric_id` values or meanings.
+2. Add Dimension and DimensionValue with `UNIQUE(dimension_id,value_code)` and `UNIQUE(dimension_id,dimension_value_id)`.
+3. Add InterpretationStandardVersion with exact TemplateVersion, industry, report-family and lifecycle scope.
+4. Add MetricDimensionRequirement with unique (standard_version_id, metric_id, dimension_id), REQUIRED/OPTIONAL and V1 cardinality constraints.
+5. Add approval/scope relations and indexes only after their parent candidate keys exist.
+
+No automatic seed from arbitrary source labels or legacy dimension strings. Catalog entries and approvals require owner-reviewed evidence and are outside this plan's execution.
+
+**Acceptance gate:** every controlled DimensionValue belongs to exactly one Dimension; every requirement references an existing standard, metric and dimension; legacy strings remain untouched and cannot satisfy new required-dimension completeness.
+
+### Phase 4 — MeasurementPolicy and semantic Rule graph
+
+Add MeasurementPolicy, SemanticMappingRule, normalized Rule output relations (Metric, Dimension, Temporal, Measurement, ValuePolicy), SemanticMappingApproval, and append-only SemanticMappingLifecycleEvent.
+
+- Rule identity is a stable rule ID plus positive revision; semantic edits create a new revision.
+- Only ACTIVE revisions may resolve new input.
+- Activation validates exact standard/template/worksheet/consumer-node/header-slot/HeaderPath/RowAxisPath/qualifier scope and all required metric dimensions.
+- MeasurementPolicy is immutable after approval and explicitly records source/canonical unit, currency, basis, scale, conversion kind and rounding policy.
+- Monetary canonical values remain million Rial; EPS/per-share and other non-monetary values are not money-scaled; no currency inference.
+- Lifecycle events are append-only. REVOKED/RETIRED blocks future resolution but never rewrites historical facts.
+- SQLite core has no general SHA-256 function. Do not implement a trigger that claims to verify SHA-256 unless a deterministic extension is guaranteed on every connection. Use canonical normalized representation, Writer verification, and immutable referenced members instead.
+
+**Acceptance gate:** cross-scope Rule references fail; incomplete required dimensions cannot activate; non-ACTIVE rules cannot resolve; approved policy/rule/output mutation is rejected; lifecycle history is append-only; monetary and non-monetary policy combinations are enforced.
+
+### Phase 5 — Canonical ReportVersion, Fact and Provenance bridge
+
+Add the exact standard-version link to CanonicalReportVersion as nullable during compatibility transition. Preserve its existing nullable TemplateVersion link for historical rows; enforce exact standard/template pairing for all new writes after cutover.
+
+Extend CanonicalFactProvenance (or a normalized child relation if one-row cardinality cannot represent the full chain) to reference exact Rule revision and the resolved consumer node, Header slot/path, RowAxisPath and controlled input role.
+
+Classify existing rows:
+- missing/ambiguous standard or template identity → `LEGACY_UNMAPPED`;
+- provenance lacking exact semantic Rule/structural lineage → `LEGACY_UNMAPPED`;
+- legacy DimensionSet members without controlled catalog identity → remain legacy/unmapped.
+
+Do not generate fake rules, approvals, dimensions, header paths, row axes, or provenance links. Do not rewrite existing fact IDs, report-version IDs, dimension-set IDs, or source evidence.
+
+**Acceptance gate:** new canonical writes cannot omit exact approved standard/template and active Rule lineage; legacy rows remain readable and explicitly unmapped; Fact scenario inherits ReportVersion authority and the legacy Fact scenario mirror cannot disagree; revocation does not mutate historical records.
+
+### Phase 6 — Resolver/Admission/Writer cutover
+
+Implement only after the preceding schema phases have been separately reviewed and authorized.
+
+- Resolver returns only exact ACTIVE Rule revisions for the selected standard/template/structural inputs.
+- Admission validates required dimensions, cardinality, temporal output and MeasurementPolicy.
+- Writer persists the complete canonical ownership chain atomically; any failed reference or output rolls back the entire fact/provenance admission.
+- Existing ingestion must remain on its current approved path until the new path is fully accepted.
+- New-write cutover is explicit and versioned; no silent mixed semantics.
+- Keep historical read compatibility for LEGACY_UNMAPPED rows.
+
+**Acceptance gate:** end-to-end tests prove valid new writes, rejected incomplete/ambiguous writes, atomic rollback, exact provenance lineage, legacy read compatibility and scenario consistency.
+
+### Phase 7 — Optional constraint tightening and later cleanup
+
+Only after a measured preflight proves every retained row satisfies the target:
+- consider making standard/template links NOT NULL for a clearly delimited new-write table or partition, if SQLite table semantics permit without excluding legitimate legacy rows;
+- otherwise retain nullable historical compatibility with guards that require complete identity for new rows;
+- consider removing the transitional LayoutNode version column only in a separate migration after all callers and trigger SQL no longer depend on it;
+- consider legacy table retirement only after a separate impact audit and explicit decision.
+
+No cleanup is required for V1 cutover. Avoid coupling optional retirement to the initial semantic-mapping rollout.
+
+## 5. SQLite implementation ordering and transaction rules
+
+1. Enable and verify `PRAGMA foreign_keys=ON` on every connection before transaction work; do not assume a prior connection's setting carries over.
+2. Create parent tables and candidate UNIQUE indexes before child composite FKs.
+3. For cyclic or deferred ownership, prefer an acyclic schema; where unavoidable, document exact deferred-FK behavior and verify it against the supported SQLite runtime.
+4. Create tables/indexes first, copy/rebuild data, validate row counts and all constraints, then create/replace triggers in dependency order. Do not leave a window where writes can bypass both old and new guards.
+5. Run `PRAGMA foreign_key_check` and `PRAGMA integrity_check` in the migration validation transaction/connection before recording success.
+6. A migration version row is inserted only after schema and data validation succeeds. A failed phase must roll back as one unit; if SQLite DDL transaction behavior prevents full rollback for a specific operation, that limitation must be proven and the migration split into restart-safe idempotent steps before implementation.
+7. Triggers enforce cross-row invariants that CHECK/FK cannot express, but application Resolver/Admission remains the primary completeness boundary. Triggers must be deterministic and must not depend on optional SQLite extensions.
+8. Preserve old trigger behavior until its replacement is installed and validated; avoid trigger drop/recreate gaps.
+
+## 6. Backfill and classification policy
+
+| Existing data | V1 treatment | Prohibited action |
+|---|---|---|
+| TemplateLayoutNode version scope | Verify equality with Worksheet; retain constrained compatibility column | Treat duplicated value as independent authority |
+| Existing range roles | Preserve HEADER/BODY/FOOTER/EXCLUSION/TITLE_SEARCH; classify extension roles as structural | Delete or rewrite EXCLUSION/TITLE_SEARCH |
+| Existing FinancialMetric rows | Preserve IDs/codes; classify scope/lifecycle explicitly | Re-key, duplicate, or silently reinterpret |
+| CanonicalDimensionMember strings | Preserve as legacy evidence pending owner review | Auto-create Dimension/DimensionValue |
+| CanonicalReportVersion missing exact standard/template | LEGACY_UNMAPPED | Invent standard/template assignment |
+| CanonicalFactProvenance missing semantic lineage | LEGACY_UNMAPPED | Fabricate Rule, HeaderPath, RowAxisPath or approval |
+| Legacy MappingRule/MappingDecision/Normalized facts | Leave separate and unchanged | Rebrand as SemanticMappingRule or merge implicitly |
+
+Classification must be deterministic, auditable, repeatable, and non-destructive. A classification update must not be represented as a semantic approval.
+
+## 7. Rollback, downgrade and recovery
+
+- The migration chain is forward-only. Do not promise automatic downgrade for a phase that adds semantic data or changes table shape.
+- Before execution, require a backup whose restore has been verified on a separate copy.
+- On failure, stop at the failed phase; do not manually delete migration rows or patch schema objects to force the runner forward.
+- If a migration is not safely reversible, recovery is backup restore to a verified point, followed by corrected forward migration on a restored copy.
+- Preserve source DB and backup immutably during recovery; record hashes and migration lineage.
+- Never run a rebuild against the only operational copy.
+- Any rollback strategy involving SQLite table swap must specify how data, indexes, triggers, FK references and migration history are restored as one coherent state.
+
+## 8. Acceptance test matrix for future implementation
+
+The implementation PR must add focused tests for at least:
+
+1. Migration lineage selection: clean install, recognized legacy-v9 recovery, unknown v9, mixed names, gaps and unexpected version all fail/route correctly.
+2. Preflight: duplicate candidate keys, orphan rows, node/worksheet version mismatch and cross-worksheet parent references stop before writes.
+3. Scoped keys: HeaderBinding, ColumnSlot and parent node cannot reference a different Worksheet.
+4. HeaderPath: incomplete/non-contiguous levels, wrong owner, duplicate child inheritance and non-DATA Rule slot are rejected.
+5. RowAxis: wrong consumer scope and duplicate observation binding are rejected; raw row number alone cannot establish identity.
+6. Catalogs: DimensionValue cannot point to a different Dimension; duplicate scoped code is rejected; no ingestion auto-seed occurs.
+7. Metric requirements: REQUIRED dimension missing, OPTIONAL dimension absent, and cardinality violations behave exactly as specified.
+8. MeasurementPolicy: monetary/non-monetary scale mismatch, currency inference and mutation after approval are rejected.
+9. Rule lifecycle: only ACTIVE resolves; approved Rule/output mutation fails; revocation blocks future use while historical facts remain unchanged.
+10. Canonical bridge: new ReportVersion requires exact standard/template; legacy unmapped versions remain readable; new Fact/Provenance requires exact Rule and structural lineage.
+11. Scenario: Fact scenario mirror cannot disagree with ReportVersion authority.
+12. Atomicity: failure while writing any semantic output or provenance row leaves no partial Fact.
+13. SQLite guards: direct SQL writes cannot bypass scoped FK, immutability, or lifecycle guards.
+14. Integrity: `foreign_key_check` is empty and `integrity_check` returns `ok` after every migration phase on representative copies.
+
+No test command is included as executed evidence; this is the future acceptance specification.
+
+## 9. Go/no-go gates
+
+A phase may proceed only when:
+- prior phase acceptance is signed off;
+- the exact migration lineage is recognized;
+- preflight has no unresolved stop condition;
+- backup/restore proof exists;
+- ORM/DDL diff matches the approved logical contract;
+- old and new trigger behavior is continuously covered;
+- the migration is atomic or restart-safe by design;
+- a test database copy passes the phase's acceptance suite.
+
+Any mismatch pauses the rollout. No automatic inference, silent data repair, forced migration-history update, or production cutover is permitted.
+
+## 10. Explicit non-actions and next step
+
+- No ORM model changed.
+- No migration or trigger code created, edited, or executed.
+- No database was opened or modified.
+- No catalog, seed, approval, mapping rule, or backfill was created.
+- No tests or application commands were run.
+- Stage 7 was not touched.
+
+**Next Database step:** conduct a design-only review of DB-DES-024 for completeness against the actual current ORM/migration definitions, focusing on exact table names, lineage numbering, trigger dependencies and SQLite rebuild feasibility. Only after that review should a separately authorized implementation plan be considered.
+
+## 11. Current-lineage reconciliation — 2026-12-16
+
+The original §2 baseline was accurate when written but is now stale. The current `src/migrations/runner.py` has advanced:
+
+- Clean-install lineage terminal: v19 `nullable_check_integrity_guards`; next physical version is v20.
+- Historical-v9 recovery terminal: v20 `nullable_check_integrity_guards_after_legacy_v9`; next physical version is v21.
+
+Therefore the first new logical semantic-mapping migration must be mapped to clean v20 and historical-v9 v21, not clean v18 / historical-v9 v19 as stated in the original §2. Preserve all prior version/name pairs exactly. This does not authorize implementation or execution.
+
+The current source runner also remains short of the proposed Phase-0 guarantees: it does not validate the full recorded history as an exact contiguous prefix and records the migration ledger row in a transaction separate from `migration.apply(engine)`. These must be resolved in the implementation before any migration run.
+
+See `DB_DES_027_CURRENT_SCHEMA_AND_TRIGGER_SOURCE_AUDIT.md` for the complete current lineages, trigger families, ORM inventory and source-level gap analysis. This addendum supersedes only stale version-allocation facts; all safety boundaries and no-operational-DB rules remain unchanged.
+
