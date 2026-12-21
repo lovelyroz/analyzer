@@ -2740,3 +2740,40 @@ The owner must run the command below and provide the result before this task can
 - Owner then reran the full suite and reported **2865 passed in 2346.00s (0:39:05), 0 failed**. This verifies the current full test suite after the fixture-path repair, including the new W2 legacy CODAL pre-registration regression and the previously failing template-candidate test.
 - The full-suite test gate is now satisfied for this owner-run revision. This does **not** close the remaining owner-evidence gates: Task 001 deployment/live-process and residual migration-policy evidence; Task 003 external/dynamic caller confirmation and owner disposition of legacy Company fields / Industry hierarchy; Task 027 owner-approved representative workbook/source revision and production-path acceptance.
 - **W2 remains OPEN.** No Task status, AC denominator, or Wave percentage is changed by this test result alone. No operational database or migration was accessed or changed during this reconciliation.
+
+
+## Task 001 — current v27/v28 comparator and template rebuild policy reconciliation (2026-12-22)
+
+### Current migration-lineage comparator
+
+The current source in `src/tests/test_task001_compiled_metadata_parity.py` is now explicitly pinned to:
+- clean lineage terminal **v27**;
+- historical-v9 continuation terminal **v28**.
+
+The current test module contains executable assertions for:
+1. full table inventory, column inventory, primary-key shape and foreign-key shape against active `Base.metadata` on both migration lineages (with only the documented two historical-v9 baseline columns excluded from common-shape comparison);
+2. physical SQLite constraint/index/default/trigger/view inventory equality between clean v27 and historical-v9 v28;
+3. ORM-declared CHECK, UNIQUE, index/partial-index and server-default contract equality against the physical SQLite schema on each lineage, with every remaining delta required to be empty (no allowlist or implicit suppression).
+
+The owner-reported full-suite result on 2026-12-22 was **2865 passed, 0 failed**. Since this full run includes the current comparator module, the current v27/v28 comparator execution gate is now verified by that run. The exact tested local Git SHA was not supplied, so no commit-level attribution is made. This is disposable-fixture evidence only; it is not installed-schema or live-process proof. It also does not by itself close G-07's exhaustive migration-operation crosswalk or the complete Task 001 acceptance scope.
+
+### P-A05 — template-root rebuild and caller-created SQL objects
+
+Current source inspection of `src/migrations/runner.py` and `src/tests/test_template_catalog_repository.py` resolves the earlier open policy/evidence question for the shared BANK template-root rebuild:
+- the migration snapshots caller-created SQL indexes and triggers attached to the legacy `company_table_template` root and replays them after the table replacement;
+- unsupported legacy columns, CHECK/UNIQUE shapes, FK shapes and reserved object-name collisions fail closed rather than being silently discarded;
+- dedicated tests verify preservation and continued execution of a custom index and audit trigger, and a separate injected trigger-restore failure verifies transactional rollback and restoration of the original table state;
+- the current full-suite owner run passed, so these tests are included in the 2865-pass result.
+
+**Disposition:** P-A05's implementation and regression-execution gate for this specific template-root rebuild is satisfied. This does not assert that arbitrary external objects are supported by every table-rebuild migration in the repository; each rebuild path retains its own preservation/stop contract. The old blanket statement that external-object preservation was undecided for this template rebuild is superseded.
+
+### Remaining Task 001 gates
+
+The following remain genuinely outside what the repository source and current disposable-fixture suite can prove:
+- G-05: legacy `ShareCountHistory` / `CorporateAction` retention and disposition, and whether any external/deployed consumer still reads them. Manual canonical share-observation workflow is already selected and implemented; no data bridge or legacy deletion is authorized.
+- G-06: owner-supplied real feed artifacts/acquisition chain and source-issued revision/publication evidence for each feed actually claimed as supported. Synthetic profile tests do not authenticate the owner's source files.
+- G-08: confirmation of external wrappers, scheduled jobs, dynamic imports and downstream consumers beyond the static repository inventory.
+- G-09: live-process connection identity and any additional deployment/environment scope not covered by the already supplied local read-only inventory.
+- G-07: exhaustive migration-operation/object crosswalk and explicit dispositions for migration-owned enforcement that intentionally exceeds ORM declarations, beyond the now-passing v27/v28 comparator.
+
+**Disposition:** current comparator runtime gate and P-A05 template-root rebuild policy/evidence are advanced to VERIFIED for the stated source/test scope. Task 001 remains PARTIAL and W2 remains OPEN. No operational database, migration, PRAGMA or user data was accessed or changed.
