@@ -9711,3 +9711,657 @@ DB-DES-055، candidateهای این سند را با service/writer code تطب�
 
 این‌ها admission policy برای مسیرهای جدیدند و به‌تنهایی invariant سراسری برای تمام داده‌های تاریخی نیستند. خصوصاً current-version partial unique فقط حداکثر یک نسخه جاری را تضمین می‌کند؛ market ingestion رابطه ریاضی OHLC را صریحاً enforce نمی‌کند؛ و ingestion audit شمارنده‌ها semantics متفاوت per-source دارند. G2 همچنان OPEN است. جزئیات و مرزهای استنتاج در DB-DES-055 آمده‌اند.
 
+
+
+### Further absorbed Task 039–041 evidence — invariant inventory and admission contracts
+
+
+---
+
+### Absorbed: DB_DES_055_SERVICE_LEVEL_INVARIANT_EVIDENCE_RECONCILIATION_2026-12-21.md
+
+# DB-DES-055 — Service-Level Invariant Evidence Reconciliation
+
+تاریخ: 2026-12-21  
+وضعیت: SOURCE-REVIEWED POLICY EVIDENCE — G2 OPEN; NO EXECUTABLE QUERY  
+دامنه: تطبیق candidateهای DB-DES-054 با service/writer code فعلی master
+
+## 1. نتیجه اجرایی
+
+بازبینی service/writer code تعدادی semantics قطعی را روشن کرد. این قواعد در مسیرهای write enforce می‌شوند، اما به‌تنهایی یک query read-only برای وضعیت تاریخی کل دیتابیس یا expected result آن ایجاد نمی‌کنند.
+
+**مواردی که source code به‌طور مستقیم enforce می‌کند:**
+- CODAL ingestion: شرکتِ گزارش و دورهٔ مالی باید یکسان باشند؛ شرکت باید از pre-registration readiness عبور کند.
+- Legacy report versions: هنگام ایجاد نسخه، نسخهٔ current قبلی unset و نسخهٔ جدید current می‌شود؛ version_number append-only و supersession target باید متعلق به همان report باشد.
+- Canonical report writer: تمام factهای یک plan باید identity envelope یکسان داشته باشند؛ شرکت از readiness و BANK scope عبور می‌کند؛ report identity و source revision/version identity conflict بررسی می‌شود؛ template و approvalهای موردنیاز exact-scope و active resolve می‌شوند.
+- Canonical period/YTD: برای YTD، شروع دوره باید با fiscal-year bounds شرکت منطبق باشد؛ برای BANK periodic cumulative periods ماه‌های 3/6/9/12 و پایان ماه لازم است.
+- Share observations: correction باید parent همان شرکت و همان effective date را مشخص کند؛ parent نباید قبلاً superseded شده باشد؛ recorded_by و reason الزامی‌اند؛ historical effective date می‌تواند پیش از software-use start باشد.
+- Market ingestion: Jalali date معتبر، کلید اقتصادی ticker/date یکتا در batch، هویت ticker/company سازگار، close و value موجود، volume و trade_count عدد صحیح غیرمنفی و عدم overwrite کلید موجود لازم است. رابطهٔ ریاضی OHLC بین high/low/open/close در این مسیر صریحاً enforce نشده است.
+- FX ingestion: rate باید finite و مثبت، rate_type مجاز، تاریخ identity کامل/معتبر و currency pair غیرخالی باشد؛ duplicate یکسان شمارش می‌شود، conflict باعث رد کل batch می‌شود.
+
+**نتیجه:** این source-level قواعد، candidateها را دقیق‌تر می‌کنند؛ اما برای G2 هنوز باید ثابت شود کدام‌یک باید روی همهٔ داده‌های تاریخی به‌عنوان invariant سراسری اعمال شوند و چه legacy exceptionهایی دارند. اجرای read-only query یا ساخت expected result بدون این تصمیم مجاز نیست.
+
+## 2. Source evidence matrix
+
+| Domain | Source behavior established | Historical read-only invariant implication |
+|---|---|---|
+| CODAL report ownership | `ingest_codal_report` صریحاً `period.company_id == company_id` را الزام می‌کند. | cross-company report/period mismatch candidate قوی است؛ بررسی همهٔ رکوردهای قدیمی هنوز به scope و legacy exception نیاز دارد. |
+| Company readiness | `require_company_report_readiness` company active/identity/binding/fiscal calendar/lifecycle و حداقل یک root share observation معتبر را می‌خواهد. | readiness یک شرط admission برای ingestion جدید است؛ لزوماً نباید به‌عنوان شرط سلامت تمام شرکت‌های تاریخی بدون cutoff اعمال شود. |
+| Legacy report versions | service نسخهٔ قبلی current را unset می‌کند، شمارهٔ نسخه را append می‌کند و supersedes را به آخرین نسخه وصل می‌کند. | «حداکثر یک current» native partial unique است؛ «دقیقاً یک current» برای هر report نیازمند policy برای reportهای draft/legacy است. chain integrity می‌تواند candidate بماند. |
+| Canonical report versions | writer report/version/source revision identity، append-only numbering و supersession target same-report را کنترل می‌کند. | رکوردهای موجود باید با source policy و تاریخ شروع canonical writer تفکیک شوند؛ writer contract به‌تنهایی cutoff تاریخی را تعیین نمی‌کند. |
+| Canonical approvals | `resolve_approval` active row، identity، kind و exact scope را بررسی می‌کند و ambiguity را رد می‌کند. | approval inactive/mismatched برای operation جدید رد می‌شود؛ برای رکوردهای تاریخی باید زمان اعتبار/approval history معلوم باشد. |
+| Fiscal period alignment | canonical writer YTD start و BANK periodic month-end/3-6-9-12 rule را بررسی می‌کند. | این invariant فقط برای report type و دورهٔ مشخص اعمال می‌شود؛ به همهٔ financial_periods تعمیم داده نشود. |
+| Share observations | correction identity same company/date، predecessor existence و no existing successor را بررسی می‌کند. | branching/root uniqueness تا حدی native unique index دارد؛ acyclicity و historical trigger state نیازمند بررسی DDL و migrationهای واقعی است. |
+| Market observations | ingest path validates Jalali date, economic key, ticker/company identity, required close/value, integer nonnegative volume/trade_count, numeric precision, no overwrite. | OHLC algebraic consistency از کد دیده‌شده قابل ادعا نیست؛ close positivity هم در ingest شرط صریح نیست. |
+| FX observations | positive finite rate، supported rate_type، complete valid Jalali identity یا Gregorian date، currency pair و conflict policy enforce می‌شوند. | candidateهای rate positivity/date completeness قوی‌اند، اما legacy records و rate types تاریخی باید scope شوند. |
+| Ingestion audit | canonical writer شمارنده‌های accepted/duplicate/rejected را در CanonicalIngestionAudit می‌نویسد؛ market/FX و CODAL مسیرهای audit متفاوت دارند. | یک معادلهٔ عمومی برای records_found/inserted/updated/failed قابل فرض نیست؛ semantics per-source است. |
+
+## 3. Candidate disposition update
+
+| Candidate from DB-DES-054 | Updated evidence status | Decision needed before registry |
+|---|---|---|
+| CODAL company-period ownership | WRITE-PATH ENFORCED | تعیین cutoff و legacy exception برای historical scan |
+| Current report version | WRITE-PATH MAINTAINS ONE; DB INDEX MAXIMUM ONE | آیا report قدیمی/بدون نسخه یا zero-current مجاز است؟ |
+| Canonical version append-only/supersession | WRITE-PATH ENFORCED FOR NEW CANONICAL WRITES | تعیین دامنه و legacy cutoff؛ بررسی acyclic chain |
+| Active exact-scope approvals | WRITE-PATH ENFORCED FOR NEW CANONICAL OPERATIONS | آیا current active بودن باید برای historical facts هم لازم باشد یا فقط approval-at-write؟ |
+| YTD/fiscal alignment | WRITE-PATH ENFORCED FOR SPECIFIC BANK PERIODIC RULES | تعریف query scope از همان report_type/temporal_type |
+| Share correction identity | SERVICE ENFORCED; DB constraints partly support | migration trigger DDL and historic chain semantics |
+| Market OHLC numeric/date/key admission | PARTIALLY WRITE-PATH ENFORCED | عدم وجود OHLC relational rule در مسیر ingest؛ owner decision if desired |
+| FX positive/date/rate_type admission | WRITE-PATH ENFORCED | historic source/version cutoff and legacy exceptions |
+| Ingestion count reconciliation | SOURCE-SPECIFIC, NOT UNIVERSAL | هر domain قرارداد audit مجزای خودش را لازم دارد |
+
+## 4. Important non-inferences
+
+1. Admission checks for new writes do not prove all historical rows satisfy the same policy.
+2. Current active approval is not automatically equivalent to approval state at the time a historical fact was written.
+3. Exactly-one-current report-version is not implied by a unique partial index.
+4. The MarketDaily reader's preference for positive usable prices is not a write-time constraint on every stored market row.
+5. The Market ingestion code validates numeric bounds but does not establish a mathematical OHLC invariant.
+6. FX service's positive-rate rule is evidence for its ingestion contract, but historic rows created by earlier paths require version/cutoff review.
+7. No universal equality among `records_found`, `records_inserted`, `records_updated`, `records_failed`, `records_duplicated` and canonical audit counts can be inferred across CODAL, MARKET, FX and EXCEL.
+8. ORM/service source review does not prove that the local backup's DDL and data are identical to the currently checked-out source.
+
+## 5. Next evidence step
+
+قبل از ثبت query اجرایی:
+1. برای هر candidate، اولین migration نسخه‌ای را مشخص کنیم که قاعده را در schema/trigger enforce می‌کند.
+2. service/write-path introduction commit و cutoff تاریخی آن را مشخص کنیم.
+3. مشخص کنیم preflight invariant، current-state invariant است یا admission-policy invariant با cutoff.
+4. expected result را فقط از قرارداد مستقل/تصمیم مالک استخراج کنیم؛ از دادهٔ همان snapshot ناشناخته expected value نسازیم.
+5. بعد از این، برای candidateهای قطعی query implementation ثابت و read-only proof طراحی شود.
+
+## 6. Gate and change boundary
+
+- G2 remains OPEN/BLOCKED; no executable query registry entry created.
+- No SQL, query_id, expected result, comparator or fixture was authored.
+- No database, snapshot, SQLite connection, schema, migration, trigger or application was accessed/executed.
+- No tests were run.
+- Source reviewed only through GitHub master files.
+- Details supplement DB-DES-054 and DB-DES-041 Addendum 10.
+
+
+
+---
+
+### Absorbed: DB_DES_056_MIGRATION_INTRODUCTION_AND_INVARIANT_CUTOFF_MATRIX_2026-12-21.md
+
+# DB-DES-056 — Migration Introduction and Invariant Cutoff Matrix
+
+تاریخ: 2026-12-21  
+وضعیت: SOURCE-REVIEWED MIGRATION MAP — G2 OPEN; LIVE SCHEMA UNVERIFIED  
+دامنه: تطبیق candidateهای DB-DES-054/055 با migrationهای دو lineage موجود در master  
+منبع اصلی: `src/migrations/runner.py` و DB-DES-027 source trigger audit
+
+## 1. نتیجه اجرایی
+
+تاریخچه migrationها نشان می‌دهد چند دسته constraint در زمان‌های متفاوت وارد schema شده‌اند. بنابراین:
+- «در service جدید enforce می‌شود» معادل «از ابتدای عمر جدول در SQLite enforce شده» نیست.
+- برای database تاریخی v9، شماره migration با مسیر clean offset دارد؛ جدول‌های این سند هر دو را جدا ثبت می‌کنند.
+- این سند فقط migration introduction در source را مشخص می‌کند. اثبات وجود trigger/index در فایل عملیاتی یا backup مستلزم read-only snapshot inventory است.
+- حتی وجود constraint در schema فعلی، سلامت ردیف‌های قدیمی را ثابت نمی‌کند؛ مخصوصاً برای داده‌هایی که قبل از introduction آن guard وارد شده‌اند یا از مسیر دیگری درج شده‌اند.
+
+## 2. Migration crosswalk — two lineages
+
+| Logical rule / migration | Clean lineage version | Historical-v9 lineage version | Source-level effect relevant to invariants |
+|---|---:|---:|---|
+| Baseline schema | 1 | historical prefix 1–8 | ساخت مدل پایه؛ جزئیات prefix تاریخی از historical ancestor source مستند است. |
+| Mapping and derived schema | 2 | historical prefix 2 | جدول‌ها و روابط mapping/derived. |
+| Normalized fact multi-source provenance | 3 | historical prefix 3 | ساختار provenance؛ وجود ساختار به معنی الزام حداقل یک provenance برای همه factهای تاریخی نیست. |
+| One current report version | 4 | historical prefix 4 | partial unique index روی report_versions با شرط is_current_version=1؛ حداکثر یک current، نه حداقل یک. |
+| Market Jalali components | 5 | historical prefix 5 | افزودن اجزای تاریخ جلالی؛ هنوز به‌تنهایی اعتبار تقویمی یا uniqueness کامل را ثابت نمی‌کند. |
+| FX Jalali components | 6 | historical prefix 6 | افزودن اجزای تاریخ جلالی نرخ ارز. |
+| Canonical Jalali Excel writer | 9 | 10 | canonical writer/schema و ورودی اکسل؛ application-level semantics باید جدا از DDL خوانده شود. |
+| Market/FX approval scope + Jalali identity | 10 | 11 | partial unique Jalali natural-key indexes، complete-components triggers و FX rate_type rebuild/check؛ scope approval. |
+| Canonical share history | 11 | 12 | share observation table و guards: onboarding immutability، no update/delete، initial observation guard، supersedes predecessor/successor checks. |
+| Valid Jalali + derived input guards | 12 | 13 | Jalali date validation triggers برای market/FX/canonical periods/share observations؛ canonical period date order؛ derived-input source-role unique indexes و fact conversion guards. |
+| Company/report/template catalog | 13 | 14 | report type، template catalog، lifecycle/approval/supersedes و layout structure guards. |
+| Template guard hardening | 14 | 15 | mutation-time layout and extraction ownership guards. |
+| Template mutation hardening | 15 | 16 | additional body/slot/span cross-node guards and immutable persisted extraction state. |
+| Canonical value conversion policy | 16 | 17 | fact conversion-policy triggers. |
+| Shared BANK template scope | 17 | 18 | rebuild scope-aware template root and final approval guard. |
+| Final Forecast removal | 18 | 19 | removes retired Forecast output persistence; not a data quality invariant for active facts. |
+| Nullable check integrity guards | 19 | 20 | SQLite CHECK NULL semantics hardening for selected tables; exact current DDL must be inventoried. |
+| Migration-2 FK retrofit | 20 | 21 | retrofit FK constraints to legacy mapping/derived tables; actual FK enforcement still depends on PRAGMA and integrity checks. |
+| Industry catalog seed history | 21 | 22 | catalog history/seed. |
+| Manual share observation audit | 22 | 23 | share observation audit fields/guards. |
+| Versioned feed profile catalog | 23 | 24 | feed profile schema/lifecycle. |
+| Market CSV source columns | 24 | 25 | market source column expansion. |
+| Market daily correction workflow | 25 | 26 | market correction workflow. |
+| Application user authentication | 26 | 27 | application authentication schema. |
+| Historical share effective dates before onboarding | 27 | 28 | replaces share insert guard to permit legitimate historical effective date before software-use start; this is the current owner-confirmed historical-v9 v28 state. |
+
+**Lineage caution:** Historical-v9 v1–8 are the original source prefix, not clean-lineage migration implementations recreated at later versions. The table uses "historical prefix" for these entries because their exact historical names are verified by the historical ancestor commit and owner-supplied ledger.
+
+## 3. Candidate-specific cutoff interpretation
+
+| Candidate | First relevant source migration | Clean / historical-v9 | What this proves | What it does not prove |
+|---|---|---|---|---|
+| At most one current legacy report version | one_current_report_version | 4 / 4 | partial unique index is part of migration source from v4 | at least one current version; all historic reports have exactly one |
+| Market Jalali identity uniqueness/completeness | market_fx_approval_scope_schema | 10 / 11 | partial unique natural key + insert/update completeness trigger source | all rows have valid Jalali values; trigger is present in live DB |
+| FX Jalali identity uniqueness/completeness | market_fx_approval_scope_schema | 10 / 11 | corresponding FX unique index and component trigger | rate positivity or historic source provenance |
+| FX rate_type domain | market_fx_approval_scope_schema | 10 / 11 | table rebuild/check source for rate_type domain | positive finite rate across all historical rows |
+| Canonical share no-update/no-delete and supersedes guard | canonical_share_history | 11 / 12 | trigger source for mutation and correction-chain admission | historical acyclicity or complete one-root-per-company/date semantics |
+| Jalali date validity for market/FX/share/canonical period | valid_jalali_and_derived_input_guards | 12 / 13 | date component validation triggers source | every historical date is valid unless separately scanned |
+| Canonical period date ordering | valid_jalali_and_derived_input_guards | 12 / 13 | start/end ordering trigger source | company fiscal-calendar alignment or BANK cumulative period semantics |
+| Derived input source-role uniqueness | valid_jalali_and_derived_input_guards | 12 / 13 | partial/unique indexes for source-role combinations | complete provenance cardinality for all fact records |
+| Canonical fact conversion-policy enforcement | valid_jalali_and_derived_input_guards; later nullable hardening | 12 / 13; 19 / 20 | trigger family and later NULL-semantics hardening | that legacy facts were written under current policy |
+| Template lifecycle/approval/supersedes/layout guards | company_report_template_catalog | 13 / 14 | trigger family source, subsequently hardened/replaced | live trigger body equals final source; full historical graph acyclicity |
+| Template extraction span/body/slot mutation guards | template_catalog_guard_hardening + template_catalog_mutation_hardening | 14–15 / 15–16 | mutation-time guards and dependencies | existing operational DB has every final trigger after rebuild |
+| Migration-2 foreign-key retrofit | migration_2_foreign_key_retrofit | 20 / 21 | source migration attempts FK retrofit | PRAGMA foreign_keys is ON for every connection; no historical FK violations |
+| Share manual audit | manual_share_observation_audit | 22 / 23 | audit schema/guard source | every old row has complete audit fields absent backfill proof |
+| Market correction workflow | market_daily_correction_workflow | 25 / 26 | correction workflow schema | all market observations have correction records; correction not mandatory absent policy |
+
+## 4. Important distinction: write-path date vs SQLite date
+
+The following source dates are separate and must not be collapsed:
+
+1. **Service admission policy date:** when a service/writer started rejecting invalid new input.
+2. **SQLite enforcement date:** when the migration that installs the trigger/index/check was applied to a lineage.
+3. **Historical data creation date:** when a particular row was inserted/updated, which may be before either enforcement date.
+4. **Snapshot state:** whether the operational DB currently has the exact expected trigger/index definitions and whether any later migration replaced them.
+
+For the owner database, the supplied ledger establishes recorded migration names through historical-v9 v28. It does not by itself prove the live `sqlite_master` definitions or historical row compliance.
+
+## 5. Query registry consequences
+
+Before promoting any candidate to executable G2:
+- identify its exact source introduction and any replacement migration;
+- identify if the rule is enforced by SQLite, application service, or both;
+- define a data cutoff and legacy exception policy;
+- establish whether it is a current-state invariant or an admission invariant;
+- design a read-only query that reports violations without modifying data;
+- define expected result independently of the snapshot being tested.
+
+Do not turn every write-path rejection into a retroactive historical invariant.
+
+## 6. Next read-only preflight proposal
+
+The next safe technical step is a schema-only read-only inventory against the owner's backup copy, not the operational DB:
+- enumerate `sqlite_master` tables/indexes/triggers/views;
+- capture normalized SQL for relevant trigger/index names;
+- capture `PRAGMA table_info`, `index_list`, `index_info`, `foreign_key_list`;
+- run `PRAGMA integrity_check` and `PRAGMA foreign_key_check`;
+- compare observed inventory with lineage-specific source expectations.
+
+This should be performed by the owner locally with the backup path, then the output can be supplied for analysis. No migration or write operation is part of this step.
+
+## 7. Gate disposition
+
+- G2: OPEN — migration introduction mapped; executable invariant registry not approved.
+- G1 prefix source evidence remains closed; other G1/Phase B gates remain independent.
+- Existing historical-v9 v28 forward-upgrade hold remains in force pending all preflight evidence and explicit authorization.
+- No database or backup opened; no SQLite query run; no source code, ORM, migration, trigger, or schema changed; no tests run.
+- Source-only review of master and prior lineage/trigger reports.
+
+
+
+---
+
+### Absorbed: DB_DES_057_EXISTING_READ_ONLY_AUDIT_SCRIPT_APPLICABILITY_REVIEW_2026-12-21.md
+
+# DB-DES-057 — Existing Read-only Audit Script Applicability Review
+
+تاریخ: 2026-12-21  
+وضعیت: SOURCE-REVIEWED — EXISTING SCRIPT NOT APPLICABLE TO CURRENT OWNER SNAPSHOT  
+دامنه: بررسی ایمنی و تناسب `src/scripts/audit_historical_v9_recovery_candidate.py` برای گام schema/invariant preflight  
+مراجع: DB-DES-034، DB-DES-036، DB-DES-037، DB-DES-053، DB-DES-056
+
+## 1. نتیجه اجرایی
+
+اسکریپت موجود `audit_historical_v9_recovery_candidate.py` را نباید برای فایل فعلی `tehran_stock_backup.db` اجرا کرد. این اسکریپت یک audit محدود و قدیمی برای candidate مشخصی در مسیر staging و ledger تا historical-v9 v13 است؛ نه یک schema-only inventory عمومی برای backup فعلی مالک.
+
+اجرای آن روی snapshot فعلی احتمالاً به دلیل مسیرها، fingerprintها یا ledger متفاوت متوقف می‌شود. تغییر hashهای ثابت یا pathها برای وادار کردن آن به اجرا مجاز نیست؛ چنین تغییری scope و اعتبار audit را عوض می‌کند.
+
+## 2. Source facts that make it inapplicable
+
+اسکریپت فعلی در master:
+- hashهای ثابت برای working DB، main DB، backup قدیمی و candidate قدیمی دارد.
+- مسیرهای ثابت staging روی D: و نام backup قدیمی hard-code شده‌اند.
+- candidate را به ledger مشخص تاریخی-v9 فقط تا version 13 محدود می‌کند.
+- فهرست ثابت REQUIRED_TABLES / REQUIRED_INDEXES / REQUIRED_TRIGGERS دارد که متعلق به همان candidate قدیمی است.
+- محتوای داده را در snapshot مقایسه می‌کند و انتظارهای ثابت خاصی مانند 505 raw facts و metadata count دارد.
+- مسیرهای ورودی آن با backup فعلی مالک و ledger تأییدشده تا v28 منطبق نیست.
+
+بنابراین این script:
+- ابزار generic inventory نیست؛
+- فقط schema/catalog را گزارش نمی‌کند؛
+- برای DB backup فعلی v28 طراحی/اعتبارسنجی نشده؛
+- نباید با جایگزینی دستی hash/path/ledger به‌عنوان verifier فعلی معرفی شود.
+
+## 3. Safety review
+
+نکتهٔ مثبت: اتصال SQLite در `connect_ro` از URI `mode=ro` و `PRAGMA query_only=ON` استفاده می‌کند و اسکریپت هیچ DDL/DML یا migration اجرا نمی‌کند.
+
+اما این به معنی مجاز بودن اجرای آن روی snapshot فعلی نیست:
+- DB-DES-037 تصریح می‌کند `mode=ro` به‌تنهایی نبود sidecar در WAL را تضمین نمی‌کند.
+- اسکریپت روی چهار فایل مختلف اتصال باز می‌کند و snapshot/WAL provenance و isolated directory contract مخصوص backup فعلی را اثبات نمی‌کند.
+- hash checks، مسیرها و expected ledger آن به artifact قدیمی وابسته‌اند.
+- `snapshot()` همهٔ ردیف‌های تمام جدول‌ها را می‌خواند؛ این یک inventory سبک schema-only نیست و ممکن است حجم/هزینه نامتناسب داشته باشد.
+
+## 4. Decision
+
+**DO NOT RUN** این اسکریپت روی:
+- `D:\winprojects\analyzer\tehran_stock.db`
+- `D:\winprojects\analyzer\tehran_stock_backup.db`
+- یا هر candidate جدیدی که hash/ledger آن با constants فعلی یکی نیست.
+
+**DO NOT**:
+- hashها یا مسیرها را برای عبور از precondition عوض کنید؛
+- ledger مورد انتظار را به v28 تغییر دهید؛
+- فهرست trigger/index را از روی حدس تکمیل کنید؛
+- این اسکریپت را به‌عنوان قبولی G2 یا Phase B تفسیر کنید.
+
+## 5. Safe next implementation boundary
+
+برای snapshot فعلی، مسیر درست یک ابزار مستقل و versioned برای Phase B است که فقط در صورت مجوز مستقل پیاده‌سازی می‌شود و باید قرارداد DB-DES-034/036/037 را رعایت کند:
+1. ورودی فقط snapshot مستقل و provenance-confirmed باشد، نه live operational DB.
+2. WAL/SHM state و سازگاری snapshot مشخص باشد؛ کپی ساده فایل اصلی به‌تنهایی کافی نیست.
+3. محیط اجرا کنار source artifact امکان نوشتن نداشته باشد؛ sidecar/metadata mutation باعث BLOCKED شود.
+4. capability preflight نسخه SQLite و PRAGMAهای پشتیبانی‌شده را ثبت کند.
+5. فقط queryهای ثابت catalog و PRAGMAهای allowlist شده اجرا شوند.
+6. raw SQL از `sqlite_schema`، index metadata، table/column/FK metadata و trigger/view dependencies capture شود.
+7. `integrity_check` و `foreign_key_check` مستقل گزارش شوند.
+8. schema inventory با source expectations مربوط به historical-v9 lineage و v28 مقایسه شود.
+9. هیچ data repair، DDL/DML، migration، journal-mode change، checkpoint یا extension load مجاز نباشد.
+
+این مرحله نیازمند Task/authorization مستقل برای Milestone B است؛ DB-DES-047 همچنان Phase B را NOT READY اعلام می‌کند. این سند به‌تنهایی مجوز پیاده‌سازی یا اجرای ابزار نیست.
+
+## 6. Gate disposition and work performed
+
+- Existing script applicability: REJECTED for current owner snapshot.
+- G2: OPEN; migration map موجود است اما live schema evidence ندارد.
+- Phase B: NOT READY; no implementation authorization inferred.
+- Existing historical-v9 v28 forward-upgrade hold: unchanged.
+- هیچ دیتابیس/backup باز یا بررسی نشد؛ هیچ command یا script اجرا نشد.
+- هیچ code, migration, ORM, trigger, schema یا data تغییر نکرد.
+- فقط source files از GitHub master خوانده شدند.
+
+
+
+---
+
+### Absorbed: DB_DES_058_PHASE_B_SYNTHETIC_SCHEMA_INVENTORY_IMPLEMENTATION_TASK_PROPOSAL_2026-12-21.md
+
+# DB-DES-058 — Phase B Synthetic Schema Inventory Implementation Task Proposal
+
+تاریخ: 2026-12-21  
+وضعیت: PROPOSAL ONLY — NOT REGISTERED, NOT AUTHORIZED, NO IMPLEMENTATION  
+پیشنهاد شناسه موقت: DB-IMPL-PHASEB-SYNTHETIC-001 (شناسه رسمی نیست)  
+دامنه پیشنهادی: ساخت هستهٔ schema/catalog inventory فقط روی SQLite synthetic fixtures  
+مراجع حاکم: DB-DES-034، DB-DES-036، DB-DES-037، DB-DES-038، DB-DES-039، DB-DES-041، DB-DES-042، DB-DES-043، DB-DES-046، DB-DES-047، DB-DES-057
+
+## 1. تصمیم موردنیاز مالک
+
+این سند صرفاً پیشنهاد یک Task مستقل است. هیچ Task رسمی به Master Packet یا Task Checklist اضافه نشده و هیچ مجوز کدنویسی، تست، اجرای verifier یا دسترسی به snapshot واقعی صادر نشده است.
+
+برای آغاز implementation باید مالک صریحاً این scope را تأیید کند:
+- implementation فقط روی synthetic/in-memory/disposable SQLite fixtures؛
+- ممنوعیت بازکردن operational DB، backup واقعی، snapshot واقعی یا فایل‌های WAL/SHM پروژه؛
+- ممنوعیت filesystem discovery خارج از مسیر fixtureهای ایجادشده توسط تست؛
+- ممنوعیت migration، DDL/DML روی هر DB پروژه، restore، recovery و operation dispatch؛
+- خروجی ابزار prototype/incomplete است و حق صدور Phase B EXACT_MATCH یا project snapshot acceptance را ندارد.
+
+اگر این scope تأیید نشود، کار در وضعیت design-only می‌ماند.
+
+## 2. Outcome پیشنهادی
+
+تحویل یک کتابخانه و CLI آزمایشی versioned که بتواند روی fixtureهای SQLite ایجادشده توسط تست:
+1. runtime identity/capability probes را ثبت کند؛
+2. catalog objects و raw DDL را به‌صورت deterministic جمع‌آوری کند؛
+3. table/column/index/FK metadata را با PRAGMAهای allowlist شده ثبت کند؛
+4. integrity_check و foreign_key_check را جداگانه اجرا و parse کند؛
+5. snapshot byte/hash stability را فقط در fixture controlled environment بسنجد؛
+6. هر capability یا object taxonomy پشتیبانی‌نشده را fail-closed گزارش کند؛
+7. خروجی canonical JSON گزارش را با schema نسخه‌دار تولید کند؛
+8. هیچ‌گاه به علت نبود قابلیت، خروجی ناقص را EXACT_MATCH/VALID اعلام نکند.
+
+این Outcome به معنی تکمیل Phase B یا G1–G10 نیست و صرفاً foundation آزمایشی برای بررسی رفتار verifier است.
+
+## 3. Explicit exclusions
+
+- هیچ دسترسی به `D:\winprojects\analyzer\tehran_stock.db` یا `tehran_stock_backup.db`؛
+- هیچ snapshot یا backup واقعی پروژه؛
+- هیچ production/operational DB path discovery؛
+- هیچ data invariant query از DB-DES-041؛ G2 همچنان unresolved است؛
+- هیچ virtual table content query و هیچ extension/module loading؛ G3 همچنان unresolved است؛
+- هیچ full SQLite DDL parser/canonicalizer یا ادعای semantic equivalence؛ G4 همچنان unresolved است؛
+- هیچ backup/WAL provenance qualification؛ G5 همچنان unresolved است؛
+- هیچ Authorization trust, signature, revocation, trusted-time یا expiry validation؛ G6/G7 unresolved؛
+- هیچ composite scope digest policy approval؛ G8 unresolved؛
+- هیچ production resource-limit policy؛ G9 unresolved؛
+- هیچ approved supported SQLite runtime range؛ G10 unresolved؛
+- هیچ migration runner، restore, recovery یا database write روی پروژه؛
+- هیچ ادعای Phase B READY یا Operational Recovery authorization.
+
+## 4. Proposed work packages and acceptance criteria
+
+| WP | Deliverable | Acceptance evidence |
+|---|---|---|
+| WP1 — Capability profile prototype | versioned profile of required SQLite probes, runtime version/source ID, compile options and output-shape validation | synthetic tests for supported runtime, missing/ignored PRAGMA, missing required output column, additive output column, malformed output |
+| WP2 — Read-only connection boundary | isolated fixture-only connection factory; explicit read-only behavior; no read-write fallback; no extension loading | tests assert URI/mode, connection flags, extension loading disabled, read-only mutation rejected, failure remains BLOCKED |
+| WP3 — Catalog inventory | raw sqlite_schema rows with deterministic ordering; preserve raw SQL; classify table/index/trigger/view and virtual declaration | fixtures cover ordinary table, view, index, trigger, partial/expression index, WITHOUT ROWID, STRICT, generated/hidden columns |
+| WP4 — Table/index/FK introspection | table_list/table_xinfo/index_list/index_xinfo/foreign_key_list result schemas and capability checks | fixtures assert PK order, generated columns, partial predicates, expression terms, auxiliary index columns, composite FK grouping/actions |
+| WP5 — Integrity checks | separate integrity_check and foreign_key_check result parsing; no conflation | healthy fixture passes; corruption/FK violation fixtures produce distinct MISMATCH diagnostics |
+| WP6 — Snapshot stability harness | hash/size/metadata before/after for controlled fixture artifacts; no claim of WAL consistency | mutation-between-hash fixture BLOCKED; sidecar presence/unknown provenance BLOCKED; no source writes |
+| WP7 — Report contract | versioned deterministic report with capability, inventory, limitations and status | canonical serialization golden vectors; stable diagnostics; unsupported constructs never produce EXACT_MATCH |
+| WP8 — Safety regression and docs | negative tests, boundary tests, explicit non-production label and owner command | all tests use tmp_path/in-memory fixtures; test instrumentation proves no project path access |
+
+## 5. Proposed status semantics
+
+Prototype statuses:
+- `EXACT_MATCH` is disabled for this task; no project Manifest comparison is in scope.
+- `INVENTORY_COMPLETE_FOR_FIXTURE` only if all required capabilities for the fixture taxonomy pass.
+- `INDETERMINATE` when optional/unsupported semantics prevent a complete interpretation.
+- `BLOCKED` when read-only boundary, source stability, capability or fixture identity preconditions fail.
+- `MISMATCH` only for explicit synthetic expected-vs-actual fixture assertions, never for a project database.
+
+The report schema must make the prototype scope unmistakable and must not reuse production Phase B success labels without a distinct type/version.
+
+## 6. Required implementation constraints
+
+1. Python SQLite API and SQLite library runtime identity must be captured from the active connection, not inferred from requirements.txt.
+2. SQL statements must be internal constants; no SQL or PRAGMA names from user/Manifest input.
+3. No `SELECT *` against arbitrary database tables; catalog/inventory queries are fixed and allowlisted.
+4. No unknown PRAGMA, PRAGMA assignment, journal-mode change, WAL checkpoint, optimize, vacuum, attach, extension load or arbitrary function invocation.
+5. No read-write fallback; no implicit sidecar creation beside a protected source artifact.
+6. No virtual table data reads. Unknown virtual module => limitation and no completeness claim.
+7. Raw DDL is retained; no semantic canonicalization beyond a separately versioned and tested profile.
+8. Additive SQLite output columns must be handled under explicit compatibility rules; missing required columns must fail closed.
+9. All test databases must be created under test-owned temporary locations or in-memory; no hard-coded user paths.
+10. No project database or backup may appear in test fixture configuration, environment variables, CLI defaults or test helpers.
+
+## 7. Dependencies and blockers
+
+| Dependency | Current status | Consequence |
+|---|---|---|
+| G1 lineage registry | Prefix source verified; snapshot/manifest matching still open | no project lineage acceptance |
+| G2 invariant registry | OPEN/BLOCKED; no executable query registry | no project data invariant coverage |
+| G3 virtual module trust | BLOCKED | virtual-table content not read |
+| G4 parser/canonicalizer | BLOCKED | no full semantic schema equivalence |
+| G5 backup/WAL registry | BLOCKED | no real snapshot qualification |
+| G6/G7 authorization trust/time | BLOCKED | no final authorization acceptance |
+| G8 composite digest policy | BLOCKED | no production cross-artifact trust |
+| G9 resource limits | BLOCKED | prototype limits cannot be called approved production limits |
+| G10 SQLite capability support | BLOCKED | prototype probes cannot assert supported production range |
+
+## 8. Proposed verification command
+
+Proposed owner command after implementation and sync (subject to exact test module names frozen in the eventual Wave Contract):
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py
+```
+
+This command is a proposal only. The final Wave Contract must list every test module, exact test names, expected output and acceptance mapping. No test has been created or run.
+
+## 9. Required owner decisions before implementation
+
+1. Approve or reject the exact synthetic-only scope in §1–§3.
+2. Confirm whether implementation should be registered as a new formal Database Task or as a bounded implementation increment under an existing formally authorized Task. The assistant must not choose or invent the official task identity.
+3. Confirm whether a CLI is required in addition to the Python library/report API.
+4. Confirm whether the initial prototype may target the current local Python SQLite runtime for fixture testing while remaining explicitly unsupported for production snapshots; this does not approve a global SQLite support range.
+
+No project database path, backup hash, or operational snapshot approval is requested because they are explicitly out of scope.
+
+## 10. Current disposition
+
+- Proposal: READY FOR OWNER REVIEW.
+- Formal Task registration: NOT DONE.
+- Implementation authorization: NOT GRANTED.
+- Code/tests/fixtures: NOT CREATED.
+- Project DB/backup/snapshot: NOT OPENED.
+- Phase B: NOT READY.
+- G2: OPEN.
+- Historical-v9 v28 forward-upgrade hold: unchanged.
+
+
+## Addendum — Owner delegation and Task registration (2026-12-21)
+
+The owner delegated technical decisions to the assistant. The proposal is therefore superseded as a proposal-only document: Task 039 / DB-IMPL-004 was registered in Master Packet §9.338 and Task Checklist. DB-DES-059 freezes the synthetic-only implementation contract. Initial API, bounded CLI and synthetic tests are now present in source. Task status remains PARTIAL pending test execution/review and AC evidence. The hard fixture connection boundary additionally requires an in-memory connection or a file under the private analyzer-synthetic-sqlite-* temporary namespace; all other file connections and attached databases are blocked. No project DB/backup/snapshot/WAL/SHM was accessed.
+
+## Addendum — Task 039 acceptance closure (2026-12-21)
+
+Superseding the prior PARTIAL implementation note: Task 039 / DB-IMPL-004 is now DONE (8/8) for the synthetic-only prototype. The focused CI command completed 14 passed / 13 warnings in 0.11s on tested commit 2f12786b8debfa022d732399467db84c4bf9d5f9. Production Phase B, G1–G10 and Recovery remain outside scope and unchanged.
+
+
+
+---
+
+### Absorbed: DB_DES_059_TASK039_SYNTHETIC_SQLITE_SCHEMA_INVENTORY_IMPLEMENTATION_CONTRACT.md
+
+# DB-DES-059 — Task 039 Synthetic SQLite Schema Inventory Implementation Contract
+
+Date: 2026-12-21  
+Task: 039 / DB-IMPL-004  
+Status: IMPLEMENTATION CONTRACT — SYNTHETIC FIXTURES ONLY  
+Parent proposal: DB-DES-058
+
+## 1. Outcome and non-goals
+
+Implement a Python inventory API and no-input demonstration CLI. Both operate only on a connection or disposable file explicitly created by tests/CLI. This is a tooling foundation, not Phase B and not a production verifier.
+
+Forbidden: project DB/backup/snapshot/WAL/SHM access, filesystem discovery, data-table scans/counts, virtual-table content reads, extension loading, ATTACH, DDL/DML through the inventory connection, Manifest comparison, semantic DDL canonicalization, migration, restore, Recovery and any production acceptance label.
+
+## 2. Module/API
+
+- Library: src/preflight/sqlite_schema_inventory.py
+- API: inventory_connection(connection) -> dict
+- Serializer: serialize_report(report) -> canonical compact UTF-8 JSON string
+- CLI: python -m src.scripts.inventory_synthetic_sqlite_schema
+- Tests: src/tests/test_phaseb_synthetic_schema_inventory.py
+
+The API accepts an already-open sqlite3 connection. It does not open paths, inspect environment variables, infer configured database URLs, enumerate directories or create files. The caller must pass a connection to a test-owned synthetic fixture. Before any inventory query or connection mutation, the API reads PRAGMA database_list and permits only an in-memory main database or a file directly inside a private analyzer-synthetic-sqlite-* directory under the system temporary root. Attached databases and all other file paths are BLOCKED. It then sets PRAGMA query_only=ON and verifies it. Failure is BLOCKED; no fallback.
+
+The CLI accepts no database path or input SQL. It creates a private temporary directory and a built-in synthetic fixture itself, closes the writer, reopens the fixture via mode=ro URI, runs the API, closes the connection and removes the temporary directory.
+
+## 3. Fixed query allowlist
+
+Only fixed SQL and fixed PRAGMA families are permitted:
+- SELECT sqlite_version(), sqlite_source_id()
+- PRAGMA compile_options
+- SELECT type,name,tbl_name,sql FROM sqlite_schema WHERE name NOT LIKE 'sqlite_%' ORDER BY type,name
+- PRAGMA table_list
+- PRAGMA table_xinfo(quoted_identifier)
+- PRAGMA index_list(quoted_identifier)
+- PRAGMA index_xinfo(quoted_identifier)
+- PRAGMA foreign_key_list(quoted_identifier)
+- PRAGMA integrity_check
+- PRAGMA foreign_key_check
+- PRAGMA database_list (fixed source-identity gate); PRAGMA query_only (read-back after setting ON)
+
+Identifiers are quoted by doubling embedded double-quotes. PRAGMA names are constants; no identifier or SQL comes from a manifest/user string. No arbitrary table row reads or row counts.
+
+## 4. Capability policy
+
+Capture Python runtime version, SQLite runtime version, sqlite_source_id and sorted compile options from the active connection. table_list and table_xinfo are required. If a required interface is unavailable or has an unexpected result shape, return BLOCKED with a stable diagnostic. Optional introspection failures produce INDETERMINATE and an explicit limitation; they must never be silently omitted.
+
+Do not assert a global supported SQLite version range. The report describes only the runtime used by that synthetic test.
+
+## 5. Inventory semantics
+
+- Catalog inventory includes user tables, indexes, triggers and views; preserve raw SQL exactly as returned and emit deterministic object counts grouped by type.
+- Exclude SQLite internal objects whose names begin sqlite_.
+- table_list rows are retained; ordinary/virtual table structures are introspected with table_xinfo/index_list/foreign_key_list. Shadow objects are classified but their content is never read.
+- Each index is introspected with index_xinfo. Preserve partial flag and origin from index_list; expression/auxiliary rows remain represented as returned by SQLite.
+- Foreign key rows are retained in source order; composite FK grouping/order is not flattened.
+- Virtual tables are cataloged only. No module trust claim and no virtual/shadow table data access. Unknown modules create an explicit limitation and prevent INVENTORY_COMPLETE_FOR_FIXTURE.
+- No DDL normalization, parser claim, or semantic equivalence comparison is performed.
+
+## 6. Integrity and status
+
+integrity_check and foreign_key_check are independent report sections. Non-ok integrity output or any FK violation yields MISMATCH for the synthetic fixture. Missing required capability, query_only failure or SQL execution failure yields BLOCKED. Unknown virtual modules or optional metadata gaps yield INDETERMINATE. Only complete supported fixture taxonomy with clean checks yields INVENTORY_COMPLETE_FOR_FIXTURE.
+
+Forbidden status values: VALID, EXACT_MATCH, APPROVED, AUTHORIZED, PHASE_B_READY.
+
+## 7. Determinism
+
+- Sort catalog objects and table/index groupings by stable names/type.
+- Preserve order-sensitive PRAGMA rows as returned.
+- Sort compile options.
+- No wall-clock timestamp, absolute path, random ID or environment-specific path in report.
+- JSON uses UTF-8, ensure_ascii=False, sort_keys=True, compact separators.
+- The report carries schema_version=1 and scope=SYNTHETIC_FIXTURE_ONLY.
+
+## 8. Acceptance criteria
+
+AC1 capability profile and fail-closed required probes.  
+AC2 read-only API and verified query_only boundary.  
+AC3 deterministic catalog inventory with raw DDL.  
+AC4 table/index/FK metadata and composite-order preservation.  
+AC5 separate integrity and FK diagnostics.  
+AC6 no-input disposable-fixture CLI.  
+AC7 deterministic versioned report and restricted status vocabulary.  
+AC8 synthetic regression suite and proof of no project-path access.
+
+## 9. Verification
+
+Focused command:
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src/tests/test_phaseb_synthetic_schema_inventory.py
+```
+
+CLI smoke command:
+```powershell
+.\.venv\Scripts\python.exe -m src.scripts.inventory_synthetic_sqlite_schema
+```
+
+Both commands are local/owner commands when run on the owner's checkout. Agent-side CI/test results, if any, must state the exact environment and tested commit. No test result implies anything about the operational database.
+
+## 10. Gate separation
+
+G1 prefix source verification remains closed, but full G1 snapshot matching remains open. G2–G10 remain independently open/blocked. Phase B remains NOT READY. The historical-v9 v28 forward-upgrade hold remains unchanged.
+
+
+
+---
+
+### Absorbed: DB_DES_060_G2_QUERY_REGISTRATION_ADMISSION_CONTRACT_2026-12-21.md
+
+# DB-DES-060 — G2 Query Registration Admission Contract
+
+تاریخ: 2026-12-21  
+وضعیت: DESIGN CONTRACT — DRAFT; G2 OPEN; NO EXECUTABLE QUERY PROMOTED  
+دامنه: تعریف دروازهٔ پذیرش یک candidate به Registry اجرایی G2 با اتکا به DB-DES-041 و شواهد DB-DES-054 تا DB-DES-056
+
+## 1. نتیجهٔ اجرایی
+
+این سند قرارداد تصمیم‌گیری برای انتقال یک candidate از inventory شواهد به Registry اجرایی را تثبیت می‌کند. این سند خود Registry اجرایی نیست و هیچ SQL یا query implementation قابل اجرا تعریف نمی‌کند.
+
+اصل حاکم: یک write-path rule فقط وقتی می‌تواند invariant تاریخی شود که scope، زمان شروع، legacy exception و expected-result contract مستقل و روشن باشند. migration introduction به‌تنهایی سلامت داده‌های قدیمی را ثابت نمی‌کند.
+
+نتیجهٔ این مرحله:
+- candidateهای DB-DES-054/055/056 به وضعیت‌های admission طبقه‌بندی شدند.
+- قواعد native SQLite از business invariant جدا می‌مانند.
+- هیچ query_id اجرایی، SQL، parameter schema، result schema، comparator یا expected result ایجاد/تصویب نشده است.
+- G2 همچنان OPEN؛ Phase B همچنان NOT READY است.
+
+## 2. State model
+
+هر candidate دقیقاً یکی از وضعیت‌های زیر را می‌گیرد:
+
+| State | Meaning | Permitted next action |
+|---|---|---|
+| NATIVE_CONTROL | پوشش اصلی از SQLite integrity/catalog/constraint است | فقط schema capability/inventory؛ ثبت به‌عنوان business invariant ممنوع |
+| EVIDENCE_INCOMPLETE | منبع، cutoff، scope یا implementation evidence ناکافی است | تکمیل source/migration/service review |
+| OWNER_POLICY_REQUIRED | semantics، retroactivity یا exception نیازمند تصمیم مالک است | ثبت تصمیم صریح؛ تا آن زمان query ممنوع |
+| CONTRACT_READY_FOR_REVIEW | semantics و scope مستند است، اما قرارداد query هنوز review نشده | تکمیل query-specific schemas و proof |
+| REGISTRY_APPROVED | تمام معیارهای پذیرش §4 با evidence مستقل تأیید شده‌اند | فقط implementation ثابت و versioned مجاز است |
+| IMPLEMENTED_SYNTHETIC_ONLY | implementation فقط با fixture مصنوعی آزموده شده است | اجرای تست synthetic؛ بدون ادعای سلامت DB واقعی |
+| OPERATIONAL_EVIDENCE_PENDING | implementation پذیرفته شده اما اجرای واقعی مجوز/ورودی مستقل می‌خواهد | هیچ اتصال به operational DB بدون مجوز جداگانه |
+
+Stateها مترادف PASS نیستند. نبود query یا نبود ورودی به‌معنی INDETERMINATE است، نه موفقیت.
+
+## 3. Candidate admission matrix
+
+| Candidate family | Current evidence | Admission state | Reason / blocking decision |
+|---|---|---|---|
+| SQLite CHECK/UNIQUE/FK integrity | ORM + migration source | NATIVE_CONTROL | با inventory و integrity/FK check پوشش داده شود؛ duplicate query موازی نسازیم |
+| CODAL company-period ownership | Service write-path equality | OWNER_POLICY_REQUIRED | cutoff و استثنای رکوردهای قدیمی/منابع دیگر تعیین نشده |
+| Report current-version cardinality | Partial unique index + writer transition | OWNER_POLICY_REQUIRED | index فقط حداکثر یک را می‌دهد؛ صفر-current برای draft/legacy نامشخص است |
+| Canonical version/supersedes chain | Writer append-only and same-report checks | OWNER_POLICY_REQUIRED | cutoff تاریخی، cycle semantics و legacy chain exceptionها تعیین نشده |
+| Approval active/exact scope | New-operation resolver | OWNER_POLICY_REQUIRED | باید بین approval-at-write و current-active تفکیک شود |
+| BANK periodic YTD/fiscal alignment | Specific writer admission rule | CONTRACT_READY_FOR_REVIEW | فقط report/temporal scope مشخص؛ cutoff و تاریخی‌بودن هنوز نیازمند تأیید |
+| Share correction identity/chain | Service + migration trigger source | EVIDENCE_INCOMPLETE | DDL نهایی و semantics تاریخی acyclicity/root باید تکمیل شود |
+| Market Jalali identity completeness | Migration 10/11 trigger/index source + service | CONTRACT_READY_FOR_REVIEW | snapshot trigger proof و cutoff/legacy handling لازم است |
+| Market OHLC algebraic validity | No explicit write-path enforcement found | OWNER_POLICY_REQUIRED | نباید invariant فرض شود؛ null/zero/partial OHLC semantics نامشخص |
+| FX positive finite rate/date/rate_type | Service + migration source | CONTRACT_READY_FOR_REVIEW | historical source cutoff و legacy exceptions باید دقیق شوند |
+| Ingestion audit count reconciliation | Per-source writer behavior | EVIDENCE_INCOMPLETE | هیچ معادلهٔ عمومی معتبر نیست؛ هر source contract مستقل لازم دارد |
+| Template lifecycle graph | Migration trigger family + catalog model | EVIDENCE_INCOMPLETE | final trigger replacement and historical graph/cycle semantics require review |
+| Provenance minimum cardinality | ORM/FK evidence only | OWNER_POLICY_REQUIRED | حداقل تعداد provenance و legacy/manual exceptions نامشخص |
+| Dimension-set cardinality/key derivation | Model evidence | OWNER_POLICY_REQUIRED | semantics canonical_key and empty-set policy not established |
+
+این ماتریس disposition طراحی است، نه نتیجهٔ اجرای query روی داده.
+
+## 4. Mandatory admission package
+
+هیچ candidateی به REGISTRY_APPROVED ارتقا نمی‌یابد مگر اینکه همهٔ موارد زیر به‌صورت قابل بازبینی موجود باشند:
+
+1. **Invariant identity:** نام پایدار، دامنهٔ کسب‌وکار، مالک معنایی و توضیح دقیق predicate.
+2. **Temporal scope:** نوع invariant (current-state یا admission-policy)، اولین cutoff معتبر و lineage-specific migration mapping.
+3. **Legacy policy:** رفتار برای دادهٔ پیش از cutoff، null/unknown، manual entry، migration/backfill و رکوردهای فاقد provenance.
+4. **Object dependency:** جدول/ستون/index/triggerهای مورد نیاز و capabilityهای لازم؛ عدم اتکا به نام‌های حدسی.
+5. **Implementation identity:** query_id یکتا، query_version، implementation identifier ثابت و allowlist داخلی؛ Manifest هرگز SQL آزاد حمل نمی‌کند.
+6. **Read-only proof:** ممنوعیت DDL/DML، PRAGMA assignment، ATTACH، extension loading، dynamic SQL و identifier injection؛ اثبات در مسیر اجرا.
+7. **Typed parameters:** نام، type، requiredness، nullability، bounds، enum و normalization.
+8. **Result contract:** فیلدها، type، nullability، ordering، cardinality و حد/صفحه‌بندی.
+9. **Expected-result provenance:** قرارداد مستقل یا policy مصوب؛ مقدار snapshot مورد آزمون منبع expected result نیست.
+10. **Comparator:** فقط enum مجاز در DB-DES-039؛ تعریف دقیق equality/set/count و tolerance، در صورت مجاز بودن.
+11. **Failure semantics:** unsupported/missing capability، malformed input، query error و incomplete output باید fail closed و INDETERMINATE/BLOCKED/ERROR شوند.
+12. **Regression vectors:** synthetic positive، negative، boundary، legacy-cutoff، malformed-parameter و unsupported-capability cases.
+13. **Version immutability:** تغییر predicate/schema/comparator مستلزم query_version جدید است؛ نسخهٔ قدیمی overwrite نمی‌شود.
+14. **Independent review:** تطبیق source/migration evidence و تأیید semantics/expected result پیش از promotion.
+
+## 5. Cutoff rules
+
+- Migration version تنها به‌عنوان شاهد زمان ورود constraint به schema ثبت می‌شود؛ جایگزین cutoff داده نیست.
+- برای هر lineage، clean version و historical-v9 version جداگانه نگهداری می‌شوند.
+- Service introduction، SQLite migration introduction، row creation time و snapshot state چهار مفهوم مستقل‌اند.
+- اگر timestamp/lineage evidence برای یک row قابل اتکا نیست، نتیجه باید UNKNOWN/INDETERMINATE باشد؛ نباید cutoff تخمینی اعمال شود.
+- قاعده‌ای که فقط مسیر جدید را validate می‌کند، بدون تصمیم retroactivity نباید تمام دادهٔ قدیمی را fail کند.
+- query باید violation rows/keys را با ordering قطعی گزارش کند؛ از expected count ثابت و حدسی استفاده نشود.
+
+## 6. Implementation sequencing
+
+1. تکمیل source/migration evidence برای candidateهای CONTRACT_READY_FOR_REVIEW.
+2. تعیین policyهای لازم برای candidateهای OWNER_POLICY_REQUIRED؛ تا آن زمان آن‌ها executable نمی‌شوند.
+3. انتخاب کوچک‌ترین candidate با semantics قطعی و scope محدود.
+4. تعریف parameter/result schema و comparator قبل از نوشتن SQL.
+5. ساخت implementation ثابت و read-only در verifier allowlist؛ SQL ورودی Manifest ممنوع.
+6. synthetic regression در برابر fixtureهای pass/fail/legacy/unsupported.
+7. review مستقل و سپس promotion نسخه‌دار به Registry.
+8. operational snapshot evidence فقط پس از تکمیل مجوزها و gateهای مستقل Phase B.
+
+## 7. Immediate next action
+
+گام بعدی کم‌ریسک، تکمیل evidence برای دو candidate محدود و دارای source rule روشن است: Market Jalali identity completeness و FX rate/date validity. این کار باید DDL/trigger نهایی، replacement migration، service cutoff و legacy policy را کنار هم قرار دهد. تا وقتی snapshot inventory مالک در دسترس نباشد، ادعای وجود trigger در دیتابیس واقعی ممنوع است. پس از آن می‌توان برای candidate واجد شرایط query contract و synthetic implementation طراحی کرد.
+
+## 8. Gate disposition and safety boundary
+
+- G2: OPEN — admission contract drafted; no executable query registered.
+- Phase B: NOT READY.
+- Historical-v9 v28 forward upgrade: HOLD; no v29 allocation or execution.
+- No operational database, backup, WAL/SHM or snapshot was opened.
+- No SQL invariant query was executed; no database data was read or changed.
+- No migration, ORM, trigger, schema or application behavior was changed.
+- This document is source/design work only; it is not operational preflight evidence.
+
