@@ -2400,3 +2400,301 @@ After it completes, sync/commit `reply.md` and report `reply.md is updated`. The
 
 No project code, ORM, schema, migration, database rows, workbook, or tests were changed.
 
+
+
+## Absorbed source reports — CODAL PDF retirement decision and sequence
+
+The complete retirement decision and historical sequence are consolidated verbatim. The current supported financial input boundary is Excel/CSV only; PDF extraction is retired and no PDF implementation or test plan in the historical content is current work.
+
+
+---
+
+### Absorbed: DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md
+
+# DB-CODAL-RETIRE-001 — Excel/CSV-only input and CODAL PDF retirement
+
+**Date:** 2026-11-21  
+**Status:** PARTIAL — implementation and static verification complete; owner-run tests and acceptance pending.
+
+## Decision and architecture before/after
+
+The owner decision is that supported file inputs are Excel workbooks and CSV. PDF is not a supported input for CODAL, market, FX, or future file ingestion absent a separate explicit decision.
+
+Before this change, CODAL had local/URL PDF acquisition, PDF text/table extraction, a PDF-to-`RawLineInput` adapter, raw-line validation and a loader pipeline. The package exported PDF acquisition/extraction functions and `ingest_codal_pdf`; `pypdf` and an in-repository PDF sample corpus supported the path.
+
+After this change, active file readers are Excel and CSV adapters. Excel reading, observation DTOs, template matching and canonical admission remain in `src/ingestion/excel/`; canonical admission still yields a non-executable plan. CSV market/FX adapters retain their current persistence. `src/ingestion/service.py` and the CODAL facade retain format-neutral persistence for already parsed `RawLineInput` rows. This preserves legacy Report/ReportVersion/RawFinancialFact identity, replay, version history, audit and provenance behavior without making it a PDF input path. No Excel ORM writer was added; Excel-to-canonical persistence remains a separate open implementation task.
+
+## Exact deleted files and corpus
+
+Deleted PDF-only production files:
+
+- `src/ingestion/codal/acquisition.py`
+- `src/ingestion/codal/adapter.py`
+- `src/ingestion/codal/pdf_extract.py`
+- `src/ingestion/codal/parser.py`
+- `src/ingestion/codal/pipeline.py`
+- `src/ingestion/codal/validator.py` (only called by the retired PDF pipeline)
+- `src/scripts/audit_codal_pdf_dependencies.py`
+
+Deleted PDF-only tests/plans:
+
+- `src/tests/test_codal_acquisition.py`
+- `src/tests/test_codal_pdf_extraction.py`
+- `src/tests/codal_19_pdf_validation_plan.md`
+- `src/tests/codal_19_pdf_validation_matrix.md`
+
+Deleted corpus directories `pdf/` and `pdf_test/`. The tracked CODAL sample set contained `Fzar.pdf` and these 19 SEO files: `seo-codal-report (1).pdf`, `(2).pdf`, `(3).pdf`, `(4).pdf`, `(6).pdf`, `(7).pdf`, `(8).pdf`, `(9).pdf`, `(10).pdf`, `(11).pdf`, `(12).pdf`, `(13).pdf`, `(14).pdf`, `(15).pdf`, `(16).pdf`, `(19).pdf`, `(20).pdf`, `(25).pdf`, and `(26).pdf`. The former directory also contained `extraction_test/Fzar_pdfium_comparison.txt`, `Fzar_pdfium_normalized.txt`, and `Fzar_pdfium_raw.txt`. `pdf_test/` contained a duplicate `Fzar.pdf`, `Fzar_page1_full_structured.json`, and `Fzar_table_sample.json`. These were all local extraction artifacts, not supported Excel/CSV fixtures.
+
+## Exact modified files
+
+Production code and dependency:
+
+- `src/ingestion/codal/ingestion.py` — retained only `ingest_codal_report`; removed PDF loader and imports.
+- `src/ingestion/codal/__init__.py` — retained only the shared persistence facade as a public export.
+- `src/ingestion/codal/numbers.py` — retained digit normalization; removed PDF-only amount parsing. The digit map now uses actual Persian and Arabic-Indic Unicode digits.
+- `src/ingestion/service.py` — kept persistence unchanged and removed PDF-specific contract language.
+- `src/ingestion/__init__.py` — corrected the package description to describe parsed-row persistence.
+- `requirements.txt` — removed `pypdf`. Repository manifest scan found no other PDF extraction dependency declaration.
+
+Tests:
+
+- `src/tests/test_codal_extraction.py` — replaced mixed PDF extraction/pipeline cases with six synthetic parsed-row persistence tests.
+- `src/tests/test_codal_digit_normalization.py` — retained format-independent Persian/Arabic-Indic digit normalization coverage.
+
+Current architecture and task records:
+
+- `10_Production_Codal_Extraction_and_Data_Load.md`
+- `11_Production_Data_Load_and_Foundation_Validation.md` (marked superseded/historical)
+- `roadMap.md` (marked superseded/historical)
+- `PROJECT_HANDOFF_INSTRUCTIONS.md`
+- `CODAL_EXCEL_PREPROCESSING_MASTER_WORKING_PACKET.md`
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+- `database/README.md`
+- `database/reports/DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md`
+- `database/reports/DB_AUD_006_CODAL_PIPELINE_IMPLEMENTATION_READINESS_AUDIT.md`
+- `database/reports/DB_AUD_008_EXCEL_LIBRARY_CAPABILITY_ASSESSMENT.md`
+- `database/reports/DB_AUD_011_LEGACY_RAW_FACT_PROVENANCE_DECISION.md`
+- `database/reports/DB_AUD_011_MARKET_FX_SOURCE_PROVENANCE_DOSSIER.md`
+- `database/reports/DB_AUD_012_CODAL_PDF_PATH_DEPENDENCY_AUDIT.md`
+- `database/reports/DB_AUD_013_EXCEL_CANONICAL_PERSISTENCE_READINESS.md`
+- `database/reports/DB_AUD_014_NORMALIZED_DERIVED_FACT_CONSUMER_AUDIT.md`
+- `database/reports/DB_AUD_016_TEMPORAL_CONTRACT_RECONCILIATION.md`
+- `database/reports/DB_DES_005_INGESTION_ATOMICITY_CONTRACT.md`
+- `database/reports/DB_DES_006_CODAL_CANONICAL_INGESTION_PIPELINE.md`
+- `database/reports/DB_DES_007_EXCEL_SOURCE_OBSERVATION_DTO_CONTRACT.md`
+- `database/reports/DB_DES_007_PYTHON_DTO_DESIGN.md`
+- `database/reports/DB_DES_009_CANONICAL_FINANCIAL_FACT_PHYSICAL_MODEL.md`
+- `database/reports/DB_DES_011_FINANCIAL_PERIOD_TEMPORAL_BASIS_CONTRACT.md`
+- `database/reports/DB_DES_012_COMPANY_FISCAL_YEAR_LOGICAL_MODEL.md`
+- `database/reports/DB_ING_006_VISUAL_TABLE_REGION_DETECTION.md`
+- `database/reports/DB_PLAN_013_PDF_PATH_RETIREMENT_SEQUENCE.md` (marked superseded)
+- `database/reports/DB_STD_004_INPUT_SELECTION_AND_FRONTEND_ADMISSION_CONTRACT.md`
+- `database/reports/DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md`
+- `database/reports/DB_TEST_002_INGESTION_PIT_TESTS.md`
+- `database/reports/market_fx_source_evidence.json` (historical source inventory wording clarified)
+- `database/reports/BANK_MASTER_STANDARD_WORKING_CHECKLIST.md`
+- `database/reports/BANK_SAMAN_MONTHLY_STANDARD_WORKING_CHECKLIST.md`
+- `prompts/10_Implementation_Status.md` (marked historical)
+- `src/tests/codal_report_identity_review.md`
+- `src/tests/final_validation_audit.md`
+- `src/tests/golden_audit_blocked_spec.md`
+- `src/tests/golden_audit_source_plan.md`
+- `src/tests/golden_dataset_schema.md`
+- `src/tests/golden_source_verification_report.md`
+- `STAGE7_COMPLETED_CHECKLIST.md`
+- `STAGE7_HANDOFF_INSTRUCTION.md`
+- `STAGE7_MASTER_WORKING_PACKET.md`
+- `temp_report2.md`
+- `zErrors.md`
+- `reply.md`
+- `database/reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md` (this report)
+
+The existing workspace edit to `prompt.md` was present before this task and was preserved. `WORKFLOW_RULES.md` was not modified.
+
+## Retained legacy components and reason
+
+`src/ingestion/service.py`, `RawLineInput`, `RawFinancialFact`, `Report`, `ReportVersion`, `IngestionRun`, models, migrations, and legacy database tables remain unchanged. They support shared persistence and compatibility contracts beyond file extraction. The CODAL persistence facade remains useful to direct callers that provide parsed rows; it does not accept a file path. `normalize_digits()` remains because persistence normalizes numeric characters in CODAL metadata and raw text fields. `parse_amount()` was removed because its only consumer was the retired PDF adapter.
+
+## Dependency and test disposition
+
+`pypdf` was removed from `requirements.txt`. Static searches found no active production import of `pypdf`, `pdfplumber`, `fitz`, or PDF helpers. Excel and CSV adapters have no dependency on the deleted CODAL package modules.
+
+PDF extraction, acquisition, malformed-file, corpus determinism, and PDF-specific parser tests were removed. Independent persistence assertions were retained or rebuilt in `test_codal_extraction.py` using synthetic `RawLineInput` data: Report identity and version chain, replay, PIT cutoff selection, source provenance, digit normalization, NULL versus explicit zero, cross-company/period rejection, transaction rollback, and FAILED audit recording. No test was run by this agent, as required by `PROMPT.md`.
+
+## Repository-wide search and remaining reference classification
+
+Scanned the repository for every requested term: `pdf`, `.pdf`, `pypdf`, `pdfplumber`, `fitz`, `extract_raw_lines_from_pdf`, `load_codal_pdf`, `ingest_codal_pdf`, `acquire_pdf_from_url`, and `acquire_local_pdf`. Binary files were not text-searched. Ripgrep reported access denied for the pre-existing generated `.pytest_task017_20261120/` and `.pytest_task018_20261121/` directories; active source and tracked documentation were scanned, while those protected test-output folders were not inspected. The `pdf/` and `pdf_test/` inventories were inspected before removal. The following applies to the final source state:
+
+- **A — active production code: zero matches.** No production acquisition/extraction module, import, call site, or public API remains. Shared `service.py` contains no PDF-specific reference. The Excel/CSV adapter trees do not import the retired CODAL modules.
+- **B — active tests, fixtures, and commands for PDF extraction: zero.** The PDF suites, corpus, plans and script were removed. Active owner commands in this report, `DB_TEST_002`, `reply.md`, and Master §9.40 include only retained Excel/CSV, parsed-row persistence, market/FX and PIT tests. Exact old test command text survives only inside clearly marked historical audit/error records listed below.
+- **C — historical/superseded records:** `11_Production_Data_Load_and_Foundation_Validation.md`, `roadMap.md`, `prompts/10_Implementation_Status.md`, `99_Architecture_Change_Log.md`, `12_Database_Architecture_V1.1.md`, `PROJECT_HANDOFF_INSTRUCTIONS.md`, `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`, `database/README.md`, `reply.md`, `zErrors.md`, `temp_report2.md`, `STAGE7_COMPLETED_CHECKLIST.md`, `STAGE7_HANDOFF_INSTRUCTION.md`, `STAGE7_MASTER_WORKING_PACKET.md`; `database/reports/DB_AUD_003_004_ENTITY_REPORT_PIT_AUDIT_2026-11-19.md`, `DB_AUD_006_CODAL_PIPELINE_IMPLEMENTATION_READINESS_AUDIT.md`, `DB_AUD_011_LEGACY_RAW_FACT_PROVENANCE_DECISION.md`, `DB_AUD_012_CODAL_PDF_PATH_DEPENDENCY_AUDIT.md`, `DB_AUD_014_NORMALIZED_DERIVED_FACT_CONSUMER_AUDIT.md`, `DB_AUD_016_TEMPORAL_CONTRACT_RECONCILIATION.md`, `DB_DES_005_INGESTION_ATOMICITY_CONTRACT.md`, `DB_DES_009_CANONICAL_FINANCIAL_FACT_PHYSICAL_MODEL.md`, `DB_PLAN_013_PDF_PATH_RETIREMENT_SEQUENCE.md`, `DB_STD_005_AND_DB_AUD_001_MARKET_FX_EVIDENCE_REVIEW.md`, and `DB_TEST_002_INGESTION_PIT_TESTS.md`; `src/tests/codal_report_identity_manifest.md`, `codal_report_identity_review.md`, `final_validation_audit.md`, `golden_audit_blocked_spec.md`, `golden_audit_source_plan.md`, `golden_dataset_schema.md`, and `golden_source_verification_report.md`. Their pre-retirement findings and commands are historical; superseded/retirement notices were added where the old status could be mistaken for current policy. `DB_PLAN_013` no longer gates retirement.
+- **D — unrelated legitimate references:** `database/reports/postbank_periodic_report_1.md` recommends a human reviewer compare an Excel worksheet against an original filing/PDF; it is manual source verification and no application PDF reader is involved. Excel-library, DTO, architecture and bank-standard documents that say PDF is excluded describe the current format boundary, not an ingestion capability. `database/reports/market_fx_source_evidence.json` is labeled historical source evidence. `PROMPT.md` is the preserved task specification; its retired symbol names define cleanup scope, not an active API, test, or command.
+
+The complete path inventory from the text scan, including policy and historical files, also includes `10_Production_Codal_Extraction_and_Data_Load.md`, `CODAL_EXCEL_PREPROCESSING_MASTER_WORKING_PACKET.md`, `database/reports/DB_AUD_008_EXCEL_LIBRARY_CAPABILITY_ASSESSMENT.md`, `DB_AUD_011_MARKET_FX_SOURCE_PROVENANCE_DOSSIER.md`, `DB_AUD_013_EXCEL_CANONICAL_PERSISTENCE_READINESS.md`, `DB_DES_006_CODAL_CANONICAL_INGESTION_PIPELINE.md`, `DB_DES_007_EXCEL_SOURCE_OBSERVATION_DTO_CONTRACT.md`, `DB_DES_007_PYTHON_DTO_DESIGN.md`, `DB_DES_011_FINANCIAL_PERIOD_TEMPORAL_BASIS_CONTRACT.md`, `DB_DES_012_COMPANY_FISCAL_YEAR_LOGICAL_MODEL.md`, `DB_ING_006_VISUAL_TABLE_REGION_DETECTION.md`, `DB_STD_004_INPUT_SELECTION_AND_FRONTEND_ADMISSION_CONTRACT.md`, `BANK_MASTER_STANDARD_WORKING_CHECKLIST.md`, `BANK_SAMAN_MONTHLY_STANDARD_WORKING_CHECKLIST.md`, and `src/ingestion/__init__.py`. These state the current exclusion policy, preserve prior architectural evidence, or document unrelated manual source verification; they contain no active PDF code or test command.
+
+## Risks and open issues
+
+The owner must run the command below and provide the result before this task can be marked DONE. No tests were run here. Excel-to-canonical ORM persistence and approved production mappings remain open separately; their absence is not a reason to restore PDF. Historical audit records preserve prior evidence and are labeled as such. No ORM model, schema, migration, real database, or financial record was changed.
+
+## Exact owner-run test command
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_codal_retire_001_20261121 src/tests/test_codal_extraction.py src/tests/test_codal_digit_normalization.py src/tests/test_excel_adapter.py src/tests/test_excel_canonical_input.py src/tests/test_excel_template_matching.py src/tests/test_excel_source_reader.py src/tests/test_excel_observation_dto.py src/tests/test_canonical_ingestion_admission.py src/tests/test_market_fx_atomic_ingestion.py src/tests/test_stage6_p25_selection.py src/tests/test_stage6_p25_adversarial.py src/tests/test_stage6_evaluation_foundation.py
+```
+
+**Acceptance state:** static retirement criteria A–D were reviewed. Owner-run test results have not been supplied; therefore final status remains **PARTIAL**, not DONE.
+
+
+
+---
+
+### Absorbed: DB_PLAN_013_PDF_PATH_RETIREMENT_SEQUENCE.md
+
+
+
+> **SUPERSEDED — 2026-11-21.** This staged plan is historical. The owner decided file inputs are Excel/CSV only, so its condition to retain PDF until Excel persistence is ready no longer applies. PDF retirement is implemented in database/reports/DB_CODAL_RETIRE_001_EXCEL_CSV_ONLY_RETIREMENT.md.
+# DB-PLAN-013 — طرح مرحله‌ای بازنشستگی مسیر PDF در CODAL
+
+**تاریخ:** 2026-11-18  
+**وضعیت:** PROPOSAL — طرح اجرایی؛ هنوز هیچ تغییر کدی مجاز/اعمال نشده است.  
+**مبنای ممیزی:** DB-AUD-011 و DB-AUD-012  
+**دامنه:** حذف وابستگی استخراج/دریافت PDF از مسیر CODAL، بدون بازنشستگی هم‌زمان RawFinancialFact یا persistence مشترک FX/OHLC.
+
+## 1. تصمیم راهبردی
+
+بازنشستگی PDF و بازنشستگی RawFinancialFact دو پروژه جدا هستند.
+
+- این طرح فقط قابلیت دریافت و استخراج PDF را هدف می‌گیرد.
+- مدل، جدول، ستون‌ها، FKها و 505 رکورد فعلی RawFinancialFact در این طرح حفظ می‌شوند.
+- توابع FX/OHLC در \`src/ingestion/service.py\` حفظ می‌شوند.
+- مدل‌های FinancialMetric، MappingDecision، NormalizedFinancialFact، DerivedFinancialFact و provenance آن‌ها خارج از دامنه حذف‌اند.
+- هیچ Migration یا تغییر schema در این طرح انجام نمی‌شود.
+
+**محدودیت مهم:** مسیر production Excel-to-canonical persistence هنوز در source احراز نشده است. بنابراین نباید PDF را پیش از مشخص‌شدن و آزموده‌شدن مسیر جایگزین از جریان عملیاتی حذف کنیم. طراحی و پیاده‌سازی مسیر Excel باید پیش از قطع entry point عملیاتی PDF انجام شود؛ اما می‌توان طراحی بازنشستگی و جداسازی ماژول‌ها را از همین حالا آماده کرد.
+
+## 2. طبقه‌بندی اجزا
+
+### 2.1 PDF-only — هدف حذف پس از جایگزینی عملیاتی
+
+| فایل | اقدام برنامه‌ریزی‌شده |
+|---|---|
+| \`src/ingestion/codal/acquisition.py\` | حذف دریافت فایل محلی/URL پس از حذف callerها |
+| \`src/ingestion/codal/pdf_extract.py\` | حذف backendها و منطق استخراج PDF |
+| \`src/ingestion/codal/adapter.py\` | حذف تبدیل PDF به RawLineInput |
+| \`src/ingestion/codal/pipeline.py\` | حذف pipelineهای load_codal_pdf و load_codal_pdf_from_url |
+| \`src/ingestion/codal/parser.py\` | حذف parser مبتنی بر pypdf؛ این parser عمومی Excel یا parser عمومی مالی نیست |
+| \`src/tests/test_codal_acquisition.py\` | حذف یا جایگزینی تست‌های acquisition پس از حذف قابلیت |
+| \`src/tests/test_codal_extraction.py\` | جداسازی تست‌های PDF از تست‌های قرارداد legacy؛ فقط تست‌های PDF حذف شوند |
+| \`src/tests/test_codal_pdf_extraction.py\` | حذف تست‌های PDF؛ هر assertion مربوط به قرارداد مستقل باید پیش از حذف منتقل شود |
+
+### 2.2 CODAL legacy — فعلاً حفظ، تصمیم مستقل
+
+| فایل/نماد | دلیل حفظ موقت |
+|---|---|
+| \`src/ingestion/service.py::RawLineInput\` | DTO مورد استفاده persistence قدیمی و تست‌های Stage 1 |
+| \`src/ingestion/service.py::ReportIngestionResult\` | نتیجه API قدیمی persistence |
+| \`src/ingestion/service.py::ingest_codal_report\` | API قدیمی ایجاد Report/ReportVersion و ذخیره RawFinancialFact؛ هنوز جداسازی metadata persistence از raw persistence انجام نشده |
+| \`src/ingestion/codal/ingestion.py\` | facade قدیمی؛ پس از شناسایی callerها باید فقط facade PDF حذف و وضعیت ingest_codal_report جداگانه تعیین شود |
+| \`src/ingestion/codal/validator.py\` | اعتبارسنجی قرارداد RawLine؛ پس از قطع PDF ممکن است دیگر لازم نباشد، اما حذف آن باید هم‌زمان با تصمیم درباره RawLine انجام شود |
+| \`src/ingestion/codal/numbers.py\` | تبدیل/parse متن مخصوص ورودی legacy؛ Excel Reader نباید از آن برای تبدیل native numeric استفاده کند. پس از حذف همه callerها قابل حذف است |
+| \`src/ingestion/__init__.py\` | exportهای قدیمی RawLineInput و ingest_codal_report فعلاً حفظ؛ بعداً با API جدید جایگزین یا صریحاً بازنشسته شوند |
+| \`src/ingestion/codal/__init__.py\` | exportهای عمومی باید همراه با callerها تغییر کنند، نه با حذف کورکورانه فایل |
+
+### 2.3 Shared/schema — صریحاً خارج از دامنه
+
+- \`src/ingestion/service.py\`: فقط توابع CODAL legacy در تغییرات بعدی قابل جداسازی‌اند؛ \`ingest_ohlc_csv\`، \`ingest_fx_rates\` و \`ingest_fx_xlsx\` نباید تغییر رفتاری کنند.
+- \`src/models/normalized.py::RawFinancialFact\`: حفظ شود.
+- \`src/models/normalized.py\` و \`src/models/normalized_provenance.py\`: مدل‌ها و FKهای دیگر حفظ شوند.
+- \`src/migrations/runner.py\` و \`src/scripts/init_db.py\`: import مدل‌ها فعلاً حفظ شود تا schema bootstrap تغییر ناخواسته نکند.
+- \`mapping_decisions.raw_fact_id\`، \`normalized_financial_facts.raw_fact_id\` و \`normalized_financial_fact_inputs.raw_fact_id\`: در این طرح دست‌نخورده.
+- تست‌های \`test_stage1_rules.py\`، \`test_stage1_database_architecture.py\` و \`test_stage1_database_integrity.py\`: حذف نشوند؛ فقط بخش‌های PDF-specific احتمالی جدا شوند.
+- \`test_stage5_forecast.py\`: snapshot حفظ ورودی‌های RawFinancialFact را نگه دارد یا فقط با تست معادل و تصمیم معماری صریح جایگزین شود.
+
+## 3. ترتیب اجرای پیشنهادی
+
+### Phase 0 — تثبیت قرارداد جایگزین Excel (پیش‌نیاز قطع PDF)
+
+1. تعیین مسیر کامل Excel از workbook/observation تا استخراج بر اساس Company Table Layout Template و ذخیره canonical.
+2. تعیین مدل مقصد ذخیره‌سازی و رابطه آن با Company، FinancialPeriod، Report و ReportVersion.
+3. تعیین provenance دقیق source cell برای هر fact، شامل حالتی که یک مقدار از چند سلول تشکیل می‌شود.
+4. تعیین اینکه چه metadataهایی از Report/ReportVersion قابل reuse هستند و کدام بخش فعلی به RawLine/RawFinancialFact گره خورده است.
+5. تعریف تست end-to-end برای Excel: template selection، extraction، validation، persistence، idempotency و provenance.
+
+**Gate:** تا وقتی مسیر Excel end-to-end و تست‌های قراردادی آن تأیید نشده‌اند، entry point عملیاتی PDF حذف/غیرفعال نشود.
+
+### Phase 1 — جداسازی metadata persistence از RawFact persistence
+
+1. تابع فعلی \`ingest_codal_report\` را به دو مسئولیت تفکیک طراحی کن: ایجاد/انتخاب Report و ReportVersion، و ذخیره RawLineInput به RawFinancialFact.
+2. هیچ رفتار FX/OHLC در این refactor تغییر نکند.
+3. قرارداد idempotency بر اساس CODAL tracking ID و publication datetime حفظ شود.
+4. این مرحله هیچ داده legacy را migrate یا حذف نمی‌کند و schema را تغییر نمی‌دهد.
+5. تست‌های Report/ReportVersion و RawFact persistence جدا شوند تا معلوم باشد کدام رفتار legacy است.
+
+**Gate:** تست‌های جدید و قدیمی مرتبط باید پس از اجرای مالک سبز باشند؛ تست‌ها توسط مالک اجرا می‌شوند.
+
+### Phase 2 — انتقال callerهای عملیاتی به Excel
+
+1. ورودی عملیاتی جدید از Excel Reader و template مصوب استفاده کند.
+2. Excel native numericها بدون stringification یا parse متنی حفظ شوند.
+3. هیچ وابستگی به رنگ/بوردر workbookهای بعدی ایجاد نشود؛ template مصوب مرجع استخراج باشد.
+4. ذخیره‌سازی فقط پس از validation کامل گزارش و جلوگیری از partial ingestion انجام شود.
+5. callerها و UI/CLIهای عملیاتی به Excel منتقل شوند؛ هر caller بیرونی/مستندنشده باید پیش از حذف PDF تعیین تکلیف شود.
+
+**Gate:** یک گزارش واقعی جدید از همان شرکت/report type باید با template استخراج و end-to-end persist شود و lineage قابل audit داشته باشد.
+
+### Phase 3 — حذف مسیر PDF
+
+پس از عبور از Gateهای بالا:
+1. حذف entry pointهای PDF و exportهای مربوط.
+2. حذف فایل‌های PDF-only مشخص‌شده در بخش 2.1.
+3. حذف dependencyهای PDF از dependency manifest فقط اگر هیچ مصرف‌کننده دیگری در کل مخزن وجود نداشته باشد.
+4. حذف/بازنویسی تست‌های PDF؛ تست‌های schema و legacy persistence حفظ شوند.
+5. جست‌وجوی import/caller پس از حذف و اجرای suiteهای مرتبط توسط مالک.
+
+### Phase 4 — بازبینی جداگانه RawFinancialFact (جزو این طرح نیست)
+
+این مرحله بعداً و با طرح مستقل انجام می‌شود. پیش‌نیازهای آن:
+- حل مغایرت Migration 9 و ثبت source revision دقیق؛
+- تعیین تکلیف Report/ReportVersion و metadata لازم؛
+- تعیین تکلیف سه FK legacy و تست‌های وابسته؛
+- linkage audit روی دیتابیس دقیق مقصد و بررسی backupها/محیط‌ها؛
+- migration طراحی‌شده با حفظ داده‌ها تا زمان تصمیم صریح؛
+- جایگزینی تست‌های preservation و lineage با قرارداد جدید.
+
+## 4. معیار پذیرش بازنشستگی PDF
+
+- هیچ production import/caller به acquisition، pdf_extract، adapter، parser یا PDF pipeline باقی نماند.
+- هیچ API عمومی ناخواسته PDF باقی نماند.
+- dependencyهای PDF فقط در صورت نبود مصرف‌کننده دیگر حذف شوند.
+- Excel مسیر عملیاتی کامل و آزموده‌شده داشته باشد.
+- توابع FX/OHLC و رفتارشان بدون تغییر باقی بمانند.
+- RawFinancialFact، 505 رکورد فعلی، ستون‌ها و FKها در این تغییر حفظ شوند.
+- تست‌های schema، mapping، Report/ReportVersion و forecast input preservation بی‌دلیل حذف نشوند.
+- هیچ Migration مربوط به حذف جدول در این تغییر انجام نشود.
+
+## 5. وضعیت و اقدام بعدی
+
+- طرح بازنشستگی PDF: **DRAFTED**.
+- پیاده‌سازی: **NOT STARTED**.
+- Excel-to-canonical persistence: **NOT ESTABLISHED**.
+- RawFinancialFact retirement: **OUT OF SCOPE / NOT AUTHORIZED**.
+- Migration 9 reconciliation: **OPEN**.
+- تستی اجرا نشده است.
+
+**گام بعدی فنی پیشنهادی:** Phase 0 را تکمیل کنیم؛ یعنی ابتدا مدل persistence مقصد برای Excel و نحوه reuse کردن Report/ReportVersion را طراحی و با معماری Company Table Layout Template تطبیق دهیم. این کار قبل از حذف هر ماژول PDF ضروری است.
+
+
+## 6. نتیجه ممیزی Phase 0 — DB-AUD-013
+
+گزارش: `database/reports/DB_AUD_013_EXCEL_CANONICAL_PERSISTENCE_READINESS.md`
+
+- Report و ReportVersion موجود پایه قابل reuse هستند، اما ReportType catalog و source artifact fingerprint/standard-version binding کامل نیست.
+- FinancialPeriod فعلی از Gregorian Date استفاده می‌کند و با قرارداد authoritative Jalali و INSTANT/DURATION هنوز منطبق نیست.
+- NormalizedFinancialFact فعلی Numeric(30,4)، بدون dimension identity و بدون source unit/basis/value state/extraction-standard version کامل است؛ بنابراین مقصد آماده و مستقیم برای Excel نیست.
+- NormalizedFinancialFactInput فعلی به RawFinancialFact و MappingDecision اجباری وابسته است و برای provenance جدید مناسب نیست.
+- Company Table Layout Template ساختار workbook را حل می‌کند، اما به‌تنهایی semantic mapping و canonical persistence را تعریف نمی‌کند.
+
+**نتیجه Phase 0:** شکاف persistence شناسایی شد؛ مسیر Excel-to-canonical هنوز آماده نیست. Report/ReportVersion را به‌عنوان پایه قابل توسعه نگه می‌داریم، اما NormalizedFinancialFact را بدون بازطراحی مقصد آماده تلقی نمی‌کنیم. هنوز هیچ کد، ORM، Migration یا داده‌ای تغییر نمی‌کند.
+
+**گام بعدی:** طراحی فیزیکی مستقل canonical FinancialFact و provenance contract؛ تصمیم میان بازطراحی NormalizedFinancialFact و جایگزینی آن باید با مقایسه migration/compatibility گرفته شود. تا تکمیل این طراحی و مسیر Excel end-to-end، مسیر PDF عملیاتی قطع نمی‌شود.
+
