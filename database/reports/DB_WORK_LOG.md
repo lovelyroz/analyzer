@@ -2782,3 +2782,13 @@ The sqlite3.version deprecation warning was eliminated by recording platform.pyt
 - **Review independence:** this is an assistant-side cross-contract/source review, not a separate independent reviewer sign-off. AC8 explicitly requires independent review; that sign-off remains outstanding.
 - Therefore Task 041 remains **OPEN · 7/8 AC**; AC8 is not closed. Registry admission NOT APPROVED; G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD. No operational database, backup, snapshot, WAL/SHM, migration, restore, Recovery or owner data was accessed or changed.
 - Latest owner-run results on commit `fcd46fd665363b82c84567ccc0826f265554ff72`: focused `26 passed in 0.49s`; full `src/tests` `2862 passed in 114.48s`. Latest CI run `50764915958` on the same commit: Task 041 `26 passed in 0.06s`; full suite `2861 passed in 40.14s`. Both passed; one-test count difference retained without inferred cause.
+
+## DB-WL-204 — C14 BLOCKED-envelope conformance correction (2026-12-21)
+
+- Reconciled the DB-DES-068 C14 mismatch at the public API boundary. Previously, Python rejected extra positional/keyword arguments with a pre-entry TypeError, so no query result envelope was returned.
+- The public entry point now catches all caller-supplied positional/keyword attempts and returns the exact failure envelope: `status=BLOCKED`, `tables=[]`, `total_violations=0`. SQL/path/connection values are not opened, executed, forwarded, or used to create a connection.
+- A private test-side classifier preserves the contract's diagnostic labels outside the result envelope. Regression coverage now asserts exact BLOCKED envelopes for SQL, path and connection attempts and proves a supplied connection remains untouched and writable.
+- Implementation commit: `abd62883dff9aa682c0f543c47359c58d4238587`; test commit: `101e4edcabcbdd03e89b3e5ffeef97d5985d6bd7`.
+- This is source/test delivery only. The new head has not yet been run locally or by GitHub Actions; focused and full test evidence is pending. Do not yet claim latest-head AC2–AC7 verification.
+- C14 source-level discrepancy is addressed; Task 041 remains OPEN · 7/8 because AC8 still requires a separate independent reviewer sign-off. Registry admission NOT APPROVED; G2 OPEN; Phase B NOT READY; historical-v9 v28 forward-upgrade HOLD.
+- No operational database, backup, snapshot, WAL/SHM, migration, restore, Recovery or owner data was accessed or changed.
