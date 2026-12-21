@@ -2661,3 +2661,13 @@ Latest GitHub Actions run 50687060482 on commit b765d051758af3d4782fe04a0e47805d
 - Task 040 affected modules: **163 passed in 19.25s**.
 - Full repository suite: **2835 passed in 65.72s**, zero failures, zero errors, zero warnings.
 The sqlite3.version deprecation warning was eliminated by recording platform.python_version() and sqlite3.sqlite_version instead. Task 039 remains DONE (8/8), Task 040 remains DONE (4/4). Dashboard remains 14 DONE / 26 PARTIAL / 0 OPEN across 40 Tasks.
+
+
+## DB-WL-192 — تثبیت قرارداد پذیرش Registry برای G2 (2026-12-21)
+
+- DB-DES-060 ایجاد شد تا انتقال candidate از inventory شواهد به Registry اجرایی، دارای admission state و 14 شرط الزامی باشد؛ از جمله cutoff، legacy policy، typed parameters، result contract، read-only proof، expected-result provenance و version immutability.
+- candidateها به NATIVE_CONTROL، EVIDENCE_INCOMPLETE، OWNER_POLICY_REQUIRED و CONTRACT_READY_FOR_REVIEW تفکیک شدند؛ هیچ query اجرایی یا SQL ثبت نشد.
+- DB-DES-061 با بازبینی مستقیم `src/migrations/runner.py` و Market/FX write paths، migrationهای clean v10/v12 و historical-v9 v11/v13 را به trigger/index و semantics تاریخ جلالی تطبیق داد.
+- روشن شد FX positivity/finite در مسیر اصلی `ingest_fx_rates` enforce می‌شود، اما از source بررسی‌شده constraint دیتابیسی برای آن اثبات نشد. همچنین helper اعتبارسنجی OHLC در مسیر CSV persistence بررسی‌شده فراخوانی نمی‌شود؛ بنابراین invariant جبری OHLC را نمی‌توان مفروض گرفت.
+- این دو سند source/design-only هستند. هیچ دیتابیس، backup، WAL/SHM یا snapshot باز نشد؛ هیچ SQL invariant یا تست/مهاجرتی اجرا نشد؛ هیچ کد اجرایی یا داده‌ای تغییر نکرد.
+- G2 همچنان OPEN؛ Phase B NOT READY؛ historical-v9 v28 forward-upgrade HOLD.
