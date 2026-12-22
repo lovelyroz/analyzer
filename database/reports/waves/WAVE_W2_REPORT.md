@@ -2839,3 +2839,8 @@ Implemented the administrator-attribution boundary for Market/FX ingestion:
 - Added tests for admin success, admin failure attribution, viewer rejection, revoked-session rejection, and Market attribution. Migration parity expectations were advanced for both supported lineages.
 
 **Verification status:** the owner identifies the current `temp.md` output as the authoritative final result for this test run: **29 passed, 2 failed in 16.60s**. Both failures are in `test_task001_compiled_metadata_parity.py`; the clean-lineage tests still assert migration terminal version `27`, while `MigrationRunner.upgrade()` now correctly returns `28`. The earlier chat-reported result of 26 passed in 14.99s was incorrect and is superseded. G-06 remains OPEN; fix the stale migration-version expectations and rerun the focused selection before proceeding to the full-suite gate. Direct trusted legacy/system API calls without a principal remain explicitly unattributed; they are not recorded as ADMIN. The desktop import menu is the authenticated user-facing path.
+
+
+## Owner-run Market/FX administrator-attribution verification — 2026-12-22
+
+The owner supplied the focused test result after correcting the two stale clean-lineage terminal-version assertions: **31 passed, 0 failed in 16.54s**. This verifies the selected Market/FX atomic ingestion, Task 001 compiled metadata parity, and Market/FX feed-profile ingestion modules at the tested revision. The previous 29-passed/2-failed result is superseded. The full-suite gate for this latest source revision remains outstanding; G-06 and W2 remain OPEN pending that gate and the other owner-only evidence/dispositions recorded above. No claim is made about the installed operational database.
