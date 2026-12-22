@@ -4456,3 +4456,14 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - W2 remains OPEN / NOT BASELINED. The owner-reported 2870 passed / 0 failed result is verification of disposable/source tests, not proof of installed/live database state.
 - No operational database, migration, PRAGMA inspection, or user data was accessed or changed during this documentation/source crosswalk batch.
 - Updated `database/reports/waves/WAVE_W2_REPORT.md` in commit `f16aeee2c34ca4c1a592dc16b2f33b1383db6cc6`.
+
+
+## DB-WL-222 — W2 trigger-policy registry and application caller mapping (2026-12-22)
+
+- Added stable DB-POL-* identifiers for migration-owned trigger families and an executable policy-coverage test in src/tests/test_task001_compiled_metadata_parity.py. The test exercises both clean v28 and historical-v9 v29 disposable lineages and rejects unclassified trigger/view objects.
+- Mapped the desktop startup path (run_app.py -> src.ui.application.main -> src.core.database.SessionLocal) to one SQLAlchemy engine factory using sqlite:///./tehran_stock.db. Confirmed the desktop shell does not invoke migration or metadata initialization at startup.
+- Separated manual migration/init scripts, candidate recovery/staging utilities, and the root read-only database diagnostic from the desktop application's connection path. The root diagnostic reads the main DB and a named historical backup read-only; it is not a desktop caller.
+- G-08 is closed for the owner-defined installed-caller scope (no external installed jobs/services/apps; manual desktop application only), with source-level connection-path findings documented. The inspection did not execute every Python module or undocumented operator procedure.
+- G-07 remains PARTIAL pending owner execution of the new trigger-policy coverage test and existing parity module. G-09 remains runtime evidence; G-06 source-contract artifact evidence and Task 003/027 owner evidence remain.
+- W2 remains OPEN. No operational database, migration, PRAGMA inspection or user data was accessed or changed.
+- Updated W2 report in commit 480ad8e33554ad43d5e508d8aada71e414995056; added policy coverage test in commit 40b08a82e73c40d7cc7ebe598d0bfbcca83983fa.
