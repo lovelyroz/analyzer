@@ -4628,3 +4628,16 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Added `src/tests/test_api_auth.py` for health, login, principal lookup, logout/revocation, missing/invalid bearer and invalid credentials. Tests are authored but not executed/verified in this update.
 - Updated W2 and Master Packet: API foundation exists, but no business endpoints, launcher process supervision or UI cutover exist. Architecture remains IN PROGRESS / NOT COMPLETE. UI continues direct database/service access.
 - No operational database, schema, migration or data was changed. No tests were run by the assistant.
+
+
+
+## DB-WL-240 — Company/catalog/fiscal-calendar API vertical slice (2026-12-22)
+
+- Added `src/api/routes/companies.py` and registered it in the FastAPI app.
+- Added authenticated Industry catalog and active-company read endpoints.
+- Added `company.manage`-protected company registration through the existing `register_company()` service. The request contract includes the initial share baseline and software-use start date required by current onboarding rules; actor attribution is derived from the authenticated principal.
+- Added authenticated canonical fiscal-calendar read and `company.manage`-protected explicit update endpoints through the existing fiscal-calendar service.
+- Added Pydantic DTOs in `src/api/schemas.py` and focused tests in `src/tests/test_api_companies.py`.
+- Owner reported `src/tests/test_api_auth.py`: **4 passed, 1 warning in 5.70s**. Warning: Starlette deprecation notice for `httpx` use with `starlette.testclient`; no test failure. New company API tests are not yet owner-run.
+- Updated W2 and Master Packet §9.352. API migration remains incomplete: UI still uses direct service/ORM/session access; API process is not supervised by the desktop launcher; user/share/ingestion endpoints and end-to-end acceptance remain.
+- No schema, migration, operational DB or data changed. Assistant did not run tests.
