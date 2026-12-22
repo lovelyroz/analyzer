@@ -28,7 +28,7 @@ def test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate(tmp_path)
     result = rehearse_candidate(source, candidate, lineage="clean")
 
     assert result["final_version"] == 28
-    assert result["candidate_ledger"][-1] == (28, "historical_share_effective_dates_before_onboarding")
+    assert result["candidate_ledger"][-1] == (28, "ingestion_actor_attribution")
     assert candidate.is_file()
     assert source.read_bytes() == source_before
 
