@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
+from src.authentication import AuthenticatedPrincipal, require_permission_actor
 from src.models.audit import IngestionRun
 
 
@@ -27,14 +28,28 @@ def _summary(*, duplicate_count: int, invalid_count: int, codes: list[str]) -> s
 def create_started_run(
     session: Session, source: str, records_found: int, *,
     feed_profile_version_id: int | None = None,
+    principal: AuthenticatedPrincipal | None = None,
 ) -> tuple[int, bool]:
-    """Commit STARTED independently; return (audit id, can_continue)."""
+    """Commit STARTED independently; validate and snapshot an authenticated admin when supplied.
+
+    Principal-less calls remain explicitly unattributed for trusted legacy/system
+    callers. Desktop user-facing imports must always supply the live ADMIN principal.
+    """
+    actor_user_id = None
+    actor_role = None
+    if principal is not None:
+        require_permission_actor(session, principal, permission="feed_profile.manage")
+        if principal.role != "ADMIN":
+            raise PermissionError("MARKET_FX_INGEST_ADMIN_REQUIRED")
+        actor_user_id = principal.user_id
+        actor_role = principal.role
     if session.new or session.dirty or session.deleted:
         raise IngestionAuditError("session has pending caller changes; ingestion boundary refused")
     session.rollback()
     run = IngestionRun(
         source=source, status="STARTED", records_found=records_found,
         feed_profile_version_id=feed_profile_version_id,
+        actor_user_id=actor_user_id, actor_role=actor_role,
     )
     try:
         session.add(run)
@@ -46,6 +61,7 @@ def create_started_run(
         session.rollback()
     failed = IngestionRun(source=source, status="FAILED", records_found=records_found,
                           feed_profile_version_id=feed_profile_version_id,
+                          actor_user_id=actor_user_id, actor_role=actor_role,
                           records_failed=records_found,
                           error_log="STARTED_AUDIT_FAILED; " + _summary(duplicate_count=0,
                                                                        invalid_count=0,
@@ -93,4 +109,3 @@ def finish_completed_run(run: IngestionRun, *, records_found: int, records_inser
     run.records_failed = 0
     run.error_log = _summary(duplicate_count=duplicate_count, invalid_count=0, codes=[])
     run.finished_at = utc_now_naive()
-
