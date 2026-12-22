@@ -4522,3 +4522,13 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - The owner previously waived source website/download/acquisition-chain provenance. That waiver remains intact; no publisher authentication or acquisition metadata is being requested.
 - G-06 remains PARTIAL pending owner-approved representative `saman_price_history.csv` and the actual FX XLSX workbook/layout (or separate samples if the two FX rate types have different layouts). These files are for read-only contract validation, not operational import.
 - Updated `database/reports/waves/WAVE_W2_REPORT.md`. No production file was imported; no operational database, schema, migration or user data was accessed or changed.
+
+
+## DB-WL-229 — Repository representative feed files located; Market CSV validated (2026-12-22)
+
+- Owner pointed to repository-root `saman_price_history.csv` and `dollar-history.xlsx`; both were fetched from `master` through the GitHub connector.
+- Market CSV blob SHA `ba2066309f3918eb194a94697fcc00b186b5fed7`: exact 12-column header matches `MARKET_CSV_SOURCE_COLUMNS`; BOM is compatible with the adapter's `utf-8-sig` reader; 21 rows contain one ticker (`سامان`), one company name (`بانک سامان`), 21 distinct Jalali dates (`1402-01-08` to `1402-02-12`), and no repeated date. `Final` and `Market` are ignored as previously decided.
+- FX workbook blob SHA `cc5529434f0dd8fc50c7e22ae7200e06ddb8712c` was retrieved as base64 bytes, but the available connector response did not expose workbook cells/sheets for parsing. Sheet/header/date/sell layout and sample observations remain unverified; do not infer them from the filename.
+- G-06 Market sample/header evidence is satisfied; FX internal-layout evidence remains pending, so G-06 remains PARTIAL and W2 remains OPEN / NOT BASELINED.
+- No import, operational database access, schema change, or migration was performed.
+- Updated `database/reports/waves/WAVE_W2_REPORT.md` with the bounded evidence and remaining FX limitation.
