@@ -4476,3 +4476,11 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Kept the coverage test strict across clean v28 and historical-v9 v29; no trigger was excluded and no assertion was weakened.
 - Code commit: `762ac1fc50f3a4245fb4898a718f45aea992b85c`. Owner rerun is pending; G-07 remains PARTIAL and W2 remains OPEN.
 - No operational database, migration execution, PRAGMA inspection, or user data was accessed or changed.
+
+
+## DB-WL-224 — Owner verification of W2 trigger-policy registry (2026-12-22)
+
+- Owner-run focused selection after adding the missing FX/template trigger policies: **32 passed, 0 failed in 17.13s**.
+- The selection covers `test_task001_compiled_metadata_parity.py`, Market/FX atomic ingestion, and Market/FX feed-profile ingestion. The new trigger-policy coverage test passed across clean v28 and historical-v9 v29 disposable lineages.
+- G-07 trigger-policy execution gate is verified. W2 remains OPEN / NOT BASELINED: G-06 representative feed artifact/source-contract evidence, G-09 live-process connection identity, Task 003 installed catalog/legacy-field disposition, and Task 027 representative source/revision acceptance remain outstanding.
+- This is owner-reported test evidence; the assistant did not execute pytest. No operational database, migration execution, PRAGMA inspection, or user data was accessed or changed.
