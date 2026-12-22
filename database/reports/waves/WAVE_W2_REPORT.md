@@ -2963,3 +2963,8 @@ No in-process dynamic import of a database module was found in the inspected app
 ### Remaining W2 acceptance boundary
 
 G-05 remains closed for the approved legacy retention policy. G-06 administrator attribution is implemented and owner-test verified, with actual representative source-contract evidence still open. G-07 awaits the new policy-registry test execution. G-08 is closed for the defined installed-caller scope. G-09 still requires live-process connection identity evidence. Task 003 and Task 027 retain the owner-only catalog/legacy-field and representative workbook/source-revision acceptance evidence already listed above. W2 remains OPEN until those specific residual gates are satisfied.
+
+
+## G-07 trigger-policy registry correction — 2026-12-22
+
+The first owner-run policy-coverage test correctly identified ten triggers on three tables omitted from the initial registry: four FX Jalali identity/validity triggers on `fx_rates`, three draft-only lifecycle triggers on `template_header_cell`, and three draft-only lifecycle triggers on `template_worksheet`. Added explicit policies `DB-POL-FX-01`, `DB-POL-TEMPLATE-10`, and `DB-POL-TEMPLATE-11` to the executable registry. The test remains strict: every object in both clean v28 and historical-v9 v29 lineages must be a classified trigger, and every registered policy must be represented in both lineages. Owner rerun is pending; G-07 is not yet verified or closed.
