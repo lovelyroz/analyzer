@@ -3049,3 +3049,21 @@ The owner identified both representative inputs in the repository root: `saman_p
 - The FX adapter currently scans worksheets for Persian date/sell header labels; the profile does not pin an exact sheet/header/column layout. The actual workbook must be parsed before deciding whether this dynamic contract matches the owner-used feed or needs tightening.
 
 **G-06 disposition:** Market CSV representative sample/header validation is satisfied. FX workbook existence and repository identity are confirmed, but its internal layout/observations remain unverified; G-06 therefore remains PARTIAL and W2 remains OPEN / NOT BASELINED. The samples were not imported. No operational database, schema, migration, or user data was accessed or changed.
+
+
+## G-06 — Owner-supplied FX CSV data evidence (2026-12-22)
+
+The owner supplied the repository-root `dollar-history.csv` as a data-only companion to `dollar-history.xlsx`, explicitly directing that the CSV values be used without changing the XLSX input structure. The CSV blob SHA is `5e7a57ee2f60376038c32b7ce4d264afa384b73a`.
+
+Read-only data checks on the CSV:
+- Header: `date,buy(Rial),sell(Rial)`; both rate columns explicitly state RIAL. The approved FX ingestion path remains SELL-only, so `sell(Rial)` is the relevant observation and `buy(Rial)` is not admitted as an ingestion value.
+- 19 data rows; all dates parse as Jalali-shaped `YYYY-MM-DD` values and are strictly descending from `1405-08-28` through `1405-08-10`.
+- All 19 dates are distinct; there are no duplicate-date rows. Two sell-rate values repeat on adjacent distinct dates (1405-08-22/21 and 1405-08-15/14), which is valid and is not a duplicate-date condition.
+- Sell values are present positive integer Rial amounts. Since the sample column is explicitly denominated in RIAL, these sample values must not receive the FREE_MARKET TOMAN ×10 conversion when interpreted as this CSV's already-Rial data.
+- The CSV does not establish whether the source is FREE_MARKET or EXCHANGE_CENTER. That identity remains governed by the approved Feed Profile/source configuration; it is not inferred from the magnitude or column unit.
+
+Boundary and disposition:
+- This evidence validates representative FX observation semantics (date, SELL selection, positive integer amount, RIAL unit, duplicate-date behavior) only.
+- It does not validate the internal worksheet/header/column layout, workbook cell types/formulas, or revision semantics of `dollar-history.xlsx`. The XLSX parser and its input contract are unchanged; the CSV is not accepted as a replacement production input format.
+- Market CSV representative header/data evidence remains satisfied as recorded above. G-06 is therefore PARTIAL: FX data semantics are evidenced, while XLSX structural/revision evidence remains unavailable from the CSV-only inspection.
+- No ingestion, database access, schema/migration change, XLSX modification, or production data write was performed.
