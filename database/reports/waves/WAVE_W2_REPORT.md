@@ -2992,3 +2992,16 @@ Implementation:
 **G-09 disposition: IMPLEMENTED — OWNER RUNTIME CAPTURE PENDING.** Static source and disposable tests cannot establish the identity of the user's installed/running process. The owner must launch the desktop application from the synced checkout, authenticate, and provide the exact diagnostic line. If the app is launched without a visible console, run it from the activated PowerShell terminal so stdout is visible. Do not use a separately launched probe script; it would identify a different process.
 
 W2 remains **OPEN / NOT BASELINED**. This implementation does not close G-09 until the live-process line is received and reconciled, and it does not resolve the separate G-06, Task 003, or Task 027 owner-evidence requirements. No operational database was inspected or modified by this implementation.
+
+
+## G-09 — owner runtime identity evidence reconciled (2026-12-22)
+
+The owner launched the desktop application and supplied the exact in-process diagnostic:
+
+`ANALYZER_DB_RUNTIME_IDENTITY {"configured_url": "sqlite:///./tehran_stock.db", "databases": [{"file": "D:\\winprojects\\analyzer\\tehran_stock.db", "name": "main", "sequence": 0}], "pid": 6948}`
+
+The evidence was emitted by the running desktop process (PID 6948), through the application's `SessionLocal` connection. SQLite reports exactly one attached database, named `main`, and its actual file is `D:\\winprojects\\analyzer\\tehran_stock.db`, matching the expected project database path. The configured relative URL and the resolved live connection therefore agree for this run.
+
+**G-09 disposition: CLOSED for the owner-confirmed current desktop runtime.** This verifies the observed process and environment only; it is not a claim about other machines, future launches, or undocumented external deployments. The probe is read-only and no schema/data mutation is indicated.
+
+W2 remains **OPEN / NOT BASELINED**. G-09 closure does not satisfy the separate G-06 representative feed/source-contract evidence, Task 003 installed catalog/legacy-field disposition, or Task 027 approved representative source/revision acceptance. No additional operational database access or modification was performed by this documentation reconciliation.
