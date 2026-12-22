@@ -4541,3 +4541,11 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - SELL is the relevant field under the existing sell-only ingestion policy. BUY is not admitted. These CSV values are already expressed in RIAL and must not be multiplied by 10 as TOMAN input. The repeated sell values on two pairs of adjacent but distinct dates are valid observations, not duplicate-date collisions.
 - The CSV alone does not identify FREE_MARKET versus EXCHANGE_CENTER and does not prove the XLSX sheet/header/cell layout, formulas/types or workbook revision semantics. Source identity remains profile-controlled; no source type is inferred from value magnitude.
 - G-06 now has representative FX data-semantic evidence but remains PARTIAL for XLSX structural/revision evidence. No parser, XLSX contract, ingestion path, database, schema, migration or operational data was changed. No production import or test execution was performed.
+
+
+## DB-WL-231 — Owner-provided installed Industry/Company aggregate evidence (2026-12-22)
+
+- Owner-reported read-only query against the current `tehran_stock.db`: seven installed Industry codes exactly match the locked V1 code/name catalog; no missing or extra codes. Company distribution: BANK 13, METALS 1, and zero in the other five industries.
+- 14 Companies total; no blank ticker/codal_symbol; zero duplicate ticker groups and zero duplicate nonblank codal_symbol groups.
+- `national_id` and `fiscal_year_end` are NULL/blank on all 14 Company rows. This means no installed values in these fields need data migration, but it does not authorize dropping columns: national_id is still written by the current registration UI/service, and fiscal_year_end remains a retained owner-approved extra.
+- The output did not include installed population counts for `status`, `is_active`, `created_at`, or `industries.parent_industry_id`. Task 003 remains PARTIAL pending those remaining counts and final owner disposition. No database connection, data change, migration, or schema modification was performed by the assistant; the evidence is owner-reported.
