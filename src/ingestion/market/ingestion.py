@@ -19,6 +19,7 @@ from src.ingestion.feed_profile_repository import (
 )
 from src.ingestion.feed_profile_contract import MARKET_CSV_SOURCE_COLUMNS
 from src.models.audit import IngestionRun
+from src.authentication import AuthenticatedPrincipal
 from src.models.entity import Company
 from src.models.market import MarketDaily
 
@@ -96,7 +97,8 @@ def _safe_parse_codes(errors: list[str]) -> tuple[int, list[str], int]:
 
 def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
                     source_label: str = "CSV_OHLC",
-                    feed_profile: ResolvedFeedProfile | None = None) -> OhlcIngestionResult:
+                    feed_profile: ResolvedFeedProfile | None = None,
+                    principal: AuthenticatedPrincipal | None = None) -> OhlcIngestionResult:
     """Validate the complete CSV and persist all new observations in one transaction."""
     parsed = None
     parse_failed = False
@@ -117,6 +119,7 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
         feed_profile_version_id=(
             feed_profile.feed_profile_version_id if feed_profile is not None else None
         ),
+        principal=principal,
     )
     if not can_continue:
         return OhlcIngestionResult(run_id, records_found, 0, 0, records_found, "FAILED", 0, 0)
