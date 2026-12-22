@@ -4618,3 +4618,13 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Preserved the existing DB-backed ApplicationSession token model; proposed bearer-token validation on every protected API request without an initial schema rewrite. CODAL report flow is XLSX-only and must preserve server-computed SHA-256, Admission, atomic canonical write and IngestionRun audit. Market CSV/FX XLSX are separate upload workflows.
 - Recorded six migration phases: API foundation; auth/company vertical slice; company/fiscal/user/share workflows; ingestion workflows; full UI cutover with structural import guard; Windows lifecycle and owner-run end-to-end acceptance.
 - Master Packet §9.350 contains target endpoint areas, upload contract, security/ownership boundaries and acceptance gates. This is a plan only: no API code, dependency, schema, migration, operational DB or data was changed. No tests were run by the assistant.
+
+
+## DB-WL-239 — Initial FastAPI authentication/health foundation committed (2026-12-22)
+
+- Added `src/api/` package: FastAPI app factory, `/health`, versioned auth routes, typed Pydantic DTOs, request-scoped DB dependency, bearer-token/permission dependencies, Uvicorn loopback server entrypoint and synchronous HTTP client.
+- Added `resolve_session_principal()` to existing authentication service. It hashes the supplied opaque bearer token, resolves only non-revoked/non-expired DB sessions, verifies the active user and reuses the existing live-principal validation. No auth schema change.
+- Added `fastapi`, `uvicorn`, `httpx` to requirements.
+- Added `src/tests/test_api_auth.py` for health, login, principal lookup, logout/revocation, missing/invalid bearer and invalid credentials. Tests are authored but not executed/verified in this update.
+- Updated W2 and Master Packet: API foundation exists, but no business endpoints, launcher process supervision or UI cutover exist. Architecture remains IN PROGRESS / NOT COMPLETE. UI continues direct database/service access.
+- No operational database, schema, migration or data was changed. No tests were run by the assistant.
