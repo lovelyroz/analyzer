@@ -2973,3 +2973,22 @@ The first owner-run policy-coverage test correctly identified ten triggers on th
 ## Owner-run G-07 trigger-policy verification — 2026-12-22
 
 The owner reran the consolidated focused selection after adding the missing FX and template lifecycle policy IDs. Result: **32 passed, 0 failed in 17.13s**. This verifies the Task 001 compiled-metadata/trigger-policy module and the selected Market/FX ingestion/feed-profile regression modules on the owner's synced source revision. G-07's trigger-policy test-execution gate is now satisfied. This result does not close the separate live-process G-09 evidence, G-06 representative feed artifact/source-contract evidence, or Task 003/027 owner-only evidence. W2 remains **OPEN / NOT BASELINED**.
+
+
+
+## G-09 — in-process SQLite identity probe implemented (2026-12-22)
+
+The desktop application now emits a single structured diagnostic line after successful authentication and before building the main application screens:
+
+`ANALYZER_DB_RUNTIME_IDENTITY {...}`
+
+The payload is obtained from a SQLAlchemy session created by the application's actual `SessionLocal` factory. It contains the current process ID, configured SQLAlchemy URL, and the result of `PRAGMA database_list` from that live connection (including the resolved SQLite main-file path). The probe closes its temporary session and performs no schema or data mutation. It does not print credentials or application/user data.
+
+Implementation:
+- `src/core/database.py`: `get_runtime_database_identity()` opens a short-lived session from the supplied/default factory, reads `PRAGMA database_list`, returns process/configuration/actual-file identity, and closes the session in `finally`.
+- `src/ui/application.py`: emits the structured identity from the authenticated desktop process.
+- `src/tests/test_application_shell.py`: tests the application's diagnostic emission and verifies that the helper reports the file path returned by a real disposable SQLite connection.
+
+**G-09 disposition: IMPLEMENTED — OWNER RUNTIME CAPTURE PENDING.** Static source and disposable tests cannot establish the identity of the user's installed/running process. The owner must launch the desktop application from the synced checkout, authenticate, and provide the exact diagnostic line. If the app is launched without a visible console, run it from the activated PowerShell terminal so stdout is visible. Do not use a separately launched probe script; it would identify a different process.
+
+W2 remains **OPEN / NOT BASELINED**. This implementation does not close G-09 until the live-process line is received and reconciled, and it does not resolve the separate G-06, Task 003, or Task 027 owner-evidence requirements. No operational database was inspected or modified by this implementation.
