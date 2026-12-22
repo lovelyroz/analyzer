@@ -1,10 +1,10 @@
-﻿E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1B82FC0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1B82FC0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_writer_rejects_unknown_me0\canonical.sqlite))
+﻿E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDE5FAA0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDE5FAA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_writer_rejects_unknown_me0\canonical.sqlite))
 
 src\tests\test_canonical_writer.py:64: AssertionError
 _______________ ERROR at setup of test_database_rejects_conversion_policy_inconsistent_with_metric_type _______________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_database_rejects_conversi0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_database_rejects_conversi0')
 
     @pytest.fixture
     def db(tmp_path):
@@ -17,13 +17,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1AD45C0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1AD45C0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_database_rejects_conversi0\canonical.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDCC20F0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDCC20F0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_database_rejects_conversi0\canonical.sqlite))
 
 src\tests\test_canonical_writer.py:64: AssertionError
 ____________________ ERROR at setup of test_writer_rounds_after_million_rial_scaling_with_half_up _____________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_writer_rounds_after_milli0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_writer_rounds_after_milli0')
 
     @pytest.fixture
     def db(tmp_path):
@@ -36,8 +36,8 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D0786300>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D0786300> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_writer_rounds_after_milli0\canonical.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDDA2CF0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDDA2CF0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_writer_rounds_after_milli0\canonical.sqlite))
 
 src\tests\test_canonical_writer.py:64: AssertionError
 ___________________ ERROR at setup of test_correction_requires_formal_audit_and_preserves_identity ____________________
@@ -48,8 +48,8 @@ ___________________ ERROR at setup of test_correction_requires_formal_audit_and_
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3BB2060>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3BB2060> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFE5A810>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFE5A810> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_market_daily_correction.py:32: AssertionError
 _______________________ ERROR at setup of test_correction_rejects_missing_reason_actor_and_noop _______________________
@@ -60,8 +60,8 @@ _______________________ ERROR at setup of test_correction_rejects_missing_reason
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3AA09E0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3AA09E0> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF934440>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF934440> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_market_daily_correction.py:32: AssertionError
 _______________________________ ERROR at setup of test_correction_audit_is_append_only ________________________________
@@ -72,8 +72,8 @@ _______________________________ ERROR at setup of test_correction_audit_is_appen
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3BB1DF0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3BB1DF0> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFE5B500>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFE5B500> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_market_daily_correction.py:32: AssertionError
 _____________________ ERROR at setup of test_correction_denied_by_host_authorizer_is_not_recorded _____________________
@@ -84,8 +84,8 @@ _____________________ ERROR at setup of test_correction_denied_by_host_authorize
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3B83770>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3B83770> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFE2B920>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFE2B920> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_market_daily_correction.py:32: AssertionError
 ___________________ ERROR at setup of test_correction_does_not_accept_caller_supplied_actor_string ____________________
@@ -96,13 +96,13 @@ ___________________ ERROR at setup of test_correction_does_not_accept_caller_sup
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3BEE090>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3BEE090> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFEA24E0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFEA24E0> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_market_daily_correction.py:32: AssertionError
 _______________ ERROR at setup of test_historical_share_effective_date_may_precede_software_onboarding ________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_historical_share_effectiv0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_historical_share_effectiv0')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -110,13 +110,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3BB2840>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3BB2840> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_historical_share_effectiv0\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFDF6CF0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFDF6CF0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_historical_share_effectiv0\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _____________________ ERROR at setup of test_historical_share_guard_still_requires_lifecycle_row ______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_historical_share_guard_st0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_historical_share_guard_st0')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -124,13 +124,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3B81D30>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3B81D30> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_historical_share_guard_st0\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFDB3950>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFDB3950> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_historical_share_guard_st0\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _ ERROR at setup of test_migration12_partial_indexes_enforce_both_source_branches[normalized_fact_id-derived_input_fact_id] _
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_partial_index0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_partial_index0')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -138,13 +138,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D379FDD0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D379FDD0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_partial_index0\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDF7E840>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDF7E840> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_partial_index0\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _ ERROR at setup of test_migration12_partial_indexes_enforce_both_source_branches[derived_input_fact_id-normalized_fact_id] _
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_partial_index1')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_partial_index1')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -152,13 +152,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3371B50>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3371B50> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_partial_index1\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF7B54F0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF7B54F0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_partial_index1\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[1404-1-31] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_0')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -166,13 +166,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D092ECC0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D092ECC0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_0\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF737650>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF737650> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_0\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[1404-6-31] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_1')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_1')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -180,13 +180,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1BBCDA0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1BBCDA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_1\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF6E2C90>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF6E2C90> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_1\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[1404-7-30] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_2')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_2')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -194,13 +194,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3612BA0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3612BA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_2\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFDD9550>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFDD9550> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_2\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[1404-11-30] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_3')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_3')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -208,13 +208,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1C7AC60>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1C7AC60> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_3\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDF4C560>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDF4C560> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_3\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[1403-12-30] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_4')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_4')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -222,13 +222,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D31DF020>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D31DF020> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_4\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF3435F0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF3435F0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_4\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[1404-12-29] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_5')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_5')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -236,13 +236,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3B83830>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3B83830> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_5\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFDD9790>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFDD9790> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_5\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[1405-12-29] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_6')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_6')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -250,13 +250,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3521B80>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3521B80> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_6\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF6E3DD0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF6E3DD0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_6\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[1406-12-29] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_7')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_7')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -264,13 +264,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D33EC1A0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D33EC1A0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_7\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFA6F920>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFA6F920> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_7\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[1407-12-29] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_8')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_8')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -278,13 +278,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D326B080>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D326B080> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_8\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFA3EA20>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFA3EA20> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_8\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_migration12_accepts_real_jalali_dates[9377-12-30] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_accepts_real_9')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_accepts_real_9')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -292,13 +292,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3B80800>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3B80800> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_accepts_real_9\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF789FD0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF789FD0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_accepts_real_9\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_direct_sql_rejects_invalid_market_date[1404-7-31] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_rejects_invali0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_rejects_invali0')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -306,13 +306,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3823D10>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3823D10> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_rejects_invali0\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFA9BF50>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFA9BF50> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_rejects_invali0\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_direct_sql_rejects_invalid_market_date[1404-11-31] ______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_rejects_invali1')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_rejects_invali1')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -320,13 +320,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1A92690>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1A92690> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_rejects_invali1\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFC45F40>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFC45F40> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_rejects_invali1\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_direct_sql_rejects_invalid_market_date[1405-12-30] ______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_rejects_invali2')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_rejects_invali2')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -334,13 +334,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D37C4DA0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D37C4DA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_rejects_invali2\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFC7AEA0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFC7AEA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_rejects_invali2\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ________________________ ERROR at setup of test_direct_sql_rejects_invalid_market_date[0-1-1] _________________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_rejects_invali3')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_rejects_invali3')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -348,13 +348,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3371880>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3371880> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_rejects_invali3\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF7B7710>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF7B7710> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_rejects_invali3\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _______________________ ERROR at setup of test_direct_sql_rejects_invalid_market_date[9378-1-1] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_rejects_invali4')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_rejects_invali4')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -362,13 +362,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3D5E750>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3D5E750> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_rejects_invali4\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D007E960>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D007E960> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_rejects_invali4\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _______________________ ERROR at setup of test_direct_sql_rejects_invalid_market_date[1404-0-1] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_rejects_invali5')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_rejects_invali5')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -376,13 +376,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3B0B890>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3B0B890> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_rejects_invali5\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFCB8140>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFCB8140> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_rejects_invali5\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_direct_sql_rejects_invalid_market_date[1404-13-1] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_rejects_invali6')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_rejects_invali6')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -390,13 +390,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3A121E0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3A121E0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_rejects_invali6\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFF7F920>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFF7F920> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_rejects_invali6\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _______________________ ERROR at setup of test_direct_sql_rejects_invalid_market_date[1404-1-0] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_rejects_invali7')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_rejects_invali7')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -404,13 +404,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D35B7FB0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D35B7FB0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_rejects_invali7\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFA6F050>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFA6F050> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_rejects_invali7\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________________ ERROR at setup of test_direct_sql_rejects_invalid_market_date[1404-1-32] _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_rejects_invali8')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_rejects_invali8')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -418,13 +418,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D36110D0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D36110D0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_rejects_invali8\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFA9AA80>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFA9AA80> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_rejects_invali8\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ______________ ERROR at setup of test_jdatetime_leap_year_rule_matches_sqlite_for_entire_supported_range ______________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_jdatetime_leap_year_rule_0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_jdatetime_leap_year_rule_0')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -432,13 +432,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3D45AF0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3D45AF0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_jdatetime_leap_year_rule_0\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFE2B110>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFE2B110> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_jdatetime_leap_year_rule_0\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _ ERROR at setup of test_direct_sql_insert_and_update_guards_cover_each_jalali_table[market_daily-INSERT INTO market_daily(company_id,jalali_year,jalali_month,jalali_day) VALUES (501,1404,1,1)-UPDATE market_daily SET jalali_month=7,jalali_day=31 WHERE company_id=501] _
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_insert_and_upd0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_insert_and_upd0')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -446,13 +446,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1EA8D10>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1EA8D10> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_insert_and_upd0\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFE2A7E0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFE2A7E0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_insert_and_upd0\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _ ERROR at setup of test_direct_sql_insert_and_update_guards_cover_each_jalali_table[fx_rates-INSERT INTO fx_rates(jalali_year,jalali_month,jalali_day,currency_from,currency_to,rate,rate_type) VALUES (1404,1,1,'USD','IRR',1,'FREE_MARKET')-UPDATE fx_rates SET jalali_month=7,jalali_day=31 WHERE fx_rate_id=1] _
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_insert_and_upd1')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_insert_and_upd1')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -460,13 +460,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D19A4260>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D19A4260> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_insert_and_upd1\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFE28560>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFE28560> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_insert_and_upd1\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _ ERROR at setup of test_direct_sql_insert_and_update_guards_cover_each_jalali_table[canonical_financial_periods-INSERT INTO canonical_financial_periods(company_id,temporal_type,start_year,start_month,start_day,end_year,end_month,end_day,months_length) VALUES (502,'INSTANT',1404,1,1,1404,1,1,0)-UPDATE canonical_financial_periods SET start_month=7,start_day=31,end_month=7,end_day=31 WHERE period_id=1] _
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_insert_and_upd2')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_insert_and_upd2')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -474,13 +474,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D33ECA40>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D33ECA40> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_insert_and_upd2\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D007FCE0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D007FCE0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_insert_and_upd2\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _ ERROR at setup of test_direct_sql_insert_and_update_guards_cover_each_jalali_table[canonical_share_observations-INSERT INTO canonical_share_observations(company_id,shares_outstanding,effective_jalali_year,effective_jalali_month,effective_jalali_day,recorded_by,change_reason) VALUES (503,10,1404,1,1,'test-operator','Jalali guard fixture')-UPDATE canonical_share_observations SET effective_jalali_month=7,effective_jalali_day=31 WHERE share_observation_id=1] _
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_insert_and_upd3')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_insert_and_upd3')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -488,13 +488,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E697F0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E697F0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_insert_and_upd3\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D0101D60>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D0101D60> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_insert_and_upd3\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 _ ERROR at setup of test_direct_sql_insert_and_update_guards_cover_each_jalali_table[company_software_lifecycle-INSERT INTO company_software_lifecycle(company_id,software_use_start_jalali_year,software_use_start_jalali_month,software_use_start_jalali_day) VALUES (504,1404,1,1)-UPDATE company_software_lifecycle SET software_use_start_jalali_month=7,software_use_start_jalali_day=31 WHERE company_id=504] _
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_direct_sql_insert_and_upd4')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_direct_sql_insert_and_upd4')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -502,13 +502,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3D5DF70>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3D5DF70> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_direct_sql_insert_and_upd4\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFBF2CC0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFBF2CC0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_direct_sql_insert_and_upd4\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ___________________ ERROR at setup of test_migration12_period_order_trigger_rejects_reversed_dates ____________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_period_order_0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_period_order_0')
 
     @pytest.fixture
     def migrated_db(tmp_path):
@@ -516,15 +516,15 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1BE4DA0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1BE4DA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_period_order_0\migration12.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDD109E0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDD109E0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_period_order_0\migration12.sqlite))
 
 src\tests\test_migration_12_constraints.py:14: AssertionError
 ________ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-instant-months] ________
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-instant-months]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej6')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D394BF20>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej6')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CFDB1E80>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -538,15 +538,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D394BF20>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3337EC0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3337EC0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej6\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFF7F890>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFF7F890> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej6\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ________ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-duration-basis] ________
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-duration-basis]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej7')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737F680>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej7')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D0101D60>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -560,15 +560,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737F680>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D737D670>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D737D670> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej7\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D01027B0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D01027B0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej7\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 _____ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-zero-fallback-value] ______
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-zero-fallback-value]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej8')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E741A0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej8')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D0121F70>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -582,15 +582,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E741A0>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E76E70>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E76E70> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej8\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D0123AD0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D0123AD0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej8\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ________ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-industry-code] _________
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-industry-code]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej9')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E89700>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej9')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D19163F0>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -604,15 +604,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E89700>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E899D0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E899D0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej9\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D1916990>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D1916990> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej9\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ________ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-approved-actor] ________
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-approved-actor]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej10')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D33CB6B0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej10')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D1917620>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -626,15 +626,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D33CB6B0>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D33CB710>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D33CB710> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej10\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D19145F0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D19145F0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej10\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ________ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-retired-actor] _________
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[clean-retired-actor]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej11')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E77380>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej11')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D007C200>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -648,15 +648,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E77380>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E75CA0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E75CA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej11\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D007CD40>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D007CD40> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej11\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ____ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-instant-months] ____
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-instant-months]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej12')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E884D0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej12')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D012CF50>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -674,8 +674,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E884D0>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej12\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E884D0>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej12\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D012CF50>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -696,15 +696,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E884D0>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D737DCA0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D737DCA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej12\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3530AA0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3530AA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej12\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 ____ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-duration-basis] ____
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-duration-basis]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej13')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55AD8E0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej13')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D37E6B40>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -722,8 +722,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55AD8E0>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej13\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55AD8E0>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej13\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D37E6B40>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -744,15 +744,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55AD8E0>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D339BAD0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D339BAD0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej13\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D37E68D0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D37E68D0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej13\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 _ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-zero-fallback-value] __
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-zero-fallback-value]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej14')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E210>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej14')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CFA99AF0>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -770,8 +770,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E210>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej14\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E210>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej14\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CFA99AF0>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -792,15 +792,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E210>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3DF0CE0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3DF0CE0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej14\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D0103980>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D0103980> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej14\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 ____ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-industry-code] _____
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-industry-code]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej15')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E3F0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej15')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CFDB0500>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -818,8 +818,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E3F0>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej15\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E3F0>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej15\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CFDB0500>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -840,15 +840,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E3F0>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D5638590>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D5638590> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej15\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3533200>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3533200> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej15\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 ____ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-approved-actor] ____
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-approved-actor]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej16')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E74680>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej16')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D007C200>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -866,8 +866,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E74680>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej16\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E74680>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej16\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D007C200>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -888,15 +888,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E74680>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E75910>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E75910> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej16\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D007E7B0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D007E7B0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej16\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 ____ ERROR at setup of test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-retired-actor] _____
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_null_variants_are_rejected_on_full_supported_schemas[historical_v9-retired-actor]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_null_variants_are_rej17')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55C1F40>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_null_variants_are_rej17')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3B14EF0>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -914,8 +914,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55C1F40>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej17\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55C1F40>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej17\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3B14EF0>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -936,15 +936,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55C1F40>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D55C21B0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D55C21B0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_null_variants_are_rej17\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3B16A20>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3B16A20> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_null_variants_are_rej17\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 _______ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-instant-control] _______
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-instant-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac6')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E896D0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac6')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CFDB1E80>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -958,15 +958,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E896D0>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E88A70>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E88A70> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac6\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFDB0500>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFDB0500> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac6\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ______ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-duration-control] _______
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-duration-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac7')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E810>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac7')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3532570>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -980,15 +980,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D737E810>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D737F4A0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D737F4A0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac7\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3533410>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3533410> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac7\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ____ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-zero-fallback-control] ____
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-zero-fallback-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac8')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D567AF90>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac8')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CFA6DA60>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1002,15 +1002,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D567AF90>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D5678890>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D5678890> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac8\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CC165460>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198CC165460> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac8\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ______ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-industry-control] _______
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-industry-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac9')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D563B260>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac9')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D012E240>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1024,15 +1024,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D563B260>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D563BF20>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D563BF20> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac9\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D012FAD0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D012FAD0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac9\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ______ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-approved-control] _______
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-approved-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac10')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55ACE60>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac10')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3B17D70>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1046,15 +1046,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D55ACE60>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D55AD220>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D55AD220> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac10\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3B151F0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3B151F0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac10\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 _______ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-retired-control] _______
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[clean-retired-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac11')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7788800>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac11')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3B0CB00>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1068,15 +1068,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7788800>
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D778B7A0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D778B7A0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac11\f02_clean.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3B0F7D0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3B0F7D0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac11\f02_clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:309: AssertionError
 ___ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-instant-control] ___
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-instant-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac12')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7788770>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac12')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3B0C5F0>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1094,8 +1094,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7788770>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac12\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7788770>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac12\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3B0C5F0>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -1116,15 +1116,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7788770>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D77D1610>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D77D1610> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac12\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3A65AC0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3A65AC0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac12\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 __ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-duration-control] ___
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-duration-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac13')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E8ACC0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac13')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3A664B0>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1142,8 +1142,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E8ACC0>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac13\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E8ACC0>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac13\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3A664B0>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -1164,15 +1164,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E8ACC0>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E88920>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E88920> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac13\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3B170B0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3B170B0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac13\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 _ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-zero-fallback-control] _
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-zero-fallback-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac14')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E75CD0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac14')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D012E390>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1190,8 +1190,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E75CD0>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac14\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E75CD0>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac14\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D012E390>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -1212,15 +1212,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E75CD0>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D563BF20>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D563BF20> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac14\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFCB94F0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFCB94F0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac14\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 __ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-industry-control] ___
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-industry-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac15')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7817920>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac15')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3AEE450>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1238,8 +1238,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7817920>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac15\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7817920>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac15\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3AEE450>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -1260,15 +1260,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D7817920>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D781C380>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D781C380> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac15\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3A342C0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3A342C0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac15\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 __ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-approved-control] ___
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-approved-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac16')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3D467E0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac16')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CF3431A0>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1286,8 +1286,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3D467E0>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac16\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3D467E0>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac16\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CF3431A0>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -1308,15 +1308,15 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3D467E0>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D34978F0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D34978F0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac16\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D18D56A0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D18D56A0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac16\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 ___ ERROR at setup of test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-retired-control] ___
 
 request = <SubRequest 'f02_lineage_engine' for <Function test_f02_valid_controls_are_accepted_on_full_supported_schemas[historical_v9-retired-control]>>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_f02_valid_controls_are_ac17')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E76D20>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_f02_valid_controls_are_ac17')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3B17140>
 
     @pytest.fixture(params=("metadata", "clean", "historical_v9"))
     def f02_lineage_engine(request, tmp_path, monkeypatch):
@@ -1334,8 +1334,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E76D20>
 src\tests\test_schema_integrity_parity.py:311:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac17\f02_historical_v9.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E76D20>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac17\f02_historical_v9.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3B17140>
 
     def _upgrade_historical_v9_for_f02(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -1356,14 +1356,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E76D20>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E75C70>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E75C70> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_f02_valid_controls_are_ac17\f02_historical_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CCA62330>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CCA62330> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_f02_valid_controls_are_ac17\f02_historical_v9.sqlite))
 
 src\tests\test_schema_integrity_parity.py:297: AssertionError
 _____________________ ERROR at setup of test_historical_v9_lineage_enforces_span_mutation_guards ______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_historical_v9_lineage_enf0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5A0ACF0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_historical_v9_lineage_enf0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D1B45B20>
 
     @pytest.fixture
     def historical_catalog_session(tmp_path, monkeypatch):
@@ -1379,14 +1379,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5A0ACF0>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D58FF110>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D58FF110> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_historical_v9_lineage_enf0\historical_template_catalog.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D1B92B70>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D1B92B70> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_historical_v9_lineage_enf0\historical_template_catalog.sqlite))
 
 src\tests\test_template_catalog_repository.py:112: AssertionError
 ________________ ERROR at setup of test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral ________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_historical_v9_direct_sql_0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5B8BB90>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_historical_v9_direct_sql_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D1D936B0>
 
     @pytest.fixture
     def historical_catalog_session(tmp_path, monkeypatch):
@@ -1402,14 +1402,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5B8BB90>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D58C5A30>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D58C5A30> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_historical_v9_direct_sql_0\historical_template_catalog.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF514140>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF514140> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_historical_v9_direct_sql_0\historical_template_catalog.sqlite))
 
 src\tests\test_template_catalog_repository.py:112: AssertionError
 ___________ ERROR at setup of test_historical_v9_approved_definition_round_trip_preserves_partition_binding ___________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_historical_v9_approved_de0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5A6CE30>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_historical_v9_approved_de0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D1B51F70>
 
     @pytest.fixture
     def historical_catalog_session(tmp_path, monkeypatch):
@@ -1425,14 +1425,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5A6CE30>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D5A6E8A0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D5A6E8A0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_historical_v9_approved_de0\historical_template_catalog.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D1B51CA0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D1B51CA0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_historical_v9_approved_de0\historical_template_catalog.sqlite))
 
 src\tests\test_template_catalog_repository.py:112: AssertionError
 ________ ERROR at setup of test_historical_v9_combined_slot_identity_mutation_is_rejected_with_inherited_span _________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_historical_v9_combined_sl0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D53A3920>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_historical_v9_combined_sl0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D2556570>
 
     @pytest.fixture
     def historical_catalog_session(tmp_path, monkeypatch):
@@ -1448,8 +1448,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D53A3920>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D54EABD0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D54EABD0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_historical_v9_combined_sl0\historical_template_catalog.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D1B51460>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D1B51460> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_historical_v9_combined_sl0\historical_template_catalog.sqlite))
 
 src\tests\test_template_catalog_repository.py:112: AssertionError
 ====================================================== FAILURES =======================================================
@@ -1462,14 +1462,14 @@ ____________________________ test_migration_eleven_adds_empty_append_only_canoni
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D094C980>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D094C980> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CCC1C4A0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CCC1C4A0> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_canonical_share_history.py:256: AssertionError
 _____________________________ test_supported_v8_database_receives_additive_migration_nine _____________________________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D1BE7500>
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_supported_v8_database_rec0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CDE879B0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_supported_v8_database_rec0')
 
     def test_supported_v8_database_receives_additive_migration_nine(monkeypatch, tmp_path):
         engine = create_engine(f"sqlite:///{tmp_path / 'supported-v8.sqlite'}")
@@ -1483,14 +1483,14 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1BE6960>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1BE6960> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_supported_v8_database_rec0\supported-v8.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDE86C60>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDE86C60> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_supported_v8_database_rec0\supported-v8.sqlite))
 
 src\tests\test_canonical_writer.py:400: AssertionError
 _____________________________ test_migration_nine_legacy_lineage_recovers_from_v9_marker ______________________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration_nine_legacy_lin0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D1C36660>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration_nine_legacy_lin0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CDED2E40>
 
     def test_migration_nine_legacy_lineage_recovers_from_v9_marker(tmp_path, monkeypatch):
         engine = create_engine(f"sqlite:///{tmp_path / 'historic-v9.sqlite'}")
@@ -1511,8 +1511,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D1C36660>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1C2BAD0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1C2BAD0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration_nine_legacy_lin0\historic-v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDE5E8D0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDE5E8D0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration_nine_legacy_lin0\historic-v9.sqlite))
 
 src\tests\test_canonical_writer.py:449: AssertionError
 ____________________________ test_company_csv_requires_exact_current_registration_contract ____________________________
@@ -1529,8 +1529,8 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D094C590>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D094C590> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDDAAEA0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDDAAEA0> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 ________________________ test_company_csv_preview_rejects_duplicate_and_unknown_industry_rows _________________________
@@ -1547,8 +1547,8 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D19A4260>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D19A4260> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CCB416D0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CCB416D0> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 __________________________ test_company_csv_batch_registers_all_canonical_onboarding_records __________________________
@@ -1565,8 +1565,8 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1B01580>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1B01580> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDD38380>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDD38380> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 ____________________ test_company_csv_preview_rejects_existing_company_conflicts_without_overwrite ____________________
@@ -1583,13 +1583,13 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D097ABD0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D097ABD0> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDC78B60>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDC78B60> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 ________________________ test_company_csv_batch_rolls_back_every_row_when_a_registration_fails ________________________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D1A2E6F0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CCC1F470>
 
     def test_company_csv_batch_rolls_back_every_row_when_a_registration_fails(monkeypatch):
         from src.companies import csv_import
@@ -1605,8 +1605,8 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1A2C0B0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1A2C0B0> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CCC1FDA0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CCC1FDA0> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 _____________________________ test_company_csv_rejects_unverified_and_placeholder_values ______________________________
@@ -1623,8 +1623,8 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1A2E270>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1A2E270> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDEEE330>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDEEE330> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 ___________________________ test_company_csv_accepts_persian_digits_and_grouped_share_count ___________________________
@@ -1644,8 +1644,8 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1BE45F0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1BE45F0> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CE0437D0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CE0437D0> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 _____________________________ test_company_csv_rejects_header_only_file_and_extra_columns _____________________________
@@ -1662,8 +1662,8 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1B56DE0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1B56DE0> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CCB9D370>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CCB9D370> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 _________________________ test_company_csv_detects_case_insensitive_existing_ticker_conflict __________________________
@@ -1680,8 +1680,8 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1A2E240>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1A2E240> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CCC1CCB0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CCC1CCB0> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 __________________________ test_company_csv_rejects_placeholder_even_in_optional_national_id __________________________
@@ -1698,8 +1698,8 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1B80FB0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1B80FB0> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDE87620>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDE87620> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 ________________________ test_company_csv_accepts_historical_share_date_before_analyzer_start _________________________
@@ -1716,13 +1716,13 @@ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1C355B0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1C355B0> = MigrationRunner(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDED0E30>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDED0E30> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_company_csv_import.py:20: AssertionError
 ______________________ test_company_fiscal_calendar_ui_loads_and_explicitly_updates_saved_month _______________________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D31091F0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CF3B5CD0>
 
     def test_company_fiscal_calendar_ui_loads_and_explicitly_updates_saved_month(monkeypatch):
         from sqlalchemy import create_engine
@@ -1737,13 +1737,13 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D31091F0>
 >       assert MigrationRunner(engine).upgrade() == 27
 E       AssertionError: assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D310A090>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D310A090> = <class 'src.migrations.runner.MigrationRunner'>(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF3B61B0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF3B61B0> = <class 'src.migrations.runner.MigrationRunner'>(Engine(sqlite:///:memory:))
 
 src\tests\test_company_fiscal_calendar_ui.py:37: AssertionError
 __________________ test_company_registration_ui_commit_persists_company_binding_and_fiscal_calendar ___________________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D31A0E60>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CF44CF50>
 
     def test_company_registration_ui_commit_persists_company_binding_and_fiscal_calendar(monkeypatch):
         from sqlalchemy import create_engine, select
@@ -1757,8 +1757,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D31A0E60>
 >       assert MigrationRunner(engine).upgrade() == 27
 E       AssertionError: assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D31A0C80>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D31A0C80> = <class 'src.migrations.runner.MigrationRunner'>(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF44CFB0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF44CFB0> = <class 'src.migrations.runner.MigrationRunner'>(Engine(sqlite:///:memory:))
 
 src\tests\test_company_registration_ui.py:39: AssertionError
 _____________________ test_clean_migration_installs_feed_profile_catalog_and_nullable_run_binding _____________________
@@ -1769,8 +1769,8 @@ _____________________ test_clean_migration_installs_feed_profile_catalog_and_nul
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9CE5ABCE0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9CE5ABCE0> = MigrationRunner(Engine(sqlite:///:memory:))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CCA62BA0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198CCA62BA0> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_feed_profile_migration.py:18: AssertionError
 ___________________________ test_migration_guards_profile_approval_and_revoked_run_binding ____________________________
@@ -1781,8 +1781,8 @@ ___________________________ test_migration_guards_profile_approval_and_revoked_r
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D379CAA0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D379CAA0> = MigrationRunner(Engine(sqlite:///:memory:))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFAC71D0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFAC71D0> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_feed_profile_migration.py:44: AssertionError
 ___________________________________ test_database_rejects_non_draft_version_insert ____________________________________
@@ -1793,14 +1793,14 @@ ___________________________________ test_database_rejects_non_draft_version_inse
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D384E150>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D384E150> = MigrationRunner(Engine(sqlite:///:memory:))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFAF1B80>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFAF1B80> = MigrationRunner(Engine(sqlite:///:memory:))
 
 src\tests\test_feed_profile_migration.py:131: AssertionError
 ____________________ test_historical_v9_metadata_lineage_continues_forward_without_losing_columns _____________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_historical_v9_metadata_li0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D326A0C0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_historical_v9_metadata_li0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CDDABCB0>
 
     def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns(
         tmp_path, monkeypatch,
@@ -1867,26 +1867,26 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D326A0C0>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D326A330>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D326A330> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_historical_v9_metadata_li0\legacy_v9.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CE07FD40>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CE07FD40> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_historical_v9_metadata_li0\legacy_v9.sqlite))
 
 src\tests\test_historical_v9_recovery_lineage.py:76: AssertionError
 ____________________________ test_clean_install_lineage_includes_company_template_catalog _____________________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_clean_install_lineage_inc0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_clean_install_lineage_inc0')
 
     def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
         engine = create_engine(f"sqlite:///{tmp_path / 'clean.sqlite'}")
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1B00380>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1B00380> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_clean_install_lineage_inc0\clean.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CDEED040>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CDEED040> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_clean_install_lineage_inc0\clean.sqlite))
 
 src\tests\test_historical_v9_recovery_lineage.py:180: AssertionError
 ______________________ test_clean_lineage_rejects_missing_intermediate_migration_before_applying ______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_clean_lineage_rejects_mis0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_clean_lineage_rejects_mis0')
 
     def test_clean_lineage_rejects_missing_intermediate_migration_before_applying(tmp_path):
         engine = create_engine(f"sqlite:///{tmp_path / 'clean_gap.sqlite'}")
@@ -1894,13 +1894,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert runner.upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1E1F170>.upgrade
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF88EDE0>.upgrade
 
 src\tests\test_historical_v9_recovery_lineage.py:246: AssertionError
 _________________________ test_migration12_is_idempotent_and_preserves_prior_rows_and_schema __________________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_migration12_is_idempotent0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D36110D0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_migration12_is_idempotent0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CFC79820>
 
     def test_migration12_is_idempotent_and_preserves_prior_rows_and_schema(tmp_path, monkeypatch):
         engine = create_engine(f"sqlite:///{tmp_path / 'preservation.sqlite'}")
@@ -1918,14 +1918,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D36110D0>
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D379E450>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D379E450> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_migration12_is_idempotent0\preservation.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFC222A0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFC222A0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_migration12_is_idempotent0\preservation.sqlite))
 
 src\tests\test_migration_12_constraints.py:265: AssertionError
 ______________________ test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions _______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_clean_and_historical_v9_l0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E76D20>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_clean_and_historical_v9_l0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D01232F0>
 
     def test_clean_and_historical_v9_lineages_include_distinct_retrofit_versions(tmp_path, monkeypatch):
         clean_migrations = tuple(migration_runner._migration_list())
@@ -1945,13 +1945,13 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E76D20>
 >       assert MigrationRunner(clean_engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D1B10590>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D1B10590> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_clean_and_historical_v9_l0\clean.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CCA62330>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CCA62330> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_clean_and_historical_v9_l0\clean.sqlite))
 
 src\tests\test_migration_2_foreign_key_retrofit.py:237: AssertionError
 _________________________ test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate __________________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_clean_lineage_candidate_r0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_clean_lineage_candidate_r0')
 
     def test_clean_lineage_candidate_rehearsal_migrates_only_new_candidate(tmp_path):
         source = tmp_path / "source-clean.db"
@@ -1961,14 +1961,14 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D563ADB0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D563ADB0> = MigrationRunner(Engine(sqlite:///C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_clean_lineage_candidate_r0/source-clean.db))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D38466C0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D38466C0> = MigrationRunner(Engine(sqlite:///C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_clean_lineage_candidate_r0/source-clean.db))
 
 src\tests\test_rehearse_sqlite_migration_candidate.py:23: AssertionError
 _________________________ test_historical_v9_v13_source_rehearses_forward_to_v28_on_candidate _________________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_historical_v9_v13_source_0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5582900>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_historical_v9_v13_source_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CC1BDE20>
 
     def test_historical_v9_v13_source_rehearses_forward_to_v28_on_candidate(tmp_path, monkeypatch):
         source = tmp_path / "source-historical-v9-v13.db"
@@ -2021,7 +2021,7 @@ E       assert 29 == 28
 src\tests\test_rehearse_sqlite_migration_candidate.py:81: AssertionError
 ______________________ test_candidate_rehearsal_refuses_wrong_lineage_without_creating_candidate ______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_candidate_rehearsal_refus0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_candidate_rehearsal_refus0')
 
     def test_candidate_rehearsal_refuses_wrong_lineage_without_creating_candidate(tmp_path):
         source = tmp_path / "source-clean.db"
@@ -2031,13 +2031,13 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E89CA0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E89CA0> = MigrationRunner(Engine(sqlite:///C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_candidate_rehearsal_refus0/source-clean.db))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D007D1C0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D007D1C0> = MigrationRunner(Engine(sqlite:///C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_candidate_rehearsal_refus0/source-clean.db))
 
 src\tests\test_rehearse_sqlite_migration_candidate.py:113: AssertionError
 ________________________________ test_candidate_rehearsal_refuses_existing_destination ________________________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_candidate_rehearsal_refus1')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_candidate_rehearsal_refus1')
 
     def test_candidate_rehearsal_refuses_existing_destination(tmp_path):
         source = tmp_path / "source-clean.db"
@@ -2047,14 +2047,14 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E8A690>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E8A690> = MigrationRunner(Engine(sqlite:///C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_candidate_rehearsal_refus1/source-clean.db))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D01216D0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D01216D0> = MigrationRunner(Engine(sqlite:///C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_candidate_rehearsal_refus1/source-clean.db))
 
 src\tests\test_rehearse_sqlite_migration_candidate.py:128: AssertionError
 ____________________ test_canonical_approval_database_defaults_match_metadata_and_both_migrations _____________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_canonical_approval_databa0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E777D0>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_canonical_approval_databa0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D01000E0>
 
     def test_canonical_approval_database_defaults_match_metadata_and_both_migrations(
         tmp_path, monkeypatch
@@ -2065,14 +2065,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E777D0>
 >       assert MigrationRunner(clean_engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E75B20>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E75B20> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_canonical_approval_databa0\clean.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D0100B00>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D0100B00> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_canonical_approval_databa0\clean.sqlite))
 
 src\tests\test_schema_integrity_parity.py:143: AssertionError
 _________________ test_jalali_guards_reject_invalid_direct_sql_insert_and_update[market_daily-clean] __________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_jalali_guards_reject_inva0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D563A360>, lineage = 'clean', table = 'market_daily'
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_jalali_guards_reject_inva0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D0100590>, lineage = 'clean', table = 'market_daily'
 
     @pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
     @pytest.mark.parametrize("table", ["market_daily", "fx_rates"])
@@ -2084,14 +2084,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D563A360>, li
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D56397C0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D56397C0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_jalali_guards_reject_inva0\clean_market_daily.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFE28110>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFE28110> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_jalali_guards_reject_inva0\clean_market_daily.sqlite))
 
 src\tests\test_schema_integrity_parity.py:208: AssertionError
 _____________ test_jalali_guards_reject_invalid_direct_sql_insert_and_update[market_daily-historical_v9] ______________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_jalali_guards_reject_inva1')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3D5E5A0>, lineage = 'historical_v9'
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_jalali_guards_reject_inva1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D012EE10>, lineage = 'historical_v9'
 table = 'market_daily'
 
     @pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
@@ -2108,8 +2108,8 @@ table = 'market_daily'
 src\tests\test_schema_integrity_parity.py:210:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_jalali_guards_reject_inva1\historical_v9_market_daily.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3D5E5A0>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_jalali_guards_reject_inva1\historical_v9_market_daily.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D012EE10>
 
     def _upgrade_historical_v9(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -2130,14 +2130,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3D5E5A0>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3E6B6E0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3E6B6E0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_jalali_guards_reject_inva1\historical_v9_market_daily.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D1917CB0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D1917CB0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_jalali_guards_reject_inva1\historical_v9_market_daily.sqlite))
 
 src\tests\test_schema_integrity_parity.py:198: AssertionError
 ___________________ test_jalali_guards_reject_invalid_direct_sql_insert_and_update[fx_rates-clean] ____________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_jalali_guards_reject_inva2')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3D5E240>, lineage = 'clean', table = 'fx_rates'
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_jalali_guards_reject_inva2')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D1917860>, lineage = 'clean', table = 'fx_rates'
 
     @pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
     @pytest.mark.parametrize("table", ["market_daily", "fx_rates"])
@@ -2149,14 +2149,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3D5E240>, li
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3D5FF50>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3D5FF50> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_jalali_guards_reject_inva2\clean_fx_rates.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D19179E0>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198D19179E0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_jalali_guards_reject_inva2\clean_fx_rates.sqlite))
 
 src\tests\test_schema_integrity_parity.py:208: AssertionError
 _______________ test_jalali_guards_reject_invalid_direct_sql_insert_and_update[fx_rates-historical_v9] ________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_jalali_guards_reject_inva3')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E8A150>, lineage = 'historical_v9'
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_jalali_guards_reject_inva3')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D19172F0>, lineage = 'historical_v9'
 table = 'fx_rates'
 
     @pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
@@ -2173,8 +2173,8 @@ table = 'fx_rates'
 src\tests\test_schema_integrity_parity.py:210:
 _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_jalali_guards_reject_inva3\historical_v9_fx_rates.sqlite)
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E8A150>
+engine = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_jalali_guards_reject_inva3\historical_v9_fx_rates.sqlite)
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D19172F0>
 
     def _upgrade_historical_v9(engine, monkeypatch):
         migrations = tuple(migration_runner._migration_list())
@@ -2195,13 +2195,13 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3E8A150>
 >       assert MigrationRunner(engine).upgrade() == 28
 E       assert 29 == 28
 E        +  where 29 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D5582150>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D5582150> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_jalali_guards_reject_inva3\historical_v9_fx_rates.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFE7B9E0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFE7B9E0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_jalali_guards_reject_inva3\historical_v9_fx_rates.sqlite))
 
 src\tests\test_schema_integrity_parity.py:198: AssertionError
 ___________________ test_share_history_ui_commits_start_date_and_observation_for_reopened_sessions ____________________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D77D0830>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3A641D0>
 
     def test_share_history_ui_commits_start_date_and_observation_for_reopened_sessions(monkeypatch):
         from sqlalchemy import create_engine, select
@@ -2215,8 +2215,8 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D77D0830>
 >       assert MigrationRunner(engine).upgrade() == 27
 E       AssertionError: assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D77D2A20>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D77D2A20> = <class 'src.migrations.runner.MigrationRunner'>(Engine(sqlite:///:memory:))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3A64860>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D3A64860> = <class 'src.migrations.runner.MigrationRunner'>(Engine(sqlite:///:memory:))
 
 src\tests\test_share_history_ui.py:34: AssertionError
 ______________________ test_clean_install_migrations_reach_current_head_without_forecast_tables _______________________
@@ -2228,12 +2228,12 @@ ______________________ test_clean_install_migrations_reach_current_head_without_
 >       assert runner.upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D78171A0>.upgrade
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3AECE90>.upgrade
 
 src\tests\test_stage1_database_integrity.py:35: AssertionError
 ______________________________ test_clean_v17_final_migration_preserves_source_sentinels ______________________________
 
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5638AD0>
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D012F6B0>
 
     def test_clean_v17_final_migration_preserves_source_sentinels(monkeypatch):
         engine = create_engine("sqlite:///:memory:")
@@ -2278,7 +2278,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5638AD0>
 >       assert runner.upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D5639CD0>.upgrade
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D012DA00>.upgrade
 
 src\tests\test_stage1_database_integrity.py:97: AssertionError
 _______________________ test_version_seven_upgrade_removes_only_legacy_forecast_tables_and_rows _______________________
@@ -2310,7 +2310,7 @@ _______________________ test_version_seven_upgrade_removes_only_legacy_forecast_
 >       assert runner.upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D38938F0>.upgrade
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CCBF6EA0>.upgrade
 
 src\tests\test_stage1_database_integrity.py:142: AssertionError
 _________________________ test_legacy_v9_lineage_removes_forecast_tables_at_version_nineteen __________________________
@@ -2321,7 +2321,7 @@ _________________________ test_legacy_v9_lineage_removes_forecast_tables_at_vers
 >       assert runner.upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3D45AF0>.upgrade
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D3531C40>.upgrade
 
 src\tests\test_stage1_database_integrity.py:161: AssertionError
 ___________________________ test_migration_runner_upgrades_empty_database_and_is_idempotent ___________________________
@@ -2333,13 +2333,13 @@ ___________________________ test_migration_runner_upgrades_empty_database_and_is
 >       assert runner.upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3DD12B0>.upgrade
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D37E6450>.upgrade
 
 src\tests\test_stage1_rules.py:360: AssertionError
 ______________ test_canonical_financial_period_jalali_guards_run_through_both_migration_lineages[clean] _______________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_canonical_financial_perio0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3DF0F80>, lineage = 'clean'
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_canonical_financial_perio0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198CF9599A0>, lineage = 'clean'
 
     @pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
     def test_canonical_financial_period_jalali_guards_run_through_both_migration_lineages(
@@ -2352,14 +2352,14 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D3DF0F80>, li
 >           assert MigrationRunner(engine).upgrade() == 27
 E           assert 28 == 27
 E            +  where 28 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D6ED7EF0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D6ED7EF0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_canonical_financial_perio0\clean_canonical_periods.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CFE5B590>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198CFE5B590> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_canonical_financial_perio0\clean_canonical_periods.sqlite))
 
 src\tests\test_task017_model_constraints.py:218: AssertionError
 __________ test_canonical_financial_period_jalali_guards_run_through_both_migration_lineages[historical_v9] ___________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_canonical_financial_perio1')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5044A70>, lineage = 'historical_v9'
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_canonical_financial_perio1')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D3451700>, lineage = 'historical_v9'
 
     @pytest.mark.parametrize("lineage", ["clean", "historical_v9"])
     def test_canonical_financial_period_jalali_guards_run_through_both_migration_lineages(
@@ -2391,13 +2391,13 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5044A70>, li
 >           assert MigrationRunner(engine).upgrade() == 28
 E           assert 29 == 28
 E            +  where 29 = upgrade()
-E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D303CFE0>.upgrade
-E            +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D303CFE0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_canonical_financial_perio1\historical_v9_canonical_periods.sqlite))
+E            +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF383980>.upgrade
+E            +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF383980> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_canonical_financial_perio1\historical_v9_canonical_periods.sqlite))
 
 src\tests\test_task017_model_constraints.py:237: AssertionError
 ________________________ test_runner_empty_upgrade_repeated_upgrade_and_single_history_entries ________________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_runner_empty_upgrade_repe0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_runner_empty_upgrade_repe0')
 
     def test_runner_empty_upgrade_repeated_upgrade_and_single_history_entries(tmp_path):
         empty_engine = create_engine(f"sqlite:///{tmp_path / 'empty.sqlite'}")
@@ -2405,12 +2405,12 @@ tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-2
 >       assert runner.upgrade() == runner.upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D5061EB0>.upgrade
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D11E2060>.upgrade
 
 src\tests\test_task017_model_constraints.py:313: AssertionError
 _________________________ test_runner_recognizes_legacy_baseline_without_losing_business_row __________________________
 
-db = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_runner_recognizes_legacy_0\constraints.sqlite)
+db = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_runner_recognizes_legacy_0\constraints.sqlite)
 
     def test_runner_recognizes_legacy_baseline_without_losing_business_row(db):
         with db.begin() as c:
@@ -2419,40 +2419,40 @@ db = Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290
 >       assert MigrationRunner(db).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D50630B0>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D50630B0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_runner_recognizes_legacy_0\constraints.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D11C8C20>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D11C8C20> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_runner_recognizes_legacy_0\constraints.sqlite))
 
 src\tests\test_task017_model_constraints.py:324: AssertionError
 ___________________ test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk ____________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_shared_bank_scope_migrati0')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_shared_bank_scope_migrati0')
 
     def test_shared_bank_scope_migration_rebuilds_legacy_root_and_preserves_version_fk(tmp_path):
         engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope.sqlite'}")
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3163830>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3163830> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_shared_bank_scope_migrati0\legacy_template_scope.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198CF3036E0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198CF3036E0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_shared_bank_scope_migrati0\legacy_template_scope.sqlite))
 
 src\tests\test_template_catalog_repository.py:139: AssertionError
 ____________________ test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails ____________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_shared_bank_scope_migrati1')
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_shared_bank_scope_migrati1')
 
     def test_shared_bank_scope_migration_rolls_back_when_custom_trigger_restore_fails(tmp_path):
         engine = create_engine(f"sqlite:///{tmp_path / 'legacy_template_scope_rollback.sqlite'}")
 >       assert MigrationRunner(engine).upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D3240B60>.upgrade
-E        +      where <src.migrations.runner.MigrationRunner object at 0x000001C9D3240B60> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-290\test_shared_bank_scope_migrati1\legacy_template_scope_rollback.sqlite))
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D11CBEC0>.upgrade
+E        +      where <src.migrations.runner.MigrationRunner object at 0x00000198D11CBEC0> = MigrationRunner(Engine(sqlite:///C:\Users\Papa\AppData\Local\Temp\pytest-of-Papa\pytest-291\test_shared_bank_scope_migrati1\legacy_template_scope_rollback.sqlite))
 
 src\tests\test_template_catalog_repository.py:228: AssertionError
 ______________________ test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects ______________________
 
-tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-290/test_clean_lineage_runs_scope_0')
-monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5C46840>
+tmp_path = WindowsPath('C:/Users/Papa/AppData/Local/Temp/pytest-of-Papa/pytest-291/test_clean_lineage_runs_scope_0')
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000198D1D30440>
 
     def test_clean_lineage_runs_scope_rebuild_with_data_and_custom_schema_objects(tmp_path, monkeypatch):
         """Exercise clean v16->v19 as one forward path across the v17 root rebuild."""
@@ -2514,7 +2514,7 @@ monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001C9D5C46840>
 >       assert runner.upgrade() == 27
 E       assert 28 == 27
 E        +  where 28 = upgrade()
-E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x000001C9D5A0BA40>.upgrade
+E        +    where upgrade = <src.migrations.runner.MigrationRunner object at 0x00000198D1D93CB0>.upgrade
 
 src\tests\test_template_catalog_repository.py:1320: AssertionError
 =============================================== short test summary info ===============================================
@@ -2663,4 +2663,4 @@ ERROR src/tests/test_template_catalog_repository.py::test_historical_v9_lineage_
 ERROR src/tests/test_template_catalog_repository.py::test_historical_v9_direct_sql_cross_node_span_guards_are_behavioral - assert 29 == 28
 ERROR src/tests/test_template_catalog_repository.py::test_historical_v9_approved_definition_round_trip_preserves_partition_binding - assert 29 == 28
 ERROR src/tests/test_template_catalog_repository.py::test_historical_v9_combined_slot_identity_mutation_is_rejected_with_inherited_span - assert 29 == 28
-46 failed, 2725 passed, 99 errors in 109.07s (0:01:49)
+46 failed, 2725 passed, 99 errors in 113.02s (0:01:53)
