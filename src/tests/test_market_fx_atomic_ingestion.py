@@ -295,3 +295,36 @@ def test_revoked_admin_session_is_rejected_for_market_fx_ingestion(db):
         with pytest.raises(PermissionError, match="APPLICATION_SESSION_INVALID_OR_EXPIRED"):
             ingest_fx_rates(session, [fx("123")], principal=principal)
         assert session.query(IngestionRun).count() == 0
+
+
+
+def test_admin_attribution_survives_failed_fx_batch(db):
+    _, factory = db
+    with factory() as session:
+        create_initial_admin(session, username="rootadmin", display_name="Root Admin",
+                             password="strong-admin-password-123")
+        session.commit()
+        principal = authenticate(session, username="rootadmin",
+                                 password="strong-admin-password-123")
+        result = ingest_fx_rates(session, [fx("0")], principal=principal)
+        run = session.get(IngestionRun, result.ingestion_id)
+        assert result.status == "FAILED"
+        assert run.actor_user_id == principal.user_id
+        assert run.actor_role == "ADMIN"
+
+
+def test_admin_principal_is_snapshotted_on_market_ingestion(db, tmp_path):
+    _, factory = db
+    with factory() as session:
+        create_initial_admin(session, username="rootadmin", display_name="Root Admin",
+                             password="strong-admin-password-123")
+        session.commit()
+        principal = authenticate(session, username="rootadmin",
+                                 password="strong-admin-password-123")
+        result = ingest_ohlc_csv(
+            session, market_csv(tmp_path, [market_row(5)]), principal=principal
+        )
+        run = session.get(IngestionRun, result.ingestion_id)
+        assert result.status == "COMPLETED"
+        assert run.actor_user_id == principal.user_id
+        assert run.actor_role == "ADMIN"
