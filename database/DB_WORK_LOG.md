@@ -4405,3 +4405,10 @@ This dated navigation/status summary is retained as historical provenance only; 
 - A hard-coded `ADMIN` marker would not prove an administrator initiated the import. Do not label arbitrary direct/service calls as admin activity.
 - Next implementation boundary: add an actor/role attribution field and migration (both migration lineages); pass a live ADMIN principal from an authenticated Market/FX entry point; reject non-ADMIN/missing actors at that boundary; test successful and failed-run audit retention. Keep legacy/system calls explicitly nullable and distinguish them from administrator-attributed imports.
 - This entry records source inspection and design only; no code, schema, migration, operational database, or data was changed.
+
+
+## DB-WL-216 — Market/FX administrator attribution implementation (2026-12-22)
+
+Implemented ingestion actor fields, clean/historical migration paths, live ADMIN validation at the shared audit boundary, principal propagation through Market CSV and FX XLSX ingestion, and administrator-only desktop menu actions. Added focused regression coverage for successful/failed admin runs, non-admin rejection, and revoked sessions. Migration parity terminal expectations updated to clean v28 / historical-v9 v29.
+
+Owner verification is pending. Do not mark G-06 complete until targeted tests, both migration-lineage parity, and the full test suite pass. Legacy/system calls without a principal remain unattributed rather than being mislabeled as admin.
