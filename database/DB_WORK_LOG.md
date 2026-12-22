@@ -4414,9 +4414,9 @@ Implemented ingestion actor fields, clean/historical migration paths, live ADMIN
 Owner verification is pending. Do not mark G-06 complete until targeted tests, both migration-lineage parity, and the full test suite pass. Legacy/system calls without a principal remain unattributed rather than being mislabeled as admin.
 
 
-## DB-WL-217 — Focused Market/FX administrator-attribution test result (2026-12-22)
+## DB-WL-217 — Corrected focused Market/FX attribution test result (2026-12-22)
 
-- Owner reports the focused test selection passed: **26 passed in 14.99s**.
-- The old failure output still present in `temp.md` is stale: it shows two obsolete assertions expecting clean migration version 27 while the implementation correctly returns 28. It is superseded by the latest successful result and is not current failure evidence.
-- This is focused verification only. The full migration-parity/full-suite gate remains pending; G-06 and W2 remain OPEN.
-- The exact local tested commit SHA was not supplied, so this result is recorded as owner-reported without assigning it to a specific commit.
+- The owner confirms the current `temp.md` output is the authoritative final result: **29 passed, 2 failed in 16.60s**.
+- Both failures are stale terminal-version assertions in `test_task001_compiled_metadata_parity.py`: the tests expect clean migration version 27, but `MigrationRunner.upgrade()` returns 28. The 26-passed/14.99s result previously reported in chat was incorrect and is superseded.
+- Fix the two stale expectations, then rerun the focused test selection. G-06 and W2 remain OPEN; the full-suite gate has not been reached.
+- The tested local commit SHA was not supplied.
