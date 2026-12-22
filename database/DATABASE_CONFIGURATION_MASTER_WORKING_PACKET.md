@@ -11739,3 +11739,32 @@ A repository-tree enumeration and source review covered every current Python mod
 The owner explicitly corrected the prior Task 027 ambiguity: CODAL reports are Excel workbooks, not CSV files. The CSV-scope gate introduced in §9.346 was erroneous and is withdrawn. Task 027's CODAL canonical report intake is XLSX-only. CSV use in other bounded workflows (for example Market history or company batch registration) is separate and must not be used to infer CODAL CSV ingestion requirements.
 
 Task 027 now has only two owner-evidence gates: approved representative real CODAL XLSX/source-revision evidence and owner-run acceptance through the supported report-import UI/canonical path. The direct UI-to-database/API architecture gap remains separate.
+
+
+## §9.349 — G-08 bounded repository-wide caller and connection-factory inventory complete (2026-12-22)
+
+The recursive current-master tree contains 258 Python files under `src/`. The source review covered all production packages, every current `src/ui/` module, all `src/scripts/` entrypoints and root launch/diagnostic Python files. Tests were classified as test-owned callers/fixtures, not installed application entrypoints.
+
+### Connection/session topology
+
+- `src/core/database.py` is the sole application SQLAlchemy engine and `SessionLocal` factory.
+- The eight database-coupled UI modules use that factory or an injected factory; they do not construct alternate engines.
+- `src/ingestion/canonical_writer.py` accepts a session-factory dependency, and the active UI supplies the existing `SessionLocal`. Market/FX/legacy ingestion and query services receive caller-owned SQLAlchemy Sessions.
+- `src/migrations/runner.py` accepts an Engine. Normal migration/bootstrap/admin utilities pass the shared application engine; staging/recovery utilities create explicit engines only for named disposable staging/candidate files.
+- Direct `sqlite3.connect` usage outside the application factory is limited to diagnostic/preflight and operator-invoked migration/recovery tools. The preflight schema-inventory module constrains itself to a test-owned synthetic fixture.
+- No second deployed application connection factory, dynamic DB URL resolver or hidden session factory was found.
+
+### Dynamic loading / wrapper scan
+
+- No `importlib.import_module`, runtime module loading via `importlib.util`, plugin/entry-point loader, `runpy`, dynamic database-module import or DB-routing wrapper was found in production application code.
+- The one `__import__` occurrence is in `src/scripts/recover_historical_v9_database.py`, used for `os.open/os.close` when reserving a new candidate file; it does not load a database module or select an application DB.
+- Production `getattr` usages are field/attribute access for DTOs/model rows or SQLite capability constants; no dynamic DB factory dispatch was found.
+- `src/scripts/audit_migration_9_source.py` invokes the local Git CLI for source-history inspection only and is a guarded manual script.
+- Manual diagnostics, read-only DB inspection, explicit migration/recovery/staging tools, account bootstrap and seed scripts are operator-invoked, not imported by `run_app.py` or the desktop shell.
+- Two historical diagnostic files (`inspect_databases_readonly.py` and `src/scripts/audit_migration_9_column_usage.py`) perform read-only DB inspection at import time; the latter also writes `reply.md`. No in-repository import caller was found. These are isolated operator artifacts, not deployed app callers; accidental import would trigger diagnostic side effects and they remain a cleanup candidate.
+
+### Disposition
+
+The owner previously confirmed there is no separately installed deployment script, scheduled job, background service or separate database-consuming application beyond manual desktop-app use. Combined with this bounded source inventory, **G-08 is CLOSED for the defined installed-caller scope**. This does not claim that undocumented external deployments can never exist; reopen if a new deployed caller, scheduled job, service, external application or application connection factory is introduced.
+
+G-08 closure is not API architecture compliance. The current Tkinter UI still calls backend services/ORM/session factories directly; Frontend → API → Backend remains a distinct cross-cutting architecture implementation gap requiring its own approved scope. No code, tests, migration, schema, operational DB or data changed in this inventory.
