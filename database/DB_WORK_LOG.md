@@ -4420,3 +4420,10 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Both failures are stale terminal-version assertions in `test_task001_compiled_metadata_parity.py`: the tests expect clean migration version 27, but `MigrationRunner.upgrade()` returns 28. The 26-passed/14.99s result previously reported in chat was incorrect and is superseded.
 - Fix the two stale expectations, then rerun the focused test selection. G-06 and W2 remain OPEN; the full-suite gate has not been reached.
 - The tested local commit SHA was not supplied.
+
+
+## DB-WL-218 — Market/FX administrator-attribution focused tests pass (2026-12-22)
+
+- Owner-run focused selection passed: **31 passed, 0 failed in 16.54s** after correcting the two stale clean-lineage migration terminal-version expectations from 27 to 28.
+- This supersedes DB-WL-217's 29 passed / 2 failed result. The focused selection covers Market/FX atomic ingestion, Task 001 compiled metadata parity, and Market/FX feed-profile ingestion.
+- G-06 and W2 remain OPEN until the full test suite passes on the corrected source revision and remaining Task 001/W2 owner-only evidence and dispositions are closed. No operational database or user data was accessed or changed.
