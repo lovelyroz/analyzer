@@ -1,5 +1,11 @@
+import os
+
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+
 from src.ui import application
 from src.authentication import AuthenticatedPrincipal
+from src.core import database
 
 
 class _FakeMenu:
@@ -156,3 +162,22 @@ def test_application_shell_reports_live_database_identity_from_its_process(monke
     assert "ANALYZER_DB_RUNTIME_IDENTITY " in output
     assert '"pid": 1234' in output
     assert "C:/data/tehran_stock.db" in output
+
+
+
+def test_runtime_database_identity_uses_the_open_sqlite_connection(tmp_path, monkeypatch):
+    database_path = tmp_path / "runtime-identity.db"
+    probe_engine = create_engine(f"sqlite:///{database_path.as_posix()}")
+    monkeypatch.setattr(database, "engine", probe_engine)
+    session_factory = sessionmaker(bind=probe_engine)
+
+    try:
+        identity = database.get_runtime_database_identity(session_factory)
+    finally:
+        probe_engine.dispose()
+
+    assert identity["pid"] == os.getpid()
+    assert identity["configured_url"].endswith("runtime-identity.db")
+    assert identity["databases"] == [
+        {"sequence": 0, "name": "main", "file": str(database_path)}
+    ]
