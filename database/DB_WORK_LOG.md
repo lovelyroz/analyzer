@@ -4395,3 +4395,13 @@ This dated navigation/status summary is retained as historical provenance only; 
 - Owner confirms that Market/FX imports may be recorded simply as **added by an administrator**; source website, download URL, acquisition method, parameters, and acquisition chain are not required.
 - Record attribution at import-batch/run level where the existing model supports it, with an administrator actor/role label (e.g. `entered_by = ADMIN`) and timestamp (`entered_at`). Reuse existing audit fields/mechanisms after source inspection; do not invent a person's identity or imply that the actor label authenticates the human operator.
 - This is a requirement decision only. Implementation status is not asserted; no source, schema, migration, operational database, or user data was changed.
+
+
+## DB-WL-215 — G-06 administrator-attribution implementation boundary (2026-12-22)
+
+- `IngestionRun.started_at` already supplies the import timestamp; do not add a duplicate timestamp.
+- Market CSV and FX XLSX ingestion share `create_started_run()` in `src/ingestion/common/atomic.py`; attribution can be persisted centrally and retained for failed runs.
+- `IngestionRun` currently has no actor field. Authenticated ADMIN principals exist, but the desktop app currently registers no Market CSV/FX XLSX import UI and the ingestion functions do not accept a principal.
+- A hard-coded `ADMIN` marker would not prove an administrator initiated the import. Do not label arbitrary direct/service calls as admin activity.
+- Next implementation boundary: add an actor/role attribution field and migration (both migration lineages); pass a live ADMIN principal from an authenticated Market/FX entry point; reject non-ADMIN/missing actors at that boundary; test successful and failed-run audit retention. Keep legacy/system calls explicitly nullable and distinguish them from administrator-attributed imports.
+- This entry records source inspection and design only; no code, schema, migration, operational database, or data was changed.
