@@ -179,5 +179,5 @@ def test_runtime_database_identity_uses_the_open_sqlite_connection(tmp_path, mon
     assert identity["pid"] == os.getpid()
     assert identity["configured_url"].endswith("runtime-identity.db")
     assert identity["databases"] == [
-        {"sequence": 0, "name": "main", "file": str(database_path)}
+        {"sequence": 0, "name": "main", "file": database_path.as_posix()}
     ]
