@@ -3,6 +3,7 @@ from __future__ import annotations
 from fastapi import FastAPI
 
 from src.api.routes.auth import router as auth_router
+from src.api.routes.companies import router as companies_router
 
 
 def create_app() -> FastAPI:
@@ -18,6 +19,7 @@ def create_app() -> FastAPI:
         return {"status": "ok"}
 
     app.include_router(auth_router, prefix="/api/v1")
+    app.include_router(companies_router, prefix="/api/v1")
     return app
 
 
