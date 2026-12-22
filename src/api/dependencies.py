@@ -1,0 +1,69 @@
+from __future__ import annotations
+
+from collections.abc import Generator
+from typing import Callable
+
+from fastapi import Depends, HTTPException, status
+from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
+from sqlalchemy.orm import Session
+
+from src.authentication import (
+    AuthenticatedPrincipal,
+    AuthenticationError,
+    require_permission_actor,
+    resolve_session_principal,
+)
+from src.core.database import SessionLocal
+
+_bearer = HTTPBearer(auto_error=False)
+
+
+def get_db() -> Generator[Session, None, None]:
+    """Own one SQLAlchemy session for the lifetime of an API request."""
+    session = SessionLocal()
+    try:
+        yield session
+    finally:
+        session.close()
+
+
+def get_current_principal(
+    credentials: HTTPAuthorizationCredentials | None = Depends(_bearer),
+    session: Session = Depends(get_db),
+) -> AuthenticatedPrincipal:
+    if credentials is None or credentials.scheme.lower() != "bearer":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="AUTHENTICATION_REQUIRED",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
+    try:
+        return resolve_session_principal(session, credentials.credentials)
+    except AuthenticationError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail=str(exc),
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from exc
+
+
+def require_permission(permission: str) -> Callable[..., AuthenticatedPrincipal]:
+    """Build a dependency that checks a live principal's role permission."""
+
+    def dependency(
+        principal: AuthenticatedPrincipal = Depends(get_current_principal),
+        session: Session = Depends(get_db),
+    ) -> AuthenticatedPrincipal:
+        try:
+            require_permission_actor(session, principal, permission=permission)
+        except PermissionError as exc:
+            code = str(exc)
+            http_status = (
+                status.HTTP_403_FORBIDDEN
+                if code == "APPLICATION_PERMISSION_DENIED"
+                else status.HTTP_401_UNAUTHORIZED
+            )
+            raise HTTPException(status_code=http_status, detail=code) from exc
+        return principal
+
+    return dependency
