@@ -72,9 +72,9 @@ def _import_market(root: tk.Misc, principal: AuthenticatedPrincipal) -> None:
         )
         messagebox.showinfo(
             "نتیجه ورود اطلاعات بازار",
-            f"وضعیت: {result.status}\\n"
-            f"ردیف‌های ورودی: {result.records_found}\\n"
-            f"ثبت‌شده: {result.records_inserted}\\n"
+            f"وضعیت: {result.status}\n"
+            f"ردیف‌های ورودی: {result.records_found}\n"
+            f"ثبت‌شده: {result.records_inserted}\n"
             f"ناموفق: {result.records_failed}",
             parent=root,
         )
@@ -102,9 +102,9 @@ def _import_fx(root: tk.Misc, principal: AuthenticatedPrincipal) -> None:
         )
         messagebox.showinfo(
             "نتیجه ورود اطلاعات ارز",
-            f"وضعیت: {result.status}\\n"
-            f"ردیف‌های ورودی: {result.records_found}\\n"
-            f"ثبت‌شده: {result.records_inserted}\\n"
+            f"وضعیت: {result.status}\n"
+            f"ردیف‌های ورودی: {result.records_found}\n"
+            f"ثبت‌شده: {result.records_inserted}\n"
             f"ناموفق: {result.records_failed}",
             parent=root,
         )
