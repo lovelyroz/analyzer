@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from datetime import timezone
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
@@ -25,9 +26,7 @@ def _require_active_company(session: Session, company_id: int) -> Company:
 def _response(row: CanonicalShareObservation) -> ShareObservationResponse:
     recorded_at = row.recorded_at
     if recorded_at.tzinfo is None:
-        recorded_at_text = recorded_at.replace(
-            tzinfo=__import__("datetime").timezone.utc
-        ).isoformat()
+        recorded_at_text = recorded_at.replace(tzinfo=timezone.utc).isoformat()
     else:
         recorded_at_text = recorded_at.isoformat()
     return ShareObservationResponse(
