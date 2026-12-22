@@ -242,3 +242,67 @@ No code changed, so no test command applies and no tests were run.
 This final entry supersedes the earlier Package 8 preliminary/reconciliation notes above. The metadata inventory is now expanded path by path in root `reply.md`; its unique finite path total is 185, plus eight dynamic list-member patterns. The corrected classification totals and dataclass/aliasing evidence are recorded there and summarized in the completed Package 8 entry above. Earlier active/incomplete statements remain as historical checkpoints and are no longer the current disposition.
 
 Task 038 remains PARTIAL and Task 021 remains OPEN. No formal Task/AC status changed, no production defect was proven, and the owner-reported test outputs remain separate focused-suite results. The agent did not run tests.
+
+
+## Post-Package 8 gate check — Stage 7 document delta review | 2026-12-22
+
+### Scope and source records
+
+This entry records the two owner-directed Stage 7 prompt results preserved in the root files `prompt.md`, `new_prompt.md`, and `reply.md`:
+
+- `prompt.md`: Package 8 final evidence audit and report reconciliation.
+- `new_prompt.md`: post-Package 8, report-only gate check; it explicitly prohibited implementation, tests, Git operations, and document edits.
+- `reply.md`: the resulting Package 8 evidence inventory and the subsequent gate-check result.
+
+The Package 8 evidence is summarized in the preceding completed-package entry. This follow-up does not repeat that audit; it records only whether the later permitted-document review found a newly satisfied gate.
+
+### Package 8 evidence disposition
+
+The report in `reply.md` records:
+- 20 top-level metadata keys, 19 nested container paths, 155 scalar leaf paths (146 nested), 30 conditional paths, and eight dynamic list-member patterns;
+- 185 finite path nodes, with finite-path classification DIRECT 105 / INDIRECT 36 / UNCOVERED 44; dynamic-pattern classification DIRECT 3 / INDIRECT 2 / UNCOVERED 3;
+- 59 Genesis snapshot record keys (58 scalar values and the empty `INDUSTRY_TARGET_PE` mapping);
+- 39 dataclass fields: `ScenarioValuation` DIRECT 6 / INDIRECT 1 / UNCOVERED 1; `ValuationResult` DIRECT 29 / INDIRECT 1 / UNCOVERED 1;
+- aliasing claims separated into VERIFIED, PARTIALLY VERIFIED, and NOT VERIFIED; and
+- defect assessment **NO PROVEN DEFECT**.
+
+Owner-reported focused verification remains two distinct runs: `src/tests/test_stage7_valuation.py` — **153 passed in 4.48s**; `src/tests/test_stage789_service_interface.py` — **5 passed in 1.83s**. The combined count is 158 across two separate suites, not a full-suite or production E2E result. The agent did not run tests.
+
+Package 8 closes its own evidence-reporting deliverable only. It does not close Task 038 or Task 021 and does not satisfy unrelated Task acceptance criteria.
+
+### Post-Package 8 gate-check result
+
+The permitted-document delta review found **no new owner decision, contract, or artifact after the 2026-12-21 Package 8 checkpoint that satisfies a previously open Stage 7 gate**. No next Task is newly eligible to start.
+
+The following statuses are carried from the authoritative Master Packet; OD-03 and OD-05 are carried from the Wave Plan:
+
+| Item | Current recorded status | Post-Package 8 evidence | Disposition |
+|---|---|---|---|
+| 029 · S7-T007 — D9/PIT and dated parameters | PARTIAL; Master Packet currently records 3/8 (38%) | No new effective-date/anti-backdating evidence, authentic historical vintages, approved calibration/validation artifact, or temporal Benchmark P/E provenance | No change |
+| 023 · S7-T014 — Historical P/E from raw data | BLOCKED | No approved EPS identity/period contract or raw-observation selection contract | No change |
+| 024 · S7-T015 — Latest complete input set | BLOCKED | No approved completeness, temporal EPS/price pairing, candidate selection, or fallback contract | No change |
+| 027 · S7-T018 — Reject unproven precomputed P/E | BLOCKED | No new raw-data calculation contract or supporting provenance evidence | No change |
+| 021 · S7-TEST-005 — OA1 regression tests | OPEN | Package 8 focused tests do not implement or accept the OA1 regression requirements | No change |
+| 038 · S7-PLAN-004 — Final engine review | PARTIAL; 4/5 | Package 8 evidence completion does not resolve upstream dependencies or the final review gate | No change |
+| 020 · S7-TEST-004 — Real E2E through Stage 9 | BLOCKED | No production orchestration path, Session/transaction lifecycle, or Stage 9 result consumer evidence | No change |
+| 032 · S7-T010 — Real cross-stage integration test | BLOCKED | Existing service-interface tests construct upstream results in test helpers; no production E2E path was established | No change |
+| 036 · S7-PLAN-002 — Execution-path proof and real integration test | BLOCKED | No new production caller/coordinator or Session owner evidence | No change |
+| 043 · S7-EXIT-004 | OPEN | OD-05 remains unresolved; no exit evidence was added | No change |
+| OD-03 | PENDING | No accepted evidence contract or authentic supporting artifacts | No change |
+| OD-05 | PENDING | No owner selection of Path A/B; for Path A, Session/transaction ownership and Stage 9 result destination remain unspecified | No change |
+
+**Progress-count discrepancy to preserve:** older Package 8 notes and `reply.md` refer to Task 029 as 4/8 in places. The current authoritative Master Packet inspected for this reconciliation records Task 029 as **3/8 (38%)**. No Task status or criterion count is changed by this entry; the Master Packet remains authoritative. This discrepancy must be reconciled in a future authorized Master Packet review rather than silently copying the older 4/8 figure.
+
+### Owner inputs still required
+
+- **OD-03 / Task 029:** an approved evidence-acceptance contract; authentic source-linked historical parameter vintages; distinct effective, publication, availability, and first-recorded timestamps; authorized approval/reason for retroactive dating; and reproducible calibration/validation artifacts with owner-approved methodology and thresholds. Benchmark P/E claims also need source/version, company, period, observation, and publication/availability linkage.
+- **Tasks 023/024/027:** approved EPS identity and semantics (including attribution, basic/diluted, unit, and period basis); reported-versus-derived TTM policy; completeness rules; temporal EPS/price pairing; and candidate-selection/fallback rules.
+- **OD-05 / Tasks 020/032/036/043:** explicit owner decision on Path A or B. Path A additionally requires explicit Session/transaction ownership and the destination/consumer for the Stage 9 result. Path B records the accepted architecture gap but does not prove E2E or close dependent Tasks.
+
+### Change and verification boundary
+
+- Updated only this existing Wave Report to preserve the two prompt results and their evidence boundary.
+- `prompt.md`, `new_prompt.md`, and `reply.md` remain the source prompt/result artifacts; no new archive or report file was created.
+- Master Packet, Wave Plan, `WORKFLOW_RULES.md`, production code, and tests were not changed.
+- No tests, Git commands, migrations, or database operations were run in this reconciliation.
+- No Task, AC, dependency, official status, or Stage 7 dashboard figure was changed.
