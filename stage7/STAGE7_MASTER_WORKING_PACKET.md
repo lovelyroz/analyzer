@@ -71,6 +71,32 @@
 
 
 **تکمیل سابقهٔ گزارش‌های Package 5–7 (2026-12-20):** گزارش‌های کامل agent که قبلاً در ریشهٔ `reply.md` انباشته شده بودند، بدون حذف در `stage7/archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md` آرشیو شدند؛ `stage7/STAGE7_WAVE_REPORT.md` خلاصهٔ شواهد و اصلاح تناقض نتایج تست Package 6 را نگه می‌دارد. نتایج مالک: Package 5، مجموعهٔ valuation برابر 148 passed در 2.25s و service-interface برابر 5 passed در 1.99s؛ Package 6، valuation برابر 152 passed در 5.74s و service-interface برابر 5 passed در 1.93s. Package 7 به‌دلیل نیاز به ردیابی دقیق کلیدهای تو‌در‌توی metadata، نام دقیق تست‌ها و شواهد mutation/aliasing، تحویل شواهدی کامل تلقی نمی‌شود. این ثبت صرفاً تکمیل provenance مستندات است؛ **وضعیت 038 همچنان PARTIAL است و هیچ Task/AC/dependency/status تغییر نکرده است.** گزارش کامل تاریخی در سند آرشیو محفوظ است.
+### تکمیل شواهد Package 8 — Valuation Metadata, Traceability & Aliasing | 2026-12-21
+
+این ثبت، شواهد نهایی Package 8 را از گزارش agent در `reply.md` به مرجع اصلی منتقل می‌کند. جزئیات path-by-path شامل نوع runtime، سازنده، شرطی‌بودن، mutability، نام دقیق تست و طبقه‌بندی DIRECT / INDIRECT / UNCOVERED در `STAGE7_WAVE_REPORT.md` نگهداری می‌شود؛ این Master Packet خلاصهٔ قابل‌استناد و وضعیت رسمی را ثبت می‌کند.
+
+- **دامنهٔ metadata:** 20 کلید سطح اول (19 کلید engine و یک کلید conditional در service)، 19 مسیر container تو‌در‌تو، 155 scalar leaf (146 مورد تو‌در‌تو)، 30 مسیر conditional و 8 الگوی dynamic list-member؛ در مجموع 185 مسیر finite و 8 الگوی dynamic.
+- **ردیابی تست metadata:** برای 185 مسیر finite: DIRECT 105، INDIRECT 36، UNCOVERED 44. برای 8 الگوی dynamic: DIRECT 3، INDIRECT 2، UNCOVERED 3. جمع دو دسته: DIRECT 108، INDIRECT 38، UNCOVERED 47. موارد UNCOVERED صریحاً شکاف شواهد هستند و از رفتار مرتبط به‌عنوان پوشش مستقیم استنباط نشده‌اند.
+- **Parameter snapshot:** تعداد 59 کلید Genesis از `_genesis_records()`؛ 58 مقدار scalar و یک mapping خالی `INDUSTRY_TARGET_PE`. snapshot شامل مقادیر ثبت‌شدهٔ audit حتی در مواردی است که engine آن‌ها را مصرف نمی‌کند؛ `ALERT_THRESHOLDS.high_dependence_share` نیز declared ولی unwired گزارش شده است. تست‌های snapshot استقلال و شکل داده را بررسی می‌کنند؛ full JSON-serialization contract ادعا نشده است.
+- **Dataclass traceability:** هر 39 فیلد `ScenarioValuation` و `ValuationResult` بررسی شده‌اند. `ScenarioValuation`: DIRECT 6، INDIRECT 1، UNCOVERED 1؛ `ValuationResult`: DIRECT 29، INDIRECT 1، UNCOVERED 1.
+- **Aliasing / serialization:** ادعاها به VERIFIED، PARTIALLY VERIFIED و NOT VERIFIED تفکیک شده‌اند. تست موجود استقلال برخی collectionها، metadata بیرونی، ورودی‌های caller و parameter snapshot را بررسی می‌کند؛ استقلال تمام driver mappingها، service-enriched mapping و کپی اولیهٔ alerts به‌طور مستقیم اثبات نشده است. حفظ نوع datetime پس از `dataclasses.asdict` و full-result JSON serialization نیز قرارداد تست‌شده محسوب نمی‌شوند.
+- **Defect assessment:** **NO PROVEN DEFECT**. شکاف شواهد به‌تنهایی مجوز تغییر کد نیست؛ به‌ویژه `probability_adjustments_applied` به‌عنوان leaf بدون assertion دقیق گزارش شده و تست‌ها direct probability adjustments را رد می‌کنند. در Package 8 هیچ تغییر production code یا فرمول مالی گزارش نشده است.
+- **Owner-reported focused tests (agent اجرا نکرده):** `src/tests/test_stage7_valuation.py` — 153 passed در 4.48s؛ `src/tests/test_stage789_service_interface.py` — 5 passed در 1.83s. این‌ها دو اجرای جداگانه و محدودند (158 مورد مجموع)، نه full suite و نه production E2E.
+- **مرز تکمیل:** Package 8 تحویل evidence-reporting را تکمیل می‌کند؛ Task 038 همچنان PARTIAL و Task 021 همچنان OPEN است. هیچ Task، AC، dependency یا وضعیت رسمی با این ممیزی تغییر نمی‌کند.
+
+**تطبیق آخرین وضعیت Task 029:** مرجع فعلی همین Master Packet، Task 029 / S7-T007 را **PARTIAL، 4/8 (50%)** ثبت کرده است. عبارت 3/8 (38%) در بخش post-Package 8 gate check داخل نسخهٔ قبلی `reply.md` با وضعیت ثبت‌شده در این Master Packet سازگار نیست و به‌عنوان گزارش قدیمی/خطای تطبیق کنار گذاشته می‌شود؛ هیچ معیار یا وضعیت رسمی در این انتقال تغییر نکرده است. چهار معیار باز همچنان عبارت‌اند از runtime effective-date evidence و anti-backdating، authentic historical vintages، calibration/validation evidence و temporal Benchmark P/E provenance/linkage.
+
+### Post-Package 8 gate check | 2026-12-22
+
+بازبینی مجازِ اسناد پس از Package 8، owner decision، contract یا artifact جدیدی را که یکی از gateهای باز Stage 7 را برآورده کند شناسایی نکرد. بنابراین هیچ Task جدیدی واجد شرایط شروع نشد و هیچ وضعیت، dependency، AC یا dashboard figure تغییر نمی‌کند.
+
+موارد gate بازِ مرتبط:
+- **OD-03 / Task 029:** قرارداد مصوب پذیرش evidence؛ vintages تاریخی اصیل و source-linked؛ تفکیک effective/publication/availability/first-recorded timestamps؛ مجوز و دلیل backdating؛ artifacts قابل‌بازتولید calibration/validation با روش و threshold مصوب؛ و provenance زمانی Benchmark P/E.
+- **Tasks 023/024/027:** قرارداد مصوب هویت و معنای EPS (attribution، basic/diluted، unit و period basis)، سیاست reported-vs-derived TTM، قواعد completeness، جفت‌سازی زمانی EPS/price و قواعد candidate selection/fallback.
+- **OD-05 / Tasks 020/032/036/043:** انتخاب صریح مالک بین Path A و B. برای Path A، مالکیت Session/transaction و مقصد/مصرف‌کنندهٔ نتیجهٔ Stage 9 نیز باید مشخص شود. Path B صرفاً شکاف معماری را مستند می‌کند و E2E را اثبات یا Taskهای وابسته را بسته نمی‌کند.
+
+جزئیات بررسی و prompt/result provenance در `STAGE7_WAVE_REPORT.md` ثبت شده است. این gate check صرفاً مستنداتی است؛ هیچ تست، implementation یا عملیات DB در آن اجرا نشده است.
+
 **مبنای 038:** چهار معیار بسته‌شده عبارت‌اند از (1) کنترل تطبیق `company_id` Forecast با درخواست Valuation؛ (2) کنترل تطبیق `forecast_period_id`؛ (3) مدیریت `OverflowError` در `_finite_or_none` و `_clamp_score`؛ (4) افزودن regression و اجرای موفق تست هدفمند توسط مالک با نتیجهٔ **110 passed**. معیار پنجم، بازنگری نهایی پس از تعیین تکلیف وابستگی‌های S7-T007 تا S7-T018 است؛ این معیار هنوز بسته نیست و با اصلاحات محدود قبلی یا تست هدفمند جایگزین نمی‌شود.
 
 **قاعدهٔ به‌روزرسانی:** پس از هر اجرای واقعی Task، فقط معیارهایی که خروجی جدید و قابل‌بررسی دارند تغییر می‌کنند. گزارش تکراری، ممیزی بدون نتیجهٔ جدید، یا تست اجرا‌نشده پیشرفت محسوب نمی‌شود. اگر معیار جدیدی به دامنه اضافه یا حذف شود، علت و اثر آن بر مخرج همان Task باید ثبت شود. وضعیت رسمی `DONE/PARTIAL/OPEN/BLOCKED` همچنان فقط طبق قواعد اصلی Task تغییر می‌کند؛ رسیدن درصد معیارمحور به ۱۰۰٪ به‌تنهایی مجوز DONE نیست و باید کل دامنه و وابستگی‌های Task نیز بسته شده باشند.
