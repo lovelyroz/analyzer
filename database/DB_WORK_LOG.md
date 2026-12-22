@@ -4427,3 +4427,11 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Owner-run focused selection passed: **31 passed, 0 failed in 16.54s** after correcting the two stale clean-lineage migration terminal-version expectations from 27 to 28.
 - This supersedes DB-WL-217's 29 passed / 2 failed result. The focused selection covers Market/FX atomic ingestion, Task 001 compiled metadata parity, and Market/FX feed-profile ingestion.
 - G-06 and W2 remain OPEN until the full test suite passes on the corrected source revision and remaining Task 001/W2 owner-only evidence and dispositions are closed. No operational database or user data was accessed or changed.
+
+
+## DB-WL-219 — Full-suite stale migration-head assertions and test repair (2026-12-22)
+
+- Owner's latest `temp.md` full-suite result: **2725 passed, 46 failed, 99 errors in 113.02s**.
+- Failure/error review identified stale terminal migration-version expectations across 18 test modules. Clean lineage now terminates at v28; historical-v9 continuation terminates at v29. Updated affected test assertions, historical ledger inventories/cardinalities, and candidate rehearsal expectations accordingly.
+- No production migration logic, operational database, schema, or user data was changed as part of this repair. The corrected test suite has **not yet been rerun**; this is not a passing verification result.
+- Next gate: owner reruns `python -m pytest -q` after syncing `master`. Keep G-06 and W2 OPEN until that result and the remaining owner-only evidence/dispositions are reconciled.
