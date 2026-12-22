@@ -16,6 +16,7 @@ from src.authentication import AuthenticatedPrincipal, revoke_session, validate_
 from src.core.database import SessionLocal
 from src.ui.login import LoginDialog
 from src.ui.user_management import register_user_management_menu_action
+from src.ui.market_fx_import import register_market_fx_import_menu_action
 
 
 class AnalyzerApplication:
@@ -47,6 +48,7 @@ class AnalyzerApplication:
             register_company_fiscal_calendar_menu_action(management_menu, self.root)
             register_share_history_menu_action(management_menu, self.root)
             register_user_management_menu_action(management_menu, self.root, self.principal)
+            register_market_fx_import_menu_action(management_menu, self.root, self.principal)
             menu_bar.add_cascade(label="مدیریت", menu=management_menu)
 
         application_menu = tk.Menu(menu_bar, tearoff=False)
