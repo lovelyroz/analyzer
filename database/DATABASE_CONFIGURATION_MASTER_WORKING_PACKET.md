@@ -11768,3 +11768,56 @@ The recursive current-master tree contains 258 Python files under `src/`. The so
 The owner previously confirmed there is no separately installed deployment script, scheduled job, background service or separate database-consuming application beyond manual desktop-app use. Combined with this bounded source inventory, **G-08 is CLOSED for the defined installed-caller scope**. This does not claim that undocumented external deployments can never exist; reopen if a new deployed caller, scheduled job, service, external application or application connection factory is introduced.
 
 G-08 closure is not API architecture compliance. The current Tkinter UI still calls backend services/ORM/session factories directly; Frontend → API → Backend remains a distinct cross-cutting architecture implementation gap requiring its own approved scope. No code, tests, migration, schema, operational DB or data changed in this inventory.
+
+
+## §9.350 — Frontend → API → Backend target architecture and migration plan (2026-12-22)
+
+### Current baseline
+
+The current UI is Tkinter, launched by `run_app.py`. Eight UI modules directly use `SessionLocal`, ORM entities or backend service/ingestion functions. `src/core/database.py` is the only application SQLAlchemy engine/session factory. No API framework, API router, HTTP client or server dependency is present in `requirements.txt`; current dependencies are SQLAlchemy, pytest, openpyxl, jdatetime, tzdata and rfc8785.
+
+The owner-defined rule is authoritative: **Frontend → API → Backend**. The UI must not open SQLAlchemy sessions, import ORM models or call backend services directly after migration.
+
+### Recommended technical shape
+
+- **API framework:** FastAPI with Uvicorn. It fits the existing Python/SQLAlchemy service layer and provides typed request/response validation and OpenAPI contracts. Neither dependency is currently installed; adding them is part of the API foundation step.
+- **Transport:** HTTP/JSON over loopback for the local desktop deployment. File-based inputs use multipart upload; local filesystem paths are never sent as API parameters.
+- **Process ownership:** the desktop launcher starts and supervises the local API backend as an application-managed child process, waits for a health check, then starts Tkinter. Bind only to `127.0.0.1`; do not expose the database API on LAN interfaces. On UI exit, the launcher shuts down the child process. The exact Windows port reservation/startup handshake must be implemented and tested before the old direct-DB UI path is removed.
+- **Backend ownership:** only the API process imports `src.core.database`, opens `SessionLocal`, resolves authenticated principals, applies permissions, invokes existing services and owns transaction boundaries. UI modules use a small typed HTTP client and never import SQLAlchemy, `src.models`, `src.authentication` or `src.ingestion`.
+- **Authentication:** reuse the existing database-backed `ApplicationSession` token model and `authenticate()` password verification. API requests carry the opaque session token as a bearer credential; API middleware/dependencies resolve and validate it against the live session/user state on every protected request. Never send or persist password hashes, salts or ORM objects in the client. Logout revokes the existing DB-backed session.
+- **Serialization:** define explicit Pydantic request/response DTOs. Return stable domain error codes and safe messages; never serialize ORM instances or SQLAlchemy exceptions directly.
+- **No initial schema rewrite:** preserve current service layer, canonical writer, ingestion audit and database schema. Introduce the API boundary first; only propose schema changes if implementation exposes a concrete requirement.
+
+### API surface mapped from current UI
+
+| API area | Initial endpoint responsibilities | Existing backend capability to reuse |
+|---|---|---|
+| Authentication | login, current principal, logout, session validation | `authenticate()`, `validate_principal()`, `revoke_session()`; add token-to-principal resolution without changing token storage semantics. |
+| Company/catalog | list industries/companies, register company, CSV batch preview/commit | `register_company()`, `preview_company_csv()`, `register_company_csv_batch()`; enforce `company.manage`. |
+| Fiscal calendar | read and set company fiscal-year start month | existing company/fiscal-calendar services; enforce company scope and authorization. |
+| CODAL report import | create upload draft, read template/catalog choices, submit mappings, validate Admission, commit canonical report | existing Excel reader/adapter, approval gate, catalog mapping and `ingest_excel_source()`; CODAL input is XLSX only. |
+| Market / FX | list profile choices and import Market CSV / FX XLSX | `ingest_ohlc_csv_for_profile()`, `ingest_fx_xlsx_for_profile()`; enforce feed-profile permissions. |
+| Share history | list companies/history and record lifecycle/share observations | existing `src/ingestion/share_history.py` services and canonical share models; enforce authorized actor context. |
+| User management | create/manage application users | `create_user_as_admin()`; enforce `users.manage`. |
+
+### File-upload and canonical report contract
+
+For CODAL XLSX, the UI uploads workbook bytes; it does not send a local path. The API stores a request-scoped or draft-scoped temporary artifact, computes SHA-256 server-side, and returns an opaque draft identifier plus preview metadata. Mapping/validation requests refer to that draft. Commit re-runs the existing reader→matcher→Admission→writer sequence against the exact saved bytes and expected SHA-256, with atomic persistence and existing `IngestionRun` audit. Draft artifacts have bounded size, expiry and cleanup; they do not create a new financial-data table. Market CSV and FX XLSX uploads use the same path-safe temporary-file discipline.
+
+### Migration sequence and acceptance gates
+
+1. **API foundation:** add FastAPI/Uvicorn and a typed HTTP client; create API app factory, health endpoint, dependency-managed DB sessions, stable error envelope, bearer-token resolution and loopback-only server lifecycle. Existing UI remains untouched during this step.
+2. **First vertical slice:** move login/session validation/logout and company/industry read operations behind API. Add API contract tests against disposable SQLite and client tests with a fake HTTP server.
+3. **High-value write workflows:** move company/fiscal-calendar, user management and share history. Each endpoint delegates to existing domain services; permission and transaction ownership are tested at the API boundary.
+4. **Ingestion workflows:** move CODAL XLSX draft/preview/mapping/Admission/commit, then Market CSV and FX XLSX. Preserve source SHA-256, profile/version binding, audit semantics and atomic writer behavior.
+5. **UI cutover:** replace every direct DB/service/model import in `src/ui/` with the HTTP client. Add a structural test that fails if UI modules import SQLAlchemy, `src.core.database`, `src.models`, `src.authentication`, `src.companies` or `src.ingestion`.
+6. **Lifecycle and release acceptance:** test Windows child-process startup, health timeout, port collision, crash handling, clean shutdown, API-unavailable behavior, auth revocation, and a complete owner-run import through the supported desktop UI. Only after these pass should direct UI database access be removed.
+
+### Explicit constraints
+
+- Do not change the business rules, canonical data model, migration lineage or operational DB as part of the API boundary extraction.
+- Do not add a separate externally installed service; the API is managed by the desktop application launcher unless the owner later changes deployment scope.
+- Do not mark the architecture implemented after only creating FastAPI routes. Completion requires all UI database/service access to be removed and the real desktop workflow to traverse HTTP.
+- The API implementation is a separate architecture workstream, not a condition to silently fold into the read-only G-08 inventory or Task 027 source-evidence review.
+
+**Disposition:** target architecture and phased migration plan are defined from the current source inventory. No API code or dependencies have been added yet; implementation should begin as a dedicated workstream with the API foundation and first vertical slice.
