@@ -11518,6 +11518,20 @@ Ordering شرط مستقلی است: در هر جدول `row_key` صعودی. SE
 
 
 
+
+
+## §9.344 — Task 003 Company/Industry installed-state reconciliation and field disposition (2026-12-22)
+
+The owner supplied the remaining privacy-safe read-only aggregate counts for the configured project database. Combined with the preceding catalog/ticker evidence, the installed state is: exactly the seven approved Industry code/name pairs; 14 Companies (13 BANK, 1 METALS); all 14 have populated unique ticker and codal_symbol; national_id and fiscal_year_end are NULL/blank on all 14; status and created_at are populated on all 14; all 14 have is_active=1 and none have is_active=0; all seven Industry rows have parent_industry_id=NULL. These are owner-reported counts; the assistant did not access the operational DB.
+
+The current source caller review was reconciled with the owner's 2026-11-19 Company V1 decision. The target V1 Company contract remains company_id/company_name/ticker/industry_id plus the approved extras codal_symbol and fiscal_year_end. national_id, status, is_active and created_at are not target V1 fields, but that classification does not authorize physical removal. national_id remains an optional registration UI/service/CSV write path; is_active remains read by the fiscal-calendar UI. status and created_at are populated in installed rows, although no in-repository production consumer was identified in the reviewed paths. Industry.parent_industry_id has no installed links and no in-repository hierarchy reader/writer/UI was identified, while the locked V1 catalog is flat.
+
+**Disposition for this audit:** retain all Company columns and Industry.parent_industry_id physically; no field/column deletion, data rewrite, migration or schema change is proposed or authorized. Treat core V1 fields and owner-approved extras as retained contract fields; keep national_id/is_active as active compatibility fields; keep populated status/created_at and the Industry self-reference pending any separately approved retirement and data-preservation plan. An empty field or zero relationship count is not a deletion authorization.
+
+The checked repository contains no REST/API router or Industry administration UI and does not invoke Industry seeding automatically from desktop startup, generic metadata bootstrap or CI. However, repository inspection cannot establish absence of separately maintained deployment wrappers, external API/DTOs, scheduled jobs, plugins, operator procedures or other processes. Owner confirmation for the relevant deployment scope, or identification of those callers for inventory, remains outstanding. The current Phase A Task 003 definition does not provide a complete numbered acceptance denominator; no denominator is fabricated.
+
+Task 003 remains PARTIAL. The catalog and installed aggregate evidence gaps are reconciled; external/deployment caller scope and authoritative Task Outcome/AC reconciliation remain open. W2 remains OPEN / NOT BASELINED. This is documentary reconciliation only; no code, ORM, migration, schema, operational database, or data was changed, and no tests were run by the assistant.
+
 # Historical Stage 1 architecture principles — absorbed archive
 
 The following document is retained verbatim as historical design provenance. Its broad original scope and flow are not current implementation authority where they conflict with later owner decisions, the current BANK-only scope, or the canonical physical architecture in `12_Database_Architecture_V1.1.md`. Current Task status and approved contracts remain governed by this Master Packet.
