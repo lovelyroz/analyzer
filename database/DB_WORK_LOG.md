@@ -4549,3 +4549,12 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - 14 Companies total; no blank ticker/codal_symbol; zero duplicate ticker groups and zero duplicate nonblank codal_symbol groups.
 - `national_id` and `fiscal_year_end` are NULL/blank on all 14 Company rows. This means no installed values in these fields need data migration, but it does not authorize dropping columns: national_id is still written by the current registration UI/service, and fiscal_year_end remains a retained owner-approved extra.
 - The output did not include installed population counts for `status`, `is_active`, `created_at`, or `industries.parent_industry_id`. Task 003 remains PARTIAL pending those remaining counts and final owner disposition. No database connection, data change, migration, or schema modification was performed by the assistant; the evidence is owner-reported.
+
+
+## DB-WL-232 — Owner-provided completion of Company legacy-field and Industry hierarchy counts (2026-12-22)
+
+- Owner-reported read-only aggregate result: 14 Companies total; status populated on 14; is_active=1 on 14 and is_active=0 on 0; created_at populated on 14.
+- Seven Industry rows total; parent_industry_id is non-NULL on 0.
+- All requested installed-state field counts are now available when combined with DB-WL-231: national_id and fiscal_year_end empty on all 14 Companies; status and created_at populated on all 14; all 14 active; no Industry parent links. Prior evidence confirms the exact seven-code catalog, 13 BANK/1 METALS Company distribution, and populated unique ticker/codal_symbol values.
+- Disposition remains conservative: is_active has a current fiscal-calendar UI consumer; national_id has an active optional registration write path; populated status/created_at cannot be treated as empty; and zero parent_industry_id links do not authorize dropping the field without an approved external/deployment caller and schema disposition. fiscal_year_end remains a retained owner-approved extra.
+- Task 003 remains PARTIAL pending final owner disposition of the retained fields and the boundary of any external/deployment consumers beyond the in-repository caller inventory. W2 remains OPEN / NOT BASELINED. No database connection, schema/data change, or migration was performed by the assistant; counts are owner-reported.
