@@ -4388,3 +4388,10 @@ This dated navigation/status summary is retained as historical provenance only; 
 - This resolves the installed-data question for those legacy records as owner-provided evidence; the database was not independently accessed.
 - The source audit still finds active Stage 5 compatibility reads from `share_count_history` and `corporate_actions` when no canonical observation is visible. The tables and reader remain in place; no drop, fallback removal, backfill, or data bridge is authorized.
 - G-05 is narrowed to the retention/transition policy for the still-active compatibility path. No operational database, schema, migration, or user data was accessed or changed.
+
+
+## DB-WL-214 — G-06 owner decision on administrator attribution (2026-12-22)
+
+- Owner confirms that Market/FX imports may be recorded simply as **added by an administrator**; source website, download URL, acquisition method, parameters, and acquisition chain are not required.
+- Record attribution at import-batch/run level where the existing model supports it, with an administrator actor/role label (e.g. `entered_by = ADMIN`) and timestamp (`entered_at`). Reuse existing audit fields/mechanisms after source inspection; do not invent a person's identity or imply that the actor label authenticates the human operator.
+- This is a requirement decision only. Implementation status is not asserted; no source, schema, migration, operational database, or user data was changed.
