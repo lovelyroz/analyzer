@@ -2849,3 +2849,16 @@ The owner supplied the focused test result after correcting the two stale clean-
 ## Full-suite failure and migration-head test reconciliation — 2026-12-22
 
 The owner supplied the latest full-suite output from `temp.md`: **2725 passed, 46 failed, 99 errors in 113.02s**. Review of the failure/error summaries shows the failures are stale test expectations for the migration head introduced by administrator attribution: clean lineage now ends at v28 and historical-v9 continuation at v29. The affected test modules were updated to assert the correct lineage-specific head and ledger cardinality; no migration implementation or production logic was changed for this repair. This is a test-source correction only and remains **unverified pending an owner rerun**. Do not treat the previous full-suite pass (2865 passed) or the focused 31-pass result as verification of this latest corrected test revision. G-06 and W2 remain OPEN pending the full-suite rerun and outstanding owner-only evidence/dispositions.
+
+## Owner-run full-suite verification after Market/FX administrator attribution — 2026-12-22
+
+The owner supplied the final full-suite result from `temp.md`: **2870 passed, 0 failed in 109.78s (1:49)**. This result supersedes the earlier 2725 passed / 46 failed / 99 errors result and verifies the corrected migration-lineage test expectations on the owner's current synced source.
+
+The three stale assertions identified in the earlier full-suite output were corrected in:
+- `src/tests/test_historical_v9_recovery_lineage.py`: clean-lineage ledger cardinality is 28; the missing-version inventory retains version 28.
+- `src/tests/test_rehearse_sqlite_migration_candidate.py`: clean migration v28 is `ingestion_actor_attribution`.
+
+The focused Market/FX attribution selection had separately passed **31 passed, 0 failed in 16.54s**. Together, the focused and full-suite results verify the new administrator-attribution implementation and both migration-lineage expectations at the tested source state. G-06's administrator-attribution implementation/test gate is therefore satisfied. This does **not** close the separate G-06 evidence requirement for owner-approved representative feed artifacts and source-issued revision/publication semantics where those are part of the actual feed contract; no such metadata is to be invented. G-06 remains PARTIAL for that residual evidence only.
+
+Task 001 remains PARTIAL and W2 remains OPEN. Other outstanding W2 gates (G-05 retention/transition policy, G-07 exhaustive migration-operation crosswalk, G-08 in-process caller inventory, G-09 live-process/deployment identity, and Task 003/027 owner-only evidence) are not satisfied by a passing test suite. No operational database, migration execution, PRAGMA inspection, or user data was accessed or changed by this reconciliation.
+
