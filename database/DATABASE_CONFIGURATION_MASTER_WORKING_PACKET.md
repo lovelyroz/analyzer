@@ -11532,6 +11532,18 @@ The checked repository contains no REST/API router or Industry administration UI
 
 Task 003 remains PARTIAL. The catalog and installed aggregate evidence gaps are reconciled; external/deployment caller scope and authoritative Task Outcome/AC reconciliation remain open. W2 remains OPEN / NOT BASELINED. This is documentary reconciliation only; no code, ORM, migration, schema, operational database, or data was changed, and no tests were run by the assistant.
 
+
+
+## §9.345 — Owner-defined frontend/backend boundary and current API implementation gap (2026-12-22)
+
+The owner clarified the intended application boundary: the frontend is to communicate with the backend through the application's API; the owner has no additional technical inventory of DTOs, jobs, plugins or separate processes. Treat this as the authoritative owner-defined architecture scope, not as a claim that external integrations have been technically exhaustively disproven.
+
+A current recursive repository-tree inspection and source read of `src/ui/application.py`, `src/ui/company_registration.py`, `src/ui/company_fiscal_calendar.py` and `run_app.py` found a Tkinter desktop shell. The UI modules import `SessionLocal`, SQLAlchemy models and backend service functions directly; the application shell opens database sessions directly for session validation/revocation. No API/backend server package, router module, route registration or HTTP client/server entrypoint was found in the current repository tree. Therefore the intended API boundary is **not evidenced as implemented in the inspected source snapshot**; the current desktop UI is a direct in-process caller of backend services/database sessions.
+
+This finding narrows the Task 003 owner boundary: no additional external integration inventory is being requested from the owner beyond the stated API-mediated frontend architecture. It does not certify that an API exists. Before a future API implementation is treated as complete, the project needs an explicit API contract/server entrypoint and UI-to-API integration; direct UI-to-database/service access must be migrated or deliberately retained only as a documented transitional desktop path. No API architecture implementation was attempted in this audit because it is a separate, broad architectural change and was not authorized by the Task 003 review.
+
+Task 003 remains PARTIAL because its authoritative numbered AC denominator is not present in the current authoritative records; the external/deployment boundary is now scoped by the owner's architecture statement rather than left as an open-ended owner questionnaire. W2 remains OPEN / NOT BASELINED. This was static source/tree inspection and documentation only; no code, database, schema, migration or data was changed, and no tests were run by the assistant.
+
 # Historical Stage 1 architecture principles — absorbed archive
 
 The following document is retained verbatim as historical design provenance. Its broad original scope and flow are not current implementation authority where they conflict with later owner decisions, the current BANK-only scope, or the canonical physical architecture in `12_Database_Architecture_V1.1.md`. Current Task status and approved contracts remain governed by this Master Packet.
