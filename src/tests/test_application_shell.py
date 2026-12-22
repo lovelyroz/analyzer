@@ -1,4 +1,5 @@
 import os
+from pathlib import Path
 
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
@@ -178,6 +179,8 @@ def test_runtime_database_identity_uses_the_open_sqlite_connection(tmp_path, mon
 
     assert identity["pid"] == os.getpid()
     assert identity["configured_url"].endswith("runtime-identity.db")
-    assert identity["databases"] == [
-        {"sequence": 0, "name": "main", "file": database_path.as_posix()}
-    ]
+    assert len(identity["databases"]) == 1
+    actual_database = identity["databases"][0]
+    assert actual_database["sequence"] == 0
+    assert actual_database["name"] == "main"
+    assert Path(actual_database["file"]).resolve() == database_path.resolve()
