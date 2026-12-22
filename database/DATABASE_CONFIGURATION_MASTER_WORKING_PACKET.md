@@ -11684,3 +11684,31 @@ For exact table definitions, constraints, migration versions, and database accep
 
 Do not maintain a second competing schema description in this file.
 
+
+
+## §9.346 — Task 027 current XLSX entrypoint and CSV/legacy boundary revalidation (2026-12-22)
+
+A current-source revalidation corrected stale W2 statements about the desktop ingestion caller and separated the canonical XLSX path from the legacy parsed-row CODAL path.
+
+### Verified current XLSX entrypoint
+
+- `run_app.py` invokes `src.ui.application.main()`; `AnalyzerApplication._build_menu()` registers `register_report_import_menu_action()` in the Reports menu.
+- `src/ui/report_import.py::ReportImportWindow` resolves the approved BANK template, reads/hashes the selected XLSX, matches structure, collects explicit report/version/source/revision/period metadata and opens catalog mapping.
+- `CatalogMappingWindow._validate()` performs catalog-backed mapping and canonical Admission. `_persist()` calls `persist_admitted_excel_import()`, which delegates to `src/ingestion/canonical_writer.py::ingest_excel_source()`.
+- `ingest_excel_source()` creates a durable STARTED IngestionRun, performs reader→matcher→admission with the expected source SHA-256, and passes the admitted plan to `write_canonical_plan()`. The writer persists canonical report/version/facts and provenance transactionally, with completion/failure audit.
+- `src/tests/test_canonical_writer.py::test_synthetic_xlsx_runs_reader_match_admission_writer_and_readback` exercises a synthetic reader→matcher→admission→writer→readback path. `src/tests/test_report_import_ui.py` covers the menu and selected UI helper boundaries, not a full owner-accepted GUI-to-operational-database run.
+- This supersedes historical W2 notes that the desktop shell had no report-import screen/caller.
+
+### Format and persistence boundaries
+
+- The canonical Excel reader rejects non-`.xlsx` inputs; the report-import file picker also offers XLSX only.
+- No file-based CODAL CSV parser or CSV-to-canonical report caller was found in the current `src/ingestion` tree.
+- The legacy `src/ingestion/codal/ingestion.py` facade delegates already-parsed rows to `src/ingestion/service.py::ingest_codal_report()`, which persists `RawFinancialFact`. It is neither a CSV file parser nor the canonical writer.
+- Therefore the repository proves a synthetic canonical XLSX path and a separate legacy parsed-row Raw path, but not canonical CODAL CSV ingestion. The Excel/CSV-only input policy does not prove that both formats have production canonical callers. Owner disposition is needed on whether CODAL CSV must also enter canonical persistence or whether the approved canonical report intake is XLSX-only and CSV belongs to another bounded workflow.
+- Source/revision identity fields are operator-entered in the UI. The file SHA-256 is calculated from the selected bytes and rechecked at admission, binding processing to those exact bytes; it does not authenticate the publisher or prove that a manually entered revision label is publisher-issued. Publisher/acquisition-chain provenance remains waived per owner decision.
+
+### Architecture and remaining acceptance
+
+The Tkinter UI directly imports service functions, ORM models and `SessionLocal`; `report_import.py` opens SQLAlchemy sessions directly. This is inconsistent with the owner-defined Frontend → API → Backend boundary. No API server/router/client path was found in the current source snapshot. The UI is an actual in-repository caller, but it is not an API-mediated frontend. API implementation remains a separate architecture scope and is not authorized by this audit.
+
+**Task 027 remains PARTIAL.** Remaining: owner-approved representative real XLSX/source-revision evidence; owner-run acceptance through the actual supported import UI and canonical path; and owner disposition on canonical CODAL CSV scope. The API architecture gap is separately recorded in §9.345. No code, ORM, schema, migration, operational DB or data changed; no tests were run by the assistant.
