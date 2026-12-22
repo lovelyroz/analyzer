@@ -205,7 +205,7 @@ def test_jalali_guards_reject_invalid_direct_sql_insert_and_update(
 ):
     engine = create_engine(f"sqlite:///{tmp_path / f'{lineage}_{table}.sqlite'}")
     if lineage == "clean":
-        assert MigrationRunner(engine).upgrade() == 29
+        assert MigrationRunner(engine).upgrade() == 28
     else:
         _upgrade_historical_v9(engine, monkeypatch)
 
@@ -306,7 +306,7 @@ def f02_lineage_engine(request, tmp_path, monkeypatch):
         Base.metadata.create_all(engine)
         migration_runner._apply_nullable_integrity_guards(engine)
     elif request.param == "clean":
-        assert MigrationRunner(engine).upgrade() == 29
+        assert MigrationRunner(engine).upgrade() == 28
     else:
         _upgrade_historical_v9_for_f02(engine, monkeypatch)
 
