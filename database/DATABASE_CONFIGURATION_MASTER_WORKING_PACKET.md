@@ -11846,3 +11846,37 @@ The API tests have **not** been run by the assistant or owner in this update. Th
 - Windows process startup/shutdown, port collision, API crash recovery, upload lifecycle and end-to-end UI-over-HTTP acceptance are unverified.
 
 **Status:** API foundation implemented; architecture migration remains IN PROGRESS / NOT COMPLETE. Do not mark Frontend → API → Backend satisfied until business routes exist, all UI database/service access is removed, launcher lifecycle is supervised and owner-run end-to-end acceptance passes. No schema, migration, operational DB or data changed.
+
+
+
+## §9.352 — Company/catalog/fiscal-calendar API vertical slice (2026-12-22)
+
+The API workstream defined in §9.350 and started in §9.351 now has its first business vertical slice. Routes are registered under `/api/v1`:
+
+| Method | Route | Access | Behavior |
+|---|---|---|---|
+| GET | `/industries` | Authenticated | Lists Industry catalog rows. |
+| GET | `/companies` | Authenticated | Lists active companies with Industry identity. |
+| POST | `/companies` | `company.manage` | Performs complete company pre-registration through the existing `register_company()` service. |
+| GET | `/companies/{company_id}/fiscal-calendar` | Authenticated | Reads canonical fiscal calendar; returns null month when not configured. |
+| PUT | `/companies/{company_id}/fiscal-calendar` | `company.manage` | Explicitly updates the canonical fiscal calendar through the existing service. |
+
+### Registration contract and transaction ownership
+
+The company registration DTO requires ticker, company name, industry ID, user-entered CODAL symbol, fiscal-year start month, initial shares outstanding, initial share effective Jalali date and software-use start Jalali date; national ID is optional. The API derives the initial share observation's recorded actor from the authenticated principal. The endpoint delegates to the existing company registration service and commits the complete onboarding operation as one transaction. It does not treat the user-entered CODAL identity as externally verified and does not create a second fiscal-calendar source of truth.
+
+### Code and tests
+
+- `src/api/routes/companies.py`: Industry/company reads, company registration and fiscal-calendar read/update routes.
+- `src/api/schemas.py`: typed Industry, Company, registration and fiscal-calendar DTOs.
+- `src/api/app.py`: registers the new router.
+- `src/tests/test_api_companies.py`: catalog reads, registration/calendar round-trip and invalid fiscal-month validation.
+- Existing services reused: `src/companies/service.py::register_company()` and `set_company_fiscal_year_start_month()`.
+
+**Owner-reported test evidence:** on 2026-12-22, `src/tests/test_api_auth.py` returned **4 passed, 1 warning in 5.70s**. The warning is Starlette's deprecation notice about using `httpx` with `starlette.testclient`; all four tests passed. The new company API test module is committed but awaits owner execution. The assistant did not run pytest.
+
+### Remaining architecture work
+
+This slice does not complete Frontend → API → Backend. The desktop UI still calls backend services/ORM/SessionLocal directly; the launcher does not yet supervise the API process. User management, share-history and ingestion endpoints, the UI HTTP-client cutover, Windows process lifecycle and owner-run end-to-end acceptance remain. No schema, migration, operational DB or data changed.
+
+**Disposition:** company/catalog/fiscal-calendar API slice implemented in source; verification pending for the new tests; overall API architecture migration remains IN PROGRESS / NOT COMPLETE.
