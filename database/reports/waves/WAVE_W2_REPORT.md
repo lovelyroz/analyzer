@@ -3083,3 +3083,20 @@ Remaining Task 003 boundary:
 - The owner query did not report installed population counts for `status`, `is_active`, `created_at`, or `industries.parent_industry_id`; those values remain unverified.
 - Static source inventory still identifies `is_active` as a current fiscal-calendar UI filter. The absence of values in national_id/fiscal_year_end does not override the existing keep/retain dispositions or authorize schema cleanup.
 - Task 003 is PARTIAL, not closed. The Industry catalog identity and selected Company field population checks are now evidenced; remaining installed-field/hierarchy counts and final owner disposition are pending. No schema/data change is authorized by this read-only evidence.
+
+
+## Task 003 — completion of installed legacy-field and hierarchy counts (2026-12-22)
+
+The owner supplied the remaining read-only aggregate query results for the current project database:
+
+- Company counts: total **14**; populated status **14**; active is_active=1 **14**; inactive is_active=0 **0**; populated created_at **14**.
+- Industry counts: total **7**; non-NULL parent_industry_id **0**.
+
+Interpretation and bounded disposition:
+- status and created_at are populated for every installed Company. These are not empty legacy columns; any future removal would require a separately approved data/consumer transition. No such change is authorized here.
+- All installed Companies are active. This is consistent with the current fiscal-calendar UI filtering on Company.is_active; the field has a known in-repository consumer and must be retained unless that caller is deliberately redesigned and approved. The zero inactive count does not make the field redundant.
+- No installed Industry row uses parent_industry_id. Static source review found no hierarchy reader/writer or hierarchy UI, and the V1 catalog is flat. This establishes no current installed parent links, but does not prove absence of every external/deployment consumer or authorize physical column removal.
+- Together with the earlier aggregate evidence, all requested installed counts are now supplied: the seven-code catalog is exact; 14 Companies are present (13 BANK, 1 METALS); ticker/codal_symbol values are populated and unique; national_id and fiscal_year_end are empty on all Companies; status and created_at are populated on all Companies; all Companies are active; and no Industry has a parent.
+- No row-level values were requested or disclosed. The owner ran the read-only query; the assistant did not connect to or modify the operational database.
+
+**Task 003 remains PARTIAL.** Installed-state counts are now complete, but they do not replace the outstanding final owner disposition for retained Company/Industry fields and any deployment/external caller boundary not covered by the already-closed in-repository caller inventory. No column, table, constraint, schema, migration, or data change is authorized by this evidence. W2 remains OPEN / NOT BASELINED.
