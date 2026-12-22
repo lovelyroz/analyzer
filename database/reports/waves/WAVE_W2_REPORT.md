@@ -2844,3 +2844,8 @@ Implemented the administrator-attribution boundary for Market/FX ingestion:
 ## Owner-run Market/FX administrator-attribution verification — 2026-12-22
 
 The owner supplied the focused test result after correcting the two stale clean-lineage terminal-version assertions: **31 passed, 0 failed in 16.54s**. This verifies the selected Market/FX atomic ingestion, Task 001 compiled metadata parity, and Market/FX feed-profile ingestion modules at the tested revision. The previous 29-passed/2-failed result is superseded. The full-suite gate for this latest source revision remains outstanding; G-06 and W2 remain OPEN pending that gate and the other owner-only evidence/dispositions recorded above. No claim is made about the installed operational database.
+
+
+## Full-suite failure and migration-head test reconciliation — 2026-12-22
+
+The owner supplied the latest full-suite output from `temp.md`: **2725 passed, 46 failed, 99 errors in 113.02s**. Review of the failure/error summaries shows the failures are stale test expectations for the migration head introduced by administrator attribution: clean lineage now ends at v28 and historical-v9 continuation at v29. The affected test modules were updated to assert the correct lineage-specific head and ledger cardinality; no migration implementation or production logic was changed for this repair. This is a test-source correction only and remains **unverified pending an owner rerun**. Do not treat the previous full-suite pass (2865 passed) or the focused 31-pass result as verification of this latest corrected test revision. G-06 and W2 remain OPEN pending the full-suite rerun and outstanding owner-only evidence/dispositions.
