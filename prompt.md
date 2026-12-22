@@ -1,69 +1,48 @@
-# Stage 7 — Package 8 Evidence Completion & Reconciliation
+# Stage 7 — Package 8 Final Evidence Audit & Report Reconciliation
 
 Repository: `lovelyroz/analyzer`  
 Branch: `master`  
-Parent Task: `038 · S7-PLAN-004 — PARTIAL`  
-Supporting Task: `021 · S7-TEST-005 — OPEN`  
-Mission: ادامه و تکمیل Package 8؛ بدون ایجاد Task، AC یا Wave جدید.
+Package: 8 — Valuation Metadata, Test Traceability & Aliasing Evidence Closure  
+Parent Task: 038 — PARTIAL  
+Supporting Task: 021 — OPEN
 
-## 1. هدف مأموریت
+## 1. مأموریت
 
-Package 8 گزارش بررسی metadata، test traceability و aliasing را ارائه کرده و یک regression test نیز اضافه کرده است:
+این مأموریت ادامهٔ مستقیم Package 8 است.
 
-`test_p8_result_collections_and_caller_inputs_do_not_alias`
+گزارش قبلی در `reply.md` پیشرفت کرده است، اما هنوز inventory کامل و بازگشتی metadata و reconciliation نهایی Wave Report اثبات نشده‌اند.
 
-اما گزارش فعلی هنوز تمام معیارهای پذیرش Package 8 را به‌صورت قابل راستی‌آزمایی پوشش نمی‌دهد.
+هدف:
+- تکمیل inventory واقعی تمام metadata pathها.
+- رفع گروه‌بندی‌های مبهم در گزارش.
+- تکمیل آمار دقیق Container و Leaf.
+- بازبینی ادعاهای DIRECT / INDIRECT / UNCOVERED.
+- اصلاح تناقض‌های موجود در Wave Report.
+- حفظ نتایج تستی که مالک اجرا کرده است.
 
-این مأموریت باید:
-1. inventory کامل و بازگشتی metadata را تکمیل کند.
-2. ماتریس فیلدهای dataclassها را به‌صورت تک‌فیلدی تکمیل کند.
-3. ماتریس دقیق test-to-invariant را با نام واقعی توابع تست ارائه کند.
-4. ادعاهای aliasing و serialization را مجدداً از روی کد و تست اثبات کند.
-5. تناقض وضعیت Package 8 در اسناد اجرایی را رفع کند.
-6. فقط در صورت اثبات نقص واقعی، اصلاح محدود کد یا تست انجام دهد.
+هیچ Package جدیدی ایجاد نکن.
 
-## 2. فایل‌های مرجع
+## 2. شواهد جدید مالک
 
-ابتدا این فایل‌ها را بخوان:
+مالک اجرای تست‌های زیر را گزارش کرده است:
 
-- `WORKFLOW_RULES.md`
-- `stage7/STAGE7_MASTER_WORKING_PACKET.md`
-- `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
-- `stage7/STAGE7_WAVE_REPORT.md`
-- `07_Stage7_Valuation.md`
-- `prompt.md`
-- `reply.md`
+```text
+python -m pytest src/tests/test_stage7_valuation.py -q
 
-فایل‌های فنی مجاز برای شروع:
+153 passed in 4.48s
 
-- `src/valuation/schema.py`
-- `src/valuation/engine.py`
-- `src/valuation/models.py`
-- `src/valuation/service.py`
-- `src/valuation/parameters.py`
-- `src/tests/test_stage7_valuation.py`
-- `src/tests/test_stage789_service_interface.py`
+python -m pytest src/tests/test_stage789_service_interface.py -q
 
-اگر فایل دیگری لازم شد، مسیر دقیق و دلیل فنی آن را پیش از بازکردن در ابتدای گزارش ثبت کن.
+5 passed in 1.83s
+```
 
-از جست‌وجوی سراسری و بازکردن نامحدود فایل‌ها خودداری کن.
+این نتایج را به‌عنوان Owner Verification برای Package 8 ثبت کن.
 
-## 3. Task A — وضعیت و اصلاحات قبلی
+مجموع دو اجرا 158 تست موفق است، اما دو مجموعهٔ مستقل هستند و باید جداگانه نیز نمایش داده شوند.
 
-وضعیت Task 038 و Task 021 را مستقیماً از Master Packet استخراج کن.
+این نتایج را با نتایج Package 5 و Package 6 ادغام نکن.
 
-وضعیت رسمی را تغییر نده.
-
-وجود این اصلاحات را در کد جاری بررسی کن و حفظ کن:
-
-- `ValuationResult.current_price: Optional[float]`
-- finite guard در `calculate_forward_pe`
-- finite guard در `calculate_forward_pe_fair_value`
-- finite guard در `calculate_margin_of_safety`
-- نرمال‌سازی `metadata["nav_per_share_received"]` با `_finite_or_none`
-- اصلاح Package 5 برای `current_price=_finite_or_none(current_price)`
-
-نتایج تاریخی مالک را فقط با انتساب درست ثبت کن:
+نتایج تاریخی:
 
 Package 5:
 - valuation: 148 passed in 2.25s
@@ -73,245 +52,217 @@ Package 6:
 - valuation: 152 passed in 5.74s
 - service-interface: 5 passed in 1.93s
 
-Package 8:
-- یک regression test جدید گزارش شده است.
-- هیچ نتیجهٔ تست موفقی برای Package 8 از طرف مالک ارائه نشده است.
-- اجرای تست توسط Agent ممنوع است.
+Agent هیچ تستی اجرا نکند و نتیجهٔ دیگری ادعا نکند.
 
-نتایج Package 5، Package 6 و Package 8 را با هم ادغام نکن.
+## 3. Task A — Metadata Inventory Completion
 
-## 4. Task B — Complete Runtime Metadata Inventory
+گزارش فعلی `reply.md` را مبنا قرار بده، اما صرفاً آن را تکرار نکن.
 
-تمام مسیرهای تولید `ValuationResult.metadata` را در Engine و Service از ابتدا تا انتها بررسی کن.
+موارد خلاصه‌شدهٔ زیر باید به مسیرهای مستقل و قابل شمارش تبدیل شوند:
 
-برای هر container و leaf path یک ردیف مستقل ثبت کن.
+- `parameter_selection.*`
+- `forecast_input_provenance.*`
+- `benchmark_input_provenance.*`
+- `benchmark_input_provenance.series.*`
+- `market_price_observation.*`
+- `parameter_snapshot.*`
+- `probability_evidence.*`
+- `scenario_multiple_policy.*`
+- `scenario_dependency.*`
+- `parameter_consumption.*`
 
-حداقل موارد زیر را بررسی کن:
-
-- `parameter_selection`
-- `parameter_consumption`
-- `scenario_dependency`
-- `benchmark_input_provenance`
-- `benchmark_input_provenance.historical_pe`
-- `benchmark_input_provenance.industry_forward_pe`
-- `benchmark_input_provenance.industry_ttm_pe`
-- تمام nested keyهای `series`
-- `forecast_input_provenance`
-- `probability_evidence`
-- `scenario_multiple_policy`
-- `probability_adjustments_applied`
-- `parameter_snapshot`
-- `market_price_observation`
-- سایر کلیدهایی که در runtime واقعاً تولید می‌شوند.
-
-برای هر مسیر موارد زیر را ثبت کن:
-
-1. Full dot-path
-2. Container یا leaf
-3. Runtime type
-4. امکان None
-5. منبع مقدار
-6. فایل و تابع سازنده
-7. شاخه یا شرط ساخت
-8. scalar یا mutable collection
-9. احتمال NaN، infinity یا overflow
-10. رفتار copy یا aliasing
-11. نام دقیق تست
-12. DIRECT / INDIRECT / UNCOVERED
-
-### پارامتر snapshot
-
-این بخش باید از implementation واقعی استخراج شود:
-
-- مسیر `params.snapshot()`
-- تابع `thaw_parameter_value`
-- تمام کلیدهای snapshot
-- تمام nested mappingها و collectionها
-- نحوهٔ انتقال snapshot به metadata
-- detached بودن یا نبودن آن
-- تست‌های واقعی استقلال snapshot
-
-صرفاً نوشتن `parameter_snapshot` به‌عنوان یک مسیر کافی نیست.
-
-### قاعده شمارش
-
-تعداد containerها و leaf pathها را جداگانه اعلام کن.
-
-روش شمارش باید روشن باشد. مسیرهای شرطی را با variantهای واقعی ثبت کن؛ مسیرهای صرفاً ساخته‌شده در تست را جزو metadata تولیدی runtime حساب نکن.
-
-اگر کلید dynamic وجود دارد، آن را صریحاً مشخص کن و همهٔ نمونه‌های قابل مشاهده در scope را گزارش بده.
-
-## 5. Task C — Field-to-Test Matrix
-
-برای تمام فیلدهای `ScenarioValuation` و `ValuationResult` یک جدول کامل بساز.
-
-هر فیلد باید ردیف مستقل داشته باشد.
-
-برای هر ردیف:
-
-- نام فیلد
-- نوع اعلام‌شده
-- نوع runtime
-- محل construction
-- رفتار None
-- رفتار non-finite
-- رفتار mutable/immutable
-- نام دقیق تابع تست
-- assertion واقعی تست
+برای هر مسیر واقعی:
+- Full dot-path
+- Container یا Leaf
+- Runtime type
+- Optional / nullable behavior
+- Construction function
+- Conditional branch
+- Mutable / immutable
+- Source of value
+- Exact test function
 - DIRECT / INDIRECT / UNCOVERED
 
-هیچ دو فیلدی را در یک ردیف ادغام نکن.
+### قواعد مهم
 
-اگر تستی وجود ندارد، UNCOVERED ثبت کن؛ تست فرضی نساز.
+1. هیچ wildcard مثل `parameter_selection.*` به‌عنوان جایگزین مسیرهای واقعی استفاده نکن.
+2. مسیرهای dynamic مانند scenario name و family name را با notation مشخص و نمونه‌های واقعی موجود در کد نشان بده.
+3. containerها را با leafها اشتباه نگیر.
+4. مسیرهای صرفاً تستی را runtime metadata حساب نکن.
+5. اگر مسیر runtime قابل تعیین قطعی نیست، UNCOVERED ثبت کن.
+6. هیچ path یا کلیدی را از روی حدس اضافه نکن.
 
-## 6. Task D — Aliasing & Serialization Audit
+### آمار اجباری
 
-تمام موارد زیر را دوباره از روی کد و تست بررسی کن:
+در پایان inventory این اعداد را ارائه کن:
 
-1. استقلال outer metadata mapping بین دو محاسبه.
-2. استقلال nested metadata collections.
-3. استقلال `ScenarioValuation.flags` بین سناریوها.
-4. استقلال `ValuationResult.scenarios` بین دو محاسبه.
-5. استقلال alerts و valuation_risk_flags.
-6. استقلال valuation_driver_ranking، driver_impact، driver_uncertainty و review_priority.
-7. رفتار Service هنگام افزودن market_price_observation.
-8. رفتار Service هنگام افزودن هشدار تاریخ.
-9. اثر mutation ورودی‌های caller-owned بر نتیجهٔ قبلی.
-10. استقلال probability mappings.
-11. استقلال scenario adjustment و rationale mappings.
-12. استقلال parameter snapshot از registry و consumed state.
-13. رفتار `dataclasses.asdict` برای nested containers و datetime.
+- Total top-level keys
+- Total nested containers
+- Total leaf paths
+- Total conditional paths
+- Total dynamic path patterns
+- DIRECT count
+- INDIRECT count
+- UNCOVERED count
 
-برای هر مورد:
+روش شمارش را دقیق تعریف کن.
 
-- مسیر دقیق کد
-- نوع object
-- نام دقیق تست
-- assertion واقعی
-- نتیجه VERIFIED / PARTIALLY VERIFIED / NOT VERIFIED
+هر path فقط یک بار در آمار اصلی شمرده شود.
 
-هیچ ادعای JSON serialization کامل مطرح نکن، مگر serializer یا قرارداد صریح آن در کد وجود داشته باشد.
+## 4. Task B — Parameter Snapshot
 
-اگر collection عمداً mutable است، بدون قرارداد آن را immutable نکن.
+فهرست 59 کلید Snapshot قبلی را دوباره از implementation واقعی کنترل کن.
+
+بررسی:
+- `ConsumedParameters.snapshot`
+- `thaw_parameter_value`
+- nested mappingها
+- tuple/list/set handling
+- detached copies
+- registry isolation
+- consumed-state isolation
+
+برای تمام 59 کلید، مسیر کامل و مستقل ثبت شود.
+
+اگر کلید nested است، container و leaf آن جداگانه شمارش شوند.
+
+تست‌های واقعی:
+- `test_p33_genesis_snapshot_matches_live_constants`
+- `test_t4_2_snapshot_is_plain_serializable_and_independent_of_consumed_state`
+- `test_t4_2_parameter_record_nested_values_are_deeply_immutable_and_detached`
+- `test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged`
+- `test_p35_isolation_from_global_mutation_and_snapshot_aliasing`
+
+هیچ ادعای serialization کامل JSON مطرح نکن.
+
+## 5. Task C — Test Traceability Quality
+
+ماتریس 39 فیلد موجود را حفظ کن.
+
+اما موارد زیر را بازبینی کن:
+
+- آیا هر تست واقعاً assertion مستقیم برای همان فیلد دارد؟
+- آیا نام تست فقط به‌طور غیرمستقیم مرتبط است؟
+- آیا assertion فقط رفتار کلی خروجی را پوشش می‌دهد؟
+- آیا تست صرفاً وجود یک مقدار را بررسی می‌کند یا رفتار None/non-finite/mutation را نیز اثبات می‌کند؟
+
+اگر تست فقط به‌طور غیرمستقیم مرتبط است، DIRECT را به INDIRECT اصلاح کن.
+
+هرگز صرفاً برای پرکردن جدول، تمام ردیف‌ها را DIRECT اعلام نکن.
+
+آمار نهایی را برای دو dataclass جداگانه بده:
+- ScenarioValuation
+- ValuationResult
+
+## 6. Task D — Aliasing Audit
+
+ماتریس فعلی را حفظ کن، اما هر نتیجه VERIFIED را دوباره با assertion واقعی تطبیق بده.
+
+موارد زیر به‌صورت مستقل بررسی شوند:
+
+- Outer metadata
+- Nested metadata
+- Scenario flags
+- Scenario mappings
+- Alerts
+- Risk flags
+- Driver collections
+- Probability evidence
+- Scenario adjustment/rationale
+- Parameter snapshot
+- Caller-owned inputs
+- Service enrichment
+- datetime و dataclasses.asdict
+
+نتایج مجاز:
+- VERIFIED
+- PARTIALLY VERIFIED
+- NOT VERIFIED
+
+نبود تست مستقل را با تست مرتبط اما غیرمستقیم پنهان نکن.
 
 ## 7. Task E — Defect Assessment
 
-فقط نقص runtime مستقل و قابل بازتولید مجوز اصلاح production code است.
+فقط در صورت اثبات نقص مستقل runtime مجاز به اصلاح production code هستی.
 
-نبود تست به‌تنهایی مجوز تغییر production code نیست.
+نبود تست به‌تنهایی defect نیست.
 
-اگر نقصی وجود داشت:
-
-- ورودی بازتولید
-- رفتار قبل از اصلاح
-- علت اصلی
-- اصلاح حداقلی
-- regression test
-- اثر بر قرارداد و خروجی
-
-اگر نقصی وجود نداشت، صریحاً بنویس:
+اگر نقصی پیدا نشد:
 
 `NO PROVEN DEFECT`
 
-هیچ فرمول مالی، threshold، weight، precision، rounding، Target P/E، benchmark policy یا معنای خروجی را تغییر نده.
+هیچ فرمول مالی، threshold، weight، precision، rounding، policy یا خروجی مالی تغییر نکند.
 
-اصلاحات Package 5 و 6 نباید حذف یا تضعیف شوند.
+## 8. Task F — Wave Report Reconciliation
 
-## 8. Task F — Reconcile Package 8 Documentation
+فقط فایل موجود زیر را اصلاح کن:
 
-بدون ساختن فایل گزارش جدید، اسناد موجود را هماهنگ کن.
+`stage7/STAGE7_WAVE_REPORT.md`
 
-### reply.md
+موارد زیر در نسخهٔ فعلی نیازمند اصلاح‌اند:
 
-این فایل باید فقط گزارش کامل و جاری همین Package را نگه دارد.
+1. خط مربوط به خالی‌بودن `reply.md` دیگر درست نیست.
+2. ادعای نبود Owner Test Results برای Package 8 دیگر درست نیست.
+3. Package 8 در بخش Active قرار دارد، درحالی‌که شواهد نهایی باید دوباره ارزیابی شوند.
+4. گزارش اولیهٔ Package 8 باید به‌عنوان سابقهٔ اولیه حفظ شود؛ آن را حذف نکن.
+5. نتایج Package 5 و 6 باید تاریخی و مستقل باقی بمانند.
 
-گزارش قبلی را دوباره کپی نکن.
+اگر inventory کامل و معیارهای Package 8 تأیید شدند:
+- Package 8 را در بخش Completed ثبت کن.
+- بخش Active را برای مرحلهٔ بعد آماده کن.
+- هیچ Package جدیدی اختراع نکن.
 
-گزارش را با تمام جدول‌های Task B تا Task E کامل کن.
+اگر هنوز بخشی ناقص است:
+- Package 8 را Completed اعلام نکن.
+- دقیقاً معیارهای باقی‌مانده را ثبت کن.
 
-### stage7/STAGE7_WAVE_REPORT.md
+## 9. محدودیت فایل‌ها
 
-گزارش موجود Package 8 را اصلاح و تکمیل کن.
-
-تناقض زیر را برطرف کن:
-
-- Package 8 در بخش Completed ثبت شده است.
-- همان Package هنوز در بخش Active Work Package معرفی شده است.
-
-اگر معیارهای پذیرش Package 8 تکمیل شده‌اند، آن را در بخش Completed نگه دار و Active Work Package را به وضعیت آماده‌سازی مرحلهٔ بعد منتقل کن.
-
-اگر معیارها هنوز ناقص‌اند، Package 8 را Completed معرفی نکن؛ وضعیت واقعی را روشن ثبت کن.
-
-تاریخچه Package 7 را حذف نکن.
-
-### prompt.md
-
-این فایل را تغییر نده؛ prompt جاری مرجع مأموریت است.
-
-### Master Packet
-
-این فایل read-only است. آن را تغییر نده.
-
-### Wave Execution Plan
-
-این فایل read-only است. آن را تغییر نده.
-
-### Archive
-
-فایل `stage7/archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md` را تغییر نده.
-
-فایل جدید، archive جدید، work log جدید یا گزارش موازی نساز.
-
-## 9. محدودیت‌های اجرایی
-
-- هیچ Task، AC، dependency یا status رسمی را تغییر نده.
-- Master Packet و WORKFLOW_RULES را تغییر نده.
-- Wave Plan را تغییر نده.
-- DB، schema، migration، seed یا operational data را تغییر نده.
-- هیچ فرمان Git اجرا نکن.
-- commit، push، merge، branch یا checkout انجام نده.
-- تست اجرا نکن.
-- نتیجهٔ PASS یا شکست تست پیش‌بینی نکن.
-- production E2E را از تست mock/interface نتیجه‌گیری نکن.
-- Taskهای 022/023/024/027 را پیاده‌سازی نکن.
-- Industry P/E را وارد مسیر فعال valuation نکن.
-- PIT یا full PIT ادعا نکن.
-- هیچ داده، قرارداد، vintage، calibration یا evidence جعلی نساز.
-
-## 10. خروجی مورد انتظار
-
-در پایان فقط این دو فایل موجود باید به‌روزرسانی شده باشند:
+فقط این دو فایل مجاز به تغییر هستند:
 
 1. `reply.md`
 2. `stage7/STAGE7_WAVE_REPORT.md`
 
-در گزارش نهایی حتماً مشخص کن:
+هیچ فایل جدیدی نساز.
 
-- تعداد container و leaf pathهای واقعی
-- تعداد فیلدهای بررسی‌شده در هر dataclass
-- تعداد DIRECT / INDIRECT / UNCOVERED
-- وضعیت هر بخش aliasing
-- defectهای اثبات‌شده یا NO PROVEN DEFECT
-- فایل‌های تغییرکرده
-- فایل‌های بررسی‌شده
-- فایل‌هایی که عمداً تغییر نکرده‌اند
-- فرمان دقیق PowerShell برای تست‌هایی که مالک باید اجرا کند
-- تصریح اینکه Agent هیچ تستی اجرا نکرده است
+این فایل‌ها read-only هستند:
+- `prompt.md`
+- `stage7/STAGE7_MASTER_WORKING_PACKET.md`
+- `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
+- `WORKFLOW_RULES.md`
+- archiveهای موجود
 
-اگر در تکمیل inventory یا traceability محدودیت واقعی وجود دارد، آن را پنهان نکن؛ دقیقاً بگو کدام بخش UNCOVERED مانده است.
+هیچ archive یا Work Log جدیدی ایجاد نکن.
 
-## 11. معیار پذیرش نهایی
+## 10. محدودیت اجرایی
 
-این مأموریت فقط وقتی تکمیل است که:
+- هیچ Task، AC، dependency یا status رسمی را تغییر نده.
+- هیچ تستی اجرا نکن.
+- هیچ Git command اجرا نکن.
+- commit، push، merge، branch یا checkout انجام نده.
+- دیتابیس، Migration، seed یا دادهٔ عملیاتی را تغییر نده.
+- Taskهای 022/023/024/027 را اجرا یا پیاده‌سازی نکن.
+- Package 9 را شروع نکن.
 
-- تمام nested metadata containerها و leafها inventory شده باشند.
-- تمام snapshot keyها از implementation واقعی استخراج شده باشند.
-- هر فیلد هر dataclass ردیف مستقل داشته باشد.
-- هر metadata path به تست واقعی یا UNCOVERED متصل باشد.
-- ادعاهای aliasing و serialization شواهد دقیق داشته باشند.
-- هیچ تست فرضی یا ادعای اجرا نشده وجود نداشته باشد.
-- تناقض وضعیت Package 8 در Wave Report رفع شده باشد.
-- هیچ Task، AC یا status رسمی تغییر نکرده باشد.
-- هیچ فایل گزارش اضافی ساخته نشده باشد.
+## 11. خروجی نهایی
 
-اگر این معیارها برآورده نشدند، Package 8 را ناقص گزارش کن؛ آن را صرفاً برای پیشبرد شمارهٔ Package بعدی نبند.
+فقط دو فایل موجود را به‌روزرسانی کن.
+
+در گزارش پایانی اعلام کن:
+
+1. تعداد Container و Leaf دقیق.
+2. تعداد metadata pathهای واقعی.
+3. آمار DIRECT / INDIRECT / UNCOVERED.
+4. تعداد snapshot keyها و مسیرهای nested.
+5. تعداد فیلدهای هر dataclass.
+6. نتایج بازبینی aliasing.
+7. Defect assessment.
+8. Owner Verification دقیق:
+   - 153 passed / 4.48s
+   - 5 passed / 1.83s
+9. فایل‌های تغییرکرده و فایل‌های read-only.
+10. معیارهای تکمیل‌شده و باقی‌مانده.
+
+Agent نباید ادعا کند تستی اجرا کرده است.
+
+Package 8 فقط در صورت تکمیل واقعی تمام معیارهای شواهدی بسته شود.

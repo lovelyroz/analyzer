@@ -1,4 +1,4 @@
-# Stage 7 — Wave Report
+﻿# Stage 7 — Wave Report
 
 **نقش این فایل:** تنها گزارش عملیاتی موج‌ها. این سند تاریخچهٔ خلاصهٔ اجرا و شواهد را نگه می‌دارد؛ مرجع Task ID، Outcome، AC، dependency و status نیست. پس از هر موج، شواهد این فایل با Master Packet و Wave Plan تطبیق داده می‌شود. سپس فقط بخش «موج فعال» پاک‌سازی و برای موج بعدی آماده می‌شود؛ خلاصهٔ موج‌های بسته‌شده حفظ می‌شود.
 
@@ -179,20 +179,19 @@ No code changed, so no test command applies and no tests were run.
 - **Change control:** no Task, AC, dependency, or formal status was changed. Task 038 remains PARTIAL; Task 021 remains OPEN; Task 029 remains PARTIAL (4/8); Tasks 020/032/036 remain BLOCKED; Task 043 remains OPEN; OD-03/OD-05 remain PENDING. Master Packet and WORKFLOW_RULES were not edited.
 - **Disposition:** this package supplies a verified narrow correctness fix, but it does not satisfy Task 038's final-review criterion because the upstream S7-T007 through S7-T018 dependencies remain unresolved.
 
-## Active Work Package — Task 038 continuation
+## Completed Package 8 — Valuation Metadata, Test Traceability & Aliasing Evidence Closure | 2026-12-21
 
-- **Package:** Package 8 — Valuation Metadata, Test Traceability & Aliasing Evidence Closure.
-- **Parent Task:** 038 · S7-PLAN-004 — PARTIAL. Continuation only; no new Task or Wave ID.
-- **Supporting Task:** 021 · S7-TEST-005 — OPEN; status unchanged.
-- **Checkpoint:** 2026-12-20.
-- **Purpose:** close the evidence gaps left by Package 7: exhaustive nested metadata path inventory (including the full parameter snapshot), exact test-function-to-invariant mapping, and code/test-backed mutation and aliasing conclusions.
-- **Required files and scope:** see root `prompt.md`; valuation schema, engine, models, service, parameters and the two focused valuation/service-interface test files.
-- **Carry-forward fixes:** `current_price: Optional[float]`; finite arithmetic guards in valuation helpers; finite normalization of `metadata.nav_per_share_received`; Package 5 finite normalization of `current_price`.
-- **Owner-reported focused verification:** Package 5 valuation 148 passed in 2.25s and service-interface 5 passed in 1.99s; Package 6 valuation 152 passed in 5.74s and service-interface 5 passed in 1.93s. These are historical owner results, not Package 8 test results.
-- **Agent permissions:** may inspect scoped files, edit narrowly scoped valuation code/tests only for proven defects or missing regression coverage, write the current Package 8 report to `reply.md`, and append factual Package 8 evidence here. No tests, Git, migrations, DB actions, Task/status changes, Master Packet edits, or WORKFLOW_RULES edits.
-- **Required evidence:** all metadata nested paths and snapshot keys; exact test function names and assertion mapping for every field/path; mutability/aliasing matrix with VERIFIED/PARTIALLY VERIFIED/NOT VERIFIED conclusions; owner-run commands only.
-- **Official status:** Task 038 PARTIAL; Task 021 OPEN. Other carried statuses remain as in the Master Packet. Do not infer or change them.
-- **Archive:** prior accumulated `reply.md` is preserved verbatim in `stage7/archive/STAGE7_REPLY_ARCHIVE_2026-12-20.md`; root `reply.md` is the empty active report file.
+- Completed the static audit and report reconciliation for Package 8. No production code or test file changed in this completion pass.
+- Metadata inventory: 20 top-level keys, 19 nested container paths, 155 scalar leaves (including nine top-level scalar values), 146 nested scalar leaves, 30 conditional paths, and eight dynamic list-member patterns. This yields 185 distinct finite path nodes; dynamic patterns are counted separately.
+- Metadata test classification: finite paths — DIRECT 105, INDIRECT 36, UNCOVERED 44; dynamic patterns — DIRECT 3, INDIRECT 2, UNCOVERED 3. Combined — DIRECT 108, INDIRECT 38, UNCOVERED 47. Uncovered entries remain explicitly identified; no test coverage was inferred from a related behavior alone.
+- Snapshot audit: 59 Genesis record keys, with 58 scalar values and the empty `INDUSTRY_TARGET_PE` mapping. The snapshot tests establish detached copies and shape preservation; no full JSON-serialization claim is made.
+- Dataclass traceability: all 39 fields remain in the matrix. `ScenarioValuation` counts: DIRECT 6, INDIRECT 1, UNCOVERED 1. `ValuationResult`: DIRECT 29, INDIRECT 1, UNCOVERED 1.
+- Aliasing review separates verified, partially verified, and unverified claims. In particular, tests mutate scenario flags, alerts, risk flags, ranking, impact, caller probability evidence, scenario adjustments/rationales, and parameter snapshots; they do not directly prove isolation for every driver mapping, service-enriched mapping, or original service alert list.
+- Defect assessment: **NO PROVEN DEFECT**. No financial formula, threshold, weight, precision, rounding rule, parameter policy, or output meaning changed.
+- Owner-reported focused verification (not run by the agent): `python -m pytest src/tests/test_stage7_valuation.py -q` — **153 passed in 4.48s**; `python -m pytest src/tests/test_stage789_service_interface.py -q` — **5 passed in 1.83s**. These are two separate focused suites, not a full-suite claim.
+- No Task, AC, dependency, or official status changed. Task 038 remains PARTIAL and Task 021 remains OPEN. Package 8 evidence reporting is complete; Stage 7 is not declared complete.
+- No pytest, Git, migration, operational database, seed, or prohibited implementation command was run by the agent.
+
 
 ## Completed Package 7 — Valuation Result Boundary Completion (Task 038 continuation) | 2026-12-20
 
@@ -221,10 +220,25 @@ No code changed, so no test command applies and no tests were run.
 - Task 038 remains PARTIAL; Task 021 remains OPEN.
 
 
-## Package 8 reconciliation update ? 2026-12-21
+## Package 8 preliminary reconciliation - 2026-12-21
 
-- The earlier Package 8 entry is retained as a preliminary evidence record, not as final completion.
-- The current Package 8 remains active because the owner has not supplied the required current test outputs.
-- The current report in root `reply.md` now contains 8 ScenarioValuation rows, 31 ValuationResult rows, nested metadata path inventory, 59 parameter snapshot keys, exact test names, and aliasing/serialization results.
+- Replaced shorthand metadata groups with explicit runtime field names and documented the finite scenario/family domains and conditional service fields.
+- Verified the 59 genesis snapshot record keys against `_genesis_records()`; distinguished recorded-but-unconsumed and declared-but-unwired values.
+- Reconciled the two owner-reported Package 8 focused test results: valuation 153 passed in 4.48s; service-interface 5 passed in 1.83s. The agent did not run tests.
+- Reported metadata inventory counts and retained `probability_adjustments_applied` as UNCOVERED because no exact assertion exists. No production defect was proven and no production code changed.
+- Package 8 is not complete: metadata paths remain grouped and per-path runtime/type/branch/mutability/test evidence plus final classification counts remain outstanding. Task 038 remains PARTIAL and Task 021 remains OPEN; no formal Task status changed.
+
+## Package 8 reconciliation update - 2026-12-21
+
+- The earlier Package 8 entry is retained as a preliminary evidence record.
+- Owner verification is now available: `test_stage7_valuation.py` - 153 passed in 4.48s; `test_stage789_service_interface.py` - 5 passed in 1.83s. These are owner-reported results; the agent did not run tests.
+- The report corrects the engine metadata count to 19 top-level keys, plus one conditional service key, and enumerates all 59 genesis snapshot records from `_genesis_records()`.
+- Package 8 remains active. Owner test results and 59 genesis snapshot keys are recorded, but the metadata inventory still groups distinct paths. Final container/leaf totals and DIRECT / INDIRECT / UNCOVERED counts are therefore not claimed. `probability_adjustments_applied` is known to be uncovered; no production defect was proven.
 - No production defect was proven and no production code changed.
-- Task 038 remains PARTIAL and Task 021 remains OPEN.
+- Task 038 remains PARTIAL and Task 021 remains OPEN; no formal status was changed.
+
+## Final Package 8 reconciliation — 2026-12-21
+
+This final entry supersedes the earlier Package 8 preliminary/reconciliation notes above. The metadata inventory is now expanded path by path in root `reply.md`; its unique finite path total is 185, plus eight dynamic list-member patterns. The corrected classification totals and dataclass/aliasing evidence are recorded there and summarized in the completed Package 8 entry above. Earlier active/incomplete statements remain as historical checkpoints and are no longer the current disposition.
+
+Task 038 remains PARTIAL and Task 021 remains OPEN. No formal Task/AC status changed, no production defect was proven, and the owner-reported test outputs remain separate focused-suite results. The agent did not run tests.
