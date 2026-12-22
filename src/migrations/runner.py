@@ -3214,6 +3214,28 @@ def _apply_application_authentication_connection(connection: Connection) -> None
     )
 
 
+def _apply_ingestion_actor_attribution_connection(connection: Connection) -> None:
+    """Add immutable user/role attribution to Market and FX ingestion runs."""
+    if connection.dialect.name != "sqlite":
+        raise RuntimeError("INGESTION_ACTOR_ATTRIBUTION_UNSUPPORTED_DIALECT")
+    tables = set(inspect(connection).get_table_names())
+    if "ingestion_runs" not in tables or "application_users" not in tables:
+        raise RuntimeError("INGESTION_ACTOR_ATTRIBUTION_BASE_SCHEMA_MISSING")
+    columns = {column["name"] for column in inspect(connection).get_columns("ingestion_runs")}
+    if "actor_user_id" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE ingestion_runs ADD COLUMN actor_user_id INTEGER "
+            "REFERENCES application_users(user_id) ON DELETE RESTRICT"
+        )
+    if "actor_role" not in columns:
+        connection.exec_driver_sql(
+            "ALTER TABLE ingestion_runs ADD COLUMN actor_role VARCHAR(30)"
+        )
+    columns = {column["name"] for column in inspect(connection).get_columns("ingestion_runs")}
+    if not {"actor_user_id", "actor_role"}.issubset(columns):
+        raise RuntimeError("INGESTION_ACTOR_ATTRIBUTION_SCHEMA_MISMATCH")
+
+
 def _migration_list() -> Iterable[Migration]:
     """Current clean-install path. Historical v9 recovery uses a separate path."""
     return (
@@ -3244,6 +3266,7 @@ def _migration_list() -> Iterable[Migration]:
         Migration(25, "market_daily_correction_workflow", apply_connection=_apply_market_correction_workflow_connection),
         Migration(26, "application_user_authentication", apply_connection=_apply_application_authentication_connection),
         Migration(27, "historical_share_effective_dates_before_onboarding", apply_connection=_apply_historical_share_effective_dates_connection),
+        Migration(28, "ingestion_actor_attribution", apply_connection=_apply_ingestion_actor_attribution_connection),
     )
 
 
@@ -3269,6 +3292,7 @@ def _legacy_v9_recovery_migration_list() -> tuple[Migration, ...]:
         Migration(26, "market_daily_correction_workflow_after_legacy_v9", apply_connection=_apply_market_correction_workflow_connection),
         Migration(27, "application_user_authentication_after_legacy_v9", apply_connection=_apply_application_authentication_connection),
         Migration(28, "historical_share_effective_dates_before_onboarding_after_legacy_v9", apply_connection=_apply_historical_share_effective_dates_connection),
+        Migration(29, "ingestion_actor_attribution_after_legacy_v9", apply_connection=_apply_ingestion_actor_attribution_connection),
     )
 
 
