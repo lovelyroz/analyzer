@@ -4467,3 +4467,12 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - G-07 remains PARTIAL pending owner execution of the new trigger-policy coverage test and existing parity module. G-09 remains runtime evidence; G-06 source-contract artifact evidence and Task 003/027 owner evidence remain.
 - W2 remains OPEN. No operational database, migration, PRAGMA inspection or user data was accessed or changed.
 - Updated W2 report in commit 480ad8e33554ad43d5e508d8aada71e414995056; added policy coverage test in commit 40b08a82e73c40d7cc7ebe598d0bfbcca83983fa.
+
+
+## DB-WL-223 — Complete trigger-policy registry from owner test feedback (2026-12-22)
+
+- Owner-run focused result exposed ten unclassified triggers on three tables: `fx_rates`, `template_header_cell`, and `template_worksheet`.
+- Added explicit policy IDs `DB-POL-FX-01`, `DB-POL-TEMPLATE-10`, and `DB-POL-TEMPLATE-11` describing FX Jalali identity/validity enforcement and draft-only template header-cell/worksheet lifecycle enforcement.
+- Kept the coverage test strict across clean v28 and historical-v9 v29; no trigger was excluded and no assertion was weakened.
+- Code commit: `762ac1fc50f3a4245fb4898a718f45aea992b85c`. Owner rerun is pending; G-07 remains PARTIAL and W2 remains OPEN.
+- No operational database, migration execution, PRAGMA inspection, or user data was accessed or changed.
