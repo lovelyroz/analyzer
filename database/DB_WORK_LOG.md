@@ -4484,3 +4484,15 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - The selection covers `test_task001_compiled_metadata_parity.py`, Market/FX atomic ingestion, and Market/FX feed-profile ingestion. The new trigger-policy coverage test passed across clean v28 and historical-v9 v29 disposable lineages.
 - G-07 trigger-policy execution gate is verified. W2 remains OPEN / NOT BASELINED: G-06 representative feed artifact/source-contract evidence, G-09 live-process connection identity, Task 003 installed catalog/legacy-field disposition, and Task 027 representative source/revision acceptance remain outstanding.
 - This is owner-reported test evidence; the assistant did not execute pytest. No operational database, migration execution, PRAGMA inspection, or user data was accessed or changed.
+
+
+
+## DB-WL-225 — G-09 live-process SQLite identity instrumentation (2026-12-22)
+
+- Added `get_runtime_database_identity()` to `src/core/database.py`. It queries `PRAGMA database_list` through a session created by the supplied/default application session factory and returns the current PID, configured URL, and actual SQLite file path; the probe session is always closed.
+- Wired the authenticated desktop application to emit one structured `ANALYZER_DB_RUNTIME_IDENTITY` line at startup, before constructing the main screens. This is executed inside the real desktop process and uses the same `SessionLocal` factory as the application; it is not a separate diagnostic process.
+- Added tests for the startup diagnostic output and for matching the helper's reported path to the file returned by a disposable SQLite connection.
+- G-09 is IMPLEMENTED but remains OPEN pending owner-run test verification and capture of the exact runtime line from the running desktop app. G-09 must not be closed from static source evidence alone.
+- W2 remains OPEN / NOT BASELINED. G-06 representative feed source-contract evidence, Task 003 catalog/legacy-field evidence, and Task 027 representative source/revision acceptance remain outstanding.
+- Code commits: `4336355f88725528a370f40c82176a011bf291e5` (runtime probe), `37bb4eab3378109dcdf02d6be0b16bb0b250706d` (desktop emission), `1f99b12653f017c235ebd0b408ab561bc941472e` (tests). W2 report updated in the subsequent documentation commit.
+- No operational database, migration, or user data was accessed or changed.
