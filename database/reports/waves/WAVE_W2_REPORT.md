@@ -2826,3 +2826,16 @@ Source inspection confirms that `IngestionRun` already records `started_at` and 
 The application has authenticated principals and explicit ADMIN role, but the current desktop shell exposes the Excel/CODAL report intake only; no Market CSV or FX XLSX import window is currently registered in `src/ui/application.py`. The ingestion APIs currently accept no authenticated principal. Consequently, source code cannot presently prove that a Market/FX import was initiated by a logged-in administrator. A constant `ADMIN` label would be an attribution convention only, not authentication evidence. Before enforcing actor identity, an authenticated entry point (or explicit principal passed by the trusted caller) is required. Do not silently mark arbitrary programmatic/test calls as administrator activity.
 
 Implementation direction: retain `started_at` as the import timestamp; add a nullable actor/role attribution field to `IngestionRun` via the next migration, and extend the shared audit creation API to accept an explicit authenticated actor. Production UI/service entry must pass a live ADMIN principal and reject missing/non-ADMIN actors. Legacy and isolated low-level test calls may remain nullable only where explicitly designated as non-user/system ingestion; they must not be presented as administrator imports. Update both clean and historical-v9 migration lineages and add tests for ADMIN acceptance, non-ADMIN rejection, missing actor rejection at the authenticated boundary, and attribution preservation on both success and failure. This is a design finding only; no source or schema was changed in this step.
+
+
+## G-06 — administrator attribution implementation (2026-12-22)
+
+Implemented the administrator-attribution boundary for Market/FX ingestion:
+
+- Added nullable `actor_user_id` (FK to `application_users.user_id`) and `actor_role` snapshot columns to `IngestionRun`.
+- Added clean-lineage migration 28 and historical-v9 continuation migration 29. Existing historical runs remain unattributed; no actor is fabricated.
+- Shared `create_started_run` validates a live principal and requires the ADMIN role when a principal is supplied. It snapshots user ID and role at STARTED creation; completion/failure updates retain those values.
+- Market CSV and FX XLSX ingestion APIs now propagate the authenticated principal. The desktop Management menu exposes Market CSV and FX XLSX intake only to ADMIN; the ingestion boundary revalidates the live session.
+- Added tests for admin success, admin failure attribution, viewer rejection, revoked-session rejection, and Market attribution. Migration parity expectations were advanced for both supported lineages.
+
+**Verification status:** implementation committed; tests have not yet been run by the owner. G-06 remains OPEN until targeted tests and the full migration-parity/full-suite gates pass. Direct trusted legacy/system API calls without a principal remain explicitly unattributed; they are not recorded as ADMIN. The desktop import menu is the authenticated user-facing path.
