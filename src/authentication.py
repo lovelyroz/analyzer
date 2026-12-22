@@ -209,3 +209,42 @@ def revoke_session(session: Session, principal: AuthenticatedPrincipal) -> None:
     if auth_session is not None:
         auth_session.revoked_at = _utcnow()
         session.commit()
+
+
+def resolve_session_principal(
+    session: Session, session_token: str
+) -> AuthenticatedPrincipal:
+    """Resolve an opaque API bearer token to a live database-backed principal."""
+    if not isinstance(session_token, str) or not session_token:
+        raise AuthenticationError("APPLICATION_SESSION_INVALID_OR_EXPIRED")
+    try:
+        token_hash = hashlib.sha256(session_token.encode("ascii")).hexdigest()
+    except UnicodeEncodeError as exc:
+        raise AuthenticationError("APPLICATION_SESSION_INVALID_OR_EXPIRED") from exc
+
+    auth_session = session.scalar(
+        select(ApplicationSession).where(
+            ApplicationSession.token_sha256 == token_hash,
+            ApplicationSession.revoked_at.is_(None),
+            ApplicationSession.expires_at > _utcnow(),
+        )
+    )
+    if auth_session is None:
+        raise AuthenticationError("APPLICATION_SESSION_INVALID_OR_EXPIRED")
+
+    user = session.get(ApplicationUser, auth_session.user_id)
+    if user is None or not user.is_active:
+        raise AuthenticationError("APPLICATION_SESSION_INVALID_OR_EXPIRED")
+
+    principal = AuthenticatedPrincipal(
+        user_id=user.user_id,
+        username=user.username,
+        display_name=user.display_name,
+        role=user.role,
+        session_token=session_token,
+    )
+    try:
+        validate_principal(session, principal)
+    except PermissionError as exc:
+        raise AuthenticationError(str(exc)) from exc
+    return principal
