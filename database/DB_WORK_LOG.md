@@ -4444,3 +4444,15 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - W2 and Task 001 remain OPEN/PARTIAL because the remaining G-05/G-07/G-08/G-09 and Task 003/027 owner-only evidence/disposition gates are not closed by this test result.
 - No operational database, schema migration execution, PRAGMA inspection, or user data was accessed or changed. Test results are owner-reported; the assistant did not run pytest.
 
+
+
+## DB-WL-221 — W2 consolidated migration crosswalk and closure reconciliation (2026-12-22)
+
+- Completed a source-level crosswalk of all 28 clean-lineage migrations and the corresponding historical-v9 continuation v10–v29, including ORM-owned schema, migration-owned triggers/guards, table rebuilds, and explicit Forecast persistence retirement.
+- Reconciled G-05 to the owner's current retention decision: no installed legacy share records await migration; retain `ShareCountHistory`, `CorporateAction`, and the compatibility reader until a separately approved transition. No backfill, bridge, drop, or fallback removal is authorized. G-05 is closed for this current retention policy.
+- G-07 is now source-crosswalk complete but remains PARTIAL pending explicit policy dispositions for migration-owned trigger/guard families; the existing comparator inventories trigger/view definitions but does not yet bind every trigger to a stable approved policy ID.
+- G-06 administrator attribution remains implementation/test verified by the owner-reported 2870-pass full suite; representative feed artifact/source-contract evidence remains open.
+- G-08 external installed caller categories are owner-confirmed absent; in-process dynamic import/wrapper inventory remains. G-09 live-process connection identity remains runtime evidence. Task 003 installed catalog/legacy-field disposition and Task 027 approved representative source/revision evidence remain owner-only gates.
+- W2 remains OPEN / NOT BASELINED. The owner-reported 2870 passed / 0 failed result is verification of disposable/source tests, not proof of installed/live database state.
+- No operational database, migration, PRAGMA inspection, or user data was accessed or changed during this documentation/source crosswalk batch.
+- Updated `database/reports/waves/WAVE_W2_REPORT.md` in commit `f16aeee2c34ca4c1a592dc16b2f33b1383db6cc6`.
