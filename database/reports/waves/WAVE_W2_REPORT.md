@@ -3005,3 +3005,25 @@ The evidence was emitted by the running desktop process (PID 6948), through the 
 **G-09 disposition: CLOSED for the owner-confirmed current desktop runtime.** This verifies the observed process and environment only; it is not a claim about other machines, future launches, or undocumented external deployments. The probe is read-only and no schema/data mutation is indicated.
 
 W2 remains **OPEN / NOT BASELINED**. G-09 closure does not satisfy the separate G-06 representative feed/source-contract evidence, Task 003 installed catalog/legacy-field disposition, or Task 027 approved representative source/revision acceptance. No additional operational database access or modification was performed by this documentation reconciliation.
+
+
+## G-06 — source-contract boundary review (2026-12-22)
+
+A focused source review was performed after the administrator-attribution implementation and its owner-run test verification. The previously waived acquisition-path provenance remains out of scope; this review concerns only whether the supported input contract is demonstrated by owner-approved representative files.
+
+### Current implementation facts
+
+- **Market CSV:** `src/ingestion/feed_profile_contract.py` fixes the V1 input and ignored-column sets. `src/ingestion/market/adapter.py` parses the supported fields, and `src/ingestion/market/ingestion.py` requires the profile-backed CSV header tuple to equal `MARKET_CSV_SOURCE_COLUMNS`. The profile also binds company, ticker, market identity, source identity and Jalali calendar.
+- **FX XLSX:** `src/ingestion/feed_profile_contract.py` binds source identity, rate type, USD/IRR, SELL side, units, multiplier and Jalali calendar. However, `src/ingestion/fx/adapter.py` currently discovers date/sell columns by matching recognized Persian header text across worksheets; the profile-backed entrypoint does not bind an exact worksheet/header-row/column layout or a representative workbook revision.
+- **Version identity:** Feed Profile configuration is canonicalized and SHA-256 fingerprinted, and ingestion runs retain the exact approved profile-version ID. That digest identifies the configuration, not the contents or revision of the uploaded source file.
+- **Attribution boundary:** the owner waived source website/download/acquisition-chain provenance. Do not reintroduce those requirements or infer that `source_identity` authenticates an external publisher.
+
+### G-06 residual evidence required
+
+The source implementation is not sufficient to establish that the actual owner-used feeds conform to the supported contract. Keep G-06 PARTIAL until the owner supplies the current approved representative inputs:
+1. the standard Market CSV (the owner-designated `saman_price_history.csv`) with its real header and representative rows; and
+2. the representative FX XLSX used for the configured feed(s), with the actual worksheet/header layout and representative date/sell observations.
+
+The files are to be used as source-contract evidence, not imported into the operational database. No production data ingestion, migration, schema change, or provenance collection is authorized by this evidence review. If the FX workbook's two rate types use materially different workbook layouts, each layout needs a representative sample; otherwise one sample may establish the shared layout.
+
+**G-06 disposition:** administrator attribution remains implemented and owner-test verified; representative source-contract evidence remains OPEN. Do not close G-06 or W2 based on synthetic fixtures, profile hashes, or the administrator attribution tests alone.
