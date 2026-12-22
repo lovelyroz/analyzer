@@ -2862,3 +2862,64 @@ The focused Market/FX attribution selection had separately passed **31 passed, 0
 
 Task 001 remains PARTIAL and W2 remains OPEN. Other outstanding W2 gates (G-05 retention/transition policy, G-07 exhaustive migration-operation crosswalk, G-08 in-process caller inventory, G-09 live-process/deployment identity, and Task 003/027 owner-only evidence) are not satisfied by a passing test suite. No operational database, migration execution, PRAGMA inspection, or user data was accessed or changed by this reconciliation.
 
+
+
+## W2 consolidated closure batch — migration crosswalk and owner dispositions (2026-12-22)
+
+This addendum replaces the earlier fragmented G-05/G-07 status descriptions where the owner decisions below supersede them. It is based on the current `src/migrations/runner.py` migration registry and implementation bodies on `master`; it does not claim that the assistant executed tests or migrations.
+
+### G-05 — legacy share compatibility retention decision
+
+The owner has confirmed that the installed database has no legacy share-count or capital-increase records awaiting migration and has selected retention of the existing legacy compatibility path until a separately approved transition changes that policy. The source audit still confirms active Stage 5 reads from `ShareCountHistory` and `CorporateAction` when no canonical observation is visible at the requested cutoff.
+
+**Disposition: CLOSED for the current W2 acceptance scope.** Retain both tables and the compatibility reader. Do not backfill, bridge, dual-write, drop tables, or remove the fallback as part of W2. Any future retirement requires a separate transition decision and regression coverage. The absence of legacy rows is owner-provided evidence, not a fresh operational database inspection.
+
+### G-07 — complete registered migration-operation crosswalk
+
+The current registry contains 28 clean-lineage migrations (v1–v28) and 20–29 historical-v9 continuation migrations (v10–v29, corresponding to clean v9–v28). The following is the source-level crosswalk of every registered migration to its operation and enforcement owner. “ORM” means the table/column/constraint is represented in the active SQLAlchemy metadata; “migration-owned” means enforcement or transformation is intentionally performed by migration DDL/triggers and is not fully represented as an ORM declaration.
+
+| Clean version | Historical-v9 version | Registered migration | Operation / object scope | Enforcement / disposition |
+|---:|---:|---|---|---|
+| 1 | baseline v1–v8 pre-exists | `baseline_schema` | Creates the legacy ORM baseline tables from `Base.metadata`; excludes later canonical/catalog/auth tables. | ORM-owned table shape; historical-v9 baseline is pre-existing and not replayed. |
+| 2 | baseline v1–v8 pre-exists | `mapping_and_derived_schema` | Adds mapping/derived columns and creates mapping rules, decisions and derived-fact tables. | ORM-owned tables; additive legacy-column alterations are migration-owned. |
+| 3 | baseline v1–v8 pre-exists | `normalized_fact_multi_source_provenance` | Creates normalized-fact input provenance table. | ORM-owned table and FK shape. |
+| 4 | baseline v1–v8 pre-exists | `one_current_report_version` | Preflights duplicate current versions and creates partial unique index on current report version. | ORM index declaration plus migration preflight; duplicate data fails closed. |
+| 5 | baseline v1–v8 pre-exists | `market_daily_jalali_components` | Adds Jalali year/month/day columns to `market_daily`. | ORM columns; additive migration operation. |
+| 6 | baseline v1–v8 pre-exists | `fx_rates_jalali_components` | Adds Jalali year/month/day columns to `fx_rates`. | ORM columns; additive migration operation. |
+| 7 | baseline v1–v8 pre-exists | `forecast_version_repository` | Creates legacy forecast version/input-reference tables. | LegacyForecastBase metadata; later explicitly retired by v8/v18. |
+| 8 | baseline v1–v8 pre-exists | `remove_forecast_output_persistence` | Removes forecast output persistence tables. | Explicit retirement; not an ORM table contract in the final model. |
+| 9 | 10 | `canonical_jalali_excel_writer` | Creates canonical approval/report/period/fact/provenance tables and company symbol unique indexes. | ORM-owned canonical tables; migration-owned preflight and global/partial unique indexes. |
+| 10 | 11 | `market_fx_approval_scope_schema` | Adds approval/provenance scope columns and scope validation trigger(s). | Columns represented in ORM; trigger enforcement is migration-owned. |
+| 11 | 12 | `canonical_share_history` | Creates canonical share observations and company software lifecycle objects; installs append-only/identity guards. | ORM-owned tables/FKs; lifecycle and immutability triggers are migration-owned. |
+| 12 | 13 | `valid_jalali_and_derived_input_guards` | Adds canonical date/derived-input uniqueness and validation guards. | ORM constraints/indexes where declared; trigger-enforced cross-row/calendar policy is migration-owned. |
+| 13 | 14 | `company_report_template_catalog` | Creates template catalog/version/layout/binding tables, constraints and approval/state guards. | ORM-owned tables/constraints; cross-row lifecycle and approval triggers are migration-owned. |
+| 14 | 15 | `template_catalog_guard_hardening` | Replaces/adds template version immutability and insert/update guards. | Migration-owned triggers; intentional enforcement beyond ORM. |
+| 15 | 16 | `template_catalog_mutation_hardening` | Adds template catalog mutation/delete guards. | Migration-owned triggers; intentional enforcement beyond ORM. |
+| 16 | 17 | `canonical_value_conversion_policy` | Adds canonical value-conversion policy trigger guards. | Migration-owned cross-row/policy enforcement; not represented as a plain ORM CHECK. |
+| 17 | 18 | `shared_bank_template_scope` | Rebuilds template root for COMPANY/INDUSTRY BANK scope, preserves supported custom indexes/triggers, and fails closed on unsupported shapes/collisions. | ORM table shape plus migration-owned rebuild, preservation, and scope/identity triggers. P-A05 is scoped to this rebuild path. |
+| 18 | 19 | `forecast_output_persistence_removed_final` | Rechecks FK/view/trigger dependencies and removes retired forecast output tables. | Explicit retirement with fail-closed dependency inspection; not an ORM contract. |
+| 19 | 20 | `nullable_check_integrity_guards` | Installs nullable-integrity enforcement triggers. | Migration-owned trigger policy; parity is covered by the physical inventory comparator. |
+| 20 | 21 | `migration_2_foreign_key_retrofit` | Rebuilds affected legacy tables to retrofit the three missing Migration-2 foreign keys while preserving rows/objects and rollback safety. | Physical FK enforcement aligned to ORM; SQLite rebuild mechanics are migration-owned. |
+| 21 | 22 | `industry_catalog_seed_history` | Creates append-only Industry seed version/fingerprint history and monotonicity guards. | ORM history table plus migration-owned append-only/monotonic triggers. |
+| 22 | 23 | `manual_share_observation_audit` | Adds canonical share observation audit fields and required recorded-actor/reason guard. | ORM columns/constraints plus migration-owned trigger guard. |
+| 23 | 24 | `versioned_feed_profile_catalog` | Creates feed profiles, versions and Market/FX config tables; adds ingestion-run profile fields and lifecycle/approval/config guards. | ORM tables/columns/declared constraints; cross-row lifecycle and run/profile guards are migration-owned. |
+| 24 | 25 | `market_csv_source_columns` | Adds source columns to `market_daily`. | ORM columns; additive migration operation. |
+| 25 | 26 | `market_daily_correction_workflow` | Creates correction workflow records and MarketDaily correction guards. | ORM correction table; transition/immutability triggers are migration-owned. |
+| 26 | 27 | `application_user_authentication` | Creates application users/sessions and authentication/account-state guards. | ORM tables/FKs; session and account lifecycle triggers are migration-owned. |
+| 27 | 28 | `historical_share_effective_dates_before_onboarding` | Replaces share-observation date guards to enforce historical effective-date/onboarding ordering. | Migration-owned trigger policy; canonical share columns remain ORM-owned. |
+| 28 | 29 | `ingestion_actor_attribution` | Adds nullable ingestion actor user FK and role snapshot fields. | ORM columns/FK plus migration-owned additive SQLite DDL; null remains valid for trusted legacy/system calls. |
+
+**Crosswalk result:** all registered migration versions and both lineage mappings are now enumerated, and each operation is classified as ORM-owned, migration-owned, or an explicit retirement/rebuild. The existing disposable-fixture comparator covers table/column/PK/FK metadata parity, clean-versus-historical physical CHECK/UNIQUE/index/default/trigger/view inventory, and ORM-versus-physical CHECK/UNIQUE/index/partial-index/server-default deltas. The owner-reported full suite (2870 passed) includes these comparator modules.
+
+**G-07 disposition: PARTIAL, implementation/source crosswalk complete.** The remaining acceptance work is not “find the migrations” again; it is to approve the policy semantics for each migration-owned trigger/guard family above and attach stable policy IDs / explicit accepted-vs-intentional-extra dispositions to those objects. The current comparator's trigger/view inventory is emitted but is not yet a policy-by-policy trigger semantic comparator. Do not mark G-07 closed until that policy disposition register is completed and reviewed.
+
+### G-08 / G-09 / Task 003 / Task 027 residuals
+
+- **G-08:** the owner-confirmed absence of installed external scripts, scheduled jobs, background services and separate applications is accepted. The remaining source-only inventory is limited to in-process dynamic imports, wrappers and indirect database connection factories. No claim of global closure is made without completing that inventory.
+- **G-09:** the owner-confirmed single-database application scope is retained. Live-process identity (the connection actually used by a running desktop process, and whether any additional environment is active) remains runtime evidence and cannot be inferred from static source.
+- **Task 003:** company pre-registration, seed versioning/drift protection, unique-symbol metadata, and the CODAL intake readiness gate are implemented and covered by the owner-reported full suite. Current installed Industry code/name counts and legacy Company field/hierarchy disposition remain owner evidence; no schema/data cleanup is authorized.
+- **Task 027:** Excel/CSV-only canonical ingestion orchestration and synthetic writer/readback coverage are implemented. The approved representative source/revision evidence and owner acceptance through the production-supported path remain outstanding. A synthetic workbook is not a substitute for an owner-approved representative source artifact.
+
+### W2 final disposition after this batch
+
+W2 is **OPEN — NOT BASELINED**. G-05 is closed for the present retention policy; G-06 administrator attribution is implemented and test-verified, with representative feed/source-contract evidence still outstanding; G-07 source crosswalk is complete but policy dispositions remain partial. G-08/G-09 and Task 003/027 owner-only evidence remain as listed above. The 2870-pass owner-run suite is retained as verification of the current source revision, not as proof of installed/live database state. No operational database, migration, PRAGMA inspection, or user data was accessed or changed in this batch.
