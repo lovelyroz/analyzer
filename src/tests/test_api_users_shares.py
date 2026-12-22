@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import pytest
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, select
 from sqlalchemy.orm import sessionmaker
 from sqlalchemy.pool import StaticPool
 
@@ -10,6 +10,7 @@ from src.api.app import create_app
 from src.api.dependencies import get_db
 from src.authentication import create_initial_admin
 from src.migrations.runner import MigrationRunner
+from src.models.entity import Industry
 
 
 @pytest.fixture
@@ -38,6 +39,10 @@ def api_client():
             display_name="Root Admin",
             password="a-very-long-password",
         )
+        if session.scalar(
+            select(Industry).where(Industry.industry_code == "BANK")
+        ) is None:
+            session.add(Industry(industry_code="BANK", industry_name="بانک"))
         session.commit()
 
     try:
