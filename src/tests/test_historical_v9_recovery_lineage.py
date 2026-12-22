@@ -115,6 +115,7 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (28, "historical_share_effective_dates_before_onboarding_after_legacy_v9"),
         (29, "ingestion_actor_attribution_after_legacy_v9"),
         (29, "ingestion_actor_attribution_after_legacy_v9"),
+        (29, "ingestion_actor_attribution_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
