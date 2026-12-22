@@ -3027,3 +3027,25 @@ The source implementation is not sufficient to establish that the actual owner-u
 The files are to be used as source-contract evidence, not imported into the operational database. No production data ingestion, migration, schema change, or provenance collection is authorized by this evidence review. If the FX workbook's two rate types use materially different workbook layouts, each layout needs a representative sample; otherwise one sample may establish the shared layout.
 
 **G-06 disposition:** administrator attribution remains implemented and owner-test verified; representative source-contract evidence remains OPEN. Do not close G-06 or W2 based on synthetic fixtures, profile hashes, or the administrator attribution tests alone.
+
+
+## G-06 — repository sample discovery and Market CSV validation (2026-12-22)
+
+The owner identified both representative inputs in the repository root: `saman_price_history.csv` and `dollar-history.xlsx`. Both files were fetched from `master` through the GitHub repository connector.
+
+### Market CSV evidence
+
+- Repository blob SHA: `ba2066309f3918eb194a94697fcc00b186b5fed7`.
+- The UTF-8-SIG/BOM-prefixed file is correctly handled by the existing adapter's `utf-8-sig` reader.
+- Exact 12-column header: `J-Date, Open, High, Low, Close, Final, Volume, Value, No, Ticker, Name, Market`. This exactly matches `MARKET_CSV_SOURCE_COLUMNS`.
+- The existing approved mapping consumes the ten approved fields and ignores `Final` and `Market`, consistent with the owner decision.
+- The sample contains 21 data rows, all for ticker `سامان` / company name `بانک سامان`, with 21 distinct Jalali dates spanning `1402-01-08` through `1402-02-12`; no repeated date was observed in this sample.
+- The parser's strict profile-backed header check and the sample header agree. This validates the Market representative artifact/header boundary; it does not constitute a production import or prove all future files conform.
+
+### FX workbook evidence boundary
+
+- Repository file `dollar-history.xlsx` was located and fetched from `master`; GitHub blob SHA: `cc5529434f0dd8fc50c7e22ae7200e06ddb8712c`.
+- The connector returned the XLSX as base64 binary (19,451 encoded characters). Its bytes were retrieved, but this inspection path does not expose workbook cells/sheet metadata to the spreadsheet parser. Therefore worksheet names, header row, date/sell columns, observation values, and whether both FX rate types share one layout have **not** yet been verified. Do not infer these from the filename or from the generic parser.
+- The FX adapter currently scans worksheets for Persian date/sell header labels; the profile does not pin an exact sheet/header/column layout. The actual workbook must be parsed before deciding whether this dynamic contract matches the owner-used feed or needs tightening.
+
+**G-06 disposition:** Market CSV representative sample/header validation is satisfied. FX workbook existence and repository identity are confirmed, but its internal layout/observations remain unverified; G-06 therefore remains PARTIAL and W2 remains OPEN / NOT BASELINED. The samples were not imported. No operational database, schema, migration, or user data was accessed or changed.
