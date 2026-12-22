@@ -236,14 +236,14 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
         f"sqlite:///{tmp_path / 'task001_constraints_historical_v9.sqlite'}"
     )
     try:
-        assert MigrationRunner(clean_engine).upgrade() == 27
+        assert MigrationRunner(clean_engine).upgrade() == 28
         _upgrade_historical_v9(historical_engine, monkeypatch)
         clean = _sqlite_constraint_inventory(clean_engine)
         historical = _sqlite_constraint_inventory(
             historical_engine, allow_historical_v9_columns=True
         )
         assert clean == historical, (
-            f"clean v27 and historical-v9 v28 SQLite constraint inventories differ; "
+            f"clean v28 and historical-v9 v29 SQLite constraint inventories differ; "
             f"clean-only={sorted(set(clean.items()) - set(historical.items()), key=repr)}, "
             f"historical-only={sorted(set(historical.items()) - set(clean.items()), key=repr)}"
         )
@@ -255,7 +255,7 @@ def test_clean_and_historical_v9_lineages_have_matching_constraint_inventory(
 def test_compiled_base_metadata_matches_clean_migration_lineage(tmp_path):
     engine = create_engine(f"sqlite:///{tmp_path / 'task001_clean.sqlite'}")
     try:
-        assert MigrationRunner(engine).upgrade() == 27
+        assert MigrationRunner(engine).upgrade() == 28
         _assert_metadata_shape_matches(engine, "clean")
     finally:
         engine.dispose()
