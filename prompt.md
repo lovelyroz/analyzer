@@ -1,343 +1,129 @@
-# دستور اجرایی نهایی تکمیل W2 — پروژه Analyzer
+# W2 — Final Closure and Evidence Reconciliation
 
-تو مسئول اجرای عملیاتی و فنی این مأموریت در Repository پروژه `lovelyroz/analyzer` هستی.
+## Objective
 
-مسیر کاری من در ویندوز:
+Complete the W2 closure using the **actual current source code, tests, repository history, and existing owner-provided evidence** as the authoritative basis.
 
-`D:\winprojects\analyzer`
+The owner has already implemented and committed the W2 changes. Do not repeat the obsolete claim that the implementation is uncommitted or that upstream integration is pending.
 
-شاخه کاری موردنظر:
+The owner ran the final focused regression suite:
 
-`master`
+- **449 passed**
+- 0 failed
+- 0 pytest warnings
+- `pytest -q -W error`
+- 34 explicitly selected test modules
+- `compileall` succeeded
+- UI structural import guard passed
+- `git diff --check` found no whitespace errors.
 
-هدف: تمام کارهای باقی‌مانده W2 را تا حداکثر سطح ممکن به‌صورت مستقل انجام بده؛ شامل بررسی کد، اصلاح پیاده‌سازی، تست، رفع خطا، تکمیل مستندات و آماده‌سازی پذیرش نهایی.
+The test result is accepted owner-run evidence. Test duration is immaterial and must not be treated as a discrepancy, blocker, or closure criterion.
 
-**صرفاً گزارش وضعیت یا پیشنهاد راهکار کافی نیست. باید کارها را واقعاً در Repository انجام بدهی.**
+## 1. Establish the actual implementation state
 
----
+Inspect the current committed `master` source and corresponding tests.
 
-## 1. قواعد غیرقابل‌مذاکره
+Verify, rather than infer from previous reports, the implementation of:
 
-1. قبل از هر تصمیم، وضعیت فعلی `master`، گزارش W2، Master Packet، Work Log و کدهای واقعی را بررسی کن. به گزارش‌های قدیمی یا حافظه قبلی اعتماد نکن.
-2. تمام تغییرات را روی `master` انجام بده. شاخه موازی نساز.
-3. قبل از هر تغییر، فایل و وابستگی‌های آن را بخوان.
-4. هیچ تغییری در دیتابیس عملیاتی، داده‌های واقعی، فایل SQLite اصلی یا Migration اجرا نکن، مگر اینکه مجوز صریح و جداگانه وجود داشته باشد.
-5. هیچ داده، نتیجه تست، شواهد محیط نصب‌شده یا تأیید مالک را جعل نکن.
-6. هیچ تستی را با حذف Assertion، غیرفعال‌کردن تست، فیلترکردن Warning یا تضعیف معیار پذیرش سبز نکن.
-7. Warning قابل‌قبول نیست. تست‌ها باید با `-W error` اجرا شوند.
-8. از ساخت مستندات تکراری، فایل‌های پراکنده و گزارش‌های غیرضروری خودداری کن. گزارش‌های موجود W2، Master Packet و Work Log را به‌روز کن.
-9. تصمیمات فنی را خودت بر اساس معماری موجود اتخاذ کن؛ برای هر جزئیات فنی غیرضروری از من سؤال نکن.
-10. هر تغییری باید با معماری و قراردادهای موجود سازگار باشد و تست رگرسیون مناسب داشته باشد.
-11. قبل از تغییر هر فایل، آخرین نسخه آن را از Repository بخوان و از روی نسخه به‌روز کار کن.
-12. اگر تست یا عملیات به شواهد واقعی مالک نیاز دارد، آن را به‌عنوان مانع مشخص ثبت کن؛ نتیجه فرضی تولید نکن.
+- API authentication, authorization and session handling.
+- Company, registration, fiscal calendar, user, share and lifecycle routes.
+- Company CSV, Market CSV, FX XLSX and CODAL XLSX workflows.
+- Shared HTTP client and Tkinter UI cutover.
+- UI structural boundary guard.
+- Managed loopback API startup, health check, failure handling and shutdown.
+- CODAL draft lifecycle, upload limits, hashing, validation, Admission and canonical writer integration.
 
----
+Use the 449-test result as the accepted regression evidence. Do not demand another run merely to reproduce the same result.
 
-## 2. مرحله اول — ارزیابی کامل وضعیت فعلی
+## 2. Reconcile every remaining W2 gate
 
-ابتدا این موارد را بررسی کن:
+Review all existing evidence and decisions in the W2 report, Master Working Packet, DB Work Log, source and tests.
 
-- `database/reports/waves/WAVE_W2_REPORT.md`
-- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
-- `database/DB_WORK_LOG.md`
-- وضعیت واقعی Taskهای 001، 003 و 027
-- تست‌های موجود و آخرین نتایج ثبت‌شده
-- وضعیت فعلی API، Client، Routerها و UI
-- آخرین Commitهای `master`
+Explicitly resolve:
 
-برای هر مورد، سه وضعیت را جدا کن:
+- Task 001 and its remaining migration-operation policy dispositions.
+- G-05, G-06, G-07 and G-09.
+- Task 003, including installed/deployment boundary and acceptance criteria.
+- Task 027, including CODAL representative-workbook and revision requirements.
+- The authoritative W2 acceptance-criteria denominator and baseline.
 
-- انجام‌شده و دارای شواهد معتبر
-- قابل‌انجام توسط ایجنت
-- نیازمند ورودی یا تأیید مالک
+For each item, choose exactly one disposition:
 
-هر چیزی که در کد یا مستندات قبلاً انجام شده، دوباره‌کاری نکن.
+1. **CLOSED — EVIDENCE VERIFIED:** Existing source, tests or owner-provided evidence satisfies the actual acceptance criterion.
+2. **NOT APPLICABLE / WAIVED — OWNER DECISION RECORDED:** An explicit owner decision supports this disposition.
+3. **OPEN — OWNER ACTION REQUIRED:** A specific acceptance requirement genuinely cannot be satisfied from existing evidence.
 
-در پایان این بررسی، بدون توقف و بدون درخواست تأیید من، اجرای مراحل بعدی را شروع کن.
+Do not retain a gate as open merely because an older report said it was open. Conversely, do not claim closure based only on synthetic tests where real owner evidence is explicitly required.
 
----
+Before requesting anything from the owner, search the existing repository records for that evidence. Do not ask again for information already provided.
 
-## 3. Task 001 — Schema، ORM، DDL و Lineage
+## 3. Resolve stale documentation
 
-هدف، تکمیل کنترل‌های فنی باقی‌مانده است.
+The latest source and owner-test reconciliation supersede older statements about:
 
-موارد زیر را بررسی و در صورت نیاز اصلاح کن:
+- Uncommitted implementation.
+- Missing upstream integration.
+- The earlier 66.18-second transcription.
+- Implementation gaps already resolved by current code and tests.
 
-1. Crosswalk جامع بین ORM، DDL و Migration lineage.
-2. تطبیق Table و Column.
-3. Primary Key و Foreign Key.
-4. UNIQUE و CHECK constraints.
-5. Indexها.
-6. Defaultها و Nullable.
-7. Triggerها و سایر ساختارهای مؤثر.
-8. سازگاری Metadata مدل‌ها با Schema مورد انتظار.
-9. پوشش تستی Migrationها و مسیرهای نصب تمیز و بازیابی تاریخی.
-10. صحت آزمون‌های Parity و Lineage.
+Keep historical entries intact where necessary for auditability, but clearly mark superseded conclusions. Do not let obsolete entries determine the current W2 status.
 
-توجه:
+## 4. Establish a defensible closure decision
 
-- اصلاحات Migration باید با تاریخچه موجود سازگار باشند.
-- Migration تاریخی را بی‌دلیل بازنویسی نکن.
-- هیچ Schema یا داده واقعی را تغییر نده.
-- اگر تستی انتظار قدیمی دارد، علت را پیدا و تست را با قرارداد صحیح به‌روز کن.
-- تست‌های ساختاری باید اختلاف واقعی را کشف کنند، نه اینکه صرفاً وجود چند جدول را بررسی کنند.
+Produce a final W2 acceptance matrix with:
 
-**خروجی مورد انتظار:** تست‌های ساختاری کامل، Crosswalk قابل‌ردیابی و مستندات به‌روز.
+- Gate / task ID.
+- Acceptance criterion.
+- Evidence inspected.
+- Evidence location (file, section, test or source path).
+- Final disposition.
+- Exact remaining owner action, if any.
 
----
+Calculate and document the authoritative AC denominator from the actual W2 acceptance criteria. Do not invent a denominator or use the number of tests as the denominator.
 
-## 4. Task 003 — Entity، Catalog و معماری Frontend → API → Backend
+If all mandatory W2 acceptance criteria are satisfied, mark:
 
-### الف) Entity و Industry
+- W2: **CLOSED**
+- Wave status: **CLOSED**, if its own acceptance conditions are satisfied.
+- Record the closure date and evidence references.
 
-وضعیت واقعی Company و Industry را با کد و مستندات تطبیق بده:
+If one or more mandatory owner-only criteria genuinely remain unsatisfied, do not falsely close W2. Instead, produce a minimal closure blocker list containing only the exact missing evidence or decision, why it is mandatory, and the precise owner action required. Do not reopen completed implementation work.
 
-- Industry catalog و کدهای مجاز
-- Seed history و کنترل Drift
-- Company identity و symbol
-- `codal_symbol`
-- `fiscal_year_end`
-- `national_id`
-- `status`
-- `is_active`
-- `created_at`
-- ارتباط `Industry.parent_industry_id`
-- تمام Callerهای واقعی فیلدها
+## 5. Documentation updates
 
-هیچ ستونی را فقط به دلیل خالی‌بودن داده‌ها حذف نکن.
-
-حذف یا تغییر ساختار فیزیکی فقط در صورت وجود تصمیم و مجوز معتبر مجاز است.
-
-### ب) تکمیل معماری API
-
-الزام معماری:
-
-`Frontend → API → Backend`
-
-API باید مالک تمام عملیات Backend باشد. رابط Tkinter نباید مستقیماً به SQLAlchemy، ORM، SessionLocal یا Business Service دسترسی داشته باشد.
-
-وضعیت فعلی را از روی کد بخوان و این اجزا را تکمیل کن:
-
-**API Foundation**
-- FastAPI application
-- Uvicorn server
-- Request-scoped database session
-- Authentication و Bearer token
-- Permission checks
-- Pydantic DTOها
-- Error handling استاندارد
-- HTTP Client سمت UI
-
-**Endpointها**
-- Authentication و Session
-- Industry و Company
-- Company registration
-- Fiscal calendar
-- User management
-- Share history
-- CODAL XLSX ingestion
-- Market CSV ingestion
-- FX XLSX ingestion
-
-در پیاده‌سازی Endpointها، سرویس‌های معتبر موجود را دوباره‌نویسی نکن. آن‌ها را از طریق API فراخوانی کن و منطق تجاری موازی نساز.
-
-**امنیت و تراکنش**
-- Session و ORM فقط در Backend.
-- کنترل Permission در سرور.
-- ثبت Actor از Principal احراز هویت‌شده.
-- عدم دریافت Actor قابل‌جعل از Client.
-- عدم افشای Password hash یا اطلاعات محرمانه.
-- Logout باید Session را باطل کند.
-- خطاهای داخلی SQLAlchemy نباید به Client نشت کنند.
-- مرز تراکنش‌ها و Rollbackها مشخص باشند.
-
-### ج) انتقال UI به API
-
-تمام ماژول‌های UI را بررسی کن؛ به‌خصوص:
-
-- `src/ui/application.py`
-- `src/ui/login.py`
-- `src/ui/user_management.py`
-- `src/ui/company_registration.py`
-- `src/ui/company_fiscal_calendar.py`
-- `src/ui/report_import.py`
-- `src/ui/market_fx_import.py`
-- `src/ui/share_history.py`
-
-UI باید از HTTP Client استفاده کند.
-
-هیچ UI نباید:
-- `SessionLocal` ایجاد کند.
-- ORM Model را مستقیم بخواند یا بنویسد.
-- Backend Service را مستقیماً فراخوانی کند.
-- تراکنش دیتابیس را مدیریت کند.
-
-برای جلوگیری از بازگشت این مشکل، یک Structural Import Guard تستی اضافه کن که وابستگی مستقیم UI به Backend/Database را شناسایی کند.
-
-### د) چرخه عمر API در Windows
-
-`run_app.py` و راه‌اندازی دسکتاپ را بررسی و اصلاح کن:
-
-- API قبل از UI راه‌اندازی شود.
-- فقط روی `127.0.0.1` گوش کند.
-- پورت و مدیریت تداخل پورت مشخص باشد.
-- Startup failure به UI قابل‌فهم گزارش شود.
-- API process تحت مدیریت Launcher باشد.
-- با بسته‌شدن برنامه، API نیز به‌درستی متوقف شود.
-- Child process یتیم باقی نماند.
-- Timeout و خطاهای اتصال مدیریت شوند.
-- راه‌اندازی مجدد و خروج برنامه قابل‌اعتماد باشد.
-
-در Windows رفتار واقعی Process lifecycle را با تست‌های مناسب بررسی کن.
-
----
-
-## 5. Task 027 — CODAL XLSX Readiness
-
-CODAL گزارش Excel است؛ ورودی canonical این Task باید XLSX باشد.
-
-CSV مربوط به Market و سایر گردش‌کارهای مستقل را با CODAL اشتباه نگیر.
-
-موارد زیر را بررسی و تکمیل کن:
-
-1. مسیر انتخاب XLSX.
-2. خواندن و Hash فایل.
-3. Template matching.
-4. Source، Revision و Period metadata.
-5. Catalog mapping.
-6. Admission.
-7. ایجاد IngestionRun.
-8. بررسی مجدد SHA-256 در مرحله پذیرش.
-9. Canonical writer.
-10. تراکنش و Audit.
-11. Readback و کنترل صحت داده‌های نوشته‌شده.
-12. رفتار در برابر فایل نامعتبر، تکراری، تغییرکرده یا ناسازگار.
-
-اگر مسیر Ingestion از API عبور می‌کند:
-
-- فایل باید با محدودیت حجم دریافت شود.
-- Draft ID غیرقابل‌حدس و مستقل ایجاد شود.
-- فایل موقت در سمت Backend مدیریت شود.
-- فایل Validate و Commit باید دقیقاً به همان بایت‌های ثبت‌شده متصل باشد.
-- Hash باید سمت سرور محاسبه و کنترل شود.
-- انقضا و پاک‌سازی فایل‌های موقت وجود داشته باشد.
-- Commit مجدد یا تغییر فایل پس از Validate نباید امکان‌پذیر باشد.
-- Canonical writer و Admission موجود باید حفظ شوند.
-
-هیچ فایل واقعی مالک را جعل نکن و نمونه مصنوعی را به‌عنوان شواهد واقعی CODAL معرفی نکن.
-
-تست‌های مصنوعی برای صحت Pipeline لازم‌اند، ولی جایگزین پذیرش واقعی نیستند.
-
----
-
-## 6. تست و پذیرش فنی
-
-تمام تست‌های مرتبط را از روی وضعیت فعلی Repository استخراج کن.
-
-از جمله:
-
-- تست‌های Task 001
-- تست‌های Industry و Company
-- تست‌های Fiscal Calendar
-- تست‌های Share History
-- تست‌های Canonical Writer
-- تست‌های Excel Adapter و Reader
-- تست‌های Admission
-- تست‌های API
-- تست‌های UI/API boundary
-- تست‌های Windows launcher و lifecycle
-
-مجموعه تست W2 را از روی گزارش و Repository فعلی بازسازی کن. تعداد قدیمی 25 یا 26 ماژول را بدون بررسی فرض نکن.
-
-تمام تست‌ها باید با این معیار اجرا شوند:
-
-- هیچ Failure
-- هیچ Warning
-- اجرای موفق با `-W error`
-- بدون حذف تست یا تضعیف Assertion
-
-تست‌های جدید را نیز به مجموعه مناسب اضافه کن.
-
-برای تست‌هایی که به دیتابیس نیاز دارند، از دیتابیس آزمایشی مستقل استفاده کن. هرگز تست را روی دیتابیس عملیاتی اجرا نکن.
-
-اگر به اجرای تست توسط مالک نیاز است، دستور دقیق PowerShell را در گزارش نهایی ارائه بده.
-
----
-
-## 7. مستندات و ثبت وضعیت
-
-بعد از تکمیل هر بخش، مستندات موجود را به‌روز کن:
+Update only the existing W2 documentation:
 
 1. `database/reports/waves/WAVE_W2_REPORT.md`
 2. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
 3. `database/DB_WORK_LOG.md`
 
-در گزارش W2:
+Keep the three documents consistent. Add one final authoritative closure/reconciliation section and update current status fields where justified.
 
-- وضعیت هر Task را بر اساس شواهد واقعی به‌روز کن.
-- موارد انجام‌شده و باقی‌مانده را تفکیک کن.
-- تست‌ها و Revision مربوط به آن‌ها را ثبت کن.
-- شواهد مالک را از شواهد ایجنت تفکیک کن.
-- وضعیت Wave را فقط در صورت وجود AC denominator معتبر محاسبه کن.
-- هیچ درصد تخمینی یا عدد غیرقابل‌دفاع ثبت نکن.
+Do not create new report files. Do not duplicate the full implementation history. Do not modify unrelated Stage 7 or W2-independent work.
 
-اگر AC رسمی موجود نیست، صریحاً `NOT BASELINED` باقی بماند.
+`reply.md` must remain empty. Do not use it as a permanent report or evidence store.
 
----
+## 6. Safety and scope
 
-## 8. ترتیب اجرای مأموریت
+- No production database access.
+- No migration execution.
+- No schema or operational data changes.
+- No real CODAL workbook ingestion unless explicitly authorized.
+- No unrelated refactoring or feature development.
+- No Git reset, force push, or rewriting owner commits.
+- Do not claim to have run tests unless you actually ran them.
+- Do not ask for permission to commit the already committed owner changes.
+- Do not modify unrelated owner files.
 
-با این ترتیب پیش برو:
+## Final response
 
-1. بررسی وضعیت فعلی و تعیین Scope.
-2. تکمیل Task 001.
-3. تکمیل Entity و Industry در Task 003.
-4. تکمیل API Endpointها.
-5. انتقال UI به API.
-6. تکمیل Windows API lifecycle.
-7. تکمیل CODAL XLSX API و Pipeline.
-8. اجرای تست‌های واحد و یکپارچه.
-9. اجرای تست‌های کامل W2.
-10. رفع تمام خطاها و Warningها.
-11. تکمیل مستندات و Work Log.
-12. بررسی نهایی Git diff و Commit روی `master`.
+Report only:
 
-اگر یک بخش به ورودی مالک وابسته است، آن بخش را متوقف کن، ولی سایر کارهای مستقل را ادامه بده.
+1. Whether W2 is CLOSED or remains OPEN.
+2. The evidence-backed acceptance matrix.
+3. Which historical blockers were superseded or closed.
+4. Any genuinely unavoidable owner action, stated precisely.
+5. The exact documentation files updated.
+6. Confirmation that `reply.md` is empty.
 
-برای تغییرات Git، فایل‌ها را مرحله‌ای و با وضعیت تازه Repository به‌روزرسانی کن. از بازنویسی هم‌زمان فایل‌هایی که در حال تغییرند جلوگیری کن.
-
----
-
-## 9. شرایط اعلام تکمیل
-
-تا وقتی موارد زیر برقرار نشده، W2 را COMPLETE اعلام نکن:
-
-- Task 001 دارای شواهد فنی و تست‌های لازم باشد.
-- Task 003 دارای شواهد معتبر Entity و مرز معماری باشد.
-- Task 027 دارای پذیرش قابل‌اثبات XLSX و مسیر Canonical باشد.
-- تست‌های موردنیاز بدون Failure و Warning باشند.
-- مستندات با کد و نتایج واقعی تطبیق داشته باشند.
-- هیچ تغییر غیرمجاز در دیتابیس یا داده‌های عملیاتی انجام نشده باشد.
-- تمام Owner-only gates بسته شده باشند.
-- AC denominator معتبر برای محاسبه پیشرفت وجود داشته باشد، اگر قرار است درصد اعلام شود.
-
-اگر بخشی به تأیید مالک وابسته است، وضعیت کل W2 را صادقانه باز نگه دار.
-
----
-
-## 10. گزارش نهایی الزامی
-
-در پایان، یک گزارش دقیق و کوتاه ارائه بده که شامل موارد زیر باشد:
-
-1. چه کارهایی واقعاً انجام شد؟
-2. چه فایل‌هایی تغییر کردند؟
-3. چه تست‌هایی اجرا شدند؟
-4. خروجی واقعی هر تست چه بود؟
-5. آیا Warning وجود داشت؟
-6. چه Commitهایی روی `master` ثبت شد؟
-7. کدام Taskها بسته شدند و بر چه شواهدی؟
-8. کدام موارد هنوز باز هستند؟
-9. برای هر مورد باز، دقیقاً چه ورودی‌ای از مالک لازم است؟
-10. دستور PowerShell مرحله بعد، اگر لازم است.
-
-**مهم‌ترین اصل:** تا جای ممکن همه کارهای قابل‌انجام را خودت تمام کن. مأموریت را با یک فهرست پیشنهاد یا گزارش اولیه متوقف نکن. فقط برای مواردی توقف کن که واقعاً به اطلاعات، فایل، دسترسی یا تأیید من نیاز دارند. هرگز کار انجام‌نشده را تکمیل‌شده اعلام نکن.
+The goal is final evidence-based closure, not another implementation-status summary.

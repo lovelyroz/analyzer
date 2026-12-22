@@ -45,7 +45,7 @@ Latest review: 2026-12-21 — owner-reported **204 passed in 19.57s** for the ex
 |---|---|---|---:|---:|---:|---:|
 | W0 | موجودی و تطبیق 38 Task | **CLOSED** — موجودی و تخصیص موج‌ها تطبیق شد؛ موج کنترلی است، نه موج تحویل AC | N/A | بسته | بسته | بسته |
 | W1 | 013, 017 | **CLOSED** — هر دو Outcome عضو طبق §9.257 met؛ Task 013 و Task 017 برابر DONE | **NOT BASELINED** | 7/7 | 6/6 | 6/6 |
-| W2 | 001, 003, 027 | OPEN؛ Taskهای عضو هنوز معیارها و شواهد محیط/کاتالوگ و تأیید مالک را دارند | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
+| W2 | 001, 003, 027 | OPEN - G-07 migration-policy acceptance and Task 027 representative-workbook/UI acceptance remain; G-05/G-06/G-09 and Task 003 W2 evidence are closed | **NOT BASELINED** | 6/6 | 5/5 | 6/6 |
 | W3 | 002, 004, 008, 010 | OPEN؛ نتیجهٔ آزمون مالک ثبت شده، اما baseline معیارها و شواهد محیط/قرارداد باقی است | **NOT BASELINED** | 6/6 | 5/5 | 5/6 |
 | W4 | 005, 011, 012 | OPEN؛ inventory محیط و مجوز/تمرین migration مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
 | W5 | 007, 022, 023 | OPEN؛ تأیید معنایی و نمونه‌های مستقل مالک باقی است | **NOT BASELINED** | 6/6 | 5/5 | 4/6 |
@@ -11913,3 +11913,13 @@ The owner-provided raw pytest transcript records **449 passed in 66.24s**, zero 
 This evidence closes the previously described W2 API/UI implementation and regression-test gap. It does not automatically close independent evidence/policy gates: Task 001 migration-operation policy and any still-open G-05/G-06/G-09 evidence; Task 003 residual owner/deployment-boundary or authoritative AC reconciliation; Task 027 representative owner workbook/revision and owner acceptance if still required by the agreed acceptance criteria. Reconcile each residual against the latest explicit owner decisions and evidence already recorded in the W2 report before requesting anything again. Do not retain stale implementation gaps, and do not claim owner-evidence closure from synthetic tests.
 
 No schema, migration, operational database or data changed in this reconciliation.
+
+## 9.356 - W2 authoritative acceptance reconciliation (2026-12-23)
+
+The current W2 disposition is in `database/reports/waves/WAVE_W2_REPORT.md`, section "Final authoritative W2 reconciliation - OPEN (2026-12-23)". Current source and the owner-provided 34-module result (449 passed, zero failures/warnings with `pytest -q -W error`) close the API/UI implementation and regression gate. No rerun was requested or performed.
+
+- **CLOSED - EVIDENCE VERIFIED:** Task 001 structural/lineage/P-A01/P-A06 source-test gates; G-05 legacy retention decision; G-06 representative Market CSV/FX XLSX contract and owner provenance waiver; G-09 in-process runtime identity; Task 003 W2-scoped installed catalog/field/deployment evidence; and API/UI, process lifecycle and synthetic CODAL implementation.
+- **OPEN - OWNER ACTION REQUIRED:** G-07 owner review and acceptance/correction of registered migration-owned trigger/guard semantics and intentional-extra dispositions; Task 027 owner-approved representative CODAL XLSX/source revision and owner acceptance through the supported UI/canonical path in an approved nonproduction environment. Explicit authorization is required before any real-workbook ingestion.
+- **AC denominator:** NOT BASELINED. No complete authoritative numbered AC inventory was found. The 17 W2 checklist steps and eight Task 001 supporting closure controls are not the denominator; no percentage is inferred.
+
+W2 remains **OPEN** on those two gates. Historical missing-API/UI claims and the 66.18-second transcription are superseded by current source and the raw owner transcript (449 passed in 66.24 seconds). `reply.md` remains empty. This reconciliation did not access production data, execute a migration, or change schema/data.
