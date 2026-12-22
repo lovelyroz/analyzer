@@ -29,6 +29,7 @@ class ApiClient:
             base_url=base_url.rstrip("/"),
             timeout=timeout,
             follow_redirects=False,
+            trust_env=False,
         )
         self._session_token: str | None = None
 
@@ -36,7 +37,10 @@ class ApiClient:
         headers = dict(kwargs.pop("headers", {}))
         if self._session_token:
             headers["Authorization"] = f"Bearer {self._session_token}"
-        response = self._http.request(method, path, headers=headers, **kwargs)
+        try:
+            response = self._http.request(method, path, headers=headers, **kwargs)
+        except httpx.HTTPError as exc:
+            raise ApiClientError(0, "API_UNAVAILABLE") from exc
         try:
             payload = response.json()
         except ValueError:
@@ -84,6 +88,19 @@ class ApiClient:
     def create_company(self, payload: Mapping[str, Any]) -> dict[str, Any]:
         return self._request("POST", "/api/v1/companies", json=dict(payload))
 
+    def preview_company_csv(self, source: str) -> dict[str, Any]:
+        return self._request(
+            "POST", "/api/v1/companies/csv/preview", json={"source": source}
+        )
+
+    def commit_company_csv(self, source: str, source_sha256: str) -> list[int]:
+        payload = self._request(
+            "POST",
+            "/api/v1/companies/csv/commit",
+            json={"source": source, "source_sha256": source_sha256},
+        )
+        return [int(company_id) for company_id in payload["company_ids"]]
+
     def get_fiscal_calendar(self, company_id: int) -> dict[str, Any]:
         return self._request("GET", f"/api/v1/companies/{company_id}/fiscal-calendar")
 
@@ -114,6 +131,114 @@ class ApiClient:
             "POST",
             f"/api/v1/companies/{company_id}/share-history",
             json=dict(payload),
+        )
+
+    def set_software_use_start(
+        self, company_id: int, start_jalali_date: tuple[int, int, int]
+    ) -> dict[str, Any]:
+        return self._request(
+            "PUT",
+            f"/api/v1/companies/{company_id}/software-use-start",
+            json={"start_jalali_date": list(start_jalali_date)},
+        )
+
+    def get_software_use_start(self, company_id: int) -> dict[str, Any]:
+        return self._request(
+            "GET", f"/api/v1/companies/{company_id}/software-use-start"
+        )
+
+    def upload_market_csv(
+        self, filename: str, content: bytes, *, profile_key: str, version_number: int
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST",
+            "/api/v1/ingestion/market-csv",
+            params={
+                "filename": filename,
+                "profile_key": profile_key,
+                "version_number": version_number,
+            },
+            content=content,
+        )
+
+    def upload_fx_xlsx(
+        self, filename: str, content: bytes, *, profile_key: str, version_number: int
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST",
+            "/api/v1/ingestion/fx-xlsx",
+            params={
+                "filename": filename,
+                "profile_key": profile_key,
+                "version_number": version_number,
+            },
+            content=content,
+        )
+
+    def codal_options(self) -> dict[str, Any]:
+        return self._request("GET", "/api/v1/ingestion/codal/options")
+
+    def create_codal_draft(
+        self, filename: str, content: bytes, *, company_id: int, report_type_id: str
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST",
+            "/api/v1/ingestion/codal/drafts",
+            params={
+                "filename": filename,
+                "company_id": company_id,
+                "report_type_id": report_type_id,
+            },
+            content=content,
+        )
+
+    def codal_mapping_options(
+        self,
+        draft_id: str,
+        *,
+        metric_id: str | None = None,
+        temporal_type: str = "DURATION",
+        duration_basis: str = "YTD",
+    ) -> dict[str, Any]:
+        params: dict[str, Any] = {
+            "temporal_type": temporal_type,
+            "duration_basis": duration_basis,
+        }
+        if metric_id is not None:
+            params["metric_id"] = metric_id
+        return self._request(
+            "GET", f"/api/v1/ingestion/codal/drafts/{draft_id}/mapping-options",
+            params=params,
+        )
+
+    def validate_codal_draft(
+        self, draft_id: str, *, metadata: Mapping[str, str],
+        selections_by_coordinate: Mapping[str, Mapping[str, str]],
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST", f"/api/v1/ingestion/codal/drafts/{draft_id}/validate",
+            json={
+                "metadata": dict(metadata),
+                "selections_by_coordinate": {
+                    coordinate: dict(values)
+                    for coordinate, values in selections_by_coordinate.items()
+                },
+            },
+        )
+
+    def commit_codal_draft(
+        self, draft_id: str, *, metadata: Mapping[str, str],
+        selections_by_coordinate: Mapping[str, Mapping[str, str]],
+    ) -> dict[str, Any]:
+        return self._request(
+            "POST", f"/api/v1/ingestion/codal/drafts/{draft_id}/commit",
+            json={
+                "metadata": dict(metadata),
+                "selections_by_coordinate": {
+                    coordinate: dict(values)
+                    for coordinate, values in selections_by_coordinate.items()
+                },
+            },
         )
 
     def close(self) -> None:

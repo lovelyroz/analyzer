@@ -4641,3 +4641,24 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Owner reported `src/tests/test_api_auth.py`: **4 passed, 1 warning in 5.70s**. Warning: Starlette deprecation notice for `httpx` use with `starlette.testclient`; no test failure. New company API tests are not yet owner-run.
 - Updated W2 and Master Packet §9.352. API migration remains incomplete: UI still uses direct service/ORM/session access; API process is not supervised by the desktop launcher; user/share/ingestion endpoints and end-to-end acceptance remain.
 - No schema, migration, operational DB or data changed. Assistant did not run tests.
+
+
+## DB-WL-241 — Current API inventory and W2 verification (2026-12-22)
+
+- Reconciled the API state against current master source. In addition to health/auth and company/catalog/fiscal-calendar routes, the app registers user-management and share-history routes. The HTTP client exposes these workflows. Earlier W2 addenda that said user/share endpoints were absent or their tests had not run are superseded.
+- Confirmed the remaining architecture gap from current source: the UI screens still include direct database/backend imports or session ownership; run_app.py does not supervise an API child process; CODAL XLSX, Market CSV and FX XLSX API upload routes are not registered. No structural UI/API guard or Windows lifecycle evidence currently closes these gates.
+- Ran focused API modules test_api_auth.py, test_api_companies.py, test_api_users_shares.py and test_api_client.py with -W error: **15 passed**, zero warnings.
+- Ran the reconstructed W2 selection of 29 modules (the current 25-module W2 list plus four additional API modules): **418 passed in 59.07s**, zero failures and zero warnings, with -W error. Both commands used separate basetemp directories under system temp. No operational DB, migration or real data was accessed.
+- No code, schema, migration or data changed in this update. Task 003 and Task 027 remain PARTIAL; Wave remains OPEN / NOT BASELINED. Owner inputs still needed for approved representative CODAL XLSX/source-revision evidence and owner-run acceptance through the supported UI. The API cutover and lifecycle work remains an implementation gap, not an owner-only evidence gate.
+
+
+## DB-WL-242 — API/UI migration, CODAL API and final W2 verification (2026-12-22)
+
+- Completed authenticated UI-over-HTTP cutover for login/session, company registration and CSV onboarding, fiscal calendar, user management, share/lifecycle, Market/FX ingestion and CODAL report import. Added a structural UI import guard.
+- Added Windows API lifecycle supervision: loopback server selection, health wait, startup timeout/early-exit handling and child cleanup on app shutdown. Added tests for occupied-port timeout and child cleanup.
+- Added bounded server-owned CODAL XLSX drafts with server hash, random ID, TTL cleanup, template matching, scoped catalog options, metadata/period validation, Admission, exact payload binding, commit hash recheck, permission check and canonical writer call. Draft lifecycle and API metadata validation have synthetic regression tests. No owner workbook was supplied or used.
+- Reconstructed and ran 34 W2/API/UI test modules with pytest -q -W error: 449 passed in 66.18s; zero failures and zero warnings. compileall passed. UI prohibited-import scan returned no matches. git diff --check returned no whitespace errors (Git printed only line-ending normalization notices).
+- Tests used a disposable system-temp basetemp and test-owned DB fixtures only. No production database, real data file or migration was accessed.
+- Task 001 and Task 027 remain PARTIAL; Task 003 implementation is present but formal/owner acceptance remains open. Task 001 comparator coverage is current for table/column/PK/FK, CHECK/UNIQUE/index/defaults, lineage inventory and trigger policy; its remaining migration-policy and G-05/G-06/G-09 gates are not claimed closed. Owner inputs still needed: the residual Task 001 migration-operation policy disposition and G-05/G-06/G-09 evidence; representative CODAL workbook/revision evidence plus owner-run UI acceptance. AC denominator remains NOT BASELINED.
+- Local branch remains master and currently matches origin/master. Existing user modifications to prompt.md and ztest.txt were preserved. Staging/commit and upstream integration were not performed because automatic review rejected consequential Git operations; no retries or workarounds were attempted.
+- No schema, migration, operational DB or data changed.

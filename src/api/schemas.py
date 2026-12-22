@@ -105,3 +105,53 @@ class ShareObservationResponse(BaseModel):
     recorded_by: str | None = None
     change_reason: str | None = None
     supersedes_observation_id: int | None = None
+
+
+class SoftwareUseStartUpdateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    start_jalali_date: tuple[int, int, int]
+
+
+class SoftwareUseStartResponse(BaseModel):
+    company_id: int
+    start_jalali_date: tuple[int, int, int] | None = None
+
+
+class CompanyCsvRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    source: str = Field(min_length=1, max_length=1_048_576)
+
+
+class CompanyCsvCommitRequest(CompanyCsvRequest):
+    source_sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class CompanyCsvIssueResponse(BaseModel):
+    line_number: int
+    code: str
+    detail: str
+
+
+class CompanyCsvPreviewResponse(BaseModel):
+    can_import: bool
+    source_sha256: str
+    rows: list[dict[str, object]]
+    issues: list[CompanyCsvIssueResponse]
+
+
+class CompanyCsvCommitResponse(BaseModel):
+    company_ids: list[int]
+
+
+class IngestionResultResponse(BaseModel):
+    ingestion_id: int
+    status: str
+    records_found: int
+    records_inserted: int
+    records_failed: int
+    records_duplicated: int = 0
+    records_invalid: int = 0
+    source_sha256: str
+    source_byte_length: int

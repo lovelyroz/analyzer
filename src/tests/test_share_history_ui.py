@@ -1,101 +1,42 @@
 from src.ui import share_history
 
 
-def test_share_history_registers_in_host_menu_without_creating_root(monkeypatch):
-    calls = {}
+class Value:
+    def __init__(self,value=""): self.value=value
+    def get(self): return self.value
+    def set(self,value): self.value=value
 
+
+class Client:
+    def __init__(self): self.calls=[]
+    def list_companies(self): return [{"company_id":9,"ticker":"BANK","company_name":"Bank"}]
+    def get_software_use_start(self,company_id): return {"start_jalali_date":[1404,1,1]}
+    def list_share_history(self,company_id): return []
+    def set_software_use_start(self,company_id,start): self.calls.append(("start",company_id,start)); return {"start_jalali_date":list(start)}
+    def create_share_observation(self,company_id,payload): self.calls.append(("share",company_id,payload)); return {"share_observation_id":31,"recorded_at_utc":"2026-12-22T00:00:00Z"}
+
+
+def test_share_history_menu_uses_shared_api_client(monkeypatch):
+    calls={}
     class Menu:
-        def add_command(self, **kwargs):
-            calls.update(kwargs)
-
+        def add_command(self,**kwargs): calls.update(kwargs)
     class Window:
-        def __init__(self, parent):
-            calls["opened_with"] = parent
-
-    parent = object()
-    monkeypatch.setattr(share_history, "ShareHistoryWindow", Window)
-
-    share_history.register_share_history_menu_action(Menu(), parent)
+        def __init__(self,parent,api_client): calls.update(parent=parent,client=api_client)
+    monkeypatch.setattr(share_history,"ShareHistoryWindow",Window)
+    parent=object(); client=object()
+    share_history.register_share_history_menu_action(Menu(),parent,client)
     calls["command"]()
-
-    assert calls["opened_with"] is parent
-    assert "سهام" in calls["label"]
+    assert calls["parent"] is parent and calls["client"] is client
 
 
-def test_share_history_ui_commits_start_date_and_observation_for_reopened_sessions(monkeypatch):
-    from sqlalchemy import create_engine, select
-    from sqlalchemy.orm import Session, sessionmaker
-
-    from src.migrations.runner import MigrationRunner
-    from src.models.canonical_share import CanonicalShareObservation, CompanySoftwareLifecycle
-    from src.models.entity import Company, Industry
-
-    engine = create_engine("sqlite:///:memory:")
-    assert MigrationRunner(engine).upgrade() == 28
-    factory = sessionmaker(bind=engine, expire_on_commit=False)
-    with factory() as session:
-        industry = Industry(industry_code="BANK", industry_name="Bank")
-        session.add(industry)
-        session.flush()
-        company = Company(
-            ticker="SHAREUI", company_name="Share UI Test",
-            industry_id=industry.industry_id, is_active=True,
-        )
-        session.add(company)
-        session.commit()
-        company_id = company.company_id
-
-    class Value:
-        def __init__(self, value):
-            self.value = value
-
-        def get(self):
-            return self.value
-
-        def set(self, value):
-            self.value = value
-
-    class Window:
-        pass
-
-    ui = share_history.ShareHistoryWindow.__new__(share_history.ShareHistoryWindow)
-    ui.session_factory = factory
-    ui.window = Window()
-    ui.companies = {"Share UI Test (SHAREUI)": company_id}
-    ui.company_var = Value("Share UI Test (SHAREUI)")
-    ui.start_var = Value("1404-01-01")
-    ui.count_var = Value("1250000")
-    ui.effective_var = Value("1404-01-01")
-    ui.supersedes_var = Value("")
-    ui.recorded_by_var = Value("owner-operator")
-    ui.reason_var = Value("manual share-count update")
-    ui._company_changed = lambda: None
-
-    monkeypatch.setattr(share_history.messagebox, "showinfo", lambda *args, **kwargs: None)
-    monkeypatch.setattr(share_history.messagebox, "showerror", lambda *args, **kwargs: None)
-
-    ui._save_start()
-    with Session(engine) as verification:
-        lifecycle = verification.get(CompanySoftwareLifecycle, company_id)
-        assert lifecycle is not None
-        assert (
-            lifecycle.software_use_start_jalali_year,
-            lifecycle.software_use_start_jalali_month,
-            lifecycle.software_use_start_jalali_day,
-        ) == (1404, 1, 1)
-
-    ui._save_observation()
-    with Session(engine) as verification:
-        observation = verification.scalar(select(CanonicalShareObservation).where(
-            CanonicalShareObservation.company_id == company_id,
-        ))
-        assert observation is not None
-        assert observation.shares_outstanding == 1_250_000
-        assert observation.recorded_by == "owner-operator"
-        assert observation.change_reason == "manual share-count update"
-        assert (
-            observation.effective_jalali_year,
-            observation.effective_jalali_month,
-            observation.effective_jalali_day,
-        ) == (1404, 1, 1)
-    engine.dispose()
+def test_share_history_saves_lifecycle_and_share_observation_via_api(monkeypatch):
+    client=Client(); ui=share_history.ShareHistoryWindow.__new__(share_history.ShareHistoryWindow)
+    ui.api_client=client; ui.window=object(); ui.companies={"Bank (BANK)":9}; ui.company_var=Value("Bank (BANK)")
+    ui.start_var=Value("1404-01-01"); ui.count_var=Value("1250000"); ui.effective_var=Value("1404-01-01")
+    ui.supersedes_var=Value(""); ui.reason_var=Value("operator correction"); ui._company_changed=lambda:None
+    monkeypatch.setattr(share_history.messagebox,"showinfo",lambda *a,**k:None)
+    monkeypatch.setattr(share_history.messagebox,"showerror",lambda *a,**k:None)
+    ui._save_start(); ui._save_observation()
+    assert client.calls[0]==("start",9,(1404,1,1))
+    assert client.calls[1][0:2]==("share",9)
+    assert client.calls[1][2]["shares_outstanding"]==1250000

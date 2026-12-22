@@ -5,19 +5,17 @@ import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 from typing import Callable
 
-from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
+from src.api.client import ApiClient, ApiClientError
 
-from src.companies.csv_import import preview_company_csv, register_company_csv_batch
-from src.companies.service import (
-    CompanyConfigurationError,
-    JALALI_MONTH_NAMES,
-    register_company,
+JALALI_MONTH_NAMES = (
+    "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
 )
-from src.core.database import SessionLocal
-from src.models.entity import Industry
-from src.ingestion.codal.numbers import normalize_digits
+
+
+def _normalize_digits(value: str) -> str:
+    digits = "۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩"
+    return value.translate(str.maketrans(digits, "01234567890123456789"))
 
 
 class CompanyRegistrationWindow:
@@ -26,11 +24,11 @@ class CompanyRegistrationWindow:
     def __init__(
         self,
         root: tk.Misc,
-        session_factory: Callable[[], Session] = SessionLocal,
+        api_client: ApiClient,
         on_registered: Callable[[int], None] | None = None,
     ):
         self.root = root
-        self.session_factory = session_factory
+        self.api_client = api_client
         self.on_registered = on_registered
         self.window = tk.Toplevel(root)
         self.window.title("ثبت شرکت جدید")
@@ -45,7 +43,6 @@ class CompanyRegistrationWindow:
         self.initial_shares_var = tk.StringVar()
         self.share_effective_date_var = tk.StringVar()
         self.software_start_date_var = tk.StringVar()
-        self.recorded_by_var = tk.StringVar()
         self._build()
         self._load_industries()
 
@@ -80,7 +77,6 @@ class CompanyRegistrationWindow:
             ("تعداد اولیه کل سهام", self.initial_shares_var),
             ("تاریخ مؤثر تعداد اولیه سهام (شمسی: 1404/01/01)", self.share_effective_date_var),
             ("تاریخ شروع ثبت اطلاعات شرکت در Analyzer (شمسی)", self.software_start_date_var),
-            ("نام/شناسه ثبت‌کننده اطلاعات", self.recorded_by_var),
         )
         for offset, (label, variable) in enumerate(required_fields, start=6):
             ttk.Label(frame, text=label).grid(row=offset, column=0, sticky="w", pady=6)
@@ -101,25 +97,20 @@ class CompanyRegistrationWindow:
         frame.columnconfigure(1, weight=1)
 
     def _load_industries(self) -> None:
-        session = self.session_factory()
         try:
-            rows = session.scalars(
-                select(Industry).order_by(Industry.industry_name, Industry.industry_id)
-            ).all()
+            rows = self.api_client.list_industries()
             self.industry_ids = {
-                f"{row.industry_name} ({row.industry_code})": row.industry_id
+                f"{row['industry_name']} ({row['industry_code']})": row["industry_id"]
                 for row in rows
             }
             values = list(self.industry_ids)
             self.industry_box.configure(values=values)
             # Industry is an owner decision; never silently select the first catalog row.
             self.industry_var.set("")
-        except SQLAlchemyError:
+        except ApiClientError as exc:
             messagebox.showerror(
-                "خطا", "بارگذاری فهرست صنایع انجام نشد.", parent=self.window,
+                "خطا", f"بارگذاری فهرست صنایع انجام نشد: {exc.code}", parent=self.window,
             )
-        finally:
-            session.close()
 
     def _import_csv(self) -> None:
         path = filedialog.askopenfilename(
@@ -138,16 +129,15 @@ class CompanyRegistrationWindow:
             )
             return
 
-        session = self.session_factory()
         try:
-            preview = preview_company_csv(session, source)
-            if not preview.can_import:
+            preview = self.api_client.preview_company_csv(source)
+            if not preview["can_import"]:
                 details = "\n".join(
-                    f"ردیف {issue.line_number}: {issue.code} — {issue.detail}"
-                    for issue in preview.issues[:30]
+                    f"ردیف {issue['line_number']}: {issue['code']} — {issue['detail']}"
+                    for issue in preview["issues"][:30]
                 )
-                if len(preview.issues) > 30:
-                    details += f"\n... و {len(preview.issues) - 30} خطای دیگر"
+                if len(preview["issues"]) > 30:
+                    details += f"\n... و {len(preview['issues']) - 30} خطای دیگر"
                 messagebox.showerror(
                     "اعتبارسنجی CSV ناموفق",
                     f"هیچ شرکتی ثبت نمی‌شود.\n{details}",
@@ -161,30 +151,28 @@ class CompanyRegistrationWindow:
                 f"{row.initial_share_effective_jalali_date[0]:04d}/"
                 f"{row.initial_share_effective_jalali_date[1]:02d}/"
                 f"{row.initial_share_effective_jalali_date[2]:02d}"
-                for row in preview.rows[:20]
+                for row in preview["rows"][:20]
             )
-            if len(preview.rows) > 20:
-                names += f"\n... و {len(preview.rows) - 20} شرکت دیگر"
+            if len(preview["rows"]) > 20:
+                names += f"\n... و {len(preview['rows']) - 20} شرکت دیگر"
             approved = messagebox.askyesno(
                 "تأیید ثبت گروهی",
-                f"{len(preview.rows)} شرکت اعتبارسنجی شدند.\n\n{names}\n\n"
+                f"{len(preview['rows'])} شرکت اعتبارسنجی شدند.\n\n{names}\n\n"
                 "با تأیید شما تمام شرکت‌ها در یک تراکنش ثبت می‌شوند. ادامه می‌دهید؟",
                 parent=self.window,
             )
             if not approved:
                 return
-            company_ids = register_company_csv_batch(session, preview)
-            session.commit()
-        except Exception as exc:
-            session.rollback()
+            company_ids = self.api_client.commit_company_csv(
+                source, preview["source_sha256"]
+            )
+        except ApiClientError as exc:
             messagebox.showerror(
                 "ثبت گروهی ناموفق",
-                f"تراکنش کامل بازگردانی شد.\n{getattr(exc, 'code', type(exc).__name__)}",
+                f"درخواست ثبت گروهی کامل نشد.\n{exc.code}",
                 parent=self.window,
             )
             return
-        finally:
-            session.close()
 
         messagebox.showinfo(
             "ثبت گروهی انجام شد",
@@ -200,17 +188,17 @@ class CompanyRegistrationWindow:
         month_name = self.month_var.get()
         try:
             if industry_id is None:
-                raise CompanyConfigurationError("COMPANY_INDUSTRY_REQUIRED")
+                raise ValueError("COMPANY_INDUSTRY_REQUIRED")
             if month_name not in JALALI_MONTH_NAMES:
-                raise CompanyConfigurationError("FISCAL_YEAR_START_MONTH_REQUIRED")
-            shares_text = normalize_digits(self.initial_shares_var.get()).strip().replace(",", "").replace("٬", "")
+                raise ValueError("FISCAL_YEAR_START_MONTH_REQUIRED")
+            shares_text = _normalize_digits(self.initial_shares_var.get()).strip().replace(",", "").replace("٬", "")
             if not shares_text.isdigit():
-                raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_COUNT_INVALID")
+                raise ValueError("COMPANY_INITIAL_SHARE_COUNT_INVALID")
             def parse_jalali_date(raw: str, code: str) -> tuple[int, int, int]:
-                normalized = normalize_digits(raw).strip().replace("-", "/").replace(".", "/")
+                normalized = _normalize_digits(raw).strip().replace("-", "/").replace(".", "/")
                 parts = normalized.split("/")
                 if len(parts) != 3 or any(not part.isdigit() for part in parts):
-                    raise CompanyConfigurationError(code)
+                    raise ValueError(code)
                 return tuple(int(part) for part in parts)
             share_effective_date = parse_jalali_date(
                 self.share_effective_date_var.get(), "COMPANY_INITIAL_SHARE_DATE_INVALID",
@@ -218,39 +206,21 @@ class CompanyRegistrationWindow:
             software_start_date = parse_jalali_date(
                 self.software_start_date_var.get(), "COMPANY_SOFTWARE_START_DATE_INVALID",
             )
-            if not self.recorded_by_var.get().strip():
-                raise CompanyConfigurationError("COMPANY_INITIAL_SHARE_RECORDED_BY_REQUIRED")
-            session = self.session_factory()
-            try:
-                company = register_company(
-                    session,
-                    ticker=self.ticker_var.get(),
-                    company_name=self.name_var.get(),
-                    industry_id=industry_id,
-                    codal_symbol=self.codal_var.get(),
-                    national_id=self.national_id_var.get().strip() or None,
-                    fiscal_year_start_month=JALALI_MONTH_NAMES.index(month_name) + 1,
-                    initial_shares_outstanding=int(shares_text),
-                    initial_share_effective_jalali_date=share_effective_date,
-                    software_use_start_jalali_date=software_start_date,
-                    recorded_by=self.recorded_by_var.get().strip(),
-                )
-                session.commit()
-                company_id = company.company_id
-            except Exception:
-                session.rollback()
-                raise
-            finally:
-                session.close()
-        except CompanyConfigurationError as exc:
+            company = self.api_client.create_company({
+                "ticker": self.ticker_var.get(),
+                "company_name": self.name_var.get(),
+                "industry_id": industry_id,
+                "codal_symbol": self.codal_var.get(),
+                "national_id": self.national_id_var.get().strip() or None,
+                "fiscal_year_start_month": JALALI_MONTH_NAMES.index(month_name) + 1,
+                "initial_shares_outstanding": int(shares_text),
+                "initial_share_effective_jalali_date": list(share_effective_date),
+                "software_use_start_jalali_date": list(software_start_date),
+            })
+            company_id = int(company["company_id"])
+        except (ValueError, ApiClientError) as exc:
             messagebox.showerror(
                 "خطای ثبت شرکت", str(exc), parent=self.window,
-            )
-            return
-        except SQLAlchemyError:
-            messagebox.showerror(
-                "خطا", "ثبت شرکت انجام نشد؛ تراکنش بازگردانی شد.",
-                parent=self.window,
             )
             return
 
@@ -266,12 +236,13 @@ class CompanyRegistrationWindow:
 def register_company_menu_action(
     menu: tk.Menu,
     parent: tk.Misc,
+    api_client: ApiClient,
     on_registered: Callable[[int], None] | None = None,
 ) -> None:
     """Attach company registration to an existing host menu without new Tk roots."""
     menu.add_command(
         label="ثبت شرکت جدید",
         command=lambda: CompanyRegistrationWindow(
-            parent, on_registered=on_registered,
+            parent, api_client, on_registered=on_registered,
         ),
     )

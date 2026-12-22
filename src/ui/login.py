@@ -4,17 +4,14 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from sqlalchemy.exc import SQLAlchemyError
-
-from src.authentication import AuthenticationError, AuthenticatedPrincipal, authenticate
-from src.core.database import SessionLocal
+from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 
 
 class LoginDialog:
-    def __init__(self, root: tk.Tk, session_factory=SessionLocal):
+    def __init__(self, root: tk.Tk, api_client: ApiClient):
         self.root = root
-        self.session_factory = session_factory
-        self.principal: AuthenticatedPrincipal | None = None
+        self.api_client = api_client
+        self.principal: ApiPrincipal | None = None
         self.window = tk.Toplevel(root)
         self.window.title("ورود به سامانه")
         self.window.geometry("390x240")
@@ -47,25 +44,19 @@ class LoginDialog:
         frame.columnconfigure(1, weight=1)
 
     def _submit(self) -> None:
-        session = self.session_factory()
         try:
-            self.principal = authenticate(
-                session, username=self.username_var.get(),
-                password=self.password_var.get(),
+            self.principal = self.api_client.login(
+                self.username_var.get(), self.password_var.get()
             )
-        except AuthenticationError as exc:
+        except ApiClientError as exc:
             self.password_var.set("")
-            messagebox.showerror("ورود ناموفق", str(exc), parent=self.window)
-            return
-        except SQLAlchemyError:
+            title = "خطای اتصال" if exc.status_code == 0 else "ورود ناموفق"
             messagebox.showerror(
-                "خطای پایگاه داده",
-                "ورود انجام نشد. ساختار پایگاه داده را بررسی کنید.",
+                title,
+                "سرویس برنامه در دسترس نیست." if exc.status_code == 0 else exc.code,
                 parent=self.window,
             )
             return
-        finally:
-            session.close()
         self.window.destroy()
 
     def _cancel(self) -> None:

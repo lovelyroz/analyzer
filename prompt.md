@@ -1,268 +1,343 @@
-# Stage 7 — Package 8 Final Evidence Audit & Report Reconciliation
+# دستور اجرایی نهایی تکمیل W2 — پروژه Analyzer
 
-Repository: `lovelyroz/analyzer`  
-Branch: `master`  
-Package: 8 — Valuation Metadata, Test Traceability & Aliasing Evidence Closure  
-Parent Task: 038 — PARTIAL  
-Supporting Task: 021 — OPEN
+تو مسئول اجرای عملیاتی و فنی این مأموریت در Repository پروژه `lovelyroz/analyzer` هستی.
 
-## 1. مأموریت
+مسیر کاری من در ویندوز:
 
-این مأموریت ادامهٔ مستقیم Package 8 است.
+`D:\winprojects\analyzer`
 
-گزارش قبلی در `reply.md` پیشرفت کرده است، اما هنوز inventory کامل و بازگشتی metadata و reconciliation نهایی Wave Report اثبات نشده‌اند.
+شاخه کاری موردنظر:
 
-هدف:
-- تکمیل inventory واقعی تمام metadata pathها.
-- رفع گروه‌بندی‌های مبهم در گزارش.
-- تکمیل آمار دقیق Container و Leaf.
-- بازبینی ادعاهای DIRECT / INDIRECT / UNCOVERED.
-- اصلاح تناقض‌های موجود در Wave Report.
-- حفظ نتایج تستی که مالک اجرا کرده است.
+`master`
 
-هیچ Package جدیدی ایجاد نکن.
+هدف: تمام کارهای باقی‌مانده W2 را تا حداکثر سطح ممکن به‌صورت مستقل انجام بده؛ شامل بررسی کد، اصلاح پیاده‌سازی، تست، رفع خطا، تکمیل مستندات و آماده‌سازی پذیرش نهایی.
 
-## 2. شواهد جدید مالک
+**صرفاً گزارش وضعیت یا پیشنهاد راهکار کافی نیست. باید کارها را واقعاً در Repository انجام بدهی.**
 
-مالک اجرای تست‌های زیر را گزارش کرده است:
+---
 
-```text
-python -m pytest src/tests/test_stage7_valuation.py -q
+## 1. قواعد غیرقابل‌مذاکره
 
-153 passed in 4.48s
+1. قبل از هر تصمیم، وضعیت فعلی `master`، گزارش W2، Master Packet، Work Log و کدهای واقعی را بررسی کن. به گزارش‌های قدیمی یا حافظه قبلی اعتماد نکن.
+2. تمام تغییرات را روی `master` انجام بده. شاخه موازی نساز.
+3. قبل از هر تغییر، فایل و وابستگی‌های آن را بخوان.
+4. هیچ تغییری در دیتابیس عملیاتی، داده‌های واقعی، فایل SQLite اصلی یا Migration اجرا نکن، مگر اینکه مجوز صریح و جداگانه وجود داشته باشد.
+5. هیچ داده، نتیجه تست، شواهد محیط نصب‌شده یا تأیید مالک را جعل نکن.
+6. هیچ تستی را با حذف Assertion، غیرفعال‌کردن تست، فیلترکردن Warning یا تضعیف معیار پذیرش سبز نکن.
+7. Warning قابل‌قبول نیست. تست‌ها باید با `-W error` اجرا شوند.
+8. از ساخت مستندات تکراری، فایل‌های پراکنده و گزارش‌های غیرضروری خودداری کن. گزارش‌های موجود W2، Master Packet و Work Log را به‌روز کن.
+9. تصمیمات فنی را خودت بر اساس معماری موجود اتخاذ کن؛ برای هر جزئیات فنی غیرضروری از من سؤال نکن.
+10. هر تغییری باید با معماری و قراردادهای موجود سازگار باشد و تست رگرسیون مناسب داشته باشد.
+11. قبل از تغییر هر فایل، آخرین نسخه آن را از Repository بخوان و از روی نسخه به‌روز کار کن.
+12. اگر تست یا عملیات به شواهد واقعی مالک نیاز دارد، آن را به‌عنوان مانع مشخص ثبت کن؛ نتیجه فرضی تولید نکن.
 
-python -m pytest src/tests/test_stage789_service_interface.py -q
+---
 
-5 passed in 1.83s
-```
+## 2. مرحله اول — ارزیابی کامل وضعیت فعلی
 
-این نتایج را به‌عنوان Owner Verification برای Package 8 ثبت کن.
+ابتدا این موارد را بررسی کن:
 
-مجموع دو اجرا 158 تست موفق است، اما دو مجموعهٔ مستقل هستند و باید جداگانه نیز نمایش داده شوند.
+- `database/reports/waves/WAVE_W2_REPORT.md`
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+- `database/DB_WORK_LOG.md`
+- وضعیت واقعی Taskهای 001، 003 و 027
+- تست‌های موجود و آخرین نتایج ثبت‌شده
+- وضعیت فعلی API، Client، Routerها و UI
+- آخرین Commitهای `master`
 
-این نتایج را با نتایج Package 5 و Package 6 ادغام نکن.
+برای هر مورد، سه وضعیت را جدا کن:
 
-نتایج تاریخی:
+- انجام‌شده و دارای شواهد معتبر
+- قابل‌انجام توسط ایجنت
+- نیازمند ورودی یا تأیید مالک
 
-Package 5:
-- valuation: 148 passed in 2.25s
-- service-interface: 5 passed in 1.99s
+هر چیزی که در کد یا مستندات قبلاً انجام شده، دوباره‌کاری نکن.
 
-Package 6:
-- valuation: 152 passed in 5.74s
-- service-interface: 5 passed in 1.93s
+در پایان این بررسی، بدون توقف و بدون درخواست تأیید من، اجرای مراحل بعدی را شروع کن.
 
-Agent هیچ تستی اجرا نکند و نتیجهٔ دیگری ادعا نکند.
+---
 
-## 3. Task A — Metadata Inventory Completion
+## 3. Task 001 — Schema، ORM، DDL و Lineage
 
-گزارش فعلی `reply.md` را مبنا قرار بده، اما صرفاً آن را تکرار نکن.
+هدف، تکمیل کنترل‌های فنی باقی‌مانده است.
 
-موارد خلاصه‌شدهٔ زیر باید به مسیرهای مستقل و قابل شمارش تبدیل شوند:
+موارد زیر را بررسی و در صورت نیاز اصلاح کن:
 
-- `parameter_selection.*`
-- `forecast_input_provenance.*`
-- `benchmark_input_provenance.*`
-- `benchmark_input_provenance.series.*`
-- `market_price_observation.*`
-- `parameter_snapshot.*`
-- `probability_evidence.*`
-- `scenario_multiple_policy.*`
-- `scenario_dependency.*`
-- `parameter_consumption.*`
+1. Crosswalk جامع بین ORM، DDL و Migration lineage.
+2. تطبیق Table و Column.
+3. Primary Key و Foreign Key.
+4. UNIQUE و CHECK constraints.
+5. Indexها.
+6. Defaultها و Nullable.
+7. Triggerها و سایر ساختارهای مؤثر.
+8. سازگاری Metadata مدل‌ها با Schema مورد انتظار.
+9. پوشش تستی Migrationها و مسیرهای نصب تمیز و بازیابی تاریخی.
+10. صحت آزمون‌های Parity و Lineage.
 
-برای هر مسیر واقعی:
-- Full dot-path
-- Container یا Leaf
-- Runtime type
-- Optional / nullable behavior
-- Construction function
-- Conditional branch
-- Mutable / immutable
-- Source of value
-- Exact test function
-- DIRECT / INDIRECT / UNCOVERED
+توجه:
 
-### قواعد مهم
+- اصلاحات Migration باید با تاریخچه موجود سازگار باشند.
+- Migration تاریخی را بی‌دلیل بازنویسی نکن.
+- هیچ Schema یا داده واقعی را تغییر نده.
+- اگر تستی انتظار قدیمی دارد، علت را پیدا و تست را با قرارداد صحیح به‌روز کن.
+- تست‌های ساختاری باید اختلاف واقعی را کشف کنند، نه اینکه صرفاً وجود چند جدول را بررسی کنند.
 
-1. هیچ wildcard مثل `parameter_selection.*` به‌عنوان جایگزین مسیرهای واقعی استفاده نکن.
-2. مسیرهای dynamic مانند scenario name و family name را با notation مشخص و نمونه‌های واقعی موجود در کد نشان بده.
-3. containerها را با leafها اشتباه نگیر.
-4. مسیرهای صرفاً تستی را runtime metadata حساب نکن.
-5. اگر مسیر runtime قابل تعیین قطعی نیست، UNCOVERED ثبت کن.
-6. هیچ path یا کلیدی را از روی حدس اضافه نکن.
+**خروجی مورد انتظار:** تست‌های ساختاری کامل، Crosswalk قابل‌ردیابی و مستندات به‌روز.
 
-### آمار اجباری
+---
 
-در پایان inventory این اعداد را ارائه کن:
+## 4. Task 003 — Entity، Catalog و معماری Frontend → API → Backend
 
-- Total top-level keys
-- Total nested containers
-- Total leaf paths
-- Total conditional paths
-- Total dynamic path patterns
-- DIRECT count
-- INDIRECT count
-- UNCOVERED count
+### الف) Entity و Industry
 
-روش شمارش را دقیق تعریف کن.
+وضعیت واقعی Company و Industry را با کد و مستندات تطبیق بده:
 
-هر path فقط یک بار در آمار اصلی شمرده شود.
+- Industry catalog و کدهای مجاز
+- Seed history و کنترل Drift
+- Company identity و symbol
+- `codal_symbol`
+- `fiscal_year_end`
+- `national_id`
+- `status`
+- `is_active`
+- `created_at`
+- ارتباط `Industry.parent_industry_id`
+- تمام Callerهای واقعی فیلدها
 
-## 4. Task B — Parameter Snapshot
+هیچ ستونی را فقط به دلیل خالی‌بودن داده‌ها حذف نکن.
 
-فهرست 59 کلید Snapshot قبلی را دوباره از implementation واقعی کنترل کن.
+حذف یا تغییر ساختار فیزیکی فقط در صورت وجود تصمیم و مجوز معتبر مجاز است.
+
+### ب) تکمیل معماری API
+
+الزام معماری:
+
+`Frontend → API → Backend`
+
+API باید مالک تمام عملیات Backend باشد. رابط Tkinter نباید مستقیماً به SQLAlchemy، ORM، SessionLocal یا Business Service دسترسی داشته باشد.
+
+وضعیت فعلی را از روی کد بخوان و این اجزا را تکمیل کن:
+
+**API Foundation**
+- FastAPI application
+- Uvicorn server
+- Request-scoped database session
+- Authentication و Bearer token
+- Permission checks
+- Pydantic DTOها
+- Error handling استاندارد
+- HTTP Client سمت UI
+
+**Endpointها**
+- Authentication و Session
+- Industry و Company
+- Company registration
+- Fiscal calendar
+- User management
+- Share history
+- CODAL XLSX ingestion
+- Market CSV ingestion
+- FX XLSX ingestion
 
-بررسی:
-- `ConsumedParameters.snapshot`
-- `thaw_parameter_value`
-- nested mappingها
-- tuple/list/set handling
-- detached copies
-- registry isolation
-- consumed-state isolation
+در پیاده‌سازی Endpointها، سرویس‌های معتبر موجود را دوباره‌نویسی نکن. آن‌ها را از طریق API فراخوانی کن و منطق تجاری موازی نساز.
 
-برای تمام 59 کلید، مسیر کامل و مستقل ثبت شود.
+**امنیت و تراکنش**
+- Session و ORM فقط در Backend.
+- کنترل Permission در سرور.
+- ثبت Actor از Principal احراز هویت‌شده.
+- عدم دریافت Actor قابل‌جعل از Client.
+- عدم افشای Password hash یا اطلاعات محرمانه.
+- Logout باید Session را باطل کند.
+- خطاهای داخلی SQLAlchemy نباید به Client نشت کنند.
+- مرز تراکنش‌ها و Rollbackها مشخص باشند.
 
-اگر کلید nested است، container و leaf آن جداگانه شمارش شوند.
+### ج) انتقال UI به API
 
-تست‌های واقعی:
-- `test_p33_genesis_snapshot_matches_live_constants`
-- `test_t4_2_snapshot_is_plain_serializable_and_independent_of_consumed_state`
-- `test_t4_2_parameter_record_nested_values_are_deeply_immutable_and_detached`
-- `test_t4_2_engine_snapshot_with_nested_value_is_plain_independent_and_calculation_unchanged`
-- `test_p35_isolation_from_global_mutation_and_snapshot_aliasing`
+تمام ماژول‌های UI را بررسی کن؛ به‌خصوص:
 
-هیچ ادعای serialization کامل JSON مطرح نکن.
+- `src/ui/application.py`
+- `src/ui/login.py`
+- `src/ui/user_management.py`
+- `src/ui/company_registration.py`
+- `src/ui/company_fiscal_calendar.py`
+- `src/ui/report_import.py`
+- `src/ui/market_fx_import.py`
+- `src/ui/share_history.py`
 
-## 5. Task C — Test Traceability Quality
+UI باید از HTTP Client استفاده کند.
 
-ماتریس 39 فیلد موجود را حفظ کن.
+هیچ UI نباید:
+- `SessionLocal` ایجاد کند.
+- ORM Model را مستقیم بخواند یا بنویسد.
+- Backend Service را مستقیماً فراخوانی کند.
+- تراکنش دیتابیس را مدیریت کند.
 
-اما موارد زیر را بازبینی کن:
+برای جلوگیری از بازگشت این مشکل، یک Structural Import Guard تستی اضافه کن که وابستگی مستقیم UI به Backend/Database را شناسایی کند.
 
-- آیا هر تست واقعاً assertion مستقیم برای همان فیلد دارد؟
-- آیا نام تست فقط به‌طور غیرمستقیم مرتبط است؟
-- آیا assertion فقط رفتار کلی خروجی را پوشش می‌دهد؟
-- آیا تست صرفاً وجود یک مقدار را بررسی می‌کند یا رفتار None/non-finite/mutation را نیز اثبات می‌کند؟
+### د) چرخه عمر API در Windows
 
-اگر تست فقط به‌طور غیرمستقیم مرتبط است، DIRECT را به INDIRECT اصلاح کن.
+`run_app.py` و راه‌اندازی دسکتاپ را بررسی و اصلاح کن:
 
-هرگز صرفاً برای پرکردن جدول، تمام ردیف‌ها را DIRECT اعلام نکن.
+- API قبل از UI راه‌اندازی شود.
+- فقط روی `127.0.0.1` گوش کند.
+- پورت و مدیریت تداخل پورت مشخص باشد.
+- Startup failure به UI قابل‌فهم گزارش شود.
+- API process تحت مدیریت Launcher باشد.
+- با بسته‌شدن برنامه، API نیز به‌درستی متوقف شود.
+- Child process یتیم باقی نماند.
+- Timeout و خطاهای اتصال مدیریت شوند.
+- راه‌اندازی مجدد و خروج برنامه قابل‌اعتماد باشد.
 
-آمار نهایی را برای دو dataclass جداگانه بده:
-- ScenarioValuation
-- ValuationResult
+در Windows رفتار واقعی Process lifecycle را با تست‌های مناسب بررسی کن.
 
-## 6. Task D — Aliasing Audit
+---
 
-ماتریس فعلی را حفظ کن، اما هر نتیجه VERIFIED را دوباره با assertion واقعی تطبیق بده.
+## 5. Task 027 — CODAL XLSX Readiness
 
-موارد زیر به‌صورت مستقل بررسی شوند:
+CODAL گزارش Excel است؛ ورودی canonical این Task باید XLSX باشد.
 
-- Outer metadata
-- Nested metadata
-- Scenario flags
-- Scenario mappings
-- Alerts
-- Risk flags
-- Driver collections
-- Probability evidence
-- Scenario adjustment/rationale
-- Parameter snapshot
-- Caller-owned inputs
-- Service enrichment
-- datetime و dataclasses.asdict
+CSV مربوط به Market و سایر گردش‌کارهای مستقل را با CODAL اشتباه نگیر.
 
-نتایج مجاز:
-- VERIFIED
-- PARTIALLY VERIFIED
-- NOT VERIFIED
+موارد زیر را بررسی و تکمیل کن:
 
-نبود تست مستقل را با تست مرتبط اما غیرمستقیم پنهان نکن.
+1. مسیر انتخاب XLSX.
+2. خواندن و Hash فایل.
+3. Template matching.
+4. Source، Revision و Period metadata.
+5. Catalog mapping.
+6. Admission.
+7. ایجاد IngestionRun.
+8. بررسی مجدد SHA-256 در مرحله پذیرش.
+9. Canonical writer.
+10. تراکنش و Audit.
+11. Readback و کنترل صحت داده‌های نوشته‌شده.
+12. رفتار در برابر فایل نامعتبر، تکراری، تغییرکرده یا ناسازگار.
 
-## 7. Task E — Defect Assessment
+اگر مسیر Ingestion از API عبور می‌کند:
 
-فقط در صورت اثبات نقص مستقل runtime مجاز به اصلاح production code هستی.
+- فایل باید با محدودیت حجم دریافت شود.
+- Draft ID غیرقابل‌حدس و مستقل ایجاد شود.
+- فایل موقت در سمت Backend مدیریت شود.
+- فایل Validate و Commit باید دقیقاً به همان بایت‌های ثبت‌شده متصل باشد.
+- Hash باید سمت سرور محاسبه و کنترل شود.
+- انقضا و پاک‌سازی فایل‌های موقت وجود داشته باشد.
+- Commit مجدد یا تغییر فایل پس از Validate نباید امکان‌پذیر باشد.
+- Canonical writer و Admission موجود باید حفظ شوند.
 
-نبود تست به‌تنهایی defect نیست.
+هیچ فایل واقعی مالک را جعل نکن و نمونه مصنوعی را به‌عنوان شواهد واقعی CODAL معرفی نکن.
 
-اگر نقصی پیدا نشد:
+تست‌های مصنوعی برای صحت Pipeline لازم‌اند، ولی جایگزین پذیرش واقعی نیستند.
 
-`NO PROVEN DEFECT`
+---
 
-هیچ فرمول مالی، threshold، weight، precision، rounding، policy یا خروجی مالی تغییر نکند.
+## 6. تست و پذیرش فنی
 
-## 8. Task F — Wave Report Reconciliation
+تمام تست‌های مرتبط را از روی وضعیت فعلی Repository استخراج کن.
 
-فقط فایل موجود زیر را اصلاح کن:
+از جمله:
 
-`stage7/STAGE7_WAVE_REPORT.md`
+- تست‌های Task 001
+- تست‌های Industry و Company
+- تست‌های Fiscal Calendar
+- تست‌های Share History
+- تست‌های Canonical Writer
+- تست‌های Excel Adapter و Reader
+- تست‌های Admission
+- تست‌های API
+- تست‌های UI/API boundary
+- تست‌های Windows launcher و lifecycle
 
-موارد زیر در نسخهٔ فعلی نیازمند اصلاح‌اند:
+مجموعه تست W2 را از روی گزارش و Repository فعلی بازسازی کن. تعداد قدیمی 25 یا 26 ماژول را بدون بررسی فرض نکن.
 
-1. خط مربوط به خالی‌بودن `reply.md` دیگر درست نیست.
-2. ادعای نبود Owner Test Results برای Package 8 دیگر درست نیست.
-3. Package 8 در بخش Active قرار دارد، درحالی‌که شواهد نهایی باید دوباره ارزیابی شوند.
-4. گزارش اولیهٔ Package 8 باید به‌عنوان سابقهٔ اولیه حفظ شود؛ آن را حذف نکن.
-5. نتایج Package 5 و 6 باید تاریخی و مستقل باقی بمانند.
+تمام تست‌ها باید با این معیار اجرا شوند:
 
-اگر inventory کامل و معیارهای Package 8 تأیید شدند:
-- Package 8 را در بخش Completed ثبت کن.
-- بخش Active را برای مرحلهٔ بعد آماده کن.
-- هیچ Package جدیدی اختراع نکن.
+- هیچ Failure
+- هیچ Warning
+- اجرای موفق با `-W error`
+- بدون حذف تست یا تضعیف Assertion
 
-اگر هنوز بخشی ناقص است:
-- Package 8 را Completed اعلام نکن.
-- دقیقاً معیارهای باقی‌مانده را ثبت کن.
+تست‌های جدید را نیز به مجموعه مناسب اضافه کن.
 
-## 9. محدودیت فایل‌ها
+برای تست‌هایی که به دیتابیس نیاز دارند، از دیتابیس آزمایشی مستقل استفاده کن. هرگز تست را روی دیتابیس عملیاتی اجرا نکن.
 
-فقط این دو فایل مجاز به تغییر هستند:
+اگر به اجرای تست توسط مالک نیاز است، دستور دقیق PowerShell را در گزارش نهایی ارائه بده.
 
-1. `reply.md`
-2. `stage7/STAGE7_WAVE_REPORT.md`
+---
 
-هیچ فایل جدیدی نساز.
+## 7. مستندات و ثبت وضعیت
 
-این فایل‌ها read-only هستند:
-- `prompt.md`
-- `stage7/STAGE7_MASTER_WORKING_PACKET.md`
-- `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`
-- `WORKFLOW_RULES.md`
-- archiveهای موجود
+بعد از تکمیل هر بخش، مستندات موجود را به‌روز کن:
 
-هیچ archive یا Work Log جدیدی ایجاد نکن.
+1. `database/reports/waves/WAVE_W2_REPORT.md`
+2. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+3. `database/DB_WORK_LOG.md`
 
-## 10. محدودیت اجرایی
+در گزارش W2:
 
-- هیچ Task، AC، dependency یا status رسمی را تغییر نده.
-- هیچ تستی اجرا نکن.
-- هیچ Git command اجرا نکن.
-- commit، push، merge، branch یا checkout انجام نده.
-- دیتابیس، Migration، seed یا دادهٔ عملیاتی را تغییر نده.
-- Taskهای 022/023/024/027 را اجرا یا پیاده‌سازی نکن.
-- Package 9 را شروع نکن.
+- وضعیت هر Task را بر اساس شواهد واقعی به‌روز کن.
+- موارد انجام‌شده و باقی‌مانده را تفکیک کن.
+- تست‌ها و Revision مربوط به آن‌ها را ثبت کن.
+- شواهد مالک را از شواهد ایجنت تفکیک کن.
+- وضعیت Wave را فقط در صورت وجود AC denominator معتبر محاسبه کن.
+- هیچ درصد تخمینی یا عدد غیرقابل‌دفاع ثبت نکن.
 
-## 11. خروجی نهایی
+اگر AC رسمی موجود نیست، صریحاً `NOT BASELINED` باقی بماند.
 
-فقط دو فایل موجود را به‌روزرسانی کن.
+---
 
-در گزارش پایانی اعلام کن:
+## 8. ترتیب اجرای مأموریت
 
-1. تعداد Container و Leaf دقیق.
-2. تعداد metadata pathهای واقعی.
-3. آمار DIRECT / INDIRECT / UNCOVERED.
-4. تعداد snapshot keyها و مسیرهای nested.
-5. تعداد فیلدهای هر dataclass.
-6. نتایج بازبینی aliasing.
-7. Defect assessment.
-8. Owner Verification دقیق:
-   - 153 passed / 4.48s
-   - 5 passed / 1.83s
-9. فایل‌های تغییرکرده و فایل‌های read-only.
-10. معیارهای تکمیل‌شده و باقی‌مانده.
+با این ترتیب پیش برو:
 
-Agent نباید ادعا کند تستی اجرا کرده است.
+1. بررسی وضعیت فعلی و تعیین Scope.
+2. تکمیل Task 001.
+3. تکمیل Entity و Industry در Task 003.
+4. تکمیل API Endpointها.
+5. انتقال UI به API.
+6. تکمیل Windows API lifecycle.
+7. تکمیل CODAL XLSX API و Pipeline.
+8. اجرای تست‌های واحد و یکپارچه.
+9. اجرای تست‌های کامل W2.
+10. رفع تمام خطاها و Warningها.
+11. تکمیل مستندات و Work Log.
+12. بررسی نهایی Git diff و Commit روی `master`.
 
-Package 8 فقط در صورت تکمیل واقعی تمام معیارهای شواهدی بسته شود.
+اگر یک بخش به ورودی مالک وابسته است، آن بخش را متوقف کن، ولی سایر کارهای مستقل را ادامه بده.
+
+برای تغییرات Git، فایل‌ها را مرحله‌ای و با وضعیت تازه Repository به‌روزرسانی کن. از بازنویسی هم‌زمان فایل‌هایی که در حال تغییرند جلوگیری کن.
+
+---
+
+## 9. شرایط اعلام تکمیل
+
+تا وقتی موارد زیر برقرار نشده، W2 را COMPLETE اعلام نکن:
+
+- Task 001 دارای شواهد فنی و تست‌های لازم باشد.
+- Task 003 دارای شواهد معتبر Entity و مرز معماری باشد.
+- Task 027 دارای پذیرش قابل‌اثبات XLSX و مسیر Canonical باشد.
+- تست‌های موردنیاز بدون Failure و Warning باشند.
+- مستندات با کد و نتایج واقعی تطبیق داشته باشند.
+- هیچ تغییر غیرمجاز در دیتابیس یا داده‌های عملیاتی انجام نشده باشد.
+- تمام Owner-only gates بسته شده باشند.
+- AC denominator معتبر برای محاسبه پیشرفت وجود داشته باشد، اگر قرار است درصد اعلام شود.
+
+اگر بخشی به تأیید مالک وابسته است، وضعیت کل W2 را صادقانه باز نگه دار.
+
+---
+
+## 10. گزارش نهایی الزامی
+
+در پایان، یک گزارش دقیق و کوتاه ارائه بده که شامل موارد زیر باشد:
+
+1. چه کارهایی واقعاً انجام شد؟
+2. چه فایل‌هایی تغییر کردند؟
+3. چه تست‌هایی اجرا شدند؟
+4. خروجی واقعی هر تست چه بود؟
+5. آیا Warning وجود داشت؟
+6. چه Commitهایی روی `master` ثبت شد؟
+7. کدام Taskها بسته شدند و بر چه شواهدی؟
+8. کدام موارد هنوز باز هستند؟
+9. برای هر مورد باز، دقیقاً چه ورودی‌ای از مالک لازم است؟
+10. دستور PowerShell مرحله بعد، اگر لازم است.
+
+**مهم‌ترین اصل:** تا جای ممکن همه کارهای قابل‌انجام را خودت تمام کن. مأموریت را با یک فهرست پیشنهاد یا گزارش اولیه متوقف نکن. فقط برای مواردی توقف کن که واقعاً به اطلاعات، فایل، دسترسی یا تأیید من نیاز دارند. هرگز کار انجام‌نشده را تکمیل‌شده اعلام نکن.

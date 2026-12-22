@@ -5,16 +5,15 @@ Database lifecycle remains an explicit operational responsibility.
 """
 from __future__ import annotations
 
-import json
 import tkinter as tk
 from tkinter import ttk, messagebox
 
+from src.api.client import ApiClient, ApiClientError, ApiPrincipal
+from src.api.lifecycle import ApiStartupError, ManagedApiProcess
 from src.ui.company_fiscal_calendar import register_company_fiscal_calendar_menu_action
 from src.ui.company_registration import register_company_menu_action
 from src.ui.share_history import register_share_history_menu_action
 from src.ui.report_import import register_report_import_menu_action
-from src.authentication import AuthenticatedPrincipal, revoke_session, validate_principal
-from src.core.database import SessionLocal, get_runtime_database_identity
 from src.ui.login import LoginDialog
 from src.ui.user_management import register_user_management_menu_action
 from src.ui.market_fx_import import register_market_fx_import_menu_action
@@ -23,44 +22,34 @@ from src.ui.market_fx_import import register_market_fx_import_menu_action
 class AnalyzerApplication:
     """Host the currently implemented desktop screens in one Tk root."""
 
-    def __init__(self, root: tk.Tk, principal: AuthenticatedPrincipal) -> None:
-        if not isinstance(principal, AuthenticatedPrincipal):
-            raise TypeError("AUTHENTICATED_PRINCIPAL_REQUIRED")
+    def __init__(
+        self, root: tk.Tk, principal: ApiPrincipal, api_client: ApiClient
+    ) -> None:
         self.root = root
         self.principal = principal
+        self.api_client = api_client
         self.root.title("سامانه تحلیل مالی")
         self.root.geometry("900x600")
         self.root.minsize(760, 480)
-        self._report_runtime_database_identity()
         self._build_menu()
         self._build_home()
         if hasattr(self.root, "after"):
             self.root.after(60_000, self._check_session)
 
-    @staticmethod
-    def _report_runtime_database_identity() -> None:
-        """Emit the actual SQLite connection identity from the desktop process."""
-        identity = get_runtime_database_identity()
-        print(
-            "ANALYZER_DB_RUNTIME_IDENTITY "
-            + json.dumps(identity, ensure_ascii=False, sort_keys=True),
-            flush=True,
-        )
-
     def _build_menu(self) -> None:
         menu_bar = tk.Menu(self.root)
 
         reports_menu = tk.Menu(menu_bar, tearoff=False)
-        register_report_import_menu_action(reports_menu, self.root)
+        register_report_import_menu_action(reports_menu, self.root, self.api_client)
         menu_bar.add_cascade(label="گزارش‌ها", menu=reports_menu)
 
         if self.principal.role == "ADMIN":
             management_menu = tk.Menu(menu_bar, tearoff=False)
-            register_company_menu_action(management_menu, self.root)
-            register_company_fiscal_calendar_menu_action(management_menu, self.root)
-            register_share_history_menu_action(management_menu, self.root)
-            register_user_management_menu_action(management_menu, self.root, self.principal)
-            register_market_fx_import_menu_action(management_menu, self.root, self.principal)
+            register_company_menu_action(management_menu, self.root, self.api_client)
+            register_company_fiscal_calendar_menu_action(management_menu, self.root, self.api_client)
+            register_share_history_menu_action(management_menu, self.root, self.api_client)
+            register_user_management_menu_action(management_menu, self.root, self.principal, self.api_client)
+            register_market_fx_import_menu_action(management_menu, self.root, self.principal, self.api_client)
             menu_bar.add_cascade(label="مدیریت", menu=management_menu)
 
         application_menu = tk.Menu(menu_bar, tearoff=False)
@@ -74,23 +63,20 @@ class AnalyzerApplication:
         self.root.configure(menu=menu_bar)
 
     def _check_session(self) -> None:
-        session = SessionLocal()
         try:
-            validate_principal(session, self.principal)
-        except Exception:
-            messagebox.showwarning("پایان نشست", "نشست معتبر نیست یا پایگاه داده در دسترس نیست؛ برنامه بسته می‌شود.", parent=self.root)
+            current = self.api_client.current_principal()
+            if current.user_id != self.principal.user_id:
+                raise ApiClientError(401, "APPLICATION_SESSION_INVALID_OR_EXPIRED")
+        except ApiClientError:
+            messagebox.showwarning("پایان نشست", "نشست معتبر نیست یا سرویس برنامه در دسترس نیست؛ برنامه بسته می‌شود.", parent=self.root)
             self.root.destroy()
             return
-        finally:
-            session.close()
         self.root.after(60_000, self._check_session)
 
     def _logout(self) -> None:
-        session = SessionLocal()
         try:
-            revoke_session(session, self.principal)
+            self.api_client.logout()
         finally:
-            session.close()
             self.root.destroy()
 
     def _build_home(self) -> None:
@@ -117,15 +103,34 @@ class AnalyzerApplication:
 
 def main() -> None:
     """Start the desktop event loop exactly once."""
-    root = tk.Tk()
-    root.withdraw()
-    login = LoginDialog(root)
-    if login.principal is None:
+    api_process = ManagedApiProcess()
+    try:
+        base_url = api_process.start()
+    except ApiStartupError as exc:
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showerror(
+            "راه‌اندازی ناموفق",
+            f"سرویس داخلی برنامه راه‌اندازی نشد: {exc}",
+            parent=root,
+        )
         root.destroy()
         return
-    root.deiconify()
-    AnalyzerApplication(root, login.principal)
-    root.mainloop()
+
+    api_client = ApiClient(base_url)
+    root = tk.Tk()
+    try:
+        root.withdraw()
+        login = LoginDialog(root, api_client)
+        if login.principal is None:
+            root.destroy()
+            return
+        root.deiconify()
+        AnalyzerApplication(root, login.principal, api_client)
+        root.mainloop()
+    finally:
+        api_client.close()
+        api_process.stop()
 
 
 if __name__ == "__main__":

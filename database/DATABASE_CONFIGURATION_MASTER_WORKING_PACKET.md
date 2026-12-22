@@ -11880,3 +11880,25 @@ The company registration DTO requires ticker, company name, industry ID, user-en
 This slice does not complete Frontend → API → Backend. The desktop UI still calls backend services/ORM/SessionLocal directly; the launcher does not yet supervise the API process. User management, share-history and ingestion endpoints, the UI HTTP-client cutover, Windows process lifecycle and owner-run end-to-end acceptance remain. No schema, migration, operational DB or data changed.
 
 **Disposition:** company/catalog/fiscal-calendar API slice implemented in source; verification pending for the new tests; overall API architecture migration remains IN PROGRESS / NOT COMPLETE.
+
+
+## §9.353 — Current API route inventory and W2 verification (2026-12-22)
+
+The current master snapshot includes the following API route areas: health and authentication/session; Industry/company reads and registration; fiscal-calendar reads and updates; user listing/creation; and share-history reads and append-only corrections. src/api/client.py provides client methods for these implemented user and share workflows as well as authentication/company/calendar workflows.
+
+The UI has not been migrated: src/ui/ still imports database factories, ORM models and backend services directly. run_app.py does not manage an API child process. There are no registered CODAL XLSX, Market CSV or FX XLSX API upload routes. The structural UI/API guard and Windows process lifecycle acceptance therefore remain open; do not treat the API route inventory as proof of the target architecture.
+
+Assistant-run verification on 2026-12-22: the four focused API modules passed **15 passed**; the reconstructed 29-module W2 suite passed **418 passed in 59.07s**, both with -W error and zero warnings. Tests used disposable pytest basetemp directories and did not access operational DB files. Owner-only gates remain: representative real CODAL XLSX/source-revision evidence and owner-run acceptance through the supported desktop import flow. No schema, migration, operational database or data was changed. Wave remains OPEN / NOT BASELINED.
+
+
+## §9.354 — API/UI cutover, Windows lifecycle and CODAL draft pipeline (2026-12-22)
+
+This section supersedes earlier §9.353 statements that UI cutover, lifecycle supervision and ingestion routes are absent. Current code has authenticated API routes for company/catalog/calendar, user/share/lifecycle, company CSV, Market CSV, FX XLSX and CODAL XLSX. UI screens use a shared HTTP client; a structural import guard rejects database/ORM/service imports under src/ui/. ManagedApiProcess starts Uvicorn on loopback using an available port, waits for health, reports timeout/early-child failure and terminates or kills the child on application exit.
+
+CODAL drafts are stored server-side with random IDs, server-side byte count and SHA-256, upload limits, expiration cleanup, template matching, catalog-scoped options, explicit metadata/period validation, payload binding after successful Admission, byte-hash recheck, permission-gated commit and existing canonical writer. A successful writer result returns ingestion/version IDs and insert/duplicate counts. Commit removes the draft file and prevents reuse. Synthetic tests cover draft-store lifetime/hash/commit behavior and API metadata validation. Existing canonical writer end-to-end testing covers synthetic XLSX reader, matcher, admission, writer and readback. No owner-provided workbook or real CODAL evidence was used.
+
+Latest assistant-run verification passed 449 tests across 34 modules in 66.18s with pytest -q -W error, without failures or warnings; compileall passed. UI import scan found no direct database/backend dependency. Test DB work used disposable fixtures only. No operational DB, migration or data changed.
+
+Task 001 remains PARTIAL. The current comparator covers full table/column/PK/FK shape, ORM-to-physical CHECK/UNIQUE/index/partial-index/server-default parity, clean/historical lineage inventory convergence and explicit trigger-policy IDs; the Task 001 focused tests are included in the latest 449-test run. Residual gates are exhaustive migration-operation policy disposition and G-05/G-06/G-09 evidence, as defined in the earlier Task 001 reconciliation. Task 003 implementation work is present, but formal/owner acceptance evidence remains open. Task 027 remains PARTIAL pending representative owner workbook/revision and owner-run UI acceptance. Wave remains OPEN / NOT BASELINED because no authoritative AC denominator exists.
+
+Current worktree is on master and currently matches origin/master; the latest upstream Stage 7/reply commits are present in the checkout. Existing user modifications to prompt.md and ztest.txt were preserved. Staging/commit and upstream integration were blocked by automatic review after consequential-action rejection; no retry or workaround was attempted.

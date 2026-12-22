@@ -140,3 +140,26 @@ def test_api_client_maps_http_errors_and_clears_session_on_logout_failure(fake_h
     assert http.calls[-1][2] == {}
     client.close()
     assert http.closed
+
+
+def test_api_client_uploads_market_and_fx_bytes_through_http(fake_http):
+    client = ApiClient("http://127.0.0.1:8765")
+    http = fake_http[0]
+    http.responses.extend([
+        FakeResponse({"status": "COMPLETED"}),
+        FakeResponse({"status": "COMPLETED"}),
+    ])
+
+    market = client.upload_market_csv(
+        "market.csv", b"date,ticker\n", profile_key="market-v1", version_number=2
+    )
+    fx = client.upload_fx_xlsx(
+        "fx.xlsx", b"xlsx bytes", profile_key="fx-v1", version_number=3
+    )
+
+    assert market["status"] == fx["status"] == "COMPLETED"
+    assert http.calls[0][3]["content"] == b"date,ticker\n"
+    assert http.calls[0][3]["params"] == {
+        "filename": "market.csv", "profile_key": "market-v1", "version_number": 2
+    }
+    assert http.calls[1][3]["content"] == b"xlsx bytes"

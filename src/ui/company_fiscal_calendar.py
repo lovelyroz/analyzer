@@ -3,20 +3,12 @@ from __future__ import annotations
 
 import tkinter as tk
 from tkinter import messagebox, ttk
-from typing import Callable
+from src.api.client import ApiClient, ApiClientError
 
-from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
-
-from src.companies.service import (
-    CompanyConfigurationError,
-    JALALI_MONTH_NAMES,
-    set_company_fiscal_year_start_month,
+JALALI_MONTH_NAMES = (
+    "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+    "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند",
 )
-from src.core.database import SessionLocal
-from src.models.canonical import CanonicalCompanyFiscalCalendar
-from src.models.entity import Company
 
 
 class CompanyFiscalCalendarWindow:
@@ -25,10 +17,10 @@ class CompanyFiscalCalendarWindow:
     def __init__(
         self,
         root: tk.Misc,
-        session_factory: Callable[[], Session] = SessionLocal,
+        api_client: ApiClient,
     ) -> None:
         self.root = root
-        self.session_factory = session_factory
+        self.api_client = api_client
         self.companies: dict[str, int] = {}
         self.window = tk.Toplevel(root)
         self.window.title("تنظیم تقویم مالی شرکت")
@@ -68,19 +60,14 @@ class CompanyFiscalCalendarWindow:
 
     def _load_companies(self) -> None:
         try:
-            with self.session_factory() as session:
-                rows = session.scalars(
-                    select(Company)
-                    .where(Company.is_active.is_(True))
-                    .order_by(Company.company_name, Company.company_id)
-                ).all()
-        except SQLAlchemyError:
+            rows = self.api_client.list_companies()
+        except ApiClientError:
             messagebox.showerror(
                 "خطا", "بارگذاری فهرست شرکت‌ها انجام نشد.", parent=self.window,
             )
             return
         self.companies = {
-            f"{row.company_name} ({row.ticker}) — {row.company_id}": row.company_id
+            f"{row['company_name']} ({row['ticker']}) — {row['company_id']}": row["company_id"]
             for row in rows
         }
         values = list(self.companies)
@@ -103,21 +90,20 @@ class CompanyFiscalCalendarWindow:
             self.status_var.set("ابتدا شرکت را انتخاب کنید.")
             return
         try:
-            with self.session_factory() as session:
-                calendar = session.get(CanonicalCompanyFiscalCalendar, company_id)
-        except SQLAlchemyError:
+            calendar = self.api_client.get_fiscal_calendar(company_id)
+        except ApiClientError:
             messagebox.showerror(
                 "خطا", "خواندن تنظیم تقویم مالی شرکت انجام نشد.",
                 parent=self.window,
             )
             return
-        if calendar is None:
+        if calendar.get("fiscal_year_start_month") is None:
             self.month_var.set("")
             self.status_var.set(
                 "برای این شرکت ماه شروع سال مالی ثبت نشده است؛ مقدار را صریحاً انتخاب کنید."
             )
             return
-        month = calendar.fiscal_year_start_month
+        month = calendar["fiscal_year_start_month"]
         if type(month) is not int or not 1 <= month <= 12:
             self.month_var.set("")
             self.status_var.set(
@@ -145,21 +131,10 @@ class CompanyFiscalCalendarWindow:
             return
         month = JALALI_MONTH_NAMES.index(month_name) + 1
         try:
-            with self.session_factory() as session:
-                try:
-                    set_company_fiscal_year_start_month(session, company_id, month)
-                    session.commit()
-                except Exception:
-                    session.rollback()
-                    raise
-        except CompanyConfigurationError as exc:
+            self.api_client.update_fiscal_calendar(company_id, month)
+        except ApiClientError as exc:
             messagebox.showerror(
-                "خطای تنظیم تقویم مالی", str(exc), parent=self.window,
-            )
-            return
-        except SQLAlchemyError:
-            messagebox.showerror(
-                "خطا", "ذخیره تنظیم تقویم مالی انجام نشد؛ تراکنش بازگردانی شد.",
+                "خطا", f"ذخیره تنظیم تقویم مالی انجام نشد: {exc.code}",
                 parent=self.window,
             )
             return
@@ -170,9 +145,11 @@ class CompanyFiscalCalendarWindow:
         )
 
 
-def register_company_fiscal_calendar_menu_action(menu: tk.Menu, parent: tk.Misc) -> None:
+def register_company_fiscal_calendar_menu_action(
+    menu: tk.Menu, parent: tk.Misc, api_client: ApiClient
+) -> None:
     """Attach the company fiscal-calendar editor to an existing host menu."""
     menu.add_command(
         label="تنظیم تقویم مالی شرکت",
-        command=lambda: CompanyFiscalCalendarWindow(parent),
+        command=lambda: CompanyFiscalCalendarWindow(parent, api_client),
     )

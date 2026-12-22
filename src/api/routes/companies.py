@@ -1,14 +1,20 @@
 from __future__ import annotations
 
+from dataclasses import asdict, replace
+import hashlib
+
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from src.api.dependencies import get_current_principal, get_db, require_permission
-from src.api.schemas import CompanyRegistrationRequest, CompanyResponse, FiscalCalendarResponse, FiscalCalendarUpdateRequest, IndustryResponse
+from src.api.schemas import CompanyCsvCommitRequest, CompanyCsvCommitResponse, CompanyCsvPreviewResponse, CompanyCsvRequest, CompanyRegistrationRequest, CompanyResponse, FiscalCalendarResponse, FiscalCalendarUpdateRequest, IndustryResponse, SoftwareUseStartResponse, SoftwareUseStartUpdateRequest
 from src.authentication import AuthenticatedPrincipal
 from src.companies.service import CompanyConfigurationError, register_company, set_company_fiscal_year_start_month
+from src.companies.csv_import import CompanyCsvPreview, preview_company_csv, register_company_csv_batch
+from src.ingestion.share_history import ShareObservationError, set_company_software_use_start
+from src.models.canonical_share import CompanySoftwareLifecycle
 from src.models.canonical import CanonicalCompanyFiscalCalendar
 from src.models.entity import Company, Industry
 
@@ -129,3 +135,91 @@ def update_company_fiscal_calendar(
     except IntegrityError as exc:
         session.rollback()
         raise HTTPException(status_code=409, detail="FISCAL_CALENDAR_CONSTRAINT_CONFLICT") from exc
+
+
+@router.put("/companies/{company_id}/software-use-start")
+def update_company_software_use_start(
+    company_id: int,
+    payload: SoftwareUseStartUpdateRequest,
+    session: Session = Depends(get_db),
+    _principal: AuthenticatedPrincipal = Depends(require_permission("company.manage")),
+) -> dict[str, object]:
+    try:
+        start = set_company_software_use_start(
+            session,
+            company_id=company_id,
+            start_jalali_date=payload.start_jalali_date,
+        )
+        session.commit()
+    except ShareObservationError as exc:
+        session.rollback()
+        raise HTTPException(status_code=422, detail=exc.code) from exc
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail="SOFTWARE_USE_START_CONFLICT") from exc
+    return {"company_id": company_id, "start_jalali_date": list(start)}
+
+
+@router.get(
+    "/companies/{company_id}/software-use-start",
+    response_model=SoftwareUseStartResponse,
+)
+def get_company_software_use_start(
+    company_id: int,
+    session: Session = Depends(get_db),
+    _principal: AuthenticatedPrincipal = Depends(get_current_principal),
+) -> SoftwareUseStartResponse:
+    if session.get(Company, company_id) is None:
+        raise HTTPException(status_code=404, detail="COMPANY_NOT_FOUND")
+    lifecycle = session.get(CompanySoftwareLifecycle, company_id)
+    start = None if lifecycle is None else (
+        lifecycle.software_use_start_jalali_year,
+        lifecycle.software_use_start_jalali_month,
+        lifecycle.software_use_start_jalali_day,
+    )
+    return SoftwareUseStartResponse(company_id=company_id, start_jalali_date=start)
+
+
+@router.post("/companies/csv/preview", response_model=CompanyCsvPreviewResponse)
+def preview_company_csv_endpoint(
+    payload: CompanyCsvRequest,
+    session: Session = Depends(get_db),
+    _principal: AuthenticatedPrincipal = Depends(require_permission("company.manage")),
+) -> CompanyCsvPreviewResponse:
+    preview = preview_company_csv(session, payload.source)
+    return CompanyCsvPreviewResponse(
+        can_import=preview.can_import,
+        source_sha256=hashlib.sha256(payload.source.encode("utf-8")).hexdigest(),
+        rows=[asdict(row) for row in preview.rows],
+        issues=[asdict(issue) for issue in preview.issues],
+    )
+
+
+@router.post("/companies/csv/commit", response_model=CompanyCsvCommitResponse)
+def commit_company_csv_endpoint(
+    payload: CompanyCsvCommitRequest,
+    session: Session = Depends(get_db),
+    principal: AuthenticatedPrincipal = Depends(require_permission("company.manage")),
+) -> CompanyCsvCommitResponse:
+    digest = hashlib.sha256(payload.source.encode("utf-8")).hexdigest()
+    if digest != payload.source_sha256:
+        raise HTTPException(status_code=409, detail="COMPANY_CSV_SOURCE_CHANGED")
+    preview = preview_company_csv(session, payload.source)
+    if not preview.can_import:
+        raise HTTPException(status_code=422, detail="COMPANY_CSV_PREVIEW_NOT_IMPORTABLE")
+    authenticated_rows = tuple(
+        replace(row, recorded_by=f"user:{principal.user_id}:{principal.username}")
+        for row in preview.rows
+    )
+    try:
+        ids = register_company_csv_batch(
+            session, CompanyCsvPreview(authenticated_rows, ())
+        )
+        session.commit()
+        return CompanyCsvCommitResponse(company_ids=list(ids))
+    except CompanyConfigurationError as exc:
+        session.rollback()
+        _raise_company_error(exc)
+    except IntegrityError as exc:
+        session.rollback()
+        raise HTTPException(status_code=409, detail="COMPANY_CSV_CONSTRAINT_CONFLICT") from exc

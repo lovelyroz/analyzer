@@ -4,18 +4,16 @@ from __future__ import annotations
 import tkinter as tk
 from tkinter import messagebox, ttk
 
-from sqlalchemy.exc import IntegrityError, SQLAlchemyError
-
-from src.authentication import AuthenticatedPrincipal, create_user_as_admin
-from src.core.database import SessionLocal
+from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 
 
 class UserManagementWindow:
-    def __init__(self, root: tk.Misc, principal: AuthenticatedPrincipal):
-        if not isinstance(principal, AuthenticatedPrincipal) or principal.role != "ADMIN":
+    def __init__(self, root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient):
+        if principal.role != "ADMIN":
             raise PermissionError("USERS_MANAGE_PERMISSION_DENIED")
         self.root = root
         self.principal = principal
+        self.api_client = api_client
         self.window = tk.Toplevel(root)
         self.window.title("مدیریت کاربران")
         self.window.geometry("520x370")
@@ -54,33 +52,25 @@ class UserManagementWindow:
         frame.columnconfigure(1, weight=1)
 
     def _save(self) -> None:
-        session = SessionLocal()
         try:
-            create_user_as_admin(
-                session, actor=self.principal, username=self.username.get(),
-                display_name=self.display_name.get(),
-                password=self.password.get(), role=self.role.get(),
-            )
-            session.commit()
-        except (ValueError, PermissionError, IntegrityError) as exc:
-            session.rollback()
-            messagebox.showerror("ثبت کاربر ناموفق", str(exc), parent=self.window)
+            self.api_client.create_user({
+                "username": self.username.get(),
+                "display_name": self.display_name.get(),
+                "password": self.password.get(),
+                "role": self.role.get(),
+            })
+        except ApiClientError as exc:
+            messagebox.showerror("ثبت کاربر ناموفق", exc.code, parent=self.window)
             return
-        except SQLAlchemyError:
-            session.rollback()
-            messagebox.showerror("خطا", "ثبت کاربر انجام نشد.", parent=self.window)
-            return
-        finally:
-            session.close()
         self.password.set("")
         messagebox.showinfo("ثبت شد", "کاربر جدید ایجاد شد.", parent=self.window)
         self.window.destroy()
 
 
 def register_user_management_menu_action(
-    menu: tk.Menu, parent: tk.Misc, principal: AuthenticatedPrincipal
+    menu: tk.Menu, parent: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
 ) -> None:
     menu.add_command(
         label="مدیریت کاربران",
-        command=lambda: UserManagementWindow(parent, principal),
+        command=lambda: UserManagementWindow(parent, principal, api_client),
     )

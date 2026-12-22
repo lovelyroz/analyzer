@@ -121,3 +121,72 @@ def test_company_registration_rejects_invalid_fiscal_month(api_client):
         "software_use_start_jalali_date": [1405, 9, 29],
     })
     assert response.status_code == 422
+
+
+def test_company_csv_preview_and_commit_revalidate_exact_bytes_and_bind_actor(api_client):
+    source = (
+        "ticker,company_name,codal_symbol,national_id,industry_code,"
+        "fiscal_year_start_month,initial_shares_outstanding,"
+        "initial_share_effective_jalali_date,software_use_start_jalali_date,recorded_by\n"
+        "CSVAPI,CSV API Bank,csv-api-codal,,BANK,1,1000,1404/01/01,1404/01/01,forged-actor\n"
+    )
+    preview = api_client.post("/api/v1/companies/csv/preview", json={"source": source})
+    assert preview.status_code == 200, preview.text
+    assert preview.json()["can_import"] is True
+
+    changed = api_client.post("/api/v1/companies/csv/commit", json={
+        "source": source + "\n",
+        "source_sha256": preview.json()["source_sha256"],
+    })
+    assert changed.status_code == 409
+    assert changed.json()["detail"] == "COMPANY_CSV_SOURCE_CHANGED"
+
+    committed = api_client.post("/api/v1/companies/csv/commit", json={
+        "source": source,
+        "source_sha256": preview.json()["source_sha256"],
+    })
+    assert committed.status_code == 200, committed.text
+    company_id = committed.json()["company_ids"][0]
+    history = api_client.get(f"/api/v1/companies/{company_id}/share-history")
+    assert history.status_code == 200
+    assert history.json()[0]["recorded_by"] == "user:1:root.admin"
+
+
+def test_software_use_start_is_updated_and_read_through_api(api_client):
+    company_id = _create_company(api_client, ticker="SOFTSTART")
+    updated = api_client.put(
+        f"/api/v1/companies/{company_id}/software-use-start",
+        json={"start_jalali_date": [1404, 1, 1]},
+    )
+    assert updated.status_code == 200, updated.text
+    assert updated.json()["start_jalali_date"] == [1404, 1, 1]
+    readback = api_client.get(
+        f"/api/v1/companies/{company_id}/software-use-start"
+    )
+    assert readback.status_code == 200
+    assert readback.json()["start_jalali_date"] == [1404, 1, 1]
+    changed = api_client.put(
+        f"/api/v1/companies/{company_id}/software-use-start",
+        json={"start_jalali_date": [1405, 1, 2]},
+    )
+    assert changed.status_code == 422
+    assert changed.json()["detail"] == "COMPANY_SOFTWARE_USE_START_LOCKED"
+
+
+def _create_company(client, ticker: str) -> int:
+    industry_id = next(
+        row["industry_id"] for row in client.get("/api/v1/industries").json()
+        if row["industry_code"] == "BANK"
+    )
+    response = client.post("/api/v1/companies", json={
+        "ticker": ticker,
+        "company_name": "API Test Bank",
+        "industry_id": industry_id,
+        "codal_symbol": f"{ticker.lower()}-codal",
+        "fiscal_year_start_month": 1,
+        "initial_shares_outstanding": 1000,
+        "initial_share_effective_jalali_date": [1404, 1, 1],
+        "software_use_start_jalali_date": [1404, 1, 1],
+    })
+    assert response.status_code == 201, response.text
+    return response.json()["company_id"]

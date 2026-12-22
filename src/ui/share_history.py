@@ -3,23 +3,12 @@ from __future__ import annotations
 
 import tkinter as tk
 from tkinter import messagebox, ttk
-from typing import Callable
-
-from sqlalchemy import select
-from sqlalchemy.exc import SQLAlchemyError
-from sqlalchemy.orm import Session
-
-from src.core.database import SessionLocal
-from src.ingestion.share_history import (
-    ShareObservationError, record_share_observation,
-    set_company_software_use_start,
-)
-from src.models.canonical_share import CanonicalShareObservation
-from src.models.canonical_share import CompanySoftwareLifecycle
-from src.models.entity import Company
+from src.api.client import ApiClient, ApiClientError
 
 
-def register_share_history_menu_action(menu: tk.Menu, parent: tk.Misc) -> None:
+def register_share_history_menu_action(
+    menu: tk.Menu, parent: tk.Misc, api_client: ApiClient
+) -> None:
     """Attach this screen to an existing application's Tk menu.
 
     The repository has no application shell or navigation builder yet. Hosts
@@ -28,7 +17,7 @@ def register_share_history_menu_action(menu: tk.Menu, parent: tk.Misc) -> None:
     """
     menu.add_command(
         label="تاریخچه تعداد سهام",
-        command=lambda: ShareHistoryWindow(parent),
+        command=lambda: ShareHistoryWindow(parent, api_client),
     )
 
 
@@ -49,9 +38,9 @@ def _parse_jalali(value: str) -> tuple[int, int, int]:
 class ShareHistoryWindow:
     """Manual editor scoped to one selected Company row at a time."""
 
-    def __init__(self, root: tk.Misc, session_factory: Callable[[], Session] = SessionLocal):
+    def __init__(self, root: tk.Misc, api_client: ApiClient):
         self.root = root
-        self.session_factory = session_factory
+        self.api_client = api_client
         self.companies: dict[str, int] = {}
         self.window = tk.Toplevel(root)
         self.window.title("تاریخچه تعداد کل سهام شرکت")
@@ -61,7 +50,6 @@ class ShareHistoryWindow:
         self.count_var = tk.StringVar()
         self.effective_var = tk.StringVar()
         self.supersedes_var = tk.StringVar()
-        self.recorded_by_var = tk.StringVar()
         self.reason_var = tk.StringVar()
         self._build()
         self._load_companies()
@@ -83,15 +71,13 @@ class ShareHistoryWindow:
         ttk.Entry(frame, textvariable=self.count_var, width=24).grid(row=2, column=1, sticky="w", pady=4)
         ttk.Label(frame, text="تاریخ مؤثر (جلالی YYYY-MM-DD)").grid(row=3, column=0, sticky="w")
         ttk.Entry(frame, textvariable=self.effective_var, width=24).grid(row=3, column=1, sticky="w", pady=4)
-        ttk.Label(frame, text="شناسه اپراتور (الزامی)").grid(row=4, column=0, sticky="w")
-        ttk.Entry(frame, textvariable=self.recorded_by_var, width=54).grid(row=4, column=1, columnspan=3, sticky="ew", pady=4)
-        ttk.Label(frame, text="دلیل ثبت / اصلاح (الزامی)").grid(row=5, column=0, sticky="w")
-        ttk.Entry(frame, textvariable=self.reason_var, width=54).grid(row=5, column=1, columnspan=3, sticky="ew", pady=4)
-        ttk.Label(frame, text="اصلاح رکورد (اختیاری)").grid(row=6, column=0, sticky="w")
+        ttk.Label(frame, text="دلیل ثبت / اصلاح (الزامی)").grid(row=4, column=0, sticky="w")
+        ttk.Entry(frame, textvariable=self.reason_var, width=54).grid(row=4, column=1, columnspan=3, sticky="ew", pady=4)
+        ttk.Label(frame, text="اصلاح رکورد (اختیاری)").grid(row=5, column=0, sticky="w")
         self.correction_box = ttk.Combobox(frame, textvariable=self.supersedes_var,
                                            state="readonly", width=54)
-        self.correction_box.grid(row=6, column=1, columnspan=3, sticky="ew", pady=4)
-        ttk.Button(frame, text="ثبت مشاهده", command=self._save_observation).grid(row=7, column=1, sticky="w", pady=8)
+        self.correction_box.grid(row=5, column=1, columnspan=3, sticky="ew", pady=4)
+        ttk.Button(frame, text="ثبت مشاهده", command=self._save_observation).grid(row=6, column=1, sticky="w", pady=8)
 
         self.history = ttk.Treeview(
             frame, columns=("id", "effective", "shares", "recorded", "operator", "reason", "supersedes"),
@@ -105,27 +91,24 @@ class ShareHistoryWindow:
         ):
             self.history.heading(key, text=title)
             self.history.column(key, width=width, anchor="center")
-        self.history.grid(row=8, column=0, columnspan=4, sticky="nsew", pady=8)
+        self.history.grid(row=7, column=0, columnspan=4, sticky="nsew", pady=8)
         frame.columnconfigure(1, weight=1)
-        frame.rowconfigure(8, weight=1)
+        frame.rowconfigure(7, weight=1)
 
     def _selected_company_id(self) -> int | None:
         return self.companies.get(self.company_var.get())
 
     def _load_companies(self) -> None:
         try:
-            with self.session_factory() as session:
-                companies = session.scalars(select(Company).where(
-                    Company.is_active.is_(True)
-                ).order_by(Company.company_name, Company.company_id)).all()
-        except SQLAlchemyError:
+            companies = self.api_client.list_companies()
+        except ApiClientError:
             messagebox.showerror(
                 "خطا", "بارگذاری فهرست شرکت‌ها از پایگاه داده انجام نشد.",
                 parent=self.window,
             )
             return
         self.companies = {
-            f"{company.company_name} ({company.ticker}) — {company.company_id}": company.company_id
+            f"{company['company_name']} ({company['ticker']}) — {company['company_id']}": company["company_id"]
             for company in companies
         }
         values = list(self.companies)
@@ -142,43 +125,32 @@ class ShareHistoryWindow:
         if company_id is None:
             return
         try:
-            with self.session_factory() as session:
-                lifecycle = session.get(CompanySoftwareLifecycle, company_id)
-                rows = session.scalars(select(CanonicalShareObservation).where(
-                    CanonicalShareObservation.company_id == company_id
-                ).order_by(CanonicalShareObservation.effective_jalali_year,
-                           CanonicalShareObservation.effective_jalali_month,
-                           CanonicalShareObservation.effective_jalali_day,
-                           CanonicalShareObservation.recorded_at,
-                           CanonicalShareObservation.share_observation_id)).all()
-        except SQLAlchemyError:
+            lifecycle = self.api_client.get_software_use_start(company_id)
+            rows = self.api_client.list_share_history(company_id)
+        except ApiClientError:
             messagebox.showerror(
                 "خطا", "خواندن تاریخچهٔ سهام از پایگاه داده انجام نشد.",
                 parent=self.window,
             )
             return
-        if lifecycle:
-            self.start_var.set("%04d-%02d-%02d" % (
-                lifecycle.software_use_start_jalali_year,
-                lifecycle.software_use_start_jalali_month,
-                lifecycle.software_use_start_jalali_day,
-            ))
+        start = lifecycle.get("start_jalali_date")
+        if start:
+            self.start_var.set("%04d-%02d-%02d" % tuple(start))
         else:
             self.start_var.set("")
         choices = []
-        superseded_ids = {row.supersedes_observation_id for row in rows
-                          if row.supersedes_observation_id is not None}
+        superseded_ids = {row["supersedes_observation_id"] for row in rows
+                          if row["supersedes_observation_id"] is not None}
         for row in rows:
-            effective = (row.effective_jalali_year, row.effective_jalali_month,
-                         row.effective_jalali_day)
+            effective = tuple(row["effective_jalali_date"])
             self.history.insert("", "end", values=(
-                row.share_observation_id, "%04d-%02d-%02d" % effective,
-                row.shares_outstanding, row.recorded_at.isoformat() + "Z",
-                row.recorded_by or "(legacy)", row.change_reason or "(legacy)",
-                row.supersedes_observation_id or "",
+                row["share_observation_id"], "%04d-%02d-%02d" % effective,
+                row["shares_outstanding"], row["recorded_at_utc"],
+                row["recorded_by"] or "(legacy)", row["change_reason"] or "(legacy)",
+                row["supersedes_observation_id"] or "",
             ))
-            if row.share_observation_id not in superseded_ids:
-                choices.append(f"{row.share_observation_id} — {'%04d-%02d-%02d' % effective} — {row.shares_outstanding}")
+            if row["share_observation_id"] not in superseded_ids:
+                choices.append(f"{row['share_observation_id']} — {'%04d-%02d-%02d' % effective} — {row['shares_outstanding']}")
         self.correction_box.configure(values=choices)
 
     def _save_start(self) -> None:
@@ -188,18 +160,12 @@ class ShareHistoryWindow:
             return
         try:
             start = _parse_jalali(self.start_var.get())
-            with self.session_factory() as session:
-                result = set_company_software_use_start(
-                    session, company_id=company_id, start_jalali_date=start,
-                )
-                session.commit()
-            self.start_var.set("%04d-%02d-%02d" % result)
+            result = self.api_client.set_software_use_start(company_id, start)
+            self.start_var.set("%04d-%02d-%02d" % tuple(result["start_jalali_date"]))
             messagebox.showinfo("ثبت شد", "تاریخ شروع استفاده ذخیره شد", parent=self.window)
-        except (ValueError, ShareObservationError) as exc:
-            messagebox.showerror("خطا", str(exc), parent=self.window)
-        except SQLAlchemyError:
+        except (ValueError, ApiClientError) as exc:
             messagebox.showerror(
-                "خطا", "ذخیرهٔ تاریخ شروع استفاده در پایگاه داده انجام نشد.",
+                "خطا", str(exc),
                 parent=self.window,
             )
 
@@ -213,26 +179,17 @@ class ShareHistoryWindow:
             effective = _parse_jalali(self.effective_var.get())
             choice = self.supersedes_var.get().strip()
             parent_id = int(choice.split(" — ", 1)[0]) if choice else None
-            with self.session_factory() as session:
-                receipt = record_share_observation(
-                    session, company_id=company_id,
-                    shares_outstanding=count,
-                    effective_jalali_date=effective,
-                    recorded_by=self.recorded_by_var.get(),
-                    change_reason=self.reason_var.get(),
-                    supersedes_observation_id=parent_id,
-                )
-                session.commit()
+            receipt = self.api_client.create_share_observation(company_id, {
+                "shares_outstanding": count,
+                "effective_jalali_date": list(effective),
+                "change_reason": self.reason_var.get(),
+                "supersedes_observation_id": parent_id,
+            })
             self._company_changed()
             messagebox.showinfo(
                 "ثبت شد",
-                f"شناسه: {receipt.share_observation_id}\nثبت UTC: {receipt.recorded_at_utc}",
+                f"شناسه: {receipt['share_observation_id']}\nثبت UTC: {receipt['recorded_at_utc']}",
                 parent=self.window,
             )
-        except (ValueError, ShareObservationError) as exc:
+        except (ValueError, ApiClientError) as exc:
             messagebox.showerror("خطا", str(exc), parent=self.window)
-        except SQLAlchemyError:
-            messagebox.showerror(
-                "خطا", "ثبت مشاهدهٔ سهام در پایگاه داده انجام نشد.",
-                parent=self.window,
-            )

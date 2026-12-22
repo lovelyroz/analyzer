@@ -3,28 +3,26 @@ from __future__ import annotations
 
 import tkinter as tk
 from tkinter import filedialog, messagebox, simpledialog
+from pathlib import Path
 
-from src.authentication import AuthenticatedPrincipal
-from src.core.database import SessionLocal
-from src.ingestion.fx.ingestion import ingest_fx_xlsx_for_profile
-from src.ingestion.market.ingestion import ingest_ohlc_csv_for_profile
+from src.api.client import ApiClient, ApiClientError, ApiPrincipal
 
 
 def register_market_fx_import_menu_action(
-    menu: tk.Menu, root: tk.Misc, principal: AuthenticatedPrincipal
+    menu: tk.Menu, root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient
 ) -> None:
-    """Register import actions; ingestion revalidates the live admin session."""
-    if not isinstance(principal, AuthenticatedPrincipal) or principal.role != "ADMIN":
+    """Register import actions; the API rechecks the live server-side permission."""
+    if principal.role != "ADMIN":
         raise PermissionError("MARKET_FX_INGEST_ADMIN_REQUIRED")
 
     submenu = tk.Menu(menu, tearoff=False)
     submenu.add_command(
         label="ورود فایل قیمت بازار (CSV)",
-        command=lambda: _import_market(root, principal),
+        command=lambda: _import_market(root, principal, api_client),
     )
     submenu.add_command(
         label="ورود فایل نرخ ارز (Excel)",
-        command=lambda: _import_fx(root, principal),
+        command=lambda: _import_fx(root, principal, api_client),
     )
     menu.add_cascade(label="ورود اطلاعات بازار و ارز", menu=submenu)
 
@@ -54,7 +52,7 @@ def _profile_details(root: tk.Misc, domain_label: str) -> tuple[str, int] | None
     return profile_key.strip(), version_number
 
 
-def _import_market(root: tk.Misc, principal: AuthenticatedPrincipal) -> None:
+def _import_market(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient) -> None:
     path = filedialog.askopenfilename(
         parent=root, title="انتخاب فایل قیمت بازار",
         filetypes=[("CSV", "*.csv"), ("All files", "*.*")],
@@ -64,27 +62,27 @@ def _import_market(root: tk.Misc, principal: AuthenticatedPrincipal) -> None:
     profile = _profile_details(root, "بازار")
     if profile is None:
         return
-    session = SessionLocal()
     try:
-        result = ingest_ohlc_csv_for_profile(
-            session, path, profile_key=profile[0],
-            version_number=profile[1], principal=principal,
+        result = api_client.upload_market_csv(
+            Path(path).name,
+            Path(path).read_bytes(),
+            profile_key=profile[0],
+            version_number=profile[1],
         )
         messagebox.showinfo(
             "نتیجه ورود اطلاعات بازار",
-            f"وضعیت: {result.status}\n"
-            f"ردیف‌های ورودی: {result.records_found}\n"
-            f"ثبت‌شده: {result.records_inserted}\n"
-            f"ناموفق: {result.records_failed}",
+            f"وضعیت: {result['status']}\n"
+            f"ردیف‌های ورودی: {result['records_found']}\n"
+            f"ثبت‌شده: {result['records_inserted']}\n"
+            f"ناموفق: {result['records_failed']}\n"
+            f"SHA-256: {result['source_sha256']}",
             parent=root,
         )
-    except Exception as exc:
+    except (OSError, ApiClientError) as exc:
         messagebox.showerror("خطا در ورود اطلاعات بازار", str(exc), parent=root)
-    finally:
-        session.close()
 
 
-def _import_fx(root: tk.Misc, principal: AuthenticatedPrincipal) -> None:
+def _import_fx(root: tk.Misc, principal: ApiPrincipal, api_client: ApiClient) -> None:
     path = filedialog.askopenfilename(
         parent=root, title="انتخاب فایل نرخ ارز",
         filetypes=[("Excel", "*.xlsx"), ("All files", "*.*")],
@@ -94,21 +92,21 @@ def _import_fx(root: tk.Misc, principal: AuthenticatedPrincipal) -> None:
     profile = _profile_details(root, "ارز")
     if profile is None:
         return
-    session = SessionLocal()
     try:
-        result = ingest_fx_xlsx_for_profile(
-            session, path, profile_key=profile[0],
-            version_number=profile[1], principal=principal,
+        result = api_client.upload_fx_xlsx(
+            Path(path).name,
+            Path(path).read_bytes(),
+            profile_key=profile[0],
+            version_number=profile[1],
         )
         messagebox.showinfo(
             "نتیجه ورود اطلاعات ارز",
-            f"وضعیت: {result.status}\n"
-            f"ردیف‌های ورودی: {result.records_found}\n"
-            f"ثبت‌شده: {result.records_inserted}\n"
-            f"ناموفق: {result.records_failed}",
+            f"وضعیت: {result['status']}\n"
+            f"ردیف‌های ورودی: {result['records_found']}\n"
+            f"ثبت‌شده: {result['records_inserted']}\n"
+            f"ناموفق: {result['records_failed']}\n"
+            f"SHA-256: {result['source_sha256']}",
             parent=root,
         )
-    except Exception as exc:
+    except (OSError, ApiClientError) as exc:
         messagebox.showerror("خطا در ورود اطلاعات ارز", str(exc), parent=root)
-    finally:
-        session.close()
