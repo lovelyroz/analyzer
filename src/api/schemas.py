@@ -70,3 +70,38 @@ class FiscalCalendarUpdateRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     fiscal_year_start_month: int = Field(ge=1, le=12)
+class UserCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    username: str = Field(min_length=3, max_length=80)
+    display_name: str = Field(min_length=1, max_length=120)
+    password: str = Field(min_length=12, max_length=256)
+    role: str = Field(pattern=r"^(ADMIN|MARKET_APPROVER|VIEWER)$")
+
+
+class UserResponse(BaseModel):
+    user_id: int
+    username: str
+    display_name: str
+    role: str
+    is_active: bool
+
+
+class ShareObservationCreateRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    shares_outstanding: int = Field(ge=0, le=9_223_372_036_854_775_807)
+    effective_jalali_date: tuple[int, int, int]
+    change_reason: str = Field(min_length=1, max_length=500)
+    supersedes_observation_id: int | None = Field(default=None, gt=0)
+
+
+class ShareObservationResponse(BaseModel):
+    share_observation_id: int
+    company_id: int
+    shares_outstanding: int
+    effective_jalali_date: tuple[int, int, int]
+    recorded_at_utc: str
+    recorded_by: str | None = None
+    change_reason: str | None = None
+    supersedes_observation_id: int | None = None
