@@ -7,6 +7,8 @@ from typing import Optional, Sequence, Union
 
 from sqlalchemy.orm import Session
 
+from src.authentication import AuthenticatedPrincipal
+
 from src.ingestion.fx.adapter import load_fx_xlsx_inputs
 from src.ingestion.service import FxIngestionResult, FxRateInput, ingest_fx_rates
 from src.ingestion.feed_profile_repository import resolve_profile
@@ -19,6 +21,7 @@ def ingest_fx_xlsx(
     rate_type: str,
     rates_in_toman: bool = False,
     source_label: Optional[str] = None,
+    principal: AuthenticatedPrincipal | None = None,
 ) -> FxIngestionResult:
     """Adapter + core: XLSX → FxRateInput[] → fx_rates."""
     label = source_label or f"XLSX_{rate_type}"
@@ -28,7 +31,7 @@ def ingest_fx_xlsx(
         rates_in_toman=rates_in_toman,
         source_label=label,
     )
-    return ingest_fx_rates(session, inputs, source_label=label)
+    return ingest_fx_rates(session, inputs, source_label=label, principal=principal)
 
 
 def ingest_fx_xlsx_for_profile(
@@ -37,6 +40,7 @@ def ingest_fx_xlsx_for_profile(
     *,
     profile_key: str,
     version_number: int,
+    principal: AuthenticatedPrincipal | None = None,
 ) -> FxIngestionResult:
     """V1 FX admission path: type, USD/IRR, sell side and unit come from profile."""
     from src.ingestion.fx.adapter import parse_fx_xlsx
@@ -58,6 +62,7 @@ def ingest_fx_xlsx_for_profile(
             _prevalidation_errors=("FX_WORKBOOK_READ_FAILED",),
             _records_found=0,
             _feed_profile_version_id=profile.feed_profile_version_id,
+            principal=principal,
         )
 
     if parsed["conversion_factor"] != str(config["multiplier"]):
@@ -85,6 +90,7 @@ def ingest_fx_xlsx_for_profile(
         _records_found=parsed["records_found"],
         _parser_duplicate_count=identical_duplicates,
         _feed_profile_version_id=profile.feed_profile_version_id,
+        principal=principal,
     )
 
 
