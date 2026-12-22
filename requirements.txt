@@ -4,3 +4,6 @@ openpyxl
 jdatetime
 tzdata
 rfc8785==0.1.4
+fastapi
+uvicorn
+httpx
