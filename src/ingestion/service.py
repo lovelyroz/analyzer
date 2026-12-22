@@ -35,6 +35,7 @@ from src.ingestion.common.parsing import parse_jalali_components as _parse_jalal
 from src.ingestion.common.validation import VALID_FX_RATE_TYPES
 from src.core.jalali import is_valid_jalali_components
 from src.models.audit import IngestionRun
+from src.authentication import AuthenticatedPrincipal
 from src.models.fx import FXRate
 from src.models.normalized import RawFinancialFact
 from src.models.period import FinancialPeriod
@@ -316,6 +317,7 @@ def ingest_fx_rates(
     _records_found: Optional[int] = None,
     _parser_duplicate_count: int = 0,
     _feed_profile_version_id: int | None = None,
+    principal: AuthenticatedPrincipal | None = None,
 ) -> FxIngestionResult:
     """Validate and persist a whole FX batch atomically; never overwrite."""
     items = list(rates)
@@ -323,6 +325,7 @@ def ingest_fx_rates(
     run_id, can_continue = create_started_run(
         session, "FX", found,
         feed_profile_version_id=_feed_profile_version_id,
+        principal=principal,
     )
     if not can_continue:
         return FxIngestionResult(run_id, found, 0, 0, found, "FAILED", 0, 0)
