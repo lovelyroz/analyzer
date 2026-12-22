@@ -4435,3 +4435,12 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Failure/error review identified stale terminal migration-version expectations across 18 test modules. Clean lineage now terminates at v28; historical-v9 continuation terminates at v29. Updated affected test assertions, historical ledger inventories/cardinalities, and candidate rehearsal expectations accordingly.
 - No production migration logic, operational database, schema, or user data was changed as part of this repair. The corrected test suite has **not yet been rerun**; this is not a passing verification result.
 - Next gate: owner reruns `python -m pytest -q` after syncing `master`. Keep G-06 and W2 OPEN until that result and the remaining owner-only evidence/dispositions are reconciled.
+## DB-WL-220 — Market/FX administrator attribution and full-suite verification (2026-12-22)
+
+- Owner-run focused Market/FX selection: **31 passed, 0 failed in 16.54s**.
+- Owner-run full suite after correcting the three stale migration-lineage assertions: **2870 passed, 0 failed in 109.78s (1:49)**. This supersedes DB-WL-219's 2725 passed / 46 failed / 99 errors.
+- Corrected test-only expectations: clean-lineage ledger cardinality 28 and missing-version inventory includes v28 in `test_historical_v9_recovery_lineage.py`; clean candidate terminal migration identity is `(28, "ingestion_actor_attribution")` in `test_rehearse_sqlite_migration_candidate.py`.
+- G-06 administrator-attribution implementation and regression-execution gate is verified: actor ID/role snapshot, existing run timestamp, ADMIN principal validation, Market/FX principal propagation, and both clean/historical migration lineages are covered by the passing tests. G-06 remains PARTIAL only for the distinct owner-approved representative feed artifact/source revision evidence requirement; acquisition-path provenance remains waived.
+- W2 and Task 001 remain OPEN/PARTIAL because the remaining G-05/G-07/G-08/G-09 and Task 003/027 owner-only evidence/disposition gates are not closed by this test result.
+- No operational database, schema migration execution, PRAGMA inspection, or user data was accessed or changed. Test results are owner-reported; the assistant did not run pytest.
+
