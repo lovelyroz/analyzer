@@ -6,8 +6,8 @@ from tkinter import filedialog, messagebox, simpledialog
 
 from src.authentication import AuthenticatedPrincipal
 from src.core.database import SessionLocal
-from src.ingestion.fx.ingestion import ingest_fx_xlsx
-from src.ingestion.service import ingest_ohlc_csv
+from src.ingestion.fx.ingestion import ingest_fx_xlsx_for_profile
+from src.ingestion.market.ingestion import ingest_ohlc_csv_for_profile
 
 
 def register_market_fx_import_menu_action(
@@ -29,6 +29,31 @@ def register_market_fx_import_menu_action(
     menu.add_cascade(label="ورود اطلاعات بازار و ارز", menu=submenu)
 
 
+def _profile_details(root: tk.Misc, domain_label: str) -> tuple[str, int] | None:
+    profile_key = simpledialog.askstring(
+        "پروفایل تأییدشده",
+        f"کلید پروفایل تأییدشده {domain_label} را وارد کنید:",
+        parent=root,
+    )
+    if profile_key is None:
+        return None
+    version_text = simpledialog.askstring(
+        "نسخه پروفایل",
+        "شماره نسخه تأییدشده را وارد کنید:",
+        parent=root,
+    )
+    if version_text is None:
+        return None
+    try:
+        version_number = int(version_text.strip())
+        if version_number < 1:
+            raise ValueError
+    except ValueError:
+        messagebox.showerror("نسخه نامعتبر", "شماره نسخه باید عدد صحیح مثبت باشد.", parent=root)
+        return None
+    return profile_key.strip(), version_number
+
+
 def _import_market(root: tk.Misc, principal: AuthenticatedPrincipal) -> None:
     path = filedialog.askopenfilename(
         parent=root, title="انتخاب فایل قیمت بازار",
@@ -36,14 +61,20 @@ def _import_market(root: tk.Misc, principal: AuthenticatedPrincipal) -> None:
     )
     if not path:
         return
+    profile = _profile_details(root, "بازار")
+    if profile is None:
+        return
     session = SessionLocal()
     try:
-        result = ingest_ohlc_csv(session, path, principal=principal)
+        result = ingest_ohlc_csv_for_profile(
+            session, path, profile_key=profile[0],
+            version_number=profile[1], principal=principal,
+        )
         messagebox.showinfo(
             "نتیجه ورود اطلاعات بازار",
-            f"وضعیت: {result.status}\n"
-            f"ردیف‌های ورودی: {result.records_found}\n"
-            f"ثبت‌شده: {result.records_inserted}\n"
+            f"وضعیت: {result.status}\\n"
+            f"ردیف‌های ورودی: {result.records_found}\\n"
+            f"ثبت‌شده: {result.records_inserted}\\n"
             f"ناموفق: {result.records_failed}",
             parent=root,
         )
@@ -60,27 +91,20 @@ def _import_fx(root: tk.Misc, principal: AuthenticatedPrincipal) -> None:
     )
     if not path:
         return
-    rate_type = simpledialog.askstring(
-        "نوع نرخ ارز",
-        "نوع نرخ را وارد کنید: FREE_MARKET یا EXCHANGE_CENTER",
-        parent=root,
-    )
-    if rate_type is None:
-        return
-    rate_type = rate_type.strip().upper()
-    if rate_type not in {"FREE_MARKET", "EXCHANGE_CENTER"}:
-        messagebox.showerror("نوع نرخ نامعتبر", "نوع نرخ باید FREE_MARKET یا EXCHANGE_CENTER باشد.", parent=root)
+    profile = _profile_details(root, "ارز")
+    if profile is None:
         return
     session = SessionLocal()
     try:
-        result = ingest_fx_xlsx(
-            session, path, rate_type=rate_type, principal=principal,
+        result = ingest_fx_xlsx_for_profile(
+            session, path, profile_key=profile[0],
+            version_number=profile[1], principal=principal,
         )
         messagebox.showinfo(
             "نتیجه ورود اطلاعات ارز",
-            f"وضعیت: {result.status}\n"
-            f"ردیف‌های ورودی: {result.records_found}\n"
-            f"ثبت‌شده: {result.records_inserted}\n"
+            f"وضعیت: {result.status}\\n"
+            f"ردیف‌های ورودی: {result.records_found}\\n"
+            f"ثبت‌شده: {result.records_inserted}\\n"
             f"ناموفق: {result.records_failed}",
             parent=root,
         )
