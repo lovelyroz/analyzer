@@ -3067,3 +3067,19 @@ Boundary and disposition:
 - It does not validate the internal worksheet/header/column layout, workbook cell types/formulas, or revision semantics of `dollar-history.xlsx`. The XLSX parser and its input contract are unchanged; the CSV is not accepted as a replacement production input format.
 - Market CSV representative header/data evidence remains satisfied as recorded above. G-06 is therefore PARTIAL: FX data semantics are evidenced, while XLSX structural/revision evidence remains unavailable from the CSV-only inspection.
 - No ingestion, database access, schema/migration change, XLSX modification, or production data write was performed.
+
+
+## Task 003 — owner-provided installed Industry/Company aggregate evidence (2026-12-22)
+
+The owner executed the requested read-only aggregate query against the live project database and supplied the result. This is owner-reported installed-state evidence; the assistant did not connect to or modify the operational database.
+
+Observed results:
+- Exactly the approved seven Industry codes are installed: BANK, CEMENT, FOOD, INVESTMENT, METALS, PETROCHEMICAL, and PHARMACEUTICAL. The displayed code/name pairs match the locked V1 seed definitions reviewed in `src/scripts/seed_data.py`; no extra Industry code or missing approved code is present.
+- 14 Company rows exist: 13 reference BANK and 1 references METALS; the other five approved industries currently have no Company rows. This is a factual installed-state distribution, not a request to delete or reclassify the METALS company.
+- All 14 rows have nonblank ticker and codal_symbol values. The aggregate query reports zero duplicate ticker groups and zero duplicate nonblank codal_symbol groups.
+- `national_id` and `fiscal_year_end` are NULL/blank for all 14 rows. No installed values in these two fields require preservation or migration. This does not by itself authorize physical column removal: national_id remains an active optional UI/service write path, and fiscal_year_end remains an owner-approved retained extra under the existing source inventory.
+
+Remaining Task 003 boundary:
+- The owner query did not report installed population counts for `status`, `is_active`, `created_at`, or `industries.parent_industry_id`; those values remain unverified.
+- Static source inventory still identifies `is_active` as a current fiscal-calendar UI filter. The absence of values in national_id/fiscal_year_end does not override the existing keep/retain dispositions or authorize schema cleanup.
+- Task 003 is PARTIAL, not closed. The Industry catalog identity and selected Company field population checks are now evidenced; remaining installed-field/hierarchy counts and final owner disposition are pending. No schema/data change is authorized by this read-only evidence.
