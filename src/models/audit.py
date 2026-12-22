@@ -18,6 +18,12 @@ class IngestionRun(Base):
         ForeignKey("feed_profile_versions.feed_profile_version_id", ondelete="RESTRICT"),
         nullable=True,
     )
+    actor_user_id = Column(
+        Integer,
+        ForeignKey("application_users.user_id", ondelete="RESTRICT"),
+        nullable=True,
+    )
+    actor_role = Column(String(30), nullable=True)
     started_at = Column(DateTime, nullable=False, default=_utc_now_naive)
     finished_at = Column(DateTime, nullable=True)
     status = Column(String(20), nullable=False)  # STARTED, COMPLETED, FAILED
