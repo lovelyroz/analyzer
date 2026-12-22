@@ -291,11 +291,12 @@ def ingest_ohlc_csv(
     path: Union[str, Path],
     *,
     source_label: str = "CSV_OHLC",
+    principal: AuthenticatedPrincipal | None = None,
 ) -> OhlcIngestionResult:
     """Facade: CSV parsing in market.adapter; persistence in market.ingestion."""
     from src.ingestion.market.ingestion import ingest_ohlc_csv as _market_ingest
 
-    result = _market_ingest(session, path, source_label=source_label)
+    result = _market_ingest(session, path, source_label=source_label, principal=principal)
     return OhlcIngestionResult(
         ingestion_id=result.ingestion_id,
         records_found=result.records_found,
