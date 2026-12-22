@@ -1,0 +1,199 @@
+from __future__ import annotations
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import create_engine
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+
+from src.api.app import create_app
+from src.api.dependencies import get_db
+from src.authentication import create_initial_admin
+from src.migrations.runner import MigrationRunner
+
+
+@pytest.fixture
+def api_client():
+    engine = create_engine(
+        "sqlite://",
+        connect_args={"check_same_thread": False},
+        poolclass=StaticPool,
+    )
+    assert MigrationRunner(engine).upgrade() == 28
+    factory = sessionmaker(bind=engine, expire_on_commit=False)
+
+    def override_get_db():
+        session = factory()
+        try:
+            yield session
+        finally:
+            session.close()
+
+    app = create_app()
+    app.dependency_overrides[get_db] = override_get_db
+    with factory() as session:
+        create_initial_admin(
+            session,
+            username="root.admin",
+            display_name="Root Admin",
+            password="a-very-long-password",
+        )
+        session.commit()
+
+    try:
+        with TestClient(app) as client:
+            login = client.post(
+                "/api/v1/auth/login",
+                json={
+                    "username": "root.admin",
+                    "password": "a-very-long-password",
+                },
+            )
+            assert login.status_code == 200
+            client.headers.update({
+                "Authorization": f"Bearer {login.json()['session_token']}"
+            })
+            yield client
+    finally:
+        app.dependency_overrides.clear()
+        engine.dispose()
+
+
+def _register_company(client: TestClient) -> int:
+    industries = client.get("/api/v1/industries")
+    assert industries.status_code == 200
+    industry_id = next(
+        row["industry_id"]
+        for row in industries.json()
+        if row["industry_code"] == "BANK"
+    )
+    response = client.post("/api/v1/companies", json={
+        "ticker": "SHAREAPI",
+        "company_name": "Share API Test Bank",
+        "industry_id": industry_id,
+        "codal_symbol": "share-api-codal",
+        "fiscal_year_start_month": 1,
+        "initial_shares_outstanding": 1000000,
+        "initial_share_effective_jalali_date": [1404, 1, 1],
+        "software_use_start_jalali_date": [1405, 9, 29],
+    })
+    assert response.status_code == 201, response.text
+    return response.json()["company_id"]
+
+
+def test_admin_can_list_users_and_create_user_without_exposing_credentials(api_client):
+    listed = api_client.get("/api/v1/users")
+    assert listed.status_code == 200
+    assert len(listed.json()) == 1
+    assert listed.json()[0]["username"] == "root.admin"
+    assert "password_hash" not in listed.json()[0]
+    assert "password_salt" not in listed.json()[0]
+
+    created = api_client.post("/api/v1/users", json={
+        "username": "market.op",
+        "display_name": "Market Operator",
+        "password": "another-long-password",
+        "role": "MARKET_APPROVER",
+    })
+    assert created.status_code == 201, created.text
+    assert created.json()["username"] == "market.op"
+    assert created.json()["role"] == "MARKET_APPROVER"
+    assert "password_hash" not in created.json()
+
+
+def test_user_creation_rejects_invalid_role_and_short_password(api_client):
+    invalid_role = api_client.post("/api/v1/users", json={
+        "username": "invalid.role",
+        "display_name": "Invalid Role",
+        "password": "another-long-password",
+        "role": "SUPERUSER",
+    })
+    assert invalid_role.status_code == 422
+
+    short_password = api_client.post("/api/v1/users", json={
+        "username": "short.pass",
+        "display_name": "Short Password",
+        "password": "short",
+        "role": "VIEWER",
+    })
+    assert short_password.status_code == 422
+
+
+def test_share_history_read_and_append_only_correction_flow(api_client):
+    company_id = _register_company(api_client)
+    base_path = f"/api/v1/companies/{company_id}/share-history"
+
+    initial = api_client.get(base_path)
+    assert initial.status_code == 200
+    assert len(initial.json()) == 1
+    original = initial.json()[0]
+    assert original["shares_outstanding"] == 1000000
+    assert original["effective_jalali_date"] == [1404, 1, 1]
+
+    correction = api_client.post(base_path, json={
+        "shares_outstanding": 1200000,
+        "effective_jalali_date": [1404, 1, 1],
+        "change_reason": "Corrected initial share count",
+        "supersedes_observation_id": original["share_observation_id"],
+    })
+    assert correction.status_code == 201, correction.text
+    corrected = correction.json()
+    assert corrected["shares_outstanding"] == 1200000
+    assert corrected["supersedes_observation_id"] == original["share_observation_id"]
+    assert corrected["recorded_by"] == "user:1:root.admin"
+
+    history = api_client.get(base_path)
+    assert history.status_code == 200
+    assert [row["shares_outstanding"] for row in history.json()] == [
+        1000000, 1200000
+    ]
+
+
+def test_share_history_rejects_unqualified_duplicate_and_invalid_date(api_client):
+    company_id = _register_company(api_client)
+    base_path = f"/api/v1/companies/{company_id}/share-history"
+
+    duplicate = api_client.post(base_path, json={
+        "shares_outstanding": 1100000,
+        "effective_jalali_date": [1404, 1, 1],
+        "change_reason": "Attempt duplicate effective date",
+    })
+    assert duplicate.status_code == 409
+    assert duplicate.json()["detail"] == "SHARE_OBSERVATION_EXISTS_CORRECTION_REQUIRED"
+
+    invalid_date = api_client.post(base_path, json={
+        "shares_outstanding": 1100000,
+        "effective_jalali_date": [1404, 13, 1],
+        "change_reason": "Invalid date",
+    })
+    assert invalid_date.status_code == 422
+    assert invalid_date.json()["detail"] == "SHARE_EFFECTIVE_DATE_INVALID"
+
+
+def test_viewer_cannot_manage_users_or_share_history(api_client):
+    created = api_client.post("/api/v1/users", json={
+        "username": "read.only",
+        "display_name": "Read Only",
+        "password": "read-only-long-password",
+        "role": "VIEWER",
+    })
+    assert created.status_code == 201
+
+    login = api_client.post("/api/v1/auth/login", json={
+        "username": "read.only",
+        "password": "read-only-long-password",
+    })
+    assert login.status_code == 200
+    viewer_headers = {"Authorization": f"Bearer {login.json()['session_token']}"}
+
+    users = api_client.get("/api/v1/users", headers=viewer_headers)
+    assert users.status_code == 403
+    assert users.json()["detail"] == "APPLICATION_PERMISSION_DENIED"
+
+    company_id = _register_company(api_client)
+    shares = api_client.get(
+        f"/api/v1/companies/{company_id}/share-history",
+        headers=viewer_headers,
+    )
+    assert shares.status_code == 403
+    assert shares.json()["detail"] == "APPLICATION_PERMISSION_DENIED"
