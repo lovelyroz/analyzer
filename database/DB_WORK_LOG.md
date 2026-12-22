@@ -4409,6 +4409,6 @@ This dated navigation/status summary is retained as historical provenance only; 
 
 ## DB-WL-216 — Market/FX administrator attribution implementation (2026-12-22)
 
-Implemented ingestion actor fields, clean/historical migration paths, live ADMIN validation at the shared audit boundary, principal propagation through Market CSV and FX XLSX ingestion, and administrator-only desktop menu actions. Added focused regression coverage for successful/failed admin runs, non-admin rejection, and revoked sessions. Migration parity terminal expectations updated to clean v28 / historical-v9 v29.
+Implemented ingestion actor fields, clean/historical migration paths, live ADMIN validation at the shared audit boundary, principal propagation through Market CSV and FX XLSX ingestion, and administrator-only desktop menu actions that require an exact approved feed-profile key/version. Added focused regression coverage for successful/failed admin runs, non-admin rejection, and revoked sessions. Migration parity terminal expectations updated to clean v28 / historical-v9 v29.
 
 Owner verification is pending. Do not mark G-06 complete until targeted tests, both migration-lineage parity, and the full test suite pass. Legacy/system calls without a principal remain unattributed rather than being mislabeled as admin.
