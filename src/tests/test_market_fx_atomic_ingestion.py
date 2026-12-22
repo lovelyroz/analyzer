@@ -11,6 +11,7 @@ from src.models.audit import IngestionRun
 from src.models.entity import Company, Industry
 from src.models.fx import FXRate
 from src.models.market import MarketDaily
+from src.authentication import create_initial_admin, create_user_as_admin, authenticate, revoke_session
 
 
 @pytest.fixture
@@ -245,3 +246,52 @@ def test_two_independent_sessions_observe_replay_and_conflict(db, tmp_path):
         assert replay.records_duplicated == 0 and replay.records_inserted == 0
         assert replay.records_invalid == 1
 
+
+
+
+def test_admin_principal_is_snapshotted_on_fx_ingestion_run(db):
+    _, factory = db
+    with factory() as session:
+        create_initial_admin(session, username="rootadmin", display_name="Root Admin",
+                             password="strong-admin-password-123")
+        session.commit()
+        principal = authenticate(session, username="rootadmin",
+                                 password="strong-admin-password-123")
+        result = ingest_fx_rates(session, [fx("123")], principal=principal)
+        run = session.get(IngestionRun, result.ingestion_id)
+        assert result.status == "COMPLETED"
+        assert run.actor_user_id == principal.user_id
+        assert run.actor_role == "ADMIN"
+
+
+def test_non_admin_principal_is_rejected_before_market_fx_audit(db, tmp_path):
+    _, factory = db
+    with factory() as session:
+        create_initial_admin(session, username="rootadmin", display_name="Root Admin",
+                             password="strong-admin-password-123")
+        session.commit()
+        admin = authenticate(session, username="rootadmin",
+                             password="strong-admin-password-123")
+        create_user_as_admin(session, actor=admin, username="viewer01",
+                             display_name="Viewer", password="strong-viewer-password-123",
+                             role="VIEWER")
+        session.commit()
+        viewer = authenticate(session, username="viewer01",
+                              password="strong-viewer-password-123")
+        with pytest.raises(PermissionError, match="MARKET_FX_INGEST_ADMIN_REQUIRED"):
+            ingest_fx_rates(session, [fx("123")], principal=viewer)
+        assert session.query(IngestionRun).count() == 0
+
+
+def test_revoked_admin_session_is_rejected_for_market_fx_ingestion(db):
+    _, factory = db
+    with factory() as session:
+        create_initial_admin(session, username="rootadmin", display_name="Root Admin",
+                             password="strong-admin-password-123")
+        session.commit()
+        principal = authenticate(session, username="rootadmin",
+                                 password="strong-admin-password-123")
+        revoke_session(session, principal)
+        with pytest.raises(PermissionError, match="APPLICATION_SESSION_INVALID_OR_EXPIRED"):
+            ingest_fx_rates(session, [fx("123")], principal=principal)
+        assert session.query(IngestionRun).count() == 0
