@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 
 from sqlalchemy.orm import Session
 
-from src.authentication import AuthenticatedPrincipal, require_permission_actor
+from src.authentication import AuthenticatedPrincipal, require_permission_actor, validate_principal
 from src.models.audit import IngestionRun
 
 
@@ -38,9 +38,10 @@ def create_started_run(
     actor_user_id = None
     actor_role = None
     if principal is not None:
-        require_permission_actor(session, principal, permission="feed_profile.manage")
+        validate_principal(session, principal)
         if principal.role != "ADMIN":
             raise PermissionError("MARKET_FX_INGEST_ADMIN_REQUIRED")
+        require_permission_actor(session, principal, permission="feed_profile.manage")
         actor_user_id = principal.user_id
         actor_role = principal.role
     if session.new or session.dirty or session.deleted:
