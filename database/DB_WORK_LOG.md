@@ -4504,3 +4504,11 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Owner execution of `src/tests/test_application_shell.py` reported 4 passed and 1 failed. The failure was isolated to the test comparing SQLite's Windows-native `PRAGMA database_list` path (`\\` separators) against a POSIX-formatted expected path (`/` separators); the runtime probe itself returned the opened database path.
 - Updated the test to compare resolved `pathlib.Path` values while retaining explicit assertions for exactly one database entry, sequence 0, and database name `main`.
 - Fix commit: `f350d993587bfacc4d83e86b69b76594100e1095`. Owner rerun is pending. No runtime application database was inspected or modified.
+
+
+## DB-WL-227 — Owner confirmation of live desktop SQLite identity (2026-12-22)
+
+- Owner supplied the exact `ANALYZER_DB_RUNTIME_IDENTITY` line from the running desktop process: PID **6948**, configured URL `sqlite:///./tehran_stock.db`, and one SQLite `main` database at `D:\\winprojects\\analyzer\\tehran_stock.db`.
+- The live connection path matches the expected project database. This closes G-09 for the owner-confirmed current desktop runtime; it does not assert identity for other machines or deployments.
+- Updated `database/reports/waves/WAVE_W2_REPORT.md` with the evidence and bounded disposition. W2 remains OPEN / NOT BASELINED because G-06 representative feed/source-contract evidence, Task 003 installed catalog/legacy-field disposition, and Task 027 approved representative source/revision acceptance remain outstanding.
+- This was a documentation-only reconciliation. The assistant did not open, inspect, migrate, or modify the operational database; the runtime line is owner-supplied evidence.
