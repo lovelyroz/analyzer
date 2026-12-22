@@ -11712,3 +11712,23 @@ A current-source revalidation corrected stale W2 statements about the desktop in
 The Tkinter UI directly imports service functions, ORM models and `SessionLocal`; `report_import.py` opens SQLAlchemy sessions directly. This is inconsistent with the owner-defined Frontend → API → Backend boundary. No API server/router/client path was found in the current source snapshot. The UI is an actual in-repository caller, but it is not an API-mediated frontend. API implementation remains a separate architecture scope and is not authorized by this audit.
 
 **Task 027 remains PARTIAL.** Remaining: owner-approved representative real XLSX/source-revision evidence; owner-run acceptance through the actual supported import UI and canonical path; and owner disposition on canonical CODAL CSV scope. The API architecture gap is separately recorded in §9.345. No code, ORM, schema, migration, operational DB or data changed; no tests were run by the assistant.
+
+
+## §9.347 — Current Tkinter UI direct-database caller inventory and API boundary (2026-12-22)
+
+A repository-tree enumeration and source review covered every current Python module under `src/ui/`. The current frontend's direct backend/database paths are:
+
+| UI module | Direct access observed |
+|---|---|
+| `application.py` | `SessionLocal` for principal validation and session revocation; authentication service and runtime DB identity imports. |
+| `login.py` | `SessionLocal` and direct authentication-service call. |
+| `user_management.py` | `SessionLocal`, user-creation service and UI-owned commit. |
+| `company_registration.py` | `SessionLocal`, Company/Industry ORM, registration and CSV batch-import services; UI-owned commit. |
+| `company_fiscal_calendar.py` | `SessionLocal`, Company/Canonical fiscal-calendar ORM and company service; UI-owned commit. |
+| `report_import.py` | `SessionLocal`, Company/Industry ORM, approval/template/catalog services, Excel reader/adapter and canonical writer; multiple UI-owned sessions. |
+| `market_fx_import.py` | `SessionLocal` and direct profile-backed Market CSV / FX XLSX ingestion calls. |
+| `share_history.py` | `SessionLocal`, Company/share ORM and share-history service; UI-owned commit. |
+
+`src/core/database.py` constructs the SQLAlchemy engine and `SessionLocal`; `run_app.py` launches the Tkinter shell. No API-named package, router, endpoint or API client path appears in the enumerated `src/` tree.
+
+**Result:** the current desktop frontend is an in-process caller of backend services and persistence, across multiple screens. This conflicts with the owner-defined Frontend → API → Backend architecture. The UI module inventory is complete for the current `src/ui/` tree; it does not prove absence of dynamic imports, indirect wrappers, external deployment entrypoints or separately maintained processes. G-08 remains open for its remaining source-only wrapper/dynamic-factory inventory. No API migration is authorized by this audit; a cross-cutting UI/API/backend separation requires its own approved architecture scope. No code, tests, schema, migration, operational DB or data changed.
