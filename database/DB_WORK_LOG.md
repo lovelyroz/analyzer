@@ -4496,3 +4496,11 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - W2 remains OPEN / NOT BASELINED. G-06 representative feed source-contract evidence, Task 003 catalog/legacy-field evidence, and Task 027 representative source/revision acceptance remain outstanding.
 - Code commits: `4336355f88725528a370f40c82176a011bf291e5` (runtime probe), `37bb4eab3378109dcdf02d6be0b16bb0b250706d` (desktop emission), `1f99b12653f017c235ebd0b408ab561bc941472e` (tests). W2 report updated in the subsequent documentation commit.
 - No operational database, migration, or user data was accessed or changed.
+
+
+
+## DB-WL-226 — Cross-platform runtime path assertion correction (2026-12-22)
+
+- Owner execution of `src/tests/test_application_shell.py` reported 4 passed and 1 failed. The failure was isolated to the test comparing SQLite's Windows-native `PRAGMA database_list` path (`\\` separators) against a POSIX-formatted expected path (`/` separators); the runtime probe itself returned the opened database path.
+- Updated the test to compare resolved `pathlib.Path` values while retaining explicit assertions for exactly one database entry, sequence 0, and database name `main`.
+- Fix commit: `f350d993587bfacc4d83e86b69b76594100e1095`. Owner rerun is pending. No runtime application database was inspected or modified.
