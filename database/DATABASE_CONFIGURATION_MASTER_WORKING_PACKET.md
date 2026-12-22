@@ -11732,3 +11732,10 @@ A repository-tree enumeration and source review covered every current Python mod
 `src/core/database.py` constructs the SQLAlchemy engine and `SessionLocal`; `run_app.py` launches the Tkinter shell. No API-named package, router, endpoint or API client path appears in the enumerated `src/` tree.
 
 **Result:** the current desktop frontend is an in-process caller of backend services and persistence, across multiple screens. This conflicts with the owner-defined Frontend → API → Backend architecture. The UI module inventory is complete for the current `src/ui/` tree; it does not prove absence of dynamic imports, indirect wrappers, external deployment entrypoints or separately maintained processes. G-08 remains open for its remaining source-only wrapper/dynamic-factory inventory. No API migration is authorized by this audit; a cross-cutting UI/API/backend separation requires its own approved architecture scope. No code, tests, schema, migration, operational DB or data changed.
+
+
+## §9.348 — Owner clarification: CODAL report input is XLSX, not CSV (2026-12-22)
+
+The owner explicitly corrected the prior Task 027 ambiguity: CODAL reports are Excel workbooks, not CSV files. The CSV-scope gate introduced in §9.346 was erroneous and is withdrawn. Task 027's CODAL canonical report intake is XLSX-only. CSV use in other bounded workflows (for example Market history or company batch registration) is separate and must not be used to infer CODAL CSV ingestion requirements.
+
+Task 027 now has only two owner-evidence gates: approved representative real CODAL XLSX/source-revision evidence and owner-run acceptance through the supported report-import UI/canonical path. The direct UI-to-database/API architecture gap remains separate.
