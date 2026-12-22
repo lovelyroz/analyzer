@@ -4412,3 +4412,11 @@ This dated navigation/status summary is retained as historical provenance only; 
 Implemented ingestion actor fields, clean/historical migration paths, live ADMIN validation at the shared audit boundary, principal propagation through Market CSV and FX XLSX ingestion, and administrator-only desktop menu actions that require an exact approved feed-profile key/version. Added focused regression coverage for successful/failed admin runs, non-admin rejection, and revoked sessions. Migration parity terminal expectations updated to clean v28 / historical-v9 v29.
 
 Owner verification is pending. Do not mark G-06 complete until targeted tests, both migration-lineage parity, and the full test suite pass. Legacy/system calls without a principal remain unattributed rather than being mislabeled as admin.
+
+
+## DB-WL-217 — Focused Market/FX administrator-attribution test result (2026-12-22)
+
+- Owner reports the focused test selection passed: **26 passed in 14.99s**.
+- The old failure output still present in `temp.md` is stale: it shows two obsolete assertions expecting clean migration version 27 while the implementation correctly returns 28. It is superseded by the latest successful result and is not current failure evidence.
+- This is focused verification only. The full migration-parity/full-suite gate remains pending; G-06 and W2 remain OPEN.
+- The exact local tested commit SHA was not supplied, so this result is recorded as owner-reported without assigning it to a specific commit.
