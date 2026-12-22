@@ -489,6 +489,21 @@ def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
 # (or a newly introduced view) must fail the Task 001 audit rather than being
 # silently accepted as an ORM/DDL difference.
 _MIGRATION_TRIGGER_POLICY_BY_TABLE = {
+    "fx_rates": (
+        "DB-POL-FX-01",
+        "FX rates must satisfy Jalali date identity completeness and valid "
+        "rate/value constraints on insert and update.",
+    ),
+    "template_header_cell": (
+        "DB-POL-TEMPLATE-10",
+        "Template header-cell records may be inserted, updated or deleted only "
+        "while their owning template is in draft state.",
+    ),
+    "template_worksheet": (
+        "DB-POL-TEMPLATE-11",
+        "Template worksheet records may be inserted, updated or deleted only "
+        "while their owning template is in draft state.",
+    ),
     "company_software_lifecycle": (
         "DB-POL-SHARE-01",
         "Company use-start identity is immutable and cannot be deleted.",
