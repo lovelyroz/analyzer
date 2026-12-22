@@ -29,7 +29,7 @@ class _MissingActorMarketCorrection:
 @pytest.fixture
 def db():
     engine = create_engine("sqlite:///:memory:")
-    assert MigrationRunner(engine).upgrade() == 27
+    assert MigrationRunner(engine).upgrade() == 28
     factory = sessionmaker(bind=engine)
     with factory() as session:
         industry = Industry(industry_code="TEST", industry_name="Test")
