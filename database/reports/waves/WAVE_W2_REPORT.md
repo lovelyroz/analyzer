@@ -2835,7 +2835,7 @@ Implemented the administrator-attribution boundary for Market/FX ingestion:
 - Added nullable `actor_user_id` (FK to `application_users.user_id`) and `actor_role` snapshot columns to `IngestionRun`.
 - Added clean-lineage migration 28 and historical-v9 continuation migration 29. Existing historical runs remain unattributed; no actor is fabricated.
 - Shared `create_started_run` validates a live principal and requires the ADMIN role when a principal is supplied. It snapshots user ID and role at STARTED creation; completion/failure updates retain those values.
-- Market CSV and FX XLSX ingestion APIs now propagate the authenticated principal. The desktop Management menu exposes Market CSV and FX XLSX intake only to ADMIN; the ingestion boundary revalidates the live session.
+- Market CSV and FX XLSX ingestion APIs now propagate the authenticated principal. The desktop Management menu exposes Market CSV and FX XLSX intake only to ADMIN; each intake requires an exact approved feed-profile key and version, and the ingestion boundary revalidates the live session.
 - Added tests for admin success, admin failure attribution, viewer rejection, revoked-session rejection, and Market attribution. Migration parity expectations were advanced for both supported lineages.
 
 **Verification status:** implementation committed; tests have not yet been run by the owner. G-06 remains OPEN until targeted tests and the full migration-parity/full-suite gates pass. Direct trusted legacy/system API calls without a principal remain explicitly unattributed; they are not recorded as ADMIN. The desktop import menu is the authenticated user-facing path.
