@@ -243,10 +243,11 @@ def ingest_ohlc_csv(session: Session, path: Union[str, Path], *,
 def ingest_ohlc_csv_for_profile(
     session: Session, path: Union[str, Path], *,
     profile_key: str, version_number: int,
+    principal: AuthenticatedPrincipal | None = None,
 ) -> OhlcIngestionResult:
     """V1 admission path: resolve an exact approved Market profile before parsing."""
     profile = resolve_profile(
         session, domain="MARKET", profile_key=profile_key,
         version_number=version_number,
     )
-    return ingest_ohlc_csv(session, path, feed_profile=profile)
+    return ingest_ohlc_csv(session, path, feed_profile=profile, principal=principal)
