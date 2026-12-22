@@ -446,7 +446,7 @@ def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
         ),
     }
     try:
-        assert MigrationRunner(engines["clean"]).upgrade() == 27
+        assert MigrationRunner(engines["clean"]).upgrade() == 28
         _upgrade_historical_v9(engines["historical_v9"], monkeypatch)
 
         for lineage, engine in engines.items():
