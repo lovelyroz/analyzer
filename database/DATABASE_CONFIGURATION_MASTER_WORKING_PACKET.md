@@ -11821,3 +11821,28 @@ For CODAL XLSX, the UI uploads workbook bytes; it does not send a local path. Th
 - The API implementation is a separate architecture workstream, not a condition to silently fold into the read-only G-08 inventory or Task 027 source-evidence review.
 
 **Disposition:** target architecture and phased migration plan are defined from the current source inventory. No API code or dependencies have been added yet; implementation should begin as a dedicated workstream with the API foundation and first vertical slice.
+
+
+## §9.351 — API foundation implementation status (2026-12-22)
+
+The first implementation slice of §9.350 is now committed:
+
+- `src/api/app.py`: FastAPI app factory, health endpoint and versioned auth router.
+- `src/api/dependencies.py`: request-scoped `SessionLocal` ownership, bearer authentication and reusable permission dependency.
+- `src/api/routes/auth.py` / `src/api/schemas.py`: login, current-principal and logout endpoints with typed DTOs.
+- `src/authentication.py::resolve_session_principal()`: resolves an opaque bearer token against the existing SHA-256-hashed, revocable and expiring `ApplicationSession`; no schema change.
+- `src/api/client.py`: minimal synchronous typed HTTP client for login/current-principal/logout.
+- `src/api/server.py`: Uvicorn entrypoint bound to `127.0.0.1`.
+- `requirements.txt`: FastAPI, Uvicorn and HTTPX added.
+- `src/tests/test_api_auth.py`: focused tests authored for health, login, principal lookup, logout/revocation, missing/invalid bearer and invalid credentials.
+
+The API tests have **not** been run by the assistant or owner in this update. This is only the authentication/health foundation.
+
+### Remaining implementation
+
+- No company/catalog, fiscal-calendar, user-management, share-history, CODAL XLSX, Market CSV or FX XLSX business endpoints exist yet.
+- `run_app.py` does not yet start/supervise the API child process or wait for health readiness.
+- Tkinter UI modules still import backend services, ORM models and `SessionLocal`; the UI has not been cut over to `ApiClient`.
+- Windows process startup/shutdown, port collision, API crash recovery, upload lifecycle and end-to-end UI-over-HTTP acceptance are unverified.
+
+**Status:** API foundation implemented; architecture migration remains IN PROGRESS / NOT COMPLETE. Do not mark Frontend → API → Backend satisfied until business routes exist, all UI database/service access is removed, launcher lifecycle is supervised and owner-run end-to-end acceptance passes. No schema, migration, operational DB or data changed.
