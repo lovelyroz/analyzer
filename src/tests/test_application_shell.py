@@ -46,6 +46,7 @@ class _FakeRoot:
 def test_application_shell_hosts_existing_screens_without_creating_another_root(monkeypatch):
     root = _FakeRoot()
     registered = []
+    monkeypatch.setattr(application, "get_runtime_database_identity", lambda: {"pid": 1, "databases": []})
 
     monkeypatch.setattr(application.tk, "Menu", _FakeMenu)
     monkeypatch.setattr(application.ttk, "Frame", _FakeWidget)
@@ -84,6 +85,7 @@ def test_application_shell_hosts_existing_screens_without_creating_another_root(
 def test_application_shell_exit_command_closes_host_root(monkeypatch):
     root = _FakeRoot()
     menus = []
+    monkeypatch.setattr(application, "get_runtime_database_identity", lambda: {"pid": 1, "databases": []})
 
     class CapturingMenu(_FakeMenu):
         def __init__(self, parent, **kwargs):
@@ -118,6 +120,7 @@ def test_application_shell_exit_command_closes_host_root(monkeypatch):
 def test_non_admin_does_not_receive_management_menu(monkeypatch):
     root = _FakeRoot()
     menus = []
+    monkeypatch.setattr(application, "get_runtime_database_identity", lambda: {"pid": 1, "databases": []})
     class CapturingMenu(_FakeMenu):
         def __init__(self, parent, **kwargs):
             super().__init__(parent, **kwargs)
@@ -128,3 +131,28 @@ def test_non_admin_does_not_receive_management_menu(monkeypatch):
     principal = AuthenticatedPrincipal(2, "viewer", "Viewer", "VIEWER", "viewer-session")
     application.AnalyzerApplication(root, principal)
     assert len(menus) == 3  # menu bar, shared Reports menu, and application menu
+
+
+def test_application_shell_reports_live_database_identity_from_its_process(monkeypatch, capsys):
+    root = _FakeRoot()
+    monkeypatch.setattr(application.tk, "Menu", _FakeMenu)
+    monkeypatch.setattr(application.ttk, "Frame", _FakeWidget)
+    monkeypatch.setattr(application.ttk, "Label", _FakeWidget)
+    monkeypatch.setattr(application, "register_company_menu_action", lambda *_args, **_kwargs: None)
+    monkeypatch.setattr(application, "register_company_fiscal_calendar_menu_action", lambda *_args: None)
+    monkeypatch.setattr(application, "register_share_history_menu_action", lambda *_args: None)
+    monkeypatch.setattr(application, "register_report_import_menu_action", lambda *_args: None)
+    monkeypatch.setattr(application, "register_user_management_menu_action", lambda *_args: None)
+    monkeypatch.setattr(
+        application,
+        "get_runtime_database_identity",
+        lambda: {"pid": 1234, "databases": [{"sequence": 0, "name": "main", "file": "C:/data/tehran_stock.db"}]},
+    )
+
+    principal = AuthenticatedPrincipal(1, "admin", "Admin", "ADMIN", "test-session-token")
+    application.AnalyzerApplication(root, principal)
+
+    output = capsys.readouterr().out
+    assert "ANALYZER_DB_RUNTIME_IDENTITY " in output
+    assert '"pid": 1234' in output
+    assert "C:/data/tehran_stock.db" in output
