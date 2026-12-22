@@ -2923,3 +2923,43 @@ The current registry contains 28 clean-lineage migrations (v1–v28) and 20–29
 ### W2 final disposition after this batch
 
 W2 is **OPEN — NOT BASELINED**. G-05 is closed for the present retention policy; G-06 administrator attribution is implemented and test-verified, with representative feed/source-contract evidence still outstanding; G-07 source crosswalk is complete but policy dispositions remain partial. G-08/G-09 and Task 003/027 owner-only evidence remain as listed above. The 2870-pass owner-run suite is retained as verification of the current source revision, not as proof of installed/live database state. No operational database, migration, PRAGMA inspection, or user data was accessed or changed in this batch.
+
+
+## W2 follow-up batch — explicit trigger policy registry and in-process DB caller inventory (2026-12-22)
+
+### G-07 — stable policy IDs added to executable audit
+
+The earlier crosswalk classified migration-owned trigger families but did not bind the physical trigger inventory to stable policy identifiers. Added an explicit _MIGRATION_TRIGGER_POLICY_BY_TABLE registry to src/tests/test_task001_compiled_metadata_parity.py with stable IDs and concise enforcement intent for the migration-owned trigger families:
+
+- DB-POL-SHARE-01/02: company lifecycle immutability; canonical share append-only, effective-date/supersession and manual audit requirements.
+- DB-POL-TEMPLATE-01..09: report-type/template identity, template version lifecycle/approval/supersession, node hierarchy, header binding, extraction-span geometry, node range and column-slot guards.
+- DB-POL-CANONICAL-01/02: canonical period date ordering and value-conversion policy.
+- DB-POL-MARKET-01/02: correction audit immutability and MarketDaily correction/identity rules.
+- DB-POL-FEED-01..05: feed profile/version identity and lifecycle, Market/FX config ownership, and ingestion-run/profile binding.
+- DB-POL-INDUSTRY-01: append-only, monotonic Industry seed history.
+- DB-POL-AUTH-01/02: application-user identity and session lifecycle.
+
+Added test_migration_owned_triggers_have_explicit_policy_dispositions, which builds both supported disposable migration lineages, rejects any trigger/view object whose table lacks an explicit policy ID, and requires every registered policy family to be represented in both lineages. This is an executable completeness gate, not a broad allowlist: a new trigger table or view must be classified before the test passes.
+
+**G-07 disposition:** source crosswalk and policy-ID registry are now implemented. The new focused test has not yet been run by the owner on the current checkout. Keep G-07 PARTIAL / verification pending until that test and the existing parity module pass. The registry captures implementation intent from current migration SQL; if a trigger's intended business semantics differ from its description, that is a policy correction to make before acceptance, not a discrepancy to suppress.
+
+### G-08 — in-process database entrypoint and connection-factory findings
+
+Current source inspection establishes the following application path:
+
+1. run_app.py imports and invokes only src.ui.application.main().
+2. src/ui/application.py obtains application sessions through SessionLocal; it does not create an independent engine or invoke schema migration/initialization at startup.
+3. src/core/database.py is the sole application SQLAlchemy engine/session factory located in the inspected application path. It declares sqlite:///./tehran_stock.db, enables SQLite foreign keys on connect, and binds SessionLocal to that engine.
+4. src/scripts/migrate_db.py imports that same engine and explicitly invokes MigrationRunner.upgrade(); it is a manual migration utility, not a desktop-startup hook.
+5. src/scripts/init_db.py imports the same engine and explicitly invokes metadata create_all only under its __main__ guard; it is not invoked by the desktop shell.
+6. src/scripts/recover_historical_v9_database.py creates a disposable candidate engine from an explicit candidate path only when invoked with --apply; it is a guarded recovery utility, not an application connection factory.
+7. The two staging migration utilities create engines from explicit staging paths and document that they do not call MigrationRunner.upgrade() or open the protected source database.
+8. The root inspect_databases_readonly.py utility uses direct read-only SQLite connections to the main database and a named historical backup for diagnostics. It is not imported by run_app.py or the desktop shell and is not an application writer/consumer.
+
+No in-process dynamic import of a database module was found in the inspected application and migration entrypoints. The only __import__ occurrence found in the recovery utility is used to open/close a newly created candidate file descriptor, not to load a database module. This inventory narrows the active application path to one SQLAlchemy factory and separates manual/staging/diagnostic tools from the desktop application. It does not claim that every one of the repository's 261 Python files or undocumented operator commands has been exhaustively executed.
+
+**G-08 disposition:** owner-confirmed external installed callers are absent; the active desktop entrypoint and principal connection factory are now mapped. Mark G-08 CLOSED for the defined installed-caller scope, with the explicit boundary that manual migration/recovery/diagnostic utilities are operator-invoked and not part of desktop startup. Reopen only if a new deployed caller or a new application connection factory is introduced.
+
+### Remaining W2 acceptance boundary
+
+G-05 remains closed for the approved legacy retention policy. G-06 administrator attribution is implemented and owner-test verified, with actual representative source-contract evidence still open. G-07 awaits the new policy-registry test execution. G-08 is closed for the defined installed-caller scope. G-09 still requires live-process connection identity evidence. Task 003 and Task 027 retain the owner-only catalog/legacy-field and representative workbook/source-revision acceptance evidence already listed above. W2 remains OPEN until those specific residual gates are satisfied.
