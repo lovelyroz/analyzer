@@ -2968,3 +2968,8 @@ G-05 remains closed for the approved legacy retention policy. G-06 administrator
 ## G-07 trigger-policy registry correction — 2026-12-22
 
 The first owner-run policy-coverage test correctly identified ten triggers on three tables omitted from the initial registry: four FX Jalali identity/validity triggers on `fx_rates`, three draft-only lifecycle triggers on `template_header_cell`, and three draft-only lifecycle triggers on `template_worksheet`. Added explicit policies `DB-POL-FX-01`, `DB-POL-TEMPLATE-10`, and `DB-POL-TEMPLATE-11` to the executable registry. The test remains strict: every object in both clean v28 and historical-v9 v29 lineages must be a classified trigger, and every registered policy must be represented in both lineages. Owner rerun is pending; G-07 is not yet verified or closed.
+
+
+## Owner-run G-07 trigger-policy verification — 2026-12-22
+
+The owner reran the consolidated focused selection after adding the missing FX and template lifecycle policy IDs. Result: **32 passed, 0 failed in 17.13s**. This verifies the Task 001 compiled-metadata/trigger-policy module and the selected Market/FX ingestion/feed-profile regression modules on the owner's synced source revision. G-07's trigger-policy test-execution gate is now satisfied. This result does not close the separate live-process G-09 evidence, G-06 representative feed artifact/source-contract evidence, or Task 003/027 owner-only evidence. W2 remains **OPEN / NOT BASELINED**.
