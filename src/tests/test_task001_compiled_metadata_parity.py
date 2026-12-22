@@ -481,3 +481,156 @@ def test_orm_vs_physical_contract_comparator_keeps_deltas_explicit(
     finally:
         for engine in engines.values():
             engine.dispose()
+
+
+# Migration-owned SQLite triggers intentionally enforce cross-row and lifecycle
+# rules that cannot be represented as ordinary SQLAlchemy column/table
+# declarations. Keep this policy registry explicit: an unclassified trigger
+# (or a newly introduced view) must fail the Task 001 audit rather than being
+# silently accepted as an ORM/DDL difference.
+_MIGRATION_TRIGGER_POLICY_BY_TABLE = {
+    "company_software_lifecycle": (
+        "DB-POL-SHARE-01",
+        "Company use-start identity is immutable and cannot be deleted.",
+    ),
+    "canonical_share_observations": (
+        "DB-POL-SHARE-02",
+        "Canonical share observations are append-only, date/supersession ordered, "
+        "and manual entries require actor/reason audit fields.",
+    ),
+    "canonical_reports": (
+        "DB-POL-TEMPLATE-01",
+        "Canonical report/template ownership and report-type identity are guarded.",
+    ),
+    "company_table_template": (
+        "DB-POL-TEMPLATE-02",
+        "Template identity and company/industry scope are immutable and protected.",
+    ),
+    "canonical_report_types": (
+        "DB-POL-TEMPLATE-03",
+        "Canonical report-type identity and deletion/update lifecycle are guarded.",
+    ),
+    "company_table_template_version": (
+        "DB-POL-TEMPLATE-04",
+        "Template versions enforce immutable content, valid lifecycle transitions, "
+        "approval and supersession rules.",
+    ),
+    "template_layout_node": (
+        "DB-POL-TEMPLATE-05",
+        "Template layout nodes enforce valid parent relationships and hierarchy.",
+    ),
+    "template_header_binding": (
+        "DB-POL-TEMPLATE-06",
+        "Header bindings enforce node ownership, identity and valid update/delete scope.",
+    ),
+    "template_extraction_span": (
+        "DB-POL-TEMPLATE-07",
+        "Extraction spans enforce parent bounds, non-overlap, body/slot constraints "
+        "and cross-node consistency.",
+    ),
+    "template_node_range": (
+        "DB-POL-TEMPLATE-08",
+        "Template node ranges are guarded against invalid mutation and deletion.",
+    ),
+    "template_column_slot": (
+        "DB-POL-TEMPLATE-09",
+        "Template column-slot relationships are guarded against invalid mutation.",
+    ),
+    "canonical_financial_periods": (
+        "DB-POL-CANONICAL-01",
+        "Canonical period start/end dates must remain ordered.",
+    ),
+    "canonical_financial_facts": (
+        "DB-POL-CANONICAL-02",
+        "Canonical financial value-conversion policy is enforced at persistence.",
+    ),
+    "market_daily_corrections": (
+        "DB-POL-MARKET-01",
+        "Market correction audit records must be valid and immutable.",
+    ),
+    "market_daily": (
+        "DB-POL-MARKET-02",
+        "Market identity is immutable and corrections require the correction workflow.",
+    ),
+    "feed_profiles": (
+        "DB-POL-FEED-01",
+        "Feed profile identity is immutable and profile deletion is prohibited.",
+    ),
+    "feed_profile_versions": (
+        "DB-POL-FEED-02",
+        "Feed profile versions enforce insertion, status transition, approval, "
+        "immutability and deletion rules.",
+    ),
+    "feed_profile_market_config": (
+        "DB-POL-FEED-03",
+        "Market feed configuration must be valid for its owning profile version.",
+    ),
+    "feed_profile_fx_config": (
+        "DB-POL-FEED-04",
+        "FX feed configuration must be valid for its owning profile version.",
+    ),
+    "ingestion_runs": (
+        "DB-POL-FEED-05",
+        "Ingestion runs must reference a valid approved feed profile/version.",
+    ),
+    "industry_catalog_seed_history": (
+        "DB-POL-INDUSTRY-01",
+        "Industry seed history is append-only and version/fingerprint monotonic.",
+    ),
+    "application_users": (
+        "DB-POL-AUTH-01",
+        "Application-user identity is immutable and users cannot be deleted.",
+    ),
+    "application_sessions": (
+        "DB-POL-AUTH-02",
+        "Application sessions enforce valid lifecycle transitions and cannot be deleted.",
+    ),
+}
+
+
+def test_migration_owned_triggers_have_explicit_policy_dispositions(
+    tmp_path, monkeypatch
+):
+    """Require every physical trigger in both lineages to map to an approved policy."""
+    engines = {
+        "clean": create_engine(
+            f"sqlite:///{tmp_path / 'task001_trigger_policy_clean.sqlite'}"
+        ),
+        "historical_v9": create_engine(
+            f"sqlite:///{tmp_path / 'task001_trigger_policy_historical_v9.sqlite'}"
+        ),
+    }
+    try:
+        assert MigrationRunner(engines["clean"]).upgrade() == 28
+        _upgrade_historical_v9(engines["historical_v9"], monkeypatch)
+
+        for lineage, engine in engines.items():
+            objects = _sqlite_constraint_inventory(engine)[
+                ("__database__", "triggers_views")
+            ]
+            unclassified = [
+                (kind, name, table_name)
+                for kind, name, table_name, _sql in objects
+                if kind != "trigger" or table_name not in _MIGRATION_TRIGGER_POLICY_BY_TABLE
+            ]
+            assert not unclassified, (
+                f"{lineage}: migration-owned objects need explicit policy IDs: "
+                f"{unclassified!r}"
+            )
+
+            policy_ids = {
+                _MIGRATION_TRIGGER_POLICY_BY_TABLE[table_name][0]
+                for _kind, _name, table_name, _sql in objects
+            }
+            expected_policy_ids = {
+                policy_id
+                for policy_id, _description in _MIGRATION_TRIGGER_POLICY_BY_TABLE.values()
+            }
+            assert policy_ids == expected_policy_ids, (
+                f"{lineage}: trigger policy coverage changed; "
+                f"missing={sorted(expected_policy_ids - policy_ids)}, "
+                f"unexpected={sorted(policy_ids - expected_policy_ids)}"
+            )
+    finally:
+        for engine in engines.values():
+            engine.dispose()
