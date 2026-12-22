@@ -2810,3 +2810,10 @@ This confirmation does not make the legacy tables or compatibility reader dead c
 The owner explicitly decides that the database/project does not need to record where or how Market/FX source files were obtained. Accordingly, the previously listed requirement for an acquisition script/configuration, invocation details, endpoint/parameters, or acquisition manifest is **WAIVED** and must not be treated as a blocker or used to justify adding acquisition-provenance schema.
 
 This decision is limited to acquisition-path documentation. It does not, by itself, verify the actual file layouts, parsing contracts, source identity/meaning, or source-issued revision/publication fields where those are part of the feed's data contract. Do not invent or require publisher metadata that the source does not provide. G-06 should be assessed against the owner's approved Market/FX feed definitions and representative source artifacts, not an acquisition-history trail. No source/schema/database change is authorized by this decision.
+
+
+### G-06 — owner decision on administrator attribution (2026-12-22)
+
+The owner further approves a minimal import-attribution record for Market/FX data: record that the import was **added by an administrator**. The intended fields are the administrator role/actor label (for example, `entered_by = ADMIN`) and the import timestamp (`entered_at`), preferably once per import batch/run rather than redundantly on every imported row. Recording the download site, URL, acquisition method, request parameters, or acquisition chain remains unnecessary and waived as stated above.
+
+This is an approved data-attribution requirement, not evidence that the fields are already implemented. Before implementation, inspect the existing Market/FX import-run and audit models and reuse an appropriate existing actor/timestamp mechanism where possible. Do not invent a named administrator identity or claim authentication of the human operator. No schema or source change is made by this documentation update.
