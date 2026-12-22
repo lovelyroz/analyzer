@@ -4512,3 +4512,13 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - The live connection path matches the expected project database. This closes G-09 for the owner-confirmed current desktop runtime; it does not assert identity for other machines or deployments.
 - Updated `database/reports/waves/WAVE_W2_REPORT.md` with the evidence and bounded disposition. W2 remains OPEN / NOT BASELINED because G-06 representative feed/source-contract evidence, Task 003 installed catalog/legacy-field disposition, and Task 027 approved representative source/revision acceptance remain outstanding.
 - This was a documentation-only reconciliation. The assistant did not open, inspect, migrate, or modify the operational database; the runtime line is owner-supplied evidence.
+
+
+## DB-WL-228 — G-06 representative source-contract boundary review (2026-12-22)
+
+- Reviewed the current Market CSV and FX XLSX profile contracts and their production ingestion paths.
+- Market profile ingestion enforces the approved CSV header tuple and binds company/ticker/market/source identity/Jalali calendar. FX profile ingestion binds USD/IRR SELL semantics, rate type, unit conversion and calendar, but the parser still discovers date/sell columns from recognized Persian header text rather than an exact owner-confirmed workbook layout.
+- Feed Profile SHA-256 fingerprints the canonical profile configuration, not the uploaded source artifact. IngestionRun records the exact profile-version ID; neither fact substitutes for representative source-file evidence.
+- The owner previously waived source website/download/acquisition-chain provenance. That waiver remains intact; no publisher authentication or acquisition metadata is being requested.
+- G-06 remains PARTIAL pending owner-approved representative `saman_price_history.csv` and the actual FX XLSX workbook/layout (or separate samples if the two FX rate types have different layouts). These files are for read-only contract validation, not operational import.
+- Updated `database/reports/waves/WAVE_W2_REPORT.md`. No production file was imported; no operational database, schema, migration or user data was accessed or changed.
