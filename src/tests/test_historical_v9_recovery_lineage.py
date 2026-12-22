@@ -114,8 +114,6 @@ def test_historical_v9_metadata_lineage_continues_forward_without_losing_columns
         (27, "application_user_authentication_after_legacy_v9"),
         (28, "historical_share_effective_dates_before_onboarding_after_legacy_v9"),
         (29, "ingestion_actor_attribution_after_legacy_v9"),
-        (29, "ingestion_actor_attribution_after_legacy_v9"),
-        (29, "ingestion_actor_attribution_after_legacy_v9"),
     ]
     assert {"source_sheet", "source_column_header"}.issubset(raw_columns)
     assert {
@@ -192,8 +190,8 @@ def test_clean_install_lineage_includes_company_template_catalog(tmp_path):
             "SELECT version,name FROM schema_migrations ORDER BY version"
         )).all()
     assert ledger[19] == (20, "migration_2_foreign_key_retrofit")
-    assert len(ledger) == 28
-    assert [version for version, _name in ledger] == list(range(1, 29))
+    assert len(ledger) == 29
+    assert [version for version, _name in ledger] == list(range(1, 30))
     assert ledger[:13] == first_ledger[:13]
     assert {"canonical_report_types", "company_table_template_version", "template_layout_node"}.issubset(
         set(inspect(engine).get_table_names()))
