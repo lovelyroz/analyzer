@@ -4532,3 +4532,12 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - G-06 Market sample/header evidence is satisfied; FX internal-layout evidence remains pending, so G-06 remains PARTIAL and W2 remains OPEN / NOT BASELINED.
 - No import, operational database access, schema change, or migration was performed.
 - Updated `database/reports/waves/WAVE_W2_REPORT.md` with the bounded evidence and remaining FX limitation.
+
+
+## DB-WL-230 — Owner-supplied FX CSV observation evidence (2026-12-22)
+
+- Owner clarified that `dollar-history.csv` is to be used only for its data values; the existing `dollar-history.xlsx` structure and production XLSX contract must not be changed. CSV blob SHA: `5e7a57ee2f60376038c32b7ce4d264afa384b73a`.
+- Read-only validation: header is `date,buy(Rial),sell(Rial)`; 19 rows; 19 distinct Jalali dates, descending from 1405-08-28 to 1405-08-10; no duplicate dates; positive integer sell values explicitly denominated in RIAL.
+- SELL is the relevant field under the existing sell-only ingestion policy. BUY is not admitted. These CSV values are already expressed in RIAL and must not be multiplied by 10 as TOMAN input. The repeated sell values on two pairs of adjacent but distinct dates are valid observations, not duplicate-date collisions.
+- The CSV alone does not identify FREE_MARKET versus EXCHANGE_CENTER and does not prove the XLSX sheet/header/cell layout, formulas/types or workbook revision semantics. Source identity remains profile-controlled; no source type is inferred from value magnitude.
+- G-06 now has representative FX data-semantic evidence but remains PARTIAL for XLSX structural/revision evidence. No parser, XLSX contract, ingestion path, database, schema, migration or operational data was changed. No production import or test execution was performed.
