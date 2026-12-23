@@ -20,7 +20,7 @@ from collections import Counter
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
-from typing import Optional, Sequence, Tuple, Union
+from typing import Callable, Optional, Sequence, Tuple, Union
 
 from sqlalchemy.orm import Session
 
@@ -426,7 +426,7 @@ def ingest_codal_report(
 
 
 def ingest_codal_report_with_session_factory(
-    session_factory,
+    session_factory: Callable[[], Session],
     *,
     company_id: int,
     period_id: int,
