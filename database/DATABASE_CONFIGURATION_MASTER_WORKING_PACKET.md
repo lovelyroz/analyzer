@@ -11949,3 +11949,13 @@ The owner initially reported 640 passed / 3 failed, then 643 passed / 0 failed a
 | 010 | PARTIAL / NOT BASELINED | Market/FX and canonical Excel atomic paths remain present; legacy CODAL replay/period corrections are implemented. Manual ShareHistory option A is settled and current API attribution uses the authenticated principal. No active CorporateAction writer/caller was found. DB-DES-005 §11 remains linked, not formally promoted to Task ACs; broader acceptance is unresolved. |
 
 The consolidated owner request and single owner-run command are recorded in `database/reports/waves/WAVE_W3_REPORT.md`. Do not re-request the settled ShareHistory choice or invent a CorporateAction path. No migration, schema, operational database, or data changed.
+
+## §9.359 — W3 legacy CODAL replay metadata guard (2026-12-23)
+
+The legacy `ingest_codal_report()` exact-publication replay path now compares normalized report title and source URL in addition to restatement state and the full multiset of persisted fact payloads. Changed report-level metadata raises `CODAL_REPLAY_CONFLICT`, preventing metadata-only changes from being silently counted as duplicate ingestion. Two parameterized regression cases were added to `src/tests/test_codal_extraction.py`.
+
+Focused command: `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`. It was not run, per the user's explicit instruction. The 644-pass owner-reported result predates this edit and has no supplied SHA; it is not evidence for this change. Tasks 002/004/008/010 remain PARTIAL, and W3 remains OPEN / OWNER BLOCKED / NOT BASELINED under the current Wave exit rule. No AC or Task status was changed. No schema, migration, operational database, or data was changed. No commit or push was performed.
+
+## §9.360 — W3 focused CODAL owner verification (2026-12-23)
+
+The owner supplied the focused result for `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`: **15 passed in 2.98s**. The supplied output did not include warning details or a tested SHA; no revision attribution is inferred. This result covers the new CODAL title/URL replay-conflict regression cases. The assistant did not run the test. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED because formal Task acceptance authority and owner-only environment/source evidence remain unresolved. No Task status or AC changed.

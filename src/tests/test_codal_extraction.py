@@ -69,16 +69,17 @@ def session():
     engine.dispose()
 
 
-def _ingest(session, *, published, lines, tracking="CODAL-CONTRACT-1", company_id=None, period_id=None):
+def _ingest(session, *, published, lines, tracking="CODAL-CONTRACT-1", company_id=None, period_id=None,
+            title="Quarterly report", source_url="https://example.test/report/123"):
     return ingest_codal_report(
         session,
         company_id=company_id or session.test_company_id,
         period_id=period_id or session.test_period_id,
         report_type="QUARTERLY",
-        title="Quarterly report",
+        title=title,
         publication_datetime=published,
         codal_tracking_id=tracking,
-        source_url="https://example.test/report/123",
+        source_url=source_url,
         raw_lines=lines,
     )
 
@@ -137,6 +138,32 @@ def test_same_publication_with_changed_payload_is_rejected_as_conflicting_replay
         _ingest(
             session, published=published,
             lines=[RawLineInput(item_name="revenue", value=Decimal("999.00"))],
+        )
+
+    assert session.query(Report).count() == 1
+    assert session.query(ReportVersion).count() == 1
+    stored = session.query(RawFinancialFact).one()
+    assert stored.report_version_id == first.report_version_id
+    assert stored.value == Decimal("125.50")
+    assert session.query(IngestionRun).filter_by(status="FAILED").count() == 1
+
+
+@pytest.mark.parametrize("changed_metadata", [
+    {"title": "Corrected title"},
+    {"source_url": "https://example.test/report/other"},
+])
+def test_same_publication_with_changed_report_metadata_is_rejected(session, changed_metadata):
+    published = datetime(2024, 4, 15, 10)
+    first = _ingest(
+        session, published=published,
+        lines=[RawLineInput(item_name="revenue", value=Decimal("125.50"))],
+    )
+
+    with pytest.raises(ValueError, match="CODAL_REPLAY_CONFLICT"):
+        _ingest(
+            session, published=published,
+            lines=[RawLineInput(item_name="revenue", value=Decimal("125.50"))],
+            **changed_metadata,
         )
 
     assert session.query(Report).count() == 1

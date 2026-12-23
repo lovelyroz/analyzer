@@ -4725,3 +4725,14 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 
 - The owner subsequently reported **644 passed in 448.15s (7:28)**. This supersedes the earlier owner-reported 643-pass count as the latest reported aggregate. The exact command, raw transcript, and tested SHA were not supplied; record it as owner-reported evidence without revision attribution. The current source also contains a canonical PIT guard that raises `CANONICAL_VERSION_FLAGS_UNKNOWN` for non-boolean audit/restatement flags, with regression coverage in `test_canonical_queries.py::test_unknown_canonical_report_version_flags_fail_closed`; the owner-reported 644-test command included that module.
 - The assistant did not run tests. Task-level evidence limitations and statuses remain as stated above; the aggregate test result does not by itself establish formal AC completion or installed-environment evidence.
+
+## DB-WL-248 — CODAL full-payload replay metadata guard (2026-12-23)
+
+- Updated `src/ingestion/service.py` so exact-publication replays compare normalized report title and source URL alongside restatement state and all raw-fact fields. A metadata-only difference now fails closed with `CODAL_REPLAY_CONFLICT`.
+- Added two parameterized cases in `src/tests/test_codal_extraction.py` for title and source-URL replay conflicts. Focused command: `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`. It was not run at the user's instruction.
+- Reconciled the W3 report, Wave Plan status snapshot and Master Packet. The requested Task Checklist Register path does not exist in this checkout; no new documentation file was created. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED; formal Task statuses and acceptance authority are unchanged. No schema, migration, operational database or data changed; no commit or push was performed.
+
+### DB-WL-248 owner verification addendum — 2026-12-23
+
+- Owner supplied the focused `src/tests/test_codal_extraction.py` result: **15 passed in 2.98s** for the command `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`. The output did not provide warning details or tested SHA; no SHA attribution is made.
+- The assistant did not run or repeat the test. The focused result covers the new report-title/source-URL replay-conflict cases but does not close W3's formal AC or owner-evidence dependencies.

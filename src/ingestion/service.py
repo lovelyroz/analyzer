@@ -279,7 +279,15 @@ def ingest_codal_report(
             actual = Counter(
                 _stored_raw_fact_signature(fact) for fact in existing_facts
             )
-            if expected != actual or existing_version.is_restated != is_restated:
+            # A replay is idempotent only when the complete persisted report
+            # payload matches, including report-level metadata. Otherwise a
+            # metadata-only change could be silently counted as a duplicate.
+            if (
+                expected != actual
+                or existing_version.is_restated != is_restated
+                or report.title != normalized_title
+                or report.source_url != normalized_source_url
+            ):
                 raise ValueError("CODAL_REPLAY_CONFLICT")
             run.status = "COMPLETED"
             run.records_inserted = 0

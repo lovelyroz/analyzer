@@ -1,274 +1,291 @@
-# W3 — Final Close-out Mission
-## Objective: Evidence-Based Closure of W3 (Tasks 002, 004, 008, 010)
+# W3 COMPLETE CLOSEOUT MISSION — EXECUTE, IMPLEMENT, TEST, RECONCILE
 
-Repository: `D:\winprojects\analyzer`  
-Branch: `master`
+Repository: `lovelyroz/analyzer`  
+Branch: `master`  
+Local path: `D:\winprojects\analyzer`
 
-You are performing the final W3 reconciliation and closure mission. This is not another general code review and not a new implementation phase unless a concrete, in-scope defect blocks acceptance.
+## 1. Primary Objective
 
-The objective is to bring W3 to a formally defensible CLOSED state by completing all agent-owned work, reconciling owner-provided evidence, resolving documentation inconsistencies, and identifying only genuinely owner-controlled decisions.
+Your mission is to complete and close Database Wave W3.
 
-Do not declare closure by changing labels alone.
+This is an implementation and closeout assignment, NOT a review-only task.
 
----
+You must:
+- Inspect the current repository state and existing W3 implementation.
+- Complete every technically actionable item in Tasks 002, 004, 008 and 010.
+- Add or repair implementation and regression tests where required.
+- Resolve technical ambiguities using the existing architecture and repository evidence.
+- Reconcile all authoritative database documents.
+- Run the appropriate test suites and record exact results.
+- Close W3 if its actual exit criteria are satisfied.
 
-## 1. Mandatory operating constraints
+Do not stop after identifying issues. Fix them.
 
-1. Preserve all existing owner changes and uncommitted work.
-2. Do not reset, checkout over, clean, stash, or overwrite unrelated changes.
-3. Do not commit or push. The repository owner controls Git operations.
-4. Do not run pytest or any owner-reserved verification command. The owner executes final verification.
-5. Do not access or modify operational databases.
-6. Do not execute migrations, alter schemas, or change migration history.
-7. Do not introduce new provenance, publisher authentication, acquisition-chain, or other requirements that the owner has not approved.
-8. Do not infer owner acceptance from code presence, synthetic tests, or documentation.
-9. Do not invent test results, source revisions, installed-schema evidence, or AC denominators.
-10. Continue all independent work even if one genuinely owner-controlled decision remains unresolved.
+Do not ask the owner to make technical design decisions that are within the engineering responsibility of this assignment.
 
-## 2. Establish the exact current baseline
+## 2. Mandatory Working Rules
 
-Inspect the current repository state and identify:
+1. Work directly on `master`. Do not create or switch branches.
+2. Do not commit, push, reset, rebase, or rewrite Git history. The owner handles Git operations.
+3. Do not change production or operational database contents.
+4. Do not execute migrations against the operational database.
+5. Do not introduce a schema migration merely to make a test or checklist pass.
+6. Do not invent owner evidence, acceptance criteria, approvals, source records, or test results.
+7. Do not classify a task as DONE merely because its code exists or tests pass.
+8. Prefer completing work using existing code, fixtures, synthetic tests, and read-only inspection.
+9. Keep changes within W3 scope. Do not expand into Stage 7.
+10. Avoid creating additional documentation files. Update the existing authoritative files only.
+11. Do not overwrite unrelated owner changes. Inspect the working tree before editing and preserve all unrelated modifications.
+12. Use PowerShell-compatible commands and the repository virtual environment.
 
-- Current branch and HEAD SHA.
-- Modified and untracked files.
-- Current contents of:
-  - `reply.md`
-  - `database/reports/waves/WAVE_W3_REPORT.md`
-  - `database/DB_WORK_LOG.md`
-  - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
-  - `database/WAVE_EXECUTION_PLAN_V1.md`
-- Current source implementations and relevant tests for Tasks 002, 004, 008 and 010.
-- Existing W3 decisions and owner evidence in the Master Packet and historical addenda.
+## 3. Read These Sources First
 
-Do not rely exclusively on historical narrative. Inspect current source and current tests.
+Read the current versions of:
 
-Preserve unrelated changes, including any pre-existing owner modifications.
+- `database/WAVE_EXECUTION_PLAN_V1.md`
+- `database/reports/waves/WAVE_W3_REPORT.md`
+- `database/reports/waves/TASK_CHECKLIST_REGISTER.md`
+- `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+- `database/DB_WORK_LOG.md`
+- `12_Database_Architecture_V1.1.md`
+- `prompt.md`
+- Relevant source files and tests for Tasks 002, 004, 008 and 010.
 
-## 3. Reconcile the 643-test result
+The latest known owner-reported aggregate was:
 
-The current `DB_WORK_LOG.md` records that the owner initially reported 640 passed / 3 failed, after which three defects were corrected and the owner subsequently reported 643 passed / 0 failed.
+`644 passed in 448.15s`
 
-The W3 report currently describes those corrections but still requests rerunning the consolidated command.
+This result is historical owner evidence. Do not attribute it to the current SHA unless independently verified.
 
-Resolve this discrepancy:
+The canonical PIT reader now rejects non-boolean audit/restatement flags with `CANONICAL_VERSION_FLAGS_UNKNOWN`, with regression coverage in:
 
-1. Inspect the exact owner-provided test transcript, if available.
-2. Inspect the three corrections and the current source revision.
-3. Determine whether the 643-pass result can be attributed to the current source revision.
-4. Record the exact command, result, execution time, and tested revision only where supported by actual evidence.
-5. If the transcript or revision attribution is unavailable, state that explicitly. Do not fabricate either.
-6. Do not request a duplicate full test run if the existing owner evidence is sufficient and revision attribution can be established.
-7. If a final owner run is genuinely necessary, provide one consolidated PowerShell command covering the relevant W3 regression suite.
+`src/tests/test_canonical_queries.py::test_unknown_canonical_report_version_flags_fail_closed`
 
-The result must be consistent across W3 Report, DB Work Log and Master Packet.
+Preserve this behavior.
 
-## 4. Resolve all agent-owned closure blockers
+## 4. Task 002 — Report Identity and Period Ownership
 
-Inspect the current code and tests for the following areas:
+Inspect and complete the legacy CODAL ingestion path.
 
-### Task 002 — Report and ReportVersion
+Verify and implement, where needed:
 
-Verify:
+- Stable source/report identity.
+- Deterministic replay and duplicate detection.
+- Full-payload replay comparison.
+- Correct duplicate accounting.
+- Fail-closed handling of late-arriving older reports.
+- Explicit period assignment and validation for every fact.
+- Version and supersession history.
+- Correct handling of corrections and repeated imports.
+- Transactional consistency and rollback behavior.
+- No accidental cross-period or cross-report fact ownership.
 
-- Logical Report identity versus published ReportVersion identity.
-- Publication timestamp ownership and ordering.
-- Correction and supersession semantics.
-- Preservation of historical versions.
-- Audit and restatement status handling.
-- Deterministic quality ranking.
-- Fail-closed handling of unknown or ambiguous states.
-- No accidental selection of a future publication.
+Check that the canonical Excel ingestion path remains separate and continues to use the canonical writer.
 
-### Task 004 — Point-in-Time selection
+Create regression tests for every uncovered edge case.
 
-Verify:
+### Fiscal calendar boundary
 
-- Publication cutoff behavior.
-- Exact cutoff inclusion and post-cutoff exclusion.
-- No future information leakage.
-- Ambiguous publication ties.
-- Quality ranking and supersession behavior.
-- One coherent version per logical Report.
-- No cross-version fact mixing.
-- Stable and testable error behavior.
+Fiscal-calendar changes are outside W3 scope.
 
-### Task 008 — FinancialPeriod and temporal semantics
+Do not modify fiscal-calendar policy or introduce calendar mutation workflows.
 
-Verify:
+You may perform read-only inspection of the installed schema/calendar if a safe, explicitly operator-invoked diagnostic already exists.
 
-- INSTANT versus DURATION.
-- Per-fact period identity.
-- Jalali start/end date integrity.
-- YTD versus STANDALONE distinction.
-- Non-Farvardin fiscal-year start.
-- Bank cumulative-period semantics.
-- Runtime-only derivation of standalone quarters and TTM.
-- No unsupported generalization of BANK rules to other industries.
+Do not open or alter operational data to manufacture acceptance evidence.
 
-Do not introduce a schema change merely to make an acceptance test pass.
+If approved real multi-period source evidence is absent, identify the exact missing evidence and keep only that acceptance dependency open.
 
-### Task 010 — IngestionRun and atomicity
+## 5. Task 004 — PIT and ReportVersion Selection
+
+Inspect all legacy and canonical point-in-time selection paths.
 
 Verify:
 
-- Legacy CODAL replay and changed-payload conflict handling.
-- Late-arrival behavior.
-- Stable tracking identity.
-- Explicit per-fact period validation.
-- Transaction boundaries and rollback.
-- Idempotency and duplicate handling.
-- Current Market/FX and canonical XLSX transaction behavior.
-- Manual ShareHistory boundary and authenticated attribution.
-- Actual CorporateAction writer/caller status.
+- Cutoff visibility uses publication datetime, not period end.
+- One coherent version is selected per logical report.
+- Facts cannot silently fall back across competing versions.
+- Ties at the highest business-priority rank fail closed.
+- Lower-ranked ties do not incorrectly invalidate a uniquely ranked higher version.
+- Unknown audit/restatement flags fail closed.
+- Duplicate facts and ambiguous report identities are rejected deterministically.
+- Legacy and canonical query behavior is consistent with their respective contracts.
 
-Do not create a new CorporateAction path if no active implementation exists. Record the verified absence if applicable.
+Preserve the current `CANONICAL_VERSION_FLAGS_UNKNOWN` behavior.
 
-For each area, distinguish:
-- Implemented and source-verified.
-- Covered by owner-run tests.
-- Covered only by unexecuted tests.
-- Requires owner evidence.
-- Requires explicit owner decision.
-- Out of W3 scope.
+Do not interpret UNKNOWN as `False`.
 
-Fix concrete agent-owned defects that can be resolved without schema changes, migrations, operational database access, or new owner decisions.
+Do not change schema simply to persist UNKNOWN unless a concrete, unavoidable requirement is demonstrated and the owner has explicitly authorized schema changes. No such authorization is currently granted.
 
-## 5. Resolve the canonical UNKNOWN limitation correctly
+Add tests for all uncovered cases, including mixed versions, cutoff boundaries, ranking ties, unknown flags, and cross-report ambiguity.
 
-Canonical audit/restatement fields currently use non-null booleans and cannot represent UNKNOWN.
+## 6. Task 008 — FinancialPeriod and Temporal Semantics
 
-Do not silently reinterpret UNKNOWN as false.
+Inspect the period model, period assignment, canonical writer, and all relevant consumers.
 
-Do not modify schema or migrations.
+Verify:
 
-Determine whether the existing contract permits a safe fail-closed read/write behavior without a schema change.
+- Jalali year/month/day identity is preserved.
+- Each fact references the correct period.
+- Fiscal-year start month is respected.
+- Temporal basis is explicit and consistent.
+- Cumulative and standalone periods are not confused.
+- Quarter derivation requires a valid contiguous cumulative chain.
+- Invalid period dates cannot silently enter through application paths.
+- Existing SQL constraints and triggers are accurately documented.
 
-If it does, implement and test the bounded behavior.
+Determine whether direct-SQL Jalali leap-year/day validation is an actual required contract or merely an application-level validation requirement.
 
-If it does not, retain the limitation as an explicit owner-controlled schema decision, with:
-- Exact affected fields and model.
-- Current behavior.
-- Risk of treating UNKNOWN as false.
-- Minimum required owner decision.
-- Whether this blocks W3 wave closure or only formal completion of a member Task.
+Do not add a migration or change the database schema without explicit authorization.
 
-Do not turn this one schema decision into a reason to leave all unrelated W3 work unclosed.
+Use synthetic database tests to establish all technically enforceable behavior.
 
-## 6. Establish formal W3 acceptance baseline
+Do not request or fabricate real issuer/workbook evidence.
 
-Read the governing Wave Execution Plan and Master Packet.
+Fiscal-calendar changes remain outside W3 scope.
 
-Do not invent numbered Task ACs.
+## 7. Task 010 — Ingestion Atomicity and ShareHistory
 
-For each Task 002, 004, 008 and 010:
+Inspect all relevant ingestion writers and callers.
 
-1. Preserve its authoritative Outcome.
-2. Identify whether formal numbered Task-level ACs exist.
-3. Map relevant approved design-contract requirements to implementation and evidence.
-4. Do not promote design-report recommendations into formal Task ACs without owner authority.
-5. Do not replace missing ACs with checklist counts or test counts.
-6. If AC authority is missing, record NOT BASELINED and state exactly what owner confirmation is needed.
+Verify:
 
-Create or complete an evidence matrix:
+- Market and FX ingestion atomicity.
+- Canonical Excel ingestion atomicity.
+- Legacy CODAL replay/correction transaction behavior.
+- Failure rollback and retry behavior.
+- No partial writes remain after an unsuccessful batch.
+- ShareHistory writes are attributable to the authenticated principal.
+- ShareHistory transaction ownership is explicit.
+- Manual ShareHistory option A remains the accepted boundary.
+- No unsupported CorporateAction writer or caller is invented.
 
-`Task / Contract requirement → Current source → Test → Owner evidence → Remaining gap → Closure disposition`
+Search the entire source tree for active CorporateAction writers and callers. Distinguish active application paths from historical diagnostics, unused code, and tests.
 
-Separate wave-level closure from member-Task DONE status.
+Do not implement a new CorporateAction workflow without an established requirement.
 
-A wave may be CLOSED / RECONCILED while member Tasks remain PARTIAL, provided the wave's authorized work has been completed and all remaining blockers are explicitly dispositioned under the governing plan.
+Add tests for transaction rollback, replay, retries, and relevant cross-writer boundaries.
 
-## 7. Owner evidence: minimize the request
+## 8. Cross-Task Integration
 
-Search all existing repository evidence before asking the owner anything.
+After completing individual tasks, inspect the combined lifecycle.
 
-Do not ask again for evidence already supplied.
+Pay particular attention to:
 
-Prepare one consolidated owner request containing only evidence that cannot be established from the repository, such as:
+- CODAL report identity flowing into period ownership and PIT.
+- Canonical report versions and financial facts remaining coherent.
+- Correction/replay behavior not corrupting earlier report history.
+- Market/FX and canonical Excel transaction boundaries.
+- ShareHistory ownership and transaction behavior.
+- Error handling and stable error codes.
+- No hidden fallback to an older or ambiguous report version.
 
-- Installed schema/calendar evidence, if still necessary.
-- Sanitized real Report/ReportVersion identity evidence.
-- Approved multi-period source/revision evidence.
-- Any remaining explicit policy decision affecting W3.
+Fix integration defects rather than merely documenting them.
 
-For each item explain:
-- Why it is necessary.
-- Which Task it affects.
-- Whether it blocks Wave closure or only Task completion.
-- Minimum acceptable evidence.
-- Safe redaction requirements.
+## 9. Acceptance Criteria and Owner Dependencies
 
-Do not ask for raw financial data, credentials, personal information, or operational database access.
+The current W3 documents indicate that formal numbered AC baselines are missing or incomplete for some tasks.
 
-If owner evidence is not required for a bounded wave close-out, do not manufacture a request.
+Do not invent ACs or claim formal owner approval.
 
-## 8. Reconcile W3 documentation
+Instead:
 
-Update only the necessary documentation:
+1. Extract every existing acceptance requirement from the architecture and linked design documents.
+2. Separate:
+   - Existing authoritative requirements.
+   - Engineering-derived verification cases.
+   - Owner-only evidence dependencies.
+3. Determine whether any missing AC authority can be resolved from existing approved documentation.
+4. Do not promote linked design text into a formally approved Task baseline without authority.
+5. Complete all engineering-derived testable requirements regardless of missing owner evidence.
+
+For each remaining owner dependency, state precisely:
+- What evidence is missing.
+- Why code/tests cannot establish it.
+- Which task it blocks.
+- The minimum safe evidence needed to resolve it.
+- Whether the dependency blocks the entire W3 closure rule.
+
+Do not ask the owner for technical decisions that can be derived from the existing contracts.
+
+## 10. Test Execution
+
+Use the project virtual environment.
+
+Start with focused tests for each changed area, then run the consolidated W3 suite.
+
+Finally run the full project test suite if time and environment permit.
+
+Use commands compatible with PowerShell, for example:
+
+`.\.venv\Scripts\python.exe -m pytest -q ...`
+
+Requirements:
+
+- No unexplained failures.
+- No new warnings beyond the repository's accepted warning limit.
+- No skipped tests used to conceal unresolved behavior.
+- No weakened assertions or deleted tests to obtain green results.
+- Record exact command, pass/fail/skip counts, warnings, duration, and tested Git SHA.
+- If a test run fails, fix the cause and rerun the affected suite.
+- Do not claim a test passed if it was not executed.
+
+## 11. Documentation Reconciliation
+
+Update the existing documents only:
 
 1. `database/reports/waves/WAVE_W3_REPORT.md`
-2. `database/DB_WORK_LOG.md`
+2. `database/reports/waves/TASK_CHECKLIST_REGISTER.md`
 3. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
-4. `database/WAVE_EXECUTION_PLAN_V1.md` only if the governing plan's current status snapshot is stale and the evidence supports correction.
+4. `database/WAVE_EXECUTION_PLAN_V1.md`
+5. `database/DB_WORK_LOG.md`
 
-The W3 report must include:
+Keep them mutually consistent.
 
-- Current source revision and implementation scope.
-- Accurate owner-run test evidence and revision attribution.
-- Task-by-task acceptance matrix.
-- Explicit owner-controlled residuals.
-- Formal AC baseline status.
-- Final W3 disposition.
-- A clear distinction between wave closure and Task completion.
+Specifically:
 
-The Work Log must contain one coherent final W3 reconciliation entry. Do not duplicate contradictory status entries.
+- Record the actual implementation and tests.
+- Record the latest exact test evidence.
+- Record any verified source SHA.
+- Remove stale or contradicted claims.
+- Keep W2 CLOSED for its defined scope.
+- Keep W3 status consistent everywhere.
+- Do not invent a `5/6` Wave Plan checklist discrepancy. The current Wave Plan does not publish that per-Wave checklist count; W3 report's administrative reconciliation checklist is 6/6.
+- Do not leave contradictory historical claims presented as current facts.
+- Keep `reply.md` as the execution handoff/result file; do not use it as the permanent database source of truth.
+- Do not create extra reports.
 
-The Master Packet must not falsely upgrade Task statuses or create unsupported AC counts.
+## 12. W3 Closure Decision
 
-Correct stale W2 dashboard information only if necessary, preserving the already established W2 CLOSED disposition. Do not reopen W2.
+At the end, apply the current Wave Execution Plan closure rule.
 
-Keep `reply.md` empty after its useful evidence has been transferred to the authoritative documents, unless the owner explicitly requests otherwise.
+If all W3 member Task outcomes and authoritative acceptance requirements are genuinely satisfied, mark W3 CLOSED and update every authoritative status location consistently.
 
-## 9. Closure decision rules
+If one or more owner-only dependencies remain, do not falsely close W3. However:
 
-Select exactly one final disposition:
+- Complete all engineering work that does not depend on those inputs.
+- Mark completed engineering scope accurately.
+- Identify the exact remaining blockers.
+- Make the owner handoff as small and actionable as possible.
+- Do not request another broad review or repeat already completed decisions.
 
-### A. CLOSED / RECONCILED
+## 13. Final Deliverable
 
-Use when:
-- All agent-owned W3 implementation and documentation work is complete.
-- Existing owner-run verification evidence is accurately reconciled.
-- All remaining owner-controlled items are documented and do not invalidate the bounded wave closure under the governing plan.
-- No unresolved agent-owned blocker remains.
+Write the complete execution result to `reply.md`.
 
-Member Tasks may remain PARTIAL / NOT BASELINED if their independent acceptance criteria or owner evidence are not established.
+The report must include:
 
-### B. OPEN — OWNER BLOCKED
+1. Final W3 disposition: CLOSED or OPEN — OWNER BLOCKED.
+2. Task-by-task outcome for 002, 004, 008 and 010.
+3. Exact source files changed.
+4. Exact tests added/changed.
+5. Exact test commands and results.
+6. Any unresolved technical issues.
+7. Any remaining owner-only evidence dependencies.
+8. Exact documentation files updated.
+9. Confirmation that no operational database, schema, or migration was changed.
+10. Confirmation that no Git commit or push was performed.
 
-Use only when a specific owner-controlled decision or evidence is an actual prerequisite for W3 closure under the governing plan.
+Do not stop at a review report. Implement, test, reconcile, and close everything that can be closed safely.
 
-Name the exact blocker and explain why it prevents closure. Do not use vague language such as "more evidence needed".
-
-### C. OPEN — IMPLEMENTATION BLOCKED
-
-Use only when a concrete agent-owned defect remains and cannot be fixed within the authorized scope.
-
-Identify the exact source path, contract violation, and smallest remaining implementation action.
-
-Do not select OPEN merely because a Task remains PARTIAL or because the formal AC denominator is unavailable, unless the governing plan explicitly makes that a wave-closure prerequisite.
-
-## 10. Final report to owner
-
-At completion, report:
-
-1. Final W3 disposition and justification.
-2. Task 002, 004, 008 and 010 status individually.
-3. Exact source and documentation files changed.
-4. Owner-run test evidence and whether it is attributable to current HEAD.
-5. Remaining owner decisions/evidence, if any.
-6. Whether one final owner-run command is still required; if so, provide exactly one consolidated PowerShell command.
-7. Git state: branch, HEAD, modified/untracked files.
-8. Confirmation that no commit, push, pytest, migration, schema change or operational DB operation was performed.
-
-Do not claim W3 CLOSED unless the evidence and governing rules actually support it.
-
-**Primary objective: finish all agent-owned W3 work and achieve the strongest formally justified W3 closure state in one pass, without reopening settled decisions or inventing acceptance evidence.**
+**Success means W3 is genuinely complete, not merely documented as complete.**

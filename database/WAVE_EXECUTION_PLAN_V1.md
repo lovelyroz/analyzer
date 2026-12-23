@@ -25,7 +25,7 @@
 | W0 | CLOSED — inventory/control baseline | Not applicable; no AC percentage |
 | W1 | CLOSED — Tasks 013 and 017 are DONE under Master Packet §9.257 | NOT BASELINED; Task 017 has no numbered AC denominator |
 | W2 | CLOSED for its defined scope under Master Packet §9.357; formal member Task labels remain PARTIAL where separate AC denominators are unavailable | NOT BASELINED |
-| W3 | OPEN — Tasks 002, 004, 008 and 010 remain PARTIAL; owner evidence and formal Task AC authority remain unresolved | NOT BASELINED |
+| W3 | OPEN — Tasks 002, 004, 008 and 010 remain PARTIAL; the CODAL replay metadata gap is fixed, while owner evidence and formal Task AC authority remain unresolved | NOT BASELINED |
 | W4 | OPEN — migration and installed-environment acceptance remains incomplete | NOT BASELINED |
 | W5 | OPEN — BANK semantic/source acceptance remains incomplete | NOT BASELINED |
 | W6 | Delivery blocked by owner evidence; Tasks 016/033 remain PARTIAL | 10/15 AC = 66.7% |

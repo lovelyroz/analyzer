@@ -2270,3 +2270,17 @@ The Wave Execution Plan §10 separates Wave closure from member-Task status and 
 4. **Test attribution:** provide the existing 644-pass transcript with command and tested SHA if available. The owner-reported count and duration are recorded, but exact revision attribution is unproven. No duplicate run is claimed or requested as already completed.
 
 No further ShareHistory policy choice is requested: option A is settled. No CorporateAction writer is requested or presumed. No migration, schema, operational database, or data change was made. No tests were run by the assistant.
+
+## Source delivery addendum — 2026-12-23
+
+The legacy CODAL replay check now compares report-level `title` and `source_url` as well as the complete multiset of persisted facts and the restatement flag. A replay at the same tracking identity and publication time with changed report metadata fails with `CODAL_REPLAY_CONFLICT`; it cannot be counted as a duplicate. Added parameterized regression coverage for title and URL changes in `src/tests/test_codal_extraction.py`.
+
+Focused command: `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`. It was not run at the user's instruction. The historical owner-reported 644-pass result predates this change and is not attributed to current HEAD.
+
+The current source review confirmed that canonical PIT still fails closed with `CANONICAL_VERSION_FLAGS_UNKNOWN` for non-boolean audit/restatement flags. Existing canonical financial period date guards remain in the migration lineage; the legacy `FinancialPeriod` ORM has date ordering, type, and identity constraints but does not enforce Jalali leap/day validity. No schema or migration was added. Manual ShareHistory remains caller-transaction-owned and its application API supplies authenticated-principal attribution; no active `CorporateAction` writer or caller was found under `src/`.
+
+W3 remains **OPEN — OWNER BLOCKED / NOT BASELINED**. Formal Task AC authority, read-only installed-schema/calendar evidence, approved multi-period source evidence, and sanitized real ReportVersion identity evidence remain unresolved. The source change closes an engineering-derived replay case but does not satisfy those owner-only requirements or change formal Task statuses. The requested `database/reports/waves/TASK_CHECKLIST_REGISTER.md` does not exist in this checkout, so no replacement file was created.
+
+### Owner-run focused verification — 2026-12-23
+
+The owner supplied the result for `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`: **15 passed in 2.98s**. This verifies the CODAL module containing the two new metadata replay cases. No failure was shown in the supplied output; warning details and tested SHA were not supplied. The assistant did not run or repeat the test. This focused result does not replace the consolidated W3 evidence or resolve W3 owner-only closure dependencies.
