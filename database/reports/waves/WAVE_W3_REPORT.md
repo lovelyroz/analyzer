@@ -2568,3 +2568,38 @@ Conclusion: the reviewed Stage5 canonical and legacy selection paths fail closed
 ### Task 004 schema-artifact cross-check
 
 The checked-in historical baseline DDL in `src/migrations/historical_v1_v8_schema.py` declares legacy `report_versions.is_restated` as `NOT NULL` and contains no legacy `is_audited` column. The canonical ORM declaration in `src/models/canonical.py` declares both `canonical_report_versions.is_audited` and `is_restated` as non-nullable. This supports the code-level expectation that UNKNOWN is not a normal persisted state in the declared baseline; it does not prove the actual installed database has matching DDL or migration lineage. The existing read-only inventory entry point is `src/scripts/inspect_database_migration_state.py`; it reads the configured SQLite database in read-only/query-only mode and prints the installed DDL, table structure, migration ledger, and integrity checks. No database was opened or inspected as part of this audit.
+
+
+## Task 004 — installed database inventory received from owner (2026-12-23)
+
+The owner supplied the complete output of `src/scripts/inspect_database_migration_state.py` from the configured local SQLite target. This is owner-provided evidence; the assistant did not open the database or run the inventory.
+
+### Target and integrity
+
+- Configured target: `sqlite:///./tehran_stock.db`, resolved locally to `D:\\winprojects\\analyzer\\tehran_stock.db`.
+- File size: 749,568 bytes; last modified `2026-12-22T10:14:04.673492+00:00`.
+- SQLite 3.45.3; `query_only=1`; `journal_mode=delete`.
+- `PRAGMA integrity_check` returned `ok`; `PRAGMA foreign_key_check` returned no violations.
+
+### Migration lineage
+
+- Migration ledger contains every version 1 through 28, with no gaps, duplicate versions, duplicate names, invalid versions, or missing names.
+- Version 9 is `codal_excel_source_metadata`; the inventory classifies this as `HISTORICAL_V9` lineage.
+- The inventory's `unexpected_version_names` list contains versions 21–28 because its hard-coded historical-lineage name map ends at version 20. This is a limitation of the inventory classifier, not evidence by itself that the installed ledger is corrupt or that migrations 21–28 were not applied. Their observed names are present in the ledger and the sequence is contiguous.
+
+### Installed ReportVersion schema and rows
+
+- Legacy `report_versions`: 2 rows. Installed columns include `publication_datetime NOT NULL`, `is_current_version NOT NULL`, `is_restated NOT NULL`, and `supersedes_version_id`; there is no `is_audited` column.
+- Legacy `reports`: 2 rows; both are counted under the synthetic/test report type `CODAL_XLSX_TEMP_TEST`. The inventory does not provide row-level identities or evidence that these are real accepted CODAL reports.
+- Canonical `canonical_reports`: 0 rows; `canonical_report_versions`: 0 rows. The installed canonical DDL has both `is_audited NOT NULL` and `is_restated NOT NULL`.
+- The inventory does not expose the two legacy ReportVersion rows' publication values, correction/replay links, or relationship to one another; no such facts are inferred.
+
+### Task 004 disposition
+
+This inventory closes the previously open **installed-schema/read-only inventory** evidence item for this one local database target. It confirms the legacy schema cannot persist an audit flag because the column is absent, and the canonical schema cannot persist SQL NULL for either boolean flag. The defensive reader guards for non-boolean UNKNOWN remain useful for malformed/in-memory inputs but do not imply that these UNKNOWN states can be stored in this database.
+
+It does **not** close the real-data acceptance gap: the two legacy reports are explicitly classified as `CODAL_XLSX_TEMP_TEST`, canonical report/version tables are empty, and no sanitized, owner-approved real Report/ReportVersion identity set with publication, correction, replay, and supersession evidence was supplied. Task 004 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
+
+### reply.md intake and disposition
+
+The owner-provided `reply.md` was reviewed. Its durable W3 scope/status, implementation notes, and test evidence are already represented in the current W3 report and work log. Older ShareHistory/CODAL counts in that file are superseded by later owner-reported results already recorded in the repository; they are not promoted as current evidence. No additional unambiguous acceptance evidence was found in `reply.md` beyond what is recorded here and in the existing W3 artifacts.
