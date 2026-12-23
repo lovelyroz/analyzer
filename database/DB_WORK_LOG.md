@@ -4875,3 +4875,13 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Residual technical gaps: CODAL does not independently durably commit STARTED and transition the same run to FAILED after rollback; legacy ShareCountHistory lacks publication/availability metadata for historical PIT; direct-SQL Jalali month/day/leap-year validity is not fully enforced by current physical constraints. No schema/migration change is authorized by this record.
 - Residual owner/evidence gates: authoritative Task AC baseline; approved redacted multi-period source/revision for 002/008; sanitized real ReportVersion identity/publication/correction/replay evidence for 004; and a current full-W3 partition run with exact command, counts, durations and tested SHA.
 - DB-WL-246 keeps fiscal-calendar policy outside W3; ShareHistory option A is settled; no CorporateAction writer/caller was found in the reviewed repository, so do not request hypothetical in-repository work. No database or migration operation was performed in this reconciliation.
+
+
+## DB-WL-262 — CODAL durable STARTED / same-run FAILED lifecycle (2026-12-23)
+
+- Closed the previously identified CODAL audit-lifecycle source gap without schema or migration changes.
+- `ingest_codal_report()` now commits the `STARTED` IngestionRun before beginning business-row work. On a subsequent business/replay/commit failure, it rolls back the business transaction and transitions that same durable run row to `FAILED`, recording the stable sanitized failure code and failed-record count.
+- If the initial STARTED commit itself fails, the service retains a best-effort fallback FAILED audit row because no durable STARTED row exists to update. If either audit persistence path fails, the service raises `CODAL_INGESTION_AUDIT_PERSISTENCE_FAILED` rather than silently claiming an audited failure.
+- Extended `test_tracking_id_is_required_for_idempotent_codal_ingestion` to assert that a business validation failure leaves exactly one IngestionRun, in FAILED state, with the original failure code and failed count. Existing simulated first-commit failure test continues to cover fallback audit persistence.
+- Tests were not run by the assistant. Owner verification required: `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`. Do not attribute previous 18-pass result to this change.
+- No schema, migration, production database or data changes. Task 010 remains PARTIAL pending test evidence and formal acceptance; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
