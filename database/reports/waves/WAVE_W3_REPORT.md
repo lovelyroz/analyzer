@@ -2503,3 +2503,17 @@ The residual PIT gap is narrower: for companies with no canonical observation vi
 **Technical disposition:** preserve the canonical manual option-A implementation as the preferred, PIT-capable path; do not add a duplicate timestamp to the canonical table and do not infer availability from `effective_date`. Keep the legacy fallback explicitly classified as a compatibility path, not as proven PIT evidence. Before Task 004/010 can claim full historical PIT correctness, the owner must either supply an authoritative availability rule and evidence for legacy rows, or authorize a separate deprecation/backfill/schema work item. No automatic backfill, migration, production-data read, or fallback behavior change is made in this W3 reconciliation. Until that disposition is approved and evidenced, the legacy fallback remains a residual blocker.
 
 This correction supersedes any broader wording that implies all ShareHistory paths lack an availability timestamp. It does not change Task status, AC denominator, or W3 closure state.
+
+## Stage5 caller-path audit — legacy share fallback is active and unproven (2026-12-23)
+
+The source-level call chain was traced directly:
+
+1. `src/forecast/service.py::generate_forecast()` in default (non-canonical) financial mode calls `_load_manual_share_base()`.
+2. If no `CanonicalShareObservation` is visible by the cutoff, that helper returns `None`.
+3. The service then calls `src/forecast/queries.py::load_share_history()`, followed by `src/forecast/builder.py::build_weighted_average_shares()`.
+4. `load_share_history()` restricts legacy observations only by `ShareCountHistory.effective_date <= cutoff.date()`. Its returned tuple contains ORM rows and corporate actions, but no availability evidence or input-reference metadata for legacy share rows.
+5. The corporate-action query does restrict `announcement_date` to non-null and no later than cutoff. This does not cure the missing availability timestamp on `ShareCountHistory`.
+
+**Decision:** do not label this legacy result PIT-valid, and do not silently change the default path to fail closed in this documentation-only step. The default path is an active compatibility behavior; changing it to reject legacy-only companies could remove EPS/share-denominator availability from existing forecasts and is a behavioral/API acceptance change, not a harmless metadata patch. A no-schema provenance flag would improve observability but would not make the underlying row PIT-correct, so it must not be presented as a resolution.
+
+The safe next implementation boundary is a separately reviewed, explicitly versioned Stage5 contract change: decide whether legacy-only share history is rejected for PIT-sensitive forecasts or accepted only under a declared non-PIT compatibility policy. Until then, forecasts using that fallback must not be represented as having proven share-history PIT lineage. No source code or runtime behavior was changed in this audit.
