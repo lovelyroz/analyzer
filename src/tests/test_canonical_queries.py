@@ -72,3 +72,54 @@ def test_unknown_canonical_report_version_flags_fail_closed():
             assert str(exc) == "CANONICAL_VERSION_FLAGS_UNKNOWN"
         else:
             raise AssertionError("unknown audit/restatement state must fail closed")
+
+
+
+def test_unknown_flags_in_unrequested_report_type_do_not_block_scoped_query():
+    from types import SimpleNamespace
+
+    class ScopedSession:
+        def __init__(self):
+            self.statement = None
+
+        def execute(self, statement):
+            self.statement = statement
+            # The database applies the requested report-type predicate before
+            # returning versions; the unrelated UNKNOWN row is therefore absent.
+            sql = str(statement)
+            assert "canonical_reports.report_type_id" in sql
+            return _ScalarRows([])
+
+    session = ScopedSession()
+    assert load_canonical_financial_facts(
+        session, 1, cutoff=datetime(2025, 1, 1),
+        report_type_id="PERIODIC_FINANCIAL",
+    ) == []
+
+
+def test_unknown_flags_within_requested_report_type_still_fail_closed():
+    from types import SimpleNamespace
+
+    unknown_version = SimpleNamespace(
+        is_audited=None, is_restated=False,
+    )
+
+    class ScopedSession:
+        def __init__(self):
+            self.statement = None
+
+        def execute(self, statement):
+            self.statement = statement
+            assert "canonical_reports.report_type_id" in str(statement)
+            return _ScalarRows([unknown_version])
+
+    session = ScopedSession()
+    try:
+        load_canonical_financial_facts(
+            session, 1, cutoff=datetime(2025, 1, 1),
+            report_type_id="PERIODIC_FINANCIAL",
+        )
+    except CanonicalQueryError as exc:
+        assert str(exc) == "CANONICAL_VERSION_FLAGS_UNKNOWN"
+    else:
+        raise AssertionError("unknown flags in the requested report type must fail closed")
