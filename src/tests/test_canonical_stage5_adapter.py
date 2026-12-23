@@ -358,3 +358,62 @@ def test_canonical_context_does_not_promote_reported_total_equity_to_forecast_as
     # The pre-existing Legacy contract remains unchanged.
     legacy_context = _to_context(facts)
     assert legacy_context["forecast_ending_equity"] == 900
+
+
+
+def test_generate_forecast_require_canonical_share_history_fails_share_denominator_closed(monkeypatch):
+    from types import SimpleNamespace
+
+    from src.forecast import service
+
+    monkeypatch.setattr(service, "load_industry_code", lambda *_: "PETROCHEMICAL")
+    monkeypatch.setattr(service, "load_financial_facts", lambda *_args, **_kwargs: ({}, []))
+    monkeypatch.setattr(service, "load_financial_fact_periods", lambda *_args, **_kwargs: [])
+    monkeypatch.setattr(
+        service, "_load_manual_share_base",
+        lambda *_args, **_kwargs: None,
+    )
+    monkeypatch.setattr(
+        service, "load_share_history",
+        lambda *_args, **_kwargs: pytest.fail("strict policy must not read legacy shares"),
+    )
+    captured = {}
+
+    def fake_forecast(_self, *args, **_kwargs):
+        captured.update(args[3])
+        chain = SimpleNamespace(assumptions={})
+        return SimpleNamespace(
+            assumptions={}, scenario_forecasts=SimpleNamespace(
+                bear=chain, base=SimpleNamespace(assumptions={}),
+                bull=SimpleNamespace(assumptions={}),
+            ),
+        )
+
+    monkeypatch.setattr(service.ForecastEngine, "generate_forecast", fake_forecast)
+    session = SimpleNamespace(get=lambda *_: SimpleNamespace(company_id=7))
+    result = service.generate_forecast(
+        session, 7, 88, trend_result=None,
+        data_cutoff_datetime=datetime(2025, 2, 1, tzinfo=timezone.utc),
+        share_history_policy=service.SHARE_HISTORY_POLICY_REQUIRE_CANONICAL,
+    )
+
+    assert captured["forecast_weighted_average_shares"] is None
+    assert result.assumptions["canonical_share_history"] == {
+        "status": "UNAVAILABLE",
+        "reason": "CANONICAL_SHARE_HISTORY_REQUIRED",
+        "policy": "REQUIRE_CANONICAL",
+    }
+    assert result.scenario_forecasts.base.assumptions["canonical_share_history"] == (
+        result.assumptions["canonical_share_history"]
+    )
+
+
+def test_generate_forecast_rejects_unknown_share_history_policy(monkeypatch):
+    from src.forecast import service
+
+    with pytest.raises(ValueError, match="share_history_policy"):
+        service.generate_forecast(
+            object(), 7, 88, trend_result=None,
+            data_cutoff_datetime=datetime(2025, 2, 1, tzinfo=timezone.utc),
+            share_history_policy="GUESS",
+        )
