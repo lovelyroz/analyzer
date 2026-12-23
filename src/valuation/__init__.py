@@ -19,7 +19,11 @@ from src.valuation.models import (
     calculate_nav_fair_value,
     calculate_margin_of_safety,
 )
-from src.valuation.engine import UnsupportedHistoricalPEInputError, ValuationEngine
+from src.valuation.engine import (
+    HistoricalPEObservationContractError,
+    UnsupportedHistoricalPEInputError,
+    ValuationEngine,
+)
 from src.valuation.service import MarketPriceUnavailableError, calculate_valuation_as_of_jalali
 
 __all__ = [
@@ -41,6 +45,7 @@ __all__ = [
     "calculate_margin_of_safety",
     "ValuationEngine",
     "UnsupportedHistoricalPEInputError",
+    "HistoricalPEObservationContractError",
     "MarketPriceUnavailableError",
     "calculate_valuation_as_of_jalali",
 ]

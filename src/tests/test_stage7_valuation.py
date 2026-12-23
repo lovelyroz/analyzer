@@ -10,7 +10,11 @@ from src.forecast.engine import ForecastEngine
 from src.core.database import Base
 from src.models.entity import Company, Industry
 from src.models.market import MarketDaily
-from src.valuation.engine import UnsupportedHistoricalPEInputError, ValuationEngine
+from src.valuation.engine import (
+    HistoricalPEObservationContractError,
+    UnsupportedHistoricalPEInputError,
+    ValuationEngine,
+)
 from src.valuation.models import calculate_forward_pe, calculate_forward_pe_fair_value, calculate_margin_of_safety
 from src.valuation.service import MarketPriceUnavailableError, calculate_valuation_as_of_jalali
 
@@ -2883,6 +2887,174 @@ def test_industry_arrays_remain_non_authoritative_without_historical_pe():
     assert with_industry.industry_forward_pe_median is None
     assert with_industry.industry_ttm_pe_median is None
     assert with_industry.industry_peer_count == 0
+    assert all(scenario.target_pe is None for scenario in with_industry.scenarios.values())
+
+
+def _synthetic_historical_pe_envelope(**overrides):
+    # Synthetic timestamps and refs exercise contract mechanics only; they are
+    # not authentic evidence and do not establish historical point-in-time truth.
+    envelope = {
+        "kind": "TTM",
+        "company_id": 1,
+        "financial_period_id": 202,
+        "financial_period_ref": "synthetic-period-202",
+        "financial_period_end_jalali": [1404, 9, 30],
+        "market_observation_date_jalali": (1404, 10, 2),
+        "eps_source_ref": "synthetic-eps-source",
+        "market_source_ref": "synthetic-market-source",
+        "source_version_ref": "synthetic-version-1",
+        "source_revision_ref": "synthetic-revision-1",
+        "eps_publication_at": "2025-12-01T10:00:00+03:30",
+        "eps_available_at": "2025-12-01T10:30:00+03:30",
+        "market_publication_at": "2025-12-02T09:00:00+03:30",
+        "market_available_at": "2025-12-02T09:15:00+03:30",
+        "analysis_cutoff": "2025-12-31T23:59:00+03:30",
+    }
+    envelope.update(overrides)
+    return envelope
+
+
+def _run_historical_envelopes(envelopes, **kwargs):
+    return ValuationEngine().calculate_valuation(
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
+        historical_pe_observation_envelopes=envelopes,
+        **kwargs,
+    )
+
+
+def test_structural_ttm_envelope_is_recorded_without_valuation_eligibility():
+    result = _run_historical_envelopes([_synthetic_historical_pe_envelope()])
+
+    provenance = result.metadata["historical_pe_observation_provenance"]
+    assert result.target_pe_source == "INSUFFICIENT_DATA"
+    assert result.historical_median_pe is None
+    assert all(scenario.target_pe is None for scenario in result.scenarios.values())
+    assert provenance["status"] == "STRUCTURALLY_VALIDATED_NOT_AUTHENTICATED"
+    assert provenance["accepted_count"] == 1
+    assert provenance["point_in_time_claim"] is False
+    assert provenance["valuation_eligible"] is False
+
+
+def test_structural_forward_envelope_reuses_forecast_ref_contract():
+    envelope = _synthetic_historical_pe_envelope(
+        kind="FORWARD",
+        forecast_version_ref="synthetic-forecast-v1",
+        forecast_input_refs=[{
+            "fact_key": "EPS",
+            "report_version_id": 17,
+            "available_at": "2025-12-03T00:00:00Z",
+            "source_refs": ["synthetic-fact-ref"],
+        }],
+    )
+
+    result = _run_historical_envelopes([envelope])
+
+    assert result.metadata["historical_pe_observation_provenance"]["valuation_eligible"] is False
+    assert result.target_pe_source == "INSUFFICIENT_DATA"
+    assert result.historical_median_pe is None
+
+
+@pytest.mark.parametrize("missing", ("source_version_ref", "market_available_at"))
+def test_historical_envelope_rejects_missing_required_fields(missing):
+    envelope = _synthetic_historical_pe_envelope()
+    del envelope[missing]
+    with pytest.raises(HistoricalPEObservationContractError, match=missing):
+        _run_historical_envelopes([envelope])
+
+
+def test_historical_envelope_rejects_availability_after_cutoff():
+    envelope = _synthetic_historical_pe_envelope(market_available_at="2026-01-01T00:00:00Z")
+    with pytest.raises(HistoricalPEObservationContractError, match="market_available_at.*analysis_cutoff"):
+        _run_historical_envelopes([envelope])
+
+
+def test_historical_envelope_rejects_publication_after_availability():
+    envelope = _synthetic_historical_pe_envelope(
+        eps_publication_at="2025-12-02T00:00:00Z",
+        eps_available_at="2025-12-01T23:00:00Z",
+    )
+    with pytest.raises(HistoricalPEObservationContractError, match="eps_publication_at.*eps_available_at"):
+        _run_historical_envelopes([envelope])
+
+
+def test_forward_envelope_rejects_forecast_ref_after_cutoff():
+    envelope = _synthetic_historical_pe_envelope(
+        kind="FORWARD",
+        forecast_version_ref="synthetic-forecast-v1",
+        forecast_input_refs=[{"fact_key": "EPS", "available_at": "2026-01-01T00:00:00Z"}],
+    )
+    with pytest.raises(HistoricalPEObservationContractError, match="forecast_input_refs.*after the valuation cutoff"):
+        _run_historical_envelopes([envelope])
+
+
+@pytest.mark.parametrize("missing", ("forecast_version_ref", "forecast_input_refs"))
+def test_forward_envelope_requires_forecast_references(missing):
+    envelope = _synthetic_historical_pe_envelope(kind="FORWARD")
+    if missing == "forecast_input_refs":
+        envelope["forecast_version_ref"] = "synthetic-forecast-v1"
+    with pytest.raises(HistoricalPEObservationContractError, match=missing):
+        _run_historical_envelopes([envelope])
+
+
+def test_historical_envelope_rejects_mixed_company_and_cutoff_batches():
+    first = _synthetic_historical_pe_envelope()
+    mixed_company = _synthetic_historical_pe_envelope(financial_period_id=203, company_id=2)
+    with pytest.raises(HistoricalPEObservationContractError, match="company_id"):
+        _run_historical_envelopes([first, mixed_company])
+
+    second = _synthetic_historical_pe_envelope(
+        financial_period_id=203,
+        analysis_cutoff="2025-12-30T23:59:00+03:30",
+    )
+    with pytest.raises(HistoricalPEObservationContractError, match="mixed analysis_cutoff"):
+        _run_historical_envelopes([first, second])
+
+
+def test_historical_envelope_rejects_duplicate_identity_without_deduplicating():
+    envelope = _synthetic_historical_pe_envelope()
+    with pytest.raises(HistoricalPEObservationContractError, match="duplicates an envelope identity"):
+        _run_historical_envelopes([envelope, dict(envelope)])
+
+
+def test_absent_historical_envelopes_preserve_insufficient_data_behavior():
+    for envelopes in (None, []):
+        result = _run_historical_envelopes(envelopes)
+        assert result.target_pe_source == "INSUFFICIENT_DATA"
+        assert result.historical_median_pe is None
+        assert all(scenario.target_pe is None for scenario in result.scenarios.values())
+        assert result.metadata["historical_pe_observation_provenance"]["status"] == "NO_OBSERVATION_ENVELOPES"
+
+
+def test_historical_envelopes_do_not_bypass_legacy_numeric_pe_guard():
+    with pytest.raises(UnsupportedHistoricalPEInputError):
+        _run_historical_envelopes([_synthetic_historical_pe_envelope()], historical_pe_values=[7.0])
+
+
+def test_historical_envelope_metadata_is_detached_from_caller_mutation():
+    refs = [{"fact_key": "EPS", "available_at": "2025-12-03T00:00:00Z", "source_refs": ["before"]}]
+    envelope = _synthetic_historical_pe_envelope(
+        kind="FORWARD", forecast_version_ref="synthetic-forecast-v1", forecast_input_refs=refs,
+    )
+    result = _run_historical_envelopes([envelope])
+    provenance = result.metadata["historical_pe_observation_provenance"]
+
+    envelope["source_version_ref"] = "mutated"
+    refs[0]["source_refs"].append("after")
+    envelope["forecast_input_refs"].append({"fact_key": "OTHER", "available_at": "2025-12-03T00:00:00Z"})
+
+    assert provenance["envelopes"][0]["source_version_ref"] == "synthetic-version-1"
+    assert provenance["envelopes"][0]["forecast_input_refs"][0]["source_refs"] == ("before",)
+    assert len(provenance["envelopes"][0]["forecast_input_refs"]) == 1
+
+
+def test_industry_arrays_remain_non_authoritative_with_historical_envelope():
+    envelope = [_synthetic_historical_pe_envelope()]
+    baseline = _run_historical_envelopes(envelope)
+    with_industry = _run_historical_envelopes(
+        envelope, industry_forward_pe_values=[1.0, 5000.0], industry_ttm_pe_values=[0.5, 7000.0],
+    )
+    assert with_industry.target_pe_source == baseline.target_pe_source == "INSUFFICIENT_DATA"
+    assert with_industry.historical_median_pe is None
     assert all(scenario.target_pe is None for scenario in with_industry.scenarios.values())
 
 

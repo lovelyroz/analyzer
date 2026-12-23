@@ -1,10 +1,10 @@
-# پرامپت اجرای واقعی Stage 7 — Package 9
-## Legacy Historical P/E Boundary Hardening
+# پرامپت اجرای واقعی Stage 7 — Package 10
+## Structural Provenance Envelope for Historical P/E Candidates
 
 ### Prompt ID
 
 ```text
-S7-P9-LEGACY-PE-BOUNDARY-2026-12-23
+S7-P10-PROVENANCE-ENVELOPE-2026-12-23
 ```
 
 ---
@@ -13,23 +13,25 @@ S7-P9-LEGACY-PE-BOUNDARY-2026-12-23
 
 ### 1. هدف این pass
 
-این pass باید یک کار فنی واقعی، مستقل و dependency-free انجام دهد؛ صرفاً audit یا گزارش‌نویسی نیست.
+این pass باید یک قابلیت فنی واقعی و محدود اضافه کند: **اعتبارسنجی ساختاریِ provenance envelope برای candidateهای Historical P/E**.
 
-هدف: **بستن مرز ورودی legacy برای `historical_pe_values` در Valuation Engine طبق OA1.2/OA1.3**.
+Package 9 ورودی legacy یعنی `historical_pe_values` را بست، اما هنوز هیچ قرارداد runtimeای برای دریافت و اعتبارسنجی ساختاریِ provenance مربوط به EPS، قیمت بازار، زمان‌های publication/availability، cutoff و forecast reference وجود ندارد. این package آن شکاف را در سطح structural validation حل می‌کند، بدون اینکه Historical P/E را محاسبه یا eligible اعلام کند.
 
-Stage 7 هنوز کامل نیست و این package نباید historical P/E را از raw EPS/market observations پیاده‌سازی کند. چون source-backed EPS contract، temporal pairing و availability evidence هنوز وجود ندارد، راه‌حل درست فعلی این است که یک آرایهٔ precomputed تاریخی بدون provenance اصلاً به‌عنوان ورودی معتبر پذیرفته نشود.
+خروجی این package یک **provenance envelope validator** است، نه source-of-truth و نه historical valuation engine.
 
-این package:
+این pass باید:
 
-- ورودی غیرخالی `historical_pe_values` را در مرز عمومی Valuation رد می‌کند؛
-- call siteها و تست‌های موجود را از ارسال این ورودی unsupported پاک‌سازی یا به تست rejection تبدیل می‌کند؛
-- هیچ source-backed historical P/E، EPS query، TTM formula، fallback selector یا PIT claim اضافه نمی‌کند؛
-- وضعیت رسمی Taskها و Stage 7 را تغییر نمی‌دهد؛
-- تست اجرا نمی‌کند، اما regression test دقیق اضافه/اصلاح می‌کند تا مالک بعداً آن را اجرا کند.
+- یک input contract ساختاریِ روشن برای candidateهای تاریخی تعریف کند؛
+- identity، period، source/version/revision، observation date، publication/availability، cutoff و در صورت Forward بودن forecast reference را validate کند؛
+- timestampهای خارج از cutoff، timestampهای ناسازگار، candidateهای ناقص و candidateهای mixed-company را fail-closed رد کند؛
+- envelope معتبر از نظر ساختاری را فقط با وضعیت `STRUCTURALLY_VALIDATED_NOT_AUTHENTICATED` در metadata ثبت کند؛
+- هرگز envelope را به target P/E، historical median، relative assessment، fair value یا خروجی authoritative وارد نکند؛
+- تست‌های regression برای پذیرش/رد ساختاری اضافه کند؛
+- هیچ source artifact واقعی، approval مالی یا historical P/E calculation جعل نکند.
 
-این کار باید واقعاً به تغییر کد و تست منجر شود. اگر هنگام بررسی، کد فعلی از قبل همین مرز را به‌طور کامل و قابل‌اثبات enforce می‌کرد، به‌جای تغییر مصنوعی، شواهد دقیق ارائه کن و فقط شکاف تستی واقعی را اصلاح کن. اما ادعای تاریخی موجود در Wave Report را به‌جای رفتار واقعی revision فعلی نپذیر؛ کد فعلی را ملاک قرار بده.
+Stage 7 همچنان `OPEN` است و این package نباید Task 022، 023، 024، 027، 029، 030، 038 یا معیارهای خروج Stage 7 را DONE اعلام کند.
 
-### 2. مراجع الزام‌آور
+### 2. مراجع و فایل‌های مجاز
 
 ابتدا این فایل‌ها را بخوان:
 
@@ -40,185 +42,320 @@ stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md
 stage7/STAGE7_WAVE_REPORT.md
 07_Stage7_Valuation.md
 src/valuation/engine.py
-src/valuation/service.py
 src/valuation/__init__.py
+src/valuation/schema.py
+src/forecast/schema.py
 src/tests/test_stage7_valuation.py
 src/tests/test_stage789_service_interface.py
+src/models/market.py
+src/ingestion/market/queries.py
 ```
-
-`WORKFLOW_RULES.md` و `stage7/STAGE7_MASTER_WORKING_PACKET.md` کاملاً خارج از scope تغییر هستند و نباید ویرایش شوند.
-
-### 3. baseline و دلیل تصمیم
-
-قرارداد فعال OA1.2/OA1.3 می‌گوید Historical P/E باید از underlying financial/market observations در runtime مشتق شود و precomputed numeric P/E بدون underlying data و provenance نباید پذیرفته شود.
-
-در revision فعلی باید رفتار واقعی را بررسی کنی. baseline گزارش‌شدهٔ قبلی می‌گوید numeric benchmarkها در خروجی authoritative اثر ندارند، اما این با «رد شدن در public input boundary» یکی نیست. اگر `ValuationEngine.calculate_valuation` هنوز آرایهٔ non-empty `historical_pe_values` را قبول می‌کند و فقط آن را audit-only می‌کند، این gap مستقل و قابل‌اصلاح است.
-
-تصمیم فنی این package از قبل گرفته شده و به مالک واگذار نمی‌شود:
-
-- `historical_pe_values` ورودی تولیدی معتبر نیست.
-- هر sequence غیرخالی از این ورودی باید fail-closed و با خطای پایدار رد شود؛ حتی اگر شامل `None` یا مقدار malformed باشد، چون caller هنوز دارد مسیر unsupported legacy را استفاده می‌کند.
-- `None` یا sequence خالی به‌معنای «این ورودی ارائه نشده» است و نباید به‌خاطر آن خطا داده شود.
-- `industry_forward_pe_values` و `industry_ttm_pe_values` در این package حذف نمی‌شوند؛ طبق OA1.4 می‌توانند برای legacy/informational compatibility باقی بمانند، اما نباید target P/E، relative assessment یا authoritative valuation را تغییر دهند. رفتار fail-closed موجود آن‌ها را حفظ کن.
-- این package source-backed historical P/E را پیاده‌سازی نمی‌کند و Task 027 را به‌طور رسمی DONE نمی‌کند.
-
-### 4. scope دقیق فایل‌ها
 
 فایل‌های مجاز برای تغییر:
 
 ```text
 src/valuation/engine.py
-src/valuation/__init__.py              # فقط اگر export exception با convention فعلی لازم باشد
+src/valuation/__init__.py
 src/tests/test_stage7_valuation.py
-src/tests/test_stage789_service_interface.py
+src/tests/test_stage789_service_interface.py   # فقط اگر برای service-boundary regression لازم باشد
 ```
 
-اگر برای پیدا کردن call siteهای همین قرارداد، فایل test دیگری لازم شد، قبل از بازکردن آن در گزارش execution notice ثبت کن و فقط در صورت ضرورت آن را بررسی کن. فایل‌های management، migration، schema، database model، API route، UI و source data خارج از scope این package هستند.
+فایل جدید، migration، schema database، API route، UI، Master Packet، Wave Plan، Wave Report و `WORKFLOW_RULES.md` را تغییر نده.
 
-### 5. پیاده‌سازی مورد انتظار
+اگر فایل دیگری واقعاً برای فهم یک symbol لازم شد، پیش از بازکردن آن در گزارش execution notice مسیر دقیق و دلیل فنی را ثبت کن. scope را با search repository-wide گسترش نده.
 
-#### 5.1 مرز production
+### 3. baseline الزام‌آور
 
-در `ValuationEngine.calculate_valuation` یک guard عمومی و زودهنگام اضافه یا تکمیل کن که پیش از parameter selection و پیش از تولید هر financial output، ورودی non-empty `historical_pe_values` را رد کند.
+در revision فعلی:
 
-رفتار مورد انتظار:
+- `historical_pe_values` غیرخالی با `UnsupportedHistoricalPEInputError` رد می‌شود.
+- `None` و `[]` برای `historical_pe_values` مجازند و خروجی بدون benchmark به `INSUFFICIENT_DATA` می‌رسد.
+- `industry_forward_pe_values` و `industry_ttm_pe_values` فقط compatibility/informational هستند و authoritative target را تغییر نمی‌دهند.
+- `_benchmark_input_provenance` فعلی فقط numeric Industry arrays را گزارش می‌کند؛ این arrays فاقد company، period، source-version، observation، publication و availability linkage هستند.
+- `MarketDaily` تاریخ مشاهدهٔ Jalali و source دارد، اما publication/availability/first-recorded برای observation بازار ندارد.
+- `CanonicalReportVersion` و `CanonicalFinancialFact` قابلیت نگهداری بخشی از publication، source/revision، period و provenance را دارند، اما وجود schema capability به‌معنی وجود artifact populated یا approved EPS mapping نیست.
+- EPS semantics، attribution، basic/diluted، YTD/standalone، reported/derived TTM، market availability evidence و authentic historical artifacts هنوز owner/source-only و unavailable هستند.
+
+بنابراین این package فقط **structural validation of caller-provided envelopes** را پیاده می‌کند. عبور envelope از validator هرگز به‌معنای authenticity، owner approval، source verification یا valuation eligibility نیست.
+
+### 4. تصمیم فنی این package
+
+تصمیم فنی از قبل گرفته شده و به مالک واگذار نمی‌شود:
+
+1. ورودی جدیدی با نام زیر اضافه شود:
 
 ```python
-historical_pe_values=None   -> مجاز، رفتار فعلی بدون benchmark
-historical_pe_values=[]      -> مجاز به‌عنوان نبود ورودی
-historical_pe_values=[7.0]   -> رد با خطای پایدار
-historical_pe_values=[None]  -> رد، چون sequence legacy ارائه شده است
-historical_pe_values=[7.0, None] -> رد
-historical_pe_values=["bad"] -> رد با همان خطای boundary، نه خطای تصادفی داخلی
+historical_pe_observation_envelopes
 ```
 
-ترجیح فنی:
+این ورودی حاوی observationهای EPS+market یا Forward forecast+market است، نه مقدار precomputed P/E.
 
-- یک exception subclass از `ValueError` با نام روشن مثل `UnsupportedHistoricalPEInputError` تعریف کن، مگر اینکه convention موجود دلیل بهتری برای استفاده از `ValueError` ساده داشته باشد.
-- پیام خطا باید stable و actionable باشد و بگوید `historical_pe_values` در Stage 7 V1 بدون source-backed EPS و market observations/provenance پشتیبانی نمی‌شود.
-- guard باید قبل از parameter selection، target selection و محاسبه اجرا شود.
-- ورودی `historical_pe_values` را normalize یا در metadata ثبت نکن، چون پس از این اصلاح دیگر input معتبر یا audit-only production path نیست.
-- هیچ فرمول مالی، threshold، parameter، rounding، output field، contract version یا target selection policy را تغییر نده.
-- اگر exception را از package export می‌کنی، فقط مطابق convention فعلی `src/valuation/__init__.py` عمل کن؛ public API جدید غیرضروری نساز.
+2. ورودی به‌صورت `Optional[Sequence[Mapping[str, object]]]` پذیرفته شود تا schema/database جدید لازم نباشد.
 
-نمونهٔ پیام مورد انتظار، با آزادی در wording اما با همین معنا:
+3. validator یک exception پایدار از نوع `ValueError` با نام روشن داشته باشد، مثلاً:
+
+```python
+HistoricalPEObservationContractError
+```
+
+4. validator فقط structural/temporal consistency را بررسی کند؛ منبع خارجی را fetch نکند، hash را verify نکند، publication واقعی را independently authenticate نکند و owner approval را استنتاج نکند.
+
+5. envelope معتبر structural در metadata با این وضعیت ثبت شود:
 
 ```text
-historical_pe_values is unsupported in Stage 7 V1: provide source-backed EPS and market observations with provenance; precomputed numeric P/E is not accepted.
+STRUCTURALLY_VALIDATED_NOT_AUTHENTICATED
 ```
 
-#### 5.2 migration call siteهای تستی
+و همیشه:
 
-تمام call siteهای تستی `historical_pe_values` را با search ایستا پیدا کن و برای هرکدام تصمیم صریح بگیر:
+```text
+point_in_time_claim = False
+valuation_eligible = False
+```
 
-- اگر تست فقط به benchmark برای رسیدن به calculation عادی نیاز داشته، آرایه را حذف کن؛
-- اگر تست behavior محاسبات downstream را بررسی می‌کند، از test-only target seam موجود استفاده کن، نه از numeric historical P/E؛
-- اگر تست دقیقاً باید unsupported input را بررسی کند، آن را به `pytest.raises` برای exception پایدار تبدیل کن؛
-- اگر تست benchmark provenance/disclosure را برای numeric historical array بررسی می‌کند، آن تست را با boundary جدید سازگار کن و ادعای قبلی را حفظ نکن؛
-- assertionها را حذف یا تضعیف نکن. هر تغییر تست باید در گزارش توضیح دهد که چرا assertion قدیمی با OA1.3 ناسازگار بود و assertion جدید چه invariantی را ثابت می‌کند.
+6. حتی با envelope معتبر، target P/E باید `None`، `target_pe_source` باید `INSUFFICIENT_DATA` و historical median باید `None` بماند. هیچ محاسبهٔ Historical P/E یا Forward P/E historical انجام نشود.
 
-به‌طور ویژه این helperها و الگوها را بررسی کن:
+7. envelope خالی یا `None` یعنی caller چیزی ارائه نکرده و باید با رفتار فعلی سازگار بماند؛ metadata در صورت نیاز وضعیت `NO_OBSERVATION_ENVELOPES` ثبت کند.
 
-- `src/tests/test_stage7_valuation.py::_p32_kwargs`
-- `src/tests/test_stage7_valuation.py::_p35_call`
-- تمام فراخوانی‌های مستقیم `ValuationEngine().calculate_valuation(... historical_pe_values=...)`
-- `src/tests/test_stage789_service_interface.py::_run`
+### 5. Contract ساختاری envelope
 
-در `test_stage789_service_interface.py` default orchestration options نباید به‌صورت پنهان `historical_pe_values=[7.0]` ارسال کند. تست Stage 7→9 باید با نبود benchmark unsupported همچنان fail-closed و قابل‌اثبات بماند.
+هر عضو `historical_pe_observation_envelopes` باید Mapping باشد و حداقل کلیدهای زیر را داشته باشد:
 
-#### 5.3 regressionهای اجباری
+#### 5.1 کلیدهای عمومی
 
-حداقل این regressionها را در `src/tests/test_stage7_valuation.py` داشته باش:
+```text
+kind
+company_id
+financial_period_id
+financial_period_ref
+financial_period_end_jalali
+market_observation_date_jalali
+eps_source_ref
+market_source_ref
+source_version_ref
+source_revision_ref
+eps_publication_at
+eps_available_at
+market_publication_at
+market_available_at
+analysis_cutoff
+```
 
-1. sequence غیرخالی numeric با `UnsupportedHistoricalPEInputError` یا exception انتخاب‌شده رد می‌شود.
-2. sequence دارای `None`/malformed نیز در همان public boundary و با همان نوع خطا رد می‌شود، نه با `TypeError` یا خطای داخلی نامرتبط.
-3. `None` و `[]` همچنان به‌عنوان نبود benchmark پذیرفته می‌شوند و خروجی authoritative در وضعیت insufficient data/fail-closed باقی می‌ماند.
-4. عبور `historical_pe_values` از `calculate_valuation_as_of_jalali` نیز به همان guard می‌رسد؛ اگر تست موجود برای service این مرز را پوشش می‌دهد، آن را حفظ/اصلاح کن.
-5. Industry Forward/TTM arrays، در صورت باقی‌ماندن برای compatibility، همچنان نمی‌توانند target P/E یا relative assessment را تغییر دهند. تست موجود را حفظ کن؛ از آن نتیجهٔ source-backed provenance نگیر.
-6. خطای جدید نباید پیش از identity validation رفتار unrelated را خراب کند. اگر current contract identity باید اول بررسی شود، ترتیب guard را با شواهد کد و تست‌های موجود هماهنگ کن و دلیل را در گزارش بنویس. اصل اجباری این است که هر call معتبر با non-empty unsupported historical input قبل از financial output رد شود.
+مقادیر:
 
-### 6. مواردی که صریحاً نباید انجام شوند
+- `kind` فقط یکی از `TTM` یا `FORWARD` باشد.
+- `company_id` و `financial_period_id` positive integer باشند.
+- `financial_period_ref`، `eps_source_ref`، `market_source_ref`، `source_version_ref` و `source_revision_ref` string غیرخالی باشند.
+- `financial_period_end_jalali` و `market_observation_date_jalali` tuple/list سه‌تایی از integerهای معتبر Jalali باشند. از تاریخ Gregorian برای آن‌ها استفاده نکن و تاریخ Jalali را به‌صورت حدسی تبدیل نکن.
+- هر چهار timestamp (`eps_publication_at`، `eps_available_at`، `market_publication_at`، `market_available_at`) و `analysis_cutoff` باید datetime یا ISO-8601 قابل‌تبدیل به datetime باشند.
+- timestampها با `normalize_datetime` موجود پروژه به UTC نرمال شوند.
+- هر timestamp publication و availability باید `<= analysis_cutoff` باشد.
+- برای هر منبع، `publication_at <= available_at` باشد؛ اگر این رابطه در منبع ادعایی نقض شود، envelope رد شود.
+- `financial_period_end_jalali` را با `analysis_cutoff` مقایسه نکن؛ بدون قرارداد تقویمی/availability این استنتاج مجاز نیست.
 
-در این package انجام نده:
+#### 5.2 کلیدهای اضافه برای `FORWARD`
 
-- پیاده‌سازی historical EPS، TTM EPS یا Historical P/E از raw data؛
-- اضافه‌کردن metric mapping برای EPS؛
-- تغییر `CanonicalFinancialFact`، `CanonicalReportVersion` یا `MarketDaily`؛
-- اضافه‌کردن publication/availability schema؛
-- ساخت coordinator/API route/UI screen؛
-- تغییر OD-03 یا OD-05؛
-- استفاده از test-only target selector به‌عنوان production implementation؛
-- تبدیل `industry_forward_pe_values` یا `industry_ttm_pe_values` به target؛
-- اضافه‌کردن fixture مصنوعی که وانمود کند source-backed historical P/E وجود دارد؛
-- تغییر Master Packet، Wave Plan، Wave Report یا WORKFLOW_RULES؛
-- تغییر Task status یا dashboard؛
-- اجرای pytest، script، application، migration، DB operation یا Git command.
+برای `kind == "FORWARD"` این کلیدها نیز اجباری باشند:
 
-### 7. تست و verification
+```text
+forecast_version_ref
+forecast_input_refs
+```
 
-مطابق `WORKFLOW_RULES.md`، تست اجرا نکن. بعد از تغییر کد و تست، فقط فرمان‌های دقیق owner را ارائه کن:
+- `forecast_version_ref` string غیرخالی باشد.
+- `forecast_input_refs` sequence غیرخالی از `ForecastInputRef` یا mappingهای قابل‌تبدیل با `ForecastInputRef.from_mapping` باشد.
+- هر reference باید fact key غیرخالی، `available_at` معتبر و در صورت وجود `report_version_id`، positive integer داشته باشد.
+- هر `available_at` باید `<= analysis_cutoff` باشد.
+- از helperهای موجود `_coerce_forecast_input_ref` و `_reject_unverifiable_forecast_refs` reuse کن؛ یک implementation دوم برای همان predicate نساز.
+
+برای `TTM`، `forecast_version_ref` و `forecast_input_refs` لازم نیستند و نباید به‌صورت ساختگی به envelope اضافه شوند.
+
+#### 5.3 identity داخل یک batch
+
+اگر sequence بیشتر از یک envelope دارد:
+
+- همهٔ envelopeها باید `company_id` یکسان داشته باشند؛ mixed-company batch رد شود.
+- `analysis_cutoff` برای همه یکسان باشد؛ mixed-cutoff batch رد شود.
+- identity تکراری `(kind, company_id, financial_period_id, market_observation_date_jalali, source_version_ref, source_revision_ref)` رد شود؛ duplicate را silently deduplicate نکن.
+
+این validator completeness اقتصادی، accounting semantics یا درست‌بودن مقدار EPS/price را بررسی نمی‌کند. اگر mapping کلیدهای value مثل `eps_value` یا `market_price` داشته باشد، آن‌ها را برای calculation مصرف نکن و نبود/وجودشان را به‌عنوان authenticity تلقی نکن.
+
+### 6. نحوهٔ اتصال به ValuationEngine
+
+در امضای `ValuationEngine.calculate_valuation` یک keyword-only argument اضافه کن:
+
+```python
+historical_pe_observation_envelopes: Optional[Sequence[Mapping[str, object]]] = None
+```
+
+ترتیب guardها:
+
+1. identity Forecast با `company_id` و `period_id` فعلی؛
+2. rejection ورودی غیرخالی `historical_pe_values` طبق Package 9؛
+3. validation envelopeهای جدید؛
+4. parameter selection و ادامهٔ محاسبهٔ فعلی.
+
+اگر envelope نامعتبر است، هیچ parameter selection یا financial outputی تولید نشود.
+
+اگر envelope معتبر است:
+
+- validator نتیجهٔ normalized structural metadata برگرداند؛
+- metadata با کلیدی مانند `historical_pe_observation_provenance` ثبت شود؛
+- metadata شامل `contract`، `status`، `accepted_count`، `point_in_time_claim`، `valuation_eligible`، `company_id` و `analysis_cutoff` باشد؛
+- source refs و forecast refs را به‌شکل detached copy ثبت کن تا caller mutation نتواند metadata result را تغییر دهد؛
+- `target_pe_source`، `historical_median_pe`، scenario targetها و authoritative outputs را تغییر نده.
+
+اگر envelopeها `None` یا خالی باشند، metadata وضعیت absence داشته باشد یا رفتار فعلی حفظ شود؛ اما benchmark eligibility هرگز true نشود.
+
+### 7. exception contract
+
+یک exception مشخص تعریف کن، برای نمونه:
+
+```python
+class HistoricalPEObservationContractError(ValueError):
+    """Raised when a historical P/E provenance envelope is structurally invalid."""
+```
+
+پیام خطا باید:
+
+- stable و قابل‌assert باشد؛
+- مسیر/field مسئله‌دار را نام ببرد؛
+- بگوید این خطا structural contract violation است؛
+- ادعا نکند source authenticity یا owner approval را بررسی کرده است.
+
+نمونهٔ قابل‌قبول:
+
+```text
+historical_pe_observation_envelopes[0].market_available_at must not be after analysis_cutoff; structural temporal contract rejected the envelope.
+```
+
+### 8. تست‌های regression اجباری
+
+در `src/tests/test_stage7_valuation.py` حداقل این تست‌ها را اضافه کن:
+
+1. envelope معتبر `TTM` از نظر ساختاری پذیرفته می‌شود، اما:
+   - `target_pe_source == "INSUFFICIENT_DATA"`
+   - `historical_median_pe is None`
+   - همهٔ scenario targetها `None` هستند؛
+   - `metadata["historical_pe_observation_provenance"]["status"] == "STRUCTURALLY_VALIDATED_NOT_AUTHENTICATED"`؛
+   - `point_in_time_claim is False` و `valuation_eligible is False`.
+
+2. envelope معتبر `FORWARD` با `forecast_version_ref` و یک `ForecastInputRef` قبل از cutoff پذیرفته می‌شود، ولی همچنان eligible نمی‌شود.
+
+3. field اجباری missing رد می‌شود؛ حداقل برای `source_version_ref` و `market_available_at`.
+
+4. timestamp availability بعد از cutoff رد می‌شود.
+
+5. publication بعد از availability رد می‌شود.
+
+6. forecast input ref بعد از cutoff در Forward envelope رد می‌شود.
+
+7. `FORWARD` بدون `forecast_version_ref` یا بدون `forecast_input_refs` رد می‌شود.
+
+8. batch mixed-company رد می‌شود.
+
+9. batch mixed-cutoff رد می‌شود.
+
+10. duplicate identity رد می‌شود و deduplicate نمی‌شود.
+
+11. `None` و `[]` بدون envelope معتبر می‌مانند و وضعیت فعلی `INSUFFICIENT_DATA` حفظ می‌شود.
+
+12. `historical_pe_values=[7.0]` همچنان با exception Package 9 رد می‌شود؛ envelope جدید نباید راهی برای دورزدن آن ایجاد کند.
+
+13. mutation ورودی mappingها و `forecast_input_refs` پس از محاسبه نباید metadata نتیجه را تغییر دهد.
+
+14. Industry arrays همچنان authoritative target یا relative assessment را تغییر نمی‌دهند.
+
+در تست‌ها از timestamp و source ref synthetic فقط برای اثبات validator mechanics استفاده کن و کامنت صریح بگذار که این تست‌ها authentic evidence یا historical PIT را اثبات نمی‌کنند.
+
+### 9. چیزهایی که نباید انجام شوند
+
+در این package ممنوع است:
+
+- محاسبهٔ TTM EPS یا Historical P/E؛
+- استفاده از `eps_value` یا `market_price` برای target یا median؛
+- تعیین attribution، basic/diluted یا YTD/standalone از روی field name؛
+- verify کردن واقعی source artifact با filesystem/network؛
+- ادعای authenticity، owner approval، calibration یا full PIT؛
+- اضافه‌کردن database model، migration یا column؛
+- تغییر `MarketDaily`؛
+- اضافه‌کردن API route، UI screen یا coordinator؛
+- تغییر parameter policy یا threshold؛
+- تغییر `historical_pe_values` guard؛
+- استفاده از Industry P/E برای target؛
+- تغییر Master Packet، Wave Plan، Wave Report یا `WORKFLOW_RULES.md`؛
+- تغییر status رسمی Taskها یا dashboard؛
+- اجرای pytest، script، application، migration، database operation یا Git command.
+
+### 10. معیار پذیرش package
+
+Package 10 از نظر execution report فقط وقتی `IMPLEMENTED / READY FOR OWNER VERIFICATION` است که:
+
+- validator structural envelope در production boundary وجود داشته باشد؛
+- تمام fieldها و invariantهای مشخص‌شده fail-closed validate شوند؛
+- envelope معتبر هرگز valuation-eligible نشود؛
+- metadata detached و truthful باشد؛
+- testهای مثبت structural و منفی temporal/identity کامل باشند؛
+- legacy numeric P/E rejection حفظ شده باشد؛
+- هیچ financial meaning یا source authenticity استنتاج نشده باشد؛
+- فقط فایل‌های مجاز تغییر کرده باشند؛
+- تست‌ها اجرا نشده و این امر صریح گزارش شده باشد.
+
+این package هیچ‌یک از موارد زیر را DONE نمی‌کند:
+
+- `023 · S7-T014`؛
+- `024 · S7-T015`؛
+- `027 · S7-T018`؛
+- `052 · S7-T024`؛
+- چهار معیار باز `029 · S7-T007`؛
+- `022 · S7-T013`؛
+- `021 · S7-TEST-005` به‌صورت کلی؛
+- OD-01، OD-02، OD-03 یا OD-05؛
+- Stage 7 exit criteria.
+
+### 11. فرمان‌های owner برای verification
+
+Agent نباید تست اجرا کند. پس از تغییرات، این فرمان‌ها را برای مالک ارائه کن:
 
 ```powershell
 python -m pytest src/tests/test_stage7_valuation.py -q
 python -m pytest src/tests/test_stage789_service_interface.py -q
 ```
 
-اگر به دلیل تغییر call siteها تست دیگری واقعاً تحت تأثیر قرار گرفته، فرمان آن را نیز دقیق و محدود اضافه کن. هیچ نتیجه‌ای را PASS اعلام نکن؛ بنویس `not run by agent`.
+اگر تست دیگری واقعاً تحت تأثیر تغییرات قرار گرفت، فقط همان را با مسیر دقیق اضافه کن. هیچ خروجی تستی را از طرف Agent گزارش نکن.
 
-### 8. معیار پذیرش این package
+### 12. گزارش نهایی اجباری
 
-Package 9 فقط زمانی از نظر گزارش اجرا `IMPLEMENTED / READY FOR OWNER VERIFICATION` است که:
-
-- production boundary برای هر non-empty `historical_pe_values` fail-closed و deterministic باشد؛
-- `None` و `[]` رفتار تعریف‌شده و غیرمخرب داشته باشند؛
-- خطا قبل از financial output و قبل از target selection رخ دهد؛
-- تمام test call siteهای قدیمی که numeric P/E را برای محاسبهٔ عادی می‌فرستادند، با قرارداد جدید سازگار شده باشند؛
-- regressionهای rejection و absence اضافه شده باشند؛
-- تست‌های Industry compatibility تضعیف نشده باشند؛
-- هیچ source-backed historical P/E یا PIT claim به‌صورت جعلی اضافه نشده باشد؛
-- هیچ فایل خارج از scope تغییر نکرده باشد؛
-- تست‌ها اجرا نشده و این موضوع صریح گزارش شده باشد.
-
-این package Taskهای زیر را به‌طور رسمی DONE نمی‌کند:
-
-- `027 · S7-T018` تا زمانی که source-backed raw calculation contract و evidence وجود نداشته باشد؛
-- `022 · S7-T013`، `023 · S7-T014`، `024 · S7-T015` یا `052 · S7-T024`؛
-- `029 · S7-T007`؛
-- `021 · S7-TEST-005` به‌صورت کلی؛
-- `030 · S7-T008` یا `038 · S7-PLAN-004`؛
-- Stage 7 exit criteria.
-
-### 9. گزارش نهایی اجباری
-
-در پاسخ نهایی execution، این بخش‌ها را دقیقاً ارائه کن:
+گزارش execution باید شامل این بخش‌ها باشد:
 
 1. `Prompt ID / Package`
 2. `Files reviewed`
 3. `Files changed`
-4. `Production boundary change`
-5. `Exception/error contract`
-6. `Test call sites migrated`
-7. `Regression tests added or changed`
+4. `New structural input contract`
+5. `Validation rules implemented`
+6. `Metadata and eligibility boundary`
+7. `Regression tests added/changed`
 8. `Behavior intentionally not implemented`
 9. `Task disposition`
-   - `027`: narrow rejection boundary implemented یا NOT DONE، اما رسمی همچنان BLOCKED
-   - `022/023/024/052`: BLOCKED unchanged
-   - `029/030/038/021`: unchanged
-10. `Owner test commands`
-11. صریحاً بنویس: `No tests, scripts, migrations, database operations, or Git commands were run by the agent.`
-12. صریحاً بنویس: `Stage 7 remains OPEN.`
+   - Task 052: فقط structural validator؛ رسمی همچنان BLOCKED
+   - Tasks 023/024/027/022/029/030/038/021: unchanged
+10. `Owner verification commands`
+11. صریحاً: `No tests, scripts, migrations, database operations, or Git commands were run by the agent.`
+12. صریحاً: `The envelope is structurally validated only; it is not authenticated evidence and does not establish full PIT.`
+13. صریحاً: `Stage 7 remains OPEN.`
 
 ---
 
 ## بلوک کاربر
 
-1. ابتدا فایل‌های مرجع و فایل‌های scope را بخوان.
-2. رفتار واقعی `historical_pe_values` را در Engine و تمام test call siteها بررسی کن.
-3. مرز public ورودی unsupported را با exception پایدار و fail-closed پیاده کن.
-4. call siteهای تستی قدیمی را بدون تضعیف assertionها با قرارداد جدید سازگار کن.
-5. regressionهای rejection، absent input و Industry non-authoritative behavior را اضافه یا اصلاح کن.
-6. هیچ historical P/E، EPS/TTM query، source mapping، availability schema، coordinator، migration، DB یا Git تغییری انجام نده.
-7. هیچ تستی اجرا نکن؛ فقط فرمان دقیق owner را ارائه کن.
-8. هیچ status رسمی را تغییر نده و Stage 7 را کامل اعلام نکن.
+1. فایل‌های مرجع و scope را بخوان.
+2. یک structural provenance envelope برای candidateهای TTM و Forward تعریف و validate کن.
+3. timestamp، cutoff، source identity، period identity، company identity و Forward input refs را fail-closed بررسی کن.
+4. envelope معتبر را فقط `STRUCTURALLY_VALIDATED_NOT_AUTHENTICATED` ثبت کن و هرگز وارد target یا calculation نکن.
+5. regressionهای positive structural، negative temporal، mixed identity، duplicate و aliasing را اضافه کن.
+6. guard Package 9 برای `historical_pe_values` و Industry non-authoritative behavior را حفظ کن.
+7. هیچ EPS/TTM/P/E calculation، schema/migration، API/UI، owner approval یا PIT claim اضافه نکن.
+8. هیچ تستی اجرا نکن؛ فرمان دقیق owner را ارائه کن.
+9. status رسمی Taskها و Stage 7 را تغییر نده.
 
-**خروجی مورد انتظار:** یک تغییر واقعی و محدود در مرز ورودی legacy Historical P/E، همراه با تست‌های regression آمادهٔ اجرای مالک و گزارش شفاف از اینکه source-backed historical valuation هنوز جداگانه blocked است.
+**خروجی مورد انتظار:** یک implementation واقعی برای structural provenance boundary که گام بعدی source-backed historical valuation را آماده می‌کند، بدون جعل evidence یا اعلام تکمیل Stage 7.

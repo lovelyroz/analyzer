@@ -1,9 +1,11 @@
 import math
 from collections.abc import Mapping
+from copy import deepcopy
 from datetime import datetime, timezone
 from typing import Dict, List, Optional, Sequence
 
 from src.forecast.schema import CompanyForecastResult, ForecastInputRef, normalize_datetime
+from src.core.jalali import validate_jalali_date
 from src.valuation.models import (
     calculate_forward_pe,
     calculate_forward_pe_fair_value,
@@ -21,6 +23,10 @@ from src.valuation.schema import ScenarioValuation, ValuationResult
 
 class UnsupportedHistoricalPEInputError(ValueError):
     """Raised when callers provide a precomputed historical P/E series."""
+
+
+class HistoricalPEObservationContractError(ValueError):
+    """Raised when a historical P/E provenance envelope is structurally invalid."""
 
 
 _UNSUPPORTED_HISTORICAL_PE_MESSAGE = (
@@ -70,6 +76,7 @@ class ValuationEngine:
         market_price_date: Optional[datetime] = None,
         data_cutoff_datetime: Optional[datetime] = None,
         historical_pe_values: Optional[Sequence[Optional[float]]] = None,
+        historical_pe_observation_envelopes: Optional[Sequence[Mapping[str, object]]] = None,
         industry_forward_pe_values: Optional[Sequence[Optional[float]]] = None,
         industry_ttm_pe_values: Optional[Sequence[Optional[float]]] = None,
         probability_adjustments: Optional[Dict[str, float]] = None,
@@ -92,6 +99,11 @@ class ValuationEngine:
         # legacy input before parameter selection or any valuation work.
         if historical_pe_values is not None and len(historical_pe_values) > 0:
             raise UnsupportedHistoricalPEInputError(_UNSUPPORTED_HISTORICAL_PE_MESSAGE)
+
+        historical_pe_provenance = self._validate_historical_pe_observation_envelopes(
+            historical_pe_observation_envelopes,
+            expected_company_id=company_id,
+        )
 
         # D9: the effective data cutoff is determined BEFORE parameter selection
         # so that, when a dated selection is requested, it is the governing
@@ -370,8 +382,193 @@ class ValuationEngine:
                     reported_forward_values,
                     reported_ttm_values,
                 ),
+                "historical_pe_observation_provenance": historical_pe_provenance,
             },
         )
+
+    @staticmethod
+    def _historical_pe_contract_error(path: str, detail: str) -> HistoricalPEObservationContractError:
+        return HistoricalPEObservationContractError(
+            f"{path} {detail}; structural contract violation rejected the envelope."
+        )
+
+    @classmethod
+    def _validate_historical_pe_observation_envelopes(
+        cls,
+        envelopes: Optional[Sequence[Mapping[str, object]]],
+        *,
+        expected_company_id: int,
+    ) -> Dict[str, object]:
+        contract = "HISTORICAL_PE_OBSERVATION_ENVELOPE_V1"
+        if envelopes is None:
+            return {
+                "contract": contract, "status": "NO_OBSERVATION_ENVELOPES",
+                "accepted_count": 0, "point_in_time_claim": False,
+                "valuation_eligible": False, "company_id": None, "analysis_cutoff": None,
+                "envelopes": [],
+            }
+        if isinstance(envelopes, (str, bytes, Mapping)) or not isinstance(envelopes, Sequence):
+            raise cls._historical_pe_contract_error(
+                "historical_pe_observation_envelopes", "must be a sequence of mappings"
+            )
+        if not envelopes:
+            return {
+                "contract": contract, "status": "NO_OBSERVATION_ENVELOPES",
+                "accepted_count": 0, "point_in_time_claim": False,
+                "valuation_eligible": False, "company_id": None, "analysis_cutoff": None,
+                "envelopes": [],
+            }
+
+        required = (
+            "kind", "company_id", "financial_period_id", "financial_period_ref",
+            "financial_period_end_jalali", "market_observation_date_jalali",
+            "eps_source_ref", "market_source_ref", "source_version_ref", "source_revision_ref",
+            "eps_publication_at", "eps_available_at", "market_publication_at",
+            "market_available_at", "analysis_cutoff",
+        )
+        normalized = []
+        batch_company = None
+        batch_cutoff = None
+        identities = set()
+        timestamp_fields = (
+            "eps_publication_at", "eps_available_at", "market_publication_at", "market_available_at",
+        )
+        string_fields = (
+            "financial_period_ref", "eps_source_ref", "market_source_ref",
+            "source_version_ref", "source_revision_ref",
+        )
+
+        for index, raw in enumerate(envelopes):
+            prefix = f"historical_pe_observation_envelopes[{index}]"
+            if not isinstance(raw, Mapping):
+                raise cls._historical_pe_contract_error(prefix, "must be a mapping")
+            for field in required:
+                if field not in raw:
+                    raise cls._historical_pe_contract_error(f"{prefix}.{field}", "is required")
+            kind = raw["kind"]
+            if kind not in ("TTM", "FORWARD"):
+                raise cls._historical_pe_contract_error(f"{prefix}.kind", "must be TTM or FORWARD")
+            ids = {}
+            for field in ("company_id", "financial_period_id"):
+                value = raw[field]
+                if type(value) is not int or value <= 0:
+                    raise cls._historical_pe_contract_error(f"{prefix}.{field}", "must be a positive integer")
+                ids[field] = value
+            if ids["company_id"] != expected_company_id:
+                raise cls._historical_pe_contract_error(
+                    f"{prefix}.company_id", "must match the valuation company_id"
+                )
+            for field in string_fields:
+                if not isinstance(raw[field], str) or not raw[field].strip():
+                    raise cls._historical_pe_contract_error(f"{prefix}.{field}", "must be a non-empty string")
+
+            dates = {}
+            for field in ("financial_period_end_jalali", "market_observation_date_jalali"):
+                value = raw[field]
+                if isinstance(value, list):
+                    value = tuple(value)
+                try:
+                    dates[field] = validate_jalali_date(value, label=f"{prefix}.{field}")
+                except (TypeError, ValueError, OverflowError) as exc:
+                    raise cls._historical_pe_contract_error(f"{prefix}.{field}", "must be a valid Jalali date") from exc
+
+            cutoff = cls._normalize_historical_pe_timestamp(raw["analysis_cutoff"], f"{prefix}.analysis_cutoff")
+            timestamps = {
+                field: cls._normalize_historical_pe_timestamp(raw[field], f"{prefix}.{field}")
+                for field in timestamp_fields
+            }
+            for publication, available in (
+                ("eps_publication_at", "eps_available_at"),
+                ("market_publication_at", "market_available_at"),
+            ):
+                if timestamps[publication] > timestamps[available]:
+                    raise cls._historical_pe_contract_error(
+                        f"{prefix}.{publication}", f"must not be after {available}"
+                    )
+            for field, value in timestamps.items():
+                if value > cutoff:
+                    raise cls._historical_pe_contract_error(
+                        f"{prefix}.{field}", "must not be after analysis_cutoff"
+                    )
+
+            item = {
+                "kind": kind, **ids, **dates,
+                **{field: raw[field].strip() for field in string_fields},
+                **{field: value.isoformat() for field, value in timestamps.items()},
+                "analysis_cutoff": cutoff.isoformat(),
+            }
+            if kind == "FORWARD":
+                for field in ("forecast_version_ref", "forecast_input_refs"):
+                    if field not in raw:
+                        raise cls._historical_pe_contract_error(f"{prefix}.{field}", "is required for FORWARD")
+                version_ref = raw["forecast_version_ref"]
+                if not isinstance(version_ref, str) or not version_ref.strip():
+                    raise cls._historical_pe_contract_error(
+                        f"{prefix}.forecast_version_ref", "must be a non-empty string"
+                    )
+                refs = raw["forecast_input_refs"]
+                if isinstance(refs, (str, bytes, Mapping)) or not isinstance(refs, Sequence) or not refs:
+                    raise cls._historical_pe_contract_error(
+                        f"{prefix}.forecast_input_refs", "must be a non-empty sequence"
+                    )
+                coerced = []
+                try:
+                    for ref in refs:
+                        coerced.append(cls._coerce_forecast_input_ref(ref))
+                    cls._reject_unverifiable_forecast_refs(coerced, cutoff)
+                except (TypeError, ValueError, OverflowError) as exc:
+                    raise cls._historical_pe_contract_error(
+                        f"{prefix}.forecast_input_refs", str(exc)
+                    ) from exc
+                item["forecast_version_ref"] = version_ref.strip()
+                item["forecast_input_refs"] = [
+                    {
+                        "fact_key": ref.fact_key,
+                        "report_version_id": ref.report_version_id,
+                        "available_at": normalize_datetime(ref.available_at).isoformat(),
+                        "source": deepcopy(ref.source),
+                        "value_state": deepcopy(ref.value_state),
+                        "value_origin": deepcopy(ref.value_origin),
+                        "source_refs": tuple(deepcopy(ref.source_refs)),
+                    }
+                    for ref in coerced
+                ]
+
+            identity = (
+                kind, ids["company_id"], ids["financial_period_id"],
+                dates["market_observation_date_jalali"],
+                raw["source_version_ref"].strip(), raw["source_revision_ref"].strip(),
+            )
+            if identity in identities:
+                raise cls._historical_pe_contract_error(prefix, "duplicates an envelope identity")
+            identities.add(identity)
+            if batch_company is not None and ids["company_id"] != batch_company:
+                raise cls._historical_pe_contract_error(prefix, "has mixed company_id in the batch")
+            if batch_cutoff is not None and cutoff != batch_cutoff:
+                raise cls._historical_pe_contract_error(prefix, "has mixed analysis_cutoff in the batch")
+            batch_company, batch_cutoff = ids["company_id"], cutoff
+            normalized.append(item)
+
+        return {
+            "contract": contract,
+            "status": "STRUCTURALLY_VALIDATED_NOT_AUTHENTICATED",
+            "accepted_count": len(normalized),
+            "point_in_time_claim": False,
+            "valuation_eligible": False,
+            "company_id": batch_company,
+            "analysis_cutoff": batch_cutoff.isoformat(),
+            "envelopes": deepcopy(normalized),
+        }
+
+    @classmethod
+    def _normalize_historical_pe_timestamp(cls, value: object, path: str) -> datetime:
+        try:
+            normalized = normalize_datetime(value)
+        except (TypeError, ValueError, OverflowError, AttributeError) as exc:
+            raise cls._historical_pe_contract_error(path, "must be a valid datetime or ISO-8601 value") from exc
+        if normalized is None:
+            raise cls._historical_pe_contract_error(path, "is required and must be a valid timestamp")
+        return normalized
 
     @staticmethod
     def _benchmark_input_provenance(
