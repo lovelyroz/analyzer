@@ -2444,3 +2444,29 @@ The ShareCountHistory PIT limitation and direct-SQL Jalali constraint limitation
 این نتیجه، نتیجهٔ قبلی 18 passed در 4.19s را برای اجرای متمرکز CODAL پس از اصلاح lifecycle به‌روزرسانی می‌کند. SHA دقیق checkout محلی و transcript کامل ارائه نشده است؛ بنابراین نتیجه به commit مشخصی منتسب نمی‌شود. تست را اجرا یا تکرار نکردم.
 
 این اجرا regression مربوط به نگه‌داشتن همان رکورد durable `IngestionRun` و تغییر وضعیت آن از `STARTED` به `FAILED` را تأیید می‌کند. با این حال Task 010 همچنان PARTIAL است؛ اجرای کامل partitionهای W3 روی SHA مشخص، معیارهای پذیرش رسمی و سایر شواهد مالک‌محور باقی‌اند. W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
+
+
+## اجرای partitionهای W3 توسط مالک — ۲۰۲۶-۱۲-۲۳
+
+مالک سه partition کامل زیر را گزارش کرد:
+
+| Partition | ماژول‌ها | نتیجه | زمان |
+|---|---:|---:|---:|
+| 1 | 8 | 144 passed | 398.58s |
+| 2 | 6 | 113 passed | 486.81s |
+| 3 | 6 | 398 passed | 7.16s |
+| **جمع** | **20** | **655 passed / 0 reported failures** | **892.55s** |
+
+دستورهای دقیق اجرا:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3_current_1 src\tests\test_period_assignment.py src\tests\test_canonical_writer.py src\tests\test_canonical_queries.py src\tests\test_excel_canonical_input.py src\tests\test_excel_adapter.py src\tests\test_canonical_ingestion_admission.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_jalali_contract.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3_current_2 src\tests\test_codal_extraction.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_ingestion_fx.py
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3_current_3 src\tests\test_ingestion_ohlc.py src\tests\test_share_history_ui.py src\tests\test_canonical_share_history.py src\tests\test_canonical_stage5_adapter.py src\tests\test_stage5_forecast.py src\tests\test_report_type_contract.py
+```
+
+پس از ارائهٔ نتایج، مالک خروجی git rev-parse HEAD را برابر 60845726ff7fbc0ca3bf9e54b7a19117cb90de56 گزارش کرد؛ این همان commit اصلاح fixture مالکیت دوره در آزمون Stage5 است. چون SHA قبل از شروع partitionها ارائه نشده، نتایج را به‌عنوان اجرای محلی گزارش‌شده توسط مالک، با HEAD مشاهده‌شده پس از اجرا ثبت می‌کنیم؛ ادعای قطعی مبنی بر اجرای هر سه partition روی یک SHA ثابت مطرح نمی‌شود. دستیار تست‌ها را اجرا یا تکرار نکرد.
+
+در همان بررسی، working tree clean نبود: new_prompt.md و stage7/STAGE7_WAVE_REPORT.md تغییرکرده و پوشه‌های موقت pytest متعدد untracked بودند. این تغییرات و پوشه‌ها در این ثبت دست‌کاری یا پاک نشدند.
+
+این نتیجه پوشش تستی ۲۰ ماژول W3 را به‌صورت owner-reported سبز می‌کند؛ اما W3 را نمی‌بندد. Taskهای 002، 004، 008 و 010 همچنان PARTIAL هستند، مرجع رسمی AC و شواهد owner-only باقیمانده حل نشده‌اند و طبق Wave exit rule وضعیت OPEN — OWNER BLOCKED / NOT BASELINED حفظ می‌شود. تعداد تست‌ها یا checklist اداری، denominator پذیرش رسمی ایجاد نمی‌کند و درصد پیشرفت اعلام نمی‌شود.
