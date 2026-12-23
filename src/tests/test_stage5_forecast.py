@@ -5,6 +5,7 @@ from typing import Optional
 
 import pytest
 import src.forecast.queries as forecast_queries
+import src.forecast.service as forecast_service
 
 from src.forecast.drivers import ForecastDriver
 from src.forecast.engine import ForecastEngine
@@ -4063,3 +4064,24 @@ def test_production_path_with_single_period_fails_side_scenarios_closed(
                   forecast.scenario_forecasts.bull):
         assert chain.method == "INSUFFICIENT_DATA"
         assert chain.assumptions["reason"] == "insufficient_scenario_spread"
+
+
+
+@pytest.mark.parametrize("canonical_mode", [False, True])
+def test_production_forecast_rejects_missing_output_period_in_both_modes(
+        monkeypatch, canonical_mode):
+    class Session:
+        def get(self, model, period_id):
+            return None
+
+    monkeypatch.setattr(
+        forecast_service, "load_industry_code", lambda _session, _company_id: "PETROCHEMICAL"
+    )
+    kwargs = {
+        "trend_result": None,
+        "data_cutoff_datetime": datetime(2026, 1, 1, tzinfo=timezone.utc),
+    }
+    if canonical_mode:
+        kwargs["canonical_metric_bindings"] = {}
+    with pytest.raises(ValueError, match="forecast period 101 does not belong to company 1"):
+        forecast_service.generate_forecast(Session(), 1, 101, **kwargs)
