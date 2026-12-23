@@ -2423,3 +2423,12 @@ These are owner-reported focused module runs. The exact tested SHA and raw full 
 No further fiscal-calendar policy decision is requested here: DB-WL-246 places that policy outside W3. No new ShareHistory option decision is requested. Any CorporateAction evidence request is limited to an actual external/deployed writer or caller, if one exists.
 
 **Disposition: W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.** The 13-file delivery advances implementation and focused regression coverage, but it does not close any of the four formal member Task statuses or satisfy the Wave exit rule. No tests, database operations, migrations or schema changes were performed by the assistant during this reconciliation.
+
+
+## CODAL audit-lifecycle implementation update — 2026-12-23
+
+The previously identified CODAL durable-audit gap has now received a source-level correction at the current repository head: `ingest_codal_report()` durably commits the STARTED run before business work; if business processing fails, it rolls back business rows and marks that same run FAILED. A separate FAILED row is used only when the initial STARTED commit itself fails, because no durable STARTED row exists in that case. Audit persistence failure is surfaced explicitly. A regression now asserts one failed run for a CODAL validation failure.
+
+This is an implementation change, not yet verified test evidence. The focused CODAL module must be rerun by the owner; the earlier 18-pass result predates this patch. Task 010 remains PARTIAL until the regression passes and formal acceptance/evidence gates are satisfied. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
+
+The ShareCountHistory PIT limitation and direct-SQL Jalali constraint limitation remain unresolved under the current no-schema/migration authorization boundary. No schema, migration, production DB or data operation was performed.
