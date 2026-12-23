@@ -2517,3 +2517,37 @@ The source-level call chain was traced directly:
 **Decision:** do not label this legacy result PIT-valid, and do not silently change the default path to fail closed in this documentation-only step. The default path is an active compatibility behavior; changing it to reject legacy-only companies could remove EPS/share-denominator availability from existing forecasts and is a behavioral/API acceptance change, not a harmless metadata patch. A no-schema provenance flag would improve observability but would not make the underlying row PIT-correct, so it must not be presented as a resolution.
 
 The safe next implementation boundary is a separately reviewed, explicitly versioned Stage5 contract change: decide whether legacy-only share history is rejected for PIT-sensitive forecasts or accepted only under a declared non-PIT compatibility policy. Until then, forecasts using that fallback must not be represented as having proven share-history PIT lineage. No source code or runtime behavior was changed in this audit.
+
+
+## GitHub Actions verification — exact Stage5 fixture-fix commit (2026-12-23)
+
+GitHub Actions reports a completed `Tests` workflow for commit `60845726ff7fbc0ca3bf9e54b7a19117cb90de56` (run ID `51388013398`), triggered by `push`. The run conclusion is **success**. Its single job, `test`, also concluded **success**; the job completed the steps `Run Task 039 synthetic inventory tests`, `Run Task 040 migration and onboarding contract tests`, `Run Task 041 synthetic Market FX Jalali query contract tests`, and `Run test suite` successfully.
+
+This is independent CI evidence tied to the exact post-fix commit SHA, unlike the owner-run 655-test partitions above, for which only a post-run HEAD was supplied. The workflow summary exposed step conclusions but not per-step pytest counts or a complete test transcript; no exact total test count is inferred from this run. The CI success does not replace owner-only deployed database/calendar/source evidence or formal Task acceptance. Tasks 002, 004, 008 and 010 remain PARTIAL; W3 remains **OPEN — OWNER BLOCKED / NOT BASELINED**. No Task status, AC, schema, migration, production data or local working-tree artifact was changed.
+
+
+## Stage5 strict share-history policy — owner test-result correction (2026-12-23)
+
+Correction to the earlier conversational report of the focused Stage5 policy verification: the owner supplied the final output for:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_stage5_share_policy src\tests\test_canonical_stage5_adapter.py src\tests\test_stage5_forecast.py
+```
+
+**Correct result: 331 passed in 3.00s.** The earlier 329-pass figure was an interim count and is superseded. The owner did not supply a tested SHA with this output; therefore no exact-revision attribution is inferred. The assistant did not run or repeat the tests.
+
+This focused result verifies the two named Stage5 modules for the owner-tested checkout. It does not by itself prove that the new `REQUIRE_CANONICAL` policy is enabled by any production caller: the default remains `LEGACY_COMPAT`, and the reviewed API/UI paths did not establish a production `generate_forecast()` caller. No default behavior, schema, migration, production data or Task/Wave status was changed by this correction. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
+
+
+## Current-source crosswalk correction — CODAL durable Run lifecycle and Stage5 policy (2026-12-23)
+
+A follow-up source review supersedes two stale statements in the earlier Task 010 matrix:
+
+- **DB-DES-005 criterion 2 (durable STARTED/COMPLETED/FAILED audit):** legacy CODAL no longer rolls back the initial STARTED record and inserts a second FAILED record. `src/ingestion/service.py` now commits STARTED before business-row processing; on processing failure it rolls back business writes and transitions that same durable Run to FAILED in a separate transaction, recording counters and a sanitized failure code. If the initial STARTED commit itself fails, a best-effort fallback FAILED audit row remains the only possible path because no durable STARTED row existed. The focused CODAL regression asserts one Run row, FAILED status, failure count and sanitized code. The owner reported 18 passing CODAL tests after this change (2.92s); no tested SHA was supplied.
+- **DB-DES-005 criterion 8 (minimal audit without raw payload):** CODAL failure audit now stores the sanitized failure code rather than raw source payload. Dedicated audit-field/count semantics across every active feed remain to be reconciled; this correction does not close criteria 8 or 9 globally.
+
+The earlier matrix wording that CODAL's STARTED row is rolled back and replaced by a separate FAILED row is superseded. Remaining criterion 2/3/4/7 gates include full caller/session ownership and transaction-boundary evidence for every active or external caller, plus per-feed failure/retry acceptance. No in-repository CorporateAction writer was identified in the bounded review.
+
+**Stage5 follow-on:** the strict `REQUIRE_CANONICAL` policy is implemented and the owner reports **331 passed in 3.00s** across `test_canonical_stage5_adapter.py` and `test_stage5_forecast.py` (corrected result; no tested SHA supplied). Its default remains `LEGACY_COMPAT`. The reviewed API/UI paths did not establish a production caller that opts into the strict policy, so the legacy fallback remains an active compatibility boundary and is not proven PIT-safe. This is not a Task 010 CODAL lifecycle fix and does not resolve the Task 004/010 legacy ShareCountHistory PIT evidence gap.
+
+This is a current-source crosswalk correction only. It does not promote linked criteria to formal Task ACs, change Task/Wave status, or authorize schema/migration/production-data work. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.

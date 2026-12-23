@@ -12002,3 +12002,26 @@ Source inspection narrows the ShareHistory PIT issue. The manual option-A implem
 The remaining gap is the legacy compatibility fallback used when no canonical observation is visible. `ShareCountHistory` stores `effective_date` but no publication/recording/availability timestamp; filtering by effective date alone cannot establish that the row was knowable at a historical forecast cutoff.
 
 **Disposition:** retain canonical option A as the preferred PIT-capable path. Do not duplicate its availability timestamp or infer availability from legacy effective dates. Keep legacy fallback classified as compatibility-only, not proven PIT evidence. Before claiming full historical PIT correctness, require either an authoritative legacy availability rule with evidence or a separately authorized deprecation/backfill/schema work item. No fallback behavior change, schema/migration, production-data access or backfill is authorized or performed in this W3 reconciliation. Tasks 004/010 remain PARTIAL and W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
+
+
+## §9.366 — Exact-SHA GitHub Actions verification for W3 test baseline (2026-12-23)
+
+GitHub Actions returned one `Tests` workflow for exact commit `60845726ff7fbc0ca3bf9e54b7a19117cb90de56`: run ID `51388013398`, event `push`, status `completed`, conclusion `success`. Its single job `test` (job ID `158774891484`) also completed successfully. Successful steps included the three named Task 039/040/041 contract-test groups and `Run test suite`.
+
+This provides an exact-SHA CI success signal for the commit that corrected the Stage5 test fixture's company/period ownership. The available workflow/job metadata contains no pytest count or complete test transcript, so this record does not claim a CI test total. It complements—but does not retroactively SHA-bind—the owner's 655-pass / 20-module local partition results in §9.364. Formal Task acceptance and owner-only installed environment/source evidence remain outstanding. Tasks 002, 004, 008 and 010 remain PARTIAL; W3 remains OPEN — OWNER BLOCKED / NOT BASELINED. No Task status, AC, schema, migration, production database or data was changed.
+
+
+## §9.367 — Corrected owner-run Stage5 strict share-history policy result (2026-12-23)
+
+The owner supplied the final output for `.\\.venv\\Scripts\\python.exe -m pytest -q --basetemp .pytest_stage5_share_policy src\\tests\\test_canonical_stage5_adapter.py src\\tests\\test_stage5_forecast.py`: **331 passed in 3.00s**. This corrects the earlier conversational interim count of 329; 331 is the authoritative reported result for this invocation. No tested SHA was supplied, so no exact-revision attribution is inferred. The assistant did not run or repeat the tests.
+
+The result covers the two named Stage5 modules and the strict share-history policy implementation. It does not establish that production callers opt into `REQUIRE_CANONICAL`; the public service default remains `LEGACY_COMPAT` pending an accepted caller contract. No production default, schema, migration, data or Task/Wave status changed. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
+
+
+## §9.368 — W3 current-source crosswalk correction: CODAL durable audit lifecycle and Stage5 strict policy (2026-12-23)
+
+The earlier W3 Task 010 crosswalk contains stale statements for DB-DES-005 criteria 2 and 8. Current `src/ingestion/service.py` commits the CODAL STARTED Run before business processing; on processing failure, business writes are rolled back and the same durable Run is updated to FAILED in a separate transaction with counters and a sanitized failure code. A second FAILED row is only a best-effort fallback if the initial STARTED commit itself failed, because no durable STARTED row then exists. The regression checks exactly one durable Run, FAILED status, failure count and sanitized code. The owner reported 18 passing `test_codal_extraction.py` tests in 2.92s after this change; no tested SHA was supplied. Therefore, the old wording that CODAL always rolls back STARTED and creates a separate FAILED row is superseded. Criterion 2 has improved implementation/test evidence, but whole-Task closure still requires caller/session-boundary and all-active-feed acceptance. Criterion 8 has improved sanitized failure auditing; consistent dedicated audit/count semantics across all feeds remain open.
+
+The Stage5 strict share-history policy is also implemented. The corrected owner-reported result is **331 passed in 3.00s** for `test_canonical_stage5_adapter.py` and `test_stage5_forecast.py`, without a supplied tested SHA. The default remains `LEGACY_COMPAT`; no reviewed production API/UI caller was established to opt into `REQUIRE_CANONICAL`. The legacy ShareCountHistory fallback therefore remains an active compatibility path without proven historical availability/PIT semantics. This is not evidence that the strict policy is enabled in production and does not resolve the legacy share-history PIT blocker.
+
+No formal AC authority, Task status, Wave status, schema, migration or production data changed. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
