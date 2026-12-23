@@ -12002,3 +12002,10 @@ Source inspection narrows the ShareHistory PIT issue. The manual option-A implem
 The remaining gap is the legacy compatibility fallback used when no canonical observation is visible. `ShareCountHistory` stores `effective_date` but no publication/recording/availability timestamp; filtering by effective date alone cannot establish that the row was knowable at a historical forecast cutoff.
 
 **Disposition:** retain canonical option A as the preferred PIT-capable path. Do not duplicate its availability timestamp or infer availability from legacy effective dates. Keep legacy fallback classified as compatibility-only, not proven PIT evidence. Before claiming full historical PIT correctness, require either an authoritative legacy availability rule with evidence or a separately authorized deprecation/backfill/schema work item. No fallback behavior change, schema/migration, production-data access or backfill is authorized or performed in this W3 reconciliation. Tasks 004/010 remain PARTIAL and W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
+
+
+## §9.366 — Exact-SHA GitHub Actions verification for W3 test baseline (2026-12-23)
+
+GitHub Actions returned one `Tests` workflow for exact commit `60845726ff7fbc0ca3bf9e54b7a19117cb90de56`: run ID `51388013398`, event `push`, status `completed`, conclusion `success`. Its single job `test` (job ID `158774891484`) also completed successfully. Successful steps included the three named Task 039/040/041 contract-test groups and `Run test suite`.
+
+This provides an exact-SHA CI success signal for the commit that corrected the Stage5 test fixture's company/period ownership. The available workflow/job metadata contains no pytest count or complete test transcript, so this record does not claim a CI test total. It complements—but does not retroactively SHA-bind—the owner's 655-pass / 20-module local partition results in §9.364. Formal Task acceptance and owner-only installed environment/source evidence remain outstanding. Tasks 002, 004, 008 and 010 remain PARTIAL; W3 remains OPEN — OWNER BLOCKED / NOT BASELINED. No Task status, AC, schema, migration, production database or data was changed.
