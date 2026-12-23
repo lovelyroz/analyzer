@@ -67,6 +67,18 @@ EPS_ATTRIBUTABLE_PROVENANCE_KEY = "eps_attributable_basis"
 def _utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
+def _validate_forecast_period(session: Session, company_id: int, forecast_period_id: int):
+    """Require the output anchor period to belong to the forecast company."""
+    from src.models.period import FinancialPeriod
+
+    period = session.get(FinancialPeriod, forecast_period_id)
+    if period is None or period.company_id != company_id:
+        raise ValueError(
+            f"forecast period {forecast_period_id} does not belong to company {company_id}"
+        )
+    return period
+
+
 def _load_manual_share_base(
     session: Session,
     company_id: int,
@@ -415,6 +427,10 @@ def generate_forecast(
             f"unsupported Stage 5 industry for company_id={company_id}: "
             f"{industry_code!r}"
         )
+
+    # The forecast result persists a legacy FinancialPeriod FK as its output
+    # identity in both read modes. Validate that anchor before either branch.
+    _validate_forecast_period(session, company_id, forecast_period_id)
 
     if canonical_metric_bindings is None:
         facts, input_refs = load_financial_facts(
