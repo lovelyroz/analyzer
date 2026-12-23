@@ -47,6 +47,13 @@ from src.trend.schema import TrendResult
 
 # The seeded Stage 1 metric vocabulary (src/scripts/seed_data.py). Stage 5 reads
 # codes rather than inventing its own fact names.
+SHARE_HISTORY_POLICY_LEGACY_COMPAT = "LEGACY_COMPAT"
+SHARE_HISTORY_POLICY_REQUIRE_CANONICAL = "REQUIRE_CANONICAL"
+SUPPORTED_SHARE_HISTORY_POLICIES = frozenset({
+    SHARE_HISTORY_POLICY_LEGACY_COMPAT,
+    SHARE_HISTORY_POLICY_REQUIRE_CANONICAL,
+})
+
 DEFAULT_FACT_METRICS = (
     "REVENUE",
     "OPERATING_PROFIT",
@@ -390,6 +397,7 @@ def generate_forecast(
     canonical_metric_bindings: Optional[Mapping[str, Any]] = None,
     canonical_target_period_start_jalali: Optional[tuple[int, int, int]] = None,
     canonical_target_period_end_jalali: Optional[tuple[int, int, int]] = None,
+    share_history_policy: str = SHARE_HISTORY_POLICY_LEGACY_COMPAT,
 ) -> CompanyForecastResult:
     """Run the Stage 5 production path for one company and forecast period.
 
@@ -423,6 +431,13 @@ def generate_forecast(
     Returns the runtime engine result. Its scenario records and input
     provenance remain available in memory through ``records()``.
     """
+    if share_history_policy not in SUPPORTED_SHARE_HISTORY_POLICIES:
+        raise ValueError(
+            "share_history_policy must be one of: "
+            + ", ".join(sorted(SUPPORTED_SHARE_HISTORY_POLICIES))
+        )
+
+    share_history_audit = None
     industry_code = load_industry_code(session, company_id)
     if industry_code is None:
         raise ValueError(f"no Stage 1 company found for company_id={company_id}")
@@ -494,6 +509,17 @@ def generate_forecast(
     if not canonical_mode:
         if canonical_share_result is not None:
             weighted_shares = canonical_share_result.shares
+        elif share_history_policy == SHARE_HISTORY_POLICY_REQUIRE_CANONICAL:
+            # The legacy table has no publication/recorded timestamp, so its
+            # effective_date cannot establish Point-in-Time availability.
+            # Strict callers retain the rest of the forecast but receive no
+            # share denominator and therefore no EPS derived from it.
+            weighted_shares = None
+            share_history_audit = {
+                "status": "UNAVAILABLE",
+                "reason": "CANONICAL_SHARE_HISTORY_REQUIRED",
+                "policy": SHARE_HISTORY_POLICY_REQUIRE_CANONICAL,
+            }
         else:
             history, actions = load_share_history(
                 session, company_id, cutoff=data_cutoff_datetime,
@@ -549,13 +575,14 @@ def generate_forecast(
     )
 
     if canonical_share_result is not None:
-        share_audit = canonical_share_result.audit_detail()
-        forecast.assumptions["canonical_share_history"] = share_audit
+        share_history_audit = canonical_share_result.audit_detail()
+    if share_history_audit is not None:
+        forecast.assumptions["canonical_share_history"] = share_history_audit
         for chain in (
             forecast.scenario_forecasts.bear,
             forecast.scenario_forecasts.base,
             forecast.scenario_forecasts.bull,
         ):
-            chain.assumptions["canonical_share_history"] = share_audit
+            chain.assumptions["canonical_share_history"] = share_history_audit
 
     return forecast
