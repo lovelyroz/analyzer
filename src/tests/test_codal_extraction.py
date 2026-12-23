@@ -368,7 +368,11 @@ def test_tracking_id_is_required_for_idempotent_codal_ingestion(session):
         )
     assert session.query(Report).count() == 0
     assert session.query(ReportVersion).count() == 0
-    assert session.query(IngestionRun).filter_by(status="FAILED").count() == 1
+    failed_runs = session.query(IngestionRun).all()
+    assert len(failed_runs) == 1
+    assert failed_runs[0].status == "FAILED"
+    assert failed_runs[0].records_failed == 1
+    assert failed_runs[0].error_log == "CODAL_TRACKING_ID_REQUIRED"
 
 
 def test_legacy_version_selection_fails_when_audit_status_is_unavailable(session):
