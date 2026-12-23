@@ -11994,3 +11994,11 @@ Exact commands are recorded in the same-date addendum in database/reports/waves/
  git status --short was not clean: new_prompt.md and stage7/STAGE7_WAVE_REPORT.md were modified, and multiple pytest temporary directories were untracked. None was modified or deleted as part of this reconciliation.
 
 The three partitions provide owner-reported green test evidence for 20 W3 modules. They do not close the Wave: Tasks 002, 004, 008 and 010 remain formally PARTIAL, outstanding authoritative AC and owner-only evidence remain, and the Wave exit rule therefore keeps W3 OPEN — OWNER BLOCKED / NOT BASELINED. Test counts do not establish an acceptance denominator or percentage. No Task status, AC, schema, migration, production database or data was changed.
+
+## §9.365 — W3 canonical ShareHistory PIT boundary refinement (2026-12-23)
+
+Source inspection narrows the ShareHistory PIT issue. The manual option-A implementation uses `CanonicalShareObservation.recorded_at` (server-generated UTC), append-only supersession, and a cutoff-aware canonical query. Stage5 prefers this canonical path when an observation is visible at the cutoff and returns unavailable for insufficient canonical coverage rather than silently substituting legacy values.
+
+The remaining gap is the legacy compatibility fallback used when no canonical observation is visible. `ShareCountHistory` stores `effective_date` but no publication/recording/availability timestamp; filtering by effective date alone cannot establish that the row was knowable at a historical forecast cutoff.
+
+**Disposition:** retain canonical option A as the preferred PIT-capable path. Do not duplicate its availability timestamp or infer availability from legacy effective dates. Keep legacy fallback classified as compatibility-only, not proven PIT evidence. Before claiming full historical PIT correctness, require either an authoritative legacy availability rule with evidence or a separately authorized deprecation/backfill/schema work item. No fallback behavior change, schema/migration, production-data access or backfill is authorized or performed in this W3 reconciliation. Tasks 004/010 remain PARTIAL and W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
