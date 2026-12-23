@@ -5013,3 +5013,12 @@ Read-only audit of current master inspected the legacy CODAL persistence service
 - The current `session.new/dirty/deleted` guard detects pending ORM state only. It does not prove absence of caller-issued SQL Core/direct-connection DML in an active transaction. The subsequent STARTED commit could commit such caller-owned writes. Existing tests cover ORM pending state and same-run FAILED lifecycle, not Core-write isolation. The assistant did not run tests.
 - No source change was made. A blanket `session.in_transaction()` rejection is not safe without a caller contract because normal read/authentication queries may already have opened a transaction. The next design decision is whether to give the legacy service an independently owned Session via a session-factory API or deprecate the legacy facade in favor of the canonical CODAL route.
 - Implementation-level durable audit lifecycle remains fixed for the dedicated-session contract. Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No formal AC, schema, migration, production database, or data changed.
+
+
+## DB-WL-271 — Isolated CODAL Session-factory API implemented (2026-12-23)
+
+Added backward-compatible `ingest_codal_report_with_session_factory(session_factory, ...)` in `src/ingestion/service.py`. It obtains a fresh Session from the supplied factory, delegates to the existing durable STARTED / same-run FAILED implementation, and closes the owned Session in `finally`. Exported through the CODAL facade, `src.ingestion.codal`, and top-level `src.ingestion`. The legacy `ingest_codal_report(session, ...)` signature remains unchanged and is documented as requiring a dedicated clean Session.
+
+Added `test_codal_factory_entrypoint_keeps_caller_orm_state_out_of_ingestion_transaction` to `src/tests/test_codal_extraction.py`: unrelated pending caller ORM state is retained while the factory-owned CODAL transaction completes and is independently visible. The test has not been run by the assistant. Owner command: `python -m pytest -q --basetemp .pytest_codal_session_factory src/tests/test_codal_extraction.py`.
+
+No in-repository production caller was identified for the legacy service, so no existing caller was switched. The new API's isolation guarantee relies on the supplied factory returning a fresh Session. Existing external/deployed consumers remain unverified. Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No schema/migration/production DB/data changes.
