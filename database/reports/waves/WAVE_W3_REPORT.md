@@ -2216,3 +2216,33 @@ Earlier sections describe the Excel admission-only boundary before the canonical
 - Legacy CODAL raw persistence remains distinct and retains its durable-STARTED/replay/late-arrival gaps; this amendment does not close Task 010 or Task 018.
 
 Task 018 remains PARTIAL. This amendment records current source/test evidence only; it does not change Task status or claim new owner execution. No tests, migrations, SQLite/PRAGMA or operational database actions were run by the agent.
+
+## W3 source reconciliation and implementation delivery — 2026-12-23
+
+This section records the final source-backed implementation package for the authorized W3 scope. It does not change formal Task ACs or Master Packet statuses. No gate, test, migration, database, or Git command was run; the owner requested to run gates and tests.
+
+### Delivered code and regression coverage
+
+- Legacy CODAL ingestion now requires a stable tracking ID, validates the publication and report identity, checks every explicit per-fact period belongs to the company, and compares the full normalized payload on same-publication replay. Exact replay is counted as duplicated; changed-payload replay is rejected. Older late arrivals fail closed because the legacy model has no approved reconciliation relationship. Later publications retain prior versions and supersession history.
+- Legacy PIT selection now excludes post-cutoff versions and refuses to select among multiple versions when the legacy schema cannot represent audit status. Publication-time ties also fail closed; database ID and version number do not resolve business ambiguity. Forecast queries select one coherent version per logical Report before reading facts and reject ambiguous facts.
+- Canonical PIT selection now selects one quality-ranked version per logical CanonicalReport before reading facts. It no longer fills missing facts from an older version of that same report. If distinct logical reports claim the same report-type/scenario/period/metric/dimension identity, the query raises a stable ambiguity error.
+- Regression tests were added or updated in `test_codal_extraction.py`, `test_stage1_rules.py`, `test_canonical_writer.py`, and `test_stage5_forecast.py` for payload replay, late arrivals, per-fact periods, unknown legacy audit status, version ties, canonical version isolation, cross-report ambiguity, and the changed query-row shape.
+- No schema migration or database change was made. Canonical metadata still cannot represent UNKNOWN audit/restatement state; resolving that requires explicit schema-owner authorization. The legacy API/path remains a compatibility surface distinct from the current canonical XLSX intake.
+
+### Remaining owner evidence and formal disposition
+
+Tasks 002, 004, 008, and 010 remain **PARTIAL / NOT BASELINED**. The implementation above closes source-level gaps that fit the existing models, but it does not establish formal acceptance. Installed-schema/calendar evidence, approved multi-period source/revision evidence, sanitized real ReportVersion evidence, and authoritative Task-level AC baselines remain owner inputs. No criteria were marked MET from source presence or unrun tests. The W3 package is ready for owner-run verification and review; overall Wave closure remains OPEN.
+
+The source review was based on repository HEAD `17a83e3355b4f384a6980a5844f19a0689959ef0`; the user's pre-existing changes to `prompt.md` were preserved. The previously owner-reported 582-pass / 18-module result is not attributed to this revision. Tests below are authored/updated but not executed by the assistant.
+
+### Consolidated owner verification command
+
+This command includes the contracted W3 modules and current API, CODAL, legacy PIT, canonical writer/query, and share-route coverage. Run it from the repository root when ready:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_w3_owner_20261223 src\tests\test_period_assignment.py src\tests\test_canonical_writer.py src\tests\test_canonical_queries.py src\tests\test_excel_canonical_input.py src\tests\test_excel_adapter.py src\tests\test_canonical_ingestion_admission.py src\tests\test_codal_extraction.py src\tests\test_stage1_rules.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_ingestion_fx.py src\tests\test_ingestion_ohlc.py src\tests\test_share_history_ui.py src\tests\test_canonical_share_history.py src\tests\test_canonical_stage5_adapter.py src\tests\test_stage5_forecast.py src\tests\test_report_type_contract.py src\tests\test_api_codal_drafts.py src\tests\test_api_client.py src\tests\test_api_companies.py src\tests\test_api_users_shares.py
+```
+
+### Owner test-result follow-up — 2026-12-23
+
+The owner supplied the run output in `zErrors.md` (640 passed, 3 failed). The three failures were addressed: the distinct-report regression fixture now has an approval with the correct ReportVersion scope; canonical version selection now checks ties only at the highest quality/publication rank, allowing a later unambiguous version to supersede an older tied pair; and legacy CODAL datetime validation uses a stable datetime type reference so patching the module clock does not invalidate valid timestamps. These corrections have not been rerun by the assistant; rerun the consolidated command above to confirm.

@@ -2,13 +2,16 @@
 
 from datetime import date, datetime, timedelta
 from decimal import Decimal
+from types import SimpleNamespace
 
 import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from src.core.database import Base
-from src.core.point_in_time import select_report_version
+from src.core.point_in_time import (
+    choose_legacy_report_version, select_report_version,
+)
 from src.ingestion.service import RawLineInput, ingest_codal_report
 from src.companies.service import register_company
 from src.migrations.runner import MigrationRunner
@@ -119,7 +122,81 @@ def test_same_tracking_id_and_publication_replays_existing_version(session):
     assert session.query(RawFinancialFact).count() == 1
     runs = session.query(IngestionRun).order_by(IngestionRun.ingestion_id).all()
     assert [run.status for run in runs] == ["COMPLETED", "COMPLETED"]
-    assert runs[1].records_updated == 1 and runs[1].records_inserted == 0
+    assert runs[1].records_updated == 0 and runs[1].records_inserted == 0
+    assert replay.records_duplicated == 1
+
+
+def test_same_publication_with_changed_payload_is_rejected_as_conflicting_replay(session):
+    published = datetime(2024, 4, 15, 10)
+    first = _ingest(
+        session, published=published,
+        lines=[RawLineInput(item_name="revenue", value=Decimal("125.50"))],
+    )
+
+    with pytest.raises(ValueError, match="CODAL_REPLAY_CONFLICT"):
+        _ingest(
+            session, published=published,
+            lines=[RawLineInput(item_name="revenue", value=Decimal("999.00"))],
+        )
+
+    assert session.query(Report).count() == 1
+    assert session.query(ReportVersion).count() == 1
+    stored = session.query(RawFinancialFact).one()
+    assert stored.report_version_id == first.report_version_id
+    assert stored.value == Decimal("125.50")
+    assert session.query(IngestionRun).filter_by(status="FAILED").count() == 1
+
+
+def test_older_late_arrival_is_rejected_without_changing_current_version(session):
+    latest = _ingest(
+        session, published=datetime(2024, 5, 15, 10),
+        lines=[RawLineInput(item_name="revenue", value=Decimal("12"))],
+    )
+
+    with pytest.raises(ValueError, match="CODAL_LATE_ARRIVAL_UNRESOLVED"):
+        _ingest(
+            session, published=datetime(2024, 4, 15, 10),
+            lines=[RawLineInput(item_name="revenue", value=Decimal("10"))],
+        )
+
+    versions = session.query(ReportVersion).all()
+    assert len(versions) == 1
+    assert versions[0].report_version_id == latest.report_version_id
+    assert versions[0].is_current_version is True
+    assert session.query(RawFinancialFact).count() == 1
+
+
+def test_each_raw_fact_can_keep_its_explicit_period(session):
+    second_period = FinancialPeriod(
+        company_id=session.test_company_id,
+        period_type="SEMI_ANNUAL",
+        start_date=date(2024, 1, 1),
+        end_date=date(2024, 6, 30),
+        fiscal_year=1403,
+        fiscal_quarter=2,
+        months_length=6,
+        is_ytd=True,
+    )
+    session.add(second_period)
+    session.commit()
+
+    result = _ingest(
+        session,
+        published=datetime(2024, 7, 15, 10),
+        lines=[
+            RawLineInput(item_name="q1", value=Decimal("10")),
+            RawLineInput(
+                item_name="half_year", value=Decimal("21"),
+                period_id=second_period.period_id,
+            ),
+        ],
+    )
+    facts = session.query(RawFinancialFact).filter_by(
+        report_version_id=result.report_version_id,
+    ).order_by(RawFinancialFact.raw_fact_id).all()
+    assert [fact.period_id for fact in facts] == [
+        session.test_period_id, second_period.period_id,
+    ]
 
 
 def test_later_publication_preserves_version_history_and_point_in_time_selection(session):
@@ -137,7 +214,8 @@ def test_later_publication_preserves_version_history_and_point_in_time_selection
     assert session.query(RawFinancialFact).filter_by(report_version_id=versions[1].report_version_id).one().value == Decimal("12")
     assert select_report_version(session, first.report_id, first_time - timedelta(seconds=1)) is None
     assert select_report_version(session, first.report_id, first_time).report_version_id == first.report_version_id
-    assert select_report_version(session, second.report_id, second_time).report_version_id == second.report_version_id
+    with pytest.raises(ValueError, match="REPORT_VERSION_AUDIT_STATUS_UNKNOWN"):
+        select_report_version(session, second.report_id, second_time)
 
 
 def test_wrong_company_period_fails_without_partial_business_rows(session):
@@ -152,7 +230,7 @@ def test_wrong_company_period_fails_without_partial_business_rows(session):
     session.add(other_period)
     session.commit()
 
-    with pytest.raises(ValueError, match="period company_id does not match"):
+    with pytest.raises(ValueError, match="FINANCIAL_PERIOD_COMPANY_MISMATCH"):
         _ingest(session, published=datetime(2024, 4, 15), lines=[RawLineInput(item_name="row")], period_id=other_period.period_id)
 
     assert session.query(Report).count() == 0
@@ -174,7 +252,7 @@ def test_tracking_id_cannot_be_reused_for_another_company_or_period(session):
     session.add(period)
     session.commit()
 
-    with pytest.raises(ValueError, match="tracking ID is already assigned"):
+    with pytest.raises(ValueError, match="CODAL_TRACKING_ID_CONFLICT"):
         _ingest(session, published=datetime(2024, 5, 15), lines=[RawLineInput(item_name="row")], tracking="CODAL-IDENTITY", company_id=other.company_id, period_id=period.period_id)
 
     assert session.query(Report).count() == 1
@@ -207,7 +285,52 @@ def test_commit_failure_rolls_back_business_rows_and_records_failed_run(session,
     assert session.query(ReportVersion).count() == 0
     assert session.query(RawFinancialFact).count() == 0
     failed = session.query(IngestionRun).filter_by(status="FAILED").one()
-    assert failed.error_log == "simulated commit failure"
+    assert failed.error_log == "CODAL_PERSISTENCE_FAILED"
+
+
+def test_tracking_id_is_required_for_idempotent_codal_ingestion(session):
+    with pytest.raises(ValueError, match="CODAL_TRACKING_ID_REQUIRED"):
+        _ingest(
+            session,
+            published=datetime(2024, 4, 15),
+            lines=[RawLineInput(item_name="revenue", value=Decimal("10"))],
+            tracking=None,
+        )
+    assert session.query(Report).count() == 0
+    assert session.query(ReportVersion).count() == 0
+    assert session.query(IngestionRun).filter_by(status="FAILED").count() == 1
+
+
+def test_legacy_version_selection_fails_when_audit_status_is_unavailable(session):
+    first_time = datetime(2024, 4, 15, 10)
+    first = _ingest(
+        session, published=first_time,
+        lines=[RawLineInput(item_name="revenue", value=Decimal("10"))],
+    )
+    _ingest(
+        session,
+        published=datetime(2024, 5, 15, 10),
+        lines=[RawLineInput(item_name="revenue", value=Decimal("12"))],
+    )
+
+    with pytest.raises(ValueError, match="REPORT_VERSION_AUDIT_STATUS_UNKNOWN"):
+        select_report_version(session, first.report_id, datetime(2024, 6, 1))
+
+
+def test_legacy_version_selection_fails_on_publication_tie_without_source_tiebreak(session):
+    publication = datetime(2024, 4, 15, 10)
+    versions = [
+        SimpleNamespace(
+            report_version_id=1, publication_datetime=publication,
+            is_restated=False, is_audited=False,
+        ),
+        SimpleNamespace(
+            report_version_id=2, publication_datetime=publication,
+            is_restated=False, is_audited=False,
+        ),
+    ]
+    with pytest.raises(ValueError, match="REPORT_VERSION_PUBLICATION_AMBIGUOUS"):
+        choose_legacy_report_version(versions)
 
 def test_incomplete_company_pre_registration_cannot_create_codal_report_version(session):
     """Legacy CODAL persistence must enforce the same onboarding gate as Excel."""

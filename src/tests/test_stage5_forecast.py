@@ -1,5 +1,6 @@
 from dataclasses import dataclass, replace
 from datetime import date, datetime, timedelta, timezone
+from types import SimpleNamespace
 from typing import Optional
 
 import pytest
@@ -1116,9 +1117,18 @@ def test_stage1_derived_context_does_not_fabricate_prior_observations():
 def test_legacy_period_reads_order_by_end_date_then_period_id(monkeypatch):
     cutoff = datetime(2026, 1, 1, tzinfo=timezone.utc)
     rows = [
-        (90, date(2025, 6, 30), "REVENUE", 60, 1, datetime(2025, 7, 1)),
-        (5, date(2025, 12, 31), "REVENUE", 120, 2, datetime(2026, 1, 1)),
-        (7, date(2025, 12, 31), "REVENUE", 121, 3, datetime(2026, 1, 1)),
+        (90, date(2025, 6, 30), "REVENUE", 60, SimpleNamespace(
+            report_version_id=1, report_id=1, is_restated=False,
+            is_audited=None, publication_datetime=datetime(2025, 7, 1),
+        )),
+        (5, date(2025, 12, 31), "REVENUE", 120, SimpleNamespace(
+            report_version_id=2, report_id=2, is_restated=False,
+            is_audited=None, publication_datetime=datetime(2026, 1, 1),
+        )),
+        (7, date(2025, 12, 31), "REVENUE", 121, SimpleNamespace(
+            report_version_id=3, report_id=3, is_restated=False,
+            is_audited=None, publication_datetime=datetime(2026, 1, 1),
+        )),
     ]
     calls = {}
 

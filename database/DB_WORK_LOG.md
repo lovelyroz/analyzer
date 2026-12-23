@@ -4691,3 +4691,24 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - G-05/G-06/G-08/G-09, Task 001 structural/lineage and P-A01/P-A06, Task 003 W2-scoped evidence, and API/UI/lifecycle gates remain closed as previously reconciled.
 - W2 is **CLOSED for its defined scope**. Formal Task labels remain PARTIAL where their separate authoritative numbered AC denominators are absent. No complete W2 AC denominator exists, so the percentage remains NOT BASELINED; no checklist count or test count is substituted as an AC denominator.
 - No tests were run by the assistant. No production DB was accessed, no migration was executed, no schema/operational data changed, and no real CODAL workbook was ingested. `reply.md` remains empty.
+
+## DB-WL-246 — W3 current-caller and authority reconciliation (2026-12-23)
+
+- Read the current W3 source paths at HEAD `17a83e3355b4f384a6980a5844f19a0689959ef0` without changing application code: CODAL XLSX API draft/commit → canonical writer; Market/FX API routes → profile services; authenticated ShareHistory API route → manual observation service and route-owned commit; separate legacy CODAL raw writer; legacy and canonical PIT readers/adapters.
+- Corrected the W3 report's stale current-caller description. No production-source caller of legacy `ingest_codal_report()` was found; its limitations remain relevant to the compatibility surface. Canonical ReportVersion currently stores audit/restatement flags as non-null booleans, so UNKNOWN cannot be represented; canonical selection groups by report type/fact identity and does not include logical Report identity. These were recorded as source gaps, not changed.
+- Reconciled owner inputs: fiscal-calendar changes are out of scope; manual ShareHistory is owner-selected and current API attribution uses the authenticated principal; no in-repository CorporateAction writer was found. Installed-schema/calendar, approved multi-period source, sanitized ReportVersion evidence and formal Task-level AC authority remain open.
+- Prepared one owner-run W3 regression command covering the 18 previously contracted modules plus the current API/CODAL, fiscal-calendar and share-route modules. No tests were added or run, and the prior 582-pass report was not attributed to the current HEAD.
+- W3 remains OPEN / NOT BASELINED; Tasks 002, 004, 008 and 010 remain PARTIAL. The governing Wave design gate blocks implementation until formal AC baseline authority is resolved. No Master Packet AC/status, source, schema, migration, database or operational data changed. No commit or push was performed.
+
+### DB-WL-246 continuation — W3 source-level implementation delivery (2026-12-23)
+
+- Implemented the bounded legacy CODAL fixes in `src/ingestion/service.py`: stable tracking identity, normalized full-payload replay comparison, duplicate accounting, fail-closed older late arrivals, explicit per-fact period validation/persistence, and later-version supersession history. The path remains legacy; the supported XLSX API continues through the canonical writer.
+- Implemented fail-closed legacy PIT selection in `src/core/point_in_time.py` and `src/forecast/queries.py`. A single visible legacy version can be selected, while multiple candidates with unknown audit status or tied publication time raise stable errors. Forecast queries select one version per logical report and reject ambiguous duplicate facts.
+- Updated canonical PIT selection in `src/forecast/canonical_queries.py` to preselect one ranked version per logical report, prevent fact fallback across versions, and reject collisions across distinct logical reports.
+- Added/updated regression cases in `src/tests/test_codal_extraction.py`, `src/tests/test_stage1_rules.py`, `src/tests/test_canonical_writer.py`, and `src/tests/test_stage5_forecast.py`. They were not run per owner instruction; no gate or Git command was run.
+- No migration, schema, database, or operational data changed. Canonical audit/restatement UNKNOWN remains unrepresentable without schema-owner authorization. Tasks 002/004/008/010 remain PARTIAL / NOT BASELINED pending owner evidence and formal AC authority; the package is ready for owner-run verification using the consolidated command in `database/reports/waves/WAVE_W3_REPORT.md`.
+
+### DB-WL-246 owner result follow-up — 2026-12-23
+
+- Reviewed `zErrors.md`: the initial run reported 640 passed and 3 failed. Corrected the canonical cross-report fixture's report-version approval scope, adjusted canonical report-level selection to reject only ties at the maximal rank, and decoupled CODAL datetime type validation from a monkeypatchable module clock. The owner subsequently reported **643 passed, 0 failed**.
+- The owner ran the tests; the assistant did not rerun them. No commit or push was performed.

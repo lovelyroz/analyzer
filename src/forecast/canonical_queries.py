@@ -273,6 +273,33 @@ def load_canonical_financial_facts(
     publication time. Remaining business-priority ties fail closed. A period
     end never substitutes for publication.
     """
+    visible_versions = session.execute(
+        select(CanonicalReportVersion)
+        .join(CanonicalReport,
+              CanonicalReportVersion.canonical_report_id == CanonicalReport.canonical_report_id)
+        .where(and_(CanonicalReport.company_id == company_id,
+                    CanonicalReportVersion.publication_datetime <= _utc_naive(cutoff)))
+    ).scalars().all()
+    if not visible_versions:
+        return []
+
+    versions_by_report: dict[int, list[CanonicalReportVersion]] = {}
+    for version in visible_versions:
+        versions_by_report.setdefault(version.canonical_report_id, []).append(version)
+
+    selected_version_ids: list[int] = []
+    for versions in versions_by_report.values():
+        ranked = [
+            ((version.is_audited, version.is_restated,
+              version.publication_datetime), version)
+            for version in versions
+        ]
+        best_rank = max(rank for rank, _version in ranked)
+        best_versions = [version for rank, version in ranked if rank == best_rank]
+        if len(best_versions) != 1:
+            raise CanonicalQueryError("CANONICAL_VERSION_AMBIGUOUS")
+        selected_version_ids.append(best_versions[0].canonical_report_version_id)
+
     statement = (
         select(CanonicalFinancialFact, CanonicalFinancialPeriod,
                CanonicalReportVersion, CanonicalReport, CanonicalFactProvenance)
@@ -285,7 +312,7 @@ def load_canonical_financial_facts(
         .join(CanonicalFactProvenance,
               CanonicalFactProvenance.fact_id == CanonicalFinancialFact.fact_id)
         .where(and_(CanonicalReport.company_id == company_id,
-                    CanonicalReportVersion.publication_datetime <= _utc_naive(cutoff)))
+                    CanonicalReportVersion.canonical_report_version_id.in_(selected_version_ids)))
     )
     if metric_ids is not None:
         if not metric_ids:
@@ -294,7 +321,10 @@ def load_canonical_financial_facts(
     if report_type_id is not None:
         statement = statement.where(CanonicalReport.report_type_id == report_type_id)
     rows = session.execute(statement).all()
-    chosen: dict[tuple[object, ...], tuple[CanonicalFactAtCutoff, tuple[bool, bool, datetime]]] = {}
+    chosen: dict[
+        tuple[object, ...],
+        tuple[CanonicalFactAtCutoff, tuple[bool, bool, datetime], int],
+    ] = {}
     for fact, period, version, report, provenance in rows:
         dimensions = tuple(sorted(session.execute(
             select(CanonicalDimensionMember.dimension_id,
@@ -327,10 +357,12 @@ def load_canonical_financial_facts(
         rank = (bool(version.is_audited), bool(version.is_restated),
                 version.publication_datetime)
         current = chosen.get(key)
+        if current is not None and report.canonical_report_id != current[2]:
+            raise CanonicalQueryError("CANONICAL_REPORT_IDENTITY_AMBIGUOUS")
         if current is not None and rank == current[1]:
             raise CanonicalQueryError("CANONICAL_VERSION_AMBIGUOUS")
         if current is None or rank > current[1]:
-            chosen[key] = (dto, rank)
+            chosen[key] = (dto, rank, report.canonical_report_id)
     return sorted((item[0] for item in chosen.values()),
                   key=lambda item: (item.end_jalali, item.start_jalali, item.report_type_id,
                                     item.scenario, item.metric_id, item.dimensions))

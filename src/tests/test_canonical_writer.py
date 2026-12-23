@@ -1060,6 +1060,67 @@ def test_canonical_query_fails_closed_on_unresolved_version_tie(db):
             )
 
 
+def test_canonical_query_does_not_fall_back_to_facts_from_an_older_report_version(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    second = _plan(version="version-2", source_revision="revision-2", amount=15,
+                   supersedes="version-1")
+    write_canonical_plan(second, _metadata(2, datetime(2025, 6, 1)), factory)
+
+    with factory() as session:
+        newer_version = session.scalar(select(CanonicalReportVersion).where(
+            CanonicalReportVersion.external_version_id == "version-2"))
+        newer_fact = session.scalar(select(CanonicalFinancialFact).where(
+            CanonicalFinancialFact.report_version_id == newer_version.canonical_report_version_id))
+        provenance = session.scalar(select(CanonicalFactProvenance).where(
+            CanonicalFactProvenance.fact_id == newer_fact.fact_id))
+        session.delete(provenance)
+        session.delete(newer_fact)
+        session.commit()
+
+    with factory() as session:
+        rows = load_canonical_financial_facts(
+            session, 1, cutoff=datetime(2025, 7, 1),
+        )
+    assert rows == []
+
+
+def test_canonical_query_fails_closed_when_two_logical_reports_claim_same_fact_identity(db):
+    _engine, factory = db
+    write_canonical_plan(_plan(), _metadata(), factory)
+    second_version_id = "report-2-version-1"
+    second_approval_ref = "approval-report-2-version-1"
+    with factory.begin() as session:
+        session.add(CanonicalApproval(
+            approval_kind="report_version",
+            external_identity=second_version_id,
+            approval_ref=second_approval_ref,
+            is_active=True,
+            scope_json=json.dumps(
+                _approval_scope("report_version", "PERIODIC_FINANCIAL", second_version_id),
+                sort_keys=True, separators=(",", ":"),
+            ),
+        ))
+    second_base = _plan(version=second_version_id, source_revision="revision-2")
+    second = replace(
+        second_base,
+        report_id="report-2",
+        report_version_id="report-2-version-1",
+        facts=tuple(replace(
+            fact,
+            report_id="report-2",
+            report_version_id="report-2-version-1",
+        ) for fact in second_base.facts),
+    )
+    write_canonical_plan(second, _metadata(), factory)
+
+    with factory() as session:
+        with pytest.raises(CanonicalQueryError, match="CANONICAL_REPORT_IDENTITY_AMBIGUOUS"):
+            load_canonical_financial_facts(
+                session, 1, cutoff=datetime(2025, 5, 1),
+            )
+
+
 def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, monkeypatch):
     """Exercise the real SQLite read path through the Forecast service boundary."""
     _engine, factory = db

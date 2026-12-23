@@ -16,6 +16,7 @@ Core responsibilities here:
 """
 
 from dataclasses import dataclass
+from collections import Counter
 from datetime import date, datetime, timezone
 from decimal import Decimal
 from pathlib import Path
@@ -43,6 +44,8 @@ from src.models.report import Report, ReportVersion
 
 # Backward-compatible alias used by older tests/imports
 _VALID_FX_RATE_TYPES = VALID_FX_RATE_TYPES
+# Keep type validation stable when callers patch this module's clock class.
+_DATETIME_TYPE = datetime
 
 
 @dataclass(frozen=True)
@@ -57,6 +60,7 @@ class RawLineInput:
     source_section: Optional[str] = None
     source_row: Optional[int] = None
     source_column: Optional[str] = None
+    period_id: Optional[int] = None
 
 
 def _ascii_text(value: Optional[str]) -> Optional[str]:
@@ -66,12 +70,61 @@ def _ascii_text(value: Optional[str]) -> Optional[str]:
     return normalize_digits(value)
 
 
+def _utc_naive(value: datetime) -> datetime:
+    if not isinstance(value, _DATETIME_TYPE):
+        raise ValueError("CODAL_PUBLICATION_INVALID")
+    if value.tzinfo is None:
+        return value
+    return value.astimezone(timezone.utc).replace(tzinfo=None)
+
+
+def _raw_line_signature(line: RawLineInput, period_id: int) -> tuple[object, ...]:
+    return (
+        period_id,
+        _ascii_text(line.item_name) or "",
+        _ascii_text(line.item_code),
+        line.value,
+        _ascii_text(line.unit),
+        _ascii_text(line.currency),
+        _ascii_text(line.source_section),
+        line.source_row,
+        _ascii_text(line.source_column),
+    )
+
+
+def _stored_raw_fact_signature(fact: RawFinancialFact) -> tuple[object, ...]:
+    return (
+        fact.period_id,
+        fact.raw_item_name,
+        fact.raw_item_code,
+        fact.value,
+        fact.unit,
+        fact.currency,
+        fact.source_section,
+        fact.source_row,
+        fact.source_column,
+    )
+
+
+def _codal_failure_code(exc: Exception) -> str:
+    allowed = {
+        "CODAL_TRACKING_ID_REQUIRED", "CODAL_PUBLICATION_INVALID",
+        "CODAL_REPORT_TYPE_REQUIRED", "FINANCIAL_PERIOD_NOT_FOUND",
+        "FINANCIAL_PERIOD_COMPANY_MISMATCH", "CODAL_TRACKING_ID_CONFLICT",
+        "CODAL_REPLAY_CONFLICT", "CODAL_LATE_ARRIVAL_UNRESOLVED",
+        "CODAL_RESTATEMENT_STATUS_INVALID", "COMPANY_PRE_REGISTRATION_INCOMPLETE",
+    }
+    message = str(exc)
+    return message if message in allowed else "CODAL_PERSISTENCE_FAILED"
+
+
 @dataclass(frozen=True)
 class ReportIngestionResult:
     ingestion_id: int
     report_id: int
     report_version_id: int
     raw_fact_count: int
+    records_duplicated: int = 0
 
 
 @dataclass(frozen=True)
@@ -140,6 +193,7 @@ def ingest_codal_report(
     digits cannot enter the database. Numeric values remain Decimal. The
     Original source-file parsing is outside this persistence function.
     """
+    raw_lines = tuple(raw_lines)
     run = IngestionRun(source="CODAL", status="STARTED", records_found=len(raw_lines))
     session.add(run)
     session.flush()
@@ -149,14 +203,27 @@ def ingest_codal_report(
         normalized_title = _ascii_text(title) or ""
         normalized_tracking_id = _ascii_text(codal_tracking_id)
         normalized_source_url = _ascii_text(source_url)
+        publication_datetime = _utc_naive(publication_datetime)
 
-        period = session.get(FinancialPeriod, period_id)
-        if period is None:
-            raise ValueError(f"financial period not found: period_id={period_id}")
-        if period.company_id != company_id:
-            raise ValueError(
-                "financial period company_id does not match CODAL company_id"
-            )
+        if not normalized_tracking_id or not normalized_tracking_id.strip():
+            raise ValueError("CODAL_TRACKING_ID_REQUIRED")
+        if not normalized_report_type.strip():
+            raise ValueError("CODAL_REPORT_TYPE_REQUIRED")
+        if type(is_restated) is not bool:
+            raise ValueError("CODAL_RESTATEMENT_STATUS_INVALID")
+
+        requested_period_ids = {period_id}
+        for line in raw_lines:
+            if line.period_id is not None:
+                if type(line.period_id) is not int:
+                    raise ValueError("FINANCIAL_PERIOD_NOT_FOUND")
+                requested_period_ids.add(line.period_id)
+        for requested_period_id in requested_period_ids:
+            period = session.get(FinancialPeriod, requested_period_id)
+            if period is None:
+                raise ValueError("FINANCIAL_PERIOD_NOT_FOUND")
+            if period.company_id != company_id:
+                raise ValueError("FINANCIAL_PERIOD_COMPANY_MISMATCH")
 
         from src.companies.service import (
             CompanyConfigurationError, require_company_report_readiness,
@@ -166,18 +233,16 @@ def ingest_codal_report(
         except CompanyConfigurationError as exc:
             raise ValueError("COMPANY_PRE_REGISTRATION_INCOMPLETE") from exc
 
-        report = None
-        if normalized_tracking_id is not None:
-            report = session.query(Report).filter_by(codal_tracking_id=normalized_tracking_id).one_or_none()
+        report = session.query(Report).filter_by(
+            codal_tracking_id=normalized_tracking_id,
+        ).one_or_none()
 
         if report is not None and (
             report.company_id != company_id
             or report.financial_period_id != period_id
+            or report.report_type != normalized_report_type
         ):
-            raise ValueError(
-                "CODAL tracking ID is already assigned to a different company "
-                "or financial period"
-            )
+            raise ValueError("CODAL_TRACKING_ID_CONFLICT")
 
         if report is None:
             report = Report(
@@ -191,54 +256,76 @@ def ingest_codal_report(
             session.add(report)
             session.flush()
 
-        if normalized_tracking_id is not None:
-            existing_version = (
-                session.query(ReportVersion)
-                .filter_by(
-                    report_id=report.report_id,
-                    publication_datetime=publication_datetime,
+        existing_versions = session.query(ReportVersion).filter_by(
+            report_id=report.report_id,
+        ).all()
+        exact_publication = [
+            version for version in existing_versions
+            if _utc_naive(version.publication_datetime) == publication_datetime
+        ]
+        if len(exact_publication) > 1:
+            raise ValueError("CODAL_REPLAY_CONFLICT")
+        if exact_publication:
+            existing_version = exact_publication[0]
+            existing_facts = session.query(RawFinancialFact).filter_by(
+                report_version_id=existing_version.report_version_id,
+            ).all()
+            expected = Counter(
+                _raw_line_signature(
+                    line, line.period_id if line.period_id is not None else period_id,
                 )
-                .order_by(ReportVersion.version_number.desc())
-                .first()
+                for line in raw_lines
             )
-            if existing_version is not None:
-                existing_count = session.query(RawFinancialFact).filter_by(
-                    report_version_id=existing_version.report_version_id,
-                ).count()
-                run.status = "COMPLETED"
-                run.records_inserted = 0
-                run.records_updated = existing_count
-                run.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
-                session.commit()
-                return ReportIngestionResult(
-                    ingestion_id=run.ingestion_id,
-                    report_id=report.report_id,
-                    report_version_id=existing_version.report_version_id,
-                    raw_fact_count=existing_count,
-                )
+            actual = Counter(
+                _stored_raw_fact_signature(fact) for fact in existing_facts
+            )
+            if expected != actual or existing_version.is_restated != is_restated:
+                raise ValueError("CODAL_REPLAY_CONFLICT")
+            run.status = "COMPLETED"
+            run.records_inserted = 0
+            run.records_updated = 0
+            run.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            session.commit()
+            return ReportIngestionResult(
+                ingestion_id=run.ingestion_id,
+                report_id=report.report_id,
+                report_version_id=existing_version.report_version_id,
+                raw_fact_count=len(existing_facts),
+                records_duplicated=len(existing_facts),
+            )
 
-        current_version = (
-            session.query(ReportVersion)
-            .filter_by(report_id=report.report_id, is_current_version=True)
-            .one_or_none()
+        latest_publication = max(
+            (_utc_naive(version.publication_datetime) for version in existing_versions),
+            default=None,
         )
-        if current_version is not None:
-            current_version.is_current_version = False
+        if latest_publication is not None and publication_datetime < latest_publication:
+            # The legacy model has no approved late-arrival/reconciliation
+            # relationship. Persisting this as current would rewrite history.
+            raise ValueError("CODAL_LATE_ARRIVAL_UNRESOLVED")
 
-        last_version = (
-            session.query(ReportVersion)
-            .filter_by(report_id=report.report_id)
-            .order_by(ReportVersion.version_number.desc())
-            .first()
+        current_versions = [
+            version for version in existing_versions if version.is_current_version
+        ]
+        if len(current_versions) > 1:
+            raise ValueError("CODAL_REPLAY_CONFLICT")
+        if current_versions:
+            current_versions[0].is_current_version = False
+
+        version_number = max(
+            (version.version_number for version in existing_versions), default=0,
+        ) + 1
+        supersedes = max(
+            existing_versions,
+            key=lambda version: _utc_naive(version.publication_datetime),
+            default=None,
         )
-        version_number = 1 if last_version is None else last_version.version_number + 1
         version = ReportVersion(
             report_id=report.report_id,
             version_number=version_number,
             publication_datetime=publication_datetime,
             is_current_version=True,
             is_restated=is_restated,
-            supersedes_version_id=None if last_version is None else last_version.report_version_id,
+            supersedes_version_id=None if supersedes is None else supersedes.report_version_id,
         )
         session.add(version)
         session.flush()
@@ -247,7 +334,7 @@ def ingest_codal_report(
             RawFinancialFact(
                 company_id=company_id,
                 report_version_id=version.report_version_id,
-                period_id=period_id,
+                period_id=(line.period_id if line.period_id is not None else period_id),
                 raw_item_name=_ascii_text(line.item_name) or "",
                 raw_item_code=_ascii_text(line.item_code),
                 value=line.value,
@@ -278,7 +365,7 @@ def ingest_codal_report(
             status="FAILED",
             records_found=len(raw_lines),
             records_failed=len(raw_lines),
-            error_log=str(exc),
+            error_log=_codal_failure_code(exc),
             finished_at=datetime.now(timezone.utc).replace(tzinfo=None),
         )
         session.add(failed_run)

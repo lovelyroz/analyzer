@@ -8,9 +8,10 @@ types.
 
 ``load_financial_facts`` resolves two collisions the normalized layer allows:
 several report versions may carry the same fact, and several periods may be
-available. The version published latest at or before the cutoff wins, because a
-later publication is unknowable at the cutoff (spec section 25), and the most
-recent period wins, because a forecast is built on the latest reported state.
+available. It restricts versions to the cutoff and selects one coherent
+version per logical report. If the legacy schema omits quality metadata needed
+to rank multiple versions, the read fails closed. The most recent period wins,
+because a forecast is built on the latest reported state.
 """
 
 from datetime import date, datetime
@@ -19,11 +20,15 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
 
+from src.core.point_in_time import (
+    ReportVersionSelectionError,
+    choose_legacy_report_version,
+)
 from src.forecast.schema import ForecastInputRef, normalize_datetime
 from src.models.entity import Company, Industry
 from src.models.normalized import FinancialMetric, NormalizedFinancialFact
 from src.models.period import FinancialPeriod
-from src.models.report import ReportVersion
+from src.models.report import Report, ReportVersion
 from src.models.share_action import CorporateAction, ShareCountHistory
 
 FACT_SOURCE = "normalized_financial_facts"
@@ -55,14 +60,34 @@ def _period_rows(
     two need the same restriction but a different selection (spec section 25).
     """
     cutoff_dt = normalize_datetime(cutoff)
-    return list(session.execute(
+    visible_versions = session.execute(
+        select(ReportVersion)
+        .join(Report, Report.report_id == ReportVersion.report_id)
+        .where(and_(
+            Report.company_id == company_id,
+            ReportVersion.publication_datetime <= cutoff_dt,
+        ))
+    ).scalars().all()
+    versions_by_report: Dict[int, Dict[int, ReportVersion]] = {}
+    for version in visible_versions:
+        versions_by_report.setdefault(version.report_id, {})[
+            version.report_version_id
+        ] = version
+    selected_version_ids: set[int] = set()
+    for versions in versions_by_report.values():
+        selected = choose_legacy_report_version(versions.values())
+        if selected is not None:
+            selected_version_ids.add(selected.report_version_id)
+    if not selected_version_ids:
+        return []
+
+    rows = list(session.execute(
         select(
             FinancialPeriod.period_id,
             FinancialPeriod.end_date,
             FinancialMetric.metric_code,
             NormalizedFinancialFact.value_irr,
-            NormalizedFinancialFact.source_report_version_id,
-            ReportVersion.publication_datetime,
+            ReportVersion,
         )
         .select_from(NormalizedFinancialFact)
         .join(FinancialMetric,
@@ -75,23 +100,46 @@ def _period_rows(
         .where(and_(
             NormalizedFinancialFact.company_id == company_id,
             FinancialMetric.metric_code.in_(tuple(metric_codes)),
-            ReportVersion.publication_datetime <= cutoff_dt,
+            ReportVersion.report_version_id.in_(selected_version_ids),
         ))
     ).all())
+    return [
+        (period_id, end_date, metric_code, value, version)
+        for period_id, end_date, metric_code, value, version in rows
+    ]
 
 
 def _latest_per_metric(rows: Sequence[Any]) -> Dict[str, Tuple[Any, Any, datetime]]:
-    """Newest publication at or before the cutoff, per metric code.
+    """Select one defensible visible version per metric code.
 
-    A metric may be restated in a later report version of the same period. The
-    version published latest at or before the cutoff is the one knowable then.
+    Report-level filtering has already selected one coherent version for each
+    logical report. If independent reports still contribute the same metric,
+    their legacy audit-status gap can make quality ranking ambiguous.
     """
     chosen: Dict[str, Tuple[Any, Any, datetime]] = {}
-    for _period_id, _end_date, metric_code, value, report_version_id, published in rows:
-        published_utc = normalize_datetime(published)
-        current = chosen.get(metric_code)
-        if current is None or published_utc > current[2]:
-            chosen[metric_code] = (value, report_version_id, published_utc)
+    by_metric: Dict[str, list[Any]] = {}
+    for row in rows:
+        by_metric.setdefault(row[2], []).append(row)
+    for metric_code, metric_rows in by_metric.items():
+        versions = {
+            row[4].report_version_id: row[4]
+            for row in metric_rows
+        }
+        selected = choose_legacy_report_version(versions.values())
+        if selected is None:
+            continue
+        selected_rows = [
+            row for row in metric_rows
+            if row[4].report_version_id == selected.report_version_id
+        ]
+        if len(selected_rows) != 1:
+            raise ReportVersionSelectionError("REPORT_VERSION_FACT_AMBIGUOUS")
+        _period_id, _end_date, _code, value, version = selected_rows[0]
+        chosen[metric_code] = (
+            value,
+            version.report_version_id,
+            normalize_datetime(version.publication_datetime),
+        )
     return chosen
 
 
@@ -123,8 +171,8 @@ def load_financial_fact_periods(
         return []
 
     periods: Dict[int, Optional[date]] = {
-        period_id: end_date
-        for period_id, end_date, _code, _value, _version, _published in rows
+        row[0]: row[1]
+        for row in rows
     }
 
     grouped: Dict[int, Dict[str, Tuple[Any, Any, datetime]]] = {}

@@ -205,10 +205,10 @@ def test_point_in_time_selector_never_uses_future_version(db_session):
     db_session.add_all([v1, v2])
     db_session.commit()
     before_v2 = select_report_version(db_session, report.report_id, datetime(2024, 5, 1))
-    after_v2 = select_report_version(db_session, report.report_id, datetime(2024, 6, 1))
+    with pytest.raises(ValueError, match="REPORT_VERSION_AUDIT_STATUS_UNKNOWN"):
+        select_report_version(db_session, report.report_id, datetime(2024, 6, 1))
     before_first = select_report_version(db_session, report.report_id, datetime(2024, 4, 1))
     assert before_v2.version_number == 1
-    assert after_v2.version_number == 2
     assert before_first is None
 
 
@@ -317,6 +317,7 @@ def test_codal_ingestion_timestamps_are_frozen_naive_utc(db_session, monkeypatch
         report_type="QUARTERLY",
         title="Frozen clock ingestion regression",
         publication_datetime=datetime(2024, 4, 15, 10, 0),
+        codal_tracking_id="CODAL-FROZEN-CLOCK",
         raw_lines=[],
     )
 
@@ -348,6 +349,7 @@ def test_codal_report_ingestion_rejects_company_without_pre_registration_baselin
             report_type="QUARTERLY",
             title="Must be blocked",
             publication_datetime=datetime(2024, 4, 15, 10, 0),
+            codal_tracking_id="CODAL-INCOMPLETE-COMPANY",
             raw_lines=[],
         )
     assert db_session.query(ReportVersion).count() == 0
