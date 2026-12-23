@@ -4924,3 +4924,10 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 ## DB-WL-266 — Corrected Stage5 strict share-history policy test result (2026-12-23)
 
 The owner supplied the final result for the focused Stage5 command covering `test_canonical_stage5_adapter.py` and `test_stage5_forecast.py`: **331 passed in 3.00s** using `.pytest_stage5_share_policy` as its temporary base. This supersedes the earlier interim 329-pass conversational count. No tested SHA was supplied; the result is recorded as owner-reported without exact revision attribution. The assistant did not run or repeat the tests. The result does not prove a production caller opts into `REQUIRE_CANONICAL`; the service default remains `LEGACY_COMPAT`. No schema, migration, production data or Task/Wave status changed.
+
+
+## DB-WL-267 — W3 CODAL lifecycle crosswalk correction (2026-12-23)
+
+Current-source review supersedes the older W3 matrix wording for DB-DES-005 criterion 2: CODAL now commits STARTED before business processing and transitions that same durable Run to FAILED after rolling back failed business writes. A fallback FAILED row is attempted only when the initial STARTED commit itself failed. The regression asserts one Run row with FAILED status, failure count and sanitized failure code. Owner-reported focused CODAL verification: 18 passed in 2.92s; no tested SHA supplied. Criterion 8 also gains sanitized failure-code audit evidence, but cross-feed audit/count consistency remains open. The prior matrix statement that CODAL's STARTED row is rolled back and replaced by a separate FAILED row is stale and superseded.
+
+The corrected Stage5 strict share-history policy test result is 331 passed in 3.00s across the two focused Stage5 modules, with no tested SHA supplied. The public service default remains LEGACY_COMPAT; no production caller opting into REQUIRE_CANONICAL was established in the reviewed API/UI paths. No Task/Wave status, schema, migration or production data changed.
