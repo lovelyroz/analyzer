@@ -12,7 +12,9 @@ from src.core.database import Base
 from src.core.point_in_time import (
     choose_legacy_report_version, select_report_version,
 )
-from src.ingestion.service import RawLineInput, ingest_codal_report
+from src.ingestion.service import (
+    RawLineInput, ingest_codal_report, ingest_codal_report_with_session_factory,
+)
 from src.companies.service import register_company
 from src.migrations.runner import MigrationRunner
 from src.models.audit import IngestionRun
@@ -498,3 +500,31 @@ def test_incomplete_company_pre_registration_cannot_create_codal_report_version(
     failed_run = session.query(IngestionRun).filter_by(status="FAILED").one()
     assert failed_run.error_log == "COMPANY_PRE_REGISTRATION_INCOMPLETE"
 
+
+
+
+def test_codal_factory_entrypoint_keeps_caller_orm_state_out_of_ingestion_transaction(session):
+    unrelated = Industry(industry_code="CALLER", industry_name="Caller-owned")
+    session.add(unrelated)
+    factory = sessionmaker(bind=session.get_bind())
+
+    result = ingest_codal_report_with_session_factory(
+        factory,
+        company_id=session.test_company_id,
+        period_id=session.test_period_id,
+        report_type="QUARTERLY",
+        title="Quarterly report",
+        publication_datetime=datetime(2024, 4, 15, 10),
+        codal_tracking_id="CODAL-FACTORY-OWNED-SESSION",
+        source_url="https://example.test/report/factory",
+        raw_lines=[RawLineInput(item_name="revenue", value=Decimal("125.50"))],
+    )
+
+    assert unrelated in session.new
+    assert result.ingestion_id > 0
+    with factory() as verification:
+        run = verification.get(IngestionRun, result.ingestion_id)
+        assert run is not None and run.status == "COMPLETED"
+        assert verification.query(Report).filter_by(
+            codal_tracking_id="CODAL-FACTORY-OWNED-SESSION",
+        ).count() == 1
