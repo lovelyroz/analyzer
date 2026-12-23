@@ -11976,3 +11976,21 @@ The owner-reported 27-pass ShareHistory test result recorded in §9.362 predates
 ### Owner-run verification addendum — 2026-12-23
 
 The owner ran `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py` after this correction and reported **27 passed in 3.34s**. No tested SHA was supplied, so the result is not attributed to an exact revision. The assistant did not run or repeat the test. This verifies the focused ShareHistory module; it does not change Task 010's formal PARTIAL / NOT BASELINED status or W3's OPEN status.
+
+
+## §9.364 — W3 owner-run partition verification (2026-12-23)
+
+The owner reported three W3 partition runs:
+
+| Partition | Modules | Result | Duration |
+|---|---:|---:|---:|
+| 1 | 8 | 144 passed | 398.58s |
+| 2 | 6 | 113 passed | 486.81s |
+| 3 | 6 | 398 passed | 7.16s |
+| **Total** | **20** | **655 passed / 0 reported failures** | **892.55s** |
+
+Exact commands are recorded in the same-date addendum in database/reports/waves/WAVE_W3_REPORT.md. After the runs, the owner reported git rev-parse HEAD as 60845726ff7fbc0ca3bf9e54b7a19117cb90de56, the fixture-correction commit for the Stage5 company/period ownership test. No pre-run SHA was supplied, so the evidence is recorded as owner-run local results with this post-run HEAD observation; it is not asserted that all three partitions are proven to have run on one unchanged SHA. The assistant did not run or repeat tests.
+
+ git status --short was not clean: new_prompt.md and stage7/STAGE7_WAVE_REPORT.md were modified, and multiple pytest temporary directories were untracked. None was modified or deleted as part of this reconciliation.
+
+The three partitions provide owner-reported green test evidence for 20 W3 modules. They do not close the Wave: Tasks 002, 004, 008 and 010 remain formally PARTIAL, outstanding authoritative AC and owner-only evidence remain, and the Wave exit rule therefore keeps W3 OPEN — OWNER BLOCKED / NOT BASELINED. Test counts do not establish an acceptance denominator or percentage. No Task status, AC, schema, migration, production database or data was changed.
