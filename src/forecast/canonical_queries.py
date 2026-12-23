@@ -282,6 +282,12 @@ def load_canonical_financial_facts(
     ).scalars().all()
     if not visible_versions:
         return []
+    if any(
+        type(version.is_audited) is not bool
+        or type(version.is_restated) is not bool
+        for version in visible_versions
+    ):
+        raise CanonicalQueryError("CANONICAL_VERSION_FLAGS_UNKNOWN")
 
     versions_by_report: dict[int, list[CanonicalReportVersion]] = {}
     for version in visible_versions:

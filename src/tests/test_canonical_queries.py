@@ -2,7 +2,8 @@ from dataclasses import replace
 from datetime import datetime
 
 from src.forecast.canonical_queries import (
-    CanonicalFactAtCutoff, derive_standalone_quarters,
+    CanonicalFactAtCutoff, CanonicalQueryError, derive_standalone_quarters,
+    load_canonical_financial_facts,
 )
 
 
@@ -41,3 +42,33 @@ def test_standalone_derivation_ignores_other_report_types_and_temporal_bases():
     monthly = _ytd(3, 31, 100, 11)
     standalone = replace(monthly, report_type_id="MONTHLY_ACTIVITY")
     assert derive_standalone_quarters([standalone]) == []
+
+
+class _ScalarRows:
+    def __init__(self, rows):
+        self.rows = rows
+
+    def scalars(self):
+        return self
+
+    def all(self):
+        return self.rows
+
+def test_unknown_canonical_report_version_flags_fail_closed():
+    from types import SimpleNamespace
+
+    for is_audited, is_restated in ((None, False), (False, None)):
+        version = SimpleNamespace(
+            is_audited=is_audited, is_restated=is_restated,
+        )
+        session = SimpleNamespace(
+            execute=lambda _statement: _ScalarRows([version]),
+        )
+        try:
+            load_canonical_financial_facts(
+                session, 1, cutoff=datetime(2025, 1, 1),
+            )
+        except CanonicalQueryError as exc:
+            assert str(exc) == "CANONICAL_VERSION_FLAGS_UNKNOWN"
+        else:
+            raise AssertionError("unknown audit/restatement state must fail closed")

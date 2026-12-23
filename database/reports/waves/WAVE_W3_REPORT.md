@@ -1,6 +1,6 @@
 # W3 — Report/Period/PIT/atomicity
 
-**State:** OPEN — TASK OUTCOMES NOT YET COMPLETE; CONTRACT / OWNER EVIDENCE GAPS REMAIN
+**State:** OPEN — OWNER BLOCKED under the current Wave Execution Plan status rule; member Tasks remain PARTIAL (2026-12-23)
 **Member Tasks:** 002, 004, 008, 010  
 **Purpose:** Align Report, ReportVersion, FinancialPeriod, Fact-level period, PIT and atomicity contracts with current consumers.
 
@@ -20,10 +20,10 @@
 
 | Task | Formal status at baseline | Task % | AC denominator | Current residual / control note |
 |---|---|---:|---:|---|
-| 002 | PARTIAL | NOT BASELINED | Narrative audit scope; no numbered AC set | Legacy FinancialPeriod/Report still use a single Gregorian period; canonical Excel facts have per-fact Jalali periods. Full consumers, real fiscal calendars and direct-SQL period validation remain open. |
-| 004 | PARTIAL | NOT BASELINED | Narrative audit scope; no numbered AC set | Canonical path now has cutoff-first quality ranking and tie rejection; legacy PIT readers and CODAL writer remain non-conformant. Canonical per-Report grouping and UNKNOWN metadata representation need verification. |
-| 008 | PARTIAL | NOT BASELINED | DB-DES-003 logical acceptance paragraph; no formal numbered Master Packet denominator | Explicit per-coordinate period assignment and canonical per-fact period persistence exist. Direct-SQL Jalali leap/day constraints, fiscal-calendar evidence, legacy coexistence and consumer parity remain open. |
-| 010 | PARTIAL | NOT BASELINED | DB-DES-005 §11 lists 10 contract acceptance requirements; no formal numbered Master Packet AC register | Market/FX and Excel canonical paths now use durable STARTED and whole-batch transactions; legacy CODAL STARTED durability/replay/chronology remains open. Manual share action option A is implemented; focused owner verification passed 32 tests on 2026-12-18, while broader Task 010 acceptance remains open. |
+| 002 | PARTIAL | NOT BASELINED | Master Packet §1.1 narrative; no numbered Task AC set | Current source implements stable legacy CODAL tracking/replay checks, fail-closed late-arrival handling, per-fact period validation and version history. Approved real multi-period source and installed fiscal-calendar evidence remain open. |
+| 004 | PARTIAL | NOT BASELINED | Master Packet §1.1 narrative; no numbered Task AC set | Current legacy and canonical PIT readers select coherent versions and fail closed on relevant ambiguity. `CanonicalReportVersion.is_audited` and `.is_restated` are non-null booleans and cannot represent UNKNOWN; sanitized real ReportVersion evidence remains open. |
+| 008 | PARTIAL | NOT BASELINED | Master Packet §1.1 narrative; DB-DES-003 §12 is linked, not formally promoted | Explicit per-fact Jalali periods and temporal bases exist in current application paths. Direct-SQL Jalali validity and installed calendar/source evidence remain unresolved. |
+| 010 | PARTIAL | NOT BASELINED | Master Packet §1.1 narrative; DB-DES-005 §11 is linked, not formally promoted | Current Market/FX and canonical Excel atomic paths remain in scope; legacy CODAL replay/period corrections are implemented. Manual ShareHistory option A is settled; no active CorporateAction writer/caller was found. Broader Task acceptance remains open. |
 
 ## DISCOVERY checklist — read-only
 - [x] Verify Task IDs, titles and formal PARTIAL statuses against the current Master Packet and Task Checklist Register.
@@ -2245,4 +2245,28 @@ This command includes the contracted W3 modules and current API, CODAL, legacy P
 
 ### Owner test-result follow-up — 2026-12-23
 
-The owner supplied the run output in `zErrors.md` (640 passed, 3 failed). The three failures were addressed: the distinct-report regression fixture now has an approval with the correct ReportVersion scope; canonical version selection now checks ties only at the highest quality/publication rank, allowing a later unambiguous version to supersede an older tied pair; and legacy CODAL datetime validation uses a stable datetime type reference so patching the module clock does not invalidate valid timestamps. These corrections have not been rerun by the assistant; rerun the consolidated command above to confirm.
+The initial owner run was recorded as **640 passed, 3 failed**. The three failures were addressed: the distinct-report regression fixture now has an approval with the correct ReportVersion scope; canonical version selection checks ties only at the highest quality/publication rank; and legacy CODAL datetime validation uses a stable datetime type reference. The owner later reported **643 passed, 0 failed**. A still later owner message reported **644 passed in 448.15s (7:28)**. No raw transcript, exact command, or tested SHA was supplied for the 644 result, so it is recorded as owner-reported evidence and is not attributed to a specific revision. The assistant did not run the suite.
+
+## Final W3 reconciliation — OPEN / OWNER BLOCKED (2026-12-23)
+
+### Wave closure rule applied
+
+The Wave Execution Plan §10 separates Wave closure from member-Task status and requires the contracted work, report, checklists, evidence, and residual Task states to be reconciled. Its §11 also requires objective exit evidence and exact residual owner dependencies. The current execution-status rule later in the plan explicitly says a Wave remains open while any member Task is PARTIAL/OPEN or an authoritative Outcome/AC is unmet. Tasks 002, 004, 008, and 010 are all still formally PARTIAL, so the current plan does not support closing W3 while those member outcomes remain unresolved. The W3 report records its administrative reconciliation checklist as complete (6/6); the Wave Plan's W3 snapshot still says 5/6 and was not changed in this reconciliation. That snapshot discrepancy does not override the stated Wave exit rule and is called out for owner review. **W3 therefore remains OPEN — OWNER BLOCKED.** This disposition does not change any Task status or imply that test count is an AC denominator.
+
+### Current evidence matrix
+
+| Task / linked contract | Current source | Test evidence | Owner evidence | Remaining gap and disposition |
+|---|---|---|---|---|
+| 002 — Report identity and period ownership | `src/ingestion/service.py` validates stable legacy tracking identity, replay payload, late arrivals, and each fact's period; canonical per-fact period paths remain in the Excel writer. | Related CODAL, period-assignment, canonical-writer and query tests are in the owner-reported 644-test run; command and tested SHA were not supplied. | Owner-reported 644 passed in 448.15s (7:28), with no failures reported. | No formal numbered Task AC set; no installed calendar/schema inventory or approved real multi-period source/revision evidence. Task remains PARTIAL. |
+| 004 — PIT and ReportVersion selection | `src/core/point_in_time.py`, `src/forecast/queries.py`, and `src/forecast/canonical_queries.py` apply cutoff visibility, coherent version selection, and ambiguity failures. In `CanonicalReportVersion`, `is_audited` and `is_restated` are non-null booleans and cannot encode UNKNOWN; treating an unknown state as false would alter quality ranking without evidence. | Related CODAL, canonical writer/query, and PIT/forecast tests are reported as part of the 644-test run; revision attribution is unavailable. | Same owner-reported result; no sanitized real ReportVersion rows found in the repository. | No formal numbered Task AC set; real identity/publication/correction/replay evidence and a schema-owner decision for UNKNOWN remain unresolved. No schema change was made. Task remains PARTIAL. |
+| 008 — FinancialPeriod and temporal semantics | Current period assignment and canonical writer preserve explicit per-fact Jalali periods and temporal basis; application validation does not establish direct-SQL Jalali leap/day enforcement. | Period-assignment, canonical-writer and related forecast tests are reported within the 644-test run; tested revision is unknown. | Same owner-reported result; no installed calendar output or approved real multi-period grouping was found. | DB-DES-003 §12 remains linked contract material, not an owner-confirmed formal Task AC baseline. Installed calendar/source evidence and direct-SQL contract disposition remain unresolved. Task remains PARTIAL. |
+| 010 — Ingestion atomicity and manual ShareHistory | Market/FX and canonical Excel writers retain whole-batch transaction boundaries; legacy CODAL changes are present. The current ShareHistory API caller attributes entries to its authenticated principal and owns the transaction. No active CorporateAction writer/caller was found in reviewed source. | Related atomic ingestion, CODAL and share-history tests are reported within the 644-test run. The separate 32-test owner report from 2026-12-18 remains bounded evidence only. | Owner selected manual ShareHistory option A. No further CorporateAction path is inferred. | DB-DES-005 §11 remains linked, not formally promoted to Task ACs; broader Task acceptance and exact 644-run command/revision evidence remain outstanding. Task remains PARTIAL. |
+
+### Consolidated owner inputs still needed
+
+1. **Formal Task baseline authority:** for 002/004, provide any existing authoritative numbered AC source or approve a separately labeled clarification. For 008/010, explicitly confirm whether DB-DES-003 §12 and DB-DES-005 §11 are to become formal Task baselines. Until then, the Wave and Task acceptance percentages remain NOT BASELINED.
+2. **Tasks 002/008:** provide redacted read-only installed schema/calendar evidence and an already-approved multi-period source/revision identity with redacted header-to-period groups. Omit financial values and local paths.
+3. **Task 004:** provide a sanitized Report/ReportVersion identity table with stable pseudonymous keys, publication timestamps, audit/restatement state including UNKNOWN, and correction/replay/supersession links. Omit titles, raw payloads, and financial values.
+4. **Test attribution:** provide the existing 644-pass transcript with command and tested SHA if available. The owner-reported count and duration are recorded, but exact revision attribution is unproven. No duplicate run is claimed or requested as already completed.
+
+No further ShareHistory policy choice is requested: option A is settled. No CorporateAction writer is requested or presumed. No migration, schema, operational database, or data change was made. No tests were run by the assistant.

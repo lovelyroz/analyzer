@@ -1,235 +1,274 @@
-# W3 — جامع‌ترین مأموریت اجرایی یکپارچه
-## Report Identity / Financial Period / Point-in-Time / Atomic Ingestion
+# W3 — Final Close-out Mission
+## Objective: Evidence-Based Closure of W3 (Tasks 002, 004, 008, 010)
 
-**Repository:** `D:\winprojects\analyzer`  
-**Branch:** `master`  
-**Wave:** W3  
-**Official Tasks:** 002, 004, 008, 010  
-**Authority:** `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`  
-**Wave controls:** `database/WAVE_EXECUTION_PLAN_V1.md`  
-**Wave report:** `database/reports/waves/WAVE_W3_REPORT.md`  
-**Work log:** `database/DB_WORK_LOG.md`
+Repository: `D:\winprojects\analyzer`  
+Branch: `master`
+
+You are performing the final W3 reconciliation and closure mission. This is not another general code review and not a new implementation phase unless a concrete, in-scope defect blocks acceptance.
+
+The objective is to bring W3 to a formally defensible CLOSED state by completing all agent-owned work, reconciling owner-provided evidence, resolving documentation inconsistencies, and identifying only genuinely owner-controlled decisions.
+
+Do not declare closure by changing labels alone.
 
 ---
 
-## 1. مأموریت
+## 1. Mandatory operating constraints
 
-W3 را به‌صورت یک بستهٔ اجرایی کامل به سرانجام برسان.
+1. Preserve all existing owner changes and uncommitted work.
+2. Do not reset, checkout over, clean, stash, or overwrite unrelated changes.
+3. Do not commit or push. The repository owner controls Git operations.
+4. Do not run pytest or any owner-reserved verification command. The owner executes final verification.
+5. Do not access or modify operational databases.
+6. Do not execute migrations, alter schemas, or change migration history.
+7. Do not introduce new provenance, publisher authentication, acquisition-chain, or other requirements that the owner has not approved.
+8. Do not infer owner acceptance from code presence, synthetic tests, or documentation.
+9. Do not invent test results, source revisions, installed-schema evidence, or AC denominators.
+10. Continue all independent work even if one genuinely owner-controlled decision remains unresolved.
 
-این مأموریت صرفاً بررسی یا گزارش‌نویسی نیست. تمام نقص‌های قابل‌اقدام در محدودهٔ چهار Task را در کد، تست‌ها و مستندات اصلاح کن؛ وابستگی‌ها و مسیرهای واقعی فراخوانی را بررسی کن؛ تست‌های لازم را اضافه یا اصلاح کن؛ و در پایان فقط مواردی را که واقعاً به اقدام مالک نیاز دارند، با شواهد دقیق مشخص کن.
+## 2. Establish the exact current baseline
 
-هدف، تکمیل Outcomeهای اصلی Taskهای 002، 004، 008 و 010 است، نه صرفاً سبزکردن تست‌ها.
+Inspect the current repository state and identify:
 
-**ممنوعیت مهم:** هیچ Task یا AC را با تغییر تعریف، حذف معیار، ضعیف‌کردن قرارداد یا جایگزین‌کردن شواهد مصنوعی با شواهد واقعی، تکمیل‌شده اعلام نکن.
+- Current branch and HEAD SHA.
+- Modified and untracked files.
+- Current contents of:
+  - `reply.md`
+  - `database/reports/waves/WAVE_W3_REPORT.md`
+  - `database/DB_WORK_LOG.md`
+  - `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+  - `database/WAVE_EXECUTION_PLAN_V1.md`
+- Current source implementations and relevant tests for Tasks 002, 004, 008 and 010.
+- Existing W3 decisions and owner evidence in the Master Packet and historical addenda.
 
-## 2. قواعد حاکم
+Do not rely exclusively on historical narrative. Inspect current source and current tests.
 
-قبل از هر تغییر:
+Preserve unrelated changes, including any pre-existing owner modifications.
 
-1. وضعیت واقعی Git، branch و working tree را بررسی کن.
-2. تغییرات محلی موجود را حفظ کن. هیچ فایل کاربر را reset، checkout، clean یا overwrite نکن.
-3. Master Packet را مرجع قطعی شناسه، Outcome، AC و وضعیت رسمی Task بدان.
-4. معماری مصوب و تصمیم‌های جدیدتر مالک را رعایت کن.
-5. گزارش W3 و شواهد موجود را بخوان؛ به‌خصوص نتیجهٔ قبلی ۵۸۲ تست موفق در ۱۸ ماژول.
-6. کد فعلی را بررسی کن؛ به گزارش‌های قدیمی که با پیاده‌سازی فعلی ناسازگارند اتکا نکن.
-7. تست‌های قبلی را بدون دلیل تکرار یا حذف نکن.
-8. هیچ تغییری در دامنهٔ W2 ایجاد نکن. W2 بسته است.
-9. هیچ migration، تغییر schema یا دست‌کاری دیتابیس عملیاتی را بدون مجوز صریح مالک اجرا نکن.
-10. تست‌های رزروشده برای مالک را اجرا نکن. فقط دستور نهایی دقیق را آماده کن.
+## 3. Reconcile the 643-test result
 
-## 3. تثبیت دامنه و ACها
+The current `DB_WORK_LOG.md` records that the owner initially reported 640 passed / 3 failed, after which three defects were corrected and the owner subsequently reported 643 passed / 0 failed.
 
-Outcome و تمام Acceptance Criteria رسمی Taskهای زیر را عیناً از Master Packet استخراج کن:
+The W3 report currently describes those corrections but still requests rerunning the consolidated command.
 
-- Task 002
-- Task 004
-- Task 008
-- Task 010
+Resolve this discrepancy:
 
-برای هر AC یک ردیف در ماتریس ردیابی بساز:
+1. Inspect the exact owner-provided test transcript, if available.
+2. Inspect the three corrections and the current source revision.
+3. Determine whether the 643-pass result can be attributed to the current source revision.
+4. Record the exact command, result, execution time, and tested revision only where supported by actual evidence.
+5. If the transcript or revision attribution is unavailable, state that explicitly. Do not fabricate either.
+6. Do not request a duplicate full test run if the existing owner evidence is sufficient and revision attribution can be established.
+7. If a final owner run is genuinely necessary, provide one consolidated PowerShell command covering the relevant W3 regression suite.
 
-`Task / AC → Contract → Source files → Required change → Test → Evidence → Closure rule`
+The result must be consistent across W3 Report, DB Work Log and Master Packet.
 
-هیچ AC را از روی عنوان Task حدس نزن.
+## 4. Resolve all agent-owned closure blockers
 
-اگر متن یک AC، وابستگی یا قرارداد ضروری نامشخص است، آن را صریحاً unresolved ثبت کن و از ساختن معیار جایگزین خودداری کن.
+Inspect the current code and tests for the following areas:
 
-## 4. حوزه‌های فنی مورد انتظار
+### Task 002 — Report and ReportVersion
 
-موارد زیر حوزه‌های بررسی و اصلاح‌اند؛ آن‌ها را AC رسمی جدید تلقی نکن. هر مورد را فقط در صورتی تغییر بده که به Outcome یا AC واقعی W3 مربوط باشد.
+Verify:
 
-### A. Report / ReportVersion
+- Logical Report identity versus published ReportVersion identity.
+- Publication timestamp ownership and ordering.
+- Correction and supersession semantics.
+- Preservation of historical versions.
+- Audit and restatement status handling.
+- Deterministic quality ranking.
+- Fail-closed handling of unknown or ambiguous states.
+- No accidental selection of a future publication.
 
-- هویت منطقی Report را از نسخهٔ منتشرشدهٔ ReportVersion تفکیک کن.
-- زمان انتشار را به نسخه نسبت بده، نه به هویت منطقی گزارش.
-- نسخه‌های اولیه و اصلاحی را حفظ کن؛ نسخهٔ جدید نباید نسخهٔ قبلی را بازنویسی یا حذف کند.
-- وضعیت حسابرسی و تجدید ارائه مستقل بمانند.
-- انتخاب نسخه برای محاسبات اصلی مطابق اولویت مصوب مالک باشد:
-  1. حسابرسی‌شده و تجدید ارائه‌شده
-  2. حسابرسی‌شده و اولیه
-  3. حسابرسی‌نشده و تجدید ارائه‌شده
-  4. حسابرسی‌نشده و اولیه
-- در رتبهٔ برابر، تاریخ انتشار معتبر جدیدتر اولویت دارد.
-- محدودیت PIT باید مستقل از رتبه‌بندی کیفیت نسخه اعمال شود.
-- نسخه‌ای که بعداً منتشر شده نباید به PIT قبل از زمان انتشار نشت کند.
-- اگر تاریخ انتشار معتبر یا ترتیب زمانی قابل اتکا نیست، انتخاب خودکار مبهم انجام نده.
-- از اختلاط Factهای نسخه‌های ناسازگار جلوگیری کن.
+### Task 004 — Point-in-Time selection
 
-### B. FinancialPeriod
+Verify:
 
-- تاریخ شروع و پایان جلالی را با اجزای سال، ماه و روز حفظ کن.
-- `INSTANT` و `DURATION` را به‌درستی تفکیک کن.
-- برای `INSTANT`، شروع و پایان برابر و `months_length=0` باشد؛ YTD برای آن اعمال نشود.
-- هویت دوره را مطابق قرارداد مصوب شرکت، ماهیت و تاریخ‌های دقیق تعریف کن.
-- شروع سال مالی را از تقویم معتبر همان شرکت تعیین کن؛ هرگز فروردین ۱ را به‌صورت عمومی فرض نکن.
-- `fiscal_year` و `fiscal_quarter` را از ماهیت دوره و تاریخ واقعی متمایز نگه دار.
-- `period_type` را با تناوب انتشار گزارش اشتباه نگیر.
-- قرارداد فعلی بانک‌ها برای گزارش‌های ۳، ۶، ۹ و ۱۲ماهه، YTD از ابتدای سال مالی است.
-- ارقام مستقل فصل، در صورت نیاز، فقط از تفاضل دوره‌های تجمعی سازگار و در runtime محاسبه شوند؛ به‌عنوان ورودی مستقل ذخیره نشوند.
-- TTM همچنان مشتق‌شده و runtime-only است.
-- استاندارد زمانی صنایع بررسی‌نشده را حدس نزن و به آن‌ها تعمیم نده.
-- تاریخ‌های موجود را بدون بررسی معنای منبع و تقویم، تبدیل کور نکن.
+- Publication cutoff behavior.
+- Exact cutoff inclusion and post-cutoff exclusion.
+- No future information leakage.
+- Ambiguous publication ties.
+- Quality ranking and supersession behavior.
+- One coherent version per logical Report.
+- No cross-version fact mixing.
+- Stable and testable error behavior.
 
-### C. PIT و انتخاب داده
+### Task 008 — FinancialPeriod and temporal semantics
 
-- زمان اعتبار داده را در برابر زمان تحلیل به‌درستی اعمال کن.
-- نسخهٔ منتشرشدهٔ بعدی نباید به گذشته نشت کند.
-- انتخاب نسخه، کیفیت حسابرسی و تجدید ارائه را با PIT یک مفهوم واحد تلقی نکن.
-- همهٔ نسخه‌های معتبر و تاریخ انتشارشان حفظ شوند.
-- ترکیب دوره‌ها و نسخه‌های ناسازگار در محاسبات ممنوع باشد.
-- در نبود اطلاعات زمانی معتبر، رفتار باید fail-safe باشد؛ انتخاب حدسی انجام نشود.
+Verify:
 
-### D. Atomic ingestion
+- INSTANT versus DURATION.
+- Per-fact period identity.
+- Jalali start/end date integrity.
+- YTD versus STANDALONE distinction.
+- Non-Farvardin fiscal-year start.
+- Bank cumulative-period semantics.
+- Runtime-only derivation of standalone quarters and TTM.
+- No unsupported generalization of BANK rules to other industries.
 
-- کل عملیات ورود یک گزارش باید از نظر تراکنش اتمیک باشد.
-- اگر هر بخش از پردازش، اعتبارسنجی، نگاشت یا ذخیره‌سازی شکست خورد، هیچ دادهٔ نیمه‌کاره‌ای باقی نماند.
-- ایجاد Report، ReportVersion، FinancialPeriod و Factهای مرتبط را در مرز تراکنش مناسب بررسی کن.
-- رفتار rollback، retry و تکرار درخواست را بررسی کن.
-- از ثبت تکراری نسخه یا Fact در درخواست‌های تکراری جلوگیری کن.
-- خطاهای اعتبارسنجی نباید باعث ثبت بخشی از گزارش شوند.
-- مرز تراکنش باید در لایهٔ مسئول آن باشد و تراکنش‌های تو‌در‌تو یا commit زودهنگام ناخواسته ایجاد نشود.
-- مسیرهای واقعی UI/API و مسیرهای canonical writer را بررسی کن؛ تست یک تابع منفرد برای اثبات اتمیک‌بودن کل مسیر کافی نیست.
+Do not introduce a schema change merely to make an acceptance test pass.
 
-## 5. بررسی کامل وابستگی‌ها و فراخوانی‌ها
+### Task 010 — IngestionRun and atomicity
 
-فقط فایل‌هایی را بررسی نکن که نامشان Report یا Period دارد.
+Verify:
 
-مسیر کامل را از ورودی تا persistence و query دنبال کن:
+- Legacy CODAL replay and changed-payload conflict handling.
+- Late-arrival behavior.
+- Stable tracking identity.
+- Explicit per-fact period validation.
+- Transaction boundaries and rollback.
+- Idempotency and duplicate handling.
+- Current Market/FX and canonical XLSX transaction behavior.
+- Manual ShareHistory boundary and authenticated attribution.
+- Actual CorporateAction writer/caller status.
 
-- API routes و services
-- ORM models و relationships
-- schemas و DTOs
-- canonical writer و ingestion admission
-- report/version selection
-- period assignment و fiscal calendar
-- PIT queries و downstream consumers
-- UI/API client callers
-- migrations و وضعیت schema، صرفاً به‌صورت read-only
-- تست‌های واحد، یکپارچه و regression
-- اسناد معماری و تصمیم‌های مالک
+Do not create a new CorporateAction path if no active implementation exists. Record the verified absence if applicable.
 
-تمام callerهایی را که ممکن است از تغییر قرارداد Report، Version، Period یا PIT تأثیر بگیرند شناسایی کن.
+For each area, distinguish:
+- Implemented and source-verified.
+- Covered by owner-run tests.
+- Covered only by unexecuted tests.
+- Requires owner evidence.
+- Requires explicit owner decision.
+- Out of W3 scope.
 
-هر تغییر باید با backward compatibility و قراردادهای موجود سازگار باشد؛ اگر چنین سازگاری ممکن نیست، مسئله را مستند کن و تصمیم لازم را از مالک بخواه.
+Fix concrete agent-owned defects that can be resolved without schema changes, migrations, operational database access, or new owner decisions.
 
-## 6. اجرای Delivery
+## 5. Resolve the canonical UNKNOWN limitation correctly
 
-پس از تثبیت ACها و بررسی وابستگی‌ها، تمام اصلاحات مستقل و قابل‌انجام را در یک بسته انجام بده.
+Canonical audit/restatement fields currently use non-null booleans and cannot represent UNKNOWN.
 
-الزامات:
+Do not silently reinterpret UNKNOWN as false.
 
-- کد، تست و مستندات مرتبط را با هم اصلاح کن.
-- تست‌های regression برای هر رفتار اصلاح‌شده اضافه کن.
-- تست‌ها باید رفتار واقعی را بررسی کنند، نه صرفاً جزئیات پیاده‌سازی.
-- سناریوهای منفی و مرزی را پوشش بده.
-- تست‌های PIT باید انتشار نسخه در زمان‌های متفاوت را بررسی کنند.
-- تست‌های period باید INSTANT، DURATION، سال مالی غیر فروردینی و YTD را پوشش دهند.
-- تست atomicity باید شکست در مراحل مختلف را شبیه‌سازی و نبود دادهٔ نیمه‌ثبت‌شده را اثبات کند.
-- تست ReportVersion باید نسخهٔ اولیه و اصلاحی، وضعیت حسابرسی، تجدید ارائه، رتبه‌بندی و تساوی رتبه را پوشش دهد.
-- از fixtureهای مستقل و دیتابیس موقت استفاده کن.
-- تست‌ها نباید به دیتابیس عملیاتی، فایل‌های واقعی کاربر یا سرویس خارجی وابسته باشند.
-- تغییرات خارج از W3 را وارد بسته نکن.
+Do not modify schema or migrations.
 
-## 7. مرز تصمیم مالک
+Determine whether the existing contract permits a safe fail-closed read/write behavior without a schema change.
 
-بدون سؤال از مالک این کارها را انجام نده:
+If it does, implement and test the bounded behavior.
 
-- تغییر تصمیم‌های مصوب دربارهٔ semantics دوره، PIT یا نسخه.
-- تغییر استاندارد گزارش‌دهی بانک‌ها.
-- تعریف استاندارد برای صنایع دیگر.
-- تغییر schema عملیاتی یا اجرای migration روی دادهٔ واقعی.
-- حذف یا بازنویسی دادهٔ موجود.
-- حدس‌زدن تقویم مالی یا تاریخ انتشار نامعتبر.
-- پذیرش یک گزارش واقعی یا workbook واقعی بدون شواهد لازم.
-- تغییر AC رسمی یا وضعیت رسمی Task در Master Packet.
+If it does not, retain the limitation as an explicit owner-controlled schema decision, with:
+- Exact affected fields and model.
+- Current behavior.
+- Risk of treating UNKNOWN as false.
+- Minimum required owner decision.
+- Whether this blocks W3 wave closure or only formal completion of a member Task.
 
-هرجا اقدام مالک واقعاً لازم است، فقط همان بخش وابسته را متوقف کن و کار مستقل را ادامه بده.
+Do not turn this one schema decision into a reason to leave all unrelated W3 work unclosed.
 
-## 8. تست و تأیید
+## 6. Establish formal W3 acceptance baseline
 
-تست‌های مالک‌محور را اجرا نکن.
+Read the governing Wave Execution Plan and Master Packet.
 
-در عوض:
+Do not invent numbered Task ACs.
 
-1. تست‌های موجود را با فهرست قبلی ۱۸ ماژول و ۵۸۲ نتیجه تطبیق بده.
-2. تست‌های جدید و قدیمی مرتبط با W3 را در یک دستور نهایی تجمیع کن.
-3. وابستگی‌ها و ترتیب اجرای تست‌ها را بررسی کن.
-4. دستور PowerShell نهایی را دقیقاً با مسیرها و نام ماژول‌های واقعی بساز.
-5. اگر تستی به محیط خاص یا دادهٔ مالک نیاز دارد، آن را از تست‌های خودکار جدا کن و علت را توضیح بده.
-6. هیچ نتیجهٔ تستی را که واقعاً اجرا نشده، موفق گزارش نکن.
+For each Task 002, 004, 008 and 010:
 
-## 9. مستندات و گزارش نهایی
+1. Preserve its authoritative Outcome.
+2. Identify whether formal numbered Task-level ACs exist.
+3. Map relevant approved design-contract requirements to implementation and evidence.
+4. Do not promote design-report recommendations into formal Task ACs without owner authority.
+5. Do not replace missing ACs with checklist counts or test counts.
+6. If AC authority is missing, record NOT BASELINED and state exactly what owner confirmation is needed.
 
-فقط اسناد موجود را به‌روزرسانی کن؛ فایل کنترلی جدید و پراکنده نساز.
+Create or complete an evidence matrix:
 
-در `database/reports/waves/WAVE_W3_REPORT.md` ثبت کن:
+`Task / Contract requirement → Current source → Test → Owner evidence → Remaining gap → Closure disposition`
 
-- دامنهٔ دقیق و Taskهای عضو
-- ماتریس کامل ACها
-- وضعیت هر AC: MET / NOT MET / BLOCKED / NOT VERIFIED
-- فایل‌ها و تغییرات انجام‌شده
-- تست‌های افزوده یا اصلاح‌شده
-- شواهد قابل انتساب به revision
-- محدودیت‌های محیط نصب‌شده و دادهٔ واقعی
-- تصمیم‌ها و اقدامات باقی‌ماندهٔ مالک
-- دستور واحد نهایی تست مالک
-- معیارهای عینی خروج از W3
+Separate wave-level closure from member-Task DONE status.
 
-در Master Packet فقط زمانی وضعیت رسمی Task را تغییر بده که:
-- متن اصلی Outcome و ACها حفظ شده باشد؛
-- شواهد معتبر برای همهٔ معیارهای لازم وجود داشته باشد؛
-- نتیجهٔ تست مالک در صورت الزام دریافت شده باشد؛
-- هیچ معیار مسدود یا تأییدنشده پنهان نشده باشد.
+A wave may be CLOSED / RECONCILED while member Tasks remain PARTIAL, provided the wave's authorized work has been completed and all remaining blockers are explicitly dispositioned under the governing plan.
 
-در `database/DB_WORK_LOG.md` یک ورودی تجمیعی برای این بسته ثبت کن.
+## 7. Owner evidence: minimize the request
 
-**وضعیت W2 را تغییر نده.** داشبورد Master Packet و Wave Plan را فقط در صورت وجود ناسازگاری مشخص با وضعیت نهایی W2، به‌صورت مستنداتی و بدون تغییر دامنه یا وضعیت رسمی Taskهای W3 اصلاح کن.
+Search all existing repository evidence before asking the owner anything.
 
-## 10. قواعد Git
+Do not ask again for evidence already supplied.
 
-- تغییرات موجود مالک را حفظ کن.
-- فقط فایل‌های مرتبط را تغییر بده.
-- diff کامل را بازبینی کن.
-- `git diff --check` را اجرا کن.
-- فایل‌های موقت، cache، خروجی تست و دادهٔ واقعی را commit نکن.
-- **هیچ commit یا push انجام نده.** تغییرات را در working tree باقی بگذار تا مالک خودش بازبینی و commit کند.
+Prepare one consolidated owner request containing only evidence that cannot be established from the repository, such as:
 
-## 11. گزارش نهایی الزامی
+- Installed schema/calendar evidence, if still necessary.
+- Sanitized real Report/ReportVersion identity evidence.
+- Approved multi-period source/revision evidence.
+- Any remaining explicit policy decision affecting W3.
 
-در پایان، یک گزارش روشن با این ساختار بده:
+For each item explain:
+- Why it is necessary.
+- Which Task it affects.
+- Whether it blocks Wave closure or only Task completion.
+- Minimum acceptable evidence.
+- Safe redaction requirements.
 
-1. **خلاصهٔ نتیجه:** چه چیزی واقعاً تکمیل شد؟
-2. **Task 002 / 004 / 008 / 010:** وضعیت Outcome و تک‌تک ACها.
-3. **تغییرات کد:** مسیر فایل و خلاصهٔ تغییر.
-4. **تست‌ها:** نام تست‌ها، تست‌های اجراشده یا صرفاً نوشته‌شده، و نتیجهٔ واقعی.
-5. **شواهد:** revision و شواهدی که هر ادعا را پشتیبانی می‌کند.
-6. **باقی‌مانده:** فقط کارهای واقعاً وابسته به مالک یا محیط نصب‌شده.
-7. **دستور نهایی PowerShell:** یک دستور واحد برای تأیید نهایی مالک.
-8. **Git:** فهرست فایل‌های تغییرکرده و تأیید اینکه commit/push انجام نشده است.
-9. **W3 exit decision:** READY FOR OWNER VERIFICATION یا NOT READY، همراه دلیل.
+Do not ask for raw financial data, credentials, personal information, or operational database access.
 
-### معیار موفقیت مأموریت
+If owner evidence is not required for a bounded wave close-out, do not manufacture a request.
 
-موفقیت یعنی تمام کارهای قابل‌اقدام W3 در یک بستهٔ منسجم اجرا شده باشند؛ قراردادهای مصوب نقض نشده باشند؛ تست‌های مناسب اضافه شده باشند؛ ACها با شواهد واقعی ردیابی شوند؛ و فقط وابستگی‌های واقعی مالک باقی بمانند.
+## 8. Reconcile W3 documentation
 
-صرفاً سبز بودن تست‌ها، تغییر چند فایل یا تکمیل گزارش به معنی بسته‌شدن W3 نیست.
+Update only the necessary documentation:
+
+1. `database/reports/waves/WAVE_W3_REPORT.md`
+2. `database/DB_WORK_LOG.md`
+3. `database/DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md`
+4. `database/WAVE_EXECUTION_PLAN_V1.md` only if the governing plan's current status snapshot is stale and the evidence supports correction.
+
+The W3 report must include:
+
+- Current source revision and implementation scope.
+- Accurate owner-run test evidence and revision attribution.
+- Task-by-task acceptance matrix.
+- Explicit owner-controlled residuals.
+- Formal AC baseline status.
+- Final W3 disposition.
+- A clear distinction between wave closure and Task completion.
+
+The Work Log must contain one coherent final W3 reconciliation entry. Do not duplicate contradictory status entries.
+
+The Master Packet must not falsely upgrade Task statuses or create unsupported AC counts.
+
+Correct stale W2 dashboard information only if necessary, preserving the already established W2 CLOSED disposition. Do not reopen W2.
+
+Keep `reply.md` empty after its useful evidence has been transferred to the authoritative documents, unless the owner explicitly requests otherwise.
+
+## 9. Closure decision rules
+
+Select exactly one final disposition:
+
+### A. CLOSED / RECONCILED
+
+Use when:
+- All agent-owned W3 implementation and documentation work is complete.
+- Existing owner-run verification evidence is accurately reconciled.
+- All remaining owner-controlled items are documented and do not invalidate the bounded wave closure under the governing plan.
+- No unresolved agent-owned blocker remains.
+
+Member Tasks may remain PARTIAL / NOT BASELINED if their independent acceptance criteria or owner evidence are not established.
+
+### B. OPEN — OWNER BLOCKED
+
+Use only when a specific owner-controlled decision or evidence is an actual prerequisite for W3 closure under the governing plan.
+
+Name the exact blocker and explain why it prevents closure. Do not use vague language such as "more evidence needed".
+
+### C. OPEN — IMPLEMENTATION BLOCKED
+
+Use only when a concrete agent-owned defect remains and cannot be fixed within the authorized scope.
+
+Identify the exact source path, contract violation, and smallest remaining implementation action.
+
+Do not select OPEN merely because a Task remains PARTIAL or because the formal AC denominator is unavailable, unless the governing plan explicitly makes that a wave-closure prerequisite.
+
+## 10. Final report to owner
+
+At completion, report:
+
+1. Final W3 disposition and justification.
+2. Task 002, 004, 008 and 010 status individually.
+3. Exact source and documentation files changed.
+4. Owner-run test evidence and whether it is attributable to current HEAD.
+5. Remaining owner decisions/evidence, if any.
+6. Whether one final owner-run command is still required; if so, provide exactly one consolidated PowerShell command.
+7. Git state: branch, HEAD, modified/untracked files.
+8. Confirmation that no commit, push, pytest, migration, schema change or operational DB operation was performed.
+
+Do not claim W3 CLOSED unless the evidence and governing rules actually support it.
+
+**Primary objective: finish all agent-owned W3 work and achieve the strongest formally justified W3 closure state in one pass, without reopening settled decisions or inventing acceptance evidence.**
