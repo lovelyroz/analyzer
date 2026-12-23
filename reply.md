@@ -301,3 +301,20 @@ SHA اجرای ثبت‌شده در `zErrors.md` وجود ندارد. بنابر
 سیاست تغییر fiscal calendar طبق DB-WL-246 خارج از W3 است و گزینهٔ A برای ShareHistory قبلاً settled شده؛ هیچ تصمیم تازه‌ای در این دو مورد درخواست نمی‌شود.
 
 **وضعیت نهایی همچنان W3 = OPEN / OWNER BLOCKED / NOT BASELINED است.** این اصلاحیه صرفاً وضعیت تحویل و باقی‌مانده‌ها را دقیق می‌کند؛ Task رسمی را نمی‌بندد و هیچ تست یا عملیات دیتابیسی توسط من اجرا نشده است.
+
+
+## ادامهٔ عملیات W3 — CODAL audit lifecycle
+
+در ادامهٔ کار فنی، شکاف چرخهٔ audit در CODAL اصلاح شد:
+
+- رکورد `STARTED` اکنون پیش از شروع تغییرات business به‌صورت مستقل commit می‌شود.
+- در صورت شکست پردازش یا commit مربوط به داده‌های business، همان رکورد durable به `FAILED` تغییر می‌کند؛ دیگر یک Run جدید به‌عنوان FAILED جایگزین Run اولیه نمی‌شود.
+- اگر خود commit اولیهٔ STARTED شکست بخورد، چون رکورد durable وجود ندارد، مسیر fallback برای ثبت FAILED مستقل حفظ شده است.
+- اگر persistence رکورد audit نیز شکست بخورد، خطای صریح `CODAL_INGESTION_AUDIT_PERSISTENCE_FAILED` صادر می‌شود.
+- تست موجود tracking ID گسترش یافت تا برای شکست validation، دقیقاً یک Run با وضعیت FAILED، کد خطای اصلی و records_failed مورد انتظار را مطالبه کند.
+
+**وضعیت تست:** این تغییر هنوز توسط مالک اجرا و تأیید نشده است. نتیجهٔ قبلی 18 passed برای نسخهٔ قبل از این اصلاح است و به این تغییر قابل انتساب نیست. دستور اجرا:
+
+`\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`
+
+**وضعیت W3:** Task 010 همچنان PARTIAL تا زمان اجرای تست و تکمیل پذیرش رسمی است. ShareCountHistory فاقد publication/availability metadata باقی مانده و بدون مجوز schema/migration قابل حل کامل نیست. W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
