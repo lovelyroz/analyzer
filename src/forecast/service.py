@@ -71,6 +71,10 @@ def _validate_forecast_period(session: Session, company_id: int, forecast_period
     """Require the output anchor period to belong to the forecast company."""
     from src.models.period import FinancialPeriod
 
+    if type(company_id) is not int or company_id <= 0:
+        raise ValueError("company_id must be a positive integer")
+    if type(forecast_period_id) is not int or forecast_period_id <= 0:
+        raise ValueError("forecast_period_id must be a positive integer")
     period = session.get(FinancialPeriod, forecast_period_id)
     if period is None or period.company_id != company_id:
         raise ValueError(
