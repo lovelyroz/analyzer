@@ -1,6 +1,8 @@
 ﻿"""CODAL shared persistence contracts using already parsed source rows."""
 
+import ast
 from datetime import date, datetime, timedelta
+from pathlib import Path
 from decimal import Decimal
 from types import SimpleNamespace
 
@@ -527,3 +529,42 @@ def test_codal_factory_entrypoint_keeps_caller_orm_state_out_of_ingestion_transa
         assert verification.query(Report).filter_by(
             codal_tracking_id="CODAL-FACTORY-OWNED-SESSION",
         ).count() == 1
+
+
+def test_production_code_does_not_call_or_import_legacy_codal_entrypoint():
+    """Only compatibility/export layers may reference the Session-owning API."""
+    source_root = Path(__file__).resolve().parents[1]
+    compatibility_modules = {
+        source_root / "ingestion" / "service.py",
+        source_root / "ingestion" / "codal" / "ingestion.py",
+        source_root / "ingestion" / "__init__.py",
+        source_root / "ingestion" / "codal" / "__init__.py",
+    }
+    violations = []
+
+    for path in source_root.rglob("*.py"):
+        if "tests" in path.relative_to(source_root).parts:
+            continue
+        if path in compatibility_modules:
+            continue
+        tree = ast.parse(path.read_text(encoding="utf-8-sig"), filename=str(path))
+        for node in ast.walk(tree):
+            if isinstance(node, ast.ImportFrom):
+                if any(alias.name == "ingest_codal_report" for alias in node.names):
+                    violations.append(f"{path}:{node.lineno}: legacy import")
+            elif isinstance(node, ast.Call):
+                func = node.func
+                if (
+                    isinstance(func, ast.Name)
+                    and func.id == "ingest_codal_report"
+                ) or (
+                    isinstance(func, ast.Attribute)
+                    and func.attr == "ingest_codal_report"
+                ):
+                    violations.append(f"{path}:{node.lineno}: legacy call")
+
+    assert violations == [], (
+        "Production callers must use ingest_codal_report_with_session_factory; "
+        "legacy API references are restricted to compatibility/export modules: "
+        + "; ".join(violations)
+    )
