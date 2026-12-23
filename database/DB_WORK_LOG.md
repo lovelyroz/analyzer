@@ -4911,3 +4911,11 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - **Technical disposition:** retain canonical option A as the preferred PIT-capable path; do not duplicate timestamp fields or infer availability. Keep legacy fallback classified as compatibility-only and do not claim its PIT correctness. A separate owner-authorized disposition is required: authoritative legacy availability rule/evidence, or deprecation/backfill/schema work as a separately scoped task.
 - **Boundaries:** no source behavior change, migration, schema change, production-data access, or backfill. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED; Tasks 004/010 remain PARTIAL. The assistant did not run tests.
 - **Baseline promotion:** none.
+
+## DB-WL-265 — Stage5 legacy ShareCountHistory caller-path audit (2026-12-23)
+
+- **Call chain confirmed:** `generate_forecast()` → `_load_manual_share_base()` → if no visible canonical manual observation, `load_share_history()` → `build_weighted_average_shares()`.
+- **Legacy PIT boundary:** `load_share_history()` filters `ShareCountHistory` by `effective_date <= cutoff.date()`; the model has no availability timestamp and the loader supplies no legacy share input refs. CorporateAction rows are separately filtered by known announcement date, but that does not establish availability of the base ShareCountHistory rows.
+- **Decision:** do not call the legacy fallback PIT-valid. Do not silently fail-close the default active compatibility path as part of this audit; that would be a behavior/API acceptance change with potential EPS availability impact. A metadata-only flag is not a PIT fix.
+- **Next gate:** separately versioned Stage5 contract decision on rejecting legacy-only share history for PIT-sensitive forecasts versus permitting an explicitly non-PIT compatibility policy. No runtime source change, schema/migration, or test run was made.
+- W3 remains OPEN / OWNER BLOCKED / NOT BASELINED; Task 010 remains PARTIAL.
