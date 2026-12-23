@@ -185,12 +185,12 @@ Rows marked **proposal** are design clarifications awaiting approval, not approv
 - Delivery source crosswalk and the owner-reported 18-module regression run are recorded; the run is not production, installed-schema, real-workbook, or concurrency evidence.
 - The W3 formal AC denominator remains NOT BASELINED because the Master Packet has no numbered Task AC sets for these four entries; Tasks 002/004 lack formal acceptance criteria, and 008/010 contract requirements have not been explicitly made Task-level criteria. Their original narrative scope/outcome statements remain authoritative and unchanged.
 - Approved multi-period source, sanitized ReportVersion identity, external/deployed CorporateAction reachability (if any), and formal acceptance authority remain pending. The configured local installed-schema inventory is recorded in Master Packet §9.235 and reports empty canonical calendar/data tables. Task 010's 10 contract criteria are not all met by fixture test runs.
-- **W3 is CLOSED / RECONCILED as a source-audit and delivery workstream; no implementation prompt is eligible yet.** Resolve formal baseline authority and receive the specified owner-only evidence/decisions before assessing implementation. No member Task status changed; Tasks 002, 004, 008 and 010 remain PARTIAL.
+- **HISTORICAL / SUPERSEDED DISPOSITION (2026-12-17):** This reconciliation labeled W3 CLOSED / RECONCILED as a source-audit and delivery workstream. That closure was premature because member Tasks remained PARTIAL; see the Status correction immediately below. It is not current closure authority. No implementation prompt was eligible under that historical disposition.
 - Reconcile checklist is **6/6** administrative items; the final pooled acceptance-progress item is complete as NOT BASELINED because formal denominators are not established. No denominator or percentage is invented.
 
 No application code, test file, ORM/model, schema, migration, database or data was modified or accessed in this reconciliation. No pytest or migration command was executed by the agent.
 
-## W3 final reconciliation — CLOSED / RECONCILED (2026-12-17)
+## HISTORICAL / SUPERSEDED — W3 reconciliation incorrectly marked CLOSED (2026-12-17)
 
 Owner-run verification is complete across the three non-overlapping partitions: **104 + 93 + 385 = 582 passed, 0 failed across 18 distinct modules**. No duplicate test run is requested. The exact local revision tested was not supplied, so no SHA attribution is inferred.
 
@@ -204,7 +204,7 @@ All assistant-executable read-only source crosswalk and documentation work for T
 
 The 582-test run is regression evidence only. It does not establish installed-schema state, approved production workbook semantics, real ReportVersion identity, external caller reachability, actual feed concurrency or production PIT behavior. No operational database, migration, SQL, ORM transaction or data was accessed or changed.
 
-**Wave disposition: W3 CLOSED / RECONCILED** as a source-audit and delivery workstream. Tasks 002, 004, 008 and 010 remain formally **PARTIAL**. Implementation remains ineligible until the listed owner decisions/evidence and formal baseline authority are resolved. Wave acceptance percentage remains **NOT BASELINED**.
+**Historical disposition (superseded): W3 was labeled CLOSED / RECONCILED as a source-audit and delivery workstream.** This label was incorrect under the Wave exit rule because Tasks 002, 004, 008 and 010 remained formally **PARTIAL**. The later Status correction governs: W3 remains OPEN until authoritative member Task completion criteria or a formally approved scope disposition are satisfied. Acceptance percentage remains **NOT BASELINED**.
 
 
 ## Status correction — 2026-12-17
@@ -2568,3 +2568,38 @@ Conclusion: the reviewed Stage5 canonical and legacy selection paths fail closed
 ### Task 004 schema-artifact cross-check
 
 The checked-in historical baseline DDL in `src/migrations/historical_v1_v8_schema.py` declares legacy `report_versions.is_restated` as `NOT NULL` and contains no legacy `is_audited` column. The canonical ORM declaration in `src/models/canonical.py` declares both `canonical_report_versions.is_audited` and `is_restated` as non-nullable. This supports the code-level expectation that UNKNOWN is not a normal persisted state in the declared baseline; it does not prove the actual installed database has matching DDL or migration lineage. The existing read-only inventory entry point is `src/scripts/inspect_database_migration_state.py`; it reads the configured SQLite database in read-only/query-only mode and prints the installed DDL, table structure, migration ledger, and integrity checks. No database was opened or inspected as part of this audit.
+
+
+## Task 004 — installed database inventory received from owner (2026-12-23)
+
+The owner supplied the complete output of `src/scripts/inspect_database_migration_state.py` from the configured local SQLite target. This is owner-provided evidence; the assistant did not open the database or run the inventory.
+
+### Target and integrity
+
+- Configured target: `sqlite:///./tehran_stock.db`, resolved locally to `D:\\winprojects\\analyzer\\tehran_stock.db`.
+- File size: 749,568 bytes; last modified `2026-12-22T10:14:04.673492+00:00`.
+- SQLite 3.45.3; `query_only=1`; `journal_mode=delete`.
+- `PRAGMA integrity_check` returned `ok`; `PRAGMA foreign_key_check` returned no violations.
+
+### Migration lineage
+
+- Migration ledger contains every version 1 through 28, with no gaps, duplicate versions, duplicate names, invalid versions, or missing names.
+- Version 9 is `codal_excel_source_metadata`; the inventory classifies this as `HISTORICAL_V9` lineage.
+- The inventory's `unexpected_version_names` list contains versions 21–28 because its hard-coded historical-lineage name map ends at version 20. This is a limitation of the inventory classifier, not evidence by itself that the installed ledger is corrupt or that migrations 21–28 were not applied. Their observed names are present in the ledger and the sequence is contiguous.
+
+### Installed ReportVersion schema and rows
+
+- Legacy `report_versions`: 2 rows. Installed columns include `publication_datetime NOT NULL`, `is_current_version NOT NULL`, `is_restated NOT NULL`, and `supersedes_version_id`; there is no `is_audited` column.
+- Legacy `reports`: 2 rows; both are counted under the synthetic/test report type `CODAL_XLSX_TEMP_TEST`. The inventory does not provide row-level identities or evidence that these are real accepted CODAL reports.
+- Canonical `canonical_reports`: 0 rows; `canonical_report_versions`: 0 rows. The installed canonical DDL has both `is_audited NOT NULL` and `is_restated NOT NULL`.
+- The inventory does not expose the two legacy ReportVersion rows' publication values, correction/replay links, or relationship to one another; no such facts are inferred.
+
+### Task 004 disposition
+
+This inventory closes the previously open **installed-schema/read-only inventory** evidence item for this one local database target. It confirms the legacy schema cannot persist an audit flag because the column is absent, and the canonical schema cannot persist SQL NULL for either boolean flag. The defensive reader guards for non-boolean UNKNOWN remain useful for malformed/in-memory inputs but do not imply that these UNKNOWN states can be stored in this database.
+
+It does **not** close the real-data acceptance gap: the two legacy reports are explicitly classified as `CODAL_XLSX_TEMP_TEST`, canonical report/version tables are empty, and no sanitized, owner-approved real Report/ReportVersion identity set with publication, correction, replay, and supersession evidence was supplied. Task 004 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
+
+### reply.md intake and disposition
+
+The owner-provided `reply.md` was reviewed. Its durable W3 scope/status, implementation notes, and test evidence are already represented in the current W3 report and work log. Older ShareHistory/CODAL counts in that file are superseded by later owner-reported results already recorded in the repository; they are not promoted as current evidence. No additional unambiguous acceptance evidence was found in `reply.md` beyond what is recorded here and in the existing W3 artifacts.
