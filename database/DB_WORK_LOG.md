@@ -4993,3 +4993,13 @@ The owner-provided `reply.md` was reviewed. Its durable W3 scope/status, impleme
 - Task 010 now reflects the durable CODAL STARTED → same-row FAILED lifecycle, the current Market/FX and canonical Excel transaction boundaries, settled manual ShareHistory option A, and the remaining cross-feed audit/caller/owner-acceptance gaps.
 - No formal AC was created or promoted; Tasks 002/004/008/010 remain PARTIAL and W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
 - Documentation-only change. No source, tests, ORM, schema, migration, operational database, or data changed. No tests were run by the assistant.
+
+## DB-WL-263 — W3 CODAL lifecycle historical finding superseded (2026-12-23)
+
+The older CODAL transaction descriptions in DB-WL-024 / DB-WL-025 and the earlier W3 source-audit entries are historical snapshots and no longer describe current master.
+
+Current `src/ingestion/service.py::ingest_codal_report()` commits the `STARTED` IngestionRun before business processing. If processing fails, it rolls back business writes and transitions the same durable Run to `FAILED` in a separate transaction, recording counters and an allowlisted sanitized failure code. A separate fallback FAILED row is attempted only if the initial STARTED commit fails; audit-persistence failure is surfaced explicitly. The focused regression asserts one Run row, FAILED status, failure count and sanitized code. The owner reported 18 passed in 2.92s for `test_codal_extraction.py`; no tested SHA was supplied, so no exact-revision attribution is made.
+
+This supersedes earlier statements in this Work Log that CODAL always starts and processes business writes in the same transaction, rolls back STARTED, and inserts a second FAILED row on business failure. Those statements remain in place as historical evidence and must not be used as current-source conclusions.
+
+The implementation-level CODAL durable lifecycle gap is closed. Task 010 remains PARTIAL / NOT BASELINED because formal Task AC authority, complete active/external caller and session-boundary evidence, cross-feed audit/count/retry consistency, and broader owner acceptance remain unresolved. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No formal AC, Task status, schema, migration, production database or data changed in this documentation update; no tests were run by the assistant.
