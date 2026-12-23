@@ -4756,3 +4756,9 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Updated `record_share_observation()` to call `session.flush()` before the `try`/nested-transaction block. Only an integrity failure from the observation's savepoint operation is translated to the stable ShareObservation conflict code; caller-owned pending work is flushed outside that translation boundary.
 - The earlier owner-reported 27-pass test result predates this correction. Focused verification is pending; command: `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py`. The assistant did not run tests.
 - No test result or tested-SHA attribution is claimed. No schema, migration, operational database, or data changed. Task 010 remains PARTIAL / NOT BASELINED; W3 remains OPEN.
+
+### DB-WL-250 owner verification addendum — 2026-12-23
+
+- Owner ran `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py` after the pre-savepoint flush correction: **27 passed in 3.34s**.
+- No tested SHA was supplied; the result is not attributed to an exact revision. The assistant did not run or repeat the test.
+- Focused ShareHistory regression verification passed. Task 010 remains PARTIAL / NOT BASELINED and W3 remains OPEN pending formal acceptance and remaining owner evidence.
