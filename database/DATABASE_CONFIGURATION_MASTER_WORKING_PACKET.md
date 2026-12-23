@@ -10378,7 +10378,7 @@ Stateها مترادف PASS نیستند. نبود query یا نبود ورود�
 
 ### Further absorbed Task 041 evidence — Market/FX Jalali query contract versions
 
-The complete source evidence, initial contract, review, expected-result matrix, comparator reconciliation and consolidated contract revisions are preserved below in chronological order. V1.2 is the latest consolidated contract. The current Task 041 disposition remains OPEN · 7/8 AC; C14 corrected implementation still requires fresh tests/CI on the corrected head, and AC8 independent reviewer sign-off remains outstanding. This synthetic-only harness does not authorize operational database access or Registry admission.
+The complete source evidence, initial contract, review, expected-result matrix, comparator reconciliation and consolidated contract revisions are preserved below in chronological order. V1.2 is the latest consolidated contract. Historical status snapshot as of 2026-12-21 (superseded by Master Packet §9.342 owner-authorized update dated 2026-12-23): Task 041 is now DONE · 8/8 AC under owner-governed AC8; no independent reviewer sign-off is required or claimed. The synthetic-only harness still does not authorize operational database access or Registry admission.
 
 
 ---
