@@ -2603,3 +2603,35 @@ It does **not** close the real-data acceptance gap: the two legacy reports are e
 ### reply.md intake and disposition
 
 The owner-provided `reply.md` was reviewed. Its durable W3 scope/status, implementation notes, and test evidence are already represented in the current W3 report and work log. Older ShareHistory/CODAL counts in that file are superseded by later owner-reported results already recorded in the repository; they are not promoted as current evidence. No additional unambiguous acceptance evidence was found in `reply.md` beyond what is recorded here and in the existing W3 artifacts.
+
+
+## W3 current-source reconciliation — CODAL lifecycle supersession (2026-12-23)
+
+This reconciliation consolidates the later CODAL lifecycle correction already described in the current-source crosswalk above and explicitly bounds older snapshots in this report.
+
+### Current implementation and evidence
+
+- `src/ingestion/service.py::ingest_codal_report()` commits the `STARTED` `IngestionRun` before business processing. If processing fails, business writes are rolled back and that same durable Run is transitioned to `FAILED` in a separate transaction, with counters and an allowlisted sanitized failure code.
+- A separate fallback `FAILED` audit row is attempted only if the initial `STARTED` commit fails; in that case no durable STARTED row exists to transition. Failure to persist the audit is surfaced as `CODAL_INGESTION_AUDIT_PERSISTENCE_FAILED`.
+- The focused regression asserts one Run row, FAILED status, failed-record count and sanitized failure code. The owner-reported focused result is **18 passed in 2.92s**; no tested SHA was supplied, so this is not attributed to a specific commit.
+- Current-source crosswalk also confirms required `codal_tracking_id`, exact-publication replay comparison of persisted fact signatures and report metadata, late-arrival rejection, and publication-chronology selection. These controls do not establish publisher artifact fingerprint/revision identity or prove every external/deployed caller boundary.
+
+### Superseded statements
+
+The following earlier report statements are historical snapshots, not current findings:
+- §11 matrix row for DB-DES-005 criterion 2, which says CODAL rolls back STARTED and inserts a separate FAILED row.
+- §§13.3 and 14.3 / 14.6 descriptions of the former CODAL STARTED/replay behavior.
+- The 2026-12-23 paragraphs in the earlier current-source correction and delivery reconciliation that say CODAL still lacks durable STARTED/same-Run FAILED transition (including the corresponding Task 010 residual row and technical-residual bullet).
+- The earlier failure-audit sanitization paragraph insofar as it describes sanitization as unresolved independently of the durable lifecycle correction.
+
+Those snapshots are retained as historical audit trail; they must not be used as the current implementation description. The later crosswalk in this report and this reconciliation govern current interpretation.
+
+### Remaining Task 010 residuals
+
+The CODAL durable STARTED/same-Run FAILED source gap is **closed at the implementation level and has focused owner-reported test evidence**. Task 010 nevertheless remains **PARTIAL / NOT BASELINED** because:
+1. formal Task-level AC authority/denominator has not been established;
+2. full caller/session ownership and transaction-boundary evidence for every active or external caller remains incomplete;
+3. cross-feed audit/count/retry semantics remain to be reconciled; and
+4. ShareHistory and other feed-family acceptance evidence remains bounded and incomplete.
+
+No Task AC or formal status is changed. W3 remains **OPEN — OWNER BLOCKED / NOT BASELINED** under the Wave Execution Plan. No tests, schema, migration, production database or data operations were performed for this documentation reconciliation.
