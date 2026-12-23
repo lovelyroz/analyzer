@@ -76,8 +76,6 @@ def test_unknown_canonical_report_version_flags_fail_closed():
 
 
 def test_unknown_flags_in_unrequested_report_type_do_not_block_scoped_query():
-    from types import SimpleNamespace
-
     class ScopedSession:
         def __init__(self):
             self.statement = None
