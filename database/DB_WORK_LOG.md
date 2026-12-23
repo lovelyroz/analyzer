@@ -4983,3 +4983,13 @@ It does **not** close the real-data acceptance gap: the two legacy reports are e
 ### reply.md intake and disposition
 
 The owner-provided `reply.md` was reviewed. Its durable W3 scope/status, implementation notes, and test evidence are already represented in the current W3 report and work log. Older ShareHistory/CODAL counts in that file are superseded by later owner-reported results already recorded in the repository; they are not promoted as current evidence. No additional unambiguous acceptance evidence was found in `reply.md` beyond what is recorded here and in the existing W3 artifacts.
+
+
+## 2026-12-23 — Reconcile authoritative W3 Task summaries with current source evidence
+
+- Replaced stale Master Packet summaries for Task 002 / DB-AUD-002, Task 004 / DB-AUD-004, and Task 010 / DB-DES-005 with bounded descriptions aligned to the current W3 source crosswalk and owner-provided installed-schema inventory.
+- Task 002 now distinguishes canonical per-Fact Jalali assignment from the remaining legacy Report-level period coupling; it records that the configured local inventory in Master Packet §9.235 has already been supplied and must not be requested again for the same target.
+- Task 004 now records the reviewed legacy/canonical PIT selector behavior, the installed legacy absence of `is_audited`, NOT NULL restatement/audit flags, and the fact that the only installed rows are temporary test reports with no canonical rows. Real owner-approved ReportVersion identity/revision evidence remains outstanding.
+- Task 010 now reflects the durable CODAL STARTED → same-row FAILED lifecycle, the current Market/FX and canonical Excel transaction boundaries, settled manual ShareHistory option A, and the remaining cross-feed audit/caller/owner-acceptance gaps.
+- No formal AC was created or promoted; Tasks 002/004/008/010 remain PARTIAL and W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
+- Documentation-only change. No source, tests, ORM, schema, migration, operational database, or data changed. No tests were run by the assistant.
