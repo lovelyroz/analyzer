@@ -4902,3 +4902,12 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - پس از اجرا، git rev-parse HEAD برابر 60845726ff7fbc0ca3bf9e54b7a19117cb90de56 بود. SHA قبل از اجرا ارائه نشده؛ بنابراین نتایج به‌طور قطعی به یک revision ثابت منتسب نمی‌شوند و صرفاً به‌عنوان اجرای محلی گزارش‌شده توسط مالک با HEAD مشاهده‌شده پس از اجرا ثبت می‌شوند. دستیار تستی اجرا نکرد.
 - git status --short نشان داد new_prompt.md و stage7/STAGE7_WAVE_REPORT.md تغییرکرده‌اند و چندین پوشهٔ pytest untracked وجود دارد. هیچ‌یک در این reconciliation تغییر یا حذف نشد.
 - شواهد تستی partitionها اکنون owner-reported green است، اما Taskهای 002/004/008/010 همچنان PARTIAL هستند؛ W3 طبق exit rule همچنان OPEN / OWNER BLOCKED / NOT BASELINED است. هیچ AC، Task status، schema، migration یا داده‌ای تغییر نکرد.
+
+## DB-WL-264 — W3 ShareHistory PIT boundary refinement (2026-12-23)
+
+- **Tasks:** W3 / 004 and 010.
+- **Source review:** `CanonicalShareObservation` has server-generated UTC `recorded_at`; append-only corrections are selected by `load_canonical_share_history()` at cutoff. `_load_manual_share_base()` prefers canonical manual history and does not fall back when a visible canonical series has insufficient coverage.
+- **Residual:** if no canonical observation is visible at cutoff, Stage5 retains the legacy `ShareCountHistory` path. That model has only `effective_date`, not publication/recording/availability time; effective date cannot prove historical availability.
+- **Technical disposition:** retain canonical option A as the preferred PIT-capable path; do not duplicate timestamp fields or infer availability. Keep legacy fallback classified as compatibility-only and do not claim its PIT correctness. A separate owner-authorized disposition is required: authoritative legacy availability rule/evidence, or deprecation/backfill/schema work as a separately scoped task.
+- **Boundaries:** no source behavior change, migration, schema change, production-data access, or backfill. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED; Tasks 004/010 remain PARTIAL. The assistant did not run tests.
+- **Baseline promotion:** none.
