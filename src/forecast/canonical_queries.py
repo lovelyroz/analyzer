@@ -273,12 +273,17 @@ def load_canonical_financial_facts(
     publication time. Remaining business-priority ties fail closed. A period
     end never substitutes for publication.
     """
+    version_scope = [
+        CanonicalReport.company_id == company_id,
+        CanonicalReportVersion.publication_datetime <= _utc_naive(cutoff),
+    ]
+    if report_type_id is not None:
+        version_scope.append(CanonicalReport.report_type_id == report_type_id)
     visible_versions = session.execute(
         select(CanonicalReportVersion)
         .join(CanonicalReport,
               CanonicalReportVersion.canonical_report_id == CanonicalReport.canonical_report_id)
-        .where(and_(CanonicalReport.company_id == company_id,
-                    CanonicalReportVersion.publication_datetime <= _utc_naive(cutoff)))
+        .where(and_(*version_scope))
     ).scalars().all()
     if not visible_versions:
         return []
