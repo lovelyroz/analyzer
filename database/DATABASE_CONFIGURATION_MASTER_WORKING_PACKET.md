@@ -11972,3 +11972,7 @@ The owner supplied **27 passed in 4.72s** for `.\.venv\Scripts\python.exe -m pyt
 A follow-up correction to §9.361 moves the caller-owned pending-state flush to immediately before the nested-transaction `try` block in `record_share_observation()`. SQLAlchemy flushes pending state as part of `Session.begin_nested()`; therefore, the earlier placement could have caught an unrelated caller flush `IntegrityError` and mislabeled it as `SHARE_OBSERVATION_CONFLICT`. The explicit preflush is outside the translation handler, while the observation insert/refresh remains isolated in the savepoint. The caller continues to own the outer transaction.
 
 The owner-reported 27-pass ShareHistory test result recorded in §9.362 predates this source correction and does not verify it. Focused owner verification is pending: `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py`. The assistant did not run tests. No schema or migration changed. Task 010 remains PARTIAL / NOT BASELINED and W3 remains OPEN under the current Wave exit rule.
+
+### Owner-run verification addendum — 2026-12-23
+
+The owner ran `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py` after this correction and reported **27 passed in 3.34s**. No tested SHA was supplied, so the result is not attributed to an exact revision. The assistant did not run or repeat the test. This verifies the focused ShareHistory module; it does not change Task 010's formal PARTIAL / NOT BASELINED status or W3's OPEN status.
