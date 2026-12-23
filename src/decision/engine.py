@@ -48,6 +48,17 @@ class DecisionEngine:
         previous_decision_confidence: Optional[float] = None,
         rank_within_industry: Optional[int] = None,
     ) -> FinalDecisionResult:
+        if fundamental_result.company_id != company_id:
+            raise ValueError("fundamental result company_id does not match decision company_id")
+        if fundamental_result.period_id != period_id:
+            raise ValueError("fundamental result period_id does not match decision period_id")
+        if valuation_result.company_id != company_id:
+            raise ValueError("valuation result company_id does not match decision company_id")
+        if valuation_result.period_id != period_id:
+            raise ValueError("valuation result period_id does not match decision period_id")
+        if market_result.company_id != company_id:
+            raise ValueError("market result company_id does not match decision company_id")
+
         conflicts: List[str] = []
         pros: List[str] = []
         cons: List[str] = []
