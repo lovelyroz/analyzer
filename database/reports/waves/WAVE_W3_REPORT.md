@@ -2537,3 +2537,17 @@ Correction to the earlier conversational report of the focused Stage5 policy ver
 **Correct result: 331 passed in 3.00s.** The earlier 329-pass figure was an interim count and is superseded. The owner did not supply a tested SHA with this output; therefore no exact-revision attribution is inferred. The assistant did not run or repeat the tests.
 
 This focused result verifies the two named Stage5 modules for the owner-tested checkout. It does not by itself prove that the new `REQUIRE_CANONICAL` policy is enabled by any production caller: the default remains `LEGACY_COMPAT`, and the reviewed API/UI paths did not establish a production `generate_forecast()` caller. No default behavior, schema, migration, production data or Task/Wave status was changed by this correction. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
+
+
+## Current-source crosswalk correction — CODAL durable Run lifecycle and Stage5 policy (2026-12-23)
+
+A follow-up source review supersedes two stale statements in the earlier Task 010 matrix:
+
+- **DB-DES-005 criterion 2 (durable STARTED/COMPLETED/FAILED audit):** legacy CODAL no longer rolls back the initial STARTED record and inserts a second FAILED record. `src/ingestion/service.py` now commits STARTED before business-row processing; on processing failure it rolls back business writes and transitions that same durable Run to FAILED in a separate transaction, recording counters and a sanitized failure code. If the initial STARTED commit itself fails, a best-effort fallback FAILED audit row remains the only possible path because no durable STARTED row existed. The focused CODAL regression asserts one Run row, FAILED status, failure count and sanitized code. The owner reported 18 passing CODAL tests after this change (2.92s); no tested SHA was supplied.
+- **DB-DES-005 criterion 8 (minimal audit without raw payload):** CODAL failure audit now stores the sanitized failure code rather than raw source payload. Dedicated audit-field/count semantics across every active feed remain to be reconciled; this correction does not close criteria 8 or 9 globally.
+
+The earlier matrix wording that CODAL's STARTED row is rolled back and replaced by a separate FAILED row is superseded. Remaining criterion 2/3/4/7 gates include full caller/session ownership and transaction-boundary evidence for every active or external caller, plus per-feed failure/retry acceptance. No in-repository CorporateAction writer was identified in the bounded review.
+
+**Stage5 follow-on:** the strict `REQUIRE_CANONICAL` policy is implemented and the owner reports **331 passed in 3.00s** across `test_canonical_stage5_adapter.py` and `test_stage5_forecast.py` (corrected result; no tested SHA supplied). Its default remains `LEGACY_COMPAT`. The reviewed API/UI paths did not establish a production caller that opts into the strict policy, so the legacy fallback remains an active compatibility boundary and is not proven PIT-safe. This is not a Task 010 CODAL lifecycle fix and does not resolve the Task 004/010 legacy ShareCountHistory PIT evidence gap.
+
+This is a current-source crosswalk correction only. It does not promote linked criteria to formal Task ACs, change Task/Wave status, or authorize schema/migration/production-data work. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
