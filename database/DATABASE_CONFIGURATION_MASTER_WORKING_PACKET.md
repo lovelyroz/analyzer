@@ -11966,3 +11966,9 @@ The owner supplied the focused result for `.\.venv\Scripts\python.exe -m pytest 
 ## §9.362 — Owner-run ShareHistory transaction regression (2026-12-23)
 
 The owner supplied **27 passed in 4.72s** for `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`, including the regression that verifies a ShareHistory integrity conflict preserves unrelated caller transaction work. No tested SHA was supplied; no revision attribution is inferred. The agent did not run or repeat the test. Task 010 and W3 statuses remain unchanged.
+
+## §9.363 — W3 ShareHistory pre-savepoint flush isolation (2026-12-23)
+
+A follow-up correction to §9.361 moves the caller-owned pending-state flush to immediately before the nested-transaction `try` block in `record_share_observation()`. SQLAlchemy flushes pending state as part of `Session.begin_nested()`; therefore, the earlier placement could have caught an unrelated caller flush `IntegrityError` and mislabeled it as `SHARE_OBSERVATION_CONFLICT`. The explicit preflush is outside the translation handler, while the observation insert/refresh remains isolated in the savepoint. The caller continues to own the outer transaction.
+
+The owner-reported 27-pass ShareHistory test result recorded in §9.362 predates this source correction and does not verify it. Focused owner verification is pending: `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py`. The assistant did not run tests. No schema or migration changed. Task 010 remains PARTIAL / NOT BASELINED and W3 remains OPEN under the current Wave exit rule.
