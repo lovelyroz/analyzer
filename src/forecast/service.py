@@ -426,7 +426,11 @@ def generate_forecast(
     financial mode, user-managed canonical share observations are preferred
     when visible at the data cutoff and are weighted over the selected
     FinancialPeriod; companies without visible canonical observations retain
-    the legacy ShareCountHistory/CorporateAction reader.
+    the legacy ShareCountHistory/CorporateAction reader by default. Callers
+    requiring a verifiable share-count availability timestamp can set
+    ``share_history_policy="REQUIRE_CANONICAL"``; when no canonical
+    observation is visible, the share denominator stays unavailable and the
+    result records the reason instead of reading legacy history.
 
     Returns the runtime engine result. Its scenario records and input
     provenance remain available in memory through ``records()``.
