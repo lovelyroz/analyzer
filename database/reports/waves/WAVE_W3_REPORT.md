@@ -2635,3 +2635,30 @@ The CODAL durable STARTED/same-Run FAILED source gap is **closed at the implemen
 4. ShareHistory and other feed-family acceptance evidence remains bounded and incomplete.
 
 No Task AC or formal status is changed. W3 remains **OPEN — OWNER BLOCKED / NOT BASELINED** under the Wave Execution Plan. No tests, schema, migration, production database or data operations were performed for this documentation reconciliation.
+
+
+## W3 current-source reconciliation — CODAL caller and Session-boundary audit (2026-12-23)
+
+### Scope and inspected paths
+
+Read-only review of the current `master` tree covered:
+- `src/ingestion/service.py::ingest_codal_report()` and its ORM pending-state guard, durable STARTED commit, business rollback, same-row FAILED transition, and exception propagation.
+- Public compatibility facade `src/ingestion/codal/ingestion.py`, exported through `src/ingestion/codal/__init__.py` and `src/ingestion/__init__.py`.
+- API CODAL routes `src/api/routes/codal.py`, API session dependency `src/api/dependencies.py::get_db()`, and desktop report-import client path `src/api/client.py`.
+- The current API CODAL commit route, which performs canonical admission and calls `ingest_excel_source(..., session_factory=SessionLocal)`; it does not call the legacy `ingest_codal_report()` service.
+- Focused legacy persistence regression module `src/tests/test_codal_extraction.py`, including the ORM pending-caller-change refusal and durable same-run FAILED assertion.
+
+### Findings
+
+1. The legacy CODAL service owns the supplied SQLAlchemy Session transaction boundary: after refusing pending ORM `new/dirty/deleted` state, it flushes and commits STARTED before business writes; on processing failure it rolls back business work and commits FAILED on the same durable run. Audit persistence failures are surfaced.
+2. The guard is specifically an ORM-state guard. It does not establish that the Session has no active transaction or no unflushed/uncommitted SQL Core or direct-connection DML. Such writes are not necessarily represented in `session.new`, `session.dirty`, or `session.deleted`; the service's STARTED `session.commit()` could therefore commit caller-owned Core work if a caller shares that Session. This is a real contract limitation, not evidence that the current API endpoint triggers it.
+3. No active in-repository production route/UI caller of the legacy service was identified in the inspected call path. The current user-facing CODAL draft API is a different canonical Excel ingestion path. The legacy facade remains publicly exported, and repository inspection cannot establish whether external, dynamically loaded, deployed, or downstream callers use it.
+4. The focused legacy test suite verifies ORM pending-state refusal and lifecycle persistence, but does not establish isolation from caller-issued Core/direct-connection writes. No test was run by the assistant in this audit.
+
+### Disposition
+
+- Durable STARTED → same-row FAILED implementation remains correct for a dedicated Session whose caller has not staged unrelated work.
+- Do not claim general transaction isolation for arbitrary shared Sessions. Treat `ingest_codal_report()` as owning the Session transaction and require callers to pass a dedicated Session with no caller-owned writes.
+- No speculative runtime guard was added: rejecting every active SQLAlchemy transaction would also reject legitimate Sessions that have performed authentication/read queries, and this repository audit did not establish a production legacy caller whose lifecycle could safely be changed.
+- A separately scoped follow-up should decide whether to make the legacy API accept a session factory / create an independently owned audit/business Session, or to formally deprecate the legacy facade in favor of the canonical CODAL route. That is an API/transaction-contract decision, not a schema or migration requirement.
+- Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. External/deployed caller reachability, formal Task AC, and broader cross-feed acceptance remain unresolved. No source, test, schema, migration, production database, or data was changed.
