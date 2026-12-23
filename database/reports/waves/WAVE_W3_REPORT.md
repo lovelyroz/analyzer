@@ -2662,3 +2662,18 @@ Read-only review of the current `master` tree covered:
 - No speculative runtime guard was added: rejecting every active SQLAlchemy transaction would also reject legitimate Sessions that have performed authentication/read queries, and this repository audit did not establish a production legacy caller whose lifecycle could safely be changed.
 - A separately scoped follow-up should decide whether to make the legacy API accept a session factory / create an independently owned audit/business Session, or to formally deprecate the legacy facade in favor of the canonical CODAL route. That is an API/transaction-contract decision, not a schema or migration requirement.
 - Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. External/deployed caller reachability, formal Task AC, and broader cross-feed acceptance remain unresolved. No source, test, schema, migration, production database, or data was changed.
+
+
+## W3 implementation addendum — isolated CODAL Session-factory entry point (2026-12-23)
+
+Following the caller/transaction audit, a backward-compatible safe entry point was added:
+- `src/ingestion/service.py::ingest_codal_report_with_session_factory(session_factory, ...)` creates a fresh Session from the supplied factory, delegates to the existing atomic CODAL persistence implementation, and always closes the owned Session.
+- The API is re-exported by `src/ingestion/codal/ingestion.py`, `src/ingestion/codal/__init__.py`, and the top-level `src/ingestion` package.
+- A focused regression test was added to `src/tests/test_codal_extraction.py`: it stages unrelated caller ORM state, ingests through a separate factory-created Session, verifies caller state remains pending, and verifies the CODAL run and report commit independently.
+- The original `ingest_codal_report(session, ...)` remains backward-compatible and still requires a dedicated, clean Session. Existing direct callers are not silently migrated. The new API's guarantee depends on the supplied factory returning a fresh Session, as documented.
+- No active in-repository production caller of the legacy service was identified in the prior audit; therefore no runtime caller was switched in this change. External/deployed callers remain unknown.
+- The assistant did not run tests. Owner verification command:
+  `python -m pytest -q --basetemp .pytest_codal_session_factory src/tests/test_codal_extraction.py`
+- Source/test commits on master: `d95da1a`, `c6bb376`, `dbb64a3`, `80515de`, `3bc3d12`, `97a0b2f`, `7613856`, `726f276`. Final touched-file blob SHAs are recorded in the corresponding repository commits.
+
+This closes the identified API-design implementation step for a safe, separately owned Session entry point, but does not prove that downstream/external legacy callers have migrated. Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No schema, migration, production database, or data was changed.
