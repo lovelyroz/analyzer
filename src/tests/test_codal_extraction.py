@@ -12,9 +12,8 @@ from src.core.database import Base
 from src.core.point_in_time import (
     choose_legacy_report_version, select_report_version,
 )
-from src.ingestion.service import (
-    RawLineInput, ingest_codal_report, ingest_codal_report_with_session_factory,
-)
+from src.ingestion.service import RawLineInput, ingest_codal_report
+from src.ingestion import ingest_codal_report_with_session_factory
 from src.companies.service import register_company
 from src.migrations.runner import MigrationRunner
 from src.models.audit import IngestionRun
