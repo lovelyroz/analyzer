@@ -1,57 +1,151 @@
-﻿## تحلیل موانع Stage 7
+﻿(analyzer) PS D:\winprojects\analyzer> pytest -q src/tests/test_company_fiscal_calendar_service.py src/tests/test_canonical_stage5_adapter.py src/tests/test_canonical_stage6_adapter.py src/tests/test_stage5_forecast.py src/tests/test_canonical_queries.py src/tests/test_stage7_valuation.py src/tests/test_stage9_decision.py
+.....................FF......................................................................................... [ 21%]
+................................................................................................................ [ 42%]
+................................................................................................................ [ 63%]
+................................................................................................................ [ 84%]
+.....................................................................................                            [100%]
+====================================================== FAILURES =======================================================
+_____________________ test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts ______________________
 
-بررسی را بر اساس Master Packet فعلی انجام دادم و یافته‌هایش را با کد و تست‌های موجود تطبیق دادم. هیچ فایلی تغییر نکرده و هیچ تستی اجرا نشده است. نتایج تستی که قبلاً مالک گزارش کرده، فقط همان اجراهای گذشته‌اند؛ آن‌ها را به revision فعلی وصل‌شده فرض نمی‌کنم.
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D169390E90>
 
-### موارد PARTIAL
+    def test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts(monkeypatch):
+        from types import SimpleNamespace
 
-| مورد | علت باقی‌ماندن | تطبیق با کد و تست‌ها |
-|---|---|---|
-| **029 · S7-T007 — D9/PIT و پارامترهای تاریخ‌دار** | Master Packet فعلی می‌گوید **۴/۸** معیار بسته شده و ۴ معیار باز مانده: اعتبارسنجی runtime برای تاریخ مؤثر و ضد backdating، vintageهای تاریخی اصیل، شواهد calibration/validation، و provenance/linkage زمانی Benchmark P/E. | `src/valuation/parameters.py:591–617` نسخهٔ مادی را immutable می‌کند؛ اما `resolve_parameter_set_as_of` در `:691–722` عمداً برای انتخاب تاریخی fail-closed است، چون قرارداد معتبر شواهد تاریخ مؤثر ندارد. این با وضعیت PARTIAL سازگار است. تست‌های `test_t4_3_*` تاریخ‌های ساختگی را برای اثبات guard بررسی می‌کنند، نه vintage واقعی. |
-| **030 · S7-T008 — قرارداد هشدارها و ورودی‌ها** | شش معیار بسته شده‌اند؛ دو مورد باز، طبق Master Packet: تصمیم معتبر دربارهٔ Driverها/فرمول‌های sector-specific در D6 و پیاده‌سازی OA1.5 برای complete-input selection/fallback. D7 فقط قرارداد محدود provenance را دارد، نه پوشش کامل یا full PIT. | `src/valuation/engine.py:124–147, 368–405` آرایه‌های benchmark عددی را فقط افشا می‌کند و از محاسبهٔ معتبر کنار می‌گذارد. این fail-closed با محدودیت D7 سازگار است، اما selector مجموعهٔ کامل OA1.5 ایجاد نمی‌کند. حل D6 نیازمند تعیین تکلیف مالک است: تعریف Driverها با مبنای معتبر، یا deferred ماندن رسمی آن‌ها در V1. |
-| **038 · S7-PLAN-004 — بازنگری نهایی Engine** | Master Packet آن را **۴/۵** ثبت می‌کند. معیار آخر، بازنگری نهایی بعد از تعیین تکلیف dependencyهای T007 تا T018 است؛ تست Package 8 و اصلاحات مرزی قبلی جای آن بازنگری را نمی‌گیرند. | Package 8 گزارش «NO PROVEN DEFECT» در inventory و aliasing است، نه پذیرش نهایی engine طبق دامنهٔ Task 038. وابستگی‌های تاریخی P/E، completeness، D7 و مسیر تولیدی همچنان بازند. |
+        from src.forecast import service
+        from src.forecast.canonical_adapter import CanonicalStage5Input, CanonicalWeightedShares
 
-**ناسازگاری مستنداتی:** Master Packet در بخش‌های فعال 029 را ۴/۸ ثبت می‌کند، ولی Wave Report در gate-check قدیمی‌اش ۳/۸ آورده است. بر اساس قاعدهٔ مرجعیت، عدد فعلی **۴/۸ در Master Packet** ملاک است. Wave Report باید در یک reconciliation مجاز با وضعیت فعلی همسان شود. علاوه بر این، جدول execution matrix در Master Packet برای Stage 5 هنوز از `generate_and_persist_forecast` و persistence حرف می‌زند؛ این با سرویس فعلی `generate_forecast` و بسته‌شدن Taskهای 054–057 سازگار نیست. این دو مورد اصلاح مستنداتی‌اند، نه دلیل کافی برای تغییر Taskهای فنی.
+        bindings = _bindings()
+        adapted = CanonicalStage5Input(
+            facts={"REVENUE": 100, "OPERATING_PROFIT": 20, "NET_PROFIT": 10},
+            input_refs=(ForecastInputRef("REVENUE", 1, datetime(2025, 1, 1), "canonical_financial_facts"),),
+            periods=((1, (1404, 3, 31),
+                      {"REVENUE": 100, "OPERATING_PROFIT": 20, "NET_PROFIT": 10},
+                      (ForecastInputRef("REVENUE", 1, datetime(2025, 1, 1), "canonical_financial_facts"),)),),
+        )
+        monkeypatch.setattr(service, "load_industry_code", lambda *_: "BANK")
+        monkeypatch.setattr(service, "load_share_history", lambda *_args, **_kwargs: pytest.fail("legacy read"))
+        monkeypatch.setattr(service, "load_financial_facts", lambda *_args, **_kwargs: pytest.fail("legacy read"))
+        monkeypatch.setattr(service, "load_financial_fact_periods", lambda *_args, **_kwargs: pytest.fail("legacy read"))
+        monkeypatch.setattr("src.forecast.canonical_adapter.load_stage5_input", lambda *_args, **_kwargs: adapted)
+        share_result = CanonicalWeightedShares(
+            shares=0.0, status="AVAILABLE", reason=None,
+            window_start_jalali=(1404, 1, 1), window_end_jalali=(1404, 1, 31),
+            total_days=31,
+            observations_used=((91, (1404, 1, 1), 0, datetime(2025, 1, 1, tzinfo=timezone.utc)),),
+            input_refs=(ForecastInputRef(
+                "canonical_share_observation:91:1404-01-01",
+                available_at=datetime(2025, 1, 1, tzinfo=timezone.utc),
+                source="canonical_share_history",
+            ),),
+        )
+        captured_share_kwargs = {}
 
-### موارد BLOCKED
+        def load_shares_stub(*_args, **kwargs):
+            captured_share_kwargs.update(kwargs)
+            return share_result
 
-- **020 · S7-TEST-004 — E2E واقعی تا Stage 9:** مسیر برنامه‌ای که مراحل را تولید و هماهنگ کند پیدا/اثبات نشده است. تست موجود helperهایی برای Forecast، Fundamental و Market می‌سازد؛ بنابراین handoff را می‌سنجد، نه مسیر واقعی UI تا Stage 9.
-- **022 · S7-T013 — Historical Forward P/E همان شرکت:** هنوز سری تاریخی معتبر و هم‌تراز Forward P/E وجود ندارد. Forecast جاری Stage 5 یک خروجی runtime است؛ تبدیل چند خروجی امروزی یا یک Forecast فعلی به vintage تاریخی معتبر نیست. OA1 استفاده از historical Forward P/E همان شرکت را می‌خواهد، اما برای هر نقطه باید Forecast و inputs همان زمان قابل بازسازی باشند.
-- **023 · S7-T014 — Historical P/E از دادهٔ خام:** قرارداد تأییدشدهٔ EPS—هویت metric، انتساب سود، نوع basic/diluted، دوره، واحد و قواعد نسخه/انتشار—وجود ندارد. در `05_Stage5_Forecast_Engine.md:226–247` EPS از سود منتسب به سهامداران عادی بر سهام میانگین موزون تعریف شده، اما دادهٔ حاضر آن مبنا را خودکار تضمین نمی‌کند.
-- **024 · S7-T015 — Latest complete input set:** رابط محاسبه، candidate set سازگار EPS/قیمت، تعریف completeness و fallback تاریخی ندارد. OA1.5 این قواعد را برای هر محاسبه الزام می‌کند؛ نباید از روی «جدیدترین رکورد» completeness را حدس زد.
-- **027 · S7-T018 — رد P/E پیش‌محاسبه‌شدهٔ بی‌مدرک:** engine هنوز پارامترهای `historical_pe_values` و Industry P/E را می‌پذیرد، ولی در کد فعلی آن‌ها را برای خروجی authoritative بی‌اثر می‌کند. تست `test_unproven_historical_pe_does_not_affect_authoritative_valuation` همین عدم‌اثر را می‌سنجد. این رفتار guard مفیدی است، اما مسیر محاسبهٔ runtime از دادهٔ خام با provenance را فراهم نمی‌کند؛ به همین علت Task رسمی هنوز BLOCKED است.
-- **032 · S7-T010 — تست یکپارچهٔ واقعی:** تست `test_stage789_service_interface.py` Stage 7→9 را اجرا می‌کند، اما upstream resultها را در test helperها می‌سازد. این شواهد برای E2E واقعی کافی نیست.
-- **033 · S7-T011 — بازنگری نهایی `valuation/engine.py`:** به T007–T010 و T013–T018 وابسته است؛ تا تعیین تکلیف آن‌ها، بازطراحی نهایی مجاز نیست.
-- **036 · S7-PLAN-002 — اثبات مسیر اجرایی:** همان شکاف coordinator، ورودی‌های واقعی Stage 3/4/5/8، lifecycle نشست و مصرف Stage 9 را دارد. تست یا orchestrator مصنوعی این را رفع نمی‌کند.
-- **052 · S7-T024 — provenance زمانی Benchmark P/E:** کد Valuation آرایه‌های float بدون identity/period/time linkage را غیرواجد شرایط می‌داند. مدرک واقعی وصل‌کنندهٔ EPS، قیمت، source/version/revision، زمان انتشار/دسترسی و cutoff هنوز ارائه نشده است.
+        monkeypatch.setattr(
+            "src.forecast.canonical_adapter.load_canonical_weighted_shares",
+            load_shares_stub,
+        )
+        captured = {}
 
-### تطبیق ویژهٔ OD-01 و OD-03
+        def fake_forecast(_self, *args, **_kwargs):
+            captured.update(args[3])
+            chain = SimpleNamespace(assumptions={})
+            return SimpleNamespace(
+                assumptions={}, scenario_forecasts=SimpleNamespace(
+                    bear=chain, base=SimpleNamespace(assumptions={}),
+                    bull=SimpleNamespace(assumptions={}),
+                ),
+            )
 
-**OD-01 — EPS و TTM:** شواهد مستند می‌گویند workbook پارسیان و A41 برای تحلیل شناسایی شده‌اند، اما A41 فقط candidate بوده و معنای accounting آن مصوب نیست. نتوانستم محتوای خود `excel/parsian_periodic.xlsx` را با ابزار خواندن این نشست باز کنم؛ بنابراین sheet/cell آن را مستقلاً تأیید نکرده‌ام. کد فعلی نیز مانع معناداری نشان می‌دهد: `src/forecast/canonical_adapter.py:31–33` فقط چهار metricِ Revenue، Operating Profit، Net Profit و Total Equity را برای canonical Stage 5 می‌پذیرد و EPS در آن نیست. `src/forecast/service.py:49–64` EPS را در vocabulary مسیر قدیمی دارد، اما تصریح می‌کند NET_PROFIT را نمی‌توان بدون اعلام مبنای انتساب، سود منتسب فرض کرد. `src/forecast/engine.py:235–298` نیز در نبود سود منتسبِ اظهارشده EPS را `None` نگه می‌دارد.
+        monkeypatch.setattr(
+            service.ForecastEngine, "generate_forecast",
+            fake_forecast,
+        )
 
-از نظر محاسباتی، جمع EPSهای فصلی الزاماً با سود منتسب TTM تقسیم بر یک مبنای سهام میانگین موزون برابر نیست؛ تطابق به دوره‌های غیرهم‌پوشان، یکسانی مبنای attribution، رفتار share count و corporate actions، و تعریف accounting EPS برای هر دوره وابسته است. پس توصیهٔ فنی، جداسازی صریح روش‌های «TTM گزارش‌شده» و «TTM مشتق‌شده» و محاسبه‌نکردن تا زمان تعیین منبع و قرارداد است؛ این توصیه، accounting truth را تصویب نمی‌کند.
+>       result = service.generate_forecast(
+            object(), 7, 88, trend_result=None,
+            data_cutoff_datetime=datetime(2025, 2, 1),
+            canonical_metric_bindings=bindings,
+            canonical_target_period_start_jalali=(1404, 1, 1),
+            canonical_target_period_end_jalali=(1404, 1, 31),
+        )
 
-برای historical TTM P/E، قیمت و EPS باید با cutoff واحد و provenance مستقل جفت شوند؛ تاریخ پایان دوره جای تاریخ انتشار/availability را نمی‌گیرد. برای historical Forward P/E نیز Forecast باید از inputs و پارامترهای واقعاً قابل‌دسترسی در cutoff تاریخی بازتولید شود. این کار با ذخیرهٔ Forecast در DB سازگار نیست؛ مسیر ممکن، بازسازی runtime از vintages معتبر و نسخهٔ مدل قابل‌بازتولید است، اما این شواهد فعلاً احراز نشده‌اند.
+src\tests\test_canonical_stage5_adapter.py:282:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\forecast\service.py:437: in generate_forecast
+    _validate_forecast_period(session, company_id, forecast_period_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
 
-**OD-03 — پذیرش شواهد:** Wave Plan آن را PENDING ثبت می‌کند. کد فعلی registry تاریخ را از نظر نوع و بازه بررسی می‌کند و تغییر مادی نسخه را منع می‌کند؛ اما وجود واقعی/قدمت `effective_from` را احراز نمی‌کند. مدل canonical گزارش `publication_datetime`، source/version و fingerprint دارد، ولی این به‌تنهایی زمان واقعی availability یا first-recorded را اثبات نمی‌کند. هیچ vintage تاریخی اصیل، artifact calibration بازتولیدپذیر یا benchmark P/E دارای temporal linkage در شواهد بررسی‌شده وجود ندارد. بنابراین حتی تصویب یک evidence contract بدون تحویل این artifactهای واقعی، چهار معیار باز Task 029 را نمی‌بندد. معیارهای پذیرش و thresholdهای مالی نیز نباید از سوی agent حدس زده شوند.
+session = <object object at 0x000001D168DF4D60>, company_id = 7, forecast_period_id = 88
 
-### تطبیق ویژهٔ OD-05
+    def _validate_forecast_period(session: Session, company_id: int, forecast_period_id: int):
+        """Require the output anchor period to belong to the forecast company."""
+        from src.models.period import FinancialPeriod
 
-**OD-05 PENDING** است. UI در `src/ui/application.py` از API client استفاده می‌کند و فقط صفحه‌های import/مدیریت را می‌سازد؛ `src/api/app.py:6–44` نیز route تحلیل/تصمیم ثبت نکرده است. `get_db` در `src/api/dependencies.py:20–27` نشست request-scoped می‌سازد و می‌بندد. سرویس‌های Stage 5، Market و Valuation نشست caller-owned می‌گیرند؛ Stage 9 در `src/decision/service.py:25–73` Forecast، Fundamental و Market آماده می‌خواهد و نتیجهٔ valuation/decision را برمی‌گرداند. Stage 3 و Stage 4 در کدهای بررسی‌شده engineهای محاسباتی با ورودی آماده‌اند، نه coordinator متصل به UI.
+        if type(company_id) is not int or company_id <= 0:
+            raise ValueError("company_id must be a positive integer")
+        if type(forecast_period_id) is not int or forecast_period_id <= 0:
+            raise ValueError("forecast_period_id must be a positive integer")
+>       period = session.get(FinancialPeriod, forecast_period_id)
+                 ^^^^^^^^^^^
+E       AttributeError: 'object' object has no attribute 'get'
 
-**توصیهٔ فنی:** اگر هدف قابلیت تحلیل واقعی است، Path A مناسب‌تر است: coordinator در API موجود، یک Session درخواست برای خواندن inputs، عبور یکپارچهٔ company ID و cutoff جلالی، بدون commit یا ذخیرهٔ خروجی تحلیلی، و برگرداندن نتیجه به UI از همان پاسخ API. این به معنی رفع gate نیست: تولید معتبر KPI/Trend، قرارداد EPS، انتخاب محصولیِ محل نمایش نتیجه، و تست از coordinator واقعی هنوز لازم‌اند. برای E2E، تست باید از همان مسیر coordinator و دادهٔ منبع با قرارداد واقعی استفاده کند، نه helperهای آمادهٔ Stage results.
+src\forecast\service.py:78: AttributeError
+________________________ test_generate_forecast_canonical_failure_does_not_fall_back_to_legacy ________________________
 
-Path B از نظر فنی کم‌هزینه‌تر است و فقط شکاف و اثرش را می‌پذیرد؛ ممکن است برای معیار خروج 043 ثبت شکاف کافی باشد، اما طبق Wave Plan، Taskهای E2E مستقل 020/032/036 را نمی‌بندد. انتخاب A/B و، در صورت A، مقصد نتیجه در محصول، owner-only هستند؛ انتخاب من در این گزارش توصیهٔ فنی است، نه تصمیم مصوب.
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x000001D169392E40>
 
-### معیارهای خروج E
+    def test_generate_forecast_canonical_failure_does_not_fall_back_to_legacy(monkeypatch):
+        from src.forecast import service
 
-همهٔ **040–047** در Master Packet باز هستند: OA1 کامل نشده (040)، PIT/D7/D9 بدون شواهد کافی است (041)، OA1.5 و fallback کامل نیست (042)، OD-05 تعیین تکلیف نشده (043)، شواهد تست نهایی/مسیر یکپارچه کافی نیست (044)، بازنگری نهایی engine منتظر dependencyهاست (045)، موانع بحرانی و تصمیم‌ها کامل تعیین تکلیف نشده‌اند (046)، و same-company historical Forward P/E هنوز پیاده‌سازی و تأیید نشده (047). Industry P/E در کد فعلی از خروجی authoritative کنار گذاشته شده، اما این به‌تنهایی معیار 047 را نمی‌بندد.
+        monkeypatch.setattr(service, "load_industry_code", lambda *_: "BANK")
+        monkeypatch.setattr(service, "load_financial_facts", lambda *_args, **_kwargs: pytest.fail("legacy fallback"))
+        monkeypatch.setattr(service, "load_financial_fact_periods", lambda *_args, **_kwargs: pytest.fail("legacy fallback"))
 
-### ترتیب پیشنهادی اجرا
+        def fail_canonical(*_args, **_kwargs):
+            raise CanonicalReadError("CANONICAL_FACTS_MISSING")
 
-1. ابتدا Master Packet و Wave Report را از نظر دو اختلاف بالا—029 برابر ۳/۸ در Wave Report در برابر ۴/۸ در Master، و execution matrix قدیمی Forecast persistence—با شواهد کد فعلی reconciliation کنید. تغییر وضعیت ندهید.
-2. تصمیم OD-05 را بگیرید. اگر قابلیت واقعی مدنظر است، مسیر A را انتخاب و مقصد نتیجه را تعیین کنید؛ coordinator/API track می‌تواند از track تاریخی EPS جدا برنامه‌ریزی شود. اگر B انتخاب شود، فقط gap و اثر آن را ثبت کنید و E2E را ادعا نکنید.
-3. برای track مالی، اول قرارداد OD-01 را از منبع/مسئول accounting بگیرید: معنای EPS، attribution، basic/diluted، واحد، دوره و TTM. هم‌زمان برای OD-02 منبع/availability قیمت و برای OD-03 قرارداد پذیرش شواهد به‌علاوه artifactهای اصیل را فراهم کنید.
-4. پس از پذیرش این قراردادها و داده‌ها، S3-A/023 را جلو ببرید؛ سپس candidate pairing و completeness برای 024 و 052؛ بعد مسیر derived P/E و guardهای مربوط به 027 و same-company Forward P/E در 022.
-5. پس از پیاده‌سازی‌های وابسته، تست‌های پذیرش 021 و بازنگری نهایی 033/038، سپس 037 و معیارهای خروج را با خروجی واقعی مالک ببندید.
+        monkeypatch.setattr("src.forecast.canonical_adapter.load_stage5_input", fail_canonical)
+        with pytest.raises(CanonicalReadError, match="CANONICAL_FACTS_MISSING"):
+>           service.generate_forecast(
+                object(), 7, 88, trend_result=None,
+                data_cutoff_datetime=datetime(2025, 2, 1),
+                canonical_metric_bindings=_bindings(),
+                canonical_target_period_start_jalali=(1404, 1, 1),
+                canonical_target_period_end_jalali=(1404, 1, 31),
+            )
 
-در وضعیت فعلی، **تغییر مستندات قابل انجام است، اما هیچ پیاده‌سازی P/E تاریخی، vintage/کالیبراسیون واقعی، یا E2E کامل بدون قرارداد/شواهد/تصمیم‌های لازم پشتوانهٔ کافی ندارد.**
+src\tests\test_canonical_stage5_adapter.py:318:
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\forecast\service.py:437: in generate_forecast
+    _validate_forecast_period(session, company_id, forecast_period_id)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+session = <object object at 0x000001D168DF6BD0>, company_id = 7, forecast_period_id = 88
+
+    def _validate_forecast_period(session: Session, company_id: int, forecast_period_id: int):
+        """Require the output anchor period to belong to the forecast company."""
+        from src.models.period import FinancialPeriod
+
+        if type(company_id) is not int or company_id <= 0:
+            raise ValueError("company_id must be a positive integer")
+        if type(forecast_period_id) is not int or forecast_period_id <= 0:
+            raise ValueError("forecast_period_id must be a positive integer")
+>       period = session.get(FinancialPeriod, forecast_period_id)
+                 ^^^^^^^^^^^
+E       AttributeError: 'object' object has no attribute 'get'
+
+src\forecast\service.py:78: AttributeError
+=============================================== short test summary info ===============================================
+FAILED src/tests/test_canonical_stage5_adapter.py::test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts - AttributeError: 'object' object has no attribute 'get'
+FAILED src/tests/test_canonical_stage5_adapter.py::test_generate_forecast_canonical_failure_does_not_fall_back_to_legacy - AttributeError: 'object' object has no attribute 'get'
+2 failed, 531 passed in 4.98s
+
+(analyzer) PS D:\winprojects\analyzer> pytest -q src/tests/test_share_history.py
+
+no tests ran in 0.02s
+ERROR: file or directory not found: src/tests/test_share_history.py
