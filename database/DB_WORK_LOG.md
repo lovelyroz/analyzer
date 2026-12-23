@@ -4723,5 +4723,5 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 
 ### DB-WL-247 owner test-result addendum — 2026-12-23
 
-- The owner subsequently reported **644 passed in 448.15s (7:28)**. This supersedes the earlier owner-reported 643-pass count as the latest reported aggregate. The exact command, raw transcript, and tested SHA were not supplied; record it as owner-reported evidence without revision attribution.
+- The owner subsequently reported **644 passed in 448.15s (7:28)**. This supersedes the earlier owner-reported 643-pass count as the latest reported aggregate. The exact command, raw transcript, and tested SHA were not supplied; record it as owner-reported evidence without revision attribution. The current source also contains a canonical PIT guard that raises `CANONICAL_VERSION_FLAGS_UNKNOWN` for non-boolean audit/restatement flags, with regression coverage in `test_canonical_queries.py::test_unknown_canonical_report_version_flags_fail_closed`; the owner-reported 644-test command included that module.
 - The assistant did not run tests. Task-level evidence limitations and statuses remain as stated above; the aggregate test result does not by itself establish formal AC completion or installed-environment evidence.
