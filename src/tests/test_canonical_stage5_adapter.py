@@ -279,8 +279,9 @@ def test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts(m
         fake_forecast,
     )
 
+    session = SimpleNamespace(get=lambda *_: SimpleNamespace(company_id=7))
     result = service.generate_forecast(
-        object(), 7, 88, trend_result=None,
+        session, 7, 88, trend_result=None,
         data_cutoff_datetime=datetime(2025, 2, 1),
         canonical_metric_bindings=bindings,
         canonical_target_period_start_jalali=(1404, 1, 1),
@@ -304,6 +305,8 @@ def test_generate_forecast_canonical_opt_in_never_reads_legacy_financial_facts(m
 
 
 def test_generate_forecast_canonical_failure_does_not_fall_back_to_legacy(monkeypatch):
+    from types import SimpleNamespace
+
     from src.forecast import service
 
     monkeypatch.setattr(service, "load_industry_code", lambda *_: "BANK")
@@ -316,7 +319,8 @@ def test_generate_forecast_canonical_failure_does_not_fall_back_to_legacy(monkey
     monkeypatch.setattr("src.forecast.canonical_adapter.load_stage5_input", fail_canonical)
     with pytest.raises(CanonicalReadError, match="CANONICAL_FACTS_MISSING"):
         service.generate_forecast(
-            object(), 7, 88, trend_result=None,
+            SimpleNamespace(get=lambda *_: SimpleNamespace(company_id=7)),
+            7, 88, trend_result=None,
             data_cutoff_datetime=datetime(2025, 2, 1),
             canonical_metric_bindings=_bindings(),
             canonical_target_period_start_jalali=(1404, 1, 1),
