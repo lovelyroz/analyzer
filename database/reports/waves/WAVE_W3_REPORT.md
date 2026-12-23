@@ -185,12 +185,12 @@ Rows marked **proposal** are design clarifications awaiting approval, not approv
 - Delivery source crosswalk and the owner-reported 18-module regression run are recorded; the run is not production, installed-schema, real-workbook, or concurrency evidence.
 - The W3 formal AC denominator remains NOT BASELINED because the Master Packet has no numbered Task AC sets for these four entries; Tasks 002/004 lack formal acceptance criteria, and 008/010 contract requirements have not been explicitly made Task-level criteria. Their original narrative scope/outcome statements remain authoritative and unchanged.
 - Approved multi-period source, sanitized ReportVersion identity, external/deployed CorporateAction reachability (if any), and formal acceptance authority remain pending. The configured local installed-schema inventory is recorded in Master Packet §9.235 and reports empty canonical calendar/data tables. Task 010's 10 contract criteria are not all met by fixture test runs.
-- **W3 is CLOSED / RECONCILED as a source-audit and delivery workstream; no implementation prompt is eligible yet.** Resolve formal baseline authority and receive the specified owner-only evidence/decisions before assessing implementation. No member Task status changed; Tasks 002, 004, 008 and 010 remain PARTIAL.
+- **HISTORICAL / SUPERSEDED DISPOSITION (2026-12-17):** This reconciliation labeled W3 CLOSED / RECONCILED as a source-audit and delivery workstream. That closure was premature because member Tasks remained PARTIAL; see the Status correction immediately below. It is not current closure authority. No implementation prompt was eligible under that historical disposition.
 - Reconcile checklist is **6/6** administrative items; the final pooled acceptance-progress item is complete as NOT BASELINED because formal denominators are not established. No denominator or percentage is invented.
 
 No application code, test file, ORM/model, schema, migration, database or data was modified or accessed in this reconciliation. No pytest or migration command was executed by the agent.
 
-## W3 final reconciliation — CLOSED / RECONCILED (2026-12-17)
+## HISTORICAL / SUPERSEDED — W3 reconciliation incorrectly marked CLOSED (2026-12-17)
 
 Owner-run verification is complete across the three non-overlapping partitions: **104 + 93 + 385 = 582 passed, 0 failed across 18 distinct modules**. No duplicate test run is requested. The exact local revision tested was not supplied, so no SHA attribution is inferred.
 
@@ -204,7 +204,7 @@ All assistant-executable read-only source crosswalk and documentation work for T
 
 The 582-test run is regression evidence only. It does not establish installed-schema state, approved production workbook semantics, real ReportVersion identity, external caller reachability, actual feed concurrency or production PIT behavior. No operational database, migration, SQL, ORM transaction or data was accessed or changed.
 
-**Wave disposition: W3 CLOSED / RECONCILED** as a source-audit and delivery workstream. Tasks 002, 004, 008 and 010 remain formally **PARTIAL**. Implementation remains ineligible until the listed owner decisions/evidence and formal baseline authority are resolved. Wave acceptance percentage remains **NOT BASELINED**.
+**Historical disposition (superseded): W3 was labeled CLOSED / RECONCILED as a source-audit and delivery workstream.** This label was incorrect under the Wave exit rule because Tasks 002, 004, 008 and 010 remained formally **PARTIAL**. The later Status correction governs: W3 remains OPEN until authoritative member Task completion criteria or a formally approved scope disposition are satisfied. Acceptance percentage remains **NOT BASELINED**.
 
 
 ## Status correction — 2026-12-17
