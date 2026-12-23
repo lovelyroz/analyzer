@@ -11959,3 +11959,10 @@ Focused command: `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_e
 ## §9.360 — W3 focused CODAL owner verification (2026-12-23)
 
 The owner supplied the focused result for `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`: **15 passed in 2.98s**. The supplied output did not include warning details or a tested SHA; no revision attribution is inferred. This result covers the new CODAL title/URL replay-conflict regression cases. The assistant did not run the test. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED because formal Task acceptance authority and owner-only environment/source evidence remain unresolved. No Task status or AC changed.
+
+## §9.361 — W3 ShareHistory caller transaction preservation (2026-12-23)
+
+`record_share_observation()` previously rolled back the caller's whole SQLAlchemy Session when its insert raised `IntegrityError`. The write now runs inside a nested transaction so the service can translate the conflict to `SHARE_OBSERVATION_CONFLICT` while preserving caller-owned outer work. The service contract documentation now distinguishes authenticated API attribution from trusted direct callers. Regression coverage was added in `src/tests/test_canonical_share_history.py::test_share_observation_integrity_conflict_preserves_caller_transaction`. The test was not run; suggested command is `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`. No schema or migration change was made. Task 010 and W3 remain PARTIAL and OPEN respectively under existing acceptance rules.
+## §9.362 — Owner-run ShareHistory transaction regression (2026-12-23)
+
+The owner supplied **27 passed in 4.72s** for `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`, including the regression that verifies a ShareHistory integrity conflict preserves unrelated caller transaction work. No tested SHA was supplied; no revision attribution is inferred. The agent did not run or repeat the test. Task 010 and W3 statuses remain unchanged.

@@ -2284,3 +2284,14 @@ W3 remains **OPEN — OWNER BLOCKED / NOT BASELINED**. Formal Task AC authority,
 ### Owner-run focused verification — 2026-12-23
 
 The owner supplied the result for `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`: **15 passed in 2.98s**. This verifies the CODAL module containing the two new metadata replay cases. No failure was shown in the supplied output; warning details and tested SHA were not supplied. The assistant did not run or repeat the test. This focused result does not replace the consolidated W3 evidence or resolve W3 owner-only closure dependencies.
+
+## ShareHistory transaction-ownership correction — 2026-12-23
+
+A current-source review found that `record_share_observation()` translated an `IntegrityError` by calling `session.rollback()`, which could discard unrelated pending work in the caller-owned transaction. The service now isolates the insert/refresh in a nested transaction and leaves outer-transaction disposition to the caller. Its docstring also matches the current boundary: authenticated API routes derive `recorded_by` from the authenticated principal; trusted direct callers provide actor identity themselves.
+
+Added `test_share_observation_integrity_conflict_preserves_caller_transaction` in `src/tests/test_canonical_share_history.py` to cover the failed-write boundary and preservation of unrelated caller work. It was not run, per instruction. Suggested command: `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`.
+
+Task 010 remains PARTIAL / NOT BASELINED because formal Task-level acceptance authority and broader owner evidence remain unresolved. The technical source gap above is addressed; no test result is claimed. W3 remains OPEN under the Wave Execution Plan. No schema, migration, operational database, or data changed.
+### Owner-run ShareHistory regression — 2026-12-23
+
+The owner supplied **27 passed in 4.72s** for the previously provided command `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`. This includes `test_share_observation_integrity_conflict_preserves_caller_transaction`. The agent did not run or repeat the test. No tested SHA was supplied, so the result is not attributed to a revision. Task 010 remains PARTIAL and W3 remains OPEN under the existing formal acceptance rule.

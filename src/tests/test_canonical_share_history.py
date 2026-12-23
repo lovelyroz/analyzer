@@ -3,7 +3,7 @@ from datetime import date, datetime, timedelta, timezone
 import pytest
 from sqlalchemy import create_engine, event, select
 from sqlalchemy import inspect, text
-from sqlalchemy.exc import DBAPIError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 from sqlalchemy.orm import Session
 
 from src.ingestion.share_history import ShareObservationError, record_share_observation
@@ -69,6 +69,31 @@ def test_default_stage5_share_reader_uses_manual_canonical_history(share_session
     assert result.shares == 1250
     assert result.observations_used[0][2] == 1250
     assert result.input_refs[0].source == "canonical_share_history"
+
+
+def test_share_observation_integrity_conflict_preserves_caller_transaction(
+        share_session, monkeypatch):
+    session, company_id = share_session
+    unrelated = Industry(industry_code="OTHER", industry_name="Other")
+    session.add(unrelated)
+    original_flush = session.flush
+
+    def fail_observation_flush(*args, **kwargs):
+        if any(isinstance(row, CanonicalShareObservation) for row in session.new):
+            raise IntegrityError("simulated unique conflict", {}, Exception("duplicate"))
+        return original_flush(*args, **kwargs)
+
+    monkeypatch.setattr(session, "flush", fail_observation_flush)
+    with pytest.raises(ShareObservationError, match="SHARE_OBSERVATION_CONFLICT"):
+        record_share_observation(
+            session, company_id=company_id, shares_outstanding=1250,
+            effective_jalali_date=(1404, 1, 1),
+            recorded_by="test-operator", change_reason="test entry",
+        )
+
+    assert session.in_transaction()
+    assert session.scalar(select(Industry).where(Industry.industry_code == "OTHER")) is not None
+    assert session.scalar(select(CanonicalShareObservation.share_observation_id)) is None
 
 
 def test_default_stage5_share_reader_does_not_fall_back_when_manual_coverage_is_missing(

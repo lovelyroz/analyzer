@@ -147,7 +147,7 @@
 
 - **Task:** 038 / DB-IMPL-002; all four outcome groups and eight formal criteria.
 - **Owner-reported verification:** exact focused command returned **204 passed in 19.57s**:
-  `\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py`.
+  `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_recovery_artifact_parser.py src\tests\test_recovery_artifact_schemas_v1.py src\tests\test_recovery_artifact_resource_boundaries_v1.py`.
 - **Evidence interpretation:** this verifies the current three-module Parser/Schema/Resource-Boundary collection only; it is not a full-project test run or deployment-supervisor test.
 - **Criterion disposition:** criteria 2, 6 and 7 were closed after reviewing the exact §9.202 acceptance wording, the Amendment 2 §§14.1–14.10 clause-to-code matrix, the G9 production boundary/interruption coverage, the structural cross-artifact path and V01–V14 mapping. Criteria 1, 3, 4, 5 and 8 were already DONE. All eight are now DONE under the artifact-only Milestone A scope.
 - **Official authority:** Master Packet §9.220 records Task 038 DONE (8/8), updates the task checklist and dashboard, and retains explicit limits. The overall Database dashboard is 12 DONE / 26 PARTIAL / 0 OPEN (38 Tasks), status-weighted 65.79% ≈ 66%.
@@ -4736,3 +4736,16 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 
 - Owner supplied the focused `src/tests/test_codal_extraction.py` result: **15 passed in 2.98s** for the command `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`. The output did not provide warning details or tested SHA; no SHA attribution is made.
 - The assistant did not run or repeat the test. The focused result covers the new report-title/source-URL replay-conflict cases but does not close W3's formal AC or owner-evidence dependencies.
+
+## DB-WL-249 — ShareHistory caller transaction preservation (2026-12-23)
+
+- Changed `record_share_observation()` to use a nested transaction for its insert/refresh. An integrity conflict no longer rolls back unrelated work owned by the caller; the caller still owns the outer commit or rollback.
+- Corrected the service contract note: API attribution is derived from the authenticated principal; trusted direct callers supply actor identity.
+- Added `test_share_observation_integrity_conflict_preserves_caller_transaction` in `src/tests/test_canonical_share_history.py`.
+- Test not run as instructed. Suggested command: `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`.
+- Task 010 remains PARTIAL / NOT BASELINED pending formal AC and broader acceptance evidence. W3 remains OPEN. No schema, migration, operational database, or data change; no commit or push.
+### DB-WL-249 owner verification addendum — 2026-12-23
+
+- Owner supplied **27 passed in 4.72s** for `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`, including the new caller-transaction preservation regression.
+- No tested SHA was supplied; no revision attribution is made. The agent did not run or repeat the test.
+- Task 010 remains PARTIAL / NOT BASELINED and W3 remains OPEN pending formal acceptance and owner evidence.
