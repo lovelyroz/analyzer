@@ -203,6 +203,32 @@ def ingest_codal_report(
     run = IngestionRun(source="CODAL", status="STARTED", records_found=len(raw_lines))
     session.add(run)
     session.flush()
+    started_run_id = run.ingestion_id
+
+    # CODAL owns this Session's transaction boundary (the clean-session guard
+    # above is mandatory). Make STARTED durable before touching business rows,
+    # so a later rollback can transition this exact audit row to FAILED.
+    try:
+        session.commit()
+    except Exception as start_exc:
+        session.rollback()
+        # If STARTED itself could not be committed, preserve the legacy
+        # best-effort fallback: record a separate FAILED audit row.
+        failed_run = IngestionRun(
+            source="CODAL",
+            status="FAILED",
+            records_found=len(raw_lines),
+            records_failed=len(raw_lines),
+            error_log=_codal_failure_code(start_exc),
+            finished_at=datetime.now(timezone.utc).replace(tzinfo=None),
+        )
+        try:
+            session.add(failed_run)
+            session.commit()
+        except Exception:
+            session.rollback()
+            raise RuntimeError("CODAL_INGESTION_AUDIT_PERSISTENCE_FAILED") from start_exc
+        raise
 
     try:
         normalized_report_type = _ascii_text(report_type) or ""
@@ -285,9 +311,6 @@ def ingest_codal_report(
             actual = Counter(
                 _stored_raw_fact_signature(fact) for fact in existing_facts
             )
-            # A replay is idempotent only when the complete persisted report
-            # payload matches, including report-level metadata. Otherwise a
-            # metadata-only change could be silently counted as a duplicate.
             if (
                 expected != actual
                 or existing_version.is_restated != is_restated
@@ -295,23 +318,23 @@ def ingest_codal_report(
                 or report.source_url != normalized_source_url
             ):
                 raise ValueError("CODAL_REPLAY_CONFLICT")
+            run = session.get(IngestionRun, started_run_id)
+            if run is None:
+                raise RuntimeError("CODAL_STARTED_AUDIT_MISSING")
             run.status = "COMPLETED"
             run.records_inserted = 0
             run.records_updated = 0
+            run.records_failed = 0
             run.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
             session.commit()
             return ReportIngestionResult(
-                ingestion_id=run.ingestion_id,
+                ingestion_id=started_run_id,
                 report_id=report.report_id,
                 report_version_id=existing_version.report_version_id,
                 raw_fact_count=len(existing_facts),
                 records_duplicated=len(existing_facts),
             )
 
-        # These fields belong to Report, not ReportVersion. Without a
-        # version-scoped representation, accepting changed metadata on a later
-        # publication would silently retain the old values while ingesting the
-        # new facts. Keep the stable tracking identity fail-closed.
         if report.title != normalized_title or report.source_url != normalized_source_url:
             raise ValueError("CODAL_TRACKING_ID_CONFLICT")
 
@@ -320,8 +343,6 @@ def ingest_codal_report(
             default=None,
         )
         if latest_publication is not None and publication_datetime < latest_publication:
-            # The legacy model has no approved late-arrival/reconciliation
-            # relationship. Persisting this as current would rewrite history.
             raise ValueError("CODAL_LATE_ARRIVAL_UNRESOLVED")
 
         current_versions = [
@@ -368,29 +389,38 @@ def ingest_codal_report(
             for line in raw_lines
         ]
         session.add_all(facts)
+        run = session.get(IngestionRun, started_run_id)
+        if run is None:
+            raise RuntimeError("CODAL_STARTED_AUDIT_MISSING")
         run.status = "COMPLETED"
         run.records_inserted = len(facts)
+        run.records_updated = 0
+        run.records_failed = 0
         run.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
         session.commit()
 
         return ReportIngestionResult(
-            ingestion_id=run.ingestion_id,
+            ingestion_id=started_run_id,
             report_id=report.report_id,
             report_version_id=version.report_version_id,
             raw_fact_count=len(facts),
         )
     except Exception as exc:
         session.rollback()
-        failed_run = IngestionRun(
-            source="CODAL",
-            status="FAILED",
-            records_found=len(raw_lines),
-            records_failed=len(raw_lines),
-            error_log=_codal_failure_code(exc),
-            finished_at=datetime.now(timezone.utc).replace(tzinfo=None),
-        )
-        session.add(failed_run)
-        session.commit()
+        try:
+            failed_run = session.get(IngestionRun, started_run_id)
+            if failed_run is None:
+                raise RuntimeError("CODAL_STARTED_AUDIT_MISSING")
+            failed_run.status = "FAILED"
+            failed_run.records_inserted = 0
+            failed_run.records_updated = 0
+            failed_run.records_failed = len(raw_lines)
+            failed_run.error_log = _codal_failure_code(exc)
+            failed_run.finished_at = datetime.now(timezone.utc).replace(tzinfo=None)
+            session.commit()
+        except Exception as audit_exc:
+            session.rollback()
+            raise RuntimeError("CODAL_INGESTION_AUDIT_PERSISTENCE_FAILED") from audit_exc
         raise
 
 
