@@ -4068,11 +4068,15 @@ def test_production_path_with_single_period_fails_side_scenarios_closed(
 
 
 @pytest.mark.parametrize("canonical_mode", [False, True])
-def test_production_forecast_rejects_missing_output_period_in_both_modes(
-        monkeypatch, canonical_mode):
+@pytest.mark.parametrize(
+    "period",
+    [None, SimpleNamespace(company_id=2)],
+)
+def test_production_forecast_rejects_invalid_output_period_in_both_modes(
+        monkeypatch, canonical_mode, period):
     class Session:
         def get(self, model, period_id):
-            return None
+            return period
 
     monkeypatch.setattr(
         forecast_service, "load_industry_code", lambda _session, _company_id: "PETROCHEMICAL"
