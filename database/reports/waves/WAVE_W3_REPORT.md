@@ -2470,3 +2470,26 @@ The ShareCountHistory PIT limitation and direct-SQL Jalali constraint limitation
 در همان بررسی، working tree clean نبود: new_prompt.md و stage7/STAGE7_WAVE_REPORT.md تغییرکرده و پوشه‌های موقت pytest متعدد untracked بودند. این تغییرات و پوشه‌ها در این ثبت دست‌کاری یا پاک نشدند.
 
 این نتیجه پوشش تستی ۲۰ ماژول W3 را به‌صورت owner-reported سبز می‌کند؛ اما W3 را نمی‌بندد. Taskهای 002، 004، 008 و 010 همچنان PARTIAL هستند، مرجع رسمی AC و شواهد owner-only باقیمانده حل نشده‌اند و طبق Wave exit rule وضعیت OPEN — OWNER BLOCKED / NOT BASELINED حفظ می‌شود. تعداد تست‌ها یا checklist اداری، denominator پذیرش رسمی ایجاد نمی‌کند و درصد پیشرفت اعلام نمی‌شود.
+
+## Superseding owner-run verification addendum — 2026-12-23 (655-pass run)
+
+This addendum supersedes the earlier 582-pass / 18-module execution record above for the overlapping test coverage. The owner subsequently reported the following three commands from the repository root:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3_current_1 src\tests\test_period_assignment.py src\tests\test_canonical_writer.py src\tests\test_canonical_queries.py src\tests\test_excel_canonical_input.py src\tests\test_excel_adapter.py src\tests\test_canonical_ingestion_admission.py src\tests\test_company_fiscal_calendar_service.py src\tests\test_jalali_contract.py
+```
+Result: **144 passed in 398.58s** (8 modules).
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3_current_2 src\tests\test_codal_extraction.py src\tests\test_stage6_p25_selection.py src\tests\test_stage6_p25_adversarial.py src\tests\test_stage6_evaluation_foundation.py src\tests\test_market_fx_atomic_ingestion.py src\tests\test_ingestion_fx.py
+```
+Result: **113 passed in 486.81s** (6 modules).
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_wave_w3_current_3 src\tests\test_ingestion_ohlc.py src\tests\test_share_history_ui.py src\tests\test_canonical_share_history.py src\tests\test_canonical_stage5_adapter.py src\tests\test_stage5_forecast.py src\tests\test_report_type_contract.py
+```
+Result: **398 passed in 7.16s** (6 modules).
+
+**Reconciled result: 20 distinct modules, 655 passed, 0 reported failures, 892.55s total.** Each invocation used a distinct `--basetemp`. The owner reported `git rev-parse HEAD` after the runs as `60845726ff7fbc0ca3bf9e54b7a19117cb90de56`; no pre-run SHA was supplied, so these results cannot be asserted to have run against one unchanged revision. The owner also reported a non-clean working tree: `new_prompt.md` and `stage7/STAGE7_WAVE_REPORT.md` were modified, and multiple pytest temporary directories were untracked. These local artifacts were not modified or removed. The assistant did not run or repeat the tests.
+
+This result supersedes the earlier 582-pass count as the latest owner-reported partition evidence. It does **not** close W3 or establish its acceptance denominator: Tasks 002, 004, 008 and 010 remain formally PARTIAL, and the Wave Execution Plan exit rule therefore keeps W3 **OPEN — OWNER BLOCKED / NOT BASELINED**. No Task status, AC, schema, migration, production database or data was changed by this reconciliation.
