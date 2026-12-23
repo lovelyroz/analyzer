@@ -189,9 +189,16 @@ def ingest_codal_report(
 ) -> ReportIngestionResult:
     """Persist one CODAL report and extracted raw lines atomically.
 
+    LEGACY SESSION-OWNING API: this function commits and rolls back the
+    supplied Session. Callers must pass a dedicated, clean Session that is
+    not shared with request handling or unrelated ORM/Core work. New
+    operational integrations should use
+    ingest_codal_report_with_session_factory with a factory that returns
+    a fresh Session per call.
+
     All textual CODAL fields persisted here are normalized so Persian/Arabic
     digits cannot enter the database. Numeric values remain Decimal. The
-    Original source-file parsing is outside this persistence function.
+    original source-file parsing is outside this persistence function.
     """
     # This legacy service commits/rolls back its own ingestion boundary. Refuse
     # to start if the caller already owns pending work, so the initial flush or
