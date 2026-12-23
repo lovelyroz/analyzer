@@ -3,6 +3,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
+import jdatetime
 from typing import Any, Mapping
 
 from sqlalchemy.orm import Session
@@ -135,6 +136,23 @@ def build_stage6_input(
     )
 
 
+def _validate_stage6_output_period(
+    session: Session,
+    company_id: int,
+    period_id: int,
+    period_end_jalali: tuple[int, int, int],
+) -> None:
+    """Keep the Stage 6 output anchor aligned with its company and Jalali end."""
+    from src.models.period import FinancialPeriod
+
+    period = session.get(FinancialPeriod, period_id)
+    if period is None or period.company_id != company_id:
+        raise CanonicalReadError("CANONICAL_STAGE6_OUTPUT_PERIOD_INVALID")
+    actual_end = jdatetime.date.fromgregorian(date=period.end_date)
+    if (actual_end.year, actual_end.month, actual_end.day) != period_end_jalali:
+        raise CanonicalReadError("CANONICAL_STAGE6_OUTPUT_PERIOD_MISMATCH")
+
+
 def calculate_stage6_kpis_from_canonical(
     session: Session,
     company_id: int,
@@ -148,6 +166,9 @@ def calculate_stage6_kpis_from_canonical(
     validate_stage6_bindings(bindings)
     if load_industry_code(session, company_id) != "BANK":
         raise CanonicalReadError("CANONICAL_BANK_COMPANY_REQUIRED")
+    _validate_stage6_output_period(
+        session, company_id, period_id, period_end_jalali,
+    )
     metric_types = validate_active_bank_metric_bindings(
         session, {binding.metric_id for binding in bindings.values()},
     )
