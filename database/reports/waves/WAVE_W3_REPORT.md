@@ -2551,3 +2551,15 @@ The earlier matrix wording that CODAL's STARTED row is rolled back and replaced 
 **Stage5 follow-on:** the strict `REQUIRE_CANONICAL` policy is implemented and the owner reports **331 passed in 3.00s** across `test_canonical_stage5_adapter.py` and `test_stage5_forecast.py` (corrected result; no tested SHA supplied). Its default remains `LEGACY_COMPAT`. The reviewed API/UI paths did not establish a production caller that opts into the strict policy, so the legacy fallback remains an active compatibility boundary and is not proven PIT-safe. This is not a Task 010 CODAL lifecycle fix and does not resolve the Task 004/010 legacy ShareCountHistory PIT evidence gap.
 
 This is a current-source crosswalk correction only. It does not promote linked criteria to formal Task ACs, change Task/Wave status, or authorize schema/migration/production-data work. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
+
+
+## Task 004 read-path audit — UNKNOWN audit/restatement flags (2026-12-23)
+
+Read-only source audit of the current `master` implementation:
+
+- Canonical Stage5 reader: `src/forecast/canonical_queries.py::load_canonical_financial_facts` checks every version visible for the requested company/cutoff and optional report-type scope before ranking. A non-boolean `is_audited` or `is_restated` raises `CANONICAL_VERSION_FLAGS_UNKNOWN`. The report-type predicate is applied in the version query, so UNKNOWN rows in unrelated report types do not block a scoped read; regression coverage exists in `src/tests/test_canonical_queries.py`.
+- Legacy Stage5 reader: `src/forecast/queries.py::_period_rows` routes visible versions through `choose_legacy_report_version`; metric-level selection in `_latest_per_metric` uses the same helper. The public `select_report_version` selector in `src/core/point_in_time.py` delegates to that helper as well. Unknown restatement state fails closed; unknown audit state fails closed when it can affect multi-version ranking. A singleton with no audit value can be selected because no audit-based comparison is needed.
+- `derive_standalone_quarters` consumes already-selected DTOs and performs no report-version selection; it is not an independent DB reader/selector.
+- Model declarations currently mark canonical `is_audited`/`is_restated` and legacy `is_restated` as non-nullable. Thus the defensive UNKNOWN reader guards and their unit tests do not establish that UNKNOWN values are persistable or present in an installed database. No installed-schema inspection or production DB access was performed.
+
+Conclusion: the reviewed Stage5 canonical and legacy selection paths fail closed for UNKNOWN states that reach the reader. No source change is justified by this audit. Remaining Task 004 evidence gap is installed-schema/read-only evidence and owner-approved real ReportVersion identity evidence, plus formal Task AC authority. This source audit is scoped to the named selectors/readers and is not a claim that every repository/deployed consumer was exhaustively enumerated. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
