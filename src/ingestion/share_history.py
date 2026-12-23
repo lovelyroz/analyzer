@@ -125,6 +125,11 @@ def record_share_observation(
         change_reason=change_reason,
         supersedes_observation_id=supersedes_observation_id,
     )
+    # Flush caller-owned pending work before opening the savepoint. SQLAlchemy
+    # flushes pending state as part of begin_nested(); keeping that flush outside
+    # the IntegrityError handler prevents unrelated caller failures from being
+    # mislabeled as a share-observation conflict.
+    session.flush()
     try:
         # Isolate a concurrent uniqueness race to this operation. A plain
         # rollback here would also discard unrelated work owned by the caller.
