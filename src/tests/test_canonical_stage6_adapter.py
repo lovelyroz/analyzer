@@ -1,5 +1,7 @@
 from datetime import datetime, timedelta
+from types import SimpleNamespace
 
+import jdatetime
 import pytest
 
 from src.forecast.canonical_adapter import CanonicalMetricBinding, CanonicalReadError
@@ -162,8 +164,11 @@ def test_stage6_opt_in_loader_is_bank_only_and_queries_periodic_pit_facts(monkey
         return facts
 
     monkeypatch.setattr(canonical_adapter, "load_canonical_financial_facts", read)
+    session = SimpleNamespace(get=lambda *_: SimpleNamespace(
+        company_id=7, end_date=jdatetime.date(*_PERIOD).togregorian(),
+    ))
     results, adapted = calculate_stage6_kpis_from_canonical(
-        object(), 7, period_id=22, period_end_jalali=_PERIOD,
+        session, 7, period_id=22, period_end_jalali=_PERIOD,
         cutoff=datetime(2025, 8, 1), bindings=bindings,
     )
     assert seen["company_id"] == 7
@@ -189,3 +194,27 @@ def test_stage6_rejects_zero_fallback_until_policy_is_approved():
     bindings = _bindings()
     with pytest.raises(CanonicalReadError, match="CANONICAL_ZERO_FALLBACK_UNSUPPORTED"):
         _adapt([_fact(bindings["nii"], 0, 1, state="ZERO_FALLBACK")], bindings)
+
+
+
+@pytest.mark.parametrize(
+    "period, expected_code",
+    [
+        (None, "CANONICAL_STAGE6_OUTPUT_PERIOD_INVALID"),
+        (SimpleNamespace(company_id=8, end_date=jdatetime.date(*_PERIOD).togregorian()),
+         "CANONICAL_STAGE6_OUTPUT_PERIOD_INVALID"),
+        (SimpleNamespace(company_id=7, end_date=jdatetime.date(1404, 3, 31).togregorian()),
+         "CANONICAL_STAGE6_OUTPUT_PERIOD_MISMATCH"),
+    ],
+)
+def test_stage6_rejects_output_period_identity_mismatch(
+        monkeypatch, period, expected_code):
+    from src.kpi import canonical_adapter
+
+    monkeypatch.setattr(canonical_adapter, "load_industry_code", lambda *_: "BANK")
+    session = SimpleNamespace(get=lambda *_: period)
+    with pytest.raises(CanonicalReadError, match=expected_code):
+        calculate_stage6_kpis_from_canonical(
+            session, 7, period_id=22, period_end_jalali=_PERIOD,
+            cutoff=datetime(2025, 8, 1), bindings=_bindings(),
+        )
