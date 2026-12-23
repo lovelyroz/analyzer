@@ -1282,8 +1282,15 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
             fiscal_year=1404, fiscal_quarter=3, months_length=3, is_ytd=False,
         )
         session.add(target_period)
+        other_target_period = FinancialPeriod(
+            company_id=other_company_id, period_type="QUARTER",
+            start_date=target_start, end_date=target_end,
+            fiscal_year=1404, fiscal_quarter=3, months_length=3, is_ytd=False,
+        )
+        session.add(other_target_period)
         session.flush()
         forecast_period_id = target_period.period_id
+        other_forecast_period_id = other_target_period.period_id
 
     bindings = {
         key: CanonicalMetricBinding(
@@ -1320,10 +1327,11 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
     monkeypatch.setattr(forecast_service.ForecastEngine, "generate_forecast", capture_engine)
     cutoff = datetime(2025, 4, 15, tzinfo=timezone.utc)
 
-    def run_service(selected_bindings=bindings, selected_company_id=company_id):
+    def run_service(selected_bindings=bindings, selected_company_id=company_id,
+                    selected_period_id=forecast_period_id):
         with factory() as session:
             return forecast_service.generate_forecast(
-                session, selected_company_id, forecast_period_id, trend_result=None,
+                session, selected_company_id, selected_period_id, trend_result=None,
                 data_cutoff_datetime=cutoff, calculation_timestamp=cutoff,
                 canonical_metric_bindings=selected_bindings,
                 canonical_target_period_start_jalali=(1404, 7, 1),
@@ -1371,7 +1379,8 @@ def test_generate_forecast_runs_real_canonical_query_adapter_and_service(db, mon
     # The SQL company filter prevents one bank's canonical facts from leaking
     # into another bank's service result.
     with pytest.raises(CanonicalReadError, match="CANONICAL_FACTS_MISSING"):
-        run_service(selected_company_id=other_company_id)
+        run_service(selected_company_id=other_company_id,
+                    selected_period_id=other_forecast_period_id)
 
     # The same service path fails closed when two rows tie on every approved
     # business-priority field; the database ID cannot select a winner.
