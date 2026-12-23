@@ -3,8 +3,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from datetime import datetime
-import jdatetime
 from typing import Any, Mapping
+
+import jdatetime
 
 from sqlalchemy.orm import Session
 
@@ -145,6 +146,12 @@ def _validate_stage6_output_period(
     """Keep the Stage 6 output anchor aligned with its company and Jalali end."""
     from src.models.period import FinancialPeriod
 
+    if type(period_id) is not int or period_id <= 0:
+        raise CanonicalReadError("CANONICAL_PERIOD_ID_INVALID")
+    if (not isinstance(period_end_jalali, tuple) or len(period_end_jalali) != 3
+            or any(type(part) is not int for part in period_end_jalali)
+            or not is_valid_jalali_components(*period_end_jalali)):
+        raise CanonicalReadError("CANONICAL_PERIOD_SELECTION_INVALID")
     period = session.get(FinancialPeriod, period_id)
     if period is None or period.company_id != company_id:
         raise CanonicalReadError("CANONICAL_STAGE6_OUTPUT_PERIOD_INVALID")
