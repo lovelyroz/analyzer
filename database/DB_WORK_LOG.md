@@ -5022,3 +5022,14 @@ Added backward-compatible `ingest_codal_report_with_session_factory(session_fact
 Added `test_codal_factory_entrypoint_keeps_caller_orm_state_out_of_ingestion_transaction` to `src/tests/test_codal_extraction.py`: unrelated pending caller ORM state is retained while the factory-owned CODAL transaction completes and is independently visible. The test has not been run by the assistant. Owner command: `python -m pytest -q --basetemp .pytest_codal_session_factory src/tests/test_codal_extraction.py`.
 
 No in-repository production caller was identified for the legacy service, so no existing caller was switched. The new API's isolation guarantee relies on the supplied factory returning a fresh Session. Existing external/deployed consumers remain unverified. Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No schema/migration/production DB/data changes.
+
+
+## DB-WL-272 — CODAL legacy API contract and production caller guard (2026-12-23)
+
+Documented directly on ingest_codal_report(session, ...) that it owns the supplied Session transaction (commit/rollback) and is a legacy compatibility API requiring a dedicated clean Session. New operational integrations should use ingest_codal_report_with_session_factory with a factory that returns a fresh Session.
+
+Added test_production_code_does_not_call_or_import_legacy_codal_entrypoint to src/tests/test_codal_extraction.py. The test AST-parses production Python modules under src/, excluding tests and the four explicit service/facade/package compatibility-export modules, and fails on direct imports or calls to the legacy API. Reinspection of src/api/routes/codal.py confirms its CODAL draft commit uses the canonical Excel writer with SessionLocal, not the legacy service.
+
+This is a static guard, not proof against dynamic/reflection-based imports, external/downstream callers, or deployed code. The repository-wide scan in this package was not a complete fetch-and-parse of all tracked Python files. No runtime caller was changed and the public legacy facade remains for compatibility. No tests were run by the assistant. Owner's reported 19-pass result predates the newly added AST test; rerun python -m pytest -q --basetemp .pytest_codal_session_factory src/tests/test_codal_extraction.py to validate it.
+
+Commits: service docstring 201e0045ca6a89423111d2493b305de9f3137282; test guard 23864aa0650c0c8d38f2060549891c016b84b9fa. Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No schema, migration, production DB, or data changes.
