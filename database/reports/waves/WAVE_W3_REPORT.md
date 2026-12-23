@@ -2295,3 +2295,9 @@ Task 010 remains PARTIAL / NOT BASELINED because formal Task-level acceptance au
 ### Owner-run ShareHistory regression — 2026-12-23
 
 The owner supplied **27 passed in 4.72s** for the previously provided command `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`. This includes `test_share_observation_integrity_conflict_preserves_caller_transaction`. The agent did not run or repeat the test. No tested SHA was supplied, so the result is not attributed to a revision. Task 010 remains PARTIAL and W3 remains OPEN under the existing formal acceptance rule.
+
+### ShareHistory savepoint flush isolation correction — 2026-12-23
+
+A follow-up review identified one remaining SQLAlchemy edge case in the nested-transaction implementation: `Session.begin_nested()` flushes pending caller state before creating the savepoint. If that implicit flush raised `IntegrityError`, the service's handler could incorrectly translate an unrelated caller failure to `SHARE_OBSERVATION_CONFLICT`. The service now explicitly flushes caller-owned pending state before entering the `try` block; only an `IntegrityError` from the ShareObservation savepoint operation is translated. The caller remains responsible for the outer transaction. No schema or migration changed.
+
+The previously owner-reported 27-pass result predates this follow-up source correction and is not evidence for the new revision. Focused owner verification is pending. Run: `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py`. The assistant did not run tests. Task 010 remains PARTIAL / NOT BASELINED and W3 remains OPEN under the existing exit rule.
