@@ -18,14 +18,14 @@
 | W7 | Market/FX/Share standards & ingestion | 009, 021, 025, 035, 037 | 5 | Market/FX/Share contracts, input standards, atomic ingestion and canonical share-count history. |
 | W8 | Canonical end-to-end & exit | 019, 020, 026, 036 | 4 | Canonical database/Excel Writer implementation, integration/downstream verification and final exit assessment. |
 
-## Current Wave status snapshot — 2026-12-21
+## Current Wave status snapshot — 2026-12-23
 
 | Wave | Current disposition | Acceptance progress |
 |---|---|---|
 | W0 | CLOSED — inventory/control baseline | Not applicable; no AC percentage |
 | W1 | CLOSED — Tasks 013 and 017 are DONE under Master Packet §9.257 | NOT BASELINED; Task 017 has no numbered AC denominator |
-| W2 | OPEN — Tasks 001, 003 and 027 remain incomplete | NOT BASELINED |
-| W3 | OPEN — member Task Outcomes remain incomplete | NOT BASELINED |
+| W2 | CLOSED for its defined scope under Master Packet §9.357; formal member Task labels remain PARTIAL where separate AC denominators are unavailable | NOT BASELINED |
+| W3 | OPEN — Tasks 002, 004, 008 and 010 remain PARTIAL; owner evidence and formal Task AC authority remain unresolved | NOT BASELINED |
 | W4 | OPEN — migration and installed-environment acceptance remains incomplete | NOT BASELINED |
 | W5 | OPEN — BANK semantic/source acceptance remains incomplete | NOT BASELINED |
 | W6 | Delivery blocked by owner evidence; Tasks 016/033 remain PARTIAL | 10/15 AC = 66.7% |
