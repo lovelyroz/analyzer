@@ -12,6 +12,7 @@ from src.companies.fiscal_calendar_service import (
 from src.models.canonical import (
     CanonicalApproval,
     CanonicalCompanyFiscalCalendar,
+    CanonicalFinancialPeriod,
     CanonicalIdentityBinding,
 )
 from src.models.entity import Company, Industry
@@ -31,6 +32,7 @@ def session(tmp_path):
         CanonicalApproval.__table__,
         CanonicalIdentityBinding.__table__,
         CanonicalCompanyFiscalCalendar.__table__,
+        CanonicalFinancialPeriod.__table__,
     ]
     Base.metadata.create_all(engine, tables=tables)
     with Session(engine) as db:
@@ -125,3 +127,27 @@ def test_company_fiscal_calendar_requires_approved_company_identity(session):
                 db, company_id=company_id, fiscal_year_start_month=1,
             )
     assert exc.value.code == "COMPANY_IDENTITY_BINDING_MISSING"
+
+
+
+def test_company_fiscal_calendar_change_is_blocked_after_periods_exist(session):
+    db, company_id = session
+    with db.begin():
+        set_company_fiscal_year_start_month(
+            db, company_id=company_id, fiscal_year_start_month=1,
+        )
+        db.add(CanonicalFinancialPeriod(
+            company_id=company_id,
+            temporal_type="DURATION",
+            start_year=1404, start_month=1, start_day=1,
+            end_year=1404, end_month=3, end_day=31,
+            months_length=3,
+        ))
+    with pytest.raises(CompanyFiscalCalendarError) as exc:
+        with db.begin():
+            set_company_fiscal_year_start_month(
+                db, company_id=company_id, fiscal_year_start_month=4,
+            )
+    assert exc.value.code == "FISCAL_CALENDAR_CHANGE_REQUIRES_VERSIONING"
+    calendar = db.get(CanonicalCompanyFiscalCalendar, company_id)
+    assert calendar.fiscal_year_start_month == 1
