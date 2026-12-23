@@ -2677,3 +2677,18 @@ Following the caller/transaction audit, a backward-compatible safe entry point w
 - Source/test commits on master: `d95da1a`, `c6bb376`, `dbb64a3`, `80515de`, `3bc3d12`, `97a0b2f`, `7613856`, `726f276`. Final touched-file blob SHAs are recorded in the corresponding repository commits.
 
 This closes the identified API-design implementation step for a safe, separately owned Session entry point, but does not prove that downstream/external legacy callers have migrated. Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No schema, migration, production database, or data was changed.
+
+
+## W3 implementation addendum — legacy CODAL caller guard (2026-12-23)
+
+The follow-on compatibility package made the old transaction contract explicit and added a source-level regression guard:
+- The docstring on `src/ingestion/service.py::ingest_codal_report(session, ...)` now states that this is a legacy Session-owning API: it commits and rolls back the supplied Session, so callers must provide a dedicated clean Session and must not share it with request handling or unrelated ORM/Core work. New operational integrations are directed to `ingest_codal_report_with_session_factory` with a fresh Session per call.
+- `test_production_code_does_not_call_or_import_legacy_codal_entrypoint` was added. It parses production Python modules under `src/` and fails if a module outside the explicitly allowed compatibility/export layer imports or calls `ingest_codal_report`. Test modules are excluded.
+- Reinspection of `src/api/routes/codal.py` confirms that the CODAL draft commit path calls the canonical `ingest_excel_source(..., session_factory=SessionLocal)` path, not the legacy raw-row API.
+- The guard is intentionally static: it catches direct Python imports/calls, not reflection, string-based dynamic imports, external packages, deployed copies, or runtime-loaded code. It does not justify removing the public compatibility facade.
+- The source scan/search in this package was not an exhaustive fetch-and-parse of every tracked Python file; the AST regression guard is the executable repository-level enforcement intended to catch future direct callers when the owner runs tests.
+- The assistant did not run tests. Owner reported the preceding CODAL test run as `19 passed in 5.63s`; that result predates this new AST guard and does not validate it. Run the focused CODAL test file again to validate the added guard.
+
+Commits: service contract documentation `201e0045ca6a89423111d2493b305de9f3137282`; AST caller guard `23864aa0650c0c8d38f2060549891c016b84b9fa`.
+
+The old API remains exported for compatibility; no runtime caller was migrated because the inspected operational CODAL route already uses the canonical writer and external consumers are unknown. Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No schema, migration, production database, or data was changed.
