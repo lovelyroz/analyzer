@@ -306,3 +306,141 @@ The following statuses are carried from the authoritative Master Packet; OD-03 a
 - Master Packet, Wave Plan, `WORKFLOW_RULES.md`, production code, and tests were not changed.
 - No tests, Git commands, migrations, or database operations were run in this reconciliation.
 - No Task, AC, dependency, official status, or Stage 7 dashboard figure was changed.
+
+## S7-CONTINUATION-2026-12-23 — execution evidence reconciliation
+
+This addendum records the owner-reported verification and static review performed for prompt `S7-CONTINUATION-2026-12-23`. It does not change Task status, AC, dependencies, or the Stage 7 dashboard.
+
+### Owner-reported test evidence
+
+The owner ran the following command twice against the same three test files. The latest reported result is **472 passed in 3.93s**; the earlier result was **472 passed in 8.04s**. These are two executions of the same scope, not 944 distinct tests, and neither is a full-repository run or production E2E result. The agent did not run tests.
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py src/tests/test_stage789_service_interface.py src/tests/test_stage5_forecast.py -q
+```
+
+The run supports the existing focused regression evidence for valuation guards, the Stage 7-to-9 service interface, and Stage 5 runtime behavior. It does not implement or prove OA1.5's latest-complete EPS-plus-price selector and fallback, same-company historical Forward P/E, authentic historical parameter vintages, full PIT, or a production coordinator through Stage 9. Task 021 remains OPEN; Task 037 remains OPEN pending its complete acceptance evidence; dependent Task statuses remain unchanged.
+
+### Baseline and architecture reconciliation
+
+- The current authoritative Master Packet records **029 · S7-T007 as PARTIAL, 4/8**. Older Wave Report and archived post-Package 8 text still cite 3/8; those historical references do not override the Master Packet and are not silently rewritten here.
+- Prompt S7-CONTINUATION-2026-12-23 sets Path A as the technical baseline for OD-05. This does not supply owner-only product permission, a real production caller, Session/transaction ownership evidence, or the Stage 9 result destination/consumer. OD-05 remains pending and Tasks 020/032/036 remain blocked; Task 043 remains open.
+- The reviewed code still fails closed for unverified dated parameter selection and keeps numeric-only benchmark arrays out of authoritative valuation outputs. This is guard evidence, not authentic vintages, calibration evidence, or source-backed historical P/E evidence.
+- `excel/parsian_periodic.xlsx` was present but not opened in this execution because the prompt prohibited script/application execution. The four listed database evidence reports were absent at their specified paths. No EPS meaning or mapping was inferred.
+
+### Change and execution boundary
+
+- Only this evidence addendum was appended. No official Task status, criterion, dependency, or dashboard figure changed.
+- No production code, tests, database, migration, or workbook was changed; no tests, scripts, applications, or Git commands were run by the agent.
+- Stage 7 remains OPEN.
+
+### OA1 test-to-criterion trace
+
+The current test sources contain direct evidence for these bounded behaviors:
+
+| OA1 behavior | Static test evidence | Boundary |
+|---|---|---|
+| Select latest eligible market price and report its actual Jalali date | `test_jalali_service_selects_latest_eligible_price_and_reports_actual_date`; `test_real_service_path_does_not_leak_future_market_prices` | Does not establish publication/availability timestamp evidence. |
+| Alert when the selected price is older than the requested date; no alert on same day | `test_jalali_service_uses_selected_price_and_preserves_provenance`; `test_jalali_service_does_not_alert_for_same_day_price` | This is OA1.6 date reporting, not full PIT. |
+| Fail closed if no eligible market observation exists | `test_jalali_service_fails_closed_without_eligible_observation`; `test_missing_price_fails_closed_before_stage9_runs` | Does not prove a production caller/coordinator. |
+| Reject numeric-only historical P/E as authoritative evidence | `test_unproven_historical_pe_does_not_affect_authoritative_valuation`; `test_invalid_or_unproven_benchmark_values_fail_closed`; `test_stage7_to_stage9_unsupported_pe_values_cannot_change_authoritative_result` | No raw EPS + market observation calculation or candidate selector is present. |
+| Industry Forward/TTM P/E cannot affect target selection or relative assessment | `test_industry_forward_pe_never_selects_target_pe`; `test_industry_ttm_never_selects_target_pe`; `test_industry_inputs_cannot_change_target_or_relative_assessment` | Satisfies only this bounded OA1.4 boundary. |
+| Stage 5 runtime output is not written to application tables | `test_production_path_performs_no_database_writes_or_output_persistence` | Stage 5-specific evidence, not a complete multi-stage application path. |
+
+The reviewed OA1 test sources did not show a production test for (1) same-company historical Forward P/E series and relative assessment, or (2) latest-complete EPS-plus-price candidate selection with fallback to an earlier complete set and exact missing-input reporting. Stage 5's unrelated fallback tests do not satisfy OA1.5. Therefore Task 021 remains OPEN, Tasks 022/024 remain blocked, and exit criterion 047 remains blocked. No tests were run for this trace.
+
+### Dependency gate disposition
+
+| Gate | Tasks | Required entry evidence | Evidence found in this pass | Disposition |
+|---|---|---|---|---|
+| G0 — baseline reconciliation | 021, 029, 030, 038, 043; OD-01–OD-05 | Current Master Packet status and code/test reconciliation | Baseline reconciled; Task 029 = 4/8 in Master Packet; owner supplied two runs of the same 472-test scope | Carry forward only; no formal status change |
+| G1 — OD-03 / dated parameter evidence | 029 | Approved evidence contract plus authentic vintages/calibration/benchmark artifacts | Resolver rejects unverified dated selection; no authentic artifacts or approved evidence contract were found | BLOCKED for remaining criteria |
+| G2 — EPS identity and temporal inputs | 023, 024, 052; OD-01/OD-02 | Approved EPS semantics and source lineage; market publication/availability evidence; pairing/completeness rules | Canonical Stage 5 bindings omit EPS; market selection evidence reviewed does not establish publication/availability; listed source reports absent | BLOCKED; no production selector |
+| G3 — historical P/E and OA1.5 | 022, 027, 030 | G1 and G2 outputs, plus raw observation selection contract | Numeric-only benchmark arrays are ineligible; raw source-backed calculation and complete-set fallback are absent | BLOCKED; no numeric fixture or fallback added |
+| G4 — production path through Stage 9 | 020, 032, 036, 043; OD-05 | Production caller/coordinator, request Session lifecycle, product permission and Stage 9 destination/consumer | API/UI trace has no demonstrated analytics coordinator; prompt chooses Path A technically, but owner-only inputs and caller evidence remain absent | BLOCKED / OPEN as recorded |
+| G5 — OA1 regressions and final engine review | 021, 033, 037, 038 | G1–G4 dependencies resolved; production behavior available for regression; owner verification | Owner's three-suite run is recorded; missing OA1.5 and historical Forward P/E paths prevent the required regression set and final review | NOT READY for closure |
+| G6 — Stage exit | 034, 039; criteria 040–047 | Prior gates reconciled and exit evidence for each criterion | Criteria remain OPEN, PARTIAL, or BLOCKED as mapped above | Stage 7 remains OPEN |
+
+The Master Packet's sequence notes that a bounded portion of Task 022 may be independently actionable. Under this prompt's explicit G3 entry gate, historical Forward P/E implementation is not started until G1 and G2 pass; the reviewed production code also lacks the same-company historical forecast/market observation contract needed to implement that outcome without inventing a historical series. No dependency-cleared production implementation task was identified in this execution.
+
+### Task 022 independent-subset and production-route check
+
+The Master Packet labels four Task 022 subsets as independently actionable only if the caller provides the required company/period identity and existing historical series. The checked production contracts do not provide such a series: `CompanyForecastResult` represents one current runtime forecast, `ValuationResult` exposes per-scenario current `forward_pe` values and a legacy historical median field, and numeric-only benchmark inputs remain ineligible. Stage 5's no-persistence rule means no persisted historical forecast-vintage series is available to consume. No caller currently supplies a source-backed, same-company historical Forward P/E series with period and cutoff provenance. Therefore none of the four listed subsets has the production input/caller prerequisite for a safe implementation in this prompt. The already implemented Industry exclusion and current-price date behavior remain covered as bounded Task 026/025 evidence; they do not create the missing historical series.
+
+The previously announced additional routers were then inspected read-only. `src/api/app.py` registers only auth, companies, users, shares, ingestion, and Codal routers. Their declared routes cover authentication, CRUD/administration, source import, Codal draft validation, and ingestion; no forecast, scoring, trend, market-analysis, valuation, or decision endpoint is registered. `src/api/client.py` has no analytics/decision methods, and `src/ui/application.py` wires report import and management screens only. The static route trace therefore confirms the missing production analytics caller at this revision. No route was added because product permission, request contract, output destination/consumer, and full stage inputs are absent.
+
+### Source-model field evidence and exact gate-opening inputs
+
+- `CanonicalReportVersion` can represent external version ID, publication datetime, source/revision identity, artifact SHA-256, created-at time, restatement/audit flags, and supersession. `CanonicalFinancialFact` can represent report-version/period/metric/dimension identity, temporal type, YTD/standalone basis, source unit/currency/scale, and value origin; `CanonicalFactProvenance` carries worksheet/source coordinates. These are schema capabilities only; no production EPS mapping, approved basic/diluted or attribution meaning, reported/derived TTM rule, or populated source artifact was verified. EPS is not in `STAGE5_METRIC_KEYS`; `FinancialMetric`'s generic EPS row is insufficient to approve those semantics.
+- Legacy `ReportVersion` stores publication datetime, version number/current/restated/supersedes and created-at, but has no source artifact/version identity fields on that model. Existing Stage 5 query code can filter these facts by publication cutoff; this does not establish an approved EPS selection contract or an authentic historical EPS artifact for Stage 7.
+- `MarketDaily` stores trade/Jalali observation dates, prices, source labels/ticker/name, and volume/value fields. It has no publication, availability, or first-recorded timestamp for each market observation. `MarketDailyCorrection.recorded_at` records a correction event, not when the underlying observation first became available. The current market selector can establish latest observation date on/before a Jalali cutoff, but not historical availability at that cutoff.
+
+To open the blocked gates, the missing evidence is concrete:
+
+| Gate | Evidence that would open it |
+|---|---|
+| OD-01 / G2 EPS | An owner-approved A41-to-canonical metric/dimension mapping; explicit attributable/consolidated and basic/diluted semantics; per-share unit/scale; annual/YTD/standalone/reported-TTM identity or an approved TTM derivation; comparative/restatement/as-of selection rules; and real report/version/publication artifacts tied to source coordinates. |
+| OD-02 / G2 market | Source-backed market observations linked to their identity/revision and observation date, with independently evidenced publication/availability and first-recorded times. Current `MarketDaily` schema/query cannot supply those availability timestamps, so a compatible approved runtime data path is also required before historical PIT selection can be implemented. |
+| OD-03 / G1 | Approved evidence-acceptance contract plus authentic dated parameter vintages with source/revision and effective/publication/availability/first-recorded timeline; authorized actor/reason for retroactive dates; reproducible calibration/validation artifacts with approved method and thresholds; and benchmark source linkage. |
+| OD-05 / G4 | Product approval for an analysis endpoint and permission contract; real request inputs and cutoff propagation requirements; named destination/consumer for Stage 9 output; and an application-layer caller using the request-owned Session. Path A is already the technical baseline in this prompt; no A/B choice is needed. |
+| G3 / Task 022 | A source-backed same-company historical forecast/market series or a production mechanism to reconstruct it by historical cutoff with compatible model/input provenance. Current Stage 5 output is one runtime forecast and is not persisted; current callers do not supply the historical series. |
+
+### Owner disposition of outstanding source and product gates
+
+The owner confirmed on 2026-12-23 that no new real evidence for these gates exists in the current workspace or branch. The following are therefore explicitly **BLOCKED / OWNER-SOURCE-ONLY**; this is a reconciliation of the dependency record, not a formal Task-status edit:
+
+- **EPS / OD-01:** `excel/parsian_periodic.xlsx` is confirmed for analysis, but is not an approved EPS contract. A41 is only a candidate basic-EPS cell in prior records. No approved attribution, basic/diluted, per-share unit, temporal/YTD/standalone, reported or derived TTM, comparative/restatement, or as-of selection rules are available. Generic `metric_code='EPS'` does not authorize a query or TTM. Tasks 023 and 024 and OD-01 implementation remain blocked.
+- **Market availability / OD-02:** `src/models/market.py` and `src/ingestion/market/queries.py` provide observations with Jalali date, source, and price, but no real `publication_at` or `availability_at` for an observation. Canonical report publication fields are schema capability only; there is no populated, source-linked market artifact or historical cutoff evidence. Trade/observation date must not stand in for availability. OD-02, Task 052, and the temporal portion of OD-03 remain blocked.
+- **Authentic vintages / OD-03:** `src/valuation/parameters.py` has only in-memory Genesis and fail-closed selection. `TEST/*` versions and synthetic dates are regression fixtures, not authentic vintages. No source-linked historical parameter timeline or reproducible calibration/validation artifact with input fingerprint, method, output, reviewer/approval, and approved threshold exists. Task 029's remaining criteria and OD-03 remain blocked; synthetic dates or a policy document cannot activate historical selection.
+- **Production coordinator / OD-05:** Path A remains the selected technical baseline: an API/application coordinator, one request-scoped shared Session, read-only execution, and runtime result to UI. However, the current API has no analysis/valuation/decision route, product permission for such an endpoint is not recorded, and no Stage 9 consumer or result destination is evidenced. These owner inputs are absent, so no production coordinator is authorized by the available contract. OD-05 remains pending; the mapped Task statuses are unchanged.
+
+No new evidence was supplied that changes any gate disposition above. G0 reconciliation and static contract/blocker documentation are complete for this pass; G1–G5 have no dependency-cleared implementation to proceed with, and G6 remains open. The owner-reported 472-test run is retained as focused regression evidence only. No tests, scripts, applications, migrations, database operations, or Git commands were run by the agent, and no tests were added.
+
+### Required Task-level execution matrix
+
+“Status before” below is the current Master Packet baseline; “status after” is this execution report's disposition, not a formal status update. No official Task status, AC, dependency, or dashboard value changed.
+
+| Task / stable ID | Status before | Work in this execution | Status after (report) | Evidence / reason |
+|---|---|---|---|---|
+| 020 · S7-TEST-004 | BLOCKED | Reconciled the test scope and API/UI caller trace | BLOCKED | No production entrypoint, stage-producing caller, Session lifecycle owner, or result consumer; owner inputs for Path A are absent. |
+| 021 · S7-TEST-005 | OPEN | Traced existing OA1 tests against acceptance behaviors | PARTIAL | Tests cover market-date reporting, fail-closed market selection, unproven P/E rejection, and Industry exclusion. Same-company historical Forward P/E and latest-complete fallback are not proven; owner run does not supply these missing paths. |
+| 022 · S7-T013 | BLOCKED | Checked forecast and valuation contracts for historical same-company series | BLOCKED | No source-backed historical forecast/market series or reconstructable forecast vintages supplied; G1/G2 prerequisites remain blocked. |
+| 023 · S7-T014 | BLOCKED | Reconciled owner EPS disposition and canonical bindings | BLOCKED | Workbook is analysis-confirmed only; no approved EPS identity, semantics, period/TTM, or mapping contract. |
+| 024 · S7-T015 | BLOCKED | Checked candidate-selection and temporal-pairing evidence | BLOCKED | No approved EPS contract, market availability artifacts, or complete-set rules; no selector/fallback added. |
+| 027 · S7-T018 | BLOCKED | Reconciled current numeric benchmark guard and owner evidence | BLOCKED | Numeric-only benchmark inputs remain ineligible; raw source-backed calculation cannot be implemented until G1/G2 contracts and artifacts exist. |
+| 029 · S7-T007 | PARTIAL, 4/8 | Reconciled Master Packet count and reviewed resolver/evidence boundaries | PARTIAL | Four remaining criteria still lack approved effective-date evidence, authentic vintages, calibration/validation evidence, and temporal benchmark provenance. Older 3/8 references remain historical. |
+| 030 · S7-T008 | PARTIAL, 6/8 | Mapped OA1 behaviors and recorded latest owner test scope | PARTIAL | Existing evidence covers only bounded behaviors; D6 sector-specific definitions and OA1.5 remain unresolved. |
+| 032 · S7-T010 | BLOCKED | Reconciled service-handoff tests with production path | BLOCKED | Helpers create upstream results; no production coordinator/caller through Stage 9 is evidenced. |
+| 033 · S7-T011 | BLOCKED (preliminary review exists) | Confirmed dependencies and no independent dependency-cleared final review | BLOCKED | Final engine review depends on unresolved G1–G4; preliminary review is not final acceptance. |
+| 034 · S7-T012 | OPEN | Reconciled exit evidence and unresolved criteria | OPEN | Stage exit cannot pass while critical criteria and gates remain blocked or partial. |
+| 036 · S7-PLAN-002 | BLOCKED | Rechecked UI → API → service → Stage 9 trace | BLOCKED | No production caller, shared request-owned Session coordinator, product permission, or result destination/consumer. |
+| 037 · S7-PLAN-003 | OPEN | Recorded owner-reported focused suite and exact scope | OPEN | The reported 472-pass run covers three existing suites but is not the required final regression set for missing production behaviors; no code changed and no agent test ran. |
+| 038 · S7-PLAN-004 | PARTIAL, 4/5 | Reconciled dependency state for final engine review | PARTIAL | The last criterion requires final review after upstream dependencies; those dependencies remain open/blocked. |
+| 039 · S7-PLAN-005 | OPEN | Reconciled Stage 7 exit blockers | OPEN | Exit review cannot close while required criteria lack PASS evidence. |
+| 043 · S7-EXIT-004 | OPEN | Reconciled production path evidence and OD-05 owner input | OPEN | The missing real route/caller and Stage 9 consumer are explicitly recorded; E2E is not claimed. |
+| 052 · S7-T024 | BLOCKED | Reconciled market availability model and owner disposition | BLOCKED | No source-linked publication/availability/first-recorded evidence for market observations; trade date is not availability. |
+
+**Files reviewed:** the prompt's listed workflow, Stage 7/5 specifications and packets, valuation/forecast/market/scoring/trend/decision/API/UI source and three listed test files; the listed workbook and source reports were checked for presence, and the owner confirmed the workbook's analysis-only status and the absence of new supporting evidence. The four named database reports are absent. Additional files opened and their reasons are recorded above: six registered API router modules to complete the route trace, plus `src/models/market.py`, `src/models/normalized.py`, and `src/models/report.py` to verify persisted fields. **File changed:** only this existing Wave Report, to preserve evidence reconciliation, owner disposition, and the required task-level execution matrix. No code or test file changed.
+
+**OD-03 disposition:** retain the preselected strict, source-linked, event-based, fail-closed technical contract. Reject effective-date-only, synthetic vintage, hash-only timeline, and fixture/policy-only calibration claims. Risks are false historical validity and unsupported PIT claims. Resume only when the approved evidence contract and authentic timeline/calibration artifacts listed above are supplied.
+
+**OD-05 disposition:** retain Path A. The test-only coordinator, UI-owned DB/session, separate stage sessions, and placeholder route are not acceptable substitutes for the required production caller. Main risks are missing permission enforcement, inconsistent cutoff propagation, broken transaction ownership, and an unconsumed Stage 9 result. Resume after product permission/role, real request inputs, request Session lifecycle contract, and named Stage 9 consumer/destination are supplied.
+
+**Tests:** no tests were run by the agent. No code/tests changed; therefore no new owner test command is required by this pass. The owner's latest supplied command and result remain recorded above. **Not performed:** no script, workbook application, application, test, benchmark, lint, migration, database operation, or Git command. **No overclaim:** this pass reconciles evidence and documents blockers; it does not claim any blocked Task, PIT/calibration criterion, production E2E path, or Stage 7 exit is complete.
+
+### Additional-file review notice (before opening)
+
+To verify that the registered production API has no analytics/decision route hidden in its router modules, the following files outside the prompt's initial file list are needed. `src/api/app.py` imports and registers these modules; inspecting their route declarations is necessary to close the UI → API production-path trace for Tasks 020/032/036/043. Scope is read-only.
+
+- `src/api/routes/auth.py`
+- `src/api/routes/companies.py`
+- `src/api/routes/users.py`
+- `src/api/routes/shares.py`
+- `src/api/routes/ingestion.py`
+- `src/api/routes/codal.py`
+
+The additional API router review has been completed. A second narrow read-only expansion is needed to inspect the actual ORM fields behind the market and legacy financial queries (the Stage 7 query and canonical schema have already been checked). Before opening, the exact paths and reasons are:
+
+- `src/models/market.py` — verify whether persisted `MarketDaily` rows carry publication/availability timestamps or only observation/source fields.
+- `src/models/normalized.py` — verify the persisted EPS metric metadata and whether the model defines attribution, basic/diluted, and period semantics.
+- `src/models/report.py` — verify the legacy `ReportVersion` timestamp and revision fields used by Stage 5 reads.

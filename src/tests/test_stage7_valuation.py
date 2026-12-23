@@ -10,7 +10,7 @@ from src.forecast.engine import ForecastEngine
 from src.core.database import Base
 from src.models.entity import Company, Industry
 from src.models.market import MarketDaily
-from src.valuation.engine import ValuationEngine
+from src.valuation.engine import UnsupportedHistoricalPEInputError, ValuationEngine
 from src.valuation.models import calculate_forward_pe, calculate_forward_pe_fair_value, calculate_margin_of_safety
 from src.valuation.service import MarketPriceUnavailableError, calculate_valuation_as_of_jalali
 
@@ -120,7 +120,7 @@ def test_jalali_service_does_not_alert_for_same_day_price(market_session):
     session.flush()
 
     result = calculate_valuation_as_of_jalali(
-        session, company_id, 101, make_forecast(), (1405, 2, 11), historical_pe_values=[7.0]
+        session, company_id, 101, make_forecast(), (1405, 2, 11)
     )
 
     observation = result.metadata["market_price_observation"]
@@ -129,11 +129,33 @@ def test_jalali_service_does_not_alert_for_same_day_price(market_session):
     assert not any(alert.startswith("WARNING:MARKET_PRICE_DATE_MISMATCH:") for alert in result.alerts)
 
 
+def test_jalali_service_routes_historical_pe_to_engine_boundary(market_session):
+    session, company_id = market_session
+    session.add(MarketDaily(
+        company_id=company_id,
+        jalali_year=1405,
+        jalali_month=2,
+        jalali_day=10,
+        adjusted_close=Decimal("1000.00"),
+    ))
+    session.flush()
+
+    with pytest.raises(UnsupportedHistoricalPEInputError, match="historical_pe_values is unsupported"):
+        calculate_valuation_as_of_jalali(
+            session,
+            company_id,
+            101,
+            make_forecast(company_id=company_id),
+            (1405, 2, 11),
+            historical_pe_values=[None],
+        )
+
+
 def test_jalali_service_fails_closed_without_eligible_observation(market_session):
     session, company_id = market_session
     with pytest.raises(MarketPriceUnavailableError):
         calculate_valuation_as_of_jalali(
-            session, company_id, 101, make_forecast(), (1405, 2, 11), historical_pe_values=[7.0]
+            session, company_id, 101, make_forecast(), (1405, 2, 11)
         )
 
 
@@ -141,7 +163,7 @@ def test_jalali_service_rejects_forecast_from_another_company(market_session):
     session, company_id = market_session
     with pytest.raises(ValueError, match="forecast company_id"):
         calculate_valuation_as_of_jalali(
-            session, company_id, 101, make_forecast(company_id=company_id + 1), (1405, 2, 11), historical_pe_values=[7.0]
+            session, company_id, 101, make_forecast(company_id=company_id + 1), (1405, 2, 11)
         )
 
 
@@ -239,7 +261,6 @@ def test_valuation_engine_rejects_forecast_identity_mismatch(company_id, period_
     with pytest.raises(ValueError, match="forecast .* does not match valuation"):
         ValuationEngine().calculate_valuation(
             company_id, period_id, "PETROCHEMICAL", 1000.0, make_forecast(),
-            historical_pe_values=[7.0],
         )
 
 
@@ -247,14 +268,13 @@ def test_industry_forward_pe_never_selects_target_pe():
     engine = ValuationEngine()
     result = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0], industry_forward_pe_values=[6.0] * 8,
+        industry_forward_pe_values=[6.0] * 8,
     )
     assert result.target_pe_source == "INSUFFICIENT_DATA"
     assert result.scenarios["base"].target_pe is None
     assert result.industry_forward_pe_median is None
     assert result.industry_peer_count == 0
     assert result.metadata["benchmark_input_provenance"]["valuation_eligible"] is False
-    assert result.metadata["benchmark_input_provenance"]["series"]["historical_pe"]["valid_value_count"] == 1
     assert result.metadata["benchmark_input_provenance"]["series"]["industry_forward_pe"]["valid_value_count"] == 8
 
 def test_industry_ttm_never_selects_target_pe():
@@ -282,7 +302,6 @@ def test_industry_inputs_cannot_change_target_or_relative_assessment():
         industry_code="PETROCHEMICAL",
         current_price=900.0,
         forecast_result=make_forecast(90.0, 100.0, 110.0),
-        historical_pe_values=[6.0, 7.0, 8.0],
     )
     without_industry = engine.calculate_valuation(**common)
     with_industry = engine.calculate_valuation(
@@ -305,7 +324,7 @@ def test_industry_inputs_cannot_change_target_or_relative_assessment():
 
 def test_negative_eps_does_not_create_fake_pe_or_fair_value():
     result = ValuationEngine().calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(-50.0, -20.0, 10.0), historical_pe_values=[7.0]
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(-50.0, -20.0, 10.0)
     )
     assert result.scenarios["bear"].forward_pe is None
     assert result.scenarios["bear"].fair_value is None
@@ -317,8 +336,8 @@ def test_negative_eps_does_not_create_fake_pe_or_fair_value():
 
 def test_reliability_does_not_change_forward_pe_or_fair_value():
     engine = ValuationEngine()
-    low = engine.calculate_valuation(1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), 20.0, historical_pe_values=[7.0])
-    high = engine.calculate_valuation(1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), 90.0, historical_pe_values=[7.0])
+    low = engine.calculate_valuation(1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), 20.0)
+    high = engine.calculate_valuation(1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), 90.0)
     assert low.scenarios["base"].forward_pe == high.scenarios["base"].forward_pe
     assert low.scenarios["base"].fair_value == high.scenarios["base"].fair_value
     assert low.expected_fair_value == high.expected_fair_value
@@ -334,7 +353,6 @@ def test_direct_probability_adjustments_are_rejected_in_favor_of_family_evidence
             1000.0,
             make_forecast(),
             forecast_reliability_score=25.0,
-            historical_pe_values=[7.0],
             probability_adjustments={"bear": 0.10, "bull": -0.05},
             probability_confidence=80.0,
         )
@@ -348,7 +366,7 @@ def test_probability_evidence_is_family_level_and_equal_weighted():
         "DATA_STRUCTURAL_RISK": {"bear": 0.5, "base": 0.3, "bull": 0.2},
     }
     result = ValuationEngine().calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), historical_pe_values=[7.0], probability_evidence=evidence
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(), probability_evidence=evidence
     )
     assert abs(sum(s.probability for s in result.scenarios.values()) - 1.0) < 1e-9
     meta = result.metadata["probability_evidence"]
@@ -371,7 +389,6 @@ def test_probability_evidence_rejects_unknown_or_incomplete_family_data():
             "PETROCHEMICAL",
             1000.0,
             make_forecast(),
-            historical_pe_values=[7.0],
             probability_evidence={"OTHER": {"bear": 0.2, "base": 0.6, "bull": 0.2}},
         )
 
@@ -382,7 +399,6 @@ def test_probability_evidence_rejects_unknown_or_incomplete_family_data():
             "PETROCHEMICAL",
             1000.0,
             make_forecast(),
-            historical_pe_values=[7.0],
             probability_evidence={"FUNDAMENTAL_DIRECTION": {"bear": 0.2, "base": 0.8}},
         )
 
@@ -472,7 +488,7 @@ def test_p2_sensitivity_drivers_present_and_bounded(monkeypatch):
 def test_p2_sensitivity_missing_data_empty_drivers():
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
-        make_forecast(-50.0, -20.0, 10.0), historical_pe_values=[7.0],
+        make_forecast(-50.0, -20.0, 10.0),
     )
     assert result.scenarios["base"].fair_value is None
     assert result.valuation_driver_ranking == []
@@ -486,7 +502,7 @@ def test_p2_sensitivity_deterministic_repeated_runs():
     kwargs = dict(
         company_id=1, period_id=101, industry_code="PETROCHEMICAL",
         current_price=1000.0, forecast_result=make_forecast(),
-        forecast_reliability_score=70.0, historical_pe_values=[7.0],
+        forecast_reliability_score=70.0,
         probability_confidence=60.0, data_quality_score=80.0,
     )
     first = engine.calculate_valuation(**kwargs)
@@ -502,7 +518,7 @@ def test_p2_sensitivity_deterministic_repeated_runs():
 def test_p2_alert_severity_levels_valid():
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(80.0, 180.0, 320.0),
-        forecast_reliability_score=30.0, historical_pe_values=[7.0],
+        forecast_reliability_score=30.0,
         probability_confidence=50.0,
     )
     assert len(result.alerts) > 0
@@ -523,8 +539,7 @@ def test_p2_alert_low_reliability_threshold_boundaries():
 
     def run(reliability):
         kwargs = dict(company_id=1, period_id=101, industry_code="PETROCHEMICAL",
-                      current_price=1000.0, forecast_result=make_forecast(),
-                      historical_pe_values=[7.0])
+                      current_price=1000.0, forecast_result=make_forecast())
         if reliability is not None:
             kwargs["forecast_reliability_score"] = reliability
         return engine.calculate_valuation(**kwargs)
@@ -642,7 +657,6 @@ def test_v1_sector_examples_use_only_eps_and_target_pe_drivers(monkeypatch):
 def test_numeric_benchmark_series_never_claims_pit_provenance():
     result = ValuationEngine().calculate_valuation(
         1, 101, "BANK", 1000.0, make_forecast(),
-        historical_pe_values=[7.0, None],
         industry_forward_pe_values=[8.0],
         industry_ttm_pe_values=[9.0],
     )
@@ -650,9 +664,6 @@ def test_numeric_benchmark_series_never_claims_pit_provenance():
     assert provenance["status"] == "UNVERIFIABLE_NUMERIC_SERIES"
     assert provenance["point_in_time_claim"] is False
     assert provenance["identity_and_temporal_linkage"] == "NOT_VERIFIABLE_FROM_NUMERIC_VALUES"
-    assert provenance["series"]["historical_pe"]["valid_value_count"] == 1
-    assert provenance["series"]["historical_pe"]["company_identity"] == "NOT_VERIFIABLE"
-    assert provenance["series"]["historical_pe"]["publication_availability"] == "NOT_PROVIDED"
     assert provenance["series"]["industry_forward_pe"]["valid_value_count"] == 1
     assert provenance["series"]["industry_ttm_pe"]["valid_value_count"] == 1
 
@@ -764,7 +775,7 @@ def test_p3_nan_eps_is_guarded_as_invalid():
     engine = ValuationEngine()
     result = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
-        make_forecast(nan, nan, nan), historical_pe_values=[7.0],
+        make_forecast(nan, nan, nan),
     )
     assert result.scenarios["bear"].fair_value is None
     assert result.expected_fair_value is None
@@ -792,35 +803,24 @@ def test_p3_zero_and_negative_price_guarded(monkeypatch):
 
 
 def test_p3_nonfinite_benchmark_series_filtered():
-    import math
-
     polluted = [7.0, float("nan"), float("inf"), -float("inf"), None, 7.0, 8.0]
-    result = ValuationEngine().calculate_valuation(
-        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=polluted,
-    )
-    assert result.target_pe_source == "INSUFFICIENT_DATA"
-    assert result.historical_median_pe is None
-    assert result.scenarios["base"].target_pe is None
-    assert result.expected_fair_value is None
-    provenance = result.metadata["benchmark_input_provenance"]
-    assert provenance["valuation_eligible"] is False
-    assert provenance["point_in_time_claim"] is False
-    assert provenance["series"]["historical_pe"]["valid_value_count"] == 3
-    for value in (result.expected_fair_value, result.margin_of_safety_pct):
-        assert value is None or math.isfinite(value)
+    with pytest.raises(UnsupportedHistoricalPEInputError):
+        ValuationEngine().calculate_valuation(
+            1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
+            historical_pe_values=polluted,
+        )
 
 def test_p3_nonfinite_scores_fall_back_to_defaults():
     engine = ValuationEngine()
     nan = float("nan")
     guarded = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=nan, historical_pe_values=[7.0],
+        forecast_reliability_score=nan,
         probability_confidence=nan, data_quality_score=nan,
     )
     defaulted = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=None, historical_pe_values=[7.0],
+        forecast_reliability_score=None,
         probability_confidence=50.0, data_quality_score=100.0,
     )
     assert guarded.valuation_confidence == defaulted.valuation_confidence
@@ -849,7 +849,7 @@ def test_p3_flip_dependence_alerts_remain_explicitly_unresolved(monkeypatch):
 def test_p4_peer_count_below_minimum_falls_back():
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0], industry_forward_pe_values=[6.0] * 7,
+        industry_forward_pe_values=[6.0] * 7,
     )
     assert result.industry_peer_count == 0
     assert result.target_pe_source == "INSUFFICIENT_DATA"
@@ -898,7 +898,6 @@ def test_p4_peer_count_empty_data_reports_zero_and_falls_back():
     for peers in (None, [], [None, float("nan"), 0.0, -1.0]):
         result = engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-            historical_pe_values=[7.0],
             industry_forward_pe_values=peers,
         )
         assert result.industry_peer_count == 0
@@ -973,7 +972,7 @@ def test_p5_nonfinite_price_yields_null_outputs(monkeypatch):
 def test_p5_missing_eps_is_not_applicable_not_zero():
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
-        make_forecast(None, None, None), historical_pe_values=[7.0],
+        make_forecast(None, None, None),
     )
     for scenario in result.scenarios.values():
         assert scenario.forward_pe is None
@@ -990,7 +989,7 @@ def test_p5_nonfinite_reliability_echo_sanitized():
     for bad in (float("nan"), float("inf"), -float("inf")):
         result = engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-            forecast_reliability_score=bad, historical_pe_values=[7.0],
+            forecast_reliability_score=bad,
         )
         assert result.forecast_reliability_score is None
         assert "LOW_FORECAST_RELIABILITY" not in result.valuation_risk_flags
@@ -998,11 +997,11 @@ def test_p5_nonfinite_reliability_echo_sanitized():
         _assert_all_p5_outputs_finite_or_none(result)
     defaulted = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=None, historical_pe_values=[7.0],
+        forecast_reliability_score=None,
     )
     guarded = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        forecast_reliability_score=float("nan"), historical_pe_values=[7.0],
+        forecast_reliability_score=float("nan"),
     )
     assert guarded.valuation_confidence == defaulted.valuation_confidence
     assert guarded.driver_uncertainty == defaulted.driver_uncertainty
@@ -1013,17 +1012,17 @@ def test_p5_nonfinite_probability_confidence_echo_finite():
     for bad in (float("nan"), float("inf"), -float("inf"), None):
         result = engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-            historical_pe_values=[7.0], probability_confidence=bad,
+            probability_confidence=bad,
         )
         assert result.probability_confidence == 50.0
         _assert_all_p5_outputs_finite_or_none(result)
     defaulted = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0], probability_confidence=50.0,
+        probability_confidence=50.0,
     )
     guarded = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0], probability_confidence=float("nan"),
+        probability_confidence=float("nan"),
     )
     assert guarded.driver_uncertainty == defaulted.driver_uncertainty
     assert guarded.valuation_confidence == defaulted.valuation_confidence
@@ -1034,17 +1033,17 @@ def test_p5_missing_data_quality_does_not_crash():
     for quality, expected in ((None, 100.0), (float("nan"), 100.0), (150.0, 100.0), (-20.0, 0.0)):
         result = engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-            historical_pe_values=[7.0], data_quality_score=quality,
+            data_quality_score=quality,
         )
         assert result.valuation_data_quality == expected
         _assert_all_p5_outputs_finite_or_none(result)
     missing = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0], data_quality_score=None,
+        data_quality_score=None,
     )
     full = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0], data_quality_score=100.0,
+        data_quality_score=100.0,
     )
     assert missing.valuation_confidence == full.valuation_confidence
 
@@ -1055,7 +1054,6 @@ def test_p5_numeric_values_outside_float_range_are_guarded():
 
     bad_price = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", outside_float_range, make_forecast(),
-        historical_pe_values=[7.0],
     )
     assert bad_price.scenarios["base"].forward_pe is None
     assert bad_price.scenarios["base"].upside_downside_pct is None
@@ -1066,7 +1064,6 @@ def test_p5_numeric_values_outside_float_range_are_guarded():
     bad_eps = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
         make_forecast(outside_float_range, 180.0, 210.0),
-        historical_pe_values=[7.0],
     )
     assert bad_eps.scenarios["bear"].eps_forecast is None
     assert bad_eps.scenarios["bear"].fair_value is None
@@ -1074,7 +1071,7 @@ def test_p5_numeric_values_outside_float_range_are_guarded():
 
     bad_quality = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0], data_quality_score=outside_float_range,
+        data_quality_score=outside_float_range,
     )
     assert bad_quality.valuation_data_quality == 100.0
     _assert_all_p5_outputs_finite_or_none(bad_quality)
@@ -1088,7 +1085,6 @@ def test_p5_nonfinite_multiple_adjustment_rejected():
         with _pytest.raises(ValueError, match="finite|bound"):
             engine.calculate_valuation(
                 1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-                historical_pe_values=[7.0],
                 scenario_pe_adjustments={"bull": bad},
                 scenario_pe_rationales={"bull": "Probe of non-finite input handling."},
             )
@@ -1100,7 +1096,6 @@ def test_p5_nan_probability_evidence_rejected():
     with _pytest.raises(ValueError, match="must be in"):
         ValuationEngine().calculate_valuation(
             1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-            historical_pe_values=[7.0],
             probability_evidence={"FUNDAMENTAL_DIRECTION": {"bear": float("nan"), "base": 0.5, "bull": 0.5}},
         )
 
@@ -1114,7 +1109,7 @@ def test_p5_datetime_echoes_normalized_to_utc():
     kwargs = dict(
         company_id=1, period_id=101, industry_code="PETROCHEMICAL",
         current_price=1000.0, forecast_result=make_forecast(),
-        historical_pe_values=[7.0], valuation_date=naive,
+        valuation_date=naive,
         market_price_date=aware, data_cutoff_datetime=naive,
     )
     result = engine.calculate_valuation(**kwargs)
@@ -1134,7 +1129,6 @@ def test_p5_default_cutoff_inherits_forecast_cutoff_normalized():
 
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[7.0],
     )
     assert result.data_cutoff_datetime == datetime(2026, 1, 1, tzinfo=timezone.utc)
 
@@ -1146,7 +1140,6 @@ def test_p5_undated_benchmark_series_carry_no_provenance():
     # They remain audit-only; no median, peer statistic or target is promoted.
     result = ValuationEngine().calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
-        historical_pe_values=[6.5, 7.0, 8.0],
         industry_forward_pe_values=[6.0] * 8,
         valuation_date=datetime(2026, 6, 1),
         market_price_date=datetime(2026, 6, 1),
@@ -1160,7 +1153,6 @@ def test_p5_undated_benchmark_series_carry_no_provenance():
     provenance = result.metadata["benchmark_input_provenance"]
     assert provenance["valuation_eligible"] is False
     assert provenance["point_in_time_claim"] is False
-    assert provenance["series"]["historical_pe"]["valid_value_count"] == 3
     assert provenance["series"]["industry_forward_pe"]["valid_value_count"] == 8
 
 def _p6_production_forecast():
@@ -1302,7 +1294,7 @@ def test_p6_invalid_eps_variants_never_fabricate_values():
     ):
         result = engine.calculate_valuation(
             1, 101, "PETROCHEMICAL", 1000.0,
-            make_forecast(bear, base, bull), historical_pe_values=[7.0],
+            make_forecast(bear, base, bull),
         )
         for scenario in result.scenarios.values():
             assert scenario.forward_pe is None
@@ -1313,7 +1305,7 @@ def test_p6_invalid_eps_variants_never_fabricate_values():
         assert result.driver_impact == {}
     zero = engine.calculate_valuation(
         1, 101, "PETROCHEMICAL", 1000.0,
-        make_forecast(0.0, -5.0, 0.0), historical_pe_values=[7.0],
+        make_forecast(0.0, -5.0, 0.0),
     )
     assert "ZERO_EPS" in zero.scenarios["bear"].flags
     assert "NEGATIVE_EPS" in zero.scenarios["base"].flags
@@ -1327,7 +1319,7 @@ def test_p6_repeat_runs_identical_on_full_contract():
     kwargs = dict(
         company_id=1, period_id=101, industry_code="PETROCHEMICAL",
         current_price=1000.0, forecast_result=make_forecast(),
-        forecast_reliability_score=70.0, historical_pe_values=[6.5, 7.0, 8.0],
+        forecast_reliability_score=70.0,
         industry_forward_pe_values=[6.0] * 8, probability_confidence=60.0,
         data_quality_score=80.0,
         scenario_pe_adjustments={"bear": -0.10, "base": 0.0, "bull": 0.10},
@@ -1574,7 +1566,6 @@ def _p32_kwargs(**overrides):
         industry_code="PETROCHEMICAL",
         current_price=1000.0,
         forecast_result=make_forecast(),
-        historical_pe_values=[7.0],
     )
     params.update(overrides)
     return params
@@ -1871,7 +1862,6 @@ def test_p33_result_carries_parameter_audit():
         industry_code="PETROCHEMICAL",
         current_price=1000.0,
         forecast_result=make_forecast(),
-        historical_pe_values=[7.0],
     )
     first = engine.calculate_valuation(**kwargs)
     second = engine.calculate_valuation(**kwargs)
@@ -2000,7 +1990,7 @@ def _p35_call(**kwargs):
     base = dict(
         company_id=1, period_id=101, industry_code="PETROCHEMICAL", current_price=1000.0,
         forecast_result=make_forecast(70.0, 140.0, 150.0),
-        forecast_reliability_score=85.0, historical_pe_values=[7.0],
+        forecast_reliability_score=85.0,
     )
     base.update(kwargs)
     return ValuationEngine().calculate_valuation(**base)
@@ -2847,57 +2837,53 @@ def test_t4_4_parameter_effective_from_rejects_values_outside_datetime_contract(
         )
 
 
-def test_unproven_historical_pe_does_not_affect_authoritative_valuation():
-    engine = ValuationEngine()
-    common = dict(
-        company_id=1,
-        period_id=101,
-        industry_code="PETROCHEMICAL",
-        current_price=1000.0,
-        forecast_result=make_forecast(),
-    )
-    without_benchmarks = engine.calculate_valuation(**common)
-    with_unsupported_benchmarks = engine.calculate_valuation(
-        **common,
-        historical_pe_values=[3.0, 7.0, 900.0],
-        industry_forward_pe_values=[2.0, 80.0],
-        industry_ttm_pe_values=[1.0, 100.0],
-    )
-
-    assert with_unsupported_benchmarks.valuation_status == "INSUFFICIENT_DATA"
-    assert with_unsupported_benchmarks.target_pe_source == "INSUFFICIENT_DATA"
-    assert with_unsupported_benchmarks.historical_median_pe is None
-    assert with_unsupported_benchmarks.industry_forward_pe_median is None
-    assert with_unsupported_benchmarks.industry_ttm_pe_median is None
-    assert with_unsupported_benchmarks.industry_peer_count == 0
-    assert with_unsupported_benchmarks.expected_fair_value is None
-    assert [scenario.target_pe for scenario in with_unsupported_benchmarks.scenarios.values()] == [
-        scenario.target_pe for scenario in without_benchmarks.scenarios.values()
-    ] == [None, None, None]
-    for field in (
-        "valuation_status", "valuation_confidence", "valuation_risk_level",
-        "expected_fair_value", "margin_of_safety_pct", "valuation_driver_ranking",
-    ):
-        assert getattr(with_unsupported_benchmarks, field) == getattr(without_benchmarks, field)
-    assert with_unsupported_benchmarks.metadata["benchmark_input_provenance"]["valuation_eligible"] is False
+@pytest.mark.parametrize("values", ([7.0], [7.0, None], [None], ["bad"]))
+def test_nonempty_historical_pe_values_are_rejected_at_engine_boundary(values):
+    with pytest.raises(UnsupportedHistoricalPEInputError, match="historical_pe_values is unsupported in Stage 7 V1"):
+        ValuationEngine().calculate_valuation(
+            1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
+            historical_pe_values=values,
+        )
 
 
-@pytest.mark.parametrize("invalid_values", (["malformed"], [float("nan")], [None, "bad"]))
-def test_invalid_or_unproven_benchmark_values_fail_closed(invalid_values):
+@pytest.mark.parametrize("values", (None, []))
+def test_absent_historical_pe_values_remain_allowed_and_fail_closed(values):
     result = ValuationEngine().calculate_valuation(
-        company_id=1,
-        period_id=101,
-        industry_code="PETROCHEMICAL",
-        current_price=1000.0,
-        forecast_result=make_forecast(),
-        historical_pe_values=invalid_values,
-        industry_forward_pe_values=invalid_values,
-        industry_ttm_pe_values=invalid_values,
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
+        historical_pe_values=values,
     )
     assert result.valuation_status == "INSUFFICIENT_DATA"
     assert result.target_pe_source == "INSUFFICIENT_DATA"
     assert result.expected_fair_value is None
     assert all(scenario.target_pe is None for scenario in result.scenarios.values())
+
+
+def test_identity_validation_precedes_unsupported_historical_pe_rejection():
+    with pytest.raises(ValueError, match="forecast company_id does not match"):
+        ValuationEngine().calculate_valuation(
+            2, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
+            historical_pe_values=[7.0],
+        )
+
+
+def test_industry_arrays_remain_non_authoritative_without_historical_pe():
+    baseline = ValuationEngine().calculate_valuation(
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
+    )
+    with_industry = ValuationEngine().calculate_valuation(
+        1, 101, "PETROCHEMICAL", 1000.0, make_forecast(),
+        industry_forward_pe_values=[2.0, 80.0],
+        industry_ttm_pe_values=[1.0, 100.0],
+    )
+    for field in (
+        "valuation_status", "valuation_confidence", "valuation_risk_level",
+        "expected_fair_value", "margin_of_safety_pct", "target_pe_source",
+    ):
+        assert getattr(with_industry, field) == getattr(baseline, field)
+    assert with_industry.industry_forward_pe_median is None
+    assert with_industry.industry_ttm_pe_median is None
+    assert with_industry.industry_peer_count == 0
+    assert all(scenario.target_pe is None for scenario in with_industry.scenarios.values())
 
 
 # S7-IMPLEMENT-068: parameter version identity integrity.

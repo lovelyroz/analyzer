@@ -19,6 +19,16 @@ from src.valuation.parameters import (
 from src.valuation.schema import ScenarioValuation, ValuationResult
 
 
+class UnsupportedHistoricalPEInputError(ValueError):
+    """Raised when callers provide a precomputed historical P/E series."""
+
+
+_UNSUPPORTED_HISTORICAL_PE_MESSAGE = (
+    "historical_pe_values is unsupported in Stage 7 V1: provide source-backed EPS "
+    "and market observations with provenance; precomputed numeric P/E is not accepted."
+)
+
+
 def _finite_or_none(value: Optional[float]) -> Optional[float]:
     """Coerce non-finite floats (NaN/inf) to None so invalid inputs never leak NaN."""
     if value is None:
@@ -78,6 +88,11 @@ class ValuationEngine:
         if forecast_result.forecast_period_id != period_id:
             raise ValueError("forecast period_id does not match valuation period_id")
 
+        # Preserve identity validation precedence, then reject this unsupported
+        # legacy input before parameter selection or any valuation work.
+        if historical_pe_values is not None and len(historical_pe_values) > 0:
+            raise UnsupportedHistoricalPEInputError(_UNSUPPORTED_HISTORICAL_PE_MESSAGE)
+
         # D9: the effective data cutoff is determined BEFORE parameter selection
         # so that, when a dated selection is requested, it is the governing
         # timestamp. ``valuation_date`` is never used as a substitute.
@@ -122,21 +137,14 @@ class ValuationEngine:
             "bull": forecast_result.scenario_forecasts.bull,
         }
 
-        # Legacy benchmark arrays contain numbers only. Without verifiable
-        # identity and temporal provenance, they must not affect any valuation
-        # output, including target selection, status, confidence, or peer stats.
-        # Retain their normalized shape only for explicit non-authoritative
-        # disclosure below.
-        reported_historical_values = [
-            _finite_or_none(value) for value in (historical_pe_values or [])
-        ]
+        # Industry arrays remain informational compatibility inputs. Historical
+        # P/E is rejected above and is never normalized or recorded here.
         reported_forward_values = [
             _finite_or_none(value) for value in (industry_forward_pe_values or [])
         ]
         reported_ttm_values = [
             _finite_or_none(value) for value in (industry_ttm_pe_values or [])
         ]
-        historical_values: List[Optional[float]] = []
         forward_values: List[Optional[float]] = []
         ttm_values: List[Optional[float]] = []
         valid_forward_count = 0
@@ -359,7 +367,6 @@ class ValuationEngine:
                 "pit_inputs_required": True,
                 "forecast_input_provenance": forecast_provenance,
                 "benchmark_input_provenance": self._benchmark_input_provenance(
-                    reported_historical_values,
                     reported_forward_values,
                     reported_ttm_values,
                 ),
@@ -368,18 +375,16 @@ class ValuationEngine:
 
     @staticmethod
     def _benchmark_input_provenance(
-        historical_values: Sequence[Optional[float]],
         industry_forward_values: Sequence[Optional[float]],
         industry_ttm_values: Sequence[Optional[float]],
     ) -> Dict[str, object]:
-        """Report the limits of the legacy numeric benchmark boundary.
+        """Report the limits of legacy Industry numeric benchmark inputs.
 
         Numeric P/E values carry no company, period, source-version, or
-        publication/availability linkage. These arrays are disclosed for
+        publication/availability linkage. These Industry arrays are disclosed for
         audit only and never contribute to authoritative valuation outputs.
         """
         series = {
-            "historical_pe": historical_values,
             "industry_forward_pe": industry_forward_values,
             "industry_ttm_pe": industry_ttm_values,
         }

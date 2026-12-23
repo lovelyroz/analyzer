@@ -1,165 +1,224 @@
-# مأموریت: طراحی پرامپت جامع و اجرایی Stage 7 پروژه Analyzer
+# پرامپت اجرای واقعی Stage 7 — Package 9
+## Legacy Historical P/E Boundary Hardening
 
-## 1. هدف مأموریت
+### Prompt ID
 
-وظیفهٔ تو طراحی یک **پرامپت جامع، دقیق، فنی و قابل‌اجرا برای تکمیل Stage 7 پروژه Analyzer** است.
+```text
+S7-P9-LEGACY-PE-BOUNDARY-2026-12-23
+```
 
-این پرامپت قرار است در مرحلهٔ بعد به یک عامل هوش مصنوعی داده شود تا وظایف Stage 7 را اجرا کند.
+---
 
-در این مأموریت، تو مسئول اجرای Stage 7 نیستی؛ مسئولیت تو شناخت پروژه، استخراج الزامات، تحلیل معماری و موانع، طراحی ساختار اجرایی و در نهایت نوشتن پرامپت نهایی است.
+## بلوک عامل اجرایی
 
-خروجی باید آن‌قدر دقیق باشد که عامل اجرایی برای فهمیدن محدوده، ترتیب کار، محدودیت‌ها و معیارهای پذیرش مجبور نباشد خودش معماری پروژه را حدس بزند.
+### 1. هدف این pass
 
-## 2. مخزن و منابع بررسی
+این pass باید یک کار فنی واقعی، مستقل و dependency-free انجام دهد؛ صرفاً audit یا گزارش‌نویسی نیست.
 
-مخزن محلی پروژه:
+هدف: **بستن مرز ورودی legacy برای `historical_pe_values` در Valuation Engine طبق OA1.2/OA1.3**.
 
-`D:\winprojects\analyzer`
+Stage 7 هنوز کامل نیست و این package نباید historical P/E را از raw EPS/market observations پیاده‌سازی کند. چون source-backed EPS contract، temporal pairing و availability evidence هنوز وجود ندارد، راه‌حل درست فعلی این است که یک آرایهٔ precomputed تاریخی بدون provenance اصلاً به‌عنوان ورودی معتبر پذیرفته نشود.
 
-شاخهٔ کاری فعلی: `master`
+این package:
 
-با استفاده از Skill و قابلیت‌های Claude Desktop، منابع زیر را بررسی کن:
+- ورودی غیرخالی `historical_pe_values` را در مرز عمومی Valuation رد می‌کند؛
+- call siteها و تست‌های موجود را از ارسال این ورودی unsupported پاک‌سازی یا به تست rejection تبدیل می‌کند؛
+- هیچ source-backed historical P/E، EPS query، TTM formula، fallback selector یا PIT claim اضافه نمی‌کند؛
+- وضعیت رسمی Taskها و Stage 7 را تغییر نمی‌دهد؛
+- تست اجرا نمی‌کند، اما regression test دقیق اضافه/اصلاح می‌کند تا مالک بعداً آن را اجرا کند.
 
-1. `temp.md` — تحلیل مستقل قبلی Stage 7، به‌ویژه OD-03 و OD-05.
-2. `stage7/STAGE7_MASTER_WORKING_PACKET.md` — مرجع اصلی وضعیت و الزامات Stage 7.
-3. `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md` — برنامهٔ اجرای موج Stage 7.
-4. سایر مستندات مرتبط Stage 7 و وابستگی‌های آن.
-5. کد واقعی پروژه در `src/` و تست‌های مرتبط در `src/tests/`.
-6. قراردادها و سرویس‌های مراحل قبلی و بعدی که Stage 7 به آن‌ها وابسته است.
+این کار باید واقعاً به تغییر کد و تست منجر شود. اگر هنگام بررسی، کد فعلی از قبل همین مرز را به‌طور کامل و قابل‌اثبات enforce می‌کرد، به‌جای تغییر مصنوعی، شواهد دقیق ارائه کن و فقط شکاف تستی واقعی را اصلاح کن. اما ادعای تاریخی موجود در Wave Report را به‌جای رفتار واقعی revision فعلی نپذیر؛ کد فعلی را ملاک قرار بده.
 
-به مستندات اکتفا نکن. هر الزام مهم را تا حد امکان به کد، تست یا قرارداد واقعی پروژه متصل کن.
+### 2. مراجع الزام‌آور
 
-اگر بین مستندات، تست‌ها و رفتار کد اختلاف وجود دارد، اختلاف را آشکار کن و بدون دلیل آن را به نفع هیچ‌کدام حل نکن.
+ابتدا این فایل‌ها را بخوان:
 
-## 3. محدودهٔ تحلیل
+```text
+WORKFLOW_RULES.md
+stage7/STAGE7_MASTER_WORKING_PACKET.md
+stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md
+stage7/STAGE7_WAVE_REPORT.md
+07_Stage7_Valuation.md
+src/valuation/engine.py
+src/valuation/service.py
+src/valuation/__init__.py
+src/tests/test_stage7_valuation.py
+src/tests/test_stage789_service_interface.py
+```
 
-پرامپت نهایی باید تمام محدودهٔ واقعی Stage 7 را پوشش دهد، نه فقط OD-03 و OD-05.
+`WORKFLOW_RULES.md` و `stage7/STAGE7_MASTER_WORKING_PACKET.md` کاملاً خارج از scope تغییر هستند و نباید ویرایش شوند.
 
-برای هر Task، Objective، Open Dependency و مانع شناسایی‌شده:
+### 3. baseline و دلیل تصمیم
 
-- هدف فنی را دقیق تعریف کن.
-- وضعیت فعلی را از روی شواهد تعیین کن.
-- فایل‌ها، کلاس‌ها، توابع، سرویس‌ها و تست‌های مرتبط را مشخص کن.
-- ورودی‌ها و خروجی‌های مورد انتظار را استخراج کن.
-- وابستگی به سایر مراحل را مشخص کن.
-- علت ریشه‌ای موانع را از علائم ظاهری جدا کن.
-- رفتارهای ناقص، قراردادهای مبهم و ریسک‌های معماری را شناسایی کن.
-- راه‌حل فنی پیشنهادی ارائه بده.
-- تست‌های لازم برای اثبات صحت راه‌حل را مشخص کن.
-- معیار پذیرش قابل‌بررسی پیشنهاد بده.
+قرارداد فعال OA1.2/OA1.3 می‌گوید Historical P/E باید از underlying financial/market observations در runtime مشتق شود و precomputed numeric P/E بدون underlying data و provenance نباید پذیرفته شود.
 
-به‌طور ویژه، یافته‌های OD-03 و OD-05 را مجدداً بررسی کن:
+در revision فعلی باید رفتار واقعی را بررسی کنی. baseline گزارش‌شدهٔ قبلی می‌گوید numeric benchmarkها در خروجی authoritative اثر ندارند، اما این با «رد شدن در public input boundary» یکی نیست. اگر `ValuationEngine.calculate_valuation` هنوز آرایهٔ non-empty `historical_pe_values` را قبول می‌کند و فقط آن را audit-only می‌کند، این gap مستقل و قابل‌اصلاح است.
 
-### OD-03
-قرارداد شواهد، منشأ داده‌ها، اعتبار زمانی داده، Point-in-Time بودن ورودی‌ها، قابلیت استفاده در Valuation و رفتار fail-closed را بررسی کن.
+تصمیم فنی این package از قبل گرفته شده و به مالک واگذار نمی‌شود:
 
-تفاوت بین داده‌ای که صرفاً از نظر عددی موجود است و داده‌ای که از نظر شواهد و زمان‌بندی برای محاسبه معتبر است، باید در پرامپت نهایی روشن باشد.
+- `historical_pe_values` ورودی تولیدی معتبر نیست.
+- هر sequence غیرخالی از این ورودی باید fail-closed و با خطای پایدار رد شود؛ حتی اگر شامل `None` یا مقدار malformed باشد، چون caller هنوز دارد مسیر unsupported legacy را استفاده می‌کند.
+- `None` یا sequence خالی به‌معنای «این ورودی ارائه نشده» است و نباید به‌خاطر آن خطا داده شود.
+- `industry_forward_pe_values` و `industry_ttm_pe_values` در این package حذف نمی‌شوند؛ طبق OA1.4 می‌توانند برای legacy/informational compatibility باقی بمانند، اما نباید target P/E، relative assessment یا authoritative valuation را تغییر دهند. رفتار fail-closed موجود آن‌ها را حفظ کن.
+- این package source-backed historical P/E را پیاده‌سازی نمی‌کند و Task 027 را به‌طور رسمی DONE نمی‌کند.
 
-### OD-05
-مسیر واقعی اجرای تحلیل از UI تا API و سرویس‌های تحلیلی را بررسی کن.
+### 4. scope دقیق فایل‌ها
 
-نحوهٔ هماهنگی سرویس‌ها، مالکیت Session و تراکنش، جریان ورودی و خروجی داده، مصرف نتیجه در UI و مرز مسئولیت لایه‌های معماری باید مشخص شود.
+فایل‌های مجاز برای تغییر:
 
-پیشنهاد فنی دربارهٔ معماری را از تصمیم رسمی و تأییدنشدهٔ مالک پروژه تفکیک کن.
+```text
+src/valuation/engine.py
+src/valuation/__init__.py              # فقط اگر export exception با convention فعلی لازم باشد
+src/tests/test_stage7_valuation.py
+src/tests/test_stage789_service_interface.py
+```
 
-## 4. تصمیم‌گیری فنی
+اگر برای پیدا کردن call siteهای همین قرارداد، فایل test دیگری لازم شد، قبل از بازکردن آن در گزارش execution notice ثبت کن و فقط در صورت ضرورت آن را بررسی کن. فایل‌های management، migration، schema، database model، API route، UI و source data خارج از scope این package هستند.
 
-در طراحی پرامپت، از تصمیم‌گیری مبهم و انتقال مسئولیت تحلیل به عامل اجرایی اجتناب کن.
+### 5. پیاده‌سازی مورد انتظار
 
-برای هر مسئله:
+#### 5.1 مرز production
 
-- اگر شواهد کافی وجود دارد، تصمیم فنی پیشنهادی را صریح بنویس.
-- اگر چند راه‌حل وجود دارد، آن‌ها را با معیارهای معماری، پیچیدگی، ریسک و سازگاری مقایسه کن و یک گزینهٔ ترجیحی انتخاب کن.
-- اگر مسئله نیازمند تأیید مالک است، دقیقاً مشخص کن چه تصمیمی باید گرفته شود و چرا.
-- تصمیم فنی پیشنهادی را به‌عنوان تصمیم رسمی پروژه معرفی نکن.
-- هیچ معیار پذیرش رسمی، قرارداد معماری یا سیاست داده‌ای را بدون شواهد یا مجوز تغییر نده.
+در `ValuationEngine.calculate_valuation` یک guard عمومی و زودهنگام اضافه یا تکمیل کن که پیش از parameter selection و پیش از تولید هر financial output، ورودی non-empty `historical_pe_values` را رد کند.
 
-عامل اجرایی نباید مجبور شود دوباره تحلیل‌هایی را که در این مرحله قابل انجام هستند از ابتدا انجام دهد.
+رفتار مورد انتظار:
 
-## 5. ساختار پرامپت نهایی
+```python
+historical_pe_values=None   -> مجاز، رفتار فعلی بدون benchmark
+historical_pe_values=[]      -> مجاز به‌عنوان نبود ورودی
+historical_pe_values=[7.0]   -> رد با خطای پایدار
+historical_pe_values=[None]  -> رد، چون sequence legacy ارائه شده است
+historical_pe_values=[7.0, None] -> رد
+historical_pe_values=["bad"] -> رد با همان خطای boundary، نه خطای تصادفی داخلی
+```
 
-پرامپت جامع Stage 7 باید حداقل بخش‌های زیر را داشته باشد:
+ترجیح فنی:
 
-1. **Project Context:** معرفی پروژه، معماری مرتبط و جایگاه Stage 7.
-2. **Mission Objective:** هدف نهایی و خروجی مورد انتظار Stage 7.
-3. **Scope:** محدودهٔ دقیق کارها و Taskهای داخل Stage 7.
-4. **Out of Scope:** مواردی که عامل اجرایی اجازهٔ انجام آن‌ها را ندارد.
-5. **Current Baseline:** وضعیت فعلی کد، مستندات، تست‌ها و وابستگی‌ها.
-6. **Technical Requirements:** الزامات فنی و قراردادهای هر بخش.
-7. **Task Breakdown:** تقسیم کار به بسته‌های مستقل و دارای ترتیب اجرایی.
-8. **Dependency Graph:** ترتیب و وابستگی Taskها، نقاط توقف و کارهای قابل‌موازی‌سازی.
-9. **Implementation Instructions:** دستورالعمل اجرایی دقیق برای هر بسته.
-10. **Testing Strategy:** تست‌های واحد، یکپارچه، رگرسیون و End-to-End موردنیاز.
-11. **Acceptance Criteria:** معیارهای پذیرش قابل‌اثبات برای هر Task.
-12. **Data and Transaction Safety:** الزامات ایمنی داده، Session، تراکنش و مهاجرت.
-13. **Architecture Constraints:** قراردادهای معماری که نباید نقض شوند.
-14. **Owner Decisions:** فهرست تصمیم‌های نیازمند تأیید مالک پروژه.
-15. **Documentation Requirements:** فایل‌های مستندی که باید به‌روزرسانی شوند.
-16. **Git and Change Management:** قواعد تغییر فایل، Commit و حفظ تغییرات موجود.
-17. **Execution Protocol:** ترتیب اجرای کار، کنترل پیشرفت و نحوهٔ برخورد با موانع.
-18. **Final Evidence Report:** قالب گزارش نهایی شامل تغییرات، تست‌ها، شواهد و وضعیت پذیرش.
+- یک exception subclass از `ValueError` با نام روشن مثل `UnsupportedHistoricalPEInputError` تعریف کن، مگر اینکه convention موجود دلیل بهتری برای استفاده از `ValueError` ساده داشته باشد.
+- پیام خطا باید stable و actionable باشد و بگوید `historical_pe_values` در Stage 7 V1 بدون source-backed EPS و market observations/provenance پشتیبانی نمی‌شود.
+- guard باید قبل از parameter selection، target selection و محاسبه اجرا شود.
+- ورودی `historical_pe_values` را normalize یا در metadata ثبت نکن، چون پس از این اصلاح دیگر input معتبر یا audit-only production path نیست.
+- هیچ فرمول مالی، threshold، parameter، rounding، output field، contract version یا target selection policy را تغییر نده.
+- اگر exception را از package export می‌کنی، فقط مطابق convention فعلی `src/valuation/__init__.py` عمل کن؛ public API جدید غیرضروری نساز.
 
-## 6. الزامات کیفیت پرامپت
+نمونهٔ پیام مورد انتظار، با آزادی در wording اما با همین معنا:
 
-پرامپت نهایی باید:
+```text
+historical_pe_values is unsupported in Stage 7 V1: provide source-backed EPS and market observations with provenance; precomputed numeric P/E is not accepted.
+```
 
-- مستقل و خودبسنده باشد.
-- به فایل یا گفت‌وگوی خارج از مخزن وابستگی پنهان نداشته باشد.
-- مسیر دقیق فایل‌های مهم را مشخص کند.
-- از دستورهای کلی مانند «کد را بررسی کن» یا «تست‌های لازم را اجرا کن» بدون تعیین محدوده اجتناب کند.
-- ترتیب اجرای Taskها را روشن کند.
-- برای هر تغییر مهم، روش اثبات صحت را تعیین کند.
-- مانع تغییرات غیرضروری در بخش‌های سالم پروژه شود.
-- مانع تضعیف تست‌ها برای سبز نشان دادن نتیجه شود.
-- عامل اجرایی را ملزم کند تست‌های ناموفق را صادقانه گزارش کند.
-- بین «پیاده‌سازی انجام شد»، «تست موفق بود» و «معیار پذیرش تأیید شد» تمایز قائل شود.
-- از ادعای تکمیل Task بدون شواهد جلوگیری کند.
+#### 5.2 migration call siteهای تستی
 
-## 7. مرز اختیارات و ایمنی
+تمام call siteهای تستی `historical_pe_values` را با search ایستا پیدا کن و برای هرکدام تصمیم صریح بگیر:
 
-در مأموریت فعلی:
+- اگر تست فقط به benchmark برای رسیدن به calculation عادی نیاز داشته، آرایه را حذف کن؛
+- اگر تست behavior محاسبات downstream را بررسی می‌کند، از test-only target seam موجود استفاده کن، نه از numeric historical P/E؛
+- اگر تست دقیقاً باید unsupported input را بررسی کند، آن را به `pytest.raises` برای exception پایدار تبدیل کن؛
+- اگر تست benchmark provenance/disclosure را برای numeric historical array بررسی می‌کند، آن تست را با boundary جدید سازگار کن و ادعای قبلی را حفظ نکن؛
+- assertionها را حذف یا تضعیف نکن. هر تغییر تست باید در گزارش توضیح دهد که چرا assertion قدیمی با OA1.3 ناسازگار بود و assertion جدید چه invariantی را ثابت می‌کند.
 
-- هیچ کدی را تغییر نده.
-- هیچ تستی را اجرا نکن.
-- هیچ Migration یا تغییر Schema ایجاد یا اجرا نکن.
-- به دیتابیس Production متصل نشو.
-- هیچ Commit، Push، Branch یا تغییر Git انجام نده.
-- هیچ فایل پروژه را اصلاح نکن.
-- برای ذخیرهٔ خروجی، فایل جدیدی در مخزن ایجاد نکن.
+به‌طور ویژه این helperها و الگوها را بررسی کن:
 
-فقط بررسی، تحلیل و طراحی پرامپت مجاز است.
+- `src/tests/test_stage7_valuation.py::_p32_kwargs`
+- `src/tests/test_stage7_valuation.py::_p35_call`
+- تمام فراخوانی‌های مستقیم `ValuationEngine().calculate_valuation(... historical_pe_values=...)`
+- `src/tests/test_stage789_service_interface.py::_run`
 
-در پرامپت نهایی نیز برای عامل اجرایی، تغییرات دیتابیس، Migration، دسترسی Production و تصمیم‌های نیازمند تأیید مالک را با مرز اختیارات مشخص تعریف کن.
+در `test_stage789_service_interface.py` default orchestration options نباید به‌صورت پنهان `historical_pe_values=[7.0]` ارسال کند. تست Stage 7→9 باید با نبود benchmark unsupported همچنان fail-closed و قابل‌اثبات بماند.
 
-## 8. نحوهٔ برخورد با اطلاعات ناقص
+#### 5.3 regressionهای اجباری
 
-اگر برای طراحی یک بخش شواهد کافی وجود ندارد:
+حداقل این regressionها را در `src/tests/test_stage7_valuation.py` داشته باش:
 
-- کمبود شواهد را دقیقاً ثبت کن.
-- مشخص کن چه فایل، داده یا تصمیمی کم است.
-- مشخص کن آیا می‌توان کار را بدون آن ادامه داد یا باید متوقف شد.
-- برای موارد قابل‌ادامه، دستورالعملی ایمن و محدود طراحی کن.
-- اطلاعات، معیار پذیرش یا تأیید مالک را جعل نکن.
+1. sequence غیرخالی numeric با `UnsupportedHistoricalPEInputError` یا exception انتخاب‌شده رد می‌شود.
+2. sequence دارای `None`/malformed نیز در همان public boundary و با همان نوع خطا رد می‌شود، نه با `TypeError` یا خطای داخلی نامرتبط.
+3. `None` و `[]` همچنان به‌عنوان نبود benchmark پذیرفته می‌شوند و خروجی authoritative در وضعیت insufficient data/fail-closed باقی می‌ماند.
+4. عبور `historical_pe_values` از `calculate_valuation_as_of_jalali` نیز به همان guard می‌رسد؛ اگر تست موجود برای service این مرز را پوشش می‌دهد، آن را حفظ/اصلاح کن.
+5. Industry Forward/TTM arrays، در صورت باقی‌ماندن برای compatibility، همچنان نمی‌توانند target P/E یا relative assessment را تغییر دهند. تست موجود را حفظ کن؛ از آن نتیجهٔ source-backed provenance نگیر.
+6. خطای جدید نباید پیش از identity validation رفتار unrelated را خراب کند. اگر current contract identity باید اول بررسی شود، ترتیب guard را با شواهد کد و تست‌های موجود هماهنگ کن و دلیل را در گزارش بنویس. اصل اجباری این است که هر call معتبر با non-empty unsupported historical input قبل از financial output رد شود.
 
-هیچ وضعیت OPEN یا PARTIAL را صرفاً با نوشتن یک راه‌حل پیشنهادی به CLOSED تبدیل نکن.
+### 6. مواردی که صریحاً نباید انجام شوند
 
-## 9. خروجی مورد انتظار
+در این package انجام نده:
 
-خروجی اصلی تو باید یک **پرامپت جامع Stage 7، آمادهٔ تحویل به عامل اجرایی** باشد.
+- پیاده‌سازی historical EPS، TTM EPS یا Historical P/E از raw data؛
+- اضافه‌کردن metric mapping برای EPS؛
+- تغییر `CanonicalFinancialFact`، `CanonicalReportVersion` یا `MarketDaily`؛
+- اضافه‌کردن publication/availability schema؛
+- ساخت coordinator/API route/UI screen؛
+- تغییر OD-03 یا OD-05؛
+- استفاده از test-only target selector به‌عنوان production implementation؛
+- تبدیل `industry_forward_pe_values` یا `industry_ttm_pe_values` به target؛
+- اضافه‌کردن fixture مصنوعی که وانمود کند source-backed historical P/E وجود دارد؛
+- تغییر Master Packet، Wave Plan، Wave Report یا WORKFLOW_RULES؛
+- تغییر Task status یا dashboard؛
+- اجرای pytest، script، application، migration، DB operation یا Git command.
 
-پرامپت باید به‌صورت یک متن مستقل و کامل ارائه شود تا بتوان آن را مستقیماً در یک گفت‌وگوی جدید به عامل اجرایی داد.
+### 7. تست و verification
 
-قبل از ارائهٔ پرامپت، یک ارزیابی کوتاه ارائه کن که شامل این موارد باشد:
+مطابق `WORKFLOW_RULES.md`، تست اجرا نکن. بعد از تغییر کد و تست، فقط فرمان‌های دقیق owner را ارائه کن:
 
-- چه منابعی بررسی شدند؟
-- چه Taskهایی پوشش داده شدند؟
-- چه بخش‌هایی از وضعیت فعلی با شواهد کد و تست تأیید شدند؟
-- چه تناقض‌ها یا شکاف‌هایی پیدا شدند؟
-- چه تصمیم‌هایی همچنان نیازمند تأیید مالک هستند؟
-- آیا پرامپت از نظر اطلاعات و الزامات برای اجرای Stage 7 آماده است؟
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```
 
-اگر آماده نیست، موارد مانع را صریح اعلام کن و پرامپت را به‌عنوان نسخهٔ نهایی و آمادهٔ اجرا معرفی نکن.
+اگر به دلیل تغییر call siteها تست دیگری واقعاً تحت تأثیر قرار گرفته، فرمان آن را نیز دقیق و محدود اضافه کن. هیچ نتیجه‌ای را PASS اعلام نکن؛ بنویس `not run by agent`.
 
-**نکتهٔ مهم:** کیفیت پرامپت را بر اساس قابلیت هدایت یک عامل اجرایی واقعی ارزیابی کن، نه طول متن یا تعداد بخش‌های آن. هدف، ساخت یک دستورالعمل عملیاتی دقیق است که احتمال خطای اجرایی، تغییر خارج از محدوده و تصمیم‌گیری بدون مجوز را به حداقل برساند.
+### 8. معیار پذیرش این package
 
-اکنون فقط تحلیل کن و پرامپت جامع Stage 7 را تولید کن. وارد اجرای Stage 7 نشو.
+Package 9 فقط زمانی از نظر گزارش اجرا `IMPLEMENTED / READY FOR OWNER VERIFICATION` است که:
+
+- production boundary برای هر non-empty `historical_pe_values` fail-closed و deterministic باشد؛
+- `None` و `[]` رفتار تعریف‌شده و غیرمخرب داشته باشند؛
+- خطا قبل از financial output و قبل از target selection رخ دهد؛
+- تمام test call siteهای قدیمی که numeric P/E را برای محاسبهٔ عادی می‌فرستادند، با قرارداد جدید سازگار شده باشند؛
+- regressionهای rejection و absence اضافه شده باشند؛
+- تست‌های Industry compatibility تضعیف نشده باشند؛
+- هیچ source-backed historical P/E یا PIT claim به‌صورت جعلی اضافه نشده باشد؛
+- هیچ فایل خارج از scope تغییر نکرده باشد؛
+- تست‌ها اجرا نشده و این موضوع صریح گزارش شده باشد.
+
+این package Taskهای زیر را به‌طور رسمی DONE نمی‌کند:
+
+- `027 · S7-T018` تا زمانی که source-backed raw calculation contract و evidence وجود نداشته باشد؛
+- `022 · S7-T013`، `023 · S7-T014`، `024 · S7-T015` یا `052 · S7-T024`؛
+- `029 · S7-T007`؛
+- `021 · S7-TEST-005` به‌صورت کلی؛
+- `030 · S7-T008` یا `038 · S7-PLAN-004`؛
+- Stage 7 exit criteria.
+
+### 9. گزارش نهایی اجباری
+
+در پاسخ نهایی execution، این بخش‌ها را دقیقاً ارائه کن:
+
+1. `Prompt ID / Package`
+2. `Files reviewed`
+3. `Files changed`
+4. `Production boundary change`
+5. `Exception/error contract`
+6. `Test call sites migrated`
+7. `Regression tests added or changed`
+8. `Behavior intentionally not implemented`
+9. `Task disposition`
+   - `027`: narrow rejection boundary implemented یا NOT DONE، اما رسمی همچنان BLOCKED
+   - `022/023/024/052`: BLOCKED unchanged
+   - `029/030/038/021`: unchanged
+10. `Owner test commands`
+11. صریحاً بنویس: `No tests, scripts, migrations, database operations, or Git commands were run by the agent.`
+12. صریحاً بنویس: `Stage 7 remains OPEN.`
+
+---
+
+## بلوک کاربر
+
+1. ابتدا فایل‌های مرجع و فایل‌های scope را بخوان.
+2. رفتار واقعی `historical_pe_values` را در Engine و تمام test call siteها بررسی کن.
+3. مرز public ورودی unsupported را با exception پایدار و fail-closed پیاده کن.
+4. call siteهای تستی قدیمی را بدون تضعیف assertionها با قرارداد جدید سازگار کن.
+5. regressionهای rejection، absent input و Industry non-authoritative behavior را اضافه یا اصلاح کن.
+6. هیچ historical P/E، EPS/TTM query، source mapping، availability schema، coordinator، migration، DB یا Git تغییری انجام نده.
+7. هیچ تستی اجرا نکن؛ فقط فرمان دقیق owner را ارائه کن.
+8. هیچ status رسمی را تغییر نده و Stage 7 را کامل اعلام نکن.
+
+**خروجی مورد انتظار:** یک تغییر واقعی و محدود در مرز ورودی legacy Historical P/E، همراه با تست‌های regression آمادهٔ اجرای مالک و گزارش شفاف از اینکه source-backed historical valuation هنوز جداگانه blocked است.
