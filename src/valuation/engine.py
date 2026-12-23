@@ -100,11 +100,6 @@ class ValuationEngine:
         if historical_pe_values is not None and len(historical_pe_values) > 0:
             raise UnsupportedHistoricalPEInputError(_UNSUPPORTED_HISTORICAL_PE_MESSAGE)
 
-        historical_pe_provenance = self._validate_historical_pe_observation_envelopes(
-            historical_pe_observation_envelopes,
-            expected_company_id=company_id,
-        )
-
         # D9: the effective data cutoff is determined BEFORE parameter selection
         # so that, when a dated selection is requested, it is the governing
         # timestamp. ``valuation_date`` is never used as a substitute.
@@ -114,6 +109,12 @@ class ValuationEngine:
         else:
             data_cutoff_datetime = caller_cutoff
         data_cutoff_datetime = normalize_datetime(data_cutoff_datetime)
+        historical_pe_provenance = self._validate_historical_pe_observation_envelopes(
+            historical_pe_observation_envelopes,
+            expected_company_id=company_id,
+            expected_period_id=period_id,
+            expected_analysis_cutoff=data_cutoff_datetime,
+        )
         temporal_cutoff_source = (
             "CALLER_SUPPLIED" if caller_cutoff is not None else
             forecast_result.assumptions.get("data_cutoff_source") or
@@ -398,13 +399,23 @@ class ValuationEngine:
         envelopes: Optional[Sequence[Mapping[str, object]]],
         *,
         expected_company_id: int,
+        expected_period_id: int,
+        expected_analysis_cutoff: Optional[datetime],
     ) -> Dict[str, object]:
         contract = "HISTORICAL_PE_OBSERVATION_ENVELOPE_V1"
+        request_cutoff = (
+            None if expected_analysis_cutoff is None
+            else cls._normalize_historical_pe_timestamp(
+                expected_analysis_cutoff, "valuation request data_cutoff_datetime"
+            )
+        )
         if envelopes is None:
             return {
                 "contract": contract, "status": "NO_OBSERVATION_ENVELOPES",
                 "accepted_count": 0, "point_in_time_claim": False,
-                "valuation_eligible": False, "company_id": None, "analysis_cutoff": None,
+                "valuation_eligible": False, "company_id": expected_company_id,
+                "financial_period_id": expected_period_id,
+                "analysis_cutoff": None if request_cutoff is None else request_cutoff.isoformat(),
                 "envelopes": [],
             }
         if isinstance(envelopes, (str, bytes, Mapping)) or not isinstance(envelopes, Sequence):
@@ -415,9 +426,17 @@ class ValuationEngine:
             return {
                 "contract": contract, "status": "NO_OBSERVATION_ENVELOPES",
                 "accepted_count": 0, "point_in_time_claim": False,
-                "valuation_eligible": False, "company_id": None, "analysis_cutoff": None,
+                "valuation_eligible": False, "company_id": expected_company_id,
+                "financial_period_id": expected_period_id,
+                "analysis_cutoff": None if request_cutoff is None else request_cutoff.isoformat(),
                 "envelopes": [],
             }
+
+        if request_cutoff is None:
+            raise cls._historical_pe_contract_error(
+                "valuation request data_cutoff_datetime",
+                "is required when observation envelopes are supplied",
+            )
 
         required = (
             "kind", "company_id", "financial_period_id", "financial_period_ref",
@@ -458,6 +477,10 @@ class ValuationEngine:
                 raise cls._historical_pe_contract_error(
                     f"{prefix}.company_id", "must match the valuation company_id"
                 )
+            if ids["financial_period_id"] != expected_period_id:
+                raise cls._historical_pe_contract_error(
+                    f"{prefix}.financial_period_id", "must match the valuation period_id"
+                )
             for field in string_fields:
                 if not isinstance(raw[field], str) or not raw[field].strip():
                     raise cls._historical_pe_contract_error(f"{prefix}.{field}", "must be a non-empty string")
@@ -473,6 +496,11 @@ class ValuationEngine:
                     raise cls._historical_pe_contract_error(f"{prefix}.{field}", "must be a valid Jalali date") from exc
 
             cutoff = cls._normalize_historical_pe_timestamp(raw["analysis_cutoff"], f"{prefix}.analysis_cutoff")
+            if cutoff != request_cutoff:
+                raise cls._historical_pe_contract_error(
+                    f"{prefix}.analysis_cutoff",
+                    "must match the effective valuation request data_cutoff_datetime",
+                )
             timestamps = {
                 field: cls._normalize_historical_pe_timestamp(raw[field], f"{prefix}.{field}")
                 for field in timestamp_fields
@@ -551,11 +579,12 @@ class ValuationEngine:
 
         return {
             "contract": contract,
-            "status": "STRUCTURALLY_VALIDATED_NOT_AUTHENTICATED",
+            "status": "STRUCTURALLY_VALIDATED_REQUEST_BOUND_NOT_AUTHENTICATED",
             "accepted_count": len(normalized),
             "point_in_time_claim": False,
             "valuation_eligible": False,
             "company_id": batch_company,
+            "financial_period_id": expected_period_id,
             "analysis_cutoff": batch_cutoff.isoformat(),
             "envelopes": deepcopy(normalized),
         }

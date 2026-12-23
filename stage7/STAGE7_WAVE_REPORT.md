@@ -444,3 +444,34 @@ The additional API router review has been completed. A second narrow read-only e
 - `src/models/market.py` — verify whether persisted `MarketDaily` rows carry publication/availability timestamps or only observation/source fields.
 - `src/models/normalized.py` — verify the persisted EPS metric metadata and whether the model defines attribution, basic/diluted, and period semantics.
 - `src/models/report.py` — verify the legacy `ReportVersion` timestamp and revision fields used by Stage 5 reads.
+
+### Package 11 execution addendum — S7-P11-HISTORICAL-PE-BINDING-2026-12-23
+
+**Disposition:** implementation changes and regression coverage are prepared; owner verification remains pending. This addendum records this package only and does not change official Task status.
+
+**Files reviewed:** `WORKFLOW_RULES.md`, `stage7/STAGE7_MASTER_WORKING_PACKET.md`, `stage7/STAGE7_WAVE_EXECUTION_PLAN_V1.md`, this report, `07_Stage7_Valuation.md`, `src/valuation/engine.py`, `src/valuation/__init__.py`, `src/valuation/schema.py`, `src/valuation/service.py`, `src/decision/service.py`, `src/decision/engine.py`, `src/forecast/schema.py`, `src/ingestion/market/queries.py`, `src/tests/test_stage7_valuation.py`, and `src/tests/test_stage789_service_interface.py`.
+
+**Files changed:** `src/valuation/engine.py`, `src/tests/test_stage7_valuation.py`, `src/tests/test_stage789_service_interface.py`, and this report addendum. No other files were changed.
+
+**Effective cutoff resolution:** the engine now normalizes the explicit caller cutoff first and falls back to `forecast_result.data_cutoff_datetime` when absent. It passes that resolved UTC cutoff into envelope validation before parameter selection. A non-empty envelope batch fails closed when neither source provides a cutoff; `valuation_date` is not used as a substitute. Existing temporal cutoff source behavior is retained.
+
+**Period/company binding:** every non-empty envelope must match the request's numeric `company_id` and `period_id` through `company_id` and `financial_period_id`. Its normalized `analysis_cutoff` must equal the effective request cutoff, including equality across timezone representations. Provenance records the request-bound company, period, and normalized cutoff. Accepted batches use `STRUCTURALLY_VALIDATED_REQUEST_BOUND_NOT_AUTHENTICATED` and retain false PIT and eligibility flags.
+
+**Service propagation and Stage 9 ordering:** both existing service paths propagate `valuation_options` unchanged to Stage 7. Regression coverage now exercises envelope rejection through the valuation service and confirms the decision wrapper rejects an invalid envelope before `DecisionEngine.make_decision`. A valid request-bound envelope reaches Stage 9 while its valuation provenance remains non-authenticated and non-eligible. Existing service-owned-input conflict protection remains in place.
+
+**Regression tests added/changed:** engine cases cover period/company/cutoff mismatch, timezone-equivalent timestamps, explicit cutoff precedence, cutoff fallback, missing-cutoff rejection, metadata identity, and the non-eligible boundary. Service and Stage 7 → 9 cases cover service binding, pre-Stage-9 rejection, successful request-bound propagation, and Industry-array non-authority with an envelope. Synthetic fixtures explicitly do not authenticate evidence or establish full PIT. Existing aliasing, legacy P/E rejection, and baseline Industry checks remain covered.
+
+**Eligibility boundary preserved:** no Historical P/E, TTM EPS, target P/E, median, relative assessment, source authentication, or full PIT claim is produced. `historical_median_pe` and scenario `target_pe` remain `None`, target source remains `INSUFFICIENT_DATA`, and `point_in_time_claim` and `valuation_eligible` remain `False`.
+
+**Task disposition:** Task 052 remains BLOCKED; this pass hardens only request binding and the integration boundary. Tasks 022, 023, 024, 027, 029, 030, 038, and 021 are unchanged. No Task status, Master Packet content, or Stage 7 status was changed. Stage 7 remains OPEN.
+
+**Owner verification commands:**
+
+```powershell
+python -m pytest src/tests/test_stage7_valuation.py -q
+python -m pytest src/tests/test_stage789_service_interface.py -q
+```
+
+**Owner-reported verification:** `src/tests/test_stage7_valuation.py` — 177 passed in 3.44s; `src/tests/test_stage789_service_interface.py` — 6 passed in 2.09s. Both commands were run by the owner after the implementation was prepared; they were not run by the agent.
+
+No tests, scripts, migrations, database operations, or Git commands were run by the agent. Request binding does not authenticate the source evidence and does not establish full PIT. Stage 7 remains OPEN.

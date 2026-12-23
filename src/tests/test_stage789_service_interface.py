@@ -33,7 +33,7 @@ from src.market.schema import MarketSignalResult
 from src.models.entity import Company, Industry
 from src.models.market import MarketDaily
 from src.scoring.schema import FundamentalScoreResult
-from src.valuation.engine import UnsupportedHistoricalPEInputError
+from src.valuation.engine import HistoricalPEObservationContractError, UnsupportedHistoricalPEInputError
 from src.valuation.service import MarketPriceUnavailableError
 
 PERIOD_ID = 101
@@ -123,6 +123,30 @@ def _run(session, company_id, market=None, forecast=None, valuation_options=None
     )
 
 
+def _historical_envelope(company_id, **overrides):
+    # Synthetic contract fixture only; it does not authenticate sources or
+    # establish full historical point-in-time truth.
+    envelope = {
+        "kind": "TTM",
+        "company_id": company_id,
+        "financial_period_id": PERIOD_ID,
+        "financial_period_ref": "synthetic-period",
+        "financial_period_end_jalali": [1404, 9, 30],
+        "market_observation_date_jalali": [1404, 10, 2],
+        "eps_source_ref": "synthetic-eps",
+        "market_source_ref": "synthetic-market",
+        "source_version_ref": "synthetic-version",
+        "source_revision_ref": "synthetic-revision",
+        "eps_publication_at": "2025-12-01T10:00:00Z",
+        "eps_available_at": "2025-12-01T10:30:00Z",
+        "market_publication_at": "2025-12-02T09:00:00Z",
+        "market_available_at": "2025-12-02T09:15:00Z",
+        "analysis_cutoff": "2026-01-01T00:00:00Z",
+    }
+    envelope.update(overrides)
+    return envelope
+
+
 def test_real_service_path_preserves_stage5_eps_and_market_provenance(db):
     session, company_id = db
     session.add(_price_row(company_id, (1405, 2, 10), "1000.00"))
@@ -196,6 +220,55 @@ def test_stage7_to_stage9_rejects_legacy_historical_pe_values(db):
         "valuation_status", "expected_upside", "valuation_confidence",
     ):
         assert getattr(with_industry.decision, field) == getattr(baseline.decision, field)
+
+
+def test_stage7_to_stage9_binds_envelope_before_decision_and_preserves_boundary(db, monkeypatch):
+    session, company_id = db
+    session.add(_price_row(company_id, (1405, 2, 10), "1000.00"))
+    session.flush()
+    invalid = _historical_envelope(company_id, financial_period_id=PERIOD_ID + 1)
+
+    def stage9_must_not_run(*args, **kwargs):
+        raise AssertionError("Stage 9 must not run for a rejected historical envelope")
+
+    monkeypatch.setattr(DecisionEngine, "make_decision", stage9_must_not_run)
+    with pytest.raises(HistoricalPEObservationContractError, match="financial_period_id"):
+        _run(session, company_id, valuation_options={"historical_pe_observation_envelopes": [invalid]})
+
+    monkeypatch.undo()
+    envelope = _historical_envelope(company_id)
+    valid = _run(
+        session, company_id,
+        valuation_options={"historical_pe_observation_envelopes": [envelope]},
+    )
+    provenance = valid.valuation.metadata["historical_pe_observation_provenance"]
+    assert valid.decision.company_id == company_id
+    assert valid.decision.period_id == PERIOD_ID
+    assert provenance["status"] == "STRUCTURALLY_VALIDATED_REQUEST_BOUND_NOT_AUTHENTICATED"
+    assert provenance["financial_period_id"] == PERIOD_ID
+    assert provenance["analysis_cutoff"] == "2026-01-01T00:00:00+00:00"
+    assert provenance["point_in_time_claim"] is False
+    assert provenance["valuation_eligible"] is False
+    assert valid.valuation.target_pe_source == "INSUFFICIENT_DATA"
+    assert valid.valuation.historical_median_pe is None
+    assert all(item.target_pe is None for item in valid.valuation.scenarios.values())
+
+    with_industry = _run(
+        session, company_id,
+        valuation_options={
+            "historical_pe_observation_envelopes": [_historical_envelope(company_id)],
+            "industry_forward_pe_values": [1.0, 5000.0],
+            "industry_ttm_pe_values": [0.5, 7000.0],
+        },
+    )
+    assert with_industry.valuation.target_pe_source == valid.valuation.target_pe_source
+    assert with_industry.valuation.historical_median_pe is None
+    assert with_industry.valuation.metadata["historical_pe_observation_provenance"]["valuation_eligible"] is False
+    for field in (
+        "recommendation", "holding_status", "decision_confidence", "risk_level",
+        "valuation_status", "expected_upside", "valuation_confidence",
+    ):
+        assert getattr(with_industry.decision, field) == getattr(valid.decision, field)
 
 
 def test_real_service_path_does_not_leak_future_market_prices(db):

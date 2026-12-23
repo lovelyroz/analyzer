@@ -155,6 +155,64 @@ def test_jalali_service_routes_historical_pe_to_engine_boundary(market_session):
         )
 
 
+def _service_historical_envelope(company_id, **overrides):
+    envelope = {
+        "kind": "TTM",
+        "company_id": company_id,
+        "financial_period_id": 101,
+        "financial_period_ref": "synthetic-service-period",
+        "financial_period_end_jalali": [1404, 9, 30],
+        "market_observation_date_jalali": [1404, 10, 2],
+        "eps_source_ref": "synthetic-service-eps",
+        "market_source_ref": "synthetic-service-market",
+        "source_version_ref": "synthetic-service-version",
+        "source_revision_ref": "synthetic-service-revision",
+        "eps_publication_at": "2025-12-01T10:00:00Z",
+        "eps_available_at": "2025-12-01T10:30:00Z",
+        "market_publication_at": "2025-12-02T09:00:00Z",
+        "market_available_at": "2025-12-02T09:15:00Z",
+        "analysis_cutoff": "2026-01-01T00:00:00Z",
+    }
+    envelope.update(overrides)
+    return envelope
+
+
+def test_jalali_service_binds_historical_envelope_to_period_and_cutoff(market_session):
+    session, company_id = market_session
+    session.add(MarketDaily(
+        company_id=company_id,
+        jalali_year=1405,
+        jalali_month=2,
+        jalali_day=10,
+        adjusted_close=Decimal("1000.00"),
+    ))
+    session.flush()
+    forecast = make_forecast(company_id=company_id)
+    envelope = _service_historical_envelope(company_id)
+
+    with pytest.raises(HistoricalPEObservationContractError, match="financial_period_id.*valuation period_id"):
+        calculate_valuation_as_of_jalali(
+            session, company_id, 101, forecast, (1405, 2, 11),
+            historical_pe_observation_envelopes=[dict(envelope, financial_period_id=102)],
+        )
+    with pytest.raises(HistoricalPEObservationContractError, match="analysis_cutoff.*effective valuation request"):
+        calculate_valuation_as_of_jalali(
+            session, company_id, 101, forecast, (1405, 2, 11),
+            historical_pe_observation_envelopes=[dict(envelope, analysis_cutoff="2025-12-31T23:59:59Z")],
+        )
+
+    result = calculate_valuation_as_of_jalali(
+        session, company_id, 101, forecast, (1405, 2, 11),
+        historical_pe_observation_envelopes=[envelope],
+    )
+    provenance = result.metadata["historical_pe_observation_provenance"]
+    assert provenance["status"] == "STRUCTURALLY_VALIDATED_REQUEST_BOUND_NOT_AUTHENTICATED"
+    assert provenance["financial_period_id"] == 101
+    assert provenance["analysis_cutoff"] == "2026-01-01T00:00:00+00:00"
+    assert provenance["valuation_eligible"] is False
+    assert result.target_pe_source == "INSUFFICIENT_DATA"
+
+
 def test_jalali_service_fails_closed_without_eligible_observation(market_session):
     session, company_id = market_session
     with pytest.raises(MarketPriceUnavailableError):
@@ -2896,7 +2954,7 @@ def _synthetic_historical_pe_envelope(**overrides):
     envelope = {
         "kind": "TTM",
         "company_id": 1,
-        "financial_period_id": 202,
+        "financial_period_id": 101,
         "financial_period_ref": "synthetic-period-202",
         "financial_period_end_jalali": [1404, 9, 30],
         "market_observation_date_jalali": (1404, 10, 2),
@@ -2908,7 +2966,7 @@ def _synthetic_historical_pe_envelope(**overrides):
         "eps_available_at": "2025-12-01T10:30:00+03:30",
         "market_publication_at": "2025-12-02T09:00:00+03:30",
         "market_available_at": "2025-12-02T09:15:00+03:30",
-        "analysis_cutoff": "2025-12-31T23:59:00+03:30",
+        "analysis_cutoff": "2026-01-01T03:30:00+03:30",
     }
     envelope.update(overrides)
     return envelope
@@ -2929,7 +2987,7 @@ def test_structural_ttm_envelope_is_recorded_without_valuation_eligibility():
     assert result.target_pe_source == "INSUFFICIENT_DATA"
     assert result.historical_median_pe is None
     assert all(scenario.target_pe is None for scenario in result.scenarios.values())
-    assert provenance["status"] == "STRUCTURALLY_VALIDATED_NOT_AUTHENTICATED"
+    assert provenance["status"] == "STRUCTURALLY_VALIDATED_REQUEST_BOUND_NOT_AUTHENTICATED"
     assert provenance["accepted_count"] == 1
     assert provenance["point_in_time_claim"] is False
     assert provenance["valuation_eligible"] is False
@@ -2954,6 +3012,46 @@ def test_structural_forward_envelope_reuses_forecast_ref_contract():
     assert result.historical_median_pe is None
 
 
+def test_historical_envelope_binds_company_period_and_effective_cutoff():
+    envelope = _synthetic_historical_pe_envelope()
+    with pytest.raises(HistoricalPEObservationContractError, match="financial_period_id.*valuation period_id"):
+        _run_historical_envelopes([dict(envelope, financial_period_id=202)])
+    with pytest.raises(HistoricalPEObservationContractError, match="company_id.*valuation company_id"):
+        _run_historical_envelopes([dict(envelope, company_id=2)])
+    with pytest.raises(HistoricalPEObservationContractError, match="analysis_cutoff.*effective valuation request"):
+        _run_historical_envelopes([dict(envelope, analysis_cutoff="2025-12-31T23:59:00Z")])
+
+    # Synthetic equivalent instants confirm UTC normalization without making
+    # any claim about source authenticity or historical point-in-time truth.
+    equivalent = dict(envelope, analysis_cutoff="2026-01-01T00:00:00Z")
+    result = _run_historical_envelopes([equivalent])
+    provenance = result.metadata["historical_pe_observation_provenance"]
+    assert provenance["financial_period_id"] == 101
+    assert provenance["analysis_cutoff"] == "2026-01-01T00:00:00+00:00"
+    assert provenance["status"] == "STRUCTURALLY_VALIDATED_REQUEST_BOUND_NOT_AUTHENTICATED"
+    assert result.target_pe_source == "INSUFFICIENT_DATA"
+    assert result.historical_median_pe is None
+    assert all(scenario.target_pe is None for scenario in result.scenarios.values())
+
+
+def test_historical_envelope_uses_explicit_cutoff_before_forecast_cutoff():
+    envelope = _synthetic_historical_pe_envelope(analysis_cutoff="2025-12-31T20:30:00Z")
+    result = _run_historical_envelopes(
+        [envelope], data_cutoff_datetime=datetime(2025, 12, 31, 20, 30, tzinfo=timezone.utc),
+    )
+    assert result.metadata["historical_pe_observation_provenance"]["analysis_cutoff"] == "2025-12-31T20:30:00+00:00"
+
+
+def test_historical_envelope_requires_effective_cutoff_when_both_sources_missing():
+    forecast = make_forecast()
+    forecast.data_cutoff_datetime = None
+    with pytest.raises(HistoricalPEObservationContractError, match="data_cutoff_datetime.*required"):
+        ValuationEngine().calculate_valuation(
+            1, 101, "PETROCHEMICAL", 1000.0, forecast,
+            historical_pe_observation_envelopes=[_synthetic_historical_pe_envelope()],
+        )
+
+
 @pytest.mark.parametrize("missing", ("source_version_ref", "market_available_at"))
 def test_historical_envelope_rejects_missing_required_fields(missing):
     envelope = _synthetic_historical_pe_envelope()
@@ -2963,7 +3061,7 @@ def test_historical_envelope_rejects_missing_required_fields(missing):
 
 
 def test_historical_envelope_rejects_availability_after_cutoff():
-    envelope = _synthetic_historical_pe_envelope(market_available_at="2026-01-01T00:00:00Z")
+    envelope = _synthetic_historical_pe_envelope(market_available_at="2026-01-01T00:00:01Z")
     with pytest.raises(HistoricalPEObservationContractError, match="market_available_at.*analysis_cutoff"):
         _run_historical_envelopes([envelope])
 
@@ -2981,7 +3079,7 @@ def test_forward_envelope_rejects_forecast_ref_after_cutoff():
     envelope = _synthetic_historical_pe_envelope(
         kind="FORWARD",
         forecast_version_ref="synthetic-forecast-v1",
-        forecast_input_refs=[{"fact_key": "EPS", "available_at": "2026-01-01T00:00:00Z"}],
+        forecast_input_refs=[{"fact_key": "EPS", "available_at": "2026-01-01T00:00:01Z"}],
     )
     with pytest.raises(HistoricalPEObservationContractError, match="forecast_input_refs.*after the valuation cutoff"):
         _run_historical_envelopes([envelope])
@@ -3003,10 +3101,10 @@ def test_historical_envelope_rejects_mixed_company_and_cutoff_batches():
         _run_historical_envelopes([first, mixed_company])
 
     second = _synthetic_historical_pe_envelope(
-        financial_period_id=203,
+        financial_period_id=101,
         analysis_cutoff="2025-12-30T23:59:00+03:30",
     )
-    with pytest.raises(HistoricalPEObservationContractError, match="mixed analysis_cutoff"):
+    with pytest.raises(HistoricalPEObservationContractError, match="analysis_cutoff.*effective valuation request"):
         _run_historical_envelopes([first, second])
 
 
