@@ -12009,3 +12009,10 @@ The remaining gap is the legacy compatibility fallback used when no canonical ob
 GitHub Actions returned one `Tests` workflow for exact commit `60845726ff7fbc0ca3bf9e54b7a19117cb90de56`: run ID `51388013398`, event `push`, status `completed`, conclusion `success`. Its single job `test` (job ID `158774891484`) also completed successfully. Successful steps included the three named Task 039/040/041 contract-test groups and `Run test suite`.
 
 This provides an exact-SHA CI success signal for the commit that corrected the Stage5 test fixture's company/period ownership. The available workflow/job metadata contains no pytest count or complete test transcript, so this record does not claim a CI test total. It complements—but does not retroactively SHA-bind—the owner's 655-pass / 20-module local partition results in §9.364. Formal Task acceptance and owner-only installed environment/source evidence remain outstanding. Tasks 002, 004, 008 and 010 remain PARTIAL; W3 remains OPEN — OWNER BLOCKED / NOT BASELINED. No Task status, AC, schema, migration, production database or data was changed.
+
+
+## §9.367 — Corrected owner-run Stage5 strict share-history policy result (2026-12-23)
+
+The owner supplied the final output for `.\\.venv\\Scripts\\python.exe -m pytest -q --basetemp .pytest_stage5_share_policy src\\tests\\test_canonical_stage5_adapter.py src\\tests\\test_stage5_forecast.py`: **331 passed in 3.00s**. This corrects the earlier conversational interim count of 329; 331 is the authoritative reported result for this invocation. No tested SHA was supplied, so no exact-revision attribution is inferred. The assistant did not run or repeat the tests.
+
+The result covers the two named Stage5 modules and the strict share-history policy implementation. It does not establish that production callers opt into `REQUIRE_CANONICAL`; the public service default remains `LEGACY_COMPAT` pending an accepted caller contract. No production default, schema, migration, data or Task/Wave status changed. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
