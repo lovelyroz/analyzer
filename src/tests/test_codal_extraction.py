@@ -7,7 +7,7 @@ from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
-from sqlalchemy import create_engine
+from sqlalchemy import create_engine, text
 from sqlalchemy.orm import sessionmaker
 
 from src.core.database import Base
@@ -529,6 +529,94 @@ def test_codal_factory_entrypoint_keeps_caller_orm_state_out_of_ingestion_transa
         assert verification.query(Report).filter_by(
             codal_tracking_id="CODAL-FACTORY-OWNED-SESSION",
         ).count() == 1
+
+
+
+def test_codal_factory_does_not_commit_or_rollback_caller_core_connection(tmp_path):
+    """CODAL's owned Session must not control a caller's direct Core transaction."""
+    database_path = tmp_path / "codal_core_isolation.sqlite"
+    engine = create_engine(f"sqlite:///{database_path}")
+    Base.metadata.create_all(engine)
+    MigrationRunner(engine).upgrade()
+    factory = sessionmaker(bind=engine)
+
+    try:
+        with factory() as seed_session:
+            seed_session.add(Industry(industry_code="BANK", industry_name="Bank"))
+            seed_session.flush()
+            company = _register_test_company(
+                seed_session,
+                ticker="CORE",
+                company_name="Core Transaction Co",
+                codal_symbol="CORE",
+            )
+            period = FinancialPeriod(
+                company_id=company.company_id,
+                period_type="QUARTER",
+                start_date=date(2024, 1, 1),
+                end_date=date(2024, 3, 31),
+                fiscal_year=1403,
+                fiscal_quarter=1,
+                months_length=3,
+                is_ytd=False,
+            )
+            seed_session.add(period)
+            seed_session.commit()
+            company_id = company.company_id
+            period_id = period.period_id
+
+        # A file-backed engine gives this held connection a distinct physical
+        # connection from the Session created by the CODAL factory.
+        caller_connection = engine.connect()
+        try:
+            caller_connection.exec_driver_sql(
+                "CREATE TEMP TABLE caller_core_state (value INTEGER NOT NULL)"
+            )
+            caller_connection.commit()
+            caller_transaction = caller_connection.begin()
+            caller_connection.execute(
+                text("INSERT INTO caller_core_state (value) VALUES (:value)"),
+                {"value": 7},
+            )
+
+            result = ingest_codal_report_with_session_factory(
+                factory,
+                company_id=company_id,
+                period_id=period_id,
+                report_type="QUARTERLY",
+                title="Core isolation report",
+                publication_datetime=datetime(2024, 4, 15, 10),
+                codal_tracking_id="CODAL-CORE-CONNECTION-ISOLATION",
+                source_url="https://example.test/report/core-isolation",
+                raw_lines=[
+                    RawLineInput(item_name="revenue", value=Decimal("125.50")),
+                ],
+            )
+
+            assert caller_transaction.is_active
+            assert caller_connection.in_transaction()
+            assert caller_connection.execute(
+                text("SELECT COUNT(*) FROM caller_core_state")
+            ).scalar_one() == 1
+
+            # Rolling back the caller's direct Core transaction must not undo
+            # the independently committed CODAL ingestion.
+            caller_transaction.rollback()
+            assert caller_connection.execute(
+                text("SELECT COUNT(*) FROM caller_core_state")
+            ).scalar_one() == 0
+
+            with factory() as verification:
+                run = verification.get(IngestionRun, result.ingestion_id)
+                assert run is not None and run.status == "COMPLETED"
+                assert verification.query(Report).filter_by(
+                    codal_tracking_id="CODAL-CORE-CONNECTION-ISOLATION",
+                ).count() == 1
+                assert verification.query(RawFinancialFact).count() == 1
+        finally:
+            caller_connection.close()
+    finally:
+        engine.dispose()
 
 
 def test_production_code_does_not_call_or_import_legacy_codal_entrypoint():
