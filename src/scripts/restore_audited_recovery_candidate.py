@@ -1,4 +1,4 @@
-"""Safely promote the independently audited recovery candidate to the app DB.
+r"""Safely promote the independently audited recovery candidate to the app DB.
 
 Run from the repository root after closing the application:
     .\.venv\Scripts\python.exe src\scripts\restore_audited_recovery_candidate.py
