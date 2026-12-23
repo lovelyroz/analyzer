@@ -18,6 +18,7 @@ from src.ingestion.approval_catalog import (
 from src.models.canonical import (
     CanonicalApproval,
     CanonicalCompanyFiscalCalendar,
+    CanonicalFinancialPeriod,
     CanonicalIdentityBinding,
 )
 from src.models.entity import Company, Industry
@@ -85,6 +86,16 @@ def set_company_fiscal_year_start_month(
     scope_json = canonical_scope_json(scope)
 
     calendar = session.get(CanonicalCompanyFiscalCalendar, company_id)
+    if calendar is not None and calendar.fiscal_year_start_month != fiscal_year_start_month:
+        has_persisted_periods = session.scalar(
+            select(CanonicalFinancialPeriod.period_id)
+            .where(CanonicalFinancialPeriod.company_id == company_id)
+            .limit(1)
+        )
+        if has_persisted_periods is not None:
+            raise CompanyFiscalCalendarError(
+                "FISCAL_CALENDAR_CHANGE_REQUIRES_VERSIONING"
+            )
     try:
         fiscal_approval = resolve_approval(
             session,
