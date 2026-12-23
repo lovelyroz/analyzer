@@ -445,3 +445,36 @@ def test_scenario_dispersion_penalty_distinct_from_valuation_risk_level_high():
     )
     assert c4.decision_confidence == 80.0
     assert "HIGH_EXPECTED_UPSIDE_HIGH_BEAR_RISK" in c4.conflicts
+
+
+
+@pytest.mark.parametrize(
+    "field, value, message",
+    [
+        ("fundamental_company", 2, "fundamental result company_id"),
+        ("fundamental_period", 11, "fundamental result period_id"),
+        ("valuation_company", 2, "valuation result company_id"),
+        ("valuation_period", 11, "valuation result period_id"),
+        ("market_company", 2, "market result company_id"),
+    ],
+)
+def test_stage9_engine_rejects_mixed_input_identities(field, value, message):
+    fundamental = make_fundamental(85)
+    valuation = make_valuation()
+    market = make_market()
+    if field == "fundamental_company":
+        fundamental.company_id = value
+    elif field == "fundamental_period":
+        fundamental.period_id = value
+    elif field == "valuation_company":
+        valuation.company_id = value
+    elif field == "valuation_period":
+        valuation.period_id = value
+    elif field == "market_company":
+        market.company_id = value
+
+    with pytest.raises(ValueError, match=message):
+        DecisionEngine().make_decision(
+            1, 10, fundamental, valuation, market,
+            forecast_reliability_score=85,
+        )
