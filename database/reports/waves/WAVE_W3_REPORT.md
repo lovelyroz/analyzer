@@ -2524,3 +2524,16 @@ The safe next implementation boundary is a separately reviewed, explicitly versi
 GitHub Actions reports a completed `Tests` workflow for commit `60845726ff7fbc0ca3bf9e54b7a19117cb90de56` (run ID `51388013398`), triggered by `push`. The run conclusion is **success**. Its single job, `test`, also concluded **success**; the job completed the steps `Run Task 039 synthetic inventory tests`, `Run Task 040 migration and onboarding contract tests`, `Run Task 041 synthetic Market FX Jalali query contract tests`, and `Run test suite` successfully.
 
 This is independent CI evidence tied to the exact post-fix commit SHA, unlike the owner-run 655-test partitions above, for which only a post-run HEAD was supplied. The workflow summary exposed step conclusions but not per-step pytest counts or a complete test transcript; no exact total test count is inferred from this run. The CI success does not replace owner-only deployed database/calendar/source evidence or formal Task acceptance. Tasks 002, 004, 008 and 010 remain PARTIAL; W3 remains **OPEN — OWNER BLOCKED / NOT BASELINED**. No Task status, AC, schema, migration, production data or local working-tree artifact was changed.
+
+
+## Stage5 strict share-history policy — owner test-result correction (2026-12-23)
+
+Correction to the earlier conversational report of the focused Stage5 policy verification: the owner supplied the final output for:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q --basetemp .pytest_stage5_share_policy src\tests\test_canonical_stage5_adapter.py src\tests\test_stage5_forecast.py
+```
+
+**Correct result: 331 passed in 3.00s.** The earlier 329-pass figure was an interim count and is superseded. The owner did not supply a tested SHA with this output; therefore no exact-revision attribution is inferred. The assistant did not run or repeat the tests.
+
+This focused result verifies the two named Stage5 modules for the owner-tested checkout. It does not by itself prove that the new `REQUIRE_CANONICAL` policy is enabled by any production caller: the default remains `LEGACY_COMPAT`, and the reviewed API/UI paths did not establish a production `generate_forecast()` caller. No default behavior, schema, migration, production data or Task/Wave status was changed by this correction. W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.
