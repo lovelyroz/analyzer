@@ -4919,3 +4919,8 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - **Decision:** do not call the legacy fallback PIT-valid. Do not silently fail-close the default active compatibility path as part of this audit; that would be a behavior/API acceptance change with potential EPS availability impact. A metadata-only flag is not a PIT fix.
 - **Next gate:** separately versioned Stage5 contract decision on rejecting legacy-only share history for PIT-sensitive forecasts versus permitting an explicitly non-PIT compatibility policy. No runtime source change, schema/migration, or test run was made.
 - W3 remains OPEN / OWNER BLOCKED / NOT BASELINED; Task 010 remains PARTIAL.
+
+
+## DB-WL-266 — Corrected Stage5 strict share-history policy test result (2026-12-23)
+
+The owner supplied the final result for the focused Stage5 command covering `test_canonical_stage5_adapter.py` and `test_stage5_forecast.py`: **331 passed in 3.00s** using `.pytest_stage5_share_policy` as its temporary base. This supersedes the earlier interim 329-pass conversational count. No tested SHA was supplied; the result is recorded as owner-reported without exact revision attribution. The assistant did not run or repeat the tests. The result does not prove a production caller opts into `REQUIRE_CANONICAL`; the service default remains `LEGACY_COMPAT`. No schema, migration, production data or Task/Wave status changed.
