@@ -4885,3 +4885,11 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Extended `test_tracking_id_is_required_for_idempotent_codal_ingestion` to assert that a business validation failure leaves exactly one IngestionRun, in FAILED state, with the original failure code and failed count. Existing simulated first-commit failure test continues to cover fallback audit persistence.
 - Tests were not run by the assistant. Owner verification required: `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`. Do not attribute previous 18-pass result to this change.
 - No schema, migration, production database or data changes. Task 010 remains PARTIAL pending test evidence and formal acceptance; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
+
+
+## DB-WL-247 — Owner verification of CODAL durable audit lifecycle (2026-12-23)
+
+- **Task:** W3 / Task 010; regression evidence for the durable CODAL `STARTED` → `FAILED` lifecycle correction.
+- **Owner-reported result:** `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py` — **18 passed in 2.92s**.
+- **Evidence boundary:** the result was supplied by the owner in chat. The exact local tested commit SHA and full test transcript were not supplied; this result is not attributed to a specific commit. The assistant did not run or reproduce the test.
+- **Disposition:** the focused CODAL regression is owner-verified. Task 010 remains PARTIAL; this single module run does not establish full W3 acceptance or resolve the ShareCountHistory PIT metadata and formal acceptance dependencies. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
