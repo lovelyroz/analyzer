@@ -318,3 +318,16 @@ SHA اجرای ثبت‌شده در `zErrors.md` وجود ندارد. بنابر
 `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`
 
 **وضعیت W3:** Task 010 همچنان PARTIAL تا زمان اجرای تست و تکمیل پذیرش رسمی است. ShareCountHistory فاقد publication/availability metadata باقی مانده و بدون مجوز schema/migration قابل حل کامل نیست. W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
+
+
+## نتیجهٔ تازهٔ تست CODAL — ۲۰۲۶-۱۲-۲۳
+
+مالک نتیجهٔ اجرای زیر را گزارش کرد:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py
+```
+
+**18 passed in 2.92s**.
+
+این نتیجه پس از اصلاح durable audit lifecycle است و اجرای متمرکز CODAL را تأیید می‌کند. SHA دقیق نسخهٔ محلی تست‌شده ارائه نشده؛ بنابراین نتیجه به commit مشخصی منتسب نمی‌شود و من تست را اجرا یا تکرار نکردم. Task 010 همچنان PARTIAL و W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
