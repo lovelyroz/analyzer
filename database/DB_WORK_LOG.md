@@ -4749,3 +4749,10 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Owner supplied **27 passed in 4.72s** for `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`, including the new caller-transaction preservation regression.
 - No tested SHA was supplied; no revision attribution is made. The agent did not run or repeat the test.
 - Task 010 remains PARTIAL / NOT BASELINED and W3 remains OPEN pending formal acceptance and owner evidence.
+
+## DB-WL-250 — W3 ShareHistory pre-savepoint flush isolation (2026-12-23)
+
+- Follow-up source review found that SQLAlchemy `Session.begin_nested()` flushes pending caller state before opening its savepoint. Leaving that implicit flush inside the `IntegrityError` handler could mislabel an unrelated caller-owned flush failure as `SHARE_OBSERVATION_CONFLICT`.
+- Updated `record_share_observation()` to call `session.flush()` before the `try`/nested-transaction block. Only an integrity failure from the observation's savepoint operation is translated to the stable ShareObservation conflict code; caller-owned pending work is flushed outside that translation boundary.
+- The earlier owner-reported 27-pass test result predates this correction. Focused verification is pending; command: `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py`. The assistant did not run tests.
+- No test result or tested-SHA attribution is claimed. No schema, migration, operational database, or data changed. Task 010 remains PARTIAL / NOT BASELINED; W3 remains OPEN.
