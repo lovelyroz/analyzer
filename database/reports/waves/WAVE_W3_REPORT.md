@@ -2374,3 +2374,52 @@ The owner-provided Stage5 run recorded in `zErrors.md` reported **302 passed, 12
 ### CODAL failure-audit sanitization cross-check — 2026-12-23
 
 Current-source review confirms that legacy CODAL failure auditing stores only an allowlisted stable error code. `_codal_failure_code()` returns a recognized domain code or the generic `CODAL_PERSISTENCE_FAILED`; it does not persist arbitrary exception text. The existing `test_commit_failure_rolls_back_business_rows_and_records_failed_run` exercises this fallback with a raw simulated exception message and asserts the stored generic code. This closes the source/test audit question for exception-text sanitization; it does not close the separate durable-STARTED/same-Run transition gap or Task 010 acceptance. The CODAL module's latest owner-reported result is 18 passed in 4.19s, but no tested SHA was supplied. No test was run by the assistant.
+
+
+## Repository reconciliation after owner W3 delivery — 2026-12-23
+
+This addendum reconciles the repository state at HEAD `1168a3fbbc6a9d7bd4c7fcf428c3cb5c0df831e0`. It supersedes any earlier statement in this report that the latest delivery had no commit or that its source changes were still merely local.
+
+### Delivered revision
+
+HEAD is `1168a3fbbc6a9d7bd4c7fcf428c3cb5c0df831e0` (parent `69897d7d686cbb4b8bd53c476c1685ad3e3d5b58`). The commit changes 13 files:
+
+- Documentation / prompts: `database/DB_WORK_LOG.md`, `database/reports/waves/WAVE_W3_REPORT.md`, `prompt.md`, `reply.md`, and `new_prompt.md`.
+- Runtime source: `src/forecast/builder.py`, `src/forecast/queries.py`, `src/ingestion/common/atomic.py`, `src/ingestion/service.py`.
+- Regression tests: `src/tests/test_canonical_share_history.py`, `src/tests/test_codal_extraction.py`, `src/tests/test_market_fx_atomic_ingestion.py`, `src/tests/test_stage5_forecast.py`.
+
+The source delta includes: fail-closed exclusion of CorporateAction rows with unknown announcement dates at historical cutoffs (query and builder); a Market/FX clean-Session guard before DB-backed principal validation; a CODAL pending-Session guard before creating/flushing its run; and the related regression/fixture changes. Existing CODAL metadata/replay guards and ShareHistory savepoint/flush-boundary changes are part of the delivered source state. The Stage5 fixtures were adjusted to declare announcement dates where arithmetic tests intend those actions to be known.
+
+### Verification evidence and attribution
+
+Latest owner-reported focused results recorded in the delivery are:
+
+| Module | Result | Duration |
+|---|---:|---:|
+| `test_canonical_share_history.py` | 28 passed | 3.60s |
+| `test_codal_extraction.py` | 18 passed | 4.19s |
+| `test_market_fx_atomic_ingestion.py` | 20 passed | 10.17s |
+| `test_stage5_forecast.py` | 314 passed | 4.99s |
+
+These are owner-reported focused module runs. The exact tested SHA and raw full transcripts were not supplied; therefore they are not asserted to have tested HEAD `1168a3f`. The historical 644-pass aggregate predates this delivery and is not current full-W3 verification. The assistant did not run or repeat tests.
+
+### Remaining work by Task
+
+| Task | Current formal status | Work/evidence still outstanding |
+|---|---|---|
+| 002 — Report identity / period ownership | PARTIAL | Formal numbered Task AC authority is absent; an owner-approved real multi-period workbook/source revision with redacted header-to-period groups is still required. CODAL tracking/replay controls exist, but they do not prove artifact-level fingerprint or publisher revision identity. |
+| 004 — PIT / ReportVersion | PARTIAL | Sanitized real Report/ReportVersion identity and publication/correction/replay/supersession evidence remain absent. Canonical UNKNOWN flags fail closed, but current Boolean columns cannot persist UNKNOWN as a distinct value. Legacy ShareCountHistory still lacks publication/availability metadata, so its historical PIT cannot be established from effective date alone. |
+| 008 — FinancialPeriod / temporal semantics | PARTIAL | Formal Task AC authority and approved real multi-period source evidence remain absent. Application-level Jalali and temporal-basis validation exists; full month/day/leap-year validity for direct SQL is not enforced by the current physical constraints. No schema/migration change is authorized by this delivery. |
+| 010 — ingestion atomicity / audit | PARTIAL | The CODAL, Market/FX and ShareHistory caller-boundary regressions are delivered, but CODAL still does not durably commit STARTED independently and transition that same run to FAILED after rollback. Its service owns commit/rollback of the passed Session; no in-repository production caller was found, so external/deployed caller reachability remains unverified. Formal Task acceptance authority and current full-W3 verification remain outstanding. ShareHistory option A remains settled; no CorporateAction writer/caller was found in the reviewed repository. |
+
+### How much of W3 remains
+
+- **Formal Task closure:** 0 of 4 member Tasks are formally DONE; all 4 remain PARTIAL. This is a status count, not a progress percentage.
+- **Administrative report reconciliation:** the W3 report's administrative checklist is recorded as 6/6 complete. This does not satisfy technical outcomes or Task acceptance.
+- **Acceptance percentage:** NOT BASELINED. Do not calculate a W3 percentage from test counts or checklist completion.
+- **Technical residual:** at least the CODAL durable audit lifecycle and the ShareCountHistory historical-availability limitation remain explicit source/contract gaps; direct-SQL Jalali enforcement is also unresolved within the no-schema-change boundary.
+- **Owner/evidence residual:** formal Task AC authority; approved real multi-period source/revision evidence for 002/008; sanitized real ReportVersion identity/publication/correction evidence for 004; and a current full-W3 partition run with exact commands, counts, durations and tested SHA.
+
+No further fiscal-calendar policy decision is requested here: DB-WL-246 places that policy outside W3. No new ShareHistory option decision is requested. Any CorporateAction evidence request is limited to an actual external/deployed writer or caller, if one exists.
+
+**Disposition: W3 remains OPEN — OWNER BLOCKED / NOT BASELINED.** The 13-file delivery advances implementation and focused regression coverage, but it does not close any of the four formal member Task statuses or satisfy the Wave exit rule. No tests, database operations, migrations or schema changes were performed by the assistant during this reconciliation.
