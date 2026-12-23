@@ -4893,3 +4893,12 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - **Owner-reported result:** `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py` — **18 passed in 2.92s**.
 - **Evidence boundary:** the result was supplied by the owner in chat. The exact local tested commit SHA and full test transcript were not supplied; this result is not attributed to a specific commit. The assistant did not run or reproduce the test.
 - **Disposition:** the focused CODAL regression is owner-verified. Task 010 remains PARTIAL; this single module run does not establish full W3 acceptance or resolve the ShareCountHistory PIT metadata and formal acceptance dependencies. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
+
+
+## DB-WL-263 — گزارش اجرای سه partition کامل W3 توسط مالک (2026-12-23)
+
+- مالک سه اجرای partition را گزارش کرد: P1 برابر 144 passed در 398.58s روی 8 ماژول؛ P2 برابر 113 passed در 486.81s روی 6 ماژول؛ P3 برابر 398 passed در 7.16s روی 6 ماژول.
+- مجموع گزارش‌شده: 655 passed، صفر failure گزارش‌شده، 20 ماژول، 892.55s. فرمان‌های دقیق در addendum هم‌تاریخ W3 report ثبت شده‌اند.
+- پس از اجرا، git rev-parse HEAD برابر 60845726ff7fbc0ca3bf9e54b7a19117cb90de56 بود. SHA قبل از اجرا ارائه نشده؛ بنابراین نتایج به‌طور قطعی به یک revision ثابت منتسب نمی‌شوند و صرفاً به‌عنوان اجرای محلی گزارش‌شده توسط مالک با HEAD مشاهده‌شده پس از اجرا ثبت می‌شوند. دستیار تستی اجرا نکرد.
+- git status --short نشان داد new_prompt.md و stage7/STAGE7_WAVE_REPORT.md تغییرکرده‌اند و چندین پوشهٔ pytest untracked وجود دارد. هیچ‌یک در این reconciliation تغییر یا حذف نشد.
+- شواهد تستی partitionها اکنون owner-reported green است، اما Taskهای 002/004/008/010 همچنان PARTIAL هستند؛ W3 طبق exit rule همچنان OPEN / OWNER BLOCKED / NOT BASELINED است. هیچ AC، Task status، schema، migration یا داده‌ای تغییر نکرد.
