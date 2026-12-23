@@ -251,3 +251,53 @@ SHA اجرای ثبت‌شده در `zErrors.md` وجود ندارد. بنابر
 ## بررسی sanitization لاگ خطای CODAL
 
 در بازبینی کد تأیید شد `_codal_failure_code()` فقط کدهای دامنهٔ allowlist‌شده را ذخیره می‌کند و متن دلخواه استثنا را به `CODAL_PERSISTENCE_FAILED` تبدیل می‌کند. تست موجود `test_commit_failure_rolls_back_business_rows_and_records_failed_run` همین fallback را با پیام آزادِ شبیه‌سازی‌شده بررسی می‌کند؛ بنابراین regression جدید لازم نبود. نتیجهٔ متمرکز مالک برای CODAL همان **18 passed in 4.19s** است و SHA تست‌شده اعلام نشده. من تستی اجرا نکردم. این موردِ audit بسته شد، اما شکاف مستقل دوام `STARTED`/تغییر همان Run به FAILED و در نتیجه Task 010/W3 همچنان باز است.
+
+
+---
+
+## اصلاحیهٔ تطبیق با HEAD مخزن — ۲۰۲۶-۱۲-۲۳
+
+این اصلاحیه، عبارت‌های قبلی این گزارش دربارهٔ خالی‌بودن Commit inventory و وضعیت فایل‌های تغییرکرده را با وضعیت واقعی مخزن تطبیق می‌دهد.
+
+- HEAD فعلی: `1168a3fbbc6a9d7bd4c7fcf428c3cb5c0df831e0`
+- والد: `69897d7d686cbb4b8bd53c476c1685ad3e3d5b58`
+- این Commit شامل ۱۳ فایل است: پنج فایل مستندات/پرامپت، چهار فایل source و چهار فایل تست. بنابراین جملهٔ قبلی «Commit inventory خالی» فقط توصیف اجرای ثبت‌شدهٔ قبلی بوده و وضعیت تحویل فعلی مخزن نیست.
+
+### تغییرات source تحویل‌شده
+
+1. **Stage5 / CorporateAction PIT:** اقدام فاقد `announcement_date` در cutoff تاریخی، هم در query و هم در builder، fail-closed حذف می‌شود. Fixtureهای محاسباتی که قصد دارند اقدام را قابل‌دانستن فرض کنند، تاریخ اعلان معتبر و پیش از cutoff می‌گیرند.
+2. **Market/FX:** کنترل pending state پیش از validation دیتابیس‌محور principal قرار گرفته تا queryهای validation نتوانند کار معلق caller را autoflush کنند.
+3. **CODAL:** Session دارای pending/dirty/deleted state پیش از ساخت و flush کردن run رد می‌شود.
+4. **ShareHistory و CODAL replay:** اصلاحات savepoint/flush و کنترل metadata/replay در تاریخچهٔ source حفظ شده‌اند.
+
+فایل‌های runtime تغییرکرده: `src/forecast/builder.py`، `src/forecast/queries.py`، `src/ingestion/common/atomic.py` و `src/ingestion/service.py`. چهار ماژول تست نیز تغییر کرده‌اند: ShareHistory، CODAL، Market/FX و Stage5.
+
+### آخرین شواهد تست گزارش‌شده توسط مالک
+
+- ShareHistory: **28 passed in 3.60s**
+- CODAL: **18 passed in 4.19s**
+- Market/FX: **20 passed in 10.17s**
+- Stage5: **314 passed in 4.99s**
+
+این نتایج، اجرای متمرکز مالک هستند؛ SHA دقیق نسخهٔ تست‌شده و transcript کامل ارائه نشده است. بنابراین آن‌ها را به HEAD فعلی منتسب نمی‌کنم. اجرای تاریخی 644 پاس نیز پیش از تغییرات این تحویل بوده و جایگزین اجرای کامل W3 روی revision جاری نیست. من تستی اجرا یا تکرار نکردم.
+
+### میزان باقی‌ماندهٔ W3
+
+- **002 — PARTIAL:** مبنای رسمی AC و منبع/نسخهٔ واقعی چنددوره‌ایِ تأییدشده باقی است؛ کنترل‌های CODAL موجود به‌تنهایی artifact fingerprint یا publisher revision identity را اثبات نمی‌کنند.
+- **004 — PARTIAL:** شواهد sanitized از Report/ReportVersion واقعی و publication/correction/replay لازم است. ستون‌های Boolean فعلی UNKNOWN را ذخیره نمی‌کنند؛ ShareCountHistory نیز publication/availability metadata لازم برای PIT تاریخی را ندارد.
+- **008 — PARTIAL:** مبنای رسمی AC و منبع چنددوره‌ای مصوب باقی است. اعتبارسنجی برنامه‌ای تاریخ و temporal basis موجود است، اما اعتبارسنجی کامل Jalali برای direct SQL در قیود فیزیکی فعلی برقرار نیست.
+- **010 — PARTIAL:** اصلاحات مرز Session/transaction در CODAL، Market/FX و ShareHistory تحویل شده‌اند؛ اما چرخهٔ durable STARTED و transition همان Run به FAILED در CODAL همچنان شکاف فنی است. caller خارجی/نصب‌شدهٔ احتمالی اثبات نشده؛ مسیر فرضی CorporateAction درخواست نمی‌شود.
+
+**جمع‌بندی کمی:** از چهار Task عضو W3، صفر Task رسماً DONE و هر چهار Task همچنان PARTIAL هستند. چک‌لیست اداری reconciliation در گزارش W3 برابر 6/6 است، اما درصد پذیرش Wave به دلیل نبود denominator رسمی **NOT BASELINED** است؛ بنابراین درصد پیشرفت معتبری اعلام نمی‌شود.
+
+### اقدامات باقی‌مانده
+
+1. ارائه یا تصویب مرجع رسمی AC برای Taskها؛ برای 008/010 تعیین تکلیف رسمیِ ارتقای DB-DES-003 §12 و DB-DES-005 §11 به baseline پذیرش.
+2. ارائهٔ source/revision چنددوره‌ای مصوب و header-to-period گروه‌بندی‌شده و پالایش‌شده برای 002/008.
+3. ارائهٔ جدول pseudonymous و sanitized از Report/ReportVersion شامل publication، audit/restatement و پیوند correction/replay/supersession برای 004.
+4. اجرای partitionهای کامل W3 روی یک revision مشخص و ارائهٔ command، تعداد، زمان و SHA دقیق.
+5. تعیین تکلیف فنی CODAL durable audit lifecycle و محدودیت PIT در ShareCountHistory؛ هر تغییر schema/migration نیازمند مجوز جداگانه است.
+
+سیاست تغییر fiscal calendar طبق DB-WL-246 خارج از W3 است و گزینهٔ A برای ShareHistory قبلاً settled شده؛ هیچ تصمیم تازه‌ای در این دو مورد درخواست نمی‌شود.
+
+**وضعیت نهایی همچنان W3 = OPEN / OWNER BLOCKED / NOT BASELINED است.** این اصلاحیه صرفاً وضعیت تحویل و باقی‌مانده‌ها را دقیق می‌کند؛ Task رسمی را نمی‌بندد و هیچ تست یا عملیات دیتابیسی توسط من اجرا نشده است.
