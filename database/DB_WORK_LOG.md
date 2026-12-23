@@ -4762,3 +4762,105 @@ Owner verification is pending. Do not mark G-06 complete until targeted tests, b
 - Owner ran `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py` after the pre-savepoint flush correction: **27 passed in 3.34s**.
 - No tested SHA was supplied; the result is not attributed to an exact revision. The assistant did not run or repeat the test.
 - Focused ShareHistory regression verification passed. Task 010 remains PARTIAL / NOT BASELINED and W3 remains OPEN pending formal acceptance and remaining owner evidence.
+
+### DB-WL-250 latest owner verification addendum — 2026-12-23
+
+- Owner subsequently supplied **27 passed in 4.47s** for `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py`, superseding the earlier 3.34s timing.
+- No raw transcript or tested SHA was supplied; the result is not attributed to an exact revision. The assistant did not run or repeat the test.
+- Task 010 remains PARTIAL / NOT BASELINED and W3 remains OPEN pending formal acceptance and remaining owner evidence.
+
+## DB-WL-251 — W3 caller-flush regression coverage (2026-12-23)
+
+- Recorded the latest owner-provided focused ShareHistory result as **27 passed in 4.47s**. No tested SHA or raw transcript was provided; the result remains owner-reported and is not attributed to a specific revision.
+- Added `test_share_observation_does_not_translate_unrelated_caller_flush_failure` to ensure an unrelated caller-owned uniqueness failure propagates as `IntegrityError`, before ShareObservation conflict translation.
+- The new regression was not run, per user instruction. Command: `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py`.
+- W3 remains OPEN / OWNER BLOCKED / NOT BASELINED; Task 010 remains PARTIAL. No schema, migration, database, or operational data changed; no commit was created.
+
+### DB-WL-251 owner verification addendum — 2026-12-23
+
+- Owner subsequently supplied **28 passed in 4.29s** for the focused ShareHistory test module after the new caller-flush regression was added. This supersedes earlier reported counts for that module.
+- No command transcript or tested SHA was supplied; the result is owner-reported and is not attributed to an exact revision. The assistant did not run or repeat the test.
+- W3 remains OPEN / OWNER BLOCKED / NOT BASELINED; Task 010 remains PARTIAL pending formal acceptance and remaining owner evidence.
+
+### DB-WL-251 regression boundary refinement — 2026-12-23
+
+- Tightened `test_share_observation_does_not_translate_unrelated_caller_flush_failure` to bypass query autoflush and exercise the explicit pre-savepoint `session.flush()` boundary directly.
+- The owner-reported **28 passed in 4.29s** result predates this test refinement; it does not verify the current test body. The refined test was not run. Command: `.\\.venv\\Scripts\\python.exe -m pytest -q src\\tests\\test_canonical_share_history.py`.
+- No application code changed in this refinement. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED; Task 010 remains PARTIAL.
+
+## DB-WL-252 — CODAL later-version metadata identity guard (2026-12-23)
+
+- Source review found that a later publication under an existing CODAL tracking ID could change `Report.title` or `Report.source_url`, although those fields are not versioned. The ingest path accepted the new version while retaining the original metadata.
+- `ingest_codal_report()` now rejects changed metadata on a later publication with `CODAL_TRACKING_ID_CONFLICT`; same-publication replay conflicts keep `CODAL_REPLAY_CONFLICT`.
+- Added parameterized tests for later-publication title and URL changes in `src/tests/test_codal_extraction.py`. Not run per user instruction. Command: `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`.
+- No schema or migration change. Task 002 and W3 remain PARTIAL / OPEN pending regression evidence and formal/owner acceptance dependencies.
+
+### DB-WL-253 — latest focused owner verification (2026-12-23)
+
+- Owner supplied `\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`: **28 passed in 3.60s**.
+- Owner supplied `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`: **17 passed in 3.12s**.
+- These are the latest reported results for those modules and supersede earlier counts/timings, including results that predated the refined caller-flush regression and the later-publication metadata cases. Tested SHA values were not supplied; no exact revision attribution is made. The assistant did not run or repeat the test.
+- Focused module success does not establish full W3-suite completion or resolve formal AC and owner-evidence dependencies. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No commit was created.
+
+## DB-WL-254 — CODAL caller transaction isolation (2026-12-23)
+
+- Fixed a legacy CODAL boundary gap: `ingest_codal_report()` previously flushed its `STARTED` run and could later rollback the whole Session, affecting unrelated caller-owned pending changes.
+- The service now rejects Sessions with pending, dirty, or deleted objects before adding the run row, with `CODAL_SESSION_HAS_PENDING_CALLER_CHANGES`.
+- Added `test_codal_ingestion_refuses_pending_caller_changes` in `src/tests/test_codal_extraction.py`. It verifies the unrelated pending object remains pending and the CODAL run is not staged. Not run per user instruction. Command: `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`.
+- The latest owner-reported CODAL result (**17 passed in 3.12s**) predates this change and does not cover this regression. No schema/migration/data change and no commit. Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
+
+## DB-WL-255 — Market/FX clean-session guard ordering (2026-12-23)
+
+- Moved `create_started_run()`'s pending/dirty/deleted Session guard ahead of DB-backed principal validation. This prevents auth queries from autoflushing unrelated caller work before the ingestion boundary rejects it.
+- Added `test_market_fx_refuses_pending_work_before_principal_validation` in `src/tests/test_market_fx_atomic_ingestion.py`. It uses a live authenticated admin principal and confirms unrelated pending state remains staged with no ingestion run staged. Not run per user instruction.
+- Suggested command: `\.venv\Scripts\python.exe -m pytest -q src\tests\test_market_fx_atomic_ingestion.py`. Historical aggregate and focused results predate this change. No schema/migration/data change and no commit. Task 010 remains PARTIAL; W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
+
+### DB-WL-255 owner verification addendum (2026-12-23)
+
+- Owner supplied `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`: **18 passed in 4.19s**.
+- Owner supplied `\.venv\Scripts\python.exe -m pytest -q src\tests\test_market_fx_atomic_ingestion.py`: **20 passed in 10.17s**.
+- These results follow the CODAL pending-Session guard and Market/FX pre-authentication guard, and supersede earlier counts for those modules. No tested SHA was supplied; results are not tied to a specific revision. The assistant did not run or repeat tests.
+- They verify focused modules only, not the complete W3 suite or formal/owner-only gates. Task 010 remains PARTIAL and W3 remains OPEN / OWNER BLOCKED / NOT BASELINED. No commit was created.
+
+## DB-WL-256 — reconcile live CODAL crosswalk and owner results (2026-12-23)
+
+- Updated the W3 report's current-source interpretation so older matrix/crosswalk statements no longer describe CODAL as accepting a missing tracking ID, using arrival order for current version, or lacking exact-publication persisted-payload comparison. Clarified the remaining artifact-fingerprint and durable-STARTED/same-Run gaps and the legacy primary-period/fact-override behavior.
+- Recorded owner-run `test_codal_extraction.py` (**18 passed in 4.19s**) and `test_market_fx_atomic_ingestion.py` (**20 passed in 10.17s**) as latest focused module results. SHA values were not supplied; no exact revision attribution is made. Assistant did not run tests.
+- The historical 582-pass/18-module owner run predates these changes and remains historical only. Full current W3 verification and formal/installed-environment evidence remain open. No schema, migration, data, commit, or push.
+
+## DB-WL-257 — fail-closed legacy CorporateAction PIT (2026-12-23)
+
+- Removed the cutoff coalesce in `load_share_history()`: CorporateAction rows now require a known `announcement_date` on or before the cutoff.
+- Hardened `build_weighted_average_shares()` to independently skip actions with an unknown announcement date when a historical cutoff is supplied, with a diagnostic note.
+- Changed the production-path test that had asserted unknown announcement dates were knowable and added a builder regression for direct calls. Tests were not run by the assistant; owner-run verification is pending. Suggested command: `\.venv\Scripts\python.exe -m pytest -q src\tests\test_stage5_forecast.py`.
+- Updated W3 Task 004 crosswalk and current-source addendum. ShareCountHistory still lacks publication/availability metadata, leaving a separate PIT limitation. No schema/migration/data change or commit. Task 004 and W3 remain PARTIAL / OPEN / OWNER BLOCKED / NOT BASELINED.
+
+### DB-WL-257 fixture correction from `zErrors.md` (2026-12-23)
+
+- The owner-provided Stage5 output in `zErrors.md` recorded **302 passed, 12 failed in 5.48s** after the PIT change. Failures were in arithmetic fixtures whose actions omitted announcement dates and were consequently excluded by the new rule.
+- Updated those fixtures with explicit announcement dates on or before the cutoff. The dedicated missing-announcement tests still expect fail-closed exclusion. This correction has not been test-run by the assistant; owner rerun is pending. Suggested command: `\.venv\Scripts\python.exe -m pytest -q src\tests\test_stage5_forecast.py`.
+- No exact tested SHA was included in `zErrors.md`; the prior run does not verify the corrected fixtures. W3/Task 004 remain open/partial and no commit was created.
+
+### DB-WL-257 owner verification addendum (2026-12-23)
+
+- Owner supplied `\.venv\Scripts\python.exe -m pytest -q src\tests\test_stage5_forecast.py`: **314 passed in 4.99s**, after arithmetic fixtures were given explicit announcement dates and the unknown-announcement cases remained fail-closed.
+- This supersedes the earlier 302-pass/12-failure run in `zErrors.md` for the corrected fixture revision. No tested SHA was supplied; the result is not tied to an exact revision. The assistant did not run or repeat the test.
+- Stage5 focused verification is now owner-reported green. It does not establish the full W3 suite or resolve Task 004 identity evidence and the remaining Task/owner gates. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
+
+## DB-WL-258 — reconcile existing installed-schema evidence into W3 (2026-12-23)
+
+- Static repository review found the owner-provided configured-local SQLite inventory already recorded in Master Packet §9.235: SQLite 3.45.3, migration v13 on historical-v9 lineage, `query_only=1`, integrity `ok`, and no foreign-key violations. The inspected canonical calendar and canonical data tables are empty. No operational database was opened by the assistant.
+- Corrected the W3 dashboard, Task 002/008 owner-input row, and consolidated evidence matrix so they no longer request the same inventory for this target. Approved multi-period source/revision evidence remains absent; a separate inventory is only needed if another configured environment or changed target exists.
+- Removed stale requests for a fiscal-calendar change-policy decision because DB-WL-246 records that policy as out of W3 scope. Restated ShareHistory option A as settled and limited any CorporateAction owner request to an external/deployed path, since no in-repository writer/caller was found.
+- No tests, SQL, migration, database access, or commits were performed. Formal Task acceptance authority, approved multi-period evidence, sanitized real ReportVersion identity and current full-W3 test attribution remain open.
+
+## DB-WL-259 — verify CODAL failure-audit sanitization (2026-12-23)
+
+- Reviewed `src/ingestion/service.py::_codal_failure_code()`: only explicitly allowlisted domain codes are persisted; all other exception messages become `CODAL_PERSISTENCE_FAILED`.
+- Confirmed existing `test_commit_failure_rolls_back_business_rows_and_records_failed_run` passes an exception with free-form text and asserts the generic persisted code. No additional regression was needed.
+- Updated the W3 report and `reply.md` to close this source/test audit item while retaining the separate durable-STARTED/same-Run limitation. The owner-reported CODAL result remains 18 passed in 4.19s without tested-SHA attribution. No tests were run, no schema/data changed, and no commit was created.
+
+## DB-WL-260 — reconcile current focused evidence in W3 dashboard (2026-12-23)
+
+- Replaced the Task 010 dashboard's stale presentation of the 2026-12-18 32-test owner result as its sole verification with the latest 2026-12-23 focused owner results: ShareHistory 28 passed in 3.60s, CODAL 18 passed in 4.19s, and Market/FX 20 passed in 10.17s.
+- Kept the older result as historical evidence and stated that the latest runs have no tested-SHA attribution. They do not establish the current full-W3 gate or formal Task acceptance. No tests were run and no commit was created.

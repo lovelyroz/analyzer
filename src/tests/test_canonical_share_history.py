@@ -96,6 +96,37 @@ def test_share_observation_integrity_conflict_preserves_caller_transaction(
     assert session.scalar(select(CanonicalShareObservation.share_observation_id)) is None
 
 
+def test_share_observation_does_not_translate_unrelated_caller_flush_failure(
+        share_session, monkeypatch):
+    session, company_id = share_session
+    # Keep both get() calls on the identity map and suppress query autoflush so
+    # the service's explicit pre-savepoint flush is the failing boundary.
+    company = session.get(Company, company_id)
+    lifecycle = session.get(CompanySoftwareLifecycle, company_id)
+    assert company is not None and lifecycle is not None
+    original_scalar = session.scalar
+
+    def scalar_without_autoflush(statement, *args, **kwargs):
+        with session.no_autoflush:
+            return original_scalar(statement, *args, **kwargs)
+
+    monkeypatch.setattr(session, "scalar", scalar_without_autoflush)
+    # Existing BANK makes this pending caller row violate the Industry unique
+    # key. The explicit flush must propagate the original IntegrityError before
+    # the service enters its ShareObservation conflict handler.
+    session.add(Industry(industry_code="BANK", industry_name="Duplicate bank"))
+
+    with pytest.raises(IntegrityError):
+        record_share_observation(
+            session, company_id=company_id, shares_outstanding=1250,
+            effective_jalali_date=(1404, 1, 1),
+            recorded_by="test-operator", change_reason="test entry",
+        )
+
+    assert not session.is_active
+    session.rollback()
+
+
 def test_default_stage5_share_reader_does_not_fall_back_when_manual_coverage_is_missing(
         share_session):
     import jdatetime

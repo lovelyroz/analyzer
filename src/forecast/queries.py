@@ -17,7 +17,7 @@ because a forecast is built on the latest reported state.
 from datetime import date, datetime
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
-from sqlalchemy import and_, func, select
+from sqlalchemy import and_, select
 from sqlalchemy.orm import Session
 
 from src.core.point_in_time import (
@@ -255,8 +255,8 @@ def load_share_history(
         .where(and_(
             CorporateAction.company_id == company_id,
             CorporateAction.effective_date <= cutoff_date,
-            func.coalesce(CorporateAction.announcement_date, cutoff_date)
-            <= cutoff_date,
+            CorporateAction.announcement_date.is_not(None),
+            CorporateAction.announcement_date <= cutoff_date,
         ))
         .order_by(CorporateAction.effective_date.asc())
     ).scalars().all())

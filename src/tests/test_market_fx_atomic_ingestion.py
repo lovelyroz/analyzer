@@ -6,6 +6,7 @@ from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
 from src.core.database import Base
+from src.ingestion.common.atomic import IngestionAuditError
 from src.ingestion.service import FxRateInput, ingest_fx_rates, ingest_ohlc_csv
 from src.models.audit import IngestionRun
 from src.models.entity import Company, Industry
@@ -262,6 +263,24 @@ def test_admin_principal_is_snapshotted_on_fx_ingestion_run(db):
         assert result.status == "COMPLETED"
         assert run.actor_user_id == principal.user_id
         assert run.actor_role == "ADMIN"
+
+
+def test_market_fx_refuses_pending_work_before_principal_validation(db):
+    _, factory = db
+    with factory() as session:
+        create_initial_admin(session, username="rootadmin", display_name="Root Admin",
+                             password="strong-admin-password-123")
+        session.commit()
+        principal = authenticate(session, username="rootadmin",
+                                 password="strong-admin-password-123")
+        unrelated = Industry(industry_code="OTHER", industry_name="Unrelated")
+        session.add(unrelated)
+
+        with pytest.raises(IngestionAuditError, match="pending caller changes"):
+            ingest_fx_rates(session, [fx("123")], principal=principal)
+
+        assert unrelated in session.new
+        assert not any(isinstance(item, IngestionRun) for item in session.new)
 
 
 def test_non_admin_principal_is_rejected_before_market_fx_audit(db, tmp_path):

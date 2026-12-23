@@ -181,8 +181,15 @@ def build_weighted_average_shares(
         effective = _effective_date(action)
         if cutoff_date is not None and effective > cutoff_date:
             continue
-        # Stage 1's own point-in-time rule: an unannounced action is unknowable.
+        # An action without an announcement date has no evidence that it was
+        # knowable at this historical cutoff, so fail closed.
         announced = getattr(action, "announcement_date", None)
+        if cutoff_date is not None and not isinstance(announced, date):
+            notes.append(
+                f"ignored {_action_type(action)} effective {effective}: "
+                "announcement date is unknown at the cutoff"
+            )
+            continue
         if (isinstance(announced, date) and cutoff_date is not None
                 and announced > cutoff_date):
             notes.append(

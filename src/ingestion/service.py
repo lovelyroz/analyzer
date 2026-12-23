@@ -193,6 +193,12 @@ def ingest_codal_report(
     digits cannot enter the database. Numeric values remain Decimal. The
     Original source-file parsing is outside this persistence function.
     """
+    # This legacy service commits/rolls back its own ingestion boundary. Refuse
+    # to start if the caller already owns pending work, so the initial flush or
+    # a later failure cannot persist or discard unrelated caller changes.
+    if session.new or session.dirty or session.deleted:
+        raise ValueError("CODAL_SESSION_HAS_PENDING_CALLER_CHANGES")
+
     raw_lines = tuple(raw_lines)
     run = IngestionRun(source="CODAL", status="STARTED", records_found=len(raw_lines))
     session.add(run)
@@ -301,6 +307,13 @@ def ingest_codal_report(
                 raw_fact_count=len(existing_facts),
                 records_duplicated=len(existing_facts),
             )
+
+        # These fields belong to Report, not ReportVersion. Without a
+        # version-scoped representation, accepting changed metadata on a later
+        # publication would silently retain the old values while ingesting the
+        # new facts. Keep the stable tracking identity fail-closed.
+        if report.title != normalized_title or report.source_url != normalized_source_url:
+            raise ValueError("CODAL_TRACKING_ID_CONFLICT")
 
         latest_publication = max(
             (_utc_naive(version.publication_datetime) for version in existing_versions),

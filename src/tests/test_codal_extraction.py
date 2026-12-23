@@ -84,6 +84,21 @@ def _ingest(session, *, published, lines, tracking="CODAL-CONTRACT-1", company_i
     )
 
 
+def test_codal_ingestion_refuses_pending_caller_changes(session):
+    unrelated = Industry(industry_code="OTHER", industry_name="Unrelated")
+    session.add(unrelated)
+
+    with pytest.raises(ValueError, match="CODAL_SESSION_HAS_PENDING_CALLER_CHANGES"):
+        _ingest(
+            session,
+            published=datetime(2024, 4, 15, 10),
+            lines=[RawLineInput(item_name="revenue", value=Decimal("125.50"))],
+        )
+
+    assert unrelated in session.new
+    assert not any(isinstance(item, IngestionRun) for item in session.new)
+
+
 def test_raw_persistence_preserves_null_zero_digits_and_provenance(session):
     result = _ingest(
         session,
@@ -171,6 +186,34 @@ def test_same_publication_with_changed_report_metadata_is_rejected(session, chan
     stored = session.query(RawFinancialFact).one()
     assert stored.report_version_id == first.report_version_id
     assert stored.value == Decimal("125.50")
+    assert session.query(IngestionRun).filter_by(status="FAILED").count() == 1
+
+
+@pytest.mark.parametrize("changed_metadata", [
+    {"title": "Corrected title"},
+    {"source_url": "https://example.test/report/other"},
+])
+def test_later_publication_with_unversioned_report_metadata_change_is_rejected(
+        session, changed_metadata):
+    first = _ingest(
+        session, published=datetime(2024, 4, 15, 10),
+        lines=[RawLineInput(item_name="revenue", value=Decimal("125.50"))],
+    )
+
+    with pytest.raises(ValueError, match="CODAL_TRACKING_ID_CONFLICT"):
+        _ingest(
+            session, published=datetime(2024, 5, 15, 10),
+            lines=[RawLineInput(item_name="revenue", value=Decimal("126.00"))],
+            **changed_metadata,
+        )
+
+    report = session.get(Report, first.report_id)
+    versions = session.query(ReportVersion).filter_by(report_id=first.report_id).all()
+    facts = session.query(RawFinancialFact).all()
+    assert report.title == "Quarterly report"
+    assert report.source_url == "https://example.test/report/123"
+    assert len(versions) == 1 and versions[0].report_version_id == first.report_version_id
+    assert len(facts) == 1 and facts[0].value == Decimal("125.50")
     assert session.query(IngestionRun).filter_by(status="FAILED").count() == 1
 
 

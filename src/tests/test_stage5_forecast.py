@@ -651,6 +651,7 @@ def test_weighted_shares_capital_increase_extends_series():
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
     actions = [
         _CorporateAction("CAPITAL_INCREASE", date(2025, 7, 1),
+                         announcement_date=date(2025, 7, 1),
                          old_share_count=1_000_000, new_share_count=1_500_000,
                          ratio=0.5),
     ]
@@ -666,7 +667,8 @@ def test_weighted_shares_capital_increase_extends_series():
 
 def test_weighted_shares_stock_split_uses_ratio_when_counts_absent():
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
-    actions = [_CorporateAction("STOCK_SPLIT", date(2025, 7, 1), ratio=2.0)]
+    actions = [_CorporateAction("STOCK_SPLIT", date(2025, 7, 1),
+                                announcement_date=date(2025, 7, 1), ratio=2.0)]
     result = build_weighted_average_shares(history, actions, cutoff=date(2026, 1, 1))
     assert result.shares is not None
     assert 1_490_000 < result.shares < 1_510_000
@@ -677,6 +679,7 @@ def test_weighted_shares_capital_decrease_uses_new_count():
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
     actions = [
         _CorporateAction("CAPITAL_DECREASE", date(2025, 7, 1),
+                         announcement_date=date(2025, 7, 1),
                          new_share_count=800_000),
     ]
     result = build_weighted_average_shares(history, actions, cutoff=date(2026, 1, 1))
@@ -710,6 +713,18 @@ def test_action_effective_before_cutoff_but_announced_after_is_ignored():
     assert "after the cutoff" in result.notes[0]
 
 
+def test_action_with_unknown_announcement_date_is_ignored_at_cutoff():
+    history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
+    actions = [
+        _CorporateAction("CAPITAL_INCREASE", date(2025, 7, 1),
+                         new_share_count=1_500_000),
+    ]
+    result = build_weighted_average_shares(history, actions, cutoff=date(2026, 1, 1))
+    assert result.shares == pytest.approx(1_000_000)
+    assert result.applied_actions == []
+    assert "announcement date is unknown at the cutoff" in result.notes[0]
+
+
 def test_share_history_after_cutoff_is_invisible():
     history = [
         _ShareRecord(date(2025, 1, 1), 1_000_000),
@@ -736,7 +751,8 @@ def test_weighted_shares_no_observation_at_cutoff_is_none():
 
 def test_weighted_shares_unresolvable_action_is_reported_not_guessed():
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
-    actions = [_CorporateAction("CAPITAL_INCREASE", date(2025, 7, 1))]
+    actions = [_CorporateAction("CAPITAL_INCREASE", date(2025, 7, 1),
+                                announcement_date=date(2025, 7, 1))]
     result = build_weighted_average_shares(history, actions, cutoff=date(2026, 1, 1))
     assert result.shares == pytest.approx(1_000_000)
     assert result.notes == ["unusable CAPITAL_INCREASE at 2025-07-01: no "
@@ -747,6 +763,7 @@ def test_engine_accepts_builder_output_for_eps():
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
     actions = [
         _CorporateAction("CAPITAL_INCREASE", date(2025, 7, 1),
+                         announcement_date=date(2025, 7, 1),
                          old_share_count=1_000_000, new_share_count=1_500_000,
                          ratio=0.5),
     ]
@@ -772,7 +789,8 @@ def test_weighted_shares_are_deterministic_across_calls():
         _ShareRecord(date(2025, 1, 1), 1_000_000),
         _ShareRecord(date(2025, 10, 1), 1_200_000),
     ]
-    actions = [_CorporateAction("STOCK_SPLIT", date(2025, 7, 1), ratio=2.0)]
+    actions = [_CorporateAction("STOCK_SPLIT", date(2025, 7, 1),
+                                announcement_date=date(2025, 7, 1), ratio=2.0)]
     first = build_weighted_average_shares(history, actions, cutoff=date(2026, 1, 1))
     second = build_weighted_average_shares(list(reversed(history)), actions,
                                            cutoff=date(2026, 1, 1))
@@ -1774,6 +1792,7 @@ def test_eps_with_capital_increase_uses_the_weighted_average():
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
     actions = [
         _CorporateAction("CAPITAL_INCREASE", date(2025, 7, 1),
+                         announcement_date=date(2025, 7, 1),
                          old_share_count=1_000_000, new_share_count=1_500_000),
     ]
     base = _shares_forecast(history, actions).scenario_forecasts.base
@@ -1793,8 +1812,10 @@ def test_eps_with_capital_increase_from_a_lower_base_is_still_weighted():
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
     actions = [
         _CorporateAction("CAPITAL_INCREASE", date(2025, 4, 1),
+                         announcement_date=date(2025, 4, 1),
                          old_share_count=1_000_000, new_share_count=1_600_000),
         _CorporateAction("CAPITAL_DECREASE", date(2025, 10, 1),
+                         announcement_date=date(2025, 10, 1),
                          new_share_count=1_200_000),
     ]
     base = _shares_forecast(history, actions).scenario_forecasts.base
@@ -1807,7 +1828,8 @@ def test_eps_with_capital_increase_from_a_lower_base_is_still_weighted():
 @pytest.mark.parametrize("action_type", ["STOCK_SPLIT", "SPLIT"])
 def test_eps_with_a_stock_split_doubles_the_share_base(action_type):
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
-    actions = [_CorporateAction(action_type, date(2025, 7, 1), ratio=2.0)]
+    actions = [_CorporateAction(action_type, date(2025, 7, 1),
+                                announcement_date=date(2025, 7, 1), ratio=2.0)]
     base = _shares_forecast(history, actions).scenario_forecasts.base
     # 181 days at 1M then 184 at 2M, so the average sits just above 1.5M.
     assert base.eps == pytest.approx(_expected_eps(_BASE_NET_PROFIT, 1_504_109.589), abs=1e-9)
@@ -1816,7 +1838,8 @@ def test_eps_with_a_stock_split_doubles_the_share_base(action_type):
 @pytest.mark.parametrize("action_type", ["REVERSE_SPLIT", "SHARE_CONSOLIDATION"])
 def test_eps_with_a_reverse_split_halves_the_share_base(action_type):
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
-    actions = [_CorporateAction(action_type, date(2025, 7, 1), ratio=0.5)]
+    actions = [_CorporateAction(action_type, date(2025, 7, 1),
+                                announcement_date=date(2025, 7, 1), ratio=0.5)]
     base = _shares_forecast(history, actions).scenario_forecasts.base
     # 181 days at 1M then 184 at 500k, so the average sits just below 750k.
     assert base.eps == pytest.approx(_expected_eps(_BASE_NET_PROFIT, 747_945.205), abs=1e-9)
@@ -1826,6 +1849,7 @@ def test_eps_with_a_consolidation_declared_as_counts():
     history = [_ShareRecord(date(2025, 1, 1), 1_000_000)]
     actions = [
         _CorporateAction("SHARE_CONSOLIDATION", date(2025, 7, 1),
+                         announcement_date=date(2025, 7, 1),
                          old_share_count=1_000_000, new_share_count=500_000),
     ]
     base = _shares_forecast(history, actions).scenario_forecasts.base
@@ -2012,8 +2036,10 @@ def test_eps_and_roe_are_deterministic_across_calls():
     ]
     actions = [
         _CorporateAction("CAPITAL_INCREASE", date(2025, 4, 1),
+                         announcement_date=date(2025, 4, 1),
                          old_share_count=1_000_000, new_share_count=1_600_000),
-        _CorporateAction("STOCK_SPLIT", date(2025, 7, 1), ratio=2.0),
+        _CorporateAction("STOCK_SPLIT", date(2025, 7, 1),
+                         announcement_date=date(2025, 7, 1), ratio=2.0),
     ]
     context = _shares_context(
         history, actions, beginning_equity=9000.0, forecast_ending_equity=11000.0)
@@ -2036,7 +2062,8 @@ def test_deterministic_across_reordered_share_history():
         _ShareRecord(date(2025, 1, 1), 1_000_000),
         _ShareRecord(date(2025, 10, 1), 1_200_000),
     ]
-    actions = [_CorporateAction("STOCK_SPLIT", date(2025, 7, 1), ratio=2.0)]
+    actions = [_CorporateAction("STOCK_SPLIT", date(2025, 7, 1),
+                                announcement_date=date(2025, 7, 1), ratio=2.0)]
     first = _shares_forecast(history, actions).scenario_forecasts.base
     second = _shares_forecast(list(reversed(history)), actions
                               ).scenario_forecasts.base
@@ -3583,10 +3610,8 @@ def test_trend_direction_missing_pct_is_none():
     _assert_carried_direction_is_not_a_growth_rate(stage4)
 
 
-def test_null_announcement_action_is_treated_as_knowable_in_production_path(production_db):
-    # An action with no announcement date is knowable at the cutoff: the
-    # loader's func.coalesce falls back to the cutoff itself, and the builder
-    # only skips actions announced (as a date) after the cutoff.
+def test_null_announcement_action_is_excluded_from_production_path(production_db):
+    # Missing announcement time cannot establish historical availability.
     production_db.add(CorporateAction(
         company_id=COMPANY_ID,
         announcement_date=None,
@@ -3599,11 +3624,9 @@ def test_null_announcement_action_is_treated_as_knowable_in_production_path(prod
     forecast = generate_forecast(
         production_db, COMPANY_ID, PERIOD_ID, **_production_kwargs())
     base = forecast.scenario_forecasts.base
-    # 1M shares for 181 days, 1.5M for 92, then 2M for 92 of the 365-day window.
-    expected_shares = (181 * SEEDED_SHARES + 92 * INCREASED_SHARES + 92 * 2_000_000) / 365
-    assert base.eps == pytest.approx(FORECAST_NET_PROFIT / expected_shares, rel=1e-6)
-    # Had the unannounced action been ignored, EPS would sit on the seeded baseline.
-    assert base.eps != pytest.approx(FORECAST_NET_PROFIT / _WEIGHTED_SHARES, rel=1e-6)
+    assert base.eps == pytest.approx(
+        FORECAST_NET_PROFIT / _WEIGHTED_SHARES, rel=1e-6,
+    )
 
 
 # ==========================================================================

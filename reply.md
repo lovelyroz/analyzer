@@ -53,3 +53,201 @@
 - هیچ migration یا schema اجرا/تغییر نکرد؛ به دیتابیس عملیاتی دست زده نشد.
 - هیچ commit یا push انجام نشد.
 - کارهای فنی مستقلی که در کد فعلی قابل تشخیص بودند تا این حد اصلاح شده‌اند؛ اما کامل‌بودن پذیرش فنی Taskها بدون اجرای تست تازه و حل ابهام direct-SQL در Task 008 قابل اثبات نیست. تمام کارهای Wave مستقل از مالک را نمی‌توان با اطمینان کامل‌شده اعلام کرد.
+
+# خلاصه کار
+
+
+### A. وضعیت کلی
+
+**W3: BLOCKED / OPEN / NOT BASELINED.** کارهای فنی و مستندسازی قابل‌انجام در checkout انجام شده‌اند، اما قواعد موج اجازهٔ بستن W3 را با Taskهای رسمیِ همچنان PARTIAL و شواهد پذیرش ناقص نمی‌دهند.
+
+### B. وضعیت Taskها
+
+- **002 — PARTIAL:** اصلاحات هویت و replay در CODAL برقرارند. منبع چنددوره‌ای مصوب و مرجع رسمی AC لازم است.
+- **004 — PARTIAL:** انتخاب PIT در مسیرهای بررسی‌شده fail-closed است و اقدام CorporateAction بدون تاریخ اعلان در cutoff تاریخی حذف می‌شود. دادهٔ واقعی پالایش‌شدهٔ ReportVersion هنوز موجود نیست.
+- **008 — PARTIAL:** انتساب دوره و temporal semantics در مسیر برنامه‌ای برقرارند. شواهد منبع چنددوره‌ای مصوب و تعیین تکلیف رسمی enforcement برای direct SQL باقی است؛ migration مجاز نبود.
+- **010 — PARTIAL:** مرزهای تراکنش CODAL، Market/FX و ShareHistory اصلاح یا بازبینی شدند؛ sanitization خطای CODAL تأیید شد. پذیرش رسمی و اجرای کامل W3 هنوز لازم‌اند.
+
+### C. Commit inventory
+
+خالی؛ طبق دستور شما commitی نساختم.
+
+### D. Test evidence
+
+این نتایج را شما گزارش کرده‌اید؛ من تستی اجرا یا تکرار نکردم. برای هیچ‌کدام SHA نسخهٔ تست‌شده ارائه نشده است:
+
+- ShareHistory: **28 passed in 3.60s** — `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py`
+- CODAL: **18 passed in 4.19s** — `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`
+- Market/FX: **20 passed in 10.17s** — `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_market_fx_atomic_ingestion.py`
+- Stage5: **314 passed in 4.99s** — `.\.venv\Scripts\python.exe -m pytest -q src\tests\test_stage5_forecast.py`
+
+فرمان کامل W3 در [گزارش W3](D:/winprojects/analyzer/database/reports/waves/WAVE_W3_REPORT.md) ثبت شده است. نتیجهٔ قدیمی 644 پاس به SHA یا transcript دقیق منتسب نیست و تغییرات بعدی را پوشش نمی‌دهد.
+
+### E. Traceability
+
+ماتریس `Requirement → Source → Implementation → Test → Evidence → Status` و crosswalkهای جاری در گزارش W3 به‌روز هستند. Work Log و `reply.md` نیز نتایج مالک و محدودیت انتساب به SHA را ثبت می‌کنند.
+
+### F. وابستگی‌های مالک
+
+برای بستن رسمی، هنوز این موارد لازم‌اند:
+
+1. **مرجع پذیرش رسمی:** برای Tasks 002/004 مرجع AC شماره‌دار موجود را ارائه کنید یا clarification آن را تأیید کنید؛ برای 008/010 مشخص کنید آیا DB-DES-003 §12 و DB-DES-005 §11 مبنای رسمی Task هستند.
+2. **Tasks 002/008:** workbook یا revision چنددوره‌ایِ از قبل تأییدشده، همراه شناسهٔ منبع/revision، SHA-256 و header/period-group پالایش‌شده؛ بدون مقادیر مالی.
+3. **Task 004:** جدول پالایش‌شدهٔ Report/ReportVersion با کلیدهای مستعار پایدار، زمان انتشار، وضعیت audit/restatement شامل UNKNOWN و پیوند correction/replay/supersession؛ بدون عنوان، payload یا مقادیر مالی.
+4. **اجرای جاری W3:** خروجی فرمان کامل یا partitionهای ثبت‌شده با فرمان، تعداد، زمان و SHA دقیق اجراشده.
+
+### G. نتیجه
+
+بخش‌های کد و تطبیق مستندات که از داخل این checkout قابل‌انجام بودند تکمیل شده‌اند؛ **W3 طبق قواعد رسمی هنوز قابل‌بستن نیست**. قدم بعدی مالک، فراهم‌کردن موارد بالا و گزارش اجرای کامل W3 روی revision مشخص است.
+
+## فهرست وضعیت فعلی working tree:
+
+**فایل‌های تغییرکرده (۱۳):**
+
+- [database/DB_WORK_LOG.md](D:/winprojects/analyzer/database/DB_WORK_LOG.md)
+- [database/reports/waves/WAVE_W3_REPORT.md](D:/winprojects/analyzer/database/reports/waves/WAVE_W3_REPORT.md)
+- [new_prompt.md](D:/winprojects/analyzer/new_prompt.md)
+- [prompt.md](D:/winprojects/analyzer/prompt.md)
+- [reply.md](D:/winprojects/analyzer/reply.md)
+- [src/forecast/builder.py](D:/winprojects/analyzer/src/forecast/builder.py)
+- [src/forecast/queries.py](D:/winprojects/analyzer/src/forecast/queries.py)
+- [src/ingestion/common/atomic.py](D:/winprojects/analyzer/src/ingestion/common/atomic.py)
+- [src/ingestion/service.py](D:/winprojects/analyzer/src/ingestion/service.py)
+- [src/tests/test_canonical_share_history.py](D:/winprojects/analyzer/src/tests/test_canonical_share_history.py)
+- [src/tests/test_codal_extraction.py](D:/winprojects/analyzer/src/tests/test_codal_extraction.py)
+- [src/tests/test_market_fx_atomic_ingestion.py](D:/winprojects/analyzer/src/tests/test_market_fx_atomic_ingestion.py)
+- [src/tests/test_stage5_forecast.py](D:/winprojects/analyzer/src/tests/test_stage5_forecast.py)
+
+
+
+=========================================
+
+## الحاقیهٔ نتیجهٔ تازهٔ مالک — ۲۰۲۶-۱۲-۲۳
+
+مالک نتیجهٔ تازهٔ تست متمرکز `src\tests\test_canonical_share_history.py` را ارائه کرد: **27 passed in 4.47s**. این نتیجه، زمان‌های قبلی 4.72 و 3.34 ثانیه را به‌عنوان آخرین نتیجه supersede می‌کند. SHA تست‌شده و transcript کامل ارائه نشده‌اند؛ بنابراین نتیجه به SHA مشخصی نسبت داده نمی‌شود. دستیار تست را اجرا یا تکرار نکرد. وضعیت Task 010 همچنان PARTIAL و W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
+
+## regression افزوده‌شده پس از نتیجهٔ مالک
+
+تست `test_share_observation_does_not_translate_unrelated_caller_flush_failure` اضافه شد تا خطای قید یکتایی در کار معلق caller به‌صورت خام `IntegrityError` منتشر شود و به conflict مربوط به ShareObservation ترجمه نشود. این تست پس از نتیجهٔ 27/4.47 اضافه شده و اجرا نشده است؛ نتیجهٔ مالک پوشش این تست تازه را اثبات نمی‌کند. دستور اجرای مجموعهٔ متمرکز:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py
+```
+
+هیچ تستی در این اجرا انجام نشد و commitی ساخته نشد. W3 باز می‌ماند تا شواهد تستِ این regression، مرجع رسمی پذیرش Taskها و شواهد مالک‌محور باقی‌مانده فراهم شوند.
+
+## اصلاح دامنهٔ regression پس از نتیجهٔ 28 پاس
+
+بازبینی بعدی نشان داد نسخهٔ نخست regression ممکن بود در autoflush یک query زودتر شکست بخورد و flush صریح پیش از savepoint را نسنجد. تست برای عبور از آن autoflush و رسیدن به همان مرز صریح اصلاح شد. نتیجهٔ مالک **28 passed در 4.29 ثانیه** مربوط به پیش از این اصلاح است و پوشش بدنهٔ فعلی تست را ثابت نمی‌کند. نسخهٔ اصلاح‌شده اجرا نشده است. دستور اجرا همان `\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py` است.
+
+## الحاقیهٔ نتیجهٔ مالک برای regression — ۲۰۲۶-۱۲-۲۳
+
+مالک سپس نتیجهٔ **28 passed in 4.29s** را برای مجموعهٔ متمرکز ShareHistory فرستاد؛ این نتیجه پس از افزودن regression caller-flush اعلام شد و جایگزین شمارش‌های قبلی آن مجموعه است. فرمان خام و SHA تست‌شده ارائه نشده‌اند، بنابراین نتیجه به revision خاصی نسبت داده نمی‌شود. دستیار تست را اجرا یا تکرار نکرد. Task 010 همچنان PARTIAL و W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
+
+## اصلاح metadata در نسخهٔ بعدی CODAL
+
+در مرور مسیر Task 002 مشخص شد `title` و `source_url` فقط در سطح `Report` ذخیره می‌شوند. اگر همان tracking ID در publication بعدی metadata متفاوتی می‌آورد، کد نسخهٔ جدید را می‌پذیرفت ولی مقدار metadata قدیمی را نگه می‌داشت. اکنون این حالت با `CODAL_TRACKING_ID_CONFLICT` رد می‌شود؛ conflict در replay هم‌زمان همچنان `CODAL_REPLAY_CONFLICT` است. دو حالت regression برای تغییر title و URL در publication بعدی اضافه شدند، اما اجرا نشده‌اند.
+
+دستور اجرای تست CODAL:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py
+```
+
+نتیجهٔ قبلی مالک (**15 passed**) مربوط به پیش از این regression است و آن را پوشش نمی‌دهد. W3 باز می‌ماند تا regressionهای فعلی اجرا شوند و موانع رسمی/مالک‌محور ثبت‌شده در گزارش حل شوند.
+
+## آخرین نتایج متمرکز مالک — ۲۰۲۶-۱۲-۲۳
+
+مالک پس از اصلاح مرز flush در regression مربوط به ShareHistory و افزودن guard انتشار بعدی CODAL این خروجی‌ها را فرستاد:
+
+- `\.venv\Scripts\python.exe -m pytest -q src\tests\test_canonical_share_history.py` — **28 passed in 3.60s**
+- `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py` — **17 passed in 3.12s**
+
+این‌ها آخرین نتایج گزارش‌شده برای دو ماژول‌اند و شمارش‌های قبلی همان ماژول‌ها را جایگزین می‌کنند. SHA اجرای تست‌ها ارائه نشده، پس به revision دقیقی نسبت داده نمی‌شوند. من تست‌ها را اجرا یا تکرار نکردم. این دو نتیجهٔ متمرکز، اجرای کامل مجموعهٔ W3 و رفع وابستگی‌های پذیرش رسمی/شواهد محیط نصب‌شده را ثابت نمی‌کنند؛ بنابراین W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
+
+## اصلاح تازهٔ مرز تراکنش CODAL
+
+در مرور Task 010 مشخص شد سرویس legacy CODAL پیش از رد کار معلق caller، ردیف `STARTED` را flush می‌کرد و rollback خطا می‌توانست کار نامرتبط Session را از بین ببرد. اکنون Session دارای new/dirty/deleted state پیش از شروع عملیات با `CODAL_SESSION_HAS_PENDING_CALLER_CHANGES` رد می‌شود. regression `test_codal_ingestion_refuses_pending_caller_changes` به `src/tests/test_codal_extraction.py` اضافه شد.
+
+نتیجهٔ مالک **17 passed in 3.12s** قبل از این تغییر بوده و تست تازه را پوشش نمی‌دهد. تست را اجرا نکردم. دستور اجرای مجموعه:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py
+```
+
+Task 010 همچنان PARTIAL و W3 باز است تا نتیجهٔ regression تازه، مجموعهٔ کامل W3 و شواهد رسمی/مالک‌محور باقی‌مانده فراهم شوند.
+
+## اصلاح مرز شروع ingestion در Market/FX
+
+کنترل pending state در `create_started_run()` بعد از validation دیتابیس‌محور principal بود؛ queryهای validation می‌توانستند کار معلق caller را autoflush کنند و rollback بعدی آن را از بین ببرد. guard به ابتدای مرز منتقل شد. تست `test_market_fx_refuses_pending_work_before_principal_validation` با admin principal معتبر و Industry نامرتبطِ معلق اضافه شد؛ باید پیش از هر ثبت run، `IngestionAuditError` بدهد و شیء caller را در Session نگه دارد.
+
+این تست اجرا نشده است. دستور اجرا:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_market_fx_atomic_ingestion.py
+```
+
+نتایج قبلی aggregate و متمرکز قبل از این اصلاح‌اند و آن را پوشش نمی‌دهند. Task 010 همچنان PARTIAL و W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
+
+## نتیجهٔ مالک برای regressionهای تازهٔ CODAL و Market/FX — ۲۰۲۶-۱۲-۲۳
+
+- `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py` — **18 passed in 4.19s**
+- `\.venv\Scripts\python.exe -m pytest -q src\tests\test_market_fx_atomic_ingestion.py` — **20 passed in 10.17s**
+
+این نتایج پس از guard مربوط به Session معلق در CODAL و جابه‌جایی guard پیش از principal validation در Market/FX گزارش شدند و شمارش‌های قبلی همان ماژول‌ها را supersede می‌کنند. SHA تست‌شده ارائه نشده است؛ من تست‌ها را اجرا یا تکرار نکردم. این دو ماژول، اجرای کامل تست‌های W3 و رفع وابستگی‌های رسمی/مالک‌محور را اثبات نمی‌کنند. Task 010 همچنان PARTIAL و W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
+
+## تطبیق crosswalk قدیمی CODAL با source فعلی
+
+در گزارش W3 روشن کردم که چند جملهٔ قدیمی هنوز رفتار پیش از اصلاح را توصیف می‌کردند. اکنون `codal_tracking_id` اجباری است؛ replay هم‌زمان، مجموعهٔ کامل امضای factهای ذخیره‌شده، restatement و `title`/`source_url` را مقایسه می‌کند؛ publication قدیمی رد می‌شود؛ و تغییر metadata نسخه‌نشده در publication بعدی conflict می‌دهد. این مقایسه fingerprint بایت‌های artifact یا revision identity نیست. CODAL هنوز `STARTED` را جداگانه commit نمی‌کند و پس از rollback همان Run را به FAILED منتقل نمی‌کند. گزارش همچنین تصریح می‌کند legacy period پیش‌فرض در سطح Report است و override صریح هر fact اعتبارسنجی می‌شود.
+
+نتیجهٔ تاریخی W3 با 582 پاس، پیش از این اصلاحات است. نتیجه‌های تازهٔ 18 CODAL و 20 Market/FX فقط ماژول‌های متمرکز را پوشش می‌دهند و SHA اجرای آن‌ها ارائه نشده است؛ بنابراین W3 هنوز با شواهد فعلی بسته نمی‌شود.
+
+## اصلاح PIT اقدام شرکتی با تاریخ اعلان نامعلوم
+
+در مسیر legacy تاریخچهٔ سهم، `load_share_history()` قبلاً تاریخ اعلان تهی را با cutoff جایگزین می‌کرد و اقدام را قابل‌مشاهده می‌ساخت. این با قاعدهٔ fail-closed در DB-DES-004 ناسازگار بود. اکنون query فقط اقدام دارای `announcement_date` در یا پیش از cutoff را برمی‌گرداند؛ builder نیز در فراخوانی مستقیم، اقدام فاقد تاریخ اعلان را نادیده می‌گیرد و دلیل را در notes ثبت می‌کند.
+
+تست production-path که قبلاً رفتار نادرست را انتظار داشت اصلاح شد و یک regression برای builder افزوده شد. دستور مالک برای اجرا:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_stage5_forecast.py
+```
+
+این تست را اجرا نکردم. ShareCountHistory همچنان publication/availability metadata ندارد، پس PIT آن با effective date به‌تنهایی اثبات نمی‌شود. هیچ schema، migration، داده یا commitی تغییر نکرد؛ Task 004 PARTIAL و W3 OPEN / OWNER BLOCKED / NOT BASELINED باقی ماند.
+
+## رفع خطاهای ثبت‌شده در zErrors.md
+
+خروجی ثبت‌شده در `zErrors.md` برای Stage5 شامل **302 پاس و 12 شکست در 5.48 ثانیه** بود. ریشهٔ شکست‌ها fixtureهای محاسباتی‌ای بود که تاریخ اعلان رویداد را تعیین نکرده بودند؛ پس از fail-closed شدن builder، رویدادهای آن fixtureها به‌درستی نامعلوم و غیرقابل‌استفاده محسوب شدند. در fixtureهای محاسباتی تاریخ اعلان صریحاً تا یا پیش از cutoff ثبت شد؛ تست‌های مخصوص تاریخ اعلان نامعلوم همچنان انتظار حذف اقدام را دارند.
+
+این اصلاح را اجرا نکردم و نتیجهٔ قبلی آن را تأیید نمی‌کند. دستور اجرای مالک:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q src\tests\test_stage5_forecast.py
+```
+
+SHA اجرای ثبت‌شده در `zErrors.md` وجود ندارد. بنابراین تست‌های W3 هنوز تأیید کامل نشده‌اند.
+
+مالک پس از اصلاح fixtureها این نتیجه را گزارش کرد: `\.venv\Scripts\python.exe -m pytest -q src\tests\test_stage5_forecast.py` — **314 passed in 4.99s**. این نتیجهٔ متمرکز، خروجی قبلی 302 پاس و 12 شکست را برای fixtureهای اصلاح‌شده supersede می‌کند؛ SHA نسخهٔ تست‌شده اعلام نشده و من تست را اجرا یا تکرار نکردم. اجرای کامل W3 و شواهد هویت واقعی ReportVersion و سایر وابستگی‌های مالک‌محور همچنان باز هستند.
+
+## تطبیق شواهد schema نصب‌شده با گزارش W3
+
+در بررسی مجدد اسناد، inventory فقط‌خواندنی مالک برای یک دیتابیس محلی پیکربندی‌شده در Master Packet §9.235 پیدا شد: SQLite 3.45.3، lineage تاریخی v9 تا migration v13، `query_only=1`، `integrity_check=ok` و بدون FK violation. جدول تقویم و جداول دادهٔ canonical در آن target خالی گزارش شده‌اند. گزارش W3 اصلاح شد تا این inventory را دوباره درخواست نکند. هیچ دیتابیسی را من باز نکردم.
+
+این شاهد، workbook چنددوره‌ای مصوب یا ردیف واقعی ReportVersion را ثابت نمی‌کند. سیاست تغییر fiscal calendar طبق DB-WL-246 خارج از محدودهٔ W3 است و گزینهٔ A برای ShareHistory از قبل settled است. همچنان source/revision چنددوره‌ای مصوب، هویت واقعی ReportVersion، baseline رسمی AC و اجرای کامل W3 روی revision مشخص باقی‌اند.
+
+## وضعیت جاری تحویل W3
+
+- **W3: OPEN / OWNER BLOCKED / NOT BASELINED.** کد و crosswalkهای قابل‌اصلاح در محدوده به‌روز شده‌اند، اما شرط خروج رسمی با Taskهای PARTIAL، ACهای بدون مرجع و شواهد واقعی باقی‌مانده برقرار نیست.
+- **Task 002:** CODAL اکنون stable tracking identity، مقایسهٔ replay، رد late arrival حل‌نشده و اعتبارسنجی period هر fact را دارد. source/revision چنددوره‌ای مصوب و authority رسمی AC باقی‌اند.
+- **Task 004:** legacy/canonical selection رفتار fail-closed فعلی را دارد؛ CorporateAction بدون تاریخ اعلان از PIT تاریخی حذف می‌شود. هویت واقعی ReportVersion و تاریخ انتشار/correction/replay هنوز ارائه نشده است؛ audit status در schema legacy قابل نمایش نیست و schema canonical برای UNKNOWN booleanهای non-null دارد.
+- **Task 008:** انتساب صریح دورهٔ Jalali و temporal semantics در مسیر برنامه‌ای موجود است. inventory مالک برای یک دیتابیس محلی در Master Packet §9.235 ثبت شده و calendar canonical آن خالی است؛ source چنددوره‌ای مصوب و enforcement فیزیکی کامل Jalali برای direct SQL باز می‌مانند. تغییر policy تقویم طبق DB-WL-246 خارج از W3 است.
+- **Task 010:** اصلاحات مرز transaction برای CODAL، Market/FX و ShareHistory انجام شده‌اند؛ ShareHistory option A settled است. هیچ CorporateAction writer/caller داخل repository پیدا نشد؛ caller خارجی/نصب‌شده، اگر وجود دارد، اثبات نشده است.
+
+نتایج متمرکز مالک که تا این گزارش ارائه شده‌اند: ShareHistory **28 passed in 3.60s**، CODAL **18 passed in 4.19s**، Market/FX **20 passed in 10.17s** و Stage5 **314 passed in 4.99s**. گزارش W3 اکنون ردیف Task 010 را هم با سه نتیجهٔ جدید CODAL/Market/FX تطبیق می‌دهد؛ نتیجهٔ 32 تستی migration/service/UI از ۱۸ دسامبر فقط تاریخی است. SHA نسخهٔ تست‌شده برای نتایج تازه ارائه نشده است. اجرای 644 پاس تاریخی هم پیش از اصلاحات اخیر است و جای full current W3 run را نمی‌گیرد. من تستی اجرا یا تکرار نکردم.
+
+**Commit inventory:** خالی؛ طبق دستور صریح مالک commitی ایجاد نشد.
+
+برای ارزیابی بسته‌شدن، هنوز baseline رسمی Taskها، source/revision چنددوره‌ای مصوب، جدول sanitized هویت ReportVersion، و نتیجهٔ اجرای کامل W3 روی SHA مشخص لازم است. اگر مسیر CorporateAction خارج repository وجود دارد، caller و مرز transaction آن هم باید مستند شود؛ اگر وجود ندارد، crosswalk فعلی فقط عدم‌یافتن در این checkout را ادعا می‌کند.
+
+## بررسی sanitization لاگ خطای CODAL
+
+در بازبینی کد تأیید شد `_codal_failure_code()` فقط کدهای دامنهٔ allowlist‌شده را ذخیره می‌کند و متن دلخواه استثنا را به `CODAL_PERSISTENCE_FAILED` تبدیل می‌کند. تست موجود `test_commit_failure_rolls_back_business_rows_and_records_failed_run` همین fallback را با پیام آزادِ شبیه‌سازی‌شده بررسی می‌کند؛ بنابراین regression جدید لازم نبود. نتیجهٔ متمرکز مالک برای CODAL همان **18 passed in 4.19s** است و SHA تست‌شده اعلام نشده. من تستی اجرا نکردم. این موردِ audit بسته شد، اما شکاف مستقل دوام `STARTED`/تغییر همان Run به FAILED و در نتیجه Task 010/W3 همچنان باز است.

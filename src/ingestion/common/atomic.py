@@ -35,6 +35,11 @@ def create_started_run(
     Principal-less calls remain explicitly unattributed for trusted legacy/system
     callers. Desktop user-facing imports must always supply the live ADMIN principal.
     """
+    # Check before DB-backed principal validation, whose queries can autoflush
+    # pending caller state before the ingestion boundary is established.
+    if session.new or session.dirty or session.deleted:
+        raise IngestionAuditError("session has pending caller changes; ingestion boundary refused")
+
     actor_user_id = None
     actor_role = None
     if principal is not None:
@@ -44,8 +49,6 @@ def create_started_run(
         require_permission_actor(session, principal, permission="feed_profile.manage")
         actor_user_id = principal.user_id
         actor_role = principal.role
-    if session.new or session.dirty or session.deleted:
-        raise IngestionAuditError("session has pending caller changes; ingestion boundary refused")
     session.rollback()
     run = IngestionRun(
         source=source, status="STARTED", records_found=records_found,
