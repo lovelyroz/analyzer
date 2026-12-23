@@ -2432,3 +2432,15 @@ The previously identified CODAL durable-audit gap has now received a source-leve
 This is an implementation change, not yet verified test evidence. The focused CODAL module must be rerun by the owner; the earlier 18-pass result predates this patch. Task 010 remains PARTIAL until the regression passes and formal acceptance/evidence gates are satisfied. W3 remains OPEN / OWNER BLOCKED / NOT BASELINED.
 
 The ShareCountHistory PIT limitation and direct-SQL Jalali constraint limitation remain unresolved under the current no-schema/migration authorization boundary. No schema, migration, production DB or data operation was performed.
+
+
+## اصلاحیهٔ شواهد تست CODAL — ۲۰۲۶-۱۲-۲۳
+
+مالک پس از اصلاح durable audit lifecycle این نتیجه را گزارش کرد:
+
+- دستور: `\.venv\Scripts\python.exe -m pytest -q src\tests\test_codal_extraction.py`
+- نتیجه: **18 passed in 2.92s**.
+
+این نتیجه، نتیجهٔ قبلی 18 passed در 4.19s را برای اجرای متمرکز CODAL پس از اصلاح lifecycle به‌روزرسانی می‌کند. SHA دقیق checkout محلی و transcript کامل ارائه نشده است؛ بنابراین نتیجه به commit مشخصی منتسب نمی‌شود. تست را اجرا یا تکرار نکردم.
+
+این اجرا regression مربوط به نگه‌داشتن همان رکورد durable `IngestionRun` و تغییر وضعیت آن از `STARTED` به `FAILED` را تأیید می‌کند. با این حال Task 010 همچنان PARTIAL است؛ اجرای کامل partitionهای W3 روی SHA مشخص، معیارهای پذیرش رسمی و سایر شواهد مالک‌محور باقی‌اند. W3 همچنان OPEN / OWNER BLOCKED / NOT BASELINED است.
