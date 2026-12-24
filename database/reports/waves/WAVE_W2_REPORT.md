@@ -1,6 +1,6 @@
 # W2 — Schema/entity inventory and CODAL readiness
 
-**State:** CLOSED — W2 scoped acceptance complete; formal percentage remains NOT BASELINED because no authoritative numbered AC denominator exists
+**State:** OPEN — scoped evidence work is complete, but member Task outcomes and owner acceptance gates remain outstanding; percentage NOT BASELINED
 **Member Tasks:** 001, 003, 027  
 **Purpose:** Complete schema, entity/catalog, caller and CODAL readiness inventories with owner-supplied environment evidence.
 
@@ -8,7 +8,7 @@
 
 | Measure | Current |
 |---|---:|
-| Wave acceptance progress | **CLOSED — scoped gate matrix; percentage NOT BASELINED** |
+| Wave acceptance progress | **OPEN — member Task outcomes / owner gates remain; percentage NOT BASELINED** |
 | Discovery checklist | 6 / 6 |
 | Delivery checklist | 5 / 5 |
 | Reconcile checklist | 6 / 6 |
