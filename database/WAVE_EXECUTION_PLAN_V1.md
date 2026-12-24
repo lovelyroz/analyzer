@@ -116,7 +116,7 @@ There are no separate Wave report files. The Master Working Packet is the single
 
 1. The relevant normative architecture/contract defines the approved technical outcome.
 2. The relevant Master Working Packet is the sole authority for each Task's official ID, Outcome, Acceptance Criteria (AC), dependencies, decisions and formal status.
-3. Each Wave Report is the operational control record for that Wave: its checklist, verified progress, evidence links, blockers, owner requests and reconciliation history.
+3. The Master Packet is the operational control record for every Wave: its checklist, verified progress, evidence, blockers, owner requests and reconciliation history.
 4. The Task Checklist Register is an index and working checklist view. It must not silently amend the Master Packet's Outcome, AC or formal status.
 5. Work Logs are chronological evidence/history, not an independent status authority.
 6. A newer explicit owner decision supersedes older decisions. Completed Tasks and settled decisions are not reopened without owner instruction or reproducible evidence of regression against the original Outcome/AC.
@@ -202,10 +202,10 @@ For every official Task:
 
 - All member Tasks must have complete AC baselines before publishing a numeric Wave percentage. Otherwise show **NOT BASELINED** and report the known Task percentages separately.
 - Report the stage checklist separately (e.g. Discovery 4/5, Delivery 2/6, Reconcile 0/4); do not blend administrative stage completion into acceptance progress.
-- The Wave Report is the sole calculation surface for that Wave. Its Task-level numbers must reconcile with the Task Checklist Register and Master Packet evidence.
+- The Master Packet is the sole calculation and evidence surface for every Wave. Task-level numbers must reconcile with the authoritative Task register in that same Packet.
 - The project-wide percentage must not be calculated by averaging Wave percentages unless a project-level weighting method is explicitly approved.
 
-## 6. Wave Report — mandatory fields
+## 6. Wave evidence — mandatory fields
 
 Every Wave has exactly one living report file containing:
 - Wave ID, title, owner-approved contract version, date and current Wave state;
@@ -220,7 +220,7 @@ Every Wave has exactly one living report file containing:
 - pre-execution design-gate result and the complete AC-to-source/change/test/evidence/closure traceability matrix;
 - prompt version, consolidated Owner Request Package, objective exit criteria and whether the Wave is READY, NOT READY or awaiting owner verification.
 
-Progress/checklists are updated through the Wave Report after each verified increment. A report update without new evidence does not increase progress.
+Progress/checklists are updated in the Master Packet after each verified increment. A documentation edit without new evidence does not increase progress.
 
 ### 7.1 Parallel owner verification
 
@@ -247,7 +247,7 @@ Existing repository/owner constraints remain binding. In particular, no push or 
 
 ## 10. Delivery closure and formal acceptance
 
-A Wave has two separately reported states: **delivery disposition** and **formal acceptance**. Delivery is closed when the contracted work has been reconciled, the Wave report/checklists/evidence are complete, all agent-actionable in-scope work is done, and every remaining dependency is an exact owner-only gate with its required evidence/action recorded. A Task may remain PARTIAL or BLOCKED for those owner-only gates. Delivery closure does not change any Task status or establish formal Wave acceptance.
+A Wave has two separately recorded states: **delivery disposition** and **formal acceptance**. Delivery is closed when the contracted work has been reconciled, the Master Packet's Wave status, checklist and evidence are complete, all agent-actionable in-scope work is done, and every remaining dependency is an exact owner-only gate with its required evidence/action recorded. A Task may remain PARTIAL or BLOCKED for those owner-only gates. Delivery closure does not change any Task status or establish formal Wave acceptance.
 
 Formal Wave acceptance closes only when its authoritative Outcome/AC requirements are evidenced and the Master Packet supports that disposition. If any member Task lacks a complete authoritative numbered AC denominator, formal Wave acceptance remains **NOT BASELINED**; if an established criterion or owner gate remains unmet, formal acceptance remains open. Task status changes only in the authoritative Master Packet and only when its original Outcome/AC and verification requirements are met.
 
@@ -257,7 +257,7 @@ Design each Wave to reach complete delivery with one comprehensive agent prompt,
 **Formal acceptance is a separate state.** Acceptance requires evidence for every mandatory authoritative AC, reconciled owner output, and the formal status basis in the Master Packet. If the complete authoritative AC denominator is absent, preserve **NOT BASELINED** and do not calculate a percentage or claim formal acceptance. Missing owner evidence for an established AC keeps formal acceptance open. A delivery-closed Wave may therefore have formal acceptance NOT BASELINED/OPEN and member Tasks PARTIAL/BLOCKED. No Task status or AC is promoted by delivery closure.
 
 
-### Historical Wave report index — retired (kept as text-only context)
+### Historical Wave report index — retired (text-only context)
 
 # Historical Wave Reports — retired
 
@@ -304,7 +304,7 @@ W0–W8 reports and W6 source-artifact bundles have been retired and deleted aft
 - Each report carries a dated reconciliation history. The latest verified state is the current state; prior entries remain as history.
 
 ## Authority
-The Task Checklist Register is [گزارش موج مربوط در `reports/waves/`](../../گزارش موج مربوط در `reports/waves/`). Wave Reports are the operational evidence source used to reconcile that checklist. The formal Task/AC/status authority is [DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md](../../DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md). The global execution rules are [بخش کنترل اجرای Wave در همین Wave Plan](../../بخش کنترل اجرای Wave در همین Wave Plan).
+The Master Working Packet is the sole Task checklist and formal Task/AC/status authority. No separate Task Checklist Register or Wave Report is maintained. The global execution rules are [بخش کنترل اجرای Wave در همین Wave Plan](../../بخش کنترل اجرای Wave در همین Wave Plan).
 
 
 ### Former documentation hub rules (absorbed from database/README.md)
@@ -318,9 +318,9 @@ The Task Checklist Register is [گزارش موج مربوط در `reports/waves
 1. **[وضعیت فعلی پروژه](Master Packet §1.1)** — خلاصهٔ مدیریتی: چه چیزی انجام شده، چه چیزی باقی است و قدم بعدی چیست.
 2. **[Database Architecture](../12_Database_Architecture_V1.1.md)** — قراردادها و تصمیم‌های معماری مصوب.
 3. **[Master Working Packet](DATABASE_CONFIGURATION_MASTER_WORKING_PACKET.md)** — تنها مرجع رسمی شناسه، دامنه، معیار پذیرش و وضعیت Taskها.
-4. **[Task Checklist Register](گزارش موج مربوط در `reports/waves/`)** — چک‌لیست اجرایی Taskها؛ بدون اختیار تغییر وضعیت رسمی.
+4. **Task checklist** — در Master Working Packet نگهداری می‌شود و اختیار مستقل تغییر وضعیت رسمی ندارد.
 5. **[Wave Execution Plan](WAVE_EXECUTION_PLAN_V1.md)** — تخصیص و ترتیب Waveها.
-6. **[Wave Reports](فهرست موج‌ها در همین Wave Plan)** — شواهد و تاریخچهٔ اجرای هر Wave.
+6. **Wave evidence** — در Master Working Packet ثبت می‌شود؛ گزارش مستقل ایجاد نمی‌شود.
 7. **[DB Work Log](`DB_WORK_LOG.md` در ریشهٔ `database/`)** — تاریخچهٔ عملیات؛ نه مرجع وضعیت یا پذیرش.
 
 ## منابع ساختاری و کمکی
@@ -346,7 +346,7 @@ The Task Checklist Register is [گزارش موج مربوط در `reports/waves
 ## قواعد نگهداری
 - وضعیت Task فقط در Master Working Packet تغییر می‌کند.
 - تصمیم معماری فقط در Architecture نهایی می‌شود؛ Master Packet مسیر اجرا و پذیرش را کنترل می‌کند.
-- Wave Reports منبع اجرایی شواهد و موانع هر Wave هستند؛ نتیجهٔ آن‌ها برای به‌روزرسانی Checklist Register استفاده می‌شود و پس از reconciliation باید در Master Packet منعکس شود.
+- Master Working Packet منبع واحد شواهد و موانع هر Wave است؛ هیچ گزارش یا Checklist Register موازی وجود ندارد.
 - Checklist Register چک‌لیست‌ها را نگه می‌دارد و نباید وضعیت مستقلی مغایر Master Packet بسازد.
 - Work Log تاریخچهٔ فشرده است؛ نه checklist، نه مرجع Task و نه جایگزین Master Packet.
 - از ساخت گزارش، work log یا checklist موازی برای گام‌های کوچک خودداری شود.
